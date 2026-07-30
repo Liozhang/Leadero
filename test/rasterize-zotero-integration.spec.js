@@ -1,4 +1,4 @@
-/* eslint-disable no-undef, chai-friendly/no-unused-expressions */
+/* eslint-disable chai-friendly/no-unused-expressions */
 /**
  * PDF 栅格化 — Zotero 集成测试（Phase 2 栅格化集成，已验证通过 2026-07-17）
  *

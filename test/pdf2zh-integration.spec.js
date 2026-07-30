@@ -1,4 +1,4 @@
-/* eslint-disable no-undef, chai-friendly/no-unused-expressions */
+/* eslint-disable chai-friendly/no-unused-expressions */
 /**
  * pdf2zh 集成测试 — 真实 Zotero 环境
  *
@@ -61,7 +61,7 @@ describe("pdf2zh 集成", function () {
 
     if (!found) {
       // Python 不在 PATH 里 — 环境问题，不判失败
-      // eslint-disable-next-line no-console
+       
       console.log("[pdf2zh test] Python not found in PATH (skip)");
       return; // 不用 this.skip()（async + try-catch 会导致 mocha Pending 异常）
     }

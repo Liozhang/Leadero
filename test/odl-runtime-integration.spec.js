@@ -1,4 +1,4 @@
-/* eslint-disable no-undef, chai-friendly/no-unused-expressions */
+ 
 /**
  * OpenDataLoader PDF 集成测试 — 真实 Zotero 环境
  *
@@ -111,14 +111,18 @@ describe("OpenDataLoader PDF 集成", function () {
       Zotero.debug("[ODL DEBUG] Zotero.Leadero.opendataloaderPdf is undefined");
       try {
         Zotero.File.putContents(Zotero.getTempDirectory().path + "/odl-test-diag.txt", "odl namespace undefined\n");
-      } catch (e) {}
+      } catch {
+        // ignore debug write errors
+      }
       throw odlMsg("[ODL] Zotero.Leadero.opendataloaderPdf namespace is undefined");
     }
     if (typeof odl.parseItemPdfToMarkdown !== "function") {
       Zotero.debug("[ODL DEBUG] parseItemPdfToMarkdown type=" + typeof odl.parseItemPdfToMarkdown + ", odl keys=" + Object.keys(odl));
       try {
         Zotero.File.putContents(Zotero.getTempDirectory().path + "/odl-test-diag.txt", "parseItemPdfToMarkdown type=" + typeof odl.parseItemPdfToMarkdown + "\n");
-      } catch (e) {}
+      } catch {
+        // ignore debug write errors
+      }
       throw odlMsg("[ODL] parseItemPdfToMarkdown is " + typeof odl.parseItemPdfToMarkdown);
     }
     return odl;
@@ -140,7 +144,9 @@ describe("OpenDataLoader PDF 集成", function () {
       Zotero.debug("[ODL DEBUG] parseItemPdfToMarkdown threw: " + (e?.message || e));
       try {
         Zotero.File.putContents(Zotero.getTempDirectory().path + "/odl-test-diag.txt", "parse threw: " + (e?.message || e) + "\n");
-      } catch (e2) {}
+      } catch {
+        // ignore debug write errors
+      }
       throw odlMsg("[ODL] parseItemPdfToMarkdown threw: " + (e?.message || e));
     }
     Zotero.debug("[ODL DEBUG] parse result: success=" + result.success + ", source=" + result.source + ", error=" + (result.error || "none") + ", markdownLen=" + (result.markdown || "").length);
@@ -151,7 +157,9 @@ describe("OpenDataLoader PDF 集成", function () {
     if (!result.success) {
       try {
         Zotero.File.putContents(Zotero.getTempDirectory().path + "/odl-test-diag.txt", "parse failed: " + (result.error || "unknown") + "\n");
-      } catch (e2) {}
+      } catch {
+        // ignore debug write errors
+      }
       throw odlMsg("[ODL] parseItemPdfToMarkdown returned failure: " + (result.error || "unknown error, result=" + JSON.stringify(result)));
     }
     if (typeof result.markdown !== "string") {
@@ -165,7 +173,9 @@ describe("OpenDataLoader PDF 集成", function () {
     }
     try {
       Zotero.File.putContents(Zotero.getTempDirectory().path + "/odl-test-diag.txt", "SUCCESS: parsed " + result.markdown.length + " chars\n");
-    } catch (e2) {}
+    } catch {
+      // ignore debug write errors
+    }
     console.log("[ODL test] Parsed " + result.markdown.length + " chars from item " + targetItem.id);
     return result;
   }

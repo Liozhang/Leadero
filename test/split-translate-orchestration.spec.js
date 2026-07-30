@@ -1,4 +1,4 @@
-/* eslint-disable no-undef, chai-friendly/no-unused-expressions */
+/* eslint-disable chai-friendly/no-unused-expressions */
 /**
  * 翻译→分屏 编排接合 — Zotero 集成测试
  *

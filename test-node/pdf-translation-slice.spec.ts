@@ -1,4 +1,4 @@
-/* eslint-disable no-undef */
+ 
 /**
  * PDF 布局保留翻译 — 端到端切片测试（Phase 1）
  *
@@ -281,7 +281,7 @@ describe.skipIf(!hasModel() || !hasFixture())(
       );
 
       // 诊断（切片质量本就粗粝，打日志便于人工审视）
-      // eslint-disable-next-line no-console
+       
       console.log(
         "[slice stats]",
         JSON.stringify({
@@ -306,10 +306,10 @@ describe.skipIf(!hasModel() || !hasFixture())(
       );
       try {
         fs.writeFileSync(outPath, render.bytes);
-        // eslint-disable-next-line no-console
+         
         console.log("[slice output] 译文 PDF 已存盘: " + outPath);
       } catch (e) {
-        // eslint-disable-next-line no-console
+         
         console.log("[slice output] 存盘失败: " + e);
       }
     }, 180000);

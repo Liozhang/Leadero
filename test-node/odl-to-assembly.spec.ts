@@ -1,4 +1,4 @@
-/* eslint-disable no-undef */
+ 
 /**
  * odl-to-assembly.spec — Unit tests for the OpenDataLoader → AssemblyResult adapter.
  *

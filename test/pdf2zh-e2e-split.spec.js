@@ -1,4 +1,4 @@
-/* eslint-disable no-undef, chai-friendly/no-unused-expressions */
+/* eslint-disable chai-friendly/no-unused-expressions */
 /**
  * pdf2zh 端到端翻译+分屏测试
  *

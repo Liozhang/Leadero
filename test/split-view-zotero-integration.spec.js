@@ -1,4 +1,4 @@
-/* eslint-disable no-undef, chai-friendly/no-unused-expressions */
+/* eslint-disable chai-friendly/no-unused-expressions */
 /**
  * 分屏阅读器 — Zotero 集成测试（Step 3.5 存在性闸门）
  *

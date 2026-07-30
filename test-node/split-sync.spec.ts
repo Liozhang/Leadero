@@ -1,4 +1,4 @@
-/* eslint-disable no-undef */
+ 
 /**
  * split-sync.spec — Unit tests for the split-view sync helpers.
  *

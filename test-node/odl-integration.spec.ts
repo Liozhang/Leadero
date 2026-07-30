@@ -29,11 +29,20 @@ function runOdl(args: string[]): { stdout: string; stderr: string; exitCode: num
   };
 }
 
-describe("OpenDataLoader PDF CLI integration", () => {
-  beforeAll(() => {
-    expect(existsSync(JAR_PATH), `JAR not found at ${JAR_PATH}`).toBe(true);
-    expect(existsSync(SAMPLE_PDF), `Sample PDF not found at ${SAMPLE_PDF}`).toBe(true);
-  });
+function hasJar(): boolean {
+  try { return existsSync(JAR_PATH); } catch { return false; }
+}
+function hasSample(): boolean {
+  try { return existsSync(SAMPLE_PDF); } catch { return false; }
+}
+
+describe.skipIf(!hasJar() || !hasSample())(
+  "OpenDataLoader PDF CLI integration",
+  () => {
+    beforeAll(() => {
+      expect(existsSync(JAR_PATH), `JAR not found at ${JAR_PATH}`).toBe(true);
+      expect(existsSync(SAMPLE_PDF), `Sample PDF not found at ${SAMPLE_PDF}`).toBe(true);
+    });
 
   it("should produce markdown with default table method", () => {
     const tmpDir = join(__dirname, "fixtures", "odl-default");

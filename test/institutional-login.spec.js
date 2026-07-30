@@ -12,7 +12,7 @@
  *     scansci 反向 URL 模式由 vitest 纯逻辑单测全量覆盖。
  *   - restoreFromKeychain 重启续登（Task 4 实现 + 重启实测）。
  */
-/* eslint-disable no-undef, chai-friendly/no-unused-expressions */
+ 
 
 const expect = window.expect;
 
@@ -85,6 +85,7 @@ function seedCookie(host, name, userContextId) {
 }
 
 if (canRunKeychainBlock) {
+
   describe("Institutional keychain 真实端到端 (block A)", function () {
   this.timeout(30000);
 
@@ -127,12 +128,14 @@ if (canRunKeychainBlock) {
 });
 
 } else {
+
   describe("Institutional keychain 真实端到端 (block A)", function () {
     it("skipped — OSKeyStore or login manager unavailable in test profile", function () { this.skip(); });
   });
 }
 
 if (cookieApiAvailable) {
+
   describe("newCookieContext cookie 隔离 (block B)", function () {
     this.timeout(15000);
 
@@ -188,6 +191,7 @@ if (cookieApiAvailable) {
 });
 
 } else {
+
   describe("newCookieContext cookie 隔离 (block B)", function () {
     it("skipped — cookie storage unavailable in test profile", function () { this.skip(); });
   });
@@ -200,6 +204,7 @@ if (cookieApiAvailable) {
 //   detectLoginSuccess 纯逻辑由 vitest 全量覆盖（51 绿），此处仅测真实 API 力学——后置活调。
 
 if (cookieApiAvailable) {
+
   describe("detectLoginSuccess 读真实 nsICookie (block D)", function () {
   this.timeout(15000);
 
@@ -254,6 +259,7 @@ if (cookieApiAvailable) {
 });
 
 } else {
+
   describe("detectLoginSuccess 读真实 nsICookie (block D)", function () {
     it("skipped — cookie storage unavailable in test profile", function () { this.skip(); });
   });

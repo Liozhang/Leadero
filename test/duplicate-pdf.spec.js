@@ -1,4 +1,4 @@
-/* eslint-disable no-undef, chai-friendly/no-unused-expressions */
+/* eslint-disable chai-friendly/no-unused-expressions */
 // 端到端集成测试 — 在真实 Zotero 内通过 `npm test` 运行
 // 框架:Mocha + Chai(由 zotero-plugin-scaffold 注入 window.expect/assert)
 //

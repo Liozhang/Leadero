@@ -1,4 +1,4 @@
-/* eslint-disable no-undef */
+ 
 /**
  * formula-detection.spec — Unit tests for the formula-paragraph heuristic.
  *

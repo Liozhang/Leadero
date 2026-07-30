@@ -1,4 +1,4 @@
-/* eslint-disable no-undef, chai-friendly/no-unused-expressions */
+ 
 /**
  * downloadStandalone 集成测试
  *

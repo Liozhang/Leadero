@@ -1,4 +1,4 @@
-/* eslint-disable no-undef */
+ 
 /**
  * odl-image-roundtrip.spec — End-to-end image preservation test on a REAL
  * OpenDataLoader JSON output (a fixture generated from a PDF that actually

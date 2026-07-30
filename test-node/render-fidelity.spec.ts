@@ -1,4 +1,4 @@
-/* eslint-disable no-undef */
+ 
 /**
  * render-fidelity.spec — Regression tests for the PDF translation renderer's
  * layout/style fidelity fixes.
@@ -23,7 +23,7 @@ import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as zlib from "node:zlib";
-import { PDFDocument, PDFFont, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, PDFFont } from "pdf-lib";
 import {
   renderLayoutPreserving,
   renderOverlayTranslated,
@@ -67,9 +67,7 @@ function singleParaAssembly(p: Partial<Paragraph> & { x0: number; x1: number; y0
 /** Load the test CJK font into a pdf-lib PDFFont for width measurement. */
 async function loadCJKFont(pdfDoc: PDFDocument): Promise<PDFFont> {
   if (!NOTO_SC_BYTES) throw new Error("NotoSansSC.ttf fixture missing");
-  // @pdf-lib/fontkit is a sibling dep of pdf-lib.
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const fontkit = require("@pdf-lib/fontkit");
+  const { default: fontkit } = await import("@pdf-lib/fontkit");
   pdfDoc.registerFontkit(fontkit);
   return await pdfDoc.embedFont(NOTO_SC_BYTES, { subset: true });
 }
@@ -101,7 +99,7 @@ function extractFirstBaselineY(pdfBytes: Uint8Array): number | null {
     if (!decoded.includes("BT")) continue;
     // Find "a b c d e f Tm" — the text matrix. f is the baseline y.
     const tmMatch = decoded.match(
-      /([\d.\-]+)\s+([\d.\-]+)\s+([\d.\-]+)\s+([\d.\-]+)\s+([\d.\-]+)\s+([\d.\-]+)\s+Tm/,
+      /([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+Tm/,
     );
     if (tmMatch) return parseFloat(tmMatch[6]);
   }
@@ -656,7 +654,7 @@ describe("overflow hard-clip (real fixture)", () => {
       try { d = zlib.inflateSync(Buffer.from(m[1], "latin1")).toString("latin1"); }
       catch { continue; }
       if (d.startsWith("%!PS") || d.includes("FontType")) continue;
-      const tms = [...d.matchAll(/[\d.\-]+\s+[\d.\-]+\s+[\d.\-]+\s+[\d.\-]+\s+[\d.\-]+\s+([\d.\-]+)\s+Tm/g)];
+      const tms = [...d.matchAll(/[\d.-]+\s+[\d.-]+\s+[\d.-]+\s+[\d.-]+\s+[\d.-]+\s+([\d.-]+)\s+Tm/g)];
       for (const t of tms) baselines.push(parseFloat(t[1]));
     }
     // The Abstract's text was shrunk and hard-clipped. Before the fix, 6
