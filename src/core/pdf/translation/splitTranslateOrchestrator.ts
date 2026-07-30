@@ -38,7 +38,12 @@ import { mergePageBytes } from "./pdfMerge";
 import { importTranslatedBytes } from "./translatedAttachment";
 import { openSplitView } from "../splitview/splitViewFactory";
 import { getPrefDynamic } from "../../../utils/prefs";
-import { systemChineseFontPaths } from "../platform";
+import {
+  systemChineseFontPaths,
+  fontLangForTarget,
+  isCjkTarget,
+  readFontBytesForLang,
+} from "../platform";
 
 // ─── Asset cache resolution ───────────────────────────────────────────
 
@@ -183,9 +188,23 @@ export async function orchestrateSplitTranslate(
 
   // ── Resolve assets (model + font) ──
   const MODEL_FILE = "doclayout_yolo_docstructbench_imgsz1024.onnx";
-  const FONT_FILE = "NotoSansSC.ttf";
   const modelPath = await assetExists(MODEL_FILE);
-  const cjkFontBytes = await readAssetBytes(FONT_FILE);
+  // CJK font: prefer a user-placed asset for this language's script, then fall
+  // through to the OS system-default font for that script (zh/ja/ko). For a
+  // non-CJK target, no CJK font is loaded.
+  const CJK_FONT_FILES: Record<"zh" | "ja" | "ko", string> = {
+    zh: "NotoSansSC.ttf",
+    ja: "NotoSansJP.ttf",
+    ko: "NotoSansKR.ttf",
+  };
+  const cjkLang = fontLangForTarget(targetLanguage);
+  const FONT_FILE =
+    isCjkTarget(targetLanguage) && (cjkLang === "zh" || cjkLang === "ja" || cjkLang === "ko")
+      ? CJK_FONT_FILES[cjkLang]
+      : null;
+  const cjkFontBytes = FONT_FILE ? await readAssetBytes(FONT_FILE) : null;
+  // Latin font for the Latin runs in mixed paragraphs (always resolved).
+  const latinFontBytes = await readFontBytesForLang("latin");
   if (!modelPath) {
     throw new Error(
       "DocLayout-YOLO 模型未下载。请先下载到以下任一位置：\n  " +
@@ -257,6 +276,7 @@ export async function orchestrateSplitTranslate(
         translate,
         detector,
         cjkFontBytes: cjkFontBytes || undefined,
+        latinFontBytes: latinFontBytes || undefined,
       });
       pageBytes.push(result.bytes);
     }

@@ -1,6 +1,6 @@
 /**
- * platform — Cross-platform OS detection + system font discovery, safe for
- * Zotero's chrome realm.
+ * platform — Cross-platform OS detection + per-language system font discovery,
+ * safe for Zotero's chrome realm.
  *
  * WHY THIS EXISTS: the codebase had two copies of "find a CJK font on disk"
  * (opendataloaderSplitAdapter.ts, splitTranslateOrchestrator.ts), both using
@@ -11,6 +11,15 @@
  * here means that bug class can't recur: there is one OS check (triple-fallback)
  * and one font list, shared by every caller.
  *
+ * WHY HARDCODED PATHS (not nsIFontEnumerator): Gecko's font enumerator returns
+ * only font FAMILY NAMES (e.g. "Microsoft YaHei"), never file paths. There's no
+ * public XPCOM API to map a family name → file on disk, which is what pdf-lib
+ * needs to embed the font. So we enumerate well-known system-default font paths
+ * per language + per OS. This is reliable because CJK system defaults are
+ * remarkably stable across OS versions (YaHei since Vista, PingFang since 10.11,
+ * Malgun since Vista, etc.). The caller's `IOUtils.exists` picks whichever one
+ * is actually present on this machine.
+ *
  * OS detection uses three layered sources (mirrors JavaRuntimeManager.ts, the
  * most robust version in the codebase):
  *   1. Zotero.isWin / Zotero.isMac  (set by Zotero itself)
@@ -20,6 +29,8 @@
  *
  * @module core/pdf/platform
  */
+
+// ─── OS detection ─────────────────────────────────────────────────────
 
 /** True on Windows. Triple-fallback so it's correct even if one source is off. */
 export function isWindows(): boolean {
@@ -58,10 +69,8 @@ export function isLinux(): boolean {
   return !isWindows() && !isMac();
 }
 
-/** The Windows directory (where Fonts\ lives), e.g. "C:\Windows". */
+/** The Windows directory (where Fonts\ lives), e.g. "C:\Windows". Windows-only. */
 function windowsDir(): string {
-  // process.env.WINDIR happens to work in Zotero's chrome polyfill on Windows;
-  // fall back to the canonical path. Only read this on Windows.
   try {
     const w = (process as any)?.env?.WINDIR;
     if (w) return w;
@@ -71,39 +80,197 @@ function windowsDir(): string {
   return "C:\\Windows";
 }
 
+// ─── Per-language font path tables ────────────────────────────────────
+
 /**
- * Well-known CJK font file paths on the three major desktop OSes. We enumerate
- * likely candidates; the caller's `IOUtils.exists` filter picks the first one
- * that actually exists on this machine. Covers Windows (雅黑/宋体/黑体), macOS
- * (PingFang/STHeiti), and Linux (文泉驿/Noto).
+ * Language/script category used to pick the right system font family.
+ * - "zh"/"ja"/"ko": the CJK target script (Chinese, Japanese, Korean).
+ * - "latin": Latin-script text (English, French, German, ...). Used for the
+ *   Latin "run" in mixed CJK+Latin paragraphs, and as the sole font when the
+ *   target language is itself Latin.
+ */
+export type FontLang = "zh" | "ja" | "ko" | "latin";
+
+/**
+ * Map a translation target-language code (e.g. "zh-CN", "ja-JP", "en-US") to
+ * the FontLang whose system font should be embedded for the target script.
+ * Returns "latin" for any non-CJK language, and null only if the input is empty.
+ */
+export function fontLangForTarget(targetLanguage: string | undefined | null): FontLang {
+  const t = (targetLanguage || "").toLowerCase();
+  if (t.startsWith("zh")) return "zh";
+  if (t.startsWith("ja")) return "ja";
+  if (t.startsWith("ko")) return "ko";
+  return "latin";
+}
+
+/**
+ * True when the target language needs a CJK font (vs a pure-Latin font).
+ */
+export function isCjkTarget(targetLanguage: string | undefined | null): boolean {
+  const f = fontLangForTarget(targetLanguage);
+  return f === "zh" || f === "ja" || f === "ko";
+}
+
+/**
+ * Well-known system-default font file paths for a given language/script, on the
+ * three major desktop OSes. The caller's `IOUtils.exists` filter picks the
+ * first one actually present on this machine. Ordered best→fallback.
  *
  * `.ttc` (TrueType Collection) files are included — pdf-lib's fontkit reads the
  * first sub-face from a TTC, which is fine for glyph coverage.
  */
-export function systemChineseFontPaths(): string[] {
-  const paths: string[] = [];
-  if (isWindows()) {
-    const win = windowsDir();
-    paths.push(
-      `${win}\\Fonts\\msyh.ttc`, // Microsoft YaHei (微软雅黑)
-      `${win}\\Fonts\\msyhbd.ttc`, // YaHei Bold
-      `${win}\\Fonts\\simsun.ttc`, // SimSun (宋体)
-      `${win}\\Fonts\\simhei.ttf`, // SimHei (黑体)
-    );
-  } else if (isMac()) {
-    paths.push(
-      "/System/Library/Fonts/PingFang.ttc",
-      "/System/Library/Fonts/STHeiti Medium.ttc",
-      "/Library/Fonts/Arial Unicode.ttf",
-    );
-  } else {
-    paths.push(
+export function systemFontPathsForLang(lang: FontLang): string[] {
+  const win = isWindows();
+  const mac = isMac();
+  const wdir = win ? windowsDir() : "";
+
+  if (lang === "zh") {
+    // Chinese (Simplified + Traditional covered by these).
+    if (win) {
+      return [
+        `${wdir}\\Fonts\\msyh.ttc`, // Microsoft YaHei (微软雅黑) — default since Vista
+        `${wdir}\\Fonts\\msyhbd.ttc`, // YaHei Bold
+        `${wdir}\\Fonts\\simsun.ttc`, // SimSun (宋体)
+        `${wdir}\\Fonts\\simhei.ttf`, // SimHei (黑体)
+      ];
+    }
+    if (mac) {
+      return [
+        "/System/Library/Fonts/PingFang.ttc", // default since 10.11
+        "/System/Library/Fonts/STHeiti Medium.ttc",
+        "/Library/Fonts/Arial Unicode.ttf",
+      ];
+    }
+    return [
       "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
       "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
       "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
       "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
       "/usr/share/fonts/truetype/noto/NotoSansSC-Regular.ttf",
-    );
+    ];
   }
-  return paths;
+
+  if (lang === "ja") {
+    // Japanese — Yu Gothic (default since Win10), Hiragino (default on macOS).
+    if (win) {
+      return [
+        `${wdir}\\Fonts\\YuGothR.ttc`, // Yu Gothic Regular — default since Win10
+        `${wdir}\\Fonts\\YuGothM.ttc`, // Yu Gothic Medium
+        `${wdir}\\Fonts\\meiryo.ttc`, // Meiryo (legacy default)
+        `${wdir}\\Fonts\\msgothic.ttc`, // MS Gothic (very old default)
+      ];
+    }
+    if (mac) {
+      return [
+        "/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc", // Hiragino Sans — default
+        "/System/Library/Fonts/Hiragino Sans GB.ttc",
+        "/Library/Fonts/Osaka.ttf",
+      ];
+    }
+    return [
+      "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+      "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+      "/usr/share/fonts/truetype/noto/NotoSansJP-Regular.otf",
+      "/usr/share/fonts/truetype/takao/TakaoGothic.ttf",
+    ];
+  }
+
+  if (lang === "ko") {
+    // Korean — Malgun Gothic (default since Vista), AppleGothic on macOS.
+    if (win) {
+      return [
+        `${wdir}\\Fonts\\malgun.ttf`, // Malgun Gothic — default since Vista
+        `${wdir}\\Fonts\\malgunbd.ttf`, // Malgun Gothic Bold
+        `${wdir}\\Fonts\\gulim.ttc`, // Gulim (legacy default)
+        `${wdir}\\Fonts\\batang.ttc`, // Batang
+      ];
+    }
+    if (mac) {
+      return [
+        "/System/Library/Fonts/AppleGothic.ttf", // default Korean on macOS
+        "/System/Library/Fonts/Supplemental/AppleGothic.ttf",
+        "/Library/Fonts/AppleGothic.ttf",
+      ];
+    }
+    return [
+      "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
+      "/usr/share/fonts/truetype/noto/NotoSansKR-Regular.otf",
+      "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+      "/usr/share/fonts/truetype/unfonts/UnDotum.ttf",
+    ];
+  }
+
+  // latin — Arial/Helvetica/Liberation. Used for Latin runs in CJK paragraphs
+  // and as the sole font for Latin target languages.
+  if (win) {
+    return [
+      `${wdir}\\Fonts\\arial.ttf`, // Arial — universal Latin default
+      `${wdir}\\Fonts\\arialbd.ttf`, // Arial Bold
+      `${wdir}\\Fonts\\segoeui.ttf`, // Segoe UI (Win10+ UI default)
+      `${wdir}\\Fonts\\calibri.ttf`,
+    ];
+  }
+  if (mac) {
+    return [
+      "/System/Library/Fonts/Helvetica.ttc", // Helvetica — macOS default
+      "/System/Library/Fonts/SFNSMono.ttf",
+      "/Library/Fonts/Arial.ttf",
+    ];
+  }
+  return [
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+  ];
+}
+
+/**
+ * Back-compat alias for {@link systemFontPathsForLang}("zh"). Older callers
+ * (and the split-sync code) referenced `systemChineseFontPaths()` by name.
+ */
+export function systemChineseFontPaths(): string[] {
+  return systemFontPathsForLang("zh");
+}
+
+// ─── Font byte reading ────────────────────────────────────────────────
+
+/**
+ * Read the first existing font file for a language from the system path list.
+ * Returns its bytes (ArrayBuffer), or null if none exists / IOUtils unavailable.
+ */
+export async function readFontBytesForLang(lang: FontLang): Promise<ArrayBuffer | null> {
+  const IOUtils = (globalThis as any).IOUtils;
+  if (!IOUtils) return null;
+  for (const p of systemFontPathsForLang(lang)) {
+    try {
+      if (await IOUtils.exists(p)) {
+        const bytes: Uint8Array = await IOUtils.read(p);
+        return bytes.buffer as ArrayBuffer;
+      }
+    } catch {
+      /* try next candidate */
+    }
+  }
+  return null;
+}
+
+/**
+ * Resolve both the CJK and Latin font bytes for a translation target language.
+ *
+ * - For a CJK target (zh/ja/ko): returns the matching CJK system font as `cjk`,
+ *   PLUS a Latin font as `latin` (for English runs mixed into CJK paragraphs).
+ * - For a Latin target: `cjk` is null, `latin` is the Latin system font.
+ *
+ * This is the single entry point the translation pipeline should call — it
+ * replaces the old "find one NotoSansSC.ttf" logic with per-language selection.
+ */
+export async function resolveTargetFonts(
+  targetLanguage: string | undefined | null,
+): Promise<{ cjk: ArrayBuffer | null; latin: ArrayBuffer | null }> {
+  const cjkLang = fontLangForTarget(targetLanguage);
+  const [cjk, latin] = await Promise.all([
+    isCjkTarget(targetLanguage) ? readFontBytesForLang(cjkLang) : Promise.resolve(null),
+    readFontBytesForLang("latin"),
+  ]);
+  return { cjk, latin };
 }

@@ -69,6 +69,8 @@ export interface TranslatePageOptions {
    * Production loads this from ModelDownloadManager (e.g. Noto Sans SC ~18MB).
    */
   cjkFontBytes?: ArrayBuffer | Uint8Array;
+  /** Latin font bytes for the Latin runs in mixed CJK+Latin paragraphs. */
+  latinFontBytes?: ArrayBuffer | Uint8Array;
 }
 
 export interface TranslatePageResult {
@@ -147,6 +149,7 @@ export async function translatePdfPage(
     pageWidth,
     pageHeight,
     cjkFontBytes: opts.cjkFontBytes,
+    latinFontBytes: opts.latinFontBytes,
   });
 
   return {

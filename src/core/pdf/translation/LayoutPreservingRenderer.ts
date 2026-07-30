@@ -169,6 +169,15 @@ export interface RenderOptions {
   /** Optional Bold+Italic variant of the CJK font. */
   boldItalicFontBytes?: ArrayBuffer | Uint8Array;
   /**
+   * Optional Latin-script font bytes (TTF/OTF) for the Latin runs mixed into a
+   * CJK paragraph (digits, English words, punctuation). When provided together
+   * with `cjkFontBytes`, the renderer splits each line into CJK and Latin runs
+   * and draws each run with its own font (Latin text gets a proper Latin
+   * typeface instead of the CJK font's Latin glyphs). When omitted, Latin runs
+   * fall back to the CJK font (or Helvetica if no CJK font either).
+   */
+  latinFontBytes?: ArrayBuffer | Uint8Array;
+  /**
    * Original source PDF bytes — when provided, the renderer LOADS the source PDF
    * and overlays the translation on the matching page (drawn over white masks that
    * cover the original text). This preserves ALL original vector content (figures,
@@ -234,6 +243,7 @@ export async function renderLayoutPreserving(
       bold: options.boldFontBytes,
       italic: options.italicFontBytes,
       boldItalic: options.boldItalicFontBytes,
+      latin: options.latinFontBytes,
     },
   );
 
@@ -369,6 +379,8 @@ export async function renderOverlayTranslated(
     boldFontBytes?: ArrayBuffer | Uint8Array;
     italicFontBytes?: ArrayBuffer | Uint8Array;
     boldItalicFontBytes?: ArrayBuffer | Uint8Array;
+    /** Latin font for the Latin runs in mixed CJK+Latin paragraphs. */
+    latinFontBytes?: ArrayBuffer | Uint8Array;
     /** Title written into the output PDF's Info dict. Defaults to a marker string. */
     docTitle?: string;
   },
@@ -394,6 +406,7 @@ export async function renderOverlayTranslated(
       bold: options.boldFontBytes,
       italic: options.italicFontBytes,
       boldItalic: options.boldItalicFontBytes,
+      latin: options.latinFontBytes,
     },
   );
 
@@ -496,6 +509,12 @@ export interface FontSet {
   bold?: PDFFont;
   italic?: PDFFont;
   boldItalic?: PDFFont;
+  /**
+   * Latin-script font for the Latin runs in a CJK paragraph (digits, English
+   * words). When present, lines are split into CJK/Latin runs and each run is
+   * drawn with its own font. When absent, Latin runs use the CJK `regular`.
+   */
+  latin?: PDFFont;
 }
 
 /** Pick the variant matching the paragraph's style hints, else `regular`. */
@@ -522,6 +541,7 @@ async function buildFontSet(
     bold?: ArrayBuffer | Uint8Array;
     italic?: ArrayBuffer | Uint8Array;
     boldItalic?: ArrayBuffer | Uint8Array;
+    latin?: ArrayBuffer | Uint8Array;
   },
 ): Promise<{ fonts: FontSet; useCJK: boolean }> {
   if (!cjkFontBytes) {
@@ -547,10 +567,11 @@ async function buildFontSet(
       return undefined; // variant unusable → degrade to regular downstream
     }
   };
-  const [bold, italic, boldItalic] = await Promise.all([
+  const [bold, italic, boldItalic, latin] = await Promise.all([
     tryEmbed(variants?.bold),
     tryEmbed(variants?.italic),
     tryEmbed(variants?.boldItalic),
+    tryEmbed(variants?.latin),
   ]);
   return {
     fonts: {
@@ -558,6 +579,7 @@ async function buildFontSet(
       ...(bold ? { bold } : {}),
       ...(italic ? { italic } : {}),
       ...(boldItalic ? { boldItalic } : {}),
+      ...(latin ? { latin } : {}),
     },
     useCJK,
   };
@@ -674,19 +696,67 @@ function renderParagraph(
       continue;
     }
     try {
-      page.drawText(line, {
-        x: p.x0,
-        y: baselineY,
-        size,
-        font,
-        color: fillColor,
-      });
+      // Mixed-font rendering: when a Latin font is available, split the line
+      // into CJK and Latin runs and draw each with its own font (Latin text gets
+      // a proper Latin typeface instead of the CJK font's Latin glyphs). Falls
+      // back to a single-font drawText when no Latin font is set.
+      if (fonts.latin) {
+        drawLineMixed(page, line, p.x0, baselineY, size, font, fonts.latin, fillColor);
+      } else {
+        page.drawText(line, {
+          x: p.x0,
+          y: baselineY,
+          size,
+          font,
+          color: fillColor,
+        });
+      }
     } catch {
       // Glyph missing in StandardFonts (e.g. CJK) — skip silently; Phase 2 font embedding fixes this.
     }
     baselineY -= size * lh;
   }
   if (linesClipped > 0) stats.overflowed++;
+}
+
+/**
+ * Draw a single line split into CJK and Latin runs, each with its own font.
+ *
+ * The line is walked left-to-right; maximal runs of CJK characters (per
+ * `isCJK`) use `cjkFont`, maximal runs of non-CJK characters use `latinFont`.
+ * Each run is drawn at an x offset accumulated by the previous run's measured
+ * width, so the segments concatenate seamlessly on the same baseline.
+ *
+ * This is render-only — line wrapping (`wrapTextMixed`) still measures with a
+ * single base font, which is close enough for wrapping decisions; only the
+ * final paint splits by script for correct per-font glyphs.
+ */
+function drawLineMixed(
+  page: ReturnType<PDFDocument["addPage"]>,
+  line: string,
+  x: number,
+  y: number,
+  size: number,
+  cjkFont: PDFFont,
+  latinFont: PDFFont,
+  color: ReturnType<typeof rgb>,
+): void {
+  let cursorX = x;
+  let i = 0;
+  while (i < line.length) {
+    const cjkRun = isCJK(line[i]);
+    let j = i + 1;
+    while (j < line.length && isCJK(line[j]) === cjkRun) j++;
+    const seg = line.slice(i, j);
+    const font = cjkRun ? cjkFont : latinFont;
+    try {
+      page.drawText(seg, { x: cursorX, y, size, font, color });
+    } catch {
+      /* glyph missing in this font — skip segment silently */
+    }
+    cursorX += font.widthOfTextAtSize(seg, size);
+    i = j;
+  }
 }
 
 /** Single-line fast path + multi-line CJK-aware wrap. */

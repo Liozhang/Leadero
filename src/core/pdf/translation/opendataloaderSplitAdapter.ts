@@ -58,7 +58,11 @@ import { renderLayoutPreserving, renderOverlayTranslated } from "./LayoutPreserv
 import { mergePageBytes } from "./pdfMerge";
 import { importTranslatedBytes } from "./translatedAttachment";
 import { getPrefDynamic } from "../../../utils/prefs";
-import { systemChineseFontPaths } from "../platform";
+import {
+  fontLangForTarget,
+  isCjkTarget,
+  readFontBytesForLang,
+} from "../platform";
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -73,72 +77,96 @@ export interface OdlSplitResult {
   splitTabID: string | null;
 }
 
-// ─── Asset resolution (CJK font) ─────────────────────────────────────
+// ─── Font resolution (per target language + Latin) ───────────────────
 
 /**
- * Resolve the Noto Sans SC font for CJK glyph embedding. Tries the production
- * cache dir first, then a dev/test fixtures fallback (scaffold test profiles
- * are reset each run). Returns null when absent — the renderer then degrades to
- * Helvetica (Latin renders, CJK becomes '?').
+ * Resolve the CJK font for a translation target language, preferring a
+ * user-placed asset in `{DataDir}/leadero/translation-assets/`, then the
+ * OS system-default font for that script (via the shared platform module).
+ *
+ * `assetsFilename` is the conventional name a user may drop into the assets
+ * dir to OVERRIDE the system font (e.g. "NotoSansSC.ttf"). It's optional —
+ * when absent we fall through to the system default.
  */
-function fontCandidatePaths(filename: string): string[] {
-  const candidates: string[] = [];
-  try {
-    const dataDir = (Zotero as any).DataDirectory?.dir;
-    if (dataDir)
-      candidates.push(`${dataDir}/leadero/translation-assets/${filename}`);
-  } catch {
-    /* ignore */
+async function resolveCjkFont(
+  targetLanguage: string,
+  assetsFilename: string,
+): Promise<ArrayBuffer | null> {
+  // 1. User-placed override in the assets dir.
+  const IOUtils = (globalThis as any).IOUtils;
+  if (IOUtils) {
+    try {
+      const dataDir = (Zotero as any).DataDirectory?.dir;
+      if (dataDir) {
+        const p = `${dataDir}/leadero/translation-assets/${assetsFilename}`;
+        if (await IOUtils.exists(p)) {
+          const bytes: Uint8Array = await IOUtils.read(p);
+          return bytes.buffer as ArrayBuffer;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
   }
-  // System Chinese fonts (Windows/macOS/Linux) — from the shared platform
-  // module, which uses reliable OS detection (Zotero.isWin/isMac, NOT
-  // process.platform). See core/pdf/platform.ts.
-  try {
-    const sys = systemChineseFontPaths();
-    if (sys.length) candidates.push(...sys);
-  } catch {
-    /* ignore */
-  }
-  return candidates;
+  // 2. System-default font for this language's script (zh/ja/ko).
+  const lang = fontLangForTarget(targetLanguage);
+  return readFontBytesForLang(lang);
 }
 
-async function readFontBytes(filename: string): Promise<ArrayBuffer | null> {
+/**
+ * Map a target language to the conventional user-override filename and a
+ * human-readable script label (for warnings).
+ */
+function cjkFontDescriptor(
+  targetLanguage: string,
+): { filename: string; label: string } | null {
+  const lang = fontLangForTarget(targetLanguage);
+  switch (lang) {
+    case "zh":
+      return { filename: "NotoSansSC.ttf", label: "中文字体" };
+    case "ja":
+      return { filename: "NotoSansJP.ttf", label: "日文字体" };
+    case "ko":
+      return { filename: "NotoSansKR.ttf", label: "韩文字体" };
+    default:
+      return null; // non-CJK target — no CJK font needed
+  }
+}
+
+/**
+ * Resolve bold/italic CJK variants a user may have placed in the assets dir.
+ * Conventional names mirror the regular font (e.g. NotoSansSC-Bold.ttf). Each
+ * is optional; when absent the renderer degrades to regular for that style.
+ * System fonts don't supply these, so only user-placed assets are checked.
+ */
+async function readCjkVariants(
+  targetLanguage: string,
+): Promise<{ bold: ArrayBuffer | null; italic: ArrayBuffer | null; boldItalic: ArrayBuffer | null }> {
   const IOUtils = (globalThis as any).IOUtils;
-  if (!IOUtils) return null;
-  for (const p of fontCandidatePaths(filename)) {
+  const dataDir = (Zotero as any).DataDirectory?.dir;
+  if (!IOUtils || !dataDir) {
+    return { bold: null, italic: null, boldItalic: null };
+  }
+  const desc = cjkFontDescriptor(targetLanguage);
+  const stem = desc ? desc.filename.replace(/\.ttf$/i, "") : "NotoSansSC";
+  const readIfExists = async (name: string): Promise<ArrayBuffer | null> => {
     try {
+      const p = `${dataDir}/leadero/translation-assets/${name}`;
       if (await IOUtils.exists(p)) {
         const bytes: Uint8Array = await IOUtils.read(p);
         return bytes.buffer as ArrayBuffer;
       }
     } catch {
-      /* try next */
+      /* ignore */
     }
-  }
-  return null;
-}
-
-/**
- * Resolve the regular CJK font plus any Bold/Italic variants present in the
- * cache dir. Each variant is optional: when the file is absent the renderer
- * silently degrades to regular for that style. The conventional filenames are
- * `NotoSansSC.ttf` (regular), `NotoSansSC-Bold.ttf`, `-Italic.ttf`,
- * `-BoldItalic.ttf`. Users opt into bold/italic recovery simply by placing the
- * extra TTFs in `{DataDir}/leadero/translation-assets/`.
- */
-async function readFontVariants(): Promise<{
-  regular: ArrayBuffer | null;
-  bold: ArrayBuffer | null;
-  italic: ArrayBuffer | null;
-  boldItalic: ArrayBuffer | null;
-}> {
-  const [regular, bold, italic, boldItalic] = await Promise.all([
-    readFontBytes("NotoSansSC.ttf"),
-    readFontBytes("NotoSansSC-Bold.ttf"),
-    readFontBytes("NotoSansSC-Italic.ttf"),
-    readFontBytes("NotoSansSC-BoldItalic.ttf"),
+    return null;
+  };
+  const [bold, italic, boldItalic] = await Promise.all([
+    readIfExists(`${stem}-Bold.ttf`),
+    readIfExists(`${stem}-Italic.ttf`),
+    readIfExists(`${stem}-BoldItalic.ttf`),
   ]);
-  return { regular, bold, italic, boldItalic };
+  return { bold, italic, boldItalic };
 }
 
 // ─── Translator (bypasses translateText for formula-preserving prompt) ──
@@ -247,17 +275,23 @@ export async function translateAndSplitWithOpenDataLoader(
   }
 
   // 4. Resolve target language (from pref, default zh-CN) and load CJK font +
-  //    optional Bold/Italic variants. Warn loudly if the CJK font is missing
-  //    for a CJK target — without it every glyph becomes '?' then '…'.
+  //    Resolve the CJK font for the target script (zh/ja/ko) + a Latin font for
+  //    English runs, plus optional Bold/Italic variants. Warn loudly if the CJK
+  //    font is missing for a CJK target — without it every glyph becomes '?'.
   const targetLanguage =
     (getPrefDynamic("translation.targetLanguage") as string | undefined) || "zh-CN";
-  const fontVariants = await readFontVariants();
-  const cjkFontBytes = fontVariants.regular;
-  const isCjkTarget = /^(zh|ja|ko)/i.test(targetLanguage);
-  if (!cjkFontBytes && isCjkTarget) {
+  const cjkDesc = cjkFontDescriptor(targetLanguage);
+  const cjkFontBytes = cjkDesc
+    ? await resolveCjkFont(targetLanguage, cjkDesc.filename)
+    : null;
+  // Latin font is always resolved — used for the Latin runs in mixed paragraphs
+  // (and as the sole font when the target is itself Latin).
+  const latinFontBytes = await readFontBytesForLang("latin");
+  const fontVariants = await readCjkVariants(targetLanguage);
+  if (!cjkFontBytes && isCjkTarget(targetLanguage) && cjkDesc) {
     onProgress(
-      "⚠️ 未找到中文字体 NotoSansSC.ttf — 译文将显示为问号。请将字体放入 " +
-        `${(Zotero as any).DataDirectory?.dir || "<数据目录>"}/leadero/translation-assets/`,
+      `⚠️ 未找到${cjkDesc.label}（${cjkDesc.filename} 或系统默认字体）— 译文将显示为问号。` +
+        `请将字体放入 ${(Zotero as any).DataDirectory?.dir || "<数据目录>"}/leadero/translation-assets/`,
     );
   }
 
@@ -323,6 +357,7 @@ export async function translateAndSplitWithOpenDataLoader(
       {
         targetLanguage,
         ...(cjkFontBytes ? { cjkFontBytes } : {}),
+        ...(latinFontBytes ? { latinFontBytes } : {}),
         ...(fontVariants.bold ? { boldFontBytes: fontVariants.bold } : {}),
         ...(fontVariants.italic
           ? { italicFontBytes: fontVariants.italic }
@@ -346,6 +381,7 @@ export async function translateAndSplitWithOpenDataLoader(
           pageWidth: pageSizes[i].width,
           pageHeight: pageSizes[i].height,
           ...(cjkFontBytes ? { cjkFontBytes } : {}),
+          ...(latinFontBytes ? { latinFontBytes } : {}),
           ...(fontVariants.bold ? { boldFontBytes: fontVariants.bold } : {}),
           ...(fontVariants.italic
             ? { italicFontBytes: fontVariants.italic }
