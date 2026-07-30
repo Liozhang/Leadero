@@ -50,3 +50,40 @@ test/fixtures/*.ttf
 
 # ZCode CLI local data
 .zcode/
+
+# One-off debug / refactor scripts and transient test/tsc output dumps.
+# These accumulate during iterative debugging (e.g. fix-reporter-v*.py,
+# patch-scaffold-v*.py, zotero-test-run*.txt, tsc_errors*.txt) and must not
+# be committed — the canonical tooling lives under scripts/.
+/debug-file.py
+/extract_mocha_setup.py
+/find_block.py
+/fix-reporter.py
+/fix-reporter-final.py
+/fix-reporter-v2.py
+/fix-reporter-v3.py
+/fix-reporter-v4.py
+/fix-reporter-v5.py
+/fix-reporter-v6.py
+/fix-reporter-v7.py
+/fix-reporter-v8.py
+/fix-reporter-v9.py
+/patch-fail-handler.py
+/patch-fail-targeted.py
+/patch-reporter-clean.py
+/patch-reporter-final.py
+/patch-reporter-v2.py
+/patch-reporter-v3.py
+/patch-reporter-v4.py
+/patch-scaffold.py
+/patch-scaffold-v2.py
+/patch-scaffold-v3.py
+/patch-testhttp.py
+/patch_mocha_reporter.py
+/test-output*.txt
+/test-final.txt
+/test-latest.txt
+/test-summary.txt
+/filelist.txt
+/tsc_errors*.txt
+/zotero-test-run*.txt

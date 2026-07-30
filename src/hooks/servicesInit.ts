@@ -51,6 +51,18 @@ import {} from "../core/entityTracking";
 
 export async function servicesInit(): Promise<void> {
 
+  // Run versioned pref migrations before any service reads prefs. prefs.js only
+  // sets defaults for missing keys; this transforms existing pref values when
+  // the config structure changes across releases (Requirement 7). Safe every
+  // startup — no-op once at the current version. Must never throw (guarded
+  // internally) so it can't break host startup.
+  try {
+    const { migratePrefs } = await import("../utils/prefMigrations");
+    migratePrefs();
+  } catch (e) {
+    Zotero.debug(`[Leadero] Pref migration dispatch failed (non-fatal): ${e}`);
+  }
+
   // Register all services with AppStateManager for health tracking
   const allServices = [
     "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
