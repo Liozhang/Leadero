@@ -39,4 +39,25 @@ export default defineConfig({
     //   - `Zotero` is provided by the host app; unit tests stub the bits we use.
     setupFiles: ["test-node/vitest-setup.ts"],
   },
+  coverage: {
+    // Only vitest-reachable tests (tests/ + test-node/) can be measured; the
+    // mocha specs in test/ run inside real Zotero and aren't instrumentable by
+    // v8. Baseline is intentionally modest given the test-to-source ratio and
+    // ratchets up over time toward the 85% target.
+    provider: "v8",
+    reporter: ["text", "json", "html"],
+    include: ["src/**/*.ts", "src/**/*.tsx"],
+    exclude: [
+      "src/**/*.d.ts",
+      "src/**/index.ts",
+      "src/**/fixtures/**",
+      "src/**/__tests__/**",
+    ],
+    thresholds: {
+      lines: 20,
+      functions: 20,
+      branches: 15,
+      statements: 20,
+    },
+  },
 });

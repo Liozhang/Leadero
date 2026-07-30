@@ -14,6 +14,12 @@
  */
 const expect = window.expect;
 
+// Per-run unique suffix so leftover rows from a previous crashed run can never
+// collide with this run's UNIQUE-constrained keys. Combined with the afterEach
+// "Test%" / "TestBealls%" cleanup (which catches any static-prefix residue),
+// this eliminates the cross-run UNIQUE-constraint flakes documented below.
+const RUN_SUFFIX = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
 // Wrap all Plan 1 store tests in a top-level describe so afterEach only fires
 // for tests in this file. Test residue accumulates in the user's persistent
 // Zotero DB across runs and causes UNIQUE-constraint flakes.
@@ -44,15 +50,16 @@ describe("datasource stores (Plan 1)", function () {
         `DELETE FROM leadero_bealls_metrics WHERE metric_name LIKE ?`,
         ["TestBealls%"],
       );
-    } catch {
-      /* ignore */
+    } catch (e) {
+      // Gecko test env may swallow errors — log so cleanup failures surface.
+      Zotero.debug(`[Leadero test] datasource afterEach cleanup error: ${e}`);
     }
   });
 
   describe("JCRStore new API", function () {
     this.timeout(30000);
 
-    const TEST_PREFIX = "TestStoreAPI";
+    const TEST_PREFIX = `TestStoreAPI-${RUN_SUFFIX}`;
 
     beforeEach(async function () {
       try {
@@ -60,8 +67,9 @@ describe("datasource stores (Plan 1)", function () {
           `DELETE FROM leadero_impact_factors WHERE journal_name LIKE ?`,
           [`${TEST_PREFIX}%`],
         );
-      } catch {
-        // Gecko test env may swallow errors — ignore cleanup failures
+      } catch (e) {
+        // Gecko test env may swallow errors — log so cleanup failures surface.
+        Zotero.debug(`[Leadero test] JCR beforeEach cleanup error: ${e}`);
       }
     });
 
@@ -253,7 +261,7 @@ describe("datasource stores (Plan 1)", function () {
   describe("CASSStore new API", function () {
     this.timeout(30000);
 
-    const TEST_PREFIX = "TestStoreAPI-CASS";
+    const TEST_PREFIX = `TestStoreAPI-CASS-${RUN_SUFFIX}`;
 
     beforeEach(async function () {
       try {
@@ -261,8 +269,9 @@ describe("datasource stores (Plan 1)", function () {
           `DELETE FROM leadero_cass_quartiles WHERE journal_name LIKE ?`,
           [`${TEST_PREFIX}%`],
         );
-      } catch {
-        // Gecko test env may swallow errors — ignore cleanup failures
+      } catch (e) {
+        // Gecko test env may swallow errors — log so cleanup failures surface.
+        Zotero.debug(`[Leadero test] CASS beforeEach cleanup error: ${e}`);
       }
     });
 
@@ -457,7 +466,7 @@ describe("datasource stores (Plan 1)", function () {
   describe("WarningListStore new API", function () {
     this.timeout(30000);
 
-    const TEST_PREFIX = "TestStoreAPI-Warn";
+    const TEST_PREFIX = `TestStoreAPI-Warn-${RUN_SUFFIX}`;
 
     beforeEach(async function () {
       try {
@@ -465,8 +474,9 @@ describe("datasource stores (Plan 1)", function () {
           `DELETE FROM leadero_journal_warnings WHERE journal_name LIKE ?`,
           [`${TEST_PREFIX}%`],
         );
-      } catch {
-        // Gecko test env may swallow errors — ignore cleanup failures
+      } catch (e) {
+        // Gecko test env may swallow errors — log so cleanup failures surface.
+        Zotero.debug(`[Leadero test] Warning beforeEach cleanup error: ${e}`);
       }
     });
 
@@ -628,22 +638,25 @@ describe("datasource stores (Plan 1)", function () {
   describe("BeallsListStore new API", function () {
     this.timeout(30000);
 
+    const BEALLS_PREFIX = `TestBealls-${RUN_SUFFIX}`;
+
     beforeEach(async function () {
       try {
         await Zotero.DB.queryAsync(
           `DELETE FROM leadero_bealls_journals WHERE journal_name LIKE ?`,
-          ["TestBealls%"],
+          [`${BEALLS_PREFIX}%`],
         );
         await Zotero.DB.queryAsync(
           `DELETE FROM leadero_bealls_publishers WHERE publisher_name LIKE ?`,
-          ["TestBealls%"],
+          [`${BEALLS_PREFIX}%`],
         );
         await Zotero.DB.queryAsync(
           `DELETE FROM leadero_bealls_metrics WHERE metric_name LIKE ?`,
-          ["TestBealls%"],
+          [`${BEALLS_PREFIX}%`],
         );
-      } catch {
-        // Gecko test env may swallow errors — ignore cleanup failures
+      } catch (e) {
+        // Gecko test env may swallow errors — log so cleanup failures surface.
+        Zotero.debug(`[Leadero test] Bealls beforeEach cleanup error: ${e}`);
       }
     });
 
@@ -655,20 +668,20 @@ describe("datasource stores (Plan 1)", function () {
       const store = await getStore();
 
       const j = await store.insert("journals", {
-        journal_name: "TestBealls J1",
+        journal_name: `${BEALLS_PREFIX} J1`,
         journal_url: "http://x",
         category: "standalone",
       });
       expect(j.status).to.equal("inserted");
 
       const p = await store.insert("publishers", {
-        publisher_name: "TestBealls P1",
+        publisher_name: `${BEALLS_PREFIX} P1`,
         publisher_url: "http://y",
       });
       expect(p.status).to.equal("inserted");
 
       const m = await store.insert("metrics", {
-        metric_name: "TestBealls M1",
+        metric_name: `${BEALLS_PREFIX} M1`,
         metric_url: "http://z",
       });
       expect(m.status).to.equal("inserted");
@@ -677,21 +690,21 @@ describe("datasource stores (Plan 1)", function () {
     it("clear(table) only clears one table", async function () {
       const store = await getStore();
       await store.insert("journals", {
-        journal_name: "TestBealls J2",
+        journal_name: `${BEALLS_PREFIX} J2`,
         category: "standalone",
       });
-      await store.insert("publishers", { publisher_name: "TestBealls P2" });
+      await store.insert("publishers", { publisher_name: `${BEALLS_PREFIX} P2` });
 
       const result = await store.clear(
         "journals",
-        `journal_name = 'TestBealls J2'`,
+        `journal_name = '${BEALLS_PREFIX} J2'`,
       );
       expect(result.deleted).to.equal(1);
 
       // publishers should be untouched
       const pubs = await Zotero.DB.queryAsync(
         `SELECT * FROM leadero_bealls_publishers WHERE publisher_name LIKE ?`,
-        ["TestBealls%"],
+        [`${BEALLS_PREFIX}%`],
       );
       expect(pubs.length).to.equal(1);
     });
@@ -699,16 +712,16 @@ describe("datasource stores (Plan 1)", function () {
     it("clearAll clears all three tables", async function () {
       const store = await getStore();
       await store.insert("journals", {
-        journal_name: "TestBealls J3",
+        journal_name: `${BEALLS_PREFIX} J3`,
         category: "standalone",
       });
-      await store.insert("publishers", { publisher_name: "TestBealls P3" });
-      await store.insert("metrics", { metric_name: "TestBealls M3" });
+      await store.insert("publishers", { publisher_name: `${BEALLS_PREFIX} P3` });
+      await store.insert("metrics", { metric_name: `${BEALLS_PREFIX} M3` });
 
       const result = await store.clearAll({
-        journalsWhere: `journal_name = 'TestBealls J3'`,
-        publishersWhere: `publisher_name = 'TestBealls P3'`,
-        metricsWhere: `metric_name = 'TestBealls M3'`,
+        journalsWhere: `journal_name = '${BEALLS_PREFIX} J3'`,
+        publishersWhere: `publisher_name = '${BEALLS_PREFIX} P3'`,
+        metricsWhere: `metric_name = '${BEALLS_PREFIX} M3'`,
       });
       expect(result.journals).to.equal(1);
       expect(result.publishers).to.equal(1);
