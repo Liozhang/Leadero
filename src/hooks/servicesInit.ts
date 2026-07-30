@@ -616,13 +616,16 @@ export async function servicesInit(): Promise<void> {
   }
 
   // Expose tracking classes on addon for test access (Zotero.Leadero.tracking)
-  (_globalThis as any).addon.tracking = {
+  _globalThis.addon.tracking = {
     ChangeTracker,
     Store: TrackingStore,
   };
 
-  // Expose cleanup stores on addon for test access (Zotero.Leadero.cleanup)
-  (_globalThis as any).addon.cleanup = {
+  // Expose cleanup stores on addon for test access (Zotero.Leadero.cleanup).
+  // The destructure above yields a widened union (every store default shares
+  // one inferred type from .map(m => m.default)), so the cast here reflects
+  // the known runtime types rather than fighting the inference.
+  _globalThis.addon.cleanup = {
     noteVersionStore,
     tokenUsageStore,
     readingTimeStore,
@@ -630,10 +633,10 @@ export async function servicesInit(): Promise<void> {
     SessionRepo,
     protocolStore: ProtocolStore,
     pipelineStore: PipelineStore,
-  };
+  } as NonNullable<typeof _globalThis.addon.cleanup>;
 
   // Expose attachmentDedupe for test access (Zotero.Leadero.attachmentDedupe)
-  (_globalThis as any).addon.attachmentDedupe = {
+  _globalThis.addon.attachmentDedupe = {
     scanDuplicatePdfsInItem,
     executeDedupePlan,
   };
@@ -641,21 +644,21 @@ export async function servicesInit(): Promise<void> {
   // Expose PDF translation pipeline pieces for test access (Zotero.Leadero.pdfTranslation).
   // The rasterizer + detector are the Zotero-integration-critical pieces verified by
   // test/rasterize-zotero-integration.spec.js (pdf.js render under SpiderMonkey).
-  (_globalThis as any).addon.pdfTranslation = {
+  _globalThis.addon.pdfTranslation = {
     zoteroPdfRasterizer,
     disposeRasterizer,
     DocLayoutOnnxDetector,
   };
 
   // Expose split-view reader for test access (Zotero.Leadero.splitView).
-  (_globalThis as any).addon.splitView = {
+  _globalThis.addon.splitView = {
     openSplitView,
     cleanupTabResources,
     getSplitTabState,
   };
 
   // Expose the translate→split orchestrator for test access.
-  (_globalThis as any).addon.splitTranslate = {
+  _globalThis.addon.splitTranslate = {
     orchestrateSplitTranslate,
     translateAndSplitWithOpenDataLoader,
   };
@@ -680,7 +683,7 @@ export async function servicesInit(): Promise<void> {
   // P0-B: Expose InstitutionalLoginManager for test + UI access (Zotero.Leadero.institutionalLogin)
   // 实例方法（startLogin/logout/restoreFromKeychain/isLoggedIn/getCookieContextId）在原型上；
   // 独立函数（persistCookies/loadPersistedCookies/detectLoginSuccess/buildLoginUrl）挂为 own 属性。
-  (_globalThis as any).addon.institutionalLogin = Object.assign(institutionalManager, {
+  _globalThis.addon.institutionalLogin = Object.assign(institutionalManager, {
     persistCookies,
     loadPersistedCookies,
     detectLoginSuccess,
@@ -688,7 +691,7 @@ export async function servicesInit(): Promise<void> {
   });
 
   // Expose OpenDataLoader PDF helpers for runtime tests (Zotero.Leadero.opendataloaderPdf)
-  (_globalThis as any).addon.opendataloaderPdf = {
+  _globalThis.addon.opendataloaderPdf = {
     checkHealth: () => odlClientMod.checkHealth(),
     parseItemPdfToMarkdown: (itemId: number, options?: any) =>
       odlParserMod.parseItemPdfToMarkdown(itemId, options),

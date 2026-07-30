@@ -40,6 +40,58 @@ class Addon {
     Store: typeof import('./core/tracking/TrackingStore');
   };
 
+  // ── Runtime-injected test/debug namespaces ───────────────────────────
+  // These are assigned in servicesInit.ts via (_globalThis as any).addon.X.
+  // Declared here (matching addon.d.ts) so the type system covers them
+  // instead of leaving them as implicit `any`. All optional — only present
+  // after servicesInit completes.
+
+  /** Cleanup/version stores exposed for integration tests. */
+  public cleanup?: {
+    noteVersionStore: typeof import('./core/notes/NoteVersionStore').default;
+    tokenUsageStore: typeof import('./core/ai/TokenUsageStore').default;
+    readingTimeStore: typeof import('./core/reading/ReadingTimeStore').default;
+    domainEntityStore: typeof import('./core/discovery/DomainEntityStore').default;
+    SessionRepo: typeof import('./core/memory/chat/SessionRepo');
+    protocolStore: typeof import('./core/protocol/ProtocolStore').default;
+    pipelineStore: typeof import('./core/protocol/PipelineStore').default;
+  };
+
+  /** PDF attachment dedupe helpers exposed for tests. */
+  public attachmentDedupe?: {
+    scanDuplicatePdfsInItem: typeof import('./core/zotero/attachmentDedupe').scanDuplicatePdfsInItem;
+    executeDedupePlan: typeof import('./core/zotero/attachmentDedupe').executeDedupePlan;
+  };
+
+  /** PDF translation pipeline pieces exposed for runtime tests. */
+  public pdfTranslation?: {
+    zoteroPdfRasterizer: typeof import('./core/pdf/translation/ZoteroPdfRasterizer').zoteroPdfRasterizer;
+    disposeRasterizer: typeof import('./core/pdf/translation/ZoteroPdfRasterizer').disposeRasterizer;
+    DocLayoutOnnxDetector: typeof import('./core/pdf/layout/DocLayoutOnnxDetector').DocLayoutOnnxDetector;
+  };
+
+  /** Split-view reader entry points exposed for tests. */
+  public splitView?: {
+    openSplitView: typeof import('./core/pdf/splitview/splitViewFactory').openSplitView;
+    cleanupTabResources: typeof import('./core/pdf/splitview/splitViewFactory').cleanupTabResources;
+    getSplitTabState: typeof import('./core/pdf/splitview/splitViewFactory').getSplitTabState;
+  };
+
+  /** Translate→split orchestrator exposed for tests. */
+  public splitTranslate?: {
+    orchestrateSplitTranslate: typeof import('./core/pdf/translation/splitTranslateOrchestrator').orchestrateSplitTranslate;
+    translateAndSplitWithOpenDataLoader: typeof import('./core/pdf/translation/opendataloaderSplitAdapter').translateAndSplitWithOpenDataLoader;
+  };
+
+  /** Institutional login manager + helpers exposed for test/UI access. */
+  public institutionalLogin?: object;
+
+  /** OpenDataLoader PDF helpers exposed for runtime tests. */
+  public opendataloaderPdf?: {
+    checkHealth: () => Promise<any>;
+    parseItemPdfToMarkdown: (itemId: number, options?: any) => Promise<any>;
+  };
+
   constructor() {
     this.data = {
       alive: true,
