@@ -38,6 +38,7 @@ import { mergePageBytes } from "./pdfMerge";
 import { importTranslatedBytes } from "./translatedAttachment";
 import { openSplitView } from "../splitview/splitViewFactory";
 import { getPrefDynamic } from "../../../utils/prefs";
+import { systemChineseFontPaths } from "../platform";
 
 // ─── Asset cache resolution ───────────────────────────────────────────
 
@@ -60,6 +61,13 @@ function assetCandidatePaths(filename: string): string[] {
     const dataDir = (Zotero as any).DataDirectory?.dir;
     if (dataDir)
       candidates.push(`${dataDir}/leadero/translation-assets/${filename}`);
+  } catch {
+    /* ignore */
+  }
+  // System Chinese fonts (same list as opendataloaderSplitAdapter).
+  try {
+    const sys = systemChineseFontPaths();
+    if (sys.length) candidates.push(...sys);
   } catch {
     /* ignore */
   }

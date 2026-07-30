@@ -37,16 +37,39 @@ export interface SplitTabState {
   /** Current split ratio in [0.1, 0.9] — left share of total width. */
   splitRatio: number;
 
-  // ── Scroll sync state (splitView.ts startSyncPolling + syncViews) ──
-  /** Primary side whose scroll drives the secondary. */
-  primarySide: SplitSide;
-  lastPrimaryScroll: { top: number; left: number };
+  // ── Scroll sync state ──
   /** True while dragging the resizer / zooming — pauses sync. */
   syncPaused: boolean;
-  scrollHandler: ((e: Event) => void) | null;
-  scrollHandlerEl: any;
-  scrollSyncRAFPending: boolean;
-  lastScrollSyncTime: number;
+
+  // Fraction-based scroll mirroring (two-tier):
+  //   FAST PATH — a 'scroll' listener injected INTO pdf.js's content realm
+  //   (via Cu.exportFunction) on each pane's #viewerContainer. Scroll events
+  //   don't cross realms, but a content-side listener can call a chrome
+  //   callback, so this fires on every wheel/scrollbar drag in real time and
+  //   calls requestSync().
+  //   SLOW PATH — a ~400ms backstop interval, in case injection failed or an
+  //   event was missed.
+  //   doSyncCheck reads each pane's getScrollFraction() (0-1 of scroll range),
+  //   and mirrors whichever side moved to the other via setScrollFraction().
+  //   Mirroring scrollTop by fraction is INSTANT (no animation), crosses pages
+  //   automatically, and needs no page-number bookkeeping — fixing both the lag
+  //   (no _setState smooth-scroll) and the cross-page breakage (no blending of
+  //   a real-time page with a debounced offset into an impossible state).
+  /** Reentrancy guard: our own setScrollFraction is propagating (prevents the
+   *  target's scroll event from echoing back as a "user move"). */
+  mirrorGuard: boolean;
+  /** A doSyncCheck is already scheduled on the next rAF/timer (debounce). */
+  syncScheduled: boolean;
+  /** Last fraction read from each side, for change detection. */
+  lastLeftFraction: number | null;
+  lastRightFraction: number | null;
+  /** Tracked slow-path interval id (for cleanup). */
+  syncIntervalId: number | null;
+  /** rAF id of a scheduled fast-path check (for cleanup). */
+  syncRAFId: number | null;
+  /** Cleanup functions returned by installScrollTrigger on each pane. */
+  leftTriggerCleanup: (() => void) | null;
+  rightTriggerCleanup: (() => void) | null;
 
   // ── Tracked resources for leak-free cleanup ──
   eventListeners: Array<{
@@ -107,6 +130,25 @@ export interface ReaderPaneAdapter {
   getPreciseState(): { pageIndex: number; scale: number; top: number; left: number } | null;
   /** Apply precise view state to this pane (jump to page + offset). */
   applyPreciseState(state: { pageIndex: number; scale: number; top: number; left: number }): Promise<void>;
+  /**
+   * Read this pane's scroll position as a 0-1 fraction of its scrollable range.
+   * Used for fraction-based mirror sync (instant, crosses pages automatically,
+   * no _setState smooth-scroll animation). Returns null if not scrollable.
+   */
+  getScrollFraction(): number | null;
+  /**
+   * Set this pane's scroll position from a 0-1 fraction. Instant (writes
+   * scrollTop directly, no animation). Returns false if not applicable.
+   */
+  setScrollFraction(fraction: number): boolean;
+  /**
+   * Inject a 'scroll' listener into this pane's pdf.js content realm
+   * (#viewerContainer). Scroll events don't cross realms, so we attach the
+   * listener on the content side and have it call back into chrome via a
+   * Cu.exportFunction'd callback. Returns a cleanup fn that removes the
+   * listener, or null if the container wasn't reachable.
+   */
+  installScrollTrigger(onScroll: () => void): (() => void) | null;
   zoomIn(): void;
   zoomOut(): void;
   zoomReset(): void;

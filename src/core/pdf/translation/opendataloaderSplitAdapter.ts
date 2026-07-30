@@ -58,6 +58,7 @@ import { renderLayoutPreserving, renderOverlayTranslated } from "./LayoutPreserv
 import { mergePageBytes } from "./pdfMerge";
 import { importTranslatedBytes } from "./translatedAttachment";
 import { getPrefDynamic } from "../../../utils/prefs";
+import { systemChineseFontPaths } from "../platform";
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -86,6 +87,15 @@ function fontCandidatePaths(filename: string): string[] {
     const dataDir = (Zotero as any).DataDirectory?.dir;
     if (dataDir)
       candidates.push(`${dataDir}/leadero/translation-assets/${filename}`);
+  } catch {
+    /* ignore */
+  }
+  // System Chinese fonts (Windows/macOS/Linux) — from the shared platform
+  // module, which uses reliable OS detection (Zotero.isWin/isMac, NOT
+  // process.platform). See core/pdf/platform.ts.
+  try {
+    const sys = systemChineseFontPaths();
+    if (sys.length) candidates.push(...sys);
   } catch {
     /* ignore */
   }

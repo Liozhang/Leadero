@@ -76,9 +76,12 @@ export function buildReaderConfig(item: any, opts: ReaderConfigOptions = {}): Re
     onOpenContextMenu: (params: { x: number; y: number }) => {
       opts.onOpenContextMenu?.(params);
     },
-    // view-state callback: reader calls this on every scroll/page change (debounced).
-    // This is the reliable sync channel — it fires from inside the content realm
-    // (no cross-realm scroll event issues). See startViewStateSync in splitViewFactory.
+    // view-state callback: reader calls this on page change (debounced). It fires
+    // from inside the content realm, so it crosses realms safely (no cross-realm
+    // scroll-event issues). NOTE: it fires on page-flip but NOT reliably on
+    // within-page scrollbar drag — so split-view sync is driven by a polling
+    // loop (startSyncLoop in splitViewFactory), and this callback just nudges
+    // that loop to run an immediate check on a page change.
     onChangeViewState: (state: any) => {
       opts.onChangeViewState?.(state);
     },

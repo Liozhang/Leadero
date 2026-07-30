@@ -92,12 +92,16 @@ export class ReaderPane implements ReaderPaneAdapter {
     });
   }
 
-  /** Poll up to 10s for the content-side _reader to appear. */
+  /**
+   * Poll up to 10s for the content-side _reader to appear. createReader() sets
+   * _reader quickly once it resolves; the short 15ms poll interval keeps latency
+   * low (the old 50ms interval added up to 50ms of dead time per reader).
+   */
   private async waitForInternalReader(): Promise<void> {
     const start = Date.now();
     while (Date.now() - start < 10000) {
       if (this.getInternalReader()) return;
-      await (Zotero as any).Promise.delay(50);
+      await (Zotero as any).Promise.delay(15);
     }
   }
 
@@ -152,6 +156,99 @@ export class ReaderPane implements ReaderPaneAdapter {
     };
   }
 
+  /**
+   * Read this pane's scroll position as a 0-1 fraction of its scrollable range.
+   * Returns null if the container isn't reachable or has no scroll range.
+   */
+  getScrollFraction(): number | null {
+    const el = this.getScrollContainer();
+    if (!el) return null;
+    const max = el.scrollHeight - el.clientHeight;
+    if (!isFinite(max) || max <= 0) return null;
+    return el.scrollTop / max;
+  }
+
+  /**
+   * Set this pane's scroll position as a fraction of its scrollable range.
+   *
+   * This is the apply side of fraction-based scroll mirroring (getScrollFraction
+   * / setScrollFraction). Unlike applyPreciseState — which goes through pdf.js's
+   * _setState → scrollPageIntoView and (a) runs a smooth-scroll ANIMATION that
+   * adds perceptible lag, and (b) mis-blends a real-time page number with a
+   * debounced top offset into an impossible state — setting scrollTop directly
+   * is instantaneous and crosses pages automatically. We clamp to [0,1] and
+   * read live bounds at apply time so it stays correct after resizer drags.
+   *
+   * Returns false if the scroll container isn't reachable (caller ignores).
+   */
+  setScrollFraction(fraction: number): boolean {
+    const el = this.getScrollContainer();
+    if (!el) return false;
+    const max = el.scrollHeight - el.clientHeight;
+    if (!isFinite(max) || max <= 0) return false;
+    const target = Math.max(0, Math.min(1, fraction)) * max;
+    try {
+      el.scrollTop = target;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Inject a scroll listener into the pdf.js content realm (#viewerContainer).
+   *
+   * WHY INJECTION: a scroll listener added from chrome (this code) on a
+   * content-realm element does NOT fire — cross-realm event propagation is
+   * unreliable in Gecko (this is the failure the old code hit). So we attach
+   * the listener on the CONTENT side and bridge back to chrome:
+   *   - Cu.exportFunction(onScroll, contentWin) returns a function the content
+   *     realm can call that invokes our chrome onScroll;
+   *   - we register it with the content element's addEventListener (reached
+   *     through wrappedJSObject, so the listener lives in the content realm
+   *     where scroll events actually fire).
+   *
+   * Returns a cleanup fn that removes the listener, or null if the container
+   * wasn't reachable / exportFunction unavailable (caller falls back to polling).
+   */
+  installScrollTrigger(onScroll: () => void): (() => void) | null {
+    try {
+      const internalReader = this.getInternalReader();
+      const iframe = internalReader?._primaryView?._iframe;
+      const iframeWin: any = iframe?.contentWindow;
+      if (!iframeWin) return null;
+      // wrappedJSObject: the content element/document seen without an Xray
+      // wrapper, so addEventListener registers in the content realm.
+      const contentWin: any = iframeWin.wrappedJSObject || iframeWin;
+      const el = contentWin.document?.getElementById?.("viewerContainer");
+      if (!el) return null;
+
+      const Cu = (Components as any).utils;
+      if (!Cu || typeof Cu.exportFunction !== "function") return null;
+
+      const cb = Cu.exportFunction(onScroll, contentWin);
+      el.addEventListener("scroll", cb, { passive: true });
+
+      return () => {
+        try {
+          el.removeEventListener("scroll", cb);
+        } catch {
+          /* best-effort */
+        }
+        try {
+          Cu.revoke?.(cb);
+        } catch {
+          /* best-effort */
+        }
+      };
+    } catch (e: any) {
+      Zotero.debug?.(
+        "[Leadero splitView] installScrollTrigger failed: " + (e?.message || String(e)),
+      );
+      return null;
+    }
+  }
+
   zoomIn(): void {
     this.getInternalReader()?.zoomIn?.();
   }
@@ -164,35 +261,43 @@ export class ReaderPane implements ReaderPaneAdapter {
 
   /**
    * Read precise view state (pageIndex, scale, top, left) from pdf.js.
-   * Ported from zotero-split-viewer ZoteroReaderAdapter.getPreciseState (218-245).
-   * Uses pdfViewer._location which is updated on every scroll (debounced).
+   *
+   * Page number comes from `pdfViewer.currentPageNumber` (synchronous — updates
+   * the instant the visible page changes, including mid-scroll across a page
+   * boundary). We deliberately do NOT use `_location.pageNumber`: pdf.js only
+   * refreshes `_location` after scroll DEBOUNCES (scroll stops), so reading it
+   * during a scroll burst returns the STALE previous page — which is exactly why
+   * cross-page sync failed (the change wasn't detected until scrolling halted).
+   *
+   * `top`/`left` (within-page pixel offset) still come from `_location` when
+   * available — that's the only source for the offset, and it updates often
+   * enough for smooth within-page sync.
    */
   getPreciseState(): { pageIndex: number; scale: number; top: number; left: number } | null {
     const pdfViewer = this.getPdfViewer();
     if (!pdfViewer) return null;
     const location = pdfViewer._location;
-    if (!location) return null;
     return {
-      pageIndex: (location.pageNumber || 1) - 1,
-      scale: location.scale ?? pdfViewer.currentScaleValue ?? 1,
-      top: location.top ?? 0,
-      left: location.left ?? 0,
+      // currentPageNumber: real-time (1-indexed). Fall back to _location only
+      // if it's somehow absent on this reader build.
+      pageIndex: ((pdfViewer.currentPageNumber || location?.pageNumber || 1)) - 1,
+      scale: location?.scale ?? pdfViewer.currentScaleValue ?? 1,
+      top: location?.top ?? 0,
+      left: location?.left ?? 0,
     };
   }
 
   /**
    * Apply precise view state to this pane (jump to page + offset).
-   * Ported from zotero-split-viewer ZoteroReaderAdapter.applyPreciseState (247-295).
-   * Uses _setState which internally calls pdfViewer.scrollPageIntoView — this runs
-   * inside the content realm via cloneInto, so no direct DOM manipulation.
+   * Uses _setState which internally calls pdfViewer.scrollPageIntoView.
    *
    * NOTE: pdf.js _setState expects `pageNumber` (1-indexed), while our internal
    * state uses `pageIndex` (0-indexed). We add 1 before passing it in.
    *
-   * The sync callback sets `suppressOnChangeViewState = true` on this pane BEFORE
-   * calling applyPreciseState, and clears it after a short delay once _setState
-   * completes. That flag prevents the _setState-triggered onChangeViewState from
-   * ping-ponging back to the source pane.
+   * Scroll sync no longer uses this method — it mirrors scrollTop by fraction
+   * (getScrollFraction/setScrollFraction), which is instant and crosses pages
+   * without _setState's smooth-scroll animation or page/offset blending bugs.
+   * Kept for potential zoom/state restore use.
    */
   async applyPreciseState(state: { pageIndex: number; scale: number; top: number; left: number }): Promise<void> {
     const internalReader = this.getInternalReader();

@@ -33,8 +33,9 @@ import { createReaderBrowser, ReaderPane } from "./readerPaneAdapter";
  * {pageIndex, scale, top, left} shape.
  *
  * pdf.js reports `pageNumber` (1-indexed); our internal state uses `pageIndex`
- * (0-indexed). `top`/`left` are normalised 0-1 scroll fractions in both
- * the viewState callback and _setState, so they pass through unchanged.
+ * (0-indexed). `top`/`left` are pixel offsets within the page (the same units
+ * pdf.js stores in `PDFViewer._location` and consumes in `_setState`), so they
+ * pass through unchanged.
  */
 export function viewStateToInternal(viewState: any): {
   pageIndex: number;
@@ -57,9 +58,10 @@ export function viewStateToInternal(viewState: any): {
 
 /**
  * Return true when `curr` differs from `prev` by more than trivial jitter.
- * Used by the legacy polling path; the event-driven path calls
- * `applyPreciseState` unconditionally (the reader already debounces
- * onChangeViewState).
+ *
+ * `top`/`left` are pixel offsets (per pdf.js _location), so the default
+ * threshold of 8px ignores sub-pixel/CSS rounding noise but still catches a
+ * real scrollbar drag. A page change always counts as a difference.
  */
 export function statesDiffer(
   curr: { pageIndex: number; top: number; left: number },
@@ -76,6 +78,153 @@ export function statesDiffer(
 // ─── Module state: one entry per open split-view tab ──────────────────
 
 const stateMap = new Map<string, SplitTabState>();
+
+// ─── Scroll sync: fraction-based mirror (two-tier) ────────────────────
+//
+// WHY MIRROR scrollTop (not _setState): the page+offset approach went through
+// pdf.js _setState → scrollPageIntoView, which (a) runs a SMOOTH-SCROLL
+// animation → perceptible lag, and (b) blended a real-time currentPageNumber
+// with a debounced _location.top into an impossible state on page boundaries →
+// the pane jumped back to page 1. Mirroring scrollTop directly is INSTANT (no
+// animation), crosses page boundaries automatically, and needs no page math.
+//
+// We mirror by FRACTION (scrollTop / scrollable range) so the two panes stay
+// aligned even when their total heights differ (different page counts / fonts
+// in a source-vs-translated pair). getScrollFraction()/setScrollFraction() do
+// the work; both read live bounds, so it stays correct after resizer drags.
+//
+// FAST PATH: a 'scroll' listener injected INTO each pane's pdf.js content realm
+// (Cu.exportFunction) bridges back to chrome and calls requestSync(), which
+// rAF-batches the burst into one doSyncCheck per frame.
+// SLOW PATH: a ~400ms backstop interval, in case injection failed or an event
+// was missed.
+//
+// Ping-pong prevention: mirrorGuard is set while our own setScrollFraction is
+// propagating, so the target pane's resulting scroll event is ignored as a
+// "user move". The fraction thresholds in doSyncCheck also ignore sub-pixel
+// noise.
+
+const SYNC_INTERVAL = 400; // ms — backstop poll only; fast path is event-driven
+/** Ignore fraction deltas below this (sub-pixel / rounding noise). */
+const FRACTION_THRESHOLD = 0.002;
+
+/**
+ * Schedule one doSyncCheck on the next animation frame (16ms debounce). Scroll
+ * events fire in bursts; this coalesces them into a single check per frame.
+ */
+function requestSync(state: SplitTabState): void {
+  if (state.isCleaningUp || state.syncScheduled || state.mirrorGuard) return;
+  state.syncScheduled = true;
+  const raf =
+    (state.win as any).requestAnimationFrame ||
+    ((cb: () => void) => (state.win as any).setTimeout(cb, 16));
+  state.syncRAFId = raf(() => {
+    state.syncScheduled = false;
+    state.syncRAFId = null;
+    doSyncCheck(state);
+  });
+}
+
+/**
+ * Fraction-based mirror sync. Reads each pane's scroll fraction; if one moved
+ * beyond the threshold since last check, mirrors its fraction to the other via
+ * setScrollFraction(). mirrorGuard suppresses the echo from our own apply.
+ */
+function doSyncCheck(state: SplitTabState): void {
+  if (state.isCleaningUp || state.syncPaused || state.mirrorGuard) return;
+  const left = state.leftAdapter;
+  const right = state.rightAdapter;
+  if (!left || !right) return;
+
+  const lf = left.getScrollFraction();
+  const rf = right.getScrollFraction();
+  if (lf == null || rf == null) return;
+
+  const leftMoved = fractionMoved(lf, state.lastLeftFraction);
+  const rightMoved = fractionMoved(rf, state.lastRightFraction);
+
+  // Both moved (or neither beyond threshold) — no clear source; just re-baseline.
+  if (leftMoved === rightMoved) {
+    state.lastLeftFraction = lf;
+    state.lastRightFraction = rf;
+    return;
+  }
+
+  // Mirror the moved side's fraction to the other.
+  const src = leftMoved ? lf : rf;
+  const target = leftMoved ? right : left;
+  state.mirrorGuard = true;
+  try {
+    target.setScrollFraction(src);
+  } finally {
+    // Clear on the next tick so the target's scroll event (fired synchronously
+    // by setting scrollTop) is caught by the guard.
+    (state.win as any).setTimeout(() => {
+      state.mirrorGuard = false;
+    }, 0);
+  }
+  // Re-baseline BOTH sides to the source fraction: the target is now at `src`
+  // (we just set it), so recording `src` for it prevents the next check from
+  // treating our own apply as a new move and ping-ponging back.
+  state.lastLeftFraction = src;
+  state.lastRightFraction = src;
+}
+
+/** Did a fraction change beyond the threshold since the last snapshot? */
+function fractionMoved(curr: number, prev: number | null): boolean {
+  if (prev == null) return false; // first read after prime — not a user move
+  return Math.abs(curr - prev) > FRACTION_THRESHOLD;
+}
+
+/** Prime the fraction baselines from the current positions (no spurious sync). */
+function primeSyncBaselines(state: SplitTabState): void {
+  state.lastLeftFraction = state.leftAdapter?.getScrollFraction?.() ?? null;
+  state.lastRightFraction = state.rightAdapter?.getScrollFraction?.() ?? null;
+}
+
+/**
+ * Inject scroll triggers into both panes and start the backstop interval.
+ * Call after both readers are ready. Injection failure is non-fatal — the
+ * backstop interval still drives sync (just at ~400ms instead of real-time).
+ */
+function installSync(state: SplitTabState): void {
+  primeSyncBaselines(state);
+
+  // FAST PATH: inject a content-realm scroll listener on each pane. The
+  // listener calls requestSync() (via exportFunction) on every scroll.
+  if (state.leftAdapter) {
+    const cleanup = state.leftAdapter.installScrollTrigger(() => requestSync(state));
+    state.leftTriggerCleanup = cleanup;
+    if (!cleanup) {
+      Zotero.debug?.("[Leadero splitView] left scroll-trigger injection failed — relying on backstop poll");
+    }
+  }
+  if (state.rightAdapter) {
+    const cleanup = state.rightAdapter.installScrollTrigger(() => requestSync(state));
+    state.rightTriggerCleanup = cleanup;
+    if (!cleanup) {
+      Zotero.debug?.("[Leadero splitView] right scroll-trigger injection failed — relying on backstop poll");
+    }
+  }
+
+  // SLOW PATH: backstop poll in case injection failed or an event was missed.
+  const id = (state.win as any).setInterval(() => doSyncCheck(state), SYNC_INTERVAL);
+  state.syncIntervalId = id;
+  state.timeoutIds.push(id);
+}
+
+/**
+ * The onChangeViewState handler attached to each pane. It does NOT apply state
+ * directly — it just nudges requestSync so a page-flip syncs without waiting
+ * for the backstop tick. (onChangeViewState fires on page-flip; the injected
+ * scroll listener covers within-page scroll.)
+ */
+function makeSyncTrigger(state: SplitTabState): (viewState: any) => void {
+  return (_viewState: any) => {
+    // viewState may be null during tab teardown; requestSync/doSyncCheck no-op.
+    requestSync(state);
+  };
+}
 
 // ─── Tracked-resource helpers (avoid XUL event/timeout leaks) ─────────
 
@@ -204,67 +353,51 @@ async function buildSplitPanes(
     leftAdapter: new ReaderPane(leftItem),
     rightAdapter: new ReaderPane(rightItem),
     splitRatio: initialRatio,
-    primarySide: "left",
-    lastPrimaryScroll: { top: 0, left: 0 },
     syncPaused: false,
-    scrollHandler: null,
-    scrollHandlerEl: null,
-    scrollSyncRAFPending: false,
-    lastScrollSyncTime: 0,
+    mirrorGuard: false,
+    syncScheduled: false,
+    lastLeftFraction: null,
+    lastRightFraction: null,
+    syncIntervalId: null,
+    syncRAFId: null,
+    leftTriggerCleanup: null,
+    rightTriggerCleanup: null,
     eventListeners: [],
     timeoutIds: [],
     isCleaningUp: false,
   };
   stateMap.set(tabID, state);
 
-  // Event-driven sync callbacks: each pane's onChangeViewState drives the other.
-  // Uses suppressOnChangeViewState to prevent ping-pong when _setState triggers
-  // the target pane's onChangeViewState.
-  const makeSyncCallback = (
-    sourceAdapter: ReaderPaneAdapter,
-    targetAdapter: ReaderPaneAdapter,
-  ): ((viewState: any) => void) => {
-    return (viewState: any) => {
-      if (sourceAdapter.suppressOnChangeViewState) return;
-      const targetState = viewStateToInternal(viewState);
-      // null = reader is tearing down / switching tab; skip sync silently.
-      if (!targetState) return;
-      // Set target's suppress flag BEFORE applyPreciseState so that any
-      // onChangeViewState fired by _setState is ignored.
-      targetAdapter.suppressOnChangeViewState = true;
-      targetAdapter.applyPreciseState(targetState).then(
-        () => {
-          // Clear after a short delay to cover async callback firing.
-          setTimeout(() => {
-            targetAdapter.suppressOnChangeViewState = false;
-          }, 50);
-        },
-        () => {
-          // applyPreciseState rejected — clear flag anyway.
-          targetAdapter.suppressOnChangeViewState = false;
-        },
-      );
-    };
-  };
+  // onChangeViewState is shared by both panes — it nudges requestSync so a
+  // page-flip syncs immediately (the injected scroll listener covers within-
+  // page scroll; onChangeViewState covers page-flips that may not fire 'scroll').
+  const syncTrigger = makeSyncTrigger(state);
 
-  // Start both readers SERIALLY (left then right). The previous Promise.all
-  // launched both createReader calls concurrently inside the same tab, which
-  // raced Zotero's internal tab bookkeeping and produced a flurry of
-  // "can't access property 'type', tab is undefined" errors from
-  // tabs.js:849 during split-view init. Sequential attach lets each reader
-  // fully register before the next starts.
-  await state.leftAdapter!.attach(leftBrowser, {
-    tabID,
-    side: "left",
-    onChangeViewState: makeSyncCallback(state.leftAdapter!, state.rightAdapter!),
-  });
-  await state.rightAdapter!.attach(rightBrowser, {
-    tabID,
-    side: "right",
-    onChangeViewState: makeSyncCallback(state.rightAdapter!, state.leftAdapter!),
-  });
+  // Start both readers IN PARALLEL. Each <browser> already began loading
+  // reader.html (its src was set at creation); attach() waits for that load +
+  // createReader + internal _reader to appear. Awaiting them serially wastes an
+  // entire reader-init's worth of time, since the two are independent — each
+  // createReader runs in its own <browser> JS compartment and doesn't touch
+  // Zotero's tab bookkeeping (that was finalized back in openSplitView).
+  await Promise.all([
+    state.leftAdapter!.attach(leftBrowser, {
+      tabID,
+      side: "left",
+      onChangeViewState: syncTrigger,
+    }),
+    state.rightAdapter!.attach(rightBrowser, {
+      tabID,
+      side: "right",
+      onChangeViewState: syncTrigger,
+    }),
+  ]);
 
-  // Wire resizer (sync is event-driven via onChangeViewState above).
+  // Install two-tier sync now that both readers are ready: inject content-realm
+  // scroll listeners (fast path) + start the backstop poll, and prime baselines
+  // so the first check doesn't yank a pane to the other's page.
+  installSync(state);
+
+  // Wire resizer (sets syncPaused while dragging).
   installResizer(state);
 
   return true;
@@ -295,12 +428,14 @@ function installResizer(state: SplitTabState): void {
     if (!dragging) return;
     dragging = false;
     state.resizer.classList.remove("dragging");
-    // Resume sync after a short delay, resetting the scroll baseline so the
-    // pause-time delta doesn't surge through.
+    // Resume sync after a short delay, re-priming the scroll baselines so the
+    // pause-time delta (and any pdf.js reflow from the width change) doesn't
+    // surge through and yank a pane.
     trackTimeout(
       state,
       () => {
         state.syncPaused = false;
+        primeSyncBaselines(state);
       },
       200,
     );
@@ -360,9 +495,41 @@ export function registerSplitViewMenu(): void {
 }
 
 /**
+ * Find the best right-pane PDF under `parentItemID`, preferring previously
+ * translated attachments (titled `译文 (...)` or `Translated (...)`).
+ * Falls back to the newest PDF sibling when no translation exists.
+ */
+function findLatestTranslation(
+  parentItemID: number,
+  excludeItemID: number,
+): any {
+  const parent = (Zotero as any).Items.get(parentItemID);
+  const attachmentIDs = parent?.getAttachments?.() || [];
+  const candidates: any[] = [];
+  for (const id of attachmentIDs) {
+    if (id === excludeItemID) continue;
+    const att = (Zotero as any).Items.get(id);
+    if (att && att.attachmentContentType === "application/pdf") {
+      candidates.push(att);
+    }
+  }
+  const translationRegex = /^(译文|Translated)\s*\(/i;
+  const translations = candidates.filter(
+    (c) => translationRegex.test(c?.getField?.("title") || ""),
+  );
+  const pool = translations.length > 0 ? translations : candidates;
+  pool.sort((a, b) => {
+    const da = a?.dateAdded || "";
+    const db = b?.dateAdded || "";
+    return db < da ? -1 : db > da ? 1 : 0;
+  });
+  return pool[0] || null;
+}
+
+/**
  * Resolve the current reader's attachment + a sibling PDF attachment, then
  * openSplitView. LEFT = current reader's PDF; RIGHT = another PDF under the
- * same parent item (first one found that isn't the left).
+ * same parent item (prefers previous translations, then newest by dateAdded).
  */
 async function handleSplitFromReader(reader: any): Promise<void> {
   const leftItemID: number = reader?.itemID;
@@ -370,30 +537,10 @@ async function handleSplitFromReader(reader: any): Promise<void> {
   const leftItem = (Zotero as any).Items.get(leftItemID);
   if (!leftItem) throw new Error("left attachment not found");
 
-  // Find a sibling PDF attachment under the same parent.
   const parentItemID = leftItem.parentItemID;
   let rightItem: any = null;
   if (parentItemID) {
-    const parent = (Zotero as any).Items.get(parentItemID);
-    const attachmentIDs = parent?.getAttachments?.() || [];
-    // Collect ALL candidate PDF attachments, then pick the most recently added
-    // one. The previous code took the FIRST in the (unspecified) iteration
-    // order, which after multiple translations could open an OLD translation
-    // instead of the latest. dateAdded descending = newest first.
-    const candidates: any[] = [];
-    for (const id of attachmentIDs) {
-      if (id === leftItemID) continue;
-      const att = (Zotero as any).Items.get(id);
-      if (att && att.attachmentContentType === "application/pdf") {
-        candidates.push(att);
-      }
-    }
-    candidates.sort((a, b) => {
-      const da = a?.dateAdded || "";
-      const db = b?.dateAdded || "";
-      return db < da ? -1 : db > da ? 1 : 0; // descending (newest first)
-    });
-    if (candidates.length > 0) rightItem = candidates[0];
+    rightItem = findLatestTranslation(parentItemID, leftItemID);
   }
   if (!rightItem) {
     throw new Error(
@@ -552,6 +699,29 @@ export function registerOpenDataLoaderMenu(): void {
             const sourceItem = (Zotero as any).Items.get(sourceItemID);
             if (!sourceItem) return;
 
+            // Reuse an existing translation if one is already attached to the
+            // same parent item — avoids redundant re-translation.
+            const parentItemID = sourceItem.parentItemID;
+            if (parentItemID) {
+              const existing = findLatestTranslation(parentItemID, sourceItemID);
+              if (existing) {
+                const win = (Zotero as any).getMainWindow?.() || null;
+                await openSplitView(win, sourceItem, existing);
+                try {
+                  const p = new (Zotero as any).ProgressWindow();
+                  p.changeHeadline("Leadero");
+                  p.addDescription(
+                    `已复用已有译文（attachment ${existing.id}）`,
+                  );
+                  p.show();
+                  p.startCloseTimer?.(3000);
+                } catch {
+                  /* best-effort */
+                }
+                return;
+              }
+            }
+
             let progress: any = null;
             try {
               progress = new (Zotero as any).ProgressWindow();
@@ -630,6 +800,34 @@ export function cleanupTabResources(tabID: string): void {
   const state = stateMap.get(tabID);
   if (!state) return;
   state.isCleaningUp = true;
+
+  // Stop the sync poller first (also covered by timeoutIds below, but clear it
+  // explicitly so a final tick can't fire after we start destroying readers).
+  if (state.syncIntervalId != null) {
+    try {
+      (state.win as any).clearInterval(state.syncIntervalId);
+    } catch {
+      /* best-effort */
+    }
+  }
+  // Cancel any pending rAF-batched sync check (fast path).
+  if (state.syncRAFId != null) {
+    try {
+      const caf = (state.win as any).cancelAnimationFrame;
+      if (typeof caf === "function") caf(state.syncRAFId);
+      else (state.win as any).clearTimeout(state.syncRAFId);
+    } catch {
+      /* best-effort */
+    }
+    state.syncRAFId = null;
+  }
+  // Tear down the injected content-realm scroll listeners (fast path). Must
+  // happen before the readers are destroyed (the listener references the
+  // content element).
+  try { state.leftTriggerCleanup?.(); } catch { /* best-effort */ }
+  try { state.rightTriggerCleanup?.(); } catch { /* best-effort */ }
+  state.leftTriggerCleanup = null;
+  state.rightTriggerCleanup = null;
 
   // Remove tracked listeners + timeouts (avoids post-close callback fires).
   for (const { target, type, listener, options } of state.eventListeners) {
