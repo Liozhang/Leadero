@@ -4,7 +4,7 @@
 
 **Soul** 是 Leadero 的 Agent 人格系统：每个 Soul 有独立的 System Prompt、行为倾向和长期记忆，切换 Soul 就像换了一位不同专长的同事。
 
-## 内置 Souls（13 个，其中 1 个为系统 Soul 不可见）
+## 内置 Souls（15 个，其中 1 个为系统 Soul 不可见）
 
 ### 通用
 
@@ -43,13 +43,21 @@
 | `lab-senior` | Lab Senior | 实验室管理：协助研究团队的日常协调和知识分享 |
 | `translation-bridge` | Translation Bridge | 学术翻译：中英双向学术翻译，术语一致性，学科感知 |
 
+### 数据与搜索
+
+| Soul ID | 名称 | 专长 |
+|---|---|---|
+| `datasource-manager` | Datasource Manager | JCR/CASS/Bealls/Warning 数据源安全写入与审计 |
+| `design-advisor` | Design Advisor | 研究设计审计：estimand-first, 因果结构, 有效性检查 |
+| `interrogator` | Interrogator | 结构化压力测试：单轮一问，暴露假设/范围/风险 |
+
 ### 系统 Soul（隐藏，不在选择器中显示）
 
 | Soul ID | 名称 | 用途 |
 |---|---|---|
 | `user-memory` | User Memory | 个人知识管理：记住你的偏好、研究兴趣和工作习惯，供其他 Soul 调用 |
 
-> **说明**：Academic Brain（知识图谱）、Deep Research（深度研究）、Domain Discovery（领域发现）是功能特性而非 Soul，它们通过 `ResearchOrchestrator` 和 `DomainDiscoveryEngine` 实现，调用时使用独立 Agent 实例。详见 [Deep Research](deep-research.md)、[Domain Discovery](domain-discovery.md)、[Academic Brain 设计](design-academic-brain.md)。
+> **说明**：Academic Brain（知识图谱）、Deep Research（深度研究）、Domain Discovery（领域发现）是功能特性而非 Soul，它们通过 `ResearchOrchestrator` 和 `DomainDiscoveryEngine` 实现，调用时使用独立 Agent 实例。详见 [Deep Research](deep-research.md)、[Domain Discovery](domain-discovery.md)、[Academic Agent Harness Architecture](design/academic-agent-harness-architecture.md)。
 
 ## Soul 的隔离记忆
 

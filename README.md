@@ -27,9 +27,9 @@
 
 - **Academic Brain** -- Automatically builds a navigable knowledge graph from your papers, annotations, and notes across five abstraction levels (L1-L5).
 - **Deep Research** -- A five-stage pipeline that surveys your library, deep-dives each dimension, writes a structured report with verified citations.
-- **Domain Discovery** -- Mines your library across 7 universal entity dimensions (methods, datasets, theories, researchers, institutions, and more), plus AI-discovered custom types.
+- **Domain Discovery** -- Mines your library across 11 universal entity dimensions (methods, datasets, theories, researchers, institutions, publication venues, and more), plus AI-discovered custom types.
 - **15 Specialist Agents** -- each with isolated long-term memory.
-- **100+ Built-in Skills** -- Search, read, annotate, analyze, synthesize, export, automate -- every step of the research workflow covered.
+- **180 Built-in Skills** -- Search, read, annotate, analyze, synthesize, export, automate -- every step of the research workflow covered.
 - **Multi-Layer Verification** -- Outputs are checked for citation validity, claim-source consistency, and metadata accuracy. Chat runs three verification layers; Deep Research runs pipeline citation checks + metadata fabrication detection + cross-soul peer review.
 - **Multi-Provider AI** -- Works with Anthropic, OpenAI, Google Gemini, DeepSeek, and any OpenAI-compatible API. Assign different models to different tasks.
 - **Automation & RSS** -- Background auto-actions, cron jobs, hook system, RSS feed monitoring. Your library self-organizes over time.
@@ -40,8 +40,7 @@
 
 ### 1. Install
 
-<!-- TODO: Replace with direct .xpi download link when GitHub Releases are available -->
-
+<!-- The latest `.xpi` is available on the [Releases](https://github.com/Liozhang/leadero/releases) page. -->
 Download the latest `.xpi` file from [Releases](https://github.com/Liozhang/leadero/releases). Drag it into your Zotero window.
 
 ### 2. Configure AI Provider
@@ -62,8 +61,6 @@ Open the Leadero sidebar or chat panel. Ask a question, run Deep Research, trigg
 
 Every paper you add, annotation you write, or note you take feeds into a knowledge graph organized across five levels of abstraction -- from implementation details to meta-paradigms. Your library becomes a map of ideas, not a pile of PDFs. Concepts are searchable, explorable, and persist across sessions.
 
-[Design Document](docs/design-academic-brain.md)
-
 ### Deep Research
 
 Give Leadero a research question. It runs a five-stage pipeline: explore your library to identify key dimensions, deep-dive each one with evidence persistence, build a structured outline, write every section with citations, then verify every claim against source text. What took weeks now takes hours.
@@ -72,13 +69,13 @@ Give Leadero a research question. It runs a five-stage pipeline: explore your li
 
 ### Domain Discovery
 
-A four-stage mining engine that analyzes your library across 7 universal entity dimensions (plus AI-discovered custom types) -- methods, datasets, theories, key researchers, institutions, publication venues, and more. It surfaces insights you would otherwise miss. Schedule it to run periodically; your library maps itself.
+A four-stage mining engine that analyzes your library across 11 universal entity dimensions (plus AI-discovered custom types) -- methods, datasets, theories, key researchers, institutions, publication venues, and more. It surfaces insights you would otherwise miss. Schedule it to run periodically; your library maps itself.
 
 [How It Works](docs/domain-discovery.md)
 
 ### Soul & Agent System
 
-12 purpose-built agents, each with distinct expertise, system prompt, and isolated long-term memory. Switch between them mid-conversation. Define custom Souls via Markdown + YAML.
+15 purpose-built agents, each with distinct expertise, system prompt, and isolated long-term memory. Switch between them mid-conversation. Define custom Souls via Markdown + YAML.
 
 | Category | Agents |
 |---|---|
@@ -87,6 +84,7 @@ A four-stage mining engine that analyzes your library across 7 universal entity 
 | Methodology | Methodology Consultant, Organization Master |
 | Reading & Synthesis | Reader Copilot, Digest Agent, Synthesis Agent |
 | Collaboration | Lab Senior, Translation Bridge |
+| Data & Search | Datasource Manager, Design Advisor, Interrogator |
 
 [All Souls](docs/souls.md) -- [Full Skills Catalog](docs/skills.md)
 
@@ -101,7 +99,7 @@ A four-stage mining engine that analyzes your library across 7 universal entity 
 | **Output trust** | Three-layer verification (citation, claim, metadata) | No verification of AI-generated content |
 | **Security model** | Permission system, sandboxed execution, auto-approved read-only | No security model |
 | **Automation** | Auto-actions, cron jobs, hooks, RSS monitoring | Manual interaction only |
-| **Agent specialization** | 12 specialist agents with isolated memory | One generic assistant |
+| **Agent specialization** | 15 specialist agents with isolated memory | One generic assistant |
 | **Library intelligence** | Domain Discovery across 11 dimensions | Basic search or no library analysis |
 | **Skill coverage** | 180 built-in skills across the full research workflow | Limited tool set |
 

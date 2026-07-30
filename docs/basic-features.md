@@ -74,6 +74,9 @@ Soul 是 Leadero 的 AI 人格配置。不同 Soul 具有独立的专业知识�
 | `lab-senior` | 资深实验导师 | 友善的学长式建议 | 学术生活建议、投稿策略、心理支持 |
 | `translation-bridge` | 翻译桥梁 | 中英双向学术翻译 | 论文翻译、术语对照、摘要翻译 |
 | `organization-master` | 文献管理大师 | 数据驱动的文献库管理 | 整理文献库、去重、标签规范化 |
+| `datasource-manager` | 数据源管理专家 | JCR/CASS/Bealls/Warning 安全写入与审计 | 文献质量数据源管理、 dry-run 与快照 |
+| `design-advisor` | 设计顾问 | 研究设计审计与 estimand-first 方法选择 | 实验设计、因果结构、有效性检查 |
+| `interrogator` | 质询专家 | 结构化压力测试，单轮一问暴露风险 | 方案审查、假设挑战、范围/依赖风险 |
 
 ### 2.2 切换 Soul
 
