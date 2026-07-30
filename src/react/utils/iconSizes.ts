@@ -13,4 +13,5 @@ export const ICON = {
   md: 16,    // --icon-md: live progress steps, inline timeline
   lg: 18,    // --icon-lg: header, main actions
   xl: 24,    // --icon-xl: drop zones
+  compact: 10, // compact inline icons, e.g. collapsible chevrons
 } as const;

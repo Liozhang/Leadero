@@ -31,7 +31,7 @@ import ErrorBoundary from "../../ui/ErrorBoundary";
 import { EmptyState } from "../../ui/EmptyState";
 import { Spinner } from "../../ui/Spinner";
 import { Badge } from "../../ui/Badge";
-import { useSettingsSearch, matchesQuery } from "../SettingsPane";
+import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import { ApiKeyInput } from "./ApiKeyInput";
 import { ChevronDownIconSvg, ChevronUpIconSvg } from "./icons";
 

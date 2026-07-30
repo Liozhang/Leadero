@@ -8,7 +8,6 @@ import undoStore from "../agent/UndoStore";
 import type { AITool, AIToolCall } from "../../types/ai";
 import { parseWorkflow } from "./ToolParser";
 
-import { executeTool, TOOL_FEATURE_MAP } from "./builtin/registry";
 import { builtinToolDefinitions } from "./builtin/definitions";
 import { getPref, setPref, getPrefDynamic } from "../../utils/prefs";
 import _progressTracker from "../progress/ProgressTracker";
@@ -85,10 +84,52 @@ function tagError(msg: string, type: ToolErrorType): string {
   return `[${type}] ${msg}`;
 }
 
+// ── Lazy-loaded registry types (breaks circular ToolManager ↔ registry) ──
+
+interface ToolExecute {
+  [handler: string]: (...args: any[]) => Promise<any>;
+  capturePreState?: (toolName: string, args: any) => Promise<any>;
+  captureUndo?: (toolName: string, args: any, result: any, preState: any) => Promise<{ description: string; revert: () => Promise<void> } | null>;
+}
+
+interface ToolFeatureMap {
+  [skillId: string]: AIFeature;
+}
+
+// ── ToolManager class ──────────────────────────────────────────────────
+
 export class ToolManager {
   private tools: Map<string, ToolConfig> = new Map();
   private workflows: Map<string, Workflow> = new Map();
   private initialized = false;
+
+  // Lazy-loaded registry (breaks circular ToolManager ↔ registry.ts).
+  // registry.ts statically imports handler modules; some handlers dynamically
+  // import AgentEngine / CitationNetwork / etc., which transitively import
+  // ToolManager. Deferring the registry load until first tool dispatch lets
+  // ToolManager finish construction before any handler module resolves.
+  private _lazyExecTool: ToolExecute | null = null;
+  private _lazyFeatureMap: ToolFeatureMap | null = null;
+
+  private _resolveExecTool(): ToolExecute {
+    if (!this._lazyExecTool) {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const mod = require("./builtin/registry") as {
+        executeTool: ToolExecute;
+        TOOL_FEATURE_MAP: ToolFeatureMap;
+      };
+      this._lazyExecTool = mod.executeTool;
+      this._lazyFeatureMap = mod.TOOL_FEATURE_MAP;
+    }
+    return this._lazyExecTool;
+  }
+
+  private _resolveFeatureMap(): ToolFeatureMap {
+    if (!this._lazyFeatureMap) {
+      this._resolveExecTool();
+    }
+    return this._lazyFeatureMap!;
+  }
 
   // Builtin workflow content (multi-step workflows)
   private static readonly BUILTIN_WORKFLOWS: Array<{ id: string; content: string }> = [
@@ -681,10 +722,10 @@ export class ToolManager {
         };
       }
 
-      if (tool.handler && (executeTool as any)[tool.handler]) {
+      if (tool.handler && (this._resolveExecTool() as any)[tool.handler]) {
         // === Feature-based provider switching ===
         // Determine which AI feature this tool belongs to
-        const feature: AIFeature = TOOL_FEATURE_MAP[tool.id] || "chat";
+        const feature: AIFeature = this._resolveFeatureMap()[tool.id] || "chat";
         const modelId = ConfigManager.getModelForFeature(feature);
         const registry = AIProviderRegistry;
         const previousProviderId = registry.getActiveId();
@@ -695,15 +736,15 @@ export class ToolManager {
         try {
           // Capture pre-state BEFORE execution for undo support
           let preState: any = null;
-          if (isWrite && sessionId && (executeTool as any).capturePreState) {
+          if (isWrite && sessionId && (this._resolveExecTool() as any).capturePreState) {
             try {
-              preState = await (executeTool as any).capturePreState(toolName, args);
+              preState = await (this._resolveExecTool() as any).capturePreState(toolName, args);
             } catch {
               // Pre-state capture failure should not break tool execution
             }
           }
 
-          const result = await (executeTool as any)[tool.handler].call(executeTool, args);
+          const result = await (this._resolveExecTool() as any)[tool.handler].call(this._resolveExecTool(), args);
           // Detect error-shaped handler returns (some handlers return { success: false, error })
           const isErrorResult = result && typeof result === "object" && result.success === false && result.error;
           const executionResult: ToolExecutionResult = isErrorResult
@@ -732,9 +773,9 @@ export class ToolManager {
             };
 
           // Record undo entry for successful write operations
-          if (isWrite && sessionId && (executeTool as any).captureUndo) {
+          if (isWrite && sessionId && (this._resolveExecTool() as any).captureUndo) {
             try {
-              const undoEntry = await (executeTool as any).captureUndo(toolName, args, result, preState);
+              const undoEntry = await (this._resolveExecTool() as any).captureUndo(toolName, args, result, preState);
               if (undoEntry) {
                 undoStore.push(sessionId, {
                   toolCallId: toolCall.id || `tc-${Date.now()}`,

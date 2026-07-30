@@ -23,7 +23,7 @@ import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
 import { useToast } from "../../ui/Toast";
 import { Toggle } from "../../ui/Toggle";
-import { useSettingsSearch } from "../SettingsPane";
+import { useSettingsSearch } from "./SettingsSearch";
 
 /** 可用的写入 case（对应 HubPrefWriter 的不同副作用路径）。 */
 export type PrefWriteCase =

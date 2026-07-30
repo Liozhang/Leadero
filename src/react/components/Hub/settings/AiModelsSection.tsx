@@ -29,7 +29,7 @@ import { Toggle } from "../../ui/Toggle";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
 import { NumberField } from "./PrefFields";
-import { useSettingsSearch, matchesQuery } from "../SettingsPane";
+import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import {
   ArrowLeftIconSvg,
   TrashIconSvg,

@@ -66,7 +66,6 @@ import {
   XIconSvg,
   BrainIconSvg,
   ShieldCheckIconSvg,
-  ClockIconSvg,
   ShareNetworkIconSvg,
 } from '../../utils/icons';
 
@@ -188,53 +187,7 @@ const SECTION_RENDERERS: {
   { id: 'about', Comp: AboutSection },
 ];
 
-/** 搜索 context：让子区读取当前 query 并做过滤/高亮。 */
-export interface SettingsSearchState {
-  /** 当前搜索词（trim 后的小写）。空串 = 无搜索。 */
-  query: string;
-  /** 是否在搜索态（query 非空）。子区据此决定是否强制展开所有分组。 */
-  isSearching: boolean;
-  /** 高亮匹配子串（用于渲染 <mark>）。空串时不渲染。 */
-  highlight: (text: string) => React.ReactNode;
-}
-
-const SettingsSearchContext = createContext<SettingsSearchState>({
-  query: '',
-  isSearching: false,
-  highlight: t => t,
-});
-
-/** 子区用这个 hook 拿搜索状态。 */
-export function useSettingsSearch(): SettingsSearchState {
-  return useContext(SettingsSearchContext);
-}
-
-/** 简单的 substring 匹配（大小写不敏感）。 */
-function matchesQuery(text: string, query: string): boolean {
-  if (!query) return true;
-  return text.toLowerCase().includes(query);
-}
-
-/**
- * 高亮渲染：把 text 中所有匹配 query 的子串包成 <mark>。
- * query 为空时直接返回原文。结果稳定 keyed。
- */
-function highlightText(text: string, query: string): React.ReactNode {
-  if (!query) return text;
-  const lower = text.toLowerCase();
-  const idx = lower.indexOf(query);
-  if (idx === -1) return text;
-  const before = text.slice(0, idx);
-  const mid = text.slice(idx, idx + query.length);
-  const after = text.slice(idx + query.length);
-  return (
-    <>
-      {before}
-      <mark className="hub-settings-highlight">{mid}</mark>
-      {highlightText(after, query)}
-    </>
-  );
-}
+import { SettingsSearchContext, SettingsSearchState, useSettingsSearch } from "./settings/SettingsSearch";
 
 export interface SettingsPaneProps {
   /** keep-alive 下告知本 pane 是否为当前激活 func */
@@ -354,6 +307,3 @@ export function SettingsPane({ isActive }: SettingsPaneProps): React.ReactElemen
     </ErrorBoundary>
   );
 }
-
-/** 导出给子区用的工具（避免循环依赖） */
-export { matchesQuery };
