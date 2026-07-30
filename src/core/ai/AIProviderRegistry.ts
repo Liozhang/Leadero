@@ -1188,8 +1188,11 @@ class AIProviderRegistry {
 const registry = new AIProviderRegistry();
 
 // Expose registry on globalThis for ConfigManager to call invalidateAll()
-// without creating a circular import (ConfigManager is imported by this module).
-(_globalThis as any).__leaderoRegistry = registry;
+// without creating a circular import. Guarded so Node/vitest environments
+// that lack the rspack-injected `_globalThis` can still import this module.
+if (typeof _globalThis !== "undefined") {
+  (_globalThis as any).__leaderoRegistry = registry;
+}
 
 export default registry;
 export { AIProviderRegistry };
