@@ -34,5 +34,9 @@ export default defineConfig({
     // Fail fast on unhandled rejections (e.g. process.exit in stray files)
     // instead of letting them produce flaky "false positive" warnings.
     dangerouslyIgnoreUnhandledErrors: false,
+    // Shared polyfills for modules written against the Zotero/rspack runtime.
+    //   - `_globalThis` is injected by rspack; Node doesn't define it.
+    //   - `Zotero` is provided by the host app; unit tests stub the bits we use.
+    setupFiles: ["test-node/vitest-setup.ts"],
   },
 });
