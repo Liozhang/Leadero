@@ -397,14 +397,17 @@
 /* Bypass-mode warning chip — amber, book-like restraint (no gradient) */
 .leadero-root .attachment-chip.bypass-chip {
   background-color: var(--accent-yellow-bg);
+  border: 1px solid var(--accent-yellow);
   animation: leadero-attachment-in var(--transition-fast) var(--ease-decelerate);
 }
-.leadero-root .bypass-chip-dot {
+.leadero-root .bypass-chip-icon {
   width: var(--space-1-5);
   height: var(--space-1-5);
-  border-radius: 50%;
-  background: var(--accent-yellow);
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-yellow);
 }
 .leadero-root .bypass-chip-label {
   font-size: var(--text-xs);

@@ -84,6 +84,10 @@ pref("security.codeExec.maxOutputLength", 100000);
 pref("security.autoApproveReadOps", true);
 pref("security.remoteExec.enabled", false);
 
+// Clipboard access gate for agent tools (default on; user can disable to block
+// the clipboardRead tool from reading the system clipboard).
+pref("security.clipboard.enabled", true);
+
 // Tool Approval Bypass
 pref("security.bypassMode", false);
 pref("security.bypassWhitelist", "[]");

@@ -526,6 +526,7 @@ clipboard-read-desc = 從系統剪貼板讀取文本
 clipboard-empty = 剪貼板爲空或不包含文本
 clipboard-permission-denied = 剪貼板訪問被拒絕。請在瀏覽器/Zotero 設置中授予權限。
 clipboard-error = 無法訪問剪貼板
+clipboard-disabled = 剪貼板訪問已在 Leadero 安全設置中禁用
 
 # Translation (P0-2)
 translate-text = 翻譯文本

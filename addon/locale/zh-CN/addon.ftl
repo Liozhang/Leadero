@@ -222,6 +222,13 @@ chat-action-save-as-note = 保存为笔记
 chat-action-view-source = 查看源码
 chat-action-undo = 撤销
 chat-action-send-steering = 发送引导
+chat-action-edit = 编辑
+chat-edit-prompt = 编辑消息
+chat-file-picker-unavailable = 文件选择器在此模式下不可用
+chat-switch-session-confirm-title = 切换会话
+chat-switch-session-confirm-message = 当前有任务正在运行。切换会话将取消当前执行。确定要继续吗？
+chat-switch-session-confirm-ok = 切换
+chat-switch-session-confirm-cancel = 取消
 chat-input-steer-placeholder = 输入消息引导 Agent...
 bypass-mode-label = 跳过确认
 bypass-mode-tooltip = 工具审批绕过已开启：本次运行将跳过工具确认。
@@ -522,6 +529,7 @@ clipboard-read-desc = 从系统剪贴板读取文本
 clipboard-empty = 剪贴板为空或不包含文本
 clipboard-permission-denied = 剪贴板访问被拒绝。请在浏览器/Zotero 设置中授予权限。
 clipboard-error = 无法访问剪贴板
+clipboard-disabled = 剪贴板访问已在 Leadero 安全设置中禁用
 
 # Translation (P0-2)
 translate-text = 翻译文本
@@ -1595,6 +1603,7 @@ research-sections-title = 报告章节
 
 # Home
 homepage-tagline = 知识无界，科研自由
+homepage-command-panel = 查看所有命令
 
 # Shared fallbacks
 

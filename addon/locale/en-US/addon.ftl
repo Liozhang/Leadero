@@ -225,6 +225,13 @@ chat-action-quote = Quote this message
 chat-action-save-as-note = Save as Note
 chat-action-view-source = View Source
 chat-action-undo = Undo
+chat-action-edit = Edit
+chat-edit-prompt = Edit message
+chat-file-picker-unavailable = File picker is not available in this mode
+chat-switch-session-confirm-title = Switch Session
+chat-switch-session-confirm-message = A task is currently running. Switching sessions will cancel the current execution. Are you sure?
+chat-switch-session-confirm-ok = Switch
+chat-switch-session-confirm-cancel = Cancel
 chat-action-send-steering = Send steering
 chat-input-steer-placeholder = Type to steer the agent...
 bypass-mode-label = Bypass on
@@ -526,6 +533,7 @@ clipboard-read-desc = Read text from system clipboard
 clipboard-empty = Clipboard is empty or contains no text
 clipboard-permission-denied = Clipboard access denied. Please grant permission in your browser/Zotero settings.
 clipboard-error = Failed to access clipboard
+clipboard-disabled = Clipboard access is disabled in Leadero security settings
 
 # Translation (P0-2)
 translate-text = Translate Text
@@ -1619,6 +1627,7 @@ research-sections-title = Sections
 
 # Home
 homepage-tagline = Boundless Knowledge, Free Research
+homepage-command-panel = View all commands
 
 # Shared fallbacks
 
