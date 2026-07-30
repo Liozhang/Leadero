@@ -508,6 +508,51 @@ export async function downloadJRE(
   return javaExe;
 }
 
+/**
+ * Search system PATH for a `java` executable (does NOT check managed JRE).
+ * Mirrors the PATH-search logic in OpenDataLoaderPdfClient.resolveJavaExecutable
+ * so getJavaStatus() can fall back without importing that module.
+ */
+function findSystemJava(): string | null {
+  const Cc = (Components as any).classes;
+  const Ci = (Components as any).interfaces;
+  const Services = (globalThis as any).Services as any;
+
+  const isWindows = (
+    Services.appinfo?.OS?.toUpperCase?.() ||
+    (navigator as any)?.platform ||
+    ""
+  ).startsWith("WIN");
+  const extensions = isWindows ? [".exe", ".cmd", ".bat", ""] : [""];
+  const separator = isWindows ? ";" : ":";
+
+  const env = Cc["@mozilla.org/process/environment;1"]?.getService?.(
+    Ci.nsIEnvironment,
+  );
+  const pathStr = env?.get("PATH") || "";
+
+  const createFile = (p: string) => {
+    try {
+      const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+      f.initWithPath(p);
+      return f;
+    } catch {
+      return null;
+    }
+  };
+
+  for (const dir of pathStr.split(separator)) {
+    const dirTrimmed = dir.trim();
+    if (!dirTrimmed) continue;
+    for (const ext of extensions) {
+      const candidate = dirTrimmed + (isWindows ? "\\" : "/") + "java" + ext;
+      const file = createFile(candidate);
+      if (file && file.exists() && file.isExecutable()) return candidate;
+    }
+  }
+  return null;
+}
+
 // ─── Public API: status ───────────────────────────────────────────────
 
 /**
