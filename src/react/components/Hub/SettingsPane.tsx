@@ -19,7 +19,7 @@
  *
  * @module react/components/Hub/SettingsPane
  */
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getString } from '../../utils/locale';
 import ErrorBoundary from '../ui/ErrorBoundary';
 import { ApiKeysSection } from './settings/ApiKeysSection';
@@ -216,7 +216,16 @@ export function SettingsPane({ isActive }: SettingsPaneProps): React.ReactElemen
   const searchState = useMemo<SettingsSearchState>(() => ({
     query,
     isSearching: query.length > 0,
-    highlight: (text: string) => highlightText(text, query),
+    highlight: (text: string) => {
+      if (!query) return text;
+      const lowerText = text.toLowerCase();
+      const idx = lowerText.indexOf(query);
+      if (idx === -1) return text;
+      const before = text.slice(0, idx);
+      const match = text.slice(idx, idx + query.length);
+      const after = text.slice(idx + query.length);
+      return <>{before}<mark className="settings-highlight">{match}</mark>{after}</>;
+    },
   }), [query]);
 
   // Esc 清空搜索

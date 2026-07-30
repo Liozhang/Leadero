@@ -7,7 +7,7 @@
 
 import React, { useMemo, useCallback, useRef, useEffect } from 'react';
 import { useAtomValue, useSetAtom, useAtom } from 'jotai';
-import { messagesAtom, isExecutingAtom, addToastAtom, streamingContentAtom, visibleMessageCountAtom } from '../../atoms/chat';
+import { messagesAtom, isExecutingAtom, addToastAtom, streamingContentAtom, visibleMessageCountAtom, pendingAssistantAtom } from '../../atoms/chat';
 import { executionStateAtom } from '../../atoms/agent';
 import { approvalStateAtom, setApprovalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE } from '../../atoms/agent';
 import { researchStateAtom, researchProgressAtom } from '../../atoms/research';
@@ -139,6 +139,7 @@ export function MessageList({
   const searchQuery = useAtomValue(inChatSearchQueryAtom);
   const setMatchCount = useSetAtom(inChatSearchCountAtom);
   const [visibleCount, setVisibleCount] = useAtom(visibleMessageCountAtom);
+  const pending = useAtomValue(pendingAssistantAtom);
 
   // Reset pagination when switching sessions
   useEffect(() => {
@@ -259,7 +260,7 @@ export function MessageList({
           )}
 
           {/* Pending assistant placeholder — bridges execution_end → reloadMessages gap */}
-          {!isExecuting && <PendingAssistantView />}
+          {!isExecuting && pending && <PendingAssistantView />}
         </div>
 
       <div className="leadero-overlay-zone">

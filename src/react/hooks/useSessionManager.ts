@@ -13,9 +13,12 @@ import {
   isExecutingAtom,
   inputTextAtom,
   progressStepsAtom,
+  streamingContentAtom,
+  isStreamingAtom,
+  pendingAssistantAtom,
   addToastAtom,
 } from "../atoms/chat";
-import { executionStateAtom } from "../atoms/agent";
+import { executionStateAtom, approvalStateAtom, DEFAULT_APPROVAL_STATE, continuationStateAtom, DEFAULT_CONTINUATION_STATE, bypassModeActiveAtom, undoStateAtom } from "../atoms/agent";
 import { researchStateAtom, researchProgressAtom } from "../atoms/research";
 import {
   searchResultsAtom,
@@ -38,6 +41,7 @@ import { resetMessageUIStateAtom } from "../atoms/messageUIState";
 import { setGrillCardStateAtom, DEFAULT_GRILL_CARD_STATE } from "../atoms/grill";
 import { readerItemAtom } from "../atoms/reader";
 import { useLeaderoAPI } from "./useLeaderoAPI";
+import { useConfirm } from "../components/ui/ConfirmDialog";
 import { useClipboard } from "./useClipboard";
 import { sendToBackend, onBackendEvent } from "../utils/bridge";
 import { createSession } from "../utils/sessionHelpers";
@@ -98,7 +102,7 @@ export interface UseSessionManagerReturn {
   handleTogglePin: (id: string) => void;
   handleCopyMessage: (messageId: string) => void;
   handleQuoteMessage: (messageId: string) => void;
-  handleEditMessage: (messageId: string, newContent: string) => void;
+  handleEditMessage: (messageId: string) => void;
   handleRegenerateMessage: (messageId: string) => void;
   handleSaveAsNote: (messageId: string) => void;
   handleSearch: (query: string) => void;
@@ -112,6 +116,7 @@ export function useSessionManager(
 ): UseSessionManagerReturn | null {
   const { sessionId, soulId, onClose, showPausedResearchRef } = props;
   const api = useLeaderoAPI();
+  const confirm = useConfirm();
   const { copy } = useClipboard();
 
   // All hooks must be called unconditionally (React hooks rules).
@@ -643,6 +648,28 @@ export function useSessionManager(
       setMessages([]);
       setSessions([session, ...sessions]);
       store.set(sidebarChatSessionIdAtom, id);
+
+      // Full execution-state cleanup to prevent UI ghosts in the new session
+      store.set(progressStepsAtom, []);
+      store.set(streamingContentAtom, "");
+      store.set(isStreamingAtom, false);
+      store.set(pendingAssistantAtom, null);
+      store.set(executionStateAtom, "idle");
+      store.set(researchStateAtom, null);
+      store.set(researchProgressAtom, {
+        version: 0,
+        phaseEvents: [],
+        latestDetail: "",
+        stage: "",
+        dimensions: [],
+        sections: [],
+        toolCallCount: 0,
+      });
+      store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
+      store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
+      store.set(undoStateAtom, { depth: 0, description: null });
+      store.set(bypassModeActiveAtom, false);
+
       // Sync bridge sessionId so progress events route correctly
       sendToBackend("loadSession", { sessionId: id });
     } catch (e) {
@@ -718,13 +745,19 @@ export function useSessionManager(
     getStore().set(inputTextAtom, `> ${content}\n\n`);
   };
 
-  const handleEditMessage = async (messageId: string, newContent: string) => {
+  const handleEditMessage = async (messageId: string) => {
+    const msg = messages.find((m) => m.id === messageId);
+    if (!msg) return;
+    const newContent = window.prompt(getString("chat-edit-prompt"), msg.content);
+    if (newContent === null || newContent === undefined) return;
+    const trimmed = newContent.trim();
+    if (!trimmed || trimmed === msg.content) return;
     try {
       if (api.chat.updateMessage) {
-        await api.chat.updateMessage(messageId, newContent);
+        await api.chat.updateMessage(messageId, trimmed);
         setMessages((prev) =>
           prev.map((m) =>
-            m.id === messageId ? { ...m, content: newContent } : m,
+            m.id === messageId ? { ...m, content: trimmed } : m,
           ),
         );
       }
@@ -759,18 +792,30 @@ export function useSessionManager(
   };
 
   const handleSelectSession = async (id: string) => {
-    // Cancel any in-flight execution before switching session
     if (isExecuting) {
+      const ok = await confirm({
+        title: getString("chat-switch-session-confirm-title"),
+        message: getString("chat-switch-session-confirm-message"),
+        confirmLabel: getString("chat-switch-session-confirm-ok"),
+        cancelLabel: getString("chat-switch-session-confirm-cancel"),
+      });
+      if (!ok) return;
+
       sendToBackend("cancelExecution");
-      // Also cancel research if active — orchestrator.cancelRequested must be set
-      // so it treats the cancellation as intentional (paused) rather than an error
       sendToBackend("researchCancel");
+
+      // Wait briefly for backend cancellation to settle before switching
+      await new Promise((resolve) => setTimeout(resolve, 500));
     }
-    // Reset execution state to prevent stale "generating" UI
+
+    // Full execution-state cleanup to prevent stale "generating" UI / ghost cards
     const store = getStore();
     store.set(isExecutingAtom, false);
     store.set(executionStateAtom, "idle");
     store.set(progressStepsAtom, []);
+    store.set(streamingContentAtom, "");
+    store.set(isStreamingAtom, false);
+    store.set(pendingAssistantAtom, null);
     store.set(researchStateAtom, null);
     store.set(researchProgressAtom, {
       version: 0,
@@ -781,6 +826,10 @@ export function useSessionManager(
       sections: [],
       toolCallCount: 0,
     });
+    store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
+    store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
+    store.set(undoStateAtom, { depth: 0, description: null });
+    store.set(bypassModeActiveAtom, false);
 
     setActiveSession(id);
     sendToBackend("loadSession", { sessionId: id });
@@ -867,11 +916,13 @@ export function useSessionManager(
   };
 
   const handleSearchNavigate = (messageId: string) => {
+    const prev = document.querySelector('.search-highlight');
+    prev?.classList.remove('search-highlight');
+
     const el = document.querySelector(`[data-message-id="${messageId}"]`);
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       el.classList.add("search-highlight");
-      setTimeout(() => el.classList.remove("search-highlight"), 2000);
     }
   };
 

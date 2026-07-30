@@ -15,12 +15,13 @@ import {
   activeSessionIdAtom,
   inputTextAtom,
   hasSeenSlashHintAtom,
+  addToastAtom,
 } from "../../atoms/chat";
 import { undoStateAtom, bypassModeActiveAtom } from "../../atoms/agent";
 import { selectedPromptIdAtom, promptTemplatesAtom } from "../../atoms/sidebar";
 import { useAutoResize } from "../../hooks/useAutoResize";
 import { useInputHistory } from "../../hooks/useInputHistory";
-import { CloseIcon, SparklesIcon } from "../../utils/icons";
+import { CloseIcon, SparklesIcon, AlertCircleIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { AttachmentPreview } from "./AttachmentPreview";
 import { QuoteChip } from "./QuoteChip";
@@ -46,6 +47,10 @@ export interface ChatInputProps {
   location?: "library" | "reader";
   /** Number of messages in current conversation — used to show empty-state suggestions */
   conversationLength?: number;
+  /** External trigger: when true, fill textarea with "/" and focus to open the slash command menu */
+  openSlashMenu?: boolean;
+  /** Called after the slash menu trigger has been handled */
+  onSlashMenuOpened?: () => void;
 }
 
 const MAX_INPUT_LENGTH = 50_000; // ~12K-25K tokens, within AI provider limits
@@ -56,6 +61,8 @@ export function ChatInput({
   onSteer,
   location,
   conversationLength = 0,
+  openSlashMenu,
+  onSlashMenuOpened,
 }: ChatInputProps) {
   const [text, setText] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -67,6 +74,7 @@ export function ChatInput({
   const bypassActive = useAtomValue(bypassModeActiveAtom);
   const slashMenu = useSlashMenu(textareaRef);
   const setUndoState = useSetAtom(undoStateAtom);
+  const addToast = useSetAtom(addToastAtom);
 
   const [hasSeenSlashHint, setHasSeenSlashHint] = useAtom(hasSeenSlashHintAtom);
   const [showItemPicker, setShowItemPicker] = useState(false);
@@ -145,6 +153,15 @@ export function ChatInput({
     }
   }, [pendingFill, setPendingFill]);
 
+  // External trigger to open the slash command menu (e.g. from homepage command palette button)
+  useEffect(() => {
+    if (openSlashMenu) {
+      setText("/");
+      requestAnimationFrame(() => textareaRef.current?.focus());
+      onSlashMenuOpened?.();
+    }
+  }, [openSlashMenu, setText, onSlashMenuOpened]);
+
   // Send logic extracted
   const handleSend = useInputSend({
     text,
@@ -222,7 +239,12 @@ export function ChatInput({
   const onOpenFilePathPicker = useCallback(async () => {
     const datasource = (window as any)?.leaderoAPI?.datasource;
     if (!datasource?.pickFile) {
-      // Bridge not ready — silently bail; toolbar click has no side-effect.
+      addToast({
+        message:
+          getString("chat-file-picker-unavailable") ||
+          "File picker is not available in this mode",
+        severity: "warning",
+      });
       return;
     }
     let result: string | string[] | null;
@@ -325,7 +347,9 @@ export function ChatInput({
             className="attachment-chip bypass-chip"
             title={getString("bypass-mode-tooltip")}
           >
-            <span className="bypass-chip-dot" aria-hidden="true" />
+            <span className="bypass-chip-icon" aria-hidden="true">
+              <AlertCircleIconSvg size={ICON.sm} />
+            </span>
             <span className="bypass-chip-label">
               {getString("bypass-mode-label")}
             </span>

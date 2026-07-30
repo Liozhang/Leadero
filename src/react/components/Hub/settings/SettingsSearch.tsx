@@ -26,7 +26,7 @@ export interface SettingsSearchState {
 
 // ─── Context ─────────────────────────────────────────────────────────────
 
-const SettingsSearchContext = createContext<SettingsSearchState>({
+export const SettingsSearchContext = createContext<SettingsSearchState>({
   query: "",
   isSearching: false,
   highlight: (t) => t,

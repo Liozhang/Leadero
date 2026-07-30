@@ -58,12 +58,14 @@ export function groupMessagesIntoRuns(messages: ChatMessage[]): AgentRun[] {
         currentRun.assistantMessages.push(msg);
       } else {
         // Orphaned assistant message — create standalone run
+        const prevTs = runs.length > 0 ? runTimestamp(runs[runs.length - 1]) : 0;
+        const currTs = msg.timestamp || 0;
         currentRun = {
           id: `run-${msg.id}`,
           userMessage: null,
           assistantMessages: [msg],
           compact: false,
-          showTimestamp: false,
+          showTimestamp: (currTs - prevTs) >= TIMESTAMP_GAP_MS && runs.length > 0,
         };
         runs.push(currentRun);
       }

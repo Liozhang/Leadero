@@ -213,6 +213,9 @@ export function ChatPane({
                   case "saveAsNote":
                     sm.handleSaveAsNote(messageId);
                     break;
+                  case "edit":
+                    sm.handleEditMessage(messageId);
+                    break;
                   case "toggleSource":
                     break;
                 }

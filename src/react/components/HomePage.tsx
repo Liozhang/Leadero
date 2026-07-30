@@ -5,7 +5,7 @@
  * - Fixed bottom: input
  */
 
-import React from "react";
+import React, { useState } from "react";
 import { ChatInput } from "./Input/ChatInput";
 import { Toolbar } from "./Input/Toolbar";
 import { GlobeSpinner } from "./ui/GlobeSpinner";
@@ -80,6 +80,8 @@ const HomePage: React.FC<HomePageProps> = ({
   location,
   globeAnimated = true,
 }) => {
+  const [openSlash, setOpenSlash] = useState(false);
+
   function handleActionClick(prompt: string) {
     onSendMessage(prompt);
   }
@@ -137,6 +139,24 @@ const HomePage: React.FC<HomePageProps> = ({
             ),
           )}
         </div>
+
+        {/* Command palette trigger — exposes all slash commands */}
+        <div
+          className="leadero-homepage-commands"
+          role="button"
+          tabIndex={0}
+          onClick={() => setOpenSlash(true)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setOpenSlash(true);
+            }
+          }}
+        >
+          <SearchIcon size={ICON.sm} />
+          <span>{getString("homepage-command-panel") || "View all commands"}</span>
+          <kbd>/</kbd>
+        </div>
       </div>
 
       {/* Fixed bottom: Unified input area */}
@@ -146,6 +166,8 @@ const HomePage: React.FC<HomePageProps> = ({
           onSend={onSendMessage}
           onCancel={onCancel ?? (() => {})}
           conversationLength={0}
+          openSlashMenu={openSlash}
+          onSlashMenuOpened={() => setOpenSlash(false)}
         />
       </div>
     </div>

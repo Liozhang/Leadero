@@ -9,7 +9,7 @@
  */
 
 import type { ChatMessage } from "../../../types/chat";
-import { CopyIcon, FileTextIcon, ImageIcon } from "../../utils/icons";
+import { CopyIcon, FileTextIcon, ImageIcon, EditIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { MarkdownRenderer } from "../Markdown/MarkdownRenderer";
 import { getString } from "../../utils/locale";
@@ -160,6 +160,14 @@ export function UserRequestActions({
         ariaLabel={getString("chat-action-copy-markdown")}
         icon={<CopyIcon size={ICON.sm} />}
         onClick={() => onAction(message.id, "copy")}
+      />
+      <Button
+        variant="ghost"
+        className="action-btn"
+        tooltip={getString("chat-action-edit")}
+        ariaLabel={getString("chat-action-edit")}
+        icon={<EditIcon size={ICON.sm} />}
+        onClick={() => onAction(message.id, "edit")}
       />
     </div>
   );

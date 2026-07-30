@@ -49,7 +49,7 @@ export function Toolbar(_props: ToolbarProps) {
   const setSelectedPromptId = useSetAtom(selectedPromptIdAtom);
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [expandedSection, setExpandedSection] = useState<AccordionSection>('agents');
+  const [expandedSection, setExpandedSection] = useState<AccordionSection[]>(['agents']);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Load tools on mount (with cleanup guard)
@@ -149,7 +149,9 @@ export function Toolbar(_props: ToolbarProps) {
   }
 
   const toggleSection = useCallback((section: AccordionSection) => {
-    setExpandedSection((prev) => prev === section ? prev : section);
+    setExpandedSection((prev) =>
+      prev.includes(section) ? prev.filter((s) => s !== section) : [...prev, section],
+    );
   }, []);
 
   // Memoize groupBy — only recompute when tools/templates change
@@ -184,15 +186,15 @@ export function Toolbar(_props: ToolbarProps) {
 
               {/* ===== Agents Section ===== */}
               <div
-                className={`toolbar-accordion-header${expandedSection === 'agents' ? ' expanded' : ''}`}
+                className={`toolbar-accordion-header${expandedSection.includes('agents') ? ' expanded' : ''}`}
                 onClick={() => toggleSection('agents')} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
               >
                 <span className="toolbar-accordion-chevron">
-                  {expandedSection === 'agents' ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
+                  {expandedSection.includes('agents') ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
                 </span>
                 <span className="toolbar-accordion-title">{getString('toolbar-agents')}</span>
               </div>
-              {expandedSection === 'agents' && (
+              {expandedSection.includes('agents') && (
                 <div className="toolbar-accordion-body">
                   {/* Auto-route option */}
                   <div
@@ -225,15 +227,15 @@ export function Toolbar(_props: ToolbarProps) {
                 <>
                   <div className="toolbar-divider" />
                   <div
-                    className={`toolbar-accordion-header${expandedSection === 'tools' ? ' expanded' : ''}`}
+                    className={`toolbar-accordion-header${expandedSection.includes('tools') ? ' expanded' : ''}`}
                     onClick={() => toggleSection('tools')} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                   >
                     <span className="toolbar-accordion-chevron">
-                      {expandedSection === 'tools' ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
+                      {expandedSection.includes('tools') ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
                     </span>
                     <span className="toolbar-accordion-title">{getString('toolbar-tools')}</span>
                   </div>
-                  {expandedSection === 'tools' && (
+                  {expandedSection.includes('tools') && (
                     <div className="toolbar-accordion-body">
                       {Array.from(toolsByCategory.entries()).map(([category, catTools]) => (
                         <React.Fragment key={category}>
@@ -267,15 +269,15 @@ export function Toolbar(_props: ToolbarProps) {
                 <>
                   <div className="toolbar-divider" />
                   <div
-                    className={`toolbar-accordion-header${expandedSection === 'templates' ? ' expanded' : ''}`}
+                    className={`toolbar-accordion-header${expandedSection.includes('templates') ? ' expanded' : ''}`}
                     onClick={() => toggleSection('templates')} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                   >
                     <span className="toolbar-accordion-chevron">
-                      {expandedSection === 'templates' ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
+                      {expandedSection.includes('templates') ? <ChevronDownIcon size={ICON.xs} /> : <ChevronRightIcon size={ICON.xs} />}
                     </span>
                     <span className="toolbar-accordion-title">{getString('toolbar-templates')}</span>
                   </div>
-                  {expandedSection === 'templates' && (
+                  {expandedSection.includes('templates') && (
                     <div className="toolbar-accordion-body">
                       {Array.from(promptsByCategory.entries()).map(([category, catTemplates]) => (
                         <React.Fragment key={category}>
