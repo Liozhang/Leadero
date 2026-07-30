@@ -314,6 +314,62 @@ export class CrossDomainEngine {
     }
   }
 
+  // ── Public read/delete delegates (encapsulation boundary) ───────────
+  //
+  // The Bridge layer (LeaderoAPI.crossDomain.*) calls these instead of
+  // reaching into the private `store` via type assertions. Each method is a
+  // thin delegate to CrossDomainStore so the Engine remains the single
+  // access surface for its data.
+
+  /** List all cross-domain sessions (newest first). */
+  async listSessions(): Promise<Array<{
+    id: string; title: string; status: string;
+    problemDescription: string; domainHints?: Record<string, unknown>;
+    createdAt: number; updatedAt: number;
+  }>> {
+    return this.store.getSessions();
+  }
+
+  /** Fetch the ordered message history for a session. */
+  async getSessionHistory(sessionId: string): Promise<Array<{
+    id: string; sessionId: string; role: string; content: string;
+    messageType: string; metadata?: Record<string, unknown>; createdAt: number;
+  }>> {
+    return this.store.getMessages(sessionId);
+  }
+
+  /** Delete a session and all of its messages/reports/entities. */
+  async deleteSession(sessionId: string): Promise<void> {
+    await this.store.deleteSession(sessionId);
+  }
+
+  /**
+   * Persist a cross-domain candidate as a reusable entity.
+   * Loads the session report, resolves the candidate by id, and stores it.
+   * @returns the generated entity id, or throws if report/candidate missing.
+   */
+  async saveEntity(sessionId: string, candidateId: string): Promise<string> {
+    const report = await this.store.getReport(sessionId);
+    if (!report) throw new Error('Report not found');
+
+    const candidate = (report.candidates as any[]).find((c) => c.id === candidateId);
+    if (!candidate) throw new Error('Candidate not found');
+
+    const entityId = `cde_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    await this.store.createEntity({
+      id: entityId,
+      sessionId,
+      name: candidate.name,
+      domain: candidate.sourceDomain,
+      type: 'method',
+      description: candidate.coreIdea,
+      conceptTags: (report.problemStructure as any)?.conceptTags ?? [],
+      relatedDomains: [candidate.sourceDomain],
+      references: candidate.references ?? [],
+    });
+    return entityId;
+  }
+
   /**
    * Discussion mode — continuous conversation based on report context.
    */

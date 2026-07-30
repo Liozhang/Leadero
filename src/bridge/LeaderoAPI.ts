@@ -902,60 +902,19 @@ export function buildLeaderoAPI(): LeaderoAPI {
         const response = await engine.discuss(sessionId, content);
         return { content: response };
       },
-      getSessions: async () => {
-        const engine = CrossDomainEngine.getInstance();
-        const store = (
-          engine as unknown as { store: { getSessions: () => Promise<any[]> } }
-        ).store;
-        return store.getSessions();
-      },
-      getSessionHistory: async (sessionId: string) => {
-        const engine = CrossDomainEngine.getInstance();
-        const store = (
-          engine as unknown as {
-            store: { getMessages: (id: string) => Promise<any[]> };
-          }
-        ).store;
-        return store.getMessages(sessionId);
-      },
+      getSessions: () =>
+        CrossDomainEngine.getInstance().listSessions(),
+      getSessionHistory: (sessionId: string) =>
+        CrossDomainEngine.getInstance().getSessionHistory(sessionId),
       deleteSession: async (sessionId: string) => {
-        const engine = CrossDomainEngine.getInstance();
-        const store = (
-          engine as unknown as {
-            store: { deleteSession: (id: string) => Promise<void> };
-          }
-        ).store;
-        await store.deleteSession(sessionId);
+        await CrossDomainEngine.getInstance().deleteSession(sessionId);
         return { deleted: true };
       },
       saveEntity: async (sessionId: string, candidateId: string) => {
-        const engine = CrossDomainEngine.getInstance();
-        const store = (
-          engine as unknown as {
-            store: {
-              getReport: (id: string) => Promise<any>;
-              createEntity: (e: any) => Promise<void>;
-            };
-          }
-        ).store;
-        const report = await store.getReport(sessionId);
-        if (!report) throw new Error("Report not found");
-        const candidate = (report.candidates as any[]).find(
-          (c: any) => c.id === candidateId,
-        );
-        if (!candidate) throw new Error("Candidate not found");
-        const entityId = `cde_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        await store.createEntity({
-          id: entityId,
+        const entityId = await CrossDomainEngine.getInstance().saveEntity(
           sessionId,
-          name: candidate.name,
-          domain: candidate.sourceDomain,
-          type: "method",
-          description: candidate.coreIdea,
-          conceptTags: (report.problemStructure as any).conceptTags ?? [],
-          relatedDomains: [candidate.sourceDomain],
-          references: candidate.references ?? [],
-        });
+          candidateId,
+        );
         return { entityId };
       },
     },
