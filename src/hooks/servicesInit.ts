@@ -299,11 +299,15 @@ export async function servicesInit(): Promise<void> {
     const { loadDataFile } = await import("../core/data/DataLoader");
 
     // 1. JCR data
+    // Check the DB year BEFORE reading+parsing the (large) JSON file. On a warm
+    // DB this avoids an 8MB parse on every startup; loadDataFile's in-process
+    // cache still serves the parsed data if some other path needs it later.
     try {
       const jcrStore = (await import("../core/data/JCRStore")).default;
-      const jcr = await loadDataFile<{ year: number; data: (string | number | null)[][] }>("jcr-2024.json");
+      const JCR_EXPECTED_YEAR = 2024; // matches jcr-2024.json's embedded `year`
       const latestYear = await jcrStore.getLatestYear();
-      if (latestYear !== jcr.year) {
+      if (latestYear !== JCR_EXPECTED_YEAR) {
+        const jcr = await loadDataFile<{ year: number; data: (string | number | null)[][] }>("jcr-2024.json");
         // tuple[] → object[] via IMPORT_COLUMNS mapping
         const JCR_COLUMNS = ['jcr_year', 'journal_name', 'abbreviated_name', 'publisher',
                              'issn', 'eissn', 'total_cites', 'total_articles', 'citable_items',
@@ -322,9 +326,10 @@ export async function servicesInit(): Promise<void> {
     // 2. CASS quartile data
     try {
       const cassStore = (await import("../core/data/CASSStore")).default;
-      const cass = await loadDataFile<{ year: number; data: (string | number | null)[][] }>("cass-2025.json");
+      const CASS_EXPECTED_YEAR = 2025; // matches cass-2025.json's embedded `year`
       const latestYear = await cassStore.getLatestYear();
-      if (latestYear !== cass.year) {
+      if (latestYear !== CASS_EXPECTED_YEAR) {
+        const cass = await loadDataFile<{ year: number; data: (string | number | null)[][] }>("cass-2025.json");
         // tuple[] → object[] via IMPORT_COLUMNS mapping
         const CASS_COLUMNS = ['cass_year', 'journal_name', 'issn', 'eissn', 'is_review', 'is_oa',
                               'wos_category', 'major_category', 'major_category_en', 'major_quartile',
@@ -342,9 +347,9 @@ export async function servicesInit(): Promise<void> {
     // 3. Warning list data
     try {
       const warningStore = (await import("../core/data/WarningListStore")).default;
-      const warning = await loadDataFile<{ data: (string | number | null)[][] }>("warning.json");
       const count = await warningStore.getCount();
       if (count === 0) {
+        const warning = await loadDataFile<{ data: (string | number | null)[][] }>("warning.json");
         // tuple[] → object[] via IMPORT_COLUMNS mapping
         const WARNING_COLUMNS = ['journal_name', 'warning_year',
                                  'warning_level', 'warning_level_en',
@@ -539,7 +544,11 @@ export async function servicesInit(): Promise<void> {
     }
   }
 
-  registerPrefs();
+  // registerPrefs / registerNotifier / registerItemDeleteObserver /
+  // registerItemTreeColumns are wrapped via safeRegister so a single throwing
+  // registration never aborts the rest of startup (host fault tolerance).
+  const { safeRegister } = await import("../utils/safeRegister");
+  await safeRegister("Prefs", () => registerPrefs());
 
   // Register remote execution preference defaults (before startup reads them)
   const remoteDefaults: Record<string, number | boolean | string> = {
@@ -569,7 +578,7 @@ export async function servicesInit(): Promise<void> {
     }
   }
 
-  registerNotifier();
+  await safeRegister("Notifier", () => registerNotifier());
 
   // Initialize Item Tracker schema migration
   try {
@@ -684,9 +693,9 @@ export async function servicesInit(): Promise<void> {
     }
   })();
 
-  registerItemDeleteObserver();
+  await safeRegister("ItemDeleteObserver", () => registerItemDeleteObserver());
   // registerMenus() moved to onMainWindowLoad (needs window for XUL DOM)
-  registerItemTreeColumns();
+  await safeRegister("ItemTreeColumns", () => registerItemTreeColumns());
 
   // Initialize item metrics tracker (auto-fetch JCR data for new items)
   // Tracker always runs for background scoring; column visibility is controlled by pref

@@ -17,6 +17,8 @@ import { ensureSidebarVisible } from "../modules/sidebar";
 
 class ReaderIntegrationManager {
   private _registered = false;
+  /** Bound handler kept as an instance field so unregisterAll() can revoke it. */
+  private _annotationHandler: ((event: any) => void) | null = null;
 
   registerAll(): void {
     const Reader = (Zotero as any).Reader;
@@ -42,9 +44,12 @@ class ReaderIntegrationManager {
     if (this._registered) return;
     const pluginID = (globalThis as any).addon?.data?.config?.addonID;
     try {
+      // Bind once and store so unregisterAll() can pass the exact reference to
+      // Reader.unregisterEventListener (which matches by handler reference).
+      this._annotationHandler = this.handleAnnotationContextMenu.bind(this);
       Reader.registerEventListener(
         "createAnnotationContextMenu",
-        this.handleAnnotationContextMenu.bind(this),
+        this._annotationHandler,
         pluginID
       );
       this._registered = true;
@@ -165,7 +170,23 @@ class ReaderIntegrationManager {
   }
 
   unregisterAll(): void {
-    // Note: Zotero Reader listeners are automatically cleaned up on shutdown
+    // disable/enable (ADDON_DISABLE) does NOT restart the Zotero process, so
+    // registered Reader listeners must be explicitly revoked — otherwise each
+    // re-enable accumulates duplicate context-menu entries (zombie listeners).
+    const Reader = (Zotero as any).Reader;
+    if (!Reader || typeof Reader.unregisterEventListener !== "function") return;
+    if (this._annotationHandler) {
+      try {
+        Reader.unregisterEventListener(
+          "createAnnotationContextMenu",
+          this._annotationHandler,
+        );
+      } catch (e) {
+        Zotero.debug("[Leadero] ReaderIntegration unregister error: " + e);
+      }
+      this._annotationHandler = null;
+    }
+    this._registered = false;
   }
 }
 

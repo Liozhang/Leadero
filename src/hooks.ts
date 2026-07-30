@@ -1,5 +1,4 @@
 import { initLocale } from "./utils/locale";
-import { resolveAllLocaleKeys } from "./bridge/localeBatch";
 import { config } from "../package.json";
 import { registerPrefsScripts } from "./modules/preferenceScript";
 import { registerCaptchaHandlers } from "./core/metadata/CaptchaRegistration";
@@ -26,28 +25,11 @@ async function onStartup() {
 
   await servicesInit();
 
-  // 预热 locale cache snapshot：所有子窗口（chat/brain/research/tracking/etc.）
-  // 的 bridge 调用 resolveAllLocaleKeys 时直接读 snapshot，避免每次重新加载 FTL
-  // + 解析 2290 个 key（这是 dashboard 打开慢 + key 裸露的性能根因）。
-  // 同步操作放在 servicesInit 之后，避免阻塞关键服务启动。
-  //
-  // 通过 Zotero.Leadero 写入（而非 _globalThis.addon）以保证与 localeBatch.ts
-  // 的 fast path 读取路径完全一致 —— bridge 跨 realm 调用时只能从 Zotero
-  // 全局可靠拿到 addon 实例。
-  //
-  // TODO: cacheSnapshot 在启动时构建一次，用户切换 Zotero 语言后需重启 Zotero
-  // 才生效。如 Zotero 暴露 locale 变更事件，可在此刷新 snapshot。
-  try {
-    const addonInstance = (Zotero as any)[config.addonInstance];
-    const localeData = addonInstance?.data?.locale;
-    if (localeData) {
-      localeData.cacheSnapshot = resolveAllLocaleKeys();
-    } else {
-      Zotero.debug(`[Leadero] locale cache snapshot preload skipped: locale data not initialized`);
-    }
-  } catch (e) {
-    Zotero.debug(`[Leadero] locale cache snapshot preload failed: ${e}`);
-  }
+  // Locale cache snapshot is now built LAZILY on first child-window use
+  // (resolveAllLocaleKeys writes back to cacheSnapshot on its first cache miss).
+  // The eager synchronous preload of 2290 keys was removed to keep startup off
+  // the main thread; the first dashboard open pays the one-time parse cost
+  // instead of every Zotero launch.
 
   await Promise.allSettled(
     Zotero.getMainWindows().map((win) => onMainWindowLoad(win)),

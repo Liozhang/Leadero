@@ -131,6 +131,13 @@ async function onShutdown(): Promise<void> {
 
   try { AgentSessionManager.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
+  // Abort any in-flight agent execution + clear pending approval/continuation
+  // timers (zombie timers survive disable/enable since the process keeps running).
+  try {
+    const { default: agentEngine } = await import("../core/agent/AgentEngine");
+    agentEngine.destroy();
+  } catch (e) { Zotero.debug("[Leadero] AgentEngine shutdown error: " + e); }
+
   try { agentRouter.destroy(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   readerStateManager.cleanup();
@@ -162,6 +169,22 @@ async function onShutdown(): Promise<void> {
   } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   try { ReaderIntegration.unregisterAll(); } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+
+  // Revoke Reader context-menu listeners (disable/enable does NOT restart the
+  // Zotero process, so without these each re-enable accumulates zombie entries).
+  try {
+    const { unregisterReaderContextMenu } = await import("../modules/readerContextMenu");
+    unregisterReaderContextMenu();
+  } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+  try {
+    const { unregisterSplitViewMenu, unregisterOpenDataLoaderMenu } = await import("../core/pdf/splitview/splitViewFactory");
+    unregisterSplitViewMenu();
+    unregisterOpenDataLoaderMenu();
+  } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+  try {
+    const { unregisterSplitTranslateMenu } = await import("../core/pdf/translation/splitTranslateOrchestrator");
+    unregisterSplitTranslateMenu();
+  } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
   // Remove stylesheets from all windows
   try {

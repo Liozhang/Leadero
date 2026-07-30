@@ -24,6 +24,12 @@ interface ReaderActionContext {
   readerInstance?: any;
 }
 
+/**
+ * Handler kept at module scope so unregisterReaderContextMenu() can pass the
+ * exact same reference to Reader.unregisterEventListener (matched by reference).
+ */
+let _annotationContextMenuHandler: ((event: any) => void) | null = null;
+
 export async function registerReaderContextMenu(): Promise<void> {
   const Reader = (Zotero as any).Reader;
   if (!Reader) return;
@@ -31,7 +37,7 @@ export async function registerReaderContextMenu(): Promise<void> {
   const pluginID = (globalThis as any).addon?.data?.config?.addonID;
 
   try {
-    Reader.registerEventListener("createAnnotationContextMenu", (event: any) => {
+    _annotationContextMenuHandler = (event: any) => {
       const { reader, params, append } = event;
       if (!append) return;
 
@@ -48,9 +54,31 @@ export async function registerReaderContextMenu(): Promise<void> {
           }).catch(() => {});
         },
       });
-    }, pluginID);
+    };
+    Reader.registerEventListener(
+      "createAnnotationContextMenu",
+      _annotationContextMenuHandler,
+      pluginID,
+    );
   } catch (e) {
     Zotero.debug("[Leadero] Reader context menu registration error: " + e);
+  }
+}
+
+/** Revoke the annotation context-menu listener (plugin shutdown / disable). Best-effort. */
+export function unregisterReaderContextMenu(): void {
+  const Reader = (Zotero as any).Reader;
+  if (!Reader || typeof Reader.unregisterEventListener !== "function") return;
+  if (_annotationContextMenuHandler) {
+    try {
+      Reader.unregisterEventListener(
+        "createAnnotationContextMenu",
+        _annotationContextMenuHandler,
+      );
+    } catch (e) {
+      Zotero.debug("[Leadero] Reader context menu unregister error: " + e);
+    }
+    _annotationContextMenuHandler = null;
   }
 }
 
@@ -121,4 +149,5 @@ function showNotification(message: string): void {
 
 export default {
   registerReaderContextMenu,
+  unregisterReaderContextMenu,
 };

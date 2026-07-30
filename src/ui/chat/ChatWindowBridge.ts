@@ -784,7 +784,15 @@ export class ChatWindowBridge {
    * 而广播机制传任意 event 字符串。这里用类型断言绕开，内部走 sendNotification。
    */
   sendNotifyToIframe(event: string, payload: any): void {
-    // sendNotification 内部已处理 iframeWin 为 null / 销毁的情况
-    (this as any).sendNotification(event as any, payload);
+    if (this.iframeWin) {
+      try {
+        this.iframeWin.postMessage(
+          { type: "leadero-notify", event, payload: replaceUndefined(payload) },
+          "*",
+        );
+      } catch {
+        /* iframe may be destroyed */
+      }
+    }
   }
 }
