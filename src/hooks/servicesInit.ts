@@ -47,6 +47,7 @@ import itemMetricsTracker from "../core/metrics/ItemMetricsTracker";
 import ProtocolStore from "../core/protocol/ProtocolStore";
 import PipelineStore from "../core/protocol/PipelineStore";
 import { getPref, getPrefDynamic } from "../utils/prefs";
+import { warn } from "../utils/logger";
 import {} from "../core/entityTracking";
 
 export async function servicesInit(): Promise<void> {
@@ -333,7 +334,13 @@ export async function servicesInit(): Promise<void> {
         const result = await jcrStore.importRows(objRows);
         Zotero.debug(`[Leadero] JCR data imported: ${result.inserted} records (year ${jcr.year})`);
       }
-    } catch (e) { Zotero.debug("[Leadero] JCR data import failed: " + e); }
+    } catch (e) {
+      // JCR powers journal-impact scoring + recommendations; a failed import
+      // degrades those features silently. Surface as warn + degraded status so
+      // the UI/health panel can reflect it rather than looking healthy.
+      warn("startup.jcr_import_failed", { error: String(e) });
+      appStateManager.setServiceStatus("JCRStore", "degraded");
+    }
 
     // 2. CASS quartile data
     try {
@@ -354,7 +361,10 @@ export async function servicesInit(): Promise<void> {
         const result = await cassStore.importRows(objRows);
         Zotero.debug(`[Leadero] CASS data imported: ${result.inserted} records (year ${cass.year})`);
       }
-    } catch (e) { Zotero.debug("[Leadero] CASS data import failed: " + e); }
+    } catch (e) {
+      warn("startup.cass_import_failed", { error: String(e) });
+      appStateManager.setServiceStatus("CASSStore", "degraded");
+    }
 
     // 3. Warning list data
     try {
@@ -374,7 +384,10 @@ export async function servicesInit(): Promise<void> {
         const result = await warningStore.importRows(objRows);
         Zotero.debug(`[Leadero] Warning data imported: ${result.inserted} records`);
       }
-    } catch (e) { Zotero.debug("[Leadero] Warning data import failed: " + e); }
+    } catch (e) {
+      warn("startup.warninglist_import_failed", { error: String(e) });
+      appStateManager.setServiceStatus("WarningListStore", "degraded");
+    }
 
     // 4. Beall's list data (predatory journals/publishers/misleading metrics)
     try {
@@ -397,7 +410,10 @@ export async function servicesInit(): Promise<void> {
           `[Leadero] Bealls data imported: ${imported.journals} journals, ${imported.publishers} publishers, ${imported.metrics} misleading metrics`,
         );
       }
-    } catch (e) { Zotero.debug("[Leadero] Bealls data import failed: " + e); }
+    } catch (e) {
+      warn("startup.bealls_import_failed", { error: String(e) });
+      appStateManager.setServiceStatus("BeallsListStore", "degraded");
+    }
      
   })();
 
