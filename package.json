@@ -33,6 +33,7 @@
     "release": "zotero-plugin release",
     "test": "node scripts/build-mermaid.cjs && zotero-plugin test --skip-build --exit-on-finish",
     "test:unit": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:patched": "zotero-plugin build --dev && node scripts/fix-console.js && node scripts/fix-ort-wasm.js && node scripts/build-mermaid.cjs && zotero-plugin test --skip-build --exit-on-finish"
   },
   "dependencies": {
