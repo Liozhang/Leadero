@@ -428,6 +428,16 @@ class AICacheManager {
     }
   }
 
+  /**
+   * Flush the in-memory cache to storage immediately. Used on quit (the
+   * APP_SHUTDOWN path skips the normal shutdown, so the periodic timer would
+   * otherwise be killed without a final write).
+   */
+  async flushNow(): Promise<void> {
+    this.stopPeriodicSave();
+    await this.saveToStorage();
+  }
+
   cleanExpired(): number {
     const now = Date.now();
     let cleaned = 0;

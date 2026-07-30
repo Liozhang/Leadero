@@ -338,82 +338,106 @@ export async function orchestrateSplitTranslate(
  * Mirrors registerSplitViewMenu's pattern (splitViewFactory.ts:290-322) but
  * drives the full translate→split flow.
  */
+/**
+ * Handler kept at module scope so unregisterSplitTranslateMenu() can revoke it
+ * by reference via Reader.unregisterEventListener.
+ */
+let _splitTranslateMenuHandler: ((event: any) => void) | null = null;
+
 export function registerSplitTranslateMenu(): void {
   const Reader = (Zotero as any).Reader;
   if (!Reader || typeof Reader.registerEventListener !== "function") return;
   const pluginID = (globalThis as any).addon?.data?.config?.addonID;
 
   try {
+    _splitTranslateMenuHandler = (event: any) => {
+      const { reader, append } = event;
+      if (!append) return;
+
+      append({
+        label: "Translate & Split (Leadero)",
+        onCommand: async () => {
+          const sourceItemID: number = reader?.itemID;
+          if (!sourceItemID) return;
+          const sourceItem = (Zotero as any).Items.get(sourceItemID);
+          if (!sourceItem) return;
+
+          // ProgressWindow — use Zotero's built-in (avoid hard dependency on
+          // Leadero's ProgressWindowManager here; the built-in is sufficient
+          // and keeps this module decoupled).
+          let progress: any = null;
+          try {
+            progress = new (Zotero as any).ProgressWindow();
+            progress.changeHeadline("Leadero: 翻译 PDF 中…");
+            progress.addDescription("准备…");
+            progress.show();
+
+            const result = await orchestrateSplitTranslate({
+              sourceItem,
+              targetLanguage:
+                (getPrefDynamic("translation.targetLanguage") as string | undefined) ||
+                "zh-CN",
+              onProgress: ({ page, total, message }) => {
+                try {
+                  progress.addDescription(message);
+                  if (total > 0) {
+                    const pct = Math.round((page / total) * 100);
+                    (progress as any).setProgress?.(pct);
+                  }
+                } catch {
+                  /* progress UI best-effort */
+                }
+              },
+            });
+
+            try {
+              progress.addDescription(
+                `完成：${result.pagesTranslated} 页已翻译`,
+              );
+              (progress as any).startCloseTimer?.(4000);
+            } catch {
+              /* ignore */
+            }
+          } catch (e: any) {
+            Zotero.debug("[Leadero splitTranslate] failed: " + e);
+            const msg = e?.message || String(e);
+            try {
+              progress?.addDescription("失败: " + msg);
+              (progress as any).startCloseTimer?.(8000);
+            } catch {
+              /* ignore */
+            }
+            (Zotero as any).alert?.(
+              "Translate & Split",
+              "翻译分屏失败: " + msg,
+            );
+          }
+        },
+      });
+    };
     Reader.registerEventListener(
       "createViewContextMenu",
-      (event: any) => {
-        const { reader, append } = event;
-        if (!append) return;
-
-        append({
-          label: "Translate & Split (Leadero)",
-          onCommand: async () => {
-            const sourceItemID: number = reader?.itemID;
-            if (!sourceItemID) return;
-            const sourceItem = (Zotero as any).Items.get(sourceItemID);
-            if (!sourceItem) return;
-
-            // ProgressWindow — use Zotero's built-in (avoid hard dependency on
-            // Leadero's ProgressWindowManager here; the built-in is sufficient
-            // and keeps this module decoupled).
-            let progress: any = null;
-            try {
-              progress = new (Zotero as any).ProgressWindow();
-              progress.changeHeadline("Leadero: 翻译 PDF 中…");
-              progress.addDescription("准备…");
-              progress.show();
-
-              const result = await orchestrateSplitTranslate({
-                sourceItem,
-                targetLanguage:
-                  (getPrefDynamic("translation.targetLanguage") as string | undefined) ||
-                  "zh-CN",
-                onProgress: ({ page, total, message }) => {
-                  try {
-                    progress.addDescription(message);
-                    if (total > 0) {
-                      const pct = Math.round((page / total) * 100);
-                      (progress as any).setProgress?.(pct);
-                    }
-                  } catch {
-                    /* progress UI best-effort */
-                  }
-                },
-              });
-
-              try {
-                progress.addDescription(
-                  `完成：${result.pagesTranslated} 页已翻译`,
-                );
-                (progress as any).startCloseTimer?.(4000);
-              } catch {
-                /* ignore */
-              }
-            } catch (e: any) {
-              Zotero.debug("[Leadero splitTranslate] failed: " + e);
-              const msg = e?.message || String(e);
-              try {
-                progress?.addDescription("失败: " + msg);
-                (progress as any).startCloseTimer?.(8000);
-              } catch {
-                /* ignore */
-              }
-              (Zotero as any).alert?.(
-                "Translate & Split",
-                "翻译分屏失败: " + msg,
-              );
-            }
-          },
-        });
-      },
+      _splitTranslateMenuHandler,
       pluginID,
     );
   } catch (e) {
     Zotero.debug("[Leadero splitTranslate] menu registration error: " + e);
+  }
+}
+
+/** Revoke the Translate & Split reader context-menu listener (plugin shutdown / disable). Best-effort. */
+export function unregisterSplitTranslateMenu(): void {
+  const Reader = (Zotero as any).Reader;
+  if (!Reader || typeof Reader.unregisterEventListener !== "function") return;
+  if (_splitTranslateMenuHandler) {
+    try {
+      Reader.unregisterEventListener(
+        "createViewContextMenu",
+        _splitTranslateMenuHandler,
+      );
+    } catch (e) {
+      Zotero.debug("[Leadero splitTranslate] menu unregister error: " + e);
+    }
+    _splitTranslateMenuHandler = null;
   }
 }

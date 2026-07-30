@@ -460,33 +460,40 @@ function installResizer(state: SplitTabState): void {
  * Mirrors zotero-split-viewer's createViewContextMenu registration (splitView.ts:68-89).
  * Must be called once per plugin lifecycle (registerEventListener is global).
  */
+/**
+ * Handler kept at module scope so unregisterSplitViewMenu() can revoke it by
+ * reference via Reader.unregisterEventListener.
+ */
+let _splitViewMenuHandler: ((event: any) => void) | null = null;
+
 export function registerSplitViewMenu(): void {
   const Reader = (Zotero as any).Reader;
   if (!Reader || typeof Reader.registerEventListener !== "function") return;
   const pluginID = (globalThis as any).addon?.data?.config?.addonID;
 
   try {
+    _splitViewMenuHandler = (event: any) => {
+      const { reader, append } = event;
+      if (!append) return;
+
+      append({
+        label: "分屏对照（不翻译）",
+        onCommand: async () => {
+          try {
+            await handleSplitFromReader(reader);
+          } catch (e) {
+            Zotero.debug("[Leadero splitView] open failed: " + e);
+            (Zotero as any).alert?.(
+              "Split View",
+              "无法打开分屏: " + String(e),
+            );
+          }
+        },
+      });
+    };
     Reader.registerEventListener(
       "createViewContextMenu",
-      (event: any) => {
-        const { reader, append } = event;
-        if (!append) return;
-
-        append({
-          label: "分屏对照（不翻译）",
-          onCommand: async () => {
-            try {
-              await handleSplitFromReader(reader);
-            } catch (e) {
-              Zotero.debug("[Leadero splitView] open failed: " + e);
-              (Zotero as any).alert?.(
-                "Split View",
-                "无法打开分屏: " + String(e),
-              );
-            }
-          },
-        });
-      },
+      _splitViewMenuHandler,
       pluginID,
     );
   } catch (e) {
@@ -552,10 +559,21 @@ async function handleSplitFromReader(reader: any): Promise<void> {
   await openSplitView(win, leftItem, rightItem);
 }
 
-/** Unregister the split-view menu (plugin shutdown). Best-effort. */
+/** Revoke the split-view reader context-menu listener (plugin shutdown / disable). Best-effort. */
 export function unregisterSplitViewMenu(): void {
-  // Zotero.Reader.unregisterEventListener exists in newer versions; the menu
-  // auto-clears on plugin unload via pluginID scoping. Left as a no-op hook.
+  const Reader = (Zotero as any).Reader;
+  if (!Reader || typeof Reader.unregisterEventListener !== "function") return;
+  if (_splitViewMenuHandler) {
+    try {
+      Reader.unregisterEventListener(
+        "createViewContextMenu",
+        _splitViewMenuHandler,
+      );
+    } catch (e) {
+      Zotero.debug("[Leadero splitView] menu unregister error: " + e);
+    }
+    _splitViewMenuHandler = null;
+  }
 }
 
 /**
@@ -679,114 +697,138 @@ async function handleMissingJava(): Promise<boolean> {
  * only needs Java + the Leadero-configured translation model). Appears only
  * when opendataloader.translate.enabled pref is true.
  */
+/**
+ * Handler kept at module scope so unregisterOpenDataLoaderMenu() can revoke it
+ * by reference via Reader.unregisterEventListener.
+ */
+let _openDataLoaderMenuHandler: ((event: any) => void) | null = null;
+
 export function registerOpenDataLoaderMenu(): void {
   const Reader = (Zotero as any).Reader;
   if (!Reader || typeof Reader.registerEventListener !== "function") return;
   const pluginID = (globalThis as any).addon?.data?.config?.addonID;
 
   try {
-    Reader.registerEventListener(
-      "createViewContextMenu",
-      (event: any) => {
-        const { reader, append } = event;
-        if (!append) return;
+    _openDataLoaderMenuHandler = (event: any) => {
+      const { reader, append } = event;
+      if (!append) return;
 
-        append({
-          label: "翻译并分屏 (OpenDataLoader, 需 Java + 翻译模型)",
-          onCommand: async () => {
-            const sourceItemID: number = reader?.itemID;
-            if (!sourceItemID) return;
-            const sourceItem = (Zotero as any).Items.get(sourceItemID);
-            if (!sourceItem) return;
+      append({
+        label: "翻译并分屏 (OpenDataLoader, 需 Java + 翻译模型)",
+        onCommand: async () => {
+          const sourceItemID: number = reader?.itemID;
+          if (!sourceItemID) return;
+          const sourceItem = (Zotero as any).Items.get(sourceItemID);
+          if (!sourceItem) return;
 
-            // Reuse an existing translation if one is already attached to the
-            // same parent item — avoids redundant re-translation.
-            const parentItemID = sourceItem.parentItemID;
-            if (parentItemID) {
-              const existing = findLatestTranslation(parentItemID, sourceItemID);
-              if (existing) {
-                const win = (Zotero as any).getMainWindow?.() || null;
-                await openSplitView(win, sourceItem, existing);
+          // Reuse an existing translation if one is already attached to the
+          // same parent item — avoids redundant re-translation.
+          const parentItemID = sourceItem.parentItemID;
+          if (parentItemID) {
+            const existing = findLatestTranslation(parentItemID, sourceItemID);
+            if (existing) {
+              const win = (Zotero as any).getMainWindow?.() || null;
+              await openSplitView(win, sourceItem, existing);
+              try {
+                const p = new (Zotero as any).ProgressWindow();
+                p.changeHeadline("Leadero");
+                p.addDescription(
+                  `已复用已有译文（attachment ${existing.id}）`,
+                );
+                p.show();
+                p.startCloseTimer?.(3000);
+              } catch {
+                /* best-effort */
+              }
+              return;
+            }
+          }
+
+          let progress: any = null;
+          try {
+            progress = new (Zotero as any).ProgressWindow();
+            progress.changeHeadline("Leadero: OpenDataLoader 翻译中…");
+            progress.addDescription("准备…");
+            progress.show();
+
+            const { translateAndSplitWithOpenDataLoader } = await import(
+              "../translation/opendataloaderSplitAdapter"
+            );
+            const result = await translateAndSplitWithOpenDataLoader({
+              sourceItem,
+              onProgress: (msg: string) => {
                 try {
-                  const p = new (Zotero as any).ProgressWindow();
-                  p.changeHeadline("Leadero");
-                  p.addDescription(
-                    `已复用已有译文（attachment ${existing.id}）`,
-                  );
-                  p.show();
-                  p.startCloseTimer?.(3000);
+                  progress.addDescription(msg);
                 } catch {
                   /* best-effort */
                 }
-                return;
-              }
-            }
+              },
+              openSplitView,
+            });
 
-            let progress: any = null;
             try {
-              progress = new (Zotero as any).ProgressWindow();
-              progress.changeHeadline("Leadero: OpenDataLoader 翻译中…");
-              progress.addDescription("准备…");
-              progress.show();
-
-              const { translateAndSplitWithOpenDataLoader } = await import(
-                "../translation/opendataloaderSplitAdapter"
+              progress.addDescription(
+                `完成：已分屏打开（attachment ${result.translatedAttachmentId}）`,
               );
-              const result = await translateAndSplitWithOpenDataLoader({
-                sourceItem,
-                onProgress: (msg: string) => {
-                  try {
-                    progress.addDescription(msg);
-                  } catch {
-                    /* best-effort */
-                  }
-                },
-                openSplitView,
-              });
-
-              try {
-                progress.addDescription(
-                  `完成：已分屏打开（attachment ${result.translatedAttachmentId}）`,
-                );
-                progress.startCloseTimer?.(4000);
-              } catch {
-                /* ignore */
-              }
-            } catch (e: any) {
-              Zotero.debug("[Leadero odl] failed: " + e);
-              const rawMsg = e?.message || String(e);
-              // Close the in-flight translation progress so it doesn't linger
-              // behind the install dialog.
-              try {
-                progress?.startCloseTimer?.(1000);
-              } catch {
-                /* ignore */
-              }
-              // Special-case missing Java: offer to download a bundled JRE
-              // instead of a dead-end blocking alert.
-              if (isJavaMissingError(rawMsg)) {
-                await handleMissingJava();
-                return;
-              }
-              const friendly = friendlyOdlError(rawMsg);
-              try {
-                progress?.addDescription("✗ " + friendly);
-                progress?.startCloseTimer?.(10000);
-              } catch {
-                /* ignore */
-              }
-              (Zotero as any).alert?.(
-                "翻译并分屏 (OpenDataLoader)",
-                friendly,
-              );
+              progress.startCloseTimer?.(4000);
+            } catch {
+              /* ignore */
             }
-          },
-        });
-      },
+          } catch (e: any) {
+            Zotero.debug("[Leadero odl] failed: " + e);
+            const rawMsg = e?.message || String(e);
+            // Close the in-flight translation progress so it doesn't linger
+            // behind the install dialog.
+            try {
+              progress?.startCloseTimer?.(1000);
+            } catch {
+              /* ignore */
+            }
+            // Special-case missing Java: offer to download a bundled JRE
+            // instead of a dead-end blocking alert.
+            if (isJavaMissingError(rawMsg)) {
+              await handleMissingJava();
+              return;
+            }
+            const friendly = friendlyOdlError(rawMsg);
+            try {
+              progress?.addDescription("✗ " + friendly);
+              progress?.startCloseTimer?.(10000);
+            } catch {
+              /* ignore */
+            }
+            (Zotero as any).alert?.(
+              "翻译并分屏 (OpenDataLoader)",
+              friendly,
+            );
+          }
+        },
+      });
+    };
+    Reader.registerEventListener(
+      "createViewContextMenu",
+      _openDataLoaderMenuHandler,
       pluginID,
     );
   } catch (e) {
     Zotero.debug("[Leadero odl] menu registration error: " + e);
+  }
+}
+
+/** Revoke the OpenDataLoader reader context-menu listener (plugin shutdown / disable). Best-effort. */
+export function unregisterOpenDataLoaderMenu(): void {
+  const Reader = (Zotero as any).Reader;
+  if (!Reader || typeof Reader.unregisterEventListener !== "function") return;
+  if (_openDataLoaderMenuHandler) {
+    try {
+      Reader.unregisterEventListener(
+        "createViewContextMenu",
+        _openDataLoaderMenuHandler,
+      );
+    } catch (e) {
+      Zotero.debug("[Leadero odl] menu unregister error: " + e);
+    }
+    _openDataLoaderMenuHandler = null;
   }
 }
 

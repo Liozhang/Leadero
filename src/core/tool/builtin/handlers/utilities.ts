@@ -7,6 +7,17 @@ import { truncate } from "../../../../utils/truncate";
 
 const handlers = {
   async clipboardRead(_args: { format?: "plain" | "html" }): Promise<any> {
+    // Honor the clipboard security gate (default on; user can disable in
+    // Leadero settings). When disabled the tool returns a structured disabled
+    // result rather than touching the system clipboard.
+    if (getPrefDynamic("security.clipboard.enabled") === false) {
+      return {
+        success: false,
+        error: "clipboard-disabled",
+        message: getString("clipboard-disabled"),
+      };
+    }
+
     const clipboard = ClipboardManager.getInstance();
 
     if (!clipboard?.isReady()) {

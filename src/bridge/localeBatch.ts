@@ -94,5 +94,15 @@ export function resolveAllLocaleKeys(
     const value = msgs?.[i]?.value;
     map[ALL_LOCALE_KEYS[i]] = value || ALL_LOCALE_KEYS[i];
   }
+  // Cache the freshly built map so subsequent calls (and child windows reading
+  // the same addon instance) hit the fast path — this replaces the synchronous
+  // startup-time preload, deferring the 2290-key parse to first child-window use.
+  try {
+    if (addonInstance?.data?.locale) {
+      addonInstance.data.locale.cacheSnapshot = map;
+    }
+  } catch {
+    /* cross-realm write is best-effort */
+  }
   return map;
 }

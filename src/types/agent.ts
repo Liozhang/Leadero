@@ -18,6 +18,12 @@ export interface AgentInput {
     researchCollectionId?: number;
     sessionId?: string;
     selectedItems?: number[];
+    /**
+     * Correlation id for structured logging. Defaults to sessionId when set by
+     * the caller; flows through ai.request / tool.invoke / pdf.translate events
+     * so a full agent run can be traced in Zotero's Debug Output.
+     */
+    traceId?: string;
   };
   /** Restrict available tools to this allowlist. undefined = all tools based on mode. MCP tools always included. */
   allowedTools?: string[];

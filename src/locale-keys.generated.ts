@@ -372,6 +372,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "clipboard-error",
   "clipboard-permission-denied",
   "clipboard-read",
+  "clipboard-disabled",
   "clipboard-read-desc",
   "cmd-slash-hint",
   "codeblock-collapse",

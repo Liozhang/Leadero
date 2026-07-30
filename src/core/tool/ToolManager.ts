@@ -85,11 +85,12 @@ function tagError(msg: string, type: ToolErrorType): string {
 }
 
 // ── Lazy-loaded registry types (breaks circular ToolManager ↔ registry) ──
+// Note: capturePreState / captureUndo are NOT declared here because the interface
+// is reused across modules that do not all provide undo hooks. ToolManager accesses
+// them via `(this._resolveExecTool() as any)` at the call sites below.
 
 interface ToolExecute {
-  [handler: string]: (...args: any[]) => Promise<any>;
-  capturePreState?: (toolName: string, args: any) => Promise<any>;
-  captureUndo?: (toolName: string, args: any, result: any, preState: any) => Promise<{ description: string; revert: () => Promise<void> } | null>;
+  [handler: string]: (...args: any[]) => Promise<any> | undefined;
 }
 
 interface ToolFeatureMap {
@@ -113,7 +114,8 @@ export class ToolManager {
 
   private _resolveExecTool(): ToolExecute {
     if (!this._lazyExecTool) {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      // require() to avoid circular dep with registry module.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const mod = require("./builtin/registry") as {
         executeTool: ToolExecute;
         TOOL_FEATURE_MAP: ToolFeatureMap;

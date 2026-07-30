@@ -22,6 +22,7 @@ import tokenBudgetEstimator from "./TokenBudgetEstimator";
 import costTracker from "../ai/CostTracker";
 import permissionManager from "../security/PermissionManager";
 import { sanitizeExternalContent } from "../security/InputSanitizer";
+import { info as logInfo, error as logError } from "../../utils/logger";
 
 import { getString } from "../../utils/locale";
 import chatHistoryStore from "../memory/ChatHistoryStore";
@@ -225,8 +226,19 @@ class AgentEngine {
       if (idleTimer.unref) idleTimer.unref();
     };
 
+    // Structured start log — traceId (defaults to sessionId) lets the full run
+    // be correlated across ai.request / tool.invoke events in Debug Output.
+    // Declared outside try so the catch/finally siblings can reference them.
+    const _traceId = input.context?.traceId ?? input.context?.sessionId;
+    const _startedAt = Date.now();
+
     try {
       resetIdleTimer();
+
+      logInfo("agent.execute.start", {
+        soul: input.soulId || "default",
+        mode: input.mode || "agent",
+      }, _traceId);
 
       // === Feature-based provider selection ===
       const _mode: AgentMode = input.mode || "agent";
@@ -268,7 +280,17 @@ class AgentEngine {
         // Restore previous provider
         registry.setActive(previousProviderId || "");
       }
+    } catch (e) {
+      logError("agent.execute.error", {
+        message: e instanceof Error ? e.message : String(e),
+        latencyMs: Date.now() - _startedAt,
+      }, _traceId);
+      throw e;
     } finally {
+      // Structured end log (runs on both success and failure paths).
+      logInfo("agent.execute.end", {
+        latencyMs: Date.now() - _startedAt,
+      }, _traceId);
       if (idleTimer) clearTimeout(idleTimer);
       this.streamingProvider = null;
       this.currentApprovalUICallback = undefined;
@@ -307,6 +329,18 @@ class AgentEngine {
   forceReset(): void {
     this.cancelToken = { aborted: true };
     this.stateMachine.reset();
+  }
+
+  /**
+   * Plugin shutdown / disable cleanup. Aborts any in-flight execution and
+   * revokes pending approval/continuation timers. The disable→enable path does
+   * NOT restart the Zotero process, so without this those 5-min timers would
+   * survive and fire into a stale engine after re-enable.
+   */
+  destroy(): void {
+    try { this.cancelExecution(); } catch (e) { /* best-effort */ }
+    try { this.approvalManager.clearAll(); } catch (e) { /* best-effort */ }
+    try { this.stateMachine.reset(); } catch (e) { /* best-effort */ }
   }
 
   private async executeInternal(input: AgentInput, onProgress?: () => void): Promise<AgentOutput> {
