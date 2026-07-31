@@ -56,7 +56,7 @@ export const Banner: React.FC<BannerProps> = ({
         type="button"
         className="leadero-banner-close"
         onClick={onDismiss}
-        aria-label="×"
+        aria-label={getString('common-close')}
       >
         ×
       </button>

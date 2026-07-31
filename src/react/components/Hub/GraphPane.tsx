@@ -412,7 +412,11 @@ export function GraphPane({
       {
         label: getString("hub-flow-start-chat"),
         onClick: () => {
-          void hubRequest("chat.open").catch(() =>
+          void hubRequest("chat.open", {
+            initialPrompt: selectedNode?.label
+              ? getString("hub-flow-start-chat-prompt", { args: { topic: selectedNode.label } })
+              : undefined,
+          }).catch(() =>
             toast.error(getString("hub-flow-failed")),
           );
         },

@@ -12,13 +12,12 @@
  * @module react/components/Hub/HomePane
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useMemo } from "react";
 import type { HubFunc } from "./hubTypes";
 import { getString } from "../../utils/locale";
-import { hubRequest } from "../../utils/hubBridge";
-import { toErrorMessage } from "../../utils/error";
 import ErrorBanner from "../ui/ErrorBanner";
 import EmptyState from "../ui/EmptyState";
+import { useHubResource } from "../../hooks/useHubResource";
 import { formatCount } from "../../utils/format";
 import {
   ShareNetworkIconSvg,
@@ -69,48 +68,12 @@ export function HomePane({
   isActive = true,
   onSwitchFunc,
 }: HomePaneProps): React.ReactElement {
-  const [stats, setStats] = useState<HomeStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // reqIdRef：keep-alive 下 isActive 反复切换会触发多个并发 fetch（6s 超时），
-  // 旧请求回来会覆盖新数据/loading。自增 id 守卫：await 后判断是否过期，过期则丢弃。
-  // 模式参照 GraphPane.tsx:216-291（模范实现）。
-  const reqIdRef = useRef(0);
-  const fetchStats = useCallback(async () => {
-    const myId = ++reqIdRef.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await hubRequest<HomeStats>(
-        "hub.getHomeStats",
-        undefined,
-        6000,
-      );
-      if (myId !== reqIdRef.current) return; // 过期丢弃
-      setStats(data ?? null);
-    } catch (e: any) {
-      if (myId !== reqIdRef.current) return;
-      setStats(null);
-      setError(toErrorMessage(e) || getString("hub-home-load-error"));
-    } finally {
-      if (myId === reqIdRef.current) setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
-  // mountedRef：跳过首次（挂载时上面的 effect 已触发一次）。否则首次渲染 isActive=true
-  // 会让两个 effect 都发请求，首屏重复请求。模式参照 UsageDashboard.tsx:272-291。
-  const mountedRef = useRef(false);
-  useEffect(() => {
-    if (!mountedRef.current) {
-      mountedRef.current = true;
-      return;
-    }
-    if (isActive) fetchStats();
-  }, [isActive]); // eslint-disable-line react-hooks/exhaustive-deps
+  // useHubResource: 统一的 fetch/loading/error/stale-guard/refresh-on-activate。
+  // 替代原来手写的 reqIdRef + 双 effect + mountedRef（与其他 4 个面板复制同一模式）。
+  const { data: stats, loading, error } = useHubResource<HomeStats>(
+    "hub.getHomeStats",
+    { isActive, timeoutMs: 6000 },
+  );
 
   const focusItems: FocusItem[] = stats
     ? (
@@ -164,7 +127,7 @@ export function HomePane({
       </section>
 
       {error && (
-        <ErrorBanner message={error} onDismiss={() => setError(null)} />
+        <ErrorBanner message={error} />
       )}
 
       {/* 统计卡：4 个有真实数据支撑的指标。
@@ -181,35 +144,52 @@ export function HomePane({
           <h2 className="hub-home-section-title">
             {getString("hub-home-stats-title")}
           </h2>
-          <div className="hub-home-stats">
-            {loading ? (
-              <>
-                <StatCardSkeleton />
-                <StatCardSkeleton />
-                <StatCardSkeleton />
-                <StatCardSkeleton />
-              </>
-            ) : (
-              <>
-                <StatCard
-                  label={getString("hub-home-stat-papers")}
-                  value={stats?.totalPapers ?? 0}
-                />
-                <StatCard
+          {loading ? (
+            <div className="hub-home-stats">
+              <StatCardSkeleton />
+              <StatCardSkeleton />
+              <StatCardSkeleton />
+              <StatCardSkeleton />
+            </div>
+          ) : (
+            <div className="hub-home-insight-layout">
+              {/* 大洞察卡：本周新概念（变化信号，符合"被告知什么变了"的设计意图）。
+                  有新概念时突出展示 + CTA；无新概念时 fallback 到论文总数（知识库规模）。 */}
+              <button
+                type="button"
+                className="hub-home-insight-hero"
+                onClick={() => onSwitchFunc?.("brain")}
+              >
+                <div className="hub-home-insight-hero-value">
+                  {formatCount(
+                    stats && stats.recentNewConcepts > 0
+                      ? stats.recentNewConcepts
+                      : stats?.totalPapers ?? 0,
+                  )}
+                </div>
+                <div className="hub-home-insight-hero-label">
+                  {stats && stats.recentNewConcepts > 0
+                    ? getString("hub-home-insight-new-concepts")
+                    : getString("hub-home-stat-papers")}
+                </div>
+              </button>
+              {/* 3 个次要指标行：横向小卡 */}
+              <div className="hub-home-insight-minor">
+                <MiniStat
                   label={getString("hub-home-stat-concepts")}
                   value={stats?.totalConcepts ?? 0}
                 />
-                <StatCard
+                <MiniStat
                   label={getString("hub-home-stat-runs")}
                   value={stats?.activeResearchRuns ?? 0}
                 />
-                <StatCard
+                <MiniStat
                   label={getString("hub-home-stat-domains")}
                   value={stats?.trackedDomainsCount ?? 0}
                 />
-              </>
-            )}
-          </div>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -291,6 +271,16 @@ function StatCardSkeleton(): React.ReactElement {
     <div className="hub-home-stat is-loading">
       <div className="hub-home-stat-label">{"\u00A0"}</div>
       <div className="hub-home-stat-value hub-home-skeleton-bar" />
+    </div>
+  );
+}
+
+/** 次要指标小卡（大洞察旁的 3 个小指标） */
+function MiniStat({ label, value }: { label: string; value: number }): React.ReactElement {
+  return (
+    <div className="hub-home-mini-stat">
+      <span className="hub-home-mini-stat-value">{formatCount(value)}</span>
+      <span className="hub-home-mini-stat-label">{label}</span>
     </div>
   );
 }

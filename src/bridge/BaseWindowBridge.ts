@@ -22,9 +22,14 @@ export abstract class BaseWindowBridge {
   protected iframeWindow: Window | null = null;
   protected destroyed = false;
 
-  /** Throttle state for high-frequency progress events (optional, used by subclass). */
+  /** Throttle state for high-frequency progress events (optional, used by subclass).
+   *  Per-event-name Map: each event gets its own timer + payload, preventing
+   *  cross-event name contamination (the old single-slot bug where event B's
+   *  payload was dispatched under event A's name). */
   protected progressThrottleTimer: ReturnType<typeof setTimeout> | null = null;
   protected pendingProgressEvent: any = null;
+  protected throttleTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  protected throttlePending = new Map<string, any>();
 
   /**
    * Initialize the bridge on a XUL parent window.
@@ -146,21 +151,32 @@ export abstract class BaseWindowBridge {
 
   /**
    * Throttled notification helper for high-frequency progress events.
-   * Coalesces events over 200ms intervals; non-throttleable events dispatch immediately.
+   * Leading-edge + trailing-edge throttle: the first event dispatches
+   * immediately, subsequent events within 200ms are coalesced and the last
+   * one fires at the end of the window. Each event name gets its own slot
+   * (per-event Map), preventing cross-event contamination.
    * @param shouldThrottle - Whether this specific event should be throttled
    */
   protected throttleNotify(event: string, payload: any, shouldThrottle: boolean): void {
     if (this.destroyed) return;
 
     if (shouldThrottle) {
-      this.pendingProgressEvent = payload;
-      if (!this.progressThrottleTimer) {
-        this.progressThrottleTimer = setTimeout(() => {
-          this.progressThrottleTimer = null;
-          const ev = this.pendingProgressEvent;
-          this.pendingProgressEvent = null;
-          if (ev && !this.destroyed) this.dispatchNotify(event, ev);
-        }, 200);
+      // If no timer for this event, dispatch immediately (leading edge) then
+      // start the coalescing window.
+      if (!this.throttleTimers.has(event)) {
+        this.dispatchNotify(event, payload);
+        this.throttleTimers.set(event, setTimeout(() => {
+          // Trailing edge: dispatch the last payload received during the window.
+          const pending = this.throttlePending.get(event);
+          this.throttlePending.delete(event);
+          this.throttleTimers.delete(event);
+          if (pending && !this.destroyed) {
+            this.dispatchNotify(event, pending);
+          }
+        }, 200));
+      } else {
+        // Within the window: update pending payload (trailing edge will fire it).
+        this.throttlePending.set(event, payload);
       }
       return;
     }
@@ -168,13 +184,18 @@ export abstract class BaseWindowBridge {
     this.dispatchNotify(event, payload);
   }
 
-  /** Clear throttle timer and pending event. Call in destroy() before super.destroy(). */
+  /** Clear all throttle timers and pending events. Call in destroy() before super.destroy(). */
   protected destroyThrottle(): void {
     if (this.progressThrottleTimer) {
       clearTimeout(this.progressThrottleTimer);
       this.progressThrottleTimer = null;
     }
     this.pendingProgressEvent = null;
+    for (const timer of this.throttleTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.throttleTimers.clear();
+    this.throttlePending.clear();
   }
 
   /** Destroy the bridge. Subclasses may override; BaseWindowBridge handles

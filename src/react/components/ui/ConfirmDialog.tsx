@@ -18,6 +18,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import Button from './Button';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { getString } from '../../utils/locale';
 
 export interface ConfirmOptions {
   /** 弹窗标题（可选，无则不渲染 h3） */
@@ -106,8 +107,8 @@ export function ConfirmDialog({
   open,
   title,
   message,
-  confirmLabel = '确认',
-  cancelLabel = '取消',
+  confirmLabel,
+  cancelLabel,
   danger,
   onConfirm,
   onCancel,
@@ -140,10 +141,10 @@ export function ConfirmDialog({
         <p>{message}</p>
         <div className="leadero-dialog-actions">
           <Button variant="ghost" size="md" onClick={onCancel}>
-            {cancelLabel}
+            {cancelLabel || getString('common-cancel')}
           </Button>
           <Button variant="solid" tone={danger ? 'danger' : 'default'} size="md" onClick={onConfirm}>
-            {confirmLabel}
+            {confirmLabel || getString('common-confirm')}
           </Button>
         </div>
       </div>

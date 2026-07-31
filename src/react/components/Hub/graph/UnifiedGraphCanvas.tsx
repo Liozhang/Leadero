@@ -398,6 +398,7 @@ export default function UnifiedGraphCanvas({
             return (
               <g
                 key={`n${node.id}`}
+                className="graph-node-enter"
                 transform={`translate(${node.x},${node.y})`}
                 tabIndex={0}
                 role="button"

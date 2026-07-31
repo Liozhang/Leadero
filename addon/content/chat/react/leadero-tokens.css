@@ -70,6 +70,7 @@
   --space-4-5: 18px;   /* between comfortable(16) and relaxed(20) */
   --space-5: 20px;
   --space-6: 24px;
+  --space-7: 28px;   /* 点击目标标准尺寸：图标按钮容器（≥28px 满足紧凑控件下限） */
   --space-8: 32px;
 
   /* ── Icon sizes ── */
@@ -459,7 +460,7 @@
   --section-title-size: var(--text-lg);
 
   /* ── Icon button ── */
-  --icon-btn-size: 28px;            /* 紧凑图标按钮尺寸（zoom/filter 等工具栏图标按钮） */
+  --icon-btn-size: 32px;            /* 紧凑图标按钮尺寸（zoom/filter 等工具栏图标按钮）；提升到 32px 满足 HIG 紧凑控件下限 */
   --icon-btn-radius: var(--radius-sm);
   --icon-btn-fg: var(--fill-secondary);
   --icon-btn-hover-bg: var(--fill-quinary);
@@ -525,7 +526,7 @@
   --dialog-detail-max-width: 520px;
   --info-max-width: 350px;
   --context-menu-min-width: 140px;
-  --toolbar-btn-min-width: 26px;
+  --toolbar-btn-min-width: 32px;  /* 状态栏/工具栏按钮最小宽度，满足点击目标下限 */
   --leadero-spinner-size: var(--spinner-size);
 
   /* ── Page content padding ── */
@@ -670,13 +671,15 @@
     --shadow-panel: -4px 0 20px rgba(0, 0, 0, 0.3);
     --doc-table-alt-bg: rgba(255, 255, 255, 0.03);
 
-    /* ── Hub warm-paper surfaces (dark variants；暖暗维持纸感) ── */
-    --hub-bg-page: #1c1a17;
-    --hub-bg-shell: #16140f;
-    --hub-bg-elev: #24211c;
+    /* ── Hub surfaces (dark variants；中性暗底，暖色温只在亮色模式成立) ──
+       原 #1c1a17 暖棕会让白色文字泛黄、降低可读性。改用 Apple 式中性暗底
+       (#1c1c1e)，品牌红的暖意已足够维持学术质感。 */
+    --hub-bg-page: #1c1c1e;
+    --hub-bg-shell: #18181a;
+    --hub-bg-elev: #242426;
     --hub-bg-hover: rgba(255, 255, 255, 0.05);
     --hub-bg-active: rgba(181, 52, 58, 0.16);
-    /* fill-tertiary 暗色值：在 #24211c 上 #9a9a9a 约 6.5:1，AA 安全 */
+    /* fill-tertiary 暗色值：在 #242426 上 #9a9a9a 约 6.5:1，AA 安全 */
     --fill-tertiary: #9a9a9a;
     /* 渐变光晕：暗色下用更亮的 brand-light 保证可见性 */
     --gradient-hub-shell: linear-gradient(180deg, var(--hub-bg-elev) 0%, var(--hub-bg-shell) 100%);
@@ -684,7 +687,7 @@
     --hub-backdrop-frost: blur(8px) saturate(120%);
 
     /* ── Badge foregrounds (brightened to -400 tier for AA on dark) ──
-       浅色 badge-*-fg 是为浅底调的深色，暗色块原本未覆盖，叠在 #24211c 上
+       浅色 badge-*-fg 是为浅底调的深色，暗色块原本未覆盖，叠在 #242426 上
        对比度仅 1.9–3.0:1（远低于 AA 4.5:1）。这里统一提到 -400 档，与同块
        discovery/type/level 的提亮策略一致。色值已在上述条目中验证过 AA。 */
     --badge-blue-fg: #60a5fa;      /* blue-400    (was --accent-blue-dark #0d6fa5) */

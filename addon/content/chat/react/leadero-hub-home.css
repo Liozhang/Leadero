@@ -167,6 +167,86 @@
   opacity: var(--opacity-loading);
 }
 
+/* ---- 1 大 + 3 小 层级布局（阶段 1 感知提升） ----
+   大洞察卡占主导（视觉权重最高），3 个小指标行紧凑排列在旁。
+   符合设计规范：回顾模式是扫视式，信息必须有明确视觉层级。 */
+.leadero-root .hub-home-insight-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: stretch;
+}
+.leadero-root .hub-home-insight-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.leadero-root .hub-home-insight-hero:hover {
+  border-color: var(--leadero-brand);
+  box-shadow: var(--shadow-md);
+}
+.leadero-root .hub-home-insight-hero-value {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--fill-primary);
+  font-variant-numeric: tabular-nums;
+}
+.leadero-root .hub-home-insight-hero-label {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--fill-tertiary);
+  font-weight: var(--font-weight-bold);
+}
+.leadero-root .hub-home-insight-minor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.leadero-root .hub-home-mini-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  flex: 1;
+}
+.leadero-root .hub-home-mini-stat-value {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+  font-variant-numeric: tabular-nums;
+}
+.leadero-root .hub-home-mini-stat-label {
+  font-size: var(--text-2xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--fill-tertiary);
+  font-weight: var(--font-weight-bold);
+}
+/* 窄屏：洞察布局降级为单列堆叠 */
+@media (max-width: 768px) {
+  .leadero-root .hub-home-insight-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---- 骨架条（加载占位） ---- */
 .leadero-root .hub-home-skeleton-bar {
   height: 24px;

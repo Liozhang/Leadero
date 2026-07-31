@@ -115,6 +115,13 @@ export function useForceGraphInteraction<
   const rafPending = useRef(false);
   const rafRef = useRef<number | null>(null);
 
+  // Pan RAF: accumulate mousemove deltas, apply once per frame.
+  // Without this, panning fires setTransform per mousemove (60-120/s), each
+  // triggering a full SVG reconcile. Coalescing to one setTransform per RAF
+  // frame cuts reconcile count to ≤60/s with zero perceptible lag.
+  const panDelta = useRef({ x: 0, y: 0 });
+  const panRafPending = useRef(false);
+
   // Click disambiguation (used only when onNodeClick is provided)
   const mouseDownPos = useRef({ x: 0, y: 0 });
   const clickTimer = useRef<number | null>(null);
@@ -214,7 +221,18 @@ export function useForceGraphInteraction<
       simRef.current?.alpha(0.3).restart();
       onDragTickRef.current();
     } else if (isPanning.current) {
-      setTransform(t => ({ ...t, x: t.x + dx, y: t.y + dy }));
+      // Accumulate deltas; apply once per RAF frame (see panDelta/panRafPending).
+      panDelta.current.x += dx;
+      panDelta.current.y += dy;
+      if (!panRafPending.current) {
+        panRafPending.current = true;
+        requestAnimationFrame(() => {
+          panRafPending.current = false;
+          const d = panDelta.current;
+          panDelta.current = { x: 0, y: 0 };
+          setTransform(t => ({ ...t, x: t.x + d.x, y: t.y + d.y }));
+        });
+      }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [transform.k, nodesRef]);

@@ -16,6 +16,7 @@ import { formatCount, formatDate } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
 import { hubRequest } from "../../utils/hubBridge";
 import { TrackingDashboard } from "../Tracking/TrackingDashboard";
+import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import ErrorBanner from "../ui/ErrorBanner";
 import Button from "../ui/Button";
 import { Badge } from "../ui/Badge";
@@ -267,7 +268,7 @@ function DomainFollowingSection({
 
 // ── Main FollowingPane ──────────────────────────────────
 
-type FollowingTab = "domain" | "targets" | "changes";
+type FollowingTab = "domain" | "events" | "targets" | "changes";
 
 export function FollowingPane({
   isActive = true,
@@ -279,6 +280,7 @@ export function FollowingPane({
   // Defer getString to render time (module-level call may run before locale init)
   const FOLLOWING_TABS: TabConfig[] = [
     { id: "domain", label: getString("hub-following-domains") },
+    { id: "events", label: getString("tracking-tab-events") },
     { id: "targets", label: getString("tracking-tab-targets") },
     { id: "changes", label: getString("tracking-tab-changelog") },
   ];
@@ -314,6 +316,13 @@ export function FollowingPane({
             isActive={isActive && activeTab === "domain"}
             onSwitchFunc={onSwitchFunc}
           />
+        </div>
+      )}
+      {mounted.has("events") && (
+        <div
+          className={`hub-following-events-section${activeTab === "events" ? "" : " hidden"}`}
+        >
+          <TrackingEventsSection isActive={isActive && activeTab === "events"} />
         </div>
       )}
       {(mounted.has("targets") || mounted.has("changes")) && (

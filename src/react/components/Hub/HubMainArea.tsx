@@ -41,7 +41,7 @@ export function HubMainArea({
 
   const slot = (active: boolean, children: React.ReactNode) => (
     <div
-      className="hub-pane-slot"
+      className={`hub-pane-slot${active ? " is-active" : ""}`}
       ref={active ? activeSlotRef : undefined}
       tabIndex={-1}
       style={{ display: active ? "flex" : "none" }}

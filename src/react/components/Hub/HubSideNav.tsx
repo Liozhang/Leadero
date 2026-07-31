@@ -1,14 +1,18 @@
 /**
- * HubSideNav — 全局左导航（重设计后取代 HubTopTabs）。
+ * HubSideNav — 全局左导航。
  *
- * 垂直导航，按工作流分 4 组：Workspace(Home) / Discover(Graph+Brain+Search)
- * / Work(Research+Following) / Library(Stats)。每项含图标 + 文本 + 可选 badge。
+ * 阶段 3 信息架构重设计：导航从 8 个散乱入口重组为 3 个语义"模式"分组，
+ * 映射研究者的心智状态而非代码模块：
+ *   - 回顾(Review)：Home + Stats → "最近发生了什么？"
+ *   - 探索(Discover)：Graph + Brain + Search → "我的知识库里有什么？"
+ *   - 行动(Work)：Research + Following → "我要产出什么？"
+ * Settings 降级为底部独立区（齿轮），不占一级模式入口。
  *
- * 可达性：role=navigation，每项 button + aria-current="page"。点击后不主动
- * steal focus——HubMainArea 的焦点管理会在 func 切换后把焦点移进 pane，
- * 这里若抢焦会破坏该机制（见 HubMainArea.tsx activeSlotRef 逻辑）。
+ * 底层 HubFunc 类型不变（仍 8 值），保持所有 onSwitchFunc / deep-link 兼容。
+ * 视觉分组是导航层的重组，零路由破坏。
  *
- * 窄窗口 (<768px) 由 CSS 折叠为 56px 图标条（leadero-hub-sidenav.css）。
+ * 可达性：role=navigation，每项 button + aria-current="page"。
+ * 窄窗口 (<768px) 由 CSS 折叠为 56px 图标条。
  *
  * @module react/components/Hub/HubSideNav
  */
@@ -42,19 +46,23 @@ interface NavItem {
 }
 
 interface NavGroup {
-  /** 分组标题 i18n key；undefined = 顶部分组无标题（如 Workspace） */
+  /** 分组标题 i18n key；undefined = 顶部分组无标题 */
   labelKey?: FluentMessageId;
   items: NavItem[];
 }
 
 const GROUPS: NavGroup[] = [
   {
+    // 回顾模式：3 秒扫视全局（Home 概览 + Stats 用量）
+    labelKey: 'hub-nav-mode-review',
     items: [
       { func: 'home', labelKey: 'hub-tab-home', icon: HomeIconSvg },
+      { func: 'stats', labelKey: 'hub-tab-stats', icon: BarChartIconSvg },
     ],
   },
   {
-    labelKey: 'hub-nav-section-discover',
+    // 探索模式：可视化知识网络（Graph 图谱 + Brain 概念 + Search 检索）
+    labelKey: 'hub-nav-mode-discover',
     items: [
       { func: 'graph', labelKey: 'hub-tab-graph', icon: ShareNetworkIconSvg },
       { func: 'brain', labelKey: 'hub-tab-brain', icon: BrainIconSvg },
@@ -62,20 +70,15 @@ const GROUPS: NavGroup[] = [
     ],
   },
   {
-    labelKey: 'hub-nav-section-work',
+    // 行动模式：产出与追踪（Research 深度研究 + Following 追踪）
+    labelKey: 'hub-nav-mode-work',
     items: [
       { func: 'research', labelKey: 'hub-tab-research', icon: FlaskIconSvg },
       { func: 'following', labelKey: 'hub-tab-following', icon: RssIconSvg },
     ],
   },
   {
-    labelKey: 'hub-nav-section-library',
-    items: [
-      { func: 'stats', labelKey: 'hub-tab-stats', icon: BarChartIconSvg },
-    ],
-  },
-  {
-    // Settings 独立分组（无标题），作为最后一级入口。原生偏好面板作 fallback 保留。
+    // Settings 降级为底部独立区（无分组标题，视觉权重最低）
     items: [
       { func: 'settings', labelKey: 'hub-tab-settings', icon: SettingsIconSvg },
     ],

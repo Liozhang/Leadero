@@ -158,13 +158,16 @@ export class HubWindowBridge extends BaseWindowBridge {
     setTimeout(retry, 300);
   }
 
-  /** Override: throttle non-phase research.progress + semantic build/scan progress at 200ms */
+  /** Override: throttle high-frequency progress events at 200ms.
+   *  Includes brain.extractionProgress (per-paper during full-library extraction,
+   *  thousands of events without throttling). */
   override sendNotifyToIframe(event: string, payload: any): void {
     if (this.destroyed) return;
     const isThrottleable =
       (event === "research.progress" && payload?.type !== "phase") ||
       event === "semantic.buildProgress" ||
-      event === "semantic.scanProgress";
+      event === "semantic.scanProgress" ||
+      event === "brain.extractionProgress";
     this.throttleNotify(event, payload, isThrottleable);
   }
 
@@ -1511,7 +1514,13 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "chat.open": {
           const chatWindowManager = (await import("../chat/ChatWindowManager"))
             .default;
-          chatWindowManager.openChat();
+          // Carry context from the Hub (e.g. graph node label) so the Chat
+          // window isn't a dead-end — fixes the "断裂 3" cross-surface break.
+          const chatOpts: { initialPrompt?: string } = {};
+          if (typeof payload?.initialPrompt === "string" && payload.initialPrompt.trim()) {
+            chatOpts.initialPrompt = payload.initialPrompt.trim();
+          }
+          chatWindowManager.openChat(chatOpts);
           result = { opened: true };
           break;
         }
