@@ -692,17 +692,17 @@ async function handleMissingJava(): Promise<boolean> {
 }
 
 /**
- * Register a "Translate & Split (OpenDataLoader)" item in the reader's context
- * menu. This is the DEFAULT translation path (no ORT dependency, no Python —
- * only needs Java + the Leadero-configured translation model). Appears only
- * when opendataloader.translate.enabled pref is true.
- */
-/**
  * Handler kept at module scope so unregisterOpenDataLoaderMenu() can revoke it
  * by reference via Reader.unregisterEventListener.
  */
 let _openDataLoaderMenuHandler: ((event: any) => void) | null = null;
 
+/**
+ * Register a "翻译并分屏" (Translate & Split) item in the reader's context
+ * menu. This is the DEFAULT translation path (no ORT dependency, no Python —
+ * only needs Java + the Leadero-configured translation model). Registration
+ * is unconditional; no preference gate controls visibility.
+ */
 export function registerOpenDataLoaderMenu(): void {
   const Reader = (Zotero as any).Reader;
   if (!Reader || typeof Reader.registerEventListener !== "function") return;
@@ -714,7 +714,7 @@ export function registerOpenDataLoaderMenu(): void {
       if (!append) return;
 
       append({
-        label: "翻译并分屏 (OpenDataLoader, 需 Java + 翻译模型)",
+        label: "翻译并分屏",
         onCommand: async () => {
           const sourceItemID: number = reader?.itemID;
           if (!sourceItemID) return;

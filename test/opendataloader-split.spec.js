@@ -6,7 +6,7 @@
  *   导入 fixture PDF → ODL 解析 → Leadero 翻译模型翻译 → pdf-lib 回填
  *   → 存 attachment → openSplitView
  *
- * 这是替换 pdf2zh 为主路径后的核心集成测试。与 pdf2zh e2e 测试互补：
+ * 这是当前主路径的核心集成测试。互补于旧版内置路径 e2e 测试：
  *   - 本测试不依赖 Python/standalone exe，只依赖 Java + jar + 翻译模型
  *   - 验证 ODL 路径（odlToAssembly → translateParagraphs → renderLayoutPreserving）
  *

@@ -1101,10 +1101,6 @@ class AgentEngine {
   }
 
   /**
-   * Apply post-hoc verification (citation, claim-source, metadata) to AI output.
-   * Verification failure must not break output — returns original content on error.
-   */
-  /**
    * Resolve AgentInput's verification flags into per-layer skip booleans.
    * Delegates to the exported `resolveVerificationFlags` pure function so the
    * linchpin logic is unit-testable without instantiating AgentEngine.

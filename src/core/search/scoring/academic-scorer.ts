@@ -4,11 +4,11 @@
  * Ported from spider_article/src/academic/scoring.py.
  * Complements the general heuristicScoreSearchResult() with academic-specific dimensions.
  *
- * Dimensions (total 0-100):
- *   1. Citation Impact      (0-30)
- *   2. Journal Tier         (0-30)
- *   3. Recency              (0-15)
- *   4. Peer Review Status   (0-15)
+ * Dimensions (raw score ranges, weighted to ~0-25 total):
+ *   1. Citation Impact      (0-30, weight 0.33)
+ *   2. Journal Tier         (0-30, weight 0.33)
+ *   3. Recency              (0-15, weight 0.17)
+ *   4. Peer Review Status   (0-15, weight 0.17)
  */
 
 import type { ScoreFactor } from "../../tool/builtin/atomic/paper-quality-scorer";
@@ -184,7 +184,7 @@ export async function prefetchMetrics(
 /**
  * Score an academic article across 4 dimensions.
  *
- * Total: 0-100 (citation 33 + journal 33 + recency 17 + peerReview 17).
+ * Total: ~0-25 (weighted sum of raw scores, max 30+30+15+15 weighted by 0.33/0.33/0.17/0.17).
  * @param jcrQuartileMap - Prefetched JCR quartile map (from prefetchJCRQuartiles)
  * @param cassQuartileMap - Prefetched CASS quartile map (from prefetchMetrics)
  * @param warningSet - Set of warning journal names (from prefetchMetrics)

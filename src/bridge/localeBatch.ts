@@ -55,7 +55,7 @@ const PLURAL_KEYS = new Set([
  * Resolve every known locale key to its formatted value in the current locale.
  *
  * Fast path: 若主窗口 onStartup 已预热 cacheSnapshot，直接返回，避免每次重新
- * 加载 FTL + 解析 2290 个 key（这是各 dashboard 打开慢的根因之一）。
+ * 加载 FTL + 解析 ~3068 个 key（这是各 dashboard 打开慢的根因之一）。
  *
  * @param pluralKeys - Keys that are Fluent selectors requiring a count arg.
  *   When provided, these keys are pre-resolved with count=1 so consumers

@@ -2,8 +2,8 @@
  * datasource-manager preset agent.
  *
  * Domain-level agent for managing JCR / CASS / Bealls / Warning data sources.
- * Has exclusive access to all 47 write/audit tools plus the 4 shared query
- * tools. Triggered by the main agent via the `agent` tool with
+ * Has exclusive access to 47 write/audit tools (which include the 4 shared query
+ * tools: jcr-query / cass-query / bealls-query / warning-query). Triggered by the main agent via the `agent` tool with
  * `subagent_type: "datasource-manager"`.
  *
  * Tool whitelist (47 total):

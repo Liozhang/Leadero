@@ -3,7 +3,7 @@
  * safe for Zotero's chrome realm.
  *
  * WHY THIS EXISTS: the codebase had two copies of "find a CJK font on disk"
- * (opendataloaderSplitAdapter.ts, splitTranslateOrchestrator.ts), both using
+ * (only opendataloaderSplitAdapter.ts survives today), both using
  * `process.platform` to pick the OS. In Zotero's chrome realm `process` is a
  * polyfill whose `.platform` is NOT reliably "win32"/"darwin" — so on Windows
  * the system-font branch was silently skipped, no CJK font was found, and the

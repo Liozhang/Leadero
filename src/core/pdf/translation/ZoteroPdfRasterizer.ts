@@ -1,41 +1,17 @@
 /**
- * ZoteroPdfRasterizer — Production PageRasterizer for Zotero.
+ * ZoteroPdfRasterizer — Region rasterization for the OpenDataLoader translation path.
  *
- * Rasterizes a PDF page to RGB pixels so DocLayout-YOLO can run layout detection.
+ * Renders a rectangular region of a PDF page to a PNG data URL so the formula
+ * extractor can crop formula blocks and send them to the vision model for LaTeX
+ * extraction.
  *
- * ── Why reuse the reader's pdf.js (not import our own)? ──
- * Phase 2 first tried path C (off-screen XHTML iframe + our own PdfJsEngine import).
- * Real-Zotero testing (2026-07-17) disproved it: pdf.js's main AND legacy bundles
- * reference `DOMMatrix` at module init (`new DOMMatrix(...)`, `multiplyByDOMMatrix`),
- * and Zotero's SpiderMonkey main thread (XUL/privileged realm) does NOT provide
- * DOMMatrix. So `import("pdfjs-dist")` throws `ReferenceError: DOMMatrix is not
- * defined` before any rendering happens. The off-screen iframe shares the same
- * privileged realm, so it lacks DOMMatrix too — canvas works there, but pdf.js init
- * does not. (See research doc §12.12 + .scaffold/rasterize-diag.txt.)
- *
- * The reader's content iframe, however, IS a standard HTML realm with the full Web
- * API (including DOMMatrix), and Zotero has already successfully loaded pdf.js
- * there as `PDFViewerApplication`. So we reuse that live pdf.js instance: reach into
- * the reader's wrappedJSObject, get its pdfDocument, render the page into a canvas
- * created IN the reader realm, and read back pixels.
- *
- * ── Cross-realm mechanics ──
- * The render function must execute inside the reader content realm (where pdf.js +
- * DOMMatrix live). We inject it via ChromeUtils.exportFunction onto the reader's
- * window, call it, and let the structured-clone of the returned Uint8Array cross
- * back to the privileged realm automatically. This mirrors how zotero-hjfy-split-
- * reader reaches PDFViewerApplication (splitView.ts:2557-2571) and how Leadero's
- * useReaderTextSelection accesses _iframeWindow.
- *
- * ── Constraint ──
- * Requires the PDF to be open in a reader tab. Caller must ensure the reader is
- * open (Zotero.Reader.open + wait) before invoking. Background/batch translation of
- * a non-open PDF would need to open it first.
+ * The implementation reuses the reader's live pdf.js instance (same cross-realm
+ * mechanics as the former full-page rasterizer): the render function executes
+ * inside the reader content realm where pdf.js + DOMMatrix live, and the resulting
+ * data URL crosses back to the privileged realm automatically.
  *
  * @module core/pdf/translation/ZoteroPdfRasterizer
  */
-
-import type { PageRasterizer } from "./translatePdfLayout";
 
 // ─── Reader access (mirrors useReaderTextSelection.ts:81 + splitView.ts:2557) ──
 
@@ -117,60 +93,6 @@ const RENDER_FN_SOURCE = `
 `;
 
 // ─── Public API ──────────────────────────────────────────────────────
-
-/**
- * Production rasterizer: reuse the reader's live pdf.js to render a page.
- *
- * Conforms to PageRasterizer (translatePdfLayout.ts:43). Requires the PDF to be
- * open in a reader tab (caller ensures via Zotero.Reader.open + wait).
- */
-export const zoteroPdfRasterizer: PageRasterizer = async ({
-  attachmentId,
-  pageNum,
-  targetWidth,
-}) => {
-  const reader = findReaderForAttachment(attachmentId);
-  if (!reader) {
-    throw new Error(
-      `ZoteroPdfRasterizer: no open reader for attachment ${attachmentId}. ` +
-        `Open it in the reader first (Zotero.Reader.open).`,
-    );
-  }
-
-  const iframeWin = getReaderIframeWin(reader);
-  if (!iframeWin) {
-    throw new Error("ZoteroPdfRasterizer: reader has no iframe contentWindow");
-  }
-
-  // Evaluate the render fn inside the reader content realm so it picks up that
-  // realm's DOMMatrix, canvas, and the live PDFViewerApplication. Using the
-  // unwrapped window's Function constructor keeps execution in the content realm.
-  const factory = iframeWin.eval(RENDER_FN_SOURCE);
-  if (typeof factory !== "function") {
-    throw new Error("ZoteroPdfRasterizer: failed to define render fn in reader realm");
-  }
-
-  // Call it — the returned promise resolves in the content realm; awaiting it from
-  // privileged JS works because Promise is cross-realm compatible. The Uint8Array
-  // in the result structurally-clones back automatically.
-  const result: any = await factory.call(iframeWin, pageNum, targetWidth);
-  if (!result || !result.rgb) {
-    throw new Error("ZoteroPdfRasterizer: reader render returned no pixels");
-  }
-
-  // Copy into a privileged-realm Uint8Array to be safe (avoid lingering content-
-  // realm typed-array wrappers in downstream code).
-  const rgb = new Uint8Array(result.rgb);
-  return { rgb, width: result.width, height: result.height };
-};
-
-/**
- * No-op kept for API compatibility (the previous iframe-based impl needed teardown;
- * this impl borrows the reader's iframe and doesn't own one to dispose).
- */
-export function disposeRasterizer(): void {
-  /* nothing to dispose — reader iframe is owned by Zotero */
-}
 
 // ─── Region rasterization (formula-figure OCR path) ──────────────────
 

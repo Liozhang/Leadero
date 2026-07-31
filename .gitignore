@@ -41,8 +41,6 @@ tmp/
 
 # Test fixture PDFs (third-party content, not committed)
 test/fixtures/*.pdf
-# DocLayout-YOLO ONNX model (~72MB, downloaded at test time — see test/doclayout-onnx-gate.spec.ts)
-test/fixtures/*.onnx
 # Rasterized page fixtures (generated from PDFs, not committed)
 test/fixtures/*-page*.png
 # CJK font for translation tests (~18MB Noto Sans SC, downloaded at test time)

@@ -1,12 +1,9 @@
 /**
  * opendataloaderSplitAdapter — Orchestrate translate→split using OpenDataLoader
- * for layout parsing instead of the ORT/DocLayout-YOLO pipeline.
+ * for layout parsing.
  *
- * Motivation: the Leadero built-in translation path (`splitTranslateOrchestrator`)
- * depends on onnxruntime-web to run DocLayout-YOLO inside Zotero — which cannot
- * load (SpiderMonkey "No ScriptLoader" blocker). OpenDataLoader parses the PDF
- * via a local Java jar (no ORT, no Python) and emits per-paragraph
- * `bbox + fontSize + text` in the exact coordinate space the renderer wants.
+ * Motivation: OpenDataLoader parses the PDF via a local Java jar
+ * and emits per-paragraph `bbox + fontSize + text` in the exact coordinate space the renderer wants.
  * This adapter wires:
  *
  *   OpenDataLoader jar → PdfDocumentAnalysis
@@ -34,7 +31,7 @@
  * streams into the original PDF.
  *
  * Translation model: reuses ModelRouter.resolve("translate.reader") with the
- * formula-preserving prompt — same contract as splitTranslateOrchestrator.
+ * formula-preserving prompt.
  * If no model is configured for the "translation" feature, this throws a
  * friendly error (no silent Bing fallback here — the local pipeline
  * cannot use a free MT API the way an external subprocess can).
@@ -242,7 +239,7 @@ export async function translateAndSplitWithOpenDataLoader(
     );
   }
 
-  // 2. Adapt analysis → per-page AssemblyResult (skip ParagraphAssembler — ODL
+  // 2. Adapt analysis → per-page AssemblyResult (ODL
   //    already sliced paragraphs with geometry in the right coordinate space).
   const { assemblies, pageSizes, formulaBlocks } = odlAnalysisToAssembly(analysis);
   const totalPages = assemblies.length;
@@ -424,7 +421,7 @@ export async function translateAndSplitWithOpenDataLoader(
 
 /**
  * Wait for a freshly-opened reader's pdf.js to be ready (PDFViewerApplication +
- * pdfDocument available). Mirrors splitTranslateOrchestrator.waitForReaderPdf.
+ * pdfDocument available).
  */
 async function waitForReaderPdf(reader: any): Promise<void> {
   const start = Date.now();

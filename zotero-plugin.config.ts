@@ -113,55 +113,7 @@ if (typeof Buffer === "undefined") {
         write: true,
         bundle: true,
         target: "firefox115",
-        // onnxruntime-web patches: onLoad intercepts ORT's .jsep.mjs to replace
-        // import.meta (illegal in non-module scripts) and node:os (not available
-        // in SpiderMonkey). onEnd patches any remaining occurrences in the bundle.
-        plugins: [
-          {
-            name: "leadero-ort-patch",
-            setup(build) {
-              build.onLoad(
-                { filter: /ort-wasm-simd-threaded.*\.mjs$/ },
-                async (args) => {
-                  const fs = require("fs");
-                  let content = fs.readFileSync(args.path, "utf8");
-                  content = content.replace(
-                    /import\.meta\b/g,
-                    '({url:"chrome://leadero/content/scripts/leadero.js"})',
-                  );
-                  content = content.replace(
-                    /export\s+default\s+ortWasmThreaded/,
-                    "globalThis.__ortWasmModule = ortWasmThreaded",
-                  );
-                  content = content.replace(/var isPthread[\s\S]*$/, "");
-                  content = content.replace(
-                    /[A-Za-z_$][A-Za-z0-9_$]*\("node:os"\)/g,
-                    "({cpus:()=>[1,2,3,4]})",
-                  );
-                  return { contents: content, loader: "js" };
-                },
-              );
-              build.onEnd(() => {
-                const fs = require("fs");
-                const outfile = `.scaffold/build/addon/content/scripts/${pkg.config.addonRef}.js`;
-                if (!fs.existsSync(outfile)) return;
-                let content = fs.readFileSync(outfile, "utf8");
-                const before = content;
-                content = content.replace(
-                  /[A-Za-z_$][A-Za-z0-9_$]*\("node:os"\)/g,
-                  "({cpus:()=>[1,2,3,4]})",
-                );
-                content = content.replace(
-                  /import\.meta\b/g,
-                  '({url:"chrome://leadero/content/scripts/leadero.js"})',
-                );
-                if (content !== before) {
-                  fs.writeFileSync(outfile, content, "utf8");
-                }
-              });
-            },
-          },
-        ],
+        plugins: [],
         outfile: `.scaffold/build/addon/content/scripts/${pkg.config.addonRef}.js`,
       },
     ],

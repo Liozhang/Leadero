@@ -1,7 +1,7 @@
 /**
- * Brain 共享处理函数 — 从 BrainWindowBridge.handleRequest() 提取。
+ * Brain 共享处理函数 — 供窗口 Bridge 调用。
  *
- * HubWindowBridge 和 BrainWindowBridge 都通过此模块路由 brain.* / lens.* 请求，
+ * 各 Bridge 通过此模块路由 brain.* / lens.* 请求，
  * 避免重复代码。每个函数返回 { result, error } 供调用方组装 response。
  */
 

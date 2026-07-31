@@ -1,7 +1,7 @@
 /**
  * BaseWindowBridge — Abstract base class for iframe WindowBridge implementations.
  *
- * Provides shared infrastructure for all non-Chat WindowBridge classes:
+ * Provides shared infrastructure for HubWindowBridge and potential future window bridges:
  * - iframe lifecycle (initialize, setIframeWindow, destroy)
  * - postMessage routing (handleIframeMessage, sendResponse)
  * - iframe notification (sendNotifyToIframe, dispatchNotify)

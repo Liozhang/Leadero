@@ -1,5 +1,5 @@
 /**
- * PositionalReferenceExtractor — PDF position-aware bibliography extraction.
+ * Positional reference extraction — PDF position-aware bibliography extraction.
  *
  * Uses raw text item positions (x/y coordinates) from pdf.js to:
  * - Locate the References section via heading detection

@@ -5,7 +5,7 @@
  * only pick up the ones that are actually vitest-compatible:
  *
  *   tests/      → vitest unit tests (pure Node, stub globalThis.Zotero) ✅
- *   test-node/  → vitest Node-only specs (e.g. ONNX operator gate)       ✅
+ *   test-node/  → vitest Node-only specs (e.g. PDF translation slice specs)       ✅
  *   test/       → mocha specs run INSIDE Zotero via `zotero-plugin test`
  *                 (use `window.expect`, `Zotero.Item`, `Components.*`).
  *                 Importing these under Node throws → must be excluded.    ❌

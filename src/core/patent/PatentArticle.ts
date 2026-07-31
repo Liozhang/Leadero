@@ -5,7 +5,7 @@
  * 方便复用现有 UI 渲染；扩展专利独有字段（patentNumber/IPC/CPC/family/legalStatus）。
  *
  * 与 discovery 系统的 PatentMetadata 互补：
- * - discovery PatentMetadata（src/types/discovery.ts:244）：从论文文本抽取的简陋专利信息
+ * - discovery PatentMetadata（types/discovery.ts:283）：从论文文本抽取的简陋专利信息
  * - 本 PatentArticle：从专利数据库检索的完整专利信息
  * 转换见 toDiscoveryMetadata()，可反哺 discovery 实体图谱。
  */

@@ -66,7 +66,6 @@ const handlers = {
 
   /**
    * Translate text using AI (P0-2)
-   * Supports independent model configuration via translate.defaultModel pref
    */
   async translateText(args: {
     text: string;

@@ -149,7 +149,7 @@ class RetractionAdapterClass {
   /**
    * Scan an entire library for retracted items.
    *
-   * @param libraryID - Library ID (0 = personal)
+   * @param _libraryID - (unused) Library ID (0 = personal)
    * @param progressCallback - Optional callback(current, total, message)
    * @returns RetractionScanResult with list of retracted items
    */

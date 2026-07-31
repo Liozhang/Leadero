@@ -172,7 +172,7 @@ export class PostMessageBridge {
       }
       // Wildcard — intentionally dispatched AFTER specific handlers.
       // Callers registering both a specific event and '*' will receive two
-      // notifications. This matches BridgeTransport.ts:145-168 behavior.
+      // notifications. This matches BridgeTransport.ts:112-118 wildcard-dispatch behavior.
       const wildcard = this.handlers.get('*');
       if (wildcard) {
         for (const handler of wildcard) {

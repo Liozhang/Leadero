@@ -71,13 +71,6 @@ class Addon {
     executeDedupePlan: typeof import('./core/zotero/attachmentDedupe').executeDedupePlan;
   };
 
-  /** PDF translation pipeline pieces exposed for runtime tests. */
-  public pdfTranslation?: {
-    zoteroPdfRasterizer: typeof import('./core/pdf/translation/ZoteroPdfRasterizer').zoteroPdfRasterizer;
-    disposeRasterizer: typeof import('./core/pdf/translation/ZoteroPdfRasterizer').disposeRasterizer;
-    DocLayoutOnnxDetector: typeof import('./core/pdf/layout/DocLayoutOnnxDetector').DocLayoutOnnxDetector;
-  };
-
   /** Split-view reader entry points exposed for tests. */
   public splitView?: {
     openSplitView: typeof import('./core/pdf/splitview/splitViewFactory').openSplitView;
@@ -87,7 +80,6 @@ class Addon {
 
   /** Translate→split orchestrator exposed for tests. */
   public splitTranslate?: {
-    orchestrateSplitTranslate: typeof import('./core/pdf/translation/splitTranslateOrchestrator').orchestrateSplitTranslate;
     translateAndSplitWithOpenDataLoader: typeof import('./core/pdf/translation/opendataloaderSplitAdapter').translateAndSplitWithOpenDataLoader;
   };
 

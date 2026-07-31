@@ -1,10 +1,10 @@
 /**
  * pdfMerge — Merge per-page translated PDF byte arrays into one multi-page PDF.
  *
- * translatePdfPage (translatePdfLayout.ts) returns a single-page PDF per call.
- * To produce a whole-document translation we loop it per page, then merge here.
+ * The ODL path produces one single-page PDF per page via LayoutPreservingRenderer.
+ * To produce a whole-document translation we merge those per-page results here.
  * Uses pdf-lib's copyPages (the bundle already includes pdf-lib — see
- * LayoutPreservingRenderer.ts for the existing pdf-lib usage pattern).
+ * core/tool/builtin/atomic/pdf-image-extractor.ts for the existing pdf-lib usage pattern).
  *
  * @module core/pdf/translation/pdfMerge
  */
@@ -23,7 +23,7 @@ export async function mergePageBytes(pageBytesList: Uint8Array[]): Promise<Uint8
   for (const pb of pageBytesList) {
     if (!pb || pb.length === 0) continue;
     // ignoreEncryption: per-page output is our own creation, never encrypted,
-    // but the flag is harmless and matches pdf-image-extractor.ts:497 usage.
+    // but the flag is harmless and matches core/tool/builtin/atomic/pdf-image-extractor.ts:497 usage.
     const src = await PDFDocument.load(pb as any, { ignoreEncryption: true });
     const copied = await out.copyPages(src, src.getPageIndices());
     for (const page of copied) out.addPage(page);

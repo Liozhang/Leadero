@@ -115,7 +115,7 @@ export function isReferenceEntryStart(line: string): boolean {
 /**
  * Split text into lines and find the bibliography section.
  *
- * @param fullText - Complete paper text
+ * @param lines - Array of text lines from the paper
  * @returns Start line index of bibliography, or -1 if not found
  */
 function findBibliographyStart(lines: string[]): number {
@@ -381,7 +381,7 @@ function resplitLongLines(fullText: string): string[] {
  * Extract all references from a paper's full text.
  *
  * @param fullText - Complete paper text (all pages concatenated)
- * @param pageSeparator - String that separates pages (default: "\n\n--- PAGE ---\n\n")
+ * @param _pageSeparator - (unused) preserved for API compatibility
  * @returns Array of extracted references
  */
 export function extractReferences(

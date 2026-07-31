@@ -42,7 +42,7 @@ export interface Paragraph {
   brk: boolean;
   // ─── Style hints (optional, all default to legacy behaviour when absent) ──
   // Added to recover source styling lost in the original Phase 1 renderer.
-  // ALL optional → existing call sites and the ORT pipeline are unaffected.
+  // ALL optional → existing call sites are unaffected.
   /** Text color in 0–1 RGB, parsed from ODL `textColor`. Absent = black. */
   color?: { r: number; g: number; b: number };
   /** True when source font name indicates bold (e.g. `*-Bold*`, `*Heavy*`). */
@@ -66,7 +66,7 @@ export interface Paragraph {
  * Minimal view of a character as needed by the assembler. pdfminer's LTChar
  * exposes x0/x1/y0/y1/size/matrix/fontname/get_text(); pdf.js's RawTextItem
  * lacks per-character geometry (it gives str + transform + width), so the
- * assembler adapter (paragraphAssembler) decomposes RawTextItem into these.
+ * assembler adapter decomposes RawTextItem into these.
  *
  * Note on `cid`: converter.py's render_char attaches the font's CID. pdf.js
  * does not expose CID, so Phase 1 leaves this as the Unicode code point —
@@ -143,7 +143,7 @@ export interface PlacedImage {
  * `texts[i]` may contain `{vn}` placeholders indexing into `formulas`.
  *
  * `images` is an optional addition (used by the OpenDataLoader adapter path):
- * the original converter.py/ORT pipeline never populates it. When present,
+ * the original converter.py pipeline never populates it. When present,
  * the C-stage renderer composites each image onto the page at `bbox`.
  */
 export interface AssemblyResult {
@@ -166,21 +166,3 @@ export interface AssemblyResult {
   placedFormulas?: PlacedImage[];
 }
 
-// ─── Layout classification array (converter.py high_level.py:134-159) ─
-
-/**
- * 2D layout classification consumed by the assembler to decide paragraph
- * grouping. Mirrors the numpy `layout` array in converter.py:
- *   - 0  = abandon region (figure/table/isolate_formula) → chars treated as formula
- *   - 1  = background (uncovered) → ordinary text
- *   - >=2 = a text-class detection box interior → same box = same paragraph group
- *
- * Stored row-major as Int32Array of `height*width`. The value at (x, y) is
- * `data[y * width + x]`. Coordinates are in PDF space (y up) — the builder
- * flips the image-space (y-down) boxes from DocLayout-YOLO.
- */
-export interface LayoutArray {
-  data: Int32Array;
-  width: number;
-  height: number;
-}

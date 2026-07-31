@@ -710,11 +710,6 @@ class AcademicBrainStore {
   // ─── Batch Queries ──────────────────────────────────────────────
 
   /**
-   * Batch-check which item IDs have been successfully processed.
-   * Respects BATCH_SIZE=900 SQLite variable limit.
-   * @param sourceType Optional filter: only match items processed by this source type.
-   */
-  /**
    * Get all successfully processed item IDs (no filter).
    */
   async getAllProcessedItemIds(): Promise<number[]> {

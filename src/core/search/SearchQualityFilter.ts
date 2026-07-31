@@ -1,5 +1,5 @@
 /**
- * QualityMemory — Low-quality source memory for search pipeline
+ * SearchQualityFilter — Low-quality source memory for search pipeline
  *
  * Persists records of low-quality domains and terms across sessions.
  * Used by SearchPipeline to build query exclusion operators.

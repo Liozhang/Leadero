@@ -13,7 +13,7 @@
  *       shows the ctx.enumerateIndirectObjects pattern), and
  *   (b) precise per-glyph width measurement via embedded CJK font metrics.
  *
- * Phase 1 instead uses pdf-lib's high-level `drawText` + `drawTextWithOptions` on
+ * Phase 1 instead uses pdf-lib's high-level `drawText` on
  * a fresh output page sized to match the source. This produces a valid, viewable
  * translated PDF that proves the A→B→C pipeline end-to-end. Gaps vs the reference:
  *   - Formulas ({vn}) are rendered as their plain-text fallback, not re-positioned

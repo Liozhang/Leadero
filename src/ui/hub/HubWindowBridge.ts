@@ -1,7 +1,7 @@
 /**
  * HubWindowBridge — Hub 窗口的 host 侧 Bridge。
- * P1 仅 handle locale.getAll（i18n 必需）。
- * P2-P5 各功能接入时，在此 switch 内追加对应方法 handler（聚合各现有 Bridge 的方法）。
+ * 聚合全部功能（brain.*、lens.*、tracking、builder、pref、embedding、locale 等），
+ * 通过 handleRequest switch 路由到具体 handler。
  *
  * 模式参考：src/ui/tracking/TrackingWindowBridge.ts
  */

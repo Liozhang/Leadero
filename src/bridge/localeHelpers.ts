@@ -2,7 +2,7 @@
  * localeHelpers — Shared locale request handling for all WindowBridge implementations.
  *
  * Centralizes the repetitive locale.* routing that was previously duplicated
- * across 11+ Bridge files. Subclasses call handleLocaleRequest() for any
+ * across bridge implementations. Subclasses call handleLocaleRequest() for any
  * method starting with 'locale.'.
  *
  * @module bridge/localeHelpers

@@ -25,12 +25,12 @@
     "dev": "zotero-plugin serve",
     "build:react": "webpack --config webpack.config.js --mode=production",
     "build:react:dev": "webpack --config webpack.config.js --mode=development",
-    "build": "node scripts/check-css-scope.cjs && node scripts/check-css-orphans.cjs && node scripts/build-continents.cjs && zotero-plugin build --dev && node scripts/gen-locale-keys.cjs && npx tsc --noEmit && npx tsc -p tsconfig.react.json --noEmit && node scripts/build-katex-css.cjs && npm run build:react && node scripts/fix-console.js && node scripts/fix-ort-wasm.js && node scripts/build-mermaid.cjs",
-    "build:prod": "node scripts/check-css-scope.cjs && node scripts/check-css-orphans.cjs && node scripts/build-continents.cjs && zotero-plugin build && node scripts/gen-locale-keys.cjs && npx tsc --noEmit && npx tsc -p tsconfig.react.json --noEmit && node scripts/build-katex-css.cjs && npm run build:react && node scripts/fix-console.js && node scripts/fix-ort-wasm.js && node scripts/build-mermaid.cjs",
+    "build": "node scripts/check-css-scope.cjs && node scripts/check-css-orphans.cjs && node scripts/build-continents.cjs && zotero-plugin build --dev && node scripts/gen-locale-keys.cjs && npx tsc --noEmit && npx tsc -p tsconfig.react.json --noEmit && node scripts/build-katex-css.cjs && npm run build:react && node scripts/fix-console.js && node scripts/build-mermaid.cjs",
+    "build:prod": "node scripts/check-css-scope.cjs && node scripts/check-css-orphans.cjs && node scripts/build-continents.cjs && zotero-plugin build && node scripts/gen-locale-keys.cjs && npx tsc --noEmit && npx tsc -p tsconfig.react.json --noEmit && node scripts/build-katex-css.cjs && npm run build:react && node scripts/fix-console.js && node scripts/build-mermaid.cjs",
     "rebuild": "npm run build && npm run restart",
     "update": "npm run build:react:dev && npm run restart",
-    "update:xul": "zotero-plugin build --dev && node scripts/gen-locale-keys.cjs && node scripts/fix-console.js && node scripts/fix-ort-wasm.js && npm run build:react:dev && node scripts/build-mermaid.cjs && npm run restart",
-    "update:full": "node scripts/check-css-scope.cjs && node scripts/build-continents.cjs && zotero-plugin build --dev && node scripts/gen-locale-keys.cjs && node scripts/build-katex-css.cjs && npm run build:react:dev && node scripts/fix-console.js && node scripts/fix-ort-wasm.js && node scripts/build-mermaid.cjs && npm run restart",
+    "update:xul": "zotero-plugin build --dev && node scripts/gen-locale-keys.cjs && node scripts/fix-console.js && npm run build:react:dev && node scripts/build-mermaid.cjs && npm run restart",
+    "update:full": "node scripts/check-css-scope.cjs && node scripts/build-continents.cjs && zotero-plugin build --dev && node scripts/gen-locale-keys.cjs && node scripts/build-katex-css.cjs && npm run build:react:dev && node scripts/fix-console.js && node scripts/build-mermaid.cjs && npm run restart",
     "restart": "node scripts/deploy.js",
     "lint": "prettier --check . && eslint .",
     "lint:fix": "prettier --write . && eslint . --fix",
@@ -38,7 +38,7 @@
     "test": "node scripts/build-mermaid.cjs && zotero-plugin test --skip-build --exit-on-finish",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:patched": "zotero-plugin build --dev && node scripts/fix-console.js && node scripts/fix-ort-wasm.js && node scripts/build-mermaid.cjs && zotero-plugin test --skip-build --exit-on-finish"
+    "test:patched": "zotero-plugin build --dev && node scripts/fix-console.js && node scripts/build-mermaid.cjs && zotero-plugin test --skip-build --exit-on-finish"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.7",
@@ -56,7 +56,6 @@
     "marked": "^17.0.5",
     "marked-katex-extension": "^5.1.10",
     "mermaid": "^11.16.0",
-    "onnxruntime-web": "^1.27.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.7.284",
     "react": "^18.3.1",

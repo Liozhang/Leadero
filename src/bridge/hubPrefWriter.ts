@@ -279,11 +279,10 @@ export async function setFeatureModel(payload: {
 // ==================== Embedding ====================
 
 /**
- * 列出已下载的本地 embedding 模型（Phase 1 占位）。
+ * 列出已下载的本地 embedding 模型。
  *
- * 实际下载/管理留 Phase 2（依赖 transformers.js + ModelDownloadManager）。
- * 这里返回固定 3 个候选（与 preferences.xhtml 的 menulist 一致），让 UI
- * 可以渲染选项但不依赖下载状态。
+ * 优先查询 ModelDownloadManager 的真实下载状态；若不可用则回退到
+ * preferences.xthml menulist 中硬编码的 3 个 Xenova 候选，保证 UI 可渲染。
  */
 export async function listDownloadedEmbeddingModels(): Promise<string[]> {
   try {

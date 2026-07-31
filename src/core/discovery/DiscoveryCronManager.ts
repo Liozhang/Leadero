@@ -117,7 +117,7 @@ export class DiscoveryCronManager {
    * Removes the associated cron job.
    */
   static async disableTracking(domainId: string): Promise<void> {
-    // 不吞异常：让调用方（HubWindowBridge/DiscoveryWindowBridge 外层 catch）能感知
+    // 不吞异常：让调用方（HubWindowBridge 外层 catch）能感知
     // 失败并反馈用户，否则 disable 失败时 UI 无任何提示（job 未删 / config 未翻转）。
     const existingJob = await DiscoveryCronManager.findDomainJob(domainId);
     if (existingJob) {

@@ -133,7 +133,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
       exportAllHistory: async () => {
         await chatHistoryStore.initialize();
         // 返回 JSON 字符串让 React 端走 FileSaver 或复用 host saveFile bridge。
-        // 注：原生实现（prefsEventHandler.ts:88）直接在 host 侧调 saveFile + putContentsAsync，
+        // 注：原生实现（prefsEventHandler.ts:97-107）直接在 host 侧调 saveFile + putContentsAsync，
         // 这里也保留 host 侧写盘逻辑，直接返回成功/失败。
         const { saveFile } = await import("../utils/filePicker");
         const exported = await chatHistoryStore.exportAllSessions("", "json");

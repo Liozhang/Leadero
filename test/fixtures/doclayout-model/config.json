@@ -1,5 +1,0 @@
-{
-  "model_type": "yolos",
-  "architectures": ["YOLOSForObjectDetection"],
-  "id2label": {"0":"caption","1":"footnote","2":"formula","3":"list-item","4":"page-footer","5":"page-header","6":"picture","7":"section-header","8":"table","9":"text","10":"title"}
-}

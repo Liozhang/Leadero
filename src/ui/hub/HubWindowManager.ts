@@ -1,6 +1,6 @@
 /**
  * HubWindowManager — Hub 窗口单例。
- * 模式参考：src/ui/tracking/TrackingWindowManager.ts（单窗口 + focus 保护 + unload 清理）。
+ * 模式参考：HubWindowBridge 子类（单窗口 + focus 保护 + unload 清理）。
  *
  * windowtype: leadero:hub
  * 唯一 name: leadero-hub-window-${Date.now()}（避免 Gecko 复用）

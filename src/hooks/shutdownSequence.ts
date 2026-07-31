@@ -188,10 +188,7 @@ async function onShutdown(): Promise<void> {
     unregisterSplitViewMenu();
     unregisterOpenDataLoaderMenu();
   } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
-  try {
-    const { unregisterSplitTranslateMenu } = await import("../core/pdf/translation/splitTranslateOrchestrator");
-    unregisterSplitTranslateMenu();
-  } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+   
 
   // Remove stylesheets from all windows
   try {

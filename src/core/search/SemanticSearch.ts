@@ -51,16 +51,16 @@ export interface DuplicateResult {
   reason: string;
 }
 
-/**
- * Semantic Search Service
- * Uses embeddings to find semantically similar items
- */
 /** Default thresholds for different search operations */
 const THRESHOLD_QUERY = 0.75;       // Query-to-item: stricter to ensure relevance
 const THRESHOLD_FULLTEXT = 0.7;    // Fulltext chunk: slightly relaxed for broader recall
 const THRESHOLD_SIMILAR = 0.80;    // Similar items/find notes: high confidence
 const THRESHOLD_DUPLICATE = 0.90;  // Duplicate detection: very high to avoid false positives
 
+/**
+ * Semantic Search Service
+ * Uses embeddings to find semantically similar items
+ */
 export class SemanticSearch {
   private embeddings = EmbeddingsManager;
 

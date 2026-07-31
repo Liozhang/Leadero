@@ -10,8 +10,7 @@
  * and crucially no Zotero restart: the caller resolves `java` afresh on each
  * invocation, so a freshly-extracted JRE is picked up immediately.
  *
- * Pattern is ported from the (now-removed) pdf2zh PythonEnvManager's standalone
- * binary path, adapted for:
+ * Pattern is ported from earlier standalone binary-download logic, adapted for:
  *   - cross-platform (Win + macOS + Linux), not Windows-only
  *   - Adoptium's binary API instead of GitHub Releases
  *   - .tar.gz on Unix (PythonEnvManager used unzip for .zip)

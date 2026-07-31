@@ -1,7 +1,7 @@
 /**
  * PatentDeduplicator — 按 patentNumber 归一化 key 去重专利检索结果
  *
- * 与学术 deduplicateArticles（academic-search.ts:1022）的关键差异：
+ * 与学术 deduplicateArticles（handlers/academic-search/index.ts:302）的关键差异：
  * - 学术按 DOI/title 去重（专利无 DOI，title 雷同会误合并）
  * - 专利按 normalizePatentNumber 去重（处理 US9999999B2 / US-9999999-B2 等格式差异）
  * - 合并策略不同：发明人 union、法律状态按优先级、日期取最早

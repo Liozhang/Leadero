@@ -88,7 +88,7 @@ export async function injectIncrementalEvidence(themeId: string): Promise<Inject
 /**
  * Create a Zotero item representing a tracking event. Uses 'journalArticle' for
  * publication events (which carry paper metadata), 'webpage' otherwise —
- * mirroring EvidenceStore.archiveWebpage (EvidenceStore.ts:817-848).
+ * mirroring EvidenceStore.archiveWebpage (EvidenceStore.ts:833+).
  *
  * The item is tagged 'leadero-tracking-injected' so it can be distinguished from
  * user-added items and cleaned up if needed.

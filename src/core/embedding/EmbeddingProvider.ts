@@ -2,7 +2,6 @@
  * EmbeddingProvider - common interface for API-based and local embeddings.
  *
  * Implementations:
- * - ApiEmbeddingProvider (existing, via Vercel AI SDK + OpenAI-compatible APIs)
  * - LocalEmbeddingProvider (transformers.js + ONNX, optional - downloaded on demand)
  *
  * Used by EmbeddingsManager which dynamically resolves provider per-call

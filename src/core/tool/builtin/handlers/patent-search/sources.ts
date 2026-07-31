@@ -197,7 +197,7 @@ export function mapUsptoToPatentArticle(p: any): PatentArticle | null {
 // Global coverage (1.5B+ patents). Requires free OAuth2 credentials
 // (https://developers.epo.org). Returns XML exchange documents parsed
 // via native DOMParser (no third-party XML lib — avoids Gecko closure
-// document trap, see PubMed handler in academic-search.ts:737).
+    // document trap, see PubMed handler in handlers/academic-search/sources.ts:733).
 
 export async function searchEpo(
   args: PatentSearchParams,

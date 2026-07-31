@@ -4,9 +4,9 @@
  * `translateParagraphs` consume.
  *
  * Why this exists: the original translation pipeline derives its geometry
- * from pdf.js `RawTextItem`s + a DocLayout-YOLO `LayoutArray` (built by
- * ParagraphAssembler). That path depends on onnxruntime-web, which cannot
- * load inside Zotero's SpiderMonkey. OpenDataLoader's JSON output already
+ * from pdf.js `RawTextItem`s + a layout array. The legacy built-in path
+ * required an ONNX runtime that cannot load inside Zotero's SpiderMonkey.
+ * OpenDataLoader's JSON output already
  * carries per-paragraph `bbox + fontSize + text` in the SAME coordinate
  * space the renderer expects (PDF user space, origin bottom-left, y up,
  * points) — so we can skip the assembler entirely and hand the renderer a
@@ -19,7 +19,7 @@
  *     Paragraph.x1 = x + width
  *     Paragraph.y0 = y            (paragraph bbox lower edge)
  *     Paragraph.y1 = y + height   (paragraph bbox upper edge)
- *     Paragraph.y  = y            (matches ParagraphAssembler setting
+ *     Paragraph.y  = y            (matches the assembler setting
  *                                  p.y = child.y0, i.e. the baseline region)
  *     Paragraph.size = textBlock.fontSize
  *     Paragraph.x = x, brk = false (required by type; renderer ignores both)
@@ -213,7 +213,7 @@ function pageToAssembly(
       // back at the original bboxes. Initialized here so the renderer can
       // always read `assembly.placedFormulas` without a null-check.
       placedFormulas: [],
-      // Only attach `images` when non-empty, so the legacy ORT path (which
+      // Only attach `images` when non-empty, so the legacy path (which
       // never sets it) and the common ODL path (no raster images) both
       // produce the same shape the renderer already understands.
       ...(images.length > 0 ? { images } : {}),

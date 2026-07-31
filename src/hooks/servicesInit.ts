@@ -36,10 +36,7 @@ import { registerItemTreeColumns } from "../modules/itemTree";
 import { registerItemDeleteObserver } from "../core/tracking/ItemDeleteObserver";
 import { ChangeTracker } from "../core/tracking/ChangeTracker";
 import * as TrackingStore from "../core/tracking/TrackingStore";
-import { zoteroPdfRasterizer, disposeRasterizer } from "../core/pdf/translation/ZoteroPdfRasterizer";
-import { DocLayoutOnnxDetector } from "../core/pdf/layout/DocLayoutOnnxDetector";
 import { openSplitView, cleanupTabResources, getSplitTabState, registerSplitViewMenu, registerOpenDataLoaderMenu } from "../core/pdf/splitview/splitViewFactory";
-import { orchestrateSplitTranslate } from "../core/pdf/translation/splitTranslateOrchestrator";
 import { translateAndSplitWithOpenDataLoader } from "../core/pdf/translation/opendataloaderSplitAdapter";
 import noteVersionStore from "../core/notes/NoteVersionStore";
 import * as SessionRepo from "../core/memory/chat/SessionRepo";
@@ -323,7 +320,7 @@ export async function servicesInit(): Promise<void> {
 
   // 1.0.0 Background: import journal quality data sequentially (fire-and-forget)
   // Serialized to avoid SQLite write lock contention between three large imports.
-  // Data is externalized as JSON under addon/data/ (see scripts/export-data-json.cjs)
+  // Data is externalized as JSON under addon/data/ (see scripts/import-{jcr,cass,bealls,warning}.cjs)
   // to keep it out of the main leadero.js bundle. Loaded lazily on first import.
   (async () => {
     const { loadDataFile } = await import("../core/data/DataLoader");
@@ -674,15 +671,6 @@ export async function servicesInit(): Promise<void> {
     executeDedupePlan,
   };
 
-  // Expose PDF translation pipeline pieces for test access (Zotero.Leadero.pdfTranslation).
-  // The rasterizer + detector are the Zotero-integration-critical pieces verified by
-  // test/rasterize-zotero-integration.spec.js (pdf.js render under SpiderMonkey).
-  _globalThis.addon.pdfTranslation = {
-    zoteroPdfRasterizer,
-    disposeRasterizer,
-    DocLayoutOnnxDetector,
-  };
-
   // Expose split-view reader for test access (Zotero.Leadero.splitView).
   _globalThis.addon.splitView = {
     openSplitView,
@@ -692,7 +680,6 @@ export async function servicesInit(): Promise<void> {
 
   // Expose the translate→split orchestrator for test access.
   _globalThis.addon.splitTranslate = {
-    orchestrateSplitTranslate,
     translateAndSplitWithOpenDataLoader,
   };
 
@@ -701,10 +688,9 @@ export async function servicesInit(): Promise<void> {
   // here rather than in per-window onMainWindowLoad.
   try {
     registerSplitViewMenu();
-    // ORT/DocLayout-YOLO path (registerSplitTranslateMenu) is DISABLED — it
-    // depends on onnxruntime-web which cannot load in Zotero's SpiderMonkey
-    // (architectural blocker, unresolved). The OpenDataLoader overlay path now
-    // replaces it. To re-enable: uncomment the line below.
+    // The legacy built-in translation path (registerSplitTranslateMenu) is
+    // DISABLED — it required an ONNX runtime that cannot load in Zotero's
+    // SpiderMonkey. OpenDataLoader replaces it.
     // registerSplitTranslateMenu();
     // OpenDataLoader path: the DEFAULT translation path (no ORT, no Python,
     // no external runtime beyond Java + the Leadero-configured model).

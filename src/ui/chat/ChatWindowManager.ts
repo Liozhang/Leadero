@@ -1,9 +1,10 @@
 /**
- * Chat Window Manager - Manages independent chat windows
+ * ChatWindowManager — 管理唯一 Chat 窗口。
  *
- * Opens chat as independent OS-level windows using nsIWindowMediator.
- * Each window is a real XUL window (chatWindow.xhtml) with native
- * drag, resize, minimize, maximize support.
+ * Leadero 的 Chat 不支持多开：同一时间只有一个聊天会话窗口。
+ * 本类负责创建、聚焦和管理该唯一窗口，并在窗口关闭时清理对应会话状态。
+ * 窗口通过 nsIWindowMediator 打开为独立 XUL 窗口（chatWindow.xhtml），
+ * 支持原生拖拽、缩放、最小化、最大化。
  */
 
 // Declare Components for TypeScript
@@ -261,7 +262,7 @@ class ChatWindowManager {
     }
 
     // openDialog — 用唯一 name 避免 Gecko 同名窗口复用 reload 清除 window 属性
-    // (详见 BrainWindowManager 注释). 即使有 focus+return 保护,程序化调用或
+    // (详见 brainHandlers.ts). 即使有 focus+return 保护,程序化调用或
     // 边缘时序仍可能走到这里,唯一 name 是防御性兜底.
     const chatWin = mainWindow.openDialog(
       "chrome://leadero/content/chat/chatWindow.xhtml",

@@ -413,7 +413,7 @@ class PipelineEngine {
       // (ActiveResearchView: last = active, earlier ones with smaller
       // index = completed). On resume, both entry points reset that
       // history — the Research Dashboard on session switch / retry
-      // (ResearchDashboard.tsx handleTaskClick/handleRetry), and the
+      // (research/useResearchHub.ts handleTaskClick / ResearchTaskList.tsx handleRetry), and the
       // Sidebar hook on execution_end (useProgressEvents.ts). Since
       // runPhases below starts from currentPhaseIndex, phases [0..i-1]
       // would never emit again, leaving them as neither completed nor
@@ -1235,7 +1235,7 @@ class PipelineEngine {
     // Emit BEFORE checkCancel — idle timeout makes checkCancel throw
     // 'cancelled', which would bypass this signal and fall into the catch
     // block (PipelineEngine.ts:199). Surfacing here captures both paths.
-    //   - needsMore && !cancelled → iteration_limit (500 hard cap)
+    //   - needsMore && !cancelled → iteration_limit (actionLog trimmed at 500 entries, keeps last 200)
     //   - needsMore &&  cancelled → idle_timeout
     if (result.needsMore) {
       const diagReason = result.cancelled ? "idle_timeout" : "iteration_limit";

@@ -42,18 +42,6 @@ export interface FontStyle {
 // the matcher, because they need different boundary rules.)
 
 /**
- * Does `name` contain `token` as a complete CamelCase/hyphen word?
- *
- * A match is "complete" when the char immediately before is start-of-string,
- * a hyphen, or an uppercase letter, AND the char immediately after is
- * end-of-string, a hyphen, or an uppercase letter. This accepts
- * `Arial-BoldItalicMT` (both Bold and Italic match) but rejects `Blackboard`
- * (Black is followed by lowercase `b`) and `Boldface` (followed by lowercase `f`).
- *
- * The token alternation is lowercased, so matching is case-insensitive without
- * needing the regex `/i` flag (which would corrupt the boundary checks).
- */
-/**
  * Tokens that must appear as a complete CamelCase/hyphen word (strict
  * boundaries). These long forms are unambiguous.
  */
@@ -70,6 +58,18 @@ const STRICT_TOKENS_ITALIC = ["italic", "oblique", "slant"];
 const SUFFIX_TOKENS_BOLD = ["medi", "med", "bx"];
 const SUFFIX_TOKENS_ITALIC = ["ital", "itali", "mi", "ti", "it"];
 
+/**
+ * Does `name` contain `token` as a complete CamelCase/hyphen word?
+ *
+ * A match is "complete" when the char immediately before is start-of-string,
+ * a hyphen, or an uppercase letter, AND the char immediately after is
+ * end-of-string, a hyphen, or an uppercase letter. This accepts
+ * `Arial-BoldItalicMT` (both Bold and Italic match) but rejects `Blackboard`
+ * (Black is followed by lowercase `b`) and `Boldface` (followed by lowercase `f`).
+ *
+ * The token alternation is lowercased, so matching is case-insensitive without
+ * needing the regex `/i` flag (which would corrupt the boundary checks).
+ */
 function containsStyleToken(
   name: string,
   strictTokens: string[],
