@@ -172,7 +172,7 @@
   border-radius: var(--radius-xs);
   opacity: 0.75;
   /* 入场：从底部生长（原静态，stats 加载后瞬现） */
-  animation: usage-spark-grow var(--transition-normal) var(--ease-decelerate);
+  animation: usage-spark-grow 0.2s var(--ease-decelerate);
   transform-origin: bottom;
 }
 @keyframes usage-spark-grow {

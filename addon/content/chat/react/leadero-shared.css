@@ -896,7 +896,8 @@
   background: var(--fill-tertiary);
 }
 .leadero-root .leadero-toggle.is-on:hover:not(.is-disabled):not(.is-loading) {
-  background: var(--accent-caramel-active);
+  /* 保持绿色系：原误用 --accent-caramel-active(棕) 导致绿开关 hover 跳棕 */
+  background: var(--accent-green);
 }
 .leadero-root .leadero-toggle:focus-visible {
   outline: 2px solid var(--accent-blue);
@@ -959,7 +960,7 @@
   font-size: var(--text-sm);
   color: var(--fill-primary);
   pointer-events: auto;
-  animation: leadero-toast-in var(--transition-normal) ease-out;
+  animation: leadero-toast-in 0.2s ease-out;
 }
 .leadero-root .leadero-toast-message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 /* action 按钮（如 Retry）：在 message 和 close 之间，品牌色文字按钮 */
@@ -1096,6 +1097,7 @@
   font-size: var(--text-base);
   font-family: inherit;
   white-space: nowrap;
+  cursor: pointer;
   transition: color var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
 }
 .leadero-root .leadero-chip:hover { background: var(--fill-quinary); color: var(--fill-primary); }
@@ -1107,6 +1109,11 @@
   font-weight: var(--font-weight-semibold);
   border-color: transparent;
   box-shadow: var(--shadow-sm);
+}
+/* 选中态 hover 反馈：原 .selected 后置且同特异性，悬停已选中 chip 无任何变化。
+   补一条更高特异性的 hover，给一个可辨的边框反馈。 */
+.leadero-root .leadero-chip.selected:hover {
+  border-color: var(--fill-quaternary);
 }
 .leadero-root .leadero-chip-dot {
   width: var(--space-2);

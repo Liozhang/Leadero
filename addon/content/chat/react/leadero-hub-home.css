@@ -16,6 +16,7 @@
      原 hub-content-pad(space-6) 使 Home 垂直间距比其他视图大，节奏不统一。 */
   padding: var(--space-4) var(--page-content-padding);
   overflow-y: auto;
+  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -110,6 +111,7 @@
 .leadero-root .hub-home-qa:focus-visible {
   outline: 2px solid var(--leadero-brand);
   outline-offset: 2px;
+  box-shadow: none;
 }
 .leadero-root .hub-home-qa-icon {
   width: var(--icon-xl);
@@ -177,8 +179,9 @@
     var(--fill-quinary) 100%
   );
   background-size: 200% 100%;
-  /* 用 transition-pulse token（与 hub-skeleton-row 一致），原硬编码 1.4s */
-  animation: hub-home-skeleton-shimmer var(--transition-pulse) var(--ease-standard) infinite;
+  /* 显式时长+缓动：var(--transition-pulse) 是复合值(时长+缓动)，拼进 animation 简写会
+     产生两个 timing-function 导致 IACVT、动画失效。直接展开为 1.4s + 缓动。 */
+  animation: hub-home-skeleton-shimmer 1.4s var(--ease-standard) infinite;
 }
 /* reduced-motion：停止 shimmer（与 hub-skeleton-row 一致，原无本地覆盖） */
 @media (prefers-reduced-motion: reduce) {

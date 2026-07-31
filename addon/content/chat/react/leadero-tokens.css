@@ -682,5 +682,16 @@
     --gradient-hub-shell: linear-gradient(180deg, var(--hub-bg-elev) 0%, var(--hub-bg-shell) 100%);
     --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-light) 0%, transparent 70%);
     --hub-backdrop-frost: blur(8px) saturate(120%);
+
+    /* ── Badge foregrounds (brightened to -400 tier for AA on dark) ──
+       浅色 badge-*-fg 是为浅底调的深色，暗色块原本未覆盖，叠在 #24211c 上
+       对比度仅 1.9–3.0:1（远低于 AA 4.5:1）。这里统一提到 -400 档，与同块
+       discovery/type/level 的提亮策略一致。色值已在上述条目中验证过 AA。 */
+    --badge-blue-fg: #60a5fa;      /* blue-400    (was --accent-blue-dark #0d6fa5) */
+    --badge-green-fg: #4ade80;     /* green-400   (was #15803d) */
+    --badge-red-fg: #f87171;       /* red-400     (was #b91c1c) */
+    --badge-yellow-fg: #fbbf24;    /* amber-400   (was --accent-yellow-text #92400e) */
+    --badge-brand-fg: #f87171;     /* red-400     (was --leadero-brand #b5343a) */
+    --badge-caramel-fg: #fb923c;   /* orange-400  (was --accent-caramel #b45309) */
   }
 }

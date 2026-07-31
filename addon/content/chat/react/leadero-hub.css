@@ -559,7 +559,7 @@
   height: var(--hub-skeleton-row-height);
   border-radius: var(--radius-md);
   background: var(--fill-quinary);
-  animation: hub-skeleton-pulse var(--transition-pulse) ease-in-out infinite;
+  animation: hub-skeleton-pulse 1.4s ease-in-out infinite;
 }
 @keyframes hub-skeleton-pulse {
   0%, 100% { opacity: 1; }
@@ -1444,6 +1444,72 @@
 
 .leadero-root .hub-settings-nav-item-label {
   flex: 1;
+}
+
+/* ---- Settings 响应式：窄屏折叠为图标条 / 横向 nav ----
+ * settings 是 8 个功能区里唯一"左栏窄屏既不隐藏也不折叠"的（其他 pane 的 SidebarPane /
+ * DetailPanel 在 ≤768/≤1024 都有处理）。settings nav 是唯一导航，不能 display:none。
+ * ≤1024：收成图标条（复用 --hub-nav-collapsed-width，隐藏 label + 分组标题，居中图标）；
+ * ≤768：转横向 nav（单列堆叠，nav 在顶部横向滚动），内容区全宽。
+ */
+@media (max-width: 1024px) {
+  .leadero-root .hub-settings-layout {
+    grid-template-columns: var(--hub-nav-collapsed-width) 1fr;
+  }
+  .leadero-root .hub-settings-nav {
+    padding: var(--space-2) var(--space-1);
+  }
+  .leadero-root .hub-settings-nav-group-label,
+  .leadero-root .hub-settings-nav-item-label {
+    /* 折叠态只显示图标：隐藏文字（分组标题 + 导航项 label）。
+       display:none 而非 visibility:hidden，让图标居中不留空白。 */
+    display: none;
+  }
+  .leadero-root .hub-settings-nav-item {
+    justify-content: center;
+    padding: var(--space-2) var(--space-1);
+  }
+}
+
+@media (max-width: 768px) {
+  .leadero-root .hub-settings-layout {
+    /* 单列：nav 在顶（横向滚动），内容在底（全宽） */
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .leadero-root .hub-settings-nav {
+    /* nav 转横向：内部 group + item 排成一行，溢出横向滚动 */
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--fill-quinary);
+    box-shadow: none;
+  }
+  /* 横向模式下 group 不再堆叠，label 恢复显示（窄屏横向条需要文字标识） */
+  .leadero-root .hub-settings-nav-group-label,
+  .leadero-root .hub-settings-nav-item-label {
+    display: inline;
+  }
+  .leadero-root .hub-settings-nav-group {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-top: 0;
+  }
+  /* group 之间用分隔符区分 */
+  .leadero-root .hub-settings-nav-group + .hub-settings-nav-group {
+    border-left: 1px solid var(--fill-quinary);
+    padding-left: var(--space-2);
+    margin-left: var(--space-1);
+  }
+  .leadero-root .hub-settings-nav-item {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 }
 
 /* ---- 右侧内容区 ---- */
@@ -2492,4 +2558,70 @@
   font-size: var(--text-sm);
   color: var(--fill-secondary);
   line-height: var(--leading-normal);
+}
+
+/* ============================================================
+   Hub Settings: custom trackers list
+   ============================================================ */
+
+.leadero-root .hub-custom-trackers-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.leadero-root .hub-custom-trackers-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) 0;
+  border-bottom: 1px solid var(--stroke-thin);
+}
+
+.leadero-root .hub-custom-trackers-item:last-child {
+  border-bottom: none;
+}
+
+.leadero-root .hub-custom-trackers-item-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1-5);
+  flex: 1;
+  min-width: 0;
+}
+
+.leadero-root .hub-custom-trackers-item-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+}
+
+.leadero-root .hub-custom-trackers-item-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-primary);
+  font-size: var(--text-sm);
+}
+
+.leadero-root .hub-custom-trackers-item-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .hub-custom-trackers-item-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 360px;
 }

@@ -172,6 +172,15 @@
   background-color: var(--fill-quarternary);
 }
 
+/* Reader 模式有 4 个 pill（普通模式 3 个），窄屏时 30rem 宽度内易出现"3+1"
+   不对称换行。≤480px 改 2 列 grid，让 4 个 pill 均匀分两行。 */
+@media (max-width: 480px) {
+  .leadero-root .leadero-action-cards.is-reader {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 /* Recent Chats */
 .leadero-root .leadero-recent-chats {
   padding-top: var(--space-3);

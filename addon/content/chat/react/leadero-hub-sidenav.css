@@ -110,6 +110,8 @@
 .leadero-root .hub-sidenav-item:focus-visible {
   outline: 2px solid var(--leadero-brand);
   outline-offset: -2px;
+  /* 重置通用 button:focus-visible 的蓝色 box-shadow，避免红 outline + 蓝发光双环 */
+  box-shadow: none;
 }
 .leadero-root .hub-sidenav-item.is-active {
   background: var(--hub-bg-elev);
@@ -188,28 +190,35 @@
   color: var(--fill-secondary);
 }
 
-/* ---- 搜索占位（P0：点击跳转 search） ---- */
+/* ---- 搜索触发器（P0：点击跳转 search；非输入框，去掉 input 外观避免"可打字"误导） ----
+ * 原 P0 实现为 260px 带边框的 input 外观 button，用户会直接打字导致字符丢失。
+ * 改为 ghost 触发器：无边框、无固定宽度，hover/active 才显背景，保留显眼入口
+ * 但不再伪装成输入框。⌘K 真命令面板留后续迭代。 */
 .leadero-root .hub-topbar-search {
   margin-left: auto;
   display: flex;
   align-items: center;
   gap: var(--space-1-5);
-  background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
+  background: transparent;
+  border: none;
   border-radius: var(--radius-md);
   padding: var(--space-1) var(--space-2-5);
-  width: 260px;
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background var(--transition-fast), color var(--transition-fast);
+  cursor: pointer;
 }
 .leadero-root .hub-topbar-search:hover {
-  border-color: var(--fill-quaternary);
+  background: var(--hub-bg-hover);
+  color: var(--fill-secondary);
+}
+.leadero-root .hub-topbar-search:active {
+  background: var(--fill-quinary);
 }
 .leadero-root .hub-topbar-search:focus-visible {
-  outline: none;
-  border-color: var(--leadero-brand);
-  box-shadow: 0 0 0 3px var(--leadero-brand-bg);
+  outline: 2px solid var(--leadero-brand);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 .leadero-root .hub-topbar-search-icon {
   width: 14px;

@@ -358,7 +358,13 @@
 }
 
 /* ==================== AttachmentPreview ==================== */
-.leadero-root .attachment-preview-area { display: flex; flex-wrap: wrap; gap: var(--space-1-5); padding: 0 0 var(--space-2); }
+.leadero-root .attachment-preview-area {
+  display: flex; flex-wrap: wrap; gap: var(--space-1-5); padding: 0 0 var(--space-2);
+  /* 限制高度：附件 chip 过多时内部滚动，而非无限增长挤压上方消息列表（flex:1）。 */
+  max-height: 100px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
 .leadero-root .attachment-chip {
   display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-md); background-color: var(--fill-senary);
@@ -398,7 +404,7 @@
 .leadero-root .attachment-chip.bypass-chip {
   background-color: var(--accent-yellow-bg);
   border: 1px solid var(--accent-yellow);
-  animation: leadero-attachment-in var(--transition-fast) var(--ease-decelerate);
+  animation: leadero-attachment-in 0.12s var(--ease-decelerate);
 }
 .leadero-root .bypass-chip-icon {
   width: var(--space-1-5);
