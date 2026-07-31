@@ -595,6 +595,38 @@ export const researchTaskPreset: PipelinePreset = {
     const adapter = state.mutable._evidence as TaskEvidenceAdapter | undefined;
     if (!adapter) return;
 
+    // ── Tracking backflow (T7): inject undigested tracking events as citable evidence ──
+    // Pulls events newer than the theme's last research run, creates a Zotero
+    // item per event, and writes it into EvidenceStore so Phase 1+ can cite it.
+    // 60s timeout (mirrors pre-search) prevents a slow tracking query from
+    // stalling pipeline start. Entirely non-blocking: failure only degrades to
+    // "no tracking evidence this run".
+    const themeId = state.config.params?.themeId as string | undefined;
+    if (themeId) {
+      try {
+        const { injectIncrementalEvidence, markInjected } = await import(
+          '../../tracking/injectIncrementalEvidence'
+        );
+        const BACKFLOW_TIMEOUT_MS = 60_000;
+        const result = await Promise.race([
+          injectIncrementalEvidence(themeId),
+          new Promise<{ injected: []; eventIds: [] }>((r) =>
+            setTimeout(() => r({ injected: [], eventIds: [] }), BACKFLOW_TIMEOUT_MS),
+          ),
+        ]);
+        if (result.injected.length > 0) {
+          const store = adapter.getStore();
+          if (store?.archiveTrackingEvidence) {
+            store.archiveTrackingEvidence(result.injected);
+            await markInjected(result.eventIds);
+            state.report(`Injected ${result.injected.length} tracking events as evidence`);
+          }
+        }
+      } catch (e) {
+        Zotero.debug(`[Leadero] afterInit: tracking backflow failed (non-blocking): ${e}`);
+      }
+    }
+
     const config = state.config;
     try {
       const { runSearchPipeline } = await import('../../search/SearchPipeline');
@@ -1138,6 +1170,18 @@ export const researchTaskPreset: PipelinePreset = {
           );
         }
       }
+    }
+
+    // ── Tracking backflow (T7): advance the theme's research cursor so the next
+    // run only sees events newer than this one. Best-effort + non-blocking.
+    try {
+      const themeId = state.config.params?.themeId as string | undefined;
+      if (themeId) {
+        const { advanceThemeCursor } = await import('../../tracking/injectIncrementalEvidence');
+        await advanceThemeCursor(themeId);
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] buildResult: theme cursor advance failed (non-blocking): ${e}`);
     }
 
     return {

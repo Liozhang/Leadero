@@ -25,6 +25,9 @@ export interface EnrichedPaper {
   pages?: string;
   issn?: string;
   publicationType?: string;
+  /** Publication date "YYYY-MM-DD" (or "YYYY-12-31" derived from year when exact
+   *  date is unavailable). Used as the incremental cursor by tracking backends. */
+  publicationDate?: string;
 }
 
 export class OpenAlexAuthorClient {
@@ -60,10 +63,14 @@ export class OpenAlexAuthorClient {
    * Receives flattened output from mapOpenAlexWork (volume, issue, pages, etc. are top-level).
    */
   private toEnrichedPaper(work: any): EnrichedPaper {
+    const year = work.year ? parseInt(work.year, 10) ?? undefined : undefined;
     return {
       title: work.title || '',
       doi: work.doi || undefined,
-      year: work.year ? parseInt(work.year, 10) ?? undefined : undefined,
+      year,
+      // mapOpenAlexWork only exposes publication_year, not publication_date.
+      // Derive a year-precision cursor so the incremental backend can advance.
+      publicationDate: year ? `${year}-12-31` : undefined,
       journalName: work.journalName || work.containerTitle || undefined,
       citationCount: work.citationCount ?? undefined,
       url: work.url || undefined,

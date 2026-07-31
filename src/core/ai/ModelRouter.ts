@@ -38,6 +38,9 @@ const TASK_FEATURE_MAP: Record<string, AIFeature> = {
 
   // Cross-domain discovery — structured analysis with reasoning
   "crossdomain.analysis": "agent",
+
+  // Tracking — declarative LLM change detector (phase 3); uses chat model
+  "tracking.detect": "chat",
 };
 
 class ModelRouter {

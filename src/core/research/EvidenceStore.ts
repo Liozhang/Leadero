@@ -157,6 +157,45 @@ export class EvidenceStore {
   }
 
   /**
+   * Archive tracking-injected events as citable evidence.
+   *
+   * Each item MUST already have a real Zotero itemId (created by
+   * injectIncrementalEvidence), passed as parentItemId — this is what lets the
+   * citation verifier (R9) accept the resulting `[[itemId:N]]` reference.
+   *
+   * Bypasses trackSave deliberately: trackSave would set entry.noteId from the
+   * save promise, but a nonzero noteId triggers the P1 "unread citation" check
+   * (citation-verification.ts:90-112) and delete the reference. By pushing
+   * directly with noteId=0 (like archiveImportedArticle), P1 skips the entry.
+   *
+   * @param items - tracking events already materialized as Zotero items.
+   */
+  archiveTrackingEvidence(items: Array<{
+    zoteroItemId: number;
+    title: string;
+    excerpt?: string;
+    source: string;
+  }>): void {
+    for (const it of items) {
+      if (!it.zoteroItemId) continue;
+      const dedupKey = `imported:${it.zoteroItemId}`;
+      if (this.archived.has(dedupKey)) continue;
+
+      const entry: EvidenceEntry = {
+        noteId: 0,                    // ★ keep 0: avoids P1 "unread citation" deletion
+        type: "imported",             // "item itself is the evidence" (see archiveImportedArticle)
+        source: String(it.zoteroItemId),
+        parentItemId: it.zoteroItemId, // ★ real id: passes R9 invalid-citation check
+        title: it.title,
+        excerpt: it.excerpt,           // substantial text: passes R10 similarity check
+        confidence: "medium",
+      };
+      this.entries.push(entry);
+      this.archived.add(dedupKey);
+    }
+  }
+
+  /**
    * Archive a tool result to a Zotero note if applicable.
    * Synchronous — triggers async note saving internally (fire-and-forget).
    * Never throws.

@@ -9,6 +9,28 @@ function slugify(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
 }
 
+// ── Unified tracking integration (T15) ─────────────────────────────
+// Domain Discovery produces entities with its own EntityType taxonomy; unified
+// tracking uses a narrower EntityKind. Only person/organization kinds are
+// resolvable to external IDs (ORCID/OpenAlex) — methods/theories/venues have no
+// stable per-entity external id, so they are NOT auto-resolved.
+
+/** Domain EntityType values that map to a trackable unified EntityKind. */
+const TRACKABLE_PERSON_TYPES = new Set([
+  'researcher', 'person', 'author',
+]);
+const TRACKABLE_ORG_TYPES = new Set([
+  'institution', 'organization', 'lab', 'company', 'funding_agency',
+]);
+
+function isTrackableKind(entityType: EntityType): boolean {
+  return TRACKABLE_PERSON_TYPES.has(entityType) || TRACKABLE_ORG_TYPES.has(entityType);
+}
+
+function mapEntityTypeToKind(entityType: EntityType): 'person' | 'organization' {
+  return TRACKABLE_ORG_TYPES.has(entityType) ? 'organization' : 'person';
+}
+
 const handlers = {
 
   // ── Search Domain ───────────────────────────────────────────
@@ -138,8 +160,42 @@ const handlers = {
         await store.updateEntity(entity.id, patch);
       }
 
+      // T15: async-trigger unified tracking ID resolution for newly discovered
+      // entities. Fire-and-forget — never blocks discovery, never throws into it.
+      // Maps the domain EntityType to a unified EntityKind; only trackable kinds
+      // (person/organization) proceed, since methods/theories have no external id.
+      if (isTrackableKind(args.entityType)) {
+        (async () => {
+          try {
+            const { resolveEntity } = await import("../../../tracking/registry/resolvers/resolveEntity");
+            const { default: trackingEntityStore } = await import("../../../tracking/EntityStore");
+            const kind = mapEntityTypeToKind(args.entityType);
+            // Upsert into the unified entity table (links to domain entity by name).
+            const unified = await trackingEntityStore.upsert({
+              kind,
+              name: args.name,
+              metadata: { domainEntityId: entity.id, sourceUrls: args.sourceUrls, aliases: args.aliases },
+              source: 'resolver',
+            });
+            const resolved = await resolveEntity(unified);
+            if (resolved.strategies.length > 0) {
+              for (const strat of resolved.strategies) {
+                await trackingEntityStore.addStrategy(unified.id, strat);
+              }
+              // Only set active if at least one strategy is enabled (high confidence).
+              if (resolved.autoEnable) {
+                await trackingEntityStore.setStatus(unified.id, 'active');
+              }
+              Zotero.debug(`[Leadero] discoverAddEntity: resolved ${args.name} → ${resolved.strategies.length} strategy(s), autoEnable=${resolved.autoEnable}`);
+            }
+          } catch (e) {
+            Zotero.debug(`[Leadero] discoverAddEntity: tracking resolve failed (non-blocking): ${e}`);
+          }
+        })();
+      }
+
       return { success: true, entity };
-     
+
     } catch (e: any) {
       return { success: false, error: toErrorMessage(e) };
     }
