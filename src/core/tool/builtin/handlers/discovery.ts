@@ -186,6 +186,23 @@ const handlers = {
               if (resolved.autoEnable) {
                 await trackingEntityStore.setStatus(unified.id, 'active');
               }
+              // #11: Write resolved IDs back to entity metadata.tracking so that
+              // backends can use them as fallbacks (e.g. OrcidBackend reads
+              // metadata.tracking.openalexId when ORCID returns no works).
+              if (resolved.bestMatch) {
+                const trackingMeta: Record<string, string> = {};
+                // bestMatch.source tells us which resolver won (e.g. 'openalex_author').
+                if (resolved.bestMatch.source === 'openalex_author') {
+                  trackingMeta.openalexId = resolved.bestMatch.identifier;
+                }
+                // ORCID may appear as a secondary identifier in bestMatch's
+                // sibling strategies; collect it from the strategies list.
+                const orcidStrat = resolved.strategies.find(s => s.source === 'orcid');
+                if (orcidStrat) trackingMeta.orcid = orcidStrat.identifier;
+                if (Object.keys(trackingMeta).length > 0) {
+                  await trackingEntityStore.mergeMetadata(unified.id, { tracking: trackingMeta });
+                }
+              }
               Zotero.debug(`[Leadero] discoverAddEntity: resolved ${args.name} → ${resolved.strategies.length} strategy(s), autoEnable=${resolved.autoEnable}`);
             }
           } catch (e) {

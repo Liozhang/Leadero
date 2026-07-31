@@ -203,6 +203,17 @@ class EntityStore {
     );
   }
 
+  /** Merge new fields into the entity's metadata JSON (shallow merge). */
+  async mergeMetadata(id: number, patch: Record<string, any>): Promise<void> {
+    const entity = await this.get(id);
+    if (!entity) return;
+    const merged = { ...(entity.metadata ?? {}), ...patch };
+    await Zotero.DB.queryAsync(
+      `UPDATE leadero_entities SET metadata = ?, updated_at = ? WHERE id = ?`,
+      [JSON.stringify(merged), Date.now(), id],
+    );
+  }
+
   // ── List ─────────────────────────────────────────────────────────
 
   async listByStatus(status: EntityStatus): Promise<TrackedEntity[]> {

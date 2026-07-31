@@ -15,7 +15,6 @@ import { getString } from "../../utils/locale";
 import { formatCount, formatDate } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
 import { hubRequest } from "../../utils/hubBridge";
-import { TrackingDashboard } from "../Tracking/TrackingDashboard";
 import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import ErrorBanner from "../ui/ErrorBanner";
 import Button from "../ui/Button";
@@ -268,7 +267,7 @@ function DomainFollowingSection({
 
 // ── Main FollowingPane ──────────────────────────────────
 
-type FollowingTab = "domain" | "events" | "targets" | "changes";
+type FollowingTab = "domain" | "events";
 
 export function FollowingPane({
   isActive = true,
@@ -277,27 +276,16 @@ export function FollowingPane({
   isActive?: boolean;
   onSwitchFunc?: (func: HubFunc) => void;
 }): React.ReactElement {
-  // Defer getString to render time (module-level call may run before locale init)
+  // 阶段 3 迁移:移除旧 targets/changes tab(旧 TrackingDashboard + tracking.* RPC)。
+  // 统一追踪事件流(events tab + unifiedTracking.* RPC)已完整覆盖其功能。
+  // 旧 TrackingDashboard 组件文件保留,但前端不再暴露入口。
   const FOLLOWING_TABS: TabConfig[] = [
     { id: "domain", label: getString("hub-following-domains") },
     { id: "events", label: getString("tracking-tab-events") },
-    { id: "targets", label: getString("tracking-tab-targets") },
-    { id: "changes", label: getString("tracking-tab-changelog") },
   ];
   const [activeTab, setActiveTab] = useState<FollowingTab>("domain");
 
-  // keep-alive：子 tab lazy mount + display 切换，保留状态。
-  // mounted Set + effect 由 useKeepAlive hook 统一提供。
   const { mounted } = useKeepAlive<FollowingTab>(activeTab);
-
-  // tracking embedded view: 'targets' → 'list', 'changes' → 'changelog'
-  const trackingEmbedded =
-    activeTab === "targets"
-      ? "list"
-      : activeTab === "changes"
-        ? "changelog"
-        : undefined;
-  const showTracking = activeTab === "targets" || activeTab === "changes";
 
   return (
     <div className="hub-following-pane">
@@ -323,16 +311,6 @@ export function FollowingPane({
           className={`hub-following-events-section${activeTab === "events" ? "" : " hidden"}`}
         >
           <TrackingEventsSection isActive={isActive && activeTab === "events"} />
-        </div>
-      )}
-      {(mounted.has("targets") || mounted.has("changes")) && (
-        <div
-          className={`hub-following-tracking-section${showTracking ? "" : " hidden"}`}
-        >
-          <TrackingDashboard
-            isActive={isActive && showTracking}
-            embeddedView={trackingEmbedded}
-          />
         </div>
       )}
     </div>

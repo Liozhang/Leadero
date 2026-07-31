@@ -31,6 +31,20 @@ export class ErrorBoundary extends React.Component<Props, State> {
     return { hasError: true, error };
   }
 
+  componentDidCatch(error: Error, info: React.ErrorInfo): void {
+    // Log to Zotero debug so caught crashes are not silently lost — without
+    // this, a rendering crash is shown to the user but never recorded, making
+    // reproduction impossible. componentStack identifies which subtree failed.
+    try {
+      Zotero.debug(`[Leadero] ErrorBoundary caught: ${error.message}`);
+      if (info?.componentStack) {
+        Zotero.debug(`[Leadero] ErrorBoundary componentStack: ${info.componentStack}`);
+      }
+    } catch {
+      // Zotero may be unavailable in test contexts — swallow.
+    }
+  }
+
   handleRetry = () => {
     this.setState({ hasError: false, error: null });
   };

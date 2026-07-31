@@ -2,6 +2,10 @@
   "name": "leadero",
   "type": "module",
   "version": "0.9.0",
+  "sideEffects": [
+    "*.css",
+    "*.css.min"
+  ],
   "description": "Leading open academic agent for Zotero",
   "config": {
     "addonName": "Leadero",

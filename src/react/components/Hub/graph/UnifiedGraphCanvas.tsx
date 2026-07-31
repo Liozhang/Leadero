@@ -374,35 +374,28 @@ export default function UnifiedGraphCanvas({
             );
           })}
 
-          {/* Nodes */}
+          {/* Nodes — memoized GraphNode sub-component.
+              Each node only re-renders when its x/y or interaction state
+              changes; hover/filter flips no longer rebuild all N nodes. */}
           {sn.map((node) => {
-            if (node.x == null || node.y == null) return null;
-            const r = getNodeRadius(node.data);
-            const shape = getNodeShape(node.data.layer);
-            const color = getNodeColorVar(node.data);
             const isHov = hovered === node.id;
-            // 选中或 hover 时显示持久文字标签，避免全图标签重叠。
             const isSel = selectedId != null && selectedId === node.id;
-            // 低密度（≤15 节点）时所有节点常显标签，避免稀疏图中需要逐个 hover。
             const showLabel = isHov || isSel || nodes.length <= 15;
             const isNb = neighborIds.has(node.id);
             const hoverDim = hovered !== null && !isHov && !isNb;
             const filterDim = nodeDimIds.has(node.id);
-            // 三档：filterDim(0.08) > hoverDim(0.25) > 正常(1)；过滤优先级最高，
-            // 被过滤节点即使被 hover 也保持淡（hover ring 仍显示以供定位点击）。
-            const fillOpacity = filterDim
-              ? NODE_FILL_FILTER_DIM
-              : hoverDim
-                ? NODE_FILL_HOVER_DIM
-                : 1;
             return (
-              <g
+              <GraphNode
                 key={`n${node.id}`}
-                className="graph-node-enter"
-                transform={`translate(${node.x},${node.y})`}
-                tabIndex={0}
-                role="button"
-                aria-label={node.data.label}
+                node={node}
+                isHovered={isHov}
+                isSelected={isSel}
+                isNeighbor={isNb}
+                isHoverDim={hoverDim}
+                isFilterDim={filterDim}
+                showLabel={showLabel}
+                isDragging={dragging === node.id}
+                lowDensity={nodes.length <= 15}
                 onMouseDown={(e) => handleNodeDown(e, node.id)}
                 onClick={(e) => handleNodeClick(e, node.id)}
                 onMouseEnter={() => setHovered(node.id)}
@@ -412,114 +405,13 @@ export default function UnifiedGraphCanvas({
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    // Keyboard activation: skip drag-vs-click disambiguation,
-                    // call onNodeClick directly (not hook's handleNodeClick
-                    // which expects a real MouseEvent for dx/dy check).
                     if (onNodeClick) {
                       const sn = nodesRef.current.find((n) => n.id === node.id);
                       if (sn) onNodeClick(sn.data);
                     }
                   }
                 }}
-                style={{ cursor: dragging === node.id ? "grabbing" : "grab" }}
-              >
-                {/* Hover ring */}
-                {isHov && (
-                  <circle
-                    r={r + HOVER_RING_GAP}
-                    fill="none"
-                    style={{
-                      stroke: color,
-                      strokeWidth: HOVER_RING_STROKE_WIDTH,
-                      strokeOpacity: HOVER_RING_STROKE_OPACITY,
-                    }}
-                  />
-                )}
-                {/* Node body — 按 layer 选形状。
-                    描边优先级：selected（品牌红，持久）> hover（蓝，临时）> 无。
-                    修复：原仅 isHov 参与描边，选中节点鼠标移开后无持久标记。 */}
-                {shape === "circle" && (
-                  <circle
-                    r={r}
-                    fill={color}
-                    fillOpacity={fillOpacity}
-                    style={
-                      isSel
-                        ? {
-                            stroke: "var(--leadero-brand)",
-                            strokeWidth: NODE_SELECTED_STROKE_WIDTH,
-                          }
-                        : isHov
-                          ? {
-                              stroke: "var(--accent-blue)",
-                              strokeWidth: NODE_HOVER_STROKE_WIDTH,
-                            }
-                          : undefined
-                    }
-                  />
-                )}
-                {shape === "rect" && (
-                  <rect
-                    x={-r}
-                    y={(-r * RECT_HEIGHT_FACTOR) / 2}
-                    width={r * 2}
-                    height={r * RECT_HEIGHT_FACTOR}
-                    rx={4}
-                    ry={4}
-                    fill={color}
-                    fillOpacity={fillOpacity}
-                    style={
-                      isSel
-                        ? {
-                            stroke: "var(--leadero-brand)",
-                            strokeWidth: NODE_SELECTED_STROKE_WIDTH,
-                          }
-                        : isHov
-                          ? {
-                              stroke: "var(--accent-blue)",
-                              strokeWidth: NODE_HOVER_STROKE_WIDTH,
-                            }
-                          : undefined
-                    }
-                  />
-                )}
-                {shape === "diamond" && (
-                  <rect
-                    x={-r}
-                    y={-r}
-                    width={r * 2}
-                    height={r * 2}
-                    transform="rotate(45)"
-                    fill={color}
-                    fillOpacity={fillOpacity}
-                    style={
-                      isSel
-                        ? {
-                            stroke: "var(--leadero-brand)",
-                            strokeWidth: NODE_SELECTED_STROKE_WIDTH,
-                          }
-                        : isHov
-                          ? {
-                              stroke: "var(--accent-blue)",
-                              strokeWidth: NODE_HOVER_STROKE_WIDTH,
-                            }
-                          : undefined
-                    }
-                  />
-                )}
-                {/* 持久文字标签：仅 hover/选中节点显示，避免全图标签重叠。
-                    文字位于节点下方（y = r + 12），font-size 10px，text-anchor middle。
-                    paint-order=stroke 给文字描白边，避免与边线/其他节点重叠时不可读。 */}
-                {showLabel && (
-                  <text
-                    y={r + 12}
-                    textAnchor="middle"
-                    className="hub-graph-node-label"
-                  >
-                    {node.data.label}
-                  </text>
-                )}
-              </g>
+              />
             );
           })}
         </g>
@@ -551,3 +443,161 @@ export default function UnifiedGraphCanvas({
     </div>
   );
 }
+
+// ── GraphNode: memoized node sub-component ──────────────────────────
+// Extracted from the inline map to enable React.memo. Without memo, every
+// simulation tick (up to 60fps) rebuilds all N nodes' JSX even though most
+// nodes' visual properties (shape/color/label) didn't change — only their
+// x/y transform did. With memo + a custom comparator, a node only re-renders
+// when its transform or interaction state actually changes.
+//
+// The comparator deliberately checks primitive props only (x, y, booleans),
+// not object identity, so it short-circuits correctly under the parent's
+// frequent re-renders.
+
+interface GraphNodeProps {
+  node: UnifiedSimNode;
+  isHovered: boolean;
+  isSelected: boolean;
+  isNeighbor: boolean;
+  isHoverDim: boolean;
+  isFilterDim: boolean;
+  showLabel: boolean;
+  isDragging: boolean;
+  lowDensity: boolean;
+  onMouseDown: (e: React.MouseEvent<any>) => void;
+  onClick: (e: React.MouseEvent<any>) => void;
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+  onFocus: () => void;
+  onBlur: () => void;
+  onKeyDown: (e: React.KeyboardEvent<any>) => void;
+}
+
+function nodeAreEqual(prev: GraphNodeProps, next: GraphNodeProps): boolean {
+  // Re-render only when something visible changed. x/y change every tick
+  // (unavoidable for position), but interaction flags change rarely — so
+  // memo still saves the expensive shape/color/label recomputation when
+  // only a hover state flips (1 node changes, N-1 skip).
+  return (
+    prev.node.x === next.node.x &&
+    prev.node.y === next.node.y &&
+    prev.isHovered === next.isHovered &&
+    prev.isSelected === next.isSelected &&
+    prev.isNeighbor === next.isNeighbor &&
+    prev.isHoverDim === next.isHoverDim &&
+    prev.isFilterDim === next.isFilterDim &&
+    prev.showLabel === next.showLabel &&
+    prev.isDragging === next.isDragging &&
+    // node.data identity changes only when the whole dataset is replaced
+    prev.node.data === next.node.data
+  );
+}
+
+const GraphNode = React.memo(function GraphNode({
+  node,
+  isHovered,
+  isSelected,
+  isNeighbor,
+  isHoverDim,
+  isFilterDim,
+  showLabel,
+  isDragging,
+  lowDensity,
+  onMouseDown,
+  onClick,
+  onMouseEnter,
+  onMouseLeave,
+  onFocus,
+  onBlur,
+  onKeyDown,
+}: GraphNodeProps): React.ReactElement | null {
+  if (node.x == null || node.y == null) return null;
+  const r = getNodeRadius(node.data);
+  const shape = getNodeShape(node.data.layer);
+  const color = getNodeColorVar(node.data);
+  // 三档：filterDim(0.08) > hoverDim(0.25) > 正常(1)；过滤优先级最高。
+  const fillOpacity = isFilterDim
+    ? NODE_FILL_FILTER_DIM
+    : isHoverDim
+      ? NODE_FILL_HOVER_DIM
+      : 1;
+  const selStroke = isSelected
+    ? { stroke: "var(--leadero-brand)" as const, strokeWidth: NODE_SELECTED_STROKE_WIDTH }
+    : isHovered
+      ? { stroke: "var(--accent-blue)" as const, strokeWidth: NODE_HOVER_STROKE_WIDTH }
+      : undefined;
+
+  return (
+    <g
+      key={`n${node.id}`}
+      className="graph-node-enter"
+      transform={`translate(${node.x},${node.y})`}
+      tabIndex={0}
+      role="button"
+      aria-label={node.data.label}
+      onMouseDown={onMouseDown}
+      onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      onKeyDown={onKeyDown}
+      style={{ cursor: isDragging ? "grabbing" : "grab" }}
+    >
+      {isHovered && (
+        <circle
+          r={r + HOVER_RING_GAP}
+          fill="none"
+          style={{
+            stroke: color,
+            strokeWidth: HOVER_RING_STROKE_WIDTH,
+            strokeOpacity: HOVER_RING_STROKE_OPACITY,
+          }}
+        />
+      )}
+      {shape === "circle" && (
+        <circle
+          r={r}
+          fill={color}
+          fillOpacity={fillOpacity}
+          style={selStroke}
+        />
+      )}
+      {shape === "rect" && (
+        <rect
+          x={-r}
+          y={(-r * RECT_HEIGHT_FACTOR) / 2}
+          width={r * 2}
+          height={r * RECT_HEIGHT_FACTOR}
+          rx={4}
+          ry={4}
+          fill={color}
+          fillOpacity={fillOpacity}
+          style={selStroke}
+        />
+      )}
+      {shape === "diamond" && (
+        <rect
+          x={-r}
+          y={-r}
+          width={r * 2}
+          height={r * 2}
+          transform="rotate(45)"
+          fill={color}
+          fillOpacity={fillOpacity}
+          style={selStroke}
+        />
+      )}
+      {showLabel && (
+        <text
+          y={r + 12}
+          textAnchor="middle"
+          className="hub-graph-node-label"
+        >
+          {node.data.label}
+        </text>
+      )}
+    </g>
+  );
+}, nodeAreEqual);
