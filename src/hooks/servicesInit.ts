@@ -72,6 +72,7 @@ export async function servicesInit(): Promise<void> {
     "ProviderHealthChecker", "MCPClient", "PipelineEngine",
     "AIEnhancements",
     "AgentRouter", "CronScheduler", "RemoteExecutor",
+    "TrackingSchema",
   ];
   // Lazy-loaded modules exposed for integration tests.
   let odlClientMod: any, odlParserMod: any;
@@ -97,6 +98,10 @@ export async function servicesInit(): Promise<void> {
     "ProtocolSchema",
     "AuditSchema",
     "EntityTracker",
+    "TrackingSchema",
+    "EntityStore",
+    "EventStore",
+    "ThemeStore",
   ];
 
   // F1: Recover stale 'mining' domains left from a previous unclean shutdown.
@@ -137,8 +142,12 @@ export async function servicesInit(): Promise<void> {
     domainEntityStore, readingTimeStore, pendingRefStore, jcrSchema,
     jcrStore, itemMetricsSchema, cassSchema, cassStore,
     warningListSchema, warningListStore, beallsListSchema, protocolSchema,
-    openalexJournalCacheSchema, openalexJournalCacheStore] =
-    await Promise.all([
+    openalexJournalCacheSchema, openalexJournalCacheStore,
+    trackingSchema,
+    trackingEntityStore,
+    trackingEventStore,
+    trackingThemeStore] =
+  await Promise.all([
       import("../core/brain/schema"),
       import("../core/brain/AcademicBrainStore"),
       import("../core/ai/TokenUsageStore"),
@@ -158,6 +167,10 @@ export async function servicesInit(): Promise<void> {
       import("../core/protocol/ProtocolSchema"),
       import("../core/data/OpenAlexJournalCacheSchema"),
       import("../core/data/OpenAlexJournalCacheStore"),
+      import("../core/tracking/schema/TrackingSchema"),
+      import("../core/tracking/EntityStore"),
+      import("../core/tracking/EventStore"),
+      import("../core/tracking/ThemeStore"),
     ]).then(modules => modules.map(m => m.default));
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
@@ -196,6 +209,10 @@ export async function servicesInit(): Promise<void> {
     protocolSchema.initialize(),
     openalexJournalCacheSchema.initialize(),
     openalexJournalCacheStore.initialize(),
+    trackingSchema.initialize(),
+    trackingEntityStore.initialize(),
+    trackingEventStore.initialize(),
+    trackingThemeStore.initialize(),
     (async () => {
       const { default: auditSchema } = await import("../core/data/AuditSchema");
       await auditSchema.initialize();
@@ -615,10 +632,26 @@ export async function servicesInit(): Promise<void> {
     Zotero.debug(`[Item Tracker] initialize failed: ${e}`);
   }
 
+  // Initialize unified TrackingScheduler (independent tick loop; does NOT
+  // depend on cron.enabled, which defaults to false). Runs after the unified
+  // stores are ready.
+  try {
+    const { default: trackingScheduler } = await import("../core/tracking/TrackingScheduler");
+    await trackingScheduler.initialize();
+  } catch (e) {
+    Zotero.debug(`[Leadero] TrackingScheduler initialize failed: ${e}`);
+    appStateManager.setServiceStatus("TrackingScheduler", "failed");
+  }
+
   // Expose tracking classes on addon for test access (Zotero.Leadero.tracking)
   _globalThis.addon.tracking = {
     ChangeTracker,
     Store: TrackingStore,
+    // Unified tracking (phase 1): EntityStore over leadero_entities.
+    EntityStore: trackingEntityStore as typeof import('../core/tracking/EntityStore').default,
+    EventStore: trackingEventStore as typeof import('../core/tracking/EventStore').default,
+    ThemeStore: trackingThemeStore as typeof import('../core/tracking/ThemeStore').default,
+    Scheduler: (await import("../core/tracking/TrackingScheduler")).default,
   };
 
   // Expose cleanup stores on addon for test access (Zotero.Leadero.cleanup).

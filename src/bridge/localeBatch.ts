@@ -15,12 +15,19 @@ import { ALL_LOCALE_KEYS } from "../locale-keys.generated";
  * concrete string). When these are batch-resolved via locale.getAll without a
  * count arg, Fluent falls through to the `*[other]` branch with `$count`
  * rendered as empty — producing broken strings like " citations" or
- * "Export ()". Registering them here injects count=1 at pre-resolution time.
+ * "Export ()".
  *
- * Note: `codeblock-show-all`, `arg-badge-*`, `btn-show-more-results`,
- * `drop-item-count`, `status-tokens` are not real selectors but plain
- * `{ $count }` placeholders; they're kept here so the count=1 injection makes
- * their batch snapshot show a sensible placeholder (e.g. "Show all (1)").
+ * 注册这里的 key 在 batch 预解析时注入一个**可识别占位符** `"{count}"`（而非
+ * 真实数字），让 Fluent 选 `*[other]` 分支并把 `{$count}` 替换成字面量
+ * `{count}`。这样快照里保留的是 `"{count} citations"`（带占位符），消费端
+ * (react/utils/locale.ts getFromCache) 再用真实 count 做运行时替换。
+ *
+ * 旧实现注入 count=1 会把占位符烘焙成字面量 "1"，导致前端无法再用真实
+ * 数字替换 —— iframe 下所有复数文案永远显示 "1"（如 "1 minute ago" /
+ * "1 citations" / "Export (1)"），无论实际数量是多少。
+ *
+ * 占位符形态用 `{count}`（无 `$`）：前端 getFromCache 的正则
+ * `/\{\s*\$?\s*count\s*\}/g` 中 `\$?` 可选，同时匹配 `{$count}` 与 `{count}`。
  */
 const PLURAL_KEYS = new Set([
   // Real Fluent selectors ({$count -> ...})
@@ -34,7 +41,7 @@ const PLURAL_KEYS = new Set([
   "tracker-state-n-unread",
   "usage-calls-label",
   "usage-tokens-label",
-  // Plain {$count} placeholders (count=1 injection intentional)
+  // Plain {$count} placeholders (保留占位符给运行时替换)
   "codeblock-show-all",
   "arg-badge-items",
   "arg-badge-more",
@@ -86,7 +93,10 @@ export function resolveAllLocaleKeys(
 
   const ids = ALL_LOCALE_KEYS.map((k) => ({
     id: `${config.addonRef}-${k}`,
-    args: pluralKeys.has(k) ? { $count: 1 } : undefined,
+    // 注入可识别占位符 "{count}"（非数字 → Fluent 选 *[other] 分支，占位符保留
+    // 为字面量 {count}）。前端 getFromCache 再用真实 count 替换。
+    // 见 PLURAL_KEYS 注释说明为何不能用真实数字（会烘焙死占位符）。
+    args: pluralKeys.has(k) ? { $count: "{count}" } : undefined,
   }));
   const msgs = loc.formatMessagesSync(ids);
   const map: Record<string, string> = {};

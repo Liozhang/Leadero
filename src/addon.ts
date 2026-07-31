@@ -38,6 +38,14 @@ class Addon {
   public tracking?: {
     ChangeTracker: typeof import('./core/tracking/ChangeTracker').default;
     Store: typeof import('./core/tracking/TrackingStore');
+    /** Unified tracking (phase 1): EntityStore over leadero_entities. */
+    EntityStore: typeof import('./core/tracking/EntityStore').default;
+    /** Unified tracking (phase 1): EventStore over leadero_tracking_events. */
+    EventStore: typeof import('./core/tracking/EventStore').default;
+        /** Unified tracking (phase 1): ThemeStore over leadero_themes. */
+        ThemeStore: typeof import('./core/tracking/ThemeStore').default;
+        /** Unified tracking (phase 1): TrackingScheduler (tick loop + checks). */
+        Scheduler: typeof import('./core/tracking/TrackingScheduler').default;
   };
 
   // ── Runtime-injected test/debug namespaces ───────────────────────────

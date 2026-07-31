@@ -88,6 +88,13 @@ async function onShutdown(): Promise<void> {
     DiscoveryCronManager.destroy();
   } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
 
+  // Stop the unified TrackingScheduler tick loop (prevent zombie intervals on
+  // disable/enable, which does not restart the Zotero process).
+  try {
+    const { default: trackingScheduler } = await import("../core/tracking/TrackingScheduler");
+    trackingScheduler.destroy();
+  } catch (e) { Zotero.debug("[Leadero] TrackingScheduler destroy error: " + e); }
+
   // F3: Roll back any 'mining' domains and 'running' MiningRuns so the next
   // startup doesn't see stale state. (servicesInit also does this on the way
   // in — this is the shutdown-side mirror for graceful close.)

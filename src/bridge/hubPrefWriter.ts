@@ -144,6 +144,52 @@ export function setGlobalParam(key: string, value: any): PrefWriteResult {
   }
 }
 
+/**
+ * 批量写入多个通用 pref，提供 best-effort 原子性（任一失败则逆序回滚已写入的旧值）。
+ *
+ * 用于多步必须同时生效的语义（如 SecuritySection 开启 bypass：whitelist + modeKind +
+ * bypassMode 三步，任一失败留下半成品状态是安全敏感的——bypassMode=true 但 mode 未设
+ * 可能导致"绕过所有审批"）。
+ *
+ * 实现策略：
+ *  1. 记录每个 key 的旧值（回滚用）
+ *  2. 顺序写入；任一失败立即停止
+ *  3. 失败时逆序回写旧值（已写入成功的部分恢复原状）
+ *  4. 无论成功/失败都广播所有涉及 key（让跨窗口订阅方同步到最终状态）
+ *
+ * 注：setPrefDynamic 是进程内同步操作，回滚是可靠的；broadcastPrefChanged 是 best-effort。
+ * 这不是数据库级事务（跨多个独立 pref key 无法在同一事务内），但在单进程同步写入语义下
+ * 已能保证"调用返回后，pref 系统要么全部生效、要么全部回滚"。
+ */
+export function setGlobalParams(
+  entries: { key: string; value: any }[],
+): PrefWriteResult {
+  const written: { key: string; oldValue: any }[] = [];
+  try {
+    for (const { key, value } of entries) {
+      written.push({ key, oldValue: getPrefDynamic(key) });
+      setPrefDynamic(key, value);
+    }
+    // 全部写入成功，统一广播
+    for (const { key } of entries) {
+      broadcastPrefChanged(key);
+    }
+    return { success: true };
+  } catch (e: any) {
+    // 逆序回滚已写入的 key（后写入的先恢复，顺序无关紧要但逆序更直觉）
+    for (let i = written.length - 1; i >= 0; i--) {
+      const { key, oldValue } = written[i];
+      try {
+        setPrefDynamic(key, oldValue);
+        broadcastPrefChanged(key);
+      } catch {
+        /* 回滚失败 best-effort：pref 系统仍处于中间态，但不应阻塞错误返回 */
+      }
+    }
+    return { success: false, error: e?.message || String(e) };
+  }
+}
+
 // ==================== Model 参数写入 ====================
 
 /** Model 参数字段白名单（防止任意 field 写入）。 */
@@ -300,15 +346,16 @@ export async function installJavaRuntime(): Promise<JavaRuntimeInstallResult> {
     const path = await downloadJRE(17, (p) => {
       try {
         // Best-effort: push progress to Hub iframe via window bridge
-        const wm = (Components.classes as any)['@mozilla.org/appshell/window-mediator;1']
-          ?.getService((Components.interfaces as any).nsIWindowMediator);
+        const wm = (Components.classes as any)[
+          "@mozilla.org/appshell/window-mediator;1"
+        ]?.getService((Components.interfaces as any).nsIWindowMediator);
         if (!wm) return;
-        const enumerator = wm.getEnumerator('leadero:hub');
+        const enumerator = wm.getEnumerator("leadero:hub");
         while (enumerator.hasMoreElements()) {
           const win = enumerator.getNext() as any;
           const bridge = win?.__hubBridge;
-          if (bridge && typeof bridge.sendNotifyToIframe === 'function') {
-            bridge.sendNotifyToIframe('javaRuntime.installProgress', p);
+          if (bridge && typeof bridge.sendNotifyToIframe === "function") {
+            bridge.sendNotifyToIframe("javaRuntime.installProgress", p);
           }
         }
       } catch {

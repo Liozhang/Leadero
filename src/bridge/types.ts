@@ -61,7 +61,11 @@ export interface LeaderoAPI {
     /** 清空全部聊天历史（Hub Settings Chat section 用）。 */
     clearAllHistory(): Promise<{ success: boolean }>;
     /** 导出全部聊天历史到本地文件（host 侧 saveFile 写盘）。 */
-    exportAllHistory(): Promise<{ success: boolean; path?: string; cancelled?: boolean }>;
+    exportAllHistory(): Promise<{
+      success: boolean;
+      path?: string;
+      cancelled?: boolean;
+    }>;
   };
   agent: {
     execute(input: any): Promise<AgentOutput>;
@@ -236,23 +240,44 @@ export interface LeaderoAPI {
       providerId: string;
       apiKey: string;
     }): Promise<{ success: boolean; error?: string }>;
-    setGlobalParam(key: string, value: any): { success: boolean; error?: string };
-    setModelParam(payload: {
-      modelId: string;
-      field: string;
-      value: any;
-    }): { success: boolean; error?: string };
+    setGlobalParam(
+      key: string,
+      value: any,
+    ): { success: boolean; error?: string };
+    setGlobalParams(entries: { key: string; value: any }[]): {
+      success: boolean;
+      error?: string;
+    };
+    setModelParam(payload: { modelId: string; field: string; value: any }): {
+      success: boolean;
+      error?: string;
+    };
     setFeatureModel(payload: {
       feature: string;
       modelId: string;
     }): Promise<{ success: boolean; error?: string }>;
     // === B2 batch：需 reload 触发的 section ===
-    setAutoAnalyzerParam(key: string, value: any): { success: boolean; error?: string };
-    setAutoActionsParam(key: string, value: any): { success: boolean; error?: string };
-    setBrainParam(key: string, value: any): { success: boolean; error?: string };
+    setAutoAnalyzerParam(
+      key: string,
+      value: any,
+    ): { success: boolean; error?: string };
+    setAutoActionsParam(
+      key: string,
+      value: any,
+    ): { success: boolean; error?: string };
+    setBrainParam(
+      key: string,
+      value: any,
+    ): { success: boolean; error?: string };
     setPromptDir(path: string): Promise<{ success: boolean; error?: string }>;
-    setToolsDisabled(disabledIds: string[]): { success: boolean; error?: string };
-    updateShortcut(id: string, newKey: string): Promise<{ success: boolean; error?: string }>;
+    setToolsDisabled(disabledIds: string[]): {
+      success: boolean;
+      error?: string;
+    };
+    updateShortcut(
+      id: string,
+      newKey: string,
+    ): Promise<{ success: boolean; error?: string }>;
     resetShortcut(id: string): Promise<{ success: boolean; error?: string }>;
     resetAllShortcuts(): Promise<{ success: boolean; error?: string }>;
     embedding: {
@@ -270,9 +295,7 @@ export interface LeaderoAPI {
     };
   };
   cost: {
-    getTotal(
-      sessionId: string,
-    ): {
+    getTotal(sessionId: string): {
       inputTokens: number;
       outputTokens: number;
       cacheReadTokens: number;

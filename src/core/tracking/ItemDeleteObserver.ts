@@ -22,8 +22,27 @@ export function registerItemDeleteObserver(): void {
             for (const raw of ids) {
               const itemId = typeof raw === 'number' ? raw : parseInt(String(raw), 10);
               if (isNaN(itemId)) continue;
+              // Legacy item-tracking cleanup.
               import('./ChangeTracker')
                 .then((m) => m.ChangeTracker.untrackItem(itemId))
+                .catch(() => {});
+              // Unified tracking cleanup (T8): delete any entity whose
+              // metadata.zoteroItemId matches the deleted Zotero Item. CASCADE
+              // in the schema removes its events + theme links automatically.
+              import('./EntityStore')
+                .then(async (m) => {
+                  try {
+                    const entities = await m.default.listTrackable();
+                    for (const e of entities) {
+                      if (e.metadata?.zoteroItemId === itemId) {
+                        await m.default.delete(e.id);
+                        Zotero.debug(`[Leadero] ItemDeleteObserver: cascaded unified entity ${e.id} for deleted item ${itemId}`);
+                      }
+                    }
+                  } catch (err) {
+                    Zotero.debug(`[Leadero] ItemDeleteObserver: unified cleanup failed: ${err}`);
+                  }
+                })
                 .catch(() => {});
             }
           }, 0);

@@ -135,12 +135,12 @@ export function buildLeaderoAPI(): LeaderoAPI {
         // 返回 JSON 字符串让 React 端走 FileSaver 或复用 host saveFile bridge。
         // 注：原生实现（prefsEventHandler.ts:88）直接在 host 侧调 saveFile + putContentsAsync，
         // 这里也保留 host 侧写盘逻辑，直接返回成功/失败。
-        const { saveFile } = await import('../utils/filePicker');
-        const exported = await chatHistoryStore.exportAllSessions('', 'json');
+        const { saveFile } = await import("../utils/filePicker");
+        const exported = await chatHistoryStore.exportAllSessions("", "json");
         const filePath = await saveFile({
-          title: getString('pref-chat-export-history' as FluentMessageId),
+          title: getString("pref-chat-export-history" as FluentMessageId),
           defaultName: `leadero-chat-export-${new Date().toISOString().slice(0, 10)}.json`,
-          filters: [{ name: 'JSON', extensions: ['json'] }],
+          filters: [{ name: "JSON", extensions: ["json"] }],
         });
         if (filePath) {
           const output = (Zotero as any).File.pathToFile(filePath as string);
@@ -573,6 +573,8 @@ export function buildLeaderoAPI(): LeaderoAPI {
         hubPrefWriter.setProviderApiKey(payload),
       setGlobalParam: (key: string, value: any) =>
         hubPrefWriter.setGlobalParam(key, value),
+      setGlobalParams: (entries: { key: string; value: any }[]) =>
+        hubPrefWriter.setGlobalParams(entries),
       setModelParam: (payload: {
         modelId: string;
         field: string;
@@ -702,7 +704,11 @@ export function buildLeaderoAPI(): LeaderoAPI {
 
         try {
           const translate = createTranslator(targetLanguage, sourceLanguage);
-          const result = await translate(processingText, targetLanguage, sourceLanguage);
+          const result = await translate(
+            processingText,
+            targetLanguage,
+            sourceLanguage,
+          );
           return {
             success: true,
             translatedText: result,
@@ -902,8 +908,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
         const response = await engine.discuss(sessionId, content);
         return { content: response };
       },
-      getSessions: () =>
-        CrossDomainEngine.getInstance().listSessions(),
+      getSessions: () => CrossDomainEngine.getInstance().listSessions(),
       getSessionHistory: (sessionId: string) =>
         CrossDomainEngine.getInstance().getSessionHistory(sessionId),
       deleteSession: async (sessionId: string) => {
