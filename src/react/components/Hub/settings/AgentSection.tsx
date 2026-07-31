@@ -16,6 +16,7 @@ import { EmptyState } from "../../ui/EmptyState";
 import { Spinner } from "../../ui/Spinner";
 import { Badge } from "../../ui/Badge";
 import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
 
 interface SoulConfig {
@@ -43,8 +44,8 @@ export function AgentSection(): React.ReactElement {
         if (cancelled) return;
         setSouls(list ?? []);
         setActiveSoul(active ?? "");
-      } catch (e: any) {
-        if (!cancelled) toast.error(e?.message || "Load failed");
+      } catch (e) {
+        if (!cancelled) toast.error(toErrorMessage(e, "Load failed"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -61,8 +62,8 @@ export function AgentSection(): React.ReactElement {
         await hubRequest("soul.switchSoul", { id });
         setActiveSoul(id);
         toast.success(getString("hub-settings-saved"));
-      } catch (e: any) {
-        toast.error(e?.message || "Switch failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Switch failed"));
       }
     },
     [activeSoul, toast],

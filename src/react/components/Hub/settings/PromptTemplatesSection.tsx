@@ -12,6 +12,7 @@ import ErrorBoundary from "../../ui/ErrorBoundary";
 // PrefFields 不再直接用——prompts.customDir 改为只读 input + Browse 按钮，避免脱节 reload
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
 import { Badge } from "../../ui/Badge";
 import { Spinner } from "../../ui/Spinner";
@@ -57,8 +58,8 @@ export function PromptTemplatesSection(): React.ReactElement {
         await refreshTemplates();
         toast.success(getString("hub-settings-saved"));
       }
-    } catch (e: any) {
-      toast.error(e?.message || "Browse failed");
+    } catch (e) {
+      toast.error(toErrorMessage(e, "Browse failed"));
     }
   }, [toast, refreshTemplates, setCustomDir]);
 

@@ -14,10 +14,12 @@ import {
 } from "../Brain/shared";
 import { BrainOverview } from "../Brain/tabs/BrainOverview";
 import { BrainConceptsTab } from "../Brain/tabs/BrainConceptsTab";
+import { BrainInsightsTab } from "../Brain/tabs/BrainInsightsTab";
 import { BrainLensTab } from "../Brain/tabs/BrainLensTab";
 import { TabBar } from "../ui/Tab";
 import ErrorBoundary from "../ui/ErrorBoundary";
 import ErrorBanner from "../ui/ErrorBanner";
+import { useKeepAlive } from "../../hooks/useKeepAlive";
 
 /** Hub-specific Brain container: horizontal sub-tabs (Hub style) instead of sidebar navigation.
  *
@@ -31,13 +33,9 @@ export function BrainPane({
   const [view, setView] = useState<ViewType>("overview");
   const [stats, setStats] = useState<BrainStats | null>(null);
   const [loading, setLoading] = useState(true);
-  // keep-alive：子 tab lazy mount + display 切换，保留 concepts/insights/lens 内部 state
-  const [mounted, setMounted] = useState<Set<ViewType>>(
-    () => new Set<ViewType>([view]),
-  );
-  useEffect(() => {
-    setMounted((prev) => (prev.has(view) ? prev : new Set(prev).add(view)));
-  }, [view]);
+  // keep-alive：子 tab lazy mount + display 切换，保留 concepts/insights/lens 内部 state。
+  // mounted Set + effect 由 useKeepAlive hook 统一提供。
+  const { mounted } = useKeepAlive<ViewType>(view);
 
   // Lifted extraction state — survives tab switches
   const [extractionStatus, setExtractionStatus] =
@@ -100,15 +98,13 @@ export function BrainPane({
             variant="underline"
             activeId={view}
             onChange={(id) => setView(id as ViewType)}
-            tabs={NAV_ITEMS.filter((item) => item.id !== "insights").map(
-              (item) => ({
-                id: item.id,
-                label: getString(item.labelKey),
-                icon: item.icon as React.ComponentType<
-                  React.SVGProps<SVGSVGElement>
-                >,
-              }),
-            )}
+            tabs={NAV_ITEMS.map((item) => ({
+              id: item.id,
+              label: getString(item.labelKey),
+              icon: item.icon as React.ComponentType<
+                React.SVGProps<SVGSVGElement>
+              >,
+            }))}
             className="hub-brain-tabs"
           />
           {extractionStatus === "running" && (
@@ -155,6 +151,13 @@ export function BrainPane({
                   className={`hub-brain-slot${view === "concepts" ? "" : " hidden"}`}
                 >
                   <BrainConceptsTab />
+                </div>
+              )}
+              {mounted.has("insights") && (
+                <div
+                  className={`hub-brain-slot${view === "insights" ? "" : " hidden"}`}
+                >
+                  <BrainInsightsTab />
                 </div>
               )}
               {mounted.has("lens") && (

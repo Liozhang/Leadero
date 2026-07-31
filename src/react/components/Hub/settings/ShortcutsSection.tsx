@@ -21,6 +21,7 @@ import { EmptyState } from "../../ui/EmptyState";
 import { Spinner } from "../../ui/Spinner";
 import { Badge } from "../../ui/Badge";
 import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
 
@@ -84,8 +85,8 @@ export function ShortcutsSection(): React.ReactElement {
     try {
       const list = await hubRequest<ShortcutRow[]>("shortcuts.list");
       setShortcuts(list ?? []);
-    } catch (e: any) {
-      toast.error(e?.message || "Load failed");
+    } catch (e) {
+      toast.error(toErrorMessage(e, "Load failed"));
     } finally {
       setLoading(false);
     }
@@ -101,8 +102,8 @@ export function ShortcutsSection(): React.ReactElement {
         await hubRequest("shortcuts.updateKey", { id, newKey });
         await refresh();
         toast.success(getString("hub-settings-saved"));
-      } catch (e: any) {
-        toast.error(e?.message || "Save failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Save failed"));
       }
     },
     [refresh, toast],
@@ -114,8 +115,8 @@ export function ShortcutsSection(): React.ReactElement {
         await hubRequest("shortcuts.resetOne", { id });
         await refresh();
         toast.success(getString("hub-settings-saved"));
-      } catch (e: any) {
-        toast.error(e?.message || "Reset failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Reset failed"));
       }
     },
     [refresh, toast],
@@ -145,8 +146,8 @@ export function ShortcutsSection(): React.ReactElement {
       await hubRequest("shortcuts.resetAll");
       await refresh();
       toast.success(getString("hub-settings-saved"));
-    } catch (e: any) {
-      toast.error(e?.message || "Reset failed");
+    } catch (e) {
+      toast.error(toErrorMessage(e, "Reset failed"));
     }
   }, [confirm, refresh, toast]);
 

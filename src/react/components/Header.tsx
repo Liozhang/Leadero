@@ -22,7 +22,6 @@ import { messagesAtom, activeSessionIdAtom, addToastAtom } from "../atoms/chat";
 import Button from "./ui/Button";
 import { exportToMarkdown, downloadMarkdown } from "../utils/exportChat";
 import { useLeaderoAPI } from "../hooks/useLeaderoAPI";
-import { ModelQuickSwitch } from "./Input/ModelQuickSwitch";
 import { useAtomValue, useSetAtom } from "jotai";
 
 interface HeaderProps {
@@ -164,9 +163,8 @@ const Header: React.FC<HeaderProps> = ({
             onClick={handleExport}
           />
         )}
-        {/* Model quick switch — mirrors the one in the input toolbar so users
-            can switch models from the header without scrolling to the input. */}
-        <ModelQuickSwitch />
+        {/* Model quick switch lives only in the input toolbar — removed from
+            header to avoid a duplicate, state-divergent switcher on screen. */}
         <Button
           variant="ghost"
           className="header-btn"

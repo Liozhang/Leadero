@@ -14,6 +14,7 @@ import { getString } from "../../../utils/locale";
 import ErrorBoundary from "../../ui/ErrorBoundary";
 import { ToggleField, NumberField, SelectField } from "./PrefFields";
 import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
 
 interface JavaStatus {
@@ -42,8 +43,8 @@ function JavaRuntimeStatus(): React.ReactElement {
     try {
       const s = await hubRequest<JavaStatus>("settings.javaRuntime.status");
       setStatus(s);
-    } catch (e: any) {
-      setStatus({ ready: false, error: e?.message || String(e) });
+    } catch (e) {
+      setStatus({ ready: false, error: toErrorMessage(e, String(e)) });
     } finally {
       setChecking(false);
     }
@@ -68,8 +69,8 @@ function JavaRuntimeStatus(): React.ReactElement {
         );
       }
       await refresh();
-    } catch (e: any) {
-      toast.error(e?.message || String(e));
+    } catch (e) {
+      toast.error(toErrorMessage(e, String(e)));
     } finally {
       setInstalling(false);
     }

@@ -20,6 +20,7 @@ import { Toggle } from "../../ui/Toggle";
 import { NumberField, ToggleField, TextAreaField } from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
@@ -83,24 +84,21 @@ export function SecuritySection(): React.ReactElement {
         });
         if (!ok) return;
         // 首次开启默认 whitelist + 清空白名单（对齐 prefToolApproval.ts:55-58）。
-        // 三步写入无原子性保证：若中途失败，已写入的步骤会留下半成品状态（如 bypassMode=true
-        // 但 mode 未设）。bypassMode 的 usePref 订阅会在 broadcastPrefChanged 后自动回读到 UI，
-        // 因此这里不手动回滚本地 state；仅 toast 告知用户写入未完成。
+        // 批量原子写入（settings.setGlobalParams 在 host 端任一失败逆序回滚），
+        // 避免"bypassMode=true 但 modeKind 未设"的半成品状态——那是安全敏感的：
+        // 若旧 modeKind 恰为 'all'，会变成"绕过所有审批"。
+        // 顺序上仍把 bypassMode 放最后作为纵深防御：即使回滚机制失效，
+        // 失败时最坏也只落在"未开启 bypass"的安全侧。
         try {
-          await hubRequest("settings.setGlobalParam", {
-            key: "security.bypassMode",
-            value: true,
+          await hubRequest("settings.setGlobalParams", {
+            entries: [
+              { key: "security.bypassWhitelist", value: "[]" },
+              { key: "security.bypassModeKind", value: "whitelist" },
+              { key: "security.bypassMode", value: true },
+            ],
           });
-          await hubRequest("settings.setGlobalParam", {
-            key: "security.bypassModeKind",
-            value: "whitelist",
-          });
-          await hubRequest("settings.setGlobalParam", {
-            key: "security.bypassWhitelist",
-            value: "[]",
-          });
-        } catch (e: any) {
-          toast.error(e?.message || getString("hub-settings-save-failed"));
+        } catch (e) {
+          toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
         }
       } else {
         try {
@@ -108,8 +106,8 @@ export function SecuritySection(): React.ReactElement {
             key: "security.bypassMode",
             value: next,
           });
-        } catch (e: any) {
-          toast.error(e?.message || getString("hub-settings-save-failed"));
+        } catch (e) {
+          toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
         }
       }
     },
@@ -131,8 +129,8 @@ export function SecuritySection(): React.ReactElement {
           });
           setWhitelist(new Set());
         }
-      } catch (e: any) {
-        toast.error(e?.message || getString("hub-settings-save-failed"));
+      } catch (e) {
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
       }
     },
     [toast],
@@ -152,9 +150,9 @@ export function SecuritySection(): React.ReactElement {
           key: "security.bypassWhitelist",
           value: JSON.stringify(Array.from(next)),
         });
-      } catch (e: any) {
+      } catch (e) {
         setWhitelist(prev); // 回滚
-        toast.error(e?.message || getString("hub-settings-save-failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
       }
     },
     [whitelist, toast],

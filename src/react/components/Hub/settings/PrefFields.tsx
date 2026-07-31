@@ -21,6 +21,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
 import { Toggle } from "../../ui/Toggle";
 import { useSettingsSearch } from "./SettingsSearch";
@@ -40,8 +41,8 @@ function usePrefWriter(writeCase: PrefWriteCase = "settings.setGlobalParam") {
     async (key: string, value: any) => {
       try {
         await hubRequest(writeCase, { key, value });
-      } catch (e: any) {
-        toast.error(e?.message || "Save failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Save failed"));
       }
     },
     [toast, writeCase],

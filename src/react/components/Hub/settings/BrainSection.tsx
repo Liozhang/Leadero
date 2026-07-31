@@ -23,6 +23,7 @@ import {
 } from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
 import { AlertCircleIconSvg } from "../../../utils/icons";
 
@@ -52,8 +53,8 @@ export function BrainSection(): React.ReactElement {
       }
       try {
         await hubRequest(writeCase, { key: "brain.enabled", value: v });
-      } catch (e: any) {
-        toast.error(e?.message || "Save failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Save failed"));
       }
     },
     [tokenAccepted, toast],

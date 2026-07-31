@@ -15,6 +15,7 @@ import { getString } from "../../../utils/locale";
 import ErrorBoundary from "../../ui/ErrorBoundary";
 import { ToggleField } from "./PrefFields";
 import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { AlertCircleIconSvg } from "../../../utils/icons";
@@ -82,8 +83,8 @@ export function DiscoverySection(): React.ReactElement {
           key: "discovery.blacklist",
           value: serializeBlacklist(current),
         });
-      } catch (e: any) {
-        toast.error(e?.message || "Save failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Save failed"));
       }
     },
     [toast],

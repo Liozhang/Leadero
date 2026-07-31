@@ -116,7 +116,9 @@ const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         {/* Action suggestions — horizontal pills */}
-        <div className="leadero-action-cards">
+        <div
+          className={`leadero-action-cards${location === "reader" ? " is-reader" : ""}`}
+        >
           {(location === "reader" ? READER_ACTION_CARDS : ACTION_CARDS).map(
             (card) => (
               <div
@@ -154,7 +156,9 @@ const HomePage: React.FC<HomePageProps> = ({
           }}
         >
           <SearchIcon size={ICON.sm} />
-          <span>{getString("homepage-command-panel") || "View all commands"}</span>
+          <span>
+            {getString("homepage-command-panel") || "View all commands"}
+          </span>
           <kbd>/</kbd>
         </div>
       </div>

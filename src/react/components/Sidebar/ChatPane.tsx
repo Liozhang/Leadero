@@ -220,6 +220,32 @@ export function ChatPane({
                     break;
                 }
               }}
+              extraOverlay={
+                research.researchState?.phase === "paused" &&
+                research.pausedSessions.length > 0 ? (
+                  <ResearchResumeCard
+                    sessions={research.pausedSessions}
+                    onResume={(sid) =>
+                      sendToBackend("resumeResearch", {
+                        sessionId: sid,
+                        chatSessionId: sm.activeSession,
+                      })
+                    }
+                    onDiscard={(sid) => {
+                      sendToBackend("deleteResearchSession", {
+                        sessionId: sid,
+                      });
+                      research.setPausedSessions((prev) =>
+                        prev.filter((s) => s.sessionId !== sid),
+                      );
+                    }}
+                    onNewResearch={() => {
+                      research.setPausedSessions([]);
+                      getStore().set(researchStateAtom, null);
+                    }}
+                  />
+                ) : null
+              }
             />
             {/* NOTE: onEditMessage removed — MessageList renders no inline edit UI;
                 edit lives in session-manager handleEditMessage for other entry points. */}
@@ -265,30 +291,6 @@ export function ChatPane({
           />
         </div>
       )}
-
-      {/* Research workflow cards */}
-      {research.researchState?.phase === "paused" &&
-        research.pausedSessions.length > 0 && (
-          <ResearchResumeCard
-            sessions={research.pausedSessions}
-            onResume={(sid) =>
-              sendToBackend("resumeResearch", {
-                sessionId: sid,
-                chatSessionId: sm.activeSession,
-              })
-            }
-            onDiscard={(sid) => {
-              sendToBackend("deleteResearchSession", { sessionId: sid });
-              research.setPausedSessions((prev) =>
-                prev.filter((s) => s.sessionId !== sid),
-              );
-            }}
-            onNewResearch={() => {
-              research.setPausedSessions([]);
-              getStore().set(researchStateAtom, null);
-            }}
-          />
-        )}
     </div>
   );
 }

@@ -297,9 +297,17 @@ export function GraphPane({
   // Hub keep-alive：切回图谱功能区时刷新数据（keep-alive 不卸载组件，
   // activeLayers 不变则上面的 effect 不会重新触发，需独立信号）。
   // reqIdRef 守卫保证若用户切走期间数据没变化也不会重复覆盖。
+  // mountedRef 跳过首次：挂载时上面的 mount effect 已触发一次 fetchData，
+  // 否则首次渲染 isActive=true 会让两个 effect 都发请求（3 层 × 2 = 6 个查询）。
+  // 模式参照 UsageDashboard.tsx:272-291。
+  const keepAliveMountedRef = useRef(false);
   useEffect(() => {
+    if (!keepAliveMountedRef.current) {
+      keepAliveMountedRef.current = true;
+      return;
+    }
     if (isActive) void fetchData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive]);
 
   // 节点列表变化后清空选中：旧 id 可能不在新图里，避免详情面板悬空。

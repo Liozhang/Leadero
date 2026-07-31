@@ -19,6 +19,7 @@ import { Spinner } from "../../ui/Spinner";
 import { Toggle } from "../../ui/Toggle";
 import { ToggleField } from "./PrefFields";
 import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
@@ -51,7 +52,7 @@ const ALL_GROUP_DEFAULTS = [
  */
 function groupLabel(id: string): string {
   const key = `pref-webdav-backup-group-${id}`;
-  const label = getString(key as any);
+  const label = getString(key);
   return label === key ? id : label;
 }
 
@@ -140,8 +141,8 @@ export function BackupSection(): React.ReactElement {
       } else {
         toast.error(res?.error || "Backup failed");
       }
-    } catch (e: any) {
-      toast.error(e?.message || "Backup failed");
+    } catch (e) {
+      toast.error(toErrorMessage(e, "Backup failed"));
     } finally {
       setWorking(false);
       setProgress(null);
@@ -168,8 +169,8 @@ export function BackupSection(): React.ReactElement {
       } else {
         toast.error(res?.error || "Restore failed");
       }
-    } catch (e: any) {
-      toast.error(e?.message || "Restore failed");
+    } catch (e) {
+      toast.error(toErrorMessage(e, "Restore failed"));
     } finally {
       setWorking(false);
       setProgress(null);
@@ -194,8 +195,8 @@ export function BackupSection(): React.ReactElement {
       } else {
         toast.error(res?.error || "Delete failed");
       }
-    } catch (e: any) {
-      toast.error(e?.message || "Delete failed");
+    } catch (e) {
+      toast.error(toErrorMessage(e, "Delete failed"));
     } finally {
       setWorking(false);
     }

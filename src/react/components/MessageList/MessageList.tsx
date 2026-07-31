@@ -5,37 +5,57 @@
  * Uses useAutoScroll hook for intelligent auto-scroll behavior.
  */
 
-import React, { useMemo, useCallback, useRef, useEffect } from 'react';
-import { useAtomValue, useSetAtom, useAtom } from 'jotai';
-import { messagesAtom, isExecutingAtom, addToastAtom, streamingContentAtom, visibleMessageCountAtom, pendingAssistantAtom } from '../../atoms/chat';
-import { executionStateAtom } from '../../atoms/agent';
-import { approvalStateAtom, setApprovalStateAtom, continuationStateAtom, reviewCardStateAtom, DEFAULT_APPROVAL_STATE } from '../../atoms/agent';
-import { researchStateAtom, researchProgressAtom } from '../../atoms/research';
-import { inChatSearchQueryAtom, inChatSearchCountAtom } from '../../atoms/search';
-import { AgentRunView, TimestampGap } from '../AgentRun/AgentRunView';
-import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
-import { ResearchProgressView } from '../Agent/ResearchProgressView';
-import { PendingAssistantView } from '../AgentRun/PendingAssistantView';
-import { ApprovalCard } from '../Cards/ApprovalCard';
-import { ContinuationCard } from '../Cards/ContinuationCard';
-import { ReviewCard } from '../Cards/ReviewCard';
-import { GrillCard } from '../Cards/GrillCard';
-import { sendToBackend } from '../../utils/bridge';
-import { ScrollToBottomButton } from './ScrollToBottomButton';
-import { MessageSearch } from './MessageSearch';
-import { useAutoScroll } from '../../hooks/useAutoScroll';
-import { groupMessagesIntoRuns } from '../../utils/messageGrouping';
-import { ArrowDownIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { getString } from '../../utils/locale';
-import { countMatches } from '../../utils/highlight';
-import type { ApprovalDecision } from '../../atoms/agent';
-import type { ArticleResult } from '../../atoms/agent';
+import React, { useMemo, useCallback, useRef, useEffect } from "react";
+import { useAtomValue, useSetAtom, useAtom } from "jotai";
+import {
+  messagesAtom,
+  isExecutingAtom,
+  addToastAtom,
+  streamingContentAtom,
+  visibleMessageCountAtom,
+  pendingAssistantAtom,
+} from "../../atoms/chat";
+import { executionStateAtom } from "../../atoms/agent";
+import {
+  approvalStateAtom,
+  setApprovalStateAtom,
+  continuationStateAtom,
+  reviewCardStateAtom,
+  DEFAULT_APPROVAL_STATE,
+} from "../../atoms/agent";
+import { researchStateAtom, researchProgressAtom } from "../../atoms/research";
+import {
+  inChatSearchQueryAtom,
+  inChatSearchCountAtom,
+} from "../../atoms/search";
+import { AgentRunView, TimestampGap } from "../AgentRun/AgentRunView";
+import { MarkdownRenderer } from "../Markdown/MarkdownRenderer";
+import { ResearchProgressView } from "../Agent/ResearchProgressView";
+import { PendingAssistantView } from "../AgentRun/PendingAssistantView";
+import { ApprovalCard } from "../Cards/ApprovalCard";
+import { ContinuationCard } from "../Cards/ContinuationCard";
+import { ReviewCard } from "../Cards/ReviewCard";
+import { GrillCard } from "../Cards/GrillCard";
+import { sendToBackend } from "../../utils/bridge";
+import { ScrollToBottomButton } from "./ScrollToBottomButton";
+import { MessageSearch } from "./MessageSearch";
+import { useAutoScroll } from "../../hooks/useAutoScroll";
+import { groupMessagesIntoRuns } from "../../utils/messageGrouping";
+import { ArrowDownIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { getString } from "../../utils/locale";
+import { countMatches } from "../../utils/highlight";
+import type { ApprovalDecision } from "../../atoms/agent";
+import type { ArticleResult } from "../../atoms/agent";
 
 export interface MessageListProps {
   sessionId: string;
   onSendMessage: (content: string) => void;
   onMessageAction: (messageId: string, action: string) => void;
+  /** 渲染到 overlay-zone 底部浮层的额外内容（如 ResearchResumeCard）。
+   *  与 ApprovalCard/ReviewCard/GrillCard 共享 .leadero-overlay-zone 的 absolute
+   *  底部定位，不挤压消息列表。 */
+  extraOverlay?: React.ReactNode;
 }
 
 /* ==================== OverlayCards ==================== */
@@ -65,13 +85,16 @@ function OverlayCards({
           argsSummary={approvalState.argsSummary}
           onDecision={(decision: ApprovalDecision) => {
             try {
-              sendToBackend('approval', {
+              sendToBackend("approval", {
                 approvalId: approvalState.approvalId,
                 decision,
               });
               setApprovalState(DEFAULT_APPROVAL_STATE);
             } catch {
-              addToast({ message: getString('chat-error-generic'), severity: 'error' });
+              addToast({
+                message: getString("chat-error-generic"),
+                severity: "error",
+              });
             }
           }}
         />
@@ -83,12 +106,15 @@ function OverlayCards({
           iterations={continuationState.iterations}
           onDecision={(shouldContinue: boolean) => {
             try {
-              sendToBackend('continuation', {
+              sendToBackend("continuation", {
                 continuationId: continuationState.continuationId,
                 shouldContinue,
               });
             } catch {
-              addToast({ message: getString('chat-error-generic'), severity: 'error' });
+              addToast({
+                message: getString("chat-error-generic"),
+                severity: "error",
+              });
             }
           }}
         />
@@ -100,19 +126,22 @@ function OverlayCards({
           articles={reviewCard.articles}
           onImport={async (selected: ArticleResult[]) => {
             try {
-              sendToBackend('importArticles', { articles: selected });
+              sendToBackend("importArticles", { articles: selected });
             } catch {
-              addToast({ message: getString('chat-error-generic'), severity: 'error' });
+              addToast({
+                message: getString("chat-error-generic"),
+                severity: "error",
+              });
             }
           }}
           onSaveAsNote={(selected: ArticleResult[]) => {
             const content = selected
               .map((a) => `- ${a.title} (${a.authors}, ${a.year})`)
-              .join('\n');
+              .join("\n");
             onSendMessage(content);
           }}
           onCancel={() => {
-            sendToBackend('cancelReview');
+            sendToBackend("cancelReview");
           }}
         />
       )}
@@ -129,6 +158,7 @@ export function MessageList({
   sessionId,
   onSendMessage,
   onMessageAction,
+  extraOverlay,
 }: MessageListProps) {
   const messages = useAtomValue(messagesAtom);
   const isExecuting = useAtomValue(isExecutingAtom);
@@ -159,8 +189,10 @@ export function MessageList({
   // Determine scroll mode based on last message role and execution state.
   // 'bottom': user message or during execution — immediate scroll to bottom.
   // 'response': execution just ended with assistant response — positioned scroll for reading.
-  const lastMessageRole = messages.length > 0 ? messages[messages.length - 1].role : null;
-  const scrollMode: 'bottom' | 'response' = !isExecuting && lastMessageRole === 'assistant' ? 'response' : 'bottom';
+  const lastMessageRole =
+    messages.length > 0 ? messages[messages.length - 1].role : null;
+  const scrollMode: "bottom" | "response" =
+    !isExecuting && lastMessageRole === "assistant" ? "response" : "bottom";
   // Use length*2 + isExecuting to avoid dependency collision:
   // execution_end sets isExecuting=false (-1) while reloadMessages adds a message (+1),
   // so length+isExecuting stays the same. Multiplying by 2 gives a unique value.
@@ -186,85 +218,107 @@ export function MessageList({
     setMatchCount(matchCount);
   }, [matchCount, setMatchCount]);
 
-  const visibleRuns = runs.length > visibleCount ? runs.slice(-visibleCount) : runs;
+  const visibleRuns =
+    runs.length > visibleCount ? runs.slice(-visibleCount) : runs;
 
   return (
     <div className="leadero-thread-container">
       <MessageSearch />
       <div ref={containerRef} className="leadero-thread-view leadero-scroll">
-          {runs.length > visibleCount && (
-            <div
-              className="leadero-load-more"
-              role="button"
-              tabIndex={0}
-              onClick={() => {
-                const container = containerRef.current;
-                const topRun = container?.querySelector('[data-run-id]');
-                const topRunId = topRun?.getAttribute('data-run-id');
-                setVisibleCount(c => c + 50);
-                requestAnimationFrame(() => {
-                  if (topRunId) {
-                    const el = container?.querySelector(`[data-run-id="${topRunId}"]`);
-                    el?.scrollIntoView({ block: 'start' });
-                  }
-                });
-              }}
-              onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.click(); }}
-            >
-              {getString('chat-load-more', { count: runs.length - visibleCount })}
-            </div>
-          )}
-          {visibleRuns.map((run, index) => {
-            // Standalone system/error message
-            if (!run.userMessage && run.assistantMessages.length === 0) return null;
-            // Orphaned assistant message
-            if (!run.userMessage && run.assistantMessages.length > 0) {
-              return (
-                <div key={run.id} className="leadero-system-message">
-                  <MarkdownRenderer content={run.assistantMessages[0].content} searchQuery={searchQuery} />
-                </div>
-              );
-            }
-            // System/error standalone
-            if (run.userMessage && (run.userMessage.role === 'system' || run.userMessage.role === 'error')) {
-              const isCompactSummary = run.userMessage.role === 'system' && run.userMessage.content.startsWith('[Conversation Summary]');
-              return (
-                <div key={run.id} className={`leadero-system-message${run.userMessage.role === 'error' ? ' leadero-system-error' : ''}${isCompactSummary ? ' leadero-compact-boundary' : ''}`}>
-                  <MarkdownRenderer content={run.userMessage.content} searchQuery={searchQuery} />
-                </div>
-              );
-            }
-            if (!run.userMessage) return null;
-
+        {runs.length > visibleCount && (
+          <div
+            className="leadero-load-more"
+            role="button"
+            tabIndex={0}
+            onClick={() => {
+              const container = containerRef.current;
+              const topRun = container?.querySelector("[data-run-id]");
+              const topRunId = topRun?.getAttribute("data-run-id");
+              setVisibleCount((c) => c + 50);
+              requestAnimationFrame(() => {
+                if (topRunId) {
+                  const el = container?.querySelector(
+                    `[data-run-id="${topRunId}"]`,
+                  );
+                  el?.scrollIntoView({ block: "start" });
+                }
+              });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.click();
+            }}
+          >
+            {getString("chat-load-more", { count: runs.length - visibleCount })}
+          </div>
+        )}
+        {visibleRuns.map((run, index) => {
+          // Standalone system/error message
+          if (!run.userMessage && run.assistantMessages.length === 0)
+            return null;
+          // Orphaned assistant message
+          if (!run.userMessage && run.assistantMessages.length > 0) {
             return (
-              <div key={run.id} data-run-id={run.id}>
-                {run.showTimestamp && (
-                  <TimestampGap timestamp={run.userMessage.timestamp || 0} />
-                )}
-                <AgentRunView
-                  userMessage={run.userMessage}
-                  assistantMessages={run.assistantMessages}
-                  sessionId={sessionId}
-                  isRunning={index === visibleRuns.length - 1 && isExecuting}
-                  compact={run.compact}
-                  onAction={stableOnAction}
+              <div key={run.id} className="leadero-system-message">
+                <MarkdownRenderer
+                  content={run.assistantMessages[0].content}
                   searchQuery={searchQuery}
                 />
               </div>
             );
-          })}
+          }
+          // System/error standalone
+          if (
+            run.userMessage &&
+            (run.userMessage.role === "system" ||
+              run.userMessage.role === "error")
+          ) {
+            const isCompactSummary =
+              run.userMessage.role === "system" &&
+              run.userMessage.content.startsWith("[Conversation Summary]");
+            return (
+              <div
+                key={run.id}
+                className={`leadero-system-message${run.userMessage.role === "error" ? " leadero-system-error" : ""}${isCompactSummary ? " leadero-compact-boundary" : ""}`}
+              >
+                <MarkdownRenderer
+                  content={run.userMessage.content}
+                  searchQuery={searchQuery}
+                />
+              </div>
+            );
+          }
+          if (!run.userMessage) return null;
 
-          {/* Research progress (5-phase pipeline) */}
-          {isExecuting && researchState?.phase === 'executing' && researchProgress.version > 0 && (
-            <ResearchProgressView />
-          )}
+          return (
+            <div key={run.id} data-run-id={run.id}>
+              {run.showTimestamp && (
+                <TimestampGap timestamp={run.userMessage.timestamp || 0} />
+              )}
+              <AgentRunView
+                userMessage={run.userMessage}
+                assistantMessages={run.assistantMessages}
+                sessionId={sessionId}
+                isRunning={index === visibleRuns.length - 1 && isExecuting}
+                compact={run.compact}
+                onAction={stableOnAction}
+                searchQuery={searchQuery}
+              />
+            </div>
+          );
+        })}
 
-          {/* Pending assistant placeholder — bridges execution_end → reloadMessages gap */}
-          {!isExecuting && pending && <PendingAssistantView />}
-        </div>
+        {/* Research progress (5-phase pipeline) */}
+        {isExecuting &&
+          researchState?.phase === "executing" &&
+          researchProgress.version > 0 && <ResearchProgressView />}
+
+        {/* Pending assistant placeholder — bridges execution_end → reloadMessages gap */}
+        {!isExecuting && pending && <PendingAssistantView />}
+      </div>
 
       <div className="leadero-overlay-zone">
         <OverlayCards onSendMessage={onSendMessage} />
+        {extraOverlay}
       </div>
 
       {/* New content indicator — shown when user scrolled up during execution */}
@@ -274,22 +328,25 @@ export function MessageList({
           role="button"
           tabIndex={0}
           onClick={scrollToBottom}
-          onKeyDown={(e) => { if (e.key === 'Enter') scrollToBottom(); }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") scrollToBottom();
+          }}
         >
           <span className="leadero-new-content-bar-spinner" />
           <span className="leadero-new-content-bar-text">
             {streamingContent.length > 0
-              ? streamingContent.slice(-60) + (streamingContent.length > 60 ? '...' : '')
-              : executionState === 'approving'
-                ? getString('chat-status-approving')
-                : getString('chat-status-generating')}
+              ? streamingContent.slice(-60) +
+                (streamingContent.length > 60 ? "..." : "")
+              : executionState === "approving"
+                ? getString("chat-status-approving")
+                : getString("chat-status-generating")}
           </span>
           <ArrowDownIcon size={ICON.xs} />
         </div>
       )}
 
       <ScrollToBottomButton
-        visible={userScrolledUp && messages.length > 0}
+        visible={userScrolledUp && messages.length > 0 && !isExecuting}
         onClick={scrollToBottom}
       />
     </div>

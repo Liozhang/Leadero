@@ -13,6 +13,7 @@ import ErrorBoundary from "../../ui/ErrorBoundary";
 import { NumberField, TextField } from "./PrefFields";
 import { Badge } from "../../ui/Badge";
 import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
@@ -103,8 +104,8 @@ export function PdfDownloadSection(): React.ReactElement {
             }),
           );
         }
-      } catch (e: any) {
-        toast.error(e?.message || "Login failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Login failed"));
       } finally {
         setWorking(null);
       }
@@ -115,7 +116,7 @@ export function PdfDownloadSection(): React.ReactElement {
   const handleLogout = useCallback(
     async (group: InstitutionalGroup) => {
       const ok = await confirm({
-        title: getString(`pref-institutional-${group.type}-title` as any),
+        title: getString(`pref-institutional-${group.type}-title`),
         message: getString("hub-settings-institutional-logout-confirm"),
         danger: true,
         confirmLabel: getString(group.logoutLabelKey),
@@ -140,8 +141,8 @@ export function PdfDownloadSection(): React.ReactElement {
         });
         toast.success(getString("hub-settings-instutional-status-out"));
         await refreshLoginState();
-      } catch (e: any) {
-        toast.error(e?.message || "Logout failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Logout failed"));
       } finally {
         setWorking(null);
       }

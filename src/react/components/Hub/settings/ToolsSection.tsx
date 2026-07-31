@@ -15,6 +15,7 @@ import { Toggle } from "../../ui/Toggle";
 import { EmptyState } from "../../ui/EmptyState";
 import { Spinner } from "../../ui/Spinner";
 import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { RefreshIconSvg } from "../../../utils/icons";
@@ -47,8 +48,8 @@ export function ToolsSection(): React.ReactElement {
       }
       setTools(list ?? []);
       setDisabled(new Set(Array.isArray(arr) ? arr : []));
-    } catch (e: any) {
-      toast.error(e?.message || "Load failed");
+    } catch (e) {
+      toast.error(toErrorMessage(e, "Load failed"));
     } finally {
       setLoading(false);
     }
@@ -65,8 +66,8 @@ export function ToolsSection(): React.ReactElement {
         await hubRequest("settings.setToolsDisabled", {
           disabledIds: Array.from(next),
         });
-      } catch (e: any) {
-        toast.error(e?.message || "Save failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Save failed"));
       }
     },
     [toast],
@@ -98,8 +99,8 @@ export function ToolsSection(): React.ReactElement {
       await hubRequest("tools.reload");
       await refresh();
       toast.success(getString("hub-settings-saved"));
-    } catch (e: any) {
-      toast.error(e?.message || "Reload failed");
+    } catch (e) {
+      toast.error(toErrorMessage(e, "Reload failed"));
     } finally {
       setReloading(false);
     }

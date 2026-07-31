@@ -19,6 +19,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import { usePref } from "../../../hooks/usePref";
 import { prefsGetDynamic, prefsSetDynamic } from "../../../utils/prefsHelpers";
 import ErrorBoundary from "../../ui/ErrorBoundary";
@@ -357,8 +358,8 @@ export function AiModelsSection({
     async (key: string, value: any) => {
       try {
         await hubRequest("settings.setGlobalParam", { key, value });
-      } catch (e: any) {
-        toast.error(e?.message || getString("hub-settings-save-failed"));
+      } catch (e) {
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
       }
     },
     [toast],
@@ -400,8 +401,8 @@ export function AiModelsSection({
         embedding: String(embLocalModel ?? ""),
       });
       setLoading(false);
-    } catch (e: any) {
-      setLoadError(e?.message || String(e));
+    } catch (e) {
+      setLoadError(toErrorMessage(e, String(e)));
       setLoading(false);
     }
   }, []);
@@ -454,8 +455,8 @@ export function AiModelsSection({
         setProviders((prev) =>
           prev.map((p) => (p.id === provider.id ? { ...p, apiKey } : p)),
         );
-      } catch (e: any) {
-        toast.error(e?.message || "Save failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Save failed"));
         throw e;
       }
     },
@@ -479,8 +480,8 @@ export function AiModelsSection({
         await hubRequest("config.removeProvider", { providerId: provider.id });
         toast.success(getString("hub-settings-removed"));
         await refresh();
-      } catch (e: any) {
-        toast.error(e?.message || "Delete failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Delete failed"));
       }
     },
     [confirm, toast, refresh],
@@ -498,8 +499,8 @@ export function AiModelsSection({
         setModels((prev) =>
           prev.map((m) => (m.id === model.id ? { ...m, [field]: value } : m)),
         );
-      } catch (e: any) {
-        toast.error(e?.message || "Save failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Save failed"));
         throw e;
       }
     },
@@ -519,8 +520,8 @@ export function AiModelsSection({
         toast.success(getString("hub-settings-removed"));
         setDetailModelId(null);
         await refresh();
-      } catch (e: any) {
-        toast.error(e?.message || "Delete failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Delete failed"));
       }
     },
     [confirm, toast, refresh],
@@ -531,8 +532,8 @@ export function AiModelsSection({
       try {
         await hubRequest("settings.setFeatureModel", { feature, modelId });
         setFeatureModels((prev) => ({ ...prev, [feature]: modelId }));
-      } catch (e: any) {
-        toast.error(e?.message || "Save failed");
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Save failed"));
       }
     },
     [toast],

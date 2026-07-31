@@ -95,6 +95,13 @@ export function ApiKeyInput({
     return () => clearTimeout(t);
   }, [saveState]);
 
+  // copied 反馈 1.5s 后自动消失（与 saved 同构，cleanup 避免连点复制累积定时器）
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(t);
+  }, [copied]);
+
   // label 解析优先级：直接字符串 > field.labelKey > field.prefKey
   const label =
     labelText ?? (field ? safeText(field.labelKey) || field.prefKey : "");
@@ -122,8 +129,7 @@ export function ApiKeyInput({
     if (!hasValue) return;
     try {
       await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      setCopied(true); // 反馈定时器由上面的 effect 管理
     } catch {
       /* clipboard 不可用时静默 */
     }

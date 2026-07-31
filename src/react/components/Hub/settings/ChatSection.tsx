@@ -7,6 +7,7 @@ import { getString } from "../../../utils/locale";
 import ErrorBoundary from "../../ui/ErrorBoundary";
 import { ToggleField } from "./PrefFields";
 import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
 import { TrashIconSvg, DownloadIconSvg } from "../../../utils/icons";
@@ -26,8 +27,8 @@ export function ChatSection(): React.ReactElement {
     try {
       await hubRequest("chat.clearAllHistory");
       toast.success(getString("hub-settings-cleared"));
-    } catch (e: any) {
-      toast.error(e?.message || "Clear failed");
+    } catch (e) {
+      toast.error(toErrorMessage(e, "Clear failed"));
     }
   }, [confirm, toast]);
 
@@ -43,8 +44,8 @@ export function ChatSection(): React.ReactElement {
       } else if (res?.cancelled) {
         toast.info(getString("hub-settings-export-cancelled"));
       }
-    } catch (e: any) {
-      toast.error(e?.message || "Export failed");
+    } catch (e) {
+      toast.error(toErrorMessage(e, "Export failed"));
     }
   }, [toast]);
 

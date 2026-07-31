@@ -1,14 +1,15 @@
-import { useState, useEffect, useRef } from 'react';
-import type { HubFunc } from './hubTypes';
-import { GraphPane } from './GraphPane';
-import { SearchPane } from './SearchPane';
-import { ResearchPane } from './research/ResearchPane';
-import { UsageDashboard } from '../Usage/UsageDashboard';
-import { FollowingPane } from './FollowingPane';
-import { BrainPane } from './BrainPane';
-import { HomePane } from './HomePane';
-import { SettingsPane } from './SettingsPane';
-import ErrorBoundary from '../ui/ErrorBoundary';
+import { useEffect, useRef } from "react";
+import type { HubFunc } from "./hubTypes";
+import { GraphPane } from "./GraphPane";
+import { SearchPane } from "./SearchPane";
+import { ResearchPane } from "./research/ResearchPane";
+import { UsageDashboard } from "../Usage/UsageDashboard";
+import { FollowingPane } from "./FollowingPane";
+import { BrainPane } from "./BrainPane";
+import { HomePane } from "./HomePane";
+import { SettingsPane } from "./SettingsPane";
+import ErrorBoundary from "../ui/ErrorBoundary";
+import { useKeepAlive } from "../../hooks/useKeepAlive";
 
 export function HubMainArea({
   func,
@@ -22,11 +23,9 @@ export function HubMainArea({
   researchSeed?: string | null;
   onConsumeSeed?: () => void;
 }): React.ReactElement {
-  // keep-alive：lazy mount（首次访问才挂载，避免 5 pane 同时 init）+ display 切换
-  const [mounted, setMounted] = useState<Set<HubFunc>>(() => new Set([func]));
-  useEffect(() => {
-    setMounted(prev => (prev.has(func) ? prev : new Set(prev).add(func)));
-  }, [func]);
+  // keep-alive：lazy mount（首次访问才挂载，避免 5 pane 同时 init）+ display 切换。
+  // mounted Set + effect 由 useKeepAlive hook 统一提供。
+  const { mounted } = useKeepAlive<HubFunc>(func);
 
   // Focus management: when func changes, move focus into the newly active pane.
   // This helps keyboard users who would otherwise be stuck on the TabBar.
@@ -45,7 +44,7 @@ export function HubMainArea({
       className="hub-pane-slot"
       ref={active ? activeSlotRef : undefined}
       tabIndex={-1}
-      style={{ display: active ? 'flex' : 'none' }}
+      style={{ display: active ? "flex" : "none" }}
     >
       <ErrorBoundary>{children}</ErrorBoundary>
     </div>
@@ -54,14 +53,51 @@ export function HubMainArea({
   return (
     <main className="hub-main">
       <div className="hub-content">
-        {mounted.has('home') && slot(func === 'home', <HomePane isActive={func === 'home'} onSwitchFunc={onSwitchFunc} />)}
-        {mounted.has('graph') && slot(func === 'graph', <GraphPane onSwitchFunc={onSwitchFunc} isActive={func === 'graph'} />)}
-        {mounted.has('search') && slot(func === 'search', <SearchPane />)}
-        {mounted.has('research') && slot(func === 'research', <ResearchPane isActive={func === 'research'} seed={researchSeed} onConsumeSeed={onConsumeSeed} />)}
-        {mounted.has('stats') && slot(func === 'stats', <div className="hub-stats-pane"><UsageDashboard isActive={func === 'stats'} /></div>)}
-        {mounted.has('following') && slot(func === 'following', <FollowingPane isActive={func === 'following'} onSwitchFunc={onSwitchFunc} />)}
-        {mounted.has('brain') && slot(func === 'brain', <BrainPane isActive={func === 'brain'} />)}
-        {mounted.has('settings') && slot(func === 'settings', <SettingsPane isActive={func === 'settings'} />)}
+        {mounted.has("home") &&
+          slot(
+            func === "home",
+            <HomePane isActive={func === "home"} onSwitchFunc={onSwitchFunc} />,
+          )}
+        {mounted.has("graph") &&
+          slot(
+            func === "graph",
+            <GraphPane
+              onSwitchFunc={onSwitchFunc}
+              isActive={func === "graph"}
+            />,
+          )}
+        {mounted.has("search") && slot(func === "search", <SearchPane />)}
+        {mounted.has("research") &&
+          slot(
+            func === "research",
+            <ResearchPane
+              isActive={func === "research"}
+              seed={researchSeed}
+              onConsumeSeed={onConsumeSeed}
+            />,
+          )}
+        {mounted.has("stats") &&
+          slot(
+            func === "stats",
+            <div className="hub-stats-pane">
+              <UsageDashboard isActive={func === "stats"} />
+            </div>,
+          )}
+        {mounted.has("following") &&
+          slot(
+            func === "following",
+            <FollowingPane
+              isActive={func === "following"}
+              onSwitchFunc={onSwitchFunc}
+            />,
+          )}
+        {mounted.has("brain") &&
+          slot(func === "brain", <BrainPane isActive={func === "brain"} />)}
+        {mounted.has("settings") &&
+          slot(
+            func === "settings",
+            <SettingsPane isActive={func === "settings"} />,
+          )}
       </div>
     </main>
   );

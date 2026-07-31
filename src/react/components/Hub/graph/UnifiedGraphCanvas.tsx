@@ -28,7 +28,6 @@ import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from "../../graphConstants";
 import { useForceGraphInteraction } from "../../../hooks/useForceGraphInteraction";
 import { getString } from "../../../utils/locale";
 import { formatCount } from "../../../utils/format";
-import type { FluentMessageId } from "../../../../../typings/i10n";
 import type {
   UnifiedGraphData,
   UnifiedGraphNode,
@@ -73,6 +72,8 @@ const RECT_HEIGHT_FACTOR = 1.4;
 const HOVER_RING_STROKE_WIDTH = 2;
 const HOVER_RING_STROKE_OPACITY = 0.35;
 const NODE_HOVER_STROKE_WIDTH = 2.5;
+/** 选中节点持久描边宽度（略粗于 hover，区分两种状态） */
+const NODE_SELECTED_STROKE_WIDTH = 2.5;
 const EDGE_OPACITY_FILTER_DIM = 0.08;
 const EDGE_OPACITY_HOVER_DIM = 0.15;
 const EDGE_OPACITY_NORMAL = 0.8;
@@ -433,19 +434,26 @@ export default function UnifiedGraphCanvas({
                     }}
                   />
                 )}
-                {/* Node body — 按 layer 选形状 */}
+                {/* Node body — 按 layer 选形状。
+                    描边优先级：selected（品牌红，持久）> hover（蓝，临时）> 无。
+                    修复：原仅 isHov 参与描边，选中节点鼠标移开后无持久标记。 */}
                 {shape === "circle" && (
                   <circle
                     r={r}
                     fill={color}
                     fillOpacity={fillOpacity}
                     style={
-                      isHov
+                      isSel
                         ? {
-                            stroke: "var(--accent-blue)",
-                            strokeWidth: NODE_HOVER_STROKE_WIDTH,
+                            stroke: "var(--leadero-brand)",
+                            strokeWidth: NODE_SELECTED_STROKE_WIDTH,
                           }
-                        : undefined
+                        : isHov
+                          ? {
+                              stroke: "var(--accent-blue)",
+                              strokeWidth: NODE_HOVER_STROKE_WIDTH,
+                            }
+                          : undefined
                     }
                   />
                 )}
@@ -460,12 +468,17 @@ export default function UnifiedGraphCanvas({
                     fill={color}
                     fillOpacity={fillOpacity}
                     style={
-                      isHov
+                      isSel
                         ? {
-                            stroke: "var(--accent-blue)",
-                            strokeWidth: NODE_HOVER_STROKE_WIDTH,
+                            stroke: "var(--leadero-brand)",
+                            strokeWidth: NODE_SELECTED_STROKE_WIDTH,
                           }
-                        : undefined
+                        : isHov
+                          ? {
+                              stroke: "var(--accent-blue)",
+                              strokeWidth: NODE_HOVER_STROKE_WIDTH,
+                            }
+                          : undefined
                     }
                   />
                 )}
@@ -479,12 +492,17 @@ export default function UnifiedGraphCanvas({
                     fill={color}
                     fillOpacity={fillOpacity}
                     style={
-                      isHov
+                      isSel
                         ? {
-                            stroke: "var(--accent-blue)",
-                            strokeWidth: NODE_HOVER_STROKE_WIDTH,
+                            stroke: "var(--leadero-brand)",
+                            strokeWidth: NODE_SELECTED_STROKE_WIDTH,
                           }
-                        : undefined
+                        : isHov
+                          ? {
+                              stroke: "var(--accent-blue)",
+                              strokeWidth: NODE_HOVER_STROKE_WIDTH,
+                            }
+                          : undefined
                     }
                   />
                 )}
@@ -522,9 +540,7 @@ export default function UnifiedGraphCanvas({
             {hoveredNode.data.label}
           </div>
           <div className="hub-graph-tooltip-meta">
-            {getString(
-              `hub-graph-layer-${hoveredNode.data.layer}` as FluentMessageId,
-            )}
+            {getString(`hub-graph-layer-${hoveredNode.data.layer}`)}
             {tooltipSubtitle(hoveredNode.data) && (
               <> &middot; {tooltipSubtitle(hoveredNode.data)}</>
             )}

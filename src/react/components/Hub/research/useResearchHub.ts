@@ -9,40 +9,47 @@
  * __bridge (standalone) and __hubBridge (Hub iframe) transparently.
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { getString } from '../../../utils/locale';
-import { toErrorMessage } from '../../../utils/error';
-import { getBridge } from '../../../utils/bridge';
-import { researchRequest } from '../../Research/researchRequest';
-import { accumulateProgress } from '../../../hooks/useProgressAccumulator';
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { getString } from "../../../utils/locale";
+import { toErrorMessage } from "../../../utils/error";
+import { getBridge } from "../../../utils/bridge";
+import { researchRequest } from "../../Research/researchRequest";
+import { accumulateProgress } from "../../../hooks/useProgressAccumulator";
 import type {
   ResearchDashView,
   ResearchSessionSummary,
-} from '../../../atoms/researchWindow';
-import type { ResearchConfig, ResearchReport } from '../../../../core/research/types';
+} from "../../../atoms/researchWindow";
+import type {
+  ResearchConfig,
+  ResearchReport,
+} from "../../../../core/research/types";
 
 const getActiveBridge = (): any => {
   const b = getBridge();
-  if (!b) throw new Error('Bridge not available');
+  if (!b) throw new Error("Bridge not available");
   return b;
 };
 
-type Notification = { type: 'success' | 'error'; message: string } | null;
+type Notification = { type: "success" | "error"; message: string } | null;
 
 /* ── Helpers (copied from ResearchDashboard module scope) ── */
 
 function statusToView(status: string): ResearchDashView {
   switch (status) {
-    case 'executing': return 'active';
-    case 'paused': return 'active';
-    case 'completed': return 'completed';
-    default: return 'completed';
+    case "executing":
+      return "active";
+    case "paused":
+      return "active";
+    case "completed":
+      return "completed";
+    default:
+      return "completed";
   }
 }
 
 export function useResearchHub() {
   /* ── State (ResearchDashboard:66-103) ── */
-  const [view, setView] = useState<ResearchDashView>('empty');
+  const [view, setView] = useState<ResearchDashView>("empty");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<ResearchSessionSummary[]>([]);
   // Track sessions that have already triggered a refresh on their first
@@ -76,11 +83,21 @@ export function useResearchHub() {
       sectionsCompleted: number;
       sectionsTotal: number;
     };
-    directionHint?: 'on_track' | 'exploring' | 'narrowing' | 'stuck' | 'pivoting';
+    directionHint?:
+      | "on_track"
+      | "exploring"
+      | "narrowing"
+      | "stuck"
+      | "pivoting";
     directionDescription?: string;
   }>({
-    version: 0, phaseEvents: [] as unknown[], latestDetail: '', stage: '',
-    dimensions: [] as string[], sections: [] as string[], toolCallCount: 0,
+    version: 0,
+    phaseEvents: [] as unknown[],
+    latestDetail: "",
+    stage: "",
+    dimensions: [] as string[],
+    sections: [] as string[],
+    toolCallCount: 0,
     warnings: [] as string[],
   });
   const [loading, setLoading] = useState(true);
@@ -95,10 +112,10 @@ export function useResearchHub() {
     };
   }, []);
 
-  const notify = useCallback((type: 'success' | 'error', message: string) => {
+  const notify = useCallback((type: "success" | "error", message: string) => {
     setNotification({ type, message });
     if (timerRef.current) clearTimeout(timerRef.current);
-    if (type === 'success') {
+    if (type === "success") {
       timerRef.current = setTimeout(() => setNotification(null), 3000);
     }
   }, []);
@@ -110,12 +127,14 @@ export function useResearchHub() {
   /* ── Load sessions (ResearchDashboard:133-147) ── */
   const loadSessions = useCallback(async () => {
     try {
-      const result = await researchRequest<ResearchSessionSummary[]>('research.listSessions');
+      const result = await researchRequest<ResearchSessionSummary[]>(
+        "research.listSessions",
+      );
       if (Array.isArray(result)) {
         setSessions(result);
       }
     } catch (e: any) {
-      notify('error', toErrorMessage(e) || getString('research-load-failed'));
+      notify("error", toErrorMessage(e) || getString("research-load-failed"));
     }
     setLoading(false);
   }, [notify]);
@@ -132,61 +151,77 @@ export function useResearchHub() {
     const mergeProgress = (info: any) => {
       if (cancelled) return;
       const sid = info?.sessionId;
-      if (sid && typeof sid === 'string' && !sessionFirstLoadDoneRef.current.has(sid)) {
+      if (
+        sid &&
+        typeof sid === "string" &&
+        !sessionFirstLoadDoneRef.current.has(sid)
+      ) {
         sessionFirstLoadDoneRef.current.add(sid);
         loadSessions();
       }
 
-      setProgress(prev => accumulateProgress(prev, info));
+      setProgress((prev) => accumulateProgress(prev, info));
     };
 
     // Dedicated channel from ResearchWindowBridge (standalone research window)
-    const unsubDedicated = getActiveBridge().on('research.progress', mergeProgress);
+    const unsubDedicated = getActiveBridge().on(
+      "research.progress",
+      mergeProgress,
+    );
     // Generic progress channel from ChatWindowBridge (chat-initiated research)
-    const unsubGeneric = getActiveBridge().on('progress', (event: any) => {
+    const unsubGeneric = getActiveBridge().on("progress", (event: any) => {
       if (cancelled) return;
-      if (event?.type === 'research_progress' && event?.info) {
+      if (event?.type === "research_progress" && event?.info) {
         mergeProgress(event.info);
       }
       // State-transition events from ChatWindowBridge refresh the session list
-      if (event?.type === 'research_paused' || event?.type === 'error') {
+      if (event?.type === "research_paused" || event?.type === "error") {
         loadSessions();
       }
     });
 
-    const unsubCompleted = getActiveBridge().on('research.completed', async (payload: any) => {
-      // Refresh sessions list, switch selected session to completed view
-      await loadSessions();
-      if (cancelled) return;
-      if (payload?.sessionId) {
-        setSelectedId(payload.sessionId);
-        setView('completed');
-      }
-    });
+    const unsubCompleted = getActiveBridge().on(
+      "research.completed",
+      async (payload: any) => {
+        // Refresh sessions list, switch selected session to completed view
+        await loadSessions();
+        if (cancelled) return;
+        if (payload?.sessionId) {
+          setSelectedId(payload.sessionId);
+          setView("completed");
+        }
+      },
+    );
 
-    const unsubPaused = getActiveBridge().on('research.paused', async (payload: any) => {
-      await loadSessions();
-      if (cancelled) return;
-      // I2 UI side: surface pause visibly. Previously only refreshed sessions
-      // silently — user saw spinner and thought pipeline was still running.
-      notify('success', getString('research-paused'));
-      if (payload?.sessionId) {
-        setSelectedId(payload.sessionId);
-        setView('active');
-      }
-    });
+    const unsubPaused = getActiveBridge().on(
+      "research.paused",
+      async (payload: any) => {
+        await loadSessions();
+        if (cancelled) return;
+        // I2 UI side: surface pause visibly. Previously only refreshed sessions
+        // silently — user saw spinner and thought pipeline was still running.
+        notify("success", getString("research-paused"));
+        if (payload?.sessionId) {
+          setSelectedId(payload.sessionId);
+          setView("active");
+        }
+      },
+    );
 
-    const unsubError = getActiveBridge().on('research.error', async (payload: any) => {
-      await loadSessions();
-      if (cancelled) return;
-      // C1: surface error visibly to user. Previously only switched view silently —
-      // user saw empty completed page with no indication of failure.
-      notify('error', payload?.error || getString('research-failed'));
-      if (payload?.sessionId) {
-        setSelectedId(payload.sessionId);
-        setView('completed');
-      }
-    });
+    const unsubError = getActiveBridge().on(
+      "research.error",
+      async (payload: any) => {
+        await loadSessions();
+        if (cancelled) return;
+        // C1: surface error visibly to user. Previously only switched view silently —
+        // user saw empty completed page with no indication of failure.
+        notify("error", payload?.error || getString("research-failed"));
+        if (payload?.sessionId) {
+          setSelectedId(payload.sessionId);
+          setView("completed");
+        }
+      },
+    );
 
     return () => {
       cancelled = true;
@@ -196,11 +231,16 @@ export function useResearchHub() {
       unsubPaused();
       unsubError();
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadSessions]);
 
   /* ── Selected session (ResearchDashboard:261) ── */
-  const selectedSession = sessions.find(s => s.sessionId === selectedId) ?? null;
+  // useMemo：sessions/selectedId 不变时引用稳定，避免作为下游 useCallback/handler 的
+  // deps 频繁变动触发重建（原每次渲染 O(n) find 且引用每次都变）。
+  const selectedSession = useMemo(
+    () => sessions.find((s) => s.sessionId === selectedId) ?? null,
+    [sessions, selectedId],
+  );
 
   /* ── 启动期就绪信号（无需超时兜底） ──
    * research.start 是 fire-and-forget，bridge 立即返回 sessionId。关键事实（经后端
@@ -219,13 +259,22 @@ export function useResearchHub() {
 
   /* ── Handlers (ResearchDashboard:265-383) ── */
 
-  const handleTaskClick = (session: ResearchSessionSummary) => {
+  // 以下 handler 全部 useCallback 包裹，使引用稳定——作为 props 下传给
+  // ActiveResearchView / CompletedResearchView / TaskCard 等时不致每次渲染新建引用、
+  // 使下游 React.memo 失效。deps 已逐项核对（selectedId / selectedSession / notify /
+  // loadSessions），避免 stale closure。
+  const handleTaskClick = useCallback((session: ResearchSessionSummary) => {
     setSelectedId(session.sessionId);
     setView(statusToView(session.status));
-    setProgress(prev => ({
+    setProgress((prev) => ({
       ...prev,
-      version: 0, phaseEvents: [], latestDetail: '', stage: '',
-      dimensions: [], sections: [], toolCallCount: 0,
+      version: 0,
+      phaseEvents: [],
+      latestDetail: "",
+      stage: "",
+      dimensions: [],
+      sections: [],
+      toolCallCount: 0,
       warnings: [],
       dimensionsDurations: undefined,
       sectionsDurations: undefined,
@@ -234,70 +283,93 @@ export function useResearchHub() {
       directionHint: undefined,
       directionDescription: undefined,
     }));
-  };
+  }, []);
 
-  const handleNewResearch = () => {
+  const handleNewResearch = useCallback(() => {
     setSelectedId(null);
-    setView('new');
-  };
+    setView("new");
+  }, []);
 
-  const handleStartResearch = async (config: ResearchConfig) => {
-    try {
-      const result = await researchRequest<{ sessionId: string }>('research.start', config);
-      if (result?.sessionId) {
-        setSelectedId(result.sessionId);
-        setView('active');
-        await loadSessions();
+  const handleStartResearch = useCallback(
+    async (config: ResearchConfig) => {
+      try {
+        const result = await researchRequest<{ sessionId: string }>(
+          "research.start",
+          config,
+        );
+        if (result?.sessionId) {
+          setSelectedId(result.sessionId);
+          setView("active");
+          await loadSessions();
+        }
+      } catch (e: any) {
+        // C14 模型预检提示：错误信息与模型/适配器相关时，给出更具体的提示文案，
+        // 引导用户去设置配置模型，而非笼统的"启动研究失败"。
+        const rawMsg = toErrorMessage(e) || "";
+        const isModelRelated =
+          /model|agent|adapter|not\s*configured|no\s*[\w-]*model/i.test(rawMsg);
+        notify(
+          "error",
+          isModelRelated
+            ? getString("research-start-no-model") ||
+                getString("research-start-failed")
+            : rawMsg || getString("research-start-failed"),
+        );
       }
-    } catch (e: any) {
-      // C14 模型预检提示：错误信息与模型/适配器相关时，给出更具体的提示文案，
-      // 引导用户去设置配置模型，而非笼统的"启动研究失败"。
-      const rawMsg = toErrorMessage(e) || '';
-      const isModelRelated = /model|agent|adapter|not\s*configured|no\s*[\w-]*model/i.test(rawMsg);
-      notify('error', isModelRelated
-        ? (getString('research-start-no-model') || getString('research-start-failed'))
-        : (rawMsg || getString('research-start-failed')));
-    }
-  };
+    },
+    [loadSessions, notify],
+  );
 
-  const handleCancel = async () => {
+  const handleCancel = useCallback(async () => {
     if (!selectedId) return;
     try {
-      await researchRequest('research.cancel', { sessionId: selectedId });
+      await researchRequest("research.cancel", { sessionId: selectedId });
     } catch (e: any) {
-      notify('error', toErrorMessage(e) || getString('research-cancel-failed'));
+      notify("error", toErrorMessage(e) || getString("research-cancel-failed"));
     }
-  };
+  }, [selectedId, notify]);
 
-  const handleResume = async () => {
+  const handleResume = useCallback(async () => {
     if (!selectedId) return;
     try {
-      await researchRequest('research.resume', { sessionId: selectedId });
+      await researchRequest("research.resume", { sessionId: selectedId });
     } catch (e: any) {
-      notify('error', toErrorMessage(e) || getString('research-resume-failed'));
+      notify("error", toErrorMessage(e) || getString("research-resume-failed"));
     }
-  };
+  }, [selectedId, notify]);
 
-  const handleDelete = async (sessionId: string) => {
-    try {
-      await researchRequest('research.deleteSession', { sessionId });
-      setSessions(prev => prev.filter(s => s.sessionId !== sessionId));
-      if (selectedId === sessionId) {
-        setSelectedId(null);
-        setView('empty');
+  const handleDelete = useCallback(
+    async (sessionId: string) => {
+      try {
+        await researchRequest("research.deleteSession", { sessionId });
+        setSessions((prev) => prev.filter((s) => s.sessionId !== sessionId));
+        if (selectedId === sessionId) {
+          setSelectedId(null);
+          setView("empty");
+        }
+        notify("success", getString("research-delete-success"));
+      } catch (e: any) {
+        notify(
+          "error",
+          toErrorMessage(e) || getString("research-delete-failed"),
+        );
       }
-      notify('success', getString('research-delete-success'));
-    } catch (e: any) {
-      notify('error', toErrorMessage(e) || getString('research-delete-failed'));
-    }
-  };
+    },
+    [selectedId, notify],
+  );
 
-  const handleRetry = async () => {
+  const handleRetry = useCallback(async () => {
     if (!selectedSession) return;
     // Clear stale progress data from the previous failed run
     setProgress({
-      version: 0, phaseEvents: [], latestDetail: '', stage: '',
-      dimensions: [], sections: [], toolCallCount: 0, warnings: [],
+      version: 0,
+      phaseEvents: [],
+      latestDetail: "",
+      stage: "",
+      dimensions: [],
+      sections: [],
+      toolCallCount: 0,
+      warnings: [],
       dimensionsDurations: undefined,
       sectionsDurations: undefined,
       phaseDurations: undefined,
@@ -306,59 +378,74 @@ export function useResearchHub() {
       directionDescription: undefined,
     });
     try {
-      await researchRequest('research.resume', { sessionId: selectedSession.sessionId });
-      setView('active');
+      await researchRequest("research.resume", {
+        sessionId: selectedSession.sessionId,
+      });
+      setView("active");
       await loadSessions();
     } catch (e: any) {
-      notify('error', toErrorMessage(e) || getString('research-retry-failed'));
+      notify("error", toErrorMessage(e) || getString("research-retry-failed"));
     }
-  };
+  }, [selectedSession, loadSessions, notify]);
 
-  const handleCopy = async () => {
+  const handleCopy = useCallback(async () => {
     const report = selectedSession?.report as ResearchReport | undefined | null;
-    const content = report?.fullContent || report?.summary || '';
+    const content = report?.fullContent || report?.summary || "";
     if (!content) return;
     try {
       await navigator.clipboard.writeText(content);
-      notify('success', getString('copy-success'));
+      notify("success", getString("copy-success"));
     } catch {
-      notify('error', getString('copy-failed'));
+      notify("error", getString("copy-failed"));
     }
-  };
+  }, [selectedSession, notify]);
 
-  const handleExport = () => {
+  const handleExport = useCallback(() => {
     const report = selectedSession?.report;
-    const content = report?.fullContent || report?.summary || '';
+    const content = report?.fullContent || report?.summary || "";
     if (!content) {
-      notify('error', getString('research-export-empty'));
+      notify("error", getString("research-export-empty"));
       return;
     }
     try {
-      const blob = new Blob([content], { type: 'text/markdown' });
+      const blob = new Blob([content], { type: "text/markdown" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
+      const a = document.createElement("a");
       a.href = url;
       a.download = `research-${selectedSession?.sessionId || Date.now()}.md`;
       a.click();
       URL.revokeObjectURL(url);
-      notify('success', getString('research-export-success'));
+      notify("success", getString("research-export-success"));
     } catch {
-      notify('error', getString('research-export-failed'));
+      notify("error", getString("research-export-failed"));
     }
-  };
+  }, [selectedSession, notify]);
 
   /* ── cancelNew (Task 6 MethodSelector needs it; mirrors NewResearchForm onCancel) ── */
   const cancelNew = useCallback(() => {
     // 读 sessions state（非 ref）—— 依赖 sessions 让 useCallback 在列表变化后拿到最新值
-    setView(sessions.length > 0 ? 'empty' : 'new');
+    setView(sessions.length > 0 ? "empty" : "new");
   }, [sessions]);
 
   return {
-    view, selectedId, sessions, progress, loading, notification,
+    view,
+    selectedId,
+    sessions,
+    progress,
+    loading,
+    notification,
     selectedSession,
-    handleTaskClick, handleNewResearch, handleStartResearch,
-    handleCancel, handleResume, handleDelete, handleRetry, handleCopy, handleExport,
-    dismissNotification, cancelNew,
+    handleTaskClick,
+    handleNewResearch,
+    handleStartResearch,
+    handleCancel,
+    handleResume,
+    handleDelete,
+    handleRetry,
+    handleCopy,
+    handleExport,
+    dismissNotification,
+    cancelNew,
     reload: loadSessions,
   };
 }

@@ -8,7 +8,7 @@ import { getString } from "../../utils/locale";
 import { formatTimeAgo } from "../../utils/formatTime";
 import type { ResearchSessionSummary } from "../../atoms/researchWindow";
 import { PHASE_ORDER } from "./SubtaskList";
-import { XIconSvg, CheckIconSvg, Icon } from "../../utils/icons";
+import { XIconSvg, CheckIconSvg, Icon, PauseIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { TintedIcon } from "../ui/TintedIcon";
 import ConfirmButton from "../ui/ConfirmButton";
@@ -128,7 +128,7 @@ export function TaskCard({
           )}
           {isPaused && (
             <TintedIcon variant="paused" size={16}>
-              ⏸
+              <PauseIconSvg size={ICON.xs} />
             </TintedIcon>
           )}
           {isCancelled && (

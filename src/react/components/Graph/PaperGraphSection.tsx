@@ -5,16 +5,16 @@
  * Compact mode for small section body.
  */
 
-import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { getString } from '../../utils/locale';
-import { toErrorMessage } from '../../utils/error';
-import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
-import PaperGraph from '../Brain/PaperGraph';
-import Spinner from '../ui/Spinner';
-import Button from '../ui/Button';
-import type { PaperGraphData } from '../../../core/citation/CitationGraphBuilder';
+import React, { useEffect, useState, useCallback, useRef } from "react";
+import { getString } from "../../utils/locale";
+import { toErrorMessage } from "../../utils/error";
+import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
+import PaperGraph from "../Brain/PaperGraph";
+import Spinner from "../ui/Spinner";
+import Button from "../ui/Button";
+import type { PaperGraphData } from "../../../core/citation/CitationGraphBuilder";
 
-type Status = 'idle' | 'building' | 'done' | 'error';
+type Status = "idle" | "building" | "done" | "error";
 
 interface Props {
   itemId: number;
@@ -22,27 +22,30 @@ interface Props {
 
 export function PaperGraphSection({ itemId }: Props) {
   const api = useLeaderoAPI();
-  const [status, setStatus] = useState<Status>('idle');
+  const [status, setStatus] = useState<Status>("idle");
   const [graphData, setGraphData] = useState<PaperGraphData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const versionRef = useRef(0);
 
-  const buildGraph = useCallback(async (id: number, version: number) => {
-    if (!api?.citation) return;
-    setStatus('building');
-    setError(null);
-    try {
-      const data = await api.citation.buildGraph(id, 2);
-      // Discard if a newer request was started while we waited
-      if (versionRef.current !== version) return;
-      setGraphData(data);
-      setStatus('done');
-    } catch (e: any) {
-      if (versionRef.current !== version) return;
-      setError(toErrorMessage(e));
-      setStatus('error');
-    }
-  }, [api]);
+  const buildGraph = useCallback(
+    async (id: number, version: number) => {
+      if (!api?.citation) return;
+      setStatus("building");
+      setError(null);
+      try {
+        const data = await api.citation.buildGraph(id, 2);
+        // Discard if a newer request was started while we waited
+        if (versionRef.current !== version) return;
+        setGraphData(data);
+        setStatus("done");
+      } catch (e: any) {
+        if (versionRef.current !== version) return;
+        setError(toErrorMessage(e));
+        setStatus("error");
+      }
+    },
+    [api],
+  );
 
   useEffect(() => {
     const version = ++versionRef.current;
@@ -53,34 +56,39 @@ export function PaperGraphSection({ itemId }: Props) {
     try {
       const pane = Zotero.getActiveZoteroPane();
       if (pane) pane.selectItem(nodeId);
-    } catch { /* no active pane */ }
+    } catch {
+      /* no active pane */
+    }
   }, []);
 
-  const handleNodeDoubleClick = useCallback((nodeId: number) => {
-    const version = ++versionRef.current;
-    buildGraph(nodeId, version);
-  }, [buildGraph]);
+  const handleNodeDoubleClick = useCallback(
+    (nodeId: number) => {
+      const version = ++versionRef.current;
+      buildGraph(nodeId, version);
+    },
+    [buildGraph],
+  );
 
   const handleRetry = useCallback(() => {
     const version = ++versionRef.current;
     buildGraph(itemId, version);
   }, [itemId, buildGraph]);
 
-  if (status === 'idle' || status === 'building') {
+  if (status === "idle" || status === "building") {
     return (
       <div className="leadero-pg-section-loading">
         <Spinner size={20} />
-        <span>{getString('paper-graph-building' as any)}</span>
+        <span>{getString("paper-graph-building")}</span>
       </div>
     );
   }
 
-  if (status === 'error') {
+  if (status === "error") {
     return (
       <div className="leadero-pg-section-error">
         <span>{error}</span>
         <Button variant="outline" size="compact" onClick={handleRetry}>
-          {getString('btn-retry' as any)}
+          {getString("btn-retry")}
         </Button>
       </div>
     );
@@ -89,7 +97,7 @@ export function PaperGraphSection({ itemId }: Props) {
   if (!graphData || graphData.nodes.length === 0) {
     return (
       <div className="leadero-pg-section-empty">
-        {getString('paper-graph-no-relations' as any)}
+        {getString("paper-graph-no-relations")}
       </div>
     );
   }
@@ -98,7 +106,8 @@ export function PaperGraphSection({ itemId }: Props) {
     <div className="leadero-pg-section-root">
       <div className="leadero-pg-section-toolbar">
         <span className="leadero-pg-section-info">
-          {graphData.nodes.length} papers &middot; {graphData.edges.length} edges
+          {graphData.nodes.length} papers &middot; {graphData.edges.length}{" "}
+          edges
         </span>
       </div>
       <PaperGraph

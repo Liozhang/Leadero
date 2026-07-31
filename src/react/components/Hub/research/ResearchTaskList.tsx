@@ -11,10 +11,11 @@
  * hub-research-* classes are added in Task 7.
  */
 
-import { getString } from '../../../utils/locale';
-import { useResearchHubContext } from './ResearchHubContext';
-import { TaskCard } from '../../Research/TaskCard';
-import Button from '../../ui/Button';
+import { getString } from "../../../utils/locale";
+import { useResearchHubContext } from "./ResearchHubContext";
+import { TaskCard } from "../../Research/TaskCard";
+import Button from "../../ui/Button";
+import { PlusIconSvg } from "../../../utils/icons";
 
 export function ResearchTaskList(): React.ReactElement {
   const {
@@ -29,9 +30,15 @@ export function ResearchTaskList(): React.ReactElement {
   return (
     <>
       <div className="sb-head">
-        <h3>{getString('hub-sidebar-task')}</h3>
-        <Button variant="subtle" size="icon" onClick={handleNewResearch} title={getString('research-start-new')} aria-label={getString('research-start-new')}>
-          +
+        <h3>{getString("hub-sidebar-task")}</h3>
+        <Button
+          variant="subtle"
+          size="icon"
+          onClick={handleNewResearch}
+          title={getString("research-start-new")}
+          aria-label={getString("research-start-new")}
+        >
+          <PlusIconSvg size={16} />
         </Button>
       </div>
       <div className="sb-list hub-research-tasks">
@@ -42,12 +49,11 @@ export function ResearchTaskList(): React.ReactElement {
             <div className="hub-skeleton-row" />
             <div className="hub-skeleton-row" />
           </>
-        ) : sessions.length === 0 ? (
-          /* 空状态不渲染 EmptyState：主区的 EmptyResearchState 已是唯一引导，
-           * 这里只保留 sb-head 的 + 按钮作为入口，避免双空状态冗余。 */
-          null
-        ) : (
-          sessions.map(s => (
+        ) : sessions.length ===
+          0 ? /* 空状态不渲染 EmptyState：主区的 EmptyResearchState 已是唯一引导，
+         * 这里只保留 sb-head 的 + 按钮作为入口，避免双空状态冗余。 */
+        null : (
+          sessions.map((s) => (
             <TaskCard
               key={s.sessionId}
               session={s}
