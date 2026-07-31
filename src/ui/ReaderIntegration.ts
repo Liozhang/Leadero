@@ -146,7 +146,7 @@ class ReaderIntegrationManager {
   /**
    * Route a reader action to the sidebar chat instead of opening a standalone window.
    * 1. Ensure reader sidebar is visible
-   * 2. Dispatch leadero:readerAction event → Sidebar.tsx listener creates session
+   * 2. Dispatch leadero:readerAction event → react/components/Sidebar/ChatSidebar.tsx listener creates session
    */
   private routeToReaderSidebar(action: 'explain' | 'summarize' | 'ask', text: string, itemId?: number): void {
     try {
