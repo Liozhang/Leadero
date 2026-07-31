@@ -1,7 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { getString } from "../../utils/locale";
-import { toErrorMessage } from "../../utils/error";
-import { bridgeRequest } from "../../utils/bridge";
 import { Badge } from "../ui/Badge";
 import {
   NAV_ITEMS,
@@ -20,6 +18,7 @@ import { TabBar } from "../ui/Tab";
 import ErrorBoundary from "../ui/ErrorBoundary";
 import ErrorBanner from "../ui/ErrorBanner";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
+import { useHubResource } from "../../hooks/useHubResource";
 
 /** Hub-specific Brain container: horizontal sub-tabs (Hub style) instead of sidebar navigation.
  *
@@ -31,8 +30,11 @@ export function BrainPane({
   isActive?: boolean;
 }): React.ReactElement {
   const [view, setView] = useState<ViewType>("overview");
-  const [stats, setStats] = useState<BrainStats | null>(null);
-  const [loading, setLoading] = useState(true);
+  // useHubResource: stats fetch via bridge transport (brain.getStats is on Chat bridge).
+  const { data: stats, loading, error: statsError, refresh: refreshStats } = useHubResource<BrainStats>(
+    "brain.getStats",
+    { isActive, transport: 'bridge' },
+  );
   // keep-alive：子 tab lazy mount + display 切换，保留 concepts/insights/lens 内部 state。
   // mounted Set + effect 由 useKeepAlive hook 统一提供。
   const { mounted } = useKeepAlive<ViewType>(view);
@@ -44,31 +46,6 @@ export function BrainPane({
     useState<ExtractionProgress>({ done: 0, total: 0 });
   const [extractionResult, setExtractionResult] =
     useState<ExtractionResult | null>(null);
-  const [statsError, setStatsError] = useState<string | null>(null);
-
-  const fetchStats = useCallback(async () => {
-    setStatsError(null);
-    try {
-      const result = await bridgeRequest<BrainStats>("brain.getStats");
-      if (result) setStats(result);
-    } catch (e: any) {
-      setStatsError(toErrorMessage(e) || getString("brain-stats-load-failed"));
-    }
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
-
-  // Refresh stats when pane becomes active again (keep-alive: data may be stale)
-  const prevActiveRef = useRef(false);
-  useEffect(() => {
-    if (isActive && !prevActiveRef.current) {
-      fetchStats();
-    }
-    prevActiveRef.current = isActive ?? false;
-  }, [isActive, fetchStats]);
 
   // Subscribe to extraction progress at pane level (survives tab switches)
   useEffect(() => {
@@ -81,14 +58,14 @@ export function BrainPane({
     const unsubComplete = br.on("brain.extractionComplete", (payload: any) => {
       setExtractionStatus("complete");
       setExtractionResult(payload);
-      fetchStats();
+      refreshStats();
     });
 
     return () => {
       unsubProgress();
       unsubComplete();
     };
-  }, [fetchStats]);
+  }, [refreshStats]);
 
   return (
     <ErrorBoundary>
@@ -117,10 +94,7 @@ export function BrainPane({
         </div>
 
         {statsError && (
-          <ErrorBanner
-            message={statsError}
-            onDismiss={() => setStatsError(null)}
-          />
+          <ErrorBanner message={statsError} />
         )}
 
         <div className="hub-brain-content">

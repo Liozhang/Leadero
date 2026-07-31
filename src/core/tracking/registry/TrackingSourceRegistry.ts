@@ -23,6 +23,7 @@ import { BackendError } from '../backends/ResourceBackend';
 import { OpenAlexAuthorBackend, OpenAlexInstitutionBackend, OrcidBackend } from './backends/AcademicIncrementalBackends';
 import { ArxivBackend, SemanticScholarBackend, PatentBackend, RssBackend } from './backends/ExternalBackends';
 import { CustomBackend, LlmBackend } from './backends/CustomLlmBackends';
+import { CitationBackend } from './backends/CitationBackend';
 import type {
   ResourceBackend,
   ZoteroItemRef,
@@ -166,6 +167,8 @@ class TrackingSourceRegistry {
   /** User-extensible backends (T17/T18, phase 3). */
   private readonly customBackend = new CustomBackend();
   private readonly llmBackend = new LlmBackend();
+  /** Citation monitoring backend (E3, phase 2 extension). */
+  private readonly citationBackend = new CitationBackend();
 
   /**
    * Resolve a strategy to its unified backend. All sources now implemented.
@@ -185,6 +188,8 @@ class TrackingSourceRegistry {
         return this.arxivBackend;
       case 'semantic_scholar':
         return this.semanticScholarBackend;
+      case 'semantic_scholar_citations':
+        return this.citationBackend;
       case 'patent':
         return this.patentBackend;
       case 'rss':

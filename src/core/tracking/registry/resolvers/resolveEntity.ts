@@ -13,12 +13,14 @@
 
 import type { TrackedEntity, TrackingStrategy } from '../../types';
 import openAlexAuthorResolver from './OpenAlexAuthorResolver';
+import paperResolver from './PaperResolver';
 import type { SourceResolver, ResolveHints } from './SourceResolver';
 import { AUTO_TRACK_THRESHOLD } from './SourceResolver';
 
 /** All registered resolvers, ordered by authority (highest first). */
 const RESOLVERS: SourceResolver[] = [
   openAlexAuthorResolver,
+  paperResolver,
   // Phase 2 future: OpenAlexInstitutionResolver, GithubResolver, ...
 ];
 
@@ -56,7 +58,12 @@ export async function resolveEntity(entity: TrackedEntity): Promise<ResolveResul
       if (!resolved) continue;
 
       const enabled = resolved.confidence >= AUTO_TRACK_THRESHOLD;
-      result.strategies.push(buildStrategy(resolver.source, resolved.identifier, enabled));
+      // PaperResolver returns source='semantic_scholar' but citation monitoring
+      // needs the 'semantic_scholar_citations' source (maps to CitationBackend).
+      const strategySource = resolver.source === 'semantic_scholar'
+        ? 'semantic_scholar_citations' as TrackingStrategy['source']
+        : resolver.source;
+      result.strategies.push(buildStrategy(strategySource, resolved.identifier, enabled));
       if (resolved.confidence > bestConfidence) {
         bestConfidence = resolved.confidence;
         bestMatch = { source: resolver.source, identifier: resolved.identifier, confidence: resolved.confidence };

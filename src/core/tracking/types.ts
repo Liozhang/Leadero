@@ -53,7 +53,8 @@ export type TrackingSource =
   | 'openalex_author'            // researcher publications (OpenAlex)
   | 'openalex_institution'       // institution publications (OpenAlex)
   | 'arxiv'                      // preprint feed (phase 2)
-  | 'semantic_scholar'           // citation monitoring (phase 2)
+  | 'semantic_scholar'           // paper search feed (phase 2)
+  | 'semantic_scholar_citations' // citation count monitoring (phase 2 E3)
   | 'patent'                     // patent registry (phase 2)
   | 'rss'                        // generic RSS/Atom feed (phase 2)
   // user-defined

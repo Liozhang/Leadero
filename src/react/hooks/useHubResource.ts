@@ -24,6 +24,7 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { hubRequest } from "../utils/hubBridge";
+import { bridgeRequest } from "../utils/bridge";
 import { toErrorMessage } from "../utils/error";
 
 export interface UseHubResourceOptions {
@@ -34,6 +35,10 @@ export interface UseHubResourceOptions {
   timeoutMs?: number;
   /** Payload to pass with the request. */
   payload?: any;
+  /** Transport: 'hub' uses hubRequest (HubWindowBridge), 'bridge' uses
+   *  bridgeRequest (ChatWindowBridge/SidebarBridge). Default 'hub'.
+   *  Use 'bridge' for RPCs only registered on the Chat bridge (e.g. brain.*). */
+  transport?: 'hub' | 'bridge';
 }
 
 export interface UseHubResourceResult<T> {
@@ -47,7 +52,7 @@ export function useHubResource<T = any>(
   rpcMethod: string,
   options: UseHubResourceOptions = {},
 ): UseHubResourceResult<T> {
-  const { isActive, timeoutMs = 8000, payload } = options;
+  const { isActive, timeoutMs = 8000, payload, transport = 'hub' } = options;
 
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,7 +70,8 @@ export function useHubResource<T = any>(
     setLoading(true);
     setError(null);
     try {
-      const result = await hubRequest<T>(rpcMethod, payload, timeoutMs);
+      const fn = transport === 'bridge' ? bridgeRequest<T> : hubRequest<T>;
+      const result = await fn(rpcMethod, payload, timeoutMs);
       if (myId !== reqIdRef.current) return; // stale, discard
       setData(result ?? null);
     } catch (e: any) {

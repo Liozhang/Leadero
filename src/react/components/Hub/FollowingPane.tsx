@@ -10,12 +10,13 @@
  * @module react/components/Hub/FollowingPane
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { getString } from "../../utils/locale";
 import { formatCount, formatDate } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
 import { hubRequest } from "../../utils/hubBridge";
 import { TrackingEventsSection } from "./following/TrackingEventsSection";
+import { useHubResource } from "../../hooks/useHubResource";
 import ErrorBanner from "../ui/ErrorBanner";
 import Button from "../ui/Button";
 import { Badge } from "../ui/Badge";
@@ -66,55 +67,19 @@ function DomainFollowingSection({
   onSwitchFunc?: (func: HubFunc) => void;
 }): React.ReactElement {
   const toast = useToast();
-  const [domains, setDomains] = useState<ResearchDomain[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  // reqIdRef：keep-alive 下 isActive 反复切换会触发多个并发 fetch（6s 超时），
-  // 旧请求回来会覆盖新数据/loading。自增 id 守卫：await 后判断是否过期，过期则丢弃。
-  // 模式参照 GraphPane.tsx:216-291（模范实现）。
-  const reqIdRef = useRef(0);
-  const fetchDomains = useCallback(async () => {
-    const myId = ++reqIdRef.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const list = await hubRequest<ResearchDomain[]>(
-        "discovery.listDomains",
-        undefined,
-        6000,
-      );
-      if (myId !== reqIdRef.current) return; // 过期丢弃
-      setDomains(Array.isArray(list) ? list : []);
-    } catch (e: any) {
-      if (myId !== reqIdRef.current) return;
-      setDomains([]);
-      setError(toErrorMessage(e) || getString("hub-following-load-error"));
-    } finally {
-      if (myId === reqIdRef.current) setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchDomains();
-  }, [fetchDomains]);
-  // mountedRef：跳过首次（挂载时上面的 effect 已触发一次）。否则首次渲染 isActive=true
-  // 会让两个 effect 都发请求，首屏重复请求。模式参照 UsageDashboard.tsx:272-291。
-  const mountedRef = useRef(false);
-  useEffect(() => {
-    if (!mountedRef.current) {
-      mountedRef.current = true;
-      return;
-    }
-    if (isActive) fetchDomains();
-  }, [isActive]); // eslint-disable-line react-hooks/exhaustive-deps
+  // useHubResource: 统一 fetch/loading/error/stale-guard/refresh-on-activate。
+  const { data: domainsRaw, loading, error, refresh: fetchDomains } = useHubResource<ResearchDomain[]>(
+    "discovery.listDomains",
+    { isActive, timeoutMs: 6000 },
+  );
+  const domains = Array.isArray(domainsRaw) ? domainsRaw : [];
 
   const toggleFollowing = useCallback(
     async (domain: ResearchDomain) => {
       const cfg = parseConfig(domain.config);
       setTogglingId(domain.id);
-      setError(null);
       try {
         if (cfg.cronEnabled) {
           await hubRequest("discovery.disableTracking", {
@@ -128,14 +93,14 @@ function DomainFollowingSection({
             cronExpr,
           });
           if (!job) {
-            setError(getString("hub-following-toggle-error"));
+            toast.error(getString("hub-following-toggle-error"));
             return;
           }
           toast.success(getString("hub-following-toggle-on-done"));
         }
         await fetchDomains();
       } catch (e: any) {
-        setError(toErrorMessage(e) || getString("hub-following-toggle-error"));
+        toast.error(toErrorMessage(e) || getString("hub-following-toggle-error"));
       } finally {
         setTogglingId(null);
       }
@@ -148,7 +113,6 @@ function DomainFollowingSection({
       {error && (
         <ErrorBanner
           message={error}
-          onDismiss={() => setError(null)}
           onRetry={fetchDomains}
         />
       )}
