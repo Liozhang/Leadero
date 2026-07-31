@@ -18,7 +18,15 @@ import {
   pendingAssistantAtom,
   addToastAtom,
 } from "../atoms/chat";
-import { executionStateAtom, approvalStateAtom, DEFAULT_APPROVAL_STATE, continuationStateAtom, DEFAULT_CONTINUATION_STATE, bypassModeActiveAtom, undoStateAtom } from "../atoms/agent";
+import {
+  executionStateAtom,
+  approvalStateAtom,
+  DEFAULT_APPROVAL_STATE,
+  continuationStateAtom,
+  DEFAULT_CONTINUATION_STATE,
+  bypassModeActiveAtom,
+  undoStateAtom,
+} from "../atoms/agent";
 import { researchStateAtom, researchProgressAtom } from "../atoms/research";
 import {
   searchResultsAtom,
@@ -38,7 +46,10 @@ import {
   promptTemplatesAtom,
 } from "../atoms/sidebar";
 import { resetMessageUIStateAtom } from "../atoms/messageUIState";
-import { setGrillCardStateAtom, DEFAULT_GRILL_CARD_STATE } from "../atoms/grill";
+import {
+  setGrillCardStateAtom,
+  DEFAULT_GRILL_CARD_STATE,
+} from "../atoms/grill";
 import { readerItemAtom } from "../atoms/reader";
 import { useLeaderoAPI } from "./useLeaderoAPI";
 import { useConfirm } from "../components/ui/ConfirmDialog";
@@ -321,7 +332,7 @@ export function useSessionManager(
           active: true,
           questions: detail.questions ?? [],
           batchIndex: detail.batchIndex ?? 0,
-          sessionId: detail.sessionId ?? '',
+          sessionId: detail.sessionId ?? "",
         });
       } else if (detail.type === "grill_end") {
         getStore().set(setGrillCardStateAtom, DEFAULT_GRILL_CARD_STATE);
@@ -332,7 +343,7 @@ export function useSessionManager(
     return () => {
       unsub();
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Derived: soul id → name lookup map. Must be the LAST hook call — all
@@ -492,7 +503,10 @@ export function useSessionManager(
           if (alignmentRef.current?.active) {
             const state = alignmentRef.current;
             alignmentRef.current = null;
-            getStore().set(researchStateAtom, { phase: "executing", question: state.topic });
+            getStore().set(researchStateAtom, {
+              phase: "executing",
+              question: state.topic,
+            });
             sendToBackend("researchStart", {
               config: { question: state.topic } as any,
               sessionId: activeSession,
@@ -513,7 +527,12 @@ export function useSessionManager(
             if (first && api) {
               const questionText = `Q1: ${first.question}\n\nRecommended answer: ${first.recommendedAnswer}`;
               api.chat
-                .addMessage(activeSession, activeSoul, "assistant", questionText)
+                .addMessage(
+                  activeSession,
+                  activeSoul,
+                  "assistant",
+                  questionText,
+                )
                 .then((msg) => {
                   setMessages((prev) => [...prev, msg]);
                 })
@@ -579,7 +598,10 @@ export function useSessionManager(
           });
           alignmentRef.current = null;
 
-          getStore().set(researchStateAtom, { phase: "executing", question: state.topic });
+          getStore().set(researchStateAtom, {
+            phase: "executing",
+            question: state.topic,
+          });
           sendToBackend("researchStart", {
             config: {
               question: state.topic,
@@ -748,7 +770,10 @@ export function useSessionManager(
   const handleEditMessage = async (messageId: string) => {
     const msg = messages.find((m) => m.id === messageId);
     if (!msg) return;
-    const newContent = window.prompt(getString("chat-edit-prompt"), msg.content);
+    const newContent = window.prompt(
+      getString("chat-edit-prompt"),
+      msg.content,
+    );
     if (newContent === null || newContent === undefined) return;
     const trimmed = newContent.trim();
     if (!trimmed || trimmed === msg.content) return;
@@ -775,14 +800,16 @@ export function useSessionManager(
   const handleSaveAsNote = async (messageId: string) => {
     const msg = messages.find((m) => m.id === messageId);
     if (!msg) return;
+    // 从当前会话 context 取 itemId，让笔记挂到当前文献（侧边栏场景）。
+    // 独立窗口的会话通常无 itemId（刻意解耦），parentId 为 undefined → 顶层笔记。
+    const session = sessions.find((s) => s.id === activeSession);
+    const parentId = session?.context?.itemId;
     try {
-      if (api.zotero.saveNote) {
-        await api.zotero.saveNote(msg.content);
-        getStore().set(addToastAtom, {
-          message: getString("save-note-success"),
-          severity: "success",
-        });
-      }
+      sendToBackend("saveAsNote", { content: msg.content, parentId });
+      getStore().set(addToastAtom, {
+        message: getString("save-note-success"),
+        severity: "success",
+      });
     } catch (_e) {
       getStore().set(addToastAtom, {
         message: getString("chat-error-save-note"),
@@ -916,8 +943,8 @@ export function useSessionManager(
   };
 
   const handleSearchNavigate = (messageId: string) => {
-    const prev = document.querySelector('.search-highlight');
-    prev?.classList.remove('search-highlight');
+    const prev = document.querySelector(".search-highlight");
+    prev?.classList.remove("search-highlight");
 
     const el = document.querySelector(`[data-message-id="${messageId}"]`);
     if (el) {

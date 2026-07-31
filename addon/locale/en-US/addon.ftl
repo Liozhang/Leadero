@@ -1679,6 +1679,20 @@ action-panel-label = Action panel
 action-panel-title = Pending actions
 sidebar-error-export = Failed to export chat
 sidebar-error-import = Failed to import history
+# Background tasks (D5)
+bg-tasks-title = Background tasks
+bg-tasks-cron = Scheduled
+bg-tasks-feeds = Feeds
+bg-tasks-tracking = Tracking
+bg-tasks-empty = No active background tasks
+bg-tasks-cron-empty = No scheduled tasks
+bg-tasks-feeds-empty = No feed subscriptions
+bg-tasks-run-now = Run now
+bg-tasks-enable = Enable
+bg-tasks-disable = Disable
+bg-tasks-refresh-feed = Refresh feed
+bg-tasks-service-cron = Scheduler unavailable
+bg-tasks-service-tracking = Tracking service unavailable
 chat-session-title-prefix = Chat
 
 # Action Suggestions (prompt text)

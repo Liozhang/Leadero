@@ -1636,8 +1636,24 @@ sidebar-jump-not-found = 未找到該會話
 sidebar-error-switch-soul = 切換智慧代理人失敗
 agent-rail-label = 智慧代理人角色
 agent-rail-toggle = 摺疊 / 展開角色列表
+action-panel-label = 操作面板
+action-panel-title = 待處理操作
 sidebar-error-export = 匯出對話失敗
 sidebar-error-import = 匯入歷史記錄失敗
+# 背景任務 (D5)
+bg-tasks-title = 背景任務
+bg-tasks-cron = 定時任務
+bg-tasks-feeds = 訂閱源
+bg-tasks-tracking = 變更監控
+bg-tasks-empty = 暫無背景任務
+bg-tasks-cron-empty = 暫無定時任務
+bg-tasks-feeds-empty = 暫無訂閱源
+bg-tasks-run-now = 立即執行
+bg-tasks-enable = 啟用
+bg-tasks-disable = 停用
+bg-tasks-refresh-feed = 重新整理訂閱源
+bg-tasks-service-cron = 排程服務不可用
+bg-tasks-service-tracking = 監控服務不可用
 chat-session-title-prefix = 對話
 
 # Action Suggestions (prompt text)

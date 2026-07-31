@@ -50,26 +50,27 @@ import type { ArticleResult } from "../../atoms/agent";
 
 export interface MessageListProps {
   sessionId: string;
-  onSendMessage: (content: string) => void;
   onMessageAction: (messageId: string, action: string) => void;
   /** 渲染到 overlay-zone 底部浮层的额外内容（如 ResearchResumeCard）。
    *  与 ApprovalCard/ReviewCard/GrillCard 共享 .leadero-overlay-zone 的 absolute
    *  底部定位，不挤压消息列表。 */
   extraOverlay?: React.ReactNode;
+  /** 独立窗口设为 true 时不渲染内置 overlay-zone（审批卡片改由 ChatPane 右侧
+   *  操作面板渲染，见导出的 OverlayCards）。侧边栏保持 false（就地浮层）。 */
+  hideOverlay?: boolean;
 }
 
 /* ==================== OverlayCards ==================== */
 
 /**
+ * 审批/续轮/文献导入/追问卡片。订阅 approvalState/continuation/review/grill 等 atom。
+ * 导出供 ChatPane 在独立窗口右侧操作面板复用（isWindow 时不再就地浮层）。
+ *
  * Overlay cards (approval, continuation, review) extracted from MessageList
  * to isolate their atom subscriptions. Changes to these atoms no longer
  * trigger re-renders of the entire message list.
  */
-function OverlayCards({
-  onSendMessage,
-}: {
-  onSendMessage: (content: string) => void;
-}) {
+export function OverlayCards() {
   const approvalState = useAtomValue(approvalStateAtom);
   const continuationState = useAtomValue(continuationStateAtom);
   const setApprovalState = useSetAtom(setApprovalStateAtom);
@@ -138,7 +139,8 @@ function OverlayCards({
             const content = selected
               .map((a) => `- ${a.title} (${a.authors}, ${a.year})`)
               .join("\n");
-            onSendMessage(content);
+            // 存为 Zotero 笔记（文献检索清单，不挂 parentId）
+            sendToBackend("saveAsNote", { content });
           }}
           onCancel={() => {
             sendToBackend("cancelReview");
@@ -156,9 +158,9 @@ function OverlayCards({
 
 export function MessageList({
   sessionId,
-  onSendMessage,
   onMessageAction,
   extraOverlay,
+  hideOverlay,
 }: MessageListProps) {
   const messages = useAtomValue(messagesAtom);
   const isExecuting = useAtomValue(isExecutingAtom);
@@ -316,10 +318,13 @@ export function MessageList({
         {!isExecuting && pending && <PendingAssistantView />}
       </div>
 
-      <div className="leadero-overlay-zone">
-        <OverlayCards onSendMessage={onSendMessage} />
-        {extraOverlay}
-      </div>
+      {/* overlay-zone：侧边栏就地浮层；独立窗口（hideOverlay）改由右侧操作面板渲染 */}
+      {!hideOverlay && (
+        <div className="leadero-overlay-zone">
+          <OverlayCards />
+          {extraOverlay}
+        </div>
+      )}
 
       {/* New content indicator — shown when user scrolled up during execution */}
       {isExecuting && userScrolledUp && (

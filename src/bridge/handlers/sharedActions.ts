@@ -42,20 +42,20 @@ export function handleAttachItems(ctx: BridgeContext): void {
   }
 }
 
-/** Handle saveAsNote action */
+/** Handle saveAsNote action — 存笔记到 Zotero，可选挂到指定文献（parentId）。
+ *
+ * 前端已传入 content + parentId（从会话 context.itemId 取），handler 无需再
+ * 重新 getMessages 查找消息（避免 LIMIT 50 截断导致找不到）。 */
 export async function handleSaveAsNote(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { messageId } = payload;
+  const { content, parentId } = payload;
   const api = ctx.getApi();
   if (!api) return;
 
   try {
-    const msgs = await api.chat.getMessages(ctx.getState().sessionId);
-    const msg = msgs.find((m: any) => m.id === messageId);
-    if (!msg || msg.role !== "assistant") return;
-    await api.zotero.saveNote(msg.content);
+    await api.zotero.saveNote(content, parentId);
     await ctx.addSystemMessage(getString("action-save-note-success"));
   } catch (_err: any) {
     ctx.notify("progress", {

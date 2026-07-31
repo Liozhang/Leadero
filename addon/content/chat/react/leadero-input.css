@@ -312,7 +312,7 @@
 }
 
 .leadero-root .attachment-btn {
-  flex-shrink: 0; width: 1.75rem; height: 1.75rem; display: flex; align-items: center;
+  flex-shrink: 0; width: var(--space-7); height: var(--space-7); display: flex; align-items: center;
   justify-content: center; border-radius: var(--radius-sm); color: var(--fill-tertiary);
   cursor: pointer; transition: color var(--transition-fast), background-color var(--transition-fast);
   position: relative; font: inherit; line-height: var(--leading-none); color: inherit;

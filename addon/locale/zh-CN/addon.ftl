@@ -1649,8 +1649,24 @@ sidebar-jump-not-found = 未找到该会话
 sidebar-error-switch-soul = 切换智能体失败
 agent-rail-label = 智能体角色
 agent-rail-toggle = 折叠 / 展开角色列表
+action-panel-label = 操作面板
+action-panel-title = 待处理操作
 sidebar-error-export = 导出对话失败
 sidebar-error-import = 导入历史记录失败
+# 后台任务 (D5)
+bg-tasks-title = 后台任务
+bg-tasks-cron = 定时任务
+bg-tasks-feeds = 订阅源
+bg-tasks-tracking = 变更监控
+bg-tasks-empty = 暂无后台任务
+bg-tasks-cron-empty = 暂无定时任务
+bg-tasks-feeds-empty = 暂无订阅源
+bg-tasks-run-now = 立即运行
+bg-tasks-enable = 启用
+bg-tasks-disable = 禁用
+bg-tasks-refresh-feed = 刷新订阅源
+bg-tasks-service-cron = 调度服务不可用
+bg-tasks-service-tracking = 监控服务不可用
 chat-session-title-prefix = 对话
 
 # Action Suggestions (prompt text)

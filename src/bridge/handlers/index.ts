@@ -10,54 +10,115 @@
  * function to register the shared handler logic.
  */
 
-import type { BridgeTransport } from '../BridgeTransport';
-import type { BridgeContext } from './BridgeContext';
-import { toErrorMessage } from '../../utils/error';
+import type { BridgeTransport } from "../BridgeTransport";
+import type { BridgeContext } from "./BridgeContext";
+import { toErrorMessage } from "../../utils/error";
 
-import { handleSendMessage, handleRegenerateMessage, handleSteeringMessage } from './sendMessage';
-import { handleResearchStart, handleResearchCancel, handleResumeResearch, handleDeleteResearchSession } from './research';
-import { handleCancelExecution, handleApproval, handleContinuation } from './approval';
-import { handleLoadSession, handleDeleteSession, handleUpdateTitle, handleExportChat, handleEditMessage, handleCompactSession } from './session';
-import { handleSwitchSoul, handleAttachItems, handleSaveAsNote, handleImportArticles, handleCancelReview, handleExecuteUndo, handleGetUndoState, handleNavigateToPdf, handleNavigateToChat, handleListNoteVersions, handleRestoreNoteVersion } from './sharedActions';
-import { handleGrillStart, handleGrillAnswer, handleGrillEnd } from './grill';
 import {
-  handleProtocolList, handleProtocolGet, handleProtocolCreate,
-  handleProtocolUpdate, handleProtocolDelete
-} from './protocols';
+  handleSendMessage,
+  handleRegenerateMessage,
+  handleSteeringMessage,
+} from "./sendMessage";
 import {
-  handlePipelineList, handlePipelineGet, handlePipelineCreate,
-  handlePipelineUpdate, handlePipelineDelete, handlePipelineParseMarkdown
-} from './pipelines';
+  handleResearchStart,
+  handleResearchCancel,
+  handleResumeResearch,
+  handleDeleteResearchSession,
+} from "./research";
 import {
-  handleCrossDomainCreateSession, handleCrossDomainStartAnalysis,
-  handleCrossDomainSendMessage, handleCrossDomainGetSessions,
-  handleCrossDomainGetSessionHistory, handleCrossDomainDeleteSession,
+  handleCancelExecution,
+  handleApproval,
+  handleContinuation,
+} from "./approval";
+import {
+  handleLoadSession,
+  handleDeleteSession,
+  handleUpdateTitle,
+  handleExportChat,
+  handleEditMessage,
+  handleCompactSession,
+} from "./session";
+import {
+  handleSwitchSoul,
+  handleAttachItems,
+  handleSaveAsNote,
+  handleImportArticles,
+  handleCancelReview,
+  handleExecuteUndo,
+  handleGetUndoState,
+  handleNavigateToPdf,
+  handleNavigateToChat,
+  handleListNoteVersions,
+  handleRestoreNoteVersion,
+} from "./sharedActions";
+import { handleGrillStart, handleGrillAnswer, handleGrillEnd } from "./grill";
+import {
+  handleProtocolList,
+  handleProtocolGet,
+  handleProtocolCreate,
+  handleProtocolUpdate,
+  handleProtocolDelete,
+} from "./protocols";
+import {
+  handlePipelineList,
+  handlePipelineGet,
+  handlePipelineCreate,
+  handlePipelineUpdate,
+  handlePipelineDelete,
+  handlePipelineParseMarkdown,
+} from "./pipelines";
+import {
+  handleCrossDomainCreateSession,
+  handleCrossDomainStartAnalysis,
+  handleCrossDomainSendMessage,
+  handleCrossDomainGetSessions,
+  handleCrossDomainGetSessionHistory,
+  handleCrossDomainDeleteSession,
   handleCrossDomainSaveEntity,
-} from './crossDomain';
+} from "./crossDomain";
+import {
+  handleCronList,
+  handleCronRunNow,
+  handleCronToggle,
+  handleCronDelete,
+} from "./cronRpc";
+import {
+  handleFeedsList,
+  handleFeedsRefresh,
+  handleFeedsMarkRead,
+} from "./feedsRpc";
+import { handleBackgroundTasksOverview } from "./backgroundTasksRpc";
 
 /** Handler map type matching the ChatWindowBridge actionHandlers pattern */
 export type HandlerMap = Record<string, (payload: any) => Promise<void> | void>;
 
 /** Recommendation panel handler — fetches related papers for selected item */
-async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Promise<void> {
+async function handleGetRecommendations(
+  ctx: BridgeContext,
+  _payload: any,
+): Promise<void> {
   // Cancel any previous polling
-  if (ctx.recommendCancelFn) { ctx.recommendCancelFn(); ctx.recommendCancelFn = null; }
+  if (ctx.recommendCancelFn) {
+    ctx.recommendCancelFn();
+    ctx.recommendCancelFn = null;
+  }
 
   let cancelled = false;
   try {
-    const { PaperRecommendService } = await import('../../core/crosslink/PaperRecommendService');
+    const { PaperRecommendService } =
+      await import("../../core/crosslink/PaperRecommendService");
     const itemId = PaperRecommendService.getSelectedItemId();
     if (!itemId) {
-      ctx.notify('progress', {
-        type: 'recommendations_loaded',
+      ctx.notify("progress", {
+        type: "recommendations_loaded",
         data: { itemId: null, doi: undefined, categories: [] },
       });
       return;
     }
     const result = await PaperRecommendService.getRecommendations(itemId);
     if (cancelled) return;
-    ctx.notify('progress', {
-      type: 'recommendations_loaded',
+    ctx.notify("progress", {
+      type: "recommendations_loaded",
       data: { ...result, itemId },
     });
 
@@ -71,13 +132,15 @@ async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Prom
       try {
         const updated = await PaperRecommendService.getRecommendations(itemId);
         if (cancelled) return;
-        ctx.notify('progress', {
-          type: 'recommendations_updated',
+        ctx.notify("progress", {
+          type: "recommendations_updated",
           data: { ...updated, itemId },
         });
-        if (!updated.categories.some(c => c.loading)) return;
-      } catch { /* non-blocking */ }
-      await new Promise(r => setTimeout(r, 2000));
+        if (!updated.categories.some((c) => c.loading)) return;
+      } catch {
+        /* non-blocking */
+      }
+      await new Promise((r) => setTimeout(r, 2000));
       if (cancelled) return;
       return pollUpdates();
     };
@@ -85,11 +148,14 @@ async function handleGetRecommendations(ctx: BridgeContext, _payload: any): Prom
 
     ctx.recommendCancelFn = () => {
       cancelled = true;
-      if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+      if (pollTimer) {
+        clearTimeout(pollTimer);
+        pollTimer = null;
+      }
     };
   } catch (e: any) {
-    ctx.notify('progress', {
-      type: 'recommendations_error',
+    ctx.notify("progress", {
+      type: "recommendations_error",
       data: { error: toErrorMessage(e) },
     });
   }
@@ -160,9 +226,19 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     crossDomainStartAnalysis: (p) => handleCrossDomainStartAnalysis(ctx, p),
     crossDomainSendMessage: (p) => handleCrossDomainSendMessage(ctx, p),
     crossDomainGetSessions: (p) => handleCrossDomainGetSessions(ctx, p),
-    crossDomainGetSessionHistory: (p) => handleCrossDomainGetSessionHistory(ctx, p),
+    crossDomainGetSessionHistory: (p) =>
+      handleCrossDomainGetSessionHistory(ctx, p),
     crossDomainDeleteSession: (p) => handleCrossDomainDeleteSession(ctx, p),
     crossDomainSaveEntity: (p) => handleCrossDomainSaveEntity(ctx, p),
+    // Background task handlers (D5) — cron / feeds
+    "cron.list": (p) => handleCronList(ctx, p),
+    "cron.runNow": (p) => handleCronRunNow(ctx, p),
+    "cron.toggle": (p) => handleCronToggle(ctx, p),
+    "cron.delete": (p) => handleCronDelete(ctx, p),
+    "feeds.list": () => handleFeedsList(ctx),
+    "feeds.refresh": (p) => handleFeedsRefresh(ctx, p),
+    "feeds.markRead": (p) => handleFeedsMarkRead(ctx, p),
+    "backgroundTasks.getOverview": () => handleBackgroundTasksOverview(ctx),
   };
 }
 
@@ -170,7 +246,10 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
  * Register all shared action handlers on a BridgeTransport instance.
  * Used by SidebarBridge for direct transport registration.
  */
-export function registerHandlers(transport: BridgeTransport, ctx: BridgeContext): void {
+export function registerHandlers(
+  transport: BridgeTransport,
+  ctx: BridgeContext,
+): void {
   const handlers = buildHandlerMap(ctx);
   for (const [method, handler] of Object.entries(handlers)) {
     transport.on(method, handler);

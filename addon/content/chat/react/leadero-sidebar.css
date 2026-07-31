@@ -451,3 +451,378 @@
 .leadero-root .recommend-item-year { font-size: var(--text-2xs); color: var(--fill-tertiary); flex-shrink: 0; }
 /* .recommend-item-badge / .in-library 已迁移到 .leadero-badge 基类 + modifier（见 leadero-shared.css） */
 .leadero-root .recommend-item-doi { font-size: var(--text-2xs); color: var(--fill-tertiary); background: var(--fill-quinary); padding: var(--space-0-5) var(--space-1); border-radius: var(--radius-xs); flex-shrink: 0; }
+
+/* ==================== SelectionActionBar（Reader 侧边栏选区快捷操作条）==================== */
+.leadero-root .leadero-selection-bar {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1-5) var(--space-2);
+  margin: 0 var(--space-2) var(--space-1);
+  background: var(--accent-blue-bg);
+  border: 1px solid var(--accent-blue-ring);
+  border-radius: var(--radius-md);
+  animation: leadero-fade-in var(--transition-fast) var(--ease-decelerate);
+}
+.leadero-root .leadero-selection-bar-preview {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.leadero-root .leadero-selection-bar-quote {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  line-height: var(--leading-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: italic;
+}
+.leadero-root .leadero-selection-bar-page {
+  flex-shrink: 0;
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  font-family: var(--font-mono);
+}
+.leadero-root .leadero-selection-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  flex-wrap: wrap;
+}
+/* 紧凑按钮在操作条里收紧 padding，让三个动作 + 关闭按钮在一行 */
+.leadero-root .leadero-selection-bar-actions .variant-ghost {
+  font-size: var(--text-2xs);
+  padding: var(--space-0-5) var(--space-1-5);
+}
+
+/* ==================== AgentRail（独立窗口角色列表，可折叠左栏）==================== */
+/* 根布局：has-agent-rail 让 chat-root 变横向 flex（AgentRail + 主内容列） */
+.leadero-root .leadero-chat-root.has-agent-rail {
+  flex-direction: row;
+}
+.leadero-root .leadero-chat-main {
+  min-width: 0;
+  min-height: 0;
+}
+
+.leadero-root .leadero-agent-rail {
+  flex-shrink: 0;
+  width: var(--agent-rail-width, 160px);
+  display: flex;
+  flex-direction: column;
+  background: var(--fill-senary);
+  border-right: 1px solid var(--fill-quinary);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  transition: width var(--transition-fast);
+}
+.leadero-root .leadero-agent-rail.is-collapsed {
+  width: var(--agent-rail-collapsed-width, 44px);
+}
+
+/* 折叠按钮 */
+.leadero-root .leadero-agent-rail-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: var(--space-1-5);
+  border: none;
+  background: transparent;
+  color: var(--fill-tertiary);
+  cursor: pointer;
+  border-bottom: 1px solid var(--fill-quinary);
+}
+.leadero-root .leadero-agent-rail-toggle:hover {
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
+}
+
+/* 角色列表 */
+.leadero-root .leadero-agent-rail-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding: var(--space-1);
+}
+
+.leadero-root .leadero-agent-rail-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  width: 100%;
+  padding: var(--space-1-5) var(--space-2);
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-md);
+  color: var(--fill-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+  min-height: var(--space-7); /* 28px 点击目标 */
+}
+.leadero-root .leadero-agent-rail-item:hover {
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
+}
+.leadero-root .leadero-agent-rail-item.is-active {
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue);
+  font-weight: var(--font-weight-semibold);
+}
+/* 折叠态：只显图标，居中 */
+.leadero-root .leadero-agent-rail.is-collapsed .leadero-agent-rail-item {
+  justify-content: center;
+  padding: var(--space-1-5);
+}
+.leadero-root .leadero-agent-rail-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+/* ==================== ActionPanel（独立窗口右侧操作面板）==================== */
+/* 审批/续轮/文献导入卡片集中显示，不散在消息流里。
+   注：OverlayCards 内的卡片自带 .leadero-overlay-card / .approval-card 样式，
+   此处只定义面板外壳；卡片在面板内不再需要 absolute 浮层定位（改为静态流）。 */
+.leadero-root .leadero-action-panel {
+  flex-shrink: 0;
+  width: var(--action-panel-width, 280px);
+  display: flex;
+  flex-direction: column;
+  background: var(--fill-senary);
+  border-left: 1px solid var(--fill-quinary);
+  overflow: hidden;
+}
+.leadero-root .leadero-action-panel-header {
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-tertiary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  border-bottom: 1px solid var(--fill-quinary);
+}
+.leadero-root .leadero-action-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: var(--space-2);
+  /* 卡片在面板内是静态文档流（不再 absolute），覆写 overlay-card 的 margin */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+/* 面板内的审批卡片取消 absolute 浮层行为（.approval-card 自带 id 选择器权重，
+   此处用面板作用域覆写 margin/position） */
+.leadero-root .leadero-action-panel-body .approval-card,
+.leadero-root .leadero-action-panel-body .leadero-overlay-card {
+  position: static;
+  margin: 0;
+}
+
+/* ==================== BackgroundTasksSection（后台任务总览，D5）==================== */
+.leadero-root .leadero-bg-tasks {
+  border-top: 1px solid var(--fill-quinary);
+  padding-top: var(--space-2);
+}
+.leadero-root .leadero-bg-tasks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-1) var(--space-1);
+}
+.leadero-root .leadero-bg-tasks-title {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-tertiary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+.leadero-root .leadero-bg-tasks-badge {
+  font-size: var(--text-2xs);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-pill);
+  font-weight: var(--font-weight-bold);
+}
+.leadero-root .leadero-bg-tasks-badge.tone-error {
+  background: var(--accent-red-bg);
+  color: var(--accent-red-strong);
+}
+.leadero-root .leadero-bg-tasks-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+}
+.leadero-root .leadero-bg-tasks-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  width: 100%;
+  padding: var(--space-1) var(--space-1-5);
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  color: var(--fill-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-align: left;
+  cursor: pointer;
+  min-height: var(--space-7);
+  transition: background var(--transition-fast);
+}
+.leadero-root .leadero-bg-tasks-row:hover {
+  background: var(--fill-quinary);
+}
+.leadero-root .leadero-bg-tasks-row-static {
+  cursor: default;
+}
+.leadero-root .leadero-bg-tasks-row-static:hover {
+  background: transparent;
+}
+.leadero-root .leadero-bg-tasks-row-label {
+  flex: 1;
+}
+.leadero-root .leadero-bg-tasks-row-meta {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--fill-tertiary);
+}
+.leadero-root .leadero-bg-tasks-unread {
+  color: var(--accent-blue);
+  font-weight: var(--font-weight-semibold);
+}
+.leadero-root .leadero-bg-tasks-fail {
+  color: var(--accent-red-strong);
+}
+
+/* 子列表（cron / feeds 详情） */
+.leadero-root .leadero-bg-tasks-sub-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5) var(--space-1) var(--space-1) calc(var(--space-1) + var(--icon-sm) + var(--space-1-5));
+}
+.leadero-root .leadero-bg-tasks-sub-empty {
+  padding: var(--space-1) var(--space-1-5);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  font-style: italic;
+}
+.leadero-root .leadero-bg-tasks-cron-item,
+.leadero-root .leadero-bg-tasks-feed-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+  border-bottom: 1px dashed var(--fill-quinary);
+}
+.leadero-root .leadero-bg-tasks-cron-item:last-child,
+.leadero-root .leadero-bg-tasks-feed-item:last-child {
+  border-bottom: none;
+}
+.leadero-root .leadero-bg-tasks-cron-info,
+.leadero-root .leadero-bg-tasks-feed-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.leadero-root .leadero-bg-tasks-cron-name {
+  font-size: var(--text-xs);
+  color: var(--fill-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leadero-root .leadero-bg-tasks-cron-name.is-disabled {
+  opacity: var(--opacity-disabled);
+}
+.leadero-root .leadero-bg-tasks-cron-schedule {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  font-family: var(--font-mono);
+}
+.leadero-root .leadero-bg-tasks-cron-error {
+  font-size: var(--text-2xs);
+  color: var(--accent-red-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leadero-root .leadero-bg-tasks-feed-name {
+  font-size: var(--text-xs);
+  color: var(--fill-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leadero-root .leadero-bg-tasks-feed-unread {
+  font-size: var(--text-2xs);
+  color: var(--accent-blue);
+  font-weight: var(--font-weight-semibold);
+}
+.leadero-root .leadero-bg-tasks-feed-error {
+  color: var(--accent-red-strong);
+}
+.leadero-root .leadero-bg-tasks-cron-actions {
+  display: flex;
+  gap: var(--space-0-5);
+  flex-shrink: 0;
+}
+.leadero-root .leadero-bg-tasks-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-7);
+  min-height: var(--space-7);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--fill-quinary);
+  background: var(--card-bg, var(--fill-senary));
+  color: var(--fill-secondary);
+  font-size: var(--text-2xs);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.leadero-root .leadero-bg-tasks-icon-btn:hover:not(:disabled) {
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
+}
+.leadero-root .leadero-bg-tasks-icon-btn:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+.leadero-root .leadero-bg-tasks-services {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding: var(--space-1) var(--space-1-5);
+}
+.leadero-root .leadero-bg-tasks-service-fail {
+  font-size: var(--text-2xs);
+  color: var(--accent-red-strong);
+}
+.leadero-root .leadero-bg-tasks-empty {
+  padding: var(--space-2) var(--space-1-5);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  font-style: italic;
+  text-align: center;
+}
+
+
+
+
