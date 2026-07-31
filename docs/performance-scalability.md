@@ -1,11 +1,11 @@
 ---
 name: performance-scalability
-description: Leadero 规模化性能瓶颈与结构性风险分析（2026-07-15 代码审核）
+description: Leadero 规模化性能瓶颈与结构性风险分析（2026-07-31 代码审核）
 ---
 
 # Leadero 规模化性能瓶颈分析
 
-> 审核日期：2026-07-15 | 逐项核实源码后编写
+> 审核日期：2026-07-31 | 逐项核实源码后编写
 
 ## 数据架构概览
 
@@ -20,16 +20,16 @@ description: Leadero 规模化性能瓶颈与结构性风险分析（2026-07-15 
 **核实：** 源码（`*.ts`/`*.js`/`*.tsx`/`*.sql`）中无 FTS5 使用。所有文本搜索使用 `LIKE '%xxx%'` 全表扫描。
 
 **关键位置：**
-- `src/core/brain/AcademicBrainStore.ts:170` — `concept LIKE ? OR description LIKE ? OR keywords LIKE ?`
-- `src/core/brain/RelationBuilder.ts:186` — `concept LIKE ?`
-- `src/core/memory/chat/ChatSearch.ts` — 消息搜索 LIKE
+- `src/core/brain/AcademicBrainStore.ts:220` — `concept LIKE ? OR description LIKE ? OR keywords LIKE ?`
+- `src/core/brain/RelationBuilder.ts:185` — `concept LIKE ?`
+- `src/core/memory/chat/ChatSearch.ts:70, :121` — 消息搜索 LIKE
 - 领域实体搜索 — 同样 LIKE 模式
 
 **影响：** 概念数破万后每次搜索 > 500ms。`keywords` 是 JSON 字符串，LIKE 搜索尤其脆弱。
 
 ### 2. 向量索引纯内存常驻
 
-**核实：** `src/core/search/VectorIndex.ts:160-178` — 搜索算法**已实现固定大小最小堆（min-heap）**，为 O(N log K) 而非全排序（第 164 行注释明确："This is O(N log K) instead of O(N log N) full-sort"）；真正的 `sort()` 仅对 ≤K 个幸存结果排序（`:180-181`）。算法本身高效，瓶颈在于**全量向量以 Float32Array 常驻内存**，无落盘/分片机制，重启后需全量重建。
+**核实：** `src/core/search/VectorIndex.ts:160-217` — 搜索算法**已实现固定大小最小堆（min-heap）**，为 O(N log K) 而非全排序（第 200 行注释明确："This is O(N log K) instead of O(N log N) full-sort"）；真正的 `sort()` 仅对 ≤K 个幸存结果排序（`:217`）。算法本身高效，瓶颈在于**全量向量以 Float32Array 常驻内存**，无落盘/分片机制，重启后需全量重建。
 
 **影响：** 200k 向量 × 1536 维 ≈ 1.2GB Float32Array 常驻内存，规模化后内存压力显著。
 
@@ -41,7 +41,7 @@ description: Leadero 规模化性能瓶颈与结构性风险分析（2026-07-15 
 
 ### 4. `getRecentConceptGraph()` 全表扫描
 
-**核实：** `src/core/brain/AcademicBrainStore.ts:478-481` — 查询所有 active 概念，无 LIMIT。`created_at` 列存在但无索引（schema 仅建了 concept/domain/level/confidence/knowledge_type 索引）。
+**核实：** `src/core/brain/AcademicBrainStore.ts:551-574` — 查询所有 active 概念，无 LIMIT。`created_at` 列存在但无索引（schema 仅建了 concept/domain/level/confidence/knowledge_type 索引）。
 
 **代码路径：** 全表 → 每行 JSON.parse(`source_item_ids`) → 批量 `Zotero.Items.getAsync` → 应用层日期过滤 → 排序取 topN。
 
@@ -49,7 +49,7 @@ description: Leadero 规模化性能瓶颈与结构性风险分析（2026-07-15 
 
 ### 5. `source_item_ids` 为 JSON 字符串
 
-**核实：** `src/core/brain/schema.ts:127` — `source_item_ids TEXT`，concept 与 source item 之间无标准化关联表（注：concept→concept 的 `leadero_knowledge_relations` 关系表存在，见 `schema.ts:80-100`）。
+**核实：** `src/core/brain/schema.ts:127` — `source_item_ids TEXT`，concept 与 source item 之间无标准化关联表（注：concept→concept 的 `leadero_knowledge_relations` 关系表存在，见 `schema.ts:78-102`）。
 
 **影响：** 无法建索引。`searchKnowledge()`（第 210-211 行注释）、`cleanupForItems()`、`getRecentConceptGraph()` 均需全量加载后 JSON.parse。
 
@@ -70,7 +70,7 @@ description: Leadero 规模化性能瓶颈与结构性风险分析（2026-07-15 
 
 ### 7. MemoryStore.getFacts() 无分页
 
-**核实：** `src/core/memory/MemoryStore.ts:217-224` — `getFacts()` 无 LIMIT。`getStats()` 第 263 行全量 GROUP BY。
+**核实：** `src/core/memory/MemoryStore.ts:214-224` — `getFacts()` 无 LIMIT。`getStats()` 第 263 行全量 GROUP BY。
 
 **影响：** Soul 千级 fact 时全部加载到内存。
 
@@ -86,13 +86,13 @@ description: Leadero 规模化性能瓶颈与结构性风险分析（2026-07-15 
 
 ### 10. `scanLibraryForDuplicates()` O(N²)
 
-**核实：** `src/core/search/SemanticSearch.ts:524-557` — 三层嵌套：批间 × 批内 × 余批，逐对余弦计算。
+**核实：** `src/core/search/SemanticSearch.ts:421-528` — 三层嵌套：批间 × 批内 × 余批，逐对余弦计算。
 
 **影响：** 5000 条目 = 12.5M 次余弦。
 
 ### 11. Memory 无主动过期清理
 
-**核实：** `MemoryStore.ts` — `expires_at` 仅在查询时过滤（第 190 行），无后台清理。
+**核实：** `MemoryStore.ts` — `expires_at` 仅在查询时过滤（第 189 行），无后台清理。
 
 **影响：** 过期条目永驻数据库。
 
@@ -110,7 +110,7 @@ description: Leadero 规模化性能瓶颈与结构性风险分析（2026-07-15 
 
 ### 14. 启动时 schema 并行初始化
 
-~26 个 Store 在 `src/hooks/servicesInit.ts` Phase 1（`:138-262`）经 `Promise.allSettled` 并行初始化，潜在 SQLite 写锁竞争（需实测确认；团队已在后续数据导入步骤显式串行化以规避锁竞争，见 `:276-277`）。
+~26 个 Store 在 `src/hooks/servicesInit.ts` Phase 1（`:172`）经 `Promise.allSettled` 并行初始化，潜在 SQLite 写锁竞争（需实测确认）。
 
 ---
 

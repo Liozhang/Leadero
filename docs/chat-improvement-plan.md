@@ -12,11 +12,11 @@
 | 要求条目 | 涉及问题数 | 严重问题 | 状态 |
 |----------|-----------|----------|------|
 | 1. 生命周期敬畏与资源洁癖 | 3 | 2 | ⚠️ 部分违规 |
-| 2. 宿主容错与版本兼容 | 4 | 1 | ⚠️ 部分违规 |
+| 2. 宿主容错与版本兼容 | 3 | 1 | ⚠️ 部分违规 |
 | 3. 性能克制与资源节俭 | 4 | 1 | ⚠️ 部分违规 |
-| 5. 权限最小化与数据沙箱 | 2 | 0 | ⚠️ 轻微违规 |
-| 6. 视觉融合与主题响应 | 2 | 0 | ⚠️ 轻微违规 |
-| 8. 代码清晰与可演进性 | 3 | 2 | ⚠️ 部分违规 |
+| 5. 权限最小化与数据沙箱 | 1 | 0 | ✅ 未发现明显违规 |
+| 6. 视觉融合与主题响应 | 1 | 0 | ✅ 未发现明显违规 |
+| 8. 代码清晰与可演进性 | 2 | 2 | ⚠️ 部分违规 |
 | 9. 生产可观测性 | 0 | 0 | ✅ 未发现明显违规 |
 | 10. 自动化测试覆盖 | 未评估 | - | ⚠️ 需补充验证 |
 | 4. 依赖隔离 | 未涉及 | - | ➖ N/A |
@@ -34,6 +34,27 @@
 | 2 | 性能与容错优化 | 2-3 天 | 滚动流畅、模式统一、确认明确 | 第 2、3、6 条 |
 | 3 | 交互体验完善 | 3-5 天 | 功能可发现、操作可预期、反馈及时 | 第 6、8 条 |
 | 4 | 代码质量与可演进性 | 持续 | 职责清晰、类型安全、命名自文档化 | 第 8 条 |
+
+---
+
+## 已修复
+
+以下问题已在代码中修复，文档归档保留供追溯。
+
+#### BUG-4 `onOpenFilePathPicker` 静默失败 [已修复]
+- **文件**: `src/react/components/Input/ChatInput.tsx:222-250`
+- **修复内容**: bridge 未 ready 时不再直接 return，而是弹出 toast 提示"File picker is not available in this mode"。
+- **验证方法**: 在 iframe 未初始化完成时点击 + 按钮，应看到 warning toast。
+
+#### IMP-2 Toolbar 手风琴互斥交互别扭 [已修复]
+- **文件**: `src/react/components/Input/Toolbar.tsx:151-153`
+- **修复内容**: `toggleSection` 已改为可同时展开多个 section（ Agents / Tools / Templates 互不干扰）。
+- **验证方法**: 同时展开 Agents + Tools + Templates，确认互不影响。
+
+#### IMP-3 消息操作按钮不对称 + edit 功能未暴露 [已修复]
+- **文件**: `src/react/components/AgentRun/UserRequest.tsx`, `ModelResponse.tsx`
+- **修复内容**: 用户消息 hover 已显示 edit 按钮，点击后消息变为可编辑文本框，编辑完成后保存到后端。
+- **验证方法**: hover 用户消息 → 点击 edit → 修改内容 → 确认保存。
 
 ---
 
@@ -76,12 +97,6 @@
 
 ### P1 — 宿主容错与资源节俭风险（近期修复）
 
-#### BUG-4 `onOpenFilePathPicker` 静默失败
-- **文件**: `src/react/components/Input/ChatInput.tsx:222-250`
-- **违反要求**: 第 2 条（宿主容错，禁止未捕获异常）+ 第 5 条（权限检查）
-- **问题**: bridge 未 ready 时直接 return，用户点击 `+` 按钮**完全无反应**
-- **验证方法**: 在 iframe 未初始化完成时点击 + 按钮
-
 #### BUG-5 `runningInIframe()` 判断不一致
 - **文件**: `src/react/components/Input/useInputAttachments.ts`
 - **违反要求**: 第 2 条（宿主容错，模式适配）
@@ -107,16 +122,6 @@
 - **文件**: `src/react/components/HomePage.tsx`
 - **违反要求**: 第 6 条（视觉融合，让用户感知完整功能）
 - **问题**: 首页只展示 4 个快捷卡片，但 `/` 命令有 10+ 个。slash hint 只显示一次
-
-#### IMP-2 Toolbar 手风琴互斥交互别扭
-- **文件**: `src/react/components/Input/Toolbar.tsx:151-153`
-- **违反要求**: 第 6 条（UI 一致性，符合用户预期）
-- **问题**: Agents / Tools / Templates 同时只能展开一个。浏览 Tools 时想切 Agent 必须收起 Tools
-
-#### IMP-3 消息操作按钮不对称 + edit 功能未暴露
-- **文件**: `src/react/components/AgentRun/UserRequest.tsx`, `ModelResponse.tsx`
-- **违反要求**: 第 8 条（功能正确性，已有能力应暴露）
-- **问题**: 用户消息只有 copy，助手消息有 copy/source/regenerate/save-as-note。后端 `updateMessage` 已实现，UI 没有 edit 入口
 
 #### IMP-4 搜索高亮 2 秒闪现太短
 - **文件**: `src/react/hooks/useSessionManager.ts:873`
@@ -710,12 +715,12 @@ const isUndoDisabled = undoing || undoState.depth === 0;
 
 | 阶段 | 验收项数 | 核心验收标准 |
 |------|----------|--------------|
-| 1 | 3 | 零残留、零竞态、有提示 |
+| 1 | 2 | 零残留、零竞态 |
 | 2 | 4 | 模式统一、滚动流畅、有确认、渲染优化 |
-| 3 | 5 | 功能可发现、操作可预期、反馈及时 |
+| 3 | 3 | 功能可发现、操作可预期、反馈及时 |
 | 4 | 5 | 类型安全、职责清晰、命名自文档化 |
 
-**总验收项**: 17 项
+**总验收项**: 14 项
 
 ---
 

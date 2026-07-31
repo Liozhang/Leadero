@@ -32,7 +32,7 @@ CrossSoulValidator       — peer-reviewer 灵魂审核整份报告
 CorrectionLoop           — 审核结果转为修订建议（以 warning 呈现）
 ```
 
-> **注意**：深度研究不复用 AgentEngine 的 CitationVerifier / ClaimSourceVerifier，因为 pipeline 在 `buildResult` 阶段运行自己更贴合管线的 `verifyCitations`（三级：无效 itemId / 未读源 / 低相似度）。MetadataVerifier 是同步、只读、零 LLM 成本的，因此即使在深度研究中也始终运行——它是唯一能拏捏造标题/年份的机制。
+> **注意**：深度研究不复用 AgentEngine 的 CitationVerifier / ClaimSourceVerifier，因为 pipeline 在 `buildResult` 阶段运行自己更贴合管线的 `verifyCitations`（三级：无效 itemId / 未读源 / 低相似度）。MetadataVerifier 是同步、只读、零 LLM 成本的，因此即使在深度研究中也始终运行——它是唯一能捏造标题/年份的机制。
 
 ---
 

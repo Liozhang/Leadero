@@ -25,7 +25,6 @@
 
 | Soul ID | 名称 | 专长 |
 |---|---|---|
-| `methodology-consultant` | Methodology Consultant | 统计与方法论：检查假设前提，警告 p-hacking 和 HARKing |
 | `organization-master` | Organization Master | 文献库整理：诊断文献库健康，合并重复，规范化元数据 |
 
 ### 阅读与学习
@@ -57,7 +56,7 @@
 |---|---|---|
 | `user-memory` | User Memory | 个人知识管理：记住你的偏好、研究兴趣和工作习惯，供其他 Soul 调用 |
 
-> **说明**：Academic Brain（知识图谱）、Deep Research（深度研究）、Domain Discovery（领域发现）是功能特性而非 Soul，它们通过 `ResearchOrchestrator` 和 `DomainDiscoveryEngine` 实现，调用时使用独立 Agent 实例。详见 [Deep Research](deep-research.md)、[Domain Discovery](domain-discovery.md)、[Academic Agent Harness Architecture](design/academic-agent-harness-architecture.md)。
+> **说明**：Academic Brain（知识图谱）、Deep Research（深度研究）、Domain Discovery（领域发现）是功能特性而非 Soul，它们通过 `PipelineEngine` 和 `DiscoveryEngine` 实现，调用时使用独立 Agent 实例。详见 [Deep Research](deep-research.md)、[Domain Discovery](domain-discovery.md)、[Academic Agent Harness Architecture](architecture.md#academic-agent-harness)。
 
 ## Soul 的隔离记忆
 

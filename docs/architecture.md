@@ -11,9 +11,8 @@ leadero/
 │   ├── content/
 │   │   ├── icons/            # 图标资源
 │   │   ├── css/              # 样式文件
-│   │   ├── skills/           # 技能文档 (10)
-│   │   ├── souls/            # Soul 定义 (13)
-│   │   ├── prompts/          # 提示词模板 (27)
+│   │   ├── souls/            # Soul 定义 (15)
+│   │   ├── prompts/          # 提示词模板 (25)
 │   │   └── format-templates/ # 引用格式模板 (5)
 │   └── locale/               # 本地化 (zh-CN/zh-TW/en-US)
 ├── src/                      # TypeScript 源码
@@ -25,16 +24,14 @@ leadero/
 │   │   ├── ai/               # AI Provider 注册
 │   │   ├── context/          # 上下文管理
 │   │   ├── soul/             # Soul 人格系统
-│   │   ├── skill/            # Skill 系统 (180 builtin)
+│   │   ├── tool/             # 工具系统 (194 builtin tools, 68 handler modules)
 │   │   ├── memory/           # 双层记忆系统
 │   │   ├── mcp/              # MCP 客户端
 │   │   ├── research/         # Deep Research 任务管线
 │   │   ├── pipeline/         # Pipeline Engine + StateBuilder + Persistence
 │   │   ├── brain/            # 知识提取与图谱（含 BeliefRevisor/EvidenceChain）
 │   │   ├── validation/       # 验证系统 (CrossSoulValidator, CorrectionLoop, parseReview)
-│   │   ├── knowledge/        # 知识代理 (KnowledgeSystem)
-│   │   ├── experience/       # 经验反思 (ExperienceReflector)
-│   │   └── ...               # 其他 35 个功能模块
+│   │   └── ...               # 其他 40+ 个功能模块
 │   ├── ui/                   # XUL UI 组件
 │   │   ├── chat/             # 聊天天窗口
 │   │   ├── brain/            # 知识面板
@@ -74,7 +71,7 @@ leadero/
 
 - **P0 验证**：CrossSoulValidator 实现跨 soul 交叉审核（peer-reviewer 灵魂）；CorrectionLoop 将审核结果转为结构化修订建议（以 warning 呈现，当前不自动回送写作 Agent）；parseReview 解析评审结构化结果；MetadataVerifier 检测捏造标题/年份（同步、只读、零 LLM 成本）
 - **P0 证据管理**：EvidenceChain 维护声明-证据双向链接，支持矛盾检测（direct / medium_conflict）与 netConfidence 计算；BeliefRevisor 消费矛盾结果并触发 brain schema v6 信念降级（active → deprecated/superseded）
-- **P0 认知连续性**：KnowledgeSystem 代理长存知识检索；ExperienceReflector 在执行结束后反思并写入 experience_log
+- **P0 认知连续性**：SessionSummarizer 在会话结束时生成摘要并写入 MemoryStore；MemoryManager 跨会话检索长期记忆，为后续任务提供上下文 continuity
 - **P1 Pipeline 工程**：Pipeline Engine 拆分为 Engine + StateBuilder + Persistence 三模块（详见下节），PipelineState 支持 checkpoint 序列化
 - **P1 Per-session 并发**：runningSessions Map 替换单布尔标志，支持同任务多 session 并行；session-level 取消与状态隔离
 - **P2 证据检索**：SemanticMemoryRetriever 扩展为证据搜索后端（详见记忆系统节）
@@ -94,7 +91,7 @@ leadero/
 
 替换原 `isRunning: boolean` 标志：
 
-- `runningSessions: Map<string, SessionState>` 按 sessionId 隔离执行上下文
+- `runningSessions: Map<string, boolean>` 按 sessionId 隔离执行上下文
 - 每个 SessionState 持有独立的 AbortController、EvidenceChain、PipelineState 引用
 - 取消操作按 sessionId 精确执行，不影响其他并发会话
 - Bridge 层通过 sessionId 路由 live progress、phase 完成事件

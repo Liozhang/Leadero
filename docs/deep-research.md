@@ -50,7 +50,7 @@ Agent 首先对你的文献库进行全景扫描，识别其中与研究问题�
    - 无效：`[[itemId:N]]` 指向的论文不在证据库中（移除并计入 confidence 损失）
    - 未读：引用的条目未被阅读工具实际读取过（移除）
    - 低相似度：声明文本与源证据摘录的 Jaccard 相似度过低（移除）
-2. **元数据验证（`MetadataVerifier`）**：同步、只读、零 LLM 成本。检测 `[[itemId:N]]` 附近的标题/年份是否与 Zotero 记录一致（标题用 trigram 相似度，年份直接比较）。这是唯一能拏捏造标题/年份的机制，因此在 review 阶段始终运行。
+2. **元数据验证（`MetadataVerifier`）**：同步、只读、零 LLM 成本。检测 `[[itemId:N]]` 附近的标题/年份是否与 Zotero 记录一致（标题用 trigram 相似度，年份直接比较）。这是唯一能捏造标题/年份的机制，因此在 review 阶段始终运行。
 3. **交叉灵魂审核（Cross-Soul Validation）**：使用 `peer-reviewer` 灵魂（与作者截然不同的认知立场）对报告整体质量、论证完整性、声明强度进行审核。审核器只能调用只读工具（`get-item-notes`、`get-pdf-text` 等），不能修改任何数据。
 
 审核完成后，**CrossSoulValidator** 产出结构化结果（findings、overallAssessment、claimCritiques）。审核结果通过 **CorrectionLoop** 转化为结构化修订建议——基于关键词匹配（非 AI 调用），支持六种操作：`add_evidence`（补强证据）、`restructure`（重组段落）、`clarify`（澄清表述）、`remove_claim`（删除无支撑声明）、`strengthen`（强化论证）、`general`（一般修订）。修订建议以 warning 形式呈现给用户作为人工修订参考，当前不会自动回送写作 Agent 执行。
@@ -72,7 +72,7 @@ LLM 的上下文窗口有限——一次对话塞不下几十篇论文的全文�
 
 ## 引用网络
 
-Depth Research 构建论文间的引用关系图：
+Deep Research 构建论文间的引用关系图：
 
 - 在调查过程中自动记录 A 引用 B、A 反驳 C 等关系
 - 用于在报告中标注"该发现后续被 X 证实/质疑"
@@ -154,4 +154,4 @@ Agent 从中断点继续，而不是从零开始重新探索整个文献库。
 
 ---
 
-> 深度研究由 `PipelineEngine` 编排，各组件协同：`EvidenceStore`（证据持久化）、`CitationNetwork`（引用图谱）、`ResearchGraphTracker`（维度归因追踪）、`CrossSoulValidator`（交叉灵魂审核）、`CorrectionLoop`（审核结果转修订指令）、`EvidenceChain`（声明-证据双向链接与矛盾检测）、`HypothesisTree`（假设分支树）、`ResearchProgressManager`（语义进度指示）、`CognitiveResumeBuilder`（中断认知恢复）。
+> 深度研究由 `PipelineEngine` 编排，各组件协同：`EvidenceStore`（证据持久化）、`CitationNetwork`（引用图谱）、`ResearchGraphTracker`（维度归因追踪）、`CrossSoulValidator`（交叉灵魂审核）、`CorrectionLoop`（审核结果转修订指令）、`EvidenceChain`（声明-证据双向链接与矛盾检测）、`HypothesisTree`（假设分支树）、`PipelineProgressManager`（语义进度指示）、`CognitiveResumeBuilder`（中断认知恢复）。

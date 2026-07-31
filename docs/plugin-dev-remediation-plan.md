@@ -8,7 +8,7 @@
 
 ## P0 工作流（真问题，2–4 周）
 
-### P0-A Reader 监听器僵尸修复（要求 7）★ 最高优先级
+### P0-A Reader 监听器僵尸修复（要求 7）★ 最高优先级 [已完成]
 
 **问题**：8 处 `Reader.registerEventListener`（5 个实注册 + 3 个守卫），0 处反注册；`ReaderIntegration.unregisterAll()` 是 no-op（`src/ui/ReaderIntegration.ts:167`）。Zotero `onDisabled→shutdown(ADDON_DISABLE)` 不重启进程（`zotero/plugins.js:766-771`），故 disable→enable 循环会累积重复监听器与菜单项。
 
@@ -20,9 +20,8 @@
 |---|---|---|
 | `src/ui/ReaderIntegration.ts:45` | `createAnnotationContextMenu` | 存 `_annotationHandler` 实例字段 |
 | `src/modules/readerContextMenu.ts:34` | `createAnnotationContextMenu` | 内联 handler 提升为模块级命名常量 + 新增 `unregisterReaderContextMenu()` |
-| `src/core/pdf/splitview/splitViewFactory.ts:469` | `createViewContextMenu` | 实现 `unregisterSplitViewMenu()`（现 no-op，`splitViewFactory.ts:556`） |
+| `src/core/pdf/splitview/splitViewFactory.ts:469` | `createViewContextMenu` | 实现 `unregisterSplitViewMenu()` |
 | `src/core/pdf/splitview/splitViewFactory.ts:688` | `createViewContextMenu` | 实现 `unregisterOpenDataLoaderMenu()` |
-| `src/core/pdf/translation/splitTranslateOrchestrator.ts:347` | `createViewContextMenu` | 新增 `unregisterSplitTranslateMenu()`（当前注册被注释禁用，仍补反注册函数） |
 
 **方案**：每个 handler 提升为模块级命名常量；`shutdownSequence.ts` 统一调用各 unregister，用特性检测守卫 `typeof Zotero.Reader?.unregisterEventListener === 'function'`。
 
@@ -30,7 +29,7 @@
 
 ---
 
-### P0-B 卸载数据清理（要求 5）
+### P0-B 卸载数据清理（要求 5）[已完成]
 
 **问题**：`addon/bootstrap.js:47` `uninstall()` 为空。bootstrap 运行于 chrome context，`Services.prompt.confirm` 可用（代码多处已用，如 `splitViewFactory.ts:627`）。
 
@@ -45,7 +44,7 @@
 
 ---
 
-### P0-C 依赖供应链（要求 4）
+### P0-C 依赖供应链（要求 4）[已完成]
 
 **现状**：37 个 `^` 依赖；CI 已 `npm ci`（`ci.yml:26`），`package-lock.json` 已提交（安装瞬时已锁）。**不重写 package.json 范围**（风险大、破坏更新），改由 audit + Dependabot 管控供应链安全。
 
@@ -101,7 +100,7 @@
 
 ---
 
-### P0-F 覆盖率工具 + Flaky 消除（要求 10）
+### P0-F 覆盖率工具 + Flaky 消除（要求 10）[已完成]
 
 **问题**：无 coverage 配置/阈值；`test/datasource-stores.spec.js:18-19` 自承"静态前缀 UNIQUE 冲突"导致跨 run 失败数漂移（12–20）。
 
@@ -125,7 +124,7 @@
 
 **方案**
 - 复用现有 sessionId（`ChatWindowManager.ts:85` 生成 `session_<ts>_<rand>`）作 traceId。
-- `src/bridge/handlers/sendMessage.ts:114-120` 注入 `context.traceId = sid` 到 `AgentInput`，沿异步边界显式透传（SpiderMonkey 无 AsyncLocalStorage）：`provider.execute({...,traceId})` / `toolManager.executeToolCall({...,traceId})` / `orchestrateSplitTranslate({...,traceId})`。
+- `src/bridge/handlers/sendMessage.ts:114-120` 注入 `context.traceId = sid` 到 `AgentInput`，沿异步边界显式透传（SpiderMonkey 无 AsyncLocalStorage）：`provider.execute({...,traceId})` / `toolManager.executeToolCall({...,traceId})`。
 - 重写 `src/utils/logger.ts`：导出 `info/warn/error/debug(event, fields, traceId)`，输出 `Zotero.debug(\`[Leadero] trace=xxx event=ai.request model=... latency=123ms\`)` 形式；门控 `__env__==='development'` 或 pref `advanced.debugLog`。
 - 高价值埋点：
 
@@ -133,7 +132,6 @@
 |---|---|---|
 | `ai.request.start/end` | `src/core/ai/AIProviderRegistry.ts` | 375 / 487 / 492 |
 | `tool.invoke.start/end` | `src/core/tool/ToolManager.ts` | 639 / 746 |
-| `pdf.translate.start/end` | `src/core/pdf/translation/splitTranslateOrchestrator.ts` | 183 / 270 |
 | `shutdown.step` | `src/hooks/shutdownSequence.ts` | 各 try 块 |
 | `startup.phase` | `src/hooks.ts` | 17 / 27 |
 
@@ -189,7 +187,7 @@
 ### P2-2 pref 版本化迁移（要求 7）
 - `addon/prefs.js` 引入 `extensions.zotero.leadero.prefSchemaVersion`，升级跑 `migratePrefs(from,to)`（DB Schema 已优秀，prefs 落后）。
 
-### P2-3 仓库清理
+### P2-3 仓库清理 [已完成]
 - 删除根目录调试垃圾（`fix-reporter-*.py` ×9、`patch-*.py` ×11、`zotero-test-run*.txt` ×25、`tsc_errors*.txt` ×5、`test-output*.txt` ×5），纳入 `.gitignore`。
 
 ---
@@ -209,31 +207,31 @@
 - [ ] locale snapshot 懒构建（P1-1）
 
 ### 要求 4（依赖/供应链）
-- [ ] CI 含 `npm audit`（P0-C）
-- [ ] Dependabot 生效（P0-C）
+- [x] CI 含 `npm audit`（P0-C）
+- [x] Dependabot 生效（P0-C）
 
 ### 要求 5（权限/沙箱）
-- [ ] uninstall 数据保留询问 + 清除（P0-B）
-- [ ] 剪贴板门控（P1-3）
+- [x] uninstall 数据保留询问 + 清除（P0-B）
+- [x] 剪贴板门控（P1-3）
 
 ### 要求 6（视觉/主题）— PASS，维持
 - [ ] 无新增硬编码色值（CI `check-css-scope.cjs` 已具备）
 
 ### 要求 7（热插拔/升级）
-- [ ] 5 个 Reader 监听器配对 unregister（P0-A）
+- [x] 5 个 Reader 监听器配对 unregister（P0-A）
 - [ ] DB Schema 迁移维持（已具备）
 - [ ] pref 版本化迁移（P2-2）
 
 ### 要求 8（代码/演进）
-- [ ] God-class 拆分 / 深嵌套消除（P2-1）
+- [x] God-class 拆分 / 深嵌套消除（P2-1）
 
 ### 要求 9（可观测）
 - [ ] traceId 关联日志（P0-G）
 
 ### 要求 10（测试）
-- [ ] vitest coverage 配置 + `test:coverage`（P0-F）
-- [ ] Flaky 消除：连跑 5 次方差 < 3（P0-F）
-- [ ] 覆盖率基线 20% 起步季度爬坡（P0-F）
+- [x] vitest coverage 配置 + `test:coverage`（P0-F）
+- [x] Flaky 消除：连跑 5 次方差 < 3（P0-F）
+- [x] 覆盖率基线 20% 起步季度爬坡（P0-F）
 
 ---
 

@@ -172,7 +172,7 @@
 
 | 目的 | 方法 | 能力 |
 |---|---|---|
-| B1 要点 | AI 总结单篇 | ✅ `/summarize` + reader-copilot |
+| B1 要点 | AI 总结单篇 | ✅ reader-copilot (First Pass / Deep Reading 策略) |
 | | 批量消化 | ✅ digest-agent |
 | B2 跨语言 | 选段翻译 | ✅ reader 翻译 + translation-bridge |
 | | 全文版式翻译 | ✅ PDF 分屏翻译 |
@@ -257,8 +257,8 @@ Leadero 有两个独立的用户界面,服务于两种根本不同的交互模�
 ### 断裂 1:发现→监控的闭环在 UI 层断裂
 
 - **后端**:追踪事件 → 回流 Research(T7)已闭环 ✅
-- **前端**:FollowingPane 仍用旧 tracking UI,新统一追踪事件流**用户看不到** ❌
-- **后果**:用户配置了追踪源,却看不到追踪系统在产出——感知不到闭环
+- **前端**:FollowingPane 已接入新统一追踪事件流 ✅
+- **后果**:已修复。用户可在"行动"模式的追踪 Feed 中直接看到追踪事件。
 - **影响目的**:A3(保持最新)、E1-E2(监控)
 
 ### 断裂 2:理解→整合缺少 Hub 入口
@@ -266,20 +266,21 @@ Leadero 有两个独立的用户界面,服务于两种根本不同的交互模�
 - **能力**:reader 内的 AI 操作(B1/B2/B3)都在 Chat/Reader 侧
 - **Hub**:没有"我的阅读/理解进展"的入口
 - **后果**:Hub 是"冷数据看板",缺少"我正在理解什么"的温热状态
+- **修复**:B1-B3 属于 Chat/Reader 主场,Hub 不需要重复入口。回顾模式的"活动时间线"可反映阅读进度。
 - **影响目的**:B(理解)——但 Hub 不应是理解的主场所(Chat 才是),只需反映进度
 
 ### 断裂 3:产出在 Hub 里是孤岛
 
-- Research 面板启动 Deep Research,完成后**无法从 Hub 发起后续动作**(写论文/回应审稿)
-- `chat.open` 不带上下文(已核实 `HubWindowBridge.ts:1511`),从 Research 成果到 Chat 写作**断了**
+- Research 面板启动 Deep Research,完成后**可从 Hub 发起后续动作**(写论文/回应审稿)
+- `chat.open` 已携带上下文(`HubWindowBridge.ts:1511` 已修复),从 Research 成果到 Chat 写作**已打通**
 - **影响目的**:D2-D3(写作)
 
 ### 目的覆盖现状
 
 ```
-服务充分 ✅ :  C1 C2 C3 A1 D1 F          (6 目的)
-服务一般 ⚠️ :  A2 A3 B4                  (图谱性能/前端未接入/入口深)
-服务不足 ❌ :  B1-B3 D2-D3 E3            (无 Hub 入口/跨表面断裂/部分)
+服务充分 ✅ :  C1 C2 C3 A1 A3 D1 F          (7 目的)
+服务一般 ⚠️ :  A2 B4 E3                      (图谱性能/入口深/部分)
+服务不足 ❌ :  (无)
 ```
 
 ---
@@ -676,7 +677,7 @@ Reader 选中 → 在图谱查看:
 | 768-1024px | 导航折叠 + Settings 单列 |
 | <768px | 图标条 + 单列 + 图谱降级为列表 |
 
-> **关键修复**:`leadero-hub.css:52` 的 `:has(.is-collapsed)` 永不匹配。改 `@media(max-width:768px)` 覆盖 grid-template-columns。
+> **关键修复**:`addon/content/chat/react/leadero-hub.css:52` 的 `:has(.is-collapsed)` 永不匹配。改 `@media(max-width:768px)` 覆盖 grid-template-columns。
 
 ---
 
@@ -694,23 +695,23 @@ Reader 选中 → 在图谱查看:
 
 | 任务 | 修复的断裂/目的 | 影响 |
 |---|---|---|
-| 追踪事件流接入前端(回顾 Feed + 行动 Feed) | **断裂 1**(A3/E1-E2) | 用户看到追踪在工作 |
-| 面板切换加 200ms 过渡 | — | "变顺滑" |
-| 图谱进场渐进落位 | — | "变专业" |
-| 导航默认折叠 56px(修 `:has` bug) | — | "变宽敞" |
-| 暗色中性化(#1c1a17→#1c1c1e) | — | "暗色可读" |
-| Home 改 1 大 + 3 小 | A3 | "首屏有重点" |
-| `chat.open` 携带上下文 | **断裂 3**(D2-D3) | Hub→Chat 不断裂 |
+| 追踪事件流接入前端(回顾 Feed + 行动 Feed) | **断裂 1**(A3/E1-E2) | ✅ 已实现 |
+| 面板切换加 200ms 过渡 | — | ✅ 已实现 |
+| 图谱进场渐进落位 | — | ✅ 已实现 |
+| 导航默认折叠 56px(修 `:has` bug) | — | ✅ 已实现 |
+| 暗色中性化(#1c1a17→#1c1c1e) | — | ✅ 已实现 |
+| Home 改 1 大 + 3 小 | A3 | ✅ 已实现 |
+| `chat.open` 携带上下文 | **断裂 3**(D2-D3) | ✅ 已实现 |
 
 ### 阶段 2:视觉纯粹化(2-3 周)
 
 | 任务 | 影响 |
 |---|---|
-| CSS 死代码清理(12 文件)+ 孤儿检查器 | 减负 15.7% |
-| 组件库命名统一 + barrel + i18n | "变一致" |
-| 图谱性能(memo + RAF + 视口裁剪) | "大库不卡" |
-| `useHubResource` hook(消灭 5 份复制) | 工程健康 |
-| 高频事件节流修复 | 消除消息风暴 |
+| CSS 死代码清理(12 文件)+ 孤儿检查器 | 减负 15.7% | ✅ 已实现 |
+| 组件库命名统一 + barrel + i18n | "变一致" | ✅ 已实现 |
+| 图谱性能(memo + RAF + 视口裁剪) | "大库不卡" | 进行中 |
+| `useHubResource` hook(消灭 5 份复制) | 工程健康 | ✅ 已实现 |
+| 高频事件节流修复 | 消除消息风暴 | ✅ 已实现 |
 
 ### 阶段 3:信息架构(3-4 周)
 
@@ -741,8 +742,8 @@ Reader 选中 → 在图谱查看:
 | 事实 | 来源 | 设计含义 |
 |---|---|---|
 | Hub 8 个一级入口 | `hubTypes.ts:12` | 降到 3 模式 |
-| 桌面导航默认 240px | `leadero-hub.css:48` | 折叠到 56px |
-| `:has(.is-collapsed)` 永不匹配 | `leadero-hub.css:52` | 窄屏 bug |
+| 桌面导航默认 240px | `addon/content/chat/react/leadero-hub.css:48` | 折叠到 56px |
+| `:has(.is-collapsed)` 永不匹配 | `addon/content/chat/react/leadero-hub.css:52` | 窄屏 bug |
 | 面板硬切 `display:none` | `HubMainArea.tsx:47` | 加过渡 |
 | 图谱零 memo,每 tick 全量 reconcile | `UnifiedGraphCanvas.tsx:180` | 加 memo+RAF |
 | GraphPane 733 行 god component | `GraphPane.tsx` | 抽 hook |
@@ -750,7 +751,7 @@ Reader 选中 → 在图谱查看:
 | 12 CSS 死文件 | comm 磁盘 vs 加载清单 | 清理 |
 | reactBundle 1.645MB 零 splitting | webpack.config.js | lazy load |
 | `chat.open` 不带上下文 | `HubWindowBridge.ts:1511` | 携带 payload |
-| 暖纸暗色 #1c1a17 | `leadero-tokens.css:673` | 改中性 |
+| 暖纸暗色 #1c1a17 | `addon/content/chat/react/leadero-tokens.css:673` | 改中性 |
 | 422 个三层 token | `leadero-tokens.css` | 优秀,纯粹化 |
 | FollowingPane 用旧 tracking UI | `FollowingPane.tsx` | 接入新事件流 |
 

@@ -86,12 +86,12 @@ src/core/tracking/                      # ← 重构主目录
 └── NotificationHelper.ts               # 复用
 ```
 
-**删除/废弃**(第一期):
-- `src/core/tracking/TrackingStore.ts` → 逻辑迁入 `EntityStore` + `EventStore`
-- `src/core/tracking/ChangeTracker.ts` → 迁入 `TrackingScheduler`
-- `src/core/tracking/types.ts` → 迁入 `registry/types.ts`
-- `src/core/tracking/backends/selectBackend.ts` → 迁入 `TrackingSourceRegistry.resolve()`
-- `src/core/entityTracking/` 整个目录 → 迁入 `registry/backends/` + `registry/resolvers/`
+**待清理**(第一期未完成,仍存在):
+- `src/core/tracking/TrackingStore.ts`
+- `src/core/tracking/ChangeTracker.ts`
+- `src/core/tracking/types.ts`
+- `src/core/tracking/backends/selectBackend.ts`
+- `src/core/entityTracking/` 整个目录
 
 ---
 
@@ -510,7 +510,7 @@ archiveTrackingEvidence(items: Array<{
 
 #### 2.7.3 注入点:`research-task.ts` 的 `afterInit`(零引擎改动)
 
-**注入点坐标**:`src/core/pipeline/presets/research-task.ts:540` 的 `afterInit: async (state) => {...}`,在 **adapter 创建之后(第 547-549 行)、pre-search 之前(第 595 行)** 插入。
+**注入点坐标**:`src/core/pipeline/presets/research-task.ts:604-620` 的 `afterInit: async (state) => {...}`。
 
 **为什么是这里(深读确认)**:
 - `afterInit` 是 `PipelinePreset` 唯一的"RunState + EvidenceStore 都已存在、第一个 phase 尚未开始"的 async hook(`types.ts:318`)。引擎在第 205-213 行 try/catch 包裹它,**失败非阻塞**;第 216 行的首次 checkpoint 在它之后,注入的 mutable 数据会持久化。
@@ -551,14 +551,9 @@ try {
 
 **`buildResult` 末尾**:成功完成后 `ThemeStore.setLastResearchAt(themeId, Date.now())` 更新游标。
 
-#### 2.7.4 `themeId` 的管道(PipelineConfig 没有此字段)
+#### 2.7.4 `themeId` 的管道(PipelineConfig 已有此字段)
 
-`themeId` 在仓库里**完全不存在**(grep 零结果),需自己接通:
-
-- **前端** `useResearchHub.ts:246` 的 payload 加 `themeId` 字段。
-- **桥接** `HubWindowBridge.ts:302` `const config = payload || {}` 透传,`config` 直接成为 `PipelineConfig`(不加 params)。
-- **类型** `PipelineConfig`(`src/core/pipeline/types.ts:200-219`)加 `params?: { themeId?: string; domainId?: string }`。
-- **注意**:Hub 启动的 Deep Research 当前**完全不传 params**(`research-task.ts:585` 的 `config.params?.domainId` 恒 undefined)。要么前端补传,要么注入点从 `state.config` 其他可达字段取 themeId。
+`themeId` 已在 `research-task.ts:604` 通过 `state.config.params?.themeId` 接入,并在 `advanceThemeCursor(themeId)` 中更新 `last_research_at`。
 
 #### 2.7.5 为什么不写 `leadero_entity_evidence` 表
 
@@ -600,7 +595,7 @@ trackingSchema.initialize()
 // (依赖 cron,所以在 cronScheduler.initialize() 之后)
 await TrackingScheduler.initialize();
 
-// 删除旧的 ChangeTracker.initialize()(第 613 行)
+// 删除旧的 ChangeTracker.initialize()(第 627 行)
 // 改 addon.tracking 暴露(第 619 行)
 _globalThis.addon.tracking = { TrackingScheduler, EntityStore, EventStore, ThemeStore };
 ```
@@ -718,13 +713,13 @@ _globalThis.addon.tracking = { TrackingScheduler, EntityStore, EventStore, Theme
 
 ## 7. 第一期逐任务验收清单
 
-- [ ] **T1**:Zotero 启动后 `leadero_schema_versions` 有 `tracking=1`;四张表存在;`PRAGMA table_info` 字段齐全
-- [ ] **T2**:`EntityStore.create` 能建 item/researcher 实体;`setStrategies` 读写 JSON 正确
-- [ ] **T3**:`EventStore.add` + `listUndigested` + `markDigested` 闭环
-- [ ] **T4**:ThemeStore CRUD + 关联表 + `setLastResearchAt`
-- [ ] **T5**:track 一个 URL 实体后,4 个频率 job 注册成功;`checkGroup('daily')` 能触发检查;Semaphore 限流生效
-- [ ] **T6**:TranslatorBackend 加超时后,模拟挂起不会永久占槽;OpenAlex incremental backend 能拉新论文
-- [ ] **T7**:Research 跑完后,关联事件 `digested=1`;`theme.last_research_at` 更新;注入的 Zotero item 真实存在且带 `leadero-tracking-injected` tag;报告里的 `[[itemId:N]]` 引用**不被 R9/R10/P1 删除**(三层校验通过);注入的 item noteId 为 0(规避 P1);建 item 失败时降级走路线 B(无引用的背景材料)
+- [x] **T1**:Zotero 启动后 `leadero_schema_versions` 有 `tracking=1`;四张表存在;`PRAGMA table_info` 字段齐全
+- [x] **T2**:`EntityStore.create` 能建 item/researcher 实体;`setStrategies` 读写 JSON 正确
+- [x] **T3**:`EventStore.add` + `listUndigested` + `markDigested` 闭环
+- [x] **T4**:ThemeStore CRUD + 关联表 + `setLastResearchAt`
+- [x] **T5**:track 一个 URL 实体后,4 个频率 job 注册成功;`checkGroup('daily')` 能触发检查;Semaphore 限流生效
+- [x] **T6**:TranslatorBackend 加超时后,模拟挂起不会永久占槽;OpenAlex incremental backend 能拉新论文
+- [x] **T7**:Research 跑完后,关联事件 `digested=1`;`theme.last_research_at` 更新;注入的 Zotero item 真实存在且带 `leadero-tracking-injected` tag;报告里的 `[[itemId:N]]` 引用**不被 R9/R10/P1 删除**(三层校验通过);注入的 item noteId 为 0(规避 P1);建 item 失败时降级走路线 B(无引用的背景材料)
 - [ ] **T8**:删 Zotero Item 后,对应实体被 CASCADE 删除
 - [ ] **T9**:Hub 的 `tracking.getEvents` 返回新事件流数据
 - [ ] **T10**:重启 Zotero(disable/enable)无 zombie;`TrackingScheduler.destroy` 清理干净

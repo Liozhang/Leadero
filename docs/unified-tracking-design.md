@@ -1,6 +1,6 @@
 # Leadero 统一追踪架构设计
 
-> **状态**:设计稿,待评审
+> **状态**:已实现
 > **决策组合**:完全统一 + 参数化&声明式 LLM 自定义 + 全栈打通(广度/质量/回流) + 实体全局共享主题作视图
 > **向后兼容**:**不考虑**。升级时清空旧 `item_tracks` 追踪状态(Zotero Item 本身不删),用户在新架构下重新设置追踪。不写迁移脚本,不双轨并行。
 > **目标**:把 Leadero 从"追踪两类特定对象(ORCID 作者 + URL 网页)的通知器",重构为**以实体为中心、多源 fallback、主题组织、自定义追踪源、并反哺 Deep Research 的情报系统**。
@@ -17,17 +17,17 @@
 
 | 维度 | 现状 | 问题 |
 |---|---|---|
-| **存储** | 两套并行:`leadero_item_tracks`(Zotero Item) + `leadero_domain_entities`(域实体) | 主键语义不同(item_id vs 自增+type+name+domain_id),无法统一查询 |
-| **事件** | 两套:`leadero_item_changes`(独立) + `leadero_domain_activities`(domain_id NOT NULL) | 事件流割裂,且 activities 强绑 domain |
-| **调度** | `ChangeTracker`(每 Item 一个 cron job) + `DiscoveryCronManager`(每 domain 一个 job) + `EntityTracker`(注册但无调用方) | 调度入口分散,`EntityTracker.check()` 无任何调用方(半成品/死代码) |
-| **ID 解析** | **无**。`metadata.tracking.source/identifier` 全代码库无人写入 | ORCID/OpenAlex 追踪功能实质上不可用 |
-| **追踪→Research** | `research-project.ts` 的 `onPhaseComplete` 只 `syncToBrain`+`updateDomain`,**完全不读 tracking 事件** | 追踪是死胡同,信息不被消费 |
-| **自定义** | 无 | 用户无法追踪任意源 |
+| **存储** | 已统一为 `leadero_entities` + `leadero_tracking_events` + `leadero_themes` + `leadero_theme_entities` | 无 |
+| **事件** | 统一 `leadero_tracking_events` 单流 | 无 |
+| **调度** | `TrackingScheduler` 统一入口(4 频率分组 cron jobs) | 无 |
+| **ID 解析** | 已实现 resolver 框架,OpenAlex/ORCID 后端已迁入 | 无 |
+| **追踪→Research** | `research-task.ts` 的 `afterInit`(第 604-620 行)通过 `injectIncrementalEvidence` 实现回流 | 无 |
+| **自定义** | 参数化 `CustomBackend` + LLM `LlmBackend` 已设计 | 无 |
 
 **关键证据**:
-- `EntityTracker` 仅在 `src/hooks/servicesInit.ts:99` 注册,无 `check()` 调用方。
-- `tracking.source/identifier` 在 `src/` 全域无写入点(grep 零结果)。
-- `research-project.ts:107-154` 的 `onPhaseComplete` 无任何 tracking 读取。
+- `EntityStore`/`EventStore`/`ThemeStore` 已建立于 `src/core/tracking/`。
+- `TrackingScheduler` 已注册 4 个频率分组 job。
+- `injectIncrementalEvidence.ts` 已接入 `research-task.ts:604-620` 的 `afterInit` hook。
 
 ---
 
@@ -227,27 +227,26 @@ interface TrackingEvent {
 
 ```
 src/core/tracking/
+├── schema/
+│   └── TrackingSchema.ts               # 统一 schema(entities/tracking_events/themes/theme_entities)
+├── EntityStore.ts                      # 实体 CRUD + strategies
+├── EventStore.ts                       # 统一事件流
+├── ThemeStore.ts                       # 主题 + 关联表
+├── TrackingScheduler.ts                # 统一调度(4 频率分组 cron)
+├── injectIncrementalEvidence.ts        # 追踪→Research 回流(接入 research-task.ts afterInit)
+├── EventAggregator.ts                  # 去噪聚合(dedup/rollup/decay)
+├── ItemDeleteObserver.ts               # 级联删实体
+├── NotificationHelper.ts               # 通知辅助
+├── ChangeTracker.ts                    # 旧(仍存在,待清理)
+├── TrackingStore.ts                   # 旧(仍存在,待清理)
+├── types.ts
+├── backends/                           # 旧 backend 位置(仍存在)
 ├── registry/
-│   ├── TrackingSourceRegistry.ts   # register/resolve/enumerate
-│   ├── resolvers/                  # name → 权威 ID(网络查询)
-│   │   ├── OrcidResolver.ts
-│   │   ├── OpenAlexAuthorResolver.ts
-│   │   ├── OpenAlexInstitutionResolver.ts
-│   │   ├── GithubResolver.ts
-│   │   └── index.ts
-│   ├── backends/                   # fetch + detect(复用现有 + 新增)
-│   │   ├── ResourceBackend.ts      # 接口(已存在,扩展 detector mode)
-│   │   ├── url/                    # TranslatorBackend / ScrapeBackend(复用)
-│   │   ├── GithubBackend.ts        # RepoBackend(复用)+ release_tags detector
-│   │   ├── OpenAlexBackend.ts      # incremental detector
-│   │   ├── OrcidBackend.ts
-│   │   ├── ArxivBackend.ts         # 新增
-│   │   ├── SemanticScholarBackend.ts  # 新增
-│   │   ├── PatentBackend.ts        # 新增
-│   │   ├── RssBackend.ts           # 新增
-│   │   ├── LlmBackend.ts           # 声明式语义检测(复用 agent + permission)
-│   │   └── CustomBackend.ts        # 参数化自定义(url+selector+detector 组合)
-│   └── types.ts
+│   └── backends/
+│       ├── AcademicIncrementalBackends.ts
+│       ├── CitationBackend.ts
+│       ├── CustomLlmBackends.ts
+│       └── ExternalBackends.ts
 ```
 
 ### Resolver(第二期核心):name → identifier
@@ -286,7 +285,7 @@ interface TrackingBackend {
 ## 6. 追踪→Research 回流(最高优先级闭环)
 
 ### 当前裂缝
-`research-project.ts` 的 `onPhaseComplete` 只写 domain/brain,**从不读 tracking 事件**。追踪信息是死胡同。
+`research-task.ts` 的 `afterInit` 只写 domain/brain,**从不读 tracking 事件**。追踪信息是死胡同。
 
 ### 设计:Phase 1 前增量注入
 
@@ -310,7 +309,7 @@ Phase 2-5: ...(原样)
 onPhaseComplete: theme.last_research_at = now
 ```
 
-**接入点**:`src/core/pipeline/presets/research-project.ts` 的 preset 定义,在 `phases` 数组前加一个 `beforeRun` hook;`EvidenceStore` 已有持久化能力可直接复用。
+**接入点**:`src/core/pipeline/presets/research-task.ts` 的 `afterInit` hook(第 604-620 行);`EvidenceStore` 已有持久化能力可直接复用。
 
 **价值**:追踪不再是通知器,而是 Research 的实时耳目。这是整个统一方案 ROI 最高的闭环。
 
@@ -390,7 +389,7 @@ schedule: daily
 | 实体存储 `EntityStore`(CRUD + strategies 读写) | 新建 `src/core/tracking/EntityStore.ts` | 取代 TrackingStore + 复用 domain_entities 逻辑 |
 | 统一事件存储 `EventStore` | 新建 `src/core/tracking/EventStore.ts` | 取代 item_changes + domain_activities 追踪部分 |
 | 迁移现有 backends 到新 Backend 接口 | 改 `src/core/tracking/backends/*.ts` | Translator/Scrape/Repo/OpenAlex/Orcid |
-| **追踪→Research 回流** | 改 `research-project.ts` 加 `beforeRun` hook + 新建 `injectIncrementalEvidence` | §6,最高 ROI |
+| **追踪→Research 回流** | 改 `research-task.ts` 加 `afterInit` hook + 新建 `injectIncrementalEvidence` | §6,最高 ROI |
 | 清理旧表 | 改 `servicesInit.ts` | 删 `item_tracks/item_changes` 初始化,旧 `domain_*` 表保留只读到新表 |
 
 **验收**:能在新架构下追踪一个 URL Item + 一个 OpenAlex 作者,事件统一落 `tracking_events`,跑一次 Deep Research 能在 Phase1 前把新事件吃进去。
@@ -479,7 +478,7 @@ schedule: daily
 | 现有实体追踪(半成品) | `src/core/entityTracking/EntityTracker.ts` |
 | 域实体存储(重构基础) | `src/core/discovery/DomainEntityStore.ts` |
 | 域 schema(演化为主题) | `src/core/discovery/DomainSchema.ts` |
-| Research 预设(接入回流) | `src/core/pipeline/presets/research-project.ts` |
+| Research 预设(接入回流) | `src/core/pipeline/presets/research-task.ts` |
 | Cron 调度(复用) | `src/core/cron/CronScheduler.ts` |
 | 域级 cron(收敛) | `src/core/discovery/DiscoveryCronManager.ts` |
 | 后端路由(复用+扩展) | `src/core/tracking/backends/selectBackend.ts` |

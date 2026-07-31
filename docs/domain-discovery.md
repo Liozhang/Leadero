@@ -74,4 +74,4 @@ Domain Discovery 不是一次性的。通过 `DiscoveryCronManager`，你可以�
 
 ---
 
-> Domain Discovery 由 `DomainDiscoveryEngine` 驱动，`DiscoveryCronManager` 管理定时调度。分析结果持久化供跨会话查询。
+> Domain Discovery 由 `DiscoveryEngine` 驱动，`DiscoveryCronManager` 管理定时调度。分析结果持久化供跨会话查询。
