@@ -15,7 +15,7 @@ import { truncate } from "../../utils/truncate";
 export type PermissionDecision = "block" | "allow_once" | "allow_session";
 
 export interface WhitelistEntry {
-  pattern: string;   // e.g. "python:*", "powershell:Get-*"
+  pattern: string; // e.g. "python:*", "powershell:Get-*"
 }
 
 // ── PermissionManager ────────────────────────────────────
@@ -25,10 +25,18 @@ export class PermissionManager {
   /** Session-scoped permission cache: sessionId → set of allowed patterns */
   private sessionAllowCacheBySession: Map<string, Set<string>> = new Map();
   /** The active session ID for cache scoping */
-  private activeSessionId: string = '';
-  /** Agent-specific permission overrides for the current execution */
-  private agentAutoApprove: Set<string> | null = null;
-  private agentAlwaysConfirm: Set<string> | null = null;
+  private activeSessionId: string = "";
+  /**
+   * Agent-specific permission overrides, stored as a stack so parent and child
+   * agent executions (sub-agents) don't clobber each other. Each setAgentPermissions
+   * call pushes a layer; clearAgentPermissions pops it, restoring the previous layer.
+   * This is necessary because AgentEngine (parent) and AgentOrchestrator (sub-agent)
+   * share the same PermissionManager singleton.
+   */
+  private agentPermissionStack: Array<{
+    autoApprove: Set<string> | null;
+    alwaysConfirm: Set<string> | null;
+  }> = [];
 
   /** Read-only tool patterns that are safe to auto-approve. */
   private static readonly AUTO_APPROVE_PATTERNS: RegExp[] = [
@@ -175,7 +183,10 @@ export class PermissionManager {
   async checkToolApproval(
     skillId: string,
     argsJson: string,
-    uiCallback?: (skillId: string, argsSummary: string) => Promise<PermissionDecision>,
+    uiCallback?: (
+      skillId: string,
+      argsSummary: string,
+    ) => Promise<PermissionDecision>,
   ): Promise<boolean> {
     // 0. Bypass mode — user-configured, skips all subsequent checks.
     // Semantics is driven by security.bypassModeKind:
@@ -184,18 +195,25 @@ export class PermissionManager {
     // An empty whitelist under "whitelist" mode means NOTHING is bypassed
     // (it must NOT silently upgrade to "bypass all" — that would be a security drift).
     if (getPref("security.bypassMode") === true) {
-      const kind = getPref("security.bypassModeKind") === "all" ? "all" : "whitelist";
+      const kind =
+        getPref("security.bypassModeKind") === "all" ? "all" : "whitelist";
       if (kind === "all") {
-        Zotero.debug(`[Leadero Security] bypass active (mode=all) for tool: ${skillId}`);
+        Zotero.debug(
+          `[Leadero Security] bypass active (mode=all) for tool: ${skillId}`,
+        );
         return true;
       }
       const whitelistRaw = getPref("security.bypassWhitelist") ?? "[]";
       let parsed: string[] | undefined;
-      try { parsed = JSON.parse(whitelistRaw); } catch {
+      try {
+        parsed = JSON.parse(whitelistRaw);
+      } catch {
         // Corrupted whitelist — skip bypass, continue to normal decision chain
       }
       if (parsed?.includes(skillId)) {
-        Zotero.debug(`[Leadero Security] bypass active (mode=whitelist) for tool: ${skillId}`);
+        Zotero.debug(
+          `[Leadero Security] bypass active (mode=whitelist) for tool: ${skillId}`,
+        );
         return true;
       }
       // bypass ON but kind=whitelist and tool not listed → fall through to normal decision chain
@@ -204,9 +222,10 @@ export class PermissionManager {
     const cacheKey = `tool:${skillId}`;
 
     // 1. ALWAYS_CONFIRM enforcement — these bypass session cache
-    const isAlwaysConfirm = PermissionManager.ALWAYS_CONFIRM_PATTERNS.some(
-      (re) => re.test(skillId),
-    ) || this.agentAlwaysConfirm?.has(skillId) === true;
+    const isAlwaysConfirm =
+      PermissionManager.ALWAYS_CONFIRM_PATTERNS.some((re) =>
+        re.test(skillId),
+      ) || this.agentAlwaysConfirm?.has(skillId) === true;
 
     // 2. Session cache (exact match) — skip if always-confirm
     if (!isAlwaysConfirm && this.getSessionCache().has(cacheKey)) {
@@ -247,7 +266,10 @@ export class PermissionManager {
     // 6. Show confirmation — use in-chat UI or native dialog
     let decision: PermissionDecision;
     if (uiCallback) {
-      decision = await uiCallback(skillId, this.summarizeArgs(skillId, argsJson));
+      decision = await uiCallback(
+        skillId,
+        this.summarizeArgs(skillId, argsJson),
+      );
     } else {
       decision = this.showToolApprovalDialog(skillId, argsJson);
     }
@@ -259,23 +281,45 @@ export class PermissionManager {
         try {
           const args = JSON.parse(argsJson);
           this.getSessionCache().add(`${args.language}:*`);
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
       }
     }
 
     return decision !== "block";
   }
 
-  /** Set agent-specific permission overrides for the current execution. */
+  /** Set agent-specific permission overrides for the current execution.
+   *  Pushes onto a stack so nested executions (parent → sub-agent) each have
+   *  their own layer. clearAgentPermissions pops the top, restoring the parent's. */
   setAgentPermissions(autoApprove?: string[], alwaysConfirm?: string[]): void {
-    this.agentAutoApprove = autoApprove?.length ? new Set(autoApprove) : null;
-    this.agentAlwaysConfirm = alwaysConfirm?.length ? new Set(alwaysConfirm) : null;
+    this.agentPermissionStack.push({
+      autoApprove: autoApprove?.length ? new Set(autoApprove) : null,
+      alwaysConfirm: alwaysConfirm?.length ? new Set(alwaysConfirm) : null,
+    });
   }
 
-  /** Clear agent-specific permission overrides (call after execution ends). */
+  /** Pop the top agent permission layer, restoring the parent execution's
+   *  permissions. Safe to call when the stack is empty (no-op). */
   clearAgentPermissions(): void {
-    this.agentAutoApprove = null;
-    this.agentAlwaysConfirm = null;
+    this.agentPermissionStack.pop();
+  }
+
+  /** The current (top-of-stack) agent auto-approve set, or null if stack is empty. */
+  private get agentAutoApprove(): Set<string> | null {
+    return this.agentPermissionStack.length > 0
+      ? this.agentPermissionStack[this.agentPermissionStack.length - 1]
+          .autoApprove
+      : null;
+  }
+
+  /** The current (top-of-stack) agent always-confirm set, or null if stack is empty. */
+  private get agentAlwaysConfirm(): Set<string> | null {
+    return this.agentPermissionStack.length > 0
+      ? this.agentPermissionStack[this.agentPermissionStack.length - 1]
+          .alwaysConfirm
+      : null;
   }
 
   /** Whether a skill should be excluded from tool approval (has its own permission flow) */
@@ -326,21 +370,58 @@ export class PermissionManager {
       }
       if (args.noteId) parts.push(`Note: ${args.noteId}`);
       if (args.collectionId) parts.push(`Collection: ${args.collectionId}`);
-      if (args.collectionName) parts.push(`Collection: "${args.collectionName}"`);
+      if (args.collectionName)
+        parts.push(`Collection: "${args.collectionName}"`);
       if (args.tag) parts.push(`Tag: ${args.tag}`);
       if (args.tags && Array.isArray(args.tags)) {
         parts.push(`Tags: ${args.tags.join(", ")}`);
       }
       if (args.field) parts.push(`Field: ${args.field}`);
+      if (args.value !== undefined)
+        parts.push(`Value: "${String(args.value).slice(0, 80)}"`);
       if (args.url) parts.push(`URL: ${args.url}`);
       if (args.query) parts.push(`Query: "${String(args.query).slice(0, 80)}"`);
+      if (args.name) parts.push(`Name: "${String(args.name).slice(0, 80)}"`);
+      if (args.heading)
+        parts.push(`Heading: "${String(args.heading).slice(0, 80)}"`);
+
+      // Content / text fields — the most important thing for write approvals.
+      // Users need to see WHAT will be written/annotated/replaced, not just
+      // which item it targets.
+      const stripHtml = (s: string) => s.replace(/<[^>]+>/g, "").trim();
+      const trunc = (s: string, max = 200) =>
+        s.length > max ? s.slice(0, max) + "…" : s;
+
+      if (args.content && typeof args.content === "string") {
+        parts.push(`Content:\n${trunc(stripHtml(args.content))}`);
+      }
+      if (
+        args.text &&
+        typeof args.text === "string" &&
+        args.text !== args.content
+      ) {
+        parts.push(`Text: "${trunc(stripHtml(args.text), 150)}"`);
+      }
+      // replace-in-note / batch-replace-field: show before → after
+      if (args.search && typeof args.search === "string") {
+        parts.push(`Find: "${trunc(stripHtml(args.search), 100)}"`);
+      }
+      if (args.replace && typeof args.replace === "string") {
+        parts.push(`Replace with: "${trunc(stripHtml(args.replace), 100)}"`);
+      }
+      if (args.comment && typeof args.comment === "string") {
+        parts.push(`Comment: "${trunc(stripHtml(args.comment), 150)}"`);
+      }
+
       if (skillId === "execute-code") {
         if (args.language) parts.push(`Language: ${args.language}`);
         if (args.code) {
           // Show more of the payload (up to 500 chars) and preserve newlines
           // so users can meaningfully review multi-line scripts before approval.
           const codeText = String(args.code).trim();
-          const truncated = truncate(codeText, 500, { suffix: '\n... [truncated]' });
+          const truncated = truncate(codeText, 500, {
+            suffix: "\n... [truncated]",
+          });
           parts.push(`Code:\n${truncated}`);
         }
       }
@@ -354,7 +435,10 @@ export class PermissionManager {
   /**
    * Show a native confirmation dialog for tool-call approval.
    */
-  private showToolApprovalDialog(skillId: string, argsJson: string): PermissionDecision {
+  private showToolApprovalDialog(
+    skillId: string,
+    argsJson: string,
+  ): PermissionDecision {
     const Ci = Components.interfaces as any;
     const Services = (globalThis as any).Services as any;
 
@@ -368,11 +452,12 @@ export class PermissionManager {
 
     // Security warning for code execution — surfaces the elevated-risk nature
     // of the operation so users make an informed decision.
-    const securityWarning = skillId === "execute-code"
-      ? `\n\n⚠ WARNING: This code will run with your operating system permissions. ` +
-        `It can access, modify, or delete your files. Only approve if you understand ` +
-        `what the code does and trust the agent.\n`
-      : "";
+    const securityWarning =
+      skillId === "execute-code"
+        ? `\n\n⚠ WARNING: This code will run with your operating system permissions. ` +
+          `It can access, modify, or delete your files. Only approve if you understand ` +
+          `what the code does and trust the agent.\n`
+        : "";
 
     const message =
       `The AI agent wants to perform a write operation:\n\n` +
@@ -394,7 +479,11 @@ export class PermissionManager {
       {},
     );
 
-    const decisions: PermissionDecision[] = ["block", "allow_once", "allow_session"];
+    const decisions: PermissionDecision[] = [
+      "block",
+      "allow_once",
+      "allow_session",
+    ];
     return decisions[result] || "block";
   }
 
@@ -471,7 +560,10 @@ export class PermissionManager {
    * Show a native confirmation dialog using Services.prompt.confirmEx().
    * Returns the user's decision.
    */
-  private showConfirmDialog(language: string, displayCommand: string): PermissionDecision {
+  private showConfirmDialog(
+    language: string,
+    displayCommand: string,
+  ): PermissionDecision {
     const Ci = Components.interfaces as any;
     const Services = (globalThis as any).Services as any;
 
@@ -482,7 +574,7 @@ export class PermissionManager {
       Ci.nsIPrompt.BUTTON_POS_2 * Ci.nsIPrompt.BUTTON_TITLE_IS_STRING;
 
     // Truncate display command for readability
-    const truncated = truncate(displayCommand, 500, { suffix: '\n...' });
+    const truncated = truncate(displayCommand, 500, { suffix: "\n..." });
 
     const message =
       `Allow execution of the following ${language} code?\n\n` +
@@ -507,7 +599,11 @@ export class PermissionManager {
     );
 
     // result: 0 = Block, 1 = Allow Once, 2 = Allow for Session
-    const decisions: PermissionDecision[] = ["block", "allow_once", "allow_session"];
+    const decisions: PermissionDecision[] = [
+      "block",
+      "allow_once",
+      "allow_session",
+    ];
     return decisions[result] || "block";
   }
 }
