@@ -342,7 +342,15 @@ function rebuildHistoryWithToolContext(history: ChatMessage[]): AIMessage[] {
       result.push({ role: m.role, content: m.content });
       continue;
     }
-    const toolBlock = formatToolHistoryBlock(toolItems);
+    // Deterministic per-message cap: keep only the most recent tool calls.
+    // This is cache-friendly (always the last N for a given message) and bounds
+    // the per-message tool-history size. Overflow at conversation level is
+    // handled downstream by auto-compact.
+    const cappedToolItems =
+      toolItems.length > MAX_TOOLS_PER_MESSAGE
+        ? toolItems.slice(-MAX_TOOLS_PER_MESSAGE)
+        : toolItems;
+    const toolBlock = formatToolHistoryBlock(cappedToolItems);
     result.push({
       role: m.role,
       content: m.content + "\n" + toolBlock,
@@ -359,6 +367,14 @@ function rebuildHistoryWithToolContext(history: ChatMessage[]): AIMessage[] {
  * at the conversation level is handled downstream by auto-compact, not here.
  */
 const MAX_TOOL_RESULT_CHARS = 1500;
+
+/**
+ * Max tool calls to inject per assistant message (deterministic: always the
+ * most recent N). Bounds per-message tool-history size so a single turn with
+ * many tool calls doesn't dominate context. Cache-friendly because it's a
+ * constant — the same message always keeps the same last-N tools.
+ */
+const MAX_TOOLS_PER_MESSAGE = 8;
 
 /**
  * Format a list of tool calls (from metadata.timeline) into a structured text

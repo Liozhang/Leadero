@@ -2,6 +2,7 @@ import type { AIMessage } from "../../types/ai";
 import type { AgentInput, AgentMode } from "../../types/agent";
 import { truncate } from "../../utils/truncate";
 import { extractItemIds } from "../../utils/extractItemIds";
+import { getPref } from "../../utils/prefs";
 import chatHistoryStore from "../memory/ChatHistoryStore";
 import contextCompactor from "./ContextTruncator";
 import ContextBuilder from "./ContextBuilder";
@@ -29,7 +30,9 @@ export async function buildInitialMessages(
   let sessionSummary: string | undefined;
   if (input.context?.sessionId) {
     try {
-      const session = await chatHistoryStore.getSession(input.context.sessionId);
+      const session = await chatHistoryStore.getSession(
+        input.context.sessionId,
+      );
       if (session?.summary) sessionSummary = session.summary;
     } catch {
       // Best-effort: failure shouldn't block execution
@@ -39,7 +42,12 @@ export async function buildInitialMessages(
   const built = await ContextBuilder.buildMessages(
     soulId,
     input.conversationHistory,
-    { maxRounds: undefined, mode, customInstructions: input.customInstructions, sessionSummary },
+    {
+      maxRounds: undefined,
+      mode,
+      customInstructions: input.customInstructions,
+      sessionSummary,
+    },
   );
   const messages = built.messages;
   const systemBlocks = built.systemBlocks;
@@ -48,13 +56,20 @@ export async function buildInitialMessages(
   // compress old tool results to reclaim context space
   if (messages.length > 10 && input.context?.sessionId) {
     try {
-      const session = await chatHistoryStore.getSession(input.context.sessionId);
+      const session = await chatHistoryStore.getSession(
+        input.context.sessionId,
+      );
       if (session) {
         const gap = Date.now() - session.updatedAt;
-        if (gap > 5 * 60 * 1000) {
+        // Configurable thresholds (defaults: 5 min normal, 30 min aggressive)
+        const normalThresholdMs =
+          (getPref("context.idleCompactThresholdMin") as number) ?? 5;
+        const aggressiveThresholdMs =
+          (getPref("context.idleAggressiveThresholdMin") as number) ?? 30;
+        if (gap > normalThresholdMs * 60 * 1000) {
           contextCompactor.compact(messages, {
             iteration: 0,
-            aggressive: gap > 30 * 60 * 1000,
+            aggressive: gap > aggressiveThresholdMs * 60 * 1000,
           });
         }
       }
@@ -98,7 +113,10 @@ export async function appendUserMessageWithContext(
  * Build manifest of items seen via tools in earlier conversation rounds.
  * Appends `<items-in-context>` block to `userContent` if any items were seen.
  */
-async function injectItemsManifest(messages: AIMessage[], userContent: string): Promise<string> {
+async function injectItemsManifest(
+  messages: AIMessage[],
+  userContent: string,
+): Promise<string> {
   const seenItemIds = new Set<number>();
   for (const m of messages) {
     if (m.role !== "tool") continue;
@@ -119,20 +137,27 @@ async function injectItemsManifest(messages: AIMessage[], userContent: string): 
   if (seenItemIds.size === 0) return userContent;
 
   const manifestLines = [`\n\n<items-in-context>`];
-  manifestLines.push(`Items already retrieved this session (use these IDs for citations):`);
+  manifestLines.push(
+    `Items already retrieved this session (use these IDs for citations):`,
+  );
   let addedCount = 0;
+  const MAX_MANIFEST_ITEMS = 30;
   for (const id of seenItemIds) {
-    if (addedCount >= 15) break; // Budget limit
+    if (addedCount >= MAX_MANIFEST_ITEMS) break; // Budget limit
     try {
       const item = Zotero.Items.get(id);
       if (item) {
-        const title = item.getField('title');
-        const creator = item.getField('firstCreator');
-        const year = (item.getField('date') || '').match(/\d{4}/)?.[0] || '';
-        manifestLines.push(`- [[itemId:${id}]] ${creator} (${year}) "${title}"`);
+        const title = item.getField("title");
+        const creator = item.getField("firstCreator");
+        const year = (item.getField("date") || "").match(/\d{4}/)?.[0] || "";
+        manifestLines.push(
+          `- [[itemId:${id}]] ${creator} (${year}) "${title}"`,
+        );
         addedCount++;
       }
-    } catch { /* item may not be loaded */ }
+    } catch {
+      /* item may not be loaded */
+    }
   }
   manifestLines.push(`</items-in-context>`);
   if (addedCount > 0) {
@@ -145,7 +170,10 @@ async function injectItemsManifest(messages: AIMessage[], userContent: string): 
  * Inject context parts (itemId metadata, page text, section tree,
  * selectedText, collectionId, etc.) into `userContent`.
  */
-async function injectContextParts(input: AgentInput, userContent: string): Promise<string> {
+async function injectContextParts(
+  input: AgentInput,
+  userContent: string,
+): Promise<string> {
   const contextParts: string[] = [];
   if (input.context!.itemId) {
     contextParts.push(`Current item ID: ${input.context!.itemId}`);
@@ -157,13 +185,16 @@ async function injectContextParts(input: AgentInput, userContent: string): Promi
         const title = item.getField("title");
         const abstract = item.getField("abstractNote");
         const creatorsArr = item.getCreators?.() ?? [];
-        const creators = creatorsArr.length > 0
-          ? creatorsArr.map((c: any) => {
-              const last = c.lastName || "";
-              const first = c.firstName || "";
-              return first ? `${last}, ${first}` : last;
-            }).join("; ")
-          : "";
+        const creators =
+          creatorsArr.length > 0
+            ? creatorsArr
+                .map((c: any) => {
+                  const last = c.lastName || "";
+                  const first = c.firstName || "";
+                  return first ? `${last}, ${first}` : last;
+                })
+                .join("; ")
+            : "";
         const journal = item.getField("publicationTitle");
         const year = item.getField("date");
         const doi = item.getField("DOI");
@@ -179,7 +210,9 @@ async function injectContextParts(input: AgentInput, userContent: string): Promi
         if (numPages) extras.push(`${numPages} pages`);
         if (extras.length > 0) contextParts.push(extras.join(", "));
       }
-    } catch { /* item lookup may fail */ }
+    } catch {
+      /* item lookup may fail */
+    }
 
     // Auto-inject current page text if PDF reader is active
     try {
@@ -188,35 +221,44 @@ async function injectContextParts(input: AgentInput, userContent: string): Promi
       if (pageCtx && pageCtx.itemId === input.context!.itemId) {
         // PDF text is external content — sanitize before injecting into prompt
         const sanitizedPageText = sanitizeExternalContent(pageCtx.text);
+        // Truncate to 3000 chars to bound per-turn context cost. Most pages
+        // fit within this; only unusually dense pages are trimmed.
+        const truncatedPageText = truncate(sanitizedPageText, 3000);
         contextParts.push(
-          `Current page (${pageCtx.pageNumber}): ${sanitizedPageText}`,
+          `Current page (${pageCtx.pageNumber}): ${truncatedPageText}`,
         );
       }
-    } catch { /* page extraction may fail */ }
+    } catch {
+      /* page extraction may fail */
+    }
 
     // Auto-inject section structure index from cached SectionTree
     try {
-      const { default: sectionTreeCache } = await import("../pdf/SectionTreeCache");
+      const { default: sectionTreeCache } =
+        await import("../pdf/SectionTreeCache");
       const tree = sectionTreeCache.get(input.context!.itemId);
       if (tree && tree.sections.length > 0) {
         const { buildSectionIndex } = await import("../pdf/SectionTreeBuilder");
         const index = buildSectionIndex(tree);
         // Truncate to 1500 chars to cover more sections
-        const truncated = truncate(index, 1500, { suffix: '\n...' });
-        const wordInfo = tree.totalPages > 0 ? ` (${tree.totalPages} pages, ${tree.sections.reduce((s, n) => s + n.charCount, 0)} chars total)` : "";
-        contextParts.push(`Paper sections${wordInfo}, use read-section to get full text instantly:\n${truncated}`);
+        const truncated = truncate(index, 1500, { suffix: "\n..." });
+        const wordInfo =
+          tree.totalPages > 0
+            ? ` (${tree.totalPages} pages, ${tree.sections.reduce((s, n) => s + n.charCount, 0)} chars total)`
+            : "";
+        contextParts.push(
+          `Paper sections${wordInfo}, use read-section to get full text instantly:\n${truncated}`,
+        );
       }
-    } catch { /* section tree not available */ }
+    } catch {
+      /* section tree not available */
+    }
   }
   if (input.context!.selectedText) {
-    contextParts.push(
-      `Selected text: "${input.context!.selectedText}"`,
-    );
+    contextParts.push(`Selected text: "${input.context!.selectedText}"`);
   }
   if (input.context!.collectionId) {
-    contextParts.push(
-      `Current collection ID: ${input.context!.collectionId}`,
-    );
+    contextParts.push(`Current collection ID: ${input.context!.collectionId}`);
   }
   if (input.context!.researchCollectionId) {
     contextParts.push(
@@ -224,7 +266,9 @@ async function injectContextParts(input: AgentInput, userContent: string): Promi
     );
   }
   if (input.context!.selectedItems?.length) {
-    contextParts.push(`Selected item IDs: [${input.context!.selectedItems.join(", ")}]`);
+    contextParts.push(
+      `Selected item IDs: [${input.context!.selectedItems.join(", ")}]`,
+    );
   }
   if (contextParts.length > 0) {
     userContent += `\n\n[Context: ${contextParts.join("; ")}]`;

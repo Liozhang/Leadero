@@ -76,8 +76,12 @@ export async function getMessages(
   sessionId: string,
   limit: number = 50,
 ): Promise<ChatMessage[]> {
+  // Fetch the most recent `limit` messages (DESC), then reverse to ASC order.
+  // This ensures long conversations retain their latest context rather than
+  // the earliest 50 messages. Uses id as a tiebreaker so messages with equal
+  // timestamps (rare race condition during rapid sends) keep a stable order.
   const sql =
-    "SELECT * FROM leadero_chat_messages WHERE session_id = ? ORDER BY timestamp ASC LIMIT ?";
+    "SELECT * FROM (SELECT * FROM leadero_chat_messages WHERE session_id = ? ORDER BY timestamp DESC, id DESC LIMIT ?) ORDER BY timestamp ASC, id ASC";
   const params: any[] = [sessionId, limit];
 
   const rows = (await Zotero.DB.queryAsync(sql, params)) as ChatMessageRow[];

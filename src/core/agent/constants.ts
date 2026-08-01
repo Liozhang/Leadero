@@ -1,7 +1,15 @@
-import { getPref } from '../../utils/prefs';
+import { getPref } from "../../utils/prefs";
 
-/** Number of recent conversation rounds to preserve during context compression */
-export const KEEP_RECENT_ROUNDS = 5;
+/**
+ * Number of recent conversation rounds to preserve during context compression.
+ * Configurable via pref `context.keepRecentRounds` (default 5).
+ * Reads fresh each call so config changes take effect immediately.
+ */
+export function getKeepRecentRounds(): number {
+  const raw = getPref("context.keepRecentRounds");
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 1) return 5;
+  return Math.min(Math.floor(raw), 50); // clamp 1..50
+}
 /** Messages per round (user + assistant = 1 round) */
 export const MESSAGES_PER_ROUND = 2;
 
@@ -21,8 +29,8 @@ export const MAX_CONCURRENT_SUBAGENTS_CAP = 10;
  * 同时也是 RequestQueue 的并发上限，确保请求级和 agent 级并发一致。
  */
 export function getSubAgentMaxConcurrent(): number {
-  const raw = getPref('agent.subAgentMaxConcurrent');
-  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+  const raw = getPref("agent.subAgentMaxConcurrent");
+  if (typeof raw !== "number" || !Number.isFinite(raw)) {
     return DEFAULT_MAX_CONCURRENT_SUBAGENTS;
   }
   const clamped = Math.max(

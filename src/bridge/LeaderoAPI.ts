@@ -83,7 +83,10 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
       getMessages: async (sessionId: string) => {
         await chatHistoryStore.initialize();
-        return chatHistoryStore.getMessages(sessionId);
+        // 200 (not default 50) so long conversations retain recent context.
+        // The conversation-level token budget is enforced downstream by
+        // auto-compact; this just widens the candidate pool.
+        return chatHistoryStore.getMessages(sessionId, 200);
       },
       searchSessions: async (query: string, soulId?: string) => {
         await chatHistoryStore.initialize();
