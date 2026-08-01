@@ -54,6 +54,10 @@
   border-bottom: 1px solid var(--fill-quarternary);
   margin-bottom: var(--space-2-5);
 }
+/* 折叠态：品牌区居中（仅显示标记图标）。 */
+.leadero-root .hub-sidenav:not(:hover):not(:focus-within) .hub-sidenav-brand {
+  justify-content: center;
+}
 .leadero-root .hub-sidenav-brand-mark {
   width: 30px;
   height: 30px;
@@ -74,6 +78,13 @@
   flex-direction: column;
   line-height: var(--leading-tight);
   white-space: nowrap;
+  /* 展开/折叠过渡：opacity 而非裁剪，避免折叠态显示文字碎片。 */
+  transition: opacity var(--transition-normal);
+}
+/* 折叠态：品牌文字淡出（非裁剪），仅留品牌标记图标。 */
+.leadero-root .hub-sidenav:not(:hover):not(:focus-within) .hub-sidenav-brand-text {
+  opacity: 0;
+  pointer-events: none;
 }
 .leadero-root .hub-sidenav-brand-name {
   font-family: var(--font-display);
@@ -102,6 +113,11 @@
   font-weight: var(--font-weight-bold);
   padding: var(--space-1-5) var(--space-3) var(--space-1);
   white-space: nowrap;
+  transition: opacity var(--transition-normal);
+}
+/* 折叠态：分组标题淡出（折叠态只显示图标，标题碎片无意义）。 */
+.leadero-root .hub-sidenav:not(:hover):not(:focus-within) .hub-sidenav-group-label {
+  opacity: 0;
 }
 
 /* ---- 导航项 ---- */
@@ -161,6 +177,19 @@
 .leadero-root .hub-sidenav-item-label {
   flex: 1;
   white-space: nowrap;
+  transition: opacity var(--transition-normal);
+}
+/* 折叠态：导航项只显示居中图标——文字淡出 + 图标居中 + 收窄 padding。
+   opacity 而非裁剪，避免 56px 时显示文字碎片。
+   padding 收窄给图标足够空间（36px 内容区 - 12px padding = 24px ≥ 16px 图标）。 */
+.leadero-root .hub-sidenav:not(:hover):not(:focus-within) .hub-sidenav-item {
+  justify-content: center;
+  padding: var(--space-1-5);
+}
+.leadero-root .hub-sidenav:not(:hover):not(:focus-within) .hub-sidenav-item-label {
+  opacity: 0;
+  /* flex:0 让图标真正居中（label 不再占宽度推挤图标）。 */
+  flex: 0;
 }
 
 /* ---- 右侧 badge（预留给后续：未读计数等；P0 暂未使用） ---- */
