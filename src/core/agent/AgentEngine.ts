@@ -61,7 +61,7 @@ import {
   recoverPaperReferences,
   summarizeConversation,
 } from "./errorRecovery";
-import { KEEP_RECENT_ROUNDS, MESSAGES_PER_ROUND } from "./constants";
+import { getKeepRecentRounds, MESSAGES_PER_ROUND } from "./constants";
 
 class AgentEngine {
   private static readonly MAX_RETRIES = 3;
@@ -626,10 +626,23 @@ class AgentEngine {
                 status: "executing",
                 lastError: `Context overflow — compressing (attempt ${this.emergencyCompactCount}/${AgentEngine.MAX_EMERGENCY_COMPACTS})`,
               });
+              // Fetch existing session summary so emergency compact can fuse it
+              let emergencyPrevSummary: string | undefined;
+              if (input.context?.sessionId) {
+                try {
+                  const sess = await chatHistoryStore.getSession(
+                    input.context.sessionId,
+                  );
+                  emergencyPrevSummary = sess?.summary;
+                } catch {
+                  /* best-effort */
+                }
+              }
               const compacted = await emergencyCompact(
                 this.getIteration(),
                 messages,
                 input.message,
+                emergencyPrevSummary,
               );
               if (compacted) {
                 messages = compacted;
@@ -926,11 +939,11 @@ class AgentEngine {
             );
             const contextLimit = rawContextLimit - SUMMARY_OUTPUT_RESERVE;
 
-            // Warn at 75% of effective context — give user time to /compact manually
+            // Warn at 65% of effective context — give user time to /compact manually
             const usageRatio = estimatedTokens / contextLimit;
             if (
-              usageRatio >= 0.75 &&
-              usageRatio < 0.85 &&
+              usageRatio >= 0.65 &&
+              usageRatio < 0.75 &&
               !this._contextWarningSent
             ) {
               this._contextWarningSent = true;
@@ -940,22 +953,40 @@ class AgentEngine {
               });
             }
 
-            // Compress at 85% of effective context (auto-trigger) or when manually requested
+            // Compress at 75% of effective context (auto-trigger) — earlier than
+            // before (was 85%) to leave more headroom before force-synthesis.
+            // This prevents the scenario where tool-history injection causes a
+            // rapid jump from compact threshold to force-synthesis threshold.
             const shouldCompress =
-              estimatedTokens >= contextLimit * 0.85 || input.forceCompress;
+              estimatedTokens >= contextLimit * 0.75 || input.forceCompress;
             if (
               shouldCompress &&
               this.summarizeFailCount < AgentEngine.MAX_SUMMARIZE_FAILURES
             ) {
-              const keepRecentCount = KEEP_RECENT_ROUNDS * MESSAGES_PER_ROUND;
+              const keepRecentCount =
+                getKeepRecentRounds() * MESSAGES_PER_ROUND;
               const history = messages.slice(1); // exclude system
 
               if (history.length > keepRecentCount) {
                 const oldMessages = history.slice(0, -keepRecentCount);
                 const recentMessages = history.slice(-keepRecentCount);
+                // Fetch the existing session summary so the new summary can fuse
+                // old + new (recursive summarization, prevents information loss).
+                let prevSummary: string | undefined;
+                if (input.context?.sessionId) {
+                  try {
+                    const sess = await chatHistoryStore.getSession(
+                      input.context.sessionId,
+                    );
+                    prevSummary = sess?.summary;
+                  } catch {
+                    /* best-effort */
+                  }
+                }
                 const summary = await summarizeConversation(
                   input.message,
                   oldMessages,
+                  prevSummary,
                 );
                 if (summary) {
                   this.summarizeFailCount = 0;
@@ -1029,9 +1060,10 @@ class AgentEngine {
               }
             }
 
-            // Force answer: at 95% of effective context, force synthesis without tools
+            // Force answer: at 90% of effective context, force synthesis without tools
+            // (was 95%; lowered to give more buffer after auto-compact at 75%)
             if (this.cancelToken?.aborted) break;
-            if (estimatedTokens >= contextLimit * 0.95) {
+            if (estimatedTokens >= contextLimit * 0.9) {
               if (input.disableForceSynthesis) {
                 // Research mode: don't force synthesis, let AI decide when to stop.
                 // Context has already been compressed above — just notify the AI.

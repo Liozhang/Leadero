@@ -66,9 +66,17 @@ class ContextBuilder {
    * Build system prompt as a string (legacy fallback).
    * Prefer buildSystemPromptStructured() which enables prefix caching.
    */
-  async buildSystemPrompt(soulId?: string, customInstructions?: string, agentConfig?: AgentConfig): Promise<string> {
-    const { stable, dynamic } = await this.buildPromptBlocks(soulId, customInstructions, agentConfig);
-    return [stable, dynamic].filter(s => s && s.trim()).join("\n\n");
+  async buildSystemPrompt(
+    soulId?: string,
+    customInstructions?: string,
+    agentConfig?: AgentConfig,
+  ): Promise<string> {
+    const { stable, dynamic } = await this.buildPromptBlocks(
+      soulId,
+      customInstructions,
+      agentConfig,
+    );
+    return [stable, dynamic].filter((s) => s && s.trim()).join("\n\n");
   }
 
   /**
@@ -81,14 +89,35 @@ class ContextBuilder {
    * For OpenAI-compatible: structured as array so the SDK sends stable prefix
    * first, enabling automatic prefix caching on providers that support it.
    */
-  async buildSystemPromptStructured(soulId?: string, customInstructions?: string, agentConfig?: AgentConfig): Promise<string | Array<{ type: string; text: string; cache_control?: { type: string } }>> {
-    const { stable, dynamic } = await this.buildPromptBlocks(soulId, customInstructions, agentConfig);
-    const isAnthropic = AIProviderRegistry.getActiveProviderType() === "anthropic";
+  async buildSystemPromptStructured(
+    soulId?: string,
+    customInstructions?: string,
+    agentConfig?: AgentConfig,
+  ): Promise<
+    | string
+    | Array<{ type: string; text: string; cache_control?: { type: string } }>
+  > {
+    const { stable, dynamic } = await this.buildPromptBlocks(
+      soulId,
+      customInstructions,
+      agentConfig,
+    );
+    const isAnthropic =
+      AIProviderRegistry.getActiveProviderType() === "anthropic";
 
     if (isAnthropic) {
       // Anthropic: stable zone gets explicit cache_control breakpoint
-      const blocks: Array<{ type: string; text: string; cache_control?: { type: string } }> = [];
-      if (stable) blocks.push({ type: "text", text: stable, cache_control: { type: "ephemeral" } });
+      const blocks: Array<{
+        type: string;
+        text: string;
+        cache_control?: { type: string };
+      }> = [];
+      if (stable)
+        blocks.push({
+          type: "text",
+          text: stable,
+          cache_control: { type: "ephemeral" },
+        });
       if (dynamic) blocks.push({ type: "text", text: dynamic });
       return blocks;
     }
@@ -124,21 +153,27 @@ class ContextBuilder {
   /**
    * Build prompt blocks separated into stable (cacheable) and dynamic zones.
    *
-   * Stable zone: content that stays constant across requests and sessions.
+   * Stable zone: content that stays constant across requests (within a session).
+   * Maximizes prefix caching. Changes here (e.g. user edits rules, toggles tools,
+   * or profile updates) refresh the cache — acceptable because these are low-frequency.
    *   - Soul prompt (personality, values, constraints)
-   *   - Behavioral instructions (adaptive response, memory tools, direct response)
+   *   - Behavioral instructions (adaptive response, memory tools, output efficiency, etc.)
+   *   - Citation format rules
    *   - User rules (rarely changed; trade-off: changes take effect on next cache miss)
+   *   - Tools summary (depends on enabled tools — changes only when user toggles)
+   *   - Skill workflows (depends on installed skills — changes rarely)
+   *   - User profile (high-score dimensions — changes only on profile rebuild)
    *
-   * Dynamic zone: content that may change per-request or per-session.
+   * Dynamic zone: content that changes per-request.
    *   - Current date (changes daily)
-   *   - Citation format (depends on mode)
-   *   - Recent session context (changes when new sessions end)
-   *   - Experience blocks (strategy hints, failure patterns — updated cross-session)
-   *   - Tools summary (depends on mode and disabled list)
-   *   - Skill workflows (depends on installed skills)
    *   - Custom instructions (per-request)
+   *   - Provider health warnings (changes on provider status change)
    */
-  private async buildPromptBlocks(soulId?: string, customInstructions?: string, agentConfig?: AgentConfig): Promise<{ stable: string; dynamic: string }> {
+  private async buildPromptBlocks(
+    soulId?: string,
+    customInstructions?: string,
+    agentConfig?: AgentConfig,
+  ): Promise<{ stable: string; dynamic: string }> {
     const soulPrompt = agentConfig?.soul
       ? this.buildSoulPromptFromAgent(agentConfig)
       : SoulManager.buildSystemPrompt(soulId);
@@ -150,21 +185,14 @@ class ContextBuilder {
     // Only include security constraint when code execution tools are available
     const shouldIncludeSecurity = toolIds.has("execute-code");
 
+    // Core citation format rules only (~600 chars). Detailed per-tool usage
+    // guidance (get-note-citations, add-citation-to-note, link-citations,
+    // analyze-references, import-missing-references) lives in each tool's
+    // description field — not here, to keep the system prompt lean.
     const citationFormat = `## Citation Format — MANDATORY RULES
-When referencing Zotero library items, use [[itemId:{id}]] where {id} is the NUMERIC item ID only (e.g., [[itemId:123]]). This creates clickable links for the user.
-You can include a location hint to navigate directly to a specific page: [[itemId:123:page=5]] (1-based page number) or [[itemId:123:ann=ABCDEF12]] (Zotero annotation key from tool results). When you know the page from get-pdf-text or get-annotations results, always include :page=N for better UX.
-NEVER use this format for concepts, topics, or non-numeric values. For example, NEVER write [[itemId:concept]] or [[itemId:some text]] — only digits are valid inside the brackets.
-Only cite items whose ID appeared in tool results. If unsure whether an ID is correct, call get-item to verify before citing. Do NOT fabricate item IDs.
-CORRECT: [[itemId:123]] (after get-item returned ID 123)
-CORRECT: [[itemId:123:page=5]] (to cite page 5 of item 123)
-
-## Citation & Relation Tools — When to Use
-- **get-note-citations**: When you need to audit which papers are cited in an existing note, or extract cited item IDs for batch processing.
-- **add-citation-to-note**: When you need to insert a precise Zotero-native citation at a specific note position (e.g., after a heading) with a page locator. Use this for targeted citation insertion. For bulk citation conversion in new/updated note content, [[itemId:N]] markers auto-convert.
-- **link-citations**: When you want to automatically extract references from a paper's PDF and link them to matching items in the library as Related items. Use this after importing new papers to build the citation network.
-- **analyze-references**: Two-step reference import Step 1. Extracts references from a paper, classifies as already-linked / in-library-not-linked / can-import / cannot-import. Always call this before import-missing-references. Use when the user wants to find which cited papers are missing from their library.
-- **import-missing-references**: Two-step reference import Step 2. Imports references identified as 'can-import' by analyze-references, creates Zotero items and dc:relation links. Also handles 'in-library-not-linked' by establishing the relation.
-- **get-item** (relatedItems field): Returns items linked via dc:relation. Use this to explore existing relationships between papers.`;
+When referencing Zotero library items, use [[itemId:{id}]] where {id} is the NUMERIC item ID only (e.g., [[itemId:123]]).
+You can add a location hint: [[itemId:123:page=5]] or [[itemId:123:ann=ABCDEF12]].
+NEVER use this format for concepts or non-numeric values. Only cite items whose ID appeared in tool results. Do NOT fabricate item IDs.`;
 
     // Wrap user-originating content in <user-context> boundary tags and sanitize
     const wrapUserContext = (source: string, content: string): string => {
@@ -177,7 +205,8 @@ CORRECT: [[itemId:123:page=5]] (to cite page 5 of item 123)
     // Profile: inject high-score dimensions + top facts (lightweight, ~100-150 tokens)
     const profileBlock = await this.buildProfileBlock();
 
-    const rigorLevel = (agentConfig?.params?.rigorLevel as string) || "standard";
+    const rigorLevel =
+      (agentConfig?.params?.rigorLevel as string) || "standard";
 
     // Stable block: truly constant across requests and sessions (maximizes cache prefix)
     const stableParts = [
@@ -188,16 +217,20 @@ CORRECT: [[itemId:123:page=5]] (to cite page 5 of item 123)
       OUTPUT_EFFICIENCY,
       `## Action Carefulness\n${ACTION_CAREFULNESS}`,
       `## Claim Strength Calibration\n${CLAIM_STRENGTH_CALIBRATION}`,
-      rigorLevel === "baseline" ? "" : `## Analytical Rigor\n${rigorLevel === "strict" ? ANALYTICAL_RIGOR_STRICT : ANALYTICAL_RIGOR_STANDARD}`,
+      rigorLevel === "baseline"
+        ? ""
+        : `## Analytical Rigor\n${rigorLevel === "strict" ? ANALYTICAL_RIGOR_STRICT : ANALYTICAL_RIGOR_STANDARD}`,
       `## Faithful Reporting\n${FAITHFUL_REPORTING}`,
       shouldIncludeSecurity ? `## Security\n${SECURITY_CONSTRAINT}` : "",
       citationFormat,
       TOOL_STRATEGY,
       rulesContext ? wrapUserContext("rules", rulesContext) : "",
       toolSummary ? `## Tools\n${toolSummary}` : "",
-      skillContext?.trim() ? `## Available Tools (Multi-Step Workflows)\nWhen the user's request matches a workflow below, follow its steps to orchestrate the appropriate tools.\n\n${skillContext}` : "",
+      skillContext?.trim()
+        ? `## Available Tools (Multi-Step Workflows)\nWhen the user's request matches a workflow below, follow its steps to orchestrate the appropriate tools.\n\n${skillContext}`
+        : "",
       profileBlock,
-    ].filter(s => s && s.trim());
+    ].filter((s) => s && s.trim());
 
     // Dynamic block: content that changes per-request or per-day
     // Note: recentSessions, experienceBlocks are NOT auto-injected.
@@ -206,14 +239,17 @@ CORRECT: [[itemId:123:page=5]] (to cite page 5 of item 123)
     // Exception: high-score profile dimensions are injected in stable block above.
     const dynamicParts = [
       `Current date: ${new Date().toISOString().split("T")[0]}`,
-      customInstructions ? wrapUserContext("instructions", customInstructions) : "",
-    ].filter(s => s && s.trim());
+      customInstructions
+        ? wrapUserContext("instructions", customInstructions)
+        : "",
+    ].filter((s) => s && s.trim());
 
     // Inject AI provider health warnings if any non-agent features are unreachable
     // Note: we skip "agent" feature here because injecting "agent unavailable" into
     // the system prompt while AI is actively responding through it is contradictory.
     // Only warn about auxiliary features (e.g. embedding) so AI can adjust tool usage.
-    const { default: aiHealthChecker } = await import("../ai/AIProviderHealthChecker");
+    const { default: aiHealthChecker } =
+      await import("../ai/AIProviderHealthChecker");
     const auxIssues: string[] = [];
     for (const feature of ["embedding"] as const) {
       const status = aiHealthChecker.getStatus(feature);
@@ -224,7 +260,7 @@ CORRECT: [[itemId:123:page=5]] (to cite page 5 of item 123)
     }
     if (auxIssues.length > 0) {
       dynamicParts.push(
-        `## Provider Health Warning\nSome auxiliary AI features are not available:\n${auxIssues.join("\n")}\nIf the user requests features relying on these, inform them and suggest checking API key configuration in preferences.`
+        `## Provider Health Warning\nSome auxiliary AI features are not available:\n${auxIssues.join("\n")}\nIf the user requests features relying on these, inform them and suggest checking API key configuration in preferences.`,
       );
     }
 
@@ -237,16 +273,31 @@ CORRECT: [[itemId:123:page=5]] (to cite page 5 of item 123)
   async buildMessages(
     soulId?: string,
     conversationHistory?: AIMessage[],
-    options?: { maxRounds?: number; mode?: AgentMode; customInstructions?: string; sessionSummary?: string; agentConfig?: AgentConfig },
-  ): Promise<{ messages: AIMessage[]; systemBlocks?: Array<{ text: string; cache_control?: { type: string } }> }> {
-    const systemStructured = await this.buildSystemPromptStructured(soulId, options?.customInstructions, options?.agentConfig);
+    options?: {
+      maxRounds?: number;
+      mode?: AgentMode;
+      customInstructions?: string;
+      sessionSummary?: string;
+      agentConfig?: AgentConfig;
+    },
+  ): Promise<{
+    messages: AIMessage[];
+    systemBlocks?: Array<{ text: string; cache_control?: { type: string } }>;
+  }> {
+    const systemStructured = await this.buildSystemPromptStructured(
+      soulId,
+      options?.customInstructions,
+      options?.agentConfig,
+    );
 
     // Extract structured blocks for prefix caching (if available)
-    let systemBlocks: Array<{ text: string; cache_control?: { type: string } }> | undefined;
+    let systemBlocks:
+      | Array<{ text: string; cache_control?: { type: string } }>
+      | undefined;
     let systemMessageContent: string;
     if (Array.isArray(systemStructured)) {
       systemBlocks = systemStructured;
-      systemMessageContent = systemStructured.map(b => b.text).join("\n\n");
+      systemMessageContent = systemStructured.map((b) => b.text).join("\n\n");
     } else {
       systemMessageContent = systemStructured;
     }
@@ -269,7 +320,9 @@ CORRECT: [[itemId:123:page=5]] (to cite page 5 of item 123)
       // When history is truncated and a session summary is available, inject it
       // as context before the trimmed history so the AI retains session continuity.
       if (trimmed.length < dialogMessages.length && options.sessionSummary) {
-        const sanitizedSummary = sanitizeExternalContent(options.sessionSummary);
+        const sanitizedSummary = sanitizeExternalContent(
+          options.sessionSummary,
+        );
         messages.push({
           role: "user",
           content: `<user-context source="session-summary">\nEarlier conversation was truncated. Summary of previous context:\n${sanitizedSummary}\n</user-context>`,
@@ -278,6 +331,19 @@ CORRECT: [[itemId:123:page=5]] (to cite page 5 of item 123)
 
       messages.push(...trimmed);
     } else {
+      // Inject session summary before history when available (no maxRounds truncation).
+      // The summary provides long-term conversation continuity and is stable across
+      // turns (only changes on compact), so it does not hurt prefix caching between
+      // compactions.
+      if (options?.sessionSummary) {
+        const sanitizedSummary = sanitizeExternalContent(
+          options.sessionSummary,
+        );
+        messages.push({
+          role: "user",
+          content: `<user-context source="session-summary">\nSummary of earlier conversation context:\n${sanitizedSummary}\n</user-context>`,
+        });
+      }
       messages.push(...history);
     }
 
@@ -321,7 +387,7 @@ CORRECT: [[itemId:123:page=5]] (to cite page 5 of item 123)
       // Top 5 facts
       const factLines = model.facts
         .slice(0, 5)
-        .map(f => `${sanitizeForXml(f.key)}: ${sanitizeForXml(f.value)}`)
+        .map((f) => `${sanitizeForXml(f.key)}: ${sanitizeForXml(f.value)}`)
         .join("; ");
 
       const parts = [`<user-profile>`];
@@ -340,7 +406,7 @@ CORRECT: [[itemId:123:page=5]] (to cite page 5 of item 123)
   private buildToolSummary(): { summary: string; toolIds: Set<string> } {
     const tools = toolManager.getEnabledTools();
 
-    const toolIds = new Set(tools.map(s => s.id));
+    const toolIds = new Set(tools.map((s) => s.id));
 
     if (tools.length === 0) return { summary: "No tools available.", toolIds };
 
@@ -351,14 +417,15 @@ CORRECT: [[itemId:123:page=5]] (to cite page 5 of item 123)
       grouped.get(cat)!.push(tool);
     }
 
-    const lines = [`You have ${tools.length} tools available (see tool definitions for parameters):`];
+    const lines = [
+      `You have ${tools.length} tools available (see tool definitions for parameters):`,
+    ];
     for (const [category, catTools] of grouped) {
       lines.push(`- **${category}**: ${catTools.length} tools`);
     }
 
     return { summary: lines.join("\n"), toolIds };
   }
-
 }
 
 export default new ContextBuilder();

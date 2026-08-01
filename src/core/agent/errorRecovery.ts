@@ -3,7 +3,7 @@ import contextCompactor from "./ContextTruncator";
 import { buildCompactBoundary } from "./ContextTruncator";
 import { generateResearchSummary } from "./ConversationCompactor";
 import { extractItemIds } from "../../utils/extractItemIds";
-import { KEEP_RECENT_ROUNDS, MESSAGES_PER_ROUND } from "./constants";
+import { getKeepRecentRounds, MESSAGES_PER_ROUND } from "./constants";
 
 /**
  * Error recovery logic extracted from AgentEngine.executeInternal.
@@ -18,8 +18,9 @@ export async function emergencyCompact(
   iteration: number,
   messages: AIMessage[],
   question: string,
+  prevSummary?: string,
 ): Promise<AIMessage[] | null> {
-  const keepRecentCount = KEEP_RECENT_ROUNDS * MESSAGES_PER_ROUND;
+  const keepRecentCount = getKeepRecentRounds() * MESSAGES_PER_ROUND;
   if (messages.length <= keepRecentCount + 1) return null; // nothing to compress
 
   const systemMsg = messages[0];
@@ -27,11 +28,19 @@ export async function emergencyCompact(
   const oldMessages = history.slice(0, -keepRecentCount);
   const recentMessages = history.slice(-keepRecentCount);
 
-  // Try AI summarization first
-  const summary = await summarizeConversation(question, oldMessages);
+  // Try AI summarization first — fuse with prior summary to preserve long-term memory
+  const summary = await summarizeConversation(
+    question,
+    oldMessages,
+    prevSummary,
+  );
   if (summary) {
     // F2: Build compact boundary for emergency compress
-    const boundaryMeta = buildCompactBoundary(oldMessages, "emergency_compress", iteration);
+    const boundaryMeta = buildCompactBoundary(
+      oldMessages,
+      "emergency_compress",
+      iteration,
+    );
 
     const compacted = [
       systemMsg,
@@ -53,7 +62,11 @@ export async function emergencyCompact(
   }
 
   // F2: Build compact boundary for hard truncation fallback
-  const fallbackBoundary = buildCompactBoundary(oldMessages, "emergency_compress", iteration);
+  const fallbackBoundary = buildCompactBoundary(
+    oldMessages,
+    "emergency_compress",
+    iteration,
+  );
 
   // Fallback: hard truncation — keep only recent messages (better than failing)
   const fallback = [
@@ -73,16 +86,31 @@ export async function emergencyCompact(
  * Compress conversation history into structured summary.
  * Works across all providers (not just Tongyi).
  * Returns empty string on failure (graceful degradation).
+ *
+ * RECURSIVE SUMMARIZATION: when a previous summary exists, it is passed to
+ * the LLM so the new summary fuses old + new information (Markov-chain style,
+ * per arXiv:2308.15022). This prevents information loss when oldMessages is
+ * large — instead of only summarizing the tail (slice(-25)), the prior summary
+ * carries forward the essence of everything before it.
+ *
+ * @param _question Current user question (unused, kept for signature compat)
+ * @param history   Messages to summarize (will be capped per-batch)
+ * @param prevSummary  Optional prior summary to fuse into the new one
  */
 export async function summarizeConversation(
   _question: string,
   history: AIMessage[],
+  prevSummary?: string,
 ): Promise<string> {
-  const messages = history.slice(-25).map(m => ({
+  // When we have a prior summary, fuse it with the latest batch.
+  // This is the recursive case: prevSummary already captures everything older,
+  // so we only need to summarize the most recent messages + merge.
+  const BATCH_SIZE = 25;
+  const batch = history.slice(-BATCH_SIZE).map((m) => ({
     role: m.role,
     content: m.content || "",
   }));
-  return generateResearchSummary(messages);
+  return generateResearchSummary(batch, prevSummary);
 }
 
 /**
@@ -135,19 +163,30 @@ export async function recoverPaperReferences(
   if (ids.length === 0) return;
 
   // Check which items are already referenced in remaining messages
-  const remainingText = messages.map(m => typeof m.content === "string" ? m.content : "").join(" ");
-  const newIds = ids.filter(id => !remainingText.includes(`[[itemId:${id}]]`));
+  const remainingText = messages
+    .map((m) => (typeof m.content === "string" ? m.content : ""))
+    .join(" ");
+  const newIds = ids.filter(
+    (id) => !remainingText.includes(`[[itemId:${id}]]`),
+  );
   if (newIds.length === 0) return;
 
   // Dynamic budget: limit by remaining context space (max ~300 tokens per item)
   const METADATA_TOKENS_PER_ITEM = 300;
-  const maxItems = Math.max(1, Math.floor(contextLimitRemaining / METADATA_TOKENS_PER_ITEM));
+  const maxItems = Math.max(
+    1,
+    Math.floor(contextLimitRemaining / METADATA_TOKENS_PER_ITEM),
+  );
   const cappedIds = newIds.slice(0, Math.min(maxItems, 10));
   const refs: string[] = [];
   for (const itemId of cappedIds) {
     try {
-      const contextBudgetManager = (await import("./ContextBudgetManager")).default;
-      const ctx = await contextBudgetManager.resolveItemContext(itemId, METADATA_TOKENS_PER_ITEM);
+      const contextBudgetManager = (await import("./ContextBudgetManager"))
+        .default;
+      const ctx = await contextBudgetManager.resolveItemContext(
+        itemId,
+        METADATA_TOKENS_PER_ITEM,
+      );
       const info = [ctx.title];
       if (ctx.metadata) info.push(ctx.metadata.slice(0, 200));
       refs.push(`  - [[itemId:${itemId}]] ${info.join(" | ")}`);
