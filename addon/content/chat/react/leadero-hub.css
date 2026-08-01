@@ -975,7 +975,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  /* 与 tracked-entity-item 统一 padding（同一面板的两个列表，视觉语言一致）。 */
+  padding: var(--space-2-5) var(--space-4);
   background: var(--hub-bg-elev);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
@@ -1087,7 +1088,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  /* 卡内含 name + 多 badge + 时间 + 按钮，左右给 16px 呼吸感（12px 偏挤）。 */
+  padding: var(--space-2-5) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--hub-bg-elev);
   border: 1px solid var(--fill-quinary);
