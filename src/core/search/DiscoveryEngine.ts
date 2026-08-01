@@ -1,127 +1,52 @@
 /**
- * DiscoveryEngine — AI-driven paper discovery with concept extraction,
- * multi-query search, relevance evaluation, and blacklist filtering.
+ * DiscoveryEngine — AI-powered academic discovery orchestrator.
  *
- * Three-layer AI architecture inspired by:
- *   Layer 1: AI Concept Extractor (per-paper, passive)
- *   Layer 2: AI Discovery Search (on-demand)
- *   Layer 3: AI Research Advisor (library-level)
+ * Facade over extracted modules:
+ *   - QueryExpander: AI/rule-based query expansion + Jaccard dedup
+ *   - PaperEvaluator: AI batch evaluation + domain/title filtering + library dedup
+ *   - DiscoveryConfig: blacklist/whitelist persistence
  */
 
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import type { IAIProvider } from "../../types/ai";
-import { getPref, setPref, getPrefDynamic, setPrefDynamic } from "../../utils/prefs";
-import { SearchLearning } from "./SearchLearning";
 import { parseJsonFromMarkdown } from "../../utils/json";
+import { SearchLearning } from "./SearchLearning";
+import type { RelatedConcept, DiscoveredPaper, ResearchSuggestion, DiscoveryBlacklist, DiscoveryFilterConfig } from "./DiscoveryTypes";
+import { CONCEPT_MEMORY_PREFIX } from "./DiscoveryTypes";
+import {
+  expandQueryWithAI as expandQueryWithAIImpl,
+  ruleBasedExpand,
+  deduplicateQueriesJaccard,
+} from "./QueryExpander";
+import {
+  aiEvaluatePapers,
+  filterByDomain,
+  filterByTitleKeywords,
+  isInLibrary as isInLibraryImpl,
+  deduplicate as deduplicateImpl,
+} from "./PaperEvaluator";
+import {
+  getBlacklist,
+  addToBlacklist as addToBlacklistImpl,
+  removeFromBlacklist as removeFromBlacklistImpl,
+  getWhitelist,
+  addToWhitelist as addToWhitelistImpl,
+  removeFromWhitelist as removeToWhitelistImpl,
+  getFilterConfig,
+} from "./DiscoveryConfig";
 
-/** Stop words for rule-based query expansion fallback */
-const QUERY_EXPANSION_STOP_WORDS = new Set([
-  "this", "that", "with", "from", "have", "been", "they", "them",
-  "their", "your", "about", "which", "what", "when", "where",
-  "there", "would", "could", "should", "more", "some", "other",
-  "also", "into", "over", "after", "before", "between", "through",
-  "than", "then", "very", "just", "only", "such", "each", "every",
-  "these", "those", "latest", "best", "most",
-  "the", "and", "for", "are", "but", "not", "you", "all",
-  "can", "had", "her", "was", "one", "our", "out",
-  "how", "new", "old", "see", "way", "who", "did", "get",
-  "use", "using", "used", "based", "method", "study", "data",
-  "analysis", "approach", "review", "overview", "tutorial",
-]);
-
-// ==================== Types ====================
-
-/** AI-extracted related concept from a paper */
-export interface RelatedConcept {
-  concept: string;
-  conceptZh?: string;
-  type: "method" | "dataset" | "framework" | "domain" | "technique" | "theory";
-  relevance: number;   // 0-1
-  context: string;
-}
-
-/** AI-evaluated discovered paper */
-export interface DiscoveredPaper {
-  title: string;
-  authors: string;
-  year: number | string;
-  doi: string;
-  abstract: string;
-  citationCount: number;
-  source: string;
-  containerTitle?: string;
-  journalName?: string;
-  issn?: string;
-  volume?: string;
-  issue?: string;
-  pages?: string;
-  publicationType?: string;
-  publisher?: string;
-  // AI evaluation fields
-  relevanceScore: number;   // 0-100 (fused score when available)
-  paperType: string;
-  relevanceReason: string;
-  keyContribution: string;
-  queryOrigin: string;
-  // Heuristic + fusion fields (populated by aiEvaluatePapers)
-  heuristicScore?: number;
-  fusedScore?: number;
-  fullTextAvailable?: boolean;
-}
-
-/** AI-generated research suggestion */
-export interface ResearchSuggestion {
-  gapDescription: string;
-  suggestedQueries: string[];
-  relatedConcepts: string[];
-  priority: "high" | "medium" | "low";
-  reasoning: string;
-}
-
-/** Blacklist for filtering low-quality sources */
-export interface DiscoveryBlacklist {
-  domains: string[];
-  journals: string[];
-}
-
-/** Extended filter config with whitelist support */
-export interface DiscoveryFilterConfig {
-  blacklist: DiscoveryBlacklist;
-  whitelist: {
-    domains: string[];
-    journals: string[];
-  };
-}
-
-// ==================== Defaults ====================
-
-const DEFAULT_BLACKLIST: DiscoveryBlacklist = {
-  domains: [
-    "academia.edu",
-    "researchgate.net",
-    "medium.com",
-    "csdn.net",
-    "zhihu.com",
-  ],
-  journals: [],
-};
-
-const DEFAULT_WHITELIST = {
-  domains: [] as string[],
-  journals: [] as string[],
-};
-
-const BLACKLIST_PREF = "discovery.blacklist";
-const WHITELIST_PREF = "discovery.whitelist";
-const CONCEPT_MEMORY_PREFIX = "discovery:concept:";
-
-// ==================== Engine ====================
+export { deduplicateQueriesJaccard } from "./QueryExpander";
+export { filterByTitleKeywords, filterByDomain } from "./PaperEvaluator";
 
 class DiscoveryEngine {
   private constructorProvider?: IAIProvider;
+  private blacklist: DiscoveryBlacklist;
+  private whitelist: { domains: string[]; journals: string[] };
 
   constructor(provider?: IAIProvider) {
     this.constructorProvider = provider;
+    this.blacklist = getBlacklist();
+    this.whitelist = getWhitelist();
   }
 
   private getProvider(): IAIProvider | null {
@@ -244,15 +169,15 @@ Tags: ${tags || "None"}
     }
 
     // Step 3: Deduplicate + filter domain whitelist/blacklist + filter already-in-library
-    const deduped = this.deduplicate(allPapers);
-    const filtered = this.filterByDomain(deduped);
+    const deduped = deduplicateImpl(allPapers);
+    const filtered = filterByDomain(deduped, getFilterConfig());
     const originalDoi = (item.getField("DOI") || "").trim().toLowerCase();
 
     const notInLibrary: any[] = [];
     for (const paper of filtered) {
       const doi = (paper.doi || "").trim().toLowerCase();
       if (doi && doi === originalDoi) continue;
-      if (doi && (await this.isInLibrary(doi))) continue;
+      if (doi && (await isInLibraryImpl(doi))) continue;
       notInLibrary.push(paper);
     }
 
@@ -262,10 +187,12 @@ Tags: ${tags || "None"}
       return { papers: [], queries: suggestedQueries, concepts };
     }
 
-    const evaluated = await this.aiEvaluatePapers(
+    const evaluated = await aiEvaluatePapers(
+      provider,
       item.getField("title") || "",
       concepts,
       papersToEvaluate,
+      this.getBlacklist(),
     );
 
     return {
@@ -273,141 +200,6 @@ Tags: ${tags || "None"}
       queries: suggestedQueries,
       concepts,
     };
-  }
-
-  /**
-   * AI batch-evaluates papers with multi-dimensional scoring.
-   * Inspired by ArticleEvaluator: base score + additions - deductions.
-   */
-  private async aiEvaluatePapers(
-    sourceTitle: string,
-    concepts: RelatedConcept[],
-    papers: any[],
-  ): Promise<DiscoveredPaper[]> {
-    const provider = this.getProvider();
-    if (!provider || papers.length === 0) return [];
-
-    const paperSummaries = papers.map((p, i) => ({
-      i,
-      t: (p.title || "").slice(0, 200),
-      a: (p.abstract || "").slice(0, 300),
-      y: p.year || "",
-      c: p.citationCount ?? 0,
-      d: p.doi || "",
-      q: p._queryOrigin || "",
-      j: p.containerTitle || "",
-    }));
-
-    const conceptsStr = concepts
-      .map((c) => `${c.concept}(${c.type})`)
-      .join(", ");
-
-    const blacklist = this.getBlacklist();
-    const blacklistedJournals = blacklist.journals.join(", ");
-
-    const prompt = `You are an academic literature evaluation expert. Evaluate the relevance of the following papers to the user's research direction.
-
-## User's Research Direction (extracted from paper "${sourceTitle}")
-Core concepts: ${conceptsStr}
-
-## Papers to Evaluate
-${JSON.stringify(paperSummaries)}
-
-## Evaluation Rules
-### Type Base Score
-- Original research / new method: 65
-- Technical tutorial / deep dive: 50
-- Survey / review: 40
-- Tool / dataset release: 55
-- Preprint: 60
-
-### Bonuses
-+ Directly uses or improves a core concept method: +15
-+ Solves a key problem in a related domain: +10
-+ Has experimental validation and benchmarks: +8
-+ From a top journal/conference: +5
-+ Provides code/data: +5
-
-### Deductions
-- No direct connection to core concepts: -20
-- Only superficially mentions related methods: -10
-- Content too old (3+ years, non-classic): -5
-${blacklistedJournals ? `- Journal in blacklist (${blacklistedJournals}): -30` : ""}
-
-## Output Format (pure JSON array, no markdown)
-[{"i":0,"s":72,"t":"research","r":"Improved XX method and applied to YY scenario","k":"Proposed ZZ algorithm, improved performance on AA dataset by 15%"}]
-
-Only output papers with s>=40, sorted by s descending. i=original index, s=score, t=type, r=recommendation reason, k=core contribution.`;
-
-    try {
-      const response = await provider.execute({
-        messages: [{ role: "user", content: prompt }],
-        temperature: 0.2,
-        maxTokens: 1500,
-      });
-
-      const evaluations = parseJsonFromMarkdown(response.content);
-      if (!Array.isArray(evaluations)) return [];
-
-      // Import scoring functions for fusion
-      const { heuristicScoreSearchResult } = await import(
-        "./scoring/search-result-scorer"
-      );
-      const { fuseScores } = await import(
-        "./scoring/score-fusion"
-      );
-
-      return evaluations
-        .filter((e: any) => e.s >= 40 && typeof e.i === "number")
-        .map((e: any) => {
-          const original = papers[e.i] || {};
-
-          // Heuristic scoring + fusion (use AI-extracted concept names as dynamic keywords)
-          const conceptKeywords = concepts.map((c) => c.concept);
-          const heuristic = heuristicScoreSearchResult({
-            title: original.title || "",
-            abstract: original.abstract || "",
-            citationCount: original.citationCount ?? 0,
-            year: original.year || "",
-            source: original.source || "",
-            url: original.url || original.pdfUrl || original.oaUrl || "",
-            containerTitle: original.containerTitle || "",
-          }, null, conceptKeywords.length > 0 ? conceptKeywords : undefined);
-          const fused = fuseScores(e.s, heuristic.score);
-
-          return {
-            title: original.title || "",
-            authors: original.authors || "",
-            year: original.year || "",
-            doi: original.doi || "",
-            abstract: original.abstract || "",
-            citationCount: original.citationCount ?? 0,
-            source: original.source || "openalex",
-            containerTitle: original.containerTitle || "",
-            journalName: original.journalName || original.containerTitle || undefined,
-            issn: original.issn || undefined,
-            volume: original.volume || undefined,
-            issue: original.issue || undefined,
-            pages: original.pages || undefined,
-            publicationType: original.publicationType || undefined,
-            publisher: original.publisher || undefined,
-            relevanceScore: fused,
-            paperType: e.t || "research",
-            relevanceReason: e.r || "",
-            keyContribution: e.k || "",
-            queryOrigin: original._queryOrigin || "",
-            heuristicScore: heuristic.score,
-            fusedScore: fused,
-            fullTextAvailable: heuristic.fullTextAvailable,
-          } satisfies DiscoveredPaper;
-        })
-        .sort(
-          (a: DiscoveredPaper, b: DiscoveredPaper) =>
-            b.relevanceScore - a.relevanceScore,
-        );
-    } catch {
-      return [];
-    }
   }
 
   // ==================== Layer 3: AI Research Advisor ====================
@@ -502,122 +294,41 @@ ${topConcepts}
     }
   }
 
-  // ==================== Blacklist ====================
+  // ==================== Blacklist / Whitelist ====================
 
   getBlacklist(): DiscoveryBlacklist {
-    const raw = getPref(BLACKLIST_PREF) as string;
-    if (!raw) {
-      // First access: initialize with defaults
-      const defaults = { ...DEFAULT_BLACKLIST };
-      setPref(BLACKLIST_PREF, JSON.stringify(defaults));
-      return defaults;
-    }
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return { ...DEFAULT_BLACKLIST };
-    }
+    return this.blacklist;
   }
 
-  addToBlacklist(
-    type: "domains" | "journals",
-    value: string,
-  ): void {
-    const blacklist = this.getBlacklist();
-    const normalized = value.trim().toLowerCase();
-    if (!normalized) return;
-    if (!blacklist[type].includes(normalized)) {
-      blacklist[type].push(normalized);
-      setPref(BLACKLIST_PREF, JSON.stringify(blacklist));
-    }
+  addToBlacklist(type: "domains" | "journals", value: string): void {
+    addToBlacklistImpl(type, value);
+    this.blacklist = getBlacklist();
   }
 
-  removeFromBlacklist(
-    type: "domains" | "journals",
-    value: string,
-  ): void {
-    const blacklist = this.getBlacklist();
-    const normalized = value.trim().toLowerCase();
-    blacklist[type] = blacklist[type].filter((v) => v !== normalized);
-    setPref(BLACKLIST_PREF, JSON.stringify(blacklist));
+  removeFromBlacklist(type: "domains" | "journals", value: string): void {
+    removeFromBlacklistImpl(type, value);
+    this.blacklist = getBlacklist();
   }
-
-  // ==================== Whitelist ====================
 
   getWhitelist(): { domains: string[]; journals: string[] } {
-    const raw = getPrefDynamic(WHITELIST_PREF) as string;
-    if (!raw) return { ...DEFAULT_WHITELIST };
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return { ...DEFAULT_WHITELIST };
-    }
+    return this.whitelist;
   }
 
   addToWhitelist(type: "domains" | "journals", value: string): void {
-    const whitelist = this.getWhitelist();
-    const normalized = value.trim().toLowerCase();
-    if (!normalized) return;
-    if (!whitelist[type].includes(normalized)) {
-      whitelist[type].push(normalized);
-      setPrefDynamic(WHITELIST_PREF, JSON.stringify(whitelist));
-    }
+    addToWhitelistImpl(type, value);
+    this.whitelist = getWhitelist();
   }
 
   removeFromWhitelist(type: "domains" | "journals", value: string): void {
-    const whitelist = this.getWhitelist();
-    const normalized = value.trim().toLowerCase();
-    whitelist[type] = whitelist[type].filter((v) => v !== normalized);
-    setPrefDynamic(WHITELIST_PREF, JSON.stringify(whitelist));
+    removeToWhitelistImpl(type, value);
+    this.whitelist = getWhitelist();
   }
 
-  /**
-   * Get combined filter config (blacklist + whitelist).
-   */
   getFilterConfig(): DiscoveryFilterConfig {
     return {
-      blacklist: this.getBlacklist(),
-      whitelist: this.getWhitelist(),
+      blacklist: this.blacklist,
+      whitelist: this.whitelist,
     };
-  }
-
-  /**
-   * Domain whitelist + blacklist filter.
-   * DomainFilter.should_keep().
-   * Blacklist takes priority; whitelist matching grants pass; empty whitelist allows all.
-   */
-  filterByDomain(papers: any[]): any[] {
-    const config = this.getFilterConfig();
-    const { blacklist, whitelist } = config;
-
-    return papers.filter((p) => {
-      const url = (p.url || p.pdfUrl || p.oaUrl || "").toLowerCase();
-      const journal = (p.containerTitle || "").toLowerCase();
-
-      // Blacklist takes priority
-      for (const d of blacklist.domains) {
-        if (url.includes(d)) return false;
-      }
-      for (const j of blacklist.journals) {
-        if (journal.includes(j)) return false;
-      }
-
-      // Whitelist: if configured and matches → pass immediately
-      if (whitelist.domains.length > 0) {
-        for (const d of whitelist.domains) {
-          if (url.includes(d)) return true;
-        }
-        // Has whitelist but no domain match → check journal
-        if (whitelist.journals.length > 0) {
-          for (const j of whitelist.journals) {
-            if (journal.includes(j)) return true;
-          }
-        }
-        // Whitelist configured but no match → still allow (soft mode)
-      }
-
-      return true;
-    });
   }
 
   // ==================== Search Pipeline Extensions ====================
@@ -631,103 +342,21 @@ ${topConcepts}
     concepts: string[];
   }> {
     const provider = this.getProvider();
-    if (!provider) return this.ruleBasedExpand(query);
-
-    // Inject historical effective queries as reference
-    const searchLearning = new SearchLearning();
-    await searchLearning.hydrate();
-    const effectiveHistory = searchLearning.getEffectiveQueries(5);
-    const historySection = effectiveHistory.length > 0
-      ? `\n## Historical Effective Queries (for reference, not mandatory)\n${effectiveHistory.map((e) => `- "${e.query}" (avgScore: ${e.avgScore})`).join("\n")}`
-      : "";
-
-    const prompt = `You are a scientific literature search expert. Split the following research query into 5-8 specialized sub-queries covering different angles.
-
-## Original Query
-${query}
-${historySection}
-## Splitting Rules
-- Split by sub-direction: methodology, tools/databases, surveys/reviews, application scenarios, latest advances
-- Generate queries in both English and Chinese
-- Each query must be specific and executable
-- Do not repeat the original query itself
-
-## Output Format (pure JSON, no markdown)
-{"expanded_queries":["EN query about method","中文查询关于应用","EN survey query","中文工具查询"],"concepts":["concept1","concept2"]}`;
-
-    try {
-      const response = await provider.execute({
-        messages: [{ role: "user", content: prompt }],
-        temperature: 0.3,
-        maxTokens: 600,
-      });
-
-      const result = parseJsonFromMarkdown(response.content);
-      if (!result) return this.ruleBasedExpand(query);
-
-      const queries = (result.expanded_queries || [])
-        .filter((q: string) => typeof q === "string" && q.length >= 10);
-      // Always include original query
-      if (!queries.includes(query)) queries.unshift(query);
-
-      return {
-        expandedQueries: queries.slice(0, 8),
-        concepts: (result.concepts || []).slice(0, 6),
-      };
-    } catch {
-      return this.ruleBasedExpand(query);
-    }
+    if (!provider) return ruleBasedExpand(query);
+    return expandQueryWithAIImpl(provider, query);
   }
 
-  /**
-   * Rule-based fallback for query expansion when LLM fails.
-   * Generates variants using keyword extraction and templates.
-   */
-  private ruleBasedExpand(query: string): { expandedQueries: string[]; concepts: string[] } {
-    const expanded: string[] = [query];
-    const concepts: string[] = [];
+  // ==================== Helpers ====================
 
-    // Extract English keywords (>=4 chars, exclude stop words)
-    const enKeywords = (query.match(/[a-zA-Z][a-zA-Z0-9-]{3,}/g) || [])
-      .filter((w) => !QUERY_EXPANSION_STOP_WORDS.has(w.toLowerCase()));
-
-    // Extract Chinese bigrams
-    const zhChars = query.match(/[\u4e00-\u9fff]+/g) || [];
-    const zhBigrams: string[] = [];
-    for (const segment of zhChars) {
-      if (segment.length >= 2) {
-        for (let i = 0; i < segment.length - 1; i++) {
-          zhBigrams.push(segment.slice(i, i + 2));
-        }
-      }
-    }
-
-    const allTerms = [...enKeywords, ...zhBigrams];
-    concepts.push(...allTerms.slice(0, 6));
-
-    // Generate variants from top terms
-    const topTerms = allTerms.slice(0, 3);
-    const templates = [
-      (t: string) => `${t} systematic review`,
-      (t: string) => `${t} latest advances`,
-      (t: string) => `${t} methodology comparison`,
-    ];
-    const seen = new Set([query.toLowerCase().trim()]);
-    for (const t of topTerms) {
-      for (const tmpl of templates) {
-        const variant = tmpl(t);
-        if (!seen.has(variant.toLowerCase().trim()) && variant.length >= 10) {
-          expanded.push(variant);
-          seen.add(variant.toLowerCase().trim());
-        }
-      }
-    }
-
-    return {
-      expandedQueries: expanded.slice(0, 8),
-      concepts: concepts.slice(0, 6),
-    };
+  private async isInLibrary(doi: string): Promise<boolean> {
+    return isInLibraryImpl(doi);
   }
+
+  private deduplicate(articles: any[]): any[] {
+    return deduplicateImpl(articles);
+  }
+
+  // ==================== Roundup Decomposition ====================
 
   /**
    * Decompose roundup (multi-event) articles into sub-events with search queries.
@@ -844,200 +473,8 @@ ${JSON.stringify(summaries)}
       return { newSearchQueries: [], newDomains: [], trendingTopics: [], summary: "" };
     }
   }
-
-  // ==================== Helpers ====================
-
-  private async isInLibrary(doi: string): Promise<boolean> {
-    try {
-      const s = new Zotero.Search();
-      s.addCondition("DOI", "is", doi);
-      const ids = await s.search();
-      return ids.length > 0;
-    } catch {
-      return false;
-    }
-  }
-
-  private deduplicate(articles: any[]): any[] {
-    const seen = new Map<string, any>();
-    for (const article of articles) {
-      if (article.doi) {
-        const key = article.doi.toLowerCase().trim();
-        if (!seen.has(key)) seen.set(key, article);
-        else this.mergeArticleInfo(seen.get(key)!, article);
-        continue;
-      }
-      const titleKey = (article.title || "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "");
-      if (titleKey.length < 10) continue;
-      if (!seen.has(titleKey)) seen.set(titleKey, article);
-      else this.mergeArticleInfo(seen.get(titleKey)!, article);
-    }
-    return Array.from(seen.values());
-  }
-
-  private mergeArticleInfo(target: any, source: any): void {
-    if (!target.abstract && source.abstract)
-      target.abstract = source.abstract;
-    if (!target.pdfUrl && source.pdfUrl) target.pdfUrl = source.pdfUrl;
-    if (!target.citationCount && source.citationCount)
-      target.citationCount = source.citationCount;
-    if (!target.containerTitle && source.containerTitle)
-      target.containerTitle = source.containerTitle;
-    if (!target.journalName && source.journalName)
-      target.journalName = source.journalName;
-    if (!target.issn && source.issn) target.issn = source.issn;
-    if (!target.volume && source.volume) target.volume = source.volume;
-    if (!target.issue && source.issue) target.issue = source.issue;
-    if (!target.pages && source.pages) target.pages = source.pages;
-    if (!target.publisher && source.publisher) target.publisher = source.publisher;
-    if (!target.doi && source.doi) target.doi = source.doi;
-  }
-
-}
-
-/**
- * Soft title keyword filter — matched papers come first, unmatched after.
- * filters.py `title_keyword_filter`.
- *
- * Extracts keywords from query (English words ≥4 chars + Chinese chunks ≥2 chars),
- * then partitions papers into matched / unmatched groups, concatenated.
- */
-function filterByTitleKeywords(papers: any[], query: string): any[] {
-  if (!query || papers.length <= 1) return papers;
-
-  // Extract keywords from query
-  const keywords: string[] = [];
-  const enWords = query.match(/[a-zA-Z]{4,}/g) || [];
-  keywords.push(...enWords.map((w) => w.toLowerCase()));
-  const zhChunks = query.match(/[\u4e00-\u9fff]{2,}/g) || [];
-  keywords.push(...zhChunks);
-
-  if (keywords.length === 0) return papers;
-
-  // Build regex pattern: keyword1|keyword2|...
-  const pattern = keywords
-    .map((kw) => kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-    .join("|");
-  const regex = new RegExp(pattern, "i");
-
-  const matched: any[] = [];
-  const unmatched: any[] = [];
-  for (const p of papers) {
-    if (regex.test((p.title || ""))) {
-      matched.push(p);
-    } else {
-      unmatched.push(p);
-    }
-  }
-
-  // Soft sort: matched first, unmatched after (no papers discarded)
-  return matched.concat(unmatched);
-}
-
-/**
- * Deduplicate queries using Jaccard similarity clustering.
- * decomposer.py `_deduplicate_queries`.
- *
- * 1. Tokenize: English words ≥3 chars, Chinese 2-grams, numbers
- * 2. Exact dedup (case-insensitive)
- * 3. Jaccard similarity > 0.5 clustering via Union-Find
- * 4. Per-cluster: prefer query ≥10 chars with ≥2 words, otherwise shortest
- */
-function deduplicateQueriesJaccard(queries: string[]): string[] {
-  if (queries.length <= 1) return queries;
-
-  // Tokenize: English words ≥3 chars + Chinese 2-grams + numbers
-  function tokenize(text: string): Set<string> {
-    const tokens = new Set<string>();
-    // Chinese 2-grams
-    const chineseChars = text.match(/[\u4e00-\u9fff]/g) || [];
-    for (let i = 0; i < chineseChars.length - 1; i++) {
-      tokens.add(chineseChars[i] + chineseChars[i + 1]);
-    }
-    // English words ≥3 chars and numbers
-    const words = text.match(/[a-zA-Z]{3,}|\d+/g) || [];
-    for (const w of words) tokens.add(w.toLowerCase());
-    return tokens;
-  }
-
-  // Exact dedup (case-insensitive, trimmed)
-  const seen = new Map<string, number>();
-  const unique: string[] = [];
-  for (const q of queries) {
-    const key = q.trim().toLowerCase();
-    if (!key) continue;
-    if (!seen.has(key)) {
-      seen.set(key, unique.length);
-      unique.push(q.trim());
-    }
-  }
-  if (unique.length <= 1) return unique;
-
-  const tokenSets = unique.map(tokenize);
-
-  // Union-Find
-  const parent = unique.map((_, i) => i);
-  function find(x: number): number {
-    while (parent[x] !== x) {
-      parent[x] = parent[parent[x]];
-      x = parent[x];
-    }
-    return x;
-  }
-  function union(a: number, b: number): void {
-    const ra = find(a), rb = find(b);
-    if (ra !== rb) parent[ra] = rb;
-  }
-
-  // Cluster by Jaccard > 0.5
-  for (let i = 0; i < unique.length; i++) {
-    if (tokenSets[i].size === 0) continue;
-    for (let j = i + 1; j < unique.length; j++) {
-      if (tokenSets[j].size === 0) continue;
-      let intersection = 0;
-      for (const t of tokenSets[i]) {
-        if (tokenSets[j].has(t)) intersection++;
-      }
-      const unionSize = tokenSets[i].size + tokenSets[j].size - intersection;
-      if (unionSize > 0 && intersection / unionSize > 0.5) {
-        union(i, j);
-      }
-    }
-  }
-
-  // Group by cluster root
-  const clusters = new Map<number, number[]>();
-  for (let i = 0; i < unique.length; i++) {
-    const root = find(i);
-    if (!clusters.has(root)) clusters.set(root, []);
-    clusters.get(root)!.push(i);
-  }
-
-  // Per-cluster: prefer query ≥10 chars with ≥2 words, else shortest
-  const result: string[] = [];
-  for (const indices of clusters.values()) {
-    const best = indices.reduce((prev, idx) => {
-      const q = unique[idx];
-      const wordCount = (q.match(/[a-zA-Z]+/g) || []).length + (q.match(/[\u4e00-\u9fff]/g) || []).length;
-      const prevQ = unique[prev];
-      const prevWordCount = (prevQ.match(/[a-zA-Z]+/g) || []).length + (prevQ.match(/[\u4e00-\u9fff]/g) || []).length;
-
-      // Prefer ≥10 chars with ≥2 words
-      const prevGood = prevQ.length >= 10 && prevWordCount >= 2;
-      const currGood = q.length >= 10 && wordCount >= 2;
-      if (currGood && !prevGood) return idx;
-      if (!currGood && prevGood) return prev;
-      // Both good or both bad: prefer longer
-      return q.length >= prevQ.length ? idx : prev;
-    });
-    result.push(unique[best]);
-  }
-
-  return result;
 }
 
 const discoveryEngine = new DiscoveryEngine();
 export default discoveryEngine;
-export { DiscoveryEngine, deduplicateQueriesJaccard, filterByTitleKeywords };
+export { DiscoveryEngine };

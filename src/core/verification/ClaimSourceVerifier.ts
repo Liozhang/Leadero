@@ -10,15 +10,32 @@ export interface ClaimVerificationResult {
   totalClaims: number;
   verifiedClaims: number;
   confidence: number;
+  /** Whether embedding-based recheck actually ran for Jaccard failures.
+   *  false when embeddings were unavailable (optional dep not installed),
+   *  when there were no pending rechecks, or when no source text was cached. */
+  embeddingUsed: boolean;
 }
 
-/** Tool names that produce readable text content (source material). */
+/** Tool names that produce readable text content (source material).
+ *  These are the tools whose results we cache so ClaimSourceVerifier can
+ *  compare claims against the source text the agent actually read.
+ *
+ *  NOTE (2026-08 audit fix): the previous list had two DEAD ids
+ *  (`convert-pdf-to-markdown`, `get-notes`) that matched no real tool, so
+ *  text read via those tools was never cached. The real ids are
+ *  `parse-pdf-to-markdown` and `get-item-notes`. Several real reading tools
+ *  were also missing (`read-section`, `qa-paper-fulltext`, `get-note-sections`).
+ *  Both bugs masked the max-over-all-sources attribution bug.
+ */
 const READING_TOOLS = new Set([
   "get-pdf-text",
   "get-pdf-body-text",
-  "convert-pdf-to-markdown",
+  "parse-pdf-to-markdown",   // was "convert-pdf-to-markdown" (dead)
   "get-annotations",
-  "get-notes",
+  "get-item-notes",          // was "get-notes" (dead)
+  "get-note-sections",       // added — returns note body text
+  "read-section",            // added — primary structured reader
+  "qa-paper-fulltext",       // added — Q&A over full text returns source excerpts
   "visit-webpage",
 ]);
 
@@ -28,11 +45,25 @@ const MAX_CACHED_CHARS = 8000;
 /** Context window around a citation in chars (300 ≈ 2–3 sentences each side). */
 const CONTEXT_RADIUS = 300;
 
+/** Bucket for source text with no attributable itemId (web results, batch tools). */
+const GLOBAL_ITEM_ID = -1;
+
 /**
- * Minimum Jaccard similarity to consider a claim verified.
- * 0.25 requires meaningful lexical overlap; the old 0.05 was a near-pass-through.
+ * Minimum overlap to consider a claim verified against its cited source.
+ *
+ * Uses the OVERLAP COEFFICIENT (containment): |A∩B| / min(|A|,|B|). This is
+ * asymmetric and appropriate for "is this short claim contained in this long
+ * source text?" — unlike symmetric Jaccard, it is not mathematically capped
+ * below the threshold when comparing a ~600-char claim window against an
+ * 8000-char source. (2026-08 audit: the prior Jaccard 0.25 was unreachable —
+ * a verbatim 600-char quote scored 0.106 against an 8000-char source.)
+ *
+ * Threshold 0.5 means "at least half of the claim's distinctive tokens appear
+ * in the cited source." This is a heuristic value; the codebase has no
+ * calibration set, so treat it as a first-pass filter, not a hallucination
+ * detector (see research-lifecycle-critique.md §2).
  */
-const SIMILARITY_THRESHOLD = 0.25;
+const SIMILARITY_THRESHOLD = 0.5;
 
 /**
  * Minimum embedding cosine similarity to consider a claim verified (Layer 2).
@@ -59,20 +90,29 @@ interface PendingRecheck {
  *   Layer 2 (async, ~500ms): Embedding cosine similarity >= 0.55 (on Jaccard failures only)
  */
 export class ClaimSourceVerifier {
-  /** Cached text content from reading tools, keyed by result ID. */
-  private readonly resultTexts = new Map<string, string>();
+  /** Cached text content from reading tools, keyed by itemId.
+   *  Per-itemId keying (2026-08 audit fix): previously keyed by an anonymous
+   *  counter with NO itemId association, so a claim citing item A could be
+   *  "verified" by text read from item B (misattribution structurally
+   *  undetectable). Now each item's source texts are isolated; a claim is
+   *  only compared against the text of the item it cites.
+   *
+   *  Items without an itemId (web results via visit-webpage, or batch tools
+   *  taking itemIds[]) fall into the GLOBAL_ITEM_ID bucket and are only used
+   *  to verify citations that also have no attributable item.
+   */
+  private readonly resultTexts = new Map<number, string[]>();
 
   /** Item IDs that were actually read during this execution. */
   private readonly readItemIds = new Set<number>();
 
-  /** Counter for generating unique result IDs. */
-  private resultCounter = 0;
-
   /**
    * Cached embeddings for tool result texts (cleared on reset()).
    * Avoids re-embedding the same source texts within a verify() call.
+   * Keyed by itemId (matching resultTexts), value is one embedding per
+   * text in that item's array.
    */
-  private resultEmbeddings: Map<string, number[]> | null = null;
+  private resultEmbeddings: Map<number, number[][]> | null = null;
 
   /**
    * If true, embedding init has failed and all subsequent calls
@@ -84,11 +124,14 @@ export class ClaimSourceVerifier {
    * Cache a tool result's text content for later claim verification.
    * Only caches results from reading tools (get-pdf-text, get-annotations, etc.).
    *
-   * @param key - Unique key for this result (e.g., "iteration_index").
+   * @param key - Unique key for this result (e.g., "iteration_index"). Retained for call-site compat.
    * @param toolName - The skill/tool name that produced this result.
    * @param resultText - The text content of the tool result.
+   * @param itemId - The Zotero item this text came from. When absent (web results),
+   *                 the text is filed under GLOBAL_ITEM_ID and can only verify
+   *                 citations that also lack an attributable item.
    */
-  registerToolResult(key: string, toolName: string, resultText: string): void {
+  registerToolResult(key: string, toolName: string, resultText: string, itemId?: number): void {
     if (!READING_TOOLS.has(toolName)) {
       return;
     }
@@ -98,8 +141,13 @@ export class ClaimSourceVerifier {
       ? resultText.substring(0, MAX_CACHED_CHARS)
       : resultText;
 
-    const resultId = `result_${this.resultCounter++}`;
-    this.resultTexts.set(resultId, truncated);
+    const bucketId = itemId ?? GLOBAL_ITEM_ID;
+    const existing = this.resultTexts.get(bucketId);
+    if (existing) {
+      existing.push(truncated);
+    } else {
+      this.resultTexts.set(bucketId, [truncated]);
+    }
   }
 
   /**
@@ -167,17 +215,23 @@ export class ClaimSourceVerifier {
       const contextEnd = Math.min(content.length, cit.index + cit.length + CONTEXT_RADIUS);
       const claimContext = content.substring(contextStart, contextEnd);
 
-      // Layer 1: Compute max Jaccard similarity across all cached tool results
+      // Layer 1: Compute max similarity against ONLY the cited item's texts.
+      // (2026-08 audit fix: previously iterated ALL cached texts, so a claim
+      // citing item A could be "verified" by text from item B. Now we only
+      // compare against the source text of the item the citation points to.)
+      const itemTexts = this.resultTexts.get(cit.itemId);
       let bestSimilarity = 0;
-      for (const [, text] of this.resultTexts) {
-        const sim = this.jaccardSimilarity(claimContext, text);
-        if (sim > bestSimilarity) {
-          bestSimilarity = sim;
+      if (itemTexts) {
+        for (const text of itemTexts) {
+          const sim = this.overlapSimilarity(claimContext, text);
+          if (sim > bestSimilarity) {
+            bestSimilarity = sim;
+          }
         }
       }
 
       if (bestSimilarity < SIMILARITY_THRESHOLD) {
-        // Jaccard failed — queue for Layer 2 embedding recheck
+        // Layer 1 failed — queue for Layer 2 embedding recheck
         pendingRechecks.push({
           itemId: cit.itemId,
           citationIndex: i,
@@ -189,7 +243,7 @@ export class ClaimSourceVerifier {
     }
 
     // Layer 2: Embedding cosine similarity for Jaccard failures
-    const recheckResults = await this.runEmbeddingRecheck(pendingRechecks);
+    const { results: recheckResults, used: embeddingUsed } = await this.runEmbeddingRecheck(pendingRechecks);
 
     // Process recheck results: merge into annotations
     for (let ri = 0; ri < pendingRechecks.length; ri++) {
@@ -230,6 +284,7 @@ export class ClaimSourceVerifier {
       totalClaims,
       verifiedClaims,
       confidence,
+      embeddingUsed,
     };
   }
 
@@ -239,16 +294,26 @@ export class ClaimSourceVerifier {
   reset(): void {
     this.resultTexts.clear();
     this.readItemIds.clear();
-    this.resultCounter = 0;
     this.resultEmbeddings = null;
   }
 
   /**
-   * Compute Jaccard word-overlap similarity between two texts.
-   * Tokenizes by splitting on non-alphanumeric/CJK, lowercasing,
-   * and filtering tokens shorter than 2 characters.
+   * Compute overlap-coefficient similarity between two texts.
+   *
+   * Uses |A∩B| / min(|A|,|B|) — the asymmetric containment measure. This is
+   * the right metric for "is this claim (short) contained in this source
+   * text (long)?". The prior symmetric Jaccard |A∩B|/|A∪B| was mathematically
+   * capped below its own threshold when comparing a ~600-char claim window
+   * against an ~8000-char source (2026-08 audit, see research-lifecycle-critique.md §2.1).
+   *
+   * Tokenizes by splitting on non-alphanumeric/CJK, lowercasing, and
+   * filtering tokens shorter than 2 characters.
+   *
+   * Known limitation: bag-of-words cannot detect semantic inversion
+   * (negation flips, quantifier swaps). This is a grounding check, not a
+   * hallucination detector.
    */
-  private jaccardSimilarity(a: string, b: string): number {
+  private overlapSimilarity(a: string, b: string): number {
     const tokenize = (text: string): Set<string> => {
       return new Set(
         text.toLowerCase()
@@ -264,37 +329,37 @@ export class ClaimSourceVerifier {
     for (const w of setA) {
       if (setB.has(w)) intersection++;
     }
-    return intersection / (setA.size + setB.size - intersection);
+    return intersection / Math.min(setA.size, setB.size);
   }
 
   /**
-   * Layer 2: Embedding cosine similarity recheck for Jaccard-failed claims.
+   * Layer 2: Embedding cosine similarity recheck for overlap-failed claims.
    *
-   * Embeds all claim contexts + all cached tool result texts in a single
-   * batch call, then computes max cosine similarity for each claim against
-   * all tool results.
+   * Embeds all claim contexts + the cited item's cached texts, then computes
+   * max cosine similarity for each claim against ONLY its cited item's
+   * embeddings (per-itemId attribution, matching the Layer 1 fix).
    *
-   * @param pending - Jaccard-failed citations to recheck.
-   * @returns Array of max cosine similarity per claim (same index as `pending`).
-   *          Returns 0 for a claim if embedding is disabled or fails.
+   * @param pending - Layer-1-failed citations to recheck.
+   * @returns results: max cosine similarity per claim (same index as `pending`);
+   *          used: whether embedding actually ran (false if disabled/failed/no source).
    */
-  private async runEmbeddingRecheck(pending: PendingRecheck[]): Promise<number[]> {
+  private async runEmbeddingRecheck(pending: PendingRecheck[]): Promise<{ results: number[]; used: boolean }> {
     if (pending.length === 0 || this.embeddingDisabled || this.resultTexts.size === 0) {
-      return pending.map(() => 0);
+      return { results: pending.map(() => 0), used: false };
     }
 
     try {
       // Lazy-init EmbeddingsManager via dynamic import
       const { default: embeddingsManager } = await import("../ai/EmbeddingsManager");
 
-      // Cache result embeddings for the lifetime of this verifier instance
+      // Cache result embeddings for the lifetime of this verifier instance.
+      // resultTexts is Map<itemId, string[]>; we embed every text and keep
+      // them grouped by itemId so recheck can attribute per-citation.
       if (!this.resultEmbeddings) {
-        const resultTextsArr = [...this.resultTexts.values()];
-        this.resultEmbeddings = new Map();
-        const embeddings = await embeddingsManager.embedBatch(resultTextsArr);
-        const resultKeys = [...this.resultTexts.keys()];
-        for (let i = 0; i < resultKeys.length; i++) {
-          this.resultEmbeddings.set(resultKeys[i], embeddings[i]);
+        this.resultEmbeddings = new Map<number, number[][]>();
+        for (const [itemId, texts] of this.resultTexts) {
+          const embs = await embeddingsManager.embedBatch(texts);
+          this.resultEmbeddings.set(itemId, embs);
         }
       }
 
@@ -302,30 +367,34 @@ export class ClaimSourceVerifier {
       const claimTexts = pending.map(p => p.claimContext);
       const claimEmbeddings = await embeddingsManager.embedBatch(claimTexts);
 
-      // Compute max cosine similarity for each claim against all result embeddings
-      const resultEmbeddingsArr = [...this.resultEmbeddings.values()];
-      const results: number[] = [];
-
       const { cosineSimilarity: cosSim } = await import("../../utils/cosineSimilarity");
 
-      for (const claimEmb of claimEmbeddings) {
+      // For each claim, compare ONLY against its cited item's embeddings
+      // (per-itemId attribution — prevents item B's text from verifying a
+      // claim attributed to item A).
+      const results: number[] = [];
+      for (let ci = 0; ci < pending.length; ci++) {
+        const claimEmb = claimEmbeddings[ci];
+        const itemEmbs = this.resultEmbeddings.get(pending[ci].itemId);
         let bestSim = 0;
-        for (const resultEmb of resultEmbeddingsArr) {
-          const sim = cosSim(claimEmb, resultEmb);
-          if (sim > bestSim) {
-            bestSim = sim;
+        if (itemEmbs) {
+          for (const resultEmb of itemEmbs) {
+            const sim = cosSim(claimEmb, resultEmb);
+            if (sim > bestSim) {
+              bestSim = sim;
+            }
           }
         }
         results.push(bestSim);
       }
 
-      return results;
+      return { results, used: true };
     } catch (err) {
       // Embedding failed — degrade to Jaccard-only for this call.
       // Don't set embeddingDisabled permanently: transient errors (rate limit, network)
       // should not prevent retrying on the next verify() call.
       Zotero.debug(`[Leadero] ClaimSourceVerifier: embedding recheck failed, degrading to Jaccard-only: ${err}`);
-      return pending.map(() => 0);
+      return { results: pending.map(() => 0), used: false };
     }
   }
 }

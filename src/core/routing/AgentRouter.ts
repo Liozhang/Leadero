@@ -329,6 +329,19 @@ class AgentRouter {
 
   // ==================== Route Resolution ====================
 
+  // NOTE (2026-08 audit): resolve() is currently DEAD CODE — no production
+  // caller invokes it. Runtime agent selection is hardcoded in
+  // src/bridge/handlers/sendMessage.ts (resolveRoutingConfig), which only
+  // auto-routes reader-copilot in sidebar-with-item mode; all other souls
+  // require manual selection. The 6 seeded RouteBindings below are persisted
+  // and exposed read-only via LeaderoAPI.listBindings() for display, but
+  // their priority/command/context matching is never evaluated at runtime.
+  //
+  // Wiring resolve() into sendMessage is non-trivial: the command matcher
+  // uses includes() on raw message text, which would mis-route any free-text
+  // containing keywords like "tags"/"health"/"compare". Proper wiring needs
+  // slash-command gating first. See research-lifecycle-audit.md §3.1 and
+  // research-lifecycle-implementation-guide.md WS4.
   resolve(input: RouteInput): ResolvedRoute {
     // 1. Command keyword match (highest priority)
     if (input.command) {

@@ -855,12 +855,14 @@ class AgentEngine {
 
             // Register tool result for claim verification
             if (this.claimVerifier && r.success !== false) {
+              const itemId = r.arguments?.itemId;
               this.claimVerifier.registerToolResult(
                 `${currentIteration}_${r.id}`,
                 r.name,
                 typeof r.result === "string"
                   ? r.result
                   : JSON.stringify(r.result),
+                typeof itemId === "number" ? itemId : undefined,
               );
               if (
                 r.arguments?.itemId &&
@@ -1148,6 +1150,7 @@ class AgentEngine {
               return {
                 content: verified.content,
                 metadataMismatches: verified.metadataMismatches,
+                verificationReport: verified.verificationReport,
                 actions,
                 iterations: currentIteration,
                 soulId,
@@ -1224,6 +1227,7 @@ class AgentEngine {
         return {
           content: verified.content,
           metadataMismatches: verified.metadataMismatches,
+          verificationReport: verified.verificationReport,
           actions,
           thinkingSteps,
           iterations: currentIteration,
@@ -1263,6 +1267,7 @@ class AgentEngine {
       return {
         content: verifiedHardLimit.content,
         metadataMismatches: verifiedHardLimit.metadataMismatches,
+        verificationReport: verifiedHardLimit.verificationReport,
         actions,
         thinkingSteps,
         iterations: currentIteration,
@@ -1368,24 +1373,46 @@ class AgentEngine {
     content: string,
     actions: AgentAction[],
     flags: { skipCitation: boolean; skipClaim: boolean; skipMetadata: boolean },
-  ): Promise<{ content: string; metadataMismatches: MetadataMismatch[] }> {
+  ): Promise<{ content: string; metadataMismatches: MetadataMismatch[]; verificationReport: AgentOutput["verificationReport"] }> {
     const noActions = actions.length === 0;
     const allSkipped =
       flags.skipCitation && flags.skipClaim && flags.skipMetadata;
     if (!content || noActions || allSkipped) {
-      return { content, metadataMismatches: [] };
+      // Short-circuited — no layers ran. Surface this so callers can show
+      // "not checked" rather than implying "verified".
+      return { content, metadataMismatches: [], verificationReport: { ran: false } };
     }
     try {
       let verified = content;
+      const report: NonNullable<AgentOutput["verificationReport"]> = { ran: true };
+      const degraded: string[] = [];
       // V1: Citation verification (mutates content — annotates/strips invalid citations)
       if (!flags.skipCitation) {
         const citationResult = CitationVerifier.verify(verified, actions);
         verified = citationResult.annotatedContent;
+        report.citation = {
+          ran: true,
+          total: citationResult.totalCount,
+          valid: citationResult.validCount,
+          flagged: citationResult.totalCount - citationResult.validCount,
+        };
       }
       // V2: Claim-source verification (async: Jaccard + optional embedding cosine; mutates)
       if (!flags.skipClaim && this.claimVerifier) {
         const claimResult = await this.claimVerifier.verify(verified);
         verified = claimResult.annotatedContent;
+        // Flagging only matters when there were claims to check; absence of
+        // [[itemId:N]] markers means claim verification had nothing to work on.
+        if (claimResult.totalClaims > 0 && !claimResult.embeddingUsed) {
+          degraded.push("claim-embedding-unavailable");
+        }
+        report.claim = {
+          ran: true,
+          total: claimResult.totalClaims,
+          verified: claimResult.verifiedClaims,
+          flagged: claimResult.totalClaims - claimResult.verifiedClaims,
+          embeddingUsed: claimResult.embeddingUsed,
+        };
       }
       // V3: Metadata verification (read-only — returns mismatches, does NOT modify content).
       // Previously the return value was discarded, which meant title/year fabrication
@@ -1394,14 +1421,17 @@ class AgentEngine {
       if (!flags.skipMetadata) {
         const mdResult = MetadataVerifier.verify(verified);
         metadataMismatches = mdResult.mismatches;
+        report.metadata = { ran: true, mismatches: metadataMismatches.length };
       }
-      return { content: verified, metadataMismatches };
+      if (degraded.length > 0) report.degraded = degraded;
+      return { content: verified, metadataMismatches, verificationReport: report };
     } catch {
       // Append a visible warning so the user knows the output was not verified.
       // Verification covers: citation accuracy, claim-source matching, metadata integrity.
       return {
         content: `${content}\n\n---\n> ⚠️ **${getString("chat-verification-failed")}**\n> ${getString("chat-verification-failed-detail")}`,
         metadataMismatches: [],
+        verificationReport: { ran: false, degraded: ["verification-threw"] },
       };
     }
   }

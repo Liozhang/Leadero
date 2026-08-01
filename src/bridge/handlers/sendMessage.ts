@@ -224,6 +224,60 @@ function appendMetadataWarnings(
   return `${content}\n${lines.join("\n")}`;
 }
 
+/** Append a compact verification-status line so the user can distinguish
+ *  "verified" from "not checked". Mirrors appendMetadataWarnings but for the
+ *  verificationReport (which layers ran, counts, degradations).
+ *
+ *  Only appends when something is worth surfacing: verification didn't run,
+ *  a layer flagged issues, or a degradation occurred. A clean full-pass with
+ *  no flags produces no line (to avoid noise on every message).
+ */
+function appendVerificationReport(
+  content: string,
+  report:
+    | {
+        ran: boolean;
+        citation?: { ran: boolean; total: number; valid: number; flagged: number };
+        claim?: { ran: boolean; total: number; verified: number; flagged: number; embeddingUsed: boolean };
+        metadata?: { ran: boolean; mismatches: number };
+        degraded?: string[];
+      }
+    | undefined,
+): string {
+  if (!report) return content;
+  const lines: string[] = [""];
+
+  if (!report.ran) {
+    // Verification short-circuited (no tool calls / empty / threw).
+    lines.push(getString("chat-verification-not-run"));
+  } else {
+    const parts: string[] = [];
+    if (report.citation && report.citation.flagged > 0) {
+      parts.push(getString("chat-verification-citation-issues", { args: { flagged: report.citation.flagged, total: report.citation.total } }));
+    }
+    if (report.claim) {
+      if (report.claim.total === 0) {
+        // No [[itemId:N]] markers — claim verification had nothing to check.
+      } else if (report.claim.flagged > 0) {
+        parts.push(getString("chat-verification-claim-issues", { args: { flagged: report.claim.flagged, total: report.claim.total } }));
+      }
+    }
+    if (report.degraded && report.degraded.length > 0) {
+      if (report.degraded.includes("claim-embedding-unavailable")) {
+        parts.push(getString("chat-verification-embedding-degraded"));
+      }
+    }
+    if (parts.length > 0) {
+      lines.push(`> ⚠️ ${getString("chat-verification-status")}`);
+      for (const p of parts) lines.push(`> - ${p}`);
+    } else {
+      return content; // clean pass, no noise
+    }
+  }
+
+  return `${content}\n---\n${lines.join("\n")}`;
+}
+
 /** Validate send payload — reject empty content with no attachments. */
 function validateSendPayload(
   content: string,
@@ -713,6 +767,12 @@ async function saveAssistantResult(
     saveContent = appendMetadataWarnings(
       saveContent,
       (result as any)?.metadataMismatches,
+    );
+    // Surface verification execution status (which layers ran / degradations),
+    // so the user can distinguish "verified" from "not checked".
+    saveContent = appendVerificationReport(
+      saveContent,
+      (result as any)?.verificationReport,
     );
   }
   if (saveContent) {

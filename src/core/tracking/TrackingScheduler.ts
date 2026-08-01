@@ -202,6 +202,11 @@ class TrackingScheduler {
       const settled = await Promise.all(checks);
 
       // Persist cursors for every strategy that returned a result.
+      // (2026-08 audit fix): cursor persistence was BEFORE event recording,
+      // so a crash/failure between the two permanently lost the events whose
+      // cursor had already advanced. Now events are recorded first; the cursor
+      // is only persisted after event recording succeeds, so a failed record
+      // leaves the cursor untouched and the events are retried next check.
       const now = Date.now();
       let strategiesChanged = false;
       const newStrategies = entity.strategies.map((s) => ({ ...s }));
@@ -217,9 +222,8 @@ class TrackingScheduler {
           this.clearFailure(strategy.id);
         }
       }
-      if (strategiesChanged) await entityStore.setStrategies(entityId, newStrategies);
 
-      // Merge results and record events (unless baseline seed).
+      // Merge results and record events FIRST (before advancing cursors).
       if (!options.isInitial) {
         const { mergeIncrementalResults, pickAuthoritativeSnapshot } = await import('./registry/ConflictResolver');
         const incremental = settled
@@ -242,6 +246,9 @@ class TrackingScheduler {
           }
         }
       }
+
+      // Only advance cursors AFTER events are durably recorded.
+      if (strategiesChanged) await entityStore.setStrategies(entityId, newStrategies);
       await entityStore.updateLastActive(entityId, Date.now());
     } catch (e) {
       Zotero.debug(`[Leadero] TrackingScheduler.checkEntity(${entityId}) error: ${e}`);

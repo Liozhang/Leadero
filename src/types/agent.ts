@@ -122,6 +122,17 @@ export interface AgentOutput {
     zoteroSays: string;
     similarity?: number;
   }>;
+  /** Verification execution report — surfaces WHICH layers actually ran and
+   *  their counts, so users can distinguish "verified" from "not checked".
+   *  Absent (undefined) for code paths that don't go through verifyContent
+   *  (e.g. pre-existing messages, Deep Research which has its own pipeline). */
+  verificationReport?: {
+    ran: boolean;  // false when short-circuited (no actions / empty / all skipped)
+    citation?: { ran: boolean; total: number; valid: number; flagged: number };
+    claim?: { ran: boolean; total: number; verified: number; flagged: number; embeddingUsed: boolean };
+    metadata?: { ran: boolean; mismatches: number };
+    degraded?: string[];  // human-readable degradation reasons (e.g. "embedding unavailable")
+  };
   usage?: {
     promptTokens: number;
     completionTokens: number;

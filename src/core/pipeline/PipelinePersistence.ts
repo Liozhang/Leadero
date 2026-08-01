@@ -118,24 +118,37 @@ export async function getSession(
 
 /**
  * Delete session + phase-state checkpoint together.
- * Also cleans up Zotero collections (main output + Evidence sub-collection)
- * created at pipeline start to avoid orphaned empty collections.
+ *
+ * (2026-08 audit fix): previously this also erased the Zotero collections
+ * (main output + Evidence sub-collection) via eraseTx(). That destroys
+ * user-visible library content — including any items the user manually filed
+ * into those collections — and is irreversible. eraseTx() on a Zotero
+ * collection removes the collection AND can cascade. Collection cleanup is now
+ * OPT-IN (keepCollections defaults to true = collections preserved). Callers
+ * that genuinely want to remove empty auto-created collections must pass
+ * { keepCollections: false }.
  */
-export async function deleteSession(sessionId: string): Promise<void> {
-  // Best-effort Zotero collection cleanup. Sub-collection first (it's a
-  // child of the output collection), then the output collection itself.
-  try {
-    const session = await getSession(sessionId);
-    if (session) {
-      const ids = [session.subCollectionId, session.outputCollectionId];
-      for (const id of ids) {
-        if (typeof id !== "number") continue;
-        const col = Zotero.Collections.get(id);
-        if (col) await col.eraseTx();
+export async function deleteSession(
+  sessionId: string,
+  opts?: { keepCollections?: boolean },
+): Promise<void> {
+  const keepCollections = opts?.keepCollections ?? true;
+  if (!keepCollections) {
+    // Best-effort Zotero collection cleanup. Sub-collection first (it's a
+    // child of the output collection), then the output collection itself.
+    try {
+      const session = await getSession(sessionId);
+      if (session) {
+        const ids = [session.subCollectionId, session.outputCollectionId];
+        for (const id of ids) {
+          if (typeof id !== "number") continue;
+          const col = Zotero.Collections.get(id);
+          if (col) await col.eraseTx();
+        }
       }
+    } catch {
+      // Collection cleanup must not block session removal.
     }
-  } catch {
-    // Collection cleanup must not block session removal.
   }
 
   await MemoryStore.deleteMany([

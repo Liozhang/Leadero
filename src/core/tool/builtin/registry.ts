@@ -33,20 +33,20 @@ import analysisHandlers from "./handlers/analysis";
 import annotationsHandlers from "./handlers/annotations";
 import memoryHandlers from "./handlers/memory";
 import diagnosticsHandlers from "./handlers/diagnostics";
-import chatHistoryHandlers from "./handlers/chat-history";
+import chatHistoryHandlers from "./handlers/chatHistory";
 import cronHandlers from "./handlers/cron";
 import maintenanceHandlers from "./handlers/maintenance";
 import brainHandlers from "./handlers/brain";
-import htmlStorageHandlers from "./handlers/html-storage";
+import htmlStorageHandlers from "./handlers/htmlStorage";
 import discoveryHandlers from "./handlers/discovery";
 import semanticHandlers from "./handlers/semantic";
-import readerAnnotationHandlers from "./handlers/readerAnnotation";
+import readerAnnotationHandlers from "./handlers/reader";
 
 // Citation / reading / deep-analysis / feeds / language / undo
 import citationHandlers from "./handlers/citation";
-import readingSchedulerHandlers from "./handlers/reading-scheduler";
-import deepAnalysisHandlers from "./handlers/deep-analysis";
-import feedsForwardingHandlers from "./handlers/feeds-forwarding";
+import readingSchedulerHandlers from "./handlers/reader";
+import deepAnalysisHandlers from "./handlers/deepAnalysis";
+import feedsForwardingHandlers from "./handlers/feedsForwarding";
 import languageHandlers from "./handlers/language";
 import undoHandlers from "./handlers/undo";
 import agentHandlers from "./handlers/agent";

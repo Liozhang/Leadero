@@ -1057,6 +1057,13 @@ export const researchTaskPreset: PipelinePreset = {
       }
     } catch { /* non-blocking */ }
 
+    // ── Caveat banner: honest positioning of what verification does/doesn't guarantee ──
+    // Always present as the first warning so users understand the report's
+    // verification scope before relying on it. Citation existence and metadata
+    // integrity are checked; interpretation correctness, balance, and currency
+    // are NOT. See research-lifecycle-critique.md §7.
+    const caveatWarning = getString('research-caveat-expert-review-required');
+
     // ── P2-#8: HypothesisTree summary ──
     // Append the tree summary to warnings only when forks were explored.
     // A tree with only the root node (0 forks) is the normal basic-version state
@@ -1204,6 +1211,7 @@ export const researchTaskPreset: PipelinePreset = {
           confidence,
           sections: [],
           warnings: [
+            caveatWarning,
             ...(state.mutable._stagnationWarnings || []),
             ...(state.mutable._qualityWarnings || []),
             ...(state.mutable._evidenceErrors || []),
@@ -1218,6 +1226,7 @@ export const researchTaskPreset: PipelinePreset = {
       noteIds: reportNoteId ? [reportNoteId] : [],
       confidence: confidence ?? undefined,
       warnings: [
+        caveatWarning,
         ...(state.mutable._stagnationWarnings || []),
         ...(state.mutable._qualityWarnings || []),
         ...(state.mutable._evidenceErrors || []),

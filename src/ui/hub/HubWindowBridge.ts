@@ -10,7 +10,6 @@ import { cancelPendingHealthCheck } from "../../bridge/hubPrefWriter";
 import { getShortcutManager } from "../../bridge/shortcutBridge";
 import { runFullLibraryBuild } from "../../core/search/runFullLibraryBuild";
 import { buildLeaderoAPI } from "../../bridge/LeaderoAPI";
-import { toResearchSessionSummary } from "../../core/pipeline/sessionAdapters";
 import type { TrackedItem } from "../../core/tracking/types";
 import { getString } from "../../utils/locale";
 import type { FluentMessageId } from "../../../typings/i10n";
@@ -24,6 +23,9 @@ import {
   getSession as ppGetSession,
   deleteSession as ppDeleteSession,
 } from "../../core/pipeline/PipelinePersistence";
+import { handleResearchRequest } from "./HubResearchHandler";
+import { handleSemanticRequest } from "./HubSemanticHandler";
+import { handleLiteratureRequest } from "./HubLiteratureHandler";
 
 const {
   callSearchAPI,
@@ -85,7 +87,7 @@ async function enrichTrack(track: TrackedItem): Promise<EnrichedTrackedItem> {
 }
 
 /** Lazy-loaded PipelineEngine singleton */
-function getEngine(): Promise<any> {
+export function getEngine(): Promise<any> {
   return import("../../core/pipeline/PipelineEngine").then((m) =>
     m.default.getInstance(),
   );
@@ -96,7 +98,7 @@ function getEngine(): Promise<any> {
  * PipelineEngine emits: { stage, type, detail, pipelineType, sessionId, phase?, ...extra }
  * Research Dashboard expects: { stage: 'researching'|'done'|'error', type, detail, sessionId, ... }
  */
-function adaptProgressEvent(event: any): any {
+export function adaptProgressEvent(event: any): any {
   // Map 'executing' → 'researching' (Dashboard only understands 'researching')
   if (event.stage === "executing") {
     return { ...event, stage: "researching" };
@@ -108,7 +110,7 @@ function adaptProgressEvent(event: any): any {
  * Extract the ResearchReport from a PipelineResult.
  * PipelineResult.data.report contains the structured report (matching ResearchReport type).
  */
-function extractReport(result: any): any {
+export function extractReport(result: any): any {
   const report = result?.data?.report || null;
   if (report && result?.warnings?.length) {
     report.warnings = result.warnings;
@@ -117,18 +119,18 @@ function extractReport(result: any): any {
 }
 
 export class HubWindowBridge extends BaseWindowBridge {
-  private activeResearchSessionId: string | null = null;
+  public activeResearchSessionId: string | null = null;
   private usageStore: any = null;
   private _profileAbortController: { aborted: boolean } | null = null;
-  private buildGeneration = 0;
-  private cancelGeneration = -1;
-  private _searchAbortSignal: Map<number, { aborted: boolean }> | null = null;
-  private _searchIdCounter = 0;
+  public buildGeneration = 0;
+  public cancelGeneration = -1;
+  public _searchAbortSignal: Map<number, { aborted: boolean }> | null = null;
+  public _searchIdCounter = 0;
   // 同步守卫：防止 research.start / research.resume 在 engine.isRunning()
   // 异步检查通过后、startPipeline 真正占用 engine 前的 TOCTOU 窗口内被重复触发
   // （连点「开始」可能两次都通过 isRunning 检查，导致 activeResearchSessionId 被覆盖、
   // 两个 pipeline 并发推送 progress）。在 start/resume 入口同步置 true，所有出口清 false。
-  private _researchInProgress = false;
+  public _researchInProgress = false;
 
   initialize(win: Window): void {
     super.initialize(win, "hubBridge"); // 暴露 win.__hubBridge
@@ -179,6 +181,11 @@ export class HubWindowBridge extends BaseWindowBridge {
     this.throttleNotify(event, payload, isThrottleable);
   }
 
+  /** Public wrapper for protected BaseWindowBridge.sendResponse */
+  public respond(id: string | number, result: any, error: string | null, source: Window): void {
+    this.sendResponse(id, result, error, source);
+  }
+
   destroy(): void {
     if (this._profileAbortController) {
       this._profileAbortController.aborted = true;
@@ -192,12 +199,30 @@ export class HubWindowBridge extends BaseWindowBridge {
       this._searchAbortSignal = null;
     }
     this.cancelGeneration = this.buildGeneration;
+    // Cancel any in-flight pipeline so closing the Hub window doesn't leave
+    // a ghost session blocking all future research until restart.
+    // (2026-08 audit fix: previously destroy() cleared the UI guard but never
+    // called engine.cancel(), causing permanent "already_running" lockout.)
+    if (this.activeResearchSessionId) {
+      getEngine().then((engine) => {
+        try {
+          engine.cancel(this.activeResearchSessionId!);
+        } catch {
+          // Best-effort — engine may already be torn down.
+        }
+      }).catch(() => {});
+    }
     this.activeResearchSessionId = null;
     this._researchInProgress = false;
     // 清理 hubPrefWriter 挂起的 health check debounce timer，避免 Hub 关闭后
     // 500ms 触发无意义的 runAllTests 网络请求。
     cancelPendingHealthCheck();
     super.destroy();
+  }
+
+  /** Public read-accessor for the protected BaseWindowBridge.destroyed flag. */
+  public isDestroyed(): boolean {
+    return this.destroyed;
   }
 
   protected async handleRequest(
@@ -360,326 +385,17 @@ export class HubWindowBridge extends BaseWindowBridge {
         }
 
         // === 研究（P3：聚合 ResearchWindowBridge） ===
-        case "research.listSessions": {
-          const sessions = await ppListSessions("research-task");
-          result = (sessions as any[]).map(toResearchSessionSummary);
-          break;
-        }
-        case "research.start": {
-          const engine = await getEngine();
-          const config = payload || {};
-
-          // Early reject if already running — 检查 engine 状态 + 本地同步守卫
-          // 双重判断：isRunning() 是异步 engine 内部状态，两个并发 start 请求可能
-          // 都通过它；_researchInProgress 是同步布尔，在 await 前立即置位，堵住 TOCTOU 窗口。
-          if (this._researchInProgress || engine.isRunning()) {
-            this.sendNotifyToIframe("research.error", {
-              sessionId: this.activeResearchSessionId,
-              error: "already_running",
-            });
-            result = { rejected: true };
-            break;
-          }
-          this._researchInProgress = true;
-
-          // 守卫已置位：startPipeline 之前的任何 await 抛错（import/generateSessionId）
-          // 必须清除守卫，否则研究功能永久死锁（后续 start/resume 全被 already_running 拒绝）。
-          // fire-and-forget 的 .then/.catch 仅覆盖 startPipeline 本身。
-          try {
-            // Load preset lazily
-            const { researchTaskPreset } =
-              await import("../../core/pipeline/presets/research-task");
-
-            // Generate sessionId upfront
-            const sessionId = engine.generateSessionId("research-task");
-            this.activeResearchSessionId = sessionId;
-
-            // Respond immediately — progress and completion pushed via notify
-            this.sendResponse(id, { started: true, sessionId }, null, source);
-
-            // Fire-and-forget: run pipeline in background
-            engine
-              .startPipeline(
-                researchTaskPreset,
-                config,
-                (event: any) => {
-                  if (event?.sessionId && !this.activeResearchSessionId) {
-                    this.activeResearchSessionId = event.sessionId;
-                  }
-                  this.sendNotifyToIframe(
-                    "research.progress",
-                    adaptProgressEvent(event),
-                  );
-                },
-                sessionId,
-              )
-              .then((pipelineResult: any) => {
-                this.activeResearchSessionId = null;
-                this._researchInProgress = false;
-
-                // C2: detect pipeline failure — engine catch returns rejected: true
-                // or data.error for runtime errors. Emit research.error (not completed).
-                if (pipelineResult?.rejected || pipelineResult?.data?.error) {
-                  this.sendNotifyToIframe("research.error", {
-                    sessionId: pipelineResult?.sessionId || sessionId,
-                    error:
-                      pipelineResult?.data?.error ||
-                      getString("research-pipeline-failed"),
-                  });
-                  return;
-                }
-
-                const report = extractReport(pipelineResult);
-                if (report?.fullContent) {
-                  this.sendNotifyToIframe("research.completed", {
-                    sessionId: pipelineResult.sessionId,
-                    report,
-                  });
-                } else {
-                  // I2: no report + no error = pauseAfter triggered (phase with pauseAfter
-                  // returned early) or empty result. Emit paused so UI doesn't show empty completed.
-                  this.sendNotifyToIframe("research.paused", {
-                    sessionId: pipelineResult?.sessionId || sessionId,
-                  });
-                }
-              })
-              .catch((e: any) => {
-                this.activeResearchSessionId = null;
-                this._researchInProgress = false;
-                this.sendNotifyToIframe("research.error", {
-                  sessionId,
-                  error:
-                    toErrorMessage(e) || getString("research-pipeline-failed"),
-                });
-              });
-          } catch (prepErr: any) {
-            // startPipeline 前 await 失败：清除守卫，避免永久死锁
-            this._researchInProgress = false;
-            this.activeResearchSessionId = null;
-            this.sendNotifyToIframe("research.error", {
-              sessionId: null,
-              error:
-                toErrorMessage(prepErr) ||
-                getString("research-pipeline-failed"),
-            });
-            result = { rejected: true };
-            break;
-          }
-
-          return; // Skip unified sendResponse
-        }
-        case "research.cancel": {
-          const sid = payload?.sessionId ?? this.activeResearchSessionId;
-          if (!sid) {
-            error = "No active research session";
-            break;
-          }
-          this.activeResearchSessionId = null;
-          this._researchInProgress = false;
-          const engine = await getEngine();
-          await engine.cancel(sid);
-          this.sendNotifyToIframe("research.paused", { sessionId: sid });
-          result = { success: true };
-          break;
-        }
-        case "research.resume": {
-          const sid = payload?.sessionId;
-          if (!sid) {
-            error = "sessionId is required";
-            break;
-          }
-
-          const engine = await getEngine();
-
-          // 同 start：双重判断堵 TOCTOU（resume 也可能在 isRunning 异步窗口内被并发触发）
-          if (this._researchInProgress || engine.isRunning()) {
-            this.sendNotifyToIframe("research.error", {
-              sessionId: this.activeResearchSessionId,
-              error: "already_running",
-            });
-            result = { rejected: true };
-            break;
-          }
-          this._researchInProgress = true;
-
-          this.activeResearchSessionId = sid;
-
-          // Respond immediately
-          this.sendResponse(
-            id,
-            { started: true, sessionId: sid },
-            null,
-            source,
-          );
-
-          // Fire-and-forget
-          engine
-            .resumePipeline(sid, (event: any) => {
-              this.sendNotifyToIframe(
-                "research.progress",
-                adaptProgressEvent(event),
-              );
-            })
-            .then((pipelineResult: any) => {
-              this.activeResearchSessionId = null;
-              this._researchInProgress = false;
-
-              // C2: detect resume failure (same as startPipeline)
-              if (pipelineResult?.rejected || pipelineResult?.data?.error) {
-                this.sendNotifyToIframe("research.error", {
-                  sessionId: sid,
-                  error:
-                    pipelineResult?.data?.error ||
-                    "Resume failed (no error detail)",
-                });
-                return;
-              }
-
-              const report = extractReport(pipelineResult);
-              if (report?.fullContent) {
-                this.sendNotifyToIframe("research.completed", {
-                  sessionId: sid,
-                  report,
-                });
-              } else {
-                // I2: no report = pauseAfter triggered again or empty
-                this.sendNotifyToIframe("research.paused", { sessionId: sid });
-              }
-            })
-            .catch((e: any) => {
-              this.activeResearchSessionId = null;
-              this._researchInProgress = false;
-              this.sendNotifyToIframe("research.error", {
-                sessionId: sid,
-                error: toErrorMessage(e),
-              });
-            });
-
-          return;
-        }
-        case "research.deleteSession": {
-          const sid = payload?.sessionId;
-          if (!sid) {
-            error = "sessionId is required";
-            break;
-          }
-          await ppDeleteSession(sid);
-          result = { success: true };
-          break;
-        }
-        case "research.getCollections": {
-          const cols = await (Zotero as any).Collections.getByLibrary(
-            (Zotero as any).Libraries.userLibraryID,
-          );
-          result = (cols || []).map((c: any) => ({
-            id: c.id,
-            name: c.name,
-            itemCount: c.getChildItems?.()?.length ?? 0,
-            parentId: c.parentID ?? null,
-          }));
-          break;
-        }
-        case "research.openCollection": {
-          const collectionId = payload?.collectionId;
-          if (!collectionId) {
-            error = "collectionId is required";
-            break;
-          }
-          const collection = (Zotero as any).Collections.get(collectionId);
-          if (!collection) {
-            error = "Collection not found";
-            break;
-          }
-          const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
-          if (zoteroPane) {
-            zoteroPane.collectionsView.selectCollection(collection.id);
-          }
-          result = { success: true };
-          break;
-        }
-        case "research.openItem": {
-          const itemId = payload?.itemId;
-          if (!itemId) {
-            error = "itemId is required";
-            break;
-          }
-          const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
-          if (zoteroPane) {
-            zoteroPane.selectItems([itemId]);
-          }
-          result = { success: true };
-          break;
-        }
+        case "research.listSessions":
+        case "research.start":
+        case "research.cancel":
+        case "research.resume":
+        case "research.deleteSession":
+        case "research.getCollections":
+        case "research.openCollection":
+        case "research.openItem":
         case "research.addToFollowing": {
-          const sessionId = payload?.sessionId;
-          if (!sessionId) {
-            error = "sessionId is required";
-            break;
-          }
-          try {
-            const { default: store } =
-              await import("../../core/discovery/DomainEntityStore");
-            const topicName =
-              payload?.topicName || `Research ${sessionId.slice(0, 8)}`;
-            const keywords = payload?.keywords || [];
-            const field = payload?.field || "";
-            const scope = field ? field : "";
-            const domain = await store.createDomain({
-              name: topicName,
-              seedKeywords: keywords,
-              scope,
-            });
-            // Reparent research collection under domain collection
-            if (domain.collection_id && payload?.researchCollectionId) {
-              try {
-                const researchCol = Zotero.Collections.get(
-                  payload.researchCollectionId,
-                );
-                if (researchCol) {
-                  researchCol.parentID = domain.collection_id;
-                  await researchCol.saveTx();
-                }
-              } catch {
-                // reparent 失败非致命：collection 已创建，仅未挂到 domain 下，不中断 addToFollowing 主流程
-              }
-            }
-            // Persist domainId back to session config so it survives refresh
-            const session = await ppGetSession(sessionId);
-            if (session?.config) {
-              const { default: MemoryStore } =
-                await import("../../core/memory/MemoryStore");
-              const updatedConfig = {
-                ...session.config,
-                addedToDomainId: domain.id,
-              };
-              await MemoryStore.create({
-                id: `pipeline-${sessionId}`,
-                soulId: "pipeline-sessions",
-                tier: "facts",
-                key: "session",
-                content: JSON.stringify({ ...session, config: updatedConfig }),
-                timestamp: Date.now(),
-              });
-            }
-            // Show Zotero progressWindow notification
-            const api = buildLeaderoAPI();
-            const headline = topicName;
-            const body = api.locale.getString(
-              "research-add-to-following-success",
-            );
-            const pw = (Zotero as any).getMainWindow?.()?.document?.defaultView;
-            if (pw) {
-              (pw as any).Zotero?.progressWindow?.({
-                closeOnClick: true,
-                headline,
-                body,
-              });
-            }
-            result = { success: true, domainId: domain.id };
-          } catch (err: any) {
-            error = err?.message || String(err);
-          }
-          break;
+          await handleResearchRequest(this, method, payload, id, source);
+          return;
         }
 
         // === 统计（P4a：聚合 UsageWindowBridge） ===
@@ -1107,384 +823,29 @@ export class HubWindowBridge extends BaseWindowBridge {
           break;
         }
 
-        case "semantic.scanDuplicates": {
-          const { default: SS2 } =
-            await import("../../core/search/SemanticSearch");
-          // Respond immediately, fire-and-forget with progress notifications
-          result = { started: true };
-          this.sendResponse(id, result, null, source);
-
-          (async () => {
-            try {
-              const duplicates = await SS2.scanLibraryForDuplicates(
-                payload?.threshold ?? 0.9,
-                (current: number, total: number) => {
-                  this.sendNotifyToIframe("semantic.scanProgress", {
-                    current,
-                    total,
-                  });
-                },
-              );
-              // Map DuplicateResult.reason → DuplicateGroup.title so the React
-              // DuplicatesTab can render the group heading. SemanticSearch fills
-              // `reason` with the item's display name (see scanLibraryForDuplicates),
-              // which is exactly what the UI wants in `title`.
-              const mapped = duplicates.map(
-                (d: {
-                  itemID: number;
-                  duplicateIDs: number[];
-                  confidence: number;
-                  reason: string;
-                }) => ({
-                  itemID: d.itemID,
-                  duplicateIDs: d.duplicateIDs,
-                  confidence: d.confidence,
-                  title: d.reason,
-                }),
-              );
-              this.sendNotifyToIframe("semantic.scanComplete", {
-                results: mapped,
-              });
-            } catch (e: any) {
-              this.sendNotifyToIframe("semantic.scanError", {
-                error: toErrorMessage(e),
-              });
-            }
-          })();
-
-          return; // Skip unified sendResponse
-        }
-
-        // === Full-Text Index ===
-        case "semantic.buildIndex": {
-          const PdfChunkIndexer =
-            await import("../../core/search/PdfChunkIndexer");
-          // Respond immediately — progress via notify
-          result = { started: true };
-          this.sendResponse(id, result, null, source);
-
-          // Starting a new build supersedes any prior in-flight build: bumping
-          // buildGeneration makes the older build's shouldCancel closure evaluate
-          // true (its captured gen is now less than cancelGeneration).
-          const myGen = ++this.buildGeneration;
-          this.cancelGeneration = myGen - 1;
-
-          void runFullLibraryBuild(
-            PdfChunkIndexer.default,
-            (event, payload) => this.sendNotifyToIframe(event, payload),
-            () => this.cancelGeneration >= myGen || this.destroyed,
-          );
-
-          return; // Skip unified sendResponse
-        }
-
-        case "semantic.cancelBuild": {
-          // Cancel any active build by bumping the cancel marker past the
-          // current generation. Builds started after this point get a fresh,
-          // higher generation and are unaffected.
-          this.cancelGeneration = this.buildGeneration;
-          result = { cancelled: true };
-          break;
-        }
-
-        case "semantic.rebuildIndex": {
-          const { default: EM } =
-            await import("../../core/ai/EmbeddingsManager");
-          const PdfChunkStore = await import("../../core/search/PdfChunkStore");
-          const PdfChunkIndexer2 =
-            await import("../../core/search/PdfChunkIndexer");
-          const model = EM.getModelInfo().name;
-
-          try {
-            const rows = await Zotero.DB.queryAsync(
-              `SELECT DISTINCT model FROM leadero_pdf_chunks WHERE model != ?`,
-              [model],
-            );
-            for (const r of rows || []) {
-              await PdfChunkStore.default.deleteChunksByModel(r.model);
-            }
-          } catch {
-            /* cleanup failed — non-fatal */
-          }
-
-          // Respond immediately, progress via notify
-          result = { started: true };
-          this.sendResponse(id, result, null, source);
-
-          // Same supersede semantics as buildIndex.
-          const myGen = ++this.buildGeneration;
-          this.cancelGeneration = myGen - 1;
-
-          void runFullLibraryBuild(
-            PdfChunkIndexer2.default,
-            (event, payload) => this.sendNotifyToIframe(event, payload),
-            () => this.cancelGeneration >= myGen || this.destroyed,
-          );
-
-          return; // Skip unified sendResponse
-        }
-
-        // === Model Info ===
-        case "semantic.getModelInfo": {
-          const { default: EM2 } =
-            await import("../../core/ai/EmbeddingsManager");
-          const PdfChunkStore2 =
-            await import("../../core/search/PdfChunkStore");
-          const info = EM2.getModelInfo();
-          const hasStale = await PdfChunkStore2.default.hasStaleChunks(
-            info.name,
-          );
-          result = { ...info, hasStaleChunks: hasStale };
-          break;
-        }
-
-        // === Index Status ===
-        // Returns { metadataCount, chunkCount } so the Dashboard can show an
-        // onboarding card when no index exists yet. Without this the UI cannot
-        // tell "no index" apart from "no results" and silently shows an empty
-        // state with no guidance.
-        case "semantic.getIndexStatus": {
-          const { default: EM3 } =
-            await import("../../core/ai/EmbeddingsManager");
-          const PdfChunkStore3 =
-            await import("../../core/search/PdfChunkStore");
-          const EmbeddingStore3 =
-            await import("../../core/search/EmbeddingStore");
-          const modelName = EM3.getModelInfo().name;
-          const [metadataCount, chunkCount] = await Promise.all([
-            EmbeddingStore3.default.getEmbeddingCount(modelName),
-            PdfChunkStore3.default.countChunks(modelName),
-          ]);
-          result = { metadataCount, chunkCount };
-          break;
-        }
-
-        // === Open Item in Zotero ===
+        // === Semantic Search / Full-Text Index ===
+        case "semantic.search":
+        case "semantic.findSimilar":
+        case "semantic.scanDuplicates":
+        case "semantic.buildIndex":
+        case "semantic.cancelBuild":
+        case "semantic.rebuildIndex":
+        case "semantic.getModelInfo":
+        case "semantic.getIndexStatus":
         case "semantic.openItem": {
-          if (!payload?.itemID) {
-            error = "semantic.openItem: missing itemID";
-            break;
-          }
-          const item = Zotero.Items.get(payload.itemID);
-          if (!item) {
-            error = "Item not found";
-            break;
-          }
-          const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
-          if (zoteroPane) {
-            zoteroPane.selectItems([payload.itemID]);
-          }
-          result = { opened: true };
-          break;
+          await handleSemanticRequest(this, method, payload, id, source);
+          return;
         }
 
-        // === Literature Search ===
-        case "literature.search": {
-          if (!payload?.query) {
-            error = "literature.search: missing query";
-            break;
-          }
-
-          const maxResults = payload.maxResults ?? 20;
-
-          // Search each requested source (or all if none specified)
-          const sources = payload.sources || [
-            "openalex",
-            "semantic-scholar",
-            "crossref",
-            "arxiv",
-            "biorxiv",
-            "core",
-            "europe-pmc",
-            "pubmed",
-          ];
-
-          // Per-request abort signals (Map) so literature.searchCancel can
-          // cancel any in-flight search even after a newer search overwrites
-          // the counter. Each search gets a unique id; the loop checks its
-          // own signal so concurrent searches don't interfere.
-          this._searchAbortSignal ??= new Map();
-          const searchId = ++this._searchIdCounter;
-          const signal: { aborted: boolean } = { aborted: false };
-          this._searchAbortSignal.set(searchId, signal);
-
-          const allArticles: any[] = [];
-          // try/finally 包裹整个搜索+去重+映射：deduplicateArticles / map 抛错时
-          // 也必须从 _searchAbortSignal Map 中删除本 searchId，否则 entry 永久残留
-          // （窗口长开 + 频繁异常时会累积；destroy 虽会 clear，但不依赖它兜底）。
-          try {
-            for (const src of sources) {
-              if (signal.aborted) break;
-              try {
-                const resp = await callSearchAPI(
-                  src,
-                  payload.query,
-                  payload.year,
-                  maxResults,
-                  {
-                    author: payload.author,
-                    journal: payload.journal,
-                    sort: payload.sort || "relevance",
-                  },
-                );
-                if (resp?.articles) {
-                  allArticles.push(...resp.articles);
-                }
-              } catch {
-                /* skip failed source */
-              }
-            }
-
-            if (signal.aborted) {
-              result = { aborted: true };
-              break;
-            }
-
-            // Deduplicate by DOI, then title
-            const deduped = deduplicateArticles(allArticles);
-
-            // Map to UI-friendly format
-            result = deduped.slice(0, maxResults).map((a: any) => ({
-              title: a.title || "",
-              authors: a.authors || "",
-              journal: a.journal || "",
-              year: a.year ?? "",
-              doi: a.doi || "",
-              citationCount: a.citationCount ?? a.citations ?? 0,
-              pdfUrl: a.pdfUrl || a.pdf_url || "",
-              isOpenAccess: a.isOpenAccess || a.openAccess || false,
-              abstract: a.abstract || "",
-              source: a.source || "",
-            }));
-          } finally {
-            this._searchAbortSignal.delete(searchId);
-          }
-          break;
-        }
-        case "literature.searchCancel": {
-          if (this._searchAbortSignal) {
-            for (const s of this._searchAbortSignal.values()) {
-              s.aborted = true;
-            }
-            this._searchAbortSignal.clear();
-          }
-          result = { cancelled: true };
-          break;
-        }
-
-        case "literature.import": {
-          if (
-            !payload?.identifiers ||
-            !Array.isArray(payload.identifiers) ||
-            payload.identifiers.length === 0
-          ) {
-            error = "literature.import: missing identifiers array";
-            break;
-          }
-
-          // Single batched call: doImportArticle already iterates identifiers
-          // internally and returns { total, succeeded, failed, results } in
-          // the same order as the input. The previous per-identifier loop
-          // caused N redundant round-trips. We map results back to
-          // ImportResult[] to preserve the UI's positional mapping contract.
-          //
-          // Note: do NOT filter empty identifiers here — that would shorten
-          // the input array, misalign result indices, and cause the UI to
-          // map ImportResults to the wrong articles. doImportArticle already
-          // emits a per-identifier failure entry for empty ids.
-          const identifiers: string[] = payload.identifiers.map((id: unknown) =>
-            String(id),
-          );
-          const importResults: ImportResult[] = [];
-
-          // Resolve the user's currently selected collection so imported
-          // items land there instead of My Library root. Zotero pane may be
-          // null (window not active, startup); fall back to root in that case.
-          let collectionId: number | undefined;
-          try {
-            const pane = Zotero.getActiveZoteroPane?.();
-            const selected = pane?.getSelectedCollectionID?.();
-            if (typeof selected === "number" && selected > 0) {
-              collectionId = selected;
-            }
-          } catch {
-            /* pane not ready — fall back to My Library root */
-          }
-
-          try {
-            const r = await doImportArticle({
-              identifiers,
-              type: payload.type,
-              collectionId,
-            });
-            for (const itemResult of r.results ?? []) {
-              importResults.push({
-                success: itemResult?.success || false,
-                itemId: itemResult?.itemId,
-                title: itemResult?.title || itemResult?.identifier || "",
-                error: itemResult?.error,
-                imported: itemResult?.imported || false,
-              });
-            }
-          } catch (e: any) {
-            // Whole-batch failure: mark each identifier as failed so the UI's
-            // positional forEach still gets one ImportResult per identifier.
-            for (const id of identifiers) {
-              importResults.push({
-                success: false,
-                title: id,
-                error: toErrorMessage(e),
-                imported: false,
-              });
-            }
-          }
-          result = importResults;
-          break;
-        }
-
-        case "literature.translate": {
-          // Reuse LeaderoAPI.translate.translateText (same instance used for
-          // locale.getString). Provider routing, maxChars, model config inherited.
-          if (!payload?.text || typeof payload.text !== "string") {
-            error = "literature.translate: missing text";
-            break;
-          }
-          try {
-            const api = buildLeaderoAPI();
-            result = await api.translate.translateText({
-              text: payload.text,
-              targetLanguage:
-                payload.targetLanguage || Zotero.locale || "zh-CN",
-              sourceLanguage: payload.sourceLanguage,
-            });
-          } catch (e: any) {
-            result = { success: false, error: toErrorMessage(e) };
-          }
-          break;
-        }
-
-        // === Journal search (Hub "Journal" tab: metric / discover / library) ===
-        case "journal.search": {
-          if (
-            !payload?.mode ||
-            !["metric", "discover", "library"].includes(payload.mode)
-          ) {
-            error = "journal.search: invalid mode";
-            break;
-          }
-          const { default: JournalSearchService } =
-            await import("../../core/search/JournalSearchService");
-          try {
-            result = await JournalSearchService.search({
-              mode: payload.mode,
-              query: payload.query,
-              limit: payload.limit,
-              sortBy: payload.sortBy,
-            });
-          } catch (e: any) {
-            error = toErrorMessage(e);
-          }
-          break;
+        // === Literature Search + Journal + Chat ===
+        case "literature.search":
+        case "literature.searchCancel":
+        case "literature.import":
+        case "literature.translate":
+        case "journal.search":
+        case "chat.open": {
+          await handleLiteratureRequest(this, method, payload, id, source);
+          return;
         }
 
         // === Discovery（P5：聚合 DiscoveryWindowBridge） ===

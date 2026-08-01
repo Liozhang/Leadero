@@ -73,9 +73,6 @@ declare namespace _ZoteroTypes {
       "search.web.defaultProvider": string;
       "context.budget.maxItems": number;
       "context.budget.abstractTokens": number;
-      "context.keepRecentRounds": number;
-      "context.idleCompactThresholdMin": number;
-      "context.idleAggressiveThresholdMin": number;
       "discovery.autoExtract": boolean;
       "discovery.blacklist": string;
       "shortcuts.chat.open": string;

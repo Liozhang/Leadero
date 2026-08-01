@@ -16,7 +16,7 @@ import { fetchFullText } from "./scoring/web-content-fetcher";
 import { heuristicScoreSearchResult } from "./scoring/search-result-scorer";
 import { fuseScores } from "./scoring/score-fusion";
 import { DEFAULT_AI_WEIGHT } from "../../utils/constants";
-import { deduplicateQueriesJaccard, filterByTitleKeywords } from "./DiscoveryEngine";
+import { deduplicateQueriesJaccard, filterByTitleKeywords, filterByDomain } from "./DiscoveryEngine";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import { AcademicQueryAdapter, type AdaptedQueries } from "./AcademicQueryAdapter";
 import { scoreAcademicArticle, prefetchMetrics } from "./scoring/academic-scorer";
@@ -200,7 +200,7 @@ class SearchPipeline {
       const deduped = academicSearchHandlers.deduplicateArticles(rawArticles);
 
       // --- Filter: domain whitelist/blacklist ---
-      const domainFiltered = discoveryEngine.filterByDomain(deduped);
+      const domainFiltered = filterByDomain(deduped, discoveryEngine.getFilterConfig());
 
       // --- Filter: quality memory post-filter ---
       const qualityFiltered = excludedDomains.length > 0
@@ -455,7 +455,7 @@ class SearchPipeline {
 
     // Dedup, filter, score — mirrors a single Phase B round.
     const deduped = academicSearchHandlers.deduplicateArticles(articles);
-    const domainFiltered = discoveryEngine.filterByDomain(deduped);
+    const domainFiltered = filterByDomain(deduped, discoveryEngine.getFilterConfig());
     const titleSorted = filterByTitleKeywords(domainFiltered, this.config.query);
     const fetchResults = await this.fetchFullTexts(titleSorted);
     this.checkAbort();

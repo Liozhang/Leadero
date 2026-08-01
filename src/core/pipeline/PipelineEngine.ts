@@ -72,8 +72,13 @@ class PipelineEngine {
   private static instance: PipelineEngine;
   /** Per-session cancel tokens */
   private cancelTokens = new Map<string, { aborted: boolean }>();
-  /** Per-session running guard — replaces single boolean (P3-#16). */
-  private runningSessions = new Map<string, boolean>();
+  /** Per-session running guard with heartbeat (2026-08 audit: TTL prevents
+   *  permanent lockout when a pipeline hangs without cleanup). */
+  private runningSessions = new Map<string, { startedAt: number; lastBeat: number }>();
+  /** Max idle time before a session is considered stale (5 min). If no
+   *  progress heartbeat arrives within this window, the session is evicted
+   *  so a new pipeline can start. */
+  private static readonly STALE_SESSION_TTL_MS = 5 * 60 * 1000;
   /** Currently active AgentEngine instance (for cancel) */
   private activeAgent: any | null = null;
 
@@ -86,12 +91,34 @@ class PipelineEngine {
     return PipelineEngine.instance;
   }
 
+  /** Evict sessions whose last heartbeat exceeds the TTL.
+   *  Called before any size-based gate check so a hung session doesn't
+   *  permanently block new pipelines. (2026-08 audit fix for "already_running"
+   *  lockout when HubWindow is closed without cancel.) */
+  private evictStaleSessions(): void {
+    const cutoff = Date.now() - PipelineEngine.STALE_SESSION_TTL_MS;
+    for (const [sid, info] of this.runningSessions) {
+      if (info.lastBeat < cutoff) {
+        Zotero.debug(`[Leadero] PipelineEngine: evicting stale session ${sid} (last beat ${Math.round((Date.now() - info.lastBeat) / 1000)}s ago)`);
+        this.runningSessions.delete(sid);
+        this.cancelTokens.delete(sid);
+      }
+    }
+  }
+
+  /** Refresh the heartbeat for a running session. Call from progress emission. */
+  private touchSession(sessionId: string): void {
+    const info = this.runningSessions.get(sessionId);
+    if (info) info.lastBeat = Date.now();
+  }
+
   // ────────────────────────────────────────────
   // Public API
   // ────────────────────────────────────────────
 
   /** Check if a pipeline is currently running. */
   isRunning(sessionId?: string): boolean {
+    this.evictStaleSessions();
     if (sessionId) return this.runningSessions.has(sessionId);
     return this.runningSessions.size > 0;
   }
@@ -111,6 +138,7 @@ class PipelineEngine {
     onProgress?: (event: PipelineProgressEvent) => void,
     preassignedSessionId?: string,
   ): Promise<PipelineResult> {
+    this.evictStaleSessions();
     if (this.runningSessions.size > 0) {
       return {
         sessionId: "",
@@ -124,7 +152,8 @@ class PipelineEngine {
     const sessionId =
       preassignedSessionId || this.generateSessionId(preset.definition.type);
     this.cancelTokens.set(sessionId, { aborted: false });
-    this.runningSessions.set(sessionId, true);
+    const now = Date.now();
+    this.runningSessions.set(sessionId, { startedAt: now, lastBeat: now });
 
     let state: RunState | null = null;
     let queueId: string = "";
@@ -171,6 +200,13 @@ class PipelineEngine {
         preset.definition.type,
         sessionId,
       );
+      // Wrap report so every progress emission refreshes the session heartbeat
+      // (keeps the TTL eviction from reaping an active pipeline).
+      const origReport = report;
+      const reportWithHeartbeat = (msg: string, detail?: any) => {
+        this.touchSession(sessionId);
+        return origReport(msg, detail);
+      };
 
       // ── Create EvidenceStore ──
       const { EvidenceStore } = await import("../research/EvidenceStore");
@@ -187,12 +223,14 @@ class PipelineEngine {
       this.activeAgent = agent;
 
       // ── Build RunState ──
+      // Use the heartbeat-wrapped report so long-running phases keep the
+      // session alive against TTL eviction.
       state = buildRunState(
         preset,
         configWithModel,
         sessionId,
         evidenceStore,
-        report,
+        reportWithHeartbeat,
         onProgress,
         agent,
         queueId,
@@ -220,7 +258,7 @@ class PipelineEngine {
       // bridge captures to route subsequent events. The previous extra empty
       // detail event below overwrote this text with '', leaving the UI showing
       // a bare spinner until the next phase event arrived.
-      report("Starting pipeline...");
+      reportWithHeartbeat("Starting pipeline...");
 
       // ── Run all phases ──
       const result = await this.runPhases(agent, preset, state, 0, 0);
@@ -299,6 +337,7 @@ class PipelineEngine {
     sessionId: string,
     onProgress?: (event: PipelineProgressEvent) => void,
   ): Promise<PipelineResult> {
+    this.evictStaleSessions();
     if (this.runningSessions.size > 0) {
       return {
         sessionId,
@@ -309,7 +348,8 @@ class PipelineEngine {
       };
     }
 
-    this.runningSessions.set(sessionId, true);
+    const now = Date.now();
+    this.runningSessions.set(sessionId, { startedAt: now, lastBeat: now });
     this.cancelTokens.set(sessionId, { aborted: false });
 
     let queueId = "";
@@ -378,14 +418,22 @@ class PipelineEngine {
         pipelineType,
         sessionId,
       );
+      // Wrap report so every progress emission refreshes the session heartbeat.
+      const origReport = report;
+      const reportWithHeartbeat = (msg: string, detail?: any) => {
+        this.touchSession(sessionId);
+        return origReport(msg, detail);
+      };
 
       // ── Build RunState from checkpoint ──
+      // Use the heartbeat-wrapped report so long-running resumed phases keep
+      // the session alive against TTL eviction.
       const state = buildRunStateFromCheckpoint(
         preset,
         config,
         sessionId,
         evidenceStore,
-        report,
+        reportWithHeartbeat,
         onProgress,
         agent,
         queueId,
