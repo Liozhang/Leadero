@@ -8,7 +8,12 @@
  * 4. Default agent (fallback)
  */
 
-import type { AgentConfig, RouteBinding, RouteInput, ResolvedRoute } from "./types";
+import type {
+  AgentConfig,
+  RouteBinding,
+  RouteInput,
+  ResolvedRoute,
+} from "./types";
 import * as AgentStore from "./AgentStore";
 import SoulManager from "../soul/SoulManager";
 import { getPrefDynamic } from "../../utils/prefs";
@@ -48,6 +53,110 @@ const PRESET_METHODOLOGY_MAP: Record<string, string[]> = {
   "rebuttal-strategist": ["response-rebuttal"],
 };
 
+/**
+ * Reader Copilot tool whitelist — all single-paper operations.
+ *
+ * The sidebar serves EVERYTHING one can do with a single paper: reading,
+ * annotation, note-building, citation/reference extraction, scoring, export.
+ * Write tools are gated by ToolManager.isWriteTool() at execution time
+ * (approval card shown automatically), so listing them here is safe.
+ *
+ * READER_GATED tools (mark-pdf-text, auto-annotate-sections) are only exposed
+ * when the PDF is open in the Reader sidebar (setReaderSidebarMode), which is
+ * exactly the sidebar context — they stay hidden in the standalone window.
+ */
+const READER_COPILOT_TOOLS: string[] = [
+  // ── Content reading ──
+  "read-section",
+  "get-pdf-text",
+  "get-pdf-body-text",
+  "parse-pdf-to-markdown",
+  "parse-paper-structure",
+  "qa-paper-fulltext",
+  "navigate-to-pdf",
+  "summarize-paper",
+  // ── Metadata & annotation reading ──
+  "get-item",
+  "get-annotations",
+  "get-item-notes",
+  "get-note-sections",
+  "get-note-citations",
+  "search-annotations",
+  "detect-external-annotations",
+  "get-reading-progress",
+  "summarize-annotations",
+  "sync-annotation-tags",
+  "export-annotations-plain",
+  "export-annotations-grouped",
+  "export-annotations-structured",
+  "export-annotated-images",
+  // ── Text operations ──
+  "explain-text",
+  "summarize-section",
+  "translate-text",
+  "extract-paper-keywords",
+  "analyze-image-deep",
+  "analyze-pdf-structure",
+  // ── Visual / structural analysis ──
+  "extract-paper-images",
+  "extract-pdf-tables",
+  "analyze-paper-figures",
+  // ── Note writing (single-paper notes) ──
+  "create-note",
+  "append-to-note",
+  "replace-in-note",
+  "replace-note-content",
+  "insert-at-heading",
+  "delete-note",
+  "save-image-as-note",
+  "add-citation-to-note",
+  "export-notes",
+  // ── Annotation writing (READER_GATED — sidebar-only) ──
+  "mark-pdf-text",
+  "update-annotation",
+  "delete-annotation",
+  "auto-annotate-sections",
+  "batch-annotate-comments",
+  // ── Single-paper metadata writing ──
+  "update-item-field",
+  "set-reading-status",
+  "modify-tags",
+  "suggest-tags",
+  // ── Single-paper references / citations ──
+  "extract-paper-references",
+  "analyze-references",
+  "link-citations",
+  "import-missing-references",
+  "resolve-references",
+  "link-extracted-references",
+  "find-inline-citations",
+  "find-item-backlinks",
+  // ── Single-paper attachments ──
+  "download-and-attach-pdf",
+  "download-pdf-from-url",
+  "attach-web-snapshot",
+  // ── Single-paper evaluation & export ──
+  "score-paper",
+  "format-review",
+  "format-citation",
+  "export-citations",
+  "export-bibtex",
+  "generate-bibliography",
+  // ── Recommendation based on a single paper ──
+  "recommend-papers",
+  "discover-related-papers",
+];
+
+/**
+ * Preset tool-whitelist patches for non-destructive migration. Maps preset agent
+ * id → its canonical tools array. Used by patchPresetTools() to backfill tools
+ * onto preset agents from installs that pre-date a whitelist expansion, WITHOUT
+ * bumping AgentStore.SCHEMA_VERSION (which would DELETE all user customizations).
+ */
+const PRESET_TOOLS_MAP: Record<string, readonly string[]> = {
+  "reader-copilot": READER_COPILOT_TOOLS,
+};
+
 class AgentRouter {
   private agents: Map<string, AgentConfig> = new Map();
   private bindings: RouteBinding[] = [];
@@ -67,6 +176,7 @@ class AgentRouter {
 
     await this.reload();
     await this.patchPresetMethodologyIds();
+    await this.patchPresetTools();
     this.initialized = true;
   }
 
@@ -107,6 +217,32 @@ class AgentRouter {
     }
   }
 
+  /**
+   * Non-destructive tool-whitelist migration. Backfills the canonical tools array
+   * onto preset agents whose whitelist has been expanded in a newer version. Only
+   * updates when the stored tools array is missing any tool the canonical list
+   * requires (additive-only — never removes tools the user may have added). Does
+   * NOT bump AgentStore.SCHEMA_VERSION. Idempotent.
+   */
+  private async patchPresetTools(): Promise<void> {
+    for (const [id, agent] of this.agents) {
+      if (agent.level !== "preset") continue;
+      const canonical = PRESET_TOOLS_MAP[id];
+      if (!canonical || canonical.length === 0) continue;
+      const current = agent.tools ?? [];
+      // Additive: only patch if any canonical tool is absent from current
+      const currentSet = new Set(current);
+      const missing = canonical.filter((t) => !currentSet.has(t));
+      if (missing.length === 0) continue;
+      // Union: keep user-added tools, add any missing canonical tools
+      const merged = [...new Set([...current, ...canonical])];
+      await this.updateAgent(id, { tools: merged });
+      Zotero.debug(
+        `[Leadero] tools patched onto preset agent "${id}": added ${missing.length} (${missing.join(", ")})`,
+      );
+    }
+  }
+
   destroy(): void {
     this.agents.clear();
     this.bindings = [];
@@ -138,7 +274,10 @@ class AgentRouter {
     }
   }
 
-  async updateAgent(id: string, patch: Partial<AgentConfig>): Promise<AgentConfig | null> {
+  async updateAgent(
+    id: string,
+    patch: Partial<AgentConfig>,
+  ): Promise<AgentConfig | null> {
     const existing = this.agents.get(id);
     if (!existing) return null;
 
@@ -196,7 +335,10 @@ class AgentRouter {
       const cmd = input.command.toLowerCase().trim();
       for (const binding of this.bindings) {
         if (binding.match.command) {
-          const keywords = binding.match.command.toLowerCase().split(",").map((k) => k.trim());
+          const keywords = binding.match.command
+            .toLowerCase()
+            .split(",")
+            .map((k) => k.trim());
           if (keywords.some((kw) => cmd.startsWith(kw) || cmd.includes(kw))) {
             const agent = this.agents.get(binding.agentId);
             if (agent) {
@@ -267,32 +409,30 @@ class AgentRouter {
     const patentToolIds = patentTools();
 
     const teamAgentDefs: Array<{
-      id: string; name: string; description: string;
-      tools: string[]; permissions: AgentConfig["permissions"];
+      id: string;
+      name: string;
+      description: string;
+      tools: string[];
+      permissions: AgentConfig["permissions"];
     }> = [
       {
         id: "reader-copilot",
         name: "Reader Copilot",
-        description: "PDF reading companion — explain text, summarize sections, define terms in paper context",
-        tools: [
-          // Content reading
-          "read-section", "get-pdf-text", "get-pdf-body-text", "parse-pdf-to-markdown",
-          // Metadata & annotations
-          "get-item", "get-annotations", "get-item-notes", "get-note-sections",
-          // Text operations
-          "explain-text", "summarize-section", "translate-text",
-          // Visual analysis
-          "extract-paper-images", "extract-pdf-tables", "analyze-paper-figures",
-          // Paper understanding
-          "extract-paper-keywords",
-          // Writing & progress
-          "create-note", "set-reading-status",
-        ],
+        description:
+          "PDF reading companion — explain text, summarize sections, define terms in paper context",
+        tools: READER_COPILOT_TOOLS,
         permissions: {
           autoApprove: [
-            "get-item", "get-annotations", "get-item-notes", "get-note-sections",
-            "get-pdf-text", "read-section", "get-pdf-body-text",
-            "extract-paper-images", "extract-pdf-tables", "translate-text",
+            "get-item",
+            "get-annotations",
+            "get-item-notes",
+            "get-note-sections",
+            "get-pdf-text",
+            "read-section",
+            "get-pdf-body-text",
+            "extract-paper-images",
+            "extract-pdf-tables",
+            "translate-text",
           ],
         },
       },
@@ -301,64 +441,132 @@ class AgentRouter {
         name: "Cross-Paper Analyst",
         description: "Cross-paper Q&A, comparison, and synthesis specialist",
         tools: [
-          "qa-cross-papers", "search-library", "get-annotations", "get-item-notes", "get-item",
-          "get-pdf-text", "extract-paper-images", "extract-pdf-tables", "get-pdf-body-text",
-          "extract-paper-keywords", "extract-paper-references",
-          "extract-user-profile", "get-user-memory", "search-user-memory", "remember-fact",
+          "qa-cross-papers",
+          "search-library",
+          "get-annotations",
+          "get-item-notes",
+          "get-item",
+          "get-pdf-text",
+          "extract-paper-images",
+          "extract-pdf-tables",
+          "get-pdf-body-text",
+          "extract-paper-keywords",
+          "extract-paper-references",
+          "extract-user-profile",
+          "get-user-memory",
+          "search-user-memory",
+          "remember-fact",
           ...patentToolIds,
         ],
         permissions: {
-          autoApprove: ["search-library", "get-item", "get-annotations", "get-item-notes", "get-pdf-text"],
+          autoApprove: [
+            "search-library",
+            "get-item",
+            "get-annotations",
+            "get-item-notes",
+            "get-pdf-text",
+          ],
         },
       },
       {
         id: "digest-agent",
         name: "Annotation Synthesizer",
-        description: "Cluster annotations by topic and generate structured synthesis notes",
-        tools: ["cluster-annotations", "synthesize-notes", "get-annotations", "get-item-notes", "create-note",
-          "get-user-memory", "search-user-memory", "extract-user-profile"],
+        description:
+          "Cluster annotations by topic and generate structured synthesis notes",
+        tools: [
+          "cluster-annotations",
+          "synthesize-notes",
+          "get-annotations",
+          "get-item-notes",
+          "create-note",
+          "get-user-memory",
+          "search-user-memory",
+          "extract-user-profile",
+        ],
         permissions: {
-          autoApprove: ["get-annotations", "get-item-notes", "cluster-annotations"],
+          autoApprove: [
+            "get-annotations",
+            "get-item-notes",
+            "cluster-annotations",
+          ],
           alwaysConfirm: ["synthesize-notes"],
         },
       },
       {
         id: "organization-master",
         name: "Organization Master",
-        description: "Library organization specialist — duplicates, tags, collections, metadata, health checks",
+        description:
+          "Library organization specialist — duplicates, tags, collections, metadata, health checks",
         tools: [
           // Read-only diagnostics
-          "get-item", "search-library", "list-collections", "get-annotations",
-          "list-missing-pdfs", "find-duplicates", "batch-check-attachments",
-          "get-reading-progress", "extract-paper-keywords", "suggest-tags",
-          "analyze-domain-trends", "score-paper", "rank-items-by-relevance",
+          "get-item",
+          "search-library",
+          "list-collections",
+          "get-annotations",
+          "list-missing-pdfs",
+          "find-duplicates",
+          "batch-check-attachments",
+          "get-reading-progress",
+          "extract-paper-keywords",
+          "suggest-tags",
+          "analyze-domain-trends",
+          "score-paper",
+          "rank-items-by-relevance",
           // New diagnostic tools
-          "analyze-tags", "get-library-stats", "library-health-report",
+          "analyze-tags",
+          "get-library-stats",
+          "library-health-report",
           // Modification tools
-          "modify-tags", "merge-tags",
-          "create-collection", "add-to-collection", "remove-from-collection",
-          "move-items-to-collection", "delete-collection",
-          "update-item-field", "batch-update-item-fields",
-          "batch-normalize-metadata", "batch-format-creators",
-          "merge-duplicates", "merge-duplicate-sets", "batch-merge-duplicates",
-          "batch-rename-attachments", "batch-move-attachments",
+          "modify-tags",
+          "merge-tags",
+          "create-collection",
+          "add-to-collection",
+          "remove-from-collection",
+          "move-items-to-collection",
+          "delete-collection",
+          "update-item-field",
+          "batch-update-item-fields",
+          "batch-normalize-metadata",
+          "batch-format-creators",
+          "merge-duplicates",
+          "merge-duplicate-sets",
+          "batch-merge-duplicates",
+          "batch-rename-attachments",
+          "batch-move-attachments",
           "download-and-attach-pdf",
-          "scan-library-retractions", "check-item-retraction",
-          "create-note", "append-to-note",
+          "scan-library-retractions",
+          "check-item-retraction",
+          "create-note",
+          "append-to-note",
           "recommend-reading-list",
         ],
         permissions: {
           autoApprove: [
-            "get-item", "search-library", "list-collections", "get-annotations",
-            "list-missing-pdfs", "find-duplicates", "batch-check-attachments",
-            "get-reading-progress", "extract-paper-keywords", "suggest-tags",
-            "analyze-domain-trends", "score-paper", "rank-items-by-relevance",
-            "analyze-tags", "get-library-stats", "library-health-report",
-            "recommend-reading-list", "scan-library-retractions",
+            "get-item",
+            "search-library",
+            "list-collections",
+            "get-annotations",
+            "list-missing-pdfs",
+            "find-duplicates",
+            "batch-check-attachments",
+            "get-reading-progress",
+            "extract-paper-keywords",
+            "suggest-tags",
+            "analyze-domain-trends",
+            "score-paper",
+            "rank-items-by-relevance",
+            "analyze-tags",
+            "get-library-stats",
+            "library-health-report",
+            "recommend-reading-list",
+            "scan-library-retractions",
           ],
           alwaysConfirm: [
-            "merge-duplicates", "merge-duplicate-sets", "batch-merge-duplicates",
-            "delete-collection", "batch-move-attachments",
+            "merge-duplicates",
+            "merge-duplicate-sets",
+            "batch-merge-duplicates",
+            "delete-collection",
+            "batch-move-attachments",
           ],
         },
       },
@@ -384,10 +592,19 @@ class AgentRouter {
     // === Preset agents with domain-scoped tools (level: "preset") ===
     const PRESET_BASE = [
       // Shared: read paper metadata, search library, notes, user memory
-      "get-item", "get-annotations", "get-pdf-text", "search-library",
-      "get-item-notes", "extract-paper-keywords", "extract-paper-references",
-      "create-note", "append-to-note", "replace-note-content",
-      "get-user-memory", "search-user-memory", "remember-fact",
+      "get-item",
+      "get-annotations",
+      "get-pdf-text",
+      "search-library",
+      "get-item-notes",
+      "extract-paper-keywords",
+      "extract-paper-references",
+      "create-note",
+      "append-to-note",
+      "replace-note-content",
+      "get-user-memory",
+      "search-user-memory",
+      "remember-fact",
       "record-profile-dimension",
     ];
 
@@ -396,101 +613,190 @@ class AgentRouter {
     if (patentToolIds.length) PRESET_BASE.push(...patentToolIds);
 
     const presetAgentDefs: Array<{
-      id: string; name: string; description: string;
-      tools: readonly string[]; permissions: AgentConfig["permissions"];
+      id: string;
+      name: string;
+      description: string;
+      tools: readonly string[];
+      permissions: AgentConfig["permissions"];
     }> = [
       {
         id: "peer-reviewer",
         name: "Peer Reviewer",
-        description: "Rigorous yet constructive academic peer reviewer with actionable improvement suggestions",
-        tools: [...PRESET_BASE,
-          "get-pdf-body-text", "parse-pdf-to-markdown", "parse-paper-structure",
-          "analyze-pdf-structure", "extract-pdf-tables", "extract-paper-images",
-          "analyze-paper-figures", "score-paper", "summarize-paper",
-          "qa-paper-fulltext", "format-review", "list-format-templates",
-          "check-citations", "suggest-citations", "get-note-sections",
-          "recommend-papers", "search-online-papers",
+        description:
+          "Rigorous yet constructive academic peer reviewer with actionable improvement suggestions",
+        tools: [
+          ...PRESET_BASE,
+          "get-pdf-body-text",
+          "parse-pdf-to-markdown",
+          "parse-paper-structure",
+          "analyze-pdf-structure",
+          "extract-pdf-tables",
+          "extract-paper-images",
+          "analyze-paper-figures",
+          "score-paper",
+          "summarize-paper",
+          "qa-paper-fulltext",
+          "format-review",
+          "list-format-templates",
+          "check-citations",
+          "suggest-citations",
+          "get-note-sections",
+          "recommend-papers",
+          "search-online-papers",
         ],
         permissions: {
           autoApprove: [
-            "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
-            "extract-paper-images", "extract-pdf-tables", "extract-paper-keywords",
-            "extract-paper-references", "get-user-memory", "search-user-memory",
-            "get-item-notes", "search-library", "get-note-sections",
-            "analyze-pdf-structure", "parse-paper-structure",
+            "get-item",
+            "get-annotations",
+            "get-pdf-text",
+            "get-pdf-body-text",
+            "extract-paper-images",
+            "extract-pdf-tables",
+            "extract-paper-keywords",
+            "extract-paper-references",
+            "get-user-memory",
+            "search-user-memory",
+            "get-item-notes",
+            "search-library",
+            "get-note-sections",
+            "analyze-pdf-structure",
+            "parse-paper-structure",
           ],
         },
       },
       {
         id: "writing-coach",
         name: "Writing Coach",
-        description: "Patient academic writing coach who teaches through structured guidance, not rewriting",
-        tools: [...PRESET_BASE,
-          "translate-text", "format-citation", "generate-bibliography",
-          "export-docx", "export-formatted-docx", "export-notes", "export-bibtex",
-          "insert-at-heading", "replace-in-note", "list-format-templates",
-          "get-pdf-body-text", "parse-paper-structure", "get-note-sections",
+        description:
+          "Patient academic writing coach who teaches through structured guidance, not rewriting",
+        tools: [
+          ...PRESET_BASE,
+          "translate-text",
+          "format-citation",
+          "generate-bibliography",
+          "export-docx",
+          "export-formatted-docx",
+          "export-notes",
+          "export-bibtex",
+          "insert-at-heading",
+          "replace-in-note",
+          "list-format-templates",
+          "get-pdf-body-text",
+          "parse-paper-structure",
+          "get-note-sections",
         ],
         permissions: {
           autoApprove: [
-            "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
-            "extract-paper-keywords", "get-user-memory", "search-user-memory",
-            "get-item-notes", "search-library", "get-note-sections",
+            "get-item",
+            "get-annotations",
+            "get-pdf-text",
+            "get-pdf-body-text",
+            "extract-paper-keywords",
+            "get-user-memory",
+            "search-user-memory",
+            "get-item-notes",
+            "search-library",
+            "get-note-sections",
           ],
         },
       },
       {
         id: "rebuttal-strategist",
         name: "Rebuttal Strategist",
-        description: "Calm rebuttal specialist who crafts diplomatically effective peer review responses",
-        tools: [...PRESET_BASE,
-          "get-pdf-body-text", "parse-paper-structure",
-          "search-online-papers", "search-web", "visit-webpage",
-          "find-item-backlinks", "trace-citation-chain",
-          "cross-analyze-papers", "qa-cross-papers", "get-note-sections",
+        description:
+          "Calm rebuttal specialist who crafts diplomatically effective peer review responses",
+        tools: [
+          ...PRESET_BASE,
+          "get-pdf-body-text",
+          "parse-paper-structure",
+          "search-online-papers",
+          "search-web",
+          "visit-webpage",
+          "find-item-backlinks",
+          "trace-citation-chain",
+          "cross-analyze-papers",
+          "qa-cross-papers",
+          "get-note-sections",
         ],
         permissions: {
           autoApprove: [
-            "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
-            "extract-paper-keywords", "extract-paper-references", "get-user-memory",
-            "search-user-memory", "get-item-notes", "search-library", "get-note-sections",
+            "get-item",
+            "get-annotations",
+            "get-pdf-text",
+            "get-pdf-body-text",
+            "extract-paper-keywords",
+            "extract-paper-references",
+            "get-user-memory",
+            "search-user-memory",
+            "get-item-notes",
+            "search-library",
+            "get-note-sections",
           ],
         },
       },
       {
         id: "translation-bridge",
         name: "Translation Bridge",
-        description: "Precise academic translation specialist maintaining terminology consistency across Chinese-English",
-        tools: [...PRESET_BASE,
-          "translate-text", "read-clipboard",
-          "search-web", "visit-webpage",
-          "export-docx", "export-formatted-docx",
-          "format-citation", "get-pdf-body-text",
+        description:
+          "Precise academic translation specialist maintaining terminology consistency across Chinese-English",
+        tools: [
+          ...PRESET_BASE,
+          "translate-text",
+          "read-clipboard",
+          "search-web",
+          "visit-webpage",
+          "export-docx",
+          "export-formatted-docx",
+          "format-citation",
+          "get-pdf-body-text",
         ],
         permissions: {
           autoApprove: [
-            "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
-            "extract-paper-keywords", "get-user-memory", "search-user-memory",
+            "get-item",
+            "get-annotations",
+            "get-pdf-text",
+            "get-pdf-body-text",
+            "extract-paper-keywords",
+            "get-user-memory",
+            "search-user-memory",
           ],
         },
       },
       {
         id: "lab-senior",
         name: "Lab Senior",
-        description: "Friendly experienced lab senior sharing practical academic survival wisdom",
-        tools: [...PRESET_BASE,
-          "get-pdf-body-text", "summarize-paper",
-          "search-online-papers", "search-web", "visit-webpage",
-          "recommend-papers", "recommend-journals", "analyze-journal-fit",
-          "discover-related-papers", "rank-items-by-relevance",
+        description:
+          "Friendly experienced lab senior sharing practical academic survival wisdom",
+        tools: [
+          ...PRESET_BASE,
+          "get-pdf-body-text",
+          "summarize-paper",
+          "search-online-papers",
+          "search-web",
+          "visit-webpage",
+          "recommend-papers",
+          "recommend-journals",
+          "analyze-journal-fit",
+          "discover-related-papers",
+          "rank-items-by-relevance",
           "get-reading-progress",
         ],
         permissions: {
           autoApprove: [
-            "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
-            "extract-paper-keywords", "get-user-memory", "search-user-memory",
-            "get-item-notes", "search-library", "search-online-papers", "search-web",
-            "recommend-papers", "recommend-journals", "rank-items-by-relevance",
+            "get-item",
+            "get-annotations",
+            "get-pdf-text",
+            "get-pdf-body-text",
+            "extract-paper-keywords",
+            "get-user-memory",
+            "search-user-memory",
+            "get-item-notes",
+            "search-library",
+            "search-online-papers",
+            "search-web",
+            "recommend-papers",
+            "recommend-journals",
+            "rank-items-by-relevance",
             "get-reading-progress",
           ],
         },
@@ -498,42 +804,75 @@ class AgentRouter {
       {
         id: "devils-advocate",
         name: "Devil's Advocate",
-        description: "Sharp intellectual challenger who systematically questions assumptions and identifies logical weaknesses",
-        tools: [...PRESET_BASE,
-          "get-pdf-body-text", "parse-paper-structure",
-          "qa-paper-fulltext", "cross-analyze-papers",
-          "search-online-papers", "discover-related-papers",
-          "recommend-papers", "check-citations", "suggest-citations",
+        description:
+          "Sharp intellectual challenger who systematically questions assumptions and identifies logical weaknesses",
+        tools: [
+          ...PRESET_BASE,
+          "get-pdf-body-text",
+          "parse-paper-structure",
+          "qa-paper-fulltext",
+          "cross-analyze-papers",
+          "search-online-papers",
+          "discover-related-papers",
+          "recommend-papers",
+          "check-citations",
+          "suggest-citations",
           "find-research-gaps",
         ],
         permissions: {
           autoApprove: [
-            "get-item", "get-annotations", "get-pdf-text", "get-pdf-body-text",
-            "extract-paper-keywords", "extract-paper-references", "get-user-memory",
-            "search-user-memory", "get-item-notes", "search-library", "search-online-papers",
-            "recommend-papers", "check-citations", "suggest-citations",
+            "get-item",
+            "get-annotations",
+            "get-pdf-text",
+            "get-pdf-body-text",
+            "extract-paper-keywords",
+            "extract-paper-references",
+            "get-user-memory",
+            "search-user-memory",
+            "get-item-notes",
+            "search-library",
+            "search-online-papers",
+            "recommend-papers",
+            "check-citations",
+            "suggest-citations",
           ],
         },
       },
       {
         id: "design-advisor",
         name: "Design Advisor",
-        description: "Rigorous research design advisor who builds study designs through estimand-first constraint analysis",
-        tools: [...PRESET_BASE,
-          "get-pdf-body-text", "parse-pdf-to-markdown", "parse-paper-structure",
-          "extract-pdf-tables", "qa-paper-fulltext", "cross-analyze-papers",
-          "search-online-papers", "recommend-papers",
+        description:
+          "Rigorous research design advisor who builds study designs through estimand-first constraint analysis",
+        tools: [
+          ...PRESET_BASE,
+          "get-pdf-body-text",
+          "parse-pdf-to-markdown",
+          "parse-paper-structure",
+          "extract-pdf-tables",
+          "qa-paper-fulltext",
+          "cross-analyze-papers",
+          "search-online-papers",
+          "recommend-papers",
           "check-citations",
-          "score-paper", "summarize-paper",
+          "score-paper",
+          "summarize-paper",
         ],
         permissions: {
           autoApprove: [
-            "get-item", "get-annotations", "search-library",
-            "recommend-papers", "parse-paper-structure", "check-citations",
-            "score-paper", "summarize-paper",
-            "get-pdf-body-text", "parse-pdf-to-markdown",
-            "qa-paper-fulltext", "cross-analyze-papers",
-            "search-online-papers", "extract-pdf-tables",
+            "get-item",
+            "get-annotations",
+            "search-library",
+            "recommend-papers",
+            "parse-paper-structure",
+            "check-citations",
+            "score-paper",
+            "summarize-paper",
+            "get-pdf-body-text",
+            "parse-pdf-to-markdown",
+            "qa-paper-fulltext",
+            "cross-analyze-papers",
+            "search-online-papers",
+            "extract-pdf-tables",
           ],
         },
       },
@@ -558,62 +897,64 @@ class AgentRouter {
     }
 
     // === RouteBindings ===
-    const defaultBindings: Array<{ binding: RouteBinding; priority: number }> = [
-      {
-        binding: {
-          id: "route-reader",
-          agentId: "reader-copilot",
-          comment: "Reader context → reader copilot agent",
-          match: { context: "reader" },
+    const defaultBindings: Array<{ binding: RouteBinding; priority: number }> =
+      [
+        {
+          binding: {
+            id: "route-reader",
+            agentId: "reader-copilot",
+            comment: "Reader context → reader copilot agent",
+            match: { context: "reader" },
+          },
+          priority: 20,
         },
-        priority: 20,
-      },
-      {
-        binding: {
-          id: "route-collection",
-          agentId: "synthesis-agent",
-          comment: "Collection context → cross-paper analyst",
-          match: { context: "collection" },
+        {
+          binding: {
+            id: "route-collection",
+            agentId: "synthesis-agent",
+            comment: "Collection context → cross-paper analyst",
+            match: { context: "collection" },
+          },
+          priority: 15,
         },
-        priority: 15,
-      },
-      {
-        binding: {
-          id: "route-command-synthesis",
-          agentId: "synthesis-agent",
-          comment: "qa/compare commands → cross-paper analyst",
-          match: { command: "qa,compare,cross-paper" },
+        {
+          binding: {
+            id: "route-command-synthesis",
+            agentId: "synthesis-agent",
+            comment: "qa/compare commands → cross-paper analyst",
+            match: { command: "qa,compare,cross-paper" },
+          },
+          priority: 20,
         },
-        priority: 20,
-      },
-      {
-        binding: {
-          id: "route-command-digest",
-          agentId: "digest-agent",
-          comment: "digest/synthesize/cluster commands → annotation synthesizer",
-          match: { command: "digest,synthesize,cluster" },
+        {
+          binding: {
+            id: "route-command-digest",
+            agentId: "digest-agent",
+            comment:
+              "digest/synthesize/cluster commands → annotation synthesizer",
+            match: { command: "digest,synthesize,cluster" },
+          },
+          priority: 20,
         },
-        priority: 20,
-      },
-      {
-        binding: {
-          id: "route-command-organization",
-          agentId: "organization-master",
-          comment: "Organization keywords → Organization Master",
-          match: { command: "organize,cleanup,health,duplicates,tags" },
+        {
+          binding: {
+            id: "route-command-organization",
+            agentId: "organization-master",
+            comment: "Organization keywords → Organization Master",
+            match: { command: "organize,cleanup,health,duplicates,tags" },
+          },
+          priority: 20,
         },
-        priority: 20,
-      },
-      {
-        binding: {
-          id: "route-chat",
-          agentId: "default",
-          comment: "Chat panel → default soul",
-          match: { context: "chat" },
+        {
+          binding: {
+            id: "route-chat",
+            agentId: "default",
+            comment: "Chat panel → default soul",
+            match: { context: "chat" },
+          },
+          priority: 5,
         },
-        priority: 5,
-      },
-    ];
+      ];
 
     for (const { binding, priority } of defaultBindings) {
       await AgentStore.saveBinding(binding, priority);
@@ -626,8 +967,11 @@ class AgentRouter {
     // keeping it dynamic matches the pattern used for other lazy-registered
     // modules and keeps seedDefaults' import surface minimal.
     try {
-      const { datasourceManagerPreset } = await import("../agent/presets/datasource-manager");
-      const soul = SoulManager.buildEmbeddedSoul(datasourceManagerPreset.soulId);
+      const { datasourceManagerPreset } =
+        await import("../agent/presets/datasource-manager");
+      const soul = SoulManager.buildEmbeddedSoul(
+        datasourceManagerPreset.soulId,
+      );
       if (!soul) {
         Zotero.debug(
           "[Leadero] datasource-manager preset skipped: soul '" +
@@ -644,7 +988,9 @@ class AgentRouter {
       }
     } catch (e) {
       // Don't let a preset registration failure abort the rest of seedDefaults.
-      Zotero.debug("[Leadero] datasource-manager preset registration error: " + e);
+      Zotero.debug(
+        "[Leadero] datasource-manager preset registration error: " + e,
+      );
     }
   }
 }
