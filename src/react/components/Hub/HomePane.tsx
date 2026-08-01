@@ -322,17 +322,13 @@ export function HomePane({
                 type="button"
                 className="hub-home-assistant"
                 onClick={() => launchAssistant(aa)}
+                title={getString(aa.descKey)}
               >
                 <span className="hub-home-assistant-icon">
                   <Icon className="hub-home-assistant-icon-svg" />
                 </span>
-                <span className="hub-home-assistant-body">
-                  <span className="hub-home-assistant-label">
-                    {getString(aa.labelKey)}
-                  </span>
-                  <span className="hub-home-assistant-desc">
-                    {getString(aa.descKey)}
-                  </span>
+                <span className="hub-home-assistant-label">
+                  {getString(aa.labelKey)}
                 </span>
               </button>
             );

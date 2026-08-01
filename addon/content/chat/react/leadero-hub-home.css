@@ -133,32 +133,40 @@
   flex: 1;
 }
 
-/* ---- 写作与分析助手卡片（C2/D2/D3 行动入口）---- */
+/* ---- 写作与分析助手卡片（C2/D2/D3 行动入口）----
+ * 与快捷操作（hub-home-qa）同视觉权重：紧凑横排小卡，不抢统计卡焦点。
+ * 描述信息走 title（hover），避免大卡片堆叠让 Home 臃肿。 */
 .leadero-root .hub-home-assistants {
   display: flex;
-  flex-direction: column;
   gap: var(--space-2);
+  flex-wrap: wrap;
 }
 .leadero-root .hub-home-assistant {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-3-5);
+  align-items: center;
+  gap: var(--space-2-5);
+  padding: var(--space-2-5) var(--space-3);
   background: var(--hub-bg-elev);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-secondary);
   text-align: left;
   transition: border-color var(--transition-fast),
               background var(--transition-fast),
+              color var(--transition-fast),
               transform var(--transition-fast);
 }
 .leadero-root .hub-home-assistant:hover {
   border-color: var(--leadero-brand-light);
   background: var(--leadero-brand-bg);
+  color: var(--leadero-brand);
   transform: translateY(-1px);
 }
 .leadero-root .hub-home-assistant:active {
   transform: translateY(0);
+  background: var(--leadero-brand-light);
 }
 .leadero-root .hub-home-assistant:focus-visible {
   outline: 2px solid var(--leadero-brand);
@@ -180,22 +188,8 @@
   height: var(--icon-md);
   stroke-width: 2;
 }
-.leadero-root .hub-home-assistant-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
 .leadero-root .hub-home-assistant-label {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
-}
-.leadero-root .hub-home-assistant-desc {
-  font-size: var(--text-xs);
-  color: var(--fill-tertiary);
-  line-height: var(--leading-normal);
+  flex: 1;
 }
 
 /* ---- 统计卡 ---- */
