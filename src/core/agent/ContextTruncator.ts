@@ -14,6 +14,7 @@
 import type { AIMessage } from "../../types/ai";
 import type { CompactBoundary } from "../../types/compact";
 import { extractItemIds } from "../../utils/extractItemIds";
+import toolManager from "../tool/ToolManager";
 
 const TRIGGER_THRESHOLD = 120000; // chars (~40K tokens)
 const KEEP_RECENT = 5;
@@ -27,22 +28,45 @@ const AGGRESSIVE_PREVIEW = 200;
 /** Max age (in tool-message positions from the most recent) before non-high-value results are fully cleared. */
 const CLEAR_AGE_THRESHOLD = 10;
 
-/** Tools whose results are typically high-value and should be preserved. */
-export const HIGH_VALUE_TOOLS = new Set([
-  "search-papers", "search-online-papers", "trace-citation-chain",
-  "read-paper", "explain-text", "summarize-section",
-  "qa-cross-papers", "synthesize-notes",
-  "get-pdf-text", "analyze-image",
-  "get-annotations", "get-paper-notes",
+/**
+ * Categories whose tool results are typically high-value (content-producing)
+ * and should be preserved during compaction.
+ */
+const HIGH_VALUE_CATEGORIES = new Set([
+  "read",
+  "analysis",
+  "search",
+  "synthesis",
 ]);
 
-/** Tools whose results are typically low-value and safe to truncate early. */
-const LOW_VALUE_TOOLS = new Set([
-  "list-collections", "get-item-count", "get-all-tags",
-  "get-recent-summaries", "get-user-memory", "search-user-memory",
-  "list-tags", "get-item-metadata", "list-tools",
-  "get-collection-tree", "get-progress",
+/**
+ * Categories whose tool results are typically low-value (auxiliary/metadata)
+ * and safe to truncate early.
+ */
+const LOW_VALUE_CATEGORIES = new Set([
+  "utility",
+  "maintenance",
+  "memory",
+  "tags",
 ]);
+
+/**
+ * Determine a tool's value tier from its category via ToolManager lookup.
+ * Falls back to "default" (no bias) when the tool or category is unknown.
+ * This replaces the previous hardcoded tool-name sets which went stale as
+ * tools were renamed (e.g. get-paper-notes → get-item-notes).
+ */
+function toolValueTier(toolName: string): "high" | "low" | "default" {
+  try {
+    const tool = toolManager.getTool(toolName);
+    if (!tool?.category) return "default";
+    if (HIGH_VALUE_CATEGORIES.has(tool.category)) return "high";
+    if (LOW_VALUE_CATEGORIES.has(tool.category)) return "low";
+    return "default";
+  } catch {
+    return "default";
+  }
+}
 
 interface CompactOptions {
   /** Current agent iteration — older iterations get higher age scores. */
@@ -81,7 +105,7 @@ function scoreToolResult(
   let score = 0;
 
   // Age: older results score higher (more likely to be stale)
-  const ageRatio = 1 - (position / totalTools); // 1.0 for oldest, 0.0 for newest
+  const ageRatio = 1 - position / totalTools; // 1.0 for oldest, 0.0 for newest
   score += Math.round(ageRatio * 10);
 
   // Size: larger results score higher (waste more context)
@@ -90,10 +114,11 @@ function scoreToolResult(
   else if (contentLen > 2000) score += 3;
   else if (contentLen > 1000) score += 1;
 
-  // Tool importance
+  // Tool importance — determined dynamically by category, not hardcoded names
   const toolName = (msg as any).name || "";
-  if (LOW_VALUE_TOOLS.has(toolName)) score += 5;
-  else if (HIGH_VALUE_TOOLS.has(toolName)) score -= 8;
+  const tier = toolValueTier(toolName);
+  if (tier === "low") score += 5;
+  else if (tier === "high") score -= 8;
 
   // Already truncated — avoid double-truncation
   if (typeof msg.content === "string" && msg.content.includes("[truncated,")) {
@@ -114,10 +139,19 @@ class ContextTruncator {
    * Compact messages in-place by truncating low-value tool results.
    * Only modifies role="tool" messages; leaves others untouched.
    */
-  compact(messages: AIMessage[], onCompact?: (truncatedCount: number, savedChars: number) => void): void;
+  compact(
+    messages: AIMessage[],
+    onCompact?: (truncatedCount: number, savedChars: number) => void,
+  ): void;
   compact(messages: AIMessage[], options?: CompactOptions): void;
-  compact(messages: AIMessage[], arg2?: ((truncatedCount: number, savedChars: number) => void) | CompactOptions): void {
-    const options: CompactOptions = typeof arg2 === "function" ? { onCompact: arg2 } : (arg2 || {});
+  compact(
+    messages: AIMessage[],
+    arg2?:
+      | ((truncatedCount: number, savedChars: number) => void)
+      | CompactOptions,
+  ): void {
+    const options: CompactOptions =
+      typeof arg2 === "function" ? { onCompact: arg2 } : arg2 || {};
 
     const aggressive = options.aggressive || false;
     // Use char-based thresholds as before (compatible with existing callers)
@@ -129,9 +163,19 @@ class ContextTruncator {
     // Collect and score all tool messages
     const scored: ScoredTool[] = [];
     let totalToolChars = 0;
+    let totalContextChars = 0;
 
     for (let i = 0; i < messages.length; i++) {
       const msg = messages[i];
+      const contentLen =
+        typeof msg.content === "string" ? msg.content.length : 0;
+      totalContextChars += contentLen;
+      // Also count toolCall arguments embedded in assistant messages
+      if (msg.toolCalls) {
+        for (const tc of msg.toolCalls) {
+          totalContextChars += (tc.function?.arguments || "").length;
+        }
+      }
       if (msg.role === "tool" && typeof msg.content === "string") {
         scored.push({
           index: i,
@@ -143,8 +187,17 @@ class ContextTruncator {
       }
     }
 
-    // Under threshold — nothing to do
-    if (totalToolChars <= threshold) return;
+    // Trigger when EITHER tool chars alone exceed threshold, OR total context
+    // (including assistant content with injected tool-history blocks) exceeds a
+    // higher threshold. This ensures the compactor fires when tool-history
+    // injected into assistant messages inflates the context, not just when
+    // native tool messages are large.
+    const TOTAL_CONTEXT_TRIGGER = threshold * 1.5;
+    if (
+      totalToolChars <= threshold &&
+      totalContextChars <= TOTAL_CONTEXT_TRIGGER
+    )
+      return;
 
     // Not enough tool messages to truncate
     if (scored.length <= keepRecent) return;
@@ -169,11 +222,14 @@ class ContextTruncator {
       // Assistant content may be a string or a part array depending on provider;
       // accept either to be defensive — the AIMessage type may narrow to string.
       const raw: any = (msg as any).content;
-      const text = typeof raw === "string"
-        ? raw
-        : Array.isArray(raw)
-          ? raw.map((p: any) => (typeof p === "string" ? p : (p?.text || ""))).join("")
-          : "";
+      const text =
+        typeof raw === "string"
+          ? raw
+          : Array.isArray(raw)
+            ? raw
+                .map((p: any) => (typeof p === "string" ? p : p?.text || ""))
+                .join("")
+            : "";
       if (!text) continue;
       const ids = extractItemIds(text);
       for (const id of ids) {
@@ -193,15 +249,16 @@ class ContextTruncator {
         const item = scored[i];
         const toolName = (messages[item.index] as any).name || "";
         if (item.alreadyTruncated) continue;
-        if (HIGH_VALUE_TOOLS.has(toolName)) continue;
+        if (toolValueTier(toolName) === "high") continue;
 
         const saved = item.content.length;
 
         // Preserve [[itemId:N]] references in the placeholder
         const lostItemIds = extractItemIds(item.content);
-        const placeholder = lostItemIds.length > 0
-          ? `[Old tool result cleared, tool: ${toolName}, original: ${saved} chars. References: ${lostItemIds.map(id => `[[itemId:${id}]]`).join(", ")}]`
-          : `[Old tool result cleared, tool: ${toolName}, original: ${saved} chars]`;
+        const placeholder =
+          lostItemIds.length > 0
+            ? `[Old tool result cleared, tool: ${toolName}, original: ${saved} chars. References: ${lostItemIds.map((id) => `[[itemId:${id}]]`).join(", ")}]`
+            : `[Old tool result cleared, tool: ${toolName}, original: ${saved} chars]`;
 
         messages[item.index] = {
           ...messages[item.index],
@@ -225,7 +282,12 @@ class ContextTruncator {
           if (itemIdToScoredIdx.has(id)) referencedItems.add(id);
         }
       }
-      scored[i].score = scoreToolResult(messages[scored[i].index], i, scored.length, referencedItems);
+      scored[i].score = scoreToolResult(
+        messages[scored[i].index],
+        i,
+        scored.length,
+        referencedItems,
+      );
     }
 
     // Sort by score descending (truncate highest-scored / lowest-value first)
@@ -233,7 +295,7 @@ class ContextTruncator {
 
     // Always keep the most recent keepRecent results (regardless of score)
     const recentIndices = new Set(
-      scored.slice(-keepRecent).map(s => s.index),
+      scored.slice(-keepRecent).map((s) => s.index),
     );
 
     // Calculate how much we need to trim to get under threshold
@@ -250,7 +312,10 @@ class ContextTruncator {
       // Preserve [[itemId:N]] references: extend cut point to include any
       // reference marker that would otherwise be split by the truncation.
       let cutLen = previewLength;
-      const tailRegion = item.content.slice(previewLength - 30, previewLength + 30);
+      const tailRegion = item.content.slice(
+        previewLength - 30,
+        previewLength + 30,
+      );
       const refMatches = [...tailRegion.matchAll(/\[\[itemId:\d+\]\]/g)];
       if (refMatches.length > 0) {
         // Use the last match closest to the cut point
@@ -261,15 +326,19 @@ class ContextTruncator {
 
       // Scan full content for itemId references that will be lost after truncation
       const keptText = item.content.slice(0, cutLen);
-      const lostItemIds = extractItemIds(item.content)
-        .filter(id => !keptText.includes(`[[itemId:${id}]]`));
+      const lostItemIds = extractItemIds(item.content).filter(
+        (id) => !keptText.includes(`[[itemId:${id}]]`),
+      );
       if (lostItemIds.length > 0) {
         // Append lost itemIds to the truncation notice so they survive
-        const idRef = lostItemIds.map(id => `[[itemId:${id}]]`).join(", ");
+        const idRef = lostItemIds.map((id) => `[[itemId:${id}]]`).join(", ");
         const truncatedTail = truncationNotice(item.content.length);
         messages[item.index] = {
           ...messages[item.index],
-          content: item.content.slice(0, cutLen) + truncatedTail + `\nLost references: ${idRef}`,
+          content:
+            item.content.slice(0, cutLen) +
+            truncatedTail +
+            `\nLost references: ${idRef}`,
         };
         savedChars += item.content.length - cutLen;
         truncatedCount++;
@@ -279,7 +348,8 @@ class ContextTruncator {
       const savings = item.content.length - cutLen;
       messages[item.index] = {
         ...messages[item.index],
-        content: item.content.slice(0, cutLen) + truncationNotice(item.content.length),
+        content:
+          item.content.slice(0, cutLen) + truncationNotice(item.content.length),
       };
       savedChars += savings;
       truncatedCount++;
@@ -337,7 +407,9 @@ export function buildCompactBoundary(
     `[Context compressed at iteration ${iteration}. ${truncatedMessages.length} messages summarized.]`,
   ];
   if (keyItems.length > 0) {
-    parts.push(`Key Items: ${keyItems.map(id => `[[itemId:${id}]]`).join(", ")}`);
+    parts.push(
+      `Key Items: ${keyItems.map((id) => `[[itemId:${id}]]`).join(", ")}`,
+    );
   }
   parts.push("--- END BOUNDARY ---");
 

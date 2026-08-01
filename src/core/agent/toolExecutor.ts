@@ -1,10 +1,11 @@
 import type { IAgentEngine } from "./agentTypes";
 import progressTracker from "../progress/ProgressTracker";
-import permissionManager, { PermissionManager } from "../security/PermissionManager";
-import { ToolManager } from "../tool/ToolManager";
+import permissionManager, {
+  PermissionManager,
+} from "../security/PermissionManager";
+import toolManager, { ToolManager } from "../tool/ToolManager";
 import { getString } from "../../utils/locale";
 import { extractErrorMessage } from "./agentErrors";
-import { HIGH_VALUE_TOOLS } from "./ContextTruncator";
 import { SUB_AGENT_DISALLOWED_TOOLS } from "./subAgentConstants";
 
 // ── Tool result truncation ─────────────────────────────
@@ -13,13 +14,30 @@ const TOOL_RESULT_LIMIT = 12000;
 const HIGH_VALUE_TOOL_LIMIT = 20000;
 const ROUND_TOOL_BUDGET = 50000;
 
+/** Categories whose results are high-value and deserve a larger truncation budget. */
+const HIGH_VALUE_CATEGORIES = new Set([
+  "read",
+  "analysis",
+  "search",
+  "synthesis",
+]);
+
 /**
  * Truncate a tool result string to fit within the configured budget.
- * High-value tools get a larger limit (HIGH_VALUE_TOOLS).
+ * High-value tools (by category) get a larger limit.
  * Output keeps the first 60% and last 40% with a notice in between.
  */
 function truncateToolResult(result: string, toolName: string): string {
-  const limit = HIGH_VALUE_TOOLS.has(toolName) ? HIGH_VALUE_TOOL_LIMIT : TOOL_RESULT_LIMIT;
+  let isHighValue = false;
+  try {
+    const tool = toolManager.getTool(toolName);
+    if (tool?.category && HIGH_VALUE_CATEGORIES.has(tool.category)) {
+      isHighValue = true;
+    }
+  } catch {
+    /* best-effort */
+  }
+  const limit = isHighValue ? HIGH_VALUE_TOOL_LIMIT : TOOL_RESULT_LIMIT;
   if (result.length <= limit) return result;
   const head = Math.floor(limit * 0.6);
   const tail = limit - head;
@@ -43,11 +61,42 @@ export async function runToolCallsConcurrently(
   engine: IAgentEngine,
   toolCalls: Array<{ id: string; name: string; arguments: string }>,
   concurrency: number,
-  execute: (tc: { id: string; name: string; arguments: string }) => Promise<{ success: boolean; data?: any; error?: string; _preState?: any; _subTimeline?: any }>,
-  onToolComplete?: (completedIndex: number, result: { name: string; success: boolean; result: string; arguments: any }) => void,
+  execute: (tc: {
+    id: string;
+    name: string;
+    arguments: string;
+  }) => Promise<{
+    success: boolean;
+    data?: any;
+    error?: string;
+    _preState?: any;
+    _subTimeline?: any;
+  }>,
+  onToolComplete?: (
+    completedIndex: number,
+    result: { name: string; success: boolean; result: string; arguments: any },
+  ) => void,
   onIdleReset?: () => void,
-): Promise<Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any; _subTimeline?: any }>> {
-  const results: Array<{ id: string; name: string; arguments: any; result: string; success: boolean; _preState?: any; _subTimeline?: any }> = [];
+): Promise<
+  Array<{
+    id: string;
+    name: string;
+    arguments: any;
+    result: string;
+    success: boolean;
+    _preState?: any;
+    _subTimeline?: any;
+  }>
+> {
+  const results: Array<{
+    id: string;
+    name: string;
+    arguments: any;
+    result: string;
+    success: boolean;
+    _preState?: any;
+    _subTimeline?: any;
+  }> = [];
 
   for (let i = 0; i < toolCalls.length; i += concurrency) {
     if (engine.isCancelled()) break;
@@ -75,7 +124,11 @@ export async function runToolCallsConcurrently(
       ) {
         // Reset idle timer before waiting for user approval to prevent timeout
         onIdleReset?.();
-        const approved = await permissionManager.checkToolApproval(tc.name, tc.arguments, engine.getApprovalUICallback());
+        const approved = await permissionManager.checkToolApproval(
+          tc.name,
+          tc.arguments,
+          engine.getApprovalUICallback(),
+        );
         if (!approved) {
           blockedIds.add(tc.id);
           continue;
@@ -92,7 +145,8 @@ export async function runToolCallsConcurrently(
         // agent can see it and choose an alternative approach.
         if (blockedIds.has(tc.id)) {
           // 区分子 agent 递归阻止 vs 用户阻止，便于上游诊断
-          const isSubAgentBlocked = engine.isSubAgent?.() && SUB_AGENT_DISALLOWED_TOOLS.has(tc.name);
+          const isSubAgentBlocked =
+            engine.isSubAgent?.() && SUB_AGENT_DISALLOWED_TOOLS.has(tc.name);
           const blockedResult = {
             id: tc.id,
             name: tc.name,
@@ -103,7 +157,11 @@ export async function runToolCallsConcurrently(
             success: false,
           };
           let parsedArgs;
-          try { parsedArgs = JSON.parse(tc.arguments); } catch { parsedArgs = { raw: tc.arguments }; }
+          try {
+            parsedArgs = JSON.parse(tc.arguments);
+          } catch {
+            parsedArgs = { raw: tc.arguments };
+          }
           onToolComplete?.(globalIdx, {
             name: tc.name,
             success: false,
@@ -118,7 +176,8 @@ export async function runToolCallsConcurrently(
             id: tc.id,
             name: tc.name,
             arguments: {},
-            result: "[permission_denied] Cancelled: previous operation was blocked by user",
+            result:
+              "[permission_denied] Cancelled: previous operation was blocked by user",
             success: false,
           };
           onToolComplete?.(globalIdx, {
@@ -142,11 +201,22 @@ export async function runToolCallsConcurrently(
           const result = await Promise.race([
             execute(tc),
             new Promise<never>((_, reject) => {
-              timeoutId = setTimeout(() => reject(new Error(`Tool "${tc.name}" timed out after ${TOOL_TIMEOUT_MS / 1000}s`)), TOOL_TIMEOUT_MS);
+              timeoutId = setTimeout(
+                () =>
+                  reject(
+                    new Error(
+                      `Tool "${tc.name}" timed out after ${TOOL_TIMEOUT_MS / 1000}s`,
+                    ),
+                  ),
+                TOOL_TIMEOUT_MS,
+              );
             }),
           ]);
           clearTimeout(timeoutId!);
-          progressTracker.complete(progressId, result.success ? getString("common-done") : undefined);
+          progressTracker.complete(
+            progressId,
+            result.success ? getString("common-done") : undefined,
+          );
 
           let parsedArgs;
           try {
@@ -161,11 +231,14 @@ export async function runToolCallsConcurrently(
             arguments: parsedArgs,
             result: result.success
               ? truncateToolResult(
-                  typeof result.data === "string" ? result.data : JSON.stringify(result.data),
+                  typeof result.data === "string"
+                    ? result.data
+                    : JSON.stringify(result.data),
                   tc.name,
                 )
               : truncateToolResult(
-                  result.error || `Tool "${tc.name}" failed with no error message`,
+                  result.error ||
+                    `Tool "${tc.name}" failed with no error message`,
                   tc.name,
                 ),
             success: result.success,
