@@ -4,25 +4,30 @@
  * Shared between SidebarBridge and ChatWindowBridge.
  */
 
-import chatHistoryStore from '../../core/memory/ChatHistoryStore';
-import PermissionManager from '../../core/security/PermissionManager';
-import agentRouter from '../../core/routing/AgentRouter';
-import agentEngineFactory from '../../core/agent/AgentEngineFactory';
-import { getString } from '../../utils/locale';
-import { truncate } from '../../utils/truncate';
-import type { ChatMessage, ProgressStep } from '../../types/chat';
-import type { AIMessage } from '../../types/ai';
-import type { BridgeContext } from './BridgeContext';
-import { buildTimeline } from '../../core/agent/buildTimeline';
+import chatHistoryStore from "../../core/memory/ChatHistoryStore";
+import PermissionManager from "../../core/security/PermissionManager";
+import agentRouter from "../../core/routing/AgentRouter";
+import agentEngineFactory from "../../core/agent/AgentEngineFactory";
+import { getString } from "../../utils/locale";
+import { truncate } from "../../utils/truncate";
+import type { ChatMessage, ProgressStep } from "../../types/chat";
+import type { AIMessage } from "../../types/ai";
+import type { BridgeContext } from "./BridgeContext";
+import { buildTimeline } from "../../core/agent/buildTimeline";
 
 /** Resolve agent config for a given agent ID. Used for auto-routing. */
-function resolveAgentConfig(ctx: BridgeContext, agentId: string): {
-  routedAllowedTools: string[] | undefined;
-  routedAutoApprove: string[] | undefined;
-  routedAlwaysConfirm: string[] | undefined;
-  routedSoulId: string | undefined;
-  routedTemperature: number | undefined;
-} | undefined {
+function resolveAgentConfig(
+  ctx: BridgeContext,
+  agentId: string,
+):
+  | {
+      routedAllowedTools: string[] | undefined;
+      routedAutoApprove: string[] | undefined;
+      routedAlwaysConfirm: string[] | undefined;
+      routedSoulId: string | undefined;
+      routedTemperature: number | undefined;
+    }
+  | undefined {
   try {
     const agent = agentRouter.getAgent(agentId);
     if (!agent) return undefined;
@@ -30,7 +35,10 @@ function resolveAgentConfig(ctx: BridgeContext, agentId: string): {
       routedAllowedTools: agent.tools?.length ? agent.tools : undefined,
       routedAutoApprove: agent.permissions?.autoApprove,
       routedAlwaysConfirm: agent.permissions?.alwaysConfirm,
-      routedSoulId: agent.soulId && agent.soulId !== ctx.getState().soulId ? agent.soulId : undefined,
+      routedSoulId:
+        agent.soulId && agent.soulId !== ctx.getState().soulId
+          ? agent.soulId
+          : undefined,
       routedTemperature: agent.temperature,
     };
   } catch {
@@ -46,8 +54,8 @@ export function requestApproval(
   approvalId: string,
   sid: string,
 ): void {
-  ctx.notify('progress', {
-    type: 'approval_request',
+  ctx.notify("progress", {
+    type: "approval_request",
     sessionId: sid,
     approvalId,
     skillId: toolId,
@@ -62,8 +70,8 @@ export function requestContinuation(
   continuationId: string,
   sid: string,
 ): void {
-  ctx.notify('progress', {
-    type: 'continuation_request',
+  ctx.notify("progress", {
+    type: "continuation_request",
     sessionId: sid,
     continuationId,
     iterations,
@@ -88,7 +96,7 @@ export async function executeAgent(
   message: string,
   history: { role: string; content: string }[],
   sessionContext?: any,
-  images?: Array<{ type: 'image_url'; dataUrl: string }>,
+  images?: Array<{ type: "image_url"; dataUrl: string }>,
   customInstructions?: string,
   routedAllowedTools?: string[],
   routedAutoApprove?: string[],
@@ -102,7 +110,8 @@ export async function executeAgent(
 
   const agentContext: any = { sessionId: sid };
   if (sessionContext?.itemId) agentContext.itemId = sessionContext.itemId;
-  if (sessionContext?.collectionId) agentContext.collectionId = sessionContext.collectionId;
+  if (sessionContext?.collectionId)
+    agentContext.collectionId = sessionContext.collectionId;
 
   // Route to per-session engine via Factory (Task 1.4).
   // context.sessionId is required so AgentEngine.executeInternal can register
@@ -114,17 +123,31 @@ export async function executeAgent(
   return engine.execute({
     message,
     soulId: routedSoulId || ctx.getState().soulId,
-    mode: 'agent',
+    mode: "agent",
     conversationHistory,
-    customInstructions: customInstructions || '',
-    context: { ...agentContext, sessionId: sid, traceId: agentContext.traceId ?? sid },
-    feature: feature || 'chat',
+    customInstructions: customInstructions || "",
+    context: {
+      ...agentContext,
+      sessionId: sid,
+      traceId: agentContext.traceId ?? sid,
+    },
+    feature: feature || "chat",
     ...(images?.length ? { images } : {}),
     ...(routedAllowedTools?.length ? { allowedTools: routedAllowedTools } : {}),
-    ...(routedAutoApprove?.length ? { agentAutoApprove: routedAutoApprove } : {}),
-    ...(routedAlwaysConfirm?.length ? { agentAlwaysConfirm: routedAlwaysConfirm } : {}),
-    ...(routedTemperature !== undefined ? { agentTemperature: routedTemperature } : {}),
-    onToolApproval: (toolId: string, argsSummary: string, approvalId: string) => {
+    ...(routedAutoApprove?.length
+      ? { agentAutoApprove: routedAutoApprove }
+      : {}),
+    ...(routedAlwaysConfirm?.length
+      ? { agentAlwaysConfirm: routedAlwaysConfirm }
+      : {}),
+    ...(routedTemperature !== undefined
+      ? { agentTemperature: routedTemperature }
+      : {}),
+    onToolApproval: (
+      toolId: string,
+      argsSummary: string,
+      approvalId: string,
+    ) => {
       requestApproval(ctx, toolId, argsSummary, approvalId, sid);
     },
     onContinuation: (iterations: number, continuationId: string) => {
@@ -132,10 +155,15 @@ export async function executeAgent(
     },
     onSteering: () => requestSteering(ctx),
     onIteration: (iteration: number, info: any) => {
-      ctx.notify('progress', { type: 'iteration', sessionId: sid, iteration, info });
+      ctx.notify("progress", {
+        type: "iteration",
+        sessionId: sid,
+        iteration,
+        info,
+      });
     },
     onStream: (event: any) => {
-      ctx.notify('stream', event);
+      ctx.notify("stream", event);
     },
   });
 }
@@ -160,18 +188,31 @@ function formatSize(bytes: number): string {
  */
 function appendMetadataWarnings(
   content: string,
-  mismatches: Array<{ itemId: number; field: 'title' | 'year'; aiSaid: string; zoteroSays: string; similarity?: number }> | undefined,
+  mismatches:
+    | Array<{
+        itemId: number;
+        field: "title" | "year";
+        aiSaid: string;
+        zoteroSays: string;
+        similarity?: number;
+      }>
+    | undefined,
 ): string {
   if (!mismatches || mismatches.length === 0) return content;
   const shown = mismatches.slice(0, 5);
   const lines = [
-    '',
-    '---',
-    getString('chat-metadata-mismatch-banner', { args: { count: mismatches.length } }),
-    '',
-    ...shown.map(m => {
-      if (m.field === 'title') {
-        const simSuffix = m.similarity != null ? ` (similarity ${m.similarity.toFixed(2)})` : '';
+    "",
+    "---",
+    getString("chat-metadata-mismatch-banner", {
+      args: { count: mismatches.length },
+    }),
+    "",
+    ...shown.map((m) => {
+      if (m.field === "title") {
+        const simSuffix =
+          m.similarity != null
+            ? ` (similarity ${m.similarity.toFixed(2)})`
+            : "";
         return `- itemId:${m.itemId} — AI wrote "${m.aiSaid}" but Zotero has "${m.zoteroSays}"${simSuffix}`;
       }
       return `- itemId:${m.itemId} — AI wrote ${m.aiSaid} but Zotero has ${m.zoteroSays}`;
@@ -180,73 +221,245 @@ function appendMetadataWarnings(
   if (mismatches.length > shown.length) {
     lines.push(`- …and ${mismatches.length - shown.length} more`);
   }
-  return `${content}\n${lines.join('\n')}`;
+  return `${content}\n${lines.join("\n")}`;
 }
 
-
 /** Validate send payload — reject empty content with no attachments. */
-function validateSendPayload(content: string, attachments: any[] | undefined): boolean {
-  if (!content?.trim() && !(attachments?.length)) return false;
+function validateSendPayload(
+  content: string,
+  attachments: any[] | undefined,
+): boolean {
+  if (!content?.trim() && !attachments?.length) return false;
   return true;
 }
 
 /** Handle busy-session case: save user message best-effort, then error out. */
 async function handleBusySession(
-  ctx: BridgeContext, engine: any, activeSid: string, state: any,
-  api: any, content: string, attachments: any[] | undefined,
+  ctx: BridgeContext,
+  engine: any,
+  activeSid: string,
+  state: any,
+  api: any,
+  content: string,
+  attachments: any[] | undefined,
 ): Promise<boolean> {
   if (engine.getState().status !== "executing") return false;
   try {
     if (activeSid !== state.sessionId) {
       ctx.setState({ sessionId: activeSid });
-      const session = await api.session.getSession(activeSid).catch((): null => null);
+      const session = await api.session
+        .getSession(activeSid)
+        .catch((): null => null);
       ctx.setState({ sessionPersisted: !!session });
       PermissionManager.clearSessionCache(activeSid);
     }
     await ctx.ensureSessionPersisted();
-    await api.chat.addMessage(activeSid, ctx.getState().soulId, 'user', content, {
-      attachments: attachments?.length ? attachments : undefined,
+    await api.chat.addMessage(
+      activeSid,
+      ctx.getState().soulId,
+      "user",
+      content,
+      {
+        attachments: attachments?.length ? attachments : undefined,
+      },
+    );
+    ctx.notify("progress", {
+      type: "user_message_added",
+      sessionId: activeSid,
     });
-    ctx.notify('progress', { type: 'user_message_added', sessionId: activeSid });
-  } catch { /* best-effort save */ }
-  ctx.notify('progress', { type: 'error', sessionId: activeSid, error: getString('multi-agent-busy-in-session') });
+  } catch {
+    /* best-effort save */
+  }
+  ctx.notify("progress", {
+    type: "error",
+    sessionId: activeSid,
+    error: getString("multi-agent-busy-in-session"),
+  });
   return true;
 }
 
 /** Sync sessionId into ctx state when React switched sessions. */
-async function syncSessionIfNeeded(ctx: BridgeContext, activeSid: string, state: any, api: any): Promise<void> {
+async function syncSessionIfNeeded(
+  ctx: BridgeContext,
+  activeSid: string,
+  state: any,
+  api: any,
+): Promise<void> {
   if (activeSid !== state.sessionId) {
     ctx.setState({ sessionId: activeSid });
-    const session = await api.session.getSession(activeSid).catch((): null => null);
+    const session = await api.session
+      .getSession(activeSid)
+      .catch((): null => null);
     ctx.setState({ sessionPersisted: !!session });
     PermissionManager.clearSessionCache(activeSid);
   }
 }
 
+/**
+ * Rebuild conversation history as AIMessage[], enriching assistant messages with
+ * their persisted tool-call history (metadata.timeline).
+ *
+ * Tool call results are injected as a structured text block appended to the
+ * assistant message content. This gives the agent cross-turn tool memory — it
+ * can see what tools it called and what they returned in previous turns, not
+ * just the final text answer.
+ *
+ * CACHE SAFETY: Each message's tool-history block is deterministic — it depends
+ * solely on that message's own immutable metadata.timeline (written once by
+ * saveAssistantResult, never mutated). The same DB message always produces the
+ * same tool-history block across turns, so prefix caching is preserved.
+ *
+ * Per-result size is capped by a fixed constant (MAX_TOOL_RESULT_CHARS), NOT by
+ * a dynamic cross-message budget. A dynamic budget would make older messages'
+ * tool-history shrink as the conversation grows — changing their content and
+ * invalidating the cached prefix. Token overflow is instead handled downstream
+ * by ContextTruncator (tool-message compaction) and AgentEngine's 85% auto-compact.
+ *
+ * Uses text injection (not native tool/toolCall messages) to avoid API message-
+ * sequence validation constraints and gracefully handle any timeline gaps.
+ */
+function rebuildHistoryWithToolContext(history: ChatMessage[]): AIMessage[] {
+  const result: AIMessage[] = [];
+  for (const m of history) {
+    if (m.role !== "user" && m.role !== "assistant") continue;
+    if (m.role !== "assistant" || !m.metadata?.timeline) {
+      result.push({ role: m.role, content: m.content });
+      continue;
+    }
+    const toolItems = m.metadata.timeline.filter(
+      (
+        t,
+      ): t is {
+        type: "tool";
+        id: string;
+        name: string;
+        args: any;
+        result?: any;
+        success?: boolean;
+      } => t.type === "tool",
+    );
+    if (toolItems.length === 0) {
+      result.push({ role: m.role, content: m.content });
+      continue;
+    }
+    const toolBlock = formatToolHistoryBlock(toolItems);
+    result.push({
+      role: m.role,
+      content: m.content + "\n" + toolBlock,
+    });
+  }
+  return result;
+}
+
+/**
+ * Fixed per-result character cap for tool-history injection.
+ *
+ * This is a CONSTANT, not a dynamic budget — it ensures the same DB message
+ * always produces the same tool-history block (cache-friendly). Token overflow
+ * at the conversation level is handled downstream by auto-compact, not here.
+ */
+const MAX_TOOL_RESULT_CHARS = 1500;
+
+/**
+ * Format a list of tool calls (from metadata.timeline) into a structured text
+ * block that the LLM can understand as "tools I called and their results".
+ */
+function formatToolHistoryBlock(
+  tools: Array<{
+    id: string;
+    name: string;
+    args: any;
+    result?: any;
+    success?: boolean;
+  }>,
+): string {
+  const lines: string[] = ["<tool-call-history>"];
+  lines.push("Tools called during this turn (results preserved for context):");
+  for (const t of tools) {
+    const status = t.success === false ? " (failed)" : "";
+    const argsStr = formatToolArgs(t.args);
+    const resultStr = formatToolResult(t.result, t.success);
+    lines.push(`[${t.name}]${status}`);
+    if (argsStr) lines.push(`  args: ${argsStr}`);
+    if (resultStr) lines.push(`  result: ${resultStr}`);
+  }
+  lines.push("</tool-call-history>");
+  return lines.join("\n");
+}
+
+/** Compact string representation of tool arguments for context injection. */
+function formatToolArgs(args: any): string {
+  if (args == null) return "";
+  if (typeof args === "string") {
+    try {
+      const parsed = JSON.parse(args);
+      return truncate(JSON.stringify(parsed), 200);
+    } catch {
+      return truncate(args, 200);
+    }
+  }
+  try {
+    return truncate(JSON.stringify(args), 200);
+  } catch {
+    return "";
+  }
+}
+
+/** Compact string representation of a tool result for context injection. */
+function formatToolResult(result: any, success?: boolean): string {
+  if (result == null)
+    return success === false ? "(no result — tool failed)" : "";
+  let text: string;
+  if (typeof result === "string") {
+    text = result;
+  } else {
+    try {
+      text = JSON.stringify(result);
+    } catch {
+      text = String(result);
+    }
+  }
+  // Strip HTML tags for cleaner context (tool results often contain HTML notes)
+  text = text.replace(/<[^>]+>/g, "").trim();
+  return truncate(text, MAX_TOOL_RESULT_CHARS);
+}
+
 /** Persist the user message and emit progress events. */
 async function persistUserMessage(
-  ctx: BridgeContext, api: any, activeSid: string, soulId: string, content: string, attachments: any[] | undefined,
+  ctx: BridgeContext,
+  api: any,
+  activeSid: string,
+  soulId: string,
+  content: string,
+  attachments: any[] | undefined,
 ): Promise<void> {
-  await api.chat.addMessage(activeSid, soulId, 'user', content, {
+  await api.chat.addMessage(activeSid, soulId, "user", content, {
     attachments: attachments?.length ? attachments : undefined,
   });
-  ctx.notify('progress', { type: 'user_message_added', sessionId: activeSid });
+  ctx.notify("progress", { type: "user_message_added", sessionId: activeSid });
 }
 
 /** Load and resolve session context (mode-aware item/collection injection, lazy PDF structure). */
-export async function loadSessionContext(ctx: BridgeContext, activeSid: string, api?: any): Promise<any> {
+export async function loadSessionContext(
+  ctx: BridgeContext,
+  activeSid: string,
+  api?: any,
+): Promise<any> {
   let sessionContext: any = undefined;
   if (api) {
     try {
       const session = await api.session.getSession(activeSid);
       if (session?.context) sessionContext = session.context;
-    } catch { /* session may not exist yet */ }
+    } catch {
+      /* session may not exist yet */
+    }
   }
 
   // Real-time context resolution: item context only in sidebar mode
   // Collection context is resolved in BOTH modes
   try {
-    const { resolve: resolveContext } = await import("../../core/context/CurrentContextResolver");
+    const { resolve: resolveContext } =
+      await import("../../core/context/CurrentContextResolver");
     const liveCtx = resolveContext();
 
     if (ctx.isSidebarMode()) {
@@ -255,7 +468,10 @@ export async function loadSessionContext(ctx: BridgeContext, activeSid: string, 
         sessionContext = sessionContext || {};
         sessionContext.itemId = liveCtx.primaryItemId;
       }
-      if (!sessionContext?.selectedItems?.length && liveCtx.selectedItemIds.length > 0) {
+      if (
+        !sessionContext?.selectedItems?.length &&
+        liveCtx.selectedItemIds.length > 0
+      ) {
         sessionContext = sessionContext || {};
         sessionContext.selectedItems = liveCtx.selectedItemIds;
       }
@@ -279,9 +495,12 @@ export async function loadSessionContext(ctx: BridgeContext, activeSid: string, 
   // --- Lazy PDF structure extraction (Reader sidebar only) ---
   if (sessionContext?.itemId) {
     try {
-      const { default: sectionTreeCache } = await import("../../core/pdf/SectionTreeCache");
+      const { default: sectionTreeCache } =
+        await import("../../core/pdf/SectionTreeCache");
       await sectionTreeCache.getOrBuild(sessionContext.itemId);
-    } catch { /* structure extraction is best-effort */ }
+    } catch {
+      /* structure extraction is best-effort */
+    }
   }
 
   return sessionContext;
@@ -289,52 +508,66 @@ export async function loadSessionContext(ctx: BridgeContext, activeSid: string, 
 
 /** Parse attachments into enriched content + agent images, returning mutated sessionContext separately. */
 async function parseAttachments(
-  attachments: any[] | undefined, content: string, sessionContext: any,
-): Promise<{ enrichedContent: string; agentImages: Array<{ type: 'image_url'; dataUrl: string }>; sessionContext: any }> {
+  attachments: any[] | undefined,
+  content: string,
+  sessionContext: any,
+): Promise<{
+  enrichedContent: string;
+  agentImages: Array<{ type: "image_url"; dataUrl: string }>;
+  sessionContext: any;
+}> {
   let enrichedContent = content;
-  const agentImages: Array<{ type: 'image_url'; dataUrl: string }> = [];
+  const agentImages: Array<{ type: "image_url"; dataUrl: string }> = [];
 
-  if (!attachments?.length) return { enrichedContent, agentImages, sessionContext };
+  if (!attachments?.length)
+    return { enrichedContent, agentImages, sessionContext };
 
   // 1. Images → AgentInput.images
-  const imageAtts = attachments.filter((a: any) => a.type === 'image');
+  const imageAtts = attachments.filter((a: any) => a.type === "image");
   if (imageAtts.length > 0) {
-    agentImages.push(...imageAtts.map((a: any) => ({ type: 'image_url' as const, dataUrl: a.content })));
+    agentImages.push(
+      ...imageAtts.map((a: any) => ({
+        type: "image_url" as const,
+        dataUrl: a.content,
+      })),
+    );
   }
 
   // 2. Zotero items → extract metadata and append to content
-  const itemAtts = attachments.filter((a: any) => a.type === 'zotero-item');
+  const itemAtts = attachments.filter((a: any) => a.type === "zotero-item");
   if (itemAtts.length > 0) {
     const itemParts: string[] = [];
     for (const att of itemAtts) {
       try {
         const item = await Zotero.Items.getAsync(parseInt(att.content));
         if (item) {
-          const title = item.getField('title') || '';
-          const authors = item.getField('firstCreator') || '';
-          const year = item.getField('year') || item.getField('date') || '';
-          const abstractNote = item.getField('abstractNote') || '';
-          const doi = item.getField('DOI') || '';
-          const itemType = item.itemType || '';
+          const title = item.getField("title") || "";
+          const authors = item.getField("firstCreator") || "";
+          const year = item.getField("year") || item.getField("date") || "";
+          const abstractNote = item.getField("abstractNote") || "";
+          const doi = item.getField("DOI") || "";
+          const itemType = item.itemType || "";
           const abstract = truncate(abstractNote, 800);
           itemParts.push(
             `---\nAttached Item: ${title}\n` +
-            `Type: ${itemType}\n` +
-            `Authors: ${authors}\n` +
-            `Year: ${year}\n` +
-            `DOI: ${doi || 'N/A'}\n` +
-            `Abstract: ${abstract || 'N/A'}\n---`
+              `Type: ${itemType}\n` +
+              `Authors: ${authors}\n` +
+              `Year: ${year}\n` +
+              `DOI: ${doi || "N/A"}\n` +
+              `Abstract: ${abstract || "N/A"}\n---`,
           );
         }
-      } catch { /* item not found */ }
+      } catch {
+        /* item not found */
+      }
     }
     if (itemParts.length > 0) {
-      enrichedContent += '\n\n' + itemParts.join('\n\n');
+      enrichedContent += "\n\n" + itemParts.join("\n\n");
     }
   }
 
   // 3. Quotes → inject quoted text with metadata
-  const quoteAtts = attachments.filter((a: any) => a.type === 'quote');
+  const quoteAtts = attachments.filter((a: any) => a.type === "quote");
   if (quoteAtts.length > 0) {
     for (const att of quoteAtts) {
       try {
@@ -344,41 +577,56 @@ async function parseAttachments(
           if (q.title) meta.push(q.title);
           meta.push(`p.${q.page}`);
           if (q.chapter) meta.push(q.chapter);
-          enrichedContent += `\n\n> ${q.text}\n> — ${meta.join(', ')}`;
+          enrichedContent += `\n\n> ${q.text}\n> — ${meta.join(", ")}`;
         }
-      } catch { /* malformed quote JSON */ }
+      } catch {
+        /* malformed quote JSON */
+      }
     }
   }
 
   // 4. Zotero collection → inject collection context
-  const collectionAtts = attachments.filter((a: any) => a.type === 'zotero-collection');
+  const collectionAtts = attachments.filter(
+    (a: any) => a.type === "zotero-collection",
+  );
   if (collectionAtts.length > 0) {
     const colAtt = collectionAtts[collectionAtts.length - 1];
-    const count = colAtt.itemCount ?? '?';
+    const count = colAtt.itemCount ?? "?";
     enrichedContent += `\n\n[Active Collection: ${colAtt.name} (ID: ${colAtt.content}, ${count} items)]`;
     if (!sessionContext) sessionContext = {};
     sessionContext.collectionId = parseInt(colAtt.content);
   }
 
   // 5. file-path attachments → reveal absolute paths
-  const filePathAtts = attachments.filter((a: any) => a.type === 'file-path');
+  const filePathAtts = attachments.filter((a: any) => a.type === "file-path");
   if (filePathAtts.length > 0) {
     const lines = filePathAtts.map((a: any) => {
-      const size = a.size ? ` (${formatSize(a.size)})` : '';
+      const size = a.size ? ` (${formatSize(a.size)})` : "";
       return `- ${a.content}${size}`;
     });
-    enrichedContent += '\n\n[Attached files for this turn — use read-file/parse-csv/parse-json tools to read them]\n' + lines.join('\n');
+    enrichedContent +=
+      "\n\n[Attached files for this turn — use read-file/parse-csv/parse-json tools to read them]\n" +
+      lines.join("\n");
   }
 
   // 6. Legacy PDF/text files (drag-drop, no path) → filename hint
-  const legacyFileAtts = attachments.filter((a: any) =>
-    (a.type === 'pdf' || a.type === 'text' || a.type === 'other' || a.type === 'file') &&
-    a.type !== 'file-path'
+  const legacyFileAtts = attachments.filter(
+    (a: any) =>
+      (a.type === "pdf" ||
+        a.type === "text" ||
+        a.type === "other" ||
+        a.type === "file") &&
+      a.type !== "file-path",
   );
   if (legacyFileAtts.length > 0) {
-    const fileNames = legacyFileAtts.map((a: any) => a.name || a.content).filter(Boolean);
+    const fileNames = legacyFileAtts
+      .map((a: any) => a.name || a.content)
+      .filter(Boolean);
     if (fileNames.length > 0) {
-      enrichedContent += '\n\n[Attached files (no path available): ' + fileNames.join(', ') + ']';
+      enrichedContent +=
+        "\n\n[Attached files (no path available): " +
+        fileNames.join(", ") +
+        "]";
     }
   }
 
@@ -386,7 +634,11 @@ async function parseAttachments(
 }
 
 /** Resolve agent routing configuration for a given agentId / mode. */
-function resolveRoutingConfig(ctx: BridgeContext, isReaderWithItem: boolean, agentId: string | undefined): {
+function resolveRoutingConfig(
+  ctx: BridgeContext,
+  isReaderWithItem: boolean,
+  agentId: string | undefined,
+): {
   allowedTools: string[] | undefined;
   autoApprove: string[] | undefined;
   alwaysConfirm: string[] | undefined;
@@ -394,7 +646,10 @@ function resolveRoutingConfig(ctx: BridgeContext, isReaderWithItem: boolean, age
   temperature: number | undefined;
 } {
   try {
-    const config = resolveAgentConfig(ctx, isReaderWithItem ? 'reader-copilot' : (agentId || ''));
+    const config = resolveAgentConfig(
+      ctx,
+      isReaderWithItem ? "reader-copilot" : agentId || "",
+    );
     if (config) {
       return {
         allowedTools: config.routedAllowedTools,
@@ -407,29 +662,51 @@ function resolveRoutingConfig(ctx: BridgeContext, isReaderWithItem: boolean, age
   } catch (e) {
     Zotero.debug("[Leadero] Agent lookup failed: " + e);
   }
-  return { allowedTools: undefined, autoApprove: undefined, alwaysConfirm: undefined, soulId: undefined, temperature: undefined };
+  return {
+    allowedTools: undefined,
+    autoApprove: undefined,
+    alwaysConfirm: undefined,
+    soulId: undefined,
+    temperature: undefined,
+  };
 }
 
 /** Save assistant result: content, timeline, progress, title generation. */
 async function saveAssistantResult(
-  ctx: BridgeContext, api: any, activeSid: string, soulId: string, result: any,
+  ctx: BridgeContext,
+  api: any,
+  activeSid: string,
+  soulId: string,
+  result: any,
 ): Promise<void> {
   const isCancelled = (result as any)?.cancelled === true;
   const hasToolActions = (result?.actions?.length ?? 0) > 0;
-  let saveContent = result?.content || '';
+  let saveContent = result?.content || "";
   if (!saveContent && hasToolActions && !isCancelled) {
-    saveContent = getString('agent-tool-only-response');
+    saveContent = getString("agent-tool-only-response");
+  }
+  // Cancelled turn with executed tools: persist a placeholder so the tool
+  // timeline (write operations) is recoverable — otherwise session output
+  // tracking would miss changes made before the user hit cancel.
+  if (!saveContent && hasToolActions && isCancelled) {
+    saveContent = getString("agent-cancelled-with-tools");
   }
   // Surface metadata fabrication warnings inline (MetadataVerifier result).
   // Skipped on cancel/empty to avoid appending to a placeholder.
   if (saveContent && !isCancelled) {
-    saveContent = appendMetadataWarnings(saveContent, (result as any)?.metadataMismatches);
+    saveContent = appendMetadataWarnings(
+      saveContent,
+      (result as any)?.metadataMismatches,
+    );
   }
   if (saveContent) {
-    const timeline = buildTimeline(result!.actions ?? [], result!.thinkingSteps ?? []);
+    const timeline = buildTimeline(
+      result!.actions ?? [],
+      result!.thinkingSteps ?? [],
+    );
     const progressSteps: ProgressStep[] = timeline.map((t: any) => ({
       type: t.type,
-      content: t.content ?? '',
+      content: t.content ?? "",
       name: t.name,
       args: t.args,
       result: t.result,
@@ -437,47 +714,88 @@ async function saveAssistantResult(
       status: t.status,
       subTimeline: t._subTimeline,
     }));
-    await api.chat.addMessage(activeSid, soulId, 'assistant', saveContent, {
+    await api.chat.addMessage(activeSid, soulId, "assistant", saveContent, {
       model: result!.modelId || undefined,
-      tokens: result!.usage ? {
-        prompt: result!.usage.promptTokens,
-        completion: result!.usage.completionTokens,
-        total: result!.usage.totalTokens,
-        cacheRead: (result!.usage as any).cacheReadTokens,
-        cacheWrite: (result!.usage as any).cacheWriteTokens,
-        reasoning: (result!.usage as any).reasoningTokens,
-      } : undefined,
+      tokens: result!.usage
+        ? {
+            prompt: result!.usage.promptTokens,
+            completion: result!.usage.completionTokens,
+            total: result!.usage.totalTokens,
+            cacheRead: (result!.usage as any).cacheReadTokens,
+            cacheWrite: (result!.usage as any).cacheWriteTokens,
+            reasoning: (result!.usage as any).reasoningTokens,
+          }
+        : undefined,
       timeline,
       progressSteps,
     });
   }
 
   // Auto-generate session title
-  chatHistoryStore.generateSessionTitle(activeSid).then((title: any) => {
-    if (title) {
-      ctx.notify('progress', { type: 'session_title_updated', sessionId: activeSid, title });
-    }
-  }).catch(() => {});
+  chatHistoryStore
+    .generateSessionTitle(activeSid)
+    .then((title: any) => {
+      if (title) {
+        ctx.notify("progress", {
+          type: "session_title_updated",
+          sessionId: activeSid,
+          title,
+        });
+      }
+    })
+    .catch(() => {});
 
-  ctx.notify('progress', { type: 'execution_end', sessionId: activeSid });
+  ctx.notify("progress", { type: "execution_end", sessionId: activeSid });
 }
 
 /** Handle sendMessage execution errors (abort/cancel vs unexpected). */
-async function handleSendMessageError(ctx: BridgeContext, api: any, activeSid: string, err: any): Promise<void> {
-  if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
-    ctx.notify('progress', { type: 'execution_end', sessionId: activeSid });
-    ctx.notify('progress', { type: 'execution_cancelled', sessionId: activeSid });
+async function handleSendMessageError(
+  ctx: BridgeContext,
+  api: any,
+  activeSid: string,
+  err: any,
+): Promise<void> {
+  if (err?.message?.includes("abort") || err?.message?.includes("cancel")) {
+    ctx.notify("progress", { type: "execution_end", sessionId: activeSid });
+    ctx.notify("progress", {
+      type: "execution_cancelled",
+      sessionId: activeSid,
+    });
     return;
   }
   // Error event MUST fire regardless of whether addMessage succeeds,
   // otherwise the UI stays stuck in executing state.
-  try { await api.chat.addMessage(activeSid, ctx.getState().soulId, 'error', `Error: ${err.message}`); } catch { /* best-effort */ }
-  ctx.notify('progress', { type: 'error', sessionId: activeSid, error: err.message, info: { message: err.message } });
+  try {
+    await api.chat.addMessage(
+      activeSid,
+      ctx.getState().soulId,
+      "error",
+      `Error: ${err.message}`,
+    );
+  } catch {
+    /* best-effort */
+  }
+  ctx.notify("progress", {
+    type: "error",
+    sessionId: activeSid,
+    error: err.message,
+    info: { message: err.message },
+  });
 }
 
 /** Handle sendMessage action */
-export async function handleSendMessage(ctx: BridgeContext, payload: any): Promise<void> {
-  const { content, sessionId: sid, attachments, _options, customInstructions, agentId } = payload;
+export async function handleSendMessage(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<void> {
+  const {
+    content,
+    sessionId: sid,
+    attachments,
+    _options,
+    customInstructions,
+    agentId,
+  } = payload;
   const api = ctx.getApi();
   if (!api) return;
 
@@ -489,7 +807,18 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
 
   // 2. Check execution status
   const engine = agentEngineFactory.create(activeSid);
-  if (await handleBusySession(ctx, engine, activeSid, state, api, content, attachments)) return;
+  if (
+    await handleBusySession(
+      ctx,
+      engine,
+      activeSid,
+      state,
+      api,
+      content,
+      attachments,
+    )
+  )
+    return;
 
   try {
     // 3. Sync session if React switched
@@ -497,8 +826,15 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
     await ctx.ensureSessionPersisted();
 
     // 4. Save user message
-    await persistUserMessage(ctx, api, activeSid, ctx.getState().soulId, content, attachments);
-    ctx.notify('progress', { type: 'execution_start', sessionId: activeSid });
+    await persistUserMessage(
+      ctx,
+      api,
+      activeSid,
+      ctx.getState().soulId,
+      content,
+      attachments,
+    );
+    ctx.notify("progress", { type: "execution_start", sessionId: activeSid });
 
     // 5. Load history
     const history: ChatMessage[] = await api.chat.getMessages(activeSid);
@@ -507,30 +843,36 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
     const sessionContext = await loadSessionContext(ctx, activeSid, api);
 
     // 7. Parse attachments
-    const attachResult = await parseAttachments(attachments, content, sessionContext);
+    const attachResult = await parseAttachments(
+      attachments,
+      content,
+      sessionContext,
+    );
     const enrichedContent = attachResult.enrichedContent;
     const agentImages = attachResult.agentImages;
     const finalSessionContext = attachResult.sessionContext;
 
     // 8. Resolve agent routing
-    const isReaderWithItem = ctx.isSidebarMode() && finalSessionContext?.itemId && !agentId;
-    const {
-      allowedTools,
-      autoApprove,
-      alwaysConfirm,
-      soulId,
-      temperature,
-    } = resolveRoutingConfig(ctx, isReaderWithItem, agentId);
+    const isReaderWithItem =
+      ctx.isSidebarMode() && finalSessionContext?.itemId && !agentId;
+    const { allowedTools, autoApprove, alwaysConfirm, soulId, temperature } =
+      resolveRoutingConfig(ctx, isReaderWithItem, agentId);
 
-    PermissionManager.setAgentPermissions(autoApprove, alwaysConfirm);
+    // Agent permissions are now pushed/popped inside AgentEngine.execute (stack-
+    // based), so sub-agent nesting no longer clobbers the parent's layer.
+    // setActiveSession is still needed for session-cache scoping in PermissionManager.
     PermissionManager.setActiveSession(activeSid);
 
     // 9. Execute agent
+    // Rebuild history with tool-call context: assistant messages are enriched
+    // with their persisted metadata.timeline so the agent retains cross-turn
+    // tool memory (what it read/searched/analyzed in previous turns).
+    const conversationHistory = rebuildHistoryWithToolContext(history);
     const result = await executeAgent(
-      ctx, activeSid, enrichedContent,
-      history
-        .filter((m: ChatMessage) => m.role === 'user' || m.role === 'assistant')
-        .map((m: ChatMessage) => ({ role: m.role, content: m.content })),
+      ctx,
+      activeSid,
+      enrichedContent,
+      conversationHistory,
       finalSessionContext,
       agentImages.length > 0 ? agentImages : undefined,
       customInstructions,
@@ -543,17 +885,25 @@ export async function handleSendMessage(ctx: BridgeContext, payload: any): Promi
     );
 
     // 10. Save assistant result
-    await saveAssistantResult(ctx, api, activeSid, ctx.getState().soulId, result);
+    await saveAssistantResult(
+      ctx,
+      api,
+      activeSid,
+      ctx.getState().soulId,
+      result,
+    );
   } catch (err: any) {
     await handleSendMessageError(ctx, api, activeSid, err);
-  } finally {
-    // Always clear agent-specific permissions after execution
-    PermissionManager.clearAgentPermissions();
   }
+  // Note: agent permission cleanup is now handled inside AgentEngine.execute's
+  // finally block (stack-based pop). No clearAgentPermissions needed here.
 }
 
 /** Handle regenerateMessage action */
-export async function handleRegenerateMessage(ctx: BridgeContext, payload: any): Promise<void> {
+export async function handleRegenerateMessage(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<void> {
   const { messageId, sessionId: sid } = payload;
   const api = ctx.getApi();
   if (!api) return;
@@ -572,28 +922,35 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
     const targetIdx = msgs.findIndex((m: any) => m.id === messageId);
     if (targetIdx < 0) return;
 
-    let userContent = '';
+    let userContent = "";
     for (let i = targetIdx - 1; i >= 0; i--) {
-      if (msgs[i].role === 'user') { userContent = msgs[i].content; break; }
+      if (msgs[i].role === "user") {
+        userContent = msgs[i].content;
+        break;
+      }
     }
     if (!userContent) return;
 
-    ctx.notify('progress', { type: 'execution_start', sessionId });
+    ctx.notify("progress", { type: "execution_start", sessionId });
 
-    const history = msgs
-      .slice(0, targetIdx)
-      .filter((m: any) => m.role === 'user' || m.role === 'assistant')
-      .map((m: any) => ({ role: m.role, content: m.content }));
+    const history = rebuildHistoryWithToolContext(msgs.slice(0, targetIdx));
 
     const sessionContext = await loadSessionContext(ctx, sessionId, api);
 
     // Auto-route reader sidebar to reader-copilot
-    const routing = ctx.isSidebarMode() && sessionContext?.itemId
-      ? resolveAgentConfig(ctx, 'reader-copilot')
-      : undefined;
+    const routing =
+      ctx.isSidebarMode() && sessionContext?.itemId
+        ? resolveAgentConfig(ctx, "reader-copilot")
+        : undefined;
 
-    const result = await executeAgent(ctx, sessionId, userContent, history, sessionContext,
-      undefined, undefined,
+    const result = await executeAgent(
+      ctx,
+      sessionId,
+      userContent,
+      history,
+      sessionContext,
+      undefined,
+      undefined,
       routing?.routedAllowedTools,
       routing?.routedAutoApprove,
       routing?.routedAlwaysConfirm,
@@ -603,10 +960,13 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
     );
 
     if (result?.content) {
-      const timeline = buildTimeline(result.actions ?? [], result.thinkingSteps ?? []);
+      const timeline = buildTimeline(
+        result.actions ?? [],
+        result.thinkingSteps ?? [],
+      );
       const progressSteps: ProgressStep[] = timeline.map((t: any) => ({
         type: t.type,
-        content: t.content ?? '',
+        content: t.content ?? "",
         name: t.name,
         args: t.args,
         result: t.result,
@@ -615,44 +975,59 @@ export async function handleRegenerateMessage(ctx: BridgeContext, payload: any):
         subTimeline: t._subTimeline,
       }));
       // Surface metadata fabrication warnings inline (same as main send path).
-      const contentWithWarnings = appendMetadataWarnings(result.content, (result as any)?.metadataMismatches);
-      await api.chat.addMessage(sessionId, ctx.getState().soulId, 'assistant', contentWithWarnings, {
-        model: result.modelId || undefined,
-        tokens: result.usage ? {
-          prompt: result.usage.promptTokens,
-          completion: result.usage.completionTokens,
-          total: result.usage.totalTokens,
-          cacheRead: (result.usage as any).cacheReadTokens,
-          cacheWrite: (result.usage as any).cacheWriteTokens,
-          reasoning: (result.usage as any).reasoningTokens,
-        } : undefined,
-        timeline,
-        progressSteps,
-      });
+      const contentWithWarnings = appendMetadataWarnings(
+        result.content,
+        (result as any)?.metadataMismatches,
+      );
+      await api.chat.addMessage(
+        sessionId,
+        ctx.getState().soulId,
+        "assistant",
+        contentWithWarnings,
+        {
+          model: result.modelId || undefined,
+          tokens: result.usage
+            ? {
+                prompt: result.usage.promptTokens,
+                completion: result.usage.completionTokens,
+                total: result.usage.totalTokens,
+                cacheRead: (result.usage as any).cacheReadTokens,
+                cacheWrite: (result.usage as any).cacheWriteTokens,
+                reasoning: (result.usage as any).reasoningTokens,
+              }
+            : undefined,
+          timeline,
+          progressSteps,
+        },
+      );
     }
 
-    ctx.notify('progress', { type: 'execution_end', sessionId });
+    ctx.notify("progress", { type: "execution_end", sessionId });
   } catch (err: any) {
-    if (err?.message?.includes('abort') || err?.message?.includes('cancel')) {
-      ctx.notify('progress', { type: 'execution_end', sessionId });
+    if (err?.message?.includes("abort") || err?.message?.includes("cancel")) {
+      ctx.notify("progress", { type: "execution_end", sessionId });
       return;
     }
-    ctx.notify('progress', { type: 'error', sessionId, error: err.message });
-  } finally {
-    // Always clear agent-specific permissions after execution
-    PermissionManager.clearAgentPermissions();
+    ctx.notify("progress", { type: "error", sessionId, error: err.message });
   }
+  // Agent permission cleanup handled inside AgentEngine.execute (stack-based pop).
 }
 
 /** Handle steeringMessage action */
-export async function handleSteeringMessage(ctx: BridgeContext, payload: any): Promise<void> {
+export async function handleSteeringMessage(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<void> {
   const { content, sessionId: sid } = payload;
   if (!content?.trim()) return;
 
   // Sync sessionId from payload (same pattern as sendMessage)
   if (sid && sid !== ctx.getState().sessionId) {
     ctx.setState({ sessionId: sid });
-    const session = await ctx.getApi()?.session.getSession(sid).catch((): null => null);
+    const session = await ctx
+      .getApi()
+      ?.session.getSession(sid)
+      .catch((): null => null);
     if (session) ctx.setState({ sessionPersisted: true });
   }
 
@@ -661,10 +1036,19 @@ export async function handleSteeringMessage(ctx: BridgeContext, payload: any): P
   const state = ctx.getState();
 
   try {
-    await ctx.getApi()?.chat.addMessage(state.sessionId, state.soulId, 'user', text);
-    ctx.notify('progress', { type: 'user_message_added', sessionId: state.sessionId });
+    await ctx
+      .getApi()
+      ?.chat.addMessage(state.sessionId, state.soulId, "user", text);
+    ctx.notify("progress", {
+      type: "user_message_added",
+      sessionId: state.sessionId,
+    });
   } catch {
-    ctx.notify('progress', { type: 'error', sessionId: state.sessionId, error: getString('chat-steering-save-failed') });
+    ctx.notify("progress", {
+      type: "error",
+      sessionId: state.sessionId,
+      error: getString("chat-steering-save-failed"),
+    });
   }
 
   ctx.setState({ steeringQueue: [...state.steeringQueue, text] });
