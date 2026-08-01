@@ -4,10 +4,9 @@
  * 阶段 3 信息架构重设计：导航从 8 个散乱入口重组为 3 个语义"模式"分组，
  * 映射研究者的心智状态而非代码模块：
  *   - 回顾(Review)：Home + Stats → "最近发生了什么？"
- *   - 探索(Discover)：Graph + Brain → "我的知识库里有什么？"
+ *   - 探索(Discover)：Graph + Brain + Search → "我的知识库里有什么？"
  *   - 行动(Work)：Research + Following → "我要产出什么？"
- * Search 从导航移除（降级为 ⌘K palette 可达的深度面板）；Settings 降级为
- * 底部独立区（齿轮），不占一级模式入口。
+ * Settings 降级为底部独立区（齿轮），不占一级模式入口。
  *
  * 命令数据源：hubCommands.navGroups()（与 CommandPalette 共享）。
  *
