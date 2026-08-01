@@ -133,6 +133,71 @@
   flex: 1;
 }
 
+/* ---- 写作与分析助手卡片（C2/D2/D3 行动入口）---- */
+.leadero-root .hub-home-assistants {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.leadero-root .hub-home-assistant {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3-5);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  text-align: left;
+  transition: border-color var(--transition-fast),
+              background var(--transition-fast),
+              transform var(--transition-fast);
+}
+.leadero-root .hub-home-assistant:hover {
+  border-color: var(--leadero-brand-light);
+  background: var(--leadero-brand-bg);
+  transform: translateY(-1px);
+}
+.leadero-root .hub-home-assistant:active {
+  transform: translateY(0);
+}
+.leadero-root .hub-home-assistant:focus-visible {
+  outline: 2px solid var(--leadero-brand);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.leadero-root .hub-home-assistant-icon {
+  width: var(--icon-xl);
+  height: var(--icon-xl);
+  border-radius: var(--radius-md);
+  background: var(--leadero-brand);
+  color: var(--text-on-accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.leadero-root .hub-home-assistant-icon-svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: 2;
+}
+.leadero-root .hub-home-assistant-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.leadero-root .hub-home-assistant-label {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-home-assistant-desc {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  line-height: var(--leading-normal);
+}
+
 /* ---- 统计卡 ---- */
 .leadero-root .hub-home-stats {
   display: grid;

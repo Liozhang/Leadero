@@ -15,15 +15,21 @@
 import React, { useMemo } from "react";
 import type { HubFunc } from "./hubTypes";
 import { getString } from "../../utils/locale";
+import { hubRequest } from "../../utils/hubBridge";
+import { useToast } from "../ui/Toast";
 import ErrorBanner from "../ui/ErrorBanner";
 import EmptyState from "../ui/EmptyState";
 import { useHubResource } from "../../hooks/useHubResource";
 import { formatCount } from "../../utils/format";
+import { toErrorMessage } from "../../utils/error";
 import {
   ShareNetworkIconSvg,
   SearchIconSvg,
   FlaskIconSvg,
   RssIconSvg,
+  LayersIconSvg,
+  QuoteIconSvg,
+  PencilIconSvg,
 } from "../../utils/icons";
 import type { FluentMessageId } from "../../../../typings/i10n";
 
@@ -59,6 +65,46 @@ const QUICK_ACTIONS: QuickAction[] = [
   { func: "following", labelKey: "hub-tab-following", icon: RssIconSvg },
 ];
 
+/**
+ * 写作与分析助手 — 把 Chat 里的 preset agent（C2/D2/D3）暴露为 Hub 行动入口。
+ * 这些能力此前只在 Chat 对话里可达，Hub 无入口，用户不知道它们存在。
+ * 点击后带预填 prompt + soulId 打开 Chat，直达对应专家。
+ */
+interface AssistantAction {
+  soulId: string;
+  labelKey: FluentMessageId;
+  descKey: FluentMessageId;
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+  promptKey: FluentMessageId;
+}
+
+const ASSISTANT_ACTIONS: AssistantAction[] = [
+  {
+    // C2 发现跨论文联系
+    soulId: "synthesis-agent",
+    labelKey: "hub-assistant-synthesis",
+    descKey: "hub-assistant-synthesis-desc",
+    icon: LayersIconSvg,
+    promptKey: "hub-assistant-synthesis-prompt",
+  },
+  {
+    // D2 回应审稿人
+    soulId: "rebuttal-strategist",
+    labelKey: "hub-assistant-rebuttal",
+    descKey: "hub-assistant-rebuttal-desc",
+    icon: QuoteIconSvg,
+    promptKey: "hub-assistant-rebuttal-prompt",
+  },
+  {
+    // D3 起草学术文本
+    soulId: "writing-coach",
+    labelKey: "hub-assistant-writing",
+    descKey: "hub-assistant-writing-desc",
+    icon: PencilIconSvg,
+    promptKey: "hub-assistant-writing-prompt",
+  },
+];
+
 export interface HomePaneProps {
   isActive?: boolean;
   onSwitchFunc?: (func: HubFunc) => void;
@@ -68,6 +114,7 @@ export function HomePane({
   isActive = true,
   onSwitchFunc,
 }: HomePaneProps): React.ReactElement {
+  const toast = useToast();
   // useHubResource: 统一的 fetch/loading/error/stale-guard/refresh-on-activate。
   // 替代原来手写的 reqIdRef + 双 effect + mountedRef（与其他 4 个面板复制同一模式）。
   const { data: stats, loading, error } = useHubResource<HomeStats>(
@@ -105,6 +152,21 @@ export function HomePane({
         ] satisfies FocusItem[]
       ).filter((it) => it.show)
     : [];
+
+  // 启动一个写作/分析助手：带预填 prompt + soulId 打开 Chat，直达对应专家。
+  const launchAssistant = useMemo(
+    () => async (action: AssistantAction) => {
+      try {
+        await hubRequest("chat.open", {
+          soulId: action.soulId,
+          initialPrompt: getString(action.promptKey),
+        });
+      } catch (e: any) {
+        toast.error(toErrorMessage(e) || getString("hub-assistant-launch-failed"));
+      }
+    },
+    [toast],
+  );
 
   // 全零判断：库为空 / 无概念 / 无运行 / 无关注域时，用 EmptyState 引导新用户，
   // 而非渲染 4 张值为 0 的统计卡（视觉信息密度为零、无引导价值）。
@@ -239,6 +301,38 @@ export function HomePane({
                 </span>
                 <span className="hub-home-qa-label">
                   {getString(qa.labelKey)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 写作与分析助手（C2/D2/D3）— Chat preset agent 的 Hub 行动入口 */}
+      <section className="hub-home-section">
+        <h2 className="hub-home-section-title">
+          {getString("hub-home-assistants")}
+        </h2>
+        <div className="hub-home-assistants">
+          {ASSISTANT_ACTIONS.map((aa) => {
+            const Icon = aa.icon;
+            return (
+              <button
+                key={aa.soulId}
+                type="button"
+                className="hub-home-assistant"
+                onClick={() => launchAssistant(aa)}
+              >
+                <span className="hub-home-assistant-icon">
+                  <Icon className="hub-home-assistant-icon-svg" />
+                </span>
+                <span className="hub-home-assistant-body">
+                  <span className="hub-home-assistant-label">
+                    {getString(aa.labelKey)}
+                  </span>
+                  <span className="hub-home-assistant-desc">
+                    {getString(aa.descKey)}
+                  </span>
                 </span>
               </button>
             );

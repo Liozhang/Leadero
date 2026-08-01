@@ -1540,9 +1540,15 @@ export class HubWindowBridge extends BaseWindowBridge {
             .default;
           // Carry context from the Hub (e.g. graph node label) so the Chat
           // window isn't a dead-end — fixes the "断裂 3" cross-surface break.
-          const chatOpts: { initialPrompt?: string } = {};
+          // soulId targets a specific preset agent (writing-coach /
+          // rebuttal-strategist / synthesis-agent) so Hub action entries can
+          // route users into the right specialist without manual selection.
+          const chatOpts: { initialPrompt?: string; soulId?: string } = {};
           if (typeof payload?.initialPrompt === "string" && payload.initialPrompt.trim()) {
             chatOpts.initialPrompt = payload.initialPrompt.trim();
+          }
+          if (typeof payload?.soulId === "string" && payload.soulId.trim()) {
+            chatOpts.soulId = payload.soulId.trim();
           }
           chatWindowManager.openChat(chatOpts);
           result = { opened: true };
