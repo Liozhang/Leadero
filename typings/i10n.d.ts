@@ -19,6 +19,7 @@ export type FluentMessageId =
   | 'action-summarize-pdf'
   | 'action-take-notes'
   | 'action-take-notes-pdf'
+  | 'agent-cancelled-with-tools'
   | 'agent-executing'
   | 'agent-max-iterations-reached'
   | 'agent-rail-label'

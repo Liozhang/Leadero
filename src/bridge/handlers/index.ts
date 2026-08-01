@@ -88,6 +88,7 @@ import {
   handleFeedsMarkRead,
 } from "./feedsRpc";
 import { handleBackgroundTasksOverview } from "./backgroundTasksRpc";
+import { handleSessionOutput } from "./sessionOutputRpc";
 
 /** Handler map type matching the ChatWindowBridge actionHandlers pattern */
 export type HandlerMap = Record<string, (payload: any) => Promise<void> | void>;
@@ -239,6 +240,8 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     "feeds.refresh": (p) => handleFeedsRefresh(ctx, p),
     "feeds.markRead": (p) => handleFeedsMarkRead(ctx, p),
     "backgroundTasks.getOverview": () => handleBackgroundTasksOverview(ctx),
+    // Session output tracking — aggregate write operations per session
+    "session.getOutput": (p) => handleSessionOutput(ctx, p),
   };
 }
 

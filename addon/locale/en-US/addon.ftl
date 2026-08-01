@@ -316,6 +316,7 @@ export-close-confirm = Export is in progress. Close anyway?
 agent-executing = Executing { $name }...
 agent-max-iterations-reached = Maximum iterations reached. The task may not be complete. Send a command to continue.
 agent-tool-only-response = Tools executed successfully, but the model did not provide a text summary. You can ask for details or continue the conversation.
+agent-cancelled-with-tools = Execution was cancelled, but some tools had already run. Their effects are preserved below.
 progress-executing = Executing { $name }...
 progress-complete = { $name } complete
 progress-failed-with-name = { $name } failed: { $error }

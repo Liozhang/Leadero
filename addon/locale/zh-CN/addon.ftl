@@ -312,6 +312,7 @@ export-close-confirm = 导出正在进行中，确定要关闭吗？
 agent-executing = 正在执行 { $name }...
 agent-max-iterations-reached = 已达到最大迭代次数，任务可能尚未完成。如需继续，请发送指令。
 agent-tool-only-response = 已执行工具操作，但模型未提供文字总结。你可以追问细节或继续对话。
+agent-cancelled-with-tools = 执行已取消，但部分工具已经运行。其执行记录保留在下方。
 progress-executing = 正在执行 { $name }...
 progress-complete = { $name } 完成
 progress-failed-with-name = { $name } 失败: { $error }

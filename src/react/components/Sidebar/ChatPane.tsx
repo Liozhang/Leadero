@@ -43,6 +43,7 @@ import { GlobeSpinner } from "../ui/GlobeSpinner";
 import { SelectionActionBar } from "./SelectionActionBar";
 import { AgentRail } from "./AgentRail";
 import { BackgroundTasksSection } from "./BackgroundTasksSection";
+import { SessionOutputSection } from "./SessionOutputSection";
 
 export interface ChatPaneProps {
   sessionId: string;
@@ -319,6 +320,7 @@ export function ChatPane({
           </div>
           <div className="leadero-action-panel-body">
             <OverlayCards />
+            <SessionOutputSection sessionId={sm.activeSession} />
             <BackgroundTasksSection />
           </div>
         </aside>
