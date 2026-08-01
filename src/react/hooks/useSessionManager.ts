@@ -857,6 +857,9 @@ export function useSessionManager(
     store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
     store.set(undoStateAtom, { depth: 0, description: null });
     store.set(bypassModeActiveAtom, false);
+    // Clear per-agent selection so the new session uses its own soulId,
+    // not a role the user picked in a previous session.
+    store.set(selectedAgentIdAtom, undefined);
 
     setActiveSession(id);
     sendToBackend("loadSession", { sessionId: id });

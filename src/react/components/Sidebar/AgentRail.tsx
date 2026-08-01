@@ -14,7 +14,7 @@
 
 import { useState } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
-import { agentsAtom } from "../../atoms/sidebar";
+import { agentsAtom, selectedAgentIdAtom } from "../../atoms/sidebar";
 import { activeSoulIdAtom } from "../../atoms/chat";
 import { sendToBackend } from "../../utils/bridge";
 import { getSoulName } from "../../utils/locale";
@@ -69,6 +69,7 @@ export function AgentRail(): React.ReactElement | null {
   const agents = useAtomValue(agentsAtom);
   const activeSoulId = useAtomValue(activeSoulIdAtom);
   const setActiveSoul = useSetAtom(activeSoulIdAtom);
+  const setSelectedAgentId = useSetAtom(selectedAgentIdAtom);
   const addToast = useSetAtom(addToastAtom);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -77,11 +78,17 @@ export function AgentRail(): React.ReactElement | null {
   async function handleSelect(soulId: string) {
     if (soulId === activeSoulId) return;
     const prev = activeSoulId;
+    // Set both atoms: activeSoulIdAtom drives UI highlight,
+    // selectedAgentIdAtom drives the agentId that sendMessage sends to the
+    // backend for routing (resolveAgentConfig → getAgent(agentId) → tools + soul).
+    // For preset/system agents, agent.id === agent.soulId, so the same value works.
     setActiveSoul(soulId);
+    setSelectedAgentId(soulId);
     try {
       sendToBackend("switchSoul", { soulId });
     } catch {
       setActiveSoul(prev ?? "default");
+      setSelectedAgentId(undefined);
       addToast({
         message: getString("sidebar-error-switch-soul"),
         severity: "error",
