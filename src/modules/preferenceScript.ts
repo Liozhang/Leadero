@@ -25,8 +25,10 @@ import {
 const P = `zotero-prefpane-${config.addonRef}`;
 
 export async function registerPrefsScripts(_window: Window) {
-  // Register preferences FTL so data-l10n-id works in the prefs pane
-  _window.MozXULElement.insertFTLIfNeeded(`${config.addonRef}-preferences.ftl`);
+  // preferences FTL 由 prefs-l10n.js 在 PreferencePanes.register 的 scripts
+  // 阶段同步注册（translateFragment 之前执行）。此处不再重复调用
+  // insertFTLIfNeeded——重复注册会导致 Zotero 控制台输出
+  // "Attempt to override an existing message" 警告。
 
   if (!addon.data.prefs) {
     addon.data.prefs = {

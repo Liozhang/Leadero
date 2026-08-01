@@ -4,7 +4,8 @@
   "version": "0.9.0",
   "sideEffects": [
     "*.css",
-    "*.css.min"
+    "*.css.min",
+    "./src/polyfills/*.ts"
   ],
   "description": "Leading open academic agent for Zotero",
   "config": {
