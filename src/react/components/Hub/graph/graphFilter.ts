@@ -33,6 +33,14 @@ export interface GraphFilterState {
   keyword: string;
   /** 边类型白名单（值随激活层而异，见 getActiveEdgeTypes） */
   edgeTypes: string[];
+  /** concept/cross 层 domain 白名单（Leadero Domain Discovery 发现的领域标签） */
+  domains: string[];
+  /** 最低置信度 [0,1]，低于此值的节点 dimmed。null = 不过滤 */
+  minConfidence: number | null;
+  /** paper 层：true = 仅显示有 Zotero annotation 的；null = 不过滤 */
+  hasAnnotations: boolean | null;
+  /** paper 层：阅读状态白名单（值：unread / reading / read） */
+  readStatus: string[];
 }
 
 /** 默认过滤：全部字段空/null，即全部显示 */
@@ -43,6 +51,10 @@ export const DEFAULT_FILTER: GraphFilterState = {
   yearRange: null,
   keyword: '',
   edgeTypes: [],
+  domains: [],
+  minConfidence: null,
+  hasAnnotations: null,
+  readStatus: [],
 };
 
 /** applyGraphFilter 结果：需降低不透明度的节点 id 与边索引 */
@@ -59,7 +71,11 @@ export function isDefaultFilter(filter: GraphFilterState): boolean {
     filter.entityTypes.length === 0 &&
     filter.yearRange === null &&
     filter.keyword.trim() === '' &&
-    filter.edgeTypes.length === 0
+    filter.edgeTypes.length === 0 &&
+    filter.domains.length === 0 &&
+    filter.minConfidence === null &&
+    filter.hasAnnotations === null &&
+    filter.readStatus.length === 0
   );
 }
 
@@ -92,6 +108,37 @@ function nodeMatches(node: UnifiedGraphNode, filter: GraphFilterState): boolean 
   }
   const kw = filter.keyword.trim().toLowerCase();
   if (kw && !node.label.toLowerCase().includes(kw)) {
+    return false;
+  }
+  // domain（concept/cross 层）：Leadero Domain Discovery 发现的领域标签
+  if (
+    filter.domains.length > 0 &&
+    node.domain &&
+    !filter.domains.includes(node.domain)
+  ) {
+    return false;
+  }
+  // minConfidence（全层）：低于阈值的节点 dimmed
+  if (
+    filter.minConfidence != null &&
+    (node.confidence ?? 0) < filter.minConfidence
+  ) {
+    return false;
+  }
+  // hasAnnotations（仅 paper 层）
+  if (
+    node.layer === 'paper' &&
+    filter.hasAnnotations === true &&
+    !node.hasAnnotations
+  ) {
+    return false;
+  }
+  // readStatus（仅 paper 层）
+  if (
+    node.layer === 'paper' &&
+    filter.readStatus.length > 0 &&
+    !filter.readStatus.includes(node.readStatus ?? '')
+  ) {
     return false;
   }
   return true;

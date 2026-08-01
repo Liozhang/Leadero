@@ -460,13 +460,16 @@ class DomainEntityStore {
   async getEntityGraph(
     domainId: string,
     entityType?: EntityType,
+    maxNodes: number = 500,
   ): Promise<EntityGraph> {
+    // clamp 到渲染层约定的硬上限
+    const effectiveMax = Math.max(1, Math.min(maxNodes, 2048));
     // Get entities (nodes)
     const typeFilter = entityType ? `AND entity_type = ?` : '';
-    const typeParams: any[] = entityType ? [domainId, entityType] : [domainId];
+    const typeParams: any[] = entityType ? [domainId, entityType, effectiveMax] : [domainId, effectiveMax];
     const entityRows = await queryPlain(
       `SELECT id, entity_type, name, confidence FROM leadero_domain_entities
-       WHERE domain_id = ? ${typeFilter} ORDER BY confidence DESC LIMIT 500`,
+       WHERE domain_id = ? ${typeFilter} ORDER BY confidence DESC LIMIT ?`,
       typeParams,
     );
     const unwrappedEntities = entityRows;
@@ -518,13 +521,15 @@ class DomainEntityStore {
     sinceMs: number,
     maxNodes: number,
   ): Promise<EntityGraph> {
+    // clamp 到渲染层约定的硬上限
+    const effectiveMax = Math.max(1, Math.min(maxNodes, 2048));
     const entityRows = (await queryPlain(
       `SELECT id, entity_type, name, confidence, domain_id
        FROM leadero_domain_entities
        WHERE created_at >= ?
        ORDER BY created_at DESC
        LIMIT ?`,
-      [sinceMs, maxNodes],
+      [sinceMs, effectiveMax],
     )) as any[];
 
     const nodes = entityRows.map((r: any) => ({

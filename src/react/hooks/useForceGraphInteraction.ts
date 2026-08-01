@@ -14,7 +14,7 @@
  * @module react/hooks/useForceGraphInteraction
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import type {
   Simulation,
@@ -295,15 +295,23 @@ export function useForceGraphInteraction<
   }, []);
 
   // ── Derived per render: hovered neighbors + tooltip anchor ──
-  const neighborIds = new Set<TId>();
-  if (hovered !== null) {
-    for (const l of linksRef.current) {
-      const s = (typeof l.source === 'object' ? (l.source as TNode).id : l.source) as TId;
-      const t = (typeof l.target === 'object' ? (l.target as TNode).id : l.target) as TId;
-      if (s === hovered) neighborIds.add(t);
-      if (t === hovered) neighborIds.add(s);
+  // useMemo 稳定 neighborIds 引用：只在 hovered 变化时重新计算，
+  // 不再每 tick 重建 Set。这让 GraphNode 的 React.memo comparator
+  // 能正确跳过未变化的节点。
+  const neighborIds = useMemo(() => {
+    const ids = new Set<TId>();
+    if (hovered !== null) {
+      for (const l of linksRef.current) {
+        const s = (typeof l.source === 'object' ? (l.source as TNode).id : l.source) as TId;
+        const t = (typeof l.target === 'object' ? (l.target as TNode).id : l.target) as TId;
+        if (s === hovered) ids.add(t);
+        if (t === hovered) ids.add(s);
+      }
     }
-  }
+    return ids;
+    // linksRef.current 引用在拓扑变化时由组件更新，不纳入依赖
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hovered]);
 
   const hoveredNode = hovered !== null
     ? (nodesRef.current.find(n => n.id === hovered) ?? null)

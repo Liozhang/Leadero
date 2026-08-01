@@ -25,4 +25,15 @@ describe('CitationGraphBuilder.buildRecentGraph', function () {
     expect(graph).to.have.property('seedId');
     expect(graph.nodes.some(n => n.id === testItemId)).to.be.true;
   });
+
+  it('maxNodes=200 时不抛错且节点数不超过上限', async function () {
+    const graph = await builder.buildRecentGraph(30, 200);
+    expect(graph.nodes.length).to.be.at.most(200);
+  });
+
+  it('maxNodes 超过 2048 时 clamp 到 2048', async function () {
+    // buildRecentGraph 内部 clamp，不会因超大 maxNodes 抛错
+    const graph = await builder.buildRecentGraph(30, 99999);
+    expect(graph.nodes.length).to.be.at.most(2048);
+  });
 });

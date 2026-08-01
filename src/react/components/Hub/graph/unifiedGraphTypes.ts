@@ -20,6 +20,16 @@ export interface UnifiedGraphNode {
   year?: number;
   citationCount?: number;
   doi?: string;
+  /** Zotero itemType（paper 层；journalArticle / conferencePaper / preprint / thesis…） */
+  itemType?: string;
+  /** Zotero 标签数组（paper 层） */
+  tags?: string[];
+  /** 阅读状态：unread / reading / read（paper 层） */
+  readStatus?: string;
+  /** 是否有 Zotero annotation（paper 层） */
+  hasAnnotations?: boolean;
+  /** Zotero collection IDs（paper 层） */
+  collections?: number[];
   // cross (DomainMap) 特有
   entityType?: string;
 }

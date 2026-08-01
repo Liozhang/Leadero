@@ -26,6 +26,9 @@ import { getString } from "../../utils/locale";
 import { hubRequest } from "../../utils/hubBridge";
 import { Icon } from "../../utils/icons";
 import UnifiedGraphCanvas from "./graph/UnifiedGraphCanvas";
+import CanvasGraphCanvas from "./graph/CanvasGraphCanvas";
+import { CANVAS_SWITCH_THRESHOLD } from "./graph/IGraphRenderer";
+import { ScopeSelector, DEFAULT_SCOPE, type GraphScope } from "./graph/ScopeSelector";
 import { GraphFilterDialog } from "./graph/GraphFilterDialog";
 import {
   applyGraphFilter,
@@ -201,6 +204,8 @@ export function GraphPane({
   );
   const [data, setData] = useState<UnifiedGraphData>(EMPTY_DATA);
   const [loading, setLoading] = useState(false);
+  // 图谱数据范围（Level 1 scope filter）：替代原硬编码 RECENT_DAYS=30
+  const [scope, setScope] = useState<GraphScope>(DEFAULT_SCOPE);
   // 图谱过滤（漏斗弹窗触发；切换图层时重置）
   const [filter, setFilter] = useState<GraphFilterState>(DEFAULT_FILTER);
   const [filterDialogOpen, setFilterDialogOpen] = useState(false);
@@ -216,8 +221,6 @@ export function GraphPane({
   // Request ID guard：快速 toggle 图层时，旧请求返回不覆盖新数据、
   // 旧请求的 finally 不清掉新请求的 loading。
   const reqIdRef = useRef(0);
-  // 时间窗口：最近 N 天建立的节点（concept=来源文章 dateAdded / paper=入库 dateAdded / cross=created_at）
-  const RECENT_DAYS = 30;
 
   const fetchData = useCallback(async () => {
     const myId = ++reqIdRef.current;
@@ -225,13 +228,16 @@ export function GraphPane({
     setLoading(true);
     try {
       // 三层并发拉取；单层失败返回 null 不拖垮其他层（per-call catch）。
+      // scope.sinceDays / scope.maxNodes 替代原硬编码 RECENT_DAYS=30 / maxNodes=30/50/50
+      const sinceDays = scope.sinceDays;
+      const maxNodes = scope.maxNodes;
       const tasks: Promise<UnifiedGraphData | null>[] = [];
 
       if (activeLayers.has("concept")) {
         tasks.push(
           hubRequest<BrainNetworkGraph>("brain.getNetwork", {
-            sinceDays: RECENT_DAYS,
-            maxNodes: 30,
+            sinceDays: sinceDays ?? undefined,
+            maxNodes,
           })
             .then((r) =>
               r ? brainToUnified(r.nodes ?? [], r.edges ?? []) : null,
@@ -244,26 +250,54 @@ export function GraphPane({
       }
 
       if (activeLayers.has("paper")) {
-        tasks.push(
-          hubRequest<PaperGraph>("citation.buildGraph", {
-            sinceDays: RECENT_DAYS,
-            maxNodes: 50,
-          })
-            .then((r) =>
-              r ? paperToUnified(r.nodes ?? [], r.edges ?? []) : null,
-            )
-            .catch((_e: any) => {
-              setLayerErrors((prev) => [...prev, "paper"]);
-              return null;
-            }),
-        );
+        // paper 层走 scope 模式：如果有集合/标签/类型过滤，走 buildScopedGraph
+        const hasAdvancedScope =
+          scope.collections.length > 0 ||
+          scope.itemTypes.length > 0 ||
+          scope.tags.length > 0 ||
+          scope.domains.length > 0;
+        if (hasAdvancedScope) {
+          tasks.push(
+            hubRequest<PaperGraph>("citation.buildScopedGraph", {
+              scope: {
+                sinceDays,
+                collections: scope.collections,
+                itemTypes: scope.itemTypes,
+                tags: scope.tags,
+                domains: scope.domains,
+              },
+              options: { maxNodes },
+            })
+              .then((r) =>
+                r ? paperToUnified(r.nodes ?? [], r.edges ?? []) : null,
+              )
+              .catch((_e: any) => {
+                setLayerErrors((prev) => [...prev, "paper"]);
+                return null;
+              }),
+          );
+        } else {
+          tasks.push(
+            hubRequest<PaperGraph>("citation.buildGraph", {
+              sinceDays: sinceDays ?? undefined,
+              maxNodes,
+            })
+              .then((r) =>
+                r ? paperToUnified(r.nodes ?? [], r.edges ?? []) : null,
+              )
+              .catch((_e: any) => {
+                setLayerErrors((prev) => [...prev, "paper"]);
+                return null;
+              }),
+          );
+        }
       }
 
       if (activeLayers.has("cross")) {
         tasks.push(
           hubRequest<EntityGraph>("discovery.getEntityGraph", {
-            sinceDays: RECENT_DAYS,
-            maxNodes: 50,
+            sinceDays: sinceDays ?? undefined,
+            maxNodes,
           })
             .then((r) =>
               r ? domainToUnified(r.nodes ?? [], r.edges ?? []) : null,
@@ -288,7 +322,7 @@ export function GraphPane({
       // 只最新的请求清 loading，避免旧请求 finally 清掉新请求的 loading。
       if (myId === reqIdRef.current) setLoading(false);
     }
-  }, [activeLayers]);
+  }, [activeLayers, scope]);
 
   useEffect(() => {
     void fetchData();
@@ -453,6 +487,13 @@ export function GraphPane({
 
   return (
     <div className="hub-graph-pane">
+      {/* 数据范围选择器（Level 1 scope filter） */}
+      <ScopeSelector
+        scope={scope}
+        onScopeChange={setScope}
+        loading={loading}
+      />
+
       {/* 图层 toggle — Chip 组件（Phase 2e 统一） */}
       <div
         className="hub-graph-layers"
@@ -580,13 +621,23 @@ export function GraphPane({
             </div>
           )}
           {!loading && (
-            <UnifiedGraphCanvas
-              data={data}
-              selectedId={selectedNodeId}
-              onNodeClick={(n) => setSelectedNodeId(n.id)}
-              dimmedNodeIds={dimmedNodeIds}
-              dimmedEdgeIndices={dimmedEdgeIndices}
-            />
+            data.nodes.length > CANVAS_SWITCH_THRESHOLD ? (
+              <CanvasGraphCanvas
+                data={data}
+                selectedId={selectedNodeId}
+                onNodeClick={(n) => setSelectedNodeId(n.id)}
+                dimmedNodeIds={dimmedNodeIds}
+                dimmedEdgeIndices={dimmedEdgeIndices}
+              />
+            ) : (
+              <UnifiedGraphCanvas
+                data={data}
+                selectedId={selectedNodeId}
+                onNodeClick={(n) => setSelectedNodeId(n.id)}
+                dimmedNodeIds={dimmedNodeIds}
+                dimmedEdgeIndices={dimmedEdgeIndices}
+              />
+            )
           )}
           {isEmpty && (
             <div className="hub-graph-empty">

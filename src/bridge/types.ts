@@ -21,6 +21,8 @@ import type { ResolutionSummary } from "../core/citation/CitationResolver";
 import type {
   PaperGraphData,
   CollectionGraphData,
+  GraphScope,
+  GraphBuildOptions,
 } from "../core/citation/CitationGraphBuilder";
 import type { TaskState } from "../core/agent/TaskState";
 import type { TaskEvent } from "../core/agent/TaskRegistry";
@@ -381,6 +383,11 @@ export interface LeaderoAPI {
       itemIds: number[],
       depth?: number,
     ): Promise<CollectionGraphData>;
+    /** 按 GraphScope 条件从 Zotero 筛选文献后构图 */
+    buildScopedGraph(
+      scope: GraphScope,
+      options?: GraphBuildOptions,
+    ): Promise<PaperGraphData>;
   };
   tasks: {
     /** 一次性查询：返回当前所有任务的快照 */

@@ -184,6 +184,23 @@ export function GraphFilterDialog({
     [data, activeLayers],
   );
 
+  // 领域选项（从数据中提取 concept/cross 层的 domain 值，去重）
+  const domainOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const n of data.nodes) {
+      if ((n.layer === "concept" || n.layer === "cross") && n.domain) {
+        set.add(n.domain);
+      }
+    }
+    return [...set];
+  }, [data]);
+
+  // 是否有 paper 层节点（决定是否显示阅读状态/标注过滤）
+  const hasPaperNodes = useMemo(
+    () => data.nodes.some((n) => n.layer === "paper"),
+    [data],
+  );
+
   // 显示计数（N / M nodes shown）
   const shownCount = useMemo(() => {
     const { dimmedNodeIds } = applyGraphFilter(data, filter);
@@ -193,7 +210,13 @@ export function GraphFilterDialog({
   if (!open) return null;
 
   const toggleField = (
-    field: "knowledgeTypes" | "levels" | "entityTypes" | "edgeTypes",
+    field:
+      | "knowledgeTypes"
+      | "levels"
+      | "entityTypes"
+      | "edgeTypes"
+      | "domains"
+      | "readStatus",
     value: string,
   ) => {
     onFilterChange({ ...filter, [field]: toggleInArray(filter[field], value) });
@@ -388,6 +411,94 @@ export function GraphFilterDialog({
                   />
                 ))}
               </div>
+            </section>
+          )}
+
+          {/* 领域（concept/cross 层 domain 白名单） */}
+          {domainOptions.length > 0 && (
+            <section className="hub-graph-filter-section">
+              <h4 className="hub-graph-filter-section-title">
+                {getString("hub-graph-filter-domains")}
+              </h4>
+              <div className="hub-graph-filter-chips">
+                {domainOptions.map((d) => (
+                  <FilterChip
+                    key={d}
+                    active={filter.domains.includes(d)}
+                    label={d}
+                    onClick={() => toggleField("domains", d)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* 最低置信度 */}
+          <section className="hub-graph-filter-section">
+            <h4 className="hub-graph-filter-section-title">
+              {getString("hub-graph-filter-min-confidence")}
+            </h4>
+            <div className="hub-graph-filter-slider">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={filter.minConfidence != null ? Math.round(filter.minConfidence * 100) : 0}
+                onChange={(e) => {
+                  const v = parseInt(e.target.value, 10);
+                  onFilterChange({
+                    ...filter,
+                    minConfidence: v > 0 ? v / 100 : null,
+                  });
+                }}
+              />
+              <span className="hub-graph-filter-slider-value">
+                {filter.minConfidence != null
+                  ? `${Math.round(filter.minConfidence * 100)}%`
+                  : getString("hub-graph-filter-min-confidence-off")}
+              </span>
+            </div>
+          </section>
+
+          {/* 阅读状态（仅 paper 层有数据时显示） */}
+          {hasPaperNodes && (
+            <section className="hub-graph-filter-section">
+              <h4 className="hub-graph-filter-section-title">
+                {getString("hub-graph-filter-read-status")}
+              </h4>
+              <div className="hub-graph-filter-chips">
+                {(["unread", "reading", "read"] as const).map((rs) => (
+                  <FilterChip
+                    key={rs}
+                    active={filter.readStatus.includes(rs)}
+                    label={getString(`hub-graph-filter-read-status-${rs}` as any) || rs}
+                    onClick={() => toggleField("readStatus", rs)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* 标注状态（仅 paper 层有数据时显示） */}
+          {hasPaperNodes && (
+            <section className="hub-graph-filter-section">
+              <h4 className="hub-graph-filter-section-title">
+                {getString("hub-graph-filter-annotations")}
+              </h4>
+              <label className="hub-graph-filter-checkbox">
+                <input
+                  type="checkbox"
+                  checked={filter.hasAnnotations === true}
+                  onChange={(e) =>
+                    onFilterChange({
+                      ...filter,
+                      hasAnnotations: e.target.checked || null,
+                    })
+                  }
+                />
+                {getString("hub-graph-filter-annotations-only")}
+              </label>
             </section>
           )}
         </div>

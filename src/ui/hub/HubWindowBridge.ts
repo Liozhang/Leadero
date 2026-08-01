@@ -317,12 +317,27 @@ export class HubWindowBridge extends BaseWindowBridge {
               payload.sinceDays,
               payload?.maxNodes ?? 50,
             );
+          } else if (payload?.scope) {
+            // scope 模式：按 GraphScope 条件从 Zotero 筛选文献后构图
+            result = await builder.buildScopedGraph(
+              payload.scope,
+              payload?.options,
+            );
           } else {
             result = await builder.buildGraph(
               payload?.itemId,
               payload?.depth ?? 2,
             );
           }
+          break;
+        }
+        case "citation.buildScopedGraph": {
+          const { default: builder } =
+            await import("../../core/citation/CitationGraphBuilder");
+          result = await builder.buildScopedGraph(
+            payload?.scope,
+            payload?.options,
+          );
           break;
         }
         case "discovery.getEntityGraph": {
@@ -338,6 +353,7 @@ export class HubWindowBridge extends BaseWindowBridge {
             result = await store.getEntityGraph(
               payload?.domainId,
               payload?.entityType,
+              payload?.maxNodes ?? 500,
             );
           }
           break;

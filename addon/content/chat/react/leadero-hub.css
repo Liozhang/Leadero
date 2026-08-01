@@ -186,6 +186,126 @@
 
 /* Graph toolbar: full-width bar matching sub-tab pattern.
    Contains layer toggle chips + filter + refresh buttons. */
+/* ==================== ScopeSelector ==================== */
+.leadero-root .hub-graph-scope {
+  padding: var(--space-2) var(--page-content-padding);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--fill-quarternary);
+  background: transparent;
+}
+
+.leadero-root .hub-graph-scope-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.leadero-root .hub-graph-scope-label {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.leadero-root .hub-graph-scope-presets {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.leadero-root .hub-graph-scope-preset {
+  padding: 4px var(--space-2);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.leadero-root .hub-graph-scope-preset:hover {
+  background: var(--fill-secondary);
+}
+
+.leadero-root .hub-graph-scope-preset.is-active {
+  background: var(--leadero-brand);
+  border-color: var(--leadero-brand);
+  color: #fff;
+}
+
+.leadero-root .hub-graph-scope-maxnodes {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.leadero-root .hub-graph-scope-slider {
+  width: 100px;
+  cursor: pointer;
+}
+
+.leadero-root .hub-graph-scope-maxnodes-value {
+  font-size: var(--text-xs);
+  color: var(--text-primary);
+  font-weight: 600;
+  min-width: 2.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.leadero-root .hub-graph-scope-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px var(--space-2);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.leadero-root .hub-graph-scope-toggle:hover {
+  color: var(--text-primary);
+}
+
+.leadero-root .hub-graph-scope-reset {
+  padding: 4px var(--space-2);
+  border: none;
+  background: transparent;
+  color: var(--leadero-brand);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.leadero-root .hub-graph-scope-reset:hover {
+  text-decoration: underline;
+}
+
+.leadero-root .hub-graph-scope-advanced {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+.leadero-root .hub-graph-scope-field {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.leadero-root .hub-graph-scope-field > .hub-graph-scope-label {
+  min-width: 80px;
+  padding-top: 4px;
+}
+
+.leadero-root .hub-graph-scope-chips {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
 .leadero-root .hub-graph-layers {
   display: flex;
   align-items: center;
@@ -304,6 +424,18 @@
 }
 
 .leadero-root .hub-graph-svg:active {
+  cursor: grabbing;
+}
+
+/* Canvas 画布（与 SVG 等价的样式：宽高 100%，grab 光标） */
+.leadero-root .hub-graph-canvas-el {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+
+.leadero-root .hub-graph-canvas-el:active {
   cursor: grabbing;
 }
 
@@ -1288,6 +1420,36 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+}
+
+/* 置信度 slider（PR-4 新增维度） */
+.leadero-root .hub-graph-filter-slider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.leadero-root .hub-graph-filter-slider input[type="range"] {
+  flex: 1;
+  cursor: pointer;
+}
+
+.leadero-root .hub-graph-filter-slider-value {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  min-width: 3em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 标注 checkbox */
+.leadero-root .hub-graph-filter-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  cursor: pointer;
 }
 /* 单个 chip：与共享 .leadero-chip 参数对齐（font-size/padding/radius/border 统一） */
 .leadero-root .hub-graph-filter-chip {

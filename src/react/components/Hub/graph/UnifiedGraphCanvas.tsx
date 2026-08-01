@@ -319,57 +319,22 @@ export default function UnifiedGraphCanvas({
           </marker>
         </defs>
         <g transform={`translate(${tx},${ty}) scale(${k})`}>
-          {/* Edges */}
+          {/* Edges — memoized GraphEdge sub-component.
+              hover/filter 状态变化时，只有受影响的边重渲染。 */}
           {sl.map((link, i) => {
             const s = link.source as UnifiedSimNode;
             const t = link.target as UnifiedSimNode;
-            if (s.x == null || s.y == null || t.x == null || t.y == null)
-              return null;
-            const color = getEdgeColorVar(link.data);
-            const dashed = isEdgeDashed(link.data);
-            const edgeWidth = getEdgeStrokeWidth(link.data);
             const lit =
               hovered !== null && (s.id === hovered || t.id === hovered);
             const hoverDim = hovered !== null && !lit;
             const filterDim = edgeDimIdx.has(i);
-            const directed = link.data.directed === true;
-            // directed 边端点缩短到节点边缘：让箭头露出不被节点遮挡。
-            // undirected 边保持贯穿（端点在节点中心，无箭头不影响视觉）。
-            let x1 = s.x,
-              y1 = s.y,
-              x2 = t.x,
-              y2 = t.y;
-            if (directed) {
-              const r1 = getNodeRadius(s.data);
-              const r2 = getNodeRadius(t.data);
-              const dx = t.x - s.x,
-                dy = t.y - s.y;
-              const dist = Math.hypot(dx, dy) || 1;
-              x1 = s.x + (dx / dist) * r1;
-              y1 = s.y + (dy / dist) * r1;
-              x2 = t.x - (dx / dist) * r2;
-              y2 = t.y - (dy / dist) * r2;
-            }
             return (
-              <line
+              <GraphEdge
                 key={`e${i}`}
-                x1={x1}
-                y1={y1}
-                x2={x2}
-                y2={y2}
-                stroke={color}
-                strokeWidth={lit ? edgeWidth * 1.7 : edgeWidth}
-                strokeDasharray={dashed ? "6,3" : undefined}
-                strokeOpacity={
-                  filterDim
-                    ? EDGE_OPACITY_FILTER_DIM
-                    : hoverDim
-                      ? EDGE_OPACITY_HOVER_DIM
-                      : EDGE_OPACITY_NORMAL
-                }
-                markerEnd={
-                  directed ? `url(#hub-arrow-${link.data.type})` : undefined
-                }
+                link={link}
+                isLit={lit}
+                isHoverDim={hoverDim}
+                isFilterDim={filterDim}
               />
             );
           })}
@@ -601,3 +566,81 @@ const GraphNode = React.memo(function GraphNode({
     </g>
   );
 }, nodeAreEqual);
+
+// ── GraphEdge: memoized edge sub-component ─────────────────────────
+// 提取自内联 map，启用 React.memo。simulation tick 时只有端点坐标变化的边
+// 重渲染；hover/filter 状态变化时只有受影响的边重渲染。
+
+interface GraphEdgeProps {
+  link: UnifiedSimEdge;
+  isLit: boolean;
+  isHoverDim: boolean;
+  isFilterDim: boolean;
+}
+
+function edgeAreEqual(prev: GraphEdgeProps, next: GraphEdgeProps): boolean {
+  const ps = prev.link.source as UnifiedSimNode;
+  const pt = prev.link.target as UnifiedSimNode;
+  const ns = next.link.source as UnifiedSimNode;
+  const nt = next.link.target as UnifiedSimNode;
+  return (
+    ps.x === ns.x &&
+    ps.y === ns.y &&
+    pt.x === nt.x &&
+    pt.y === nt.y &&
+    prev.isLit === next.isLit &&
+    prev.isHoverDim === next.isHoverDim &&
+    prev.isFilterDim === next.isFilterDim &&
+    // data 引用变化只在拓扑替换时发生
+    prev.link.data === next.link.data
+  );
+}
+
+const GraphEdge = React.memo(function GraphEdge({
+  link,
+  isLit,
+  isHoverDim,
+  isFilterDim,
+}: GraphEdgeProps): React.ReactElement | null {
+  const s = link.source as UnifiedSimNode;
+  const t = link.target as UnifiedSimNode;
+  if (s.x == null || s.y == null || t.x == null || t.y == null) return null;
+
+  const color = getEdgeColorVar(link.data);
+  const dashed = isEdgeDashed(link.data);
+  const edgeWidth = getEdgeStrokeWidth(link.data);
+  const directed = link.data.directed === true;
+
+  // directed 边端点缩短到节点边缘
+  let x1 = s.x, y1 = s.y, x2 = t.x, y2 = t.y;
+  if (directed) {
+    const r1 = getNodeRadius(s.data);
+    const r2 = getNodeRadius(t.data);
+    const dx = t.x - s.x, dy = t.y - s.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    x1 = s.x + (dx / dist) * r1;
+    y1 = s.y + (dy / dist) * r1;
+    x2 = t.x - (dx / dist) * r2;
+    y2 = t.y - (dy / dist) * r2;
+  }
+
+  return (
+    <line
+      x1={x1}
+      y1={y1}
+      x2={x2}
+      y2={y2}
+      stroke={color}
+      strokeWidth={isLit ? edgeWidth * 1.7 : edgeWidth}
+      strokeDasharray={dashed ? "6,3" : undefined}
+      strokeOpacity={
+        isFilterDim
+          ? EDGE_OPACITY_FILTER_DIM
+          : isHoverDim
+            ? EDGE_OPACITY_HOVER_DIM
+            : EDGE_OPACITY_NORMAL
+      }
+      markerEnd={directed ? `url(#hub-arrow-${link.data.type})` : undefined}
+    />
+  );
+}, edgeAreEqual);

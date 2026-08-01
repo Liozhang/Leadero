@@ -808,6 +808,11 @@ export function buildLeaderoAPI(): LeaderoAPI {
           await import("../core/citation/CitationGraphBuilder");
         return builder.buildCollectionGraph(itemIds, depth ?? 2);
       },
+      buildScopedGraph: async (scope: any, options?: any) => {
+        const { default: builder } =
+          await import("../core/citation/CitationGraphBuilder");
+        return builder.buildScopedGraph(scope, options);
+      },
     },
     tasks: {
       list: async () => taskRegistry.listAll(),

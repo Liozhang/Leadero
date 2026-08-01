@@ -445,8 +445,10 @@ class AcademicBrainStore {
   async getNetworkGraph(
     seedIds: number[],
     depth: number = 2,
-    maxNodes: number = 30,
+    maxNodes: number = 100,
   ): Promise<BrainNetworkGraph> {
+    // clamp 到渲染层约定的硬上限（与 CitationGraphBuilder.MAX_NODES_LIMIT 一致）
+    const effectiveMax = Math.max(1, Math.min(maxNodes, 2048));
     const visitedIds = new Set<number>();
     const currentFrontier = new Set(seedIds);
     const allNodeIds = new Set<number>();
@@ -456,7 +458,7 @@ class AcademicBrainStore {
     try {
       // Phase 1: BFS to collect node IDs and edges (no per-node queries)
       for (let d = 0; d < depth; d++) {
-        if (allNodeIds.size >= maxNodes) break;
+        if (allNodeIds.size >= effectiveMax) break;
         if (currentFrontier.size === 0) break;
 
         const frontierIds = Array.from(currentFrontier).filter(
@@ -465,7 +467,7 @@ class AcademicBrainStore {
         if (frontierIds.length === 0) break;
 
         for (const id of frontierIds) {
-          if (allNodeIds.size >= maxNodes) break;
+          if (allNodeIds.size >= effectiveMax) break;
           visitedIds.add(id);
           allNodeIds.add(id);
         }
@@ -492,13 +494,13 @@ class AcademicBrainStore {
 
             if (
               !visitedIds.has(row.source_id) &&
-              allNodeIds.size + nextFrontier.size < maxNodes
+              allNodeIds.size + nextFrontier.size < effectiveMax
             ) {
               nextFrontier.add(row.source_id);
             }
             if (
               !visitedIds.has(row.target_id) &&
-              allNodeIds.size + nextFrontier.size < maxNodes
+              allNodeIds.size + nextFrontier.size < effectiveMax
             ) {
               nextFrontier.add(row.target_id);
             }
@@ -552,10 +554,12 @@ class AcademicBrainStore {
     sinceMs: number,
     maxNodes: number,
   ): Promise<BrainNetworkGraph> {
-    // Cap the candidate pool: we only ever keep maxNodes after date-filtering,
+    // clamp 到渲染层约定的硬上限
+    const effectiveMax = Math.max(1, Math.min(maxNodes, 2048));
+    // Cap the candidate pool: we only ever keep effectiveMax after date-filtering,
     // so fetching more than a few multiples of that is wasted work. Ordered by
     // updated_at DESC so the most recently touched concepts are preferred.
-    const candidateCap = Math.max(maxNodes * 5, 200);
+    const candidateCap = Math.max(effectiveMax * 5, 200);
     const rows = (await Zotero.DB.queryAsync(
       `SELECT id, source_item_ids FROM leadero_academic_knowledge
        WHERE status = 'active' AND is_hidden = 0 AND source_item_ids IS NOT NULL
@@ -606,7 +610,7 @@ class AcademicBrainStore {
     }
 
     candidates.sort((a, b) => b.createdAt - a.createdAt);
-    const topIds = candidates.slice(0, maxNodes).map((c) => c.id);
+    const topIds = candidates.slice(0, effectiveMax).map((c) => c.id);
 
     // 复用 getKnowledgeBatch 组装节点（类型干净，DRY）
     const knowledgeMap = await this.getKnowledgeBatch(topIds);

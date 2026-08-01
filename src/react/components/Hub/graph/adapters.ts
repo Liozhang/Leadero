@@ -37,7 +37,18 @@ export function brainToUnified(
  * id 加 'paper:' 前缀——同上，跨层唯一。
  */
 export function paperToUnified(
-  nodes: Array<{ id: number; title: string; year?: number; citationCount?: number; doi?: string }>,
+  nodes: Array<{
+    id: number;
+    title: string;
+    year?: number;
+    citationCount?: number;
+    doi?: string;
+    itemType?: string;
+    tags?: string[];
+    readStatus?: string;
+    hasAnnotations?: boolean;
+    collections?: number[];
+  }>,
   edges: Array<{ source: number; target: number; type: string; strength?: number }>,
 ): UnifiedGraphData {
   return {
@@ -49,6 +60,11 @@ export function paperToUnified(
       year: n.year,
       citationCount: n.citationCount,
       doi: n.doi,
+      itemType: n.itemType,
+      tags: n.tags,
+      readStatus: n.readStatus,
+      hasAnnotations: n.hasAnnotations,
+      collections: n.collections,
     })),
     edges: edges.map(e => ({
       source: `paper:${e.source}`,
