@@ -16,6 +16,7 @@ import { formatCount, formatDate } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
 import { hubRequest } from "../../utils/hubBridge";
 import { TrackingEventsSection } from "./following/TrackingEventsSection";
+import { TrackedEntitiesSection } from "./following/TrackedEntitiesSection";
 import { useHubResource } from "../../hooks/useHubResource";
 import ErrorBanner from "../ui/ErrorBanner";
 import Button from "../ui/Button";
@@ -231,7 +232,7 @@ function DomainFollowingSection({
 
 // ── Main FollowingPane ──────────────────────────────────
 
-type FollowingTab = "domain" | "events";
+type FollowingTab = "domain" | "entities" | "events";
 
 export function FollowingPane({
   isActive = true,
@@ -245,6 +246,7 @@ export function FollowingPane({
   // 旧 TrackingDashboard 组件文件保留,但前端不再暴露入口。
   const FOLLOWING_TABS: TabConfig[] = [
     { id: "domain", label: getString("hub-following-domains") },
+    { id: "entities", label: getString("tracking-tab-entities") },
     { id: "events", label: getString("tracking-tab-events") },
   ];
   const [activeTab, setActiveTab] = useState<FollowingTab>("domain");
@@ -268,6 +270,13 @@ export function FollowingPane({
             isActive={isActive && activeTab === "domain"}
             onSwitchFunc={onSwitchFunc}
           />
+        </div>
+      )}
+      {mounted.has("entities") && (
+        <div
+          className={`hub-following-entities-section${activeTab === "entities" ? "" : " hidden"}`}
+        >
+          <TrackedEntitiesSection isActive={isActive && activeTab === "entities"} />
         </div>
       )}
       {mounted.has("events") && (

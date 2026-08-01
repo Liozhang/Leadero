@@ -1021,6 +1021,102 @@
   color: var(--fill-tertiary);
 }
 
+/* ---- Tracked Entities section (E3 可见性) ---- */
+.leadero-root .hub-following-entities-section {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--page-content-padding);
+}
+.leadero-root .hub-following-entities-section.hidden {
+  display: none;
+}
+.leadero-root .hub-tracking-entities-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.leadero-root .hub-tracking-entities-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.leadero-root .hub-tracking-entities-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-tracking-entities-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.leadero-root .hub-tracking-entity-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.leadero-root .hub-tracking-entity-group-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-size: var(--text-3xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--fill-tertiary);
+  font-weight: var(--font-weight-bold);
+}
+.leadero-root .hub-tracking-entity-group-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  opacity: var(--opacity-secondary);
+}
+.leadero-root .hub-tracking-entity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+.leadero-root .hub-tracking-entity-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+}
+.leadero-root .hub-tracking-entity-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.leadero-root .hub-tracking-entity-name {
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leadero-root .hub-tracking-entity-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex-wrap: wrap;
+}
+.leadero-root .hub-tracking-entity-time {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+
 .leadero-root .hub-following-pane .tracking-dashboard {
   flex: 1;
   min-width: 0;
