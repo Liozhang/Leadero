@@ -1651,6 +1651,45 @@ agent-rail-label = 智能体角色
 agent-rail-toggle = 折叠 / 展开角色列表
 action-panel-label = 操作面板
 action-panel-title = 待处理操作
+# 会话产出追踪 — agent 本轮对话改了什么
+session-output-title = 本轮产出
+session-output-generated-notes =
+    { $count ->
+        [other] { $count } 篇笔记
+       *[other] { $count } 篇笔记
+    }
+session-output-empty = 暂无写操作
+session-output-tool-create-note = 新建笔记
+session-output-tool-append-to-note = 追加笔记
+session-output-tool-replace-in-note = 编辑笔记
+session-output-tool-replace-note-content = 替换笔记
+session-output-tool-insert-at-heading = 插入笔记
+session-output-tool-save-image-as-note = 图片笔记
+session-output-tool-add-citation-to-note = 添加引文
+session-output-tool-mark-pdf-text = 添加标注
+session-output-tool-update-annotation = 更新标注
+session-output-tool-delete-annotation = 删除标注
+session-output-tool-auto-annotate-sections = 自动标注
+session-output-tool-batch-annotate-comments = 批量批注
+session-output-tool-update-item-field = 更新字段
+session-output-tool-set-reading-status = 阅读状态
+session-output-tool-modify-tags = 修改标签
+session-output-tool-merge-tags = 合并标签
+session-output-tool-link-citations = 链接引文
+session-output-tool-import-missing-references = 导入参考文献
+session-output-tool-resolve-references = 解析参考文献
+session-output-tool-link-extracted-references = 关联参考文献
+session-output-tool-download-and-attach-pdf = 挂载 PDF
+session-output-tool-download-pdf-from-url = 下载 PDF
+session-output-tool-attach-web-snapshot = 网页快照
+session-output-tool-score-paper = 论文评分
+session-output-tool-format-review = 格式审查
+session-output-tool-format-citation = 格式化引文
+session-output-tool-export-citations = 导出引文
+session-output-tool-export-bibtex = 导出 BibTeX
+session-output-tool-generate-bibliography = 生成参考文献表
+session-output-tool-delete-item = 删除条目
+session-output-tool-delete-note = 删除笔记
 sidebar-error-export = 导出对话失败
 sidebar-error-import = 导入历史记录失败
 # 后台任务 (D5)
@@ -2722,6 +2761,12 @@ hub-nav-mode-review = 回顾
 hub-nav-mode-discover = 探索
 hub-nav-mode-work = 行动
 hub-topbar-search-placeholder = 在文献库中搜索…
+hub-palette-aria-label = 命令面板
+hub-palette-placeholder = 搜索或跳转至…
+hub-palette-empty = 没有匹配的命令
+hub-palette-navigate = 移动
+hub-palette-select = 选择
+hub-palette-shortcut-hint = ⌘K
 hub-brand-sub = 工作台
 hub-tab-graph = 图谱
 hub-tab-search = 搜索

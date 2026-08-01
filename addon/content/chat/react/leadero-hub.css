@@ -33,10 +33,15 @@
   position: relative;
 }
 
-/* ---- 重设计：全局左导航布局（grid: nav + main-wrap） ---- */
+/* ---- 重设计：全局左导航布局（grid: nav + main-wrap） ----
+ * nav 默认折叠为 56px 图标条（--hub-nav-collapsed-width），hover/focus 时
+ * 由 .hub-sidenav 自身 overlay 展开到 240px（不 reflow 此 grid 列）。
+ * grid 列固定 56px 的关键收益：main 区域永不被 nav 展开挤压 → 不会触发
+ * useForceGraphInteraction 的 ResizeObserver 风暴（图谱/Brain 每帧重启 d3 模拟），
+ * 也为将来探索模式"导航淡出"铺好 overlay 基础设施。 */
 .leadero-root .hub-window--sidenav {
   display: grid;
-  grid-template-columns: var(--hub-nav-width) 1fr;
+  grid-template-columns: var(--hub-nav-collapsed-width) 1fr;
   flex-direction: row;
 }
 
@@ -48,14 +53,9 @@
   min-height: 0;
 }
 
-/* 窄窗口折叠左导航为图标条（<768px）。
-   原 :has(.is-collapsed) 选择器永不匹配（该 class 从未被添加），导致窄屏
-   grid 列宽仍 240px 而 nav 宽 56px，留 184px 空白列。改为媒体查询直接覆盖。 */
-@media (max-width: 768px) {
-  .leadero-root .hub-window--sidenav {
-    grid-template-columns: var(--hub-nav-collapsed-width) 1fr;
-  }
-}
+/* 折叠为默认态后，窄窗口无需特判 grid 列宽（已恒为 --hub-nav-collapsed-width）。
+   原 :has(.is-collapsed) 选择器永不匹配（该 class 从未被添加），后又用
+   @media max-width:768px 覆盖；现 grid 列恒为 56px，两处历史补丁均移除。 */
 
 /* ==================== Tab Component (shared base) ==================== */
 /* All Hub tabs now use the shared TabBar component (leadero-shared.css).

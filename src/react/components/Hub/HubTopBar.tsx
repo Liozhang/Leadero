@@ -1,8 +1,8 @@
 /**
- * HubTopBar — 主区顶部栏（面包屑 + 搜索占位）。
+ * HubTopBar — 主区顶部栏（面包屑 + ⌘K 命令面板触发器）。
  *
- * P0 阶段搜索框为纯视觉占位：点击后跳转到 search 视图（复用
- * onSwitchFunc），不实现真正的命令面板（⌘K 留待后续迭代）。
+ * 搜索触发器唤起 CommandPalette（全局 overlay），不再是跳转到 search 视图的
+ * 占位。⌘K 快捷键提示标注在触发器上。
  *
  * 毛玻璃：背景用 --hub-backdrop-frost（克制使用，仅此处），叠在
  * --hub-bg-elev 半透明底色上，营造顶栏悬浮感。
@@ -33,11 +33,11 @@ const CRUMB_LABEL: Record<HubFunc, FluentMessageId> = {
 export interface HubTopBarProps {
   /** 当前 func，用于渲染面包屑 */
   func: HubFunc;
-  /** 搜索占位点击时跳转到的 func（P0：直接进 search） */
-  onSearchClick: (f: HubFunc) => void;
+  /** 点击搜索触发器时唤起命令面板 */
+  onOpenPalette: () => void;
 }
 
-export function HubTopBar({ func, onSearchClick }: HubTopBarProps): React.ReactElement {
+export function HubTopBar({ func, onOpenPalette }: HubTopBarProps): React.ReactElement {
   return (
     <header className="hub-topbar">
       <div className="hub-topbar-breadcrumb" aria-label={getString('hub-title')}>
@@ -49,11 +49,12 @@ export function HubTopBar({ func, onSearchClick }: HubTopBarProps): React.ReactE
       <button
         type="button"
         className="hub-topbar-search"
-        onClick={() => onSearchClick('search')}
-        aria-label={getString('hub-topbar-search-placeholder')}
+        onClick={onOpenPalette}
+        aria-label={getString('hub-palette-aria-label')}
       >
         <SearchIconSvg className="hub-topbar-search-icon" />
         <span className="hub-topbar-search-text">{getString('hub-topbar-search-placeholder')}</span>
+        <kbd className="hub-topbar-search-kbd">{getString('hub-palette-shortcut-hint')}</kbd>
       </button>
     </header>
   );

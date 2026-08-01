@@ -54,6 +54,7 @@ import taskListPanelCss from "../../addon/content/chat/react/leadero-task-list-p
 import leaderoHubCss from "../../addon/content/chat/react/leadero-hub.css";
 import leaderoHubSidenavCss from "../../addon/content/chat/react/leadero-hub-sidenav.css";
 import leaderoHubHomeCss from "../../addon/content/chat/react/leadero-hub-home.css";
+import leaderoHubPaletteCss from "../../addon/content/chat/react/leadero-hub-palette.css";
 import markdownCss from "../../addon/content/css/markdown.css";
 import githubCss from "../../addon/content/css/themes/github.css";
 
@@ -117,6 +118,7 @@ try {
     leaderoHubCss,
     leaderoHubSidenavCss,
     leaderoHubHomeCss,
+    leaderoHubPaletteCss,
   );
 } catch {
   /* non-critical */

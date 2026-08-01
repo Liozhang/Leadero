@@ -1638,6 +1638,45 @@ agent-rail-label = 智慧代理人角色
 agent-rail-toggle = 摺疊 / 展開角色列表
 action-panel-label = 操作面板
 action-panel-title = 待處理操作
+# 會話產出追蹤 — agent 本輪對話改了什麼
+session-output-title = 本輪產出
+session-output-generated-notes =
+    { $count ->
+        [other] { $count } 篇筆記
+       *[other] { $count } 篇筆記
+    }
+session-output-empty = 暫無寫入操作
+session-output-tool-create-note = 新建筆記
+session-output-tool-append-to-note = 追加筆記
+session-output-tool-replace-in-note = 編輯筆記
+session-output-tool-replace-note-content = 替換筆記
+session-output-tool-insert-at-heading = 插入筆記
+session-output-tool-save-image-as-note = 圖片筆記
+session-output-tool-add-citation-to-note = 新增引文
+session-output-tool-mark-pdf-text = 新增標註
+session-output-tool-update-annotation = 更新標註
+session-output-tool-delete-annotation = 刪除標註
+session-output-tool-auto-annotate-sections = 自動標註
+session-output-tool-batch-annotate-comments = 批次評註
+session-output-tool-update-item-field = 更新欄位
+session-output-tool-set-reading-status = 閱讀狀態
+session-output-tool-modify-tags = 修改標籤
+session-output-tool-merge-tags = 合併標籤
+session-output-tool-link-citations = 連結引文
+session-output-tool-import-missing-references = 匯入參考文獻
+session-output-tool-resolve-references = 解析參考文獻
+session-output-tool-link-extracted-references = 關聯參考文獻
+session-output-tool-download-and-attach-pdf = 掛載 PDF
+session-output-tool-download-pdf-from-url = 下載 PDF
+session-output-tool-attach-web-snapshot = 網頁快照
+session-output-tool-score-paper = 論文評分
+session-output-tool-format-review = 格式審查
+session-output-tool-format-citation = 格式化引文
+session-output-tool-export-citations = 匯出引文
+session-output-tool-export-bibtex = 匯出 BibTeX
+session-output-tool-generate-bibliography = 產生參考文獻表
+session-output-tool-delete-item = 刪除條目
+session-output-tool-delete-note = 刪除筆記
 sidebar-error-export = 匯出對話失敗
 sidebar-error-import = 匯入歷史記錄失敗
 # 背景任務 (D5)
@@ -2710,6 +2749,12 @@ hub-nav-mode-review = 回顧
 hub-nav-mode-discover = 探索
 hub-nav-mode-work = 行動
 hub-topbar-search-placeholder = 在文獻庫中搜尋…
+hub-palette-aria-label = 命令面板
+hub-palette-placeholder = 搜尋或跳轉至…
+hub-palette-empty = 沒有符合的指令
+hub-palette-navigate = 移動
+hub-palette-select = 選擇
+hub-palette-shortcut-hint = ⌘K
 hub-brand-sub = 工作台
 hub-tab-graph = 圖譜
 hub-tab-search = 搜尋

@@ -11,9 +11,12 @@
  * 所有颜色/间距/字号用 var(--xxx)，无硬编码。
  */
 
-/* ==================== Side Navigation ==================== */
+/* ==================== Side Navigation ====================
+ * 默认折叠 56px 图标条；hover/focus-within 时 overlay 展开到 240px（不挤压
+ * main 区域，grid 列恒为 56px）。展开态 z-index 提升以 overlay 主区内容。
+ * 折叠态标签/品牌文字靠 overflow-x:hidden 裁剪；展开时随宽度过渡自然显现。 */
 .leadero-root .hub-sidenav {
-  width: var(--hub-nav-width);
+  width: var(--hub-nav-collapsed-width);
   background: var(--gradient-hub-shell);
   border-right: none;
   box-shadow: 4px 0 12px -4px var(--fill-quinary);
@@ -21,8 +24,23 @@
   flex-direction: column;
   /* 统一四周内边距（原 14/10/10 不对称），避免 brand 区双 padding 口袋 */
   padding: var(--space-2-5);
-  overflow-y: auto; scrollbar-width: thin;
+  /* 折叠态裁剪溢出标签；展开态 overlay 主区。横向裁剪保证标签在 56px 时不
+     换行/溢出。竖向保留滚动（CSS 规范：一轴 auto/scroll 时另一轴 visible→auto，预期行为）。 */
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
   min-height: 0;
+  position: relative;
+  z-index: var(--z-base);
+  transition: width var(--transition-normal), box-shadow var(--transition-normal);
+}
+/* 展开态：hover 或键盘焦点进入（:focus-within 覆盖折叠态，保证 Tab 可达）。
+   overlay 主区而非 reflow：z-index 提升到 overlay 层，宽度过渡到展开值。 */
+.leadero-root .hub-sidenav:hover,
+.leadero-root .hub-sidenav:focus-within {
+  width: var(--hub-nav-width);
+  z-index: var(--z-overlay);
+  box-shadow: 4px 0 16px -2px var(--fill-quaternary);
 }
 
 /* ---- 品牌区 ---- */
@@ -55,6 +73,7 @@
   display: flex;
   flex-direction: column;
   line-height: var(--leading-tight);
+  white-space: nowrap;
 }
 .leadero-root .hub-sidenav-brand-name {
   font-family: var(--font-display);
@@ -82,6 +101,7 @@
   color: var(--fill-tertiary);
   font-weight: var(--font-weight-bold);
   padding: var(--space-1-5) var(--space-3) var(--space-1);
+  white-space: nowrap;
 }
 
 /* ---- 导航项 ---- */
@@ -119,11 +139,12 @@
   font-weight: var(--font-weight-semibold);
   box-shadow: var(--shadow-sm);
 }
-/* 选中态左侧品牌条 */
+/* 选中态左侧品牌条：left:0（不再用负偏移），避免被 overflow-x:hidden 裁剪。
+   折叠态下条仍贴左边缘可见，作为当前页的持续指示。 */
 .leadero-root .hub-sidenav-item.is-active::before {
   content: "";
   position: absolute;
-  left: calc(var(--space-2-5) * -1);
+  left: 0;
   top: 50%;
   transform: translateY(-50%);
   width: var(--hub-nav-item-active-bar);
@@ -139,6 +160,7 @@
 }
 .leadero-root .hub-sidenav-item-label {
   flex: 1;
+  white-space: nowrap;
 }
 
 /* ---- 右侧 badge（预留给后续：未读计数等；P0 暂未使用） ---- */
@@ -232,29 +254,10 @@
   white-space: nowrap;
 }
 
-/* ==================== 响应式：窄窗口折叠 ==================== */
+/* ==================== 响应式：窄窗口 ====================
+ * nav 折叠为默认态后，窄窗口无需再特判 nav 宽度/padding/label 隐藏（均由
+ * 默认折叠态 + overflow-x:hidden 覆盖）。仅保留 topbar-search 的自适应。 */
 @media (max-width: 768px) {
-  .leadero-root .hub-sidenav {
-    width: var(--hub-nav-collapsed-width);
-    padding: var(--space-3-5) var(--space-1-5);
-  }
-  .leadero-root .hub-sidenav-brand-text,
-  .leadero-root .hub-sidenav-group-label,
-  .leadero-root .hub-sidenav-item-label,
-  .leadero-root .hub-sidenav-item-badge {
-    display: none;
-  }
-  .leadero-root .hub-sidenav-brand {
-    justify-content: center;
-    padding: var(--space-1-5) 0 var(--space-3-5);
-  }
-  .leadero-root .hub-sidenav-item {
-    justify-content: center;
-    padding: var(--space-1-5);
-  }
-  .leadero-root .hub-sidenav-item.is-active::before {
-    left: calc(var(--space-1-5) * -1);
-  }
   .leadero-root .hub-topbar-search {
     width: auto;
     flex: 1;

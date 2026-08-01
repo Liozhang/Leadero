@@ -4,15 +4,19 @@
  * 阶段 3 信息架构重设计：导航从 8 个散乱入口重组为 3 个语义"模式"分组，
  * 映射研究者的心智状态而非代码模块：
  *   - 回顾(Review)：Home + Stats → "最近发生了什么？"
- *   - 探索(Discover)：Graph + Brain + Search → "我的知识库里有什么？"
+ *   - 探索(Discover)：Graph + Brain → "我的知识库里有什么？"
  *   - 行动(Work)：Research + Following → "我要产出什么？"
- * Settings 降级为底部独立区（齿轮），不占一级模式入口。
+ * Search 从导航移除（降级为 ⌘K palette 可达的深度面板）；Settings 降级为
+ * 底部独立区（齿轮），不占一级模式入口。
+ *
+ * 命令数据源：hubCommands.navGroups()（与 CommandPalette 共享）。
  *
  * 底层 HubFunc 类型不变（仍 8 值），保持所有 onSwitchFunc / deep-link 兼容。
  * 视觉分组是导航层的重组，零路由破坏。
  *
- * 可达性：role=navigation，每项 button + aria-current="page"。
- * 窄窗口 (<768px) 由 CSS 折叠为 56px 图标条。
+ * 可达性：role=navigation，每项 button + aria-current="page" + title/aria-label
+ * （折叠态下 label 被裁剪，title/aria-label 是唯一的可访问名）。
+ * 折叠为默认态：CSS 默认 56px 图标条，hover/focus-within overlay 展开到 240px。
  *
  * @module react/components/Hub/HubSideNav
  */
@@ -20,70 +24,12 @@
 import React from 'react';
 import type { HubFunc } from './hubTypes';
 import { getString } from '../../utils/locale';
-import { Badge } from '../ui/Badge';
-import {
-  HomeIconSvg,
-  ShareNetworkIconSvg,
-  BrainIconSvg,
-  SearchIconSvg,
-  FlaskIconSvg,
-  RssIconSvg,
-  BarChartIconSvg,
-  SettingsIconSvg,
-} from '../../utils/icons';
-import type { FluentMessageId } from '../../../../typings/i10n';
+import { navGroups } from './hubCommands';
 
-type IconType = React.ComponentType<React.SVGProps<SVGSVGElement>>;
-
-interface NavItem {
-  func: HubFunc;
-  labelKey: FluentMessageId;
-  icon: IconType;
-  /** 可选右侧 badge 文本（如未读计数）；undefined 则不渲染 */
-  badge?: string;
-  /** badge 语义色调：brand=品牌实色，muted=灰 */
-  badgeTone?: 'brand' | 'muted';
-}
-
-interface NavGroup {
-  /** 分组标题 i18n key；undefined = 顶部分组无标题 */
-  labelKey?: FluentMessageId;
-  items: NavItem[];
-}
-
-const GROUPS: NavGroup[] = [
-  {
-    // 回顾模式：3 秒扫视全局（Home 概览 + Stats 用量）
-    labelKey: 'hub-nav-mode-review',
-    items: [
-      { func: 'home', labelKey: 'hub-tab-home', icon: HomeIconSvg },
-      { func: 'stats', labelKey: 'hub-tab-stats', icon: BarChartIconSvg },
-    ],
-  },
-  {
-    // 探索模式：可视化知识网络（Graph 图谱 + Brain 概念 + Search 检索）
-    labelKey: 'hub-nav-mode-discover',
-    items: [
-      { func: 'graph', labelKey: 'hub-tab-graph', icon: ShareNetworkIconSvg },
-      { func: 'brain', labelKey: 'hub-tab-brain', icon: BrainIconSvg },
-      { func: 'search', labelKey: 'hub-tab-search', icon: SearchIconSvg },
-    ],
-  },
-  {
-    // 行动模式：产出与追踪（Research 深度研究 + Following 追踪）
-    labelKey: 'hub-nav-mode-work',
-    items: [
-      { func: 'research', labelKey: 'hub-tab-research', icon: FlaskIconSvg },
-      { func: 'following', labelKey: 'hub-tab-following', icon: RssIconSvg },
-    ],
-  },
-  {
-    // Settings 降级为底部独立区（无分组标题，视觉权重最低）
-    items: [
-      { func: 'settings', labelKey: 'hub-tab-settings', icon: SettingsIconSvg },
-    ],
-  },
-];
+// 命令注册表（与 CommandPalette 共享的唯一数据源）。
+// GROUPS 不再在此声明——改由 hubCommands.navGroups() 派生，自动过滤 hideFromNav
+// 项（search 从导航移除，仅 palette 可达）。
+const GROUPS = navGroups();
 
 export interface HubSideNavProps {
   active: HubFunc;
@@ -109,21 +55,21 @@ export function HubSideNav({ active, onChange }: HubSideNavProps): React.ReactEl
           {group.items.map(item => {
             const Icon = item.icon;
             const isActive = item.func === active;
+            const labelText = getString(item.labelKey);
             return (
               <button
                 key={item.func}
                 type="button"
                 className={`hub-sidenav-item${isActive ? ' is-active' : ''}`}
                 aria-current={isActive ? 'page' : undefined}
+                title={labelText}
+                aria-label={labelText}
                 onClick={() => onChange(item.func)}
               >
                 <Icon className="hub-sidenav-item-icon" />
                 <span className="hub-sidenav-item-label">{getString(item.labelKey)}</span>
-                {item.badge && (
-                  <Badge tone={item.badgeTone === 'muted' ? 'neutral' : 'brand'}>
-                    {item.badge}
-                  </Badge>
-                )}
+                {/* badge 预留：当 HubCommand 增加 badge 字段时恢复渲染。
+                    当前无项设置 badge，故不渲染以保持 DOM 精简。 */}
               </button>
             );
           })}

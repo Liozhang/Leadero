@@ -6,6 +6,7 @@ import { HubTopBar } from './HubTopBar';
 import { HubSidebar } from './HubSidebar';
 import { HubMainArea } from './HubMainArea';
 import { ResearchHubProvider } from './research/ResearchHubContext';
+import { CommandPaletteProvider, useCommandPalette } from './CommandPalette';
 import { getBridge } from '../../utils/bridge';
 
 export function HubRoot(): React.ReactElement {
@@ -38,21 +39,70 @@ export function HubRoot(): React.ReactElement {
 
   return (
     <ResearchHubProvider>
-      <div className="hub-window hub-window--sidenav leadero-root">
-        <HubSideNav active={func} onChange={handleSwitchFunc} />
-        <main className="hub-main-wrap">
-          <HubTopBar func={func} onSearchClick={handleSwitchFunc} />
-          <div className={`hub-body${cfg.sidebar === null ? ' no-sidebar' : ''}`}>
-            <HubSidebar pane={cfg.sidebar} />
-            <HubMainArea
-              func={func}
-              onSwitchFunc={handleSwitchFunc}
-              researchSeed={func === 'research' ? researchSeed : null}
-              onConsumeSeed={() => setResearchSeed(null)}
-            />
-          </div>
-        </main>
-      </div>
+      <CommandPaletteProvider onNavigate={handleSwitchFunc}>
+        <HubShell
+          func={func}
+          cfg={cfg}
+          researchSeed={researchSeed}
+          onSwitchFunc={handleSwitchFunc}
+          onConsumeSeed={() => setResearchSeed(null)}
+        />
+      </CommandPaletteProvider>
     </ResearchHubProvider>
+  );
+}
+
+/**
+ * HubShell — 实际渲染导航 + 主区的内部组件。
+ * 拆出以便它能在 CommandPaletteProvider 内部调用 useCommandPalette（⌘K 监听），
+ * 而 HubRoot 保持 Provider 挂载 + handleSwitchFunc 单一职责。
+ */
+function HubShell({
+  func,
+  cfg,
+  researchSeed,
+  onSwitchFunc,
+  onConsumeSeed,
+}: {
+  func: HubFunc;
+  cfg: typeof HUB_FUNCS[HubFunc];
+  researchSeed: string | null;
+  onSwitchFunc: (next: HubFunc, seed?: string) => void;
+  onConsumeSeed: () => void;
+}): React.ReactElement {
+  const palette = useCommandPalette();
+
+  // ⌘K / Ctrl+K 唤起命令面板。
+  // 平台感知：Mac 用 metaKey，Win/Linux 用 ctrlKey。
+  // 冲突核实：ShortcutManager 的 chat.search（control,k）只在 mainWindow 上监听，
+  // 不触及 Hub iframe（chrome:// iframe 有独立 window），故无冲突。
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      const isCmd = e.metaKey || e.ctrlKey;
+      if (isCmd && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        palette.open();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [palette]);
+
+  return (
+    <div className="hub-window hub-window--sidenav leadero-root">
+      <HubSideNav active={func} onChange={onSwitchFunc} />
+      <main className="hub-main-wrap">
+        <HubTopBar func={func} onOpenPalette={palette.open} />
+        <div className={`hub-body${cfg.sidebar === null ? ' no-sidebar' : ''}`}>
+          <HubSidebar pane={cfg.sidebar} />
+          <HubMainArea
+            func={func}
+            onSwitchFunc={onSwitchFunc}
+            researchSeed={func === 'research' ? researchSeed : null}
+            onConsumeSeed={onConsumeSeed}
+          />
+        </div>
+      </main>
+    </div>
   );
 }

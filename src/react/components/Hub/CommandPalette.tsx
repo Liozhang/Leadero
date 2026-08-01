@@ -1,0 +1,294 @@
+/**
+ * CommandPalette — ⌘K 命令面板（全局 overlay）。
+ *
+ * 设计文档 hub-design-spec.md：Search 从一级导航降级为 overlay；⌘K 随时可
+ * 触达任何 Hub 功能区。面板列出全部命令（含从导航移除的 search），按语义
+ * 模式分组（回顾/探索/行动/设置），支持过滤 + 键盘导航。
+ *
+ * 架构：镜像 ConfirmDialog 的 Provider 命令式模式——
+ *   <CommandPaletteProvider onNavigate={handleSwitchFunc}>
+ *     ...任意子组件经 useCommandPalette().open() 唤起...
+ *   </CommandPaletteProvider>
+ *
+ * 复用：
+ *   - useDialogFocus：打开时 focus trap + 关闭时还原焦点
+ *   - SlashMenu 的匹配器（lowercase-includes）+ 键盘导航（capture-phase
+ *     keydown + scrollIntoView）模式
+ *   - .leadero-dialog-overlay（backdrop）+ 新 .hub-command-palette 容器
+ *
+ * 无 fuse.js 依赖：命令集仅 8 项，子串匹配足够。
+ *
+ * @module react/components/Hub/CommandPalette
+ */
+
+import React, {
+  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
+} from 'react';
+import type { HubFunc } from './hubTypes';
+import { paletteCommands } from './hubCommands';
+import type { HubCommand, HubCommandGroupKey } from './hubCommands';
+import { getString } from '../../utils/locale';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
+
+interface PaletteApi {
+  open: () => void;
+  close: () => void;
+}
+
+const PaletteContext = createContext<PaletteApi | null>(null);
+
+/** 唤起/关闭命令面板。必须在 <CommandPaletteProvider> 内使用。 */
+export function useCommandPalette(): PaletteApi {
+  const api = useContext(PaletteContext);
+  if (!api) throw new Error('useCommandPalette must be used within <CommandPaletteProvider>');
+  return api;
+}
+
+// ---- 分组标题本地化 key（无标题组=设置，不渲染标题） ----
+const GROUP_LABEL: Record<HubCommandGroupKey, string> = {
+  'hub-nav-mode-review': 'hub-nav-mode-review',
+  'hub-nav-mode-discover': 'hub-nav-mode-discover',
+  'hub-nav-mode-work': 'hub-nav-mode-work',
+};
+
+/** 匹配：命令 label（已本地化）或分组标题（已本地化）含查询串。 */
+function commandMatches(label: string, groupLabel: string | undefined, q: string): boolean {
+  const ql = q.toLowerCase();
+  if (label.toLowerCase().includes(ql)) return true;
+  if (groupLabel && groupLabel.toLowerCase().includes(ql)) return true;
+  return false;
+}
+
+interface FlatItem {
+  cmd: HubCommand;
+  label: string;
+  groupLabel: string | undefined;
+}
+
+export interface CommandPaletteProviderProps {
+  onNavigate: (func: HubFunc) => void;
+  children: React.ReactNode;
+}
+
+export function CommandPaletteProvider({
+  onNavigate,
+  children,
+}: CommandPaletteProviderProps): React.ReactElement {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const onNavigateRef = useRef(onNavigate);
+  onNavigateRef.current = onNavigate;
+
+  const openPalette = useCallback(() => {
+    setQuery('');
+    setOpen(true);
+  }, []);
+  const closePalette = useCallback(() => setOpen(false), []);
+
+  const value = useMemo<PaletteApi>(() => ({ open: openPalette, close: closePalette }), [openPalette, closePalette]);
+
+  const handleSelect = useCallback((func: HubFunc) => {
+    closePalette();
+    onNavigateRef.current(func);
+  }, [closePalette]);
+
+  return (
+    <PaletteContext.Provider value={value}>
+      {children}
+      {open && (
+        <CommandPaletteOverlay
+          query={query}
+          onQueryChange={setQuery}
+          onSelect={handleSelect}
+          onClose={closePalette}
+        />
+      )}
+    </PaletteContext.Provider>
+  );
+}
+
+interface CommandPaletteOverlayProps {
+  query: string;
+  onQueryChange: (q: string) => void;
+  onSelect: (func: HubFunc) => void;
+  onClose: () => void;
+}
+
+function CommandPaletteOverlay({
+  query,
+  onQueryChange,
+  onSelect,
+  onClose,
+}: CommandPaletteOverlayProps): React.ReactElement {
+  const dialogEl = useDialogFocus<HTMLDivElement>(true);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+
+  // 分组 → 扁平可选项（保留分组顺序）
+  const { groups, flatItems } = useMemo(() => {
+    const allGroups = paletteCommands();
+    const out: { labelKey?: HubCommandGroupKey; items: FlatItem[] }[] = [];
+    const flat: FlatItem[] = [];
+    for (const g of allGroups) {
+      const groupLabel = g.labelKey ? getString(GROUP_LABEL[g.labelKey]) : undefined;
+      const items: FlatItem[] = g.items.map((cmd) => {
+        const it: FlatItem = { cmd, label: getString(cmd.labelKey), groupLabel };
+        flat.push(it);
+        return it;
+      });
+      out.push({ labelKey: g.labelKey, items });
+    }
+    return { groups: out, flatItems: flat };
+  }, []);
+
+  // 过滤后的扁平项（用于键盘导航焦点索引）
+  const filtered = useMemo(() => {
+    const q = query.trim();
+    if (!q) return flatItems;
+    return flatItems.filter((it) => commandMatches(it.label, it.groupLabel, q));
+  }, [query, flatItems]);
+
+  const [focusedIndex, setFocusedIndex] = useState(0);
+  const focusedRef = useRef(0);
+
+  // 查询变化时重置焦点到首项
+  useEffect(() => {
+    focusedRef.current = 0;
+    setFocusedIndex(0);
+  }, [query]);
+
+  // 聚焦 input（useDialogFocus 会聚焦第一个可聚焦元素，即 input）
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  // 键盘导航：ArrowUp/Down/Enter/Escape（镜像 SlashMenu capture-phase）
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      const items = filtered;
+      switch (e.key) {
+        case 'ArrowDown':
+          e.preventDefault();
+          e.stopPropagation();
+          focusedRef.current = items.length ? Math.min(focusedRef.current + 1, items.length - 1) : 0;
+          setFocusedIndex(focusedRef.current);
+          break;
+        case 'ArrowUp':
+          e.preventDefault();
+          e.stopPropagation();
+          focusedRef.current = items.length ? Math.max(focusedRef.current - 1, 0) : 0;
+          setFocusedIndex(focusedRef.current);
+          break;
+        case 'Enter':
+          e.preventDefault();
+          e.stopPropagation();
+          if (items[focusedRef.current]) {
+            onSelectRef.current(items[focusedRef.current].cmd.func);
+          }
+          break;
+        case 'Escape':
+          e.preventDefault();
+          e.stopPropagation();
+          onClose();
+          break;
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [filtered, onClose]);
+
+  // 焦点项滚入视口
+  useEffect(() => {
+    const el = listRef.current?.querySelector('[data-focused="true"]');
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [focusedIndex]);
+
+  // 过滤后分组（带扁平索引），用 useMemo 保持纯函数——避免渲染时 mutate。
+  // idx 是键盘导航用的连续索引，与 filtered 数组顺序一致。
+  const filteredGroups = useMemo(() => {
+    const idxByItem = new Map<FlatItem, number>();
+    filtered.forEach((it, i) => idxByItem.set(it, i));
+    return groups
+      .map((group) => ({
+        labelKey: group.labelKey,
+        items: group.items
+          .filter((it) => idxByItem.has(it))
+          .map((it) => ({ it, idx: idxByItem.get(it)! })),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [filtered, groups]);
+
+  return (
+    <div
+      className="leadero-dialog-overlay hub-palette-overlay"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div
+        ref={dialogEl}
+        className="hub-command-palette"
+        role="dialog"
+        aria-modal="true"
+        aria-label={getString('hub-palette-aria-label')}
+      >
+        <div className="hub-palette-input-row">
+          <input
+            ref={inputRef}
+            type="text"
+            className="hub-palette-input"
+            placeholder={getString('hub-palette-placeholder')}
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
+
+        <div className="hub-palette-list" ref={listRef}>
+          {filtered.length === 0 ? (
+            <div className="hub-palette-empty">{getString('hub-palette-empty')}</div>
+          ) : (
+            filteredGroups.map((group) => (
+              <div className="hub-palette-group" key={group.labelKey ?? 'tail'}>
+                {group.labelKey && (
+                  <div className="hub-palette-group-label">
+                    {getString(GROUP_LABEL[group.labelKey])}
+                  </div>
+                )}
+                {group.items.map(({ it, idx }) => {
+                  const Icon = it.cmd.icon;
+                  const isFocused = idx === focusedIndex;
+                  return (
+                    <div
+                      key={it.cmd.func}
+                      className={`hub-palette-item${isFocused ? ' is-focused' : ''}`}
+                      data-focused={isFocused}
+                      onClick={() => onSelect(it.cmd.func)}
+                      onMouseEnter={() => {
+                        focusedRef.current = idx;
+                        setFocusedIndex(idx);
+                      }}
+                    >
+                      <Icon className="hub-palette-item-icon" />
+                      <span className="hub-palette-item-label">{it.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hub-palette-footer">
+          <kbd className="hub-palette-kbd">↑↓</kbd>
+          <span>{getString('hub-palette-navigate')}</span>
+          <kbd className="hub-palette-kbd">↵</kbd>
+          <span>{getString('hub-palette-select')}</span>
+          <kbd className="hub-palette-kbd">esc</kbd>
+          <span>{getString('common-cancel')}</span>
+        </div>
+      </div>
+    </div>
+  );
+}

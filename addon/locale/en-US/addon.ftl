@@ -1677,6 +1677,45 @@ agent-rail-label = Agent roles
 agent-rail-toggle = Collapse / expand role list
 action-panel-label = Action panel
 action-panel-title = Pending actions
+# Session output tracking — what the agent changed this session
+session-output-title = Session output
+session-output-generated-notes =
+    { $count ->
+        [one] { $count } note
+       *[other] { $count } notes
+    }
+session-output-empty = No write operations yet
+session-output-tool-create-note = Created notes
+session-output-tool-append-to-note = Appended to notes
+session-output-tool-replace-in-note = Edited notes
+session-output-tool-replace-note-content = Replaced notes
+session-output-tool-insert-at-heading = Inserted into notes
+session-output-tool-save-image-as-note = Image notes
+session-output-tool-add-citation-to-note = Citations added
+session-output-tool-mark-pdf-text = Annotations
+session-output-tool-update-annotation = Updated annotations
+session-output-tool-delete-annotation = Deleted annotations
+session-output-tool-auto-annotate-sections = Auto-annotated
+session-output-tool-batch-annotate-comments = Batch comments
+session-output-tool-update-item-field = Updated fields
+session-output-tool-set-reading-status = Reading status
+session-output-tool-modify-tags = Modified tags
+session-output-tool-merge-tags = Merged tags
+session-output-tool-link-citations = Linked citations
+session-output-tool-import-missing-references = Imported references
+session-output-tool-resolve-references = Resolved references
+session-output-tool-link-extracted-references = Linked references
+session-output-tool-download-and-attach-pdf = Attached PDFs
+session-output-tool-download-pdf-from-url = Downloaded PDFs
+session-output-tool-attach-web-snapshot = Web snapshots
+session-output-tool-score-paper = Scored papers
+session-output-tool-format-review = Format reviews
+session-output-tool-format-citation = Formatted citations
+session-output-tool-export-citations = Exported citations
+session-output-tool-export-bibtex = Exported BibTeX
+session-output-tool-generate-bibliography = Bibliographies
+session-output-tool-delete-item = Deleted items
+session-output-tool-delete-note = Deleted notes
 sidebar-error-export = Failed to export chat
 sidebar-error-import = Failed to import history
 # Background tasks (D5)
@@ -2719,6 +2758,12 @@ leadero-hub-window =
 hub-title = Hub
 hub-brand-sub = Hub
 hub-topbar-search-placeholder = Search across library…
+hub-palette-aria-label = Command palette
+hub-palette-placeholder = Search or jump to…
+hub-palette-empty = No matching command
+hub-palette-navigate = Navigate
+hub-palette-select = Select
+hub-palette-shortcut-hint = ⌘K
 hub-nav-section-workspace = Workspace
 hub-nav-section-discover = Discover
 hub-nav-section-work = Work
