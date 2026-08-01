@@ -110,6 +110,16 @@ export async function handleBrainMethod(
         });
         break;
       }
+      case 'brain.findGaps': {
+        // A4 研究空白分析：复用已有的 brainFindGaps 启发式（覆盖率/稀疏/置信度）。
+        // 此前仅作为 Chat tool（brain-find-gaps）可达，Hub 无 RPC + 无 UI。
+        const { default: brainHandlers } = await import('../../core/tool/builtin/handlers/brain');
+        result = await brainHandlers.brainFindGaps({
+          domain: payload?.domain,
+          minConfidence: payload?.minConfidence,
+        });
+        break;
+      }
       case 'brain.getCollections': {
         const cols = await (Zotero as any).Collections.getByLibrary(
           (Zotero as any).Libraries.userLibraryID,

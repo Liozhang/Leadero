@@ -1373,6 +1373,68 @@
   display: none;
 }
 
+/* ---- BrainGapsTab（A4 研究空白分析） ---- */
+.leadero-root .hub-brain-gaps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.leadero-root .hub-brain-gaps-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.leadero-root .hub-brain-gaps-title {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-brain-gaps-desc {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  line-height: var(--leading-normal);
+  margin: 0;
+}
+.leadero-root .hub-brain-gaps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+}
+.leadero-root .hub-brain-gap-item {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-left: 3px solid var(--leadero-brand);
+}
+.leadero-root .hub-brain-gap-head {
+  margin-bottom: var(--space-1-5);
+}
+.leadero-root .hub-brain-gap-desc-text {
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
+  line-height: var(--leading-normal);
+  margin: 0 0 var(--space-1) 0;
+}
+.leadero-root .hub-brain-gap-action {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  line-height: var(--leading-normal);
+  margin: 0;
+}
+.leadero-root .hub-brain-gaps-stats {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--fill-quinary);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+
 /* BrainLensTab：独立窗口下自带 height:100% + overflow:auto + padding（leadero-brain.css），
  * 在 Hub 里 hub-brain-content 已提供统一滚动 + padding，需清零避免嵌套双滚动条 + padding 翻倍。
  * 其他 3 个 brain tab（Overview/Concepts/Insights）返回 Fragment，无此问题。 */
