@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { HubFunc } from './hubTypes';
 import { HUB_FUNCS } from './hubTypes';
 import { HubSideNav } from './HubSideNav';
@@ -23,19 +23,6 @@ export function HubRoot(): React.ReactElement {
     if (seed !== undefined) setResearchSeed(next === 'research' ? seed : null);
     setFunc(next);
   };
-
-  // Allow external callers (e.g. preferences panel via HubWindowBridge.setActiveTab)
-  // to switch the active tab by sending a 'hub.setActiveTab' notify.
-  useEffect(() => {
-    const br = getBridge();
-    if (!br) return;
-    const unsub = br.on('hub.setActiveTab', (payload: { tab?: string }) => {
-      if (payload?.tab && payload.tab in HUB_FUNCS) {
-        setFunc(payload.tab as HubFunc);
-      }
-    });
-    return unsub;
-  }, []);
 
   return (
     <ResearchHubProvider>
@@ -72,6 +59,10 @@ function HubShell({
 }): React.ReactElement {
   const palette = useCommandPalette();
 
+  // onSwitchFunc 每次渲染是新引用（非 useCallback），用 ref 避免事件订阅反复重建。
+  const onSwitchFuncRef = useRef(onSwitchFunc);
+  onSwitchFuncRef.current = onSwitchFunc;
+
   // ⌘K / Ctrl+K 唤起命令面板。
   // 平台感知：Mac 用 metaKey，Win/Linux 用 ctrlKey。
   // 冲突核实：ShortcutManager 的 chat.search（control,k）只在 mainWindow 上监听，
@@ -86,6 +77,25 @@ function HubShell({
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [palette]);
+
+  // 外部深链（如 ShortcutManager / preferences）：hub.setActiveTab notify。
+  // payload.tab → 切到指定功能区；payload.openPalette=true → 唤起命令面板。
+  // 例：Ctrl+Shift+Q（item.semanticSearch）现在发 openPalette:true 而非直达
+  // 已从 nav 移除的 search 面板，避免"跳进一个 nav 看不到的地方"的困惑。
+  useEffect(() => {
+    const br = getBridge();
+    if (!br) return;
+    const unsub = br.on('hub.setActiveTab', (payload: { tab?: string; openPalette?: boolean }) => {
+      if (payload?.openPalette) {
+        palette.open();
+        return;
+      }
+      if (payload?.tab && payload.tab in HUB_FUNCS) {
+        onSwitchFuncRef.current(payload.tab as HubFunc);
+      }
+    });
+    return unsub;
   }, [palette]);
 
   return (

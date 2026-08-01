@@ -609,13 +609,15 @@ export const defaultShortcuts: ShortcutConfig[] = [
   {
     id: "item.semanticSearch",
     name: "Semantic Search",
-    description: "Open semantic search panel",
+    description: "Open the command palette focused on search",
     defaultKey: "control,shift,q",
     action: async () => {
-      // Standalone Semantic window removed — open Hub and switch to Search tab.
+      // Search 从一级导航降级为 ⌘K palette 可达的深度面板。直达面板会跳进
+      // 一个 nav 里看不到的地方（"我现在在哪"的困惑），故改为唤起 palette，
+      // 用户看到去向后再进搜索。
       const { hubWindowManager } = await import("../hub/HubWindowManager");
       await hubWindowManager.openHub();
-      hubWindowManager.getBridge()?.setActiveTab('search');
+      hubWindowManager.getBridge()?.setActiveTab('', true);
     },
     context: "global",
     customizable: true,

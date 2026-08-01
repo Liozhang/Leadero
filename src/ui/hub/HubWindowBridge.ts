@@ -137,13 +137,21 @@ export class HubWindowBridge extends BaseWindowBridge {
   /**
    * 通知 Hub iframe 切换激活的功能标签。
    * 用于从外部（如 preferences 面板）打开 Hub 后直接跳转到指定标签。
-   * Hub iframe 端（HubRoot）监听 'hub.setActiveTab' notify 并调用 setFunc。
+   * Hub iframe 端（HubShell）监听 'hub.setActiveTab' notify 并调用 setFunc。
+   *
+   * @param tab 目标功能区（如 'brain'）；忽略 tab 时须设 openPalette
+   * @param openPalette true=打开后唤起 ⌘K 命令面板而非直达某面板。
+   *   用于让外部快捷键（如 Ctrl+Shift+Q 语义搜索）跳进一个 nav 里已移除的入口时，
+   *   不再直扔面板，而是弹 palette 让用户看到去向。
    *
    * 因 openHub 后 iframe 可能尚未加载完成（iframeWindow 未设置），
    * 此方法会重试直到 iframe 就绪或超时（~3s）。
    */
-  setActiveTab(tab: string): void {
-    const send = () => this.sendNotifyToIframe("hub.setActiveTab", { tab });
+  setActiveTab(tab: string, openPalette?: boolean): void {
+    const payload: { tab?: string; openPalette?: boolean } = {};
+    if (tab) payload.tab = tab;
+    if (openPalette) payload.openPalette = true;
+    const send = () => this.sendNotifyToIframe("hub.setActiveTab", payload);
     send(); // 立即尝试（覆盖 Hub 已打开的场景）
     // iframe 刚打开时 iframeWindow 尚未就绪，重试几次确保送达
     let attempts = 0;
