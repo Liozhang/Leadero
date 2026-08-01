@@ -19,6 +19,8 @@
  * download → task/cron → tool/mem) and mirror the arms in captureUndo.ts.
  */
 
+import type { AnnotationRow } from "../annotations/annotationsShared";
+
 export async function capturePreState(toolName: string, args: any): Promise<any> {
   try {
     switch (toolName) {
@@ -235,13 +237,13 @@ export async function capturePreState(toolName: string, args: any): Promise<any>
       }
       // ── batch-annotate-comments: capture original comments ──
       case "batch-annotate-comments": {
-        const { listAnnotationsByItem } = await import("../annotationsShared");
+        const { listAnnotationsByItem } = await import("../annotations/annotationsShared");
         const rows = listAnnotationsByItem(args.itemId, {
           onlyHighlights: true,
           minLength: 10,
           filterColor: args.filterColor,
         });
-        return rows.map(r => ({ id: r.id, comment: r.comment }));
+        return rows.map((r: AnnotationRow) => ({ id: r.id, comment: r.comment }));
       }
       // ── auto-annotate-sections: result has created annotation IDs ──
       case "auto-annotate-sections": {

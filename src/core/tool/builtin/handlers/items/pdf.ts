@@ -2,7 +2,7 @@
 
 import modelRouter from "../../../../ai/ModelRouter";
 import { getPdfFullText } from "../../../../pdf/PdfTextProvider";
-import { getPdfAttachmentIds } from "../annotationsShared";
+import { getPdfAttachmentIds } from "../annotations/annotationsShared";
 import { toErrorMessage } from "../../../../../utils/error";
 
 const pdf = {
