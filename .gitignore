@@ -85,3 +85,11 @@ test/fixtures/*.ttf
 /filelist.txt
 /tsc_errors*.txt
 /zotero-test-run*.txt
+
+# One-off refactor / audit scratch scripts and transient tsc output dumps.
+/findLargeFiles.cjs
+/refactor_handlers.mjs
+/split_handlers_simple.cjs
+/tmp_auditModules.cjs
+/verify_handlers.cjs
+/tsc-out*.txt
