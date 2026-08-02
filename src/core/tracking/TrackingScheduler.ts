@@ -224,6 +224,9 @@ class TrackingScheduler {
       }
 
       // Merge results and record events FIRST (before advancing cursors).
+      // (2026-08 audit fix): if event recording fails, do NOT advance that
+      // strategy's cursor — otherwise the events are permanently lost.
+      const failedStrategyIdxs = new Set<number>();
       if (!options.isInitial) {
         const { mergeIncrementalResults, pickAuthoritativeSnapshot } = await import('./registry/ConflictResolver');
         const incremental = settled
@@ -236,19 +239,31 @@ class TrackingScheduler {
         if (incremental.length > 0) {
           const merged = mergeIncrementalResults(incremental);
           for (const evt of merged.events) {
-            await this.recordEvent(entity, evt.strategyIdx, entity.strategies[evt.strategyIdx], evt);
+            const ok = await this.recordEvent(entity, evt.strategyIdx, entity.strategies[evt.strategyIdx], evt);
+            if (!ok) failedStrategyIdxs.add(evt.strategyIdx);
           }
         }
         if (snapshot.length > 0) {
           const picked = pickAuthoritativeSnapshot(snapshot);
           for (const evt of picked.events) {
-            await this.recordEvent(entity, evt.strategyIdx, entity.strategies[evt.strategyIdx], evt);
+            const ok = await this.recordEvent(entity, evt.strategyIdx, entity.strategies[evt.strategyIdx], evt);
+            if (!ok) failedStrategyIdxs.add(evt.strategyIdx);
           }
         }
       }
 
-      // Only advance cursors AFTER events are durably recorded.
-      if (strategiesChanged) await entityStore.setStrategies(entityId, newStrategies);
+      // Only advance cursors for strategies whose events were durably recorded.
+      // Strategies with failed event recording keep their old cursor so the
+      // events are retried on the next check.
+      if (strategiesChanged) {
+        if (failedStrategyIdxs.size > 0) {
+          // Revert cursor for failed strategies to their pre-check value.
+          for (const failIdx of failedStrategyIdxs) {
+            newStrategies[failIdx].lastSync = entity.strategies[failIdx].lastSync;
+          }
+        }
+        await entityStore.setStrategies(entityId, newStrategies);
+      }
       await entityStore.updateLastActive(entityId, Date.now());
     } catch (e) {
       Zotero.debug(`[Leadero] TrackingScheduler.checkEntity(${entityId}) error: ${e}`);
@@ -294,12 +309,21 @@ class TrackingScheduler {
 
   // ── Event recording ──────────────────────────────────────────────
 
+  /**
+   * Record a tracking event. Returns true on success (event stored or
+   * deduplicated), false on failure (event store write failed).
+   *
+   * (2026-08 audit fix): previously returned void and swallowed all errors,
+   * so the caller could not tell whether events were durably recorded before
+   * advancing the cursor. Now returns a boolean so checkEntity can gate cursor
+   * persistence on event-recording success.
+   */
   private async recordEvent(
     entity: TrackedEntity,
     strategyIdx: number,
     strategy: TrackingStrategy,
     result: { changeType: string; summary: string; detail?: any },
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       const eventInput = {
         entityId: entity.id,
@@ -312,14 +336,16 @@ class TrackingScheduler {
       };
       // Dedup gate: skip if a near-identical event exists in the short window.
       const { default: eventAggregator } = await import('./EventAggregator');
-      if (await eventAggregator.isDuplicate(eventInput)) return;
+      if (await eventAggregator.isDuplicate(eventInput)) return true; // deduplicated = success
 
       await eventStore.add(eventInput);
       // Desktop notification (best-effort, non-blocking).
       const title = `Tracking: ${entity.name}`;
       showDesktopNotification(title, result.summary);
+      return true;
     } catch (e) {
       Zotero.debug(`[Leadero] TrackingScheduler.recordEvent error: ${e}`);
+      return false;
     }
   }
 
