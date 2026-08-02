@@ -13,6 +13,7 @@ import RequestQueue from "../ai/RequestQueue";
 import toolManager from "../tool/ToolManager";
 import { MCPManager } from "../mcp/MCPManager";
 import { ClaimSourceVerifier } from "../verification/ClaimSourceVerifier";
+import { AgentVerifier } from "./AgentVerifier";
 import SoulManager from "../soul/SoulManager";
 import { getPref } from "../../utils/prefs";
 import agentSessionManager from "./AgentSessionManager";
@@ -753,6 +754,14 @@ export class AgentExecutionLoop {
                   soulId,
                   modelId,
                   usage: totalUsage,
+                  // This fallback path bypasses verification entirely — the
+                  // content is raw concatenated assistant messages, never
+                  // passed through any verifier. Surface that honestly so
+                  // the user knows it's unverified (not "verified").
+                  verificationReport: {
+                    ran: false,
+                    degraded: ["context-overflow-fallback"],
+                  },
                 };
               }
 
@@ -775,7 +784,7 @@ export class AgentExecutionLoop {
 
               this.engine.updateState({ status: "idle" });
 
-              const verified = await this.engine.verifier.verify(
+              const verified = await AgentVerifier.verify(
                 finalContent,
                 actions,
                 this.engine.claimVerifier,
@@ -852,7 +861,7 @@ export class AgentExecutionLoop {
 
         this.engine.updateState({ status: "idle" });
 
-        const verified = await this.engine.verifier.verify(
+        const verified = await AgentVerifier.verify(
           finalContent,
           actions,
           this.engine.claimVerifier,
@@ -895,7 +904,7 @@ export class AgentExecutionLoop {
       const rawHardLimitContent = lastContent
         ? `${lastContent}\n\n${getString("agent-max-iterations-reached")}`
         : getString("agent-max-iterations-reached");
-      const verifiedHardLimit = await this.engine.verifier.verify(
+      const verifiedHardLimit = await AgentVerifier.verify(
         rawHardLimitContent,
         actions,
         this.engine.claimVerifier,

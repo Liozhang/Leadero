@@ -10,6 +10,7 @@ import { CitationVerifier } from "../verification/CitationVerifier";
 import { ClaimSourceVerifier } from "../verification/ClaimSourceVerifier";
 import { MetadataVerifier } from "../verification/MetadataVerifier";
 import type { MetadataMismatch } from "../verification/MetadataVerifier";
+import type { AgentOutput } from "../../types/agent";
 import { getString } from "../../utils/locale";
 
 export class AgentVerifier {
@@ -40,7 +41,7 @@ export class AgentVerifier {
   ): Promise<{
     content: string;
     metadataMismatches: MetadataMismatch[];
-    verificationReport: any;
+    verificationReport: NonNullable<AgentOutput["verificationReport"]>;
   }> {
     const noActions = actions.length === 0;
     const allSkipped =
@@ -52,7 +53,7 @@ export class AgentVerifier {
     }
     try {
       let verified = content;
-      const report: any = { ran: true };
+      const report: NonNullable<AgentOutput["verificationReport"]> = { ran: true };
       const degraded: string[] = [];
       // V1: Citation verification (mutates content — annotates/strips invalid citations)
       if (!flags.skipCitation) {
