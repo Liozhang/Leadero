@@ -122,6 +122,9 @@ pref("search.web.defaultProvider", "duckduckgo");
 // Context Budget
 pref("context.budget.maxItems", 5);
 pref("context.budget.abstractTokens", 500);
+pref("context.keepRecentRounds", 5);
+pref("context.idleCompactThresholdMin", 5);
+pref("context.idleAggressiveThresholdMin", 30);
 
 // Discovery & Recommendations
 pref("discovery.autoExtract", false);

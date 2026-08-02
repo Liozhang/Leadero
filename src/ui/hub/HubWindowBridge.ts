@@ -825,8 +825,6 @@ export class HubWindowBridge extends BaseWindowBridge {
         }
 
         // === Semantic Search / Full-Text Index ===
-        case "semantic.search":
-        case "semantic.findSimilar":
         case "semantic.scanDuplicates":
         case "semantic.buildIndex":
         case "semantic.cancelBuild":
@@ -838,13 +836,12 @@ export class HubWindowBridge extends BaseWindowBridge {
           return;
         }
 
-        // === Literature Search + Journal + Chat ===
+        // === Literature Search + Journal ===
         case "literature.search":
         case "literature.searchCancel":
         case "literature.import":
         case "literature.translate":
-        case "journal.search":
-        case "chat.open": {
+        case "journal.search": {
           await handleLiteratureRequest(this, method, payload, id, source);
           return;
         }
