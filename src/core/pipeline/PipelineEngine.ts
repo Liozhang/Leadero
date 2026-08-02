@@ -78,8 +78,11 @@ class PipelineEngine {
    *  progress heartbeat arrives within this window, the session is evicted
    *  so a new pipeline can start. */
   private static readonly STALE_SESSION_TTL_MS = 5 * 60 * 1000;
-  /** Currently active AgentEngine instance (for cancel) */
-  private activeAgent: any | null = null;
+  /** Per-session AgentEngine instances (for cancel).
+   *  (2026-08 audit fix): previously a single shared field, so under eviction-
+   *  triggered overlap two sessions would clobber each other's agent reference,
+   *  making cancel() a no-op. Now keyed by sessionId. */
+  private activeAgents = new Map<string, any>();
 
   /** Sub-runners instantiated once per engine (stateless, reused across sessions) */
   private readonly subTaskRunner: PipelineSubTaskRunner;
@@ -100,14 +103,29 @@ class PipelineEngine {
   /** Evict sessions whose last heartbeat exceeds the TTL.
    *  Called before any size-based gate check so a hung session doesn't
    *  permanently block new pipelines. (2026-08 audit fix for "already_running"
-   *  lockout when HubWindow is closed without cancel.) */
+   *  lockout when HubWindow is closed without cancel.)
+   *
+   *  IMPORTANT (2026-08 audit fix #2): the prior version deleted the cancel
+   *  token without aborting it, making the evicted-but-still-running session
+   *  uncancellable (checkCancel found no token and never threw). Now we abort
+   *  the token first so the in-flight execution stops cleanly. */
   private evictStaleSessions(): void {
     const cutoff = Date.now() - PipelineEngine.STALE_SESSION_TTL_MS;
     for (const [sid, info] of this.runningSessions) {
       if (info.lastBeat < cutoff) {
         Zotero.debug(`[Leadero] PipelineEngine: evicting stale session ${sid} (last beat ${Math.round((Date.now() - info.lastBeat) / 1000)}s ago)`);
+        // Abort the cancel token BEFORE deleting it, so the still-running
+        // pipeline's checkCancel() sees aborted=true and exits cleanly.
+        const token = this.cancelTokens.get(sid);
+        if (token) token.aborted = true;
         this.runningSessions.delete(sid);
         this.cancelTokens.delete(sid);
+        // Also cancel the session's agent if it's the active one.
+        const agent = this.activeAgents.get(sid);
+        if (agent) {
+          try { agent.cancelExecution(); } catch { /* best-effort */ }
+          this.activeAgents.delete(sid);
+        }
       }
     }
   }
@@ -208,10 +226,14 @@ class PipelineEngine {
       );
       // Wrap report so every progress emission refreshes the session heartbeat
       // (keeps the TTL eviction from reaping an active pipeline).
+      // Forward ALL arguments — createReportFn's signature is
+      // (detail: string, iteration?: number, extra?: Record<string, any>).
+      // A fixed-arity wrapper would drop `extra`, silently killing the
+      // per-iteration progress events the Hub research UI depends on.
       const origReport = report;
-      const reportWithHeartbeat = (msg: string, detail?: any) => {
+      const reportWithHeartbeat = (...args: Parameters<typeof origReport>) => {
         this.touchSession(sessionId);
-        return origReport(msg, detail);
+        return origReport(...args);
       };
 
       // ── Create EvidenceStore ──
@@ -226,7 +248,7 @@ class PipelineEngine {
       const { AgentEngine: AgentEngineClass } =
         await import("../agent/AgentEngine");
       const agent = new AgentEngineClass();
-      this.activeAgent = agent;
+      this.activeAgents.set(sessionId, agent);
 
       // ── Build RunState ──
       // Use the heartbeat-wrapped report so long-running phases keep the
@@ -338,7 +360,7 @@ class PipelineEngine {
     } finally {
       this.cancelTokens.delete(sessionId);
       this.runningSessions.delete(sessionId);
-      this.activeAgent = null;
+      this.activeAgents.delete(sessionId);
     }
   }
 
@@ -415,7 +437,7 @@ class PipelineEngine {
       const { AgentEngine: AgentEngineClass } =
         await import("../agent/AgentEngine");
       const agent = new AgentEngineClass();
-      this.activeAgent = agent;
+      this.activeAgents.set(sessionId, agent);
 
       // ── Progress queue ──
       queueId = createProgressQueue(
@@ -431,10 +453,11 @@ class PipelineEngine {
         sessionId,
       );
       // Wrap report so every progress emission refreshes the session heartbeat.
+      // Forward ALL arguments (see startPipeline for the fixed-arity bug rationale).
       const origReport = report;
-      const reportWithHeartbeat = (msg: string, detail?: any) => {
+      const reportWithHeartbeat = (...args: Parameters<typeof origReport>) => {
         this.touchSession(sessionId);
-        return origReport(msg, detail);
+        return origReport(...args);
       };
 
       // ── Build RunState from checkpoint ──
@@ -522,7 +545,7 @@ class PipelineEngine {
     } finally {
       this.cancelTokens.delete(sessionId);
       this.runningSessions.delete(sessionId);
-      this.activeAgent = null;
+      this.activeAgents.delete(sessionId);
     }
   }
 
@@ -531,18 +554,17 @@ class PipelineEngine {
     if (sessionId) {
       const token = this.cancelTokens.get(sessionId);
       if (token) {
-        // Running session: signal via token + active agent.
+        // Running session: signal via token + this session's agent.
         token.aborted = true;
+        const agent = this.activeAgents.get(sessionId);
         if (
-          this.activeAgent &&
-          typeof this.activeAgent.cancelExecution === "function"
+          agent &&
+          typeof agent.cancelExecution === "function"
         ) {
-          this.activeAgent.cancelExecution();
+          agent.cancelExecution();
         }
       } else {
         // Ghost session: no active token — mark as cancelled directly.
-        // Do NOT touch activeAgent here: it belongs to whatever session is
-        // currently running (possibly a different one). See H2.
         await saveSession(sessionId, {
           status: "cancelled" as PipelineStatus,
           updatedAt: Date.now(),
@@ -550,15 +572,14 @@ class PipelineEngine {
         await deletePhaseState(sessionId);
       }
     } else {
-      // No sessionId: cancel the most recent running session
+      // No sessionId: cancel ALL running sessions.
       for (const token of this.cancelTokens.values()) {
         token.aborted = true;
       }
-      if (
-        this.activeAgent &&
-        typeof this.activeAgent.cancelExecution === "function"
-      ) {
-        this.activeAgent.cancelExecution();
+      for (const agent of this.activeAgents.values()) {
+        if (agent && typeof agent.cancelExecution === "function") {
+          agent.cancelExecution();
+        }
       }
     }
   }

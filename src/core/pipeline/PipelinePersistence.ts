@@ -186,14 +186,17 @@ export async function listPausedSessions(pipelineType?: string): Promise<Pipelin
  * Delete all sessions (optionally filtered by pipelineType).
  * Returns the number of sessions removed.
  */
-export async function clearAllSessions(pipelineType?: string): Promise<number> {
+export async function clearAllSessions(
+  pipelineType?: string,
+  opts?: { keepCollections?: boolean },
+): Promise<number> {
   const sessions = await querySessions();
   const targets = pipelineType
     ? sessions.filter((s) => s.pipelineType === pipelineType)
     : sessions;
   let count = 0;
   for (const session of targets) {
-    await deleteSession(session.sessionId);
+    await deleteSession(session.sessionId, opts);
     count++;
   }
   return count;
