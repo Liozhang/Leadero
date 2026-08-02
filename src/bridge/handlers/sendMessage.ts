@@ -1051,9 +1051,15 @@ export async function handleRegenerateMessage(
         subTimeline: t._subTimeline,
       }));
       // Surface metadata fabrication warnings inline (same as main send path).
-      const contentWithWarnings = appendMetadataWarnings(
+      let contentWithWarnings = appendMetadataWarnings(
         result.content,
         (result as any)?.metadataMismatches,
+      );
+      // Surface verification execution status (same as main send path) so the
+      // user can distinguish "verified" from "not checked" on regenerated replies.
+      contentWithWarnings = appendVerificationReport(
+        contentWithWarnings,
+        (result as any)?.verificationReport,
       );
       await api.chat.addMessage(
         sessionId,

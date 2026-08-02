@@ -202,18 +202,19 @@ export class HubWindowBridge extends BaseWindowBridge {
     // Cancel any in-flight pipeline so closing the Hub window doesn't leave
     // a ghost session blocking all future research until restart.
     // (2026-08 audit fix: previously destroy() cleared the UI guard but never
-    // called engine.cancel(), causing permanent "already_running" lockout.)
-    if (this.activeResearchSessionId) {
-      getEngine().then((engine) => {
-        try {
-          engine.cancel(this.activeResearchSessionId!);
-        } catch {
-          // Best-effort — engine may already be torn down.
-        }
-      }).catch(() => {});
-    }
+    // called engine.cancel(), causing permanent "already_running" lockout.
+    // Capture sessionId synchronously BEFORE nulling — the cancel() call runs
+    // async after the dynamic import resolves, by which time the field is null.)
+    const sid = this.activeResearchSessionId;
     this.activeResearchSessionId = null;
     this._researchInProgress = false;
+    if (sid) {
+      getEngine().then((engine) => {
+        return engine.cancel(sid);
+      }).catch(() => {
+        // Best-effort — engine may already be torn down or cancel may reject.
+      });
+    }
     // 清理 hubPrefWriter 挂起的 health check debounce timer，避免 Hub 关闭后
     // 500ms 触发无意义的 runAllTests 网络请求。
     cancelPendingHealthCheck();
