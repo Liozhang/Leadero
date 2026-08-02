@@ -267,7 +267,13 @@ export class ClaimSourceVerifier {
       }
     }
 
-    // Apply annotations (already in reverse order)
+    // Apply annotations. Must be sorted by index DESCENDING so that earlier
+    // insertions don't shift the offsets of later (higher-index) ones.
+    // (2026-08 audit fix: the unread and unverified loops each push in
+    // descending order within themselves, but the two arrays are concatenated,
+    // so the combined order is NOT globally descending — tags could land
+    // mid-word or inside [[itemId:N]] tokens. Explicit sort fixes this.)
+    annotations.sort((a, b) => b.index - a.index);
     let annotatedContent = content;
     for (const ann of annotations) {
       annotatedContent =
@@ -313,6 +319,16 @@ export class ClaimSourceVerifier {
    * (negation flips, quantifier swaps). This is a grounding check, not a
    * hallucination detector.
    */
+  /**
+   * Minimum distinct-token count for the SOURCE side (setB). Below this, the
+   * text is too short to be a meaningful source (e.g. an error stub like
+   * "Section not found" tokenizes to 3 tokens). Without a floor, such a stub
+   * can produce a high overlap coefficient (2/3 = 0.67) and falsely verify
+   * every claim citing that item. Returning 0 forces the Layer-2 embedding
+   * recheck instead of a silent pass.
+   */
+  private static readonly MIN_SOURCE_TOKENS = 20;
+
   private overlapSimilarity(a: string, b: string): number {
     const tokenize = (text: string): Set<string> => {
       return new Set(
@@ -325,6 +341,11 @@ export class ClaimSourceVerifier {
     const setB = tokenize(b);
     if (setA.size === 0 && setB.size === 0) return 1;
     if (setA.size === 0 || setB.size === 0) return 0;
+    // Floor: if the source text is too short, overlap is meaningless —
+    // a 3-token error stub shouldn't verify a claim. Return 0 so the claim
+    // falls through to the embedding recheck (which can still pass it if
+    // the embedding model finds semantic overlap).
+    if (setB.size < ClaimSourceVerifier.MIN_SOURCE_TOKENS) return 0;
     let intersection = 0;
     for (const w of setA) {
       if (setB.has(w)) intersection++;
@@ -355,9 +376,13 @@ export class ClaimSourceVerifier {
       // Cache result embeddings for the lifetime of this verifier instance.
       // resultTexts is Map<itemId, string[]>; we embed every text and keep
       // them grouped by itemId so recheck can attribute per-citation.
+      // Skip the GLOBAL_ITEM_ID bucket — citation regex \d+ can never produce
+      // -1, so those texts can never match any claim and embedding them is
+      // pure cost. (2026-08 audit fix.)
       if (!this.resultEmbeddings) {
         this.resultEmbeddings = new Map<number, number[][]>();
         for (const [itemId, texts] of this.resultTexts) {
+          if (itemId === GLOBAL_ITEM_ID) continue;
           const embs = await embeddingsManager.embedBatch(texts);
           this.resultEmbeddings.set(itemId, embs);
         }
@@ -372,10 +397,14 @@ export class ClaimSourceVerifier {
       // For each claim, compare ONLY against its cited item's embeddings
       // (per-itemId attribution — prevents item B's text from verifying a
       // claim attributed to item A).
+      // Track whether ANY cited item had embeddings, so `used` reflects
+      // whether embedding actually contributed to a verdict (not just ran).
       const results: number[] = [];
+      let anyItemHadEmbeddings = false;
       for (let ci = 0; ci < pending.length; ci++) {
         const claimEmb = claimEmbeddings[ci];
         const itemEmbs = this.resultEmbeddings.get(pending[ci].itemId);
+        if (itemEmbs) anyItemHadEmbeddings = true;
         let bestSim = 0;
         if (itemEmbs) {
           for (const resultEmb of itemEmbs) {
@@ -388,7 +417,12 @@ export class ClaimSourceVerifier {
         results.push(bestSim);
       }
 
-      return { results, used: true };
+      // `used` is true only if embedding actually contributed to at least one
+      // verdict — i.e. at least one cited item had cached embeddings. If no
+      // cited item had embeddings (e.g. all reads went to the GLOBAL bucket),
+      // the results are all-zero and embedding provided no information, so
+      // report used: false so the caller can surface the degradation honestly.
+      return { results, used: anyItemHadEmbeddings };
     } catch (err) {
       // Embedding failed — degrade to Jaccard-only for this call.
       // Don't set embeddingDisabled permanently: transient errors (rate limit, network)
