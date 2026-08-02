@@ -140,7 +140,12 @@ export class EvidenceStore {
     content: string,
     contentHtml?: string,
   ): Promise<number | null> {
-    const dedupKey = `draft:${sectionIndex}`;
+    // (2026-08 audit fix): entry.index = sectionIndex + 1 (1-based), so the
+    // dedup key must match dedupKeyFor's `draft:${entry.index}` format. The
+    // prior `draft:${sectionIndex}` (0-based) diverged from hydrateFromEntries
+    // which rebuilds keys from the 1-based entry, causing off-by-one mismatches
+    // after session resume (section 0 re-archived, sections shifted).
+    const dedupKey = `draft:${sectionIndex + 1}`;
     if (this.archiver.hasArchived(dedupKey)) return null;
 
     const html = buildNoteHtml(

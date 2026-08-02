@@ -195,8 +195,11 @@ export class EvidenceArchiver {
     }
     sectionHtml += "</ul>";
 
-    this.mergedAcademicQueries.push(query);
-
+    // (2026-08 audit fix): previously pushed to mergedAcademicQueries BEFORE
+    // the save, so a failed save permanently blocked retry via the line-181
+    // guard. Now for the first-search branch we only record the query after
+    // the note is durably created; trackSave's removeStaleEntry cleans up on
+    // failure, and the guard at line 181 lets the same query retry.
     if (this.mergedAcademicNoteId === 0) {
       // First search: create entry + note
       const html = buildNoteHtml("Academic Search Results", query, "academic-search", sectionHtml, true);
@@ -209,7 +212,13 @@ export class EvidenceArchiver {
       };
       const savePromise = saveNote(html, this.subCollectionId);
       savePromise.then((noteId) => {
-        if (noteId) this.mergedAcademicNoteId = noteId;
+        if (noteId) {
+          this.mergedAcademicNoteId = noteId;
+          // Only record the query once the note is durably saved — if the
+          // save fails, removeStaleEntry fires and the query stays unrecorded,
+          // allowing retry on the next check.
+          this.mergedAcademicQueries.push(query);
+        }
       });
       this.trackSave(entry, savePromise);
     } else {
@@ -218,7 +227,17 @@ export class EvidenceArchiver {
         const note = Zotero.Items.get(this.mergedAcademicNoteId);
         if (note) {
           note.setNote(note.getNote() + sectionHtml);
-          const appendPromise = note.saveTx().catch((e) => {
+          const appendPromise = note.saveTx();
+          appendPromise.then(() => {
+            // Only record the query + update metadata after a durable append —
+            // a failed append should not block retry via the line-181 guard.
+            this.mergedAcademicQueries.push(query);
+            const entry = this.entries.find(e => e.type === "academic-search");
+            if (entry) {
+              entry.title = `Academic Search Results (${this.mergedAcademicQueries.length} searches)`;
+              entry.source = this.mergedAcademicQueries.join("|");
+            }
+          }).catch((e) => {
             Zotero.debug(`[Leadero] EvidenceStore: append to academic search note failed: ${toErrorMessage(e)}`);
           });
           // Auto-cleanup from pendingSaves on completion (same pattern as trackSave)
@@ -230,12 +249,6 @@ export class EvidenceArchiver {
           this.pendingSaves.push(tracked);
         }
       } catch (e) { Zotero.debug(`[Leadero] EvidenceStore: archiveAcademicSearch append failed: ${toErrorMessage(e)}`); }
-      // Update entry metadata
-      const entry = this.entries.find(e => e.type === "academic-search");
-      if (entry) {
-        entry.title = `Academic Search Results (${this.mergedAcademicQueries.length} searches)`;
-        entry.source = this.mergedAcademicQueries.join("|");
-      }
     }
   }
 
@@ -397,7 +410,12 @@ export class EvidenceArchiver {
     for (const p of papers) {
       if (!p.fullText || p.fusedScore < scoreThreshold) continue;
 
-      const dedupKey = `fulltext:${p.doi || p.url}`;
+      // (2026-08 audit fix): use the SAME dedup key that trackSave/dedupKeyFor
+      // computes, so the guard, the add, and the failure-cleanup all agree.
+      // Previously the guard used `fulltext:...` while trackSave added
+      // `deep-search:fulltext:...` (via dedupKeyFor), so a failed save only
+      // cleared the latter — permanently blocking retry on the former.
+      const dedupKey = `deep-search:fulltext:${p.doi || p.url}`;
       if (this.archived.has(dedupKey)) continue;
 
       try {
@@ -429,8 +447,9 @@ export class EvidenceArchiver {
           confidence: p.fusedScore >= 70 ? "high" : "medium",
         };
 
+        // trackSave handles dedupKeyFor(entry) = "deep-search:fulltext:..." —
+        // no manual add needed; on failure it cleans up the same key.
         this.trackSave(entry, saveNote(html, this.subCollectionId));
-        this.archived.add(dedupKey);
       } catch (e) {
         Zotero.debug(`[EvidenceStore] Failed to archive full text for: ${p.title}: ${e}`);
       }
