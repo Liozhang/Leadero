@@ -6,12 +6,20 @@
  * the reviewer has a different cognitive stance from the writer.
  *
  * Integration point: research-task.ts review phase onPhaseComplete.
+ *
+ * Silent-failure visibility (research-lifecycle-critique.md §4.2):
+ * Every path that previously returned `[]` (empty warnings) now returns a
+ * user-visible warning string, because a green checkmark on a report that
+ * was never actually reviewed is a trust-killer. The only path that returns
+ * a genuinely empty array is a successful review that found no issues.
  */
 
 import type {} from './types';
 import { buildReviewMessage } from './reviewPrompt';
 import { parseReviewResult, reviewToWarnings } from './parseReview';
 import type { RunState } from '../pipeline/types';
+import { getString } from '../../utils/locale';
+import { toErrorMessage } from '../../utils/error';
 
 /** Read-only tool whitelist for the reviewer soul. No search/import — only reading. */
 const REVIEWER_TOOLS = [
@@ -28,6 +36,12 @@ const REVIEWER_TOOLS = [
 /** Max wait time for the reviewer (5 minutes). */
 const REVIEWER_TIMEOUT_MS = 5 * 60 * 1000;
 
+/** Sentinel message used by the timeout promise so the catch can detect it. */
+const TIMEOUT_ERROR_MESSAGE = 'Cross-soul review timed out';
+
+/** Minimum report length (in chars) for a meaningful peer review. */
+const MIN_REPORT_LENGTH = 500;
+
 /**
  * Run a cross-soul review of the completed research report.
  *
@@ -35,18 +49,30 @@ const REVIEWER_TIMEOUT_MS = 5 * 60 * 1000;
  * sends the report for structured review, parses the result,
  * and returns warnings for pipeline integration.
  *
+ * Visibility contract: every failure/skip path returns a non-empty array of
+ * user-visible warning strings (so the caller surfaces them). Only a
+ * successful, issue-free review returns `[]`.
+ *
  * @param state - Current pipeline RunState (used for evidence manifest, outline, report content)
- * @returns warnings array (empty if no issues found, merged into pipeline warnings)
+ * @returns warnings array (empty ONLY when review ran successfully and found no issues)
  */
 export async function review(state: RunState): Promise<string[]> {
   const reportContent = state.phaseOutputs['review'] || state.phaseOutputs['writing'] || '';
+
   // Skip cross-soul review when the report is too short to produce a meaningful review.
   // A 500-char floor prevents the reviewer from receiving an empty/thin report that
   // would cause JSON parse failures and spurious "revise" warnings downstream.
-  if (!reportContent?.trim() || reportContent.trim().length < 500) {
-    return reportContent?.trim().length > 0
-      ? [`[CrossSoul] Skipped — report too short for meaningful review (${reportContent.trim().length} chars, minimum 500)`]
-      : [];
+  //
+  // This is a legitimate skip (not a failure), but it still must be user-visible:
+  // an empty report that silently produces a green checkmark is misleading. Surface
+  // a localized "skipped — too short" note so the user knows review did not run.
+  const reportLength = reportContent?.trim().length ?? 0;
+  if (reportLength < MIN_REPORT_LENGTH) {
+    return [
+      getString('research-warning-cross-soul-skipped-short', {
+        args: { length: reportLength, minimum: MIN_REPORT_LENGTH },
+      }),
+    ];
   }
 
   const outline = state.phaseOutputs['outline'] || '';
@@ -79,7 +105,7 @@ export async function review(state: RunState): Promise<string[]> {
         }),
         new Promise<never>((_, reject) => {
           timeoutHandle = setTimeout(
-            () => reject(new Error('Cross-soul review timed out')),
+            () => reject(new Error(TIMEOUT_ERROR_MESSAGE)),
             REVIEWER_TIMEOUT_MS,
           );
         }),
@@ -93,7 +119,15 @@ export async function review(state: RunState): Promise<string[]> {
     // Parse the structured review result
     const rawContent = result?.content || '';
     Zotero.debug(`[Leadero] CrossSoulValidator: reviewer rawContent length=${rawContent.length}, soulId=peer-reviewer`);
+
+    // Layer-3 raw-text fallback inside parseReviewResult never throws, but when it
+    // fires the reviewer produced unstructured output — surface that as a distinct,
+    // user-visible signal so the report doesn't show a clean checkmark over an
+    // unparseable review. Detect via the Layer-3 marker suggestion string.
     const reviewResult = parseReviewResult(rawContent, 'peer-reviewer');
+    const usedLayer3Fallback = reviewResult.findings.some(
+      f => f.suggestion === 'Reviewer produced unstructured output — review the full reviewer response manually.',
+    );
 
     // Convert to warning strings for pipeline integration
     const warnings = reviewToWarnings(reviewResult);
@@ -101,10 +135,34 @@ export async function review(state: RunState): Promise<string[]> {
     // Store full review result in mutable for potential future use
     state.mutable._crossSoulReview = reviewResult;
 
+    // If parsing fell all the way through to the raw-text fallback, prepend a
+    // user-visible degradation note. The existing findings-derived warnings may
+    // still be empty (overallAssessment is 'approve' in that branch), so without
+    // this the user would see no signal at all.
+    if (usedLayer3Fallback) {
+      warnings.unshift(
+        getString('research-warning-cross-soul-degraded-parse'),
+      );
+    }
+
     return warnings;
   } catch (err) {
-    Zotero.debug(`[Leadero] CrossSoulValidator: review failed, degrading to skip: ${err}`);
-    return [];
+    // Previously this swallowed ALL errors and returned `[]`, producing a green
+    // checkmark over a report that was never reviewed (timeout, engine crash,
+    // cancelled execution, etc.). Now surface a user-visible, localized warning
+    // distinguishing the timeout case from generic failures.
+    const errMsg = toErrorMessage(err);
+    const isTimeout = errMsg === TIMEOUT_ERROR_MESSAGE;
+    Zotero.debug(`[Leadero] CrossSoulValidator: review failed, degrading to skip: ${errMsg}`);
+    return [
+      getString('research-warning-cross-soul-skipped', {
+        args: {
+          detail: isTimeout
+            ? getString('research-warning-cross-soul-timeout')
+            : errMsg,
+        },
+      }),
+    ];
   } finally {
     // Always cancel the reviewer to release resources (executionLock, timers).
     // Must be in finally — timeout path jumps to catch and skips try-body cleanup.
