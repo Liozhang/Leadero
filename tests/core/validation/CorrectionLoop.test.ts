@@ -215,6 +215,101 @@ describe("mapFindingToAction — keyword → action mapping", () => {
       expect(plan!.instructions[0].action).toBe("strengthen");
     }
   });
+
+  /**
+   * Chinese keyword support (docs/research-personas-and-needs.md §7 — primary
+   * market is Chinese researchers; the peer-reviewer soul emits findings in
+   * the user's UI language). English-only matching previously caused every
+   * Chinese finding to fall through to 'general'.
+   */
+  it("maps Chinese add_evidence keywords → add_evidence", () => {
+    for (const kw of ["证据不足", "需要更多", "缺乏引用", "支撑不足", "补充证据"]) {
+      const r = review("revise", [
+        finding({ description: `此处${kw}，请处理`, suggestion: "" }),
+      ]);
+      const plan = generateRevisionPlan(r);
+      expect(plan!.instructions[0].action).toBe("add_evidence");
+    }
+  });
+
+  it("maps Chinese restructure keywords → restructure", () => {
+    for (const kw of ["结构问题", "段落顺序", "重组", "重新组织", "调整结构"]) {
+      const r = review("revise", [
+        finding({ description: `文章存在${kw}`, suggestion: "" }),
+      ]);
+      const plan = generateRevisionPlan(r);
+      expect(plan!.instructions[0].action).toBe("restructure");
+    }
+  });
+
+  it("maps Chinese clarify keywords → clarify", () => {
+    for (const kw of ["表述不清", "含义模糊", "歧义", "不明确", "表达不清"]) {
+      const r = review("revise", [
+        finding({ description: `该段落${kw}`, suggestion: "" }),
+      ]);
+      const plan = generateRevisionPlan(r);
+      expect(plan!.instructions[0].action).toBe("clarify");
+    }
+  });
+
+  it("maps Chinese remove_claim keywords → remove_claim", () => {
+    for (const kw of ["无支撑", "删除", "无法验证", "应删除", "缺乏依据"]) {
+      const r = review("revise", [
+        finding({ description: `该声明${kw}`, suggestion: "" }),
+      ]);
+      const plan = generateRevisionPlan(r);
+      expect(plan!.instructions[0].action).toBe("remove_claim");
+    }
+  });
+
+  it("maps Chinese strengthen keywords → strengthen", () => {
+    for (const kw of ["论证薄弱", "加强", "强化", "不够充分", "论据不足"]) {
+      const r = review("revise", [
+        finding({ description: `此处${kw}`, suggestion: "" }),
+      ]);
+      const plan = generateRevisionPlan(r);
+      expect(plan!.instructions[0].action).toBe("strengthen");
+    }
+  });
+
+  it("maps Chinese logical-gap keywords → strengthen", () => {
+    for (const kw of ["逻辑跳跃", "逻辑断裂", "逻辑漏洞", "缺失环节"]) {
+      const r = review("revise", [
+        finding({ description: `论证存在${kw}`, suggestion: "" }),
+      ]);
+      const plan = generateRevisionPlan(r);
+      expect(plan!.instructions[0].action).toBe("strengthen");
+    }
+  });
+
+  it("maps Chinese bias keywords → strengthen", () => {
+    for (const kw of ["确认偏误", "选择性引用", "偏倚"]) {
+      const r = review("revise", [
+        finding({ description: `存在${kw}问题`, suggestion: "" }),
+      ]);
+      const plan = generateRevisionPlan(r);
+      expect(plan!.instructions[0].action).toBe("strengthen");
+    }
+  });
+
+  it("maps Chinese redundancy keywords → remove_claim (extension branch)", () => {
+    for (const kw of ["冗余", "重复内容", "重复段落"]) {
+      const r = review("revise", [
+        finding({ description: `这段内容${kw}`, suggestion: "" }),
+      ]);
+      const plan = generateRevisionPlan(r);
+      expect(plan!.instructions[0].action).toBe("remove_claim");
+    }
+  });
+
+  it("does NOT misclassify unrelated Chinese text as a categorized action", () => {
+    // Pure narrative with no issue keywords → general.
+    const r = review("revise", [
+      finding({ description: "这一段写得很好，逻辑清晰", suggestion: "" }),
+    ]);
+    const plan = generateRevisionPlan(r);
+    expect(plan!.instructions[0].action).toBe("general");
+  });
 });
 
 describe("mapFindingToAction — keyword precedence", () => {

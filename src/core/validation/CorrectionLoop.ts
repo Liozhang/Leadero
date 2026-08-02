@@ -86,6 +86,85 @@ export function generateRevisionPlan(
 }
 
 /**
+ * Keyword arrays per RevisionAction.
+ *
+ * BOTH English and Chinese keywords are matched. The peer-reviewer soul emits
+ * findings in the user's UI language (docs/research-personas-and-needs.md §7),
+ * and Leadero's primary market is Chinese researchers — so matching English
+ * keywords alone would cause every Chinese finding to silently fall through to
+ * 'general', defeating the classification entirely. English keywords are kept
+ * because the soul may still output in English depending on user language.
+ *
+ * Order matters: earlier branches take precedence (e.g. "evidence" wins over
+ * "strength"). The arrays are checked top-to-bottom in `mapFindingToAction`.
+ *
+ * Chinese keywords below were chosen to cover the phrasings the peer-reviewer
+ * soul prompt actually produces (evidence insufficiency, structural issues,
+ * vague wording, unsupported claims, weak argumentation) rather than literal
+ * dictionary translations.
+ */
+const ACTION_KEYWORDS: ReadonlyArray<{ action: RevisionAction; keywords: string[] }> = [
+  {
+    action: 'add_evidence',
+    keywords: [
+      // English
+      'evidence', 'citation', 'source',
+      // 中文：证据/引用不足
+      '证据不足', '需要更多', '缺乏引用', '支撑不足', '缺少引用', '引用不足', '补充证据', '补充引用',
+    ],
+  },
+  {
+    action: 'restructure',
+    keywords: [
+      // English
+      'restructure', 'reorganize', 'reorder',
+      // 中文：结构问题
+      '结构问题', '段落顺序', '重组', '重新组织', '调整结构', '组织混乱', '逻辑顺序',
+    ],
+  },
+  {
+    action: 'clarify',
+    keywords: [
+      // English (stem 'clarif' catches clarify/clarification/clarifying)
+      'clarif', 'unclear', 'vague', 'ambiguous',
+      // 中文：表述不清
+      '表述不清', '含义模糊', '歧义', '不明确', '表达不清', '含糊', '晦涩',
+    ],
+  },
+  {
+    action: 'remove_claim',
+    keywords: [
+      // English
+      'remove', 'delete', 'unsupported',
+      // 中文：无支撑/应删除
+      '无支撑', '删除', '无法验证', '应删除', '删去', '移除', '缺乏依据', '没有依据',
+    ],
+  },
+  {
+    action: 'strengthen',
+    keywords: [
+      // English
+      'strength', 'support', 'weaken', 'weak',
+      // 中文：论证薄弱
+      '论证薄弱', '加强', '强化', '不够充分', '说服力不足', '论证不足', '论据不足', '论点薄弱',
+      // logical gaps → strengthen the argument
+      'logical', 'gap', 'missing link', 'non sequitur',
+      // 中文：逻辑跳跃/缺失环节
+      '逻辑跳跃', '逻辑断裂', '逻辑漏洞', '缺失环节',
+      // confirmation bias → strengthen with counter-evidence
+      'bias', 'biased', 'cherry-pick', 'cherry pick',
+      // 中文：确认偏误/选择性引用
+      '确认偏误', '选择性引用', '选择性偏差', '偏倚',
+      // redundancy → strengthen is not ideal, but kept here historically;
+      // the dedicated redundancy branch below re-routes to remove_claim.
+      'redundant', 'redundancy', 'duplication', 'duplicate',
+      // 中文：冗余/重复
+      '冗余', '重复内容', '重复段落',
+    ],
+  },
+];
+
+/**
  * Map a ReviewFinding to a RevisionAction by keyword matching on description+suggestion.
  *
  * Order matters: earlier branches take precedence (e.g. "evidence" wins over "strength").
@@ -94,17 +173,23 @@ function mapFindingToAction(finding: ReviewFinding): RevisionAction {
   const text = `${finding.description || ''} ${finding.suggestion || ''}`.toLowerCase();
   if (!text) return 'general';
 
-  if (includesAny(text, ['evidence', 'citation', 'source'])) return 'add_evidence';
-  if (includesAny(text, ['restructure', 'reorganize', 'reorder'])) return 'restructure';
-  if (includesAny(text, ['clarif', 'unclear', 'vague', 'ambiguous'])) return 'clarify';
-  if (includesAny(text, ['remove', 'delete', 'unsupported'])) return 'remove_claim';
-  if (includesAny(text, ['strength', 'support', 'weaken', 'weak'])) return 'strengthen';
-  // logical gaps → strengthen the argument
-  if (includesAny(text, ['logical', 'gap', 'missing link', 'non sequitur'])) return 'strengthen';
-  // confirmation bias → strengthen with counter-evidence
-  if (includesAny(text, ['bias', 'biased', 'cherry-pick', 'cherry pick'])) return 'strengthen';
-  // redundancy → remove duplicated content
-  if (includesAny(text, ['redundant', 'redundancy', 'duplication', 'duplicate'])) return 'remove_claim';
+  for (const { action, keywords } of ACTION_KEYWORDS) {
+    if (includesAny(text, keywords)) {
+      // Redundancy/duplication is really a removal task, not a strengthening one;
+      // re-route it here so the keyword lives with the strengthen group above
+      // (where "weak"/"weaken" conceptually belong) without polluting the action.
+      if (
+        action === 'strengthen' &&
+        includesAny(text, [
+          'redundant', 'redundancy', 'duplication', 'duplicate',
+          '冗余', '重复内容', '重复段落',
+        ])
+      ) {
+        return 'remove_claim';
+      }
+      return action;
+    }
+  }
   return 'general';
 }
 
