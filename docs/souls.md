@@ -58,24 +58,17 @@
 
 > **说明**：Academic Brain（知识图谱）、Deep Research（深度研究）、Domain Discovery（领域发现）是功能特性而非 Soul，它们通过 `PipelineEngine` 和 `DiscoveryEngine` 实现，调用时使用独立 Agent 实例。详见 [Deep Research](deep-research.md)、[Domain Discovery](domain-discovery.md)、[Academic Agent Harness Architecture](architecture.md#academic-agent-harness)。
 
-## Soul 的隔离记忆
+## Soul 的记忆
 
-每个 Soul 有完全独立的长期记忆：
+> **2026-08 审计修订**：此前本节描述"每个 Soul 有完全独立的长期记忆"——这不准确。当前实现中，**会话历史（History）是 per-soul 隔离的**，但 **Facts/Rules/Summary/Profile 写入全局空间（`__global__`）**，跨所有 Soul 共享。存储层（`MemoryStore`）本身支持 per-soul 作用域，但应用层（`MemoryManager`）当前硬编码全局。真正的 per-soul Facts 隔离是规划中的改进（见 `research-lifecycle-critique.md` WS5）。
 
-- **Facts**（长期记忆）：事实、偏好、研究兴趣——跨会话持久化
-- **History**（短期记忆）：当前会话的对话历史和工具调用结果
-- 切换到不同 Soul 时，记忆也切换到对应的隔离空间
-- Peer Reviewer 不会记住你上次写综述时的偏好，反之亦然
+当前的实际行为：
 
-记忆隔离确保了上下文的干净——你不会在审稿场景中被综述写作的对话历史干扰。
+- **会话历史（History）**：per-soul 隔离——切换 Soul 时，对话历史切换到该 Soul 的独立空间。你不会在审稿场景中被综述写作的对话历史干扰。这是真实的。
+- **Facts / Rules / Summary / Profile**：全局共享——一个 Soul 写入的事实会被所有 Soul 在后续会话中读取。这是为了跨 Soul 的用户偏好连续性，但也意味着"Peer Reviewer 不会记住你写综述时的偏好"**对 Facts 不成立**（仅对 History 成立）。
+- 切换 Soul 时：会话历史切换；System Prompt 和行为倾向立即更新。
 
-## 对话中切换
-
-在聊天界面的 Soul 选择器中随时切换。切换时：
-- 当前会话的对话历史保留
-- 从新 Soul 的长期记忆中加载相关事实
-- System Prompt 和行为倾向立即更新
-- 不需要新建对话
+如果你需要严格的记忆隔离（如实验中避免交叉污染），请使用不同的 Zotero profile 或手动清理全局 Facts。
 
 ## 自定义 Soul
 
