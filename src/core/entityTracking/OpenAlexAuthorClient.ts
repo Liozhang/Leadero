@@ -36,6 +36,12 @@ export class OpenAlexAuthorClient {
    */
   async fetchWorksByAuthor(authorId: string, since?: Date): Promise<EnrichedPaper[]> {
     const result = await searchOpenAlexByAuthor({ authorId, since });
+    // (2026-08 audit): surface HTTP/exception failures so the tracking
+    // backend's catch → return null path fires, instead of silently treating
+    // an outage as "no new papers".
+    if (result.error) {
+      throw new Error(`OpenAlex author fetch failed: ${result.error}`);
+    }
     return result.articles.map((a: any) => this.toEnrichedPaper(a));
   }
 
@@ -44,6 +50,9 @@ export class OpenAlexAuthorClient {
    */
   async fetchWorksByInstitution(institutionId: string, since?: Date): Promise<EnrichedPaper[]> {
     const result = await searchOpenAlexWorksByInstitution({ institutionId, since });
+    if ((result as any).error) {
+      throw new Error(`OpenAlex institution fetch failed: ${(result as any).error}`);
+    }
     return result.articles.map((a: any) => this.toEnrichedPaper(a));
   }
 

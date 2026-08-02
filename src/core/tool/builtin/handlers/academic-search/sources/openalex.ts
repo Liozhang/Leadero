@@ -130,7 +130,7 @@ export async function searchOpenAlexByAuthor(args: {
   authorId: string;
   since?: Date;
   maxResults?: number;
-}): Promise<{ articles: any[]; total: number; source: string }> {
+}): Promise<{ articles: any[]; total: number; source: string; error?: string }> {
   const maxResults = Math.min(args.maxResults ?? 25, 25);
   try {
     const filterParts: string[] = [`author.id:${args.authorId}`];
@@ -145,7 +145,10 @@ export async function searchOpenAlexByAuthor(args: {
 
     const result = await httpJsonGet(url);
     if (!result.ok) {
-      return { articles: [], total: 0, source: "openalex" };
+      // (2026-08 audit): distinguish HTTP failure from genuine empty result.
+      // A bare empty array made outages look like "no new papers", defeating
+      // the tracking scheduler's failure detection.
+      return { articles: [], total: 0, source: "openalex", error: `http_${result.status ?? "error"}` };
     }
 
     const data = JSON.parse(result.body);
@@ -155,7 +158,7 @@ export async function searchOpenAlexByAuthor(args: {
     return { articles, total: data.meta?.count || results.length, source: "openalex" };
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (e: any) {
-    return { articles: [], total: 0, source: "openalex" };
+    return { articles: [], total: 0, source: "openalex", error: `exception_${e?.message?.slice(0, 40) ?? "unknown"}` };
   }
 }
 
@@ -165,7 +168,7 @@ export async function searchOpenAlexWorksByInstitution(args: {
   institutionId: string;
   since?: Date;
   maxResults?: number;
-}): Promise<{ articles: any[]; total: number; source: string }> {
+}): Promise<{ articles: any[]; total: number; source: string; error?: string }> {
   const maxResults = Math.min(args.maxResults ?? 25, 25);
   try {
     const filterParts: string[] = [`author_institutions.id:${args.institutionId}`];
@@ -180,7 +183,7 @@ export async function searchOpenAlexWorksByInstitution(args: {
 
     const result = await httpJsonGet(url);
     if (!result.ok) {
-      return { articles: [], total: 0, source: "openalex" };
+      return { articles: [], total: 0, source: "openalex", error: `http_${result.status ?? "error"}` };
     }
 
     const data = JSON.parse(result.body);
@@ -190,7 +193,7 @@ export async function searchOpenAlexWorksByInstitution(args: {
     return { articles, total: data.meta?.count || results.length, source: "openalex" };
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (e: any) {
-    return { articles: [], total: 0, source: "openalex" };
+    return { articles: [], total: 0, source: "openalex", error: `exception_${e?.message?.slice(0, 40) ?? "unknown"}` };
   }
 }
 
