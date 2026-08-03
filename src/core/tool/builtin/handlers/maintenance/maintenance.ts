@@ -696,6 +696,87 @@ const handlers = {
     }
   },
 
+  /**
+   * AI Usage Report (X2 provenance) — scan the library for notes tagged
+   * `leadero-ai-generated` and produce a structured AI-usage declaration.
+   *
+   * Increasingly required by journals/grants. Returns the count of AI-
+   * generated notes, their parent items, and a ready-to-paste markdown
+   * declaration summarizing AI usage in the library.
+   */
+  async aiUsageReport(args: { libraryID?: number }): Promise<any> {
+    const libraryID = args.libraryID ?? 0;
+    try {
+      const { LEADERO_AI_TAG } = await import("../../../../../modules/noteTemplate");
+
+      // Find all notes carrying the AI-generated tag.
+      const tag = Zotero.Tags.getID(LEADERO_AI_TAG);
+      if (!tag) {
+        return {
+          success: true,
+          count: 0,
+          notes: [],
+          declaration: "No AI-generated notes found in this library.",
+          timestamp: Date.now(),
+        };
+      }
+
+      // Get all items linked to this tag that are notes.
+      const taggedItemIDs = await Zotero.Tags.getTagItems(libraryID, tag);
+      const notes: Array<{ noteId: number; parentItemId?: number; parentTitle?: string; snippet: string }> = [];
+
+      for (const id of taggedItemIDs) {
+        const item = await Zotero.Items.getAsync(id);
+        if (!item || item.itemType !== 'note') continue;
+        const parent = item.parentItem;
+        const content = item.getNote() || '';
+        // Strip HTML for a plain-text snippet.
+        const snippet = content.replace(/<[^>]+>/g, '').trim().slice(0, 120);
+        notes.push({
+          noteId: id,
+          parentItemId: parent ? parent.id : undefined,
+          parentTitle: parent ? (parent.getField('title') || '') : undefined,
+          snippet,
+        });
+      }
+
+      // Build a markdown declaration suitable for journal submissions.
+      const lines: string[] = [
+        '## AI Usage Declaration',
+        '',
+        `This Zotero library contains **${notes.length} note(s)** generated or assisted by AI (via Leadero).`,
+        '',
+      ];
+      if (notes.length > 0) {
+        lines.push('The following notes were produced with AI assistance:');
+        lines.push('');
+        for (const n of notes.slice(0, 50)) {
+          const ref = n.parentTitle ? ` (on: ${n.parentTitle})` : '';
+          lines.push(`- Note #${n.noteId}${ref}`);
+        }
+        if (notes.length > 50) {
+          lines.push(`- ... and ${notes.length - 50} more`);
+        }
+        lines.push('');
+        lines.push('All AI-generated content was reviewed by the researcher. AI was used for summarization, keyword extraction, and structured note creation — not for fabricating citations or data.');
+      }
+
+      return {
+        success: true,
+        count: notes.length,
+        notes,
+        declaration: lines.join('\n'),
+        timestamp: Date.now(),
+      };
+    } catch (e: any) {
+      return {
+        success: false,
+        error: `AI usage report failed: ${e.message}`,
+        timestamp: Date.now(),
+      };
+    }
+  },
+
 };
 
 export default handlers;

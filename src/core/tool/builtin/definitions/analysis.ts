@@ -184,7 +184,7 @@ const definitions: ToolConfig[] = [
             name: "dimensions",
             type: "array",
             description: "Which scoring dimensions to evaluate (default: all)",
-            items: { type: "string", enum: ["overall", "quality", "impact", "novelty", "relevance"] },
+            items: { type: "string", enum: ["overall", "quality", "impact", "novelty", "relevance", "evidence"] },
             required: false,
           },
           {

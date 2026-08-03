@@ -74,7 +74,7 @@ async function fetchPaperMetadata(doi: string): Promise<PaperMetaCache> {
 
 // --- Paper scoring ---
 
-export type ScoreDimension = "overall" | "relevance" | "quality" | "impact" | "novelty";
+export type ScoreDimension = "overall" | "relevance" | "quality" | "impact" | "novelty" | "evidence";
 
 export interface PaperScore {
   /** Item ID */
@@ -350,13 +350,23 @@ Consider:
 - Novelty and originality
 - Quality of presentation
 - Potential impact on the field
-
+${dimensions.includes("evidence") ? `
+For the "evidence" dimension specifically (cross-discipline, NOT medical-only):
+- Sample size adequacy relative to the claim's scope (small samples supporting broad claims = lower)
+- Whether methods address plausible confounds / alternative explanations
+- Reproducibility signals (data/code availability, clear procedure description)
+- Whether the conclusion strength matches what the data actually shows
+- Do NOT apply clinical-trial-specific checklists (GRADE/RoB). Judge evidence strength
+  as a general researcher would across any field (empirical, computational, theoretical).
+- Score 90-100 = compelling, well-controlled, appropriately scoped; 50-69 = moderate,
+  some limitations; below 50 = weak, overclaimed, or methodologically thin.` : ""}
 Output JSON format:
 {
   "overall": 0-100,
   "quality": 0-100,
   "impact": 0-100,
   "novelty": 0-100,
+  ${dimensions.includes("evidence") ? `"evidence": 0-100,` : ""}
   "reasoning": "Brief explanation of scores"
 }`;
 

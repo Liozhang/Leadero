@@ -528,6 +528,42 @@ const definitions: ToolConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "get-citation-network",
+        name: "Get Citation Network (OpenCitations)",
+        description:
+          "Fetch the directional citation network for a DOI from OpenCitations COCI (open data). Returns the actual citing/referenced DOI list with years — not just counts. Use direction='citing' for 'who cited this paper' (forward citations) or 'referenced' for 'what this paper cites' (backward references). Complements trace-citation-chain (Semantic Scholar) with open, DOI-level directional data. Useful for impact analysis and upstream/downstream chain tracing.",
+        category: "search",
+        parameters: [
+          {
+            name: "doi",
+            type: "string",
+            description: "DOI of the paper (bare, e.g. '10.1000/xyz')",
+            required: true,
+          },
+          {
+            name: "direction",
+            type: "string",
+            description: "citing = who cited this paper; referenced = what this paper cites",
+            required: false,
+            enum: ["citing", "referenced"],
+            default: "citing",
+          },
+          {
+            name: "maxResults",
+            type: "number",
+            description: "Maximum edges to return (default: 30, max: 100)",
+            required: false,
+            default: 30,
+            minimum: 1,
+            maximum: 100,
+          },
+        ],
+        handler: "getCitationNetwork",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

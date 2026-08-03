@@ -264,6 +264,26 @@ const definitions: ToolConfig[] = [
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
+      {
+        id: "ai-usage-report",
+        name: "AI Usage Report",
+        description:
+          "Scan the library for notes tagged 'leadero-ai-generated' and produce a structured AI-usage declaration (X2 provenance). Returns the count of AI-generated notes, their parent items, and a ready-to-paste markdown declaration summarizing AI usage — increasingly required by journals and grant applications. Use this to generate transparency/compliance documentation for AI-assisted research work.",
+        category: "maintenance",
+        parameters: [
+          {
+            name: "libraryID",
+            type: "number",
+            description: "Library ID (0 = personal library)",
+            required: false,
+            default: 0,
+          },
+        ],
+        handler: "aiUsageReport",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
 ];
 
 export default definitions;

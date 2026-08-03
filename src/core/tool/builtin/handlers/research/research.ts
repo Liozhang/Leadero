@@ -174,6 +174,65 @@ const handlers = {
     }
   },
 
+  /**
+   * Get citation network from OpenCitations COCI (open directional data).
+   *
+   * Unlike getCitationChain (Semantic Scholar, returns counts + limited
+   * context), this returns the actual citing/referenced DOI list with
+   * years — the directional graph needed for "who引用了我" and upstream/
+   * downstream chain tracing (E3-a/c).
+   */
+  async getCitationNetwork(args: {
+    doi: string;
+    direction?: "citing" | "referenced";
+    maxResults?: number;
+  }): Promise<any> {
+    const doi = args.doi?.trim().replace(/^https?:\/\/doi\.org\//, "");
+    if (!doi) {
+      return { error: "A DOI is required" };
+    }
+    const direction = args.direction || "citing";
+    const maxResults = Math.min(args.maxResults ?? 30, 100);
+
+    try {
+      const { fetchCiting, fetchReferenced } = await import(
+        "../../../../citation/OpenCitationsClient"
+      );
+      const result =
+        direction === "citing"
+          ? await fetchCiting(doi)
+          : await fetchReferenced(doi);
+
+      if (!result) {
+        return {
+          success: true,
+          doi,
+          direction,
+          edges: [],
+          total: 0,
+          note: "OpenCitations returned no data (DOI may be unindexed, or service unavailable).",
+        };
+      }
+
+      const edges = result.edges.slice(0, maxResults).map((e: any) => ({
+        doi: direction === "citing" ? e.citing : e.cited,
+        year: e.creation,
+      }));
+
+      return {
+        success: true,
+        doi,
+        direction,
+        edges,
+        total: result.edges.length,
+        returned: edges.length,
+        source: "opencitations",
+      };
+    } catch (e: any) {
+      return { error: `OpenCitations lookup failed: ${e.message}` };
+    }
+  },
+
   async sortItemsByRelevance(args: { question: string; collectionId?: number; itemIds?: number[]; topK?: number }): Promise<any> {
     const topK = args.topK ?? 20;
     let itemIds = args.itemIds || [];
