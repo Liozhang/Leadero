@@ -730,10 +730,22 @@ function resolveRoutingConfig(
     const cmd = content.trim().split(/\s+/)[0].toLowerCase();
     if (cmd === "/digest" || cmd === "/synthesize" || cmd === "/cluster") {
       const cfg = resolveAgentConfig(ctx, "digest-agent");
-      if (cfg) return cfg;
+      if (cfg) return {
+        allowedTools: cfg.routedAllowedTools,
+        autoApprove: cfg.routedAutoApprove,
+        alwaysConfirm: cfg.routedAlwaysConfirm,
+        soulId: cfg.routedSoulId,
+        temperature: cfg.routedTemperature,
+      };
     } else if (cmd === "/rebuttal") {
       const cfg = resolveAgentConfig(ctx, "rebuttal-strategist");
-      if (cfg) return cfg;
+      if (cfg) return {
+        allowedTools: cfg.routedAllowedTools,
+        autoApprove: cfg.routedAutoApprove,
+        alwaysConfirm: cfg.routedAlwaysConfirm,
+        soulId: cfg.routedSoulId,
+        temperature: cfg.routedTemperature,
+      };
     }
   }
 
