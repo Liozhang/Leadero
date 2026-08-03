@@ -21,6 +21,7 @@ import type {
   BrainNetworkGraph,
   BrainSourceType,
   BrainLevel,
+  CoverageMatrix,
 } from "../../types/brain";
 
 import { BrainKnowledgeStore } from "./BrainKnowledgeStore";
@@ -194,6 +195,11 @@ class AcademicBrainStore {
 
   async getStats(): Promise<BrainStats> {
     return this.knowledge.getStats();
+  }
+
+  /** Coverage matrix for the metacognitive heatmap (C18). */
+  async getCoverageMatrix(): Promise<CoverageMatrix> {
+    return this.knowledge.getCoverageMatrix();
   }
 
   async getAllDomains(): Promise<string[]> {

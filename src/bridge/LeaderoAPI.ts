@@ -733,6 +733,25 @@ export function buildLeaderoAPI(): LeaderoAPI {
           await import("../core/brain/AcademicBrainStore");
         return store.getStats();
       },
+      getCoverageMatrix: async () => {
+        const { default: store } =
+          await import("../core/brain/AcademicBrainStore");
+        return store.getCoverageMatrix();
+      },
+      getUnifiedCoverage: async () => {
+        // C18 unified coverage: Brain (domain × level) + Discovery (domain × entity_type)
+        // + Citation (network density stats by edge type).
+        // All fetched in parallel; each may be empty/null if that subsystem is unused.
+        const { default: brainStore } = await import("../core/brain/AcademicBrainStore");
+        const { default: domainStore } = await import("../core/discovery/DomainEntityStore");
+        const { default: relationManager } = await import("../core/relations/RelationManager");
+        const [brain, discovery, citation] = await Promise.all([
+          brainStore.getCoverageMatrix().catch(() => null),
+          domainStore.getCoverageMatrix().catch(() => null),
+          relationManager.getCoverageStats().catch(() => null),
+        ]);
+        return { brain, discovery, citation };
+      },
       searchKnowledge: async (
         query: string,
         filters: Record<string, any>,
@@ -823,6 +842,53 @@ export function buildLeaderoAPI(): LeaderoAPI {
       markNotified: async (taskId: string) => {
         taskRegistry.update(taskId, { notified: true });
         return { marked: true };
+      },
+    },
+    taskContext: {
+      // X3 lightweight research-context container (scale-aware, loose binding)
+      list: async (status?: 'active' | 'closed' | 'archived') => {
+        const { default: store } = await import("../core/task/TaskContextStore");
+        await store.init();
+        return store.list(status);
+      },
+      create: async (label: string, scale?: string, description?: string) => {
+        const { default: store } = await import("../core/task/TaskContextStore");
+        await store.init();
+        return store.create({ label, scale: scale as any, description });
+      },
+      get: async (contextId: string) => {
+        const { default: store } = await import("../core/task/TaskContextStore");
+        await store.init();
+        return store.get(contextId);
+      },
+      addLink: async (contextId: string, kind: string, entityId: string | number, role?: string) => {
+        const { default: store } = await import("../core/task/TaskContextStore");
+        await store.init();
+        await store.addLink({ contextId, kind: kind as any, entityId, role });
+        return { success: true };
+      },
+      removeLink: async (contextId: string, kind: string, entityId: string | number) => {
+        const { default: store } = await import("../core/task/TaskContextStore");
+        await store.init();
+        await store.removeLink(contextId, kind as any, entityId);
+        return { success: true };
+      },
+      findByEntity: async (kind: string, entityId: string | number) => {
+        const { default: store } = await import("../core/task/TaskContextStore");
+        await store.init();
+        return store.findByEntity(kind as any, entityId);
+      },
+      updateStatus: async (contextId: string, status: string) => {
+        const { default: store } = await import("../core/task/TaskContextStore");
+        await store.init();
+        await store.updateStatus(contextId, status as any);
+        return { success: true };
+      },
+      delete: async (contextId: string) => {
+        const { default: store } = await import("../core/task/TaskContextStore");
+        await store.init();
+        await store.delete(contextId);
+        return { success: true };
       },
     },
     protocol: {

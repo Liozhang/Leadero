@@ -24,6 +24,8 @@ import type {
   EntityEvidence,
   EvidenceType,
   MiningRun,
+  DiscoveryCoverageCell,
+  DiscoveryCoverageMatrix,
 } from '../../types/discovery';
 
 import { OLD_TO_NEW_DIMENSION } from '../../types/discovery';
@@ -576,6 +578,99 @@ class DomainEntityStore {
     }
 
     return { nodes, edges };
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // Coverage Matrix (C18 Discovery dimension)
+  // ═══════════════════════════════════════════════════════════════
+
+  /**
+   * Discovery coverage matrix (C18) — domain × entity_type grid.
+   *
+   * Returns entity counts + avg confidence per (domain, normalized-type)
+   * cell. Legacy entity types are mapped to the 7 base dimensions via
+   * OLD_TO_NEW_DIMENSION so the matrix stays readable. Together with the
+   * Brain coverage matrix (domain × level), this gives the full
+   * metacognitive heatmap: Brain = conceptual depth, Discovery = breadth
+   * of tracked real-world entities.
+   */
+  async getCoverageMatrix(): Promise<DiscoveryCoverageMatrix> {
+    const BASE_TYPES = ['person', 'organization', 'venue', 'work', 'method', 'funding', 'policy'];
+    const empty: DiscoveryCoverageMatrix = {
+      domains: [],
+      entityTypes: BASE_TYPES,
+      cells: [],
+      domainTotals: [],
+      typeTotals: BASE_TYPES.map(() => 0),
+      totalEntities: 0,
+    };
+    try {
+      const rows = await queryPlain(
+        `SELECT de.domain_id, d.name as domain_name, de.entity_type,
+                COUNT(*) as count, AVG(de.confidence) as avgConf
+         FROM leadero_domain_entities de
+         JOIN leadero_domains d ON d.id = de.domain_id
+         GROUP BY de.domain_id, de.entity_type`,
+      );
+      if (!rows || rows.length === 0) return empty;
+
+      // Normalize legacy types → 7 base types, aggregate into domain × type map.
+      const domainMap = new Map<string, string>(); // domainId → name
+      const domainOrder: string[] = [];
+      const counts = new Map<string, Map<string, { count: number; confSum: number }>>();
+      const domainTotalsMap = new Map<string, number>();
+
+      for (const row of rows) {
+        const domainId = row.domain_id;
+        const domainName = row.domain_name || domainId;
+        if (!domainMap.has(domainId)) {
+          domainMap.set(domainId, domainName);
+          domainOrder.push(domainId);
+          counts.set(domainId, new Map());
+          domainTotalsMap.set(domainId, 0);
+        }
+        const rawType = String(row.entity_type || 'work');
+        const normType = (OLD_TO_NEW_DIMENSION as any)[rawType] || BASE_TYPES.includes(rawType) ? rawType : 'work';
+        const tm = counts.get(domainId)!;
+        const prev = tm.get(normType) ?? { count: 0, confSum: 0 };
+        const c = row.count || 0;
+        tm.set(normType, { count: prev.count + c, confSum: prev.confSum + c * (row.avgConf ?? 0) });
+        domainTotalsMap.set(domainId, (domainTotalsMap.get(domainId) ?? 0) + c);
+      }
+
+      // Sort domains by total entity count desc.
+      domainOrder.sort((a, b) => (domainTotalsMap.get(b) ?? 0) - (domainTotalsMap.get(a) ?? 0));
+
+      // Build cell matrix + type totals.
+      const cells: DiscoveryCoverageCell[][] = [];
+      const typeTotals = BASE_TYPES.map(() => 0);
+      let totalEntities = 0;
+      const domains: string[] = [];
+      for (const domainId of domainOrder) {
+        domains.push(domainMap.get(domainId)!);
+        const tm = counts.get(domainId)!;
+        const rowCells = BASE_TYPES.map((bt) => {
+          const entry = tm.get(bt);
+          const count = entry?.count ?? 0;
+          const avgConfidence = count > 0 ? entry!.confSum / count : 0;
+          typeTotals[BASE_TYPES.indexOf(bt)] += count;
+          totalEntities += count;
+          return { count, avgConfidence };
+        });
+        cells.push(rowCells);
+      }
+
+      return {
+        domains,
+        entityTypes: BASE_TYPES,
+        cells,
+        domainTotals: domainOrder.map((d) => domainTotalsMap.get(d) ?? 0),
+        typeTotals,
+        totalEntities,
+      };
+    } catch (_e) {
+      return empty;
+    }
   }
 
   // ═══════════════════════════════════════════════════════════════

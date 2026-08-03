@@ -368,3 +368,33 @@ export interface PaginatedResult<T> {
   page: number;
   pageSize: number;
 }
+
+// ── Coverage Matrix (C18 Discovery dimension) ──
+
+/**
+ * Discovery coverage matrix — domain × entity_type grid of entity counts.
+ *
+ * Mirrors the Brain CoverageMatrix concept but with entity_type columns
+ * (person/organization/venue/work/method/funding/policy) instead of
+ * abstraction levels. Together with the Brain matrix, it gives a full
+ * metacognitive heatmap: Brain = conceptual depth, Discovery = breadth
+ * of tracked real-world entities per research domain.
+ */
+export interface DiscoveryCoverageCell {
+  count: number;
+  avgConfidence: number; // 0-1, mean confidence of entities in this cell
+}
+
+export interface DiscoveryCoverageMatrix {
+  /** Domain labels (rows), sorted by total entity count desc. */
+  domains: string[];
+  /** Entity type labels (columns), normalized to the 7 base types. */
+  entityTypes: string[];
+  /** cells[domainIndex][typeIndex] — always present (zero-filled). */
+  cells: DiscoveryCoverageCell[][];
+  /** Per-domain total entity count, parallel to domains[]. */
+  domainTotals: number[];
+  /** Per-type total across all domains, parallel to entityTypes[]. */
+  typeTotals: number[];
+  totalEntities: number;
+}

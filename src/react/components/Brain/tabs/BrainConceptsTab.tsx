@@ -19,6 +19,7 @@ import {
   LEVEL_NAMES,
   LEVEL_TOOLTIPS,
 } from "../shared";
+import { CoverageHeatmap } from "./CoverageHeatmap";
 import { useTypeName } from "../hooks/useTypeName";
 import EmptyState from "../../ui/EmptyState";
 import ErrorBanner from "../../ui/ErrorBanner";
@@ -259,6 +260,8 @@ export function BrainConceptsTab(): React.ReactElement {
         <h2>{getString("brain-concepts-title")}</h2>
         <p>{getString("brain-concepts-desc")}</p>
       </div>
+
+      <CoverageHeatmap />
 
       <div className="leadero-brain-search-bar">
         <input

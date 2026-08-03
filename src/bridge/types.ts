@@ -350,6 +350,8 @@ export interface LeaderoAPI {
   };
   brain: {
     getStats(): Promise<any>;
+    getCoverageMatrix(): Promise<any>;
+    getUnifiedCoverage(): Promise<any>;
     searchKnowledge(
       query: string,
       filters: Record<string, any>,
@@ -390,6 +392,16 @@ export interface LeaderoAPI {
     cancel(taskId: string): Promise<{ cancelled: boolean; reason?: string }>;
     /** 标记任务为已读（清除 unread 标记） */
     markNotified(taskId: string): Promise<{ marked: boolean }>;
+  };
+  taskContext: {
+    list(status?: 'active' | 'closed' | 'archived'): Promise<any[]>;
+    create(label: string, scale?: string, description?: string): Promise<any>;
+    get(contextId: string): Promise<any | null>;
+    addLink(contextId: string, kind: string, entityId: string | number, role?: string): Promise<{ success: boolean }>;
+    removeLink(contextId: string, kind: string, entityId: string | number): Promise<{ success: boolean }>;
+    findByEntity(kind: string, entityId: string | number): Promise<any[]>;
+    updateStatus(contextId: string, status: string): Promise<{ success: boolean }>;
+    delete(contextId: string): Promise<{ success: boolean }>;
   };
   protocol: {
     list(filter?: any): Promise<any[]>;

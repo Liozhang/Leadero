@@ -92,6 +92,36 @@ export interface BrainStats {
   byKnowledgeType: Record<string, number>;
 }
 
+/**
+ * Coverage matrix for the metacognitive heatmap (C18).
+ *
+ * A 2D grid: domains (research areas the user has concepts in) × levels
+ * (L1 instance → L5 meta-paradigm). Each cell records how many concepts
+ * exist at that intersection and their average confidence — letting the
+ * user see at a glance which areas are densely built vs. thin/empty.
+ *
+ * Sparse/zero cells reveal "I don't know what I don't know" — the
+ * metacognitive boundary that brain-find-gaps only describes in prose.
+ */
+export interface CoverageMatrixCell {
+  count: number;
+  avgConfidence: number; // 0-1, mean of concepts in this cell
+}
+
+export interface CoverageMatrix {
+  /** Domain labels (rows), sorted by total concept count desc. */
+  domains: string[];
+  /** Level labels (columns), L1..L5. */
+  levels: BrainLevel[];
+  /** cells[domainIndex][levelIndex] — always present (zero-filled). */
+  cells: CoverageMatrixCell[][];
+  /** Per-domain total (sum across levels), parallel to domains[]. */
+  domainTotals: number[];
+  /** Per-level total (sum across domains), parallel to levels[]. */
+  levelTotals: number[];
+  totalConcepts: number;
+}
+
 /** Search filters for knowledge queries */
 export interface BrainSearchFilters {
   level?: BrainLevel;

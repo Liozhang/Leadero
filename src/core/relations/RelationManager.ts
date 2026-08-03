@@ -297,6 +297,84 @@ class RelationManager {
     };
   }
 
+  /**
+   * Citation coverage stats (C18) — library-wide aggregate of citation
+   * network edges by predicate type.
+   *
+   * Unlike the Brain/Discovery matrices (which bucket by domain), this is a
+   * flat network-density metric: how many cites/cited-by/similar edges exist
+   * across the library, and how many items participate in the network.
+   * Sparse numbers = the citation graph is underbuilt; healthy numbers mean
+   * the user has run citation tracing on their library.
+   *
+   * Samples up to 500 regular items to stay fast on large libraries
+   * (relation lookup is per-item via Zotero's RDF API; a full scan would
+   * be O(N) with N potentially in the thousands).
+   */
+  async getCoverageStats(): Promise<{
+    citesEdges: number;
+    citedByEdges: number;
+    similarEdges: number;
+    relatedEdges: number;
+    totalEdges: number;
+    itemsWithRelations: number;
+    sampledItems: number;
+  }> {
+    const SAMPLE_LIMIT = 500;
+    const predicates = [
+      RelationType.LEADERO_CITES,
+      RelationType.LEADERO_CITED_BY,
+      RelationType.LEADERO_SIMILAR,
+      RelationType.RELATED,
+    ];
+    const counts = { cites: 0, citedBy: 0, similar: 0, related: 0 };
+    let itemsWithRelations = 0;
+
+    try {
+      // Get regular items (not notes/attachments), capped for performance.
+      const allItems = await Zotero.Items.getAll(0);
+      const allItemIDs = allItems
+        .filter((it: any) => it && !it.isNote() && !it.isAttachment() && !it.isTrash)
+        .map((it: any) => it.id);
+      const sample = allItemIDs.slice(0, SAMPLE_LIMIT);
+
+      for (const itemID of sample) {
+        let itemHasAny = false;
+        for (const pred of predicates) {
+          const rels = await this.getRelationsByType(itemID, pred);
+          if (rels.size > 0) {
+            itemHasAny = true;
+            if (pred === RelationType.LEADERO_CITES) counts.cites += rels.size;
+            else if (pred === RelationType.LEADERO_CITED_BY) counts.citedBy += rels.size;
+            else if (pred === RelationType.LEADERO_SIMILAR) counts.similar += rels.size;
+            else if (pred === RelationType.RELATED) counts.related += rels.size;
+          }
+        }
+        if (itemHasAny) itemsWithRelations++;
+      }
+
+      return {
+        citesEdges: counts.cites,
+        citedByEdges: counts.citedBy,
+        similarEdges: counts.similar,
+        relatedEdges: counts.related,
+        totalEdges: counts.cites + counts.citedBy + counts.similar + counts.related,
+        itemsWithRelations,
+        sampledItems: sample.length,
+      };
+    } catch {
+      return {
+        citesEdges: 0,
+        citedByEdges: 0,
+        similarEdges: 0,
+        relatedEdges: 0,
+        totalEdges: 0,
+        itemsWithRelations: 0,
+        sampledItems: 0,
+      };
+    }
+  }
+
   clearCache(): void {
     this.cache.clear();
   }

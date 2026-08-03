@@ -272,6 +272,18 @@ const definitions: ToolConfig[] = [
     updatedAt: Date.now(),
   },
   {
+    id: "brain-get-coverage-matrix",
+    name: "Get Coverage Matrix",
+    description:
+      "Return a domain × level coverage matrix of the brain's active concepts — the data behind the metacognitive heatmap. Each cell records concept count and average confidence for that domain (research area) at that abstraction level (L1 instance → L5 meta-paradigm). Sparse/zero cells reveal knowledge boundaries ('what you don't know you don't know'). Use this to visualize research breadth vs. depth, or to find under-explored intersections. No parameters — covers the whole knowledge base.",
+    category: "brain",
+    parameters: [],
+    handler: "brainGetCoverageMatrix",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
     id: "reset-data",
     name: "Reset Data",
     description:

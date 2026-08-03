@@ -833,6 +833,30 @@ const handlers = {
     }
   },
 
+  /**
+   * Coverage matrix (C18 metacognitive heatmap data).
+   * Returns domain × level grid of concept counts + avg confidence.
+   * Sparse/zero cells = knowledge boundaries.
+   */
+  async brainGetCoverageMatrix(): Promise<{
+    success: boolean;
+    matrix?: import("../../../../../types/brain").CoverageMatrix;
+    error?: string;
+    disabled?: boolean;
+  }> {
+    if (!isBrainEnabled()) {
+      return { success: false, disabled: true };
+    }
+    try {
+      const { default: academicBrainStore } = await import("../../../../brain/AcademicBrainStore");
+      await academicBrainStore.initialize();
+      const matrix = await academicBrainStore.getCoverageMatrix();
+      return { success: true, matrix };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
+    }
+  },
+
 };
 
 export default handlers;

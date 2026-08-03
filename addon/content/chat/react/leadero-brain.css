@@ -47,6 +47,123 @@
   margin: 0;
 }
 
+/* ── Coverage Heatmap (C18) ── */
+.leadero-root .leadero-brain-coverage {
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--fill-quaternary);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.leadero-root .leadero-brain-coverage-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--fill-secondary-bg);
+  border: none;
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-primary);
+  text-align: left;
+}
+.leadero-root .leadero-brain-coverage-toggle:hover {
+  background: var(--fill-tertiary-bg);
+}
+.leadero-root .leadero-brain-coverage-summary {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  font-weight: var(--font-weight-normal);
+}
+.leadero-root .leadero-brain-coverage-body {
+  padding: var(--space-3);
+}
+.leadero-root .leadero-brain-coverage-loading,
+.leadero-root .leadero-brain-coverage-error,
+.leadero-root .leadero-brain-coverage-empty {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  padding: var(--space-2) 0;
+}
+.leadero-root .leadero-brain-coverage-error {
+  color: var(--accent-red);
+}
+.leadero-root .leadero-brain-coverage-table-wrap {
+  overflow-x: auto;
+}
+.leadero-root .leadero-brain-coverage-table {
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+  width: 100%;
+}
+.leadero-root .leadero-brain-coverage-table th,
+.leadero-root .leadero-brain-coverage-table td {
+  padding: var(--space-1) var(--space-1-5);
+  text-align: center;
+  border: 1px solid var(--fill-quaternary);
+}
+.leadero-root .leadero-brain-coverage-table thead th {
+  background: var(--fill-secondary-bg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-secondary);
+}
+.leadero-root .leadero-brain-coverage-domain {
+  text-align: left;
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-primary);
+  white-space: nowrap;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.leadero-root .leadero-brain-coverage-cell {
+  font-variant-numeric: tabular-nums;
+  color: var(--fill-primary);
+  min-width: 36px;
+}
+.leadero-root .leadero-brain-coverage-cell.is-empty {
+  color: var(--fill-quaternary);
+}
+.leadero-root .leadero-brain-coverage-total-col,
+.leadero-root .leadero-brain-coverage-total-cell {
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-secondary);
+  background: var(--fill-secondary-bg);
+}
+.leadero-root .leadero-brain-coverage-legend {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  line-height: var(--leading-snug);
+}
+.leadero-root .leadero-brain-coverage-discovery {
+  margin-top: var(--space-4);
+}
+.leadero-root .leadero-brain-coverage-subtitle {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-secondary);
+  margin: 0 0 var(--space-1) 0;
+}
+.leadero-root .leadero-brain-coverage-citation {
+  margin-top: var(--space-4);
+}
+.leadero-root .leadero-brain-coverage-citation-stats {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.leadero-root .leadero-brain-coverage-citation-stat {
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
+  font-variant-numeric: tabular-nums;
+  padding: var(--space-0-5) var(--space-1-5);
+  background: var(--fill-secondary-bg);
+  border-radius: var(--radius-md);
+}
+
 /* ── Stats Cards ── */
 .leadero-root .leadero-brain-stats-grid {
   display: grid;

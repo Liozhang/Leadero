@@ -13,6 +13,8 @@ import type {
   BrainLevel,
   BrainKnowledgeType,
   BrainConceptStatus,
+  CoverageMatrix,
+  CoverageMatrixCell,
 } from "../../types/brain";
 import { SAFE_BATCH_SIZE as BATCH_SIZE } from "../../utils/constants";
 
@@ -516,6 +518,86 @@ export class BrainKnowledgeStore {
       return (rows || []).map((r: any) => r.domain);
     } catch (_e) {
       return [];
+    }
+  }
+
+  /**
+   * Coverage matrix for the metacognitive heatmap (C18).
+   *
+   * Returns a domain × level grid of concept counts + avg confidence.
+   * Reuses the same GROUP BY as getStats() but keeps the two dimensions
+   * separate (getStats collapses them). Sparse/zero cells are the
+   * "knowledge boundary" the heatmap visualizes.
+   *
+   * Excludes deprecated/superseded concepts (status='active' only) so the
+   * heatmap reflects current knowledge, not abandoned ideas.
+   */
+  async getCoverageMatrix(): Promise<CoverageMatrix> {
+    const LEVELS: BrainLevel[] = ['L1', 'L2', 'L3', 'L4', 'L5'];
+    const empty: CoverageMatrix = {
+      domains: [],
+      levels: LEVELS,
+      cells: [],
+      domainTotals: [],
+      levelTotals: LEVELS.map(() => 0),
+      totalConcepts: 0,
+    };
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT domain, level, COUNT(*) as count, AVG(confidence) as avgConf
+         FROM leadero_academic_knowledge
+         WHERE status = 'active'
+         GROUP BY domain, level`,
+      );
+      if (!rows || rows.length === 0) return empty;
+
+      // Aggregate into a map: domain → level → {count, avgConf, sumConf}
+      const domainMap = new Map<string, Map<BrainLevel, { count: number; confSum: number }>>();
+      const domainTotalsMap = new Map<string, number>();
+      for (const row of rows) {
+        const domain = row.domain || 'general';
+        const level = (row.level as BrainLevel) || 'L2';
+        const count = row.count || 0;
+        const avgConf = row.avgConf ?? 0;
+        if (!domainMap.has(domain)) domainMap.set(domain, new Map());
+        const levelMap = domainMap.get(domain)!;
+        const prev = levelMap.get(level) ?? { count: 0, confSum: 0 };
+        levelMap.set(level, { count: prev.count + count, confSum: prev.confSum + count * avgConf });
+        domainTotalsMap.set(domain, (domainTotalsMap.get(domain) ?? 0) + count);
+      }
+
+      // Sort domains by total concept count desc (dense areas first).
+      const domains = [...domainMap.keys()].sort(
+        (a, b) => (domainTotalsMap.get(b) ?? 0) - (domainTotalsMap.get(a) ?? 0),
+      );
+
+      // Build cell matrix + level totals.
+      const cells: CoverageMatrixCell[][] = [];
+      const levelTotals = LEVELS.map(() => 0);
+      let totalConcepts = 0;
+      for (const domain of domains) {
+        const levelMap = domainMap.get(domain)!;
+        const rowCells: CoverageMatrixCell[] = LEVELS.map((lv) => {
+          const entry = levelMap.get(lv);
+          const count = entry?.count ?? 0;
+          const avgConfidence = count > 0 ? entry!.confSum / count : 0;
+          levelTotals[LEVELS.indexOf(lv)] += count;
+          totalConcepts += count;
+          return { count, avgConfidence };
+        });
+        cells.push(rowCells);
+      }
+
+      return {
+        domains,
+        levels: LEVELS,
+        cells,
+        domainTotals: domains.map((d) => domainTotalsMap.get(d) ?? 0),
+        levelTotals,
+        totalConcepts,
+      };
+    } catch (_e) {
+      return empty;
     }
   }
 
