@@ -45,7 +45,6 @@ import leaderoResearchDashCss from "../../addon/content/chat/react/leadero-resea
 // (discovery-form-* classes). The other 8 dashboard-only sub-files were removed
 // when the standalone Discovery dashboard was deleted.
 import discoveryFormsCss from "../../addon/content/chat/react/discovery/discovery-forms.css";
-import trackingDashboardCss from "../../addon/content/chat/react/leadero-tracking.css";
 import semanticDashboardCss from "../../addon/content/chat/react/leadero-semantic.css";
 import literatureSearchCss from "../../addon/content/chat/react/leadero-literature-search.css";
 import journalSearchCss from "../../addon/content/chat/react/leadero-journal-search.css";
@@ -107,7 +106,6 @@ try {
     leaderoUsageCss,
     leaderoResearchDashCss,
     discoveryFormsCss,
-    trackingDashboardCss,
     semanticDashboardCss,
     literatureSearchCss,
     journalSearchCss,

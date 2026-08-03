@@ -372,7 +372,10 @@ export async function buildResult(
         bibliography,
         summary: effectiveContent.slice(0, 500),
         confidence,
-        sections: [],
+        sections: (() => {
+          const matches = effectiveContent.match(/^##\s+.+$/gm);
+          return matches ? matches.map(s => s.replace(/^##\s*/, '').trim()) : [];
+        })(),
         warnings: [
           caveatWarning,
           ...(state.mutable._stagnationWarnings || []),
