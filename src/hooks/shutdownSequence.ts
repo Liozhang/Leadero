@@ -196,7 +196,15 @@ async function onShutdown(): Promise<void> {
       unregisterStyleSheet(win);
     }
   } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
-   
+
+  // Destroy in-memory planStore cleanup timer to prevent zombie intervals
+  // on disable/enable cycles (the process stays alive, so intervals survive
+  // unless explicitly cleared).
+  try {
+    const { destroyCleanupTimer } = await import("../core/data/utils/planStore");
+    destroyCleanupTimer();
+  } catch (e) { Zotero.debug("[Leadero] Shutdown cleanup error: " + e); }
+
 
   _globalThis.addon.data.dialog?.window?.close();
   _globalThis.addon.data.alive = false;

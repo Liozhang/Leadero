@@ -44,6 +44,13 @@ function generateToken(): string {
   return 'plan_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
 }
 
+export function destroyCleanupTimer(): void {
+  if (cleanupTimer) {
+    clearInterval(cleanupTimer);
+    cleanupTimer = null;
+  }
+}
+
 export async function savePlan(
   payload: { rows: Array<Record<string, unknown>>; plan: StoredPlan['plan']; agentId?: string },
   ttlMs: number = DEFAULT_TTL_MS,

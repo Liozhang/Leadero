@@ -1189,6 +1189,7 @@ export type FluentMessageId =
   | 'journal-placeholder-discover'
   | 'journal-placeholder-library'
   | 'journal-placeholder-metric'
+  | 'journal-predatory-data-year'
   | 'journal-predatory-label'
   | 'journal-quartile-label'
   | 'journal-rank-label'

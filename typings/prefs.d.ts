@@ -51,6 +51,8 @@ declare namespace _ZoteroTypes {
       "security.codeExec.maxOutputLength": number;
       "security.autoApproveReadOps": boolean;
       "security.remoteExec.enabled": boolean;
+      "remote.daemonPort": number;
+      "remote.timeout": number;
       "security.clipboard.enabled": boolean;
       "security.bypassMode": boolean;
       "security.bypassWhitelist": string;

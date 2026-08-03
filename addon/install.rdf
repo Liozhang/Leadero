@@ -14,7 +14,7 @@
       <Description>
         <em:id>zotero@zotero.org</em:id>
         <em:minVersion>7.0</em:minVersion>
-        <em:maxVersion>9.*</em:maxVersion>
+        <em:maxVersion>10.*</em:maxVersion>
       </Description>
     </em:targetApplication>
   </Description>
