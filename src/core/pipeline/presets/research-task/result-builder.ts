@@ -7,10 +7,12 @@
  */
 
 import { EvidenceChain } from "../../../research/EvidenceChain";
+import type { ReportHypothesisNode, ReportHypothesisTree } from "../../../research/types";
 import {
   verifyCitations,
   calculateConfidence,
   getEvidenceEntries,
+  DIMENSION_COVERAGE_KEY,
 } from "./citation-verification";
 import { noteMarkdownToHtml } from "../../../../utils/markdown";
 import { getString } from "../../../../utils/locale";
@@ -386,6 +388,15 @@ export async function buildResult(
           ...revisionWarnings,
           ...metadataWarnings,
         ],
+        // Structured per-dimension coverage (consumed by frontend radar chart).
+        // Written by checkDimensionCoverage during the section-writing qualityGate.
+        // Optional: absent when CoverageCheck never ran (e.g. no dimensions discovered).
+        dimensionCoverage: state.mutable[DIMENSION_COVERAGE_KEY] || undefined,
+        // Serializable hypothesis tree (C6 persistence). Without this, the
+        // fork/abandon/complete evolution is lost when the session ends.
+        // Built from the runtime HypothesisTree via serialize(), stripped of
+        // phaseSnapshot (bulky/internal) and nextForkId (internal counter).
+        hypothesisTree: buildHypothesisSnapshot(state.mutable._hypothesisTree),
       },
     },
     reportContent: effectiveContent,
@@ -403,4 +414,49 @@ export async function buildResult(
     ],
     completedAt: Date.now(),
   };
+}
+
+/**
+ * Build a serializable hypothesis-tree snapshot for ResearchReport.
+ *
+ * Returns undefined when:
+ *   - no HypothesisTree was attached to mutable state, or
+ *   - the tree has no forks (size ≤ 1) — a root-only tree carries no
+ *     evolution history worth persisting (matches the existing
+ *     hypothesisWarnings "only when forks" rule).
+ *
+ * Strips phaseSnapshot (bulky, internal debugging data) and nextForkId
+ * (internal counter) so the persisted form stays lean and user-meaningful.
+ */
+function buildHypothesisSnapshot(tree: any): ReportHypothesisTree | undefined {
+  if (!tree || typeof tree.serialize !== 'function' || typeof tree.size !== 'function') {
+    return undefined;
+  }
+  // Root-only tree: nothing to persist (no forks explored).
+  if (tree.size() <= 1) return undefined;
+
+  try {
+    const parsed = JSON.parse(tree.serialize());
+    if (!parsed || !Array.isArray(parsed.nodes) || !parsed.rootId) return undefined;
+
+    const nodes: ReportHypothesisNode[] = parsed.nodes.map((n: any) => ({
+      id: String(n.id),
+      parentId: n.parentId == null ? null : String(n.parentId),
+      hypothesis: String(n.hypothesis ?? ''),
+      status: n.status === 'abandoned' || n.status === 'completed' ? n.status : 'active',
+      evidenceIds: Array.isArray(n.evidenceIds) ? n.evidenceIds.filter((e: any) => typeof e === 'number') : [],
+      confidence: typeof n.confidence === 'number' ? n.confidence : 0,
+      createdAtPhase: String(n.createdAtPhase ?? ''),
+      createdAt: typeof n.createdAt === 'number' ? n.createdAt : 0,
+      children: Array.isArray(n.children) ? n.children.map((c: any) => String(c)) : [],
+    }));
+
+    return {
+      rootId: String(parsed.rootId),
+      activeNodeId: String(parsed.activeNodeId ?? parsed.rootId),
+      nodes,
+    };
+  } catch {
+    return undefined;
+  }
 }

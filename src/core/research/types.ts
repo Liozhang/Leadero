@@ -27,6 +27,56 @@ export interface BibliographyEntry {
   excerpt?: string;
 }
 
+/**
+ * Per-dimension coverage data — the structured counterpart to the
+ * `[Coverage] ...` warning string produced by checkDimensionCoverage.
+ * Surfaced via ResearchReport.dimensionCoverage for the frontend radar chart.
+ *
+ * `covered` = >=1 cited item title matched the dimension;
+ * `matchCount` = how many cited items matched (depth signal).
+ */
+export interface DimensionCoverageEntry {
+  dimension: string;
+  covered: boolean;
+  matchCount: number;
+}
+
+/** Aggregated coverage snapshot produced by checkDimensionCoverage. */
+export interface DimensionCoverageSnapshot {
+  dimensions: DimensionCoverageEntry[];
+  coveredCount: number;
+  totalCount: number;
+  ratio: number;
+  threshold: number;
+}
+
+/**
+ * Serializable hypothesis node for ResearchReport.hypothesisTree.
+ * Mirrors the runtime HypothesisNode (pipeline/HypothesisTree.ts) minus
+ * phaseSnapshot (bulky, internal-only) — keeps only what helps the user
+ * understand which hypotheses were explored and their evidence/confidence.
+ *
+ * Type lives here (not in pipeline/) to avoid a research → pipeline cycle.
+ */
+export interface ReportHypothesisNode {
+  id: string;
+  parentId: string | null;
+  hypothesis: string;
+  status: 'active' | 'abandoned' | 'completed';
+  evidenceIds: number[];
+  confidence: number;
+  createdAtPhase: string;
+  createdAt: number;
+  children: string[];
+}
+
+/** Serializable hypothesis tree snapshot (rootId + nodes, no internal counters). */
+export interface ReportHypothesisTree {
+  rootId: string;
+  activeNodeId: string;
+  nodes: ReportHypothesisNode[];
+}
+
 /** Final research report */
 export interface ResearchReport {
   sessionId: string;
@@ -38,6 +88,21 @@ export interface ResearchReport {
   confidence: number;
   generatedAt: number;
   warnings?: string[];
+  /**
+   * Per-dimension coverage snapshot — structured counterpart to the
+   * `[Coverage]` warning string. Present when the research-task pipeline
+   * ran CoverageCheck. Consumed by the frontend to render a coverage radar.
+   * Optional for backward compatibility with reports predating this field.
+   */
+  dimensionCoverage?: DimensionCoverageSnapshot;
+  /**
+   * Serializable hypothesis tree snapshot — preserves which hypotheses were
+   * explored (fork/abandon/complete), their evidence links, and confidence.
+   * Present when the research-task pipeline maintained a HypothesisTree with
+   * >1 node (forks explored). Without this, hypothesis evolution is lost when
+   * the pipeline session ends. Optional for backward compatibility.
+   */
+  hypothesisTree?: ReportHypothesisTree;
 }
 
 /** Research session stored in MemoryStore */

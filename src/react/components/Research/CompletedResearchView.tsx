@@ -16,7 +16,7 @@ import ErrorBanner from '../ui/ErrorBanner';
 import EmptyState from '../ui/EmptyState';
 import { Badge } from '../ui/Badge';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
-import type { ResearchReport, BibliographyEntry } from '../../../core/research/types';
+import type { ResearchReport, BibliographyEntry, ReportHypothesisNode } from '../../../core/research/types';
 import { researchRequest } from './researchRequest';
 import Button from '../ui/Button';
 import { TabBar } from '../ui/Tab';
@@ -37,7 +37,7 @@ function statusLabel(status: string): string {
   }
 }
 
-type ReportTab = 'report' | 'bibliography' | 'evidence-map';
+type ReportTab = 'report' | 'bibliography' | 'evidence-map' | 'hypothesis';
 
 interface CompletedResearchViewProps {
   session: ResearchSessionSummary;
@@ -98,6 +98,10 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
     { id: 'report', label: getString('research-report-tab-report'), icon: FileTextIconSvg },
     { id: 'bibliography', label: getString('research-report-tab-bibliography'), icon: BookOpenIconSvg },
     { id: 'evidence-map', label: getString('research-report-tab-evidence-map'), icon: ShareNetworkIconSvg },
+    // Hypothesis tab only when the pipeline explored forks (C6)
+    ...(report?.hypothesisTree && report.hypothesisTree.nodes.length > 1
+      ? [{ id: 'hypothesis' as const, label: getString('research-report-tab-hypothesis'), icon: ShareNetworkIconSvg }]
+      : []),
   ];
 
   return (
@@ -159,6 +163,7 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
         {activeTab === 'report' && renderReportTab(report)}
         {activeTab === 'bibliography' && renderBibliographyTab(report, handleOpenItem)}
         {activeTab === 'evidence-map' && renderEvidenceMapTab(report)}
+        {activeTab === 'hypothesis' && renderHypothesisTab(report)}
       </div>
 
       {/* Actions */}
@@ -310,5 +315,82 @@ function renderEvidenceMapTab(report: ResearchReport | null | undefined): React.
     noteId: entry.noteId,
   }));
   const warnings = report?.warnings ?? [];
-  return <EvidenceMapTab evidenceEntries={entries} warnings={warnings} />;
+  const dimensionCoverage = report?.dimensionCoverage;
+  return (
+    <EvidenceMapTab
+      evidenceEntries={entries}
+      warnings={warnings}
+      dimensionCoverage={dimensionCoverage}
+    />
+  );
+}
+
+/**
+ * Hypothesis tab (C6) — renders the persisted hypothesis tree as a timeline.
+ * Shows which hypotheses were explored (fork/abandon/complete), their evidence
+ * links, and confidence — preserving the evolution history that would otherwise
+ * be lost when the pipeline session ends.
+ */
+function renderHypothesisTab(report: ResearchReport | null | undefined): React.ReactNode {
+  const tree = report?.hypothesisTree;
+  if (!tree || tree.nodes.length === 0) {
+    return <div className="research-dash-hypothesis-empty">{getString('research-hypothesis-empty')}</div>;
+  }
+
+  // Build a parent→children map for tree traversal.
+  const byId = new Map<string, ReportHypothesisNode>();
+  for (const n of tree.nodes) byId.set(n.id, n);
+  const childrenOf = (id: string) => tree.nodes.filter(n => n.parentId === id);
+
+  // Render recursively as indented timeline rows.
+  const renderNode = (node: ReportHypothesisNode, depth: number): React.ReactNode => {
+    const statusLabel =
+      node.status === 'completed' ? getString('research-hypothesis-status-completed')
+      : node.status === 'abandoned' ? getString('research-hypothesis-status-abandoned')
+      : getString('research-hypothesis-status-active');
+    const kids = childrenOf(node.id);
+    return (
+      <li key={node.id} className={`research-dash-hypothesis-node depth-${Math.min(depth, 3)}`}>
+        <div className="research-dash-hypothesis-node-row">
+          <span className={`research-dash-hypothesis-status is-${node.status}`}>{statusLabel}</span>
+          <span className="research-dash-hypothesis-text">{node.hypothesis || `(${node.id})`}</span>
+          {node.confidence > 0 && (
+            <span className="research-dash-hypothesis-confidence">
+              {Math.round(node.confidence * 100)}%
+            </span>
+          )}
+        </div>
+        {node.evidenceIds.length > 0 && (
+          <div className="research-dash-hypothesis-evidence">
+            {getString('research-hypothesis-evidence', { args: { count: node.evidenceIds.length } })}
+          </div>
+        )}
+        {kids.length > 0 && (
+          <ul className="research-dash-hypothesis-children">
+            {kids.map(k => renderNode(k, depth + 1))}
+          </ul>
+        )}
+      </li>
+    );
+  };
+
+  const root = byId.get(tree.rootId);
+  return (
+    <div className="research-dash-hypothesis">
+      <div className="research-dash-hypothesis-summary">
+        {getString('research-hypothesis-summary', {
+          args: {
+            total: tree.nodes.length,
+            forks: tree.nodes.length - 1,
+            active: tree.nodes.filter(n => n.status === 'active').length,
+            completed: tree.nodes.filter(n => n.status === 'completed').length,
+            abandoned: tree.nodes.filter(n => n.status === 'abandoned').length,
+          },
+        })}
+      </div>
+      <ul className="research-dash-hypothesis-tree">
+        {root ? renderNode(root, 0) : tree.nodes.map(n => renderNode(n, 0))}
+      </ul>
+    </div>
+  );
 }

@@ -719,6 +719,85 @@
   color: var(--fill-primary);
 }
 
+/* ── Hypothesis Tree (C6) ── */
+.leadero-root .research-dash-hypothesis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.leadero-root .research-dash-hypothesis-summary {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  padding: var(--space-2) var(--space-3);
+  background: var(--fill-secondary-bg);
+  border-radius: var(--radius-md);
+}
+.leadero-root .research-dash-hypothesis-empty {
+  font-size: var(--text-sm);
+  color: var(--fill-tertiary);
+  padding: var(--space-4) 0;
+}
+.leadero-root .research-dash-hypothesis-tree,
+.leadero-root .research-dash-hypothesis-children {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.leadero-root .research-dash-hypothesis-children {
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--fill-quaternary);
+  margin-left: var(--space-1);
+}
+.leadero-root .research-dash-hypothesis-node {
+  margin: var(--space-1-5) 0;
+}
+.leadero-root .research-dash-hypothesis-node-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1-5);
+  flex-wrap: wrap;
+}
+.leadero-root .research-dash-hypothesis-status {
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+.leadero-root .research-dash-hypothesis-status.is-active {
+  color: var(--accent-blue);
+  background: var(--accent-blue-bg);
+}
+.leadero-root .research-dash-hypothesis-status.is-completed {
+  color: var(--accent-green);
+  background: var(--accent-green-bg);
+}
+.leadero-root .research-dash-hypothesis-status.is-abandoned {
+  color: var(--fill-tertiary);
+  background: var(--fill-quinary);
+  text-decoration: line-through;
+}
+.leadero-root .research-dash-hypothesis-text {
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
+}
+.leadero-root .research-dash-hypothesis-node.is-abandoned .research-dash-hypothesis-text,
+.leadero-root .research-dash-hypothesis-node .research-dash-hypothesis-status.is-abandoned ~ .research-dash-hypothesis-text {
+  color: var(--fill-tertiary);
+}
+.leadero-root .research-dash-hypothesis-confidence {
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.leadero-root .research-dash-hypothesis-evidence {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  margin-top: var(--space-0-5);
+  padding-left: var(--space-1);
+}
+
 /* ── Evidence Map (Phase A list view) ── */
 /* Book-like, paper-textured list. No gradients, no glassmorphism.
    All colors/spacing via design tokens. */
@@ -838,6 +917,74 @@
   font-size: var(--text-sm);
   color: var(--fill-primary);
   line-height: var(--leading-normal);
+}
+
+/* Dimension coverage radar — accent-blue treatment (informational, not alarming) */
+.leadero-root .research-dash-coverage {
+  align-items: center;
+}
+.leadero-root .research-dash-coverage .research-dash-evidence-map-section-title {
+  color: var(--accent-blue);
+  background: var(--accent-blue-bg);
+  align-self: stretch;
+}
+.leadero-root .research-dash-coverage-summary {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  margin-top: var(--space-1);
+}
+.leadero-root .research-dash-coverage-below-threshold {
+  color: var(--accent-orange);
+  font-weight: var(--font-weight-medium);
+}
+.leadero-root .research-dash-coverage-radar {
+  margin-top: var(--space-2);
+  display: flex;
+  justify-content: center;
+}
+.leadero-root .research-dash-coverage-grid-ring {
+  stroke: var(--fill-quaternary);
+  stroke-width: 1;
+}
+.leadero-root .research-dash-coverage-axis {
+  stroke: var(--fill-quaternary);
+  stroke-width: 1;
+}
+.leadero-root .research-dash-coverage-shape {
+  fill: var(--accent-blue);
+  fill-opacity: 0.18;
+  stroke: var(--accent-blue);
+  stroke-width: 1.5;
+}
+.leadero-root .research-dash-coverage-label {
+  font-size: 9px;
+  fill: var(--fill-secondary);
+}
+.leadero-root .research-dash-coverage-label.is-missed {
+  fill: var(--accent-orange);
+  font-weight: var(--font-weight-medium);
+}
+.leadero-root .research-dash-coverage-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-2) 0 0;
+  width: 100%;
+}
+.leadero-root .research-dash-coverage-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  padding: var(--space-0-5) 0;
+}
+.leadero-root .research-dash-coverage-item.is-covered .research-dash-coverage-item-mark {
+  color: var(--accent-green);
+}
+.leadero-root .research-dash-coverage-item.is-missed .research-dash-coverage-item-mark {
+  color: var(--accent-orange);
+}
+.leadero-root .research-dash-coverage-item-label {
+  color: var(--fill-primary);
 }
 
 /* Other warnings section — restrained accent-yellow treatment */

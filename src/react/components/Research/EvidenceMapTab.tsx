@@ -15,6 +15,7 @@
 import React from 'react';
 import { getString } from '../../utils/locale';
 import EmptyState from '../ui/EmptyState';
+import type { DimensionCoverageSnapshot } from '../../../core/research/types';
 
 /** A single evidence entry to render. Caller maps BibliographyEntry → this shape. */
 export interface EvidenceMapEntry {
@@ -41,6 +42,13 @@ interface EvidenceMapTabProps {
    * look like contradiction descriptions in the contradictions section.
    */
   warnings?: string[];
+  /**
+   * Per-dimension coverage snapshot from checkDimensionCoverage. When present,
+   * rendered as a radar chart so users can see which discovered dimensions the
+   * report actually cites evidence for. Optional — absent for reports that
+   * predate this field or where CoverageCheck didn't run.
+   */
+  dimensionCoverage?: DimensionCoverageSnapshot;
 }
 
 // Heuristic: EvidenceChain.detectContradictions emits descriptions containing
@@ -54,6 +62,7 @@ function looksLikeContradiction(text: string): boolean {
 export function EvidenceMapTab({
   evidenceEntries,
   warnings,
+  dimensionCoverage,
 }: EvidenceMapTabProps): React.ReactElement {
   const entries = evidenceEntries ?? [];
   const allWarnings = warnings ?? [];
@@ -92,6 +101,11 @@ export function EvidenceMapTab({
           <span className="research-dash-evidence-map-stat-label">{getString('common-conflict')}</span>
         </div>
       </div>
+
+      {/* Dimension coverage radar (only when structured coverage data exists) */}
+      {dimensionCoverage && dimensionCoverage.dimensions.length > 0 && (
+        <CoverageRadar snapshot={dimensionCoverage} />
+      )}
 
       {/* Contradictions (only when present) */}
       {contradictions.length > 0 && (
@@ -148,4 +162,158 @@ export function EvidenceMapTab({
       )}
     </div>
   );
+}
+
+/* ==================== CoverageRadar ==================== */
+
+/**
+ * Pure-SVG radar chart for per-dimension coverage. No chart-lib dependency.
+ *
+ * Each discovered dimension is an axis radiating from center. A dimension is
+ * plotted at the outer ring when `covered` (cited ≥1 matching item) and at
+ * the center (value 0) when not — giving an instant visual of "which aspects
+ * of the question does this report actually back with citations".
+ *
+ * Degenerate cases: 1–2 dimensions can't form a polygon, so we render a
+ * simple covered/uncovered bar list instead of a misleading "radar".
+ */
+const RADAR_SIZE = 220;
+const RADAR_PADDING = 56; // room for axis labels
+const RADIRUS_MAX = (RADAR_SIZE - RADAR_PADDING * 2) / 2;
+const RADAR_CENTER = RADAR_SIZE / 2;
+const RADAR_RINGS = [0.25, 0.5, 0.75, 1.0]; // background grid rings
+
+function CoverageRadar({ snapshot }: { snapshot: DimensionCoverageSnapshot }): React.ReactElement {
+  const dims = snapshot.dimensions;
+  const n = dims.length;
+
+  // Title + ratio summary (always shown).
+  const ratioPct = Math.round(snapshot.ratio * 100);
+  const threshPct = Math.round(snapshot.threshold * 100);
+
+  // Degenerate: ≤2 dimensions — a radar is not meaningful; render a compact list.
+  if (n <= 2) {
+    return (
+      <section className="research-dash-evidence-map-section research-dash-coverage">
+        <h3 className="research-dash-evidence-map-section-title">
+          {getString('research-evidence-map-coverage-title')}
+        </h3>
+        <div className="research-dash-coverage-summary">
+          {getString('research-evidence-map-coverage-ratio', {
+            args: { covered: snapshot.coveredCount, total: snapshot.totalCount, pct: ratioPct },
+          })}
+        </div>
+        <ul className="research-dash-coverage-list">
+          {dims.map((d, i) => (
+            <li key={i} className={`research-dash-coverage-item${d.covered ? ' is-covered' : ' is-missed'}`}>
+              <span className="research-dash-coverage-item-mark">{d.covered ? '●' : '○'}</span>
+              <span className="research-dash-coverage-item-label">{truncateDim(d.dimension)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+
+  // Polygon points for the coverage shape (covered→outer, missed→center).
+  const points = dims.map((d, i) => {
+    const angle = (Math.PI * 2 * i) / n - Math.PI / 2; // start at top
+    const r = d.covered ? RADIRUS_MAX : 0;
+    return {
+      x: RADAR_CENTER + Math.cos(angle) * r,
+      y: RADAR_CENTER + Math.sin(angle) * r,
+    };
+  });
+  const polygon = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+  return (
+    <section className="research-dash-evidence-map-section research-dash-coverage">
+      <h3 className="research-dash-evidence-map-section-title">
+        {getString('research-evidence-map-coverage-title')}
+      </h3>
+      <div className="research-dash-coverage-summary">
+        {getString('research-evidence-map-coverage-ratio', {
+          args: { covered: snapshot.coveredCount, total: snapshot.totalCount, pct: ratioPct },
+        })}
+        {snapshot.ratio < snapshot.threshold && (
+          <span className="research-dash-coverage-below-threshold">
+            {' '}
+            {getString('research-evidence-map-coverage-below-threshold', { args: { pct: threshPct } })}
+          </span>
+        )}
+      </div>
+      <div className="research-dash-coverage-radar">
+        <svg
+          width={RADAR_SIZE}
+          height={RADAR_SIZE}
+          viewBox={`0 0 ${RADAR_SIZE} ${RADAR_SIZE}`}
+          role="img"
+          aria-label={getString('research-evidence-map-coverage-title')}
+        >
+          {/* Background grid rings (regular polygons) */}
+          {RADAR_RINGS.map((ring, ri) => {
+            const ringPoints = dims.map((_, i) => {
+              const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
+              const r = RADIRUS_MAX * ring;
+              return `${(RADAR_CENTER + Math.cos(angle) * r).toFixed(1)},${(RADAR_CENTER + Math.sin(angle) * r).toFixed(1)}`;
+            }).join(' ');
+            return (
+              <polygon
+                key={ri}
+                points={ringPoints}
+                className="research-dash-coverage-grid-ring"
+                fill="none"
+              />
+            );
+          })}
+          {/* Axes from center to each vertex */}
+          {dims.map((_, i) => {
+            const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
+            return (
+              <line
+                key={i}
+                x1={RADAR_CENTER}
+                y1={RADAR_CENTER}
+                x2={RADAR_CENTER + Math.cos(angle) * RADIRUS_MAX}
+                y2={RADAR_CENTER + Math.sin(angle) * RADIRUS_MAX}
+                className="research-dash-coverage-axis"
+              />
+            );
+          })}
+          {/* Coverage polygon */}
+          <polygon
+            points={polygon}
+            className="research-dash-coverage-shape"
+          />
+          {/* Dimension labels at axis tips */}
+          {dims.map((d, i) => {
+            const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
+            const labelR = RADIRUS_MAX + 14;
+            const lx = RADAR_CENTER + Math.cos(angle) * labelR;
+            const ly = RADAR_CENTER + Math.sin(angle) * labelR;
+            // Anchor: left half → end (right-aligned), right half → start.
+            const anchor = Math.cos(angle) < -0.1 ? 'end' : Math.cos(angle) > 0.1 ? 'start' : 'middle';
+            return (
+              <text
+                key={i}
+                x={lx}
+                y={ly}
+                textAnchor={anchor}
+                dominantBaseline="middle"
+                className={`research-dash-coverage-label${d.covered ? '' : ' is-missed'}`}
+              >
+                {truncateDim(d.dimension)}
+              </text>
+            );
+          })}
+        </svg>
+      </div>
+    </section>
+  );
+}
+
+/** Truncate a dimension label for radar display (keeps the chart readable). */
+function truncateDim(text: string, max = 18): string {
+  const t = text.trim();
+  return t.length > max ? t.slice(0, max - 1) + '…' : t;
 }

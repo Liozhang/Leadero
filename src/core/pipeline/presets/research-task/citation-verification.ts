@@ -6,9 +6,22 @@
  */
 
 import type { RunState } from "../../types";
+import type {
+  DimensionCoverageEntry,
+  DimensionCoverageSnapshot,
+} from "../../../research/types";
 import {} from "../../../../utils/truncate";
 
 // ── Types ──
+
+/**
+ * Per-dimension coverage types live in research/types.ts (the base type layer)
+ * to avoid a pipeline → research cycle. Re-exported here for preset-local use.
+ */
+export type { DimensionCoverageEntry, DimensionCoverageSnapshot };
+
+/** Mutable-state key under which buildResult reads the coverage snapshot. */
+export const DIMENSION_COVERAGE_KEY = '_dimensionCoverage';
 
 interface VerifyResult {
   content: string;
@@ -216,23 +229,40 @@ export function checkDimensionCoverage(
   const tokenize = (text: string): Set<string> =>
     new Set(text.toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2));
 
+  // Collect per-dimension coverage for the structured snapshot (consumed by
+  // buildResult → ResearchReport.dimensionCoverage → frontend radar chart).
+  // The warning-string return contract is preserved unchanged.
+  const coverageEntries: DimensionCoverageEntry[] = [];
   let covered = 0;
   for (const dim of dims) {
     const dimWords = tokenize(dim);
-    if (dimWords.size === 0) { covered++; continue; }
+    if (dimWords.size === 0) { covered++; coverageEntries.push({ dimension: dim, covered: true, matchCount: 0 }); continue; }
     let isCovered = false;
+    let matchCount = 0;
     for (const id of citedItemIds) {
       const title = itemIdToTitle.get(id);
       if (!title) continue;
       const titleWords = tokenize(title);
       let overlap = 0;
       for (const w of dimWords) { if (titleWords.has(w)) overlap++; }
-      if (overlap / dimWords.size >= 0.1) { isCovered = true; break; }
+      if (overlap / dimWords.size >= 0.1) { isCovered = true; matchCount++; }
     }
     if (isCovered) covered++;
+    coverageEntries.push({ dimension: dim, covered: isCovered, matchCount });
   }
 
   const ratio = covered / dims.length;
+
+  // Persist structured coverage snapshot for buildResult (non-breaking: the
+  // warning-string qualityGate contract is unchanged; this only adds data).
+  state.mutable[DIMENSION_COVERAGE_KEY] = {
+    dimensions: coverageEntries,
+    coveredCount: covered,
+    totalCount: dims.length,
+    ratio,
+    threshold,
+  } as DimensionCoverageSnapshot;
+
   if (ratio < threshold) {
     return [
       `[Coverage] Citations cover only ${covered}/${dims.length} discovered dimensions (${Math.round(ratio * 100)}%, threshold ${Math.round(threshold * 100)}%) — sections may be ignoring major aspects of the question`,
