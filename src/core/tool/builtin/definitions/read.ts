@@ -202,6 +202,27 @@ const definitions: ToolConfig[] = [
         updatedAt: Date.now(),
       },
       {
+        id: "extract-paper-metrics",
+        name: "Extract Paper Metrics",
+        description:
+          "Extract key quantitative research metrics (sample size, effect size, p-value, accuracy, etc.) from a paper's title and abstract. AI-only — heuristic number-scraping is intentionally omitted because wrong metrics are worse than none. Cross-discipline: works for clinical trials, ML benchmarks, and survey research. Use this to help judge evidence strength at a glance.",
+        category: "read",
+        parameters: [
+          { name: "itemId", type: "number", description: "Zotero item ID", required: true },
+          {
+            name: "useAI",
+            type: "boolean",
+            description: "Must be true (or omitted) — metric extraction requires AI. Setting false returns an empty result with a note.",
+            required: false,
+            default: true,
+          },
+        ],
+        handler: "extractPaperMetrics",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "extract-paper-references",
         name: "Extract Paper References",
         description:

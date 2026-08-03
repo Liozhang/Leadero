@@ -59,6 +59,9 @@ const SearchResultItem: React.FC<SearchResultItemProps> = ({ item }) => {
   const source = item.source || item.journal || item.venue || '';
   const abstract = item.abstract || item.summary || '';
   const doi = item.doi || item.url || '';
+  // AI-generated relevance explanation (only present for AI-scored results,
+  // e.g. search-online-papers). Helps users decide "should I read this?".
+  const relevanceReason = item.relevanceReason || '';
 
   const meta = [authors, year, source].filter(Boolean).join(' · ');
 
@@ -66,6 +69,9 @@ const SearchResultItem: React.FC<SearchResultItemProps> = ({ item }) => {
     <div className="tool-result-search-item">
       <div className="tool-result-search-title">{title}</div>
       {meta && <div className="tool-result-search-meta">{meta}</div>}
+      {relevanceReason && (
+        <div className="tool-result-search-relevance">{relevanceReason}</div>
+      )}
       {abstract && (
         <div className="tool-result-search-abstract">
           {truncate(abstract, 150)}

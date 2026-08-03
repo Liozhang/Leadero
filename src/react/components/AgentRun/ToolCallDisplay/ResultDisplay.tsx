@@ -13,6 +13,7 @@ import { TextPreview } from './TextPreview';
 import { ImageResultDisplay } from './ImageResultDisplay';
 import { PaperImagesDisplay } from './PaperImagesDisplay';
 import { DiffDisplay } from './DiffDisplay';
+import { MetricsDisplay } from './MetricsDisplay';
 
 interface ResultDisplayProps {
   toolName: string;
@@ -84,6 +85,11 @@ export const ResultDisplay: React.FC<ResultDisplayProps> = ({ toolName, result, 
   // Image result with direct content (base64/url/svg)
   if (result?.base64 || result?.url) {
     return <ImageResultDisplay result={result} />;
+  }
+
+  // Metrics extraction (C4) → key-numbers card
+  if (name === 'extract-paper-metrics' && result?.metrics) {
+    return <MetricsDisplay metrics={result.metrics} method={result.method} />;
   }
 
   // Search tools → check for array of results

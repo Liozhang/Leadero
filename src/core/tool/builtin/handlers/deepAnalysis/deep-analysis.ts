@@ -282,6 +282,88 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
     };
   },
 
+  /**
+   * Extract structured research metrics (sample size, effect size, p-value, etc.)
+   * from a paper. C4 capability (purposes-spec.md): surfaces the key numbers a
+   * researcher needs to judge "is this evidence strong enough?".
+   *
+   * AI-first (LLM excels at pulling numbers from prose); when AI is unavailable
+   * or returns nothing parseable, returns an empty array rather than unreliable
+   * heuristic number-scraping (a wrong sample size is worse than none).
+   *
+   * Cross-discipline by design — not medical-specific. `name` is the metric
+   * label the model finds (e.g. "sample size", "Cohen's d", "participants",
+   * "accuracy", "n") so it works for clinical trials, ML benchmarks, and
+   * survey research alike.
+   */
+  async extractPaperMetrics(args: { itemId: number; useAI?: boolean }): Promise<any> {
+    const item = await Zotero.Items.getAsync(args.itemId);
+    if (!item) {
+      return { error: `Item ${args.itemId} not found`, itemId: args.itemId, metrics: [] };
+    }
+
+    const title = item.getField("title") || "";
+    const abstract = item.getField("abstractNote") || "";
+    if (!title && !abstract) {
+      return { success: true, itemId: args.itemId, metrics: [], method: "none", note: "No title or abstract to analyze" };
+    }
+
+    // Heuristic-only path is intentionally omitted: regex-scraping numbers from
+    // prose produces unreliable metrics (false positives on dates, IDs, etc.).
+    // A missing metric is more honest than a wrong one.
+    if (args.useAI === false) {
+      return { success: true, itemId: args.itemId, metrics: [], method: "heuristic-unavailable", note: "Metric extraction requires AI (set useAI=true or omit)" };
+    }
+
+    try {
+      const provider = modelRouter.resolve("bg.extract-keywords");
+      if (!provider) {
+        return { success: true, itemId: args.itemId, metrics: [], method: "no-provider", note: "No AI provider configured for extraction" };
+      }
+
+      const prompt = `Extract the key quantitative research metrics from this academic paper.
+Return ONLY a JSON array of objects, each with: "name", "value", "unit" (optional), "context" (optional one-line note).
+Focus on: sample size / participants / N, effect sizes (Cohen's d, odds ratio, etc.), p-values, accuracy/F1, duration/follow-up, and any other headline numbers.
+Do NOT extract dates, DOIs, page numbers, or version numbers.
+
+Title: ${title}
+Abstract: ${abstract.slice(0, 2500)}
+
+Output only the JSON array, e.g.:
+[{"name":"sample size","value":"342","unit":"participants"},{"name":"Cohen's d","value":"0.62"}]`;
+
+      const result = await provider.execute({
+        messages: [{ role: "system", content: prompt }],
+        maxTokens: 400,
+      });
+
+      const jsonMatch = result.content.match(/\[.*\]/s);
+      if (!jsonMatch) {
+        return { success: true, itemId: args.itemId, metrics: [], method: "ai", note: "AI returned no parseable metrics" };
+      }
+
+      const raw = JSON.parse(jsonMatch[0]);
+      const metrics = (Array.isArray(raw) ? raw : [])
+        .filter((m: any) => m && typeof m.name === "string" && typeof m.value !== "undefined")
+        .slice(0, 15)
+        .map((m: any) => ({
+          name: String(m.name).trim().slice(0, 60),
+          value: String(m.value).trim().slice(0, 40),
+          unit: m.unit ? String(m.unit).trim().slice(0, 30) : undefined,
+          context: m.context ? String(m.context).trim().slice(0, 120) : undefined,
+        }));
+
+      return {
+        success: true,
+        itemId: args.itemId,
+        metrics,
+        method: "ai",
+      };
+    } catch (e: any) {
+      return { success: false, itemId: args.itemId, metrics: [], method: "ai", error: toErrorMessage(e) };
+    }
+  },
+
   async extractPaperReferences(args: { itemId: number; limit?: number }): Promise<any> {
     const limit = args.limit || 50;
     const item = await Zotero.Items.getAsync(args.itemId);
