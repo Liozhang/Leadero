@@ -83,14 +83,6 @@ export interface LeaderoAPI {
       }>
     >;
     updateAgent(id: string, patch: { default?: boolean }): Promise<boolean>;
-    listBindings(): Promise<
-      Array<{
-        id: string;
-        agentId: string;
-        comment?: string;
-        match: Record<string, string>;
-      }>
-    >;
   };
   research: {
     start(

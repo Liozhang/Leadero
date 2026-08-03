@@ -407,9 +407,6 @@ export class ChatWindowBridge {
         case "agent.updateAgent":
           result = await api.agent.updateAgent(payload?.id, payload?.patch);
           break;
-        case "agent.listBindings":
-          result = await api.agent.listBindings();
-          break;
         // session.*
         case "session.getSession":
           result = await api.session.getSession(payload?.id);

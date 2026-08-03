@@ -46,38 +46,3 @@ export interface AgentConfig {
    * Omit or empty array → no methodology segment (agent behaves as before). */
   methodologyIds?: string[];
 }
-
-/**
- * Route binding for Zotero contexts
- */
-export interface RouteBinding {
-  id: string;  // Unique binding identifier
-  agentId: string;
-  comment?: string;  // Optional user comment/note
-  match: {
-    /** Zotero UI context */
-    context?: "library" | "reader" | "chat" | "command" | "collection";
-    /** Command keyword prefix match */
-    command?: string;
-  };
-}
-
-/**
- * Route resolution input
- */
-export interface RouteInput {
-  /** Zotero UI context */
-  context?: "library" | "reader" | "chat" | "command" | "collection";
-  /** Command mode input text */
-  command?: string;
-}
-
-/**
- * Resolved route result
- */
-export interface ResolvedRoute {
-  agent: AgentConfig;
-  agentId?: string;  // Also include agentId for convenience
-  /** Which binding(s) matched this route - single label or array of binding IDs */
-  matchedBy?: string | string[];  // Match type label or binding IDs that matched
-}

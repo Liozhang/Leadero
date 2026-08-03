@@ -59,9 +59,22 @@ export async function handleDeleteSession(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
+  const sessionId = payload?.sessionId;
+
+  // Trigger a final session summary before the data is removed.
+  if (sessionId) {
+    try {
+      const { default: profileManager } =
+        await import("../../core/memory/ProfileManager");
+      await profileManager.onSessionEnd(sessionId);
+    } catch {
+      // Summary extraction is best-effort; deletion must still proceed.
+    }
+  }
+
   const api = ctx.getApi();
   if (!api) return;
-  await api.chat.deleteSession(payload?.sessionId);
+  await api.chat.deleteSession(sessionId);
 }
 
 /** Handle updateTitle action */

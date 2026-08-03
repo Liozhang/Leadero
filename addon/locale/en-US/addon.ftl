@@ -1877,6 +1877,7 @@ journal-is-top-label = Top Journal
 journal-minor-categories-label = Minor Categories
 journal-warning-label = Warning List
 journal-predatory-label = Predatory
+journal-predatory-data-year = Beall's list cutoff: Jan 2017
 journal-works-count-label = Works
 journal-h5-index-label = h5-index
 journal-library-count-label = Papers
@@ -3075,7 +3076,7 @@ hub-settings-instutional-status-out = Not logged in
 hub-settings-instutional-login-failed = Login failed: { $reason }
 
 # === Hub Settings Part B2: section titles + missing keys ===
-hub-settings-section-opendataloader-pdf = OpenDataLoader PDF
+hub-settings-section-opendataloader-pdf = OpenDataLoader PDF Parser
 hub-settings-section-auto-analysis = Auto Analysis
 hub-settings-section-auto-scan = Auto Scan
 hub-settings-section-auto-actions = Auto Actions

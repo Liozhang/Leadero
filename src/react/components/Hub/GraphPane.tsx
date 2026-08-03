@@ -570,6 +570,9 @@ export function GraphPane({
 
       {/* 三栏：左（SidebarPane 导航）| 中（Canvas）| 右（DetailPanel 详情+操作） */}
       <div className="hub-graph-body">
+        {/* Loading overlay: only on first fetch (data empty). Keep-alive re-activation
+            silently refreshes in the background to avoid flashing the overlay over
+            already-rendered graph data. */}
         {/* 左侧：稳定左栏 — 上下文替换（未选中=最近节点 / 选中=关联节点），纯导航。
          * 空数据时隐藏整栏（让 EmptyState 居中全宽，避免 220px 纯浪费）。 */}
         {!isEmpty && (
@@ -614,7 +617,10 @@ export function GraphPane({
 
         {/* 中间：Canvas 区 */}
         <div className="hub-graph-canvas-wrap">
-          {loading && (
+          {/* Loading overlay: only on first fetch (data empty). Keep-alive re-activation
+              silently refreshes in the background to avoid flashing the overlay over
+              already-rendered graph data. */}
+          {loading && data.nodes.length === 0 && (
             <div className="hub-graph-loading">
               <div className="leadero-spinner" />
               {getString("hub-graph-loading")}

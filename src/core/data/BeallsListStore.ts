@@ -177,6 +177,19 @@ class BeallsListStore {
     if (this.indexLoaded) return;
     this.indexLoaded = true;
 
+    // Clear existing in-memory indexes before rebuilding to prevent
+    // duplicate entries when this method is retried after a partial failure,
+    // or after any write operation (insert/update/delete) that sets
+    // `indexLoaded = false` to invalidate the cache.
+    this.journalByDomain.clear();
+    this.journalByName.clear();
+    this.journalByAbbr.clear();
+    this.publisherByName.clear();
+    this.publisherByDomain.clear();
+    this.metricByName.clear();
+    this.metricByDomain.clear();
+    this.allJournals = [];
+
     try {
       // Load journals
       const jRows = await queryPlain(

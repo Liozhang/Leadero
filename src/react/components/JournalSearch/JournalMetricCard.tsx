@@ -188,7 +188,7 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
           )}
           {metric.isPredatory && (
             <div className="journal-risk-row">
-              <span className="journal-risk-badge is-predatory">
+              <span className="journal-risk-badge is-predatory" title={getString('journal-predatory-data-year')}>
                 {getString('journal-predatory-label')}
                 {metric.predatoryCategory ? ` (${metric.predatoryCategory})` : ''}
               </span>

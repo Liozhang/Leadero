@@ -12,7 +12,7 @@
  * @module react/components/Hub/following/TrackedEntitiesSection
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { unifiedTrack, type UnifiedEntity } from "../../../utils/trackingBridge";
 import { toErrorMessage } from "../../../utils/error";
@@ -90,8 +90,14 @@ export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({ isAct
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
 
+  // Only show the loading spinner on the very first mount. Keep-alive
+  // re-activations silently refresh in the background when data already exists.
+  const initialMountRef = useRef(true);
+
   const refresh = useCallback(async () => {
-    setLoading(true);
+    if (initialMountRef.current) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const res = await unifiedTrack.getEntities();
@@ -99,6 +105,7 @@ export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({ isAct
     } catch (e: any) {
       setError(toErrorMessage(e, getString("tracking-entities-load-failed")));
     } finally {
+      if (initialMountRef.current) initialMountRef.current = false;
       setLoading(false);
     }
   }, []);

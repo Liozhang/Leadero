@@ -1190,6 +1190,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "journal-placeholder-library",
   "journal-placeholder-metric",
   "journal-predatory-label",
+  "journal-predatory-data-year",
   "journal-quartile-label",
   "journal-rank-label",
   "journal-results-count",

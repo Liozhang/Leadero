@@ -11,7 +11,7 @@
  * @module react/components/Hub/following/TrackingEventsSection
  */
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { unifiedTrack, type UnifiedEvent } from "../../../utils/trackingBridge";
 import { toErrorMessage } from "../../../utils/error";
@@ -34,8 +34,14 @@ export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({ isActi
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
 
+  // Only show the loading spinner on the very first mount. Keep-alive
+  // re-activations silently refresh in the background when data already exists.
+  const initialMountRef = useRef(true);
+
   const refresh = useCallback(async () => {
-    setLoading(true);
+    if (initialMountRef.current) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const [eventsRes, countRes] = await Promise.all([
@@ -47,6 +53,7 @@ export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({ isActi
     } catch (e: any) {
       setError(toErrorMessage(e, getString("tracking-events-load-failed")));
     } finally {
+      if (initialMountRef.current) initialMountRef.current = false;
       setLoading(false);
     }
   }, []);

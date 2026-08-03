@@ -11,8 +11,10 @@
 
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import MemoryStore from "./MemoryStore";
+import MemoryManager from "./MemoryManager";
 import chatHistoryStore from "./ChatHistoryStore";
 import { sanitizeForXml } from "./MemoryManager";
+import { SessionSummarizer } from "./SessionSummarizer";
 import { PROFILE_DIMENSIONS } from "../../types/memory";
 import type { ProfileDimension, DimensionData, UserModelResult } from "../../types/memory";
 import { z } from "zod";
@@ -301,6 +303,60 @@ class ProfileManager {
       sessionCount: model?.sessionCount ?? 0,
       chunkCount: model?.chunkCount ?? 0,
     });
+  }
+
+  /**
+   * Trigger a lightweight session summary on session end.
+   *
+   * Mirrors BackgroundExtractor thresholds (5+ dialog messages, 50+ chars)
+   * so on-session-end and startup backfill use the same bar. Skips sessions
+   * already marked `summaryExtracted` to avoid duplicate work.
+   */
+  async onSessionEnd(sessionId: string): Promise<void> {
+    try {
+      const session = await chatHistoryStore.getSession(sessionId);
+      if (!session || session.context?.summaryExtracted) return;
+
+      const messages = await chatHistoryStore.getMessages(sessionId, 200);
+      const dialogMessages = messages.filter(
+        m => m.role === "user" || m.role === "assistant",
+      );
+      if (dialogMessages.length < 5) {
+        await chatHistoryStore.updateSessionContext(sessionId, {
+          summaryExtracted: true,
+          skipReason: "too_few_messages",
+        });
+        return;
+      }
+
+      const transcript = dialogMessages
+        .map(m => `[${m.role}]: ${(m.content || "").slice(0, 500)}`)
+        .join("\n");
+
+      if (transcript.length < 50) {
+        await chatHistoryStore.updateSessionContext(sessionId, {
+          summaryExtracted: true,
+          skipReason: "too_short",
+        });
+        return;
+      }
+
+      const summary = await SessionSummarizer.summarize(transcript);
+      if (summary.summary && summary.summary.length > 10) {
+        await MemoryManager.addSummary(
+          sessionId,
+          summary.summary,
+          summary.topics,
+          summary.structured,
+        );
+      }
+
+      await chatHistoryStore.updateSessionContext(sessionId, {
+        summaryExtracted: true,
+      });
+    } catch {
+      // Don't block session deletion on summary extraction failures.
+    }
   }
 
   /**

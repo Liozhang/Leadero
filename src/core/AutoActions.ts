@@ -14,6 +14,7 @@ import RetractionAdapter from "./zotero/retractionAdapter";
 import DuplicateAdapter from "./zotero/duplicateAdapter";
 import { executeTool } from "./tool/builtin/registry";
 import { getPref } from "../utils/prefs";
+import { toErrorMessage } from "../utils/error";
 
 interface AutoActionsConfig {
   retractionCheckOnNew: boolean;
@@ -39,6 +40,13 @@ class AutoActions {
   private pendingSyncs: Set<number> = new Set();
   private pendingDupChecks: Set<number> = new Set();
   private pendingCitationResolves: Set<number> = new Set();
+
+  // Failure tracking: per-action consecutive failure counts + last-log timestamps.
+  // Auto-actions must never crash the plugin, but silent failures are still
+  // observable when they persist. We log on the first failure and every 10th
+  // consecutive failure, plus at most once per hour.
+  private failureCounts = new Map<string, number>();
+  private lastFailureLog = new Map<string, number>();
 
   // ---- Lifecycle ----
 
@@ -139,11 +147,36 @@ class AutoActions {
     }, this.config.delay));
   }
 
-  // ---- Execution ----
+  // ---- Execution Helpers ----
+
+  /** Record a failure for an auto-action type and log when the threshold is hit. */
+  private recordFailure(actionKey: string, error: unknown): void {
+    const count = (this.failureCounts.get(actionKey) || 0) + 1;
+    this.failureCounts.set(actionKey, count);
+
+    const now = Date.now();
+    const lastLog = this.lastFailureLog.get(actionKey) || 0;
+    // Log on first failure, every 10th consecutive failure, or at most once per hour.
+    if (count === 1 || count >= 10 || now - lastLog >= 3600_000) {
+      Zotero.debug(
+        `[Leadero AutoActions] ${actionKey}: ${count} failure(s) (last: ${toErrorMessage(error)})`
+      );
+      this.lastFailureLog.set(actionKey, now);
+    }
+  }
+
+  /** Reset failure counters when an action succeeds (called before the try block). */
+  private clearFailureCount(actionKey: string): void {
+    const prev = this.failureCounts.get(actionKey);
+    if (prev) this.failureCounts.delete(actionKey);
+    // Also clear stale log timestamp so the next failure series logs from count=1 again.
+    this.lastFailureLog.delete(actionKey);
+  }
 
   private async executeRetractionCheck(itemID: number): Promise<void> {
     this.pendingRetractions.delete(itemID);
     this.timers.delete(`retraction-${itemID}`);
+    this.clearFailureCount("retraction-check");
 
     try {
       const item = await Zotero.Items.getAsync(itemID);
@@ -165,28 +198,30 @@ class AutoActions {
           `AutoActions: "${title}" (DOI: ${doi}) is RETRACTED — ${status.reason || "unknown reason"}`
         );
       }
-    } catch {
-      // Silent fail — auto-actions must never crash the plugin
+    } catch (e) {
+      this.recordFailure("retraction-check", e);
     }
   }
 
   private async executeAnnotationSync(parentID: number): Promise<void> {
     this.pendingSyncs.delete(parentID);
     this.timers.delete(`ann-sync-${parentID}`);
+    this.clearFailureCount("annotation-sync");
 
     try {
       await executeTool.syncAnnotationTagsToParent({
         itemIds: [parentID],
         mode: "add",
       });
-    } catch {
-      // Silent fail
+    } catch (e) {
+      this.recordFailure("annotation-sync", e);
     }
   }
 
   private async executeDuplicateCheck(itemID: number): Promise<void> {
     this.pendingDupChecks.delete(itemID);
     this.timers.delete(`dup-check-${itemID}`);
+    this.clearFailureCount("duplicate-check");
 
     try {
       const item = await Zotero.Items.getAsync(itemID);
@@ -201,14 +236,15 @@ class AutoActions {
           .join(", ");
         Zotero.debug(`AutoActions: possible duplicate for "${title}" — similar: ${others}`);
       }
-    } catch {
-      // Silent fail
+    } catch (e) {
+      this.recordFailure("duplicate-check", e);
     }
   }
 
   private async executeCitationResolve(itemID: number): Promise<void> {
     this.pendingCitationResolves.delete(itemID);
     this.timers.delete(`citation-resolve-${itemID}`);
+    this.clearFailureCount("citation-resolve");
 
     try {
       const item = await Zotero.Items.getAsync(itemID);
@@ -227,8 +263,8 @@ class AutoActions {
           `AutoActions: citation resolve for "${title}" — resolved: ${result.resolvedLocal}, pending: ${result.storedPending}`
         );
       }
-    } catch {
-      // Silent fail — auto-actions must never crash the plugin
+    } catch (e) {
+      this.recordFailure("citation-resolve", e);
     }
   }
 

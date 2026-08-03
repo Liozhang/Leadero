@@ -1,8 +1,7 @@
 
-import type { AgentConfig, RouteBinding } from "./types";
+import type { AgentConfig } from "./types";
 
 const AGENTS_TABLE = "leadero_agents";
-const ROUTES_TABLE = "leadero_routes";
 const SCHEMA_VERSION = 3;
 
 export async function initialize(): Promise<void> {
@@ -27,19 +26,10 @@ export async function initialize(): Promise<void> {
           updated_at INTEGER NOT NULL
         )`,
       );
-      await Zotero.DB.queryAsync(
-        `CREATE TABLE IF NOT EXISTS ${ROUTES_TABLE} (
-          id TEXT PRIMARY KEY,
-          data TEXT NOT NULL,
-          priority INTEGER DEFAULT 0,
-          updated_at INTEGER NOT NULL
-        )`,
-      );
 
-      // Schema upgrade: clear stale agents/routes so they get re-seeded
+      // Schema upgrade: clear stale agents so they get re-seeded
       if (currentVersion > 0 && currentVersion < SCHEMA_VERSION) {
         await Zotero.DB.queryAsync(`DELETE FROM ${AGENTS_TABLE}`);
-        await Zotero.DB.queryAsync(`DELETE FROM ${ROUTES_TABLE}`);
       }
 
       await Zotero.DB.queryAsync(
@@ -107,44 +97,4 @@ export async function getAgentCount(): Promise<number> {
     `SELECT COUNT(*) as count FROM ${AGENTS_TABLE}`,
   );
   return rows?.[0]?.count ?? 0;
-}
-
-// ==================== Route CRUD ====================
-
-export async function listBindings(): Promise<RouteBinding[]> {
-  const rows = await (Zotero.DB as any).queryAsync(
-    `SELECT data FROM ${ROUTES_TABLE} ORDER BY priority DESC, updated_at DESC`,
-  );
-  return (rows || []).map((r: any) => JSON.parse(r.data)).filter(Boolean);
-}
-
-export async function getBinding(id: string): Promise<RouteBinding | null> {
-  const rows = await (Zotero.DB as any).queryAsync(
-    `SELECT data FROM ${ROUTES_TABLE} WHERE id = ?`,
-    [id],
-  );
-  if (!rows?.length) return null;
-  try {
-    return JSON.parse(rows[0].data);
-  } catch {
-    return null;
-  }
-}
-
-export async function saveBinding(binding: RouteBinding, priority: number = 0): Promise<void> {
-  const data = JSON.stringify(binding);
-  const now = Date.now();
-  await (Zotero.DB as any).queryAsync(
-    `INSERT OR REPLACE INTO ${ROUTES_TABLE} (id, data, priority, updated_at)
-     VALUES (?, ?, ?, ?)`,
-    [binding.id, data, priority, now],
-  );
-}
-
-export async function removeBinding(id: string): Promise<boolean> {
-  const result = await (Zotero.DB as any).queryAsync(
-    `DELETE FROM ${ROUTES_TABLE} WHERE id = ?`,
-    [id],
-  );
-  return result?.changes > 0;
 }

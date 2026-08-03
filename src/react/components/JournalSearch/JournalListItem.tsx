@@ -53,7 +53,11 @@ export function JournalListItemView({ item, countKind, onClick }: JournalListIte
           )}
           {item.cassIsTop && <span className="journal-top-badge">★</span>}
           {item.warningLevel && <span className="journal-risk-badge is-warning">{getString('journal-warning-label')}</span>}
-          {item.isPredatory && <span className="journal-risk-badge is-predatory">{getString('journal-predatory-label')}</span>}
+          {item.isPredatory && (
+            <span className="journal-risk-badge is-predatory" title={getString('journal-predatory-data-year')}>
+              {getString('journal-predatory-label')}
+            </span>
+          )}
         </span>
       </div>
       <div className="journal-list-item-meta">

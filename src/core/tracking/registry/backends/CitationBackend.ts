@@ -31,7 +31,18 @@ export class CitationBackend implements UnifiedBackend {
 
       const url = `https://api.semanticscholar.org/graph/v1/paper/${encodeURIComponent(strategy.identifier)}?fields=title,citationCount,year,url`;
       const result = await httpJsonGet(url, headers);
-      if (!result.ok) return null;
+      if (!result.ok) {
+        // Distinguish rate-limit from other failures so the UI can surface it.
+        if (result.status === 429) {
+          return {
+            changed: false,
+            changeType: 'rate_limited',
+            summary: `${entity.name}: Semantic Scholar rate-limited; will retry next cycle`,
+            newCursor: oldCursor,
+          };
+        }
+        return null;
+      }
 
       const paper = JSON.parse(result.body);
       const citationCount: number = paper.citationCount ?? 0;
@@ -55,7 +66,18 @@ export class CitationBackend implements UnifiedBackend {
       }
 
       return { changed: false, changeType: 'content', summary: '', newCursor };
-    } catch {
+    } catch (e: any) {
+      // Distinguish rate-limit in catch block as well (e.g. fetch throws on 429
+      // with some HTTP clients).
+      const status = e?.status || e?.response?.status;
+      if (status === 429) {
+        return {
+          changed: false,
+          changeType: 'rate_limited',
+          summary: `${entity.name}: Semantic Scholar rate-limited; will retry next cycle`,
+          newCursor: oldCursor,
+        };
+      }
       return null;
     }
   }

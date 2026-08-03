@@ -8,12 +8,7 @@
  * 4. Default agent (fallback)
  */
 
-import type {
-  AgentConfig,
-  RouteBinding,
-  RouteInput,
-  ResolvedRoute,
-} from "./types";
+import type { AgentConfig } from "./types";
 import * as AgentStore from "./AgentStore";
 import SoulManager from "../soul/SoulManager";
 import { getPrefDynamic } from "../../utils/prefs";
@@ -159,7 +154,6 @@ const PRESET_TOOLS_MAP: Record<string, readonly string[]> = {
 
 class AgentRouter {
   private agents: Map<string, AgentConfig> = new Map();
-  private bindings: RouteBinding[] = [];
   private defaultAgent: AgentConfig | null = null;
   private initialized = false;
 
@@ -189,8 +183,6 @@ class AgentRouter {
         this.defaultAgent = agent;
       }
     }
-
-    this.bindings = await AgentStore.listBindings();
 
     // Fallback: first agent becomes default if none marked
     if (!this.defaultAgent && this.agents.size > 0) {
@@ -245,7 +237,6 @@ class AgentRouter {
 
   destroy(): void {
     this.agents.clear();
-    this.bindings = [];
     this.defaultAgent = null;
     this.initialized = false;
   }
@@ -309,82 +300,6 @@ class AgentRouter {
   /** List agents visible to users (excludes system-level agents like default, user-memory). */
   listUserAgents(): AgentConfig[] {
     return Array.from(this.agents.values()).filter((a) => a.level !== "system");
-  }
-
-  // ==================== Binding CRUD ====================
-
-  async addBinding(binding: RouteBinding, priority?: number): Promise<void> {
-    await AgentStore.saveBinding(binding, priority);
-    await this.reload();
-  }
-
-  async removeBinding(id: string): Promise<void> {
-    await AgentStore.removeBinding(id);
-    this.bindings = this.bindings.filter((b) => b.id !== id);
-  }
-
-  listBindings(): RouteBinding[] {
-    return [...this.bindings];
-  }
-
-  // ==================== Route Resolution ====================
-
-  // NOTE (2026-08 audit): resolve() is currently DEAD CODE — no production
-  // caller invokes it. Runtime agent selection is hardcoded in
-  // src/bridge/handlers/sendMessage.ts (resolveRoutingConfig), which only
-  // auto-routes reader-copilot in sidebar-with-item mode; all other souls
-  // require manual selection. The 6 seeded RouteBindings below are persisted
-  // and exposed read-only via LeaderoAPI.listBindings() for display, but
-  // their priority/command/context matching is never evaluated at runtime.
-  //
-  // Wiring resolve() into sendMessage is non-trivial: the command matcher
-  // uses includes() on raw message text, which would mis-route any free-text
-  // containing keywords like "tags"/"health"/"compare". Proper wiring needs
-  // slash-command gating first. See research-lifecycle-audit.md §3.1 and
-  // research-lifecycle-implementation-guide.md WS4.
-  resolve(input: RouteInput): ResolvedRoute {
-    // 1. Command keyword match (highest priority)
-    if (input.command) {
-      const cmd = input.command.toLowerCase().trim();
-      for (const binding of this.bindings) {
-        if (binding.match.command) {
-          const keywords = binding.match.command
-            .toLowerCase()
-            .split(",")
-            .map((k) => k.trim());
-          if (keywords.some((kw) => cmd.startsWith(kw) || cmd.includes(kw))) {
-            const agent = this.agents.get(binding.agentId);
-            if (agent) {
-              return { agentId: agent.id, agent, matchedBy: "binding.command" };
-            }
-          }
-        }
-      }
-    }
-
-    // 2. Context match
-    if (input.context) {
-      for (const binding of this.bindings) {
-        if (binding.match.context === input.context) {
-          const agent = this.agents.get(binding.agentId);
-          if (agent) {
-            return { agentId: agent.id, agent, matchedBy: "binding.context" };
-          }
-        }
-      }
-    }
-
-    // 4. Default agent
-    if (this.defaultAgent) {
-      return {
-        agentId: this.defaultAgent.id,
-        agent: this.defaultAgent,
-        matchedBy: "default",
-      };
-    }
-
-    // Should never reach here if properly initialized
-    throw new Error("No agent available - router not initialized");
   }
 
   // ==================== Private ====================
@@ -907,70 +822,6 @@ class AgentRouter {
         createdAt: now,
         updatedAt: now,
       });
-    }
-
-    // === RouteBindings ===
-    const defaultBindings: Array<{ binding: RouteBinding; priority: number }> =
-      [
-        {
-          binding: {
-            id: "route-reader",
-            agentId: "reader-copilot",
-            comment: "Reader context → reader copilot agent",
-            match: { context: "reader" },
-          },
-          priority: 20,
-        },
-        {
-          binding: {
-            id: "route-collection",
-            agentId: "synthesis-agent",
-            comment: "Collection context → cross-paper analyst",
-            match: { context: "collection" },
-          },
-          priority: 15,
-        },
-        {
-          binding: {
-            id: "route-command-synthesis",
-            agentId: "synthesis-agent",
-            comment: "qa/compare commands → cross-paper analyst",
-            match: { command: "qa,compare,cross-paper" },
-          },
-          priority: 20,
-        },
-        {
-          binding: {
-            id: "route-command-digest",
-            agentId: "digest-agent",
-            comment:
-              "digest/synthesize/cluster commands → annotation synthesizer",
-            match: { command: "digest,synthesize,cluster" },
-          },
-          priority: 20,
-        },
-        {
-          binding: {
-            id: "route-command-organization",
-            agentId: "organization-master",
-            comment: "Organization keywords → Organization Master",
-            match: { command: "organize,cleanup,health,duplicates,tags" },
-          },
-          priority: 20,
-        },
-        {
-          binding: {
-            id: "route-chat",
-            agentId: "default",
-            comment: "Chat panel → default soul",
-            match: { context: "chat" },
-          },
-          priority: 5,
-        },
-      ];
-
-    for (const { binding, priority } of defaultBindings) {
-      await AgentStore.saveBinding(binding, priority);
     }
 
     // === Datasource Manager preset agent ===

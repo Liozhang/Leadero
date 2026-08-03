@@ -176,12 +176,6 @@ export function buildLeaderoAPI(): LeaderoAPI {
         const result = await AgentRouter.updateAgent(id, patch);
         return !!result;
       },
-      listBindings: async () => {
-        const { default: AgentRouter } =
-          await import("../core/routing/AgentRouter");
-        await AgentRouter.initialize();
-        return AgentRouter.listBindings();
-      },
     },
     research: {
       start: async (config: any, onProgress?: any) => {

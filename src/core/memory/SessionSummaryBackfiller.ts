@@ -1,10 +1,11 @@
 /**
  * Background Extractor — Lightweight session summary extraction for missed sessions.
  *
- * Complements ProfileManager's extraction (which triggers on session end with
- * 15+ messages / 60s duration thresholds). This extractor catches sessions that
- * were missed (e.g., browser crash, plugin restart) by scanning recent sessions
- * that lack a summaryExtracted flag.
+ * Complements ProfileManager.onSessionEnd() (triggered by session deletion
+ * via handleDeleteSession). This extractor catches sessions that were missed
+ * by the on-session-end path (e.g., browser crash, plugin restart, sessions
+ * skipped because they were too short at deletion time) by scanning recent
+ * sessions that lack a summaryExtracted flag.
  *
  * Designed to be called periodically (e.g., on startup or idle).
  */

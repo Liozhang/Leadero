@@ -708,6 +708,7 @@ function resolveRoutingConfig(
   ctx: BridgeContext,
   isReaderWithItem: boolean,
   agentId: string | undefined,
+  content?: string,
 ): {
   allowedTools: string[] | undefined;
   autoApprove: string[] | undefined;
@@ -715,6 +716,28 @@ function resolveRoutingConfig(
   soulId: string | undefined;
   temperature: number | undefined;
 } {
+  const fallback = {
+    allowedTools: undefined,
+    autoApprove: undefined,
+    alwaysConfirm: undefined,
+    soulId: undefined,
+    temperature: undefined,
+  };
+
+  // 1. Slash-command intent routing (gated by leading "/" so free-text like
+  // "please compare these papers" is not mis-routed).
+  if (content) {
+    const cmd = content.trim().split(/\s+/)[0].toLowerCase();
+    if (cmd === "/digest" || cmd === "/synthesize" || cmd === "/cluster") {
+      const cfg = resolveAgentConfig(ctx, "digest-agent");
+      if (cfg) return cfg;
+    } else if (cmd === "/rebuttal") {
+      const cfg = resolveAgentConfig(ctx, "rebuttal-strategist");
+      if (cfg) return cfg;
+    }
+  }
+
+  // 2. Reader-copilot auto-route + manual agent selection
   try {
     const config = resolveAgentConfig(
       ctx,
@@ -732,13 +755,7 @@ function resolveRoutingConfig(
   } catch (e) {
     Zotero.debug("[Leadero] Agent lookup failed: " + e);
   }
-  return {
-    allowedTools: undefined,
-    autoApprove: undefined,
-    alwaysConfirm: undefined,
-    soulId: undefined,
-    temperature: undefined,
-  };
+  return fallback;
 }
 
 /** Save assistant result: content, timeline, progress, title generation. */
@@ -932,7 +949,7 @@ export async function handleSendMessage(
     const isReaderWithItem =
       ctx.isSidebarMode() && finalSessionContext?.itemId && !agentId;
     const { allowedTools, autoApprove, alwaysConfirm, soulId, temperature } =
-      resolveRoutingConfig(ctx, isReaderWithItem, agentId);
+      resolveRoutingConfig(ctx, isReaderWithItem, agentId, content);
 
     // Agent permissions are now pushed/popped inside AgentEngine.execute (stack-
     // based), so sub-agent nesting no longer clobbers the parent's layer.

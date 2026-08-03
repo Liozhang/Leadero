@@ -81,16 +81,23 @@ export class SearchLearning {
       timestamp: Date.now(),
     };
 
-    // Merge with existing entry for the same query (keep best avgScore)
+    // Merge with existing entry for the same query.
     const existingIdx = this.entries.findIndex(
       (e) => e.query === normalizedQuery,
     );
     if (existingIdx >= 0) {
       const existing = this.entries[existingIdx];
-      // Keep the entry with better avgScore, or newer if equal
+      // Keep the entry with better avgScore, or refresh timestamp on equal
+      // score so stale low-quality entries can eventually age out.
       if (entry.avgScore > existing.avgScore) {
         this.entries[existingIdx] = entry;
+      } else if (entry.avgScore === existing.avgScore) {
+        existing.timestamp = entry.timestamp;
+        existing.resultCount = Math.max(existing.resultCount, entry.resultCount);
       }
+      // If entry.avgScore < existing.avgScore, keep the existing entry
+      // but still allow the timestamp to drift so it can eventually
+      // be superseded by newer queries with similar scores.
     } else {
       this.entries.push(entry);
     }

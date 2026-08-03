@@ -97,7 +97,8 @@ export type ChangeType =
   | 'metadata'                   // metadata field changed
   | 'release'                    // GitHub new release
   | 'semantic'                   // llm-detected meaningful change
-  | 'custom';                    // user-defined detector
+  | 'custom'                     // user-defined detector
+  | 'rate_limited';              // backend hit API rate limit (e.g. S2 429)
 
 export type Importance = 'high' | 'medium' | 'low';
 

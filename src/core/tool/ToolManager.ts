@@ -112,6 +112,11 @@ export class ToolManager {
   private _lazyExecTool: ToolExecute | null = null;
   private _lazyFeatureMap: ToolFeatureMap | null = null;
 
+  // Cached embedding availability (null = not yet checked).
+  // Updated asynchronously during initialize(); read synchronously by
+  // isEmbeddingAvailable() which is called from _applyProviderHealth().
+  private _embeddingAvailable: boolean | null = null;
+
   private _resolveExecTool(): ToolExecute {
     if (!this._lazyExecTool) {
       // require() to avoid circular dep with registry module.
@@ -155,6 +160,13 @@ export class ToolManager {
     this.loadWorkflows();
 
     this.initialized = true;
+
+    // Fire-and-forget embedding availability check.
+    // Failures are cached as false so tools annotated with
+    // EMBEDDING_ANNOTATED_TOOL_IDS pick up the fallback notice.
+    this._checkEmbeddingAvailable().catch(() => {
+      this._embeddingAvailable = false;
+    });
   }
 
   // ── Workflow (multi-step workflow) management ──
@@ -573,10 +585,33 @@ export class ToolManager {
 
   /**
    * Check whether an embedding model is available.
+   * Returns a cached result; null means the async check has not completed yet
+   * and is treated as false (safe default — tools get fallback notice).
    */
   private isEmbeddingAvailable(): boolean {
+    return this._embeddingAvailable ?? false;
+  }
+
+  /**
+   * Asynchronously verify that the configured local embedding model is
+   * actually downloaded and usable. Called from initialize() so the result
+   * is available shortly after startup; subsequent toAITools() / toReadOnlyTools()
+   * calls pick up the cached value.
+   */
+  private async _checkEmbeddingAvailable(): Promise<boolean> {
     const mode = (getPrefDynamic("embedding.mode") as string) || "local";
-    return mode === "local";
+    if (mode !== "local") {
+      this._embeddingAvailable = false;
+      return false;
+    }
+    try {
+      const { default: downloadMgr } = await import("../embedding/ModelDownloadManager");
+      const modelName = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
+      this._embeddingAvailable = await downloadMgr.isModelDownloaded(modelName);
+    } catch {
+      this._embeddingAvailable = false;
+    }
+    return this._embeddingAvailable;
   }
 
   /**

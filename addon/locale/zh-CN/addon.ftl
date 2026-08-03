@@ -1851,6 +1851,7 @@ journal-is-top-label = 顶刊
 journal-minor-categories-label = 小类
 journal-warning-label = 国际预警
 journal-predatory-label = 掠夺性
+journal-predatory-data-year = Beall's 列表截止：2017 年 1 月
 journal-works-count-label = 发文量
 journal-h5-index-label = h5 指数
 journal-library-count-label = 库内篇数
@@ -3055,7 +3056,7 @@ hub-settings-instutional-status-out = 未登录
 hub-settings-instutional-login-failed = 登录失败：{ $reason }
 
 # === Hub Settings Part B2: section 标题 + 缺失 key ===
-hub-settings-section-opendataloader-pdf = OpenDataLoader PDF
+hub-settings-section-opendataloader-pdf = OpenDataLoader PDF 解析器
 hub-settings-section-auto-analysis = 自动分析
 hub-settings-section-auto-scan = 自动扫描
 hub-settings-section-auto-actions = 自动动作

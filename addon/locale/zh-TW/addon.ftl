@@ -3043,7 +3043,7 @@ hub-settings-instutional-status-out = 未登入
 hub-settings-instutional-login-failed = 登入失敗：{ $reason }
 
 # === Hub Settings Part B2: section 標題 + 缺失 key ===
-hub-settings-section-opendataloader-pdf = OpenDataLoader PDF
+hub-settings-section-opendataloader-pdf = OpenDataLoader PDF 解析器
 hub-settings-section-auto-analysis = 自動分析
 hub-settings-section-auto-scan = 自動掃描
 hub-settings-section-auto-actions = 自動動作

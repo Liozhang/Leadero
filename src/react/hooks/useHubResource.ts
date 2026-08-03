@@ -65,9 +65,16 @@ export function useHubResource<T = any>(
   // mountedRef: skip the first isActive transition (mount effect already fired).
   const mountedRef = useRef(false);
 
+  // initialMountRef: only flash the loading spinner on the very first mount.
+  // Keep-alive re-activations and explicit retries should silently refresh
+  // in the background when data already exists.
+  const initialMountRef = useRef(true);
+
   const refresh = useCallback(async () => {
     const myId = ++reqIdRef.current;
-    setLoading(true);
+    if (initialMountRef.current) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const fn = transport === 'bridge' ? bridgeRequest<T> : hubRequest<T>;
@@ -79,9 +86,12 @@ export function useHubResource<T = any>(
       setData(null);
       setError(toErrorMessage(e));
     } finally {
-      if (myId === reqIdRef.current) setLoading(false);
+      if (myId === reqIdRef.current) {
+        if (initialMountRef.current) initialMountRef.current = false;
+        setLoading(false);
+      }
     }
-  }, [rpcMethod, payload, timeoutMs]);
+  }, [rpcMethod, payload, timeoutMs, transport]);
 
   // Mount: fetch once.
   useEffect(() => {

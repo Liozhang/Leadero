@@ -8,6 +8,7 @@ import appStateManager from "../state/AppStateManager";
 // Souls that are hidden from the user-facing selector (system utility souls).
 const HIDDEN_SOUL_IDS = new Set([
   "user-memory",
+  "interrogator",
 ]);
 
 /** Fallback default soul used when no preset default.md is found. */
