@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import type { HubFunc } from "./hubTypes";
 import { GraphPane } from "./GraphPane";
 import { SearchPane } from "./SearchPane";
@@ -8,6 +7,7 @@ import { FollowingPane } from "./FollowingPane";
 import { BrainPane } from "./BrainPane";
 import { HomePane } from "./HomePane";
 import { SettingsPane } from "./SettingsPane";
+import { ChatDashboard } from "./ChatDashboard";
 import ErrorBoundary from "../ui/ErrorBoundary";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 
@@ -27,23 +27,9 @@ export function HubMainArea({
   // mounted Set + effect 由 useKeepAlive hook 统一提供。
   const { mounted } = useKeepAlive<HubFunc>(func);
 
-  // Focus management: when func changes, move focus into the newly active pane.
-  // This helps keyboard users who would otherwise be stuck on the TabBar.
-  const activeSlotRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // Only auto-focus if focus is currently outside the main area (e.g., on TabBar).
-    // Don't steal focus if the user is already interacting within a pane.
-    const slot = activeSlotRef.current;
-    if (slot && !slot.contains(document.activeElement)) {
-      slot.focus({ preventScroll: true });
-    }
-  }, [func]);
-
   const slot = (active: boolean, children: React.ReactNode) => (
     <div
       className={`hub-pane-slot${active ? " is-active" : ""}`}
-      ref={active ? activeSlotRef : undefined}
-      tabIndex={-1}
       style={{ display: active ? "flex" : "none" }}
     >
       <ErrorBoundary>{children}</ErrorBoundary>
@@ -93,6 +79,11 @@ export function HubMainArea({
           )}
         {mounted.has("brain") &&
           slot(func === "brain", <BrainPane isActive={func === "brain"} />)}
+        {mounted.has("chat") &&
+          slot(
+            func === "chat",
+            <ChatDashboard />,
+          )}
         {mounted.has("settings") &&
           slot(
             func === "settings",

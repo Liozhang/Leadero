@@ -352,7 +352,7 @@ export function SettingsPane({
         return (
           <>
             {before}
-            <mark className="settings-highlight">{match}</mark>
+            <mark className="hub-settings-highlight">{match}</mark>
             {after}
           </>
         );

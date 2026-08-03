@@ -165,28 +165,6 @@
   align-items: center;
 }
 
-/* ─── Status badge ─── */
-.leadero-root .tracking-status-badge {
-  display: inline-block;
-  padding: var(--space-0-5) var(--space-2);
-  border-radius: var(--radius-xs);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-}
-.leadero-root .tracking-status-badge.active {
-  color: var(--accent-green-dark);
-}
-.leadero-root .tracking-status-badge.paused {
-  color: var(--fill-secondary);
-}
-.leadero-root .tracking-status-badge.error {
-  color: var(--accent-red-strong);
-}
-.leadero-root .tracking-status-badge.checking {
-  color: var(--accent-blue-dark);
-}
 
 /* ─── Card action buttons ─── */
 .leadero-root .tracking-card-action-btn,

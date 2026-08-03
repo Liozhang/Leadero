@@ -21,6 +21,7 @@ import ErrorBanner from '../ui/ErrorBanner';
 import ErrorBoundary from '../ui/ErrorBoundary';
 import { RssIconSvg, ClockIconSvg } from '../../utils/icons';
 import type { EnrichedTrackedItem } from '../../../types/tracking';
+import '../../content/chat/react/leadero-tracking.css';
 
 export const TrackingDashboard: React.FC<{ isActive?: boolean; embeddedView?: 'list' | 'changelog' }> = ({ isActive = true, embeddedView }) => {
   const [view, setView] = useState<'list' | 'changelog' | 'detail'>('list');
@@ -109,7 +110,7 @@ export const TrackingDashboard: React.FC<{ isActive?: boolean; embeddedView?: 'l
   if (error && view === 'list') {
     return (
       <ErrorBoundary>
-        <div className="tracking-dashboard" data-window="">
+        <div className="tracking-dashboard" >
           <div className="tracking-header">
             <div className="tracking-header-title">
               {getString('tracking-title')}

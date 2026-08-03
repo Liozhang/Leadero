@@ -7,8 +7,7 @@
  *   - CommandPalette：渲染 ⌘K 浮层（paletteCommands()）
  *
  * search 是文献检索的核心能力（本地库语义检索 + 外部库导入 + 期刊指标），
- * 必须有持久可见的一级导航入口——隐藏入口（⌘K）对新用户不可发现，对最基本
- * 的功能不可接受。故 search 与 graph/brain 同列探索组。
+ * 与 graph/brain 同列探索组，同时出现在左侧导航和命令面板。
  *
  * @module react/components/Hub/hubCommands
  */
@@ -25,6 +24,7 @@ import {
   RssIconSvg,
   BarChartIconSvg,
   SettingsIconSvg,
+  MessageIconSvg,
 } from '../../utils/icons';
 
 type IconType = React.ComponentType<React.SVGProps<SVGSVGElement>>;
@@ -57,6 +57,7 @@ export const HUB_COMMANDS: HubCommand[] = [
   // 行动模式：产出与追踪
   { func: 'research', labelKey: 'hub-tab-research', icon: FlaskIconSvg, groupKey: 'hub-nav-mode-work' },
   { func: 'following', labelKey: 'hub-tab-following', icon: RssIconSvg, groupKey: 'hub-nav-mode-work' },
+  { func: 'chat', labelKey: 'hub-tab-chat', icon: MessageIconSvg, groupKey: 'hub-nav-mode-work' },
   // 设置：底部独立区（无分组标题）
   { func: 'settings', labelKey: 'hub-tab-settings', icon: SettingsIconSvg },
 ];

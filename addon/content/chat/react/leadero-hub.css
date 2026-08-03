@@ -63,11 +63,6 @@
    adjust container-level properties (padding, height). Tab active/hover
    styling comes from the shared .leadero-tabbar--underline selectors. */
 
-/* ==================== Functional Tabs ==================== */
-/* Hub top-level tabs: left-aligned (matches sub-tabs below). */
-.leadero-root .hub-functabs {
-  border-bottom: 1px solid var(--fill-quinary);
-}
 
 /* ==================== Body + Sidebar ==================== */
 .leadero-root .hub-body {
@@ -662,6 +657,13 @@
   background: transparent;
 }
 
+/* ResearchPane "New Research" entry bar */
+.leadero-root .hub-research-newbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
 /* Hub 内研究报告：让 report 参与 flex 高度传播，content 区独立滚动，
  * 底部操作按钮始终可达。独立 ResearchDashboard 窗口不受影响（其父级已有 overflow-y:auto）。 */
 /* report 根容器在 Hub 里需自带 padding（独立窗口靠 research-dash-content 提供），
@@ -1124,20 +1126,13 @@
   min-width: 0;
   padding: var(--space-4) var(--page-content-padding);
 }
-/* 嵌套的 .tracking-dashboard（TargetList/ChangeLogView 内部自带的壳）需要清零
-   padding/height/background，避免与 TrackingDashboard 外层壳叠加导致内容双倍内缩。 */
-.leadero-root .hub-following-pane .tracking-dashboard .tracking-dashboard {
-  padding: 0;
-  height: auto;
-  background: transparent;
-}
 
 /* 隐藏 tracking-header 的标题文案（tracking-header-title），保留操作按钮区
    （tracking-header-actions：list 视图 refresh；detail 视图 back / check / pause / delete）。
    不能整体 display:none（原 bug：detail 视图返回+操作按钮一并消失，用户卡死在详情页）。
    只藏 title，header 加 space-between 让 actions 靠右对齐。Hub-scoped，不影响独立 Tracking 窗口。 */
 .leadero-root .hub-following-pane .tracking-header {
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 .leadero-root .hub-following-pane .tracking-header-title {
   display: none;
@@ -1791,6 +1786,11 @@
 }
 
 .leadero-root .hub-settings-search:focus-within {
+  border-color: var(--leadero-brand);
+  box-shadow: 0 0 0 3px var(--leadero-brand-bg);
+}
+
+.leadero-root .hub-settings-search.has-input {
   border-color: var(--leadero-brand);
   box-shadow: 0 0 0 3px var(--leadero-brand-bg);
 }
@@ -3076,4 +3076,180 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 360px;
+}
+
+
+/* ── Chat Pane (in-Hub Chat func) ── */
+.leadero-root .hub-chat-pane {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.leadero-root .hub-chat-pane .leadero-chat-root,
+.leadero-root .hub-chat-pane .leadero-sidebar {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border: none;
+}
+
+/* ── ChatDashboard (Chat func layout) ── */
+.leadero-root .hub-chat-dashboard {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  gap: 1px;
+  background: var(--fill-quaternary);
+}
+.leadero-root .hub-chat-dashboard-left {
+  flex: 0 0 40%;
+  min-width: 320px;
+  max-width: 560px;
+  overflow: hidden;
+  background: var(--fill-primary-bg);
+  display: flex;
+  flex-direction: column;
+}
+.leadero-root .hub-chat-dashboard-left .leadero-chat-root,
+.leadero-root .hub-chat-dashboard-left .leadero-sidebar {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border: none;
+}
+.leadero-root .hub-chat-dashboard-right {
+  flex: 1 1 60%;
+  overflow: hidden;
+  background: var(--fill-primary-bg);
+  display: flex;
+  flex-direction: column;
+}
+
+/* DashboardPanel */
+.leadero-root .hub-dashboard-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+.leadero-root .hub-dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--fill-quaternary);
+  flex-shrink: 0;
+}
+.leadero-root .hub-dashboard-title {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-dashboard-source {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  font-family: var(--font-mono);
+}
+.leadero-root .hub-dashboard-content {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-3);
+}
+.leadero-root .hub-dashboard-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--fill-tertiary);
+  font-size: var(--text-sm);
+  text-align: center;
+  padding: var(--space-6);
+}
+.leadero-root .hub-dashboard-graph {
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+}
+.leadero-root .hub-dashboard-graph canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+.leadero-root .hub-dashboard-paper-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.leadero-root .hub-dashboard-paper-title {
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--fill-primary);
+  margin: 0;
+}
+.leadero-root .hub-dashboard-paper-summary {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  line-height: var(--leading-normal);
+}
+.leadero-root .hub-dashboard-paper-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.leadero-root .hub-dashboard-metric-chip {
+  font-size: var(--text-xs);
+  padding: 2px var(--space-1-5);
+  background: var(--fill-secondary-bg);
+  border-radius: var(--radius-sm);
+  color: var(--fill-primary);
+  font-variant-numeric: tabular-nums;
+}
+.leadero-root .hub-dashboard-open-item {
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--accent-blue);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--accent-blue);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.leadero-root .hub-dashboard-open-item:hover {
+  background: var(--accent-blue-bg);
+}
+.leadero-root .hub-dashboard-gap-stats {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  padding: var(--space-2) var(--space-3);
+  background: var(--fill-secondary-bg);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-2);
+}
+.leadero-root .hub-dashboard-gap-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+.leadero-root .hub-dashboard-gap-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding: var(--space-1-5) var(--space-2);
+  border: 1px solid var(--fill-quaternary);
+  border-radius: var(--radius-md);
+}
+.leadero-root .hub-dashboard-gap-type {
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent-orange);
+  text-transform: uppercase;
+}
+.leadero-root .hub-dashboard-gap-desc {
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
 }

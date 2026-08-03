@@ -33,7 +33,16 @@ export const ErrorBanner: React.FC<ErrorBannerProps> = ({
   <div
     className={`leadero-error-banner${onDismiss ? ' leadero-error-banner-dismissible' : ''}${onRetry ? ' leadero-error-banner-retryable' : ''}${className ? ` ${className}` : ''}`}
     role="alert"
-    {...(onDismiss ? { onClick: onDismiss } : {})}
+    {...(onDismiss ? {
+      tabIndex: 0,
+      onClick: onDismiss,
+      onKeyDown: (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onDismiss();
+        }
+      }
+    } : {})}
   >
     <span className="leadero-error-banner-message">{message}</span>
     {onRetry && (

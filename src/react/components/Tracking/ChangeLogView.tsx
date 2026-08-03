@@ -91,7 +91,7 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
   };
 
   return (
-    <div className="tracking-dashboard" data-window="">
+    <div className="tracking-dashboard" >
       <div className="tracking-header">
         <div className="tracking-header-title">{getString('tracking-tab-changelog')}</div>
       </div>

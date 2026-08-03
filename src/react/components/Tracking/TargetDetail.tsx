@@ -172,7 +172,7 @@ export const TargetDetail: React.FC<Props> = ({
 
   if (loading) {
     return (
-      <div className="tracking-dashboard" data-window="">
+      <div className="tracking-dashboard" >
         <div className="tracking-header">
           <Button variant="ghost" size="compact" onClick={onBack}>
             <Icon name="arrowLeft" /> {getString("btn-back")}
@@ -189,7 +189,7 @@ export const TargetDetail: React.FC<Props> = ({
 
   if (error && !target) {
     return (
-      <div className="tracking-dashboard" data-window="">
+      <div className="tracking-dashboard" >
         <div className="tracking-header">
           <Button variant="ghost" size="compact" onClick={onBack}>
             <Icon name="arrowLeft" /> {getString("btn-back")}
@@ -212,7 +212,7 @@ export const TargetDetail: React.FC<Props> = ({
   const changeCount = target.changeCount ?? 0;
 
   return (
-    <div className="tracking-dashboard tracking-detail" data-window="">
+    <div className="tracking-dashboard tracking-detail" >
       <div className="tracking-header">
         <Button variant="ghost" size="compact" onClick={onBack}>
           <Icon name="arrowLeft" /> {getString("btn-back")}

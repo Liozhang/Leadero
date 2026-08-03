@@ -95,7 +95,7 @@ export function onBackendEvent(
 export async function bridgeRequest<T = any>(
   method: string,
   payload?: any,
-  timeoutMs?: number,
+  timeoutMs: number = 10000,
 ): Promise<T | null> {
   const bridge = getBridge();
   if (!bridge) return null;

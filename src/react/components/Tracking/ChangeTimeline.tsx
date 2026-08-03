@@ -102,9 +102,6 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
       <div className="tracking-timeline">
         {events.map((ev) => {
           const isUnread = !ev.read;
-          const titleText = ev.fieldChanges && ev.fieldChanges.length > 0
-            ? ev.fieldChanges.map((fc) => fc.field).join(', ')
-            : '';
           return (
             <div
               key={ev.id}
@@ -115,10 +112,6 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
 
               {/* Content */}
               <div className="tracking-timeline-content">
-                {titleText && (
-                  <div className="tracking-timeline-title">{titleText}</div>
-                )}
-
                 {ev.fieldChanges && ev.fieldChanges.length > 0 && (
                   <div className="tracking-timeline-desc">
                     {ev.fieldChanges.map((fc) => `${fc.field}: ${fc.from} -> ${fc.to}`).join('; ')}

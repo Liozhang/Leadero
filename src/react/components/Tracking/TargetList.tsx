@@ -112,7 +112,7 @@ export const TargetList: React.FC<Props> = ({
   };
 
   return (
-    <div className="tracking-dashboard" data-window="">
+    <div className="tracking-dashboard" >
       <div className="tracking-header">
         <div className="tracking-header-title">
           {getString("tracking-title")}
