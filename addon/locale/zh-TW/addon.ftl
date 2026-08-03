@@ -316,6 +316,16 @@ progress-failed-with-name = { $name } 失敗: { $error }
 progress-duration = { $minutes }分{ $seconds }秒
 progress-duration-seconds = { $seconds }秒
 task-executing = 正在執行任務: { $title }
+taskcontext-title = 研究情境
+taskcontext-create = 新建情境
+taskcontext-label-placeholder = 你在做什麼？
+taskcontext-scale = 尺度
+taskcontext-scale-ephemeral = 即興
+taskcontext-scale-short = 短期任務
+taskcontext-scale-reusable = 可複用流程
+taskcontext-scale-long = 長期專案
+taskcontext-close = 關閉情境
+taskcontext-empty = 沒有活躍的研究情境。建立一個來歸組相關的文獻、筆記和會話。
 
 # Cron Presets
 cron-preset-daily-summary-name = 每日閱讀總結
@@ -1460,6 +1470,8 @@ mermaid-tooltip-download-svg = 下載 SVG 檔案
 # Agent Run
 btn-open = 開啟
 btn-show-more-results = 顯示更多 { $count } 筆結果
+metrics-title = 關鍵指標
+metrics-empty = 未在此文獻中找到可量化的指標。
 chat-status-generating = 產生中
 
 # Argument Display
@@ -2139,10 +2151,20 @@ research-warnings-title = { $count } 個警告
 
 # Evidence Map 分頁 (CompletedResearchView + EvidenceMapTab)
 research-report-tab-evidence-map = 證據圖
+research-report-tab-hypothesis = 假設
+research-hypothesis-empty = 本研究未記錄假設樹。
+research-hypothesis-summary = 探索了 { $total } 個假設（{ $forks } 個分叉）：{ $active } 個活躍，{ $completed } 個完成，{ $abandoned } 個放棄。
+research-hypothesis-status-active = 活躍
+research-hypothesis-status-completed = 完成
+research-hypothesis-status-abandoned = 放棄
+research-hypothesis-evidence = { $count } 條證據連結
 research-evidence-map-empty = 本次研究未收集到任何證據條目。
 research-evidence-map-stat-entries = 證據條目
 research-evidence-map-stat-linked = 已關聯條目
 research-evidence-map-warnings-title = 警告
+research-evidence-map-coverage-title = 維度覆蓋
+research-evidence-map-coverage-ratio = 覆蓋 { $covered }/{ $total } 個維度（{ $pct }%）
+research-evidence-map-coverage-below-threshold = · 低於 { $pct }% 閾值
 
 # 語義進度方向提示 (ActiveResearchView)
 research-direction-on_track = 在軌
@@ -2204,6 +2226,20 @@ brain-no-extractions = 暫無知識提取記錄
 brain-browse-all = 瀏覽所有概念
 brain-concepts-title = 概念瀏覽
 brain-concepts-desc = 搜尋和瀏覽已提取的學術概念
+brain-coverage-title = 知識覆蓋熱力圖
+brain-coverage-summary = { $domains } 個領域 · { $concepts } 個概念
+brain-coverage-unified-summary = { $concepts } 個概念 · { $entities } 個實體
+brain-coverage-total = 合計
+brain-coverage-discovery-title = 領域實體
+brain-coverage-discovery-legend = 每個研究領域的實體覆蓋（按類型）。空白格 = 尚未追蹤實體。
+brain-coverage-citation-title = 引用網路
+brain-coverage-citation-cites = { $count } 條引用
+brain-coverage-citation-cited-by = { $count } 條被引
+brain-coverage-citation-similar = { $count } 條相似
+brain-coverage-citation-legend = 採樣的 { $sampled } 篇中 { $items } 篇有引用關係。數字低 = 執行引用追蹤以構建網路。
+brain-coverage-legend = 顏色越深表示概念越多。空白格標記知識邊界——你尚未探索的區域。
+brain-coverage-empty = 尚未提取概念。對文獻執行 brain-extract-concepts 以構建知識庫。
+brain-coverage-load-failed = 載入覆蓋資料失敗。
 brain-all-domains = 全部領域
 brain-no-concepts = 暫無概念
 brain-no-concepts-desc = 在對話中使用「提取論文知識」或讓 Agent 自動學習來積累學術概念

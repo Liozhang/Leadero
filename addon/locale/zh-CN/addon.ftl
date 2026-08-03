@@ -319,6 +319,16 @@ progress-failed-with-name = { $name } 失败: { $error }
 progress-duration = { $minutes }分{ $seconds }秒
 progress-duration-seconds = { $seconds }秒
 task-executing = 正在执行任务: { $title }
+taskcontext-title = 研究上下文
+taskcontext-create = 新建上下文
+taskcontext-label-placeholder = 你在做什么？
+taskcontext-scale = 尺度
+taskcontext-scale-ephemeral = 即兴
+taskcontext-scale-short = 短期任务
+taskcontext-scale-reusable = 可复用流程
+taskcontext-scale-long = 长期项目
+taskcontext-close = 关闭上下文
+taskcontext-empty = 没有活跃的研究上下文。创建一个来归组相关的文献、笔记和会话。
 
 # Cron Presets
 cron-preset-daily-summary-name = 每日阅读总结
@@ -1472,6 +1482,8 @@ mermaid-tooltip-download-svg = 下载 SVG 文件
 # Agent Run
 btn-open = 打开
 btn-show-more-results = 显示更多 { $count } 条结果
+metrics-title = 关键指标
+metrics-empty = 未在此文献中找到可量化的指标。
 chat-status-generating = 生成中
 
 # Argument Display
@@ -2115,10 +2127,20 @@ research-warnings-title = { $count } 个警告
 
 # Evidence Map 标签页 (CompletedResearchView + EvidenceMapTab)
 research-report-tab-evidence-map = 证据图
+research-report-tab-hypothesis = 假设
+research-hypothesis-empty = 本研究未记录假设树。
+research-hypothesis-summary = 探索了 { $total } 个假设（{ $forks } 个分叉）：{ $active } 个活跃，{ $completed } 个完成，{ $abandoned } 个放弃。
+research-hypothesis-status-active = 活跃
+research-hypothesis-status-completed = 完成
+research-hypothesis-status-abandoned = 放弃
+research-hypothesis-evidence = { $count } 条证据链接
 research-evidence-map-empty = 本次研究未收集到任何证据条目。
 research-evidence-map-stat-entries = 证据条目
 research-evidence-map-stat-linked = 已关联条目
 research-evidence-map-warnings-title = 警告
+research-evidence-map-coverage-title = 维度覆盖
+research-evidence-map-coverage-ratio = 覆盖 { $covered }/{ $total } 个维度（{ $pct }%）
+research-evidence-map-coverage-below-threshold = · 低于 { $pct }% 阈值
 
 # 语义进度方向提示 (ActiveResearchView)
 research-direction-on_track = 在轨
@@ -2180,6 +2202,20 @@ brain-no-extractions = 暂无知识提取记录
 brain-browse-all = 浏览所有概念
 brain-concepts-title = 概念浏览
 brain-concepts-desc = 搜索和浏览已提取的学术概念
+brain-coverage-title = 知识覆盖热力图
+brain-coverage-summary = { $domains } 个领域 · { $concepts } 个概念
+brain-coverage-unified-summary = { $concepts } 个概念 · { $entities } 个实体
+brain-coverage-total = 合计
+brain-coverage-discovery-title = 领域实体
+brain-coverage-discovery-legend = 每个研究领域的实体覆盖（按类型）。空白格 = 尚未追踪实体。
+brain-coverage-citation-title = 引用网络
+brain-coverage-citation-cites = { $count } 条引用
+brain-coverage-citation-cited-by = { $count } 条被引
+brain-coverage-citation-similar = { $count } 条相似
+brain-coverage-citation-legend = 采样的 { $sampled } 篇中 { $items } 篇有引用关系。数字低 = 运行引用追踪以构建网络。
+brain-coverage-legend = 颜色越深表示概念越多。空白格标记知识边界——你尚未探索的区域。
+brain-coverage-empty = 尚未提取概念。对文献运行 brain-extract-concepts 以构建知识库。
+brain-coverage-load-failed = 加载覆盖数据失败。
 brain-all-domains = 全部领域
 brain-no-concepts = 暂无概念
 brain-no-concepts-desc = 在对话中使用"提取论文知识"或让 Agent 自动学习来积累学术概念

@@ -323,6 +323,16 @@ progress-failed-with-name = { $name } failed: { $error }
 progress-duration = { $minutes }m { $seconds }s
 progress-duration-seconds = { $seconds }s
 task-executing = Executing task: { $title }
+taskcontext-title = Research Contexts
+taskcontext-create = New context
+taskcontext-label-placeholder = What are you working on?
+taskcontext-scale = Scale
+taskcontext-scale-ephemeral = Ephemeral
+taskcontext-scale-short = Short task
+taskcontext-scale-reusable = Reusable flow
+taskcontext-scale-long = Long project
+taskcontext-close = Close context
+taskcontext-empty = No active research contexts. Create one to group related items, notes, and sessions.
 
 # Cron Presets
 cron-preset-daily-summary-name = Daily Reading Summary
@@ -1498,6 +1508,8 @@ mermaid-tooltip-download-svg = Download SVG file
 # Agent Run
 btn-open = Open
 btn-show-more-results = Show { $count } more results
+metrics-title = Key Metrics
+metrics-empty = No quantitative metrics found in this paper.
 chat-status-generating = Generating
 
 # Argument Display
@@ -2144,10 +2156,20 @@ research-warnings-title = { $count ->
 
 # Evidence Map tab (CompletedResearchView + EvidenceMapTab)
 research-report-tab-evidence-map = Evidence Map
+research-report-tab-hypothesis = Hypotheses
+research-hypothesis-empty = No hypothesis tree was recorded for this research.
+research-hypothesis-summary = { $total } hypotheses explored ({ $forks } forks): { $active } active, { $completed } completed, { $abandoned } abandoned.
+research-hypothesis-status-active = Active
+research-hypothesis-status-completed = Completed
+research-hypothesis-status-abandoned = Abandoned
+research-hypothesis-evidence = { $count } evidence link(s)
 research-evidence-map-empty = No evidence entries were collected for this research.
 research-evidence-map-stat-entries = Evidence entries
 research-evidence-map-stat-linked = Linked to items
 research-evidence-map-warnings-title = Warnings
+research-evidence-map-coverage-title = Dimension coverage
+research-evidence-map-coverage-ratio = { $covered }/{ $total } dimensions covered ({ $pct }%)
+research-evidence-map-coverage-below-threshold = · below { $pct }% threshold
 
 # Semantic progress direction hints (ActiveResearchView)
 research-direction-on_track = On track
@@ -2209,6 +2231,21 @@ brain-no-extractions = No knowledge extractions yet
 brain-browse-all = Browse All Concepts
 brain-concepts-title = Concept Browser
 brain-concepts-desc = Search and browse extracted academic concepts
+brain-coverage-title = Knowledge Coverage Heatmap
+brain-coverage-summary = { $domains } domains · { $concepts } concepts
+brain-coverage-unified-summary = { $concepts } concepts · { $entities } entities
+brain-coverage-total = Total
+brain-coverage-discovery-title = Domain Entities
+brain-coverage-discovery-legend = Entity coverage per research domain × type. Empty cells = no entities tracked yet.
+brain-coverage-citation-title = Citation Network
+brain-coverage-citation-cites = { $count } cites
+brain-coverage-citation-cited-by = { $count } cited-by
+brain-coverage-citation-similar = { $count } similar
+brain-coverage-citation-legend = { $items } of { $sampled } sampled items have citation relations. Low numbers = run citation tracing to build the network.
+brain-coverage-legend = Deeper cells = more concepts. Empty cells mark knowledge boundaries — areas you haven't explored yet.
+brain-coverage-empty = No concepts extracted yet. Run brain-extract-concepts on your papers to build the knowledge base.
+brain-coverage-load-failed = Failed to load coverage data.
+brain-all-domains = All Domains
 brain-all-domains = All Domains
 brain-no-concepts = No Concepts Yet
 brain-no-concepts-desc = Use "extract paper knowledge" in chat or let the Agent auto-learn to accumulate academic concepts
