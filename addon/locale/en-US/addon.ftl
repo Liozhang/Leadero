@@ -2321,7 +2321,6 @@ brain-filter-collection = Filter by Collection
 searchable-select-no-match = No matching items
 brain-group-by-level = By Level
 brain-group-by-domain = By Domain
-brain-group-by-type = By Type
 
 # Brain concept detail
 brain-detail-title = Concept Detail
@@ -3117,8 +3116,6 @@ hub-settings-tab-automation = Automation
 pref-prompt-dir = Select directory…
 pref-prompt-templates-title = Prompt Templates
 pref-tools-title = Tools
-pref-tools-enable-all = Enable all
-pref-tools-disable-all = Disable all
 
 # === Hub Settings Part B3: shortcuts/security/backup ===
 hub-settings-section-shortcuts = Shortcuts

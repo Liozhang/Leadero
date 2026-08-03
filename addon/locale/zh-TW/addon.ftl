@@ -2316,7 +2316,6 @@ brain-filter-collection = 按集合篩選
 searchable-select-no-match = 無匹配條目
 brain-group-by-level = 按層級
 brain-group-by-domain = 按領域
-brain-group-by-type = 按類型
 
 # Brain concept detail
 brain-detail-title = 概念詳情
@@ -3084,8 +3083,6 @@ hub-settings-tab-automation = 自動化
 pref-prompt-dir = 選擇目錄…
 pref-prompt-templates-title = Prompt 模板
 pref-tools-title = 工具
-pref-tools-enable-all = 全部啟用
-pref-tools-disable-all = 全部停用
 
 # === Hub Settings Part B3: shortcuts/security/backup ===
 hub-settings-section-shortcuts = 快捷鍵
