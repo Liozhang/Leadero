@@ -99,6 +99,7 @@ export function linkClaimsToEvidence(output: string, state: RunState): void {
   try {
     const chain = ensureEvidenceChain(state);
     const links = parseClaimEvidenceLinks(output);
+    const linkedCount = links.length;
     for (const link of links) {
       const claimId = hashClaim(link.claim);
       chain.linkClaimToEvidence(
@@ -107,7 +108,15 @@ export function linkClaimsToEvidence(output: string, state: RunState): void {
         link.relation,
       );
     }
-  } catch (_e) {
-    // Non-blocking — pipeline must not break on linking failure
+    // Track successful linking count for buildResult diagnostics
+    if (linkedCount > 0) {
+      state.mutable._claimEvidenceLinkedCount = (state.mutable._claimEvidenceLinkedCount || 0) + linkedCount;
+    }
+  } catch (e) {
+    // Explicit degradation: record the error so buildResult can warn users
+    // that contradiction detection may be incomplete.
+    const errMsg = e instanceof Error ? e.message : String(e);
+    if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
+    state.mutable._evidenceErrors.push(`claim-evidence linking failed: ${errMsg.slice(0, 120)}`);
   }
 }

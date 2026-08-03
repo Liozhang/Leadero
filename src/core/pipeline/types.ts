@@ -170,6 +170,18 @@ export interface PhaseDefinition {
         /** Receives writable mutable for stagnation tracking */
         shouldContinue: (draftOutput: string, subTask: SubTaskDef, mutable: Record<string, any>) => boolean;
       };
+  /**
+   * Stagnation detection thresholds for sub-task execution.
+   * When a sub-task gains fewer learnings and discovers fewer entities than
+   * these minima, the runner records a warning and injects a wrap-up
+   * intervention into the next self-review loop iteration.
+   */
+  stagnationThreshold?: {
+    /** Minimum learnings gained to avoid stagnation flag (default: 2) */
+    minLearnings: number;
+    /** Minimum entities discovered to avoid stagnation flag (default: 1) */
+    minEntities?: number;
+  };
 }
 
 // ── Pipeline Definition (declarative) ──
@@ -390,6 +402,13 @@ export interface PipelinePhaseState {
   actionLog: AgentAction[];
   /** Pipeline-specific mutable state snapshot (JSON-serialized) */
   metadata: Record<string, any>;
+  /**
+   * Runtime-only mutable state that cannot be JSON-serialized (class instances,
+   * Promises, Maps, Sets, circular refs). Preserved in-memory across checkpoints
+   * but never written to MemoryStore. Merged back into state.mutable by
+   * buildRunStateFromCheckpoint after resume.
+   */
+  runtimeMetadata?: Record<string, any>;
 }
 
 // ── Progress Event ──

@@ -76,7 +76,6 @@ export function verifyCitations(content: string, state: RunState): VerifyResult 
     .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, "");
 
   const evidenceEntries = getEvidenceEntries(state);
-  const readNoteIds = new Set(state.mutable._readNoteIds || []);
 
   // R9: Remove invalid citations (itemId not in evidence store)
   const validItemIds = new Set(
@@ -100,21 +99,31 @@ export function verifyCitations(content: string, state: RunState): VerifyResult 
     },
   );
 
-  // P1: Remove unread citations (agent cited without reading evidence)
+  // P1: Remove unread citations (agent cited without reading evidence).
+  // The agent may read via get-item-notes (noteId tracked in _readNoteIds)
+  // OR via PDF/content tools (itemId tracked in _readItemIds, FIX #7).
   const itemIdToNoteId = new Map<number, number>();
   for (const e of evidenceEntries) {
     if (e.parentItemId && e.noteId > 0) itemIdToNoteId.set(e.parentItemId, e.noteId);
   }
   let unverifiedCount = 0;
 
-  if (readNoteIds.size > 0) {
+  const readNoteIds = new Set(state.mutable._readNoteIds || []);
+  const readItemIds = new Set(state.mutable._readItemIds || []);
+
+  if (readNoteIds.size > 0 || readItemIds.size > 0) {
     checkedContent = checkedContent.replace(
       /\[\[itemId:(\d+)\]\]/g,
       (fullMatch, idStr) => {
         const itemId = parseInt(idStr, 10);
         if (flaggedItemIds.has(itemId)) return "";
         const noteId = itemIdToNoteId.get(itemId);
-        if (noteId && validItemIds.has(itemId) && !readNoteIds.has(noteId)) {
+        if (
+          noteId &&
+          validItemIds.has(itemId) &&
+          !readNoteIds.has(noteId) &&
+          !readItemIds.has(itemId)
+        ) {
           flaggedItemIds.add(itemId);
           unverifiedCount++;
           return "";
@@ -167,11 +176,29 @@ export function calculateConfidence(
   invalidCount: number,
   unverifiedCount: number,
   lowSimCount: number,
+  qualityWarningsCount: number = 0,
+  dimensionCoverageRatio: number | undefined = undefined,
+  crossSoulAssessment?: string,
 ): number | null {
   const totalCitations = (originalContent.match(/\[\[itemId:\d+\]\]/g) || []).length;
   if (totalCitations === 0) return null;
   const flaggedCount = invalidCount + unverifiedCount + lowSimCount;
-  return Math.max(0, (totalCitations - flaggedCount) / totalCitations);
+  let score = (totalCitations - flaggedCount) / totalCitations;
+
+  // Quality penalty: each warning reduces score by up to 3%, capped at 30%
+  const qualityPenalty = Math.min(0.3, qualityWarningsCount * 0.03);
+  score -= qualityPenalty;
+
+  // Coverage penalty: if dimension coverage is low, penalize proportionally
+  if (dimensionCoverageRatio !== undefined && dimensionCoverageRatio < 0.5) {
+    score -= (0.5 - dimensionCoverageRatio) * 0.4;
+  }
+
+  // CrossSoul assessment penalty
+  if (crossSoulAssessment === 'reject') score -= 0.5;
+  else if (crossSoulAssessment === 'revise') score -= 0.2;
+
+  return Math.max(0, Math.round(score * 100) / 100);
 }
 
 // ── Quality Gates ──

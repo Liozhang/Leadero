@@ -17,6 +17,64 @@ import type {
   RunState,
 } from "./types";
 
+/**
+ * Partition state.mutable into JSON-serializable `metadata` (written to
+ * MemoryStore) and runtime-only `runtimeMetadata` (kept in-memory, restored
+ * on resume). Any key NOT in this set is treated as runtime-only so new
+ * class-instance fields cannot silently break checkpoint serialization.
+ */
+const SERIALIZABLE_MUTABLE_KEYS = new Set([
+  // Checkpoint control
+  '_phaseLoopIteration',
+  '_resumeReExecCount',
+  '_qualityGateLoggedPhases',
+  '_metadataMismatchLoggedPhases',
+  '_preMessageConsumed',
+  '_evidenceInjected',
+  '_cognitiveResumeInjected',
+  // Pipeline outputs
+  '_qualityWarnings',
+  '_stagnationWarnings',
+  '_evidenceErrors',
+  '_metadataMismatches',
+  '_revisionPlan',
+  '_revisionInstructions',
+  '_revisionContext',
+  '_crossSoulReview',
+  '_beliefConflicts',
+  '_claimEvidenceLinkedCount',
+  '_revisionApplied',
+  // Structure
+  '_discoveredDimensions',
+  '_outlineSections',
+  '_outlinePrevHash',
+  '_validationStandards',
+  '_sectionDraftNoteIds',
+  '_readNoteIds',
+  '_readItemIds',
+  '_currentDimensionIndex',
+  '_collectionError',
+  // Stagnation / iteration tracking
+  '_stagnation',
+  '_dimStartLearningsCount',
+  '_dimStartEntitiesCount',
+  '_iterationSummaries',
+  '_miningRunId',
+  '_miningStats',
+  '_recentEntityIds',
+  '_seenEntityNames',
+  // Cognitive resume
+  '_cognitiveResumeSummary',
+  // Adapter config
+  '_adapterConfig',
+  // Serialized class instances (JSON strings)
+  '_hypothesisTreeSerialized',
+  '_evidenceChainSerialized',
+  '_evidenceSerialized',
+  // Dimension coverage snapshot
+  'dimensionCoverage',
+]);
+
 /** Return type from preset.beforePipeline — duplicated here to avoid coupling. */
 export interface BeforePipelineResult {
   preMessage?: string;
@@ -100,6 +158,7 @@ export function buildRunStateFromCheckpoint(
     subIndexTracker: { value: phaseState.currentSubIndex },
     mutable: {
       ...(phaseState.metadata || {}),
+      ...(phaseState.runtimeMetadata || {}),
       _evidenceSerialized: phaseState.evidenceSerialized,
     },
     runtimeAgent: agent,
@@ -133,9 +192,14 @@ export function buildPhaseState(
   // entries with circular refs or toJSON() that throws on edge cases.
   // Without this, a serialize failure aborts the entire checkpoint save,
   // losing all pipeline state (phase outputs, subTask outputs, mutable).
+  //
+  // Prefer the TaskEvidenceAdapter's serialize() when available (afterInit/onResume
+  // sync state.evidenceStore to adapter.getStore(), but going through the adapter
+  // is more explicit and avoids relying on that mutable aliasing).
   let evidenceSerialized: string | undefined;
   try {
-    evidenceSerialized = state.evidenceStore.serialize();
+    const adapter = (state.mutable as any)?._evidence;
+    evidenceSerialized = adapter?.serialize?.() ?? state.evidenceStore?.serialize?.();
   } catch (e) {
     Zotero.debug(
       "[Leadero] buildPhaseState: evidenceStore.serialize() failed: " +

@@ -18,11 +18,19 @@ export const reviewHooks = {
     const outline = phaseOutputs["outline"] || "";
     const _writingOutputs = subTaskOutputs["section-writing"] || {};
     const draftNoteIds = (mutable._sectionDraftNoteIds || []) as number[];
+    const revisionContext = (mutable as any)._revisionContext;
 
     const parts: string[] = [
       `Research Question: ${config.question}`,
       `\n## Report Outline\n${outline.slice(0, 3000)}`,
     ];
+
+    // FIX (#6): Inject revision instructions at the TOP of the prompt so they
+    // dominate the agent's attention. Only on 'revise' assessment — 'reject'
+    // reports are too broken for auto-revision.
+    if (revisionContext && revisionContext.assessment === 'revise') {
+      parts.unshift(`## Revision Instructions\n${revisionContext.prompt.slice(0, 3000)}`);
+    }
 
     // Draft noteIds for deep review
     if (draftNoteIds.length > 0) {

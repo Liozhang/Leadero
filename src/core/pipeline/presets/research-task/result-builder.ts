@@ -7,12 +7,17 @@
  */
 
 import { EvidenceChain } from "../../../research/EvidenceChain";
+import BrainTriggers from "../../../brain/BrainTriggers";
+import { detectConflicts, formatConflictReport } from "../../../brain/BeliefRevisor";
+import contradictionSync from "../../../brain/domainLens/ContradictionSync";
+import { advanceThemeCursor } from "../../../tracking/injectIncrementalEvidence";
 import type { ReportHypothesisNode, ReportHypothesisTree } from "../../../research/types";
 import {
   verifyCitations,
   calculateConfidence,
   getEvidenceEntries,
   DIMENSION_COVERAGE_KEY,
+  type DimensionCoverageSnapshot,
 } from "./citation-verification";
 import { noteMarkdownToHtml } from "../../../../utils/markdown";
 import { getString } from "../../../../utils/locale";
@@ -128,17 +133,16 @@ export async function buildResult(
     };
   });
 
-  // Confidence = fraction of citations without issues (Orchestrator parity).
+  // Confidence = weighted score reflecting citation correctness, content quality,
+  // dimension coverage, and cross-soul review assessment.
   //
-  // FIX (#3): previously this always used `verify`'s counts, which were
-  // computed against rawContent (the review output). When review failed and
-  // the fallback path supplied section drafts as effectiveContent, those
-  // counts were all 0 (rawContent was empty), so confidence became
-  // (N citations - 0) / N = 100% — a failing report showed perfect confidence.
-  //
-  // Now, when the fallback path was taken, re-run citation verification on
-  // effectiveContent so the invalid/unverified/lowSim counts match the
-  // content whose citations form the denominator.
+  // FIX (#5): previously this was a simple (total - flagged) / total, which ignored
+  // quality warnings, dimension coverage, and cross-soul verdict. A report with
+  // perfect citations but "reject" from peer review would show 100% confidence.
+  const qualityWarningsCount = (state.mutable._qualityWarnings || []).length;
+  const dimensionCoverage = state.mutable[DIMENSION_COVERAGE_KEY] as DimensionCoverageSnapshot | undefined;
+  const crossSoulAssessment = (state.mutable as any)._crossSoulReview?.overallAssessment;
+
   let confidence: number | null;
   if (usedFallback) {
     const fallbackVerify = verifyCitations(effectiveContent, state);
@@ -151,6 +155,9 @@ export async function buildResult(
       fallbackVerify.invalidCount,
       fallbackVerify.unverifiedCount,
       fallbackVerify.lowSimCount,
+      qualityWarningsCount,
+      dimensionCoverage?.ratio,
+      crossSoulAssessment,
     );
     // Flag that this report was assembled from fallback content — the review
     // phase did not produce a final merged report, so confidence reflects
@@ -171,6 +178,9 @@ export async function buildResult(
       verify.invalidCount,
       verify.unverifiedCount,
       verify.lowSimCount,
+      qualityWarningsCount,
+      dimensionCoverage?.ratio,
+      crossSoulAssessment,
     );
   }
 
@@ -217,8 +227,7 @@ export async function buildResult(
       .map((e: any) => e.parentItemId);
     const uniqueIds = [...new Set(importedIds)];
     if (uniqueIds.length > 0) {
-      const { default: brainTriggers } = await import('../../../brain/BrainTriggers');
-      await Promise.all(uniqueIds.map(id => brainTriggers.processItemAuto(id).catch(() => {})));
+      await Promise.all(uniqueIds.map(id => BrainTriggers.processItemAuto(id).catch(() => {})));
     }
   } catch { /* non-blocking */ }
 
@@ -258,7 +267,6 @@ export async function buildResult(
   // the warnings string.
   const beliefConflictWarnings: string[] = [];
   try {
-    const { detectConflicts, formatConflictReport } = await import('../../../brain/BeliefRevisor');
     // I7: use instanceof instead of duck-type — prevents silent failure if
     // EvidenceChain.detectContradictions is ever renamed.
     const chain = state.mutable._evidenceChain;
@@ -276,9 +284,6 @@ export async function buildResult(
     // pipeline and never confuses the BeliefRevisor error path.
     if (contradictions.length > 0) {
       try {
-          const { default: contradictionSync } = await import(
-            '../../../brain/domainLens/ContradictionSync'
-          );
         await contradictionSync.syncFromRecords(contradictions, {
           inquiryId: null,
         });
@@ -349,7 +354,6 @@ export async function buildResult(
   try {
     const themeId = state.config.params?.themeId as string | undefined;
     if (themeId) {
-      const { advanceThemeCursor } = await import('../../../tracking/injectIncrementalEvidence');
       await advanceThemeCursor(themeId);
     }
   } catch (e) {

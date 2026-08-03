@@ -21,6 +21,7 @@ import {
 } from "./shared-helpers";
 import researchGraphTracker from "../../../research/ResearchGraphTracker";
 import citationNetwork from "../../../research/CitationNetwork";
+import BrainTriggers from "../../../brain/BrainTriggers";
 
 export const writingHooks = {
   buildMessage: (ctx: PhaseContext, subTask?: SubTaskDef): string => {
@@ -195,16 +196,16 @@ export const writingHooks = {
           .filter((r: any) => r.success && r.itemId)
           .map((r: any) => r.itemId as number);
         for (const itemId of importedIds) {
-          import("../../../brain/BrainTriggers").then(({ default: bt }) => {
-            bt.processItemAuto(itemId).catch(() => {});
-          }).catch(() => {});
+          BrainTriggers.processItemAuto(itemId).catch(() => {});
         }
       } catch {
         // best effort
       }
     }
 
-    // Track readNoteIds for citation verification
+    // Track readNoteIds for citation verification (P1 unread check).
+    // get-item-notes returns note objects; we record the noteId so the
+    // verifier can confirm the agent actually opened the Zotero note.
     if (toolName === "get-item-notes" && success) {
       try {
         const parsed = JSON.parse(text);
@@ -215,6 +216,31 @@ export const writingHooks = {
               (state.mutable._readNoteIds as number[]).push(note.id);
             }
           }
+        }
+      } catch {
+        // skip
+      }
+    }
+
+    // FIX (#7): Expand read tracking to PDF/content tools so citations from
+    // papers read via get-pdf-text / get-pdf-body-text / qa-paper-fulltext
+    // / get-annotations are not flagged as "unread" by P1 verification.
+    // These tools return itemId directly (not noteId), so we record itemIds
+    // in a parallel set that citation-verification.ts checks alongside
+    // _readNoteIds.
+    const PDF_READ_TOOLS = new Set([
+      'get-pdf-text',
+      'get-pdf-body-text',
+      'qa-paper-fulltext',
+      'get-annotations',
+    ]);
+    if (PDF_READ_TOOLS.has(toolName) && success) {
+      try {
+        const parsed = JSON.parse(text);
+        const itemId = parsed?.itemId ?? parsed?.item_id;
+        if (itemId && typeof itemId === "number") {
+          if (!state.mutable._readItemIds) state.mutable._readItemIds = [];
+          (state.mutable._readItemIds as number[]).push(itemId);
         }
       } catch {
         // skip
@@ -254,11 +280,21 @@ export const writingHooks = {
   },
 
   buildSubTaskLoopMessage: (ctx: PhaseContext, subTask: SubTaskDef, previousDraft: string) => {
-    const { config, phaseOutputs, evidenceManifest } = ctx;
+    const { config, phaseOutputs, evidenceManifest, mutable } = ctx;
     const section = subTask?.payload?.section as
       | { title: string; content: string }
       | undefined;
     const outline = phaseOutputs["outline"] || "";
+
+    // FIX (#4): If stagnation was detected for this sub-task, inject a wrap-up
+    // intervention into the self-review prompt so the agent knows it must
+    // consolidate and finalize rather than continue exploring.
+    const subIndex = subTask?.payload?.index ?? (subTask?.id ? parseInt(subTask.id.replace('section-', ''), 10) : NaN);
+    const intervention = (mutable as any)?._stagnationIntervention?.[subIndex];
+    if (intervention) {
+      // Clear the flag so it only applies to this immediate next iteration.
+      delete (mutable as any)._stagnationIntervention[subIndex];
+    }
 
     const parts: string[] = [
       `Research Question: ${config.question}`,
@@ -274,6 +310,21 @@ export const writingHooks = {
 
     const citationUniverse = buildCitationUniverse(ctx);
     if (citationUniverse) parts.push(citationUniverse);
+
+    // FIX (#4): Stagnation intervention block — injected when the sub-task
+    // gained fewer learnings/entities than the configured threshold.
+    if (intervention) {
+      parts.push(
+        "\n## Wrap-Up Directive",
+        `Your last exploration round yielded only +${intervention.newLearnings} learnings` +
+          (intervention.newEntities !== undefined ? ` and +${intervention.newEntities} entities` : '') +
+          ` (threshold: ${intervention.threshold?.minLearnings ?? 2} learnings, ${intervention.threshold?.minEntities ?? 1} entities).`,
+        "This sub-task is at risk of spinning without progress.",
+        "Focus on CONSOLIDATING existing evidence into a complete draft rather than searching for new sources.",
+        "Ensure every major claim in this section has a `[[itemId:N]]` citation.",
+        "If the section is already substantively complete, produce the final clean version now.",
+      );
+    }
 
     parts.push(
       "\n## Self-Review Protocol",

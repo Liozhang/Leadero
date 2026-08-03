@@ -40,6 +40,11 @@ import {
 } from '../shared-hooks';
 import { parseDimensions } from '../dimensions';
 import { build as buildCognitiveResume } from '../CognitiveResumeBuilder';
+import { HypothesisTree } from '../HypothesisTree';
+import DimensionRegistry from '../DimensionRegistry';
+import { default as SemanticMemoryRetriever } from '../../memory/SemanticMemoryRetriever';
+import { review as crossSoulReview } from '../../validation/CrossSoulValidator';
+import { generateRevisionPlan, buildRevisionPrompt } from '../../validation/CorrectionLoop';
 import type { PipelinePreset, PipelineResult, RunState, SubTaskDef, PhaseContext } from '../types';
 import { noteMarkdownToHtml } from '../../../utils/markdown';
 import { getString } from '../../../utils/locale';
@@ -193,9 +198,24 @@ export const researchTaskPreset: PipelinePreset = {
               coverageThreshold?: number;
               strictCitationBalance?: boolean;
             };
+            // FIX (#8): Dynamic CoverageCheck threshold.
+            // When the outline has more sections than the exploration phase
+            // discovered dimensions, a fixed 0.5 threshold is unfair — some
+            // sections will inherently lack dimension-specific citations
+            // because there aren't enough dimensions to distribute.
+            // Scale the threshold down proportionally, clamped to [0.25, 0.8]
+            // so we still catch genuinely thin coverage without false alarms.
+            const discoveredDims = (state.mutable._discoveredDimensions as
+              | string[]
+              | undefined)?.length ?? 0;
+            const baseThreshold = standards.coverageThreshold ?? 0.5;
+            const dynamicCoverageThreshold =
+              sections.length > discoveredDims && discoveredDims > 0
+                ? Math.max(0.25, baseThreshold * (discoveredDims / sections.length))
+                : baseThreshold;
             warnings.push(
               ...checkDimensionCoverage(
-                state, sections, standards.coverageThreshold ?? 0.5,
+                state, sections, dynamicCoverageThreshold,
               ),
             );
             warnings.push(
@@ -220,6 +240,19 @@ export const researchTaskPreset: PipelinePreset = {
       {
         id: 'review',
         label: 'Review',
+        // FIX (#6): Cross-soul auto-revision closed loop.
+        // When the peer-reviewer assesses 'revise', the loop re-runs the review
+        // phase with revision instructions injected into buildMessage. Only 1
+        // retry — 'reject' assessment does NOT trigger the loop (report is
+        // fundamentally broken and needs human intervention).
+        loop: {
+          level: 'phase',
+          maxIterations: 1,
+          shouldContinue: (_output: string, mutable: Record<string, any>) => {
+            const rc = (mutable as any)._revisionContext;
+            return !!(rc && rc.assessment === 'revise');
+          },
+        },
         allowedTools: toolsForPhase('review'),
         systemPromptKey: 'research-review',
         fallbackPrompt: FALLBACK_REVIEW_PROMPT,
@@ -256,11 +289,10 @@ export const researchTaskPreset: PipelinePreset = {
           // Searches pipeline evidence entries via semantic + keyword search
           // and appends top-5 matches so the agent can reuse prior findings.
           try {
-            const { default: retriever } = await import('../../../core/memory/SemanticMemoryRetriever');
             const adapter = ctx.mutable._evidence as any;
             const entries = adapter?.getEntries?.() || [];
             if (entries.length > 0) {
-              const relevant = await retriever.search(ctx.config.question, {
+              const relevant = await SemanticMemoryRetriever.search(ctx.config.question, {
                 evidenceEntries: entries.map((e: any) => ({
                   title: e.title,
                   excerpt: e.excerpt,
@@ -326,11 +358,10 @@ export const researchTaskPreset: PipelinePreset = {
           (ctx.mutable as any)._evidenceInjected = true;
 
           try {
-            const { default: retriever } = await import('../../../core/memory/SemanticMemoryRetriever');
             const adapter = ctx.mutable._evidence as any;
             const entries = adapter?.getEntries?.() || [];
             if (entries.length > 0) {
-              const relevant = await retriever.search(ctx.config.question, {
+              const relevant = await SemanticMemoryRetriever.search(ctx.config.question, {
                 evidenceEntries: entries.map((e: any) => ({
                   title: e.title,
                   excerpt: e.excerpt,
@@ -434,7 +465,6 @@ export const researchTaskPreset: PipelinePreset = {
 
           // Cross-soul review: peer-reviewer soul evaluates the report
           try {
-            const { review: crossSoulReview } = await import('../../../core/validation/CrossSoulValidator');
             const crossWarnings = await crossSoulReview(state);
             if (crossWarnings.length > 0) {
               if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
@@ -464,7 +494,6 @@ export const researchTaskPreset: PipelinePreset = {
           // which buildResult surfaces as a WARNING (visible to the user via the
           // warnings panel, not embedded in the report text).
           try {
-            const { generateRevisionPlan, buildRevisionPrompt } = await import('../../../core/validation/CorrectionLoop');
             const crossReview = (state.mutable as any)._crossSoulReview;
             if (crossReview && (crossReview.overallAssessment === 'revise' || crossReview.overallAssessment === 'reject')) {
               const plan = generateRevisionPlan(crossReview);
@@ -475,6 +504,14 @@ export const researchTaskPreset: PipelinePreset = {
                 // polluting the report body. buildResult merges _revisionInstructions
                 // into report.warnings / top-level warnings.
                 (state.mutable as any)._revisionInstructions = buildRevisionPrompt(plan);
+                // FIX (#6): Store revision context for the auto-revision closed loop.
+                // The review phase's `loop.shouldContinue` reads this to decide
+                // whether to re-run the phase with injected revision instructions.
+                (state.mutable as any)._revisionContext = {
+                  assessment: crossReview.overallAssessment,
+                  plan,
+                  prompt: buildRevisionPrompt(plan),
+                };
               }
             }
           } catch (e) {
@@ -568,7 +605,6 @@ export const researchTaskPreset: PipelinePreset = {
     // All failures are non-blocking: a missing tree only degrades branch tracking,
     // not pipeline correctness.
     try {
-      const { HypothesisTree } = await import('../HypothesisTree');
       const tree = new HypothesisTree();
       tree.initialize(state.config.question, 'afterInit');
       state.mutable._hypothesisTree = tree;
@@ -582,9 +618,8 @@ export const researchTaskPreset: PipelinePreset = {
     // so the sync section-writing qualityGate can read it without making the
     // PhaseDefinition.qualityGate signature async.
     try {
-      const { default: dimRegistry } = await import('../DimensionRegistry');
       const domainId = state.config.params?.domainId as string | undefined;
-      state.mutable._validationStandards = await dimRegistry.getValidationStandards(domainId);
+      state.mutable._validationStandards = await DimensionRegistry.getValidationStandards(domainId);
     } catch (e) {
       // Registry unavailable — qualityGate falls back to inline defaults.
       Zotero.debug(`[Leadero] afterInit: validation standards resolve failed (non-blocking): ${e}`);
@@ -810,7 +845,6 @@ export const researchTaskPreset: PipelinePreset = {
     try {
       const treeSerialized = state.mutable._hypothesisTreeSerialized as string | undefined;
       if (treeSerialized) {
-        const { HypothesisTree } = await import('../HypothesisTree');
         const tree = new HypothesisTree();
         if (tree.deserialize(treeSerialized)) {
           state.mutable._hypothesisTree = tree;
@@ -826,9 +860,8 @@ export const researchTaskPreset: PipelinePreset = {
     // the domain's DimensionRegistry config changed between sessions. Mirrors
     // afterInit's resolve step so the sync qualityGate always has fresh data.
     try {
-      const { default: dimRegistry } = await import('../DimensionRegistry');
       const domainId = state.config.params?.domainId as string | undefined;
-      state.mutable._validationStandards = await dimRegistry.getValidationStandards(domainId);
+      state.mutable._validationStandards = await DimensionRegistry.getValidationStandards(domainId);
     } catch (e) {
       // Falls back to whatever was restored from metadata, or qualityGate
       // will use its inline defaults.

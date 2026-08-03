@@ -150,13 +150,41 @@ export class PipelineSubTaskRunner {
         const newEntities = miningStats
           ? miningStats.entitiesFound - baseline.startMiningStats
           : 0;
-        if (newLearnings < 2 && (!miningStats || newEntities < 1)) {
+        // FIX (#4): use phase-level stagnationThreshold when provided so callers
+        // can tune sensitivity per phase (e.g. exploration tolerates less
+        // progress than section-writing).
+        const threshold = phase.stagnationThreshold ?? {
+          minLearnings: 2,
+          minEntities: 1,
+        };
+        const effectiveMinLearnings = threshold.minLearnings ?? 2;
+        const effectiveMinEntities = threshold.minEntities ?? 1;
+        if (
+          newLearnings < effectiveMinLearnings &&
+          (!miningStats || newEntities < effectiveMinEntities)
+        ) {
           const entityPart = miningStats ? `, +${newEntities} entities` : "";
           const warning = `[${phase.label} #${i + 1}] stagnant: +${newLearnings} learnings${entityPart}`;
           if (!state.mutable._stagnationWarnings)
             state.mutable._stagnationWarnings = [];
           state.mutable._stagnationWarnings.push(warning);
           state.report(warning);
+          // FIX (#4): When a sub-task self-review loop is active, flag this
+          // sub-task for intervention so buildSubTaskLoopMessage can inject
+          // a wrap-up directive. Without this, the loop self-terminates via
+          // shouldContinue but never tells the agent WHY or HOW to recover.
+          if (
+            phase.loop?.level === 'subtask' &&
+            !(state.mutable as any)?.[`_subLoop_${i}`]
+          ) {
+            if (!state.mutable._stagnationIntervention)
+              state.mutable._stagnationIntervention = {};
+            state.mutable._stagnationIntervention[i] = {
+              newLearnings,
+              newEntities,
+              threshold,
+            };
+          }
         }
       }
 

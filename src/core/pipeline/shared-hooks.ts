@@ -12,6 +12,7 @@
 import researchGraphTracker from "../research/ResearchGraphTracker";
 import citationNetwork from "../research/CitationNetwork";
 import { LibraryContextBuilder } from "../research/LibraryContext";
+import BrainTriggers from "../brain/BrainTriggers";
 import type {
   FusionPaper,
 } from "../search/SearchPipeline";
@@ -607,11 +608,7 @@ function createCommonToolResultHandler(options?: {
         const parsed = JSON.parse(text);
         const itemId = parsed?.itemId || parsed?.item_id;
         if (itemId) {
-          import("../brain/BrainTriggers")
-            .then(({ default: bt }) => {
-              bt.processItemAuto(itemId).catch(() => {});
-            })
-            .catch(() => {});
+          BrainTriggers.processItemAuto(itemId).catch(() => {});
         }
       } catch {
         /* best effort */
