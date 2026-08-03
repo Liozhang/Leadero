@@ -30,6 +30,7 @@ import {
   undoStateAtom,
   bypassModeActiveAtom,
 } from "../atoms/agent";
+import { dashboardFocusAtom, mapToolToFocus } from "../atoms/dashboardAtom";
 import { prefsGetDynamic } from "../utils/prefsHelpers";
 import { researchStateAtom, researchProgressAtom } from "../atoms/research";
 import { sessionsAtom, sidebarVisibleAtom } from "../atoms/sidebar";
@@ -169,6 +170,11 @@ export function useProgressEvents(sessionId: string) {
                 })),
                 selectedIndices: new Set<number>(),
               });
+            }
+            // Dashboard focus: map tool result to visualization
+            if (tool.success && tool.result) {
+              const focus = mapToolToFocus(tool.name, tool.result);
+              if (focus) store.set(dashboardFocusAtom, focus);
             }
           }
         }

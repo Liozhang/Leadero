@@ -26,6 +26,8 @@ import {
 import { handleResearchRequest } from "./HubResearchHandler";
 import { handleSemanticRequest } from "./HubSemanticHandler";
 import { handleLiteratureRequest } from "./HubLiteratureHandler";
+import type { BridgeContext, BridgeState } from "../../bridge/handlers/BridgeContext";
+import { buildHandlerMap } from "../../bridge/handlers";
 
 const {
   callSearchAPI,
@@ -131,6 +133,62 @@ export class HubWindowBridge extends BaseWindowBridge {
   // （连点「开始」可能两次都通过 isRunning 检查，导致 activeResearchSessionId 被覆盖、
   // 两个 pipeline 并发推送 progress）。在 start/resume 入口同步置 true，所有出口清 false。
   public _researchInProgress = false;
+
+  // ── Chat session state (for in-Hub Chat func) ──
+  // Mirrors ChatWindowBridge's session fields so action handlers (sendMessage,
+  // cancelExecution, etc.) can read/write state when Chat runs inside Hub.
+  private _chatSessionId = "";
+  private _chatSoulId = "default";
+  private _chatSessionPersisted = false;
+  private _chatSteeringQueue: string[] = [];
+  private _chatActionHandlers: Record<string, (p: any) => Promise<void> | void> | null = null;
+
+  /** Build chat BridgeContext lazily (only when Chat func is used). */
+  private buildChatCtx(): BridgeContext {
+    return {
+      getApi: () => buildLeaderoAPI(),
+      notify: (channel, event) => this.sendNotifyToIframe(channel, event),
+      getState: (): BridgeState => ({
+        sessionId: this._chatSessionId,
+        soulId: this._chatSoulId,
+        sessionPersisted: this._chatSessionPersisted,
+        steeringQueue: this._chatSteeringQueue,
+        activeResearchSessionId: this.activeResearchSessionId,
+        isSidebarMode: false,
+      }),
+      setState: (patch) => {
+        if (patch.sessionId !== undefined) this._chatSessionId = patch.sessionId;
+        if (patch.soulId !== undefined) this._chatSoulId = patch.soulId;
+        if (patch.sessionPersisted !== undefined) this._chatSessionPersisted = patch.sessionPersisted;
+        if (patch.steeringQueue !== undefined) this._chatSteeringQueue = patch.steeringQueue;
+        if (patch.activeResearchSessionId !== undefined) this.activeResearchSessionId = patch.activeResearchSessionId;
+      },
+      ensureSessionPersisted: async () => { /* Hub sessions persist on demand via chat.* RPC */ },
+      addSystemMessage: async (_content) => { /* Hub doesn't inject system messages into iframe */ },
+      isSidebarMode: () => false,
+      recommendCancelFn: null,
+    };
+  }
+
+  /** Lazy-init chat action handlers (built once, reused). */
+  private get chatActionHandlers(): Record<string, (p: any) => Promise<void> | void> {
+    if (!this._chatActionHandlers) {
+      this._chatActionHandlers = buildHandlerMap(this.buildChatCtx());
+    }
+    return this._chatActionHandlers;
+  }
+
+  /**
+   * Override handleNotify to dispatch chat action handlers (sendMessage,
+   * cancelExecution, etc.) when Chat runs inside Hub.
+   */
+  protected override handleNotify(event: string, payload: any): void {
+    const handler = this.chatActionHandlers[event];
+    if (handler) {
+      Promise.resolve(handler(payload)).catch(() => { /* fire-and-forget */ });
+    }
+    // Non-chat notifies are silently dropped (Hub doesn't need them).
+  }
 
   initialize(win: Window): void {
     super.initialize(win, "hubBridge"); // 暴露 win.__hubBridge
@@ -944,6 +1002,17 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "settings.javaRuntime.install":
         case "chat.clearAllHistory":
         case "chat.exportAllHistory":
+        case "chat.listSessions":
+        case "chat.listSessionsPaged":
+        case "chat.createSession":
+        case "chat.deleteSession":
+        case "chat.getMessages":
+        case "chat.searchSessions":
+        case "chat.updateSessionTitle":
+        case "chat.addMessage":
+        case "chat.clearSessionMessages":
+        case "chat.updateMessage":
+        case "chat.searchMessages":
         case "soul.list":
         case "soul.getActive":
         case "soul.switchSoul":
@@ -1083,6 +1152,65 @@ export class HubWindowBridge extends BaseWindowBridge {
               break;
             case "chat.exportAllHistory":
               result = await api.chat.exportAllHistory();
+              break;
+            // ── Chat session RPC (for in-Hub Chat func) ──
+            // Mirrors ChatWindowBridge.handleRequest — all delegate to buildLeaderoAPI().chat.*
+            case "chat.listSessions":
+              result = await api.chat.listSessions(payload?.soulId);
+              break;
+            case "chat.listSessionsPaged":
+              result = await api.chat.listSessionsPaged(payload?.soulId, {
+                limit: payload?.limit,
+                offset: payload?.offset,
+              });
+              break;
+            case "chat.createSession":
+              result = await api.chat.createSession(
+                payload?.soulId || this._chatSoulId,
+                payload?.context,
+              );
+              break;
+            case "chat.deleteSession":
+              await api.chat.deleteSession(payload?.id);
+              result = { success: true };
+              break;
+            case "chat.getMessages":
+              result = await api.chat.getMessages(payload?.sessionId);
+              break;
+            case "chat.searchSessions":
+              result = await api.chat.searchSessions(
+                payload?.query,
+                payload?.soulId,
+              );
+              break;
+            case "chat.updateSessionTitle":
+              await api.chat.updateSessionTitle(payload?.id, payload?.title);
+              result = { success: true };
+              break;
+            case "chat.addMessage":
+              result = await api.chat.addMessage(
+                payload?.sessionId,
+                payload?.soulId,
+                payload?.role,
+                payload?.content,
+                payload?.metadata,
+              );
+              break;
+            case "chat.clearSessionMessages":
+              await api.chat.clearSessionMessages(payload?.sessionId);
+              result = { success: true };
+              break;
+            case "chat.updateMessage":
+              result = await api.chat.updateMessage(
+                payload?.id,
+                payload?.newContent,
+              );
+              break;
+            case "chat.searchMessages":
+              result = await api.chat.searchMessages(
+                payload?.sessionId,
+                payload?.query,
+              );
               break;
             case "soul.list":
               result = await api.soul.list();

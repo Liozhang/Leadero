@@ -10,7 +10,7 @@
  */
 
 export type HubFunc =
-  | 'home' | 'graph' | 'search' | 'research' | 'following' | 'stats' | 'brain' | 'settings';
+  | 'home' | 'graph' | 'search' | 'research' | 'following' | 'stats' | 'brain' | 'settings' | 'chat';
 
 /** 左栏 pane 类型；null = 该功能区无左栏（搜索/统计），主窗全宽 */
 export type SidebarPane = 'task' | null;
@@ -29,10 +29,11 @@ export const HUB_FUNCS: Record<HubFunc, FuncConfig> = {
   stats:    { sidebar: null     },
   brain:    { sidebar: null     },
   settings: { sidebar: null     },
+  chat:     { sidebar: null     },
 };
 
 /**
  * @deprecated 重设计后顶部 tab 由 HubSideNav 取代。本数组仅为兼容历史 import
  * 保留，不再驱动 UI。新代码请勿依赖顺序。
  */
-export const HUB_TAB_ORDER: HubFunc[] = ['home', 'graph', 'brain', 'search', 'research', 'following', 'stats', 'settings'];
+export const HUB_TAB_ORDER: HubFunc[] = ['home', 'graph', 'brain', 'search', 'research', 'following', 'stats', 'chat', 'settings'];
