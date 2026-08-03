@@ -32,6 +32,7 @@ import {
   PencilIconSvg,
 } from "../../utils/icons";
 import type { FluentMessageId } from "../../../../typings/i10n";
+import { TaskContextPanel } from "./TaskContextPanel";
 
 interface HomeStats {
   totalPapers: number;
@@ -186,6 +187,11 @@ export function HomePane({
         <div className="hub-home-hero-glow" aria-hidden="true" />
         <h1 className="hub-home-title">{getString("hub-home-welcome")}</h1>
         <p className="hub-home-sub">{getString("hub-home-welcome-sub")}</p>
+      </section>
+
+      {/* Research contexts (X3) — lightweight task bundles */}
+      <section className="hub-home-section">
+        <TaskContextPanel />
       </section>
 
       {error && (

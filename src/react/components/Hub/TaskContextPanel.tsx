@@ -1,0 +1,156 @@
+/**
+ * TaskContextPanel — lightweight research-context manager (X3).
+ *
+ * Lists active task contexts, supports creating new ones (zero required
+ * fields beyond a label), closing, and shows link counts. This is the
+ * minimal UI for the TaskContextStore — the loose, scale-aware container
+ * that bundles the entities (items/notes/sessions/domains/protocols)
+ * involved in one piece of research work.
+ *
+ * Progressive disclosure: only active contexts shown by default; closed
+ * ones hidden. Creating takes a label + optional scale dropdown.
+ */
+import React, { useCallback, useEffect, useState } from "react";
+import { bridgeRequest } from "../../utils/bridge";
+import { getString } from "../../utils/locale";
+import { PlusIconSvg, CheckIconSvg } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+
+interface TaskContextItem {
+  id: string;
+  label: string;
+  scale: string;
+  status: string;
+  description?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+const SCALE_LABELS: Record<string, string> = {
+  ephemeral: '⚡',
+  short: '◯',
+  reusable: '⟳',
+  long: '◆',
+};
+
+export function TaskContextPanel(): React.ReactElement {
+  const [contexts, setContexts] = useState<TaskContextItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const [newLabel, setNewLabel] = useState("");
+  const [newScale, setNewScale] = useState("short");
+  const [creating, setCreating] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const list = await bridgeRequest<TaskContextItem[]>("taskContext.list", "active");
+      setContexts(list || []);
+    } catch {
+      setContexts([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const handleCreate = async () => {
+    const label = newLabel.trim();
+    if (!label) return;
+    setCreating(true);
+    try {
+      await bridgeRequest("taskContext.create", { label, scale: newScale });
+      setNewLabel("");
+      setNewScale("short");
+      setShowCreate(false);
+      await load();
+    } catch {
+      // non-blocking
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleClose = async (id: string) => {
+    try {
+      await bridgeRequest("taskContext.updateStatus", { contextId: id, status: "closed" });
+      await load();
+    } catch {
+      // non-blocking
+    }
+  };
+
+  return (
+    <div className="hub-taskcontext">
+      <div className="hub-taskcontext-header">
+        <h3 className="hub-taskcontext-title">{getString("taskcontext-title")}</h3>
+        <button
+          className="hub-taskcontext-add"
+          onClick={() => setShowCreate(!showCreate)}
+          aria-label={getString("taskcontext-create")}
+          title={getString("taskcontext-create")}
+        >
+          <PlusIconSvg size={ICON.sm} />
+        </button>
+      </div>
+
+      {showCreate && (
+        <div className="hub-taskcontext-create">
+          <input
+            type="text"
+            className="hub-taskcontext-input"
+            placeholder={getString("taskcontext-label-placeholder")}
+            value={newLabel}
+            onChange={(e) => setNewLabel(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") void handleCreate(); }}
+            autoFocus
+          />
+          <select
+            className="hub-taskcontext-scale"
+            value={newScale}
+            onChange={(e) => setNewScale(e.target.value)}
+            title={getString("taskcontext-scale")}
+          >
+            <option value="ephemeral">⚡ {getString("taskcontext-scale-ephemeral")}</option>
+            <option value="short">◯ {getString("taskcontext-scale-short")}</option>
+            <option value="reusable">⟳ {getString("taskcontext-scale-reusable")}</option>
+            <option value="long">◆ {getString("taskcontext-scale-long")}</option>
+          </select>
+          <button
+            className="hub-taskcontext-confirm"
+            onClick={handleCreate}
+            disabled={!newLabel.trim() || creating}
+          >
+            <CheckIconSvg size={ICON.sm} />
+          </button>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="hub-taskcontext-loading">{getString("common-loading")}</div>
+      ) : contexts.length === 0 ? (
+        <div className="hub-taskcontext-empty">{getString("taskcontext-empty")}</div>
+      ) : (
+        <ul className="hub-taskcontext-list">
+          {contexts.map((ctx) => (
+            <li key={ctx.id} className="hub-taskcontext-item">
+              <span className="hub-taskcontext-item-scale" title={ctx.scale}>
+                {SCALE_LABELS[ctx.scale] || "◯"}
+              </span>
+              <span className="hub-taskcontext-item-label">{ctx.label}</span>
+              <button
+                className="hub-taskcontext-item-close"
+                onClick={() => void handleClose(ctx.id)}
+                title={getString("taskcontext-close")}
+                aria-label={getString("taskcontext-close")}
+              >
+                ✓
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

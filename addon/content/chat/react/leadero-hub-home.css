@@ -374,3 +374,133 @@
   }
 }
 
+
+
+/* ── Task Context Panel (X3) ── */
+.leadero-root .hub-taskcontext {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.leadero-root .hub-taskcontext-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.leadero-root .hub-taskcontext-title {
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--fill-primary);
+  margin: 0;
+}
+.leadero-root .hub-taskcontext-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--fill-quaternary);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--fill-secondary);
+  cursor: pointer;
+}
+.leadero-root .hub-taskcontext-add:hover {
+  background: var(--fill-secondary-bg);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-taskcontext-create {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+.leadero-root .hub-taskcontext-input {
+  flex: 1;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--fill-quaternary);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  background: var(--fill-secondary-bg);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-taskcontext-input:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+}
+.leadero-root .hub-taskcontext-scale {
+  padding: var(--space-1);
+  border: 1px solid var(--fill-quaternary);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  background: var(--fill-secondary-bg);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-taskcontext-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--accent-blue);
+  color: white;
+  cursor: pointer;
+}
+.leadero-root .hub-taskcontext-confirm:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.leadero-root .hub-taskcontext-loading,
+.leadero-root .hub-taskcontext-empty {
+  font-size: var(--text-sm);
+  color: var(--fill-tertiary);
+  padding: var(--space-2) 0;
+}
+.leadero-root .hub-taskcontext-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.leadero-root .hub-taskcontext-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--fill-quaternary);
+  border-radius: var(--radius-md);
+  background: var(--fill-secondary-bg);
+}
+.leadero-root .hub-taskcontext-item-scale {
+  font-size: var(--text-sm);
+  color: var(--fill-tertiary);
+  flex-shrink: 0;
+}
+.leadero-root .hub-taskcontext-item-label {
+  flex: 1;
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leadero-root .hub-taskcontext-item-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fill-quaternary);
+  cursor: pointer;
+  font-size: var(--text-xs);
+}
+.leadero-root .hub-taskcontext-item-close:hover {
+  background: var(--accent-green-bg);
+  color: var(--accent-green);
+}

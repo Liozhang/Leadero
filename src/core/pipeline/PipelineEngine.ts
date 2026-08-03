@@ -136,6 +136,30 @@ class PipelineEngine {
     if (info) info.lastBeat = Date.now();
   }
 
+  /**
+   * X3 runtime linkage: associate a pipeline session with the most recently
+   * active TaskContext. If no active context exists, this is a no-op —
+   * users aren't forced to create one. Non-blocking by design.
+   */
+  private async linkSessionToActiveContext(sessionId: string): Promise<void> {
+    try {
+      const { default: taskContextStore } = await import("../task/TaskContextStore");
+      await taskContextStore.init();
+      const active = await taskContextStore.list("active");
+      if (active.length === 0) return;
+      // Most recently updated = the context the user is currently working in.
+      const target = active[0];
+      await taskContextStore.addLink({
+        contextId: target.id,
+        kind: "session",
+        entityId: sessionId,
+        role: "research",
+      });
+    } catch {
+      // Non-blocking: TaskContext issues must never break a pipeline run.
+    }
+  }
+
   // ────────────────────────────────────────────
   // Public API
   // ────────────────────────────────────────────
@@ -178,6 +202,12 @@ class PipelineEngine {
     this.cancelTokens.set(sessionId, { aborted: false });
     const now = Date.now();
     this.runningSessions.set(sessionId, { startedAt: now, lastBeat: now });
+
+    // X3 runtime linkage: auto-associate this pipeline session with the most
+    // recently active TaskContext (if any). Non-blocking — failure is swallowed
+    // so TaskContext issues never break a research run. Users can still manually
+    // create/close contexts via the TaskContextPanel.
+    void this.linkSessionToActiveContext(sessionId).catch(() => { /* non-blocking */ });
 
     let state: RunState | null = null;
     let queueId: string = "";
