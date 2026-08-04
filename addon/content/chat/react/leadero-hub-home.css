@@ -344,10 +344,11 @@
   padding: var(--space-2-5) var(--space-3);
   background: var(--hub-bg-elev);
   border: 1px solid var(--fill-quinary);
-  border-left-width: 3px;
+  border-left-width: var(--hub-nav-item-active-bar);
   border-radius: var(--radius-md);
   text-align: left;
   transition: background var(--transition-fast), border-color var(--transition-fast);
+  min-width: 0;
 }
 .leadero-root .hub-home-focus-item:hover {
   background: var(--hub-bg-hover);
@@ -359,12 +360,16 @@
   font-family: var(--font-display);
   font-size: var(--text-md);
   font-weight: var(--font-weight-bold);
-  min-width: 32px;
+  min-width: var(--icon-btn-size);
   color: var(--fill-primary);
 }
 .leadero-root .hub-home-focus-label {
   font-size: var(--text-base);
   color: var(--fill-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 /* ---- 响应式：统计卡窄屏 2 列 ---- */
@@ -445,7 +450,7 @@
   border: none;
   border-radius: var(--radius-md);
   background: var(--accent-blue);
-  color: white;
+  color: var(--text-on-accent);
   cursor: pointer;
 }
 .leadero-root .hub-taskcontext-confirm:disabled {

@@ -78,7 +78,7 @@ export function DashboardPanel(): React.ReactElement {
               <button
                 className="hub-dashboard-open-item"
                 onClick={() => {
-                  Zotero_Tabs?.select?.(d.itemId);
+                  (window as any).Zotero_Tabs?.select?.(d.itemId);
                 }}
               >
                 {getString('dashboard-open-in-library')}

@@ -20,7 +20,6 @@
 .leadero-root:not(.theme-injected) {
   --fill-primary: #1a1a1a;
   --fill-secondary: #666666;
-  --fill-tertiary: #999999;
   --fill-quarternary: #d5d0c8;
   --fill-quinary: #e8e4dd;
   --fill-senary: #f7f5f0;
@@ -38,7 +37,6 @@
   .leadero-root:not(.theme-injected) {
     --fill-primary: #ebe7e1;
     --fill-secondary: #b0b0b0;
-    --fill-tertiary: #808080;
     --fill-quarternary: #524d46;
     --fill-quinary: #3a3530;
     --fill-senary: #2c2824;

@@ -91,9 +91,9 @@
   --opacity-overlay: 0.92;           /* floating overlays on canvas (legend, HUD) */
 
   /* ── Shadows: dual-layer (crisp edge + soft spread = modern SaaS depth) ── */
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.06);
-  --shadow-md: 0 2px 4px rgba(0,0,0,0.06), 0 4px 8px rgba(0,0,0,0.08);
-  --shadow-lg: 0 4px 8px rgba(0,0,0,0.08), 0 8px 16px rgba(0,0,0,0.10);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 8px rgba(0,0,0,0.08), 0 8px 20px rgba(0,0,0,0.10);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.10), 0 8px 24px rgba(0,0,0,0.12);
   --shadow-panel: -4px 0 32px rgba(0, 0, 0, 0.08);
   --shadow-vignette: inset 0 0 80px 0 var(--fill-senary); /* academia edge-fade on force-graph canvases */
 
@@ -402,8 +402,8 @@
   /* card-bg uses material-sidepane (lightest surface) so cards float above
      the page background (fill-senary / hub-page-bg). */
   --card-bg: var(--material-sidepane);
-  --card-border: var(--fill-quinary);
-  --card-radius: var(--radius-md);
+  --card-border: var(--fill-quaternary);
+  --card-radius: var(--radius-lg);
   --card-padding: var(--space-4);
   --card-hover-border: var(--fill-tertiary);
   --card-hover-shadow: var(--shadow-md);
@@ -519,6 +519,7 @@
   --graph-force-height: 500px;
   --graph-force-compact-height: 280px;
   --form-dialog-width: 440px;
+  --confirm-dialog-width: 360px;
   --tooltip-max-width: 260px;
   --tooltip-max-width-lg: 360px;
   --toast-max-width: 340px;
@@ -574,11 +575,11 @@
 
   /* ── Hub warm-paper surfaces (重设计 mockup 引入；暖纸色调维持学术质感) ── */
   /* 仅 Hub 窗口内使用；不污染全局 --fill-* 体系。亮/暗双值见下方 dark 块。 */
-  --hub-bg-page: #f6f4ee;        /* 主页面暖纸背景 */
-  --hub-bg-shell: #efece4;       /* app 外壳（导航栏底色用 --gradient-hub-shell） */
-  --hub-bg-elev: #fbfaf6;        /* 卡片 / 浮层 */
-  --hub-bg-hover: rgba(40, 35, 28, 0.05);   /* 列表/按钮 hover 叠层 */
-  --hub-bg-active: rgba(181, 52, 58, 0.07); /* 导航选中态叠层 */
+  --hub-bg-page: #f0e8d5;        /* 主页面暖纸背景（加深以区分卡片层次） */
+  --hub-bg-shell: #e8e0d0;       /* app 外壳（导航栏底色用 --gradient-hub-shell） */
+  --hub-bg-elev: #faf7f0;        /* 卡片 / 浮层 */
+  --hub-bg-hover: rgba(40, 35, 28, 0.08);   /* 列表/按钮 hover 叠层 */
+  --hub-bg-active: rgba(181, 52, 58, 0.10); /* 导航选中态叠层 */
 
   /* ── Hub gradients（克制使用：品牌标、头像、hero 光晕、外壳底色） ── */
   --gradient-brand: linear-gradient(135deg, var(--leadero-brand) 0%, var(--color-brand-deep) 100%);
@@ -593,6 +594,19 @@
   --hub-nav-collapsed-width: 56px;   /* 窄窗口折叠态（仅图标） */
   --hub-nav-item-active-bar: 3px;    /* 选中项左侧品牌条宽度 */
   --hub-content-pad: var(--space-6); /* 主内容区内边距 */
+
+  /* ── Missing tokens (referenced but undefined) ── */
+  --font-weight-normal: var(--font-weight-regular);
+  --text-primary: var(--fill-primary);
+  --text-secondary: var(--fill-secondary);
+  --accent-primary: var(--accent-blue);
+  --border-primary: var(--fill-quaternary);
+  --fill-tertiary-bg: var(--fill-senary);
+  --tag-red-primary: var(--accent-red);
+  --leading-snug: var(--leading-tight);
+  --action-panel-width: 280px;
+  --agent-rail-width: 160px;
+  --agent-rail-collapsed-width: 44px;
 }
 
 /* ==================== Window Sizing ==================== */
@@ -679,32 +693,45 @@
 
     /* ── Hub surfaces (dark variants；中性暗底，暖色温只在亮色模式成立) ──
        原 #1c1a17 暖棕会让白色文字泛黄、降低可读性。改用 Apple 式中性暗底
-       (#1c1c1e)，品牌红的暖意已足够维持学术质感。 */
-    --hub-bg-page: #1c1c1e;
-    --hub-bg-shell: #18181a;
-    --hub-bg-elev: #242426;
-    --hub-bg-hover: rgba(255, 255, 255, 0.05);
-    --hub-bg-active: rgba(181, 52, 58, 0.16);
-    /* fill-tertiary 暗色值：在 #242426 上 #9a9a9a 约 6.5:1，AA 安全 */
+        deepened for contrast against elevated surfaces. */
+    --hub-bg-page: #161618;
+    --hub-bg-shell: #131316;
+    --hub-bg-elev: #222224;
+    --hub-bg-hover: rgba(255, 255, 255, 0.08);
+    --hub-bg-active: rgba(181, 52, 58, 0.20);
+    /* fill-tertiary 暗色值：在 #222224 上 #9a9a9a 约 6.5:1，AA 安全 */
     --fill-tertiary: #9a9a9a;
     /* ── accent-yellow-text 暗色覆盖 ──
        亮色 #92400e 在暗色 #1c1c1e 背景上仅 2.3:1，远低于 AA 4.5:1。
        提亮到 amber-400 #fbbf24（与 --badge-yellow-fg 一致），暗色下约 7.2:1。 */
     --accent-yellow-text: #fbbf24;
+    --accent-green-dark: #4ade80;
     /* 渐变光晕：暗色下用更亮的 brand-light 保证可见性 */
     --gradient-hub-shell: linear-gradient(180deg, var(--hub-bg-elev) 0%, var(--hub-bg-shell) 100%);
     --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-light) 0%, transparent 70%);
     --hub-backdrop-frost: blur(8px) saturate(120%);
 
     /* ── Badge foregrounds (brightened to -400 tier for AA on dark) ──
-       浅色 badge-*-fg 是为浅底调的深色，暗色块原本未覆盖，叠在 #242426 上
-       对比度仅 1.9–3.0:1（远低于 AA 4.5:1）。这里统一提到 -400 档，与同块
-       discovery/type/level 的提亮策略一致。色值已在上述条目中验证过 AA。 */
+      浅色 badge-*-fg 是为浅底调的深色，暗色块原本未覆盖，叠在 #242426 上
+      对比度仅 1.9–3.0:1（远低于 AA 4.5:1）。这里统一提到 -400 档，与同块
+      discovery/type/level 的提亮策略一致。色值已在上述条目中验证过 AA。 */
     --badge-blue-fg: #60a5fa;      /* blue-400    (was --accent-blue-dark #0d6fa5) */
     --badge-green-fg: #4ade80;     /* green-400   (was #15803d) */
     --badge-red-fg: #f87171;       /* red-400     (was #b91c1c) */
     --badge-yellow-fg: #fbbf24;    /* amber-400   (was --accent-yellow-text #92400e) */
     --badge-brand-fg: #f87171;     /* red-400     (was --leadero-brand #b5343a) */
     --badge-caramel-fg: #fb923c;   /* orange-400  (was --accent-caramel #b45309) */
+
+    /* ── Usage palette dark overrides ──
+      亮色 usage tokens 为浅底深色设计，暗色下需提亮以保证 AA 对比度。 */
+    --usage-segment-input: #60a5fa;  /* blue-400 */
+    --usage-segment-output: #93c5fd; /* blue-200 */
+    --usage-segment-cache: #9ca3af;  /* gray-400 */
+    --usage-reading-bar: #4ade80;    /* green-400 */
+    --usage-heatmap-color: #60a5fa;  /* blue-400 */
+
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.24), 0 2px 4px rgba(0, 0, 0, 0.18);
+    --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.28), 0 8px 20px rgba(0, 0, 0, 0.22);
+    --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.32), 0 8px 24px rgba(0, 0, 0, 0.28);
   }
 }

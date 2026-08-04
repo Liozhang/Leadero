@@ -4,8 +4,8 @@
  * 搜索触发器唤起 CommandPalette（全局 overlay），不再是跳转到 search 视图的
  * 占位。⌘K 快捷键提示标注在触发器上。
  *
- * 毛玻璃：背景用 --hub-backdrop-frost（克制使用，仅此处），叠在
- * --hub-bg-elev 半透明底色上，营造顶栏悬浮感。
+ * 顶栏使用不透明背景色（--hub-bg-elev），不再使用毛玻璃效果，避免后方内容被
+ * 模糊导致整体视觉清晰度下降。
  *
  * 注：不放置通知按钮——通知无后端，避免成为空头支票。设置入口由左导航
  * 的 settings 功能区承载（Phase 1 起迁移自 Zotero 偏好面板）。
@@ -28,6 +28,7 @@ const CRUMB_LABEL: Record<HubFunc, FluentMessageId> = {
   following: 'hub-tab-following',
   stats: 'hub-tab-stats',
   settings: 'hub-tab-settings',
+  chat: 'hub-tab-chat',
 };
 
 export interface HubTopBarProps {

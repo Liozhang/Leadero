@@ -98,7 +98,10 @@
 /* sidebar-pane-* 仅作语义标记（topic/task/chat/track/settings），
    P1 阶段无独立样式，留给 P2-P5 各功能侧栏填充。 */
 
-/* ==================== Sidebar Head + List ==================== */
+/* ==================== Sidebar Head + List ====================
+   Sidebar 是功能级侧栏（研究任务列表 / 追踪目标等），密度高于主内容区。
+   头部与列表保持 space-3 节奏，与 Home pane 的 space-4 主内容区形成
+   "主松侧紧"的视觉层级。 */
 .leadero-root .sb-head {
   padding: var(--space-3);
   display: flex;
@@ -117,7 +120,7 @@
 .leadero-root .sb-list {
   flex: 1;
   overflow-y: auto; scrollbar-width: thin;
-  padding: var(--space-1-5) var(--space-2);
+  padding: var(--space-2) var(--space-3);
 }
 
 /* P1 阶段侧栏无内容，用占位文本填充；P2-P5 替换为真实列表 */
@@ -209,7 +212,7 @@
 }
 
 .leadero-root .hub-graph-scope-preset {
-  padding: 4px var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-sm);
   background: transparent;
@@ -226,7 +229,7 @@
 .leadero-root .hub-graph-scope-preset.is-active {
   background: var(--leadero-brand);
   border-color: var(--leadero-brand);
-  color: #fff;
+  color: var(--text-on-accent);
 }
 
 .leadero-root .hub-graph-scope-maxnodes {
@@ -252,8 +255,8 @@
 .leadero-root .hub-graph-scope-toggle {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px var(--space-2);
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   border: none;
   background: transparent;
   color: var(--text-secondary);
@@ -266,7 +269,7 @@
 }
 
 .leadero-root .hub-graph-scope-reset {
-  padding: 4px var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border: none;
   background: transparent;
   color: var(--leadero-brand);
@@ -293,7 +296,7 @@
 
 .leadero-root .hub-graph-scope-field > .hub-graph-scope-label {
   min-width: 80px;
-  padding-top: 4px;
+  padding-top: var(--space-1);
 }
 
 .leadero-root .hub-graph-scope-chips {
@@ -529,7 +532,7 @@
 .leadero-root .hub-graph-tooltip {
   position: absolute;
   pointer-events: none;
-  z-index: var(--z-dropdown);
+  z-index: var(--z-tooltip);
   padding: var(--space-1-5) var(--space-2);
   background: var(--tooltip-bg-solid);
   border-radius: var(--radius-sm);
@@ -1000,7 +1003,7 @@
   border-radius: 50%;
   background: var(--leadero-brand);
   flex-shrink: 0;
-  margin-top: 6px;
+  margin-top: var(--space-1-5);
 }
 .leadero-root .hub-tracking-event-content {
   flex: 1;
@@ -1778,7 +1781,7 @@
 .leadero-root .hub-settings-pane {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1;
   min-height: 0;
   background: var(--hub-bg-page);
 }
@@ -1786,7 +1789,7 @@
 /* ---- 顶部搜索栏 ---- */
 .leadero-root .hub-settings-topbar {
   flex-shrink: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--fill-quinary);
   background: var(--hub-bg-elev);
 }
@@ -1865,6 +1868,7 @@
   overflow-y: auto;
   scrollbar-width: thin;
   background: var(--hub-bg-elev);
+  min-height: 0;
 }
 
 .leadero-root .hub-settings-nav-group + .hub-settings-nav-group {
@@ -1885,7 +1889,7 @@
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  padding: var(--space-1-5) var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: none;
   background: transparent;
   border-radius: var(--radius-md);
@@ -1987,6 +1991,7 @@
   overflow-y: auto;
   scrollbar-width: thin;
   padding: var(--space-4) var(--page-content-padding);
+  min-height: 0;
 }
 
 .leadero-root .hub-settings-section-slot {
@@ -2472,7 +2477,7 @@
 .leadero-root .hub-provider-card-adapter {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
-  padding: 2px var(--space-1-5);
+  padding: var(--space-0-5) var(--space-1-5);
   background: var(--hub-bg-elev);
   border-radius: var(--radius-pill);
 }
@@ -2738,6 +2743,10 @@
 
 .leadero-root .hub-soul-item-desc {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
 }
@@ -2774,6 +2783,45 @@
 .leadero-root .hub-settings-icon-btn:hover {
   background: var(--hub-bg-hover);
   color: var(--fill-primary);
+}
+
+/* Java Runtime Status 操作按钮容器 */
+.leadero-root .hub-settings-java-runtime-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 表单操作按钮 (Download / Recheck) */
+.leadero-root .hub-settings-form-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-2-5);
+  border: 1px solid var(--stroke-edge);
+  border-radius: var(--radius-md);
+  background: var(--hub-bg-elev);
+  color: var(--fill-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.leadero-root .hub-settings-form-button:hover:not(:disabled) {
+  background: var(--hub-bg-hover);
+  color: var(--fill-primary);
+}
+
+.leadero-root .hub-settings-form-button:disabled {
+  opacity: var(--opacity-secondary);
+  cursor: not-allowed;
+}
+
+/* Ghost 变体: 无边框无背景 */
+.leadero-root .hub-settings-form-button--ghost {
+  border-color: transparent;
+  background: transparent;
 }
 
 /* Prompt Templates */
@@ -2813,6 +2861,10 @@
 
 .leadero-root .hub-prompt-item-desc {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
 }
@@ -2849,6 +2901,10 @@
 
 .leadero-root .hub-tools-item-desc {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
 }
@@ -2887,9 +2943,10 @@
 
 .leadero-root .hub-shortcut-info {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .leadero-root .hub-shortcut-name {
@@ -2907,7 +2964,7 @@
 .leadero-root .hub-shortcut-capture-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--overlay-bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3210,7 +3267,7 @@
 }
 .leadero-root .hub-dashboard-metric-chip {
   font-size: var(--text-xs);
-  padding: 2px var(--space-1-5);
+  padding: var(--space-0-5) var(--space-1-5);
   background: var(--fill-secondary-bg);
   border-radius: var(--radius-sm);
   color: var(--fill-primary);
@@ -3274,7 +3331,7 @@
 .leadero-root .hub-cron-input { padding: var(--space-1) var(--space-2); border: 1px solid var(--fill-quaternary); border-radius: var(--radius-md); font-size: var(--text-sm); background: var(--fill-secondary-bg); color: var(--fill-primary); }
 .leadero-root .hub-cron-input:focus { outline: none; border-color: var(--accent-blue); box-shadow: 0 0 0 2px var(--accent-blue-bg); }
 .leadero-root .hub-cron-schedule-input { font-family: var(--font-mono); }
-.leadero-root .hub-cron-confirm { padding: var(--space-1) var(--space-3); border: none; border-radius: var(--radius-md); background: var(--accent-blue); color: white; font-size: var(--text-sm); cursor: pointer; }
+.leadero-root .hub-cron-confirm { padding: var(--space-1) var(--space-3); border: none; border-radius: var(--radius-md); background: var(--accent-blue); color: var(--text-on-accent); font-size: var(--text-sm); cursor: pointer; }
 .leadero-root .hub-cron-confirm:disabled { opacity: 0.4; cursor: not-allowed; }
 .leadero-root .hub-cron-loading, .leadero-root .hub-cron-empty, .leadero-root .hub-cron-error { font-size: var(--text-sm); color: var(--fill-tertiary); padding: var(--space-2) 0; }
 .leadero-root .hub-cron-error { color: var(--accent-red); }

@@ -80,7 +80,7 @@
 .leadero-root .btn-size-md { padding: var(--btn-padding-md); font-size: var(--text-xs); }
 .leadero-root .btn-size-base { padding: var(--btn-padding-base); font-size: var(--text-base); }
 /* icon-only: fixed touch target (32×32), no text padding */
-.leadero-root .btn-size-icon { width: 32px; height: 32px; padding: 0; justify-content: center; overflow: hidden; }
+.leadero-root .btn-size-icon { width: var(--icon-btn-size); height: var(--icon-btn-size); padding: 0; justify-content: center; overflow: hidden; }
 
 /* ==================== Button Sub-rules ==================== */
 /* Loading state */
@@ -104,8 +104,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: var(--icon-btn-size);
+  height: var(--icon-btn-size);
   padding: var(--space-1);
   border-radius: var(--icon-btn-radius);
   cursor: pointer;
@@ -462,7 +462,7 @@
   background: var(--dialog-bg);
   border-radius: var(--dialog-radius);
   padding: var(--dialog-padding);
-  max-width: 420px;
+  max-width: var(--form-dialog-width);
   width: 90%;
   box-shadow: var(--shadow-lg);
   /* 内容多时弹窗自身限高 + 内部滚动，避免关联众多的概念/长表单撑出视口、
@@ -473,7 +473,7 @@
 }
 /* Confirm dialog variant: slightly narrower for single yes/no actions */
 .leadero-root .leadero-dialog.leadero-confirm-dialog {
-  max-width: 360px;
+  max-width: var(--confirm-dialog-width);
 }
 
 .leadero-root .leadero-dialog h3 {
@@ -853,6 +853,8 @@
 .leadero-root .leadero-badge--brand   { background: var(--badge-brand-bg);  color: var(--badge-brand-fg); }
 /* Size: md uses --text-xs */
 .leadero-root .leadero-badge-md { font-size: var(--text-xs); padding: var(--space-1) var(--space-2); }
+/* Size: compact uses tighter padding for inline usage */
+.leadero-root .leadero-badge-compact { padding: var(--space-px) var(--space-1-5); font-size: var(--text-3xs); }
 /* Pulse animation (for mining/active states) */
 .leadero-root .leadero-badge-pulse { animation: leadero-badge-pulse 2s ease-in-out infinite; }
 @keyframes leadero-badge-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
@@ -951,7 +953,7 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 200px;
-  max-width: 360px;
+  max-width: var(--toast-max-width);
   padding: var(--space-2-5) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--material-sidepane);

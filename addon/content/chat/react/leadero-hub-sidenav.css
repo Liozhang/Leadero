@@ -5,7 +5,8 @@
  * 取代旧顶部 tab（leadero-hub.css 的 .hub-functabs）。垂直导航按工作流分 4 组，
  * 顶部品牌区用 --gradient-brand（克制使用），窄窗口折叠为图标条。
  *
- * 顶栏（.hub-topbar）用 --hub-backdrop-frost 毛玻璃（克制使用，仅此处）。
+ * 顶栏（.hub-topbar）使用不透明背景色（--hub-bg-elev），不再使用毛玻璃效果，
+ * 避免后方滚动内容被模糊。
  *
  * 所有选择器以 .leadero-root 起始（check-css-scope.cjs 强制）。
  * 所有颜色/间距/字号用 var(--xxx)，无硬编码。
@@ -98,7 +99,7 @@
   letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
   font-weight: var(--font-weight-semibold);
-  margin-top: 1px;
+  margin-top: var(--space-px);
 }
 
 /* ---- 分组 ---- */
@@ -155,6 +156,12 @@
   font-weight: var(--font-weight-semibold);
   box-shadow: var(--shadow-sm);
 }
+/* 暗色模式下选中项文字提亮，保证在深色背景上的可读性 */
+@media (prefers-color-scheme: dark) {
+  .leadero-root .hub-sidenav-item.is-active {
+    color: var(--badge-brand-fg);
+  }
+}
 /* 选中态左侧品牌条：left:0（不再用负偏移），避免被 overflow-x:hidden 裁剪。
    折叠态下条仍贴左边缘可见，作为当前页的持续指示。 */
 .leadero-root .hub-sidenav-item.is-active::before {
@@ -195,13 +202,13 @@
 /* ---- 右侧 badge（预留给后续：未读计数等；P0 暂未使用） ---- */
 .leadero-root .hub-sidenav-item-badge {
   font-size: var(--text-3xs);
-  padding: 1px var(--space-1-5);
+  padding: var(--space-px) var(--space-1-5);
   border-radius: var(--radius-pill);
   font-weight: var(--font-weight-bold);
 }
 .leadero-root .hub-sidenav-item-badge.tone-brand {
   background: var(--leadero-brand);
-  color: var(--fill-primary);
+  color: var(--text-on-accent);
 }
 .leadero-root .hub-sidenav-item-badge.tone-muted {
   background: var(--fill-quinary);
@@ -215,10 +222,8 @@
   align-items: center;
   gap: var(--space-3);
   padding: 0 var(--space-5);
-  /* 毛玻璃 + 不同背景色已足够分隔顶栏与内容区，移除硬边框 */
+  /* 顶栏已有不透明背景色，无需 backdrop-filter 毛玻璃（避免后方内容被模糊） */
   background: var(--hub-bg-elev);
-  backdrop-filter: var(--hub-backdrop-frost);
-  -webkit-backdrop-filter: var(--hub-backdrop-frost);
   flex-shrink: 0;
 }
 
@@ -271,9 +276,29 @@
   outline-offset: 2px;
   box-shadow: none;
 }
+
+/* ---- 顶栏搜索触发器的 ⌘K 提示（从 palette.css 移至此，与顶栏样式集中管理） ---- */
+.leadero-root .hub-topbar-search-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-1);
+  height: 18px;
+  border-radius: var(--radius-sm);
+  background: var(--fill-quinary);
+  color: var(--fill-tertiary);
+  font-family: var(--font-mono);
+  font-size: var(--text-3xs);
+  font-weight: var(--font-weight-semibold);
+  margin-left: var(--space-1-5);
+  flex-shrink: 0;
+}
+.leadero-root .hub-topbar-search:hover .hub-topbar-search-kbd {
+  color: var(--fill-secondary);
+}
 .leadero-root .hub-topbar-search-icon {
-  width: 14px;
-  height: 14px;
+  width: var(--icon-base);
+  height: var(--icon-base);
   flex-shrink: 0;
   opacity: var(--opacity-secondary);
 }

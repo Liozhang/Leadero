@@ -108,6 +108,8 @@
 .leadero-root .hub-palette-item-label {
   flex: 1;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ---- 空结果 ---- */
@@ -145,22 +147,5 @@
   font-weight: var(--font-weight-semibold);
 }
 
-/* ---- 顶栏搜索触发器的 ⌘K 提示 ---- */
-.leadero-root .hub-topbar-search-kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 var(--space-1);
-  height: 18px;
-  border-radius: var(--radius-sm);
-  background: var(--fill-quinary);
-  color: var(--fill-tertiary);
-  font-family: var(--font-mono);
-  font-size: var(--text-3xs);
-  font-weight: var(--font-weight-semibold);
-  margin-left: var(--space-1-5);
-  flex-shrink: 0;
-}
-.leadero-root .hub-topbar-search:hover .hub-topbar-search-kbd {
-  color: var(--fill-secondary);
-}
+/* 注：顶栏搜索触发器的 ⌘K 提示样式（.hub-topbar-search-kbd）已移入
+   leadero-hub-sidenav.css 与其余顶栏样式集中管理。 */
