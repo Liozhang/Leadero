@@ -163,23 +163,27 @@ export function LiveProgress({
   showHeader = false,
   defaultAutoExpand,
 }: LiveProgressProps) {
-  const hasSteps = steps.length > 0;
+  // Filter out empty thinking placeholders — they render as meaningless black boxes.
+  const effectiveSteps = steps.filter(
+    (step) => !(step.type === 'thinking' && !step.content.trim())
+  );
+  const hasSteps = effectiveSteps.length > 0;
   const hasStream = (isStreaming || streamingText) && streamingText.length > 0;
   if (!hasSteps && !hasStream) return null;
 
   // Find the index of the most recently completed tool step
   let latestCompletedToolIndex = -1;
-  for (let i = steps.length - 1; i >= 0; i--) {
-    if (steps[i].type === 'tool' && steps[i].success !== undefined) {
+  for (let i = effectiveSteps.length - 1; i >= 0; i--) {
+    if (effectiveSteps[i].type === 'tool' && effectiveSteps[i].success !== undefined) {
       latestCompletedToolIndex = i;
       break;
     }
   }
 
   // Determine if the last step is fully done (execution finished)
-  const lastStepIndex = steps.length - 1;
-  const isLastStepDone = steps[lastStepIndex]?.type === 'tool'
-    ? steps[lastStepIndex].success !== undefined
+  const lastStepIndex = effectiveSteps.length - 1;
+  const isLastStepDone = effectiveSteps[lastStepIndex]?.type === 'tool'
+    ? effectiveSteps[lastStepIndex].success !== undefined
     : false;
 
   return (
@@ -195,7 +199,7 @@ export function LiveProgress({
         </div>
       )}
       <div className="live-progress-v2-steps" aria-live="polite" aria-label={getString('live-progress-running')}>
-        {steps.map((step, i) => {
+        {effectiveSteps.map((step, i) => {
           if (step.type === 'thinking') {
             return (
               <ThinkingBlock
