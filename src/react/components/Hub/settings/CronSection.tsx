@@ -8,6 +8,7 @@ import React from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "../../ui/ErrorBoundary";
 import { ToggleField, NumberField } from "./PrefFields";
+import { CronManagerPanel } from "../CronManagerPanel";
 
 export function CronSection(): React.ReactElement {
   return (
@@ -35,6 +36,12 @@ export function CronSection(): React.ReactElement {
               max={3600000}
               step={1000}
             />
+          </div>
+        </div>
+        {/* Task management (replaces standalone cron dialog) */}
+        <div className="hub-settings-card">
+          <div className="hub-settings-card-body">
+            <CronManagerPanel />
           </div>
         </div>
       </section>
