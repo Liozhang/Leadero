@@ -1,0 +1,88 @@
+/**
+ * OrbitRings — Reusable orbital ring animation extracted from GlobeSpinner.
+ * Two dashed circles rotating in opposite directions with a breathing scale effect.
+ * Pure SVG + CSS, XUL-safe.
+ */
+
+import React from 'react';
+
+interface OrbitRingsProps {
+  /** Overall pixel size of the component (default 16, matches --icon-sm). */
+  size?: number;
+  /** Stroke color (default var(--fill-tertiary)). */
+  stroke?: string;
+  /** Whether animations run (default true). Set false to freeze. */
+  animated?: boolean;
+  /** Additional class on the outer wrapper. */
+  className?: string;
+}
+
+export const OrbitRings: React.FC<OrbitRingsProps> = ({
+  size = 16,
+  stroke = 'var(--fill-tertiary)',
+  animated = true,
+  className = '',
+}) => {
+  const cx = size / 2;
+  const cy = size / 2;
+  const baseR = size * 0.35;
+
+  const orbitConfigs = [
+    { r: baseR * 1.2, segDeg: 75, gapDeg: 45, speed: 6, opacity: 0.25, sw: 1.2, anim: 'spin-orbit' as const },
+    { r: baseR * 1.1, segDeg: 50, gapDeg: 40, speed: 9, opacity: 0.15, sw: 0.8, anim: 'spin-orbit-reverse' as const },
+  ].map(o => {
+    const C = 2 * Math.PI * o.r;
+    const segLen = C * o.segDeg / 360;
+    const gapLen = C * o.gapDeg / 360;
+    return { ...o, dash: `${segLen.toFixed(0)} ${gapLen.toFixed(0)}` };
+  });
+
+  const animState = animated ? 'running' : 'paused';
+
+  return (
+    <span
+      className={`orbit-rings${className ? ` ${className}` : ''}`}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: size,
+        height: size,
+        lineHeight: 0,
+      }}
+      aria-hidden="true"
+    >
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        {orbitConfigs.map((orbit) => (
+          <g
+            key={orbit.anim}
+            style={{
+              animation: `${orbit.anim} ${orbit.speed}s linear infinite, le-breathe 4s ease-in-out infinite`,
+              transformOrigin: `${cx}px ${cy}px`,
+              animationPlayState: animState,
+            }}
+          >
+            <circle
+              cx={cx}
+              cy={cy}
+              r={orbit.r}
+              fill="none"
+              stroke={stroke}
+              strokeWidth={orbit.sw}
+              strokeDasharray={orbit.dash}
+              strokeLinecap="round"
+              opacity={orbit.opacity}
+            />
+          </g>
+        ))}
+      </svg>
+    </span>
+  );
+};
+
+export default OrbitRings;

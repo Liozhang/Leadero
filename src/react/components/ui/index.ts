@@ -14,6 +14,7 @@ export { Banner } from './Banner';
 export { Toggle } from './Toggle';
 export { default as Spinner } from './Spinner';
 export { default as GlobeSpinner } from './GlobeSpinner';
+export { OrbitRings } from './OrbitRings';
 export { default as EmptyState } from './EmptyState';
 export { default as ErrorBanner } from './ErrorBanner';
 export { default as ErrorBoundary } from './ErrorBoundary';

@@ -14,6 +14,7 @@ import { ArgumentDisplay } from '../AgentRun/ToolCallDisplay/ArgumentDisplay';
 import { ResultDisplay } from '../AgentRun/ToolCallDisplay/ResultDisplay';
 import { CheckIcon, CancelIcon, ChevronDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
+import { OrbitRings } from '../ui';
 
 /**
  * ThinkingBlock — Expandable thinking step with full Markdown rendering.
@@ -27,21 +28,24 @@ const ThinkingBlock = React.memo(function ThinkingBlock({
   isLast: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const hasContent = content.trim().length > 0;
   return (
     <div className={`live-progress-v2-step thinking${expanded ? ' expanded' : ''}`}>
       <span className="lpv2-icon thinking-icon">&#x1F9E0;</span>
       <div className="lpv2-thinking-content">
         <MarkdownRenderer content={content} />
-        {isLast && <span className="live-progress-v2-spinner lpv2-inline-spinner" />}
+        {isLast && <OrbitRings size={ICON.xs} stroke="var(--accent-blue)" />}
       </div>
-      <button
-        type="button"
-        className="lpv2-thinking-toggle"
-        onClick={() => setExpanded((p) => !p)}
-        aria-expanded={expanded}
-      >
-        {expanded ? getString('btn-show-less') : getString('btn-show-more')}
-      </button>
+      {hasContent && (
+        <button
+          type="button"
+          className="lpv2-thinking-toggle"
+          onClick={() => setExpanded((p) => !p)}
+          aria-expanded={expanded}
+        >
+          {expanded ? getString('btn-show-less') : getString('btn-show-more')}
+        </button>
+      )}
     </div>
   );
 });
@@ -217,7 +221,7 @@ export function LiveProgress({
                     {description && (
                       <span className="lpv2-tool-desc" title={description}>{escapeHtml(description)}</span>
                     )}
-                    <span className="live-progress-v2-spinner lpv2-inline-spinner" />
+                    <OrbitRings size={ICON.xs} stroke="var(--accent-blue)" />
                   </span>
                 </div>
               );

@@ -11,6 +11,7 @@
 import React, { useRef, useEffect, useMemo } from 'react';
 import { CONTINENTS } from '../../data/continents';
 import { getString } from '../../utils/locale';
+import { OrbitRings } from './OrbitRings';
 
 interface GlobeSpinnerProps {
   size?: number;
@@ -164,18 +165,6 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
   const cy = size / 2;
   const r = size * 0.35;
   const stroke = 'var(--fill-tertiary)';
-  const animState = animatedEffective ? 'running' : 'paused';
-
-  // Orbit rings — multi-segment circles in the page plane
-  const orbitConfigs = [
-    { r: r * 1.2, segDeg: 75, gapDeg: 45, speed: 6, opacity: 0.25, sw: 1.2, anim: 'spin-orbit' },
-    { r: r * 1.1, segDeg: 50, gapDeg: 40, speed: 9, opacity: 0.15, sw: 0.8, anim: 'spin-orbit-reverse' },
-  ].map(o => {
-    const C = 2 * Math.PI * o.r;
-    const segLen = C * o.segDeg / 360;
-    const gapLen = C * o.gapDeg / 360;
-    return { ...o, dash: `${segLen.toFixed(0)} ${gapLen.toFixed(0)}` };
-  });
 
   return (
     <div
@@ -215,24 +204,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
           </mask>
         </defs>
 
-        {/* Orbit rings */}
-        {orbitConfigs.map((orbit, i) => (
-          <g key={i} style={{
-            animation: `${orbit.anim} ${orbit.speed}s linear infinite`,
-            transformOrigin: `${cx}px ${cy}px`,
-            animationPlayState: animState,
-          }}>
-            <circle
-              cx={cx} cy={cy}
-              r={orbit.r}
-              fill="none" stroke={stroke}
-              strokeWidth={orbit.sw}
-              strokeDasharray={orbit.dash}
-              strokeLinecap="round"
-              opacity={orbit.opacity}
-            />
-          </g>
-        ))}
+        <OrbitRings size={size} stroke={stroke} animated={animatedEffective} />
 
         {/* Globe group — 23.5° axial tilt */}
         <g style={{
@@ -240,9 +212,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
           transformOrigin: `${cx}px ${cy}px`,
         }}>
           <g style={{
-            animation: 'le-breathe 4s ease-in-out infinite',
             transformOrigin: `${cx}px ${cy}px`,
-            animationPlayState: animState,
           }}>
             {/* Atmosphere glow */}
             <circle
