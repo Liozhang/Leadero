@@ -129,11 +129,9 @@ export function registerToolsMenu(win: Window): void {
   menupopup.id = `${TOOLS_MENU_ID}-popup`;
 
   const items: ToolsMenuItemDef[] = [
-    // ── Chat ──
-    { id: "open-chat", l10n: "tools-open-chat", action: "openChat" },
-    { id: "sep-1", type: "separator" },
     // ── System ──
-    { id: "open-cron", l10n: "tools-open-cron-manager", action: "openCronManager" },
+    // Chat 和 Cron 入口已移入 Hub（Chat func + Settings 定时任务面板）。
+    // 独立 Chat/Cron 窗口代码保留但不从菜单直达。
     { id: "open-hub", l10n: "tools-open-hub", action: "openHub" },
   ];
 

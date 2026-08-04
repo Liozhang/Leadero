@@ -1013,6 +1013,11 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "chat.clearSessionMessages":
         case "chat.updateMessage":
         case "chat.searchMessages":
+        case "cron.list":
+        case "cron.create":
+        case "cron.update":
+        case "cron.delete":
+        case "cron.run":
         case "soul.list":
         case "soul.getActive":
         case "soul.switchSoul":
@@ -1212,6 +1217,38 @@ export class HubWindowBridge extends BaseWindowBridge {
                 payload?.query,
               );
               break;
+            // ── Cron management (for Hub Settings panel) ──
+            case "cron.list": {
+              const { default: cronScheduler } = await import("../../core/cron/CronScheduler");
+              await cronScheduler.initialize();
+              result = await cronScheduler.listJobs();
+              break;
+            }
+            case "cron.create": {
+              const { default: cronScheduler } = await import("../../core/cron/CronScheduler");
+              await cronScheduler.initialize();
+              result = await cronScheduler.addJob(payload);
+              break;
+            }
+            case "cron.update": {
+              const { default: cronScheduler } = await import("../../core/cron/CronScheduler");
+              await cronScheduler.initialize();
+              result = await cronScheduler.updateJob(payload?.id, payload?.patch);
+              break;
+            }
+            case "cron.delete": {
+              const { default: cronScheduler } = await import("../../core/cron/CronScheduler");
+              await cronScheduler.initialize();
+              await cronScheduler.removeJob(payload?.id);
+              result = { success: true };
+              break;
+            }
+            case "cron.run": {
+              const { default: cronScheduler } = await import("../../core/cron/CronScheduler");
+              await cronScheduler.initialize();
+              result = await cronScheduler.runJob(payload?.id);
+              break;
+            }
             case "soul.list":
               result = await api.soul.list();
               break;

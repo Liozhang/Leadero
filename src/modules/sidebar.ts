@@ -10,6 +10,7 @@
 import { buildLeaderoAPI } from '../bridge/LeaderoAPI';
 import { createSidebarBridge } from '../bridge/SidebarBridge';
 import chatWindowManager from '../ui/chat/ChatWindowManager';
+import { hubWindowManager } from '../ui/hub/HubWindowManager';
 import { pollUntilReady } from '../utils/pollUntilReady';
 import { getPrefDynamic, setPrefDynamic } from '../utils/prefs';
 
@@ -101,10 +102,9 @@ export function registerSidebar(win: _ZoteroTypes.MainWindow): void {
     sidebarState.set(win, { ...sidebarState.get(win)!, readerObserver: observer });
   }
 
-  // Listen for openChat events from React sidebar
+  // openChat events now redirect to Hub (Chat is a Hub func, not a standalone window)
   const openChatHandler = (e: Event) => {
-    const detail = (e as CustomEvent).detail || {};
-    chatWindowManager.openChat({ sessionId: detail.sessionId });
+    hubWindowManager.openHub();
   };
   win.addEventListener('leadero:openChat', openChatHandler);
   elements.push({ remove: () => win.removeEventListener('leadero:openChat', openChatHandler) });
