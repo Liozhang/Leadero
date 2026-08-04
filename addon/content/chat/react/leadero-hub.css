@@ -2272,12 +2272,6 @@
   color: var(--fill-secondary);
 }
 
-.leadero-root .hub-api-key-control {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
 .leadero-root .hub-api-key-mask {
   display: flex;
   align-items: center;
@@ -3269,3 +3263,28 @@
   font-size: var(--text-sm);
   color: var(--fill-primary);
 }
+
+/* ── CronManagerPanel (in Settings) ── */
+.leadero-root .hub-cron-manager { display: flex; flex-direction: column; gap: var(--space-2); }
+.leadero-root .hub-cron-header { display: flex; align-items: center; justify-content: space-between; }
+.leadero-root .hub-cron-title { font-size: var(--text-md); font-weight: var(--font-weight-bold); margin: 0; }
+.leadero-root .hub-cron-add { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--fill-quaternary); border-radius: var(--radius-md); background: transparent; color: var(--fill-secondary); cursor: pointer; }
+.leadero-root .hub-cron-add:hover { background: var(--fill-secondary-bg); }
+.leadero-root .hub-cron-create { display: flex; flex-direction: column; gap: var(--space-1); }
+.leadero-root .hub-cron-input { padding: var(--space-1) var(--space-2); border: 1px solid var(--fill-quaternary); border-radius: var(--radius-md); font-size: var(--text-sm); background: var(--fill-secondary-bg); color: var(--fill-primary); }
+.leadero-root .hub-cron-input:focus { outline: none; border-color: var(--accent-blue); box-shadow: 0 0 0 2px var(--accent-blue-bg); }
+.leadero-root .hub-cron-schedule-input { font-family: var(--font-mono); }
+.leadero-root .hub-cron-confirm { padding: var(--space-1) var(--space-3); border: none; border-radius: var(--radius-md); background: var(--accent-blue); color: white; font-size: var(--text-sm); cursor: pointer; }
+.leadero-root .hub-cron-confirm:disabled { opacity: 0.4; cursor: not-allowed; }
+.leadero-root .hub-cron-loading, .leadero-root .hub-cron-empty, .leadero-root .hub-cron-error { font-size: var(--text-sm); color: var(--fill-tertiary); padding: var(--space-2) 0; }
+.leadero-root .hub-cron-error { color: var(--accent-red); }
+.leadero-root .hub-cron-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.leadero-root .hub-cron-item { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-2); border: 1px solid var(--fill-quaternary); border-radius: var(--radius-md); background: var(--fill-secondary-bg); }
+.leadero-root .hub-cron-item.is-disabled { opacity: 0.5; }
+.leadero-root .hub-cron-toggle { display: flex; align-items: center; gap: var(--space-1); flex: 1; cursor: pointer; }
+.leadero-root .hub-cron-item-name { font-size: var(--text-sm); color: var(--fill-primary); }
+.leadero-root .hub-cron-item-schedule { font-size: var(--text-xs); color: var(--fill-tertiary); font-family: var(--font-mono); }
+.leadero-root .hub-cron-item-actions { display: flex; gap: var(--space-0-5); }
+.leadero-root .hub-cron-action-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--fill-tertiary); cursor: pointer; }
+.leadero-root .hub-cron-action-btn:hover { background: var(--fill-quinary); color: var(--fill-primary); }
+.leadero-root .hub-cron-delete-btn:hover { color: var(--accent-red); }

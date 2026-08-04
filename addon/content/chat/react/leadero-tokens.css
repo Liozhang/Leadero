@@ -38,8 +38,8 @@
   --text-3xs: 9px;    /* micro badges */
   --text-2xs: 11px;   /* timestamps, micro labels */
   --text-xs:  12px;   /* captions, metadata */
-  --text-sm:  14px;   /* compact UI, secondary text */
-  --text-base: 13px;  /* body text, UI labels */
+  --text-sm:  13px;  /* compact UI, secondary text */
+  --text-base: 14px;  /* body text, UI labels */
   --text-md:  15px;   /* section titles, dialog headings (Zotero: pref/dialog title tier) */
   --text-lg:  16px;   /* subheadings (Zotero: $font-size-h2) */
   --text-xl:  20px;   /* headings (Zotero: $font-size-h1) */

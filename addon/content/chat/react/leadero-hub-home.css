@@ -426,6 +426,7 @@
 .leadero-root .hub-taskcontext-input:focus {
   outline: none;
   border-color: var(--accent-blue);
+  box-shadow: 0 0 0 2px var(--accent-blue-bg);
 }
 .leadero-root .hub-taskcontext-scale {
   padding: var(--space-1);
