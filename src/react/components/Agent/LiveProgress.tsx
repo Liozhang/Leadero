@@ -28,7 +28,7 @@ const ThinkingBlock = React.memo(function ThinkingBlock({
   isLast: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const hasContent = content.trim().length > 0;
+  const hasContent = content.trim().length > 0 && !/^[.……]+$/.test(content.trim());
   return (
     <div className={`live-progress-v2-step thinking${expanded ? ' expanded' : ''}`}>
       <span className="lpv2-icon thinking-icon">&#x1F9E0;</span>
@@ -165,7 +165,7 @@ export function LiveProgress({
 }: LiveProgressProps) {
   // Filter out empty thinking placeholders — they render as meaningless black boxes.
   const effectiveSteps = steps.filter(
-    (step) => !(step.type === 'thinking' && !step.content.trim())
+    (step) => !(step.type === 'thinking' && (!step.content.trim() || /^[.……]+$/.test(step.content.trim())))
   );
   const hasSteps = effectiveSteps.length > 0;
   const hasStream = (isStreaming || streamingText) && streamingText.length > 0;
