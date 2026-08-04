@@ -153,18 +153,19 @@
 }
 
 /* 面板切换进场动画（阶段 1 感知提升）。
-   display:none→flex 无法直接过渡，改为给激活 slot 加一次性 keyframe。
-   符合设计规范：opacity 0→1 + translateY 2px→0, 200ms decelerate。
-   每次切换面板时 React 重新挂载 is-active class，触发动画。 */
+   动画绑在 .hub-pane-slot 基础类上（而非 .is-active）：keep-alive 模式下 slot
+   只在首次访问时挂载（此时 func 已切到它 → active=true），故动画仅在"首次进入"
+   播放一次。后续 func 切换只是 toggle is-active + display，slot 元素不卸载不重挂，
+   动画不会重播——避免已渲染的重面板（Graph/Settings）每次切回都闪烁淡入。 */
 @keyframes hub-pane-enter {
   from { opacity: 0; transform: translateY(2px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-.leadero-root .hub-pane-slot.is-active {
+.leadero-root .hub-pane-slot {
   animation: hub-pane-enter 0.2s var(--ease-decelerate);
 }
 @media (prefers-reduced-motion: reduce) {
-  .leadero-root .hub-pane-slot.is-active {
+  .leadero-root .hub-pane-slot {
     animation: none;
   }
 }
@@ -340,7 +341,6 @@
 }
 
 .leadero-root .hub-graph-nav-item {
-  display: block;
   width: 100%;
   box-sizing: border-box;
   padding: var(--space-2) var(--space-2);
@@ -1345,15 +1345,19 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
+  /* position:relative 让 hub-brain-loading-overlay 的 absolute 定位锚定到本容器，
+     而非最近的已定位祖先（避免 overlay 脱离 content 区覆盖到 tabs 行）。 */
+  position: relative;
   overflow-y: auto; scrollbar-width: thin;
   padding: var(--space-4) var(--page-content-padding);
 }
 
 /* loading 占位：居中 spinner + 文案，语义独立于 EmptyState（空状态是"无内容引导"，
- * loading 是"加载中"）。风格与 hub-graph-loading 对齐。 */
-.leadero-root .hub-brain-loading {
-  flex: 1;
-  min-height: 0;
+ * loading 是"加载中"）。风格与 hub-graph-loading 对齐。
+ * hub-brain-loading：首次加载（无内容），撑满 content 区。
+ * hub-brain-loading-overlay：keep-alive 重激活时的刷新，叠在已有内容上方不卸载 slots。 */
+.leadero-root .hub-brain-loading,
+.leadero-root .hub-brain-loading-overlay {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1362,6 +1366,16 @@
   animation: le-dialog-fade-in var(--transition-fast);
   color: var(--fill-tertiary);
   font-size: var(--text-base);
+}
+.leadero-root .hub-brain-loading {
+  flex: 1;
+  min-height: 0;
+}
+.leadero-root .hub-brain-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-toolbar);
+  background: var(--hub-bg-elev);
 }
 
 /* keep-alive slot（concepts/insights/lens）：普通块级容器，hub-brain-content 已提供
@@ -1513,6 +1527,10 @@
   bottom: var(--space-2);
   z-index: var(--z-toolbar);
   max-width: calc(100% - var(--space-4));
+  /* 多层全开时图例 item 较多，限制最大高度避免无界增长遮挡画布。
+     pointer-events:none 故不设 overflow-y:auto（内部不可滚动），超长直接裁切。 */
+  max-height: 40vh;
+  overflow: hidden;
   padding: var(--space-1) var(--space-1-5);
   /* 实底卡片背景 + 阴影，文字保持实色可读 */
   background: var(--hub-bg-elev);
@@ -2062,6 +2080,10 @@
 }
 
 .leadero-root .hub-settings-card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
   padding: var(--space-2-5) var(--space-3);
   border-bottom: 1px solid var(--stroke-thin);
   font-size: var(--text-xs);
@@ -2730,14 +2752,8 @@
    Hub Settings Part B2: section 辅助样式（prompts/tools/brain 等）
    ============================================================ */
 
-/* 卡片标题行的右侧 actions 槽位 */
-.leadero-root .hub-settings-card-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
+/* 卡片标题行的右侧 actions 槽位（.hub-settings-card-title 的布局属性
+   已合并到首次定义处 hub.css:2064，此处不再重复声明 display/align/justify/gap）。 */
 .leadero-root .hub-settings-card-actions {
   display: inline-flex;
   align-items: center;

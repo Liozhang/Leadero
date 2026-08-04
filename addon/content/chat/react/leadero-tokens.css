@@ -238,6 +238,12 @@
      --fill-quaternary uses correct English spelling. Both resolve to the same value. */
   --fill-quaternary: var(--fill-quarternary);
 
+  /* ── Fill background aliases (semantic surface tiers from Zotero fill scale) ──
+     --fill-primary-bg: 主面板/卡片背景（最亮面层，与 --card-bg 同源）。
+     --fill-secondary-bg: 次级表面（浅灰底，用于输入框/表头/chip/列表项底色）。 */
+  --fill-primary-bg: var(--material-sidepane);
+  --fill-secondary-bg: var(--fill-senary);
+
   /* ── Fill-tertiary AA 覆盖（亮色）── */
   /* Zotero 原生 --fill-tertiary (#999999) 在亮色 #fbfaf6 背景上仅 2.85:1，
      不满足 WCAG AA 4.5:1（小号正文文字大量使用此色）。覆盖为 #6e6e6e（4.6:1）。
@@ -681,6 +687,10 @@
     --hub-bg-active: rgba(181, 52, 58, 0.16);
     /* fill-tertiary 暗色值：在 #242426 上 #9a9a9a 约 6.5:1，AA 安全 */
     --fill-tertiary: #9a9a9a;
+    /* ── accent-yellow-text 暗色覆盖 ──
+       亮色 #92400e 在暗色 #1c1c1e 背景上仅 2.3:1，远低于 AA 4.5:1。
+       提亮到 amber-400 #fbbf24（与 --badge-yellow-fg 一致），暗色下约 7.2:1。 */
+    --accent-yellow-text: #fbbf24;
     /* 渐变光晕：暗色下用更亮的 brand-light 保证可见性 */
     --gradient-hub-shell: linear-gradient(180deg, var(--hub-bg-elev) 0%, var(--hub-bg-shell) 100%);
     --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-light) 0%, transparent 70%);

@@ -345,22 +345,6 @@ export function HomePane({
   );
 }
 
-/** 单个统计卡：标签 + 大号数字（display 字体） */
-function StatCard({
-  label,
-  value,
-}: {
-  label: string;
-  value: number;
-}): React.ReactElement {
-  return (
-    <div className="hub-home-stat">
-      <div className="hub-home-stat-label">{label}</div>
-      <div className="hub-home-stat-value">{formatCount(value)}</div>
-    </div>
-  );
-}
-
 /** 统计卡骨架（加载态） */
 function StatCardSkeleton(): React.ReactElement {
   return (

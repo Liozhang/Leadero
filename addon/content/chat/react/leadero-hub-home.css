@@ -501,6 +501,6 @@
   font-size: var(--text-xs);
 }
 .leadero-root .hub-taskcontext-item-close:hover {
-  background: var(--accent-green-bg);
-  color: var(--accent-green);
+  background: var(--accent-red-bg);
+  color: var(--accent-red);
 }

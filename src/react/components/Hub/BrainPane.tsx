@@ -99,57 +99,59 @@ export function BrainPane({
         )}
 
         <div className="hub-brain-content">
-          {loading ? (
-            <div className="hub-brain-loading">
+          {/* loading 覆盖层：首次加载（无数据）时全屏 spinner；后续 keep-alive
+              重激活静默刷新时不遮挡已有内容。用 overlay 而非替换式 ternary，
+              避免 loading 翻回 true 时卸载 concepts/insights/lens/gaps 的 keep-alive
+              slot、丢失用户搜索/分页等内部 state。 */}
+          {loading && (
+            <div className={mounted.size > 0 ? "hub-brain-loading-overlay" : "hub-brain-loading"}>
               <div className="leadero-spinner" />
               <span>{getString("common-loading")}</span>
             </div>
-          ) : (
-            <>
-              {/* overview 不 keep-alive（依赖 stats/extraction state，每次切回都需最新） */}
-              {view === "overview" && (
-                <BrainOverview
-                  stats={stats}
-                  extractionStatus={extractionStatus}
-                  extractionProgress={extractionProgress}
-                  extractionResult={extractionResult}
-                  onSetExtractionStatus={setExtractionStatus}
-                  onSetExtractionProgress={setExtractionProgress}
-                  onSetExtractionResult={setExtractionResult}
-                />
-              )}
-              {/* concepts/insights/lens：keep-alive（保留搜索/分页/展开等内部 state）。
-                  用 .hidden className 而非内联 style —— 与 SearchPane/FollowingPane 的
-                  keep-alive slot 约定一致，便于 CSS 接管（如窄屏适配）。 */}
-              {mounted.has("concepts") && (
-                <div
-                  className={`hub-brain-slot${view === "concepts" ? "" : " hidden"}`}
-                >
-                  <BrainConceptsTab />
-                </div>
-              )}
-              {mounted.has("insights") && (
-                <div
-                  className={`hub-brain-slot${view === "insights" ? "" : " hidden"}`}
-                >
-                  <BrainInsightsTab />
-                </div>
-              )}
-              {mounted.has("lens") && (
-                <div
-                  className={`hub-brain-slot${view === "lens" ? "" : " hidden"}`}
-                >
-                  <BrainLensTab />
-                </div>
-              )}
-              {mounted.has("gaps") && (
-                <div
-                  className={`hub-brain-slot${view === "gaps" ? "" : " hidden"}`}
-                >
-                  <BrainGapsTab isActive={view === "gaps"} />
-                </div>
-              )}
-            </>
+          )}
+          {/* overview 不 keep-alive（依赖 stats/extraction state，每次切回都需最新）。
+              loading 时不渲染 overview（需 stats 数据），但 keep-alive slots 始终保留。 */}
+          {!loading && view === "overview" && (
+            <BrainOverview
+              stats={stats}
+              extractionStatus={extractionStatus}
+              extractionProgress={extractionProgress}
+              extractionResult={extractionResult}
+              onSetExtractionStatus={setExtractionStatus}
+              onSetExtractionProgress={setExtractionProgress}
+              onSetExtractionResult={setExtractionResult}
+            />
+          )}
+          {/* concepts/insights/lens：keep-alive（保留搜索/分页/展开等内部 state）。
+              用 .hidden className 而非内联 style —— 与 SearchPane/FollowingPane 的
+              keep-alive slot 约定一致，便于 CSS 接管（如窄屏适配）。 */}
+          {mounted.has("concepts") && (
+            <div
+              className={`hub-brain-slot${view === "concepts" ? "" : " hidden"}`}
+            >
+              <BrainConceptsTab />
+            </div>
+          )}
+          {mounted.has("insights") && (
+            <div
+              className={`hub-brain-slot${view === "insights" ? "" : " hidden"}`}
+            >
+              <BrainInsightsTab />
+            </div>
+          )}
+          {mounted.has("lens") && (
+            <div
+              className={`hub-brain-slot${view === "lens" ? "" : " hidden"}`}
+            >
+              <BrainLensTab />
+            </div>
+          )}
+          {mounted.has("gaps") && (
+            <div
+              className={`hub-brain-slot${view === "gaps" ? "" : " hidden"}`}
+            >
+              <BrainGapsTab isActive={view === "gaps"} />
+            </div>
           )}
         </div>
       </div>

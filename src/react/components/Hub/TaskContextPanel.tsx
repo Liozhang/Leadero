@@ -145,7 +145,7 @@ export function TaskContextPanel(): React.ReactElement {
                 title={getString("taskcontext-close")}
                 aria-label={getString("taskcontext-close")}
               >
-                ✓
+                ×
               </button>
             </li>
           ))}
