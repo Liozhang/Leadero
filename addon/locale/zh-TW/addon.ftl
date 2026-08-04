@@ -475,6 +475,14 @@ tools-cron-disable = 禁用定時任務
 # ── Cron 定時訊息 對話方塊 ──
 cron-dialog-title = Leadero — Cron 定時訊息
 cron-btn-add = + 新增任務
+cron-panel-title = 定時任務
+cron-name-placeholder = 任務名稱
+cron-schedule-hint = Cron 表達式（如 0 * * * * = 每小時）
+cron-message-placeholder = 任務執行時傳送的訊息
+cron-run-now = 立即執行
+cron-btn-delete = 刪除
+cron-load-failed = 載入定時任務失敗。
+cron-empty = 沒有定時任務。建立一個來自動化重複的研究操作。
 cron-btn-enable = 啟用
 cron-btn-disable = 停用
 cron-btn-run = 立即執行

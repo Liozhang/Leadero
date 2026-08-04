@@ -481,6 +481,14 @@ tools-cron-disable = Disable Cron
 # ── Cron Messages Dialog ──
 cron-dialog-title = Leadero — Cron Messages
 cron-btn-add = + New Task
+cron-panel-title = Scheduled Tasks
+cron-name-placeholder = Task name
+cron-schedule-hint = Cron expression (e.g. 0 * * * * = hourly)
+cron-message-placeholder = Message to send when task runs
+cron-run-now = Run now
+cron-btn-delete = Delete
+cron-load-failed = Failed to load scheduled tasks.
+cron-empty = No scheduled tasks. Create one to automate recurring research actions.
 cron-btn-enable = Enable
 cron-btn-disable = Disable
 cron-btn-run = Run Now

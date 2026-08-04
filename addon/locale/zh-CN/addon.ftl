@@ -478,6 +478,14 @@ tools-cron-disable = 禁用定时任务
 # ── Cron 定时消息 对话框 ──
 cron-dialog-title = Leadero — Cron 定时消息
 cron-btn-add = + 新建任务
+cron-panel-title = 定时任务
+cron-name-placeholder = 任务名称
+cron-schedule-hint = Cron 表达式（如 0 * * * * = 每小时）
+cron-message-placeholder = 任务运行时发送的消息
+cron-run-now = 立即运行
+cron-btn-delete = 删除
+cron-load-failed = 加载定时任务失败。
+cron-empty = 没有定时任务。创建一个来自动化重复的研究操作。
 cron-btn-enable = 启用
 cron-btn-disable = 停用
 cron-btn-run = 立即运行
