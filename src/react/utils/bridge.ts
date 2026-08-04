@@ -139,5 +139,5 @@ export async function bridgeNotify(
  * Check if running in iframe mode.
  */
 export function runningInIframe(): boolean {
-  return isIframeMode();
+  return !!(window as any).__bridge || !!(window as any).__hubBridge;
 }

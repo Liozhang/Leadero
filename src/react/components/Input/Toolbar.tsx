@@ -29,7 +29,7 @@ import {
   SettingsIcon,
 } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
-import { runningInIframe } from "../../utils/bridge";
+import { getBridge } from "../../utils/bridge";
 import { getString, getSoulName } from "../../utils/locale";
 import { getSoulTags } from "../../utils/soulTags";
 import { getStore } from "../../store";
@@ -79,12 +79,10 @@ export function Toolbar(_props: ToolbarProps) {
     async function load() {
       try {
         let list: any[] = [];
-        if (runningInIframe()) {
-          const bridge = (window as any).__bridge;
-          if (bridge) {
-            const res = await bridge.request("tool.list");
-            list = res?.data || [];
-          }
+        const bridge = getBridge();
+        if (bridge) {
+          const res = await bridge.request("tool.list");
+          list = res?.data || [];
         } else {
           const api = (window as any).leaderoAPI;
           if (api?.tool?.list) {
@@ -110,12 +108,10 @@ export function Toolbar(_props: ToolbarProps) {
     async function load() {
       try {
         let list: any[] = [];
-        if (runningInIframe()) {
-          const bridge = (window as any).__bridge;
-          if (bridge) {
-            const res = await bridge.request("prompt.list");
-            list = res?.data || [];
-          }
+        const bridge = getBridge();
+        if (bridge) {
+          const res = await bridge.request("prompt.list");
+          list = res?.data || [];
         } else {
           const api = (window as any).leaderoAPI;
           if (api?.prompt?.list) {
@@ -227,8 +223,7 @@ export function Toolbar(_props: ToolbarProps) {
               }
             }}
           >
-            title=
-            {getString("toolbar-agent-trigger-desc", { name: triggerLabel })}
+            title={getString("toolbar-agent-trigger-desc", { name: triggerLabel })}
             <SettingsIcon size={ICON.sm} />
             <span className="toolbar-agent-name">{triggerLabel}</span>
             <ChevronDownIcon size={ICON.xs} />

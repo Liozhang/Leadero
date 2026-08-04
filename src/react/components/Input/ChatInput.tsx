@@ -30,7 +30,7 @@ import { DragDropOverlay } from "./DragDropOverlay";
 import { SlashMenu } from "./SlashMenu";
 import { ItemPicker } from "./ItemPicker";
 import { useSlashMenu } from "../../hooks/useSlashMenu";
-import { runningInIframe, sendToBackend } from "../../utils/bridge";
+import { sendToBackend, getBridge } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import { useInputAttachments } from "./useInputAttachments";
 import { useInputSend } from "./useInputSend";
@@ -95,16 +95,14 @@ export function ChatInput({
     if (!sessionId || isExecuting) return;
     const fetchUndo = async () => {
       try {
-        if (runningInIframe()) {
-          const bridge = (window as any).__bridge;
-          if (!bridge) return;
-          const res = await bridge.request("getUndoState", { sessionId });
-          if (res?.success) {
-            setUndoState({
-              depth: res.data?.depth ?? 0,
-              description: res.data?.description ?? null,
-            });
-          }
+        const bridge = getBridge();
+        if (!bridge) return;
+        const res = await bridge.request("getUndoState", { sessionId });
+        if (res?.success) {
+          setUndoState({
+            depth: res.data?.depth ?? 0,
+            description: res.data?.description ?? null,
+          });
         }
       } catch {
         /* best-effort */
