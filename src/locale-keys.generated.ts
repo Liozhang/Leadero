@@ -1157,6 +1157,8 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "hub-settings-tab-pdf-download",
   "hub-settings-tab-security-shortcuts",
   "hub-settings-tab-system",
+  "hub-sidebar-collapse",
+  "hub-sidebar-expand",
   "hub-sidebar-task",
   "hub-sidebar-topic",
   "hub-tab-brain",

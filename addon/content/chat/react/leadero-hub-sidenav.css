@@ -13,35 +13,29 @@
  */
 
 /* ==================== Side Navigation ====================
- * 默认折叠 56px 图标条；hover/focus-within 时 overlay 展开到 240px（不挤压
- * main 区域，grid 列恒为 56px）。展开态 z-index 提升以 overlay 主区内容。
- * 折叠态标签/品牌文字靠 overflow-x:hidden 裁剪；展开时随宽度过渡自然显现。 */
+ * 默认展开 200px（图标 + 文字）；用户可折叠为 56px 图标条。
+ * grid 列恒为 56px，展开态通过 z-index overlay 主区（不挤压 main）。
+ * 折叠态由 .is-collapsed 类控制。 */
 .leadero-root .hub-sidenav {
-  width: var(--hub-nav-collapsed-width);
+  width: var(--hub-nav-width);
   background: var(--gradient-hub-shell);
   border-right: none;
   box-shadow: 4px 0 12px -4px var(--fill-quinary);
   display: flex;
   flex-direction: column;
-  /* 统一四周内边距（原 14/10/10 不对称），避免 brand 区双 padding 口袋 */
   padding: var(--space-2-5);
-  /* 折叠态裁剪溢出标签；展开态 overlay 主区。横向裁剪保证标签在 56px 时不
-     换行/溢出。竖向保留滚动（CSS 规范：一轴 auto/scroll 时另一轴 visible→auto，预期行为）。 */
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
   min-height: 0;
   position: relative;
-  z-index: var(--z-base);
+  z-index: var(--z-overlay);
   transition: width var(--transition-normal), box-shadow var(--transition-normal);
 }
-/* 展开态：hover 或键盘焦点进入（:focus-within 覆盖折叠态，保证 Tab 可达）。
-   overlay 主区而非 reflow：z-index 提升到 overlay 层，宽度过渡到展开值。 */
-.leadero-root .hub-sidenav:hover,
-.leadero-root .hub-sidenav:focus-within {
-  width: var(--hub-nav-width);
-  z-index: var(--z-overlay);
-  box-shadow: 4px 0 16px -2px var(--fill-quaternary);
+.leadero-root .hub-sidenav.is-collapsed {
+  width: var(--hub-nav-collapsed-width);
+  z-index: var(--z-base);
+  box-shadow: none;
 }
 
 /* ---- 品牌区 ---- */
@@ -49,15 +43,15 @@
   display: flex;
   align-items: center;
   gap: var(--space-2-5);
-  /* 不再加独立 padding：由 sidenav 根的 space-2-5 统一提供左右内边距。
-     仅留 padding-bottom + 柔和分隔 + margin 分隔品牌区与导航项。 */
   padding: 0 0 var(--space-2-5);
   border-bottom: 1px solid var(--fill-quarternary);
   margin-bottom: var(--space-2-5);
+  transition: opacity var(--transition-normal);
 }
-/* 折叠态：品牌区居中（仅显示标记图标）。 */
-.leadero-root .hub-sidenav:not(:hover):not(:focus-within) .hub-sidenav-brand {
+.leadero-root .hub-sidenav.is-collapsed .hub-sidenav-brand {
   justify-content: center;
+  padding-bottom: 0;
+  border-bottom-color: transparent;
 }
 .leadero-root .hub-sidenav-brand-mark {
   width: 30px;
@@ -66,7 +60,6 @@
   background: var(--gradient-brand);
   display: grid;
   place-items: center;
-  /* 品牌红渐变底用白色字（--text-on-accent），--fill-primary 在红底上对比度不足 */
   color: var(--text-on-accent);
   font-family: var(--font-display);
   font-weight: var(--font-weight-bold);
@@ -79,11 +72,9 @@
   flex-direction: column;
   line-height: var(--leading-tight);
   white-space: nowrap;
-  /* 展开/折叠过渡：opacity 而非裁剪，避免折叠态显示文字碎片。 */
   transition: opacity var(--transition-normal);
 }
-/* 折叠态：品牌文字淡出（非裁剪），仅留品牌标记图标。 */
-.leadero-root .hub-sidenav:not(:hover):not(:focus-within) .hub-sidenav-brand-text {
+.leadero-root .hub-sidenav.is-collapsed .hub-sidenav-brand-text {
   opacity: 0;
   pointer-events: none;
 }
@@ -116,9 +107,12 @@
   white-space: nowrap;
   transition: opacity var(--transition-normal);
 }
-/* 折叠态：分组标题淡出（折叠态只显示图标，标题碎片无意义）。 */
-.leadero-root .hub-sidenav:not(:hover):not(:focus-within) .hub-sidenav-group-label {
+.leadero-root .hub-sidenav.is-collapsed .hub-sidenav-group-label {
   opacity: 0;
+  height: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
 }
 
 /* ---- 导航项 ---- */
@@ -140,14 +134,12 @@
   background: var(--hub-bg-hover);
   color: var(--fill-primary);
 }
-/* 按压反馈：点击时背景加深，给"按下"的触感（原无 :active 点击无反馈） */
 .leadero-root .hub-sidenav-item:active {
   background: var(--fill-quinary);
 }
 .leadero-root .hub-sidenav-item:focus-visible {
   outline: 2px solid var(--leadero-brand);
   outline-offset: -2px;
-  /* 重置通用 button:focus-visible 的蓝色 box-shadow，避免红 outline + 蓝发光双环 */
   box-shadow: none;
 }
 .leadero-root .hub-sidenav-item.is-active {
@@ -156,14 +148,11 @@
   font-weight: var(--font-weight-semibold);
   box-shadow: var(--shadow-sm);
 }
-/* 暗色模式下选中项文字提亮，保证在深色背景上的可读性 */
 @media (prefers-color-scheme: dark) {
   .leadero-root .hub-sidenav-item.is-active {
     color: var(--badge-brand-fg);
   }
 }
-/* 选中态左侧品牌条：left:0（不再用负偏移），避免被 overflow-x:hidden 裁剪。
-   折叠态下条仍贴左边缘可见，作为当前页的持续指示。 */
 .leadero-root .hub-sidenav-item.is-active::before {
   content: "";
   position: absolute;
@@ -186,17 +175,45 @@
   white-space: nowrap;
   transition: opacity var(--transition-normal);
 }
-/* 折叠态：导航项只显示居中图标——文字淡出 + 图标居中 + 收窄 padding。
-   opacity 而非裁剪，避免 56px 时显示文字碎片。
-   padding 收窄给图标足够空间（36px 内容区 - 12px padding = 24px ≥ 16px 图标）。 */
-.leadero-root .hub-sidenav:not(:hover):not(:focus-within) .hub-sidenav-item {
+.leadero-root .hub-sidenav.is-collapsed .hub-sidenav-item {
   justify-content: center;
   padding: var(--space-1-5);
 }
-.leadero-root .hub-sidenav:not(:hover):not(:focus-within) .hub-sidenav-item-label {
+.leadero-root .hub-sidenav.is-collapsed .hub-sidenav-item-label {
   opacity: 0;
-  /* flex:0 让图标真正居中（label 不再占宽度推挤图标）。 */
   flex: 0;
+  width: 0;
+}
+
+/* ---- 折叠/展开切换按钮 ---- */
+.leadero-root .hub-sidenav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+.leadero-root .hub-sidenav-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: var(--space-2) 0;
+  border: none;
+  background: transparent;
+  color: var(--fill-tertiary);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition-fast), color var(--transition-fast);
+  margin-top: auto;
+  flex-shrink: 0;
+}
+.leadero-root .hub-sidenav-toggle:hover {
+  background: var(--hub-bg-hover);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-sidenav.is-collapsed .hub-sidenav-toggle {
+  justify-content: center;
+  padding: var(--space-2) var(--space-1-5);
 }
 
 /* ---- 右侧 badge（预留给后续：未读计数等；P0 暂未使用） ---- */

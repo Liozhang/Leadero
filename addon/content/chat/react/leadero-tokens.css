@@ -590,12 +590,13 @@
   --hub-backdrop-frost: blur(8px) saturate(140%);
 
   /* ── Hub side-nav sizes（全局左导航，替代顶部 tab） ── */
-  --hub-nav-width: 240px;            /* 展开态宽度 */
+  --hub-nav-width: 200px;            /* 展开态宽度 */
   --hub-nav-collapsed-width: 56px;   /* 窄窗口折叠态（仅图标） */
   --hub-nav-item-active-bar: 3px;    /* 选中项左侧品牌条宽度 */
   --hub-content-pad: var(--space-6); /* 主内容区内边距 */
 
-  /* ── Missing tokens (referenced but undefined) ── */
+  /* ── Removed tokens ── */
+  /* --hub-backdrop-frost: removed (topbar uses opaque --hub-bg-elev, no backdrop-filter) */
   --font-weight-normal: var(--font-weight-regular);
   --text-primary: var(--fill-primary);
   --text-secondary: var(--fill-secondary);
@@ -709,7 +710,6 @@
     /* 渐变光晕：暗色下用更亮的 brand-light 保证可见性 */
     --gradient-hub-shell: linear-gradient(180deg, var(--hub-bg-elev) 0%, var(--hub-bg-shell) 100%);
     --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-light) 0%, transparent 70%);
-    --hub-backdrop-frost: blur(8px) saturate(120%);
 
     /* ── Badge foregrounds (brightened to -400 tier for AA on dark) ──
       浅色 badge-*-fg 是为浅底调的深色，暗色块原本未覆盖，叠在 #242426 上

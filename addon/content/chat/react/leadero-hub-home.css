@@ -12,14 +12,12 @@
 .leadero-root .hub-home-pane {
   flex: 1;
   min-width: 0;
-  /* 与 Hub 其他 pane 内容区一致：上下 space-4、左右 page-content-padding。
-     原 hub-content-pad(space-6) 使 Home 垂直间距比其他视图大，节奏不统一。 */
   padding: var(--space-4) var(--page-content-padding);
   overflow-y: auto;
   scrollbar-width: thin;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 /* ---- Hero 欢迎区 ---- */

@@ -43,6 +43,7 @@
   display: grid;
   grid-template-columns: var(--hub-nav-collapsed-width) 1fr;
   flex-direction: row;
+  overflow: visible;
 }
 
 /* 主区包裹：顶栏 + body 垂直堆叠 */
@@ -54,8 +55,14 @@
 }
 
 /* 折叠为默认态后，窄窗口无需特判 grid 列宽（已恒为 --hub-nav-collapsed-width）。
-   原 :has(.is-collapsed) 选择器永不匹配（该 class 从未被添加），后又用
-   @media max-width:768px 覆盖；现 grid 列恒为 56px，两处历史补丁均移除。 */
+   展开态由 .is-collapsed 类移除触发（不再依赖 :hover/:focus-within）。
+   主内容区左侧 padding 仅当 sidenav 展开时生效（为 overlay 留出避让空间）。 */
+.leadero-root .hub-main-wrap {
+  padding-left: 0;
+}
+.leadero-root .hub-window--sidenav .hub-sidenav:not(.is-collapsed) ~ .hub-main-wrap {
+  padding-left: calc(var(--hub-nav-width) - var(--hub-nav-collapsed-width));
+}
 
 /* ==================== Tab Component (shared base) ==================== */
 /* All Hub tabs now use the shared TabBar component (leadero-shared.css).
@@ -1858,7 +1865,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: var(--dash-nav-width) 1fr;
+  grid-template-columns: var(--hub-nav-width) 1fr;
 }
 
 .leadero-root .hub-settings-nav {

@@ -15,12 +15,12 @@
  *
  * 可达性：role=navigation，每项 button + aria-current="page" + title/aria-label
  * （折叠态下 label 被裁剪，title/aria-label 是唯一的可访问名）。
- * 折叠为默认态：CSS 默认 56px 图标条，hover/focus-within overlay 展开到 240px。
+ * 折叠为默认态：默认展开 200px，用户可点击底部按钮折叠为 56px 图标条。
  *
  * @module react/components/Hub/HubSideNav
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import type { HubFunc } from './hubTypes';
 import { getString } from '../../utils/locale';
 import { navGroups } from './hubCommands';
@@ -36,44 +36,66 @@ export interface HubSideNavProps {
 }
 
 export function HubSideNav({ active, onChange }: HubSideNavProps): React.ReactElement {
+  const [collapsed, setCollapsed] = useState(false);
+
   return (
-    <nav className="hub-sidenav" role="navigation" aria-label={getString('hub-title')}>
-      <div className="hub-sidenav-brand">
-        <span className="hub-sidenav-brand-mark" aria-hidden="true">L</span>
-        <span className="hub-sidenav-brand-text">
-          <span className="hub-sidenav-brand-name">Leadero</span>
-          <span className="hub-sidenav-brand-sub">{getString('hub-brand-sub')}</span>
-        </span>
+    <nav className={`hub-sidenav${collapsed ? ' is-collapsed' : ''}`} role="navigation" aria-label={getString('hub-title')}>
+      <div className="hub-sidenav-scroll">
+        <div className="hub-sidenav-brand">
+          <span className="hub-sidenav-brand-mark" aria-hidden="true">L</span>
+          <span className="hub-sidenav-brand-text">
+            <span className="hub-sidenav-brand-name">Leadero</span>
+            <span className="hub-sidenav-brand-sub">{getString('hub-brand-sub')}</span>
+          </span>
+        </div>
+
+        {GROUPS.map((group, gi) => (
+          <div className="hub-sidenav-group" key={gi}>
+            {group.labelKey && (
+              <div className="hub-sidenav-group-label">{getString(group.labelKey)}</div>
+            )}
+            {group.items.map(item => {
+              const Icon = item.icon;
+              const isActive = item.func === active;
+              const labelText = getString(item.labelKey);
+              return (
+                <button
+                  key={item.func}
+                  type="button"
+                  className={`hub-sidenav-item${isActive ? ' is-active' : ''}`}
+                  aria-current={isActive ? 'page' : undefined}
+                  title={labelText}
+                  aria-label={labelText}
+                  onClick={() => onChange(item.func)}
+                >
+                  <Icon className="hub-sidenav-item-icon" />
+                  <span className="hub-sidenav-item-label">{getString(item.labelKey)}</span>
+                  {/* badge 预留：当 HubCommand 增加 badge 字段时恢复渲染。
+                      当前无项设置 badge，故不渲染以保持 DOM 精简。 */}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </div>
 
-      {GROUPS.map((group, gi) => (
-        <div className="hub-sidenav-group" key={gi}>
-          {group.labelKey && (
-            <div className="hub-sidenav-group-label">{getString(group.labelKey)}</div>
-          )}
-          {group.items.map(item => {
-            const Icon = item.icon;
-            const isActive = item.func === active;
-            const labelText = getString(item.labelKey);
-            return (
-              <button
-                key={item.func}
-                type="button"
-                className={`hub-sidenav-item${isActive ? ' is-active' : ''}`}
-                aria-current={isActive ? 'page' : undefined}
-                title={labelText}
-                aria-label={labelText}
-                onClick={() => onChange(item.func)}
-              >
-                <Icon className="hub-sidenav-item-icon" />
-                <span className="hub-sidenav-item-label">{getString(item.labelKey)}</span>
-                {/* badge 预留：当 HubCommand 增加 badge 字段时恢复渲染。
-                    当前无项设置 badge，故不渲染以保持 DOM 精简。 */}
-              </button>
-            );
-          })}
-        </div>
-      ))}
+      <button
+        type="button"
+        className="hub-sidenav-toggle"
+        onClick={() => setCollapsed(prev => !prev)}
+        aria-label={collapsed ? getString('hub-sidebar-expand') : getString('hub-sidebar-collapse')}
+        title={collapsed ? getString('hub-sidebar-expand') : getString('hub-sidebar-collapse')}
+      >
+        {collapsed ? (
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 3L11 8L6 13" />
+          </svg>
+        ) : (
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10 3L5 8L10 13" />
+          </svg>
+        )}
+      </button>
     </nav>
   );
 }
