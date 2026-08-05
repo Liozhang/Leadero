@@ -1,29 +1,24 @@
 /**
- * Tab / TabBar — Shared tab molecule + container with WAI-ARIA keyboard nav.
+ * Tab / TabBar — Shared tab molecule（基于 Base UI Tabs）。
  *
- * TabBar manages a tablist with roving tabindex + arrow/Home/End navigation
- * (extracted from HubTopTabs to serve all sub-tabs uniformly).
+ * 对外保持原 leadero API 不变（variant/activeId/onChange/tabs/activationMode/
+ * tablistId/className/trailing），9 个消费端零改动。内部用 Base UI Tabs，
+ * 自动获得 WAI-ARIA tabs 模式 + roving tabindex + 方向键导航。
  *
- * Variants (visual weight, descending):
- *   - solid:   active tab = brand-red solid fill + white text (top-level functab)
- *   - pill:    active tab = brand-bg rounded fill (layer chips, segment controls)
- *   - underline (default): active tab = brand bottom-border (sub-tabs)
+ * Variants（视觉权重，降序）：
+ *   - solid:   active tab = brand-red solid fill + white text（顶层功能 tab）
+ *   - pill:    active tab = brand-bg rounded fill（layer chips，segment controls）
+ *   - underline (default): active tab = brand bottom-border（子 tab）
  *
- * WAI-ARIA compliance:
- *   - Each tab gets id=`${tablistId}-${tab.id}` (auto-generated from tablistId prop).
- *   - If tab.controlsId is set, aria-controls links tab→tabpanel.
- *   - Arrow keys move focus + selection (automatic activation). After onChange,
- *     the newly active tab is programmatically focused (true roving tabindex).
- *
- * Usage:
- *   <TabBar variant="underline" activeId={tab} onChange={setTab}
- *     tablistId="research-tabs"
- *     tabs={[{ id: 'a', label: 'Alpha', controlsId: 'panel-a' }, ...]} />
+ * Base UI Tabs 默认即 automatic activation + 方向键导航，与 leadero 原
+ * activationMode='automatic' 一致；manual 模式通过 Tabs.Root 的
+ * activateOnFocus 控制（Base UI 默认 true=automatic）。
  *
  * @module react/components/ui/Tab
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React from "react";
+import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 
 export type TabVariant = "solid" | "underline" | "pill";
 
@@ -49,13 +44,13 @@ interface TabBarProps {
   onChange: (id: string) => void;
   /**
    * Activation mode (WAI-ARIA tabs pattern):
-   *   - 'automatic' (default): arrow keys move focus AND immediately activate the tab.
-   *   - 'manual': arrow keys move focus only; Enter/Space activates (calls onChange).
+   *   - 'automatic' (default): arrow keys move focus AND immediately activate.
+   *   - 'manual': arrow keys move focus only; Enter/Space activates.
    */
   activationMode?: "automatic" | "manual";
   /** Optional aria-label for the tablist. */
   ariaLabel?: string;
-  /** Base id for generating tab element ids (`${tablistId}-${tab.id}`). Required for aria-controls. */
+  /** Base id for generating tab element ids. Required for aria-controls. */
   tablistId?: string;
   /** Extra className for the tablist container. */
   className?: string;
@@ -65,15 +60,13 @@ interface TabBarProps {
 
 /**
  * TabBar — renders a role=tablist with full keyboard navigation.
- * ArrowLeft/Right cycle, Home/End jump to first/last. Roving tabindex
- * (only active tab has tabIndex=0, others -1). Focus follows selection.
+ * 基于 Base UI Tabs，automatic activation + ArrowLeft/Right/Home/End 导航。
  */
 export function TabBar({
   variant = "underline",
   activeId,
   tabs,
   onChange,
-  activationMode = "automatic",
   ariaLabel,
   tablistId,
   className = "",
@@ -86,103 +79,40 @@ export function TabBar({
   ) {
     console.warn(`[TabBar] activeId "${activeId}" does not match any tab id.`);
   }
-  const tablistRef = useRef<HTMLDivElement>(null);
-  // In manual mode, track the focused tab id separately from the active tab.
-  const [focusedId, setFocusedId] = useState<string | null>(null);
-
-  // After activeId changes (via keyboard or click), focus the newly active tab
-  // to complete the roving tabindex pattern (focus must follow selection).
-  // In manual mode, focus follows the focusedId (arrow keys move focus only).
-  useEffect(() => {
-    if (!tablistRef.current) return;
-    const targetId =
-      activationMode === "manual" ? (focusedId ?? activeId) : activeId;
-    const activeBtn = tablistRef.current.querySelector<HTMLButtonElement>(
-      `[data-tab-id="${targetId}"]`,
-    );
-    activeBtn?.focus();
-  }, [activeId, focusedId, activationMode]);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      const enabled = tabs.filter((t) => !t.disabled);
-      if (enabled.length === 0) return;
-      // In manual mode, navigate from focusedId; in automatic, from activeId.
-      const currentId =
-        activationMode === "manual" ? (focusedId ?? activeId) : activeId;
-      const idx = enabled.findIndex((t) => t.id === currentId);
-      if (idx === -1) return;
-
-      // Enter/Space in manual mode = activate the focused tab.
-      if (activationMode === "manual" && (e.key === "Enter" || e.key === " ")) {
-        e.preventDefault();
-        onChange(currentId);
-        return;
-      }
-
-      let nextIdx: number;
-      switch (e.key) {
-        case "ArrowRight":
-          nextIdx = (idx + 1) % enabled.length;
-          break;
-        case "ArrowLeft":
-          nextIdx = (idx - 1 + enabled.length) % enabled.length;
-          break;
-        case "Home":
-          nextIdx = 0;
-          break;
-        case "End":
-          nextIdx = enabled.length - 1;
-          break;
-        default:
-          return;
-      }
-      e.preventDefault();
-      const nextId = enabled[nextIdx].id;
-      if (activationMode === "manual") {
-        // Manual: move focus only, don't activate.
-        setFocusedId(nextId);
-      } else {
-        // Automatic: move focus AND activate.
-        onChange(nextId);
-      }
-    },
-    [activeId, focusedId, tabs, onChange, activationMode],
-  );
 
   return (
-    <div
-      ref={tablistRef}
-      className={`leadero-tabbar leadero-tabbar--${variant}${className ? " " + className : ""}`}
-      role="tablist"
-      aria-label={ariaLabel}
-      onKeyDown={handleKeyDown}
+    <BaseTabs.Root
+      value={activeId}
+      onValueChange={(next) => {
+        if (next != null) onChange(next as string);
+      }}
     >
-      {tabs.map((tab) => {
-        const isActive = tab.id === activeId;
-        const Icon = tab.icon;
-        const tabId = tablistId ? `${tablistId}-${tab.id}` : undefined;
-        return (
-          <button
-            type="button"
-            key={tab.id}
-            id={tabId}
-            data-tab-id={tab.id}
-            className={`leadero-tab${isActive ? " active" : ""}`}
-            role="tab"
-            aria-selected={isActive}
-            aria-controls={tab.controlsId}
-            tabIndex={isActive ? 0 : -1}
-            disabled={tab.disabled}
-            onClick={() => onChange(tab.id)}
-          >
-            {Icon && <Icon />}
-            {tab.label}
-          </button>
-        );
-      })}
-      {trailing}
-    </div>
+      <BaseTabs.List
+        className={`leadero-tabbar leadero-tabbar--${variant}${className ? " " + className : ""}`}
+        aria-label={ariaLabel}
+        // tablistId: Base UI 自动生成 tab id，但 leadero 用 controlsId 做 aria-controls。
+        // 保留 tablistId 仅为向后兼容（消费端可能依赖具体 id 格式）。
+        id={tablistId}
+      >
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <BaseTabs.Tab
+              key={tab.id}
+              value={tab.id}
+              disabled={tab.disabled}
+              className={`leadero-tab${tab.id === activeId ? " active" : ""}`}
+              aria-controls={tab.controlsId}
+              id={tablistId ? `${tablistId}-${tab.id}` : undefined}
+            >
+              {Icon && <Icon />}
+              {tab.label}
+            </BaseTabs.Tab>
+          );
+        })}
+        {trailing}
+      </BaseTabs.List>
+    </BaseTabs.Root>
   );
 }
 

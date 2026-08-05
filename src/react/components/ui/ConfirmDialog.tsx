@@ -2,8 +2,8 @@
  * ConfirmDialog — 公用确认弹窗（modal overlay），命令式 API。
  *
  * 替代 window.confirm / Services.prompt（在 chat iframe 内焦点割裂、风格不一致）。
- * 基于现有 .leadero-dialog-overlay / .leadero-dialog CSS（与 Brain 详情 modal、
- * MiningConfigModal 等复用同一套样式）。
+ * 基于 Base UI Dialog（经 leadero 封装，portal 到 .leadero-root 内），
+ * 复用现有 .leadero-dialog-overlay / .leadero-dialog CSS。
  *
  * 用法：
  *   // 1. 树顶挂 Provider（index.tsx，包住所有 dashboard）
@@ -15,9 +15,9 @@
  *   if (ok) doDelete();
  */
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import Button from './Button';
-import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { Dialog } from './baseui/Dialog';
 import { getString } from '../../utils/locale';
 
 export interface ConfirmOptions {
@@ -101,7 +101,11 @@ interface ConfirmDialogProps extends ConfirmOptions {
 
 /**
  * 声明式 modal 组件（可直接用，也可通过 useConfirm 命令式调用）。
- * 复用 .leadero-dialog-overlay / .leadero-dialog CSS。
+ * 基于 Base UI Dialog（经 baseui/Dialog 封装）。
+ *
+ * Base UI 自带：focus trap、restore focus、scroll lock、Escape 关闭、
+ * 点击 overlay/外部关闭。无需手写 useDialogFocus / keydown / click 处理。
+ * 复用 .leadero-dialog-overlay / .leadero-dialog CSS（视觉零变化）。
  */
 export function ConfirmDialog({
   open,
@@ -113,42 +117,38 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps): React.ReactElement | null {
-  const dialogRef = useDialogFocus<HTMLDivElement>(open);
+  // onOpenChange：open=true→false 时（Escape / 点击外部 / 点击 Close）触发 onCancel。
+  // open=false→true 不应发生（受控，open 由上层 pending 状态驱动）。
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen) onCancel();
+    },
+    [onCancel],
+  );
 
-  useEffect(() => {
-    if (!open) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') { e.preventDefault(); onConfirm(); }
-      else if (e.key === 'Escape') { e.preventDefault(); onCancel(); }
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [open, onConfirm, onCancel]);
-  if (!open) return null;
   return (
-    <div
-      className="leadero-dialog-overlay"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}
-    >
-      <div
-        ref={dialogRef}
-        className="leadero-dialog leadero-confirm-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title || message}
+    <Dialog open={open} onOpenChange={handleOpenChange} modal>
+      <Dialog.Content
+        className="leadero-confirm-dialog"
+        ariaLabel={title || message}
       >
-        {title && <h3>{title}</h3>}
+        {title && <Dialog.Title render={<h3 />}>{title}</Dialog.Title>}
         <p>{message}</p>
         <div className="leadero-dialog-actions">
           <Button variant="ghost" size="md" onClick={onCancel}>
             {cancelLabel || getString('common-cancel')}
           </Button>
-          <Button variant="solid" tone={danger ? 'danger' : 'default'} size="md" onClick={onConfirm}>
+          <Button
+            variant="solid"
+            tone={danger ? 'danger' : 'default'}
+            size="md"
+            onClick={onConfirm}
+          >
             {confirmLabel || getString('common-confirm')}
           </Button>
         </div>
-      </div>
-    </div>
+      </Dialog.Content>
+    </Dialog>
   );
 }
 
