@@ -51,6 +51,15 @@ export const sidebarChatSessionIdAtom = atom<string | null>(null);
 /** Sidebar view: 'chat' = session list/chat, 'recommend' = recommendation panel */
 export const sidebarViewAtom = atom<'chat' | 'recommend'>('chat');
 
+/**
+ * DashboardPanel display mode for Hub Chat.
+ * auto    = expand when focus has content, collapse when empty (default)
+ * pinned  = always expand regardless of focus
+ * hidden  = always collapse
+ */
+export type DashboardPanelMode = 'auto' | 'pinned' | 'hidden';
+export const dashboardPanelModeAtom = atom<DashboardPanelMode>('auto');
+
 /** Soul configurations list (loaded once) */
 export const soulsAtom = atom<SoulConfig[]>([]);
 

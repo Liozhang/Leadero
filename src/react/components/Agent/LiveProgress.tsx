@@ -32,9 +32,11 @@ const ThinkingBlock = React.memo(function ThinkingBlock({
   return (
     <div className={`live-progress-v2-step thinking${expanded ? ' expanded' : ''}`}>
       <span className="lpv2-icon thinking-icon">&#x1F9E0;</span>
-      <div className="lpv2-thinking-content">
-        <MarkdownRenderer content={content} />
-        {isLast && <OrbitRings size={ICON.xs} stroke="var(--accent-blue)" />}
+      <div className="lpv2-thinking-body">
+        <div className="lpv2-thinking-content">
+          <MarkdownRenderer content={content} />
+        </div>
+        {isLast && <OrbitRings size={ICON.sm} stroke="var(--accent-blue)" />}
       </div>
       {hasContent && (
         <button
@@ -168,8 +170,9 @@ export function LiveProgress({
     (step) => !(step.type === 'thinking' && (!step.content.trim() || /^[.……]+$/.test(step.content.trim())))
   );
   const hasSteps = effectiveSteps.length > 0;
-  const hasStream = (isStreaming || streamingText) && streamingText.length > 0;
-  if (!hasSteps && !hasStream) return null;
+  const hasStream = isStreaming || streamingText.length > 0;
+  const hasFilteredPlaceholders = steps.length > 0 && !hasSteps;
+  if (!hasSteps && !hasStream && !hasFilteredPlaceholders) return null;
 
   // Find the index of the most recently completed tool step
   let latestCompletedToolIndex = -1;
@@ -225,8 +228,8 @@ export function LiveProgress({
                     {description && (
                       <span className="lpv2-tool-desc" title={description}>{escapeHtml(description)}</span>
                     )}
-                    <OrbitRings size={ICON.xs} stroke="var(--accent-blue)" />
                   </span>
+                  <OrbitRings size={ICON.sm} stroke="var(--accent-blue)" />
                 </div>
               );
             }
@@ -251,6 +254,14 @@ export function LiveProgress({
             </div>
           );
         })}
+        {!hasSteps && hasFilteredPlaceholders && (
+          <div className="live-progress-v2-step thinking">
+            <span className="lpv2-icon thinking-icon">&#x1F9E0;</span>
+            <div className="lpv2-thinking-content">
+              <OrbitRings size={ICON.sm} stroke="var(--accent-blue)" />
+            </div>
+          </div>
+        )}
       </div>
       {hasStream && (
         <div className="live-progress-v2-streaming">

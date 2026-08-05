@@ -90,6 +90,41 @@ export function mapToolToFocus(
       }
       return null;
 
+    // ── 第一批扩展：搜索/推荐/关系图谱 ──
+
+    // deep-search / discover-related-papers：papers[] 字段完整（title/authors/year/doi/url），
+    // 直接 reshape 成 SearchResultDisplay 需要的 { articles } 结构。
+    case 'deep-search':
+    case 'discover-related-papers':
+      if (Array.isArray(result.papers) && result.papers.length > 0) {
+        return { type: 'search-results', data: { articles: result.papers }, toolName, timestamp: now };
+      }
+      return null;
+
+    // recommend-papers：recommendations[] 字段稀疏（无 year/doi/url），
+    // 映射 firstCreator→authors、score+matchedBy→relevanceReason 让卡片有可读信息。
+    case 'recommend-papers':
+      if (Array.isArray(result.recommendations) && result.recommendations.length > 0) {
+        const articles = result.recommendations.map((r: any) => ({
+          title: r.title,
+          authors: r.firstCreator,
+          relevanceReason: r.matchedBy
+            ? `Score ${r.score?.toFixed(2)} · ${r.matchedBy}`
+            : `Score ${r.score?.toFixed(2)}`,
+        }));
+        return { type: 'search-results', data: { articles }, toolName, timestamp: now };
+      }
+      return null;
+
+    // build-relationship-graph：{nodes,edges} 结构与 brain-get-network 不同
+    //（string id / weight 非 strength / 无 confidence），但复用 concept-graph 类型。
+    // DashboardPanel 的 concept-graph case 按 toolName 分流到 relationshipToUnified 适配器。
+    case 'build-relationship-graph':
+      if (Array.isArray(result.nodes) && result.nodes.length > 0) {
+        return { type: 'concept-graph', data: result, toolName, timestamp: now };
+      }
+      return null;
+
     default:
       return null;
   }

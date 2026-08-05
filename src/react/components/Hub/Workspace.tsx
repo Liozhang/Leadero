@@ -1,0 +1,27 @@
+/**
+ * Workspace — Hub 的 AI 全功能工作台。
+ *
+ * 左侧 ChatSidebar（library 模式对话输入），右侧 DashboardPanel（根据 AI
+ * 工具调用结果实时切换可视化）。两者共享同一 Hub iframe 的 bridge/
+ * 核心：对话区固定 40%，DashboardPanel 通过自身 CSS 类控制 60% / 48px 折叠态。
+ *
+ * 定位：Workspace 是 AI 驱动的工作空间——可调用 Hub 的所有工具（图谱/搜索/
+ * 概念/统计），在右侧 Dashboard 呈现可视化结果。不持久化对话历史（仅内存，
+ * 支持自动 compact），与 library/reader chat（持久化）是独立模式。
+ */
+import React from 'react';
+import { ChatSidebar } from '../Sidebar/ChatSidebar';
+import { DashboardPanel } from './DashboardPanel';
+
+export function Workspace(): React.ReactElement {
+  return (
+    <div className="hub-workspace">
+      {/* 左侧：对话（固定 40%） */}
+      <div className="hub-workspace-left">
+        <ChatSidebar location="library" />
+      </div>
+      {/* 右侧：可视化 Dashboard（DashboardPanel 自身管理展开/折叠宽度） */}
+      <DashboardPanel />
+    </div>
+  );
+}

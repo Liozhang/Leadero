@@ -101,7 +101,7 @@ function precomputeFrames(cx: number, cy: number, r: number): {
   for (let i = 0; i < FRAME_COUNT; i++) {
     // Original code used rot and decremented; sign/offset don't matter because
     // the loop is periodic. We just sample distinct rotations across the period.
-    const rot = i * FRAME_STEP_DEG;
+    const rot = -i * FRAME_STEP_DEG;
     continentPaths[i] = buildContinentPath(cx, cy, r, rot);
     longitudePaths[i] = buildLongitudePath(cx, cy, r, rot);
   }

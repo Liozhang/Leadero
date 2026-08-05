@@ -328,7 +328,7 @@
 
 /* ── Completed Report View ── */
 .leadero-root .research-dash-report {
-  max-width: 800px;
+  max-width: var(--readable-max-width-wide);  /* 长文档档（800px） */
 }
 
 .leadero-root .research-dash-report-header {

@@ -105,6 +105,40 @@ export function domainToUnified(
   };
 }
 
+/**
+ * RelationshipGraph（build-relationship-graph 工具）→ Unified（layer=cross）。
+ *
+ * 与前 3 个适配器的差异：
+ *   - 源 id 已是 string（"item-123" / "author-Doe,John" / "tag-foo"），无需 number→string 转换
+ *   - node 只有 title + type（无 year/citationCount/doi）
+ *   - edge 用 weight（非 strength），type 为 "authored-by"/"has-tag"/"published-in" 等
+ *
+ * layer=cross：relationship 图含 author/tag/journal/publisher 等混合实体，
+ * 与 domainToUnified（CrossDomain 实体）语义最接近。id 加 'cross:' 前缀
+ * 与 domainToUnified 共享命名空间，但源 id 前缀不同（entity_ vs item-/author-），不会冲突。
+ */
+export function relationshipToUnified(
+  nodes: Array<{ id: string; title: string; type?: string }>,
+  edges: Array<{ source: string; target: string; type: string; weight?: number }>,
+): UnifiedGraphData {
+  return {
+    nodes: nodes.map(n => ({
+      id: `cross:${n.id}`,
+      layer: 'cross' as GraphLayer,
+      label: n.title,
+      confidence: 0.5,
+      entityType: n.type,
+    })),
+    edges: edges.map(e => ({
+      source: `cross:${e.source}`,
+      target: `cross:${e.target}`,
+      layer: 'cross' as GraphLayer,
+      type: e.type,
+      strength: e.weight ?? 0.5,
+    })),
+  };
+}
+
 /** 合并多层数据（图层叠加，节点按 id 去重，过滤悬空边和自环） */
 export function mergeLayers(...layers: UnifiedGraphData[]): UnifiedGraphData {
   const nodes: UnifiedGraphNode[] = [];

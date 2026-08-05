@@ -18,7 +18,7 @@ export const RunStatusIndicator: React.FC = () => {
   const streamingContent = useAtomValue(streamingContentAtom);
   const isStreaming = useAtomValue(isStreamingAtom);
   const hasProgress = progressSteps.length > 0;
-  const hasStream = (isStreaming || streamingContent) && streamingContent.length > 0;
+  const hasStream = isStreaming || streamingContent.length > 0;
 
   // Single LiveProgress stream: steps + streaming text rendered together.
   if (hasProgress || hasStream) {

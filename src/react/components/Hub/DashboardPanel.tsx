@@ -1,8 +1,13 @@
 /**
- * DashboardPanel — right-side visualization panel for ChatDashboard.
+ * DashboardPanel — right-side visualization panel for Workspace.
  *
  * Reads `dashboardFocusAtom` (set by useProgressEvents when AI tools
  * produce visualizable results) and dispatches to the appropriate renderer.
+ *
+ * Display mode is controlled by `dashboardPanelModeAtom` (from sidebar atoms):
+ *   auto   = expand when AI tools produce content, collapse when empty (default)
+ *   pinned = always expand regardless of content
+ *   hidden = always collapse
  *
  * Reuses existing pure-display components:
  *   - UnifiedGraphCanvas for concept networks (brain-get-network)
@@ -10,15 +15,23 @@
  * For types without a ready component, renders a simple fallback.
  */
 import React, { useMemo } from 'react';
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { dashboardFocusAtom } from '../../atoms/dashboardAtom';
+import { dashboardPanelModeAtom } from '../../atoms/sidebar';
 import { getString } from '../../utils/locale';
+import { EyeIconSvg, EyeOffIconSvg, PinIconSvg } from '../../utils/icons';
 import UnifiedGraphCanvas from './graph/UnifiedGraphCanvas';
-import { brainToUnified } from './graph/adapters';
+import { brainToUnified, relationshipToUnified } from './graph/adapters';
 import { SearchResultDisplay } from '../AgentRun/ToolCallDisplay/SearchResultDisplay';
 
 export function DashboardPanel(): React.ReactElement {
   const focus = useAtomValue(dashboardFocusAtom);
+  const mode = useAtomValue(dashboardPanelModeAtom);
+  const setMode = useSetAtom(dashboardPanelModeAtom);
+
+  const hasContent = focus != null && focus.type != null;
+  const effectiveExpanded =
+    mode === 'pinned' ? true : mode === 'hidden' ? false : hasContent;
 
   const content = useMemo(() => {
     if (!focus || !focus.type) {
@@ -31,12 +44,11 @@ export function DashboardPanel(): React.ReactElement {
 
     switch (focus.type) {
       case 'concept-graph': {
-        // brain-get-network returns { nodes, edges } with brain-internal IDs.
-        // brainToUnified converts to UnifiedGraphData for UnifiedGraphCanvas.
-        const data = brainToUnified(
-          focus.data.nodes || [],
-          focus.data.edges || [],
-        );
+        // 按工具名选适配器：brain-get-network 用 brainToUnified（number id + confidence），
+        // build-relationship-graph 用 relationshipToUnified（string id + weight）。
+        const data = focus.toolName === 'build-relationship-graph'
+          ? relationshipToUnified(focus.data.nodes || [], focus.data.edges || [])
+          : brainToUnified(focus.data.nodes || [], focus.data.edges || []);
         if (data.nodes.length === 0) {
           return <div className="hub-dashboard-empty">{getString('dashboard-no-data')}</div>;
         }
@@ -122,8 +134,41 @@ export function DashboardPanel(): React.ReactElement {
     }
   }, [focus]);
 
+  const handlePinToggle = () => {
+    setMode((prev) => (prev === 'pinned' ? 'auto' : 'pinned'));
+  };
+
+  const handleHideToggle = () => {
+    setMode((prev) => (prev === 'hidden' ? 'auto' : 'hidden'));
+  };
+
+  const handleExpand = () => {
+    setMode('auto');
+  };
+
+  const pinTooltip = getString(
+    mode === 'pinned' ? 'dashboard-unpin-tooltip' : 'dashboard-pin-tooltip',
+  );
+  const hideTooltip = getString('dashboard-hide-tooltip');
+
+  if (!effectiveExpanded) {
+    return (
+      <div className="hub-dashboard-panel is-collapsed">
+        <button
+          className="hub-dashboard-collapsed-handle"
+          onClick={handleExpand}
+          title={getString('dashboard-expand-tooltip')}
+          aria-label={getString('dashboard-expand-tooltip')}
+          type="button"
+        >
+          <EyeIconSvg size={18} />
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="hub-dashboard-panel">
+    <div className="hub-dashboard-panel is-expanded">
       <div className="hub-dashboard-header">
         <span className="hub-dashboard-title">
           {focus?.type ? getString(`dashboard-type-${focus.type}`) : getString('dashboard-title')}
@@ -131,6 +176,27 @@ export function DashboardPanel(): React.ReactElement {
         {focus?.toolName && (
           <span className="hub-dashboard-source">{focus.toolName}</span>
         )}
+        <span className="hub-dashboard-header-actions">
+          <button
+            className="hub-dashboard-mode-btn"
+            onClick={handlePinToggle}
+            title={pinTooltip}
+            aria-label={pinTooltip}
+            type="button"
+            data-pinned={mode === 'pinned'}
+          >
+            <PinIconSvg size={14} />
+          </button>
+          <button
+            className="hub-dashboard-mode-btn"
+            onClick={handleHideToggle}
+            title={hideTooltip}
+            aria-label={hideTooltip}
+            type="button"
+          >
+            <EyeOffIconSvg size={14} />
+          </button>
+        </span>
       </div>
       <div className="hub-dashboard-content">{content}</div>
     </div>

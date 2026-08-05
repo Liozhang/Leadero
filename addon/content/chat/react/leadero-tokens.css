@@ -536,8 +536,20 @@
   --toolbar-btn-min-width: 32px;  /* 状态栏/工具栏按钮最小宽度，满足点击目标下限 */
   --leadero-spinner-size: var(--spinner-size);
 
-  /* ── Page content padding ── */
+  /* ── Page content padding ──
+   * pane 级水平间距的唯一来源。铁律（check-css 检查项）：
+   *   1. pane 级水平 padding 只能用 --page-content-padding，禁止裸用 --space-5/--space-6。
+   *   2. sub-tab 行的水平 padding 由 .leadero-tabbar--underline（shared.css）提供，
+   *      各 pane 容器类（hub-search-tabs 等）禁止重复声明。
+   *   3. 可读内容限宽用下面的 --readable-max-width（双档），禁止硬编码 720/780/800。 */
   --page-content-padding: var(--space-6);  /* 页面/pane 内容区统一间距 */
+
+  /* ── 可读内容最大宽度（双档）──
+   * 统一原本散落的 720/780/800 硬编码。
+   * - 标准：settings section / brain gaps / chat 单列 → 780px
+   * - 长文：research 报告等长篇阅读 → 800px */
+  --readable-max-width: 780px;
+  --readable-max-width-wide: 800px;
 
   /* ── Dashboard nav (Brain / Research / Discovery) ── */
   --dash-nav-width: 220px;
@@ -593,7 +605,7 @@
   --hub-nav-width: 200px;            /* 展开态宽度 */
   --hub-nav-collapsed-width: 56px;   /* 窄窗口折叠态（仅图标） */
   --hub-nav-item-active-bar: 3px;    /* 选中项左侧品牌条宽度 */
-  --hub-content-pad: var(--space-6); /* 主内容区内边距 */
+  --hub-nav-gutter: 12px;            /* sidenav 与主区之间的间距（独立于 page-content-padding） */
 
   /* ── Removed tokens ── */
   /* --hub-backdrop-frost: removed (topbar uses opaque --hub-bg-elev, no backdrop-filter) */

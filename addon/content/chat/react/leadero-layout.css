@@ -110,7 +110,7 @@
   background-color: var(--material-background);
 }
 .leadero-root .leadero-chat-root[data-window] .leadero-content {
-  max-width: 720px;
+  max-width: var(--readable-max-width);  /* 标准 readable 档（780px），原 720px 是孤儿值 */
   margin: 0 auto;
   width: 100%;
 }

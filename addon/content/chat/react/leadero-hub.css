@@ -54,14 +54,21 @@
   min-height: 0;
 }
 
-/* 折叠为默认态后，窄窗口无需特判 grid 列宽（已恒为 --hub-nav-collapsed-width）。
-   展开态由 .is-collapsed 类移除触发（不再依赖 :hover/:focus-within）。
-   主内容区左侧 padding 仅当 sidenav 展开时生效（为 overlay 留出避让空间）。 */
+/* 主内容区左侧 padding 仅当 sidenav 展开时生效（为 overlay 留出避让空间）。
+   展开态由 .is-collapsed 类控制（默认展开：HubSideNav useState(false)）。
+   padding-left = overlay 避让(hub-nav-width - collapsed) + nav-gutter，
+   nav-gutter 让 sidenav 与主区（含 Research 的 hub-sidebar）之间始终有明确间距，
+   不再依赖 page-content-padding 兼任 gutter。
+   transition 必须与 .hub-sidenav 的 width transition（sidenav.css:33）同步，
+   否则折叠/展开时 sidenav 慢收而主区瞬跳，产生短暂重叠/缝隙错位。 */
 .leadero-root .hub-main-wrap {
-  padding-left: 0;
+  /* 折叠态：sidenav 收为 56px 图标条，仍需 gutter 与主区分隔（原 padding-left:0
+     导致折叠时 sidenav 与主区内容 0 间距紧贴）。 */
+  padding-left: var(--hub-nav-gutter);
+  transition: padding-left var(--transition-normal);
 }
 .leadero-root .hub-window--sidenav .hub-sidenav:not(.is-collapsed) ~ .hub-main-wrap {
-  padding-left: calc(var(--hub-nav-width) - var(--hub-nav-collapsed-width));
+  padding-left: calc(var(--hub-nav-width) - var(--hub-nav-collapsed-width) + var(--hub-nav-gutter));
 }
 
 /* ==================== Tab Component (shared base) ==================== */
@@ -88,6 +95,10 @@
   flex-shrink: 0;
   background: var(--card-bg);
   border-right: none;
+  /* border-left：与全局 sidenav 的视觉分隔。hub-sidebar 仅 Research 使用，
+     它与 sidenav 之间有 --hub-nav-gutter(12px) 间距，左边界细线让两个侧栏
+     在视觉上明确区分（sidenav 渐变底 vs hub-sidebar card-bg）。 */
+  border-left: 1px solid var(--fill-quinary);
   box-shadow: 4px 0 12px -4px var(--fill-quinary);
   display: flex;
   flex-direction: column;
@@ -196,7 +207,8 @@
 .leadero-root .hub-graph-scope {
   padding: var(--space-2) var(--page-content-padding);
   flex-shrink: 0;
-  border-bottom: 1px solid var(--fill-quarternary);
+  /* 无 border-bottom：hub-graph-pane 无 gap，scope 与 layers 紧贴，两者都带
+     border-bottom 会产生双线。分隔线由相邻的 .hub-graph-layers 的 border 承担。 */
   background: transparent;
 }
 
@@ -890,9 +902,8 @@
 }
 
 /* Hub 内 UsageDashboard 的 sub-tab 统一为下划线式（TabBar underline variant）。
-   容器 padding 与 Hub 其他 sub-tab 对齐。 */
+   水平 padding 由 .leadero-tabbar--underline（shared.css）提供，此处不重复声明。 */
 .leadero-root .hub-stats-pane .usage-dashboard-tabs {
-  padding: 0 var(--page-content-padding);
   flex-shrink: 0;
 }
 
@@ -924,9 +935,9 @@
   background: transparent;
 }
 
-/* Following sub-tabs (Domain/Item)：TabBar underline variant + Hub padding */
+/* Following sub-tabs (Domain/Item)：TabBar underline variant。
+   水平 padding 由 .leadero-tabbar--underline 提供，此处不重复声明。 */
 .leadero-root .hub-following-tabs {
-  padding: 0 var(--page-content-padding);
   flex-shrink: 0;
 }
 
@@ -1258,9 +1269,9 @@
   overflow: hidden;
 }
 
-/* Search sub-tabs：TabBar underline variant + Hub 24px padding override */
+/* Search sub-tabs：TabBar underline variant。
+   水平 padding 由 .leadero-tabbar--underline 提供，此处不重复声明。 */
 .leadero-root .hub-search-tabs {
-  padding: 0 var(--page-content-padding);
   flex-shrink: 0;
 }
 
@@ -1400,8 +1411,8 @@
   flex-direction: column;
   gap: var(--space-3);
   /* 文本型内容（gap 描述 + 建议行动）限宽，宽屏下保持可读行宽。
-     与 research 报告(800px)、settings(780px) 同一可读性约束档。 */
-  max-width: 780px;
+     标准 readable-max-width 档（780px）。 */
+  max-width: var(--readable-max-width);
 }
 .leadero-root .hub-brain-gaps-header {
   display: flex;
@@ -1796,7 +1807,9 @@
 /* ---- 顶部搜索栏 ---- */
 .leadero-root .hub-settings-topbar {
   flex-shrink: 0;
-  padding: var(--space-4) var(--space-5);
+  /* 水平 padding 统一用 --page-content-padding（与下方 .hub-settings-content 对齐，
+     原 var(--space-5)=20px 比 content 区 24px 少 4px，导致搜索框与分类左边不齐） */
+  padding: var(--space-4) var(--page-content-padding);
   border-bottom: 1px solid var(--fill-quinary);
   background: var(--hub-bg-elev);
 }
@@ -2002,7 +2015,7 @@
 }
 
 .leadero-root .hub-settings-section-slot {
-  max-width: 780px;
+  max-width: var(--readable-max-width);
   margin: 0 auto;
 }
 .leadero-root .hub-settings-section-slot.hidden {
@@ -2579,7 +2592,9 @@
 
 /* ---- Model 详情页 ---- */
 .leadero-root .hub-settings-model-detail {
-  max-width: 720px;
+  /* 原 720px 是孤儿值（与 section-slot 的 780 不一致），统一到标准档。
+     从 model 列表(780) 进详情(原720) 时内容宽度不再跳变。 */
+  max-width: var(--readable-max-width);
   margin: 0 auto;
 }
 
@@ -3153,24 +3168,8 @@
 }
 
 
-/* ── Chat Pane (in-Hub Chat func) ── */
-.leadero-root .hub-chat-pane {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-.leadero-root .hub-chat-pane .leadero-chat-root,
-.leadero-root .hub-chat-pane .leadero-sidebar {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  border: none;
-}
-
-/* ── ChatDashboard (Chat func layout) ── */
-.leadero-root .hub-chat-dashboard {
+/* ── Workspace (AI 工作台：对话 + 可视化 Dashboard 双栏) ── */
+.leadero-root .hub-workspace {
   display: flex;
   width: 100%;
   height: 100%;
@@ -3178,36 +3177,83 @@
   gap: 1px;
   background: var(--fill-quaternary);
 }
-.leadero-root .hub-chat-dashboard-left {
+.leadero-root .hub-workspace-left {
   flex: 0 0 40%;
   min-width: 320px;
   max-width: 560px;
   overflow: hidden;
   background: var(--fill-primary-bg);
+  /* border-left：与全局 sidenav 的视觉分隔（同 Research hub-sidebar 的处理）。
+     Workspace 左栏是 Hub 内的第三个侧栏，与 sidenav 之间有 --hub-nav-gutter 间距，
+     左边界细线让两个侧栏在视觉上明确区分。 */
+  border-left: 1px solid var(--fill-quinary);
   display: flex;
   flex-direction: column;
 }
-.leadero-root .hub-chat-dashboard-left .leadero-chat-root,
-.leadero-root .hub-chat-dashboard-left .leadero-sidebar {
+.leadero-root .hub-workspace-left .leadero-chat-root,
+.leadero-root .hub-workspace-left .leadero-sidebar {
   width: 100%;
   height: 100%;
   max-width: none;
   border: none;
 }
-.leadero-root .hub-chat-dashboard-right {
-  flex: 1 1 60%;
-  overflow: hidden;
-  background: var(--fill-primary-bg);
-  display: flex;
-  flex-direction: column;
-}
-
-/* DashboardPanel */
+/* DashboardPanel — now a direct flex child of hub-workspace */
 .leadero-root .hub-dashboard-panel {
+  flex: 1 1 60%;
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
+  background: var(--fill-primary-bg);
+}
+.leadero-root .hub-dashboard-panel.is-collapsed {
+  flex: 0 0 48px;
+  min-width: 48px;
+}
+.leadero-root .hub-dashboard-collapsed-handle {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fill-secondary-bg);
+  border: none;
+  border-left: 1px solid var(--fill-quaternary);
+  cursor: pointer;
+  color: var(--fill-tertiary);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.leadero-root .hub-dashboard-collapsed-handle:hover {
+  background: var(--fill-quaternary);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-dashboard-header-actions {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+  align-items: center;
+}
+.leadero-root .hub-dashboard-mode-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+  color: var(--fill-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.leadero-root .hub-dashboard-mode-btn:hover {
+  background: var(--fill-secondary-bg);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-dashboard-mode-btn[data-pinned="true"] {
+  color: var(--accent-blue);
+}
+.leadero-root .hub-dashboard-mode-btn[data-pinned="true"]:hover {
+  background: var(--accent-blue-bg);
 }
 .leadero-root .hub-dashboard-header {
   display: flex;
@@ -3230,7 +3276,8 @@
 .leadero-root .hub-dashboard-content {
   flex: 1;
   overflow: auto;
-  padding: var(--space-3);
+  /* 遵守铁律：pane 内容区 padding 用 --page-content-padding（与其他 Hub pane 对齐） */
+  padding: var(--space-4) var(--page-content-padding);
 }
 .leadero-root .hub-dashboard-empty {
   display: flex;
@@ -3250,6 +3297,20 @@
 .leadero-root .hub-dashboard-graph canvas {
   width: 100% !important;
   height: 100% !important;
+}
+/* search-results 容器：SearchResultDisplay 的卡片在此堆叠。
+   之前是裸 div（无 padding/gap），靠子组件 tool-result-search 自带间距；
+   现补齐容器样式，让卡片间距与 hub-dashboard-gap-list 节奏一致（space-1-5）。 */
+.leadero-root .hub-dashboard-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+/* gap-list 容器：之前是裸 div，现补齐纵向间距。 */
+.leadero-root .hub-dashboard-gaps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 .leadero-root .hub-dashboard-paper-card {
   display: flex;

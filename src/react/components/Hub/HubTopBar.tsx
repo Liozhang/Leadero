@@ -28,7 +28,7 @@ const CRUMB_LABEL: Record<HubFunc, FluentMessageId> = {
   following: 'hub-tab-following',
   stats: 'hub-tab-stats',
   settings: 'hub-tab-settings',
-  chat: 'hub-tab-chat',
+  workspace: 'hub-tab-workspace',
 };
 
 export interface HubTopBarProps {

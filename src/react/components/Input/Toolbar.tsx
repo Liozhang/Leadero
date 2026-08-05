@@ -210,6 +210,7 @@ export function Toolbar(_props: ToolbarProps) {
         <div className="toolbar-select" ref={dropdownRef}>
           <div
             className={`toolbar-select-trigger${selectedAgentId ? " agent-selected" : ""}`}
+            title={getString("toolbar-agent-trigger-desc", { name: triggerLabel })}
             onClick={(e) => {
               e.stopPropagation();
               setDropdownOpen(!dropdownOpen);
@@ -223,7 +224,6 @@ export function Toolbar(_props: ToolbarProps) {
               }
             }}
           >
-            title={getString("toolbar-agent-trigger-desc", { name: triggerLabel })}
             <SettingsIcon size={ICON.sm} />
             <span className="toolbar-agent-name">{triggerLabel}</span>
             <ChevronDownIcon size={ICON.xs} />

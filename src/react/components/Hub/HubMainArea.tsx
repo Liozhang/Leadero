@@ -7,7 +7,7 @@ import { FollowingPane } from "./FollowingPane";
 import { BrainPane } from "./BrainPane";
 import { HomePane } from "./HomePane";
 import { SettingsPane } from "./SettingsPane";
-import { ChatDashboard } from "./ChatDashboard";
+import { Workspace } from "./Workspace";
 import ErrorBoundary from "../ui/ErrorBoundary";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 
@@ -79,10 +79,10 @@ export function HubMainArea({
           )}
         {mounted.has("brain") &&
           slot(func === "brain", <BrainPane isActive={func === "brain"} />)}
-        {mounted.has("chat") &&
+        {mounted.has("workspace") &&
           slot(
-            func === "chat",
-            <ChatDashboard />,
+            func === "workspace",
+            <Workspace />,
           )}
         {mounted.has("settings") &&
           slot(

@@ -238,7 +238,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 0 var(--space-5);
+  /* 水平 padding 与下方 pane 内容(page-content-padding=24px)对齐，
+     原 var(--space-5)=20px 少 4px，面包屑与 pane 内容左缘不齐。 */
+  padding: 0 var(--page-content-padding);
   /* 顶栏已有不透明背景色，无需 backdrop-filter 毛玻璃（避免后方内容被模糊） */
   background: var(--hub-bg-elev);
   flex-shrink: 0;
