@@ -166,20 +166,37 @@ export function LiveProgress({
   defaultAutoExpand,
 }: LiveProgressProps) {
   // Filter out empty thinking placeholders — they render as meaningless black boxes.
-  const effectiveSteps = steps.filter(
+  let effectiveSteps = steps.filter(
     (step) => !(step.type === 'thinking' && (!step.content.trim() || /^[.……]+$/.test(step.content.trim())))
   );
+  // Sort by completion time when available so out-of-order tool completions
+  // (concurrency > 1) are displayed in chronological order.
+  const hasAnyTimestamp = effectiveSteps.some((s) => s.completedAt != null);
+  if (hasAnyTimestamp) {
+    effectiveSteps = [...effectiveSteps].sort((a, b) => {
+      const ta = a.completedAt ?? Number.MAX_SAFE_INTEGER;
+      const tb = b.completedAt ?? Number.MAX_SAFE_INTEGER;
+      if (ta !== tb) return ta - tb;
+      return 0;
+    });
+  }
   const hasSteps = effectiveSteps.length > 0;
   const hasStream = isStreaming || streamingText.length > 0;
   const hasFilteredPlaceholders = steps.length > 0 && !hasSteps;
   if (!hasSteps && !hasStream && !hasFilteredPlaceholders) return null;
 
-  // Find the index of the most recently completed tool step
+  // Find the most recently completed tool step by completedAt timestamp.
+  // Falls back to the last completed tool in array order when timestamps are absent.
   let latestCompletedToolIndex = -1;
-  for (let i = effectiveSteps.length - 1; i >= 0; i--) {
-    if (effectiveSteps[i].type === 'tool' && effectiveSteps[i].success !== undefined) {
-      latestCompletedToolIndex = i;
-      break;
+  let latestCompletedToolAt = -1;
+  for (let i = 0; i < effectiveSteps.length; i++) {
+    const s = effectiveSteps[i];
+    if (s.type === 'tool' && s.success !== undefined) {
+      const at = s.completedAt ?? 0;
+      if (at >= latestCompletedToolAt) {
+        latestCompletedToolAt = at;
+        latestCompletedToolIndex = i;
+      }
     }
   }
 

@@ -30,6 +30,19 @@ import {
   undoStateAtom,
   bypassModeActiveAtom,
 } from "../atoms/agent";
+import type { ProgressStep } from "../atoms/chat";
+
+/** Sort steps by completedAt if available; preserve original order otherwise. */
+function sortStepsByTime(steps: ProgressStep[]): ProgressStep[] {
+  const hasAnyTimestamp = steps.some((s) => s.completedAt != null);
+  if (!hasAnyTimestamp) return steps;
+  return [...steps].sort((a, b) => {
+    const ta = a.completedAt ?? Number.MAX_SAFE_INTEGER;
+    const tb = b.completedAt ?? Number.MAX_SAFE_INTEGER;
+    if (ta !== tb) return ta - tb;
+    return 0;
+  });
+}
 import { dashboardFocusAtom, mapToolToFocus } from "../atoms/dashboardAtom";
 import { prefsGetDynamic } from "../utils/prefsHelpers";
 import { researchStateAtom, researchProgressAtom } from "../atoms/research";
@@ -149,6 +162,7 @@ export function useProgressEvents(sessionId: string) {
               success: tool.success,
               args: tool.arguments,
               result: tool.result,
+              completedAt: tool.completedAt,
             });
             // Populate ReviewCard when literature search returns articles
             if (
@@ -190,7 +204,9 @@ export function useProgressEvents(sessionId: string) {
             // New iteration: append the thinking step
             const updated = [...prev, ...newSteps];
             // Cap at 20 entries to prevent unbounded growth
-            return updated.length > 20 ? updated.slice(-20) : updated;
+            const capped = updated.length > 20 ? updated.slice(-20) : updated;
+            // Safety net: sort by completedAt if available, preserving stable order otherwise
+            return sortStepsByTime(capped);
           }
 
           if (info?.status === "executing") {
@@ -206,10 +222,12 @@ export function useProgressEvents(sessionId: string) {
             if (replaceIdx === prev.length) {
               // No thinking anchor found (edge case: first event was executing).
               // Replace the entire array to prevent accumulation / duplication.
-              return newSteps.length > 20 ? newSteps.slice(-20) : newSteps;
+              const replaced = newSteps.length > 20 ? newSteps.slice(-20) : newSteps;
+              return sortStepsByTime(replaced);
             }
             const updated = [...prev.slice(0, replaceIdx), ...newSteps];
-            return updated.length > 20 ? updated.slice(-20) : updated;
+            const capped = updated.length > 20 ? updated.slice(-20) : updated;
+            return sortStepsByTime(capped);
           }
 
           // For 'responding' or other statuses, don't add steps

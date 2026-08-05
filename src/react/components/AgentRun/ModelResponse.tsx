@@ -31,12 +31,12 @@ import Button from '../ui/Button';
 function normalizeSteps(metadata: ChatMessageMetadata | undefined): ProgressStep[] {
   if (!metadata) return [];
 
-  // New field — direct return
+  // New field — direct return (already in chronological order from buildTimeline)
   if (metadata.progressSteps?.length) return metadata.progressSteps;
 
   // Phase 4 timeline (DB may store legacy `arguments` or new `args`)
   if (metadata.timeline?.length) {
-    return metadata.timeline.map((t: any) => ({
+    const steps = metadata.timeline.map((t: any) => ({
       type: t.type,
       content: t.content || '',
       name: t.name,
@@ -45,7 +45,10 @@ function normalizeSteps(metadata: ChatMessageMetadata | undefined): ProgressStep
       success: t.success,
       status: t.success ? 'done' : 'error',
       subTimeline: t._subTimeline,
+      completedAt: t.completedAt,
     }));
+    // Safety-net sort for legacy timeline entries that may have completedAt
+    return sortStepsByTime(steps);
   }
 
   // Legacy: thinkingSteps + toolCalls (parallel arrays, no interleaving)
@@ -69,6 +72,18 @@ function normalizeSteps(metadata: ChatMessageMetadata | undefined): ProgressStep
     }
   }
   return steps;
+}
+
+/** Sort steps by completedAt if available; preserve original order otherwise. */
+function sortStepsByTime(steps: ProgressStep[]): ProgressStep[] {
+  const hasAnyTimestamp = steps.some((s) => s.completedAt != null);
+  if (!hasAnyTimestamp) return steps;
+  return [...steps].sort((a, b) => {
+    const ta = a.completedAt ?? Number.MAX_SAFE_INTEGER;
+    const tb = b.completedAt ?? Number.MAX_SAFE_INTEGER;
+    if (ta !== tb) return ta - tb;
+    return 0;
+  });
 }
 
 /* ==================== ModelResponseView ==================== */
