@@ -50,7 +50,7 @@ export function MenuDropdown({ trigger, items, disabled }: MenuDropdownProps): R
     <BaseMenu.Root disabled={disabled}>
       <BaseMenu.Trigger render={trigger} />
       <BaseMenu.Portal container={portalRef}>
-        <BaseMenu.Positioner align="start" sideOffset={4} className="leadero-context-overlay">
+        <BaseMenu.Positioner align="start" sideOffset={4} className="leadero-menu-positioner">
           <BaseMenu.Popup className="leadero-context-menu">
             {items.map((item, index) => (
               <BaseMenu.Item

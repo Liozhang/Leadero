@@ -34,6 +34,8 @@ export interface SelectProps {
   ariaLabel?: string;
   /** 禁用。 */
   disabled?: boolean;
+  /** 占位符（未选中时显示）。 */
+  placeholder?: string;
 }
 
 /**
@@ -55,6 +57,7 @@ export function Select({
   className,
   ariaLabel,
   disabled,
+  placeholder,
 }: SelectProps): React.ReactElement {
   const portalRef = usePortalScope();
 
@@ -68,7 +71,17 @@ export function Select({
       }}
       disabled={disabled}
     >
-      <BaseSelect.Trigger className={className} aria-label={ariaLabel} />
+      <BaseSelect.Trigger className={className} aria-label={ariaLabel}>
+        <BaseSelect.Value>
+          {/* 显示当前选中项的 label；Base UI 会从 items 自动解析。
+              null/未选时返回占位符（避免 Trigger 空白）。 */}
+          {(val: string | null) => {
+            if (val == null || val === '') return placeholder || '';
+            const opt = options.find((o) => o.value === val);
+            return opt?.label ?? val;
+          }}
+        </BaseSelect.Value>
+      </BaseSelect.Trigger>
       <BaseSelect.Portal container={portalRef}>
         <BaseSelect.Positioner sideOffset={4} className="leadero-select-positioner">
           <BaseSelect.Popup className="leadero-select-popup">
