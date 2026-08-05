@@ -420,11 +420,26 @@ describe("buildRevisionPrompt", () => {
     expect(prompt).not.toContain("Action: general —");
   });
 
-  it("starts with a revision-instructions header section", () => {
+  it("reject assessment uses the stronger REWRITE REQUIRED header + directive", () => {
     const r = review("reject", [finding()]);
     const plan = generateRevisionPlan(r)!;
     const prompt = buildRevisionPrompt(plan);
-    expect(prompt).toContain("## Revision Instructions (from Cross-Soul Review)");
+    // Reject now produces a stronger, rewrite-oriented directive rather than the
+    // softer "Revision Instructions" wording reserved for revise.
+    expect(prompt).toContain("## REWRITE REQUIRED (Cross-Soul Review: REJECT)");
     expect(prompt).toContain("Assessment: reject");
+    // The rewrite directive must tell the agent to substantively rewrite, not
+    // micro-edit — that's the whole point of the reject branch.
+    expect(prompt).toContain("Rewrite the flagged sections substantively");
+  });
+
+  it("revise assessment keeps the lighter Revision Instructions header", () => {
+    const r = review("revise", [finding()]);
+    const plan = generateRevisionPlan(r)!;
+    const prompt = buildRevisionPrompt(plan);
+    expect(prompt).toContain("## Revision Instructions (from Cross-Soul Review)");
+    expect(prompt).toContain("Assessment: revise");
+    // Revise path does NOT carry the rewrite directive.
+    expect(prompt).not.toContain("REWRITE REQUIRED");
   });
 });

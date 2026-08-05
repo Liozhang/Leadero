@@ -127,8 +127,22 @@ export class ResearchGraphTracker {
 
   /**
    * Update dimension tracking based on a tool call completion.
+   *
+   * Optional `dimensionIndex`: when provided (≥ 0), attribute this tool call to
+   * that dimension explicitly instead of the process-global currentDimensionIndex.
+   * Required for parallel sub-task execution, where each sub-task is a different
+   * dimension running concurrently — the global would otherwise be scrambled
+   * across interleaved tool calls. When omitted, falls back to the global (the
+   * sequential-execution path still works unchanged).
    */
-  async update(toolName: string, args: Record<string, any>, result: string, success: boolean, iteration: number): Promise<void> {
+  async update(
+    toolName: string,
+    args: Record<string, any>,
+    result: string,
+    success: boolean,
+    iteration: number,
+    dimensionIndex?: number,
+  ): Promise<void> {
     const parsed = success ? this.safeParseResult(result) : null;
 
     const isSearchTool = toolName === "search-web" || toolName === "search-library" || toolName === "search-online-papers";
@@ -138,12 +152,12 @@ export class ResearchGraphTracker {
       if (!query) return;
 
       this.searchCounter++;
-      this.mapSearchToDimension(query, toolName, iteration);
+      this.mapSearchToDimension(query, toolName, iteration, dimensionIndex);
     }
 
     const isReadingTool = toolName === "visit-webpage" || toolName === "get-pdf-text";
     if (isReadingTool && parsed && !parsed.error) {
-      this.mapReadingToDimension(iteration);
+      this.mapReadingToDimension(iteration, dimensionIndex);
     }
   }
 
@@ -158,11 +172,15 @@ export class ResearchGraphTracker {
 
   // --- Dimension mapping ---
 
-  private mapSearchToDimension(query: string, toolName: string, iteration: number): void {
+  private mapSearchToDimension(query: string, toolName: string, iteration: number, dimensionIndex?: number): void {
     if (this.dimensionNodes.length > 0) {
-      const dimIdx = this.currentDimensionIndex >= 0
-        ? this.currentDimensionIndex
-        : this.findBestDimension(query);
+      // Explicit dimensionIndex (parallel sub-task path) wins over the global.
+      // Falls back to global for the sequential path, then to term-overlap match.
+      const dimIdx = dimensionIndex !== undefined && dimensionIndex >= 0
+        ? dimensionIndex
+        : this.currentDimensionIndex >= 0
+          ? this.currentDimensionIndex
+          : this.findBestDimension(query);
 
       if (dimIdx >= 0) {
         const dim = this.dimensionNodes[dimIdx];
@@ -184,9 +202,12 @@ export class ResearchGraphTracker {
     });
   }
 
-  private mapReadingToDimension(iteration: number): void {
-    if (this.currentDimensionIndex >= 0 && this.currentDimensionIndex < this.dimensionNodes.length) {
-      const dim = this.dimensionNodes[this.currentDimensionIndex];
+  private mapReadingToDimension(iteration: number, dimensionIndex?: number): void {
+    const idx = dimensionIndex !== undefined && dimensionIndex >= 0
+      ? dimensionIndex
+      : this.currentDimensionIndex;
+    if (idx >= 0 && idx < this.dimensionNodes.length) {
+      const dim = this.dimensionNodes[idx];
       dim.readingCount++;
       dim.iterEnd = Math.max(dim.iterEnd, iteration);
       this.state.dimensionNodes = [...this.dimensionNodes];

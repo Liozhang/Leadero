@@ -204,15 +204,32 @@ function includesAny(text: string, keywords: string[]): boolean {
  * incorporates when producing the final merged report. The format is
  * intentionally human-readable so downstream consumers (logs, debug)
  * also benefit.
+ *
+ * Reject assessment produces a stronger directive: the report has serious
+ * problems and the agent must rewrite the affected sections substantively
+ * (not micro-edit wording). Revise assessment keeps the lighter touch.
  */
 export function buildRevisionPrompt(plan: RevisionPlan): string {
+  const isReject = plan.reviewAssessment === 'reject';
   const lines: string[] = [
     '',
-    '## Revision Instructions (from Cross-Soul Review)',
+    isReject
+      ? '## REWRITE REQUIRED (Cross-Soul Review: REJECT)'
+      : '## Revision Instructions (from Cross-Soul Review)',
     `Assessment: ${plan.reviewAssessment}`,
     plan.summary,
     '',
   ];
+
+  if (isReject) {
+    lines.push(
+      'The reviewer found SERIOUS problems. Do NOT just tweak wording or move text around.',
+      'For every section flagged below: re-examine the underlying evidence, drop unsupported claims entirely rather than hedging them, and rewrite the section from the evidence up. If a section cannot be substantiated from the cited sources, remove it and note the gap rather than leaving a weak version in place.',
+      '',
+      'Rewrite the flagged sections substantively. Re-merge only after the rewrites.',
+      '',
+    );
+  }
 
   for (const instr of plan.instructions) {
     lines.push(`- [${instr.severity}] ${instr.location}: ${instr.finding}`);
@@ -223,7 +240,11 @@ export function buildRevisionPrompt(plan: RevisionPlan): string {
     }
   }
 
-  lines.push('', 'Address these issues in the final merged report.');
+  if (isReject) {
+    lines.push('', 'Rewrite the flagged sections from evidence, then re-merge the full report.');
+  } else {
+    lines.push('', 'Address these issues in the final merged report.');
+  }
 
   return lines.join('\n');
 }
