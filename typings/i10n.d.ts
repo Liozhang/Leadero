@@ -969,6 +969,8 @@ export type FluentMessageId =
   | 'hub-graph-filter-domains'
   | 'hub-graph-filter-edge-type'
   | 'hub-graph-filter-entity-type'
+  | 'hub-graph-filter-group-filter'
+  | 'hub-graph-filter-group-scope'
   | 'hub-graph-filter-keyword'
   | 'hub-graph-filter-keyword-placeholder'
   | 'hub-graph-filter-knowledge-type'
