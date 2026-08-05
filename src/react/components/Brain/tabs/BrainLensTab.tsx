@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { getString } from '../../../utils/locale';
+import { SearchIcon } from '../../../utils/icons';
 import { LensInquirySelector } from '../lens/LensInquirySelector';
 import { LensAggregatesBar } from '../lens/LensAggregatesBar';
 import { LensContradictionView } from '../lens/LensContradictionView';
@@ -18,7 +19,7 @@ export function BrainLensTab(): React.ReactElement {
         <LensInquirySelector selectedId={inquiryId} onSelect={setInquiryId} />
       </div>
       {inquiryId === null ? (
-        <EmptyState desc={getString('lens-empty-no-inquiry')} />
+        <EmptyState icon={<SearchIcon size={24} />} desc={getString('lens-empty-no-inquiry')} />
       ) : (
         <>
           <LensAggregatesBar

@@ -6,6 +6,7 @@ import EmptyState from '../ui/EmptyState';
 import { HEATMAP_COLORS } from './chartConstants';
 import { Heatmap, HeatmapDatum } from './Heatmap';
 import { usageRequest } from './usageRequest';
+import { AlertCircleIcon } from '../../utils/icons';
 import type { ReadingTimeStats, ReadingHeatmapDay } from '../../../core/reading/ReadingTimeStore';
 
 type ReadingRangeType = '7d' | '30d' | 'all';
@@ -123,6 +124,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
         <EmptyState icon={<div className="leadero-spinner" />} busy />
       ) : error ? (
         <EmptyState
+          icon={<AlertCircleIcon size={24} />}
           title={getString('reading-load-error')}
           desc={error}
         >

@@ -221,11 +221,11 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
 
 function renderReportTab(report: ResearchReport | null | undefined): React.ReactNode {
   if (!report) {
-    return <EmptyState desc={getString('research-report-empty')} />;
+    return <EmptyState icon={<FileTextIconSvg size={24} />} desc={getString('research-report-empty')} />;
   }
   const content = report.fullContent || report.summary || '';
   if (!content) {
-    return <EmptyState desc={getString('research-report-empty')} />;
+    return <EmptyState icon={<FileTextIconSvg size={24} />} desc={getString('research-report-empty')} />;
   }
   return <MarkdownRenderer content={content} />;
 }

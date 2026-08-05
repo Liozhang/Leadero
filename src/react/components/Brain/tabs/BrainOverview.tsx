@@ -3,6 +3,7 @@ import { getString } from "../../../utils/locale";
 import { formatDate } from "../../../utils/format";
 import { toErrorMessage } from "../../../utils/error";
 import ErrorBanner from "../../ui/ErrorBanner";
+import { BrainIcon } from "../../../utils/icons";
 import {
   brainRequest,
   DEFAULT_LEVEL,
@@ -175,7 +176,9 @@ function BrainRecentActivity(): React.ReactElement {
     return <ErrorBanner message={loadError} onRetry={loadRecent} />;
   }
   if (concepts.length === 0) {
-    return <EmptyState desc={getString("brain-no-extractions")} />;
+    return (
+      <EmptyState desc={getString("brain-no-extractions")} icon={<BrainIcon size={24} />} />
+    );
   }
 
   return (

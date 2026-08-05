@@ -1,9 +1,15 @@
 /**
- * GraphFilterDialog — 图谱过滤弹窗。
+ * GraphFilterDialog — 图谱过滤弹窗（数据范围 + 显示过滤）。
  *
  * 复用 discovery-form-dialog 三段式骨架（sticky header / scroll body / footer）。
- * 过滤逻辑见 graphFilter.ts（纯函数），本组件只负责 UI 交互：把 GraphFilterState
- * 的字段映射到 chip / slider / input，变更通过 onFilterChange 回调上抛。
+ * 弹窗 body 分两区：
+ * - 「数据范围」（GraphScope）：Level 1 过滤，字段变化触发 fetchData 重新拉取。
+ *   scope 即时生效（无草稿态），改时间范围/maxNodes 等会即时发网络请求。
+ * - 「显示过滤」（GraphFilterState）：Level 2 过滤，纯客户端 dim，不碰网络。
+ *
+ * 过滤逻辑见 graphFilter.ts（纯函数），本组件只负责 UI 交互：把 scope/filter
+ * 的字段映射到 chip / slider / input，变更通过 onScopeChange / onFilterChange
+ * 回调上抛。
  *
  * 字段值用小写代码值（method/L1/researcher…），显示文案通过 locale 映射；
  * concept/cross 边类型无现成 locale，用 prettify 美化原值（与 discovery 不本地化
@@ -14,9 +20,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
-import { useDialogFocus } from "../../../hooks/useDialogFocus";
+import { Dialog } from "../../ui/baseui/Dialog";
+import { hubRequest } from "../../../utils/hubBridge";
 import Button from "../../ui/Button";
 import { Chip } from "../../ui/Chip";
+import { Checkbox } from "../../ui/baseui/Checkbox";
+import { Slider } from "../../ui/baseui/Slider";
 import { XIconSvg } from "../../../utils/icons";
 import { getEntityTypeLabel } from "../../Discovery/constants";
 import type { GraphLayer, UnifiedGraphData } from "./unifiedGraphTypes";
@@ -25,8 +34,11 @@ import {
   getActiveEdgeTypes,
   getYearRange,
   isDefaultFilter,
+  isDefaultScope,
   DEFAULT_FILTER,
+  DEFAULT_SCOPE,
   type GraphFilterState,
+  type GraphScope,
 } from "./graphFilter";
 
 interface Props {
@@ -35,6 +47,11 @@ interface Props {
   activeLayers: Set<GraphLayer>;
   filter: GraphFilterState;
   onFilterChange: (next: GraphFilterState) => void;
+  /** 数据范围（Level 1）：变化触发 fetchData 重新拉取 */
+  scope: GraphScope;
+  onScopeChange: (next: GraphScope) => void;
+  /** 数据加载中（scope 控件 disabled 态） */
+  loading?: boolean;
   onClose: () => void;
 }
 
@@ -101,6 +118,25 @@ const LEVEL_CHIPS = [
   },
 ] as const;
 
+// ── 数据范围常量（从 ScopeSelector.tsx 迁入）──────────────────────
+
+/** 时间范围预设（scope.sinceDays） */
+const TIME_PRESETS: Array<{ value: number | null; key: string }> = [
+  { value: 7, key: "hub-graph-scope-time-7d" },
+  { value: 30, key: "hub-graph-scope-time-30d" },
+  { value: 90, key: "hub-graph-scope-time-90d" },
+  { value: 365, key: "hub-graph-scope-time-1y" },
+  { value: null, key: "hub-graph-scope-time-all" },
+];
+
+/** 文献类型选项（scope.itemTypes） */
+const ITEM_TYPE_OPTIONS = [
+  "journalArticle",
+  "conferencePaper",
+  "preprint",
+  "thesis",
+];
+
 function toggleInArray(arr: string[], value: string): string[] {
   return arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value];
 }
@@ -121,6 +157,9 @@ export function GraphFilterDialog({
   activeLayers,
   filter,
   onFilterChange,
+  scope,
+  onScopeChange,
+  loading = false,
   onClose,
 }: Props): React.ReactElement | null {
   // keyword 本地 state + 300ms debounce 上抛
@@ -128,10 +167,53 @@ export function GraphFilterDialog({
   const filterRef = useRef(filter);
   filterRef.current = filter;
 
-  // 焦点管理：打开移入、Tab 陷阱、关闭还原（WAI-ARIA modal 模式）
-  const dialogRef = useDialogFocus<HTMLDivElement>(open);
+  // ── scope 异步选项：集合/标签（弹窗打开时加载，搬自 ScopeSelector）──
+  const [collectionOptions, setCollectionOptions] = useState<
+    Array<{ id: string; label: string }>
+  >([]);
+  const [tagOptions, setTagOptions] = useState<
+    Array<{ id: string; label: string }>
+  >([]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    async function loadOptions() {
+      try {
+        const [collections, tags] = await Promise.allSettled([
+          hubRequest<{ id: number; name: string }[]>("zotero.getCollections"),
+          hubRequest<{ name: string; count: number }[]>("zotero.getTags"),
+        ]);
+        if (!cancelled && collections.status === "fulfilled") {
+          setCollectionOptions(
+            (collections.value ?? []).map((c) => ({
+              id: String(c.id),
+              label: c.name,
+            })),
+          );
+        }
+        if (!cancelled && tags.status === "fulfilled") {
+          setTagOptions(
+            (tags.value ?? []).map((t) => ({
+              id: t.name,
+              label: `${t.name} (${t.count})`,
+            })),
+          );
+        }
+      } catch {
+        // 降级：空列表
+      }
+    }
+    void loadOptions();
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  // 焦点管理由 Base UI Dialog modal 接管（focus trap + restore + scroll lock）。
 
   // 快照：弹窗打开时保存当前 filter，Cancel 按钮还原到该快照
+  //（scope 即时生效不回滚——scope 是数据范围选择，改了即时加载）
   const snapshotRef = useRef<GraphFilterState>(filter);
   useEffect(() => {
     if (open) snapshotRef.current = { ...filter };
@@ -152,18 +234,9 @@ export function GraphFilterDialog({
     return () => clearTimeout(t);
   }, [keywordInput, onFilterChange]);
 
-  // Escape 关闭（参考 ConfirmDialog；MiningConfigModal 漏了这点）
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [open, onClose]);
+  // Escape 关闭由 Base UI Dialog modal 接管（自动触发 onOpenChange(false)→onClose）。
+  // 注意：本 Dialog 内嵌 Select/Slider 等浮层控件，需关注 Base UI #5408
+  //（嵌套弹层 outside-press 误关父 Dialog）——实测时重点验证。
 
   // cross 层实际出现的 entityType（只显示数据里有的，避免一堆空 chip）
   const presentEntityTypes = useMemo(() => {
@@ -222,6 +295,22 @@ export function GraphFilterDialog({
     onFilterChange({ ...filter, [field]: toggleInArray(filter[field], value) });
   };
 
+  // ── scope 变更 handlers（即时触发 fetchData）──
+  const updateTime = (value: number | null) =>
+    onScopeChange({ ...scope, sinceDays: value });
+
+  const toggleItemType = (itemType: string) => {
+    const next = scope.itemTypes.includes(itemType)
+      ? scope.itemTypes.filter((t) => t !== itemType)
+      : [...scope.itemTypes, itemType];
+    onScopeChange({ ...scope, itemTypes: next });
+  };
+
+  const updateMaxNodes = (value: number) => {
+    const clamped = Math.max(50, Math.min(2048, value));
+    onScopeChange({ ...scope, maxNodes: clamped });
+  };
+
   // 年份双端 slider：约束 lo <= hi（抽成 handler，避免内联箭头函数块体在 TSX 中的解析歧义）
   const setYearLo = (lo: number) => {
     if (!range) return;
@@ -251,18 +340,10 @@ export function GraphFilterDialog({
   const paperActive = activeLayers.has("paper");
 
   return (
-    <div
-      className="leadero-dialog-overlay"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        ref={dialogRef}
-        className="leadero-dialog discovery-form-dialog hub-graph-filter-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={getString("hub-graph-filter-title")}
+    <Dialog open onOpenChange={(next) => { if (!next) onClose(); }} modal>
+      <Dialog.Content
+        className="discovery-form-dialog hub-graph-filter-dialog"
+        ariaLabel={getString("hub-graph-filter-title")}
       >
         {/* Header */}
         <div className="discovery-form-header">
@@ -281,6 +362,134 @@ export function GraphFilterDialog({
 
         {/* Body */}
         <div className="discovery-form-body">
+          {/* ═══ 数据范围（Level 1：修改后重新加载）═══ */}
+          <div className="hub-graph-filter-group">
+            <div className="hub-graph-filter-group-label">
+              {getString("hub-graph-filter-group-scope")}
+            </div>
+
+            {/* 时间范围 */}
+            <section className="hub-graph-filter-section">
+              <h4 className="hub-graph-filter-section-title">
+                {getString("hub-graph-scope-time")}
+              </h4>
+              <div className="hub-graph-filter-time-presets">
+                {TIME_PRESETS.map((preset) => (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    className={`hub-graph-filter-time-preset${
+                      scope.sinceDays === preset.value ? " is-active" : ""
+                    }`}
+                    onClick={() => updateTime(preset.value)}
+                    disabled={loading}
+                  >
+                    {getString(preset.key)}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* 节点数上限 */}
+            <section className="hub-graph-filter-section">
+              <h4 className="hub-graph-filter-section-title">
+                {getString("hub-graph-scope-maxnodes")}
+              </h4>
+              <div className="hub-graph-filter-slider">
+                <Slider
+                  min={50}
+                  max={2048}
+                  step={50}
+                  value={scope.maxNodes}
+                  onChange={(v) => updateMaxNodes(v)}
+                  disabled={loading}
+                  ariaLabel={getString("hub-graph-scope-maxnodes")}
+                />
+                <span className="hub-graph-filter-slider-value">
+                  {scope.maxNodes}
+                </span>
+              </div>
+            </section>
+
+            {/* 文献类型 */}
+            <section className="hub-graph-filter-section">
+              <h4 className="hub-graph-filter-section-title">
+                {getString("hub-graph-scope-itemtypes")}
+              </h4>
+              <div className="hub-graph-filter-chips">
+                {ITEM_TYPE_OPTIONS.map((it) => (
+                  <Chip
+                    key={it}
+                    selected={scope.itemTypes.includes(it)}
+                    onClick={() => toggleItemType(it)}
+                  >
+                    {getString(
+                      `hub-graph-scope-itemtype-${it}` as any,
+                    ) || it}
+                  </Chip>
+                ))}
+              </div>
+            </section>
+
+            {/* 集合（异步加载） */}
+            {collectionOptions.length > 0 && (
+              <section className="hub-graph-filter-section">
+                <h4 className="hub-graph-filter-section-title">
+                  {getString("hub-graph-scope-collections")}
+                </h4>
+                <div className="hub-graph-filter-chips">
+                  {collectionOptions.map((c) => (
+                    <Chip
+                      key={c.id}
+                      selected={scope.collections.includes(Number(c.id))}
+                      onClick={() => {
+                        const id = Number(c.id);
+                        const next = scope.collections.includes(id)
+                          ? scope.collections.filter((x) => x !== id)
+                          : [...scope.collections, id];
+                        onScopeChange({ ...scope, collections: next });
+                      }}
+                    >
+                      {c.label}
+                    </Chip>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* 标签（异步加载） */}
+            {tagOptions.length > 0 && (
+              <section className="hub-graph-filter-section">
+                <h4 className="hub-graph-filter-section-title">
+                  {getString("hub-graph-scope-tags")}
+                </h4>
+                <div className="hub-graph-filter-chips">
+                  {tagOptions.map((t) => (
+                    <Chip
+                      key={t.id}
+                      selected={scope.tags.includes(String(t.id))}
+                      onClick={() => {
+                        const id = String(t.id);
+                        const next = scope.tags.includes(id)
+                          ? scope.tags.filter((x) => x !== id)
+                          : [...scope.tags, id];
+                        onScopeChange({ ...scope, tags: next });
+                      }}
+                    >
+                      {t.label}
+                    </Chip>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+
+          {/* ═══ 显示过滤（Level 2：即时生效，纯客户端 dim）═══ */}
+          <div className="hub-graph-filter-group">
+            <div className="hub-graph-filter-group-label">
+              {getString("hub-graph-filter-group-filter")}
+            </div>
+
           {conceptActive && (
             <section className="hub-graph-filter-section">
               <h4 className="hub-graph-filter-section-title">
@@ -349,6 +558,10 @@ export function GraphFilterDialog({
                   <span>{range[1]}</span>
                 </div>
                 <div className="hub-graph-filter-slider-wrap">
+                  {/* TODO: 双向 Slider 待优化 —— Base UI Slider 支持范围模式
+                      (value 数组 + 多 Thumb)，但当前实现用自定义穿透轨道 +
+                      两个原生 range 叠加，迁移到 Base UI 需重构 fillLeft/fillWidth
+                      计算与 hub-graph-filter-slider-wrap CSS。暂保留原生 range。 */}
                   <div className="hub-graph-filter-slider-track" />
                   <div
                     className="hub-graph-filter-slider-fill"
@@ -439,19 +652,18 @@ export function GraphFilterDialog({
               {getString("hub-graph-filter-min-confidence")}
             </h4>
             <div className="hub-graph-filter-slider">
-              <input
-                type="range"
+              <Slider
                 min={0}
                 max={100}
                 step={5}
                 value={filter.minConfidence != null ? Math.round(filter.minConfidence * 100) : 0}
-                onChange={(e) => {
-                  const v = parseInt(e.target.value, 10);
+                onChange={(v) => {
                   onFilterChange({
                     ...filter,
                     minConfidence: v > 0 ? v / 100 : null,
                   });
                 }}
+                ariaLabel={getString("hub-graph-filter-min-confidence")}
               />
               <span className="hub-graph-filter-slider-value">
                 {filter.minConfidence != null
@@ -487,13 +699,12 @@ export function GraphFilterDialog({
                 {getString("hub-graph-filter-annotations")}
               </h4>
               <label className="hub-graph-filter-checkbox">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={filter.hasAnnotations === true}
-                  onChange={(e) =>
+                  onChange={(v) =>
                     onFilterChange({
                       ...filter,
-                      hasAnnotations: e.target.checked || null,
+                      hasAnnotations: v || null,
                     })
                   }
                 />
@@ -501,6 +712,7 @@ export function GraphFilterDialog({
               </label>
             </section>
           )}
+          </div>
         </div>
 
         {/* Footer */}
@@ -521,8 +733,11 @@ export function GraphFilterDialog({
               type="button"
               variant="outline"
               size="md"
-              disabled={isDefaultFilter(filter)}
-              onClick={() => onFilterChange({ ...DEFAULT_FILTER })}
+              disabled={isDefaultFilter(filter) && isDefaultScope(scope)}
+              onClick={() => {
+                onFilterChange({ ...DEFAULT_FILTER });
+                onScopeChange({ ...DEFAULT_SCOPE });
+              }}
             >
               {getString("hub-graph-filter-reset")}
             </Button>
@@ -534,8 +749,8 @@ export function GraphFilterDialog({
             })}
           </span>
         </div>
-      </div>
-    </div>
+      </Dialog.Content>
+    </Dialog>
   );
 }
 

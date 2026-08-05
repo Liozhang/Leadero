@@ -18,6 +18,7 @@ import ErrorBanner from "../../ui/ErrorBanner";
 import EmptyState from "../../ui/EmptyState";
 import { Badge } from "../../ui/Badge";
 import Button from "../../ui/Button";
+import { LightbulbIcon } from "../../../utils/icons";
 
 interface Gap {
   type: string;
@@ -99,6 +100,7 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({ isActive = true
 
       {disabled && (
         <EmptyState
+          icon={<LightbulbIcon size={24} />}
           title={getString("brain-gaps-disabled-title")}
           desc={getString("brain-gaps-disabled-desc")}
         />
@@ -108,6 +110,7 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({ isActive = true
 
       {!disabled && !loading && !error && gaps.length === 0 && result?.success && (
         <EmptyState
+          icon={<LightbulbIcon size={24} />}
           title={getString("brain-gaps-empty-title")}
           desc={getString("brain-gaps-empty-desc")}
         />

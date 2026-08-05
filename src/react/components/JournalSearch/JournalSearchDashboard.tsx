@@ -11,6 +11,7 @@
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { getString } from '../../utils/locale';
+import { NewspaperIcon } from '../../utils/icons';
 import { semanticRequest } from '../../utils/semanticBridge';
 import { handleUiError } from '../../utils/errorHandler';
 import Button from '../ui/Button';
@@ -226,9 +227,9 @@ export function JournalSearchDashboard(): React.ReactElement {
         metric ? (
           <JournalMetricCard metric={metric} />
         ) : hasSearched ? (
-          <EmptyState desc={getString('journal-not-found')} />
+          <EmptyState icon={<NewspaperIcon size={24} />} desc={getString('journal-not-found')} />
         ) : (
-          <EmptyState desc={getString('journal-empty-hint')} />
+          <EmptyState icon={<NewspaperIcon size={24} />} desc={getString('journal-empty-hint')} />
         )
       ) : list.length === 0 ? (
         <EmptyState

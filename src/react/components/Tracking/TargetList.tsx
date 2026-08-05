@@ -10,7 +10,7 @@
 
 import React, { useState, useEffect } from "react";
 import { getString } from "../../utils/locale";
-import { Icon } from "../../utils/icons";
+import { Icon, RssIcon } from "../../utils/icons";
 import { formatTimeAgo } from "../../utils/formatTime";
 import { trackRequest } from "../../utils/trackingBridge";
 import { onBackendEvent } from "../../utils/bridge";
@@ -146,6 +146,7 @@ export const TargetList: React.FC<Props> = ({
           />
         ) : targets.length === 0 ? (
           <EmptyState
+            icon={<RssIcon size={24} />}
             title={getString("tracking-empty-title")}
             desc={getString("tracking-empty-desc")}
           />

@@ -31,6 +31,7 @@ import {
   QuoteIconSvg,
   PencilIconSvg,
   SparklesIconSvg,
+  HomeIconSvg,
 } from "../../utils/icons";
 import type { FluentMessageId } from "../../../../typings/i10n";
 import { TaskContextPanel } from "./TaskContextPanel";
@@ -205,6 +206,7 @@ export function HomePane({
       {isEmpty ? (
         <section className="hub-home-section">
           <EmptyState
+            icon={<HomeIconSvg size={24} />}
             title={getString("hub-home-empty-title")}
             desc={getString("hub-home-empty-desc")}
           />

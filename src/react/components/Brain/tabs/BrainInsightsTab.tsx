@@ -3,6 +3,7 @@ import { getString } from "../../../utils/locale";
 import Button from "../../ui/Button";
 import { Select } from "../../ui/baseui/Select";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
+import { LightbulbIcon } from "../../../utils/icons";
 import {
   brainRequest,
   DEFAULT_LEVEL,

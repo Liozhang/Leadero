@@ -9,7 +9,7 @@
 import React, { useState, useCallback, useRef } from "react";
 import { getString, friendlyErrorMessage } from "../../utils/locale";
 import { toErrorMessage } from "../../utils/error";
-import { Icon } from "../../utils/icons";
+import { Icon, SearchIcon } from "../../utils/icons";
 import { semanticRequest } from "../../utils/semanticBridge";
 import Button from "../ui/Button";
 import { Select } from "../ui/baseui/Select";
@@ -568,7 +568,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       {isSearching ? (
         <EmptyState icon={<div className="leadero-spinner" />} busy />
       ) : results.length === 0 && searchPerformed ? (
-        <EmptyState desc={getString("lit-no-results")} />
+        <EmptyState icon={<SearchIcon size={24} />} desc={getString("lit-no-results")} />
       ) : results.length > 0 ? (
         <div className="lit-results-list leadero-scroll">
           {results.map((article, index) => {

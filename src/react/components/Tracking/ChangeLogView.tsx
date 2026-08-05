@@ -11,6 +11,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getString } from '../../utils/locale';
+import { ClockIcon } from '../../utils/icons';
 import { toErrorMessage } from '../../utils/error';
 import { trackRequest } from '../../utils/trackingBridge';
 import Button from '../ui/Button';
@@ -103,7 +104,7 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
         {loading && events.length === 0 ? (
           <EmptyState icon={<div className="leadero-spinner" />} busy title={getString('common-loading')} />
         ) : events.length === 0 ? (
-          <EmptyState title={getString('tracking-no-changes')} />
+          <EmptyState icon={<ClockIcon size={24} />} title={getString('tracking-no-changes')} />
         ) : (
           <>
             <div className="tracking-timeline">

@@ -19,6 +19,7 @@
 
 import React, { useMemo, useState } from "react";
 import { getString } from "../../utils/locale";
+import { SearchIcon } from "../../utils/icons";
 import Button from "../ui/Button";
 import ConfirmButton from "../ui/ConfirmButton";
 import EmptyState from "../ui/EmptyState";
@@ -317,7 +318,7 @@ function SearchResultsBody({
           ? "semantic-no-results"
           : "semantic-empty-hint"
         : "common-no-selection";
-    return <EmptyState desc={getString(emptyKey)} />;
+    return <EmptyState icon={<SearchIcon size={24} />} desc={getString(emptyKey)} />;
   }
   return (
     <div className="semantic-results-list">

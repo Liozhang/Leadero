@@ -9,7 +9,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { getString } from "../../utils/locale";
-import { Icon } from "../../utils/icons";
+import { Icon, AlertCircleIcon } from "../../utils/icons";
 import { formatTimeAgo } from "../../utils/formatTime";
 import { trackRequest } from "../../utils/trackingBridge";
 import { onBackendEvent } from "../../utils/bridge";
@@ -195,7 +195,7 @@ export const TargetDetail: React.FC<Props> = ({
             <Icon name="arrowLeft" /> {getString("btn-back")}
           </Button>
         </div>
-        <EmptyState>
+        <EmptyState icon={<AlertCircleIcon size={24} />}>
           <ErrorBanner message={error} />
           <Button variant="outline" size="md" onClick={fetchTarget}>
             {getString("btn-refresh")}

@@ -6,6 +6,7 @@ import type { DimensionData, UserModelResult, ProfileExtractResult } from '../..
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
+import { UserIcon } from '../../utils/icons';
 import { usageRequest } from './usageRequest';
 
 /* ── Constants ── */
@@ -209,7 +210,7 @@ export function ProfileDashboard(): React.ReactElement {
               ))}
             </div>
           ) : (
-            <EmptyState className="usage-empty-compact" desc={getString('profile-empty-hint')} />
+            <EmptyState className="usage-empty-compact" icon={<UserIcon size={24} />} desc={getString('profile-empty-hint')} />
           )}
         </ProfileSection>
       </div>

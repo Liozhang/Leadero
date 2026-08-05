@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getString } from '../../../utils/locale';
 import { toErrorMessage } from '../../../utils/error';
+import { AlertCircleIcon } from '../../../utils/icons';
 import { brainRequest } from '../shared';
 import ErrorBanner from '../../ui/ErrorBanner';
 import EmptyState from '../../ui/EmptyState';
@@ -72,7 +73,7 @@ export function LensContradictionView({
   }
   if (items.length === 0) {
     return (
-      <EmptyState desc={getString('lens-empty-no-contradictions')} />
+      <EmptyState icon={<AlertCircleIcon size={24} />} desc={getString('lens-empty-no-contradictions')} />
     );
   }
 

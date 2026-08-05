@@ -20,6 +20,7 @@ import {
   BarChartIconSvg,
   BookOpenIconSvg,
   GlobeIconSvg,
+  AlertCircleIcon,
 } from "../../utils/icons";
 import type { HeatmapDay } from "../../../core/ai/TokenUsageStore";
 
@@ -388,7 +389,7 @@ export function UsageDashboard({
           <span>{getString("common-loading")}</span>
         </div>
       ) : error ? (
-        <EmptyState title={getString("usage-load-error")} desc={error}>
+        <EmptyState icon={<AlertCircleIcon size={24} />} title={getString("usage-load-error")} desc={error}>
           <Button
             size="md"
             variant="outline"

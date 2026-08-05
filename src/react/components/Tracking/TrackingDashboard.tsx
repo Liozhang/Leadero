@@ -19,7 +19,7 @@ import { TabBar } from '../ui/Tab';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import ErrorBoundary from '../ui/ErrorBoundary';
-import { RssIconSvg, ClockIconSvg } from '../../utils/icons';
+import { RssIconSvg, ClockIconSvg, AlertCircleIcon } from '../../utils/icons';
 import type { EnrichedTrackedItem } from '../../../types/tracking';
 import '../../content/chat/react/leadero-tracking.css';
 
@@ -116,7 +116,7 @@ export const TrackingDashboard: React.FC<{ isActive?: boolean; embeddedView?: 'l
               {getString('tracking-title')}
             </div>
           </div>
-          <EmptyState>
+          <EmptyState icon={<AlertCircleIcon size={24} />}>
             <ErrorBanner message={error} />
             <Button variant="outline" size="md" onClick={fetchItems}>
               {getString('btn-refresh')}

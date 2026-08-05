@@ -104,7 +104,7 @@ export type SettingsCategoryId =
 interface SettingsCategory {
   id: SettingsCategoryId;
   labelKey: string;
-  icon: React.ComponentType<React.SVGProps<SVGSVGElement> & { size?: number }>;
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement> & { size?: number | string }>;
 }
 
 /**
