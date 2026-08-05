@@ -7,6 +7,35 @@
  *   Layer 1 — Primitives:    raw values, never referenced directly
  *   Layer 2 — Semantic:      design-meaningful aliases composed from primitives
  *   Layer 3 — Component:     composed tokens ready for component CSS
+ *
+ * ─────────────────────────────────────────────────────────────────────
+ * TOKEN VALIDATION — enforced by scripts/check-tokens.cjs at build time
+ * ─────────────────────────────────────────────────────────────────────
+ * Every `var(--xxx)` reference must resolve to one of FOUR sources:
+ *
+ *   1. THIS FILE (Layer 1–3 static definitions)
+ *   2. leadero-theme-fallback.css (standalone-window fallbacks)
+ *   3. ZOTERO NATIVE — authoritative contract in scripts/zotero-vars.json,
+ *      dumped from Zotero 7's scss/themes/_light.scss + _dark.scss +
+ *      derive-colors() mixin + base/_base.scss. When upgrading the Zotero
+ *      target, re-run the dump and verify no removed vars are still
+ *      referenced here.
+ *   4. RUNTIME-INJECTED — injectThemeVars() in addon/content/{chat,hub}/*Window.js
+ *      reads Zotero :root vars and re-injects them into the iframe. The
+ *      allowlist lives in scripts/check-tokens.cjs (RUNTIME_INJECTED);
+ *      keep it in sync with the `vars` arrays in those two files.
+ *
+ * A reference resolving to NONE of these fails the build. Tokens defined
+ * but never referenced (in CSS or JS) produce a warning.
+ *
+ * ZOTERO VARIABLES LEADERO DEPENDS ON (subset of zotero-vars.json):
+ *   Core fill:   --fill-{primary,secondary,tertiary,quarternary,quinary,senary}
+ *   Surface:     --material-{sidepane,background,mix-quarternary,mix-quinary}
+ *   Accent:      --accent-{blue,red,green,yellow,orange,teal}
+ *   Meta:        --color-accent, --color-accent-text, --default-focusring-width,
+ *                --zotero-font-size
+ * Leadero extends these with semantic aliases (Layer 2 below). These aliases
+ * are leadero-owned and must NOT be added to zotero-vars.json.
  */
 
 .leadero-root {
@@ -158,7 +187,6 @@
   --leading-loose: 1.75;      /* bibliography, long reading passages */
   --leading-code: 1.45;       /* code blocks */
 
-
   /* ═══════════════════════════════════════════════════════════════
      LAYER 2: SEMANTIC — Design-meaningful aliases
      Composed from primitives. Components SHOULD reference these,
@@ -230,10 +258,6 @@
   /* ── Legacy aliases ── */
   --color-error: var(--accent-red);
 
-  /* ── Interaction state colors ── */
-  --accent-blue-hover: #2596d4;
-  --accent-blue-active: #1f87c0;
-
   /* ── Fill-quaternary alias ── */
   /* NOTE: Zotero native variable is spelled --fill-quarternary (with 'r').
      --fill-quaternary uses correct English spelling. Both resolve to the same value. */
@@ -298,26 +322,7 @@
   --discovery-standard: #64748b;
   --discovery-regulation: #a8a29e;
   --discovery-grant: #ea580c;
-  --discovery-edge-default: #94a3b8;
-  --discovery-edge-highlight: #3b82f6;
   --discovery-node-default: #94a3b8;
-
-  /* ── Discovery entity type bg (alpha 0.10, for TintedIcon 卡片/列表) ── */
-  --discovery-researcher-bg: rgba(59, 130, 246, 0.10);
-  --discovery-journal-bg: rgba(139, 92, 246, 0.10);
-  --discovery-technology-bg: rgba(16, 185, 129, 0.10);
-  --discovery-lab-bg: rgba(245, 158, 11, 0.10);
-  --discovery-institution-bg: rgba(239, 68, 68, 0.10);
-  --discovery-company-bg: rgba(236, 72, 153, 0.10);
-  --discovery-conference-bg: rgba(13, 148, 136, 0.10);
-  --discovery-funding-agency-bg: rgba(202, 138, 4, 0.10);
-  --discovery-dataset-bg: rgba(249, 115, 22, 0.10);
-  --discovery-opensource-project-bg: rgba(20, 184, 166, 0.10);
-  --discovery-key-paper-bg: rgba(129, 140, 248, 0.10);
-  --discovery-patent-bg: rgba(192, 38, 211, 0.10);
-  --discovery-standard-bg: rgba(100, 116, 139, 0.10);
-  --discovery-regulation-bg: rgba(168, 162, 158, 0.10);
-  --discovery-grant-bg: rgba(234, 88, 12, 0.10);
 
   /* ── Usage palette (bar segments & legend) ── */
   --usage-segment-input: #1a5276;
@@ -330,7 +335,6 @@
 
   /* ── Stroke / Border tokens ── */
   --stroke-secondary: var(--fill-quaternary);
-
 
   /* ═══════════════════════════════════════════════════════════════
      LAYER 3: COMPONENT — Composed, ready for component CSS
@@ -411,10 +415,8 @@
 
   /* ── Hub tabs ── */
   --hub-tab-height: 42px;
-  --hub-tab-underline-width: 2px;
 
   /* ── Spinner ── */
-  --spinner-size-sm: 12px;
   --spinner-size: var(--icon-md);
   --spinner-size-lg: 32px;
   --spinner-border: var(--fill-quinary);
@@ -464,7 +466,6 @@
   --menu-item-danger-hover-bg: var(--accent-red-bg);
 
   /* ── Section title ── */
-  --section-title-size: var(--text-lg);
 
   /* ── Icon button ── */
   --icon-btn-size: 32px;            /* 紧凑图标按钮尺寸（zoom/filter 等工具栏图标按钮）；提升到 32px 满足 HIG 紧凑控件下限 */
@@ -478,14 +479,12 @@
 
   /* ── Message bubbles ── */
   --bubble-bg: color-mix(in srgb, var(--fill-senary) 40%, transparent);
-  --bubble-border: color-mix(in srgb, var(--fill-quinary) 80%, transparent);
   --user-bubble-bg: var(--accent-blue-light);
   --user-bubble-hover: var(--accent-blue-soft);
   --user-bubble-text: var(--fill-primary);
 
   /* ── Text on accent/solid backgrounds ── */
   --text-on-accent: #ffffff;
-  --text-on-accent-faint: rgba(255, 255, 255, 0.15);
   --text-on-accent-medium: rgba(255, 255, 255, 0.7);
   --text-on-accent-high: rgba(255, 255, 255, 0.9);
 
@@ -502,18 +501,12 @@
   --timeline-tool-border: var(--fill-quinary);
 
   /* ── Document feel ── */
-  --doc-citation-border: var(--accent-blue);
   --doc-citation-bg: rgba(46, 168, 229, 0.04);
   --doc-table-header-bg: var(--fill-senary);
   --doc-table-alt-bg: rgba(0, 0, 0, 0.015);
 
   /* ── Paper Graph Window ── */
-  --pg-left-width: 280px;
   --pg-right-width: 320px;
-  --pg-item-hover: var(--fill-quinary);
-  --pg-item-selected: var(--accent-blue-bg);
-  --pg-item-selected-border: var(--accent-blue);
-  --pg-detail-divider: var(--fill-quarternary);
   --bar-height-sm: 6px;
 
   /* ── Container sizes ── */
@@ -532,10 +525,8 @@
   --cm-type-col-width: 70px;
   --list-max-height-sm: 200px;
   --dialog-detail-max-width: 520px;
-  --info-max-width: 350px;
   --context-menu-min-width: 140px;
   --toolbar-btn-min-width: 32px;  /* 状态栏/工具栏按钮最小宽度，满足点击目标下限 */
-  --leadero-spinner-size: var(--spinner-size);
 
   /* ── Page content padding ──
    * pane 级水平间距的唯一来源。铁律（check-css 检查项）：
@@ -554,10 +545,6 @@
 
   /* ── Dashboard nav (Brain / Research / Discovery) ── */
   --dash-nav-width: 220px;
-  --dash-nav-min-width: 220px;
-  --nav-item-height: 32px;
-  --dash-detail-width: 280px;
-  --dash-detail-min-width: 240px;
 
   /* ── Component layout helpers ── */
   --input-float-reserve: 92px;
@@ -574,12 +561,9 @@
   --accent-gold-bg: rgba(255, 215, 0, 0.15);
 
   /* ── Hub layout sizes ── */
-  --hub-sidebar-width: var(--dash-nav-width);
   --hub-method-grid-max: 400px;       /* method selector grid max-width */
   --hub-card-min-width: 320px;         /* responsive card grid min column */
   --hub-skeleton-row-height: 56px;     /* skeleton loading row height */
-  --hub-legend-swatch-width: var(--icon-md);  /* legend line sample width */
-  --hub-legend-swatch-stroke: var(--stroke-edge); /* legend line sample border */
 
   /* ── Hub page background ── */
   /* 重设计后改用暖纸色（--hub-bg-page），让卡片（--hub-bg-elev）浮于暖纸之上，
@@ -600,7 +584,6 @@
   --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-bg) 0%, transparent 70%);
 
   /* ── Hub backdrop frost（仅顶栏毛玻璃，克制使用） ── */
-  --hub-backdrop-frost: blur(8px) saturate(140%);
 
   /* ── Hub side-nav sizes（全局左导航，替代顶部 tab） ── */
   --hub-nav-width: 200px;            /* 展开态宽度 */
@@ -637,13 +620,10 @@
   .leadero-root {
     --adapter-openai-color: #66bb6a;
     --adapter-openai-bg: rgba(102, 187, 106, 0.15);
-    --adapter-openai-border: rgba(102, 187, 106, 0.4);
     --adapter-anthropic-color: #ffa726;
     --adapter-anthropic-bg: rgba(255, 167, 38, 0.15);
-    --adapter-anthropic-border: rgba(255, 167, 38, 0.4);
     --adapter-google-color: #64b5f6;
     --adapter-google-bg: rgba(100, 181, 246, 0.15);
-    --adapter-google-border: rgba(100, 181, 246, 0.4);
 
     --edge-related: #cbd5e1;
     --edge-extends: #5cc4f0;
@@ -652,22 +632,6 @@
     --edge-alternative: #fbbf24;
     --edge-prerequisite: #a78bfa;
     --graph-node-default: #cbd5e1;
-
-    --discovery-researcher-bg: rgba(59, 130, 246, 0.20);
-    --discovery-journal-bg: rgba(139, 92, 246, 0.20);
-    --discovery-technology-bg: rgba(16, 185, 129, 0.20);
-    --discovery-lab-bg: rgba(245, 158, 11, 0.20);
-    --discovery-institution-bg: rgba(239, 68, 68, 0.20);
-    --discovery-company-bg: rgba(236, 72, 153, 0.20);
-    --discovery-conference-bg: rgba(13, 148, 136, 0.20);
-    --discovery-funding-agency-bg: rgba(202, 138, 4, 0.20);
-    --discovery-dataset-bg: rgba(249, 115, 22, 0.20);
-    --discovery-opensource-project-bg: rgba(20, 184, 166, 0.20);
-    --discovery-key-paper-bg: rgba(129, 140, 248, 0.20);
-    --discovery-patent-bg: rgba(192, 38, 211, 0.20);
-    --discovery-standard-bg: rgba(100, 116, 139, 0.20);
-    --discovery-regulation-bg: rgba(168, 162, 158, 0.20);
-    --discovery-grant-bg: rgba(234, 88, 12, 0.20);
 
     /* ── Discovery entity main colors (brightened to -400 tier for AA on dark) ──
        Only colors that failed WCAG AA (≥4.5:1 vs #252320) are overridden.
@@ -680,7 +644,6 @@
     --discovery-patent: #c084fc;         /* purple-400  (was #c026d3) */
     --discovery-standard: #cbd5e1;       /* slate-300   (was #64748b, gray→-300 tier) */
     --discovery-grant: #fb923c;          /* orange-400  (was #ea580c) */
-    --discovery-edge-highlight: #60a5fa; /* blue-400    (was #3b82f6) */
     /* Preserved (already ≥4.5:1): technology, lab, funding-agency, dataset,
        opensource-project, key-paper, regulation, edge-default, node-default */
 

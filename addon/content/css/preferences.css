@@ -29,10 +29,6 @@
   /* 缩进 */
   --leadero-pref-indent: 2em;
 
-  /* 列表高度归一化 (sm/md/lg 三档) */
-  --leadero-pref-list-height-sm: 160px;
-  --leadero-pref-list-height-md: 200px;
-  --leadero-pref-list-height-lg: 240px;
 }
 
 /* Pref 专属 danger 暗色视觉 — color-mix 百分比需随暗背景调整 (主 token 无对应) */
