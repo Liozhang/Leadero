@@ -49,6 +49,28 @@ import {
   summarizeConversation,
 } from "./errorRecovery";
 
+// ── Pi-style message queues ──────────────────────────────
+// Steer messages are injected before each LLM call within a run
+// (mid-run user input without interrupting current tool batch).
+// Follow-up messages are processed after the agent would otherwise stop,
+// letting background work (sub-agent results, async tasks) continue the
+// conversation without competing with live user input.
+type QueueMode = "all" | "one-at-a-time";
+
+class PendingMessageQueue {
+  private messages: AIMessage[] = [];
+  constructor(private mode: QueueMode = "one-at-a-time") {}
+  enqueue(msg: AIMessage): void { this.messages.push(msg); }
+  drain(): AIMessage[] {
+    if (this.mode === "all") { const d = this.messages.slice(); this.messages = []; return d; }
+    const first = this.messages[0]; if (!first) return [];
+    this.messages = this.messages.slice(1);
+    return [first];
+  }
+  hasItems(): boolean { return this.messages.length > 0; }
+  clear(): void { this.messages = []; }
+}
+
 class AgentEngine {
 
   // ── Extracted sub-modules ──────────────────────────────
@@ -73,6 +95,11 @@ class AgentEngine {
   private currentContinuationCallback?: (
     iterations: number,
   ) => Promise<boolean>;
+  // ── Pi-style message queues (replaces single currentSteeringCallback) ──
+  private steeringQueue = new PendingMessageQueue("one-at-a-time");
+  private followUpQueue = new PendingMessageQueue("all");
+  /** Legacy single-message steering callback. Kept for backward compatibility;
+   *  AgentExecutionLoop drains the queue first, then falls back to this. */
   private currentSteeringCallback?: AgentInput["onSteering"];
   private retryCount = 0;
   private emergencyCompactCount = 0;
@@ -164,6 +191,39 @@ class AgentEngine {
     return this.stateMachine.getState();
   }
 
+  // ── Pi-style message queue API ─────────────────────────
+
+  /** Enqueue a steering message to be injected before the next LLM call. */
+  steer(message: AIMessage): void {
+    this.steeringQueue.enqueue(message);
+  }
+
+  /** Enqueue a follow-up message to be processed after the agent would otherwise stop. */
+  followUp(message: AIMessage): void {
+    this.followUpQueue.enqueue(message);
+  }
+
+  /** Drain pending steering messages for the next loop iteration. */
+  drainSteeringQueue(): AIMessage[] {
+    return this.steeringQueue.drain();
+  }
+
+  /** Drain follow-up messages after the agent finishes its current run. */
+  drainFollowUpQueue(): AIMessage[] {
+    return this.followUpQueue.drain();
+  }
+
+  /** Check whether any queued messages are pending. */
+  hasQueuedMessages(): boolean {
+    return this.steeringQueue.hasItems() || this.followUpQueue.hasItems();
+  }
+
+  /** Clear both queues (used by cancel / destroy). */
+  clearAllQueues(): void {
+    this.steeringQueue.clear();
+    this.followUpQueue.clear();
+  }
+
   async execute(input: AgentInput): Promise<AgentOutput> {
     // Async mutex: wait for any previous execution to finish
     while (this.executionLock) {
@@ -225,6 +285,8 @@ class AgentEngine {
           });
         }
       : undefined;
+    // Keep legacy onSteering for backward compatibility.
+    // AgentExecutionLoop drains the queue first, then falls back to this callback.
     this.currentSteeringCallback = input.onSteering;
     this.retryCount = 0;
     this.emergencyCompactCount = 0;
@@ -351,6 +413,8 @@ class AgentEngine {
       this.currentApprovalUICallback = undefined;
       this.currentContinuationCallback = undefined;
       this.currentSteeringCallback = undefined;
+      this.steeringQueue.clear();
+      this.followUpQueue.clear();
       // Reset reader sidebar context
       toolManager.setReaderSidebarMode(false);
       // Clear any unresolved approvals/continuations so Promises don't hang.

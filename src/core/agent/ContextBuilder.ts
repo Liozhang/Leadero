@@ -61,6 +61,18 @@ const TOOL_STRATEGY = `Prefer parallel tool calls when operations are independen
 
 No tool fallback: When a tool returns empty results or an error, report the outcome honestly to the user. Do NOT automatically call a different tool to compensate. Empty means empty, error means error — the next step is for the user to decide. For example, if extract-paper-references returns no results, do NOT call get-pdf-text to read the full document; if extract-paper-images fails, do NOT call get-pdf-body-text as a substitute. Only call tools that directly serve the user's stated request.`;
 
+// Delegation discipline: when/whether to dispatch sub-agents via the agent tool.
+// Based on patterns validated in Claude Code's coordinator prompt, adapted for
+// academic-research delegation (literature scouting, cross-paper analysis, etc.).
+// Only load-bearing when the agent tool is actually available.
+const DELEGATION = `## Delegation (agent tool)
+When delegating to a sub-agent via the agent tool:
+- Don't outsource understanding: never write "根据子 agent 的发现修复 X" / "based on the sub-agent's findings, fix X". Your instruction must prove you understood — include specific itemId(s), the exact section/claim to change, and what the change should be. Phrases that push synthesis onto the sub-agent are forbidden.
+- Don't fabricate results: after dispatching, tell the user briefly what you launched ("派了个子任务去查 X / dispatched a sub-task to investigate X") and STOP. Do not predict, summarize, or invent the sub-agent's result before it returns — results arrive as a separate tool return.
+- Continue vs spawn: if a follow-up needs the same context (same paper, same dimension), continue the existing sub-agent; if it needs fresh eyes (independent verification, adversarial review), spawn a new one.
+- Sub-agents do not inherit this conversation — every prompt must be self-contained (state the question, the papers/items involved, and what a good answer looks like).
+- Keep intermediate dispatch notices brief (≤20 words). The sub-agent's raw output is not shown to the user — you must summarize it back yourself after it returns.`;
+
 class ContextBuilder {
   /**
    * Build system prompt as a string (legacy fallback).
@@ -224,6 +236,9 @@ NEVER use this format for concepts or non-numeric values. Only cite items whose 
       shouldIncludeSecurity ? `## Security\n${SECURITY_CONSTRAINT}` : "",
       citationFormat,
       TOOL_STRATEGY,
+      // Delegation block only when the agent tool is enabled — otherwise the
+      // guidance is noise about a tool the model cannot call.
+      toolIds.has("agent") ? DELEGATION : "",
       rulesContext ? wrapUserContext("rules", rulesContext) : "",
       toolSummary ? `## Tools\n${toolSummary}` : "",
       skillContext?.trim()

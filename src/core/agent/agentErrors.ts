@@ -34,7 +34,7 @@ export function buildHttpError(
  * Shared by isRecoverableError, getRetryDelay, and RequestQueue.
  */
 export function isRateLimitError(msg: string): boolean {
-  return msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制");
+  return msg.includes("429") || msg.includes("rate limit") || msg.includes("速率限制") || msg.includes("too many requests");
 }
 
 /**
@@ -126,7 +126,11 @@ export function extractErrorMessage(e: any): string {
  */
 export function getRetryDelay(e: any, attempt: number): number {
   // Honor Retry-After header if present (Vercel AI SDK APICallError)
-  const headers = e.responseHeaders as Record<string, string> | undefined;
+  // HTTP headers are case-insensitive; normalize keys to lowercase.
+  const rawHeaders = e.responseHeaders as Record<string, string> | undefined;
+  const headers = rawHeaders
+    ? Object.fromEntries(Object.entries(rawHeaders).map(([k, v]) => [k.toLowerCase(), v]))
+    : undefined;
   const retryAfter = headers?.["retry-after"];
   if (retryAfter) {
     const seconds = parseInt(retryAfter, 10);

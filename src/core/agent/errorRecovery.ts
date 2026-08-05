@@ -23,8 +23,11 @@ export async function emergencyCompact(
   const keepRecentCount = getKeepRecentRounds() * MESSAGES_PER_ROUND;
   if (messages.length <= keepRecentCount + 1) return null; // nothing to compress
 
-  const systemMsg = messages[0];
-  const history = messages.slice(1);
+  const systemMsg = messages.find((m) => m.role === "system") ?? {
+    role: "system",
+    content: "",
+  };
+  const history = messages.filter((m) => m.role !== "system");
   const oldMessages = history.slice(0, -keepRecentCount);
   const recentMessages = history.slice(-keepRecentCount);
 
@@ -108,7 +111,7 @@ export async function summarizeConversation(
   const BATCH_SIZE = 25;
   const batch = history.slice(-BATCH_SIZE).map((m) => ({
     role: m.role,
-    content: m.content || "",
+    content: typeof m.content === "string" ? m.content : JSON.stringify(m.content),
   }));
   return generateResearchSummary(batch, prevSummary);
 }

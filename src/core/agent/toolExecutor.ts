@@ -7,6 +7,7 @@ import toolManager, { ToolManager } from "../tool/ToolManager";
 import { getString } from "../../utils/locale";
 import { extractErrorMessage } from "./agentErrors";
 import { SUB_AGENT_DISALLOWED_TOOLS } from "./subAgentConstants";
+import { agentEvents, STREAM_EVENTS } from "./AgentEventBus";
 
 // ── Tool result truncation ─────────────────────────────
 
@@ -201,6 +202,14 @@ export async function runToolCallsConcurrently(
           message: getString("agent-executing", { args: { name: tc.name } }),
         });
 
+        // Pi-style: emit tool_start before execution so UI can show spinner
+        agentEvents.emit(STREAM_EVENTS.TOOL_START, {
+          sessionId: (engine as any).getState?.().sessionId,
+          toolCallId: tc.id,
+          toolName: tc.name,
+          arguments: tc.arguments,
+        });
+
         try {
           const toolConfig = toolManager.getTool(tc.name);
           const noTimeout = toolConfig?.noTimeout ?? false;
@@ -272,6 +281,14 @@ export async function runToolCallsConcurrently(
             completedAt: toolResult.completedAt,
           });
 
+          // Pi-style: emit tool_end after completion so UI can update status
+          agentEvents.emit(STREAM_EVENTS.TOOL_END, {
+            toolCallId: tc.id,
+            toolName: tc.name,
+            result: toolResult.result,
+            isError: !result.success,
+          });
+
           // C-Bug2: Reset idle timer after tool execution completes.
           // Without this, long-running tools (>idleTimeoutMs) cause the pipeline
           // to cancel during the NEXT LLM call because the idle timer wasn't reset.
@@ -294,6 +311,14 @@ export async function runToolCallsConcurrently(
             result: errorResult.result,
             arguments: {},
             completedAt: errorResult.completedAt,
+          });
+
+          // Pi-style: emit tool_end on error too
+          agentEvents.emit(STREAM_EVENTS.TOOL_END, {
+            toolCallId: tc.id,
+            toolName: tc.name,
+            result: errorResult.result,
+            isError: true,
           });
 
           // C-Bug2: Reset idle timer after tool execution fails too.

@@ -379,10 +379,11 @@ export function buildCompactBoundary(
 
   let totalChars = 0;
   for (const m of truncatedMessages) {
-    totalChars += (m.content || "").length;
+    const raw = typeof m.content === "string" ? m.content : JSON.stringify(m.content);
+    totalChars += raw.length;
     // Per-message dedup via extractItemIds; merge into global keyItems
     // preserving first-seen order across all messages.
-    for (const id of extractItemIds(m.content || "")) {
+    for (const id of extractItemIds(raw)) {
       if (!itemIdSet.has(id)) {
         itemIdSet.add(id);
         keyItems.push(id);
@@ -428,21 +429,24 @@ export function applyRoundBudget(
 ): void {
   let totalChars = 0;
   for (const r of toolResults) {
-    totalChars += r.result.length;
+    const result = typeof r.result === "string" ? r.result : JSON.stringify(r.result);
+    totalChars += result.length;
   }
   if (totalChars <= budget) return;
 
   const ratio = budget / totalChars;
   for (const r of toolResults) {
-    if (r.result.length <= 500) continue;
+    let result = typeof r.result === "string" ? r.result : JSON.stringify(r.result);
+    if (result.length <= 500) continue;
 
-    const newLen = Math.floor(r.result.length * ratio);
+    const newLen = Math.floor(result.length * ratio);
     const head = Math.floor(newLen * 0.7);
     const tail = newLen - head;
-    const originalLen = r.result.length;
-    r.result =
-      r.result.slice(0, head) +
+    const originalLen = result.length;
+    result =
+      result.slice(0, head) +
       `\n\n... [round budget: truncated ${originalLen} -> ${newLen} chars] ...\n\n` +
-      r.result.slice(-tail);
+      result.slice(-tail);
+    r.result = result;
   }
 }

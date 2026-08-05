@@ -132,6 +132,8 @@ class AgentSessionManager {
       clearInterval(this.cleanupInterval);
       this.cleanupInterval = null;
     }
+    this.initialized = false;
+    this.currentLeaders.clear();
   }
 }
 

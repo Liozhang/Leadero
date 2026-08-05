@@ -22,11 +22,11 @@ import { buildCompactBoundary, applyRoundBudget } from "./ContextTruncator";
 import tokenBudgetEstimator from "./TokenBudgetEstimator";
 import costTracker from "../ai/CostTracker";
 import permissionManager from "../security/PermissionManager";
+import { agentEvents, STREAM_EVENTS } from "./AgentEventBus";
 import { sanitizeExternalContent } from "../security/InputSanitizer";
 import { info as logInfo, error as logError } from "../../utils/logger";
 import { getString } from "../../utils/locale";
 import chatHistoryStore from "../memory/ChatHistoryStore";
-import { agentEvents } from "./AgentEventBus";
 
 import {
   buildInitialMessages,
@@ -155,11 +155,13 @@ export class AgentExecutionLoop {
         this.engine.retryCount = 0;
         this.engine.http500RetryCount = 0;
 
-        // Check for pending steering messages (non-blocking poll)
-        if (this.engine.currentSteeringCallback) {
-          const steeringMsg = this.engine.currentSteeringCallback();
-          if (steeringMsg) {
-            messages.push({ role: "user" as const, content: steeringMsg });
+        // Check for pending steering messages (non-blocking poll).
+        // Drain queue first, then fall back to legacy onSteering callback.
+        let pendingMessages: AIMessage[] = this.engine.drainSteeringQueue();
+        if (pendingMessages.length === 0 && this.engine.currentSteeringCallback) {
+          const legacy = this.engine.currentSteeringCallback();
+          if (legacy) {
+            pendingMessages = [{ role: "user" as const, content: legacy }];
           }
         }
 
@@ -176,10 +178,53 @@ export class AgentExecutionLoop {
         currentIteration++;
         this.engine.updateState({ currentIteration });
 
+        // Pi-style stream events: mark the start of this turn
+        agentEvents.emit(STREAM_EVENTS.TURN_START, {
+          sessionId: input.context?.sessionId,
+          iteration: currentIteration,
+        });
+
         // Notify frontend: AI is thinking (before provider.execute call)
         input.onIteration?.(currentIteration, {
           status: "thinking",
         });
+
+        // Generate a stable ID for the assistant message about to stream
+        const assistantMessageId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+        // Pi-style: mark assistant message start before LLM call
+        agentEvents.emit(STREAM_EVENTS.MESSAGE_START, {
+          sessionId: input.context?.sessionId,
+          messageId: assistantMessageId,
+          iteration: currentIteration,
+        });
+
+        // Wrap onStream once so both the normal and force-synthesis paths can
+        // emit fine-grained deltas without duplicating the wrapper logic.
+        const wrappedOnStream = input.onStream
+          ? (event: any) => {
+              input.onStream?.(event);
+              if (
+                event.type === "content_delta" ||
+                event.type === "thinking_delta" ||
+                event.type === "tool_call_delta"
+              ) {
+                agentEvents.emit(STREAM_EVENTS.MESSAGE_DELTA, {
+                  sessionId: input.context?.sessionId,
+                  messageId: assistantMessageId,
+                  kind: event.type.replace("_delta", "") as "text" | "thinking" | "toolCall",
+                  delta: event.token || event.toolCall?.arguments || "",
+                  toolCall: event.toolCall,
+                });
+              }
+              if (event.type === "stream_end") {
+                agentEvents.emit(STREAM_EVENTS.MESSAGE_END, {
+                  sessionId: input.context?.sessionId,
+                  messageId: assistantMessageId,
+                });
+              }
+            }
+          : undefined;
 
         let response: AIResponse;
 
@@ -192,7 +237,7 @@ export class AgentExecutionLoop {
               temperature: input.agentTemperature ?? getPref("ai.temperature"),
               model: modelOverride,
               systemBlocks,
-              onStream: input.onStream,
+              onStream: wrappedOnStream ?? input.onStream,
               feature: input.feature || "agent",
               sessionId: input.context?.sessionId,
               soulId,
@@ -848,6 +893,13 @@ export class AgentExecutionLoop {
             tools: iterationTools,
           });
 
+          // Pi-style: turn_end after tool processing (before next iteration)
+          agentEvents.emit(STREAM_EVENTS.TURN_END, {
+            sessionId: input.context?.sessionId,
+            iteration: currentIteration,
+            toolResults: iterationTools.map((t) => ({ name: t.name, success: t.success })),
+          });
+
           // Continue the loop to let the LLM process tool results
           continue;
         }
@@ -892,7 +944,7 @@ export class AgentExecutionLoop {
           this.engine.claimVerifier,
           resolveVerificationFlags(input),
         );
-        return {
+        const result: AgentOutput = {
           content: verified.content,
           metadataMismatches: verified.metadataMismatches,
           verificationReport: verified.verificationReport,
@@ -904,6 +956,17 @@ export class AgentExecutionLoop {
           modelId,
           usage: totalUsage,
         };
+
+        // Pi-style followUp: after a natural stop (no tool calls), check whether
+        // background work queued messages that should continue the conversation.
+        // If so, inject them and loop back to the top for another LLM call.
+        const followUpMessages = this.engine.drainFollowUpQueue();
+        if (followUpMessages.length > 0) {
+          messages.push(...followUpMessages);
+          continue;
+        }
+
+        return result;
       }
 
       this.engine.updateState({ status: "idle" });
@@ -954,6 +1017,9 @@ export class AgentExecutionLoop {
       if (input.context?.sessionId) {
         agentSessionManager.clearCurrentLeaderId(input.context.sessionId);
       }
+      agentEvents.emit(STREAM_EVENTS.STREAM_END, {
+        sessionId: input.context?.sessionId,
+      });
       agentEvents.emit("session:end", { sessionId: input.context?.sessionId });
       this.engine.compactionPersistedSummary.clear();
       this.engine.claimVerifier = null;

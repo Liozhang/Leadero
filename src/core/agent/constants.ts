@@ -39,3 +39,20 @@ export function getSubAgentMaxConcurrent(): number {
   );
   return clamped;
 }
+
+/**
+ * Whether the Deep Research investigation phase should run its per-dimension
+ * sub-tasks concurrently. Default true (each dimension is an independent deep
+ * dive and parallelizing cuts wall-clock from N× to ~1× subject to the
+ * concurrency cap). Set the pref `research.investigationParallel` to false to
+ * force the legacy serial path at runtime — useful for bisecting regressions or
+ * for providers that don't tolerate concurrent requests well.
+ *
+ * Reads fresh each call so config changes take effect on the next research run.
+ */
+export function getInvestigationParallel(): boolean {
+  const raw = getPref("research.investigationParallel");
+  // Default ON when the pref is unset; honor an explicit boolean otherwise.
+  if (typeof raw === "boolean") return raw;
+  return true;
+}
