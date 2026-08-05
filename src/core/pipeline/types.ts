@@ -129,7 +129,14 @@ export interface PhaseDefinition {
    *
    * Aggregate kill-switch: when true, all three verification layers are skipped.
    * Granular per-layer overrides below take precedence when defined; otherwise
-   * fall back to this aggregate. Mirrors AgentInput's semantics. */
+   * fall back to this aggregate. Mirrors AgentInput's semantics.
+   *
+   * IMPORTANT: In pipeline context, this defaults to `true` (PipelinePhaseRunner
+   * line 756, PipelineSubTaskRunner line 114). Verification is performed
+   * post-hoc in buildResult via verifyCitations() (3-tier R9/P1/R10), not by
+   * AgentEngine's generic verifier. When a phase needs AgentEngine verification
+   * (e.g. review phase's MetadataVerifier), keep `disableVerification: true`
+   * and set `disableMetadataVerification: false`. */
   disableVerification?: boolean;
   /** Per-layer overrides forwarded to AgentEngine. See AgentInput docs. */
   disableCitationVerification?: boolean;
@@ -151,7 +158,7 @@ export interface PhaseDefinition {
    * Soft quality gate — runs after phase completion.
    * Returns warning strings (empty array = pass). Does NOT block pipeline.
    */
-  qualityGate?: (state: RunState, phaseIndex: number, subIndex?: number) => string[];
+  qualityGate?: (state: RunState) => string[];
   /**
    * Optional loop config for iterative self-improvement. Two levels:
    *   'phase'   — re-execute entire phase (e.g. outline self-review)
@@ -178,10 +185,28 @@ export interface PhaseDefinition {
    */
   stagnationThreshold?: {
     /** Minimum learnings gained to avoid stagnation flag (default: 2) */
-    minLearnings: number;
+    minLearnings?: number;
     /** Minimum entities discovered to avoid stagnation flag (default: 1) */
     minEntities?: number;
   };
+  /**
+   * Run this phase's sub-tasks concurrently instead of sequentially.
+   *
+   * When true, PipelineSubTaskRunner creates ONE AgentEngine per sub-task
+   * (bypassing the shared engine's executionLock so the sub-tasks actually run
+   * in parallel), gives each sub-task an isolated mutable bag, and merges the
+   * bags back into the shared state after all settle. The shared evidence store
+   * is serialized via an async mutex; the research graph tracker receives an
+   * explicit dimensionIndex per sub-task instead of reading a process-global.
+   *
+   * Only safe for phases whose sub-tasks are mutually independent. Investigation
+   * qualifies (each dimension is an independent deep dive). Section-writing does
+   * NOT (inter-section continuity via prevDraftEnding + shared _readItemIds).
+   *
+   * Default false — opt-in per phase. Also gated by the
+   * `research.investigationParallel` preference for runtime rollback.
+   */
+  parallel?: boolean;
 }
 
 // ── Pipeline Definition (declarative) ──
@@ -280,7 +305,13 @@ export interface PhaseContext {
   phaseOutputs: Readonly<Record<string, any>>;
   subTaskOutputs: Readonly<Record<string, Record<number, string>>>;
   evidenceManifest: string;
-  /** Read-only view of pipeline-specific mutable state */
+  /** Read-only view of pipeline-specific mutable state
+   *
+   * NOTE: The `Readonly` annotation is aspirational. Phase hooks sometimes cast
+   * it away to write transient flags (_outlineSections, _stagnationWarnings,
+   * _cognitiveResumeInjected, etc.). The type documents the intended access
+   * pattern; the casts are a deliberate pragmatic exception for flags that
+   * don't need to survive serialization. */
   mutable: Readonly<Record<string, any>>;
 }
 
@@ -296,6 +327,19 @@ export interface PhaseHooks {
   };
   /** Called after a phase completes, before checkpoint save */
   onPhaseComplete?: (output: any, state: RunState) => Promise<void>;
+  /**
+   * Called after a phase's first execution AND after each phase-loop iteration,
+   * BEFORE the loop's `shouldContinue` is evaluated.
+   *
+   * Use this for logic that must populate state.mutable BEFORE the loop decides
+   * whether to iterate (e.g. review's cross-soul assessment that sets
+   * `_revisionContext`). If omitted, the loop runs exactly as before.
+   *
+   * Distinct from onPhaseComplete (which runs ONCE after the whole loop ends):
+   * onPhasePreLoop runs N+1 times (once per execute) and must be idempotent
+   * across re-runs on different outputs.
+   */
+  onPhasePreLoop?: (output: any, state: RunState) => Promise<void>;
   /** Called before each sub-task within a phase executes */
   onSubTaskStart?: (subIndex: number, subTask: SubTaskDef, state: RunState) => void | Promise<void>;
   /** Called after each sub-task within a phase completes */
@@ -316,6 +360,21 @@ export interface PhaseHooks {
   buildLoopMessage?: (ctx: PhaseContext, previousOutput: string) => string | Promise<string>;
   /** Build message for subtask-level loop re-execution (iteration > 0) */
   buildSubTaskLoopMessage?: (ctx: PhaseContext, subTask: SubTaskDef, previousDraft: string) => string | Promise<string>;
+  /**
+   * Called ONCE before a parallel phase's sub-tasks are dispatched (only when
+   * `phase.parallel === true`). Runs after sub-tasks are parsed but before any
+   * sub-task's engine.execute / buildMessage.
+   *
+   * Use this to precompute phase-shared values that every parallel sub-task
+   * needs identically (e.g. a shared semantic-evidence context that would
+   * otherwise be recomputed N times, once per concurrent sub-task, racing on
+   * a shared mutable flag). Store results on `state.mutable` — each sub-task's
+   * isolation bag snapshots the mutable, so all sub-tasks inherit the cached
+   * value without re-running the computation.
+   *
+   * No-op for serial phases (never called).
+   */
+  preParallel?: (state: RunState) => Promise<void>;
 }
 
 // ── Pipeline Preset ──
