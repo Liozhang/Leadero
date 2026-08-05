@@ -84,6 +84,63 @@
 
 /* ==================== 阶段1+：组件样式覆盖（随迁移填充） ==================== */
 
+/* ==================== 阶段3：Select 弹出层 ====================
+ * 原 leadero 用原生 <select>（下拉由浏览器渲染），迁移到 Base UI Select 后
+ * 弹出层是自定义 DOM，需补样式。复用 menu token，与 ContextMenu/Menu 视觉一致。
+ * 类名对应 baseui/Select.tsx 里 Positioner/Popup/List/Item 的 className。
+ */
+.leadero-root .leadero-select-positioner {
+  z-index: var(--z-dropdown);
+}
+
+.leadero-root .leadero-select-popup {
+  background: var(--menu-bg);
+  border: 1px solid var(--menu-border);
+  border-radius: var(--menu-radius);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-1);
+  min-width: var(--context-menu-min-width);
+  max-height: 300px;
+  overflow: hidden;
+  outline: none;
+}
+
+.leadero-root .leadero-select-list {
+  /* Base UI List 是滚动容器 */
+  max-height: calc(300px - 2 * var(--space-1));
+  overflow-y: auto;
+}
+
+.leadero-root .leadero-select-option {
+  display: block;
+  width: 100%;
+  padding: var(--space-2) var(--space-3-5);
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: var(--text-xs);
+  color: var(--fill-primary);
+  text-align: left;
+  transition: background-color var(--transition-fast);
+  border-radius: var(--radius-xs);
+}
+
+/* hover/highlight（Base UI 用 [data-highlighted]）*/
+.leadero-root .leadero-select-option[data-highlighted],
+.leadero-root .leadero-select-option:hover {
+  background: var(--menu-item-hover-bg);
+}
+
+.leadero-root .leadero-select-option[data-selected] {
+  /* 当前选中项 */
+  font-weight: var(--font-weight-semibold);
+}
+
+.leadero-root .leadero-select-option[data-disabled] {
+  opacity: var(--opacity-secondary);
+  cursor: not-allowed;
+}
+
 /* ==================== 阶段5：Checkbox ====================
  * Base UI Checkbox 渲染 <span role="checkbox">（.leadero-checkbox）+
  * 内嵌 <span class="leadero-checkbox-indicator">。原原生 checkbox 的
