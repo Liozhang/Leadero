@@ -632,7 +632,7 @@ export function GraphPane({
           {isEmpty && (
             <div className="hub-graph-empty">
               <EmptyState
-                icon={<Icon name="shareNetwork" size={24} />}
+                icon={<Icon name="network" size={24} />}
                 title={getString("hub-graph-empty")}
                 desc={getString("hub-graph-empty-desc")}
               >

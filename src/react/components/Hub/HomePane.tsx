@@ -32,6 +32,7 @@ import {
   PencilIconSvg,
   SparklesIconSvg,
   HomeIconSvg,
+  NetworkIconSvg,
 } from "../../utils/icons";
 import type { FluentMessageId } from "../../../../typings/i10n";
 import { TaskContextPanel } from "./TaskContextPanel";
@@ -63,7 +64,7 @@ interface FocusItem {
 
 const QUICK_ACTIONS: QuickAction[] = [
   { func: "workspace", labelKey: "hub-tab-workspace", icon: SparklesIconSvg },
-  { func: "graph", labelKey: "hub-tab-graph", icon: ShareNetworkIconSvg },
+  { func: "graph", labelKey: "hub-tab-graph", icon: NetworkIconSvg },
   { func: "search", labelKey: "hub-tab-search", icon: SearchIconSvg },
   { func: "research", labelKey: "hub-tab-research", icon: FlaskIconSvg },
   { func: "following", labelKey: "hub-tab-following", icon: RssIconSvg },

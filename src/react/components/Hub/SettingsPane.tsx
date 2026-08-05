@@ -69,6 +69,7 @@ import {
   ShieldCheckIconSvg,
   ShareNetworkIconSvg,
   EyeIconSvg,
+  LinkIconSvg,
 } from "../../utils/icons";
 
 /** 当前生效的分类。完整 25 个 section。 */
@@ -190,7 +191,7 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
       {
         id: "hooks",
         labelKey: "hub-settings-section-hooks",
-        icon: ShareNetworkIconSvg,
+        icon: LinkIconSvg,
       },
     ],
   },

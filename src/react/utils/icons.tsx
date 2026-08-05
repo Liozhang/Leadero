@@ -237,6 +237,7 @@ export const LayersIconSvg = Layers;
 export const BarChartIconSvg = BarChart;
 export const LightbulbIconSvg = Lightbulb;
 export const ShareNetworkIconSvg = MessageSquareShare;
+export const NetworkIconSvg = Network;
 export const GridViewIconSvg = Grid2X2;
 export const ListViewIconSvg = List;
 export const ChatBubbleIconSvg = MessageSquare;
@@ -321,6 +322,7 @@ const iconRegistry: Record<string, React.FC<LucideProps>> = {
   barChart: BarChartIconSvg,
   lightbulb: LightbulbIconSvg,
   shareNetwork: ShareNetworkIconSvg,
+  network: NetworkIconSvg,
   gridView: GridViewIconSvg,
   listView: ListViewIconSvg,
   stopCircle: StopCircleIconSvg,
@@ -570,6 +572,9 @@ export function FolderIcon(p: ConvenienceProps) {
 }
 export function ShareNetworkIcon(p: ConvenienceProps) {
   return <Icon name="shareNetwork" {...p} />;
+}
+export function NetworkIcon(p: ConvenienceProps) {
+  return <Icon name="network" {...p} />;
 }
 export function GridViewIcon(p: ConvenienceProps) {
   return <Icon name="gridView" {...p} />;
