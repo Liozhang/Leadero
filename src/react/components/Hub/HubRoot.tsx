@@ -102,7 +102,7 @@ function HubShell({
     <div className="hub-window hub-window--sidenav leadero-root">
       <HubSideNav active={func} onChange={onSwitchFunc} />
       <main className="hub-main-wrap">
-        <HubTopBar func={func} onOpenPalette={palette.open} />
+        <HubTopBar func={func} onOpenPalette={palette.open} breadcrumb={func !== 'workspace'} />
         <div className={`hub-body${cfg.sidebar === null ? ' no-sidebar' : ''}`}>
           <HubSidebar pane={cfg.sidebar} />
           <HubMainArea

@@ -37,16 +37,20 @@ export interface HubTopBarProps {
   func: HubFunc;
   /** 点击搜索触发器时唤起命令面板 */
   onOpenPalette: () => void;
+  /** 是否显示面包屑（Workspace 等场景可隐藏以减少顶部冗余） */
+  breadcrumb?: boolean;
 }
 
-export function HubTopBar({ func, onOpenPalette }: HubTopBarProps): React.ReactElement {
+export function HubTopBar({ func, onOpenPalette, breadcrumb = true }: HubTopBarProps): React.ReactElement {
   return (
     <header className="hub-topbar">
-      <div className="hub-topbar-breadcrumb" aria-label={getString('hub-title')}>
-        <span className="hub-topbar-crumb-root">{getString('hub-title')}</span>
-        <span className="hub-topbar-crumb-sep" aria-hidden="true">/</span>
-        <span className="hub-topbar-crumb-current">{getString(CRUMB_LABEL[func])}</span>
-      </div>
+      {breadcrumb && (
+        <div className="hub-topbar-breadcrumb" aria-label={getString('hub-title')}>
+          <span className="hub-topbar-crumb-root">{getString('hub-title')}</span>
+          <span className="hub-topbar-crumb-sep" aria-hidden="true">/</span>
+          <span className="hub-topbar-crumb-current">{getString(CRUMB_LABEL[func])}</span>
+        </div>
+      )}
 
       <button
         type="button"

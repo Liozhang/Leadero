@@ -79,6 +79,19 @@ export function ChatPane({
       .catch(() => {});
   }, []);
 
+  /* Responsive chrome: narrow-window adaptations for standalone chat.
+     - < 800px: auto-collapse AgentRail to 44px icon strip
+     - < 700px: ActionPanel becomes fixed bottom drawer (40vh) */
+  const [windowWidth, setWindowWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    if (!isWindow) return;
+    const onResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [isWindow]);
+  const agentRailAutoCollapsed = isWindow && windowWidth < 800;
+  const actionPanelIsDrawer = isWindow && windowWidth < 700;
+
   // Research workflow hook — self-contained, no dependency on session manager
   const research = useResearchWorkflow(location);
 
@@ -120,7 +133,7 @@ export function ChatPane({
 
   return (
     <div
-      className={`leadero-chat-root bg-sidepane h-full w-full min-w-0 display-flex${isWindow ? " has-agent-rail" : " flex-col"}`}
+      className={`leadero-chat-root bg-sidepane h-full w-full min-w-0 display-flex${isWindow ? " has-agent-rail" : " flex-col"}${agentRailAutoCollapsed ? " agent-rail-auto-collapsed" : ""}`}
       {...(isWindow ? { "data-window": "" } : {})}
     >
       {/* 独立窗口：左侧角色列表（可折叠），让 8+ preset 角色可发现可切换 */}
@@ -172,7 +185,7 @@ export function ChatPane({
 
         {/* Content area */}
         <div
-          className="display-flex flex-col flex-1 min-h-0 relative overflow-hidden"
+          className="leadero-content display-flex flex-col flex-1 min-h-0 relative overflow-hidden"
           data-state={
             sm.isEmpty ? "empty" : sm.showLoading ? "loading" : "chat"
           }
@@ -312,13 +325,13 @@ export function ChatPane({
           dry-run diff 展示待后端 approval payload 扩展后补充。 */}
       {isWindow && (
         <aside
-          className="leadero-action-panel"
+          className={`leadero-action-panel${actionPanelIsDrawer ? " is-drawer" : ""}`}
           aria-label={getString("action-panel-label")}
         >
           <div className="leadero-action-panel-header">
             {getString("action-panel-title")}
           </div>
-          <div className="leadero-action-panel-body">
+          <div className="leadero-action-panel-body leadero-scroll">
             <OverlayCards />
             <SessionOutputSection sessionId={sm.activeSession} />
             <BackgroundTasksSection />

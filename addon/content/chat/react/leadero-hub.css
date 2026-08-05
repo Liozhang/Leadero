@@ -3314,6 +3314,13 @@
   color: var(--fill-primary);
 }
 
+/* Workspace: overlay-zone 在 40% 窄栏中 absolute 浮层遮挡严重，
+   审批/续轮卡片应由 DashboardPanel 底部专用区域接管（后续迭代）。
+   当前先隐藏 overlay-zone，避免窄栏浮层覆盖消息流。 */
+.hub-workspace .leadero-overlay-zone {
+  display: none;
+}
+
 /* ── CronManagerPanel (in Settings) ── */
 .leadero-root .hub-cron-manager { display: flex; flex-direction: column; gap: var(--space-2); }
 .leadero-root .hub-cron-header { display: flex; align-items: center; justify-content: space-between; }

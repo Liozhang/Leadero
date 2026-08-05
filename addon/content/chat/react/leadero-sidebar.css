@@ -632,6 +632,55 @@
   margin: 0;
 }
 
+/* ==================== ActionPanel 响应式：抽屉模式 ==================== */
+/* 窗口宽度 < 700px 时，ActionPanel 从右侧栏变为底部固定抽屉，
+   释放水平空间给聊天区。此时 AgentRail 同步折叠至 44px。 */
+.leadero-root .leadero-action-panel.is-drawer {
+  position: fixed;
+  bottom: 0;
+  left: var(--agent-rail-collapsed-width, 44px);
+  right: 0;
+  height: 40vh;
+  min-height: 200px;
+  max-height: 50vh;
+  z-index: var(--z-layout);
+  border-left: none;
+  border-top: 1px solid var(--fill-quinary);
+  background: var(--fill-senary);
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08);
+  transition: height var(--transition-normal);
+}
+
+/* 抽屉顶部拖拽手柄视觉暗示 */
+.leadero-root .leadero-action-panel.is-drawer::before {
+  content: "";
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin: 6px auto;
+  border-radius: var(--radius-sm);
+  background: var(--fill-tertiary);
+  opacity: 0.4;
+}
+
+/* ==================== AgentRail 响应式：窄窗口自动折叠 ==================== */
+/* 窗口宽度 < 800px 时，AgentRail 自动折叠至图标条（44px）。
+   特异性设计为低于 .is-collapsed 规则，使用户手动折叠优先；
+   当用户未折叠但窗口过窄时，自动折叠生效。 */
+.leadero-chat-root.agent-rail-auto-collapsed .leadero-agent-rail {
+  width: var(--agent-rail-collapsed-width, 44px);
+}
+.leadero-chat-root.agent-rail-auto-collapsed .leadero-agent-rail-item-label {
+  opacity: 0;
+  width: 0;
+  flex: 0;
+  overflow: hidden;
+}
+.leadero-chat-root.agent-rail-auto-collapsed .leadero-agent-rail-toggle {
+  justify-content: center;
+  padding: var(--space-2) var(--space-1-5);
+}
+
 /* ==================== SessionOutputSection（会话产出追踪）==================== */
 .leadero-root .leadero-session-output {
   padding: var(--space-2);
