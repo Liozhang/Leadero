@@ -14,6 +14,19 @@ import type { EvidenceAdapter } from './types';
 export class TaskEvidenceAdapter implements EvidenceAdapter {
   private store: any;
   private initPromise: Promise<void>;
+  /**
+   * Async mutex serializing archive calls across concurrent sub-tasks.
+   *
+   * The shared EvidenceStore/EvidenceArchiver has a check-then-act race on
+   * `mergedAcademicNoteId` (the first-search branch creates a note async; a
+   * concurrent second search that fires before the .then() resolves also sees
+   * the id===0 branch and creates a SECOND note instead of appending). The
+   * synchronous archive() cannot await, so parallel sub-tasks pipeline through
+   * this chain via archiveSerialized() — each call waits for the prior one's
+   * store-side work to finish before issuing its own. Sequential callers
+   * (serial pipeline path) keep using the synchronous archive() and bypass this.
+   */
+  private archiveChain: Promise<void> = Promise.resolve();
 
   constructor(sessionId: string, collectionId?: number, subCollectionId?: number) {
     // Dynamic import to avoid circular dependency
@@ -32,6 +45,42 @@ export class TaskEvidenceAdapter implements EvidenceAdapter {
     if (!this.store?.archiveIfNeeded) return;
     this.store.archiveIfNeeded(toolName, args,
       typeof result === 'string' ? result : JSON.stringify(result), success);
+  }
+
+  /**
+   * Serialized archive for parallel sub-task execution.
+   *
+   * Pipelines this archive call onto `archiveChain` so concurrent sub-tasks
+   * issue store-side work one after another, AND flushes pending note saves
+   * before the next call runs. The flush is required because the
+   * mergedAcademicNoteId race has a real async gap: the first academic search
+   * creates the note via saveNote() and only sets mergedAcademicNoteId in a
+   * .then() after the save resolves. A second search that fires before that
+   * .then() would also see id===0 and create a SECOND note. Serializing only
+   * the sync prefix wouldn't close this gap — we must await the save (via
+   * archiver.flush, which awaits all pendingSaves) so the next caller sees the
+   * resolved id.
+   *
+   * Slower than the synchronous archive() because every archive call in
+   * parallel mode waits for prior note saves. Acceptable because (a) it only
+   * applies to the parallel path, and (b) evidence dedup correctness is more
+   * important than archive throughput. The serial pipeline path keeps using
+   * archive() unchanged.
+   */
+  archiveSerialized(toolName: string, args: any, result: any, success: boolean, _opts?: { entityIds?: number[] }): Promise<void> {
+    const run = async (): Promise<void> => {
+      if (!this.store?.archiveIfNeeded) return;
+      this.store.archiveIfNeeded(toolName, args,
+        typeof result === 'string' ? result : JSON.stringify(result), success);
+      // Await fire-and-forget saves so the next serialized call observes the
+      // settled shared state (mergedAcademicNoteId in particular).
+      await this.store?.flush?.();
+    };
+    // Chain onto the previous archive; swallow rejections so one failed save
+    // doesn't permanently break the chain (each call is independent).
+    const next = this.archiveChain.then(run, run);
+    this.archiveChain = next.then(() => undefined, () => undefined);
+    return this.archiveChain;
   }
 
   flush(): Promise<void> {

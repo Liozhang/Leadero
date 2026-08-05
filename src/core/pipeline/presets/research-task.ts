@@ -104,6 +104,13 @@ export const researchTaskPreset: PipelinePreset = {
         disableVerification: true,
         hasSubTasks: true,
         maxSubTasks: MAX_DIMENSIONS,
+        // Each dimension is an independent deep dive — safe to run concurrently.
+        // PipelineSubTaskRunner creates one AgentEngine per sub-task (bypassing
+        // the shared engine's executionLock) with isolated mutable bags merged
+        // back after all settle. Runtime-gated by `research.investigationParallel`
+        // preference so it can be disabled without a code change if a regression
+        // appears.
+        parallel: true,
         qualityGate: (state: RunState) => {
           const warnings: string[] = [];
           const summaries = state.mutable._iterationSummaries as Record<number, { outputLength?: number }> | undefined;
@@ -240,17 +247,27 @@ export const researchTaskPreset: PipelinePreset = {
       {
         id: 'review',
         label: 'Review',
-        // FIX (#6): Cross-soul auto-revision closed loop.
-        // When the peer-reviewer assesses 'revise', the loop re-runs the review
-        // phase with revision instructions injected into buildMessage. Only 1
-        // retry — 'reject' assessment does NOT trigger the loop (report is
-        // fundamentally broken and needs human intervention).
+        // Cross-soul auto-revision closed loop.
+        //
+        // When the peer-reviewer assesses 'revise' OR 'reject', the loop re-runs
+        // the review phase with revision instructions injected (see
+        // review-hooks.buildMessage → _revisionContext). Reject previously did
+        // NOT trigger the loop (commented as "needs human intervention"), but
+        // that left serious problems silently shipped. Now reject also retries,
+        // with a stronger rewrite-oriented prompt (buildRevisionPrompt reject
+        // branch). maxIterations=2 gives reject one extra attempt.
+        //
+        // CRITICAL: shouldContinue reads `_revisionContext`, which is populated
+        // by onPhasePreLoop (NOT onPhaseComplete). Earlier this ran in
+        // onPhaseComplete — after the loop — so the gate always saw undefined
+        // and the loop never iterated (dead code). Moving assessment into
+        // onPhasePreLoop fixed the ordering.
         loop: {
           level: 'phase',
-          maxIterations: 1,
+          maxIterations: 2,
           shouldContinue: (_output: string, mutable: Record<string, any>) => {
             const rc = (mutable as any)._revisionContext;
-            return !!(rc && rc.assessment === 'revise');
+            return !!(rc && (rc.assessment === 'revise' || rc.assessment === 'reject'));
           },
         },
         allowedTools: toolsForPhase('review'),
@@ -351,9 +368,24 @@ export const researchTaskPreset: PipelinePreset = {
         buildMessage: async (ctx: PhaseContext, subTask?: SubTaskDef): Promise<string> => {
           const msg = base.buildMessage(ctx, subTask);
 
-          // P2-#10: Inject relevant evidence on first subtask only.
-          // Uses _evidenceInjected mutable flag to avoid repeating the
-          // (potentially expensive) search on every dimension subtask.
+          // P2-#10: Inject semantically relevant evidence.
+          //
+          // Two paths:
+          //   - Parallel (precomputed): runSubTasksParallel computes the shared
+          //     context ONCE before any sub-task runs and stores it on the
+          //     parent mutable as `_sharedEvidenceContext`. Each sub-task's bag
+          //     inherits it via snapshot, so buildMessage just appends the
+          //     cached string — no per-sub-task search, no race, every sub-task
+          //     gets the same evidence boost.
+          //   - Serial (lazy): the first sub-task computes the context and sets
+          //     `_evidenceInjected` so later sub-tasks skip the (expensive)
+          //     search. Only the first sub-task's message carries the context
+          //     in this path (intentional — see original P2-#10 comment).
+          const shared = (ctx.mutable as any)._sharedEvidenceContext;
+          if (shared) {
+            return `${msg}\n\n## Semantically Relevant Evidence\n${shared}`;
+          }
+
           if (ctx.mutable._evidenceInjected) return msg;
           (ctx.mutable as any)._evidenceInjected = true;
 
@@ -382,6 +414,14 @@ export const researchTaskPreset: PipelinePreset = {
           return msg;
         },
         onSubTaskStart: (subIndex: number, subTask: SubTaskDef, state: RunState) => {
+          // Sets the tracker's global current dimension. In PARALLEL mode this
+          // call races across concurrent sub-tasks (last writer wins), but it's
+          // harmless: shared-hooks forwards each sub-task's explicit
+          // dimensionIndex (from mutable._currentDimensionIndex) into
+          // researchGraphTracker.update(), bypassing this global. The global is
+          // only read as a fallback when no explicit index is passed, which
+          // never happens in the parallel path. Kept for the serial path where
+          // it remains the source of truth.
           researchGraphTracker.setCurrentDimension(subIndex);
           state.mutable._currentDimensionIndex = subIndex;
           try {
@@ -403,6 +443,34 @@ export const researchTaskPreset: PipelinePreset = {
           }
           // P1.5 NEW: wire claim-evidence links
           linkClaimsToEvidence(output, state);
+        },
+        // Parallel-only precomputation: compute the shared semantic-evidence
+        // context ONCE on the parent mutable so every concurrent sub-task's bag
+        // inherits it. Without this, the lazy per-sub-task path in buildMessage
+        // would (a) re-run the SemanticMemoryRetriever search N times and (b)
+        // race on the shared _evidenceInjected flag. See buildMessage above.
+        // Stores the formatted context string (or undefined if no relevant
+        // evidence) on `_sharedEvidenceContext`; buildMessage appends it.
+        preParallel: async (state: RunState) => {
+          try {
+            const adapter = state.mutable._evidence as any;
+            const entries = adapter?.getEntries?.() || [];
+            if (entries.length === 0) return;
+            const relevant = await SemanticMemoryRetriever.search(state.config.question, {
+              evidenceEntries: entries.map((e: any) => ({
+                title: e.title,
+                excerpt: e.excerpt,
+                source: e.source,
+                type: e.type,
+              })),
+              limit: 5,
+            });
+            if (relevant.length > 0) {
+              (state.mutable as any)._sharedEvidenceContext = relevant
+                .map(r => `[${r.source}] ${r.content.slice(0, 200)}`)
+                .join('\n');
+            }
+          } catch { /* non-blocking — sub-tasks run without shared context */ }
         },
       };
     })(),
@@ -458,70 +526,93 @@ export const researchTaskPreset: PipelinePreset = {
       };
     })(),
     'review': (() => {
+      /**
+       * Cross-soul assessment + revision-plan generation.
+       *
+       * Lives in onPhasePreLoop (NOT onPhaseComplete) so that `_revisionContext`
+       * is populated BEFORE the phase loop's `shouldContinue` is evaluated.
+       * Previously this ran in onPhaseComplete (after the loop), making the
+       * loop gate read an undefined `_revisionContext` and the documented
+       * "revise retry" (FIX #6) was dead code — the loop never iterated.
+       *
+       * Runs once per execute (initial + each loop iteration) and must be
+       * idempotent across re-evaluations of different drafts: each call
+       * overwrites `_crossSoulReview` / `_revisionContext` with the verdict
+       * for the CURRENT output.
+       */
+      const assessAndPlan = async (output: any, state: RunState) => {
+        // Cross-soul review: peer-reviewer soul evaluates the report
+        try {
+          const crossWarnings = await crossSoulReview(state);
+          if (crossWarnings.length > 0) {
+            if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
+            state.mutable._qualityWarnings.push(...crossWarnings);
+          }
+        } catch (e) {
+          const errMsg = toErrorMessage(e);
+          Zotero.debug(`[Leadero] research-task: cross-soul review failed (non-blocking): ${errMsg}`);
+          if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
+          state.mutable._qualityWarnings.push(
+            getString('research-warning-cross-soul-skipped', { args: { detail: errMsg } }),
+          );
+        }
+
+        // CorrectionLoop (P2 #9): when reviewer says "revise" or "reject",
+        // generate a structured revision plan from the stored ReviewResult.
+        //
+        // FIX (#1): the revision prompt was previously appended to
+        // phaseOutputs['review'], leaking agent-internal "Revision Instructions"
+        // markdown into the user-facing final report.
+        //
+        // Now the plan is stored in mutable._revisionPlan (debugging) and its
+        // human-readable form is stored in mutable._revisionInstructions,
+        // which buildResult surfaces as a WARNING (visible to the user via the
+        // warnings panel, not embedded in the report text).
+        try {
+          const crossReview = (state.mutable as any)._crossSoulReview;
+          if (crossReview && (crossReview.overallAssessment === 'revise' || crossReview.overallAssessment === 'reject')) {
+            const plan = generateRevisionPlan(crossReview);
+            if (plan) {
+              // Store plan for buildResult / debugging consumption
+              (state.mutable as any)._revisionPlan = plan;
+              // Surface revision guidance as a user-visible warning instead of
+              // polluting the report body. buildResult merges _revisionInstructions
+              // into report.warnings / top-level warnings.
+              (state.mutable as any)._revisionInstructions = buildRevisionPrompt(plan);
+              // Store revision context for the auto-revision closed loop.
+              // The review phase's `loop.shouldContinue` reads this to decide
+              // whether to re-run the phase with injected revision instructions.
+              (state.mutable as any)._revisionContext = {
+                assessment: crossReview.overallAssessment,
+                plan,
+                prompt: buildRevisionPrompt(plan),
+              };
+            } else {
+              // No plan could be generated — clear stale context so the loop
+              // doesn't re-trigger on a previous run's verdict.
+              (state.mutable as any)._revisionContext = undefined;
+            }
+          } else {
+            // approve (or no review) — clear context so loop exits cleanly.
+            (state.mutable as any)._revisionContext = undefined;
+          }
+        } catch (e) {
+          const errMsg = toErrorMessage(e);
+          Zotero.debug(`[Leadero] research-task: correction loop failed (non-blocking): ${errMsg}`);
+          if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
+          state.mutable._qualityWarnings.push(
+            getString('research-warning-correction-skipped', { args: { detail: errMsg } }),
+          );
+        }
+      };
+
       return {
         ...reviewHooks,
+        // Pre-loop: assess + set _revisionContext so shouldContinue can read it.
+        onPhasePreLoop: assessAndPlan,
+        // Post-loop: phase-label bookkeeping only. Assessment moved above.
         onPhaseComplete: async (_output: any, state: RunState) => {
           try { state.evidenceStore.setPhaseLabel('Phase 5: Review'); } catch { /* non-blocking */ }
-
-          // Cross-soul review: peer-reviewer soul evaluates the report
-          try {
-            const crossWarnings = await crossSoulReview(state);
-            if (crossWarnings.length > 0) {
-              if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
-              state.mutable._qualityWarnings.push(...crossWarnings);
-            }
-          } catch (e) {
-            const errMsg = toErrorMessage(e);
-            Zotero.debug(`[Leadero] research-task: cross-soul review failed (non-blocking): ${errMsg}`);
-            if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
-            state.mutable._qualityWarnings.push(
-              getString('research-warning-cross-soul-skipped', { args: { detail: errMsg } }),
-            );
-          }
-
-          // CorrectionLoop (P2 #9): when reviewer says "revise" or "reject",
-          // generate a structured revision plan from the stored ReviewResult.
-          //
-          // FIX (#1): the revision prompt was previously appended to
-          // phaseOutputs['review'], leaking agent-internal "Revision Instructions"
-          // markdown into the user-facing final report. Since onPhaseComplete
-          // runs AFTER the review agent's final execute() (no further agent step
-          // consumes the instructions), appending them to the report body has no
-          // corrective effect — it only pollutes the output.
-          //
-          // Now the plan is stored in mutable._revisionPlan (debugging) and its
-          // human-readable form is stored in mutable._revisionInstructions,
-          // which buildResult surfaces as a WARNING (visible to the user via the
-          // warnings panel, not embedded in the report text).
-          try {
-            const crossReview = (state.mutable as any)._crossSoulReview;
-            if (crossReview && (crossReview.overallAssessment === 'revise' || crossReview.overallAssessment === 'reject')) {
-              const plan = generateRevisionPlan(crossReview);
-              if (plan) {
-                // Store plan for buildResult / debugging consumption
-                (state.mutable as any)._revisionPlan = plan;
-                // Surface revision guidance as a user-visible warning instead of
-                // polluting the report body. buildResult merges _revisionInstructions
-                // into report.warnings / top-level warnings.
-                (state.mutable as any)._revisionInstructions = buildRevisionPrompt(plan);
-                // FIX (#6): Store revision context for the auto-revision closed loop.
-                // The review phase's `loop.shouldContinue` reads this to decide
-                // whether to re-run the phase with injected revision instructions.
-                (state.mutable as any)._revisionContext = {
-                  assessment: crossReview.overallAssessment,
-                  plan,
-                  prompt: buildRevisionPrompt(plan),
-                };
-              }
-            }
-          } catch (e) {
-            const errMsg = toErrorMessage(e);
-            Zotero.debug(`[Leadero] research-task: correction loop failed (non-blocking): ${errMsg}`);
-            if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
-            state.mutable._qualityWarnings.push(
-              getString('research-warning-correction-skipped', { args: { detail: errMsg } }),
-            );
-          }
         },
       };
     })(),

@@ -293,6 +293,14 @@ export class PipelinePhaseRunner {
 
         // ── Phase-level loop (e.g. outline self-review) ──
         if (phase.loop && phase.loop.level === "phase") {
+          // onPhasePreLoop runs BEFORE shouldContinue so hooks can populate
+          // state.mutable (e.g. review sets _revisionContext) that the loop
+          // gate reads. Without this, the verdict computed by cross-soul
+          // review would land in onPhaseComplete (after the loop) and the
+          // loop would never iterate — a dead-code bug.
+          if (phaseHooks.onPhasePreLoop) {
+            await phaseHooks.onPhasePreLoop(phaseResult.output, state);
+          }
           const loopConfig = phase.loop;
           let loopIter = state.mutable._phaseLoopIteration ?? 0;
           let currentOutput = phaseResult.output;
@@ -351,6 +359,12 @@ export class PipelinePhaseRunner {
 
             currentOutput = loopResult.output;
             state.phaseOutputs[phase.id] = currentOutput;
+
+            // Re-run pre-loop hook so the next shouldContinue check sees the
+            // verdict from the revised output (re-evaluates the retried draft).
+            if (phaseHooks.onPhasePreLoop) {
+              await phaseHooks.onPhasePreLoop(currentOutput, state);
+            }
 
             await savePhaseState(state.sessionId, state, i, 0);
             this.engine.checkCancel(state.sessionId);
@@ -462,7 +476,7 @@ export class PipelinePhaseRunner {
 
             if (!alreadyLogged) {
               state.mutable._qualityGateLoggedPhases.push(i);
-              const gateWarnings = phase.qualityGate(state, i, 0) || [];
+              const gateWarnings = phase.qualityGate(state) || [];
               if (gateWarnings.length > 0) {
                 if (!Array.isArray(state.mutable._qualityWarnings)) {
                   state.mutable._qualityWarnings = [];

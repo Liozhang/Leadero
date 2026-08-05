@@ -17,6 +17,13 @@ pref("ai.maxIterations", 100);
 // Multi-agent concurrency (shared by RequestQueue and AgentOrchestrator)
 pref("agent.subAgentMaxConcurrent", 3);
 
+// Deep Research investigation phase parallelism. When true (default), the
+// per-dimension sub-tasks of the investigation phase run concurrently (one
+// AgentEngine each, isolated mutable bags, serialized evidence). Set to false
+// to force the legacy serial path — useful for bisecting regressions or for
+// providers that don't tolerate concurrent requests well.
+pref("research.investigationParallel", true);
+
 // Context management
 pref("ai.model.maxContext", 128000);
 

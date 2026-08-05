@@ -547,7 +547,17 @@ function createCommonToolResultHandler(options?: {
     const text = typeof result === "string" ? result : JSON.stringify(result);
 
     // 2. GraphTracker update
-    researchGraphTracker.update(toolName, args, result, success, 0);
+    // Forward an explicit dimensionIndex when the sub-task set one (parallel
+    // investigation path — each sub-task's mutable._currentDimensionIndex is its
+    // own). Sequential path leaves it undefined and the tracker falls back to
+    // its setCurrentDimension() global. This avoids the global being scrambled
+    // when multiple sub-tasks interleave tool calls concurrently.
+    const explicitDim = state.mutable._currentDimensionIndex;
+    if (typeof explicitDim === "number" && explicitDim >= 0) {
+      researchGraphTracker.update(toolName, args, result, success, 0, explicitDim);
+    } else {
+      researchGraphTracker.update(toolName, args, result, success, 0);
+    }
 
     // 3. Evidence archival
     const adapter = state.mutable._evidence as any;

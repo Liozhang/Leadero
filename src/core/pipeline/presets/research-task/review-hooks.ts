@@ -25,10 +25,12 @@ export const reviewHooks = {
       `\n## Report Outline\n${outline.slice(0, 3000)}`,
     ];
 
-    // FIX (#6): Inject revision instructions at the TOP of the prompt so they
-    // dominate the agent's attention. Only on 'revise' assessment — 'reject'
-    // reports are too broken for auto-revision.
-    if (revisionContext && revisionContext.assessment === 'revise') {
+    // Inject revision instructions at the TOP of the prompt so they dominate
+    // the agent's attention. Triggered on BOTH 'revise' and 'reject' (reject
+    // previously did not retry, silently shipping broken reports). The reject
+    // branch (in buildRevisionPrompt) produces a stronger, rewrite-oriented
+    // directive so the agent does substantive rewrites, not micro-edits.
+    if (revisionContext && (revisionContext.assessment === 'revise' || revisionContext.assessment === 'reject')) {
       parts.unshift(`## Revision Instructions\n${revisionContext.prompt.slice(0, 3000)}`);
     }
 
