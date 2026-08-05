@@ -459,6 +459,11 @@
 }
 
 .leadero-root .leadero-dialog {
+  /* Base UI 把 Backdrop 和 Popup 渲染为兄弟节点（非父子），故 Popup 不能依赖
+   * Backdrop 的 flex 居中。用 fixed + inset:0 + margin:auto 实现自身视口居中。 */
+  position: fixed;
+  inset: 0;
+  margin: auto;
   background: var(--dialog-bg);
   border-radius: var(--dialog-radius);
   padding: var(--dialog-padding);
@@ -470,6 +475,7 @@
   max-height: 86vh;
   display: flex;
   flex-direction: column;
+  z-index: var(--z-modal);
 }
 /* Confirm dialog variant: slightly narrower for single yes/no actions */
 .leadero-root .leadero-dialog.leadero-confirm-dialog {

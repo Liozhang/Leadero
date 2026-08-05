@@ -13,7 +13,11 @@
 .leadero-root .hub-command-palette {
   position: fixed;
   top: 12vh;
+  /* 覆盖 .leadero-dialog 基类的 inset:0 + margin:auto 居中——命令面板用顶部定位 */
+  right: auto;
+  bottom: auto;
   left: 50%;
+  margin: 0;
   transform: translateX(-50%);
   width: min(560px, 92vw);
   max-height: 70vh;

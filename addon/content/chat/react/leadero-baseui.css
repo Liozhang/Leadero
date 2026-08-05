@@ -70,9 +70,10 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* 容器本身不可见、不参与布局流 —— 它只是浮层的挂载点 */
-  width: 0;
-  height: 0;
+  /* 必须铺满 .leadero-root（不能是 0×0）：Dialog 的 Backdrop 需要铺满父级
+   * 来实现全屏遮罩 + 居中弹窗。Tooltip/Popover/Menu/Select 用 floating-ui
+   * 算绝对坐标，不依赖父容器尺寸，铺满对它们无影响。
+   * pointer-events:none 让容器本身不拦截正常内容；子浮层各自 auto。 */
   overflow: visible;
 }
 
