@@ -94,6 +94,13 @@
   z-index: var(--z-dropdown);
 }
 
+/* Tooltip Positioner：floating-ui 定位容器，只需 z-index。
+ * 注意：不要复用旧的 .leadero-tooltip-wrapper（那是 relative 的 trigger 包裹容器，
+ * 会破坏 floating-ui 的绝对定位）。 */
+.leadero-root .leadero-tooltip-positioner {
+  z-index: var(--z-tooltip);
+}
+
 /* ==================== 阶段3：Select 弹出层 ====================
  * 原 leadero 用原生 <select>（下拉由浏览器渲染），迁移到 Base UI Select 后
  * 弹出层是自定义 DOM，需补样式。复用 menu token，与 ContextMenu/Menu 视觉一致。

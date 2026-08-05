@@ -873,6 +873,9 @@
 /* ── Toggle（二态开关 pill；用于领域关注等状态切换）── */
 .leadero-root .leadero-toggle {
   position: relative;
+  /* Base UI Switch Root 渲染 <span>（非 button），需显式 inline-block 才能让
+   * width/height 生效（inline 元素忽略尺寸）。 */
+  display: inline-block;
   width: 34px;
   height: 19px;
   border-radius: var(--radius-pill);

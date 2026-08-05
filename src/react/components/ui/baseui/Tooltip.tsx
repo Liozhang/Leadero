@@ -53,7 +53,7 @@ export function Tooltip({ content, children, disabled }: TooltipProps): React.Re
     <BaseTooltip.Root>
       <BaseTooltip.Trigger render={children} />
       <BaseTooltip.Portal container={portalRef}>
-        <BaseTooltip.Positioner sideOffset={6} className="leadero-tooltip-wrapper">
+        <BaseTooltip.Positioner sideOffset={6} className="leadero-tooltip-positioner">
           <BaseTooltip.Popup className="leadero-tooltip">
             {content}
           </BaseTooltip.Popup>
