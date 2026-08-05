@@ -119,6 +119,7 @@ export class AgentExecutionLoop {
 
     const actions: AgentAction[] = [];
     const thinkingSteps: string[] = [];
+    const thinkingStepTimestamps: number[] = [];
     this.engine.updateState({
       status: "thinking",
       currentIteration: 0,
@@ -227,6 +228,7 @@ export class AgentExecutionLoop {
                   content: `Error: ${extractErrorMessage(e)} (retries exhausted)`,
                   actions,
                   thinkingSteps,
+                  thinkingStepTimestamps,
                   iterations: currentIteration,
                   soulId,
                   modelId,
@@ -302,6 +304,7 @@ export class AgentExecutionLoop {
               content: `Error: ${extractErrorMessage(e)}`,
               actions,
               thinkingSteps,
+              thinkingStepTimestamps,
               iterations: currentIteration,
               soulId,
               modelId,
@@ -320,6 +323,7 @@ export class AgentExecutionLoop {
               content: `Error: ${extractErrorMessage(e)}`,
               actions,
               thinkingSteps,
+              thinkingStepTimestamps,
               iterations: currentIteration,
               soulId,
               modelId,
@@ -388,9 +392,11 @@ export class AgentExecutionLoop {
           // Collect intermediate thinking content
           if (response.content) {
             thinkingSteps.push(response.content);
+            thinkingStepTimestamps.push(Date.now());
           }
           if (response.reasoning) {
             thinkingSteps.push(response.reasoning);
+            thinkingStepTimestamps.push(Date.now());
           }
 
           // Add assistant message with tool calls to conversation
@@ -412,15 +418,18 @@ export class AgentExecutionLoop {
 
           const concurrency = getPref("ai.toolConcurrency") ?? 3;
 
-          // Track per-tool completions for real-time progress updates
+          // Track per-tool completions for real-time progress updates.
+          // Use a Map keyed by toolCall id so the snapshot preserves dispatch
+          // order even when tools complete out of order (concurrency > 1).
           const iterationThinking =
             response.content || response.reasoning || undefined;
-          const completedTools: Array<{
+          const completedToolsById = new Map<string, {
             name: string;
             arguments: any;
             success: boolean;
             result: string;
-          }> = [];
+            completedAt: number;
+          }>();
           const _totalToolCount = response.toolCalls.length;
 
           const toolResults = await runToolCallsConcurrently(
@@ -444,19 +453,34 @@ export class AgentExecutionLoop {
                   ),
             // Per-tool completion callback: fire intermediate iteration event
             (_completedIndex, completedResult) => {
-              completedTools.push(completedResult);
-              // Build tools snapshot: completed ones with results + remaining pending ones
-              const completedSoFar = completedTools.length;
-              const toolsSnapshot = [
-                ...completedTools,
-                // Remaining pending tools (those not yet completed)
-                ...(response.toolCalls ?? [])
-                  .slice(completedSoFar)
-                  .map((tc) => ({
-                    name: tc.function.name,
-                    arguments: tc.function.arguments,
-                  })),
-              ];
+              completedToolsById.set(
+                response.toolCalls![_completedIndex].id,
+                {
+                  name: completedResult.name,
+                  arguments: completedResult.arguments,
+                  success: completedResult.success,
+                  result: completedResult.result,
+                  completedAt: completedResult.completedAt,
+                },
+              );
+              // Build snapshot in dispatch order: completed tools carry their
+              // results + completedAt; pending tools remain as name/arguments only.
+              const toolsSnapshot = (response.toolCalls ?? []).map((tc) => {
+                const done = completedToolsById.get(tc.id);
+                if (done) {
+                  return {
+                    name: done.name,
+                    arguments: done.arguments,
+                    success: done.success,
+                    result: done.result,
+                    completedAt: done.completedAt,
+                  };
+                }
+                return {
+                  name: tc.function.name,
+                  arguments: tc.function.arguments,
+                };
+              });
               input.onIteration?.(currentIteration, {
                 status: "executing",
                 thinking: iterationThinking,
@@ -485,6 +509,7 @@ export class AgentExecutionLoop {
               iteration: currentIteration,
               _preState: r._preState,
               _subTimeline: r._subTimeline,
+              completedAt: r.completedAt,
             });
 
             // Register tool result for claim verification
@@ -873,6 +898,7 @@ export class AgentExecutionLoop {
           verificationReport: verified.verificationReport,
           actions,
           thinkingSteps,
+          thinkingStepTimestamps,
           iterations: currentIteration,
           soulId,
           modelId,
@@ -888,6 +914,7 @@ export class AgentExecutionLoop {
           content: "",
           actions,
           thinkingSteps,
+          thinkingStepTimestamps,
           iterations: currentIteration,
           soulId,
           modelId,
@@ -916,6 +943,7 @@ export class AgentExecutionLoop {
         verificationReport: verifiedHardLimit.verificationReport,
         actions,
         thinkingSteps,
+        thinkingStepTimestamps,
         iterations: currentIteration,
         soulId,
         modelId,

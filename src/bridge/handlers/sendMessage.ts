@@ -808,6 +808,7 @@ async function saveAssistantResult(
     const timeline = buildTimeline(
       result!.actions ?? [],
       result!.thinkingSteps ?? [],
+      result!.thinkingStepTimestamps,
     );
     const progressSteps: ProgressStep[] = timeline.map((t: any) => ({
       type: t.type,
@@ -818,6 +819,7 @@ async function saveAssistantResult(
       success: t.success,
       status: t.status,
       subTimeline: t._subTimeline,
+      completedAt: t.completedAt,
     }));
     await api.chat.addMessage(activeSid, soulId, "assistant", saveContent, {
       model: result!.modelId || undefined,
@@ -1068,6 +1070,7 @@ export async function handleRegenerateMessage(
       const timeline = buildTimeline(
         result.actions ?? [],
         result.thinkingSteps ?? [],
+        result.thinkingStepTimestamps,
       );
       const progressSteps: ProgressStep[] = timeline.map((t: any) => ({
         type: t.type,
@@ -1078,6 +1081,7 @@ export async function handleRegenerateMessage(
         success: t.success,
         status: t.status,
         subTimeline: t._subTimeline,
+        completedAt: t.completedAt,
       }));
       // Surface metadata fabrication warnings inline (same as main send path).
       let contentWithWarnings = appendMetadataWarnings(

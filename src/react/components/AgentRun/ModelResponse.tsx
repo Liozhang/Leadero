@@ -31,8 +31,11 @@ import Button from '../ui/Button';
 function normalizeSteps(metadata: ChatMessageMetadata | undefined): ProgressStep[] {
   if (!metadata) return [];
 
-  // New field — direct return (already in chronological order from buildTimeline)
-  if (metadata.progressSteps?.length) return metadata.progressSteps;
+  // New field — direct return, with safety-net sort in case the stored
+  // order diverges from chronological completion order.
+  if (metadata.progressSteps?.length) {
+    return sortStepsByTime(metadata.progressSteps);
+  }
 
   // Phase 4 timeline (DB may store legacy `arguments` or new `args`)
   if (metadata.timeline?.length) {
@@ -43,7 +46,7 @@ function normalizeSteps(metadata: ChatMessageMetadata | undefined): ProgressStep
       args: t.args ?? t.arguments,
       result: t.result,
       success: t.success,
-      status: t.success ? 'done' : 'error',
+      status: (t.success ? 'done' : 'error') as 'done' | 'error',
       subTimeline: t._subTimeline,
       completedAt: t.completedAt,
     }));

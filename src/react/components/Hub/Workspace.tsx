@@ -18,10 +18,10 @@ export function Workspace(): React.ReactElement {
     <div className="hub-workspace">
       {/* 左侧：对话（固定 40%） */}
       <div className="hub-workspace-left">
-        <ChatSidebar location="library" />
+        <ChatSidebar location="library" workspaceMode />
       </div>
       {/* 右侧：可视化 Dashboard（DashboardPanel 自身管理展开/折叠宽度） */}
-      <DashboardPanel />
+      <DashboardPanel forceExpanded />
     </div>
   );
 }

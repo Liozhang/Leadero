@@ -56,8 +56,13 @@ function buildSubTimeline(output: any): any[] | undefined {
   if (!output) return undefined;
   const actions = output.actions;
   const thinkingSteps = output.thinkingSteps;
+  const thinkingStepTimestamps = output.thinkingStepTimestamps;
   if (!Array.isArray(actions) && !Array.isArray(thinkingSteps)) return undefined;
-  const tl = buildTimeline(actions ?? [], thinkingSteps ?? []);
+  const tl = buildTimeline(
+    actions ?? [],
+    thinkingSteps ?? [],
+    thinkingStepTimestamps,
+  );
   return tl.length > 0 ? tl : undefined;
 }
 

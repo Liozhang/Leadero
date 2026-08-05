@@ -10,6 +10,14 @@ export interface ProgressStep {
   status?: 'running' | 'done' | 'error';
   /** Sub-agent internal tool timeline (only present on agent-tool steps) */
   subTimeline?: any[];
+  /**
+   * Completion timestamp in milliseconds.
+   * For thinking steps: when the model returned thinking content.
+   * For tool steps: when the tool actually completed (success or failure).
+   * Omitted for pending tools (success === undefined).
+   * Used to sort steps in chronological order at render time.
+   */
+  completedAt?: number;
 }
 
 export interface ChatMessageMetadata {

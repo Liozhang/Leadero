@@ -103,6 +103,8 @@ export interface AgentOutput {
   actions: AgentAction[];
   /** Intermediate AI thinking texts from each iteration (before tool calls) */
   thinkingSteps?: string[];
+  /** Completion timestamps aligned with `thinkingSteps` (ms since epoch). */
+  thinkingStepTimestamps?: number[];
   iterations: number;
   soulId: string;
   modelId?: string;
@@ -155,6 +157,8 @@ export interface AgentAction {
   _preState?: any;
   /** Sub-agent tool call timeline (metadata channel, not sent to AI) */
   _subTimeline?: any;
+  /** When the tool actually completed (ms since epoch). Used for chronological ordering. */
+  completedAt?: number;
 }
 
 export interface AgentState {

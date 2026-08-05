@@ -12,6 +12,10 @@ export interface ToolConfig {
   createdAt: number;
   updatedAt: number;
   model?: string;
+  /** If true, this tool is exempt from the global tool-execution timeout.
+   *  Use for long-running orchestrators (e.g. "agent") whose internal
+   *  sub-tools have their own per-call timeout. */
+  noTimeout?: boolean;
 }
 
 export interface ToolParameter {

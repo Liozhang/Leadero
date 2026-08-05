@@ -50,6 +50,7 @@ const definitions: ToolConfig[] = [
     ],
     handler: "agentDispatch",
     isPreset: true,
+    noTimeout: true,
     createdAt: Date.now(),
     updatedAt: Date.now(),
   },

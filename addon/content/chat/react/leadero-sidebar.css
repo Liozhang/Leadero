@@ -667,16 +667,16 @@
 /* 窗口宽度 < 800px 时，AgentRail 自动折叠至图标条（44px）。
    特异性设计为低于 .is-collapsed 规则，使用户手动折叠优先；
    当用户未折叠但窗口过窄时，自动折叠生效。 */
-.leadero-chat-root.agent-rail-auto-collapsed .leadero-agent-rail {
+.leadero-root .leadero-chat-root.agent-rail-auto-collapsed .leadero-agent-rail {
   width: var(--agent-rail-collapsed-width, 44px);
 }
-.leadero-chat-root.agent-rail-auto-collapsed .leadero-agent-rail-item-label {
+.leadero-root .leadero-chat-root.agent-rail-auto-collapsed .leadero-agent-rail-item-label {
   opacity: 0;
   width: 0;
   flex: 0;
   overflow: hidden;
 }
-.leadero-chat-root.agent-rail-auto-collapsed .leadero-agent-rail-toggle {
+.leadero-root .leadero-chat-root.agent-rail-auto-collapsed .leadero-agent-rail-toggle {
   justify-content: center;
   padding: var(--space-2) var(--space-1-5);
 }

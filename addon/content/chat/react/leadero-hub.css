@@ -3315,10 +3315,11 @@
 }
 
 /* Workspace: overlay-zone 在 40% 窄栏中 absolute 浮层遮挡严重，
-   审批/续轮卡片应由 DashboardPanel 底部专用区域接管（后续迭代）。
-   当前先隐藏 overlay-zone，避免窄栏浮层覆盖消息流。 */
-.hub-workspace .leadero-overlay-zone {
-  display: none;
+   审批/续轮/追问等交互卡片仍需可见。absolute bottom + 外层 pointer-events:none
+   不会挤压消息流；卡片仅在底部浮出，用户可正常滚动与点击消息。 */
+.leadero-root .hub-workspace .leadero-overlay-zone {
+  left: var(--space-3);
+  right: var(--space-3);
 }
 
 /* ── CronManagerPanel (in Settings) ── */

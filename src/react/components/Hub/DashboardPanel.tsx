@@ -24,14 +24,25 @@ import UnifiedGraphCanvas from './graph/UnifiedGraphCanvas';
 import { brainToUnified, relationshipToUnified } from './graph/adapters';
 import { SearchResultDisplay } from '../AgentRun/ToolCallDisplay/SearchResultDisplay';
 
-export function DashboardPanel(): React.ReactElement {
+export interface DashboardPanelProps {
+  /** Workspace defaults to expanded welcome state regardless of content */
+  forceExpanded?: boolean;
+}
+
+export function DashboardPanel({ forceExpanded = false }: DashboardPanelProps): React.ReactElement {
   const focus = useAtomValue(dashboardFocusAtom);
   const mode = useAtomValue(dashboardPanelModeAtom);
   const setMode = useSetAtom(dashboardPanelModeAtom);
 
   const hasContent = focus != null && focus.type != null;
   const effectiveExpanded =
-    mode === 'pinned' ? true : mode === 'hidden' ? false : hasContent;
+    forceExpanded
+      ? true
+      : mode === 'pinned'
+        ? true
+        : mode === 'hidden'
+          ? false
+          : hasContent;
 
   const content = useMemo(() => {
     if (!focus || !focus.type) {

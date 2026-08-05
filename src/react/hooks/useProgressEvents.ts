@@ -49,7 +49,6 @@ import { researchStateAtom, researchProgressAtom } from "../atoms/research";
 import { sessionsAtom, sidebarVisibleAtom } from "../atoms/sidebar";
 import type { ResearchProgressSummary } from "../atoms/research";
 import type { ChatMessage } from "../../types/chat";
-import { ProgressStep } from "../atoms/chat";
 
 export function useProgressEvents(sessionId: string) {
   const store = getStore();

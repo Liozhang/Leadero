@@ -74,7 +74,7 @@ export async function runToolCallsConcurrently(
   }>,
   onToolComplete?: (
     completedIndex: number,
-    result: { name: string; success: boolean; result: string; arguments: any },
+    result: { name: string; success: boolean; result: string; arguments: any; completedAt: number },
   ) => void,
   onIdleReset?: () => void,
 ): Promise<
@@ -86,6 +86,7 @@ export async function runToolCallsConcurrently(
     success: boolean;
     _preState?: any;
     _subTimeline?: any;
+    completedAt: number;
   }>
 > {
   const results: Array<{
@@ -96,6 +97,7 @@ export async function runToolCallsConcurrently(
     success: boolean;
     _preState?: any;
     _subTimeline?: any;
+    completedAt: number;
   }> = [];
 
   for (let i = 0; i < toolCalls.length; i += concurrency) {
@@ -155,6 +157,7 @@ export async function runToolCallsConcurrently(
               ? `[permission_denied] sub-agent cannot dispatch further sub-agents.`
               : `[permission_denied] User blocked execution of "${tc.name}". You should try a different approach or explain to the user why this tool is needed.`,
             success: false,
+            completedAt: Date.now(),
           };
           let parsedArgs;
           try {
@@ -167,6 +170,7 @@ export async function runToolCallsConcurrently(
             success: false,
             result: blockedResult.result,
             arguments: parsedArgs,
+            completedAt: blockedResult.completedAt,
           });
           return blockedResult;
         }
@@ -179,12 +183,14 @@ export async function runToolCallsConcurrently(
             result:
               "[permission_denied] Cancelled: previous operation was blocked by user",
             success: false,
+            completedAt: Date.now(),
           };
           onToolComplete?.(globalIdx, {
             name: tc.name,
             success: false,
             result: cancelledResult.result,
             arguments: {},
+            completedAt: cancelledResult.completedAt,
           });
           return cancelledResult;
         }
@@ -196,23 +202,34 @@ export async function runToolCallsConcurrently(
         });
 
         try {
-          const TOOL_TIMEOUT_MS = 300_000; // 5 min — same as ApprovalCard auto-timeout
-          let timeoutId: ReturnType<typeof setTimeout>;
-          const result = await Promise.race([
-            execute(tc),
-            new Promise<never>((_, reject) => {
-              timeoutId = setTimeout(
-                () =>
-                  reject(
-                    new Error(
-                      `Tool "${tc.name}" timed out after ${TOOL_TIMEOUT_MS / 1000}s`,
+          const toolConfig = toolManager.getTool(tc.name);
+          const noTimeout = toolConfig?.noTimeout ?? false;
+          let result: any;
+          if (noTimeout) {
+            // Sub-agent dispatch ("agent" tool) and other noTimeout tools run
+            // without the global tool-execution timeout. Their internal tool
+            // calls each have their own per-call timeout, so there is no risk
+            // of an infinite wait here.
+            result = await execute(tc);
+          } else {
+            const TOOL_TIMEOUT_MS = 300_000; // 5 min — same as ApprovalCard auto-timeout
+            let timeoutId: ReturnType<typeof setTimeout>;
+            result = await Promise.race([
+              execute(tc),
+              new Promise<never>((_, reject) => {
+                timeoutId = setTimeout(
+                  () =>
+                    reject(
+                      new Error(
+                        `Tool "${tc.name}" timed out after ${TOOL_TIMEOUT_MS / 1000}s`,
+                      ),
                     ),
-                  ),
-                TOOL_TIMEOUT_MS,
-              );
-            }),
-          ]);
-          clearTimeout(timeoutId!);
+                  TOOL_TIMEOUT_MS,
+                );
+              }),
+            ]);
+            clearTimeout(timeoutId!);
+          }
           progressTracker.complete(
             progressId,
             result.success ? getString("common-done") : undefined,
@@ -244,6 +261,7 @@ export async function runToolCallsConcurrently(
             success: result.success,
             _preState: result._preState,
             _subTimeline: result._subTimeline,
+            completedAt: Date.now(),
           };
 
           onToolComplete?.(globalIdx, {
@@ -251,6 +269,7 @@ export async function runToolCallsConcurrently(
             success: result.success,
             result: toolResult.result,
             arguments: parsedArgs,
+            completedAt: toolResult.completedAt,
           });
 
           // C-Bug2: Reset idle timer after tool execution completes.
@@ -267,12 +286,14 @@ export async function runToolCallsConcurrently(
             arguments: {},
             result: `[execution_failed] Error: ${extractErrorMessage(e)}`,
             success: false,
+            completedAt: Date.now(),
           };
           onToolComplete?.(globalIdx, {
             name: tc.name,
             success: false,
             result: errorResult.result,
             arguments: {},
+            completedAt: errorResult.completedAt,
           });
 
           // C-Bug2: Reset idle timer after tool execution fails too.

@@ -29,15 +29,17 @@ export interface ChatSidebarProps {
   isWindow?: boolean;
   sessionId?: string;
   soulId?: string;
+  workspaceMode?: boolean;
 }
 
-export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSidebarProps) {
+export function ChatSidebar({ location, isWindow, sessionId, soulId, workspaceMode }: ChatSidebarProps) {
   const sidebarChatSessionId = useAtomValue(sidebarChatSessionIdAtom);
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
   const sidebarView = useAtomValue(sidebarViewAtom);
   const setSidebarView = useSetAtom(sidebarViewAtom);
   const activeSoulId = useAtomValue(activeSoulIdAtom);
   const readerAutoInitDone = useRef(false);
+  const workspaceAutoInitDone = useRef(false);
 
   // Listen for PDF text selections (reader mode only)
   useReaderTextSelection(location === 'reader');
@@ -153,6 +155,30 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId }: ChatSideb
     window.addEventListener('leadero:readerAction', handler);
     return () => window.removeEventListener('leadero:readerAction', handler);
   }, [location, activeSoulId]);
+
+  // Workspace mode: auto-create a session and open chat view directly
+  useEffect(() => {
+    if (!workspaceMode) return;
+    if (sidebarChatSessionId) return; // already in chat view
+    if (workspaceAutoInitDone.current) return;
+    workspaceAutoInitDone.current = true;
+
+    const store = getStore();
+
+    async function initWorkspaceSession() {
+      try {
+        const { id, session } = createSession(activeSoulId || 'default');
+        store.set(sessionsAtom, [session, ...(store.get(sessionsAtom) || [])]);
+        store.set(activeSessionIdAtom, id);
+        store.set(sidebarChatSessionIdAtom, id);
+        sendToBackend('loadSession', { sessionId: id, soulId: activeSoulId || 'default' });
+      } catch {
+        /* initWorkspaceSession failed */
+      }
+    }
+
+    initWorkspaceSession();
+  }, [location, sidebarChatSessionId, activeSoulId, workspaceMode]);
 
   function handleBackToList() {
     setSidebarChatSession(null);
