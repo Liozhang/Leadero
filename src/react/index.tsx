@@ -13,6 +13,7 @@ import { HubRoot } from "./components/Hub/HubRoot";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { ConfirmProvider } from "./components/ui/ConfirmDialog";
 import { ToastProvider } from "./components/ui/Toast";
+import { PortalScopeRoot } from "./components/ui/baseui/PortalScope";
 import { loadKatexStyles } from "./utils/loadKatexStyles";
 
 /* Bundle CSS as raw strings via webpack asset/source.
@@ -54,6 +55,7 @@ import leaderoHubCss from "../../addon/content/chat/react/leadero-hub.css";
 import leaderoHubSidenavCss from "../../addon/content/chat/react/leadero-hub-sidenav.css";
 import leaderoHubHomeCss from "../../addon/content/chat/react/leadero-hub-home.css";
 import leaderoHubPaletteCss from "../../addon/content/chat/react/leadero-hub-palette.css";
+import leaderoBaseuiCss from "../../addon/content/chat/react/leadero-baseui.css";
 import markdownCss from "../../addon/content/css/markdown.css";
 import githubCss from "../../addon/content/css/themes/github.css";
 
@@ -117,6 +119,7 @@ try {
     leaderoHubSidenavCss,
     leaderoHubHomeCss,
     leaderoHubPaletteCss,
+    leaderoBaseuiCss,
   );
 } catch {
   /* non-critical */
@@ -145,13 +148,15 @@ function mountDashboard(
 
   const wrapped = (
     <Provider store={store}>
-      <ConfirmProvider>
-        <ToastProvider>
-          <ErrorBoundary fallbackMessage={fallbackMessage}>
-            {element}
-          </ErrorBoundary>
-        </ToastProvider>
-      </ConfirmProvider>
+      <PortalScopeRoot>
+        <ConfirmProvider>
+          <ToastProvider>
+            <ErrorBoundary fallbackMessage={fallbackMessage}>
+              {element}
+            </ErrorBoundary>
+          </ToastProvider>
+        </ConfirmProvider>
+      </PortalScopeRoot>
     </Provider>
   );
 
@@ -221,9 +226,11 @@ function mountElement(
   const store = getStore();
   const wrapped = (
     <Provider store={store}>
-      <ConfirmProvider>
-        <ToastProvider>{element}</ToastProvider>
-      </ConfirmProvider>
+      <PortalScopeRoot>
+        <ConfirmProvider>
+          <ToastProvider>{element}</ToastProvider>
+        </ConfirmProvider>
+      </PortalScopeRoot>
     </Provider>
   );
 

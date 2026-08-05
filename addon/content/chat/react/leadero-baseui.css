@@ -1,0 +1,257 @@
+/*
+ * leadero-baseui.css
+ * Base UI（@base-ui/react）headless 组件的样式覆盖。
+ *
+ * 设计原则：
+ *   - 所有选择器以 `.leadero-root` 起始，满足 check-css-scope.cjs；
+ *   - 通过 Base UI 暴露的 `data-*` 属性（如 `[data-popup]`、`[data-checked]`）
+ *     或自定义 className 命中样式，不依赖 Base UI 内部 class；
+ *   - 颜色 / 间距 / 圆角一律用 leadero token（`--accent-*` / `--space-*` /
+ *     `--radius-*`），并沿 DOM 树继承 Zotero 原生变量（`--fill-*`）；
+ *   - portal-layer 容器物理上在 `.leadero-root` 子树内（见 PortalScope.tsx），
+ *     因此这里的选择器能命中 portal 出去的浮层。
+ *
+ * 阶段对应（随迁移进度逐步填充）：
+ *   阶段0：portal-layer 基础样式
+ *   阶段1：Toast / Tooltip
+ *   阶段2：Dialog
+ *   阶段3：Select / Combobox
+ *   阶段4：Menu / Tabs
+ *   阶段5：Button / Switch / Checkbox / Slider / NumberField
+ *   阶段6：Collapsible / Accordion
+ */
+
+/* ==================== 阶段0：Base UI 全局前置样式（官方 quick-start 要求） ====================
+ * 来源：https://base-ui.com/react/overview/quick-start
+ * 这两条是 Base UI 浮层正确渲染的前置条件，必须在使用任何 Base UI 组件前落实。
+ */
+
+/*
+ * 1. 独立堆叠上下文（官方：.root { isolation: isolate; }）
+ *
+ * 让所有浮层 z-index 在 .leadero-root 内部解析，不与 Zotero 主窗口或
+ * iframe 宿主页面的 z-index 冲突。官方原文：
+ *   "create a separate stacking context for your application so popups
+ *    appear above page contents and z-index properties do not interfere."
+ *
+ * leadero 的"应用根"是 .leadero-root（不是 body），所以加在这里。
+ * 这也意味着 portal-layer 容器无需自带 z-index —— isolate 已确保
+ * .leadero-root 内部的 z-index 层级独立。
+ */
+.leadero-root {
+  isolation: isolate;
+  /* position:relative 让内部 position:absolute 的浮层（含 portal-layer、
+   * Base UI Backdrop）以 .leadero-root 为定位参考，而非向上冒泡到更远的
+   * 定位祖先。hub.html 的 #root 无显式定位，chat.html 的 #root 是 fixed
+   * （隐式 relative），这里统一显式声明，保证两种挂载路径行为一致。
+   * 官方对 body 的要求："body { position: relative; }"（iOS 26+ Safari
+   * 兼容，Backdrop 用 absolute 覆盖整个视口）；leadero 挂载在 .leadero-root
+   * 而非 body，故等价地加在 .leadero-root。 */
+  position: relative;
+}
+
+/* ==================== 阶段0：Portal Layer 容器 ==================== */
+/*
+ * portal-layer 是所有 Base UI 浮层（Dialog/Popover/Tooltip/Menu/Select/
+ * Combobox/Toast）的统一 portal 目标。它物理上在 .leadero-root 子树内，
+ * 自身带 .leadero-root 类（见 PortalScope.tsx），因此 token 与 CSS 选择器
+ * 都能正常工作。
+ *
+ * 关键样式：
+ *   - position: absolute; inset: 0 —— 覆盖父级作用域，为浮层提供定位参考
+ *   - pointer-events: none —— 空容器不拦截鼠标；浮层各自设 auto
+ *   - 不设 z-index —— 避免创建堆叠上下文限制内部浮层层级（见 tokens 注释）
+ *
+ * 注意：此容器只在 .leadero-root 已有的作用域内生效（它本身就在 .leadero-root
+ * 子树里，所以选择器用 .leadero-portal-layer 即可，外层 .leadero-root 是
+ * 它的祖先）。
+ */
+.leadero-root .leadero-portal-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* 容器本身不可见、不参与布局流 —— 它只是浮层的挂载点 */
+  width: 0;
+  height: 0;
+  overflow: visible;
+}
+
+/* 所有 portal 进来的浮层根元素恢复指针事件（覆盖容器的 pointer-events:none）。
+ * Base UI 浮层根通常带 [data-popup] 或具体 role，统一放行。 */
+.leadero-root .leadero-portal-layer > * {
+  pointer-events: auto;
+}
+
+/* ==================== 阶段1+：组件样式覆盖（随迁移填充） ==================== */
+
+/* ==================== 阶段5：Checkbox ====================
+ * Base UI Checkbox 渲染 <span role="checkbox">（.leadero-checkbox）+
+ * 内嵌 <span class="leadero-checkbox-indicator">。原原生 checkbox 的
+ * accent-color / 默认勾选外观不再适用（不再是 input），这里提供与 leadero
+ * 视觉一致的方框 + 勾样式。
+ *
+ * 状态选择器用 Base UI 的 data 属性：
+ *   [data-checked]     —— 选中
+ *   [data-disabled]    —— 禁用
+ *   [data-indeterminate] —— 半选
+ *   :focus-visible     —— 键盘聚焦环
+ */
+.leadero-root .leadero-checkbox {
+  /* 方框尺寸：与原 input checkbox 视觉对齐（约 16px） */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-4);
+  height: var(--space-4);
+  box-sizing: border-box;
+  border: var(--stroke-thin) solid var(--stroke-edge);
+  border-radius: var(--radius-sm);
+  background: var(--card-bg);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+  /* 内嵌隐藏 input 不占布局 */
+  vertical-align: middle;
+}
+
+.leadero-root .leadero-checkbox:hover {
+  border-color: var(--leadero-brand);
+}
+
+.leadero-root .leadero-checkbox[data-checked] {
+  background: var(--leadero-brand);
+  border-color: var(--leadero-brand);
+}
+
+.leadero-root .leadero-checkbox[data-disabled] {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.leadero-root .leadero-checkbox:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--leadero-brand-bg);
+}
+
+/* 勾号：indicator 是 <span>，未选中时不渲染（keepMounted 默认 false）。
+ * 选中时显示白色对勾——用边框拼成 ✓ 形状。 */
+.leadero-root .leadero-checkbox-indicator {
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-3-5);
+  border: solid #fff;
+  border-width: 0 var(--stroke-edge) var(--stroke-edge) 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+  box-sizing: border-box;
+}
+
+/* 半选（indeterminate）：实心方块。 */
+.leadero-root .leadero-checkbox[data-indeterminate] {
+  background: var(--leadero-brand);
+  border-color: var(--leadero-brand);
+}
+.leadero-root .leadero-checkbox[data-indeterminate] .leadero-checkbox-indicator {
+  /* 复用 indicator 占位，但用纯色条覆盖对勾 */
+  width: var(--space-2);
+  height: var(--stroke-edge);
+  border: none;
+  background: #fff;
+  transform: none;
+}
+
+/* ==================== 阶段5：Slider ====================
+ * Base UI Slider 单值滑块结构：
+ *   .leadero-slider (Root, div)
+ *     └ .leadero-slider-control (Control, div) —— 可点击跳转区域
+ *         └ .leadero-slider-track (Track, div) —— 轨道
+ *             ├ .leadero-slider-range (Indicator, div) —— 已填充范围
+ *             └ .leadero-slider-thumb (Thumb, div) —— 滑块按钮（内含隐藏 input）
+ *
+ * 仅定义基础视觉；具体页面可在 .hub-graph-filter-slider 等容器上覆盖宽高。
+ * 注意：原 input[type="range"] 的 ::-webkit-slider-thumb 样式不再命中（thumb
+ * 现在是 div），改用 .leadero-slider-thumb。
+ */
+.leadero-root .leadero-slider {
+  /* Root 容器：默认铺满父级宽度，flex 让 control 撑开 */
+  display: block;
+  width: 100%;
+  /* Base UI 默认 height 自适应 */
+}
+
+.leadero-root .leadero-slider-control {
+  position: relative;
+  height: var(--space-4);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.leadero-root .leadero-slider[data-disabled] .leadero-slider-control {
+  cursor: default;
+}
+
+.leadero-root .leadero-slider-track {
+  position: relative;
+  width: 100%;
+  height: var(--space-0-5);
+  border-radius: var(--radius-sm);
+  background: var(--fill-quinary);
+}
+
+.leadero-root .leadero-slider-range {
+  height: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--leadero-brand);
+}
+
+.leadero-root .leadero-slider-thumb {
+  /* Base UI thumb 默认 absolute 居中定位到当前值；这里只定外观 */
+  box-sizing: border-box;
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: 50%;
+  background: var(--leadero-brand);
+  border: var(--stroke-edge) solid var(--dialog-bg);
+  cursor: grab;
+}
+.leadero-root .leadero-slider-thumb[data-dragging] {
+  cursor: grabbing;
+}
+.leadero-root .leadero-slider[data-disabled] .leadero-slider-thumb {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+.leadero-root .leadero-slider-thumb:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--leadero-brand-bg);
+}
+
+/* ==================== 阶段5：NumberField ====================
+ * Base UI NumberField 的 Root 渲染 div，Input 渲染原生 <input type="number">。
+ * 默认 className .leadero-number-field 提供与 .leadero-form-input 一致的基础
+ * 视觉；消费端透传的既有 className（.leadero-form-input / .hub-settings-form-input）
+ * 会覆盖这些默认值，保持原视觉不变。
+ */
+.leadero-root .leadero-number-field {
+  width: 100%;
+  padding: var(--input-padding);
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-bg);
+  color: var(--input-fg);
+  font-size: var(--text-base);
+  font-family: var(--font-sans);
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.leadero-root .leadero-number-field:focus {
+  border-color: var(--input-focus-border);
+  box-shadow: var(--input-focus-ring);
+}
+.leadero-root .leadero-number-field::placeholder {
+  color: var(--input-placeholder-fg);
+}
+.leadero-root .leadero-number-field:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+

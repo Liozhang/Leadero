@@ -122,6 +122,7 @@
   --z-dropdown: 100;      /* menus, popovers */
   --z-modal: 1000;        /* dialog overlays */
   --z-tooltip: 9999;      /* always on top */
+  --z-topmost: 10000;     /* 最高层：toast、快捷键捕获 modal（必须高于一切含 tooltip） */
 
   /* ── Status / decorative dots ── */
   --dot-sm: 6px;              /* inline confidence dots, status indicators */
