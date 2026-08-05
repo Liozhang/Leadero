@@ -304,6 +304,28 @@ export default function CanvasGraphCanvas({
     // deps: nodes/edges — force simulation restart triggers on topology change
   }, [nodes, edges, sizeRef, setTransform, scheduleRender]);
 
+  // ── 主题切换感知 ──
+  // Canvas 不能像 SVG 那样实时解析 var()，颜色值经 resolveCSSVar 缓存在模块级
+  // cssVarCache 里。宿主 injectThemeVars（hubWindow.js）主题切换时向 iframe
+  // document.head 追加新 <style> 重注入 CSS 变量值——这是 iframe 内唯一可感知
+  // 的信号。监听 head 的 childList，检测到 <style> 追加就清缓存 + 触发重绘，
+  // 让 Canvas 颜色跟随主题（与 SVG 渲染器的实时 var() 解析行为对齐）。
+  useEffect(() => {
+    const observer = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        for (const node of mutation.addedNodes) {
+          if (node && node.nodeName === "STYLE") {
+            invalidateCanvasCssVarCache();
+            setTick((t) => t + 1);
+            return;
+          }
+        }
+      }
+    });
+    observer.observe(document.head, { childList: true });
+    return () => observer.disconnect();
+  }, []);
+
   // ── Canvas 渲染（每 tick/transform/hover 变化时重绘） ──
   void tick; // tick drives re-render
   const { x: tx, y: ty, k } = transform;

@@ -1,15 +1,21 @@
 /**
- * 图谱过滤纯逻辑——把 GraphFilterState 转成 dimmed 节点/边集合。
+ * 图谱过滤纯逻辑——包含两套模型：
  *
- * 设计：过滤不修改数据，只标记哪些节点/边应降低不透明度。被 dim 的节点/边
- * 仍保留在 D3 力模拟中，避免布局跳动；透明度由 UnifiedGraphCanvas 应用。
+ * 1. GraphFilterState（Level 2：显示过滤）——把 filter 转成 dimmed 节点/边集合。
+ *    设计：过滤不修改数据，只标记哪些节点/边应降低不透明度。被 dim 的节点/边
+ *    仍保留在 D3 力模拟中，避免布局跳动；透明度由 UnifiedGraphCanvas 应用。
  *
- * 判定规则：
- * - 节点：AND 组合所有启用条件；不满足任一启用条件 → dimmed。
- *   各条件按 layer 生效（knowledgeType/level 只作用于 concept，entityType 只作用于
- *   cross，yearRange 只作用于 paper），keyword 对所有层生效。
- * - 边：edgeType 不在白名单 OR 任一端点被节点过滤 dim → dimmed。
- *   端点判定避免「两端几乎不可见而中间边仍亮」的断裂感。
+ *    判定规则：
+ *    - 节点：AND 组合所有启用条件；不满足任一启用条件 → dimmed。
+ *      各条件按 layer 生效（knowledgeType/level 只作用于 concept，entityType 只作用于
+ *      cross，yearRange 只作用于 paper），keyword 对所有层生效。
+ *    - 边：edgeType 不在白名单 OR 任一端点被节点过滤 dim → dimmed。
+ *      端点判定避免「两端几乎不可见而中间边仍亮」的断裂感。
+ *
+ * 2. GraphScope（Level 1：数据范围）——控制 fetchData 拉取什么数据。
+ *    scope 变化触发网络请求（brain.getNetwork / citation.buildGraph / ...），
+ *    与 filter 的纯客户端 dim 不同。scope 模型从 ScopeSelector.tsx 迁入此文件，
+ *    与 GraphFilterState 同级管理。
  *
  * 字段值以 unifiedGraphTypes.ts 为准（小写代码值：method/theory/…、L1-L5、
  * researcher/journal/…），显示文案由 GraphFilterDialog 通过 locale 映射，不在此处处理。
@@ -207,4 +213,50 @@ export function getActiveEdgeTypes(
     }
   }
   return result;
+}
+
+// ── 数据范围（Level 1：fetch 时过滤，触发网络请求）──────────────────
+
+/**
+ * 图谱数据范围——控制 fetchData 拉取哪些节点/边。
+ *
+ * 与 GraphFilterState（客户端 dim）的区别：scope 变化触发 hubRequest 重新拉取，
+ * 后端按 scope 参数过滤后返回数据；filter 则在已拉取数据上纯前端 dim。
+ * scope 字段在 GraphFilterDialog 的「数据范围」分区编辑，即时生效（无草稿态）。
+ */
+export interface GraphScope {
+  /** 时间窗口天数；null = 全部 */
+  sinceDays: number | null;
+  /** 集合 ID 白名单（Zotero collection IDs） */
+  collections: number[];
+  /** 文献类型白名单（journalArticle / conferencePaper / preprint / thesis） */
+  itemTypes: string[];
+  /** 标签白名单（Zotero tag names） */
+  tags: string[];
+  /** Leadero 领域白名单 */
+  domains: string[];
+  /** 节点数上限（50-2048） */
+  maxNodes: number;
+}
+
+/** 默认数据范围：30 天、150 节点、无集合/类型/标签过滤 */
+export const DEFAULT_SCOPE: GraphScope = {
+  sinceDays: 30,
+  collections: [],
+  itemTypes: [],
+  tags: [],
+  domains: [],
+  maxNodes: 150,
+};
+
+/** 判断 scope 是否等价于默认（用于漏斗按钮高亮 + Reset 按钮禁用态） */
+export function isDefaultScope(scope: GraphScope): boolean {
+  return (
+    scope.sinceDays === DEFAULT_SCOPE.sinceDays &&
+    scope.collections.length === 0 &&
+    scope.itemTypes.length === 0 &&
+    scope.tags.length === 0 &&
+    scope.domains.length === 0 &&
+    scope.maxNodes === DEFAULT_SCOPE.maxNodes
+  );
 }
