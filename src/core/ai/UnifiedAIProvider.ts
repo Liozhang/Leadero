@@ -24,46 +24,6 @@ import type { AIFeature } from "../../types/config";
 import * as CopilotAuth from "../../core/auth/CopilotAuth";
 import * as CodexAuth from "../../core/auth/CodexAuth";
 
-/**
- * Look up known context window size by model ID prefix.
- * Returns undefined if no match found.
- */
-function lookupContextWindow(modelId: string): number | undefined {
-  const MODEL_CONTEXT_WINDOWS: Array<{ pattern: string; context: number }> = [
-    // OpenAI
-    { pattern: "gpt-4o", context: 128000 },
-    { pattern: "gpt-4o-mini", context: 128000 },
-    { pattern: "gpt-4-turbo", context: 128000 },
-    { pattern: "gpt-4.1", context: 1047576 },
-    { pattern: "o1", context: 200000 },
-    { pattern: "o3", context: 200000 },
-    { pattern: "o4-mini", context: 200000 },
-    // Anthropic
-    { pattern: "claude-opus-4", context: 200000 },
-    { pattern: "claude-sonnet-4", context: 200000 },
-    { pattern: "claude-3-5-sonnet", context: 200000 },
-    { pattern: "claude-3-5-haiku", context: 200000 },
-    { pattern: "claude-3-opus", context: 200000 },
-    // Google
-    { pattern: "gemini-2.5-pro", context: 1048576 },
-    { pattern: "gemini-2.5-flash", context: 1048576 },
-    { pattern: "gemini-2.0-flash", context: 1048576 },
-    { pattern: "gemini-2.0-pro", context: 128000 },
-    // DeepSeek
-    { pattern: "deepseek-chat", context: 64000 },
-    { pattern: "deepseek-reasoner", context: 64000 },
-    // Qwen
-    { pattern: "qwen-max", context: 32768 },
-    { pattern: "qwen-plus", context: 131072 },
-    // GLM
-    { pattern: "glm-4", context: 128000 },
-  ];
-  for (const entry of MODEL_CONTEXT_WINDOWS) {
-    if (modelId.includes(entry.pattern)) return entry.context;
-  }
-  return undefined;
-}
-
 export class UnifiedAIProvider implements IAIProvider {
   readonly id: string;
   readonly name: string;
