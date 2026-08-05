@@ -11,6 +11,7 @@ import { bridgeRequest } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import { PlusIconSvg, PlayIconSvg, TrashIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
+import { Checkbox } from "../ui/baseui/Checkbox";
 
 interface CronJob {
   id: string;
@@ -157,8 +158,7 @@ export function CronManagerPanel(): React.ReactElement {
           {jobs.map((job) => (
             <li key={job.id} className={`hub-cron-item${job.enabled ? "" : " is-disabled"}`}>
               <label className="hub-cron-toggle">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={job.enabled}
                   onChange={() => void handleToggle(job)}
                 />

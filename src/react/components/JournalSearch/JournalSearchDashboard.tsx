@@ -16,6 +16,7 @@ import { handleUiError } from '../../utils/errorHandler';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
+import { Select } from '../ui/baseui/Select';
 import { TabBar } from '../ui/Tab';
 import JournalMetricCard from './JournalMetricCard';
 import JournalListItemView from './JournalListItem';
@@ -200,20 +201,20 @@ export function JournalSearchDashboard(): React.ReactElement {
         <div className="semantic-results-header journal-results-header">
           <span>{getString('journal-results-count', { args: { count: total ?? list.length } })}</span>
           {showSortSelect && (
-            <select
+            <Select
               className="leadero-form-select semantic-sort-select"
               value={sortBy}
-              onChange={e => {
-                setSortBy(e.target.value as JournalSortBy);
+              onChange={(v) => {
+                setSortBy(v as JournalSortBy);
                 // Re-query with new sort (cheap; local enrichment only).
                 void onSearch();
               }}
-              aria-label={getString('journal-sort-label')}
-            >
-              {sortOptions.map(o => (
-                <option key={o.value} value={o.value}>{getString(o.labelKey)}</option>
-              ))}
-            </select>
+              ariaLabel={getString('journal-sort-label')}
+              options={sortOptions.map((o) => ({
+                value: o.value,
+                label: getString(o.labelKey),
+              }))}
+            />
           )}
         </div>
       )}

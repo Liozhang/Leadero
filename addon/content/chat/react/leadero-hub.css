@@ -201,129 +201,6 @@
   background: transparent;
 }
 
-/* Graph toolbar: full-width bar matching sub-tab pattern.
-   Contains layer toggle chips + filter + refresh buttons. */
-/* ==================== ScopeSelector ==================== */
-.leadero-root .hub-graph-scope {
-  padding: var(--space-2) var(--page-content-padding);
-  flex-shrink: 0;
-  /* 无 border-bottom：hub-graph-pane 无 gap，scope 与 layers 紧贴，两者都带
-     border-bottom 会产生双线。分隔线由相邻的 .hub-graph-layers 的 border 承担。 */
-  background: transparent;
-}
-
-.leadero-root .hub-graph-scope-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.leadero-root .hub-graph-scope-label {
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.leadero-root .hub-graph-scope-presets {
-  display: flex;
-  gap: var(--space-1);
-}
-
-.leadero-root .hub-graph-scope-preset {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-.leadero-root .hub-graph-scope-preset:hover {
-  background: var(--fill-secondary);
-}
-
-.leadero-root .hub-graph-scope-preset.is-active {
-  background: var(--leadero-brand);
-  border-color: var(--leadero-brand);
-  color: var(--text-on-accent);
-}
-
-.leadero-root .hub-graph-scope-maxnodes {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.leadero-root .hub-graph-scope-slider {
-  width: 100px;
-  cursor: pointer;
-}
-
-.leadero-root .hub-graph-scope-maxnodes-value {
-  font-size: var(--text-xs);
-  color: var(--text-primary);
-  font-weight: 600;
-  min-width: 2.5em;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.leadero-root .hub-graph-scope-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.leadero-root .hub-graph-scope-toggle:hover {
-  color: var(--text-primary);
-}
-
-.leadero-root .hub-graph-scope-reset {
-  padding: var(--space-1) var(--space-2);
-  border: none;
-  background: transparent;
-  color: var(--leadero-brand);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.leadero-root .hub-graph-scope-reset:hover {
-  text-decoration: underline;
-}
-
-.leadero-root .hub-graph-scope-advanced {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-top: var(--space-2);
-}
-
-.leadero-root .hub-graph-scope-field {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-
-.leadero-root .hub-graph-scope-field > .hub-graph-scope-label {
-  min-width: 80px;
-  padding-top: var(--space-1);
-}
-
-.leadero-root .hub-graph-scope-chips {
-  display: flex;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
-
 .leadero-root .hub-graph-layers {
   display: flex;
   align-items: center;
@@ -1599,6 +1476,53 @@
   gap: var(--space-3);
 }
 
+/* 弹窗内两区分隔：「数据范围」与「显示过滤」。两区各自一组 section，
+   区间用 border-top 分隔，区标签用 uppercase 小字提示分区语义。 */
+.leadero-root .hub-graph-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.leadero-root .hub-graph-filter-group + .hub-graph-filter-group {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--fill-quinary);
+}
+.leadero-root .hub-graph-filter-group-label {
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-tertiary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+}
+
+/* 时间范围预设按钮组（数据范围区） */
+.leadero-root .hub-graph-filter-time-presets {
+  display: flex;
+  gap: var(--space-1);
+}
+.leadero-root .hub-graph-filter-time-preset {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.leadero-root .hub-graph-filter-time-preset:hover {
+  background: var(--fill-secondary);
+}
+.leadero-root .hub-graph-filter-time-preset.is-active {
+  background: var(--leadero-brand);
+  border-color: var(--leadero-brand);
+  color: var(--text-on-accent);
+}
+.leadero-root .hub-graph-filter-time-preset:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
 /* 分节 */
 .leadero-root .hub-graph-filter-section {
   display: flex;
@@ -1626,7 +1550,8 @@
   gap: var(--space-2);
 }
 
-.leadero-root .hub-graph-filter-slider input[type="range"] {
+.leadero-root .hub-graph-filter-slider input[type="range"],
+.leadero-root .hub-graph-filter-slider .leadero-slider {
   flex: 1;
   cursor: pointer;
 }
@@ -2990,7 +2915,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 10000;
+  z-index: var(--z-topmost);
   animation: le-dialog-fade-in var(--transition-fast);
 }
 

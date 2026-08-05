@@ -15,6 +15,7 @@ import { bridgeRequest } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import { PlusIconSvg, CheckIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
+import { Select } from "../ui/baseui/Select";
 
 interface TaskContextItem {
   id: string;
@@ -106,17 +107,18 @@ export function TaskContextPanel(): React.ReactElement {
             onKeyDown={(e) => { if (e.key === "Enter") void handleCreate(); }}
             autoFocus
           />
-          <select
+          <Select
             className="hub-taskcontext-scale"
             value={newScale}
-            onChange={(e) => setNewScale(e.target.value)}
-            title={getString("taskcontext-scale")}
-          >
-            <option value="ephemeral">⚡ {getString("taskcontext-scale-ephemeral")}</option>
-            <option value="short">◯ {getString("taskcontext-scale-short")}</option>
-            <option value="reusable">⟳ {getString("taskcontext-scale-reusable")}</option>
-            <option value="long">◆ {getString("taskcontext-scale-long")}</option>
-          </select>
+            onChange={setNewScale}
+            ariaLabel={getString("taskcontext-scale")}
+            options={[
+              { value: "ephemeral", label: `⚡ ${getString("taskcontext-scale-ephemeral")}` },
+              { value: "short", label: `◯ ${getString("taskcontext-scale-short")}` },
+              { value: "reusable", label: `⟳ ${getString("taskcontext-scale-reusable")}` },
+              { value: "long", label: `◆ ${getString("taskcontext-scale-long")}` },
+            ]}
+          />
           <button
             className="hub-taskcontext-confirm"
             onClick={handleCreate}

@@ -22,6 +22,7 @@ import { Badge } from "../../ui/Badge";
 import { useToast } from "../../ui/Toast";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { PlusIconSvg, TrashIconSvg, RefreshIconSvg, GlobeIconSvg } from "../../../utils/icons";
+import { Select } from "../../ui/baseui/Select";
 
 interface CustomTrackerRow {
   entityId: number;
@@ -164,17 +165,15 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
               </label>
               <label className="hub-settings-form-label">
                 {getString("custom-trackers-field-schedule")}
-                <select
+                <Select
                   className="hub-settings-form-select"
                   value={schedule}
-                  onChange={(e) => setSchedule(e.target.value)}
-                >
-                  {SCHEDULE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {getString(opt.labelKey)}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSchedule}
+                  options={SCHEDULE_OPTIONS.map((opt) => ({
+                    value: opt.value,
+                    label: getString(opt.labelKey),
+                  }))}
+                />
               </label>
             </div>
             <div className="hub-settings-card-actions">

@@ -19,6 +19,7 @@ import { CodeBlock } from './CodeBlock';
 import { MermaidBlock } from './blocks/MermaidBlock';
 import { SvgBlock } from './blocks/SvgBlock';
 import { renderCardInline, CardData } from './cards';
+import { Checkbox } from '../ui/baseui/Checkbox';
 
 // Re-export for backward compatibility (external code may import these from here).
 export { MermaidErrorDisplay, mermaidToolbarLabel } from './mermaidShared';
@@ -39,9 +40,12 @@ export function PreHandler({ children }: any): React.ReactElement {
   return <pre>{children}</pre>;
 }
 
-/** Shared input handler: adds readOnly to checkboxes for display-only */
+/** Shared input handler: renders display-only checkboxes via Base UI Checkbox.
+ *  GFM task list items render as disabled checkboxes (no interaction). */
 export function InputHandler({ checked, disabled, type }: any): React.ReactElement {
-  if (type === 'checkbox') return <input type="checkbox" checked={checked} disabled={disabled} readOnly />;
+  // 显示专用 checkbox（GFM 任务列表）：disabled + no-op onChange。
+  // Base UI Checkbox 是受控组件需要 onChange，但 disabled 已阻止交互，no-op 永不触发。
+  if (type === 'checkbox') return <Checkbox checked={!!checked} disabled={disabled ?? true} onChange={() => {}} />;
   return <input type={type} checked={checked} disabled={disabled} />;
 }
 

@@ -4,6 +4,7 @@ import { toErrorMessage } from '../../../utils/error';
 import { brainRequest } from '../shared';
 import { useToast } from '../../ui/Toast';
 import Button from '../../ui/Button';
+import { Select } from '../../ui/baseui/Select';
 
 interface Inquiry {
   id: number;
@@ -58,20 +59,18 @@ export function LensInquirySelector({
 
   return (
     <div className="lens-inquiry-selector">
-      <select
+      <Select
         className="lens-inquiry-select"
-        value={selectedId ?? ''}
-        onChange={(e) =>
-          onSelect(e.target.value ? Number(e.target.value) : null)
-        }
-      >
-        <option value="">{getString('lens-empty-no-inquiry')}</option>
-        {inquiries.map((i) => (
-          <option key={i.id} value={i.id}>
-            #{i.id} · {i.question}
-          </option>
-        ))}
-      </select>
+        value={selectedId != null ? String(selectedId) : ''}
+        onChange={(v) => onSelect(v ? Number(v) : null)}
+        options={[
+          { value: '', label: getString('lens-empty-no-inquiry') },
+          ...inquiries.map((i) => ({
+            value: String(i.id),
+            label: `#${i.id} · ${i.question}`,
+          })),
+        ]}
+      />
       {creating ? (
         <div className="lens-inquiry-create-inline">
           <input

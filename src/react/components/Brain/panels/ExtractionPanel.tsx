@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getString } from '../../../utils/locale';
 import Button from '../../ui/Button';
 import ErrorBanner from '../../ui/ErrorBanner';
+import { Checkbox } from '../../ui/baseui/Checkbox';
 import {
   PlayFillIconSvg, StopCircleIconSvg,
 } from '../../../utils/icons';
@@ -182,8 +183,7 @@ export function ExtractionPanel({
           ) : (
             collections.map(c => (
               <label key={c.id} className={`leadero-brain-extraction-collection-item ${selectedIds.has(c.id) ? 'selected' : ''}`}>
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={selectedIds.has(c.id)}
                   onChange={() => toggleCollection(c.id)}
                   disabled={isRunning}

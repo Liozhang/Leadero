@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { toErrorMessage } from "../../../utils/error";
-import { useDialogFocus } from "../../../hooks/useDialogFocus";
+import { Dialog } from "../../ui/baseui/Dialog";
+import { Select } from "../../ui/baseui/Select";
+import { Checkbox } from "../../ui/baseui/Checkbox";
 import { SearchableSelect } from "../../ui/SearchableSelect";
 import Button from "../../ui/Button";
 import ConfirmButton from "../../ui/ConfirmButton";
@@ -54,8 +56,7 @@ export function BrainConceptsTab(): React.ReactElement {
   const [showHidden, setShowHidden] = useState(false);
   const [detailTarget, setDetailTarget] = useState<any>(null);
   const [detailData, setDetailData] = useState<any>(null);
-  // 详情弹窗焦点管理（移入/Tab 陷阱/还原）
-  const detailDialogRef = useDialogFocus<HTMLDivElement>(!!detailTarget);
+  // 详情弹窗焦点管理由 Base UI Dialog modal 接管（focus trap + restore + Escape）。
   const [detailLoading, setDetailLoading] = useState(false);
   // 批量操作 loading + 错误反馈（原本静默吞错，用户不知道失败）
   const [actionLoading, setActionLoading] = useState(false);
@@ -273,21 +274,18 @@ export function BrainConceptsTab(): React.ReactElement {
             setPage(1);
           }}
         />
-        <select
+        <Select
           className="leadero-brain-filter-select"
           value={domain}
-          onChange={(e) => {
-            setDomain(e.target.value);
+          onChange={(v) => {
+            setDomain(v);
             setPage(1);
           }}
-        >
-          <option value="">{getString("brain-all-domains")}</option>
-          {domains.map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: getString("brain-all-domains") },
+            ...domains.map((d) => ({ value: d, label: d })),
+          ]}
+        />
         <SearchableSelect
           options={processedItems.map((item) => ({
             id: item.id,
@@ -330,11 +328,10 @@ export function BrainConceptsTab(): React.ReactElement {
           ariaLabel={getString("brain-view-card")}
         />
         <label className="leadero-brain-checkbox-label leadero-brain-show-hidden-toggle">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={showHidden}
-            onChange={(e) => {
-              setShowHidden(e.target.checked);
+            onChange={(v) => {
+              setShowHidden(v);
               setPage(1);
             }}
           />
@@ -344,8 +341,7 @@ export function BrainConceptsTab(): React.ReactElement {
       {selected.size > 0 && (
         <div className="leadero-brain-cm-toolbar">
           <label className="leadero-brain-checkbox-label">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={selected.size === items.length && items.length > 0}
               onChange={toggleAll}
             />
@@ -414,8 +410,7 @@ export function BrainConceptsTab(): React.ReactElement {
                 className="leadero-brain-insights-close"
                 onClick={(e) => e.stopPropagation()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={selected.has(c.id)}
                   onChange={() => toggleSelect(c.id)}
                 />
@@ -486,8 +481,7 @@ export function BrainConceptsTab(): React.ReactElement {
         <>
           <div className="leadero-brain-cm-header">
             <span className="cmh-check">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={selected.size === items.length && items.length > 0}
                 onChange={toggleAll}
               />
@@ -512,8 +506,7 @@ export function BrainConceptsTab(): React.ReactElement {
                   }
                 }}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={selected.has(c.id)}
                   onChange={() => toggleSelect(c.id)}
                   onClick={(e) => e.stopPropagation()}
@@ -564,21 +557,19 @@ export function BrainConceptsTab(): React.ReactElement {
 
       {/* ── Concept Detail Dialog ── */}
       {detailTarget && (
-        <div
-          className="leadero-dialog-overlay"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) {
+        <Dialog
+          open
+          onOpenChange={(next) => {
+            if (!next) {
               setDetailTarget(null);
               setDetailData(null);
             }
           }}
+          modal
         >
-          <div
-            ref={detailDialogRef}
-            className="leadero-dialog leadero-brain-detail-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label={detailTarget.concept}
+          <Dialog.Content
+            className="leadero-brain-detail-dialog"
+            ariaLabel={detailTarget.concept}
           >
             <div className="leadero-brain-row-between">
               <h3 className="leadero-brain-flex-1">{detailTarget.concept}</h3>
@@ -708,8 +699,8 @@ export function BrainConceptsTab(): React.ReactElement {
                 <EmptyState desc={getString("brain-detail-no-relations")} />
               )
             )}
-          </div>
-        </div>
+          </Dialog.Content>
+        </Dialog>
       )}
     </>
   );

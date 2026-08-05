@@ -24,6 +24,8 @@ import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
 import { Toggle } from "../../ui/Toggle";
+import { Select } from "../../ui/baseui/Select";
+import { NumberField as BaseNumberField } from "../../ui/baseui/NumberField";
 import { useSettingsSearch } from "./SettingsSearch";
 
 /** 可用的写入 case（对应 HubPrefWriter 的不同副作用路径）。 */
@@ -160,15 +162,14 @@ export function NumberField({
           <span className="hub-settings-form-desc">{getString(descKey)}</span>
         )}
       </span>
-      <input
+      <BaseNumberField
         className="hub-settings-form-input hub-settings-form-input--sm"
-        type="number"
-        value={draft}
+        value={draft === "" ? null : Number(draft)}
         min={min}
         max={max}
         step={step}
         disabled={disabled}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(v) => setDraft(v == null ? "" : String(v))}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
@@ -331,18 +332,14 @@ export function SelectField({
   return (
     <label className={`hub-settings-form-row${disabled ? " is-disabled" : ""}`}>
       <span className="hub-settings-form-label">{highlight(label)}</span>
-      <select
+      <Select
         className="hub-settings-form-select"
+        options={options}
         value={value ?? defaultValue}
         disabled={disabled}
-        onChange={(e) => write(prefKey, e.target.value)}
-      >
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
+        ariaLabel={label}
+        onChange={(v) => write(prefKey, v)}
+      />
     </label>
   );
 }

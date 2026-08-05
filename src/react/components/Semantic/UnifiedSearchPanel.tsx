@@ -22,6 +22,8 @@ import { getString } from "../../utils/locale";
 import Button from "../ui/Button";
 import ConfirmButton from "../ui/ConfirmButton";
 import EmptyState from "../ui/EmptyState";
+import { Select } from "../ui/baseui/Select";
+import { Checkbox } from "../ui/baseui/Checkbox";
 import { TabBar } from "../ui/Tab";
 import { SemanticSearchState } from "./useSemanticSearchState";
 import ResultItem from "./ResultItem";
@@ -159,27 +161,22 @@ export function UnifiedSearchPanel({
       {showSearchScope && (
         <div className="semantic-scope-row">
           <label className="semantic-scope-label">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={s.useFullText}
-              onChange={(e) => s.setUseFullText(e.target.checked)}
+              onChange={(v) => s.setUseFullText(v)}
             />
             {getString("semantic-scope-fulltext")}
           </label>
           {s.useFullText && (
-            <select
+            <Select
               className="leadero-form-select semantic-section-select"
               value={s.sectionCategory ?? ""}
-              onChange={(e) =>
-                s.setSectionCategory(e.target.value || undefined)
-              }
-            >
-              {SECTION_OPTIONS.map((o) => (
-                <option key={o.value ?? "any"} value={o.value ?? ""}>
-                  {getString(o.labelKey)}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => s.setSectionCategory(v || undefined)}
+              options={SECTION_OPTIONS.map((o) => ({
+                value: o.value ?? "",
+                label: getString(o.labelKey),
+              }))}
+            />
           )}
         </div>
       )}
@@ -240,20 +237,19 @@ export function UnifiedSearchPanel({
         <div className="semantic-results-header">
           <span>{s.resultsHeader}</span>
           {s.searchResults.length > 1 && (
-            <select
+            <Select
               className="leadero-form-select semantic-sort-select"
               value={sortBy}
-              onChange={(e) =>
-                setSortBy(e.target.value as "relevance" | "date" | "title")
+              onChange={(v) =>
+                setSortBy(v as "relevance" | "date" | "title")
               }
-              aria-label={getString("semantic-sort-label")}
-            >
-              <option value="relevance">
-                {getString("semantic-sort-relevance")}
-              </option>
-              <option value="date">{getString("semantic-sort-date")}</option>
-              <option value="title">{getString("semantic-sort-title")}</option>
-            </select>
+              ariaLabel={getString("semantic-sort-label")}
+              options={[
+                { value: "relevance", label: getString("semantic-sort-relevance") },
+                { value: "date", label: getString("semantic-sort-date") },
+                { value: "title", label: getString("semantic-sort-title") },
+              ]}
+            />
           )}
         </div>
       )}

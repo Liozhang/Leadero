@@ -942,7 +942,7 @@
   position: fixed;
   top: var(--space-4);
   right: var(--space-4);
-  z-index: 10000;
+  z-index: var(--z-topmost);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

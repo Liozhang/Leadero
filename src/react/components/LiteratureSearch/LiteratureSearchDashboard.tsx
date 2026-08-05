@@ -12,6 +12,9 @@ import { toErrorMessage } from "../../utils/error";
 import { Icon } from "../../utils/icons";
 import { semanticRequest } from "../../utils/semanticBridge";
 import Button from "../ui/Button";
+import { Select } from "../ui/baseui/Select";
+import { Checkbox } from "../ui/baseui/Checkbox";
+import { NumberField } from "../ui/baseui/NumberField";
 import ErrorBanner from "../ui/ErrorBanner";
 import EmptyState from "../ui/EmptyState";
 import { useConfirm } from "../ui/ConfirmDialog";
@@ -476,32 +479,27 @@ export function LiteratureSearchDashboard(): React.ReactElement {
               <label className="leadero-form-label">
                 {getString("lit-sort")}
               </label>
-              <select
+              <Select
                 className="leadero-form-select"
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-              >
-                {SORT_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {getString(o.labelKey)}
-                  </option>
-                ))}
-              </select>
+                onChange={setSortBy}
+                options={SORT_OPTIONS.map((o) => ({
+                  value: o.value,
+                  label: getString(o.labelKey),
+                }))}
+              />
             </div>
             <div className="lit-filter-group">
               <label className="leadero-form-label">
                 {getString("lit-max-results")}
               </label>
-              <input
+              <NumberField
                 className="leadero-form-input"
-                type="number"
                 min={1}
                 max={50}
                 value={maxResults}
-                onChange={(e) =>
-                  setMaxResults(
-                    Math.max(1, Math.min(50, parseInt(e.target.value) || 20)),
-                  )
+                onChange={(v) =>
+                  setMaxResults(Math.max(1, Math.min(50, v ?? 20)))
                 }
               />
             </div>
@@ -589,8 +587,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                 className={`lit-result-card ${isSelected ? "selected" : ""} ${isImported ? "imported" : ""}`}
               >
                 <div className="lit-result-main">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     className="lit-result-checkbox"
                     checked={isSelected}
                     onChange={() => toggleSelect(key)}

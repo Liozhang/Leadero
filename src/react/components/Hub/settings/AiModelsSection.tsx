@@ -30,6 +30,7 @@ import { Toggle } from "../../ui/Toggle";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
 import { NumberField } from "./PrefFields";
+import { NumberField as BaseNumberField } from "../../ui/baseui/NumberField";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import {
   ArrowLeftIconSvg,
@@ -40,6 +41,7 @@ import {
   CheckIconSvg,
 } from "./icons";
 import { ApiKeyInput } from "./ApiKeyInput";
+import { Select } from "../../ui/baseui/Select";
 
 interface ProviderRow {
   id: string;
@@ -191,15 +193,14 @@ function ModelDetailPage({
             <span className="hub-settings-form-label">
               {getString("pref-model-temperature-label")}
             </span>
-            <input
+            <BaseNumberField
               className="hub-settings-form-input"
-              type="number"
               min={0}
               max={2}
               step={0.1}
               value={draft.temperature}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, temperature: Number(e.target.value) }))
+              onChange={(v) =>
+                setDraft((d) => ({ ...d, temperature: v ?? 0 }))
               }
               onBlur={() => commitField("temperature", draft.temperature)}
             />
@@ -209,17 +210,16 @@ function ModelDetailPage({
             <span className="hub-settings-form-label">
               {getString("pref-model-contextwindow-label")}
             </span>
-            <input
+            <BaseNumberField
               className="hub-settings-form-input"
-              type="number"
               min={1024}
               max={2000000}
               step={1024}
               value={draft.contextWindow}
-              onChange={(e) =>
+              onChange={(v) =>
                 setDraft((d) => ({
                   ...d,
-                  contextWindow: Number(e.target.value),
+                  contextWindow: v ?? 0,
                 }))
               }
               onBlur={() => commitField("contextWindow", draft.contextWindow)}
@@ -230,19 +230,17 @@ function ModelDetailPage({
             <span className="hub-settings-form-label">
               {getString("pref-model-maxoutput-label")}
             </span>
-            <input
+            <BaseNumberField
               className="hub-settings-form-input"
-              type="number"
               min={1}
               max={1000000}
               step={1}
-              value={draft.maxOutputTokens ?? ""}
+              value={draft.maxOutputTokens ?? null}
               placeholder="auto"
-              onChange={(e) => {
-                const v = e.target.value.trim();
+              onChange={(v) => {
                 setDraft((d) => ({
                   ...d,
-                  maxOutputTokens: v ? Number(v) : undefined,
+                  maxOutputTokens: v,
                 }));
               }}
               onBlur={() =>
@@ -808,18 +806,12 @@ export function AiModelsSection({
                   <span className="hub-settings-form-label">
                     {getString(FEATURE_LABEL_KEY[feature])}
                   </span>
-                  <select
+                  <Select
                     className="hub-settings-form-select"
                     value={currentValue}
-                    onChange={(e) => setFeatureModel(feature, e.target.value)}
-                  >
-                    <option value="">—</option>
-                    {options.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => setFeatureModel(feature, v)}
+                    options={[{ value: "", label: "—" }, ...options]}
+                  />
                 </label>
               );
             })}

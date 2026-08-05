@@ -28,7 +28,7 @@ import type { HubFunc } from './hubTypes';
 import { paletteCommands } from './hubCommands';
 import type { HubCommand, HubCommandGroupKey } from './hubCommands';
 import { getString } from '../../utils/locale';
-import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { Dialog } from '../ui/baseui/Dialog';
 
 interface PaletteApi {
   open: () => void;
@@ -120,7 +120,6 @@ function CommandPaletteOverlay({
   onSelect,
   onClose,
 }: CommandPaletteOverlayProps): React.ReactElement {
-  const dialogEl = useDialogFocus<HTMLDivElement>(true);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const onSelectRef = useRef(onSelect);
@@ -159,12 +158,15 @@ function CommandPaletteOverlay({
     setFocusedIndex(0);
   }, [query]);
 
-  // 聚焦 input（useDialogFocus 会聚焦第一个可聚焦元素，即 input）
+  // 聚焦 input（Base UI Dialog modal 会自动聚焦首个可聚焦元素，
+  // 但命令面板要求焦点落在 input 而非首个按钮，故显式聚焦兜底）。
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
-  // 键盘导航：ArrowUp/Down/Enter/Escape（镜像 SlashMenu capture-phase）
+  // 列表键盘导航：ArrowUp/Down/Enter（Escape 由 Base UI Dialog modal 接管，
+  // 自动触发 onOpenChange(false) → onClose）。
+  // 用 capture 阶段监听，确保在 Base UI focus trap 之前拿到事件。
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       const items = filtered;
@@ -188,16 +190,11 @@ function CommandPaletteOverlay({
             onSelectRef.current(items[focusedRef.current].cmd.func);
           }
           break;
-        case 'Escape':
-          e.preventDefault();
-          e.stopPropagation();
-          onClose();
-          break;
       }
     }
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [filtered, onClose]);
+  }, [filtered]);
 
   // 焦点项滚入视口
   useEffect(() => {
@@ -220,17 +217,18 @@ function CommandPaletteOverlay({
       .filter((g) => g.items.length > 0);
   }, [filtered, groups]);
 
+  // Base UI Dialog modal：open=true 时自动 focus trap + scroll lock + Escape 关闭。
+  // onOpenChange(false) 即 onClose（Escape / 点击 Backdrop 均触发）。
+  const handleOpenChange = useCallback((nextOpen: boolean) => {
+    if (!nextOpen) onClose();
+  }, [onClose]);
+
   return (
-    <div
-      className="leadero-dialog-overlay hub-palette-overlay"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div
-        ref={dialogEl}
+    <Dialog open onOpenChange={handleOpenChange} modal>
+      <Dialog.Content
         className="hub-command-palette"
-        role="dialog"
-        aria-modal="true"
-        aria-label={getString('hub-palette-aria-label')}
+        overlayClassName="hub-palette-overlay"
+        ariaLabel={getString('hub-palette-aria-label')}
       >
         <div className="hub-palette-input-row">
           <input
@@ -288,7 +286,7 @@ function CommandPaletteOverlay({
           <kbd className="hub-palette-kbd">esc</kbd>
           <span>{getString('common-cancel')}</span>
         </div>
-      </div>
-    </div>
+      </Dialog.Content>
+    </Dialog>
   );
 }

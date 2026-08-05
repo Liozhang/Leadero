@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import Button from "../../ui/Button";
+import { Select } from "../../ui/baseui/Select";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
 import {
   brainRequest,
@@ -187,18 +188,15 @@ export function BrainInsightsTab(): React.ReactElement {
       {/* ── Concepts Browser Mode ── */}
       <div className="leadero-brain-controls-row">
         {domains.length > 0 && (
-          <select
+          <Select
             className="leadero-brain-filter-select"
             value={selectedDomain}
-            onChange={(e) => setSelectedDomain(e.target.value)}
-          >
-            <option value="">{getString("brain-all-domains")}</option>
-            {domains.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedDomain}
+            options={[
+              { value: "", label: getString("brain-all-domains") },
+              ...domains.map((d) => ({ value: d, label: d })),
+            ]}
+          />
         )}
         <div className="leadero-brain-view-toggle">
           <button

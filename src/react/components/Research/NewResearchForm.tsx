@@ -9,6 +9,7 @@ import { getString } from '../../utils/locale';
 import { researchRequest } from './researchRequest';
 import type { ResearchConfig } from '../../../core/research/types';
 import Button from '../ui/Button';
+import { Select } from '../ui/baseui/Select';
 import TagInput from '../ui/TagInput';
 
 interface NewResearchFormProps {
@@ -146,16 +147,15 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
       {collections.length > 0 && (
         <div className="research-dash-form-group research-dash-form-group-spaced">
           <label className="leadero-form-label research-dash-form-label">{getString('research-form-collection')}</label>
-          <select
+          <Select
             className="leadero-form-select"
-            value={collectionId ?? ''}
-            onChange={e => setCollectionId(e.target.value ? Number(e.target.value) : undefined)}
-          >
-            <option value="">{getString('research-form-collection-all')}</option>
-            {collections.map(c => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
+            value={collectionId != null ? String(collectionId) : ''}
+            onChange={(v) => setCollectionId(v ? Number(v) : undefined)}
+            options={[
+              { value: '', label: getString('research-form-collection-all') },
+              ...collections.map((c) => ({ value: String(c.id), label: c.name })),
+            ]}
+          />
         </div>
       )}
 

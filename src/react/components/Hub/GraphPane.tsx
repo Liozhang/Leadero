@@ -28,13 +28,15 @@ import { Icon } from "../../utils/icons";
 import UnifiedGraphCanvas from "./graph/UnifiedGraphCanvas";
 import CanvasGraphCanvas from "./graph/CanvasGraphCanvas";
 import { CANVAS_SWITCH_THRESHOLD } from "./graph/IGraphRenderer";
-import { ScopeSelector, DEFAULT_SCOPE, type GraphScope } from "./graph/ScopeSelector";
 import { GraphFilterDialog } from "./graph/GraphFilterDialog";
 import {
   applyGraphFilter,
   DEFAULT_FILTER,
   isDefaultFilter,
   type GraphFilterState,
+  DEFAULT_SCOPE,
+  isDefaultScope,
+  type GraphScope,
 } from "./graph/graphFilter";
 import EmptyState from "../ui/EmptyState";
 import ErrorBanner from "../ui/ErrorBanner";
@@ -43,7 +45,7 @@ import { Chip } from "../ui/Chip";
 import { SidebarPane } from "../ui/SidebarPane";
 import { DetailPanel } from "../ui/DetailPanel";
 import { useToast } from "../ui/Toast";
-import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { MenuDropdown, type MenuItemConfig } from "../ui/baseui/Menu";
 import {
   brainToUnified,
   paperToUnified,
@@ -212,11 +214,6 @@ export function GraphPane({
   // 选中节点 id；切换图层/重拉数据后清空（旧 id 可能已不在新图里）。
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [layerErrors, setLayerErrors] = useState<string[]>([]);
-  // ContextMenu (for the "more actions" button in the detail panel)
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(
-    null,
-  );
 
   // Request ID guard：快速 toggle 图层时，旧请求返回不覆盖新数据、
   // 旧请求的 finally 不清掉新请求的 loading。
@@ -415,10 +412,10 @@ export function GraphPane({
     [activeLayers],
   );
 
-  // ContextMenu items (4 secondary actions)
-  const menuItems = useMemo<ContextMenuItem[]>(() => {
+  // Menu items (4 secondary actions) —— 声明式 MenuDropdown 驱动，无需手写 open/pos state。
+  const menuItems = useMemo<MenuItemConfig[]>(() => {
     if (!selectedNode) return [];
-    const items: ContextMenuItem[] = [];
+    const items: MenuItemConfig[] = [];
     if (selectedNode.layer === "concept") {
       items.push({
         label: getString("hub-flow-cross-entities"),
@@ -459,12 +456,6 @@ export function GraphPane({
     return items;
   }, [selectedNode, onSwitchFunc, toast]);
 
-  const handleMenuOpen = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setMenuPos({ top: rect.bottom + 4, left: rect.left });
-    setMenuOpen(true);
-  };
-
   const toggleLayer = useCallback((layer: GraphLayer) => {
     setActiveLayers((prev) => {
       // 至少保留 1 层：该层是激活态且是唯一激活层时，不允许关。
@@ -487,13 +478,6 @@ export function GraphPane({
 
   return (
     <div className="hub-graph-pane">
-      {/* 数据范围选择器（Level 1 scope filter） */}
-      <ScopeSelector
-        scope={scope}
-        onScopeChange={setScope}
-        loading={loading}
-      />
-
       {/* 图层 toggle — Chip 组件（Phase 2e 统一） */}
       <div
         className="hub-graph-layers"
@@ -520,7 +504,7 @@ export function GraphPane({
         })}
         <button
           type="button"
-          className={`hub-graph-filter-btn${!isDefaultFilter(filter) ? " has-filter" : ""}`}
+          className={`hub-graph-filter-btn${!isDefaultFilter(filter) || !isDefaultScope(scope) ? " has-filter" : ""}`}
           aria-label={getString("hub-graph-filter-title")}
           title={getString("hub-graph-filter-title")}
           aria-pressed={filterDialogOpen}
@@ -626,7 +610,7 @@ export function GraphPane({
               {getString("hub-graph-loading")}
             </div>
           )}
-          {!loading && (
+          {!loading && !isEmpty && (
             data.nodes.length > CANVAS_SWITCH_THRESHOLD ? (
               <CanvasGraphCanvas
                 data={data}
@@ -730,22 +714,19 @@ export function GraphPane({
                     {getString("hub-flow-related-papers")}
                   </Button>
                 )}
-                <Button
-                  variant="subtle"
-                  size="icon"
-                  onClick={handleMenuOpen}
-                  aria-label={getString("hub-flow-more")}
-                  title={getString("hub-flow-more")}
-                >
-                  <Icon name="moreHorizontal" size={14} />
-                </Button>
-                {menuOpen && menuPos && (
-                  <ContextMenu
-                    items={menuItems}
-                    position={menuPos}
-                    onClose={() => setMenuOpen(false)}
-                  />
-                )}
+                <MenuDropdown
+                  trigger={
+                    <Button
+                      variant="subtle"
+                      size="icon"
+                      aria-label={getString("hub-flow-more")}
+                      title={getString("hub-flow-more")}
+                    >
+                      <Icon name="moreHorizontal" size={14} />
+                    </Button>
+                  }
+                  items={menuItems}
+                />
               </>
             )
           }
@@ -787,6 +768,9 @@ export function GraphPane({
         activeLayers={activeLayers}
         filter={filter}
         onFilterChange={setFilter}
+        scope={scope}
+        onScopeChange={setScope}
+        loading={loading}
         onClose={() => setFilterDialogOpen(false)}
       />
     </div>
