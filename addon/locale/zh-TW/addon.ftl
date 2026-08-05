@@ -338,7 +338,6 @@ cron-preset-monthly-cleanup-name = 每月庫整理
 cron-preset-monthly-cleanup-desc = 每月1號檢查未分類文獻和空筆記
 cron-preset-daily-note-review-name = 每日筆記回顧
 cron-preset-daily-note-review-desc = 每天早上回顧最近的筆記，生成知識連接
-cron-run-now = 立即運行
 cron-reset = 恢復默認
 
 # Context Pane
@@ -2850,10 +2849,6 @@ hub-home-focus-stale = 需要重新挖掘的領域
 hub-home-focus-runs = 正在進行的研究
 hub-home-focus-concepts = 本週新增概念
 hub-home-load-error = 載入首頁統計失敗。
-hub-nav-section-workspace = 工作區
-hub-nav-section-discover = 發現
-hub-nav-section-work = 工作
-hub-nav-section-library = 文獻庫
 hub-nav-mode-review = 回顧
 hub-nav-mode-discover = 探索
 hub-nav-mode-work = 行動
@@ -2869,7 +2864,7 @@ hub-tab-graph = 圖譜
 hub-tab-search = 搜尋
 hub-tab-research = 研究
 hub-tab-following = 關注
-hub-tab-chat = 對話
+hub-tab-workspace = 工作區
 dashboard-title = 視覺化
 dashboard-empty-hint = 當 AI 使用工具（檢索、概念抽取、摘要）時，相關視覺化會顯示在這裡。
 dashboard-no-data = 沒有可顯示的資料。

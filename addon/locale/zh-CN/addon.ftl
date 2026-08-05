@@ -341,7 +341,6 @@ cron-preset-monthly-cleanup-name = 每月库整理
 cron-preset-monthly-cleanup-desc = 每月1号检查未分类文献和空笔记
 cron-preset-daily-note-review-name = 每日笔记回顾
 cron-preset-daily-note-review-desc = 每天早上回顾最近的笔记，生成知识连接
-cron-run-now = 立即运行
 cron-reset = 恢复默认
 
 # Context Pane
@@ -2863,10 +2862,6 @@ hub-home-focus-stale = 需要重新挖掘的领域
 hub-home-focus-runs = 正在进行的研究
 hub-home-focus-concepts = 本周新增概念
 hub-home-load-error = 加载主页统计失败。
-hub-nav-section-workspace = 工作区
-hub-nav-section-discover = 发现
-hub-nav-section-work = 工作
-hub-nav-section-library = 文献库
 hub-nav-mode-review = 回顾
 hub-nav-mode-discover = 探索
 hub-nav-mode-work = 行动
@@ -2882,7 +2877,7 @@ hub-tab-graph = 图谱
 hub-tab-search = 搜索
 hub-tab-research = 研究
 hub-tab-following = 关注
-hub-tab-chat = 对话
+hub-tab-workspace = 工作区
 dashboard-title = 可视化
 dashboard-empty-hint = 当 AI 使用工具（检索、概念抽取、摘要）时，相关可视化会显示在这里。
 dashboard-no-data = 没有可显示的数据。

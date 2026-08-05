@@ -68,7 +68,11 @@ async function onNotify(
 }
 
 async function onShortcuts(type: string) {
-  await handleShortcut(type);
+  try {
+    await handleShortcut(type);
+  } catch (e: any) {
+    Zotero.debug(`[Leadero] Shortcut error [${type}]: ${e}`);
+  }
 }
 
 // Export hooks object for addon
