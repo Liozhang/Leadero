@@ -2932,6 +2932,7 @@ hub-graph-info-no-related = No related nodes
 hub-graph-info-no-recent = No nodes yet
 hub-graph-info-close = Close
 hub-flow-more = More actions
+hub-tab-automation = Automation
 hub-tab-stats = Stats
 hub-tab-brain = Knowledge
 hub-tab-settings = Settings

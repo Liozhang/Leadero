@@ -25,6 +25,7 @@ import {
   BarChartIconSvg,
   SettingsIconSvg,
   SparklesIconSvg,
+  BoltIconSvg,
 } from '../../utils/icons';
 
 type IconType = React.ComponentType<React.SVGProps<SVGSVGElement>>;
@@ -58,6 +59,7 @@ export const HUB_COMMANDS: HubCommand[] = [
   { func: 'research', labelKey: 'hub-tab-research', icon: FlaskIconSvg, groupKey: 'hub-nav-mode-work' },
   { func: 'following', labelKey: 'hub-tab-following', icon: RssIconSvg, groupKey: 'hub-nav-mode-work' },
   { func: 'workspace', labelKey: 'hub-tab-workspace', icon: SparklesIconSvg, groupKey: 'hub-nav-mode-work' },
+  { func: 'automation', labelKey: 'hub-tab-automation', icon: BoltIconSvg, groupKey: 'hub-nav-mode-work' },
   // 设置：底部独立区（无分组标题）
   { func: 'settings', labelKey: 'hub-tab-settings', icon: SettingsIconSvg },
 ];

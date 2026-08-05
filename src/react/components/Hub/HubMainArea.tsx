@@ -7,6 +7,7 @@ import { FollowingPane } from "./FollowingPane";
 import { BrainPane } from "./BrainPane";
 import { HomePane } from "./HomePane";
 import { SettingsPane } from "./SettingsPane";
+import { AutomationPane } from "./AutomationPane";
 import { Workspace } from "./Workspace";
 import ErrorBoundary from "../ui/ErrorBoundary";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
@@ -83,6 +84,11 @@ export function HubMainArea({
           slot(
             func === "workspace",
             <Workspace />,
+          )}
+        {mounted.has("automation") &&
+          slot(
+            func === "automation",
+            <AutomationPane isActive={func === "automation"} />,
           )}
         {mounted.has("settings") &&
           slot(

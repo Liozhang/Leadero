@@ -1159,6 +1159,7 @@ export type FluentMessageId =
   | 'hub-sidebar-expand'
   | 'hub-sidebar-task'
   | 'hub-sidebar-topic'
+  | 'hub-tab-automation'
   | 'hub-tab-brain'
   | 'hub-tab-following'
   | 'hub-tab-graph'

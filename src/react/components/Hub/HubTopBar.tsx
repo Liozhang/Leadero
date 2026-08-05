@@ -29,6 +29,7 @@ const CRUMB_LABEL: Record<HubFunc, FluentMessageId> = {
   stats: 'hub-tab-stats',
   settings: 'hub-tab-settings',
   workspace: 'hub-tab-workspace',
+  automation: 'hub-tab-automation',
 };
 
 export interface HubTopBarProps {

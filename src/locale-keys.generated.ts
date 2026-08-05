@@ -1159,6 +1159,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "hub-sidebar-expand",
   "hub-sidebar-task",
   "hub-sidebar-topic",
+  "hub-tab-automation",
   "hub-tab-brain",
   "hub-tab-following",
   "hub-tab-graph",

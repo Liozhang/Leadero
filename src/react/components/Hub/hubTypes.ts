@@ -9,7 +9,7 @@
  */
 
 export type HubFunc =
-  | 'home' | 'graph' | 'search' | 'research' | 'following' | 'stats' | 'brain' | 'settings' | 'workspace';
+  | 'home' | 'graph' | 'search' | 'research' | 'following' | 'stats' | 'brain' | 'automation' | 'settings' | 'workspace';
 
 /** 左栏 pane 类型；null = 该功能区无左栏（搜索/统计），主窗全宽 */
 export type SidebarPane = 'task' | null;
@@ -27,6 +27,7 @@ export const HUB_FUNCS: Record<HubFunc, FuncConfig> = {
   search:   { sidebar: null     },
   stats:    { sidebar: null     },
   brain:    { sidebar: null     },
+  automation: { sidebar: null },
   settings: { sidebar: null     },
   workspace: { sidebar: null     },
 };

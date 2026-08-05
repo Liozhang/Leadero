@@ -39,8 +39,6 @@ import { AutoAnalysisSection } from "./settings/AutoAnalysisSection";
 import { AutoScanSection } from "./settings/AutoScanSection";
 import { AutoActionsSection } from "./settings/AutoActionsSection";
 import { BrainSection } from "./settings/BrainSection";
-import { CronSection } from "./settings/CronSection";
-import { CustomTrackersSection } from "./settings/CustomTrackersSection";
 import { HooksSection } from "./settings/HooksSection";
 import { PromptTemplatesSection } from "./settings/PromptTemplatesSection";
 import { ToolsSection } from "./settings/ToolsSection";
@@ -91,8 +89,6 @@ export type SettingsCategoryId =
   | "auto-scan"
   | "auto-actions"
   | "brain"
-  | "cron"
-  | "custom-trackers"
   | "hooks"
   | "prompt-templates"
   | "tools"
@@ -181,12 +177,6 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
         id: "brain",
         labelKey: "hub-settings-section-brain",
         icon: BrainIconSvg,
-      },
-      { id: "cron", labelKey: "hub-settings-section-cron", icon: ClockIconSvg },
-      {
-        id: "custom-trackers",
-        labelKey: "hub-settings-section-custom-trackers",
-        icon: EyeIconSvg,
       },
       {
         id: "hooks",
@@ -295,8 +285,6 @@ const SECTION_RENDERERS: {
   { id: "auto-scan", Comp: AutoScanSection },
   { id: "auto-actions", Comp: AutoActionsSection },
   { id: "brain", Comp: BrainSection },
-  { id: "cron", Comp: CronSection },
-  { id: "custom-trackers", Comp: CustomTrackersSection },
   { id: "hooks", Comp: HooksSection },
   { id: "prompt-templates", Comp: PromptTemplatesSection },
   { id: "tools", Comp: ToolsSection },

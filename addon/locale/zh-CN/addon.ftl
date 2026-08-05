@@ -2912,6 +2912,7 @@ hub-graph-info-no-related = 暂无关联节点
 hub-graph-info-no-recent = 暂无节点
 hub-graph-info-close = 关闭
 hub-flow-more = 更多操作
+hub-tab-automation = 自动化
 hub-tab-stats = 统计
 hub-tab-brain = 学术脑
 hub-tab-settings = 设置
