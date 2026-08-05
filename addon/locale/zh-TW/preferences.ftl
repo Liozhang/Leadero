@@ -625,6 +625,20 @@ pref-translate-maxchars = 最大字元數
 pref-translate-section-enabled = 在閱讀器側邊欄顯示翻譯面板
 pref-translate-auto = 選取文字自動翻譯
 
+pref-translate-engine-type = Translation Engine
+pref-translate-engine-ai = AI Model
+pref-translate-engine-google = Google Translate
+pref-translate-engine-bing = Bing Translator
+pref-translate-engine-deepl = DeepL
+pref-translate-engine-custom = Custom API
+pref-translate-engine-google-key = Google API Key
+pref-translate-engine-bing-key = Bing API Key
+pref-translate-engine-bing-region = Bing Region
+pref-translate-engine-deepl-key = DeepL API Key
+pref-translate-engine-deepl-free = Use DeepL Free Endpoint
+pref-translate-engine-custom-url = Custom API URL
+pref-translate-engine-custom-key = Custom API Key
+pref-translate-engine-custom-model = Custom Model Name
 # ========== Agent 操作 ==========
 pref-agent-confirm-add = 確認添加
 pref-agent-save = 儲存

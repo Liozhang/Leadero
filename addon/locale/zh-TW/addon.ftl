@@ -229,10 +229,17 @@ chat-action-save-as-note = 保存爲筆記
 chat-action-view-source = 查看源碼
 chat-action-undo = 復原
 chat-action-send-steering = 發送引導
+chat-action-edit = Edit
+chat-edit-prompt = Edit message
 chat-input-steer-placeholder = 輸入訊息引導 Agent...
 bypass-mode-label = 跳過確認
 bypass-mode-tooltip = 工具審批繞過已開啟：本次執行將跳過工具確認。
 chat-action-send = 發送
+chat-file-picker-unavailable = File picker is not available in this mode
+chat-switch-session-confirm-title = Switch Session
+chat-switch-session-confirm-message = A task is currently running. Switching sessions will cancel the current execution. Are you sure?
+chat-switch-session-confirm-ok = Switch
+chat-switch-session-confirm-cancel = Cancel
 chat-status-ready = 就緒
 chat-status-thinking = 思考中...
 chat-status-approving = 等待審批...
@@ -1665,6 +1672,7 @@ research-sections-title = 報告章節
 
 # Home
 homepage-tagline = 知識無界，科研自由
+homepage-command-panel = View all commands
 
 # Shared fallbacks
 
@@ -1831,6 +1839,7 @@ journal-source-local = 本地
 journal-source-openalex = OpenAlex
 journal-no-data = 本地與 OpenAlex 均無資料
 journal-empty-hint = 輸入刊名或 ISSN 查詢期刊指標
+journal-predatory-data-year = Beall's list cutoff: Jan 2017
 journal-not-found = 未找到該期刊
 journal-jcr-section = JCR 指標
 journal-cass-section = 中科院分區
@@ -2901,6 +2910,7 @@ hub-graph-info-close = 關閉
 hub-flow-more = 更多操作
 hub-tab-stats = 統計
 hub-tab-brain = 知識庫
+hub-tab-automation = Automation
 hub-tab-settings = 設定
 hub-sidebar-collapse = 收合側邊欄
 hub-sidebar-expand = 展開側邊欄
