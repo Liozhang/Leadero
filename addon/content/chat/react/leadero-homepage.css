@@ -172,6 +172,57 @@
   background-color: var(--fill-quarternary);
 }
 
+/* Divider between action cards and command palette trigger */
+.leadero-root .leadero-action-cards + .leadero-homepage-commands {
+  position: relative;
+  margin-top: var(--space-1);
+  padding-top: var(--space-3);
+}
+.leadero-root .leadero-action-cards + .leadero-homepage-commands::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2rem;
+  height: 1px;
+  background: var(--fill-quinary);
+}
+
+/* Command palette trigger — secondary, less prominent than action cards */
+.leadero-root .leadero-homepage-commands {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--fill-quinary);
+  color: var(--fill-tertiary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  margin: 0 auto;
+}
+.leadero-root .leadero-homepage-commands:hover {
+  background-color: var(--fill-quinary);
+  color: var(--fill-secondary);
+  border-color: var(--fill-quarternary);
+}
+.leadero-root .leadero-homepage-commands:active {
+  background-color: var(--fill-quarternary);
+}
+.leadero-root .leadero-homepage-commands kbd {
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--fill-quinary);
+  border: 1px solid var(--fill-quarternary);
+  color: var(--fill-secondary);
+  line-height: 1.4;
+}
+
 /* Reader 模式有 4 个 pill（普通模式 3 个），窄屏时 30rem 宽度内易出现"3+1"
    不对称换行。≤480px 改 2 列 grid，让 4 个 pill 均匀分两行。 */
 @media (max-width: 480px) {

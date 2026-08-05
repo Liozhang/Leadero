@@ -80,7 +80,8 @@
 
 /* ==================== Toolbar (integrated into input area) ==================== */
 .leadero-root .leadero-toolbar {
-  display: flex; align-items: center; gap: var(--space-0-5); padding: 0 0 var(--space-1-5);
+  display: inline-flex; align-items: center; gap: var(--space-0-5);
+  margin: 0 0 var(--space-1) 0;
   flex-shrink: 0;
 }
 .leadero-root .toolbar-select { position: relative; }
@@ -275,7 +276,7 @@
   resize: none;
   padding: var(--space-3) var(--input-float-reserve) var(--space-3) var(--space-3);
   line-height: var(--leading-normal);
-  min-height: 66px;
+  min-height: 88px;
   max-height: 200px;
   color: var(--fill-primary);
   caret-color: var(--fill-primary);

@@ -36,6 +36,7 @@ import { useInputAttachments } from "./useInputAttachments";
 import { useInputSend } from "./useInputSend";
 import { useInputKeyboard } from "./useInputKeyboard";
 import { ChatInputToolbar } from "./ChatInputToolbar";
+import { Toolbar } from "./Toolbar";
 import type { SendOptions } from "../../../types/chat";
 
 export interface ChatInputProps {
@@ -362,6 +363,7 @@ export function ChatInput({
           itemCount={attachments.drag.dragItemCount}
         />
         <div className="chat-input-body">
+          {conversationLength === 0 && <Toolbar onSendMessage={onSend} />}
           <textarea
             ref={textareaRef}
             className="chat-input"
@@ -384,7 +386,7 @@ export function ChatInput({
             }}
             onKeyDown={handleKeyDown}
             onPaste={attachments.handlePaste}
-            rows={3}
+            rows={4}
           />
           {/* Slash Menu */}
           <SlashMenu
