@@ -54,21 +54,10 @@
   min-height: 0;
 }
 
-/* 主内容区左侧 padding 仅当 sidenav 展开时生效（为 overlay 留出避让空间）。
-   展开态由 .is-collapsed 类控制（默认展开：HubSideNav useState(false)）。
-   padding-left = overlay 避让(hub-nav-width - collapsed) + nav-gutter，
-   nav-gutter 让 sidenav 与主区（含 Research 的 hub-sidebar）之间始终有明确间距，
-   不再依赖 page-content-padding 兼任 gutter。
-   transition 必须与 .hub-sidenav 的 width transition（sidenav.css:33）同步，
-   否则折叠/展开时 sidenav 慢收而主区瞬跳，产生短暂重叠/缝隙错位。 */
+/* 主内容区左侧 padding：nav 固定 44px（grid 列已占位），此处仅保留 gutter
+   间距（12px），不再有展开态 overlay 避让。 */
 .leadero-root .hub-main-wrap {
-  /* 折叠态：sidenav 收为 56px 图标条，仍需 gutter 与主区分隔（原 padding-left:0
-     导致折叠时 sidenav 与主区内容 0 间距紧贴）。 */
   padding-left: var(--hub-nav-gutter);
-  transition: padding-left var(--transition-normal);
-}
-.leadero-root .hub-window--sidenav .hub-sidenav:not(.is-collapsed) ~ .hub-main-wrap {
-  padding-left: calc(var(--hub-nav-width) - var(--hub-nav-collapsed-width) + var(--hub-nav-gutter));
 }
 
 /* ==================== Tab Component (shared base) ==================== */

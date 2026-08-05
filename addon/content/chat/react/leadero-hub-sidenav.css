@@ -3,7 +3,7 @@
  * Hub 全局左导航 + 顶栏样式（重设计）。
  *
  * 取代旧顶部 tab（leadero-hub.css 的 .hub-functabs）。垂直导航按工作流分 4 组，
- * 顶部品牌区用 --gradient-brand（克制使用），窄窗口折叠为图标条。
+ * 顶部品牌区用 --gradient-brand（克制使用），nav 固定为 44px 图标条。
  *
  * 顶栏（.hub-topbar）使用不透明背景色（--hub-bg-elev），不再使用毛玻璃效果，
  * 避免后方滚动内容被模糊。
@@ -13,49 +13,36 @@
  */
 
 /* ==================== Side Navigation ====================
- * 默认展开 200px（图标 + 文字）；用户可折叠为 56px 图标条。
- * grid 列恒为 56px，展开态通过 z-index overlay 主区（不挤压 main）。
- * 折叠态由 .is-collapsed 类控制。 */
+ * nav 固定 44px（--hub-nav-collapsed-width），仅显示 icon，文字由 Tooltip 提示。
+ * grid 列恒为 44px，不挤压主区。 */
 .leadero-root .hub-sidenav {
-  width: var(--hub-nav-width);
+  width: var(--hub-nav-collapsed-width);
   background: var(--gradient-hub-shell);
   border-right: none;
   box-shadow: 4px 0 12px -4px var(--fill-quinary);
   display: flex;
   flex-direction: column;
-  padding: var(--space-2-5);
+  padding: var(--space-2-5) var(--space-1-5);
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
   min-height: 0;
   position: relative;
   z-index: var(--z-overlay);
-  transition: width var(--transition-normal), box-shadow var(--transition-normal);
-}
-.leadero-root .hub-sidenav.is-collapsed {
-  width: var(--hub-nav-collapsed-width);
-  z-index: var(--z-base);
-  box-shadow: none;
 }
 
 /* ---- 品牌区 ---- */
 .leadero-root .hub-sidenav-brand {
   display: flex;
   align-items: center;
-  gap: var(--space-2-5);
+  justify-content: center;
   padding: 0 0 var(--space-2-5);
   border-bottom: 1px solid var(--fill-quarternary);
   margin-bottom: var(--space-2-5);
-  transition: opacity var(--transition-normal);
-}
-.leadero-root .hub-sidenav.is-collapsed .hub-sidenav-brand {
-  justify-content: center;
-  padding-bottom: 0;
-  border-bottom-color: transparent;
 }
 .leadero-root .hub-sidenav-brand-mark {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-md);
   background: var(--gradient-brand);
   display: grid;
@@ -68,29 +55,7 @@
   flex-shrink: 0;
 }
 .leadero-root .hub-sidenav-brand-text {
-  display: flex;
-  flex-direction: column;
-  line-height: var(--leading-tight);
-  white-space: nowrap;
-  transition: opacity var(--transition-normal);
-}
-.leadero-root .hub-sidenav.is-collapsed .hub-sidenav-brand-text {
-  opacity: 0;
-  pointer-events: none;
-}
-.leadero-root .hub-sidenav-brand-name {
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-tight);
-}
-.leadero-root .hub-sidenav-brand-sub {
-  font-size: var(--text-3xs);
-  color: var(--fill-secondary);
-  letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
-  font-weight: var(--font-weight-semibold);
-  margin-top: var(--space-px);
+  display: none;
 }
 
 /* ---- 分组 ---- */
@@ -98,37 +63,21 @@
   margin-bottom: var(--space-2);
 }
 .leadero-root .hub-sidenav-group-label {
-  font-size: var(--text-3xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
-  font-weight: var(--font-weight-bold);
-  padding: var(--space-1-5) var(--space-3) var(--space-1);
-  white-space: nowrap;
-  transition: opacity var(--transition-normal);
-}
-.leadero-root .hub-sidenav.is-collapsed .hub-sidenav-group-label {
-  opacity: 0;
-  height: 0;
-  padding: 0;
-  margin: 0;
-  overflow: hidden;
+  display: none;
 }
 
 /* ---- 导航项 ---- */
 .leadero-root .hub-sidenav-item {
   display: flex;
   align-items: center;
-  gap: var(--space-2-5);
+  justify-content: center;
   width: 100%;
-  padding: var(--space-1-5) var(--space-3);
+  padding: var(--space-1-5);
   border-radius: var(--radius-md);
   color: var(--fill-secondary);
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-medium);
   transition: background var(--transition-fast), color var(--transition-fast);
   position: relative;
-  text-align: left;
+  text-align: center;
 }
 .leadero-root .hub-sidenav-item:hover {
   background: var(--hub-bg-hover);
@@ -171,49 +120,7 @@
   stroke-width: 1.7;
 }
 .leadero-root .hub-sidenav-item-label {
-  flex: 1;
-  white-space: nowrap;
-  transition: opacity var(--transition-normal);
-}
-.leadero-root .hub-sidenav.is-collapsed .hub-sidenav-item {
-  justify-content: center;
-  padding: var(--space-1-5);
-}
-.leadero-root .hub-sidenav.is-collapsed .hub-sidenav-item-label {
-  opacity: 0;
-  flex: 0;
-  width: 0;
-}
-
-/* ---- 折叠/展开切换按钮 ---- */
-.leadero-root .hub-sidenav-scroll {
-  flex: 1;
-  overflow-y: auto;
-  min-height: 0;
-  scrollbar-width: thin;
-}
-.leadero-root .hub-sidenav-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  padding: var(--space-2) 0;
-  border: none;
-  background: transparent;
-  color: var(--fill-tertiary);
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  transition: background var(--transition-fast), color var(--transition-fast);
-  margin-top: auto;
-  flex-shrink: 0;
-}
-.leadero-root .hub-sidenav-toggle:hover {
-  background: var(--hub-bg-hover);
-  color: var(--fill-primary);
-}
-.leadero-root .hub-sidenav.is-collapsed .hub-sidenav-toggle {
-  justify-content: center;
-  padding: var(--space-2) var(--space-1-5);
+  display: none;
 }
 
 /* ---- 右侧 badge（预留给后续：未读计数等；P0 暂未使用） ---- */
@@ -328,8 +235,8 @@
 }
 
 /* ==================== 响应式：窄窗口 ====================
- * nav 折叠为默认态后，窄窗口无需再特判 nav 宽度/padding/label 隐藏（均由
- * 默认折叠态 + overflow-x:hidden 覆盖）。仅保留 topbar-search 的自适应。 */
+ * nav 固定 44px 后，窄窗口无需再特判 nav 宽度/padding/label 隐藏。
+ * 仅保留 topbar-search 的自适应。 */
 @media (max-width: 768px) {
   .leadero-root .hub-topbar-search {
     width: auto;

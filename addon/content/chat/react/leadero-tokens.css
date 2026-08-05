@@ -587,7 +587,7 @@
 
   /* ── Hub side-nav sizes（全局左导航，替代顶部 tab） ── */
   --hub-nav-width: 200px;            /* 展开态宽度 */
-  --hub-nav-collapsed-width: 56px;   /* 窄窗口折叠态（仅图标） */
+  --hub-nav-collapsed-width: 44px;   /* nav 固定为 44px 图标条（无展开态） */
   --hub-nav-item-active-bar: 3px;    /* 选中项左侧品牌条宽度 */
   --hub-nav-gutter: 12px;            /* sidenav 与主区之间的间距（独立于 page-content-padding） */
 

@@ -12,6 +12,8 @@
  *   parent → iframe:  { type: 'leadero-notify', event, payload }
  */
 
+import { z } from "zod";
+
 let _idCounter = 0;
 function nextId(): string {
   return `pm-${++_idCounter}-${Date.now()}`;
@@ -19,6 +21,25 @@ function nextId(): string {
 
 /** Sentinel to preserve undefined across structured clone (undefined → null) */
 const UNDEFINED_SENTINEL = { __leadero_undefined__: true };
+
+const RequestEnvelopeSchema = z.object({
+  type: z.literal("leadero-req"),
+  id: z.string(),
+  method: z.string(),
+  payload: z.any(),
+});
+
+const ResponseEnvelopeSchema = z.object({
+  type: z.literal("leadero-res"),
+  id: z.string(),
+  payload: z.any(),
+});
+
+const NotifyEnvelopeSchema = z.object({
+  type: z.literal("leadero-notify"),
+  event: z.string(),
+  payload: z.any(),
+});
 
 export function replaceUndefined(obj: any): any {
   if (obj === undefined) return UNDEFINED_SENTINEL;
@@ -41,6 +62,12 @@ export function restoreUndefined(obj: any): any {
   }
   return out;
 }
+
+const LEADERO_ENVELOPE_SCHEMAS = [
+  RequestEnvelopeSchema,
+  ResponseEnvelopeSchema,
+  NotifyEnvelopeSchema,
+] as const;
 
 export class PostMessageBridge {
   private parent: Window;
@@ -149,6 +176,25 @@ export class PostMessageBridge {
     // objects that never === window.parent, silently dropping all messages.
     const t = (data.type as string) || '';
     if (!t.startsWith('leadero-')) return;
+
+    // Runtime schema validation: reject malformed envelopes before dispatch.
+    // Uses Zod so violations are caught early in debug output instead of
+    // surfacing as cryptic undefined errors downstream.
+    const schema =
+      t === 'leadero-req'
+        ? RequestEnvelopeSchema
+        : t === 'leadero-res'
+          ? ResponseEnvelopeSchema
+          : t === 'leadero-notify'
+            ? NotifyEnvelopeSchema
+            : null;
+    if (schema) {
+      const parsed = schema.safeParse(data);
+      if (!parsed.success) {
+        console.warn("[PostMessageBridge] Invalid envelope:", parsed.error.issues, data);
+        return;
+      }
+    }
 
     // Response to a pending request
     if (data.type === 'leadero-res' && data.id) {
