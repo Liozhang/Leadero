@@ -21,7 +21,7 @@ import {
   CloseIcon,
 } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 
 export interface SelectionActionBarProps {
   /** 发送消息的回调（复用 ChatPane 的 sm.handleSend）。选区文字作为引用
@@ -74,7 +74,7 @@ export function SelectionActionBar({
       <div className="leadero-selection-bar-actions">
         <Button
           variant="ghost"
-          size="compact"
+          size="sm"
           icon={<SparklesIcon size={ICON.sm} />}
           onClick={() => send("explain")}
           ariaLabel={getString("reader-action-explain")}
@@ -84,7 +84,7 @@ export function SelectionActionBar({
         </Button>
         <Button
           variant="ghost"
-          size="compact"
+          size="sm"
           icon={<NoteIcon size={ICON.sm} />}
           onClick={() => send("summarize")}
           ariaLabel={getString("reader-action-summarize")}
@@ -94,7 +94,7 @@ export function SelectionActionBar({
         </Button>
         <Button
           variant="ghost"
-          size="compact"
+          size="sm"
           icon={<GlobeIcon size={ICON.sm} />}
           onClick={() => send("translate")}
           ariaLabel={getString("reader-action-translate")}

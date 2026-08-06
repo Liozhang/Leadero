@@ -36,6 +36,7 @@
 import React from 'react';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { usePortalScope } from './PortalScope';
+import { cn } from '@/lib/utils';
 
 export interface DialogProps {
   /** 受控开关状态。不传则非受控（配合 Trigger）。 */
@@ -137,14 +138,17 @@ namespace DialogNS {
           Base UI Backdrop 自带点击关闭行为（modal=true 时）。
         */}
         <BaseDialog.Backdrop
-          className={`leadero-dialog-overlay ${overlayClassName}`.trim()}
+          className={cn('fixed inset-0 z-50 bg-black/80', overlayClassName)}
         />
         {/*
-          Popup：内容容器。复用 .leadero-dialog 样式（居中卡片、圆角、阴影）。
+          Popup：内容容器。Tailwind 居中卡片、圆角、阴影。
           Base UI 自带 focus trap / initialFocus / scroll lock（modal=true）。
         */}
         <BaseDialog.Popup
-          className={`leadero-dialog ${className}`.trim()}
+          className={cn(
+            'fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 border border-border bg-background p-6 shadow-lg rounded-lg',
+            className,
+          )}
           // aria-label 由 Popup 转为 aria-labelledby 语义；若需显式标题关联，
           // 用 Dialog.Title 子组件（自动生成 id + aria-labelledby）。
           aria-label={ariaLabel}

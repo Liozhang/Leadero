@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getString } from '../../../utils/locale';
-import Button from '../../ui/Button';
+import Button from '../../ui/_button-shadcn';
 import ErrorBanner from '../../ui/ErrorBanner';
 import { Checkbox } from '../../ui/baseui/Checkbox';
 import {
@@ -200,14 +200,14 @@ export function ExtractionPanel({
 
       <div className="leadero-brain-extraction-actions">
         {isRunning ? (
-          <Button size="md" variant="outline" tone="danger" onClick={handleCancel}>
+          <Button size="default" variant="outline" onClick={handleCancel}>
             <StopCircleIconSvg size={ICON.sm} />
             {getString('action-stop')}
           </Button>
         ) : (
           <Button
-            size="md"
-            variant="solid"
+            size="default"
+            variant="default"
             onClick={handleStart}
             disabled={mode === 'collections' && selectedIds.size === 0}
           >

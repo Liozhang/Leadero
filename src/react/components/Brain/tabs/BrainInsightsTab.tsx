@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
-import Button from "../../ui/Button";
+import Button from "../../ui/_button-shadcn";
 import { Select } from "../../ui/baseui/Select";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
 import { LightbulbIcon } from "../../../utils/icons";
@@ -227,7 +227,7 @@ export function BrainInsightsTab(): React.ReactElement {
         {TIME_RANGE_OPTIONS.map((opt) => (
           <Button
             key={opt.id}
-            variant={browserTimeRange === opt.id ? "solid" : "outline"}
+            variant={browserTimeRange === opt.id ? "default" : "outline"}
             className="leadero-brain-action-btn"
             onClick={() => setBrowserTimeRange(opt.id)}
           >
@@ -235,8 +235,8 @@ export function BrainInsightsTab(): React.ReactElement {
           </Button>
         ))}
         <Button
-          size="md"
-          variant="solid"
+          size="default"
+          variant="default"
           onClick={() => generateDigest(1)}
           disabled={digestLoading}
         >
@@ -264,7 +264,7 @@ export function BrainInsightsTab(): React.ReactElement {
           {totalDigestPages > 1 && (
             <div className="leadero-pagination">
               <Button
-                size="md"
+                size="default"
                 variant="outline"
                 disabled={currentPage <= 1}
                 onClick={() => generateDigest(currentPage - 1)}
@@ -275,7 +275,7 @@ export function BrainInsightsTab(): React.ReactElement {
                 {currentPage} / {totalDigestPages}
               </span>
               <Button
-                size="md"
+                size="default"
                 variant="outline"
                 disabled={currentPage >= totalDigestPages}
                 onClick={() => generateDigest(currentPage + 1)}

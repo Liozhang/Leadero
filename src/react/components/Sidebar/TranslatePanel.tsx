@@ -13,7 +13,7 @@ import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { CopyIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import Spinner from '../ui/Spinner';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 
 type TranslateStatus = 'idle' | 'loading' | 'success' | 'error';
 
@@ -203,7 +203,7 @@ export function TranslatePanel(_props: TranslatePanelProps) {
         {status === 'error' && (
           <div className="translate-panel-error">
             <span>{error}</span>
-            <Button variant="outline" size="compact" onClick={handleRetry}>
+            <Button variant="outline" size="sm" onClick={handleRetry}>
               {getString('btn-retry')}
             </Button>
           </div>
@@ -213,7 +213,7 @@ export function TranslatePanel(_props: TranslatePanelProps) {
           <div className="translate-panel-result">
             <div className="translate-panel-result-text">{result}</div>
             <div className="translate-panel-actions">
-              <Button variant="ghost" size="compact" onClick={handleCopy}>
+              <Button variant="ghost" size="sm" onClick={handleCopy}>
                 <CopyIcon size={ICON.xs} />
                 <span>{copied ? getString('common-copied') : getString('btn-copy')}</span>
               </Button>

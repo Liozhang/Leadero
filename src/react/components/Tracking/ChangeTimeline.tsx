@@ -11,7 +11,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getString } from '../../utils/locale';
 import { trackRequest } from '../../utils/trackingBridge';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import type { ItemChangeEvent } from '../../../types/tracking';
@@ -83,7 +83,7 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
     return (
       <EmptyState>
         <ErrorBanner message={error} />
-        <Button variant="outline" size="md" onClick={() => { setPage(1); fetchEvents(); }}>
+        <Button variant="outline" size="default" onClick={() => { setPage(1); fetchEvents(); }}>
           {getString('btn-retry')}
         </Button>
       </EmptyState>
@@ -126,7 +126,7 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
                   {!ev.read && (
                     <Button
                       variant="ghost"
-                      size="compact"
+                      size="sm"
                       onClick={() => handleMarkRead(ev.id)}
                       disabled={markingId === ev.id}
                     >
@@ -142,7 +142,7 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
 
       {events.length < total && (
         <Button
-          size="md"
+          size="default"
           variant="outline"
           onClick={() => setPage((p) => p + 1)}
           disabled={loading}

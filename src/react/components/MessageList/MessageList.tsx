@@ -224,12 +224,12 @@ export function MessageList({
     runs.length > visibleCount ? runs.slice(-visibleCount) : runs;
 
   return (
-    <div className="leadero-thread-container">
+    <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
       <MessageSearch />
-      <div ref={containerRef} className="leadero-thread-view leadero-scroll">
+      <div ref={containerRef} className="flex-1 m-0 overflow-y-auto overflow-x-hidden pt-[var(--space-2)] px-[var(--space-3)] pb-[var(--space-4)] leadero-scroll">
         {runs.length > visibleCount && (
           <div
-            className="leadero-load-more"
+            className="flex items-center justify-center cursor-pointer select-none border-t border-[var(--fill-quarternary)] text-xs text-muted-foreground my-[var(--space-1)] py-[var(--space-1)] hover:text-[color:var(--accent-blue)] hover:bg-[var(--fill-quinary)] hover:rounded-[var(--radius-md)]"
             role="button"
             tabIndex={0}
             onClick={() => {
@@ -260,7 +260,7 @@ export function MessageList({
           // Orphaned assistant message
           if (!run.userMessage && run.assistantMessages.length > 0) {
             return (
-              <div key={run.id} className="leadero-system-message">
+              <div key={run.id} className="leadero-system-message py-[var(--space-1-5)] px-[var(--space-4)] text-xs italic text-[color:var(--fill-tertiary)] text-center">
                 <MarkdownRenderer
                   content={run.assistantMessages[0].content}
                   searchQuery={searchQuery}
@@ -280,7 +280,7 @@ export function MessageList({
             return (
               <div
                 key={run.id}
-                className={`leadero-system-message${run.userMessage.role === "error" ? " leadero-system-error" : ""}${isCompactSummary ? " leadero-compact-boundary" : ""}`}
+                className={`leadero-system-message py-[var(--space-1-5)] px-[var(--space-4)] text-xs italic text-[color:var(--fill-tertiary)] text-center${run.userMessage.role === "error" ? " leadero-system-error" : ""}${isCompactSummary ? " leadero-compact-boundary" : ""}`}
               >
                 <MarkdownRenderer
                   content={run.userMessage.content}
@@ -320,7 +320,7 @@ export function MessageList({
 
       {/* overlay-zone：侧边栏就地浮层；独立窗口（hideOverlay）改由右侧操作面板渲染 */}
       {!hideOverlay && (
-        <div className="leadero-overlay-zone">
+        <div className="absolute left-0 right-0 bottom-0 pointer-events-none z-[var(--z-toolbar)]">
           <OverlayCards />
           {extraOverlay}
         </div>
@@ -329,7 +329,7 @@ export function MessageList({
       {/* New content indicator — shown when user scrolled up during execution */}
       {isExecuting && userScrolledUp && (
         <div
-          className="leadero-new-content-bar"
+          className="absolute bottom-[calc(var(--space-3)+2.5rem)] left-1/2 -translate-x-1/2 z-[var(--z-layout)] flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-3)] rounded-[var(--radius-xl)] bg-background border border-[var(--fill-quarternary)] shadow-md cursor-pointer text-xs text-muted-foreground whitespace-nowrap max-w-[80%] overflow-hidden hover:bg-[var(--fill-quinary)] hover:text-foreground"
           role="button"
           tabIndex={0}
           onClick={scrollToBottom}
@@ -338,7 +338,7 @@ export function MessageList({
           }}
         >
           <span className="leadero-new-content-bar-spinner" />
-          <span className="leadero-new-content-bar-text">
+          <span className="truncate">
             {streamingContent.length > 0
               ? streamingContent.slice(-60) +
                 (streamingContent.length > 60 ? "..." : "")

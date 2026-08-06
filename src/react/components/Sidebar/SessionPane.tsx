@@ -36,7 +36,7 @@ import {
 } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 import { createSession } from "../../utils/sessionHelpers";
 import { addToastAtom } from "../../atoms/chat";
 import { SessionList } from "./SessionList";
@@ -251,13 +251,13 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
         <span className="sidebar-title">Leadero</span>
         <div className="sidebar-header-actions">
           <Button
-            variant="subtle"
-            size="compact"
+            variant="secondary"
+            size="sm"
             onClick={() => setSidebarView("recommend")}
           >
             {getString("recommend-panel-button")}
           </Button>
-          <Button variant="subtle" size="compact" onClick={handleNewSession}>
+          <Button variant="secondary" size="sm" onClick={handleNewSession}>
             <PlusIcon size={ICON.base} />
             {getString("chat-sidebar-new-session")}
           </Button>
@@ -430,9 +430,8 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
               </span>
             ) : (
               <Button
-                variant="solid"
-                tone="danger"
-                size="compact"
+                variant="destructive"
+                size="sm"
                 disabled={selectedIds.size === 0}
                 onClick={batchOps.handleBatchDelete}
               >

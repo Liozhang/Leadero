@@ -16,7 +16,7 @@ import { getString } from "../../utils/locale";
 import { QuoteChip } from "../Input/QuoteChip";
 import type { QuoteData } from "../../types/quote";
 import { sendToBackend } from "../../utils/bridge";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 
 /* ==================== UserRequestView ==================== */
 
@@ -34,21 +34,21 @@ export function UserRequestView({
   return (
     <>
       {quoteAtts.length > 0 && (
-        <div className="leadero-user-request-attachments">
+        <div className="leadero-user-request-attachments self-end max-w-[var(--bubble-max-width)] mb-[var(--space-1)] flex flex-wrap gap-[var(--space-1)] pt-[var(--space-2)] pr-[var(--space-3)] pb-[var(--space-1-5)]">
           {quoteAtts.map((att, i) => (
             <MessageQuoteChip key={i} attachment={att} />
           ))}
         </div>
       )}
-      <div className="leadero-user-request">
+      <div className="leadero-user-request relative p-[var(--space-3)] rounded-[var(--radius-lg)_var(--radius-lg)_var(--radius-sm)_var(--radius-lg)] bg-[var(--user-bubble-bg)] hover:bg-[var(--user-bubble-hover)] text-[color:var(--user-bubble-text)] select-text cursor-default transition-colors">
         {otherAtts.length > 0 && (
-          <div className="leadero-user-request-attachments">
+          <div className="leadero-user-request-attachments flex flex-wrap gap-[var(--space-1)] pt-[var(--space-2)] pr-[var(--space-3)] pb-[var(--space-1-5)]">
             {otherAtts.map((att, i) => (
               <MessageAttachmentChip key={i} attachment={att} />
             ))}
           </div>
         )}
-        <div className="leadero-user-request-content">
+        <div className="leadero-user-request-content text-[length:var(--text-base)] leading-[var(--leading-normal)] select-text break-words min-w-0 text-[color:var(--user-bubble-text)]">
           <MarkdownRenderer
             content={message.content}
             searchQuery={searchQuery}
@@ -74,8 +74,8 @@ export function MessageQuoteChip({
   }
   if (!quote?.text) {
     return (
-      <div className="msg-att-chip quote-att-chip">
-        <span className="msg-att-chip-text">
+      <div className="msg-att-chip quote-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)]">
+        <span className="msg-att-chip-text overflow-hidden text-ellipsis whitespace-nowrap flex-1 min-w-0">
           {attachment.name || getString("attachment-quote")}
         </span>
       </div>
@@ -99,11 +99,11 @@ export function MessageAttachmentChip({
 }) {
   if (attachment.type === "image") {
     return (
-      <div className="msg-att-chip image-att-chip">
-        <span className="msg-att-chip-icon">
+      <div className="msg-att-chip image-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)] bg-[var(--fill-senary)] border border-[var(--fill-quinary)]">
+        <span className="msg-att-chip-icon flex-shrink-0 text-[color:var(--fill-tertiary)]">
           <ImageIcon size={ICON.xs} />
         </span>
-        <span className="msg-att-chip-text">
+        <span className="msg-att-chip-text overflow-hidden text-ellipsis whitespace-nowrap flex-1 min-w-0">
           {attachment.name || getString("attachment-image")}
         </span>
       </div>
@@ -112,11 +112,11 @@ export function MessageAttachmentChip({
 
   if (attachment.type === "zotero-item") {
     return (
-      <div className="msg-att-chip item-att-chip">
-        <span className="msg-att-chip-icon">
+      <div className="msg-att-chip item-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)] bg-[var(--fill-senary)] border border-[var(--fill-quinary)]">
+        <span className="msg-att-chip-icon flex-shrink-0 text-[color:var(--fill-tertiary)]">
           <FileTextIcon size={ICON.xs} />
         </span>
-        <span className="msg-att-chip-text">
+        <span className="msg-att-chip-text overflow-hidden text-ellipsis whitespace-nowrap flex-1 min-w-0">
           {attachment.name || getString("attachment-zotero-item")}
         </span>
       </div>
@@ -125,11 +125,11 @@ export function MessageAttachmentChip({
 
   // file, pdf, text-file
   return (
-    <div className="msg-att-chip file-att-chip">
-      <span className="msg-att-chip-icon">
+    <div className="msg-att-chip file-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)] bg-[var(--fill-senary)] border border-[var(--fill-quinary)]">
+      <span className="msg-att-chip-icon flex-shrink-0 text-[color:var(--fill-tertiary)]">
         <FileTextIcon size={ICON.xs} />
       </span>
-      <span className="msg-att-chip-text">
+      <span className="msg-att-chip-text overflow-hidden text-ellipsis whitespace-nowrap flex-1 min-w-0">
         {attachment.name || getString("attachment-unknown")}
       </span>
     </div>
@@ -149,7 +149,7 @@ export function UserRequestActions({
 }: UserRequestActionsProps) {
   return (
     <div
-      className="leadero-user-request-actions"
+      className="leadero-user-request-actions flex items-center gap-[var(--space-0-5)] mt-[var(--space-1)] pr-[2px] opacity-0 transition-opacity"
       role="toolbar"
       aria-label="Message actions"
     >

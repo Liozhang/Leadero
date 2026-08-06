@@ -22,6 +22,7 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import { Toast as BaseToast } from '@base-ui/react/toast';
 import { usePortalScope } from './PortalScope';
+import { cn } from '@/lib/utils';
 
 // useToastManager 在顶层是 type-only 导出，值导出在 Toast namespace 内。
 const useToastManager = BaseToast.useToastManager;
@@ -130,15 +131,32 @@ function ToastViewport({ portalRef }: { portalRef: React.RefObject<HTMLElement |
   const { toasts } = useToastManager();
   return (
     <BaseToast.Portal container={portalRef}>
-      <BaseToast.Viewport className="leadero-toast-container" role="region" aria-label="Notifications">
+      <BaseToast.Viewport
+        className="fixed bottom-0 right-0 z-[100] flex max-h-screen w-full flex-col-reverse gap-2 p-4 sm:max-w-[340px]"
+        role="region"
+        aria-label="Notifications"
+      >
         {toasts.map((t) => (
-          <BaseToast.Root key={t.id} toast={t} className={`leadero-toast leadero-toast--${t.type}`}>
-            <BaseToast.Title className="leadero-toast-message" />
+          <BaseToast.Root
+            key={t.id}
+            toast={t}
+            className={cn(
+              'pointer-events-auto flex w-full items-center justify-between gap-3 rounded-md border border-border bg-background p-4 text-foreground shadow-lg',
+              t.type === 'success' && 'border-l-4 border-l-success',
+              t.type === 'error' && 'border-l-4 border-l-destructive',
+              t.type === 'warning' && 'border-l-4 border-l-warning',
+              t.type === 'info' && 'border-l-4 border-l-info',
+            )}
+          >
+            <BaseToast.Title className="text-sm" />
             {t.actionProps && (
-              <BaseToast.Action {...t.actionProps} className="leadero-toast-action" />
+              <BaseToast.Action
+                {...t.actionProps}
+                className="inline-flex h-8 shrink-0 items-center justify-center rounded-md bg-transparent px-3 text-sm font-medium hover:bg-accent hover:text-accent-foreground"
+              />
             )}
             <BaseToast.Close
-              className="leadero-toast-close"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-foreground/60 transition-colors hover:text-foreground"
               aria-label="Dismiss"
             >✕</BaseToast.Close>
           </BaseToast.Root>

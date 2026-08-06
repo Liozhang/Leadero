@@ -11,7 +11,7 @@ import { getString, friendlyErrorMessage } from "../../utils/locale";
 import { toErrorMessage } from "../../utils/error";
 import { Icon, SearchIcon } from "../../utils/icons";
 import { semanticRequest } from "../../utils/semanticBridge";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 import { Select } from "../ui/baseui/Select";
 import { Checkbox } from "../ui/baseui/Checkbox";
 import { NumberField } from "../ui/baseui/NumberField";
@@ -400,11 +400,11 @@ export function LiteratureSearchDashboard(): React.ReactElement {
   ).length;
 
   return (
-    <div className="literature-search-dashboard">
+    <div className="literature-search-dashboard flex flex-col h-full p-[var(--page-content-padding)] gap-[var(--space-3)] overflow-hidden">
       {/* Search bar */}
-      <div className="lit-search-row">
+      <div className="lit-search-row flex gap-[var(--space-2)] items-center">
         <input
-          className="leadero-form-input lit-search-input"
+          className="leadero-form-input lit-search-input flex-1 min-w-0"
           type="text"
           placeholder={getString("lit-search-placeholder")}
           value={query}
@@ -414,20 +414,20 @@ export function LiteratureSearchDashboard(): React.ReactElement {
           }}
         />
         {isSearching ? (
-          <Button variant="outline" size="md" onClick={handleStopSearch}>
+          <Button variant="outline" size="default" onClick={handleStopSearch}>
             {getString("btn-cancel")}
           </Button>
         ) : (
           <Button
-            variant="solid"
-            size="md"
+            variant="default"
+            size="default"
             disabled={!query.trim()}
             onClick={handleSearch}
           >
             {getString("common-search")}
           </Button>
         )}
-        <Button variant="outline" size="md" onClick={handleClear}>
+        <Button variant="outline" size="default" onClick={handleClear}>
           {getString("btn-clear")}
         </Button>
       </div>
@@ -435,7 +435,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       {/* Advanced filters toggle */}
       <button
         type="button"
-        className="lit-advanced-toggle"
+        className="lit-advanced-toggle bg-transparent border-none text-[color:var(--accent-blue-dark)] text-[length:var(--text-sm)] cursor-pointer py-[var(--space-1)] text-left font-[var(--font-sans)] hover:underline"
         aria-expanded={showAdvanced}
         onClick={() => setShowAdvanced((v) => !v)}
       >
@@ -445,8 +445,8 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       </button>
 
       {showAdvanced && (
-        <div className="lit-advanced-filters">
-          <div className="lit-filter-group">
+        <div className="lit-advanced-filters flex flex-col gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] bg-[var(--hub-bg-elev)] rounded-[var(--radius-md)] border border-[var(--fill-quarternary)]">
+          <div className="lit-filter-group flex flex-col gap-[var(--space-1)]">
             <label className="leadero-form-label">
               {getString("lit-year-range")}
             </label>
@@ -458,11 +458,11 @@ export function LiteratureSearchDashboard(): React.ReactElement {
               onChange={(e) => setYearRange(e.target.value)}
             />
           </div>
-          <div className="lit-filter-group">
+          <div className="lit-filter-group flex flex-col gap-[var(--space-1)]">
             <label className="leadero-form-label">
               {getString("lit-filter-sources")}
             </label>
-            <div className="lit-source-chips">
+            <div className="lit-source-chips flex flex-wrap gap-[var(--space-1-5)]">
               {AVAILABLE_SOURCES.map((s) => (
                 <Chip
                   key={s.value}
@@ -474,8 +474,8 @@ export function LiteratureSearchDashboard(): React.ReactElement {
               ))}
             </div>
           </div>
-          <div className="lit-filter-row">
-            <div className="lit-filter-group">
+          <div className="lit-filter-row flex gap-[var(--space-3)]">
+            <div className="lit-filter-group flex flex-col gap-[var(--space-1)] flex-1 min-w-[120px]">
               <label className="leadero-form-label">
                 {getString("lit-sort")}
               </label>
@@ -489,7 +489,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                 }))}
               />
             </div>
-            <div className="lit-filter-group">
+            <div className="lit-filter-group flex flex-col gap-[var(--space-1)] flex-1 min-w-[120px]">
               <label className="leadero-form-label">
                 {getString("lit-max-results")}
               </label>
@@ -503,7 +503,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                 }
               />
             </div>
-            <div className="lit-filter-group">
+            <div className="lit-filter-group flex flex-col gap-[var(--space-1)] flex-1 min-w-[120px]">
               <label className="leadero-form-label">
                 {getString("lit-filter-author")}
               </label>
@@ -530,22 +530,22 @@ export function LiteratureSearchDashboard(): React.ReactElement {
 
       {/* Results header + actions */}
       {searchPerformed && results.length > 0 && (
-        <div className="lit-results-header">
-          <span className="lit-results-count">
+        <div className="lit-results-header flex justify-between items-center py-[var(--space-3)] mt-[var(--space-2)]">
+          <span className="lit-results-count text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] font-[var(--font-weight-medium)]">
             {getString("lit-results-count", {
               args: { count: results.length },
             })}
           </span>
-          <div className="lit-results-actions">
-            <Button variant="ghost" size="compact" onClick={selectAll}>
+          <div className="lit-results-actions flex gap-[var(--space-2)] items-center">
+            <Button variant="ghost" size="sm" onClick={selectAll}>
               {getString("lit-select-all")}
             </Button>
-            <Button variant="ghost" size="compact" onClick={clearSelection}>
+            <Button variant="ghost" size="sm" onClick={clearSelection}>
               {getString("lit-clear-selection")}
             </Button>
             <Button
-              variant="solid"
-              size="md"
+              variant="default"
+              size="default"
               disabled={selectedCount === 0 || importingIds.size > 0}
               onClick={handleBatchImport}
             >
@@ -559,7 +559,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
 
       {/* Import status footer */}
       {importCount > 0 && (
-        <div className="lit-import-status">
+        <div className="lit-import-status text-[length:var(--text-sm)] text-[color:var(--accent-green-dark)] py-[var(--space-1)]">
           {getString("lit-imported-count", { args: { count: importCount } })}
         </div>
       )}
@@ -570,7 +570,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       ) : results.length === 0 && searchPerformed ? (
         <EmptyState icon={<SearchIcon size={24} />} desc={getString("lit-no-results")} />
       ) : results.length > 0 ? (
-        <div className="lit-results-list leadero-scroll">
+        <div className="lit-results-list leadero-scroll flex flex-col gap-[var(--space-2)] overflow-y-auto flex-1 pr-[var(--space-1)]">
           {results.map((article, index) => {
             const key = getKey(article, index);
             const importResult = importResults.get(key);
@@ -584,18 +584,18 @@ export function LiteratureSearchDashboard(): React.ReactElement {
             return (
               <div
                 key={key}
-                className={`lit-result-card ${isSelected ? "selected" : ""} ${isImported ? "imported" : ""}`}
+                className={`lit-result-card box-border bg-[var(--hub-bg-elev)] border border-[var(--fill-quinary)] border-l-[3px] border-l-transparent shadow-[var(--shadow-sm)] rounded-[var(--radius-xl)_var(--radius-xl)_var(--radius-md)_var(--radius-md)] px-[var(--space-4)] py-[var(--space-3)] transition-[background-color,border-color,box-shadow,transform] duration-[var(--transition-fast)] hover:bg-[var(--hub-bg-hover)] hover:border-[var(--leadero-brand-light)] hover:shadow-[var(--shadow-md)] hover:-translate-y-px${isSelected ? " bg-[var(--leadero-brand-bg)] !border-l-[var(--leadero-brand)]" : ""}${isImported ? " bg-[var(--accent-green-bg)] !border-l-[var(--accent-green-dark)]" : ""}`}
               >
-                <div className="lit-result-main">
+                <div className="lit-result-main flex items-start gap-[var(--space-3)]">
                   <Checkbox
-                    className="lit-result-checkbox"
+                    className={`lit-result-checkbox mt-[var(--space-1)] [accent-color:var(--leadero-brand)] cursor-pointer w-[var(--icon-md)] h-[var(--icon-md)] flex-shrink-0${isImporting || isImported ? " opacity-40 cursor-default" : ""}`}
                     checked={isSelected}
                     onChange={() => toggleSelect(key)}
                     disabled={isImporting || isImported}
                   />
-                  <div className="lit-result-content">
+                  <div className="lit-result-content flex-1 min-w-0">
                     <div
-                      className={`lit-result-title ${article.abstract ? "expandable" : ""}`}
+                      className={`lit-result-title text-[length:var(--text-base)] font-[var(--font-weight-semibold)] font-[var(--font-display)] text-[color:var(--accent-blue-dark)] leading-[var(--leading-tight)] mb-[var(--space-1)] break-words${article.abstract ? " expandable cursor-pointer flex items-baseline gap-[var(--space-1)] hover:opacity-85" : ""}`}
                       onClick={
                         article.abstract ? () => toggleExpand(key) : undefined
                       }
@@ -614,7 +614,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                     >
                       {article.title}
                       {article.abstract && (
-                        <span className="lit-expand-icon">
+                        <span className="lit-expand-icon text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] flex-shrink-0">
                           {isExpanded ? (
                             <Icon name="chevronDown" size={12} />
                           ) : (
@@ -623,26 +623,26 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                         </span>
                       )}
                     </div>
-                    <div className="lit-result-authors">
+                    <div className="lit-result-authors text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] mb-[var(--space-1)] [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical] overflow-hidden">
                       {article.authors || "—"}
                     </div>
-                    <div className="lit-result-meta">
-                      <span className="lit-result-journal">
+                    <div className="lit-result-meta flex items-center gap-[var(--space-2)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] mb-[var(--space-1)] opacity-80">
+                      <span className="lit-result-journal italic">
                         {article.journal || "—"}
                       </span>
                       {article.year && (
-                        <span className="lit-result-year">
+                        <span className="lit-result-year opacity-70">
                           ({article.year})
                         </span>
                       )}
                       {article.jif != null && (
-                        <span className="lit-result-if">
+                        <span className="lit-result-if font-[var(--font-weight-medium)]">
                           {getString("lit-if-label")}{" "}
-                          <strong>{article.jif}</strong>
+                          <strong className="text-[color:var(--fill-primary)] font-[var(--font-weight-semibold)]">{article.jif}</strong>
                         </span>
                       )}
                       {article.citationCount != null && (
-                        <span className="lit-result-citations">
+                        <span className="lit-result-citations text-[color:var(--accent-yellow-text)]">
                           {getString("lit-citations", {
                             args: { count: article.citationCount },
                           })}
@@ -654,7 +654,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                       article.cassQuartile ||
                       article.cassIsTop ||
                       article.cassCategory) && (
-                      <div className="lit-result-metrics">
+                      <div className="lit-result-metrics flex flex-wrap items-center gap-[var(--space-1-5)] mb-[var(--space-1)]">
                         {article.warningLevel && (
                           <span className="lit-tag lit-tag-warning">
                             ⚠ {getString("lit-warning")}
@@ -684,42 +684,42 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                           </span>
                         )}
                         {article.cassCategory && (
-                          <span className="lit-result-category">
+                          <span className="lit-result-category text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] opacity-[var(--opacity-secondary)]">
                             {article.cassCategory}
                           </span>
                         )}
                       </div>
                     )}
                     {article.doi && (
-                      <div className="lit-result-doi">
+                      <div className="lit-result-doi text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] opacity-60 font-[var(--font-mono)] mb-[var(--space-1-5)] [overflow-wrap:anywhere]">
                         DOI:{" "}
                         <a
                           href={`https://doi.org/${article.doi}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="lit-result-doi-link"
+                          className="lit-result-doi-link text-[color:var(--accent-blue-dark)] no-underline hover:underline"
                         >
                           {article.doi}
                         </a>
                       </div>
                     )}
                     {isExpanded && article.abstract && (
-                      <div className="lit-result-abstract">
-                        <div className="lit-abstract-label">
+                      <div className="lit-result-abstract mt-[var(--space-2)] px-[var(--space-3)] py-[var(--space-2-5)] bg-[var(--accent-blue-faint)] rounded-[var(--radius-sm)]">
+                        <div className="lit-abstract-label text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] uppercase tracking-[var(--tracking-wider)] font-[var(--font-weight-semibold)] mb-[var(--space-1)]">
                           {getString("lit-abstract-label")}
                         </div>
-                        <div className="lit-abstract-text">
+                        <div className="lit-abstract-text text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] whitespace-pre-wrap break-words">
                           {article.abstract}
                         </div>
-                        <div className="lit-abstract-actions">
+                        <div className="lit-abstract-actions mt-[var(--space-2)]">
                           {isTranslating ? (
-                            <span className="lit-translating">
+                            <span className="lit-translating inline-flex items-center gap-[var(--space-1)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
                               <span className="leadero-spinner-sm" />{" "}
                               {getString("lit-translating")}
                             </span>
                           ) : (
                             <button
-                              className="lit-translate-btn"
+                              className="lit-translate-btn bg-transparent border-none text-[color:var(--accent-blue-dark)] text-[length:var(--text-xs)] cursor-pointer py-[var(--space-0-5)] font-[var(--font-sans)] hover:underline"
                               onClick={() => handleTranslate(article, key)}
                             >
                               {getString("lit-translate-btn")}
@@ -727,25 +727,25 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                           )}
                         </div>
                         {translation?.status === "success" && (
-                          <div className="lit-translation">
-                            <div className="lit-translation-text">
+                          <div className="lit-translation mt-[var(--space-3)] pt-[var(--space-2)]">
+                            <div className="lit-translation-text text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] whitespace-pre-wrap break-words">
                               {translation.translatedText}
                             </div>
                             {translation.truncated && (
-                              <div className="lit-translation-truncated">
+                              <div className="lit-translation-truncated mt-[var(--space-1)] text-[length:var(--text-2xs)] text-[color:var(--accent-yellow-text)]">
                                 {getString("lit-translate-truncated")}
                               </div>
                             )}
                           </div>
                         )}
                         {translation?.status === "error" && (
-                          <div className="lit-translation-error">
+                          <div className="lit-translation-error mt-[var(--space-2)] px-[var(--space-2)] py-[var(--space-1-5)] bg-[var(--accent-red-bg)] text-[color:var(--accent-red-strong)] rounded-[var(--radius-xs)] text-[length:var(--text-xs)]">
                             {translation.error}
                           </div>
                         )}
                       </div>
                     )}
-                    <div className="lit-result-tags">
+                    <div className="lit-result-tags flex gap-[var(--space-1-5)]">
                       {article.pdfUrl && (
                         <span className="lit-tag lit-tag-pdf">
                           {getString("lit-tag-pdf")}
@@ -761,18 +761,18 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                       </span>
                     </div>
                   </div>
-                  <div className="lit-result-action">
+                  <div className="lit-result-action flex items-center flex-shrink-0 ml-[var(--space-2)]">
                     {isImported ? (
                       <Badge tone="success">{getString("lit-imported")}</Badge>
                     ) : isImporting ? (
-                      <Button variant="outline" size="compact" disabled>
+                      <Button variant="outline" size="sm" disabled>
                         <span className="leadero-spinner-sm" />
                         {getString("lit-importing")}
                       </Button>
                     ) : (
                       <Button
                         variant="outline"
-                        size="compact"
+                        size="sm"
                         disabled={!article.doi}
                         onClick={() => handleImport(article, key)}
                       >
@@ -782,7 +782,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                   </div>
                 </div>
                 {importResult?.error && (
-                  <div className="lit-result-error">{importResult.error}</div>
+                  <div className="lit-result-error mt-[var(--space-2)] p-[var(--space-2)] bg-[var(--accent-red-bg)] text-[color:var(--accent-red-strong)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)]">{importResult.error}</div>
                 )}
               </div>
             );

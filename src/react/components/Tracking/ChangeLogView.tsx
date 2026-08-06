@@ -14,7 +14,7 @@ import { getString } from '../../utils/locale';
 import { ClockIcon } from '../../utils/icons';
 import { toErrorMessage } from '../../utils/error';
 import { trackRequest } from '../../utils/trackingBridge';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 import ErrorBanner from '../ui/ErrorBanner';
 import EmptyState from '../ui/EmptyState';
 import type { ItemChangeEvent, EnrichedTrackedItem } from '../../../types/tracking';
@@ -140,7 +140,7 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
                         {!ev.read && (
                           <Button
                             variant="ghost"
-                            size="compact"
+                            size="sm"
                             onClick={() => handleMarkRead(ev.id)}
                             disabled={markingId === ev.id}
                           >
@@ -156,7 +156,7 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
 
             {events.length < total && (
               <Button
-                size="md"
+                size="default"
                 variant="outline"
                 onClick={() => setPage((p) => p + 1)}
                 disabled={loading}

@@ -20,6 +20,8 @@
 
 import React from 'react';
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox';
+import { Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export interface CheckboxProps {
   /** 当前是否选中（受控）。 */
@@ -28,7 +30,7 @@ export interface CheckboxProps {
   onChange: (checked: boolean) => void;
   /** 禁用（不可交互）。 */
   disabled?: boolean;
-  /** className 透传到 Root；默认 "leadero-checkbox"。 */
+  /** className 透传到 Root，与 Tailwind 基线类合并。 */
   className?: string;
   /** 关联 label 的 id（设置隐藏 input 的 id）。多数消费端用包裹式 <label>，无需传。 */
   id?: string;
@@ -51,7 +53,7 @@ export function Checkbox({
   checked,
   onChange,
   disabled = false,
-  className = 'leadero-checkbox',
+  className,
   id,
   onClick,
   'aria-label': ariaLabel,
@@ -61,12 +63,17 @@ export function Checkbox({
       checked={checked}
       onCheckedChange={(next) => onChange(next)}
       disabled={disabled}
-      className={className}
+      className={cn(
+        'peer h-4 w-4 shrink-0 cursor-pointer rounded-sm border border-primary shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[checked]:bg-primary data-[checked]:text-primary-foreground',
+        className,
+      )}
       id={id}
       onClick={onClick}
       aria-label={ariaLabel}
     >
-      <BaseCheckbox.Indicator className="leadero-checkbox-indicator" />
+      <BaseCheckbox.Indicator>
+        <Check className="h-3.5 w-3.5" strokeWidth={3} />
+      </BaseCheckbox.Indicator>
     </BaseCheckbox.Root>
   );
 }

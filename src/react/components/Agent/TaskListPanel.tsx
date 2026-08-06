@@ -244,24 +244,24 @@ export function TaskListPanel({
   if (hideWhenEmpty && visible.length === 0 && !error) return null;
 
   return (
-    <div className="task-list-panel" role="list" aria-label="Active tasks">
-      <div className="task-list-panel-header">
-        <h3>{getString('multi-agent-task-list-title')}</h3>
+    <div className="bg-[var(--material-sidepane)] rounded-[var(--radius-lg)] p-[var(--space-3)] mx-[var(--space-2)] mt-[var(--space-1-5)]" role="list" aria-label="Active tasks">
+      <div className="flex items-center justify-between mb-[var(--space-2)]">
+        <h3 className="m-0 text-[length:var(--text-base)] font-semibold text-[color:var(--fill-primary)]">{getString('multi-agent-task-list-title')}</h3>
         {visible.length > 0 && (
-          <span className="task-list-panel-count">{visible.length}</span>
+          <span className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] px-[var(--space-1-5)] py-[var(--space-0-5)] bg-[var(--fill-quinary)] rounded-[var(--radius-sm)]">{visible.length}</span>
         )}
       </div>
 
       {error ? (
-        <div className="task-list-panel-error" role="alert">
+        <div className="text-[color:var(--accent-red)] text-sm p-[var(--space-2)] rounded-[var(--radius-sm)] bg-[var(--accent-red-bg)]" role="alert">
           {error}
         </div>
       ) : visible.length === 0 ? (
-        <div className="task-list-panel-empty">
+        <div className="text-sm text-[color:var(--fill-secondary)] p-[var(--space-3)] text-center">
           {getString('multi-agent-task-list-empty')}
         </div>
       ) : (
-        <div className="task-list-panel-items">
+        <div className="flex flex-col">
           {visible.map((task) => (
             <TaskCard
               key={task.id}

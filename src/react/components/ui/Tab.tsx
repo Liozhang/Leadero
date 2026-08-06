@@ -19,6 +19,7 @@
 
 import React from "react";
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
+import { cn } from "@/lib/utils";
 
 export type TabVariant = "solid" | "underline" | "pill";
 
@@ -80,6 +81,23 @@ export function TabBar({
     console.warn(`[TabBar] activeId "${activeId}" does not match any tab id.`);
   }
 
+  // Tailwind class strings per variant. Base UI Tabs 自动在选中项上设置
+  // data-selected，因此不再需要手动的 active 类。
+  const listClass = {
+    underline: 'inline-flex items-center gap-1 border-b border-border',
+    solid: 'inline-flex items-center gap-1.5',
+    pill: 'inline-flex items-center gap-1 rounded-lg bg-muted p-1',
+  }[variant];
+
+  const tabClass = {
+    underline:
+      'inline-flex items-center gap-1.5 border-b-2 border-transparent px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50 data-[selected]:border-primary data-[selected]:text-foreground',
+    solid:
+      'inline-flex items-center gap-1.5 rounded-t-md px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary disabled:pointer-events-none disabled:opacity-50 data-[selected]:bg-primary data-[selected]:text-primary-foreground',
+    pill:
+      'inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50 data-[selected]:bg-background data-[selected]:text-foreground data-[selected]:shadow-sm',
+  }[variant];
+
   return (
     <BaseTabs.Root
       value={activeId}
@@ -88,7 +106,7 @@ export function TabBar({
       }}
     >
       <BaseTabs.List
-        className={`leadero-tabbar leadero-tabbar--${variant}${className ? " " + className : ""}`}
+        className={cn(listClass, className)}
         aria-label={ariaLabel}
         // tablistId: Base UI 自动生成 tab id，但 leadero 用 controlsId 做 aria-controls。
         // 保留 tablistId 仅为向后兼容（消费端可能依赖具体 id 格式）。
@@ -101,7 +119,7 @@ export function TabBar({
               key={tab.id}
               value={tab.id}
               disabled={tab.disabled}
-              className={`leadero-tab${tab.id === activeId ? " active" : ""}`}
+              className={tabClass}
               aria-controls={tab.controlsId}
               id={tablistId ? `${tablistId}-${tab.id}` : undefined}
             >

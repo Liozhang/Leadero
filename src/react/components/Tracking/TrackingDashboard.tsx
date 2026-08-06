@@ -14,7 +14,7 @@ import { TargetDetail } from './TargetDetail';
 import { ChangeLogView } from './ChangeLogView';
 import { getString } from '../../utils/locale';
 import { trackRequest } from '../../utils/trackingBridge';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 import { TabBar } from '../ui/Tab';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
@@ -118,7 +118,7 @@ export const TrackingDashboard: React.FC<{ isActive?: boolean; embeddedView?: 'l
           </div>
           <EmptyState icon={<AlertCircleIcon size={24} />}>
             <ErrorBanner message={error} />
-            <Button variant="outline" size="md" onClick={fetchItems}>
+            <Button variant="outline" size="default" onClick={fetchItems}>
               {getString('btn-refresh')}
             </Button>
           </EmptyState>
@@ -156,7 +156,7 @@ export const TrackingDashboard: React.FC<{ isActive?: boolean; embeddedView?: 'l
             </span>
             <Button
               variant="ghost"
-              size="compact"
+              size="sm"
               onClick={fetchItems}
             >
               {getString('tracking-view-all')}

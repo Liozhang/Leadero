@@ -20,7 +20,7 @@ import { EmptyResearchState } from "../../Research/EmptyResearchState";
 import { MethodSelector } from "./MethodSelector";
 import { getString } from "../../../utils/locale";
 import Banner from "../../ui/Banner";
-import Button from "../../ui/Button";
+import Button from "../../ui/_button-shadcn";
 
 export function ResearchPane({
   isActive = true,
@@ -91,7 +91,7 @@ export function ResearchPane({
         <div className="hub-research-newbar">
           <Button
             variant="outline"
-            size="compact"
+            size="sm"
             onClick={handleNewResearch}
             title={getString("research-start-new")}
           >

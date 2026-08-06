@@ -14,7 +14,7 @@ import { formatTimeAgo } from "../../utils/formatTime";
 import { trackRequest } from "../../utils/trackingBridge";
 import { onBackendEvent } from "../../utils/bridge";
 import { ChangeTimeline } from "./ChangeTimeline";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 import ConfirmButton from "../ui/ConfirmButton";
 import EmptyState from "../ui/EmptyState";
 import ErrorBanner from "../ui/ErrorBanner";
@@ -174,7 +174,7 @@ export const TargetDetail: React.FC<Props> = ({
     return (
       <div className="tracking-dashboard" >
         <div className="tracking-header">
-          <Button variant="ghost" size="compact" onClick={onBack}>
+          <Button variant="ghost" size="sm" onClick={onBack}>
             <Icon name="arrowLeft" /> {getString("btn-back")}
           </Button>
         </div>
@@ -191,13 +191,13 @@ export const TargetDetail: React.FC<Props> = ({
     return (
       <div className="tracking-dashboard" >
         <div className="tracking-header">
-          <Button variant="ghost" size="compact" onClick={onBack}>
+          <Button variant="ghost" size="sm" onClick={onBack}>
             <Icon name="arrowLeft" /> {getString("btn-back")}
           </Button>
         </div>
         <EmptyState icon={<AlertCircleIcon size={24} />}>
           <ErrorBanner message={error} />
-          <Button variant="outline" size="md" onClick={fetchTarget}>
+          <Button variant="outline" size="default" onClick={fetchTarget}>
             {getString("btn-refresh")}
           </Button>
         </EmptyState>
@@ -214,7 +214,7 @@ export const TargetDetail: React.FC<Props> = ({
   return (
     <div className="tracking-dashboard tracking-detail" >
       <div className="tracking-header">
-        <Button variant="ghost" size="compact" onClick={onBack}>
+        <Button variant="ghost" size="sm" onClick={onBack}>
           <Icon name="arrowLeft" /> {getString("btn-back")}
         </Button>
         <div className="tracking-header-title">
@@ -223,7 +223,7 @@ export const TargetDetail: React.FC<Props> = ({
         <div className="tracking-header-actions">
           <Button
             variant="outline"
-            size="compact"
+            size="sm"
             onClick={handleCheckNow}
             disabled={checking}
             title={getString("tracking-check-now")}
@@ -232,7 +232,7 @@ export const TargetDetail: React.FC<Props> = ({
           </Button>
           <Button
             variant="outline"
-            size="compact"
+            size="sm"
             onClick={handleToggle}
             disabled={toggling}
           >

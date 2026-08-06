@@ -14,7 +14,7 @@
 import { getString } from "../../../utils/locale";
 import { useResearchHubContext } from "./ResearchHubContext";
 import { TaskCard } from "../../Research/TaskCard";
-import Button from "../../ui/Button";
+import Button from "../../ui/_button-shadcn";
 import { PlusIconSvg } from "../../../utils/icons";
 
 export function ResearchTaskList(): React.ReactElement {
@@ -32,7 +32,7 @@ export function ResearchTaskList(): React.ReactElement {
       <div className="sb-head">
         <h3>{getString("hub-sidebar-task")}</h3>
         <Button
-          variant="subtle"
+          variant="secondary"
           size="icon"
           onClick={handleNewResearch}
           title={getString("research-start-new")}

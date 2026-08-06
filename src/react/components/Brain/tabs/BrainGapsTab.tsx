@@ -17,7 +17,7 @@ import { toErrorMessage } from "../../../utils/error";
 import ErrorBanner from "../../ui/ErrorBanner";
 import EmptyState from "../../ui/EmptyState";
 import { Badge } from "../../ui/Badge";
-import Button from "../../ui/Button";
+import Button from "../../ui/_button-shadcn";
 import { LightbulbIcon } from "../../../utils/icons";
 
 interface Gap {
@@ -92,7 +92,7 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({ isActive = true
         {!loading && !disabled && gaps.length > 0 && (
           <Badge tone="warning" size="sm">{gaps.length}</Badge>
         )}
-        <Button variant="ghost" size="compact" onClick={refresh} loading={loading}>
+        <Button variant="ghost" size="sm" onClick={refresh} loading={loading}>
           {getString("btn-refresh")}
         </Button>
       </div>

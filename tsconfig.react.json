@@ -5,7 +5,11 @@
     "jsx": "react-jsx",
     "types": ["zotero-types/entries/sandbox"],
     "noEmit": true,
-    "composite": false
+    "composite": false,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/react/*"]
+    }
   },
   "include": ["src", "typings"],
   "exclude": []

@@ -6,7 +6,7 @@ import { getString } from '../../utils/locale';
 import { formatRelativeTime } from '../../utils/locale';
 import { PlayCircleIcon, TrashIcon, PlusIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 import { ConfirmButton } from '../ui/ConfirmButton';
 
 export interface PausedSession {
@@ -34,22 +34,22 @@ export function ResearchResumeCard({
 
   return (
     <div className="leadero-overlay-card">
-      <div className="research-card-header">{getString('research-resume-title')}</div>
-      <div className="research-resume-list">
+      <div className="flex items-center gap-[var(--space-2)] mb-[var(--space-3)] text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)]">{getString('research-resume-title')}</div>
+      <div className="flex flex-col gap-[var(--space-1)] max-h-[200px] overflow-y-auto">
         {sessions.map((s) => (
           <div key={s.sessionId} className="research-resume-item">
-            <div className="research-resume-question">{s.question}</div>
-            <div className="research-resume-meta">
+            <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">{s.question}</div>
+            <div className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] mt-[var(--space-0-5)] flex items-center gap-[var(--space-2)]">
               {formatRelativeTime(s.timestamp)}
               {s.currentPhaseIndex != null && s.currentPhaseIndex > 0 && (
-                <span className="research-resume-phase">{getString('research-completed-phases', { phase: s.currentPhaseIndex })}</span>
+                <span className="text-[color:var(--fill-secondary)]">{getString('research-completed-phases', { phase: s.currentPhaseIndex })}</span>
               )}
             </div>
-            {s.error && <div className="research-resume-error">{s.error}</div>}
-            <div className="research-resume-actions">
+            {s.error && <div className="text-[length:var(--text-xs)] text-[color:var(--color-error)] mt-[var(--space-0-5)] overflow-hidden text-ellipsis whitespace-nowrap">{s.error}</div>}
+            <div className="flex justify-end gap-[var(--space-2)] mt-[var(--space-3)]">
               <Button
-                variant="solid"
-                size="md"
+                variant="default"
+                size="default"
                 icon={<PlayCircleIcon size={ICON.base} />}
                 onClick={() => onResume(s.sessionId)}
               >
@@ -70,10 +70,10 @@ export function ResearchResumeCard({
           </div>
         ))}
       </div>
-      <div className="research-card-actions">
+      <div className="flex flex-wrap justify-end gap-[var(--space-2)] mt-[var(--space-3)]">
         <Button
-          variant="solid"
-          size="md"
+          variant="default"
+          size="default"
           icon={<PlusIcon size={ICON.base} />}
           onClick={onNewResearch}
         >

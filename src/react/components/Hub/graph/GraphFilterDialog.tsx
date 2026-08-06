@@ -22,7 +22,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { Dialog } from "../../ui/baseui/Dialog";
 import { hubRequest } from "../../../utils/hubBridge";
-import Button from "../../ui/Button";
+import Button from "../../ui/_button-shadcn";
 import { Chip } from "../../ui/Chip";
 import { Checkbox } from "../../ui/baseui/Checkbox";
 import { Slider } from "../../ui/baseui/Slider";
@@ -720,8 +720,8 @@ export function GraphFilterDialog({
           <div style={{ display: "flex", gap: "var(--space-2)" }}>
             <Button
               type="button"
-              variant="subtle"
-              size="md"
+              variant="secondary"
+              size="default"
               onClick={() => {
                 onFilterChange({ ...snapshotRef.current });
                 onClose();
@@ -732,7 +732,7 @@ export function GraphFilterDialog({
             <Button
               type="button"
               variant="outline"
-              size="md"
+              size="default"
               disabled={isDefaultFilter(filter) && isDefaultScope(scope)}
               onClick={() => {
                 onFilterChange({ ...DEFAULT_FILTER });

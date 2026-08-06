@@ -3,7 +3,7 @@ import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { toErrorMessage } from '../../utils/error';
 import { DIMENSION_LABELS } from '../../../types/memory';
 import type { DimensionData, UserModelResult, ProfileExtractResult } from '../../../types/memory';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import { UserIcon } from '../../utils/icons';
@@ -123,17 +123,17 @@ export function ProfileDashboard(): React.ReactElement {
           {isExtracting ? (
             <>
               <span className="profile-phase-label-inline">{phaseLabel}</span>
-              <Button size="md" variant="outline" onClick={handleCancel}>
+              <Button size="default" variant="outline" onClick={handleCancel}>
                 {getString('btn-cancel')}
               </Button>
             </>
           ) : (
             <>
-              <Button size="md" variant="solid" onClick={handleExtract}>
+              <Button size="default" variant="default" onClick={handleExtract}>
                 {getString(hasData ? 'btn-refresh' : 'profile-btn-extract')}
               </Button>
               {hasData && (
-                <Button size="md" variant="outline" tone="danger" onClick={handleClear}>
+                <Button size="default" variant="outline" onClick={handleClear}>
                   {getString('profile-btn-clear')}
                 </Button>
               )}
@@ -155,8 +155,8 @@ export function ProfileDashboard(): React.ReactElement {
         <div className="profile-error-card profile-confirm-card" role="alertdialog">
           <div className="profile-error-text">{getString('profile-clear-confirm')}</div>
           <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
-            <Button size="md" variant="outline" onClick={handleClearConfirm}>{getString('profile-btn-clear')}</Button>
-            <Button size="md" variant="outline" onClick={() => setClearConfirmOpen(false)}>{getString('btn-cancel')}</Button>
+            <Button size="default" variant="outline" onClick={handleClearConfirm}>{getString('profile-btn-clear')}</Button>
+            <Button size="default" variant="outline" onClick={() => setClearConfirmOpen(false)}>{getString('btn-cancel')}</Button>
           </div>
         </div>
       )}

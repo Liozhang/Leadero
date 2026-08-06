@@ -24,6 +24,7 @@
 import React from 'react';
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
 import { usePortalScope } from './PortalScope';
+import { cn } from '@/lib/utils';
 
 export interface TooltipProps {
   /** 提示文字（或 ReactNode，支持图标+文字组合）。 */
@@ -53,8 +54,12 @@ export function Tooltip({ content, children, disabled }: TooltipProps): React.Re
     <BaseTooltip.Root>
       <BaseTooltip.Trigger render={children} />
       <BaseTooltip.Portal container={portalRef}>
-        <BaseTooltip.Positioner sideOffset={6} className="leadero-tooltip-positioner">
-          <BaseTooltip.Popup className="leadero-tooltip">
+        <BaseTooltip.Positioner sideOffset={6} className="relative z-50">
+          <BaseTooltip.Popup
+            className={cn(
+              'z-50 overflow-hidden rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground shadow-md',
+            )}
+          >
             {content}
           </BaseTooltip.Popup>
         </BaseTooltip.Positioner>

@@ -25,7 +25,7 @@ import { prefsGetDynamic } from "../../utils/prefsHelpers";
 import { getStore } from "../../store";
 import { getString } from "../../utils/locale";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 
 import Header from "../Header";
 import HomePage from "../HomePage";
@@ -168,7 +168,7 @@ export function ChatPane({
             </div>
             <Button
               variant="outline"
-              size="md"
+              size="default"
               type="button"
               onClick={() => {
                 try {
@@ -200,7 +200,7 @@ export function ChatPane({
                 >
                   {getString("common-loading")}
                 </div>
-                <div className="leadero-agent-run-shimmer">
+                <div className="p-[var(--space-3)] flex flex-col gap-[var(--space-2)]">
                   <div
                     className="leadero-shimmer-line"
                     style={{ width: "80%" }}

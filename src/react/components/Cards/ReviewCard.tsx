@@ -10,7 +10,7 @@ import { getString } from '../../utils/locale';
 import { formatAuthors } from '../../utils/formatAuthors';
 import { ImportIcon, NoteIcon, CloseIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 
 export interface ReviewCardProps {
   articles: ArticleResult[];
@@ -81,7 +81,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
 
   return (
     <div className="leadero-overlay-card">
-      <div className="review-card-header">
+      <div className="flex items-center justify-between mb-[var(--space-3)] text-[length:var(--text-base)] font-semibold text-[color:var(--fill-primary)]">
         {getString('review-card-title')} ({articles.length})
         <button className="review-card-select-all" onClick={toggleAll} type="button">
           {selected.size === articles.length
@@ -90,7 +90,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
         </button>
       </div>
 
-      <div className="review-card-list">
+      <div className="flex flex-col gap-[var(--space-0-5)] max-h-[300px] overflow-y-auto">
         {articles.map((article, index) => (
           <div
             key={index}
@@ -113,9 +113,9 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
                 }
               }}
             />
-            <div className="review-info">
-              <div className="review-title">{article.title || getString('common-untitled')}</div>
-              <div className="review-meta">
+            <div className="flex-1 min-w-0">
+              <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap min-w-0 flex-1">{article.title || getString('common-untitled')}</div>
+              <div className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] mt-[var(--space-0-5)] overflow-hidden text-ellipsis whitespace-nowrap">
                 {[
                   formatAuthors(article.authors),
                   article.year,
@@ -129,10 +129,10 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
         ))}
       </div>
 
-      <div className="review-card-actions">
+      <div className="flex flex-wrap gap-[var(--space-2)] justify-end mt-[var(--space-3)]">
         <Button
-          variant="solid"
-          size="md"
+          variant="default"
+          size="default"
           className={importing ? 'importing' : ''}
           icon={<ImportIcon size={ICON.base} />}
           disabled={importing}
@@ -142,13 +142,13 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
           {importProgress || getString('review-card-import')}
         </Button>
         {failedItems.length > 0 && !importing && (
-          <div className="review-card-failed-notice">
+          <div className="mt-[var(--space-2)] text-[length:var(--text-xs)] text-destructive">
             {getString('review-card-import-failed-items', { args: { count: failedItems.length } })}
           </div>
         )}
         <Button
           variant="outline"
-          size="md"
+          size="default"
           icon={<NoteIcon size={ICON.base} />}
           onClick={handleSaveAsNote}
         >

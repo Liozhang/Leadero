@@ -46,14 +46,18 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ children, className, langu
   }, [children]);
 
   return (
-    <div className="md-code-block">
+    <div className="relative my-[var(--space-4)]">
       {(lang || isLong) && (
-        <div className="md-code-block-header">
-          {lang && <span className="md-code-block-lang">{lang}</span>}
-          <div className="md-code-block-actions">
+        <div className="flex justify-between items-center py-[var(--space-1)] px-[var(--space-3)] bg-[var(--fill-quinary)] border-none rounded-t-[var(--radius-md)]">
+          {lang && (
+            <span className="font-[var(--font-mono)] text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] uppercase tracking-[var(--tracking-wider)]">
+              {lang}
+            </span>
+          )}
+          <div className="flex gap-[var(--space-1)]">
             {isLong && (
               <button
-                className="md-code-block-btn"
+                className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--fill-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--fill-primary)]"
                 onClick={() => setCollapsed(!collapsed)}
               >
                 <ChevronDownIcon
@@ -63,7 +67,10 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ children, className, langu
                 {collapsed ? getString('codeblock-show-all', { count: lines.length }) : getString('codeblock-collapse')}
               </button>
             )}
-            <button className="md-code-block-btn" onClick={handleCopy}>
+            <button
+              className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--fill-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--fill-primary)]"
+              onClick={handleCopy}
+            >
               {copied ? <CheckIcon size={ICON.xs} /> : <CopyIcon size={ICON.xs} />}
               {copied ? getString('common-copied') : getString('btn-copy')}
             </button>
@@ -72,7 +79,9 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ children, className, langu
       )}
       <pre className="md-code-block-pre">
         <code>{visibleCode}</code>
-        {collapsed && isLong && <span className="md-code-block-fade" />}
+        {collapsed && isLong && (
+          <span className="block h-[2em] -mt-[2em] relative bg-[var(--fill-senary)] opacity-70 pointer-events-none" />
+        )}
       </pre>
     </div>
   );

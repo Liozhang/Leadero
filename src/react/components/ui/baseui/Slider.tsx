@@ -24,6 +24,7 @@
 
 import React from 'react';
 import { Slider as BaseSlider } from '@base-ui/react/slider';
+import { cn } from '@/lib/utils';
 
 export interface SliderProps {
   /** 当前值（单值）。 */
@@ -38,7 +39,7 @@ export interface SliderProps {
   step?: number;
   /** 禁用。 */
   disabled?: boolean;
-  /** className 透传到 Root；默认 "leadero-slider"。 */
+  /** className 透传到 Root，与 Tailwind 基线类合并。 */
   className?: string;
   /** aria-label（滑块的可访问名，强烈建议提供）。 */
   ariaLabel?: string;
@@ -61,7 +62,7 @@ export function Slider({
   max,
   step,
   disabled = false,
-  className = 'leadero-slider',
+  className,
   ariaLabel,
 }: SliderProps): React.ReactElement {
   return (
@@ -72,13 +73,13 @@ export function Slider({
       max={max}
       step={step}
       disabled={disabled}
-      className={className}
+      className={cn('relative flex w-full touch-none select-none items-center', className)}
       aria-label={ariaLabel}
     >
-      <BaseSlider.Control className="leadero-slider-control">
-        <BaseSlider.Track className="leadero-slider-track">
-          <BaseSlider.Indicator className="leadero-slider-range" />
-          <BaseSlider.Thumb className="leadero-slider-thumb" />
+      <BaseSlider.Control className="relative flex w-full touch-none select-none items-center">
+        <BaseSlider.Track className="absolute h-1.5 w-full rounded-full bg-muted">
+          <BaseSlider.Indicator className="absolute h-1.5 rounded-full bg-primary" />
+          <BaseSlider.Thumb className="block h-4 w-4 rounded-full border border-primary bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50" />
         </BaseSlider.Track>
       </BaseSlider.Control>
     </BaseSlider.Root>

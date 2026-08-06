@@ -20,7 +20,7 @@
 import React, { useMemo, useState } from "react";
 import { getString } from "../../utils/locale";
 import { SearchIcon } from "../../utils/icons";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 import ConfirmButton from "../ui/ConfirmButton";
 import EmptyState from "../ui/EmptyState";
 import { Select } from "../ui/baseui/Select";
@@ -110,7 +110,7 @@ export function UnifiedSearchPanel({
   const showSearchScope = isSearchMode;
 
   return (
-    <div className="semantic-search-section">
+    <div className="semantic-search-section flex flex-col gap-[var(--space-2-5)]">
       {/* Mode switcher — 共享 TabBar (pill variant) 提供完整 WAI-ARIA：
           roving tabindex + 方向键/Home/End 导航 + aria-selected */}
       <TabBar
@@ -122,13 +122,13 @@ export function UnifiedSearchPanel({
           label: getString(opt.labelKey),
         }))}
         ariaLabel={getString("semantic-tab-search")}
-        className="semantic-mode-segmented"
+        className="semantic-mode-segmented self-start"
       />
 
       {/* Unified input row */}
-      <div className="semantic-search-row">
+      <div className="semantic-search-row flex gap-[var(--space-2)] items-center flex-wrap">
         <input
-          className={`leadero-form-input semantic-search-input${isSearchMode ? "" : " is-anchor-mode"}`}
+          className={`leadero-form-input semantic-search-input flex-1 min-w-[200px]${isSearchMode ? "" : " cursor-default opacity-70"}`}
           type="text"
           placeholder={getString(placeholderKey)}
           value={isSearchMode ? s.searchQuery : ""}
@@ -140,8 +140,8 @@ export function UnifiedSearchPanel({
           }}
         />
         <Button
-          variant="solid"
-          size="md"
+          variant="default"
+          size="default"
           disabled={submitDisabled}
           onClick={onSubmit}
         >
@@ -152,7 +152,7 @@ export function UnifiedSearchPanel({
               : getString("common-search")}
         </Button>
         {isSearchMode && (
-          <Button variant="outline" size="md" onClick={s.handleClear}>
+          <Button variant="outline" size="default" onClick={s.handleClear}>
             {getString("semantic-btn-clear")}
           </Button>
         )}
@@ -160,8 +160,8 @@ export function UnifiedSearchPanel({
 
       {/* search-mode full-text scope */}
       {showSearchScope && (
-        <div className="semantic-scope-row">
-          <label className="semantic-scope-label">
+        <div className="semantic-scope-row flex items-center gap-[var(--space-2-5)]">
+          <label className="semantic-scope-label flex items-center gap-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--fill-secondary)] cursor-pointer [&_input]:m-0">
             <Checkbox
               checked={s.useFullText}
               onChange={(v) => s.setUseFullText(v)}
@@ -170,7 +170,7 @@ export function UnifiedSearchPanel({
           </label>
           {s.useFullText && (
             <Select
-              className="leadero-form-select semantic-section-select"
+              className="leadero-form-select semantic-section-select w-auto min-w-[120px]"
               value={s.sectionCategory ?? ""}
               onChange={(v) => s.setSectionCategory(v || undefined)}
               options={SECTION_OPTIONS.map((o) => ({
@@ -184,7 +184,7 @@ export function UnifiedSearchPanel({
 
       {/* search-mode build-index controls (hidden when no index — onboarding card handles CTA) */}
       {isSearchMode && hasIndex && (
-        <div className="semantic-build-row">
+        <div className="semantic-build-row flex items-center gap-[var(--space-2-5)] flex-wrap">
           <ConfirmButton
             variant="outline"
             size="md"
@@ -197,12 +197,12 @@ export function UnifiedSearchPanel({
             {getString("semantic-build-index")}
           </ConfirmButton>
           {s.buildProgress && (
-            <span className="semantic-build-progress">
+            <span className="semantic-build-progress text-[length:var(--text-xs)] text-[color:var(--accent-blue-dark)]">
               {getString("semantic-building", { args: s.buildProgress })}
             </span>
           )}
           {s.isBuilding && (
-            <Button variant="outline" size="md" onClick={s.handleCancelBuild}>
+            <Button variant="outline" size="default" onClick={s.handleCancelBuild}>
               {getString("btn-cancel")}
             </Button>
           )}
@@ -211,7 +211,7 @@ export function UnifiedSearchPanel({
 
       {/* Model stale warning — search mode only (build controls live here) */}
       {isSearchMode && s.modelInfo?.hasStaleChunks && (
-        <div className="semantic-model-warning">
+        <div className="semantic-model-warning flex items-center gap-[var(--space-2-5)] px-[var(--space-3)] py-[var(--space-2)] bg-[var(--fill-quinary)] rounded-[var(--radius-md)] text-[length:var(--text-base)] text-[color:var(--accent-yellow-text)] [&_span]:flex-1">
           <span>{getString("semantic-model-changed-warning")}</span>
           <ConfirmButton
             variant="outline"
@@ -228,18 +228,18 @@ export function UnifiedSearchPanel({
       )}
 
       {s.buildResult && (
-        <div className="semantic-build-result">
+        <div className="semantic-build-result rounded-[var(--radius-md)] px-[var(--space-3)] py-[var(--space-2-5)] overflow-x-auto [&_pre]:m-0 [&_pre]:text-[length:var(--text-xs)] [&_pre]:whitespace-pre-wrap [&_pre]:break-words">
           <pre>{s.buildResult}</pre>
         </div>
       )}
 
       {/* Results header — per mode */}
       {isSearchMode && s.resultsHeader && (
-        <div className="semantic-results-header">
+        <div className="semantic-results-header flex items-center justify-between gap-[var(--space-2)] font-[var(--font-weight-semibold)] font-[var(--font-display)] text-[length:var(--text-base)] mt-[var(--space-1)]">
           <span>{s.resultsHeader}</span>
           {s.searchResults.length > 1 && (
             <Select
-              className="leadero-form-select semantic-sort-select"
+              className="leadero-form-select semantic-sort-select font-[var(--font-body)] text-[length:var(--text-xs)] font-[var(--font-weight-medium)] px-[var(--space-1-5)] py-[var(--space-0-5)] w-auto h-auto"
               value={sortBy}
               onChange={(v) =>
                 setSortBy(v as "relevance" | "date" | "title")
@@ -255,12 +255,12 @@ export function UnifiedSearchPanel({
         </div>
       )}
       {isSimilarMode && (
-        <div className="semantic-results-header">
+        <div className="semantic-results-header flex items-center justify-between gap-[var(--space-2)] font-[var(--font-weight-semibold)] font-[var(--font-display)] text-[length:var(--text-base)] mt-[var(--space-1)]">
           {getString("semantic-results-header-similar")}
         </div>
       )}
       {isDuplicatesMode && (
-        <div className="semantic-results-header">
+        <div className="semantic-results-header flex items-center justify-between gap-[var(--space-2)] font-[var(--font-weight-semibold)] font-[var(--font-display)] text-[length:var(--text-base)] mt-[var(--space-1)]">
           {getString("semantic-results-header-duplicates")}
         </div>
       )}
@@ -321,7 +321,7 @@ function SearchResultsBody({
     return <EmptyState icon={<SearchIcon size={24} />} desc={getString(emptyKey)} />;
   }
   return (
-    <div className="semantic-results-list">
+    <div className="semantic-results-list flex flex-col gap-[var(--space-2)]">
       {results.map((r) => (
         <ResultItem
           key={r.itemID}
@@ -350,7 +350,7 @@ function DuplicatesBody({
 }): React.ReactElement | null {
   if (isScanning && scanProgress) {
     return (
-      <div className="semantic-scan-progress">
+      <div className="semantic-scan-progress flex items-center gap-[var(--space-2-5)] p-[var(--space-3)] text-[length:var(--text-base)] text-[color:var(--accent-blue-dark)]">
         <div className="leadero-spinner" />
         <span>
           {getString("semantic-scanning", {
@@ -376,8 +376,8 @@ function DuplicatesBody({
     return <EmptyState desc={getString("semantic-no-duplicates")} />;
   }
   return (
-    <div className="semantic-duplicate-list">
-      <div className="semantic-duplicate-count">
+    <div className="semantic-duplicate-list flex flex-col gap-[var(--space-2)]">
+      <div className="semantic-duplicate-count font-[var(--font-weight-semibold)] text-[length:var(--text-base)]">
         {getString("semantic-duplicate-groups", {
           args: { count: duplicateResults.length },
         })}

@@ -33,33 +33,10 @@
 .leadero-root .toast-error { background-color: var(--accent-red-bg); }
 
 /* ==================== AgentStatusBar ==================== */
-.leadero-root .chat-status {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: var(--space-1) var(--space-3); font-size: var(--text-xs); color: var(--fill-tertiary);
-  background-color: transparent; border-top: 1px solid var(--fill-quinary);
-  flex-shrink: 0; min-height: var(--toolbar-btn-min-width);
-}
-.leadero-root .status-left { display: flex; align-items: center; gap: var(--space-1-5); }
-.leadero-root .status-right { display: flex; align-items: center; gap: var(--space-2); }
-.leadero-root .status-text { color: var(--fill-secondary); }
-.leadero-root .status-context-warning { color: var(--accent-yellow); font-size: var(--text-2xs); }
-.leadero-root .status-dot { width: var(--icon-xs); height: var(--icon-xs); border-radius: 50%; flex-shrink: 0; }
-.leadero-root .status-dot.thinking { background-color: var(--accent-caramel); animation: leadero-live-pulse 1.5s ease-in-out infinite; }
-.leadero-root .status-dot.approving { background-color: var(--accent-yellow); animation: leadero-live-pulse 2s ease-in-out infinite; }
-.leadero-root .status-dot.error { background-color: var(--accent-red); }
-.leadero-root .status-dot.idle { background-color: var(--fill-quarternary); }
-.leadero-root .tool-badge {
-  display: inline-flex; align-items: center; padding: var(--space-px) var(--space-1-5); border-radius: var(--radius-lg);
-  font-size: var(--text-2xs); font-family: var(--font-mono); background-color: var(--fill-quinary);
-  color: var(--fill-secondary); max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.leadero-root .tool-badge.tool-running { color: var(--accent-blue); }
-.leadero-root .tool-badge.tool-complete { color: var(--accent-green); }
-.leadero-root .tool-badge.tool-failed { color: var(--accent-red); }
-.leadero-root .tool-overflow { font-family: var(--font-sans); font-weight: var(--font-weight-medium); }
-.leadero-root .status-meta { display: flex; align-items: center; gap: var(--space-2); }
-.leadero-root .status-model { color: var(--fill-secondary); font-weight: var(--font-weight-medium); }
-.leadero-root .status-tokens, .leadero-root .status-cost { color: var(--fill-tertiary); }
+/* AgentStatusBar (.chat-status / .status-* / .tool-badge / .tool-overflow) migrated
+ * to inline Tailwind classes. The chat-status-generating / chat-status-approving
+ * strings remain as i18n keys used by RunStatusIndicator and MessageList. */
+
 /* ==================== Unified Input Area ==================== */
 /* Toolbar + ChatInput merged into one visual container */
 .leadero-root .leadero-input-area {
@@ -99,10 +76,7 @@
   margin-bottom: var(--space-1); padding: var(--space-1);
   animation: leadero-fade-in 0.12s var(--ease-decelerate);
 }
-.leadero-root .toolbar-option-group {
-  padding: var(--space-1-5) var(--space-3) var(--space-0-5); font-size: var(--text-2xs); font-weight: var(--font-weight-semibold);
-  color: var(--fill-tertiary); text-transform: uppercase; letter-spacing: var(--tracking-wide);
-}
+/* toolbar-option-group: dead (0 consumers) — removed. */
 /* ===== Accordion header (clickable section toggle) ===== */
 .leadero-root .toolbar-accordion-header {
   display: flex; align-items: center; gap: var(--space-1);
@@ -151,13 +125,7 @@
 .leadero-root .toolbar-select-trigger.agent-selected { border-color: var(--accent-caramel); color: var(--accent-caramel); }
 .leadero-root .toolbar-agent-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leadero-root .toolbar-divider { height: 1px; background: var(--fill-quinary); margin: var(--space-1) var(--space-2); }
-.leadero-root .toolbar-icon-btn {
-  display: flex; align-items: center; justify-content: center; padding: var(--space-1-5);
-  border-radius: var(--radius-sm); cursor: pointer; color: var(--fill-tertiary);
-  transition: color var(--transition-fast), background-color var(--transition-fast);
-}
-.leadero-root .toolbar-icon-btn:hover { color: var(--fill-primary); background-color: var(--fill-senary); }
-.leadero-root .toolbar-icon-btn.active { color: var(--accent-caramel); background-color: var(--accent-caramel-bg); }
+/* toolbar-icon-btn (+ :hover, .active): dead (0 consumers) — removed. */
 
 /* ==================== Toolbar Row (toolbar + model switch) ==================== */
 .leadero-root .leadero-toolbar-row {

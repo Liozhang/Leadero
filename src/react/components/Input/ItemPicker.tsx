@@ -8,7 +8,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { SearchIcon, CloseIcon, CheckIcon, BookIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 import type { ZoteroItemAttachment } from './AttachmentPreview';
 
 interface SearchResult {
@@ -209,12 +209,12 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
             {selected.size > 0 ? getString('item-picker-selected-count', { count: selected.size }) : ''}
           </span>
           <div className="item-picker-actions">
-            <Button variant="subtle" size="md" onClick={onClose}>
+            <Button variant="secondary" size="default" onClick={onClose}>
               {getString('btn-cancel')}
             </Button>
             <Button
-              variant="solid"
-              size="md"
+              variant="default"
+              size="default"
               onClick={handleConfirm}
               disabled={selected.size === 0}
             >

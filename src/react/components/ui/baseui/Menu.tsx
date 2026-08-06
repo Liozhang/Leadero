@@ -14,6 +14,7 @@
 import React from 'react';
 import { Menu as BaseMenu } from '@base-ui/react/menu';
 import { usePortalScope } from './PortalScope';
+import { cn } from '@/lib/utils';
 
 export interface MenuItemConfig {
   label: string;
@@ -50,14 +51,19 @@ export function MenuDropdown({ trigger, items, disabled }: MenuDropdownProps): R
     <BaseMenu.Root disabled={disabled}>
       <BaseMenu.Trigger render={trigger} />
       <BaseMenu.Portal container={portalRef}>
-        <BaseMenu.Positioner align="start" sideOffset={4} className="leadero-menu-positioner">
-          <BaseMenu.Popup className="leadero-context-menu">
+        <BaseMenu.Positioner align="start" sideOffset={4} className="relative z-50">
+          <BaseMenu.Popup
+            className="min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md"
+          >
             {items.map((item, index) => (
               <BaseMenu.Item
                 key={index}
                 onClick={item.onClick}
                 disabled={item.disabled}
-                className={`leadero-context-item${item.danger ? ' danger' : ''}`}
+                className={cn(
+                  'relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+                  item.danger && 'text-destructive',
+                )}
               >
                 {item.label}
               </BaseMenu.Item>

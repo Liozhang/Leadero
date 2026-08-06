@@ -158,29 +158,31 @@ export function ThreadListView({
 
   // Build className (hover handled by CSS :hover)
   function getItemClasses(session: typeof sessions[0]): string {
-    const base = 'thread-list-item';
-    if (session.id === activeSessionId) return `${base} thread-list-item-active`;
+    const base =
+      'flex items-start gap-[var(--space-2)] p-[var(--space-2)] my-[var(--space-px)] mx-[var(--space-1)] rounded-[var(--radius-md)] cursor-pointer transition-colors hover:bg-[var(--fill-quinary)]';
+    if (session.id === activeSessionId)
+      return `${base} bg-[var(--fill-quarternary)]`;
     return base;
   }
 
   return (
-    <div className="thread-overlay-container">
+    <div className="fixed inset-0 z-[var(--z-overlay)]">
       {/* Backdrop */}
-      <div className="thread-overlay-backdrop" onClick={handleClose} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }} />
+      <div className="absolute inset-0 bg-[var(--overlay-bg)]" onClick={handleClose} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }} />
 
       {/* Panel */}
-      <div className="thread-overlay-panel">
+      <div className="absolute top-0 right-0 bottom-0 w-[360px] max-w-[85vw] flex flex-col bg-background animate-[le-slide-in-right_0.2s_var(--ease-decelerate)]">
         {/* Title */}
-        <div className="thread-overlay-title">{getString('header-chat-history')}</div>
+        <div className="shrink-0 pt-[var(--space-3)] px-[var(--space-3)] pb-[var(--space-2)] text-[length:var(--text-lg)] font-semibold text-foreground">{getString('header-chat-history')}</div>
 
         {/* Search */}
         <div className="px-3 pb-2">
-          <div className="thread-search-wrapper">
+          <div className="relative flex items-center">
             <span className="thread-search-icon">
               <SearchIcon size={ICON.base} />
             </span>
             <input
-              className="thread-search-input"
+              className="w-full box-border py-[var(--space-1-5)] pr-[calc(var(--space-3)+var(--space-3-5))] pl-[calc(var(--space-3)+var(--space-4))] border border-[var(--fill-quarternary)] rounded-[var(--radius-md)] bg-background text-foreground text-[length:var(--text-base)] outline-none focus:border-[var(--accent-blue)]"
               type="text"
               placeholder={getString('chat-sidebar-search-placeholder')}
               value={searchQuery}
@@ -210,14 +212,14 @@ export function ThreadListView({
         {/* Session list */}
         <div className="flex-1 overflow-y-auto px-1">
           {sorted.length === 0 && (
-            <div className="thread-list-empty">
+            <div className="text-center py-[var(--space-6)] px-[var(--space-3)] text-[color:var(--fill-tertiary)] text-sm">
               {debouncedQuery ? getString('chat-sidebar-no-results') : getString('chat-sidebar-empty')}
             </div>
           )}
 
           {Object.entries(grouped).map(([groupName, items]) => (
             <React.Fragment key={groupName}>
-              <div className="thread-group-header">{groupLabel(groupName)}</div>
+              <div className="pt-[var(--space-2)] px-[var(--space-3)] pb-[var(--space-1)] text-xs font-semibold text-[color:var(--fill-tertiary)] uppercase tracking-[var(--tracking-wider)]">{groupLabel(groupName)}</div>
               {items.map((session) => (
                 <div
                   key={session.id}
@@ -225,19 +227,19 @@ export function ThreadListView({
                   onClick={() => session.id !== activeSessionId && handleSelect(session.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
                 >
                   {renameId === session.id ? (
-                    <div className="thread-rename" onClick={(e) => e.stopPropagation()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}>
+                    <div className="flex items-center gap-[var(--space-1)] w-full" onClick={(e) => e.stopPropagation()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}>
                       <input
                         ref={renameInputRef}
-                        className="thread-rename-input"
+                        className="flex-1 box-border py-[var(--space-0-5)] px-[var(--space-1-5)] border border-[var(--accent-blue)] rounded-[var(--radius-sm)] text-[length:var(--text-base)] bg-background text-foreground outline-none"
                         value={renameText}
                         onChange={(e) => setRenameText(e.target.value)}
                         onKeyDown={handleRenameKeyDown}
                       />
-                      <div className="thread-rename-actions">
-                        <span className="thread-rename-btn" onClick={handleSaveRename}>
+                      <div className="flex gap-[var(--space-0-5)]">
+                        <span className="flex items-center justify-center p-[var(--space-1)] rounded-[var(--radius-sm)] cursor-pointer text-[color:var(--fill-tertiary)] transition-colors hover:text-foreground hover:bg-[var(--fill-quinary)]" onClick={handleSaveRename}>
                           <CheckIcon size={ICON.sm} />
                         </span>
-                        <span className="thread-rename-btn" onClick={handleCancelRename}>
+                        <span className="flex items-center justify-center p-[var(--space-1)] rounded-[var(--radius-sm)] cursor-pointer text-[color:var(--fill-tertiary)] transition-colors hover:text-foreground hover:bg-[var(--fill-quinary)]" onClick={handleCancelRename}>
                           <CloseIcon size={ICON.sm} />
                         </span>
                       </div>
@@ -245,22 +247,22 @@ export function ThreadListView({
                   ) : (
                     <>
                       <div className="flex-1 min-w-0">
-                        <div className="thread-list-item-name-row">
-                          <span className="thread-list-item-name truncate">
+                        <div className="flex items-center gap-[var(--space-1-5)] min-w-0">
+                          <span className="flex-1 min-w-0 flex items-center gap-[var(--space-1)] text-[length:var(--text-base)] text-foreground truncate">
                             {session.pinned && <PinIcon size={ICON.xs} />}
                             {highlightMatch(session.title || getString('common-untitled'), debouncedQuery)}
                           </span>
-                          <span className="thread-list-item-time">
+                          <span className="shrink-0 text-xs text-[color:var(--fill-tertiary)]">
                             {formatRelativeTime(session.updatedAt)}
                           </span>
                         </div>
                         {session.lastMessageSnippet && (
-                          <div className="thread-list-item-snippet">
+                          <div className="mt-[var(--space-0-5)] text-sm text-muted-foreground truncate">
                             {session.lastMessageSnippet}
                           </div>
                         )}
                       </div>
-                      <div className="thread-list-item-actions">
+                      <div className="thread-list-item-actions hidden items-center gap-[var(--space-1)] shrink-0">
                         <span
                           role="button"
                           tabIndex={0}

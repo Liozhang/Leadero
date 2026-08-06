@@ -3,7 +3,7 @@ import { getString } from '../../../utils/locale';
 import { toErrorMessage } from '../../../utils/error';
 import { brainRequest } from '../shared';
 import { useToast } from '../../ui/Toast';
-import Button from '../../ui/Button';
+import Button from '../../ui/_button-shadcn';
 import { Select } from '../../ui/baseui/Select';
 
 interface Inquiry {
@@ -85,15 +85,15 @@ export function LensInquirySelector({
               if (e.key === 'Escape') { setCreating(false); setInputValue(''); }
             }}
           />
-          <Button size="compact" variant="solid" onClick={handleCreate} disabled={!inputValue.trim()}>
+          <Button size="sm" variant="default" onClick={handleCreate} disabled={!inputValue.trim()}>
             {getString('common-done')}
           </Button>
-          <Button size="compact" variant="ghost" onClick={() => { setCreating(false); setInputValue(''); }}>
+          <Button size="sm" variant="ghost" onClick={() => { setCreating(false); setInputValue(''); }}>
             {getString('btn-cancel')}
           </Button>
         </div>
       ) : (
-        <Button size="compact" variant="outline" onClick={() => setCreating(true)}>
+        <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
           + {getString('lens-inquiry-create')}
         </Button>
       )}

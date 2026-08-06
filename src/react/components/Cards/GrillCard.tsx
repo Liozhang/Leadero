@@ -18,7 +18,7 @@ import {
   DEFAULT_GRILL_CARD_STATE,
   type GrillCardQuestion,
 } from '../../atoms/grill';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 import { CheckIcon, ChevronDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 
@@ -77,16 +77,16 @@ export function GrillCard(): React.ReactElement {
 
   return (
     <div className="grill-card" id="grill-card-active">
-      <div className="grill-card-header">
-        <span className="grill-card-title">
+      <div className="flex items-center justify-between mb-[var(--space-3)]">
+        <span className="text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)]">
           {getString('grill-card-title') || 'Grill Session'}
         </span>
-        <span className="grill-card-progress">
+        <span className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] tabular-nums">
           {answeredCount}/{questions.length}
         </span>
       </div>
 
-      <div className="grill-card-body">
+      <div className="flex flex-col gap-[var(--space-3)]">
         {questions.map((q, idx) => (
           <GrillQuestion
             key={q.id}
@@ -101,10 +101,10 @@ export function GrillCard(): React.ReactElement {
         ))}
       </div>
 
-      <div className="grill-card-actions">
+      <div className="flex flex-wrap gap-[var(--space-2)] justify-end mt-[var(--space-3)]">
         <Button
           variant="ghost"
-          size="base"
+          size="lg"
           onClick={handleCancel}
           disabled={submitting}
         >
@@ -112,15 +112,15 @@ export function GrillCard(): React.ReactElement {
         </Button>
         <Button
           variant="ghost"
-          size="base"
+          size="lg"
           onClick={handleSkip}
           disabled={submitting}
         >
           {getString('grill-card-skip') || 'Skip'}
         </Button>
         <Button
-          variant="solid"
-          size="base"
+          variant="default"
+          size="lg"
           icon={<CheckIcon size={ICON.base} />}
           onClick={handleSubmit}
           loading={submitting}
@@ -151,9 +151,9 @@ function GrillQuestion({
   onToggleExpand: () => void;
 }): React.ReactElement {
   return (
-    <div className="grill-card-q">
-      <div className="grill-card-label">{question.label}</div>
-      <div className="grill-card-question-text">{question.question}</div>
+    <div className="flex flex-col gap-[var(--space-1)]">
+      <div className="text-[length:var(--text-xs)] font-bold text-primary uppercase tracking-[var(--tracking-wide)]">{question.label}</div>
+      <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] leading-[var(--leading-normal)]">{question.question}</div>
 
       {/* Recommended answer — collapsible */}
       <button
@@ -169,7 +169,7 @@ function GrillQuestion({
         <span>{getString('grill-card-recommended') || 'Recommended answer'}</span>
       </button>
       {expanded && (
-        <div className="grill-card-recommended-text">{question.recommendedAnswer}</div>
+        <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] py-[var(--space-1)] px-[var(--space-2)] bg-[var(--fill-quinary)] rounded-sm mt-[var(--space-0-5)]">{question.recommendedAnswer}</div>
       )}
 
       <textarea

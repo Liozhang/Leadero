@@ -23,6 +23,7 @@
 
 import React from 'react';
 import { NumberField as BaseNumberField } from '@base-ui/react/number-field';
+import { cn } from '@/lib/utils';
 
 export interface NumberFieldProps {
   /** 当前数值。null/undefined 表示空。 */
@@ -37,7 +38,7 @@ export interface NumberFieldProps {
   step?: number;
   /** 禁用。 */
   disabled?: boolean;
-  /** className 透传到 Input（非 Root），保持既有 input 视觉类名命中。默认 "leadero-number-field"。 */
+  /** className 透传到 Input（非 Root），与 Tailwind 基线类合并。 */
   className?: string;
   /** placeholder。 */
   placeholder?: string;
@@ -68,7 +69,7 @@ export function NumberField({
   max,
   step,
   disabled = false,
-  className = 'leadero-number-field',
+  className,
   placeholder,
   id,
   onBlur,
@@ -85,7 +86,10 @@ export function NumberField({
       disabled={disabled}
     >
       <BaseNumberField.Input
-        className={className}
+        className={cn(
+          'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+          className,
+        )}
         placeholder={placeholder}
         id={id}
         onBlur={onBlur}

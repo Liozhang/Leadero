@@ -7,7 +7,7 @@ import React, { useState, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { PlayCircleIcon, StopIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 
 export interface ContinuationCardProps {
   iterations: number;
@@ -27,12 +27,13 @@ export function ContinuationCard({ iterations, onDecision }: ContinuationCardPro
 
   return (
     <div className="approval-card" id="continuation-card-active">
-      <div className="approval-card-header">{getString('continuation-card-title')}</div>
-      <div className="approval-card-desc">{getString('continuation-card-desc', { args: { iterations } })}</div>
-      <div className="approval-card-actions">
+      <div className="text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)] mb-[var(--space-1-5)] font-[var(--font-mono)] break-words overflow-wrap-break-word">{getString('continuation-card-title')}</div>
+      <div className="text-[length:var(--text-base)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] mb-[var(--space-3)] break-words">{getString('continuation-card-desc', { args: { iterations } })}</div>
+      <div className="flex flex-wrap gap-[var(--space-2)] justify-end">
         <Button
-          variant="solid" tone="success"
-          size="base"
+          className="bg-success text-success-foreground hover:bg-success/90"
+          variant="default"
+          size="lg"
           icon={<PlayCircleIcon size={ICON.base} />}
           loading={submitting && clickedContinue === true}
           disabled={submitting}
@@ -41,8 +42,8 @@ export function ContinuationCard({ iterations, onDecision }: ContinuationCardPro
           {getString('continuation-card-continue')}
         </Button>
         <Button
-          variant="solid" tone="danger"
-          size="base"
+          variant="destructive"
+          size="lg"
           icon={<StopIcon size={ICON.base} />}
           loading={submitting && clickedContinue === false}
           disabled={submitting}

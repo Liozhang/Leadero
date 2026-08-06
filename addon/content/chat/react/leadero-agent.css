@@ -1,253 +1,37 @@
 /*
- * leadero-agent.css
+ * leadero-agent.css (residual after Tailwind migration)
  * Agent run hierarchy, conversational layout (user/assistant bubbles), inline timeline, LiveProgress v2.
+ *
+ * Migrated to Tailwind utilities (in src/react/components/Agent* + AgentRun/*):
+ *   Base layout, padding, colors, typography, borders, flex/grid for:
+ *     .leadero-timestamp-gap, .leadero-agent-run (padding/min-width),
+ *     .leadero-user-row, .leadero-assistant-row, .leadero-model-response,
+ *     .leadero-user-request-attachments, .msg-att-chip(-icon/-text) + image/file/item variants,
+ *     .inline-tool-call(-header/-header-row/-name/-status/-desc/-body/-result/-subtimeline(-more)),
+ *     .lpv2-tool-desc, .live-progress-v2(-header/-label/-steps/-step/-streaming),
+ *     .lpv2-icon, .lpv2-text, .lpv2-thinking-body/-toggle,
+ *     .run-status-indicator (+ button), .run-error-display(-header/-icon/-chevron/-content/-message/-actions).
+ *
+ * Residual below: @keyframes-driven animations, prefers-reduced-motion media query,
+ * state-machine color overrides (.tool/.system/.thinking/.failed/.expanded descendant
+ * selectors), and the QuoteChip descendant overrides (style lives in leadero-input.css).
  */
 
-/* ==================== Agent Run Hierarchy ==================== */
+/* ==================== Animations (keyframe-driven) ==================== */
 
-/* Timestamp gap between runs */
-.leadero-root .leadero-timestamp-gap {
-  text-align: center;
-  font-size: var(--timestamp-font-size);
-  color: var(--timestamp-color);
-  padding: var(--space-3) 0 var(--space-1);
-  user-select: none;
-}
-
-/* AgentRun card */
+/* AgentRun card — entrance fade (keyframe defined in leadero-animations.css) */
 .leadero-root .leadero-agent-run {
-  padding: var(--space-4) 0;
   animation: leadero-fade-in 0.2s var(--ease-decelerate);
-  min-width: 0;
-}
-.leadero-root .leadero-agent-run.compact {
-  padding-top: var(--space-1);
 }
 
-/* ==================== Conversational Layout (Phase 2) ==================== */
-
-/* User message — right-aligned with bubble */
-.leadero-root .leadero-user-row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  margin-bottom: var(--space-2);
-  min-width: 0;
-}
-
-.leadero-root .leadero-user-row .leadero-user-request {
-  max-width: var(--bubble-max-width);
-  border: none;
-  background: var(--user-bubble-bg);
-  color: var(--user-bubble-text);
-  cursor: default;
-  transition: background-color var(--transition-fast);
-  overflow: hidden;
-  min-width: 0;
-}
-.leadero-root .leadero-user-row .leadero-user-request:hover {
-  background-color: var(--user-bubble-hover);
-}
-
-/* ==================== User Request — Attachment Chips ==================== */
-
-.leadero-root .leadero-user-row > .leadero-user-request-attachments {
-  max-width: var(--bubble-max-width);
-  margin-bottom: var(--space-1);
-}
-.leadero-root .leadero-user-request-attachments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3) var(--space-1-5);
-}
-
-.leadero-root .msg-att-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-0-5) var(--space-2);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-2xs);
-  color: var(--fill-secondary);
-  max-width: min(220px, 100%);
-}
-
-.leadero-root .msg-att-chip-icon {
-  flex-shrink: 0;
-  color: var(--fill-tertiary);
-}
-
-.leadero-root .msg-att-chip-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-  min-width: 0;
-}
-
-/* Quote chips reuse .attachment-chip.quote-chip from leadero-input.css */
-/* Narrower max-width inside message bubbles vs input area */
-.leadero-root .leadero-user-request-attachments .attachment-chip.quote-chip {
-  max-width: min(220px, 100%);
-}
-/* Read-only chips in messages should not show interactive hover cursor */
-.leadero-root .leadero-user-request-attachments .attachment-chip.quote-chip {
-  cursor: default;
-}
-/* Image / file / item chips — neutral style */
-.leadero-root .msg-att-chip.image-att-chip,
-.leadero-root .msg-att-chip.file-att-chip,
-.leadero-root .msg-att-chip.item-att-chip {
-  background-color: var(--fill-senary);
-  border: 1px solid var(--fill-quinary);
-}
-
-/* 边界消融 #1: 用户气泡改为淡 tint（非 accent 实心），chip 无需反色覆盖——用中性样式即可（见上 image/file/item chips）*/
-
-/* Assistant message — left-aligned with card */
-.leadero-root .leadero-assistant-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin-bottom: var(--space-2);
-  min-width: 0;
-}
-.leadero-root .leadero-assistant-row .leadero-model-response {
-  max-width: 100%;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  padding: var(--space-2) 0;
-  overflow: hidden;
-  min-width: 0;
-}
-/* Standalone window: unified with sidebar — no bubble */
-.leadero-root .leadero-assistant-row.compact {
-  margin-top: -2px;
-}
-
-/* ==================== Inline Tool Call Card (used by LiveToolCard) ==================== */
-
-.leadero-root .inline-tool-call {
-  border: 1px solid var(--timeline-tool-border);
-  border-radius: var(--radius-md);
-  background-color: var(--timeline-tool-bg);
-  overflow: hidden;
-}
-.leadero-root .inline-tool-call-header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-  padding: var(--space-1) var(--space-2);
-  cursor: pointer;
-  user-select: none;
-  transition: background-color var(--transition-fast);
-}
-.leadero-root .inline-tool-call-header:hover {
-  background-color: var(--fill-quinary);
-}
-.leadero-root .inline-tool-call-header-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  width: 100%;
-}
-.leadero-root .inline-tool-call-desc {
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  padding-left: var(--indent-tool-icon);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 400;
-}
-.leadero-root .lpv2-tool-desc {
-  display: block;
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-top: var(--space-0-5);
-}
-.leadero-root .inline-tool-call-name {
-  font-weight: var(--font-weight-medium);
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.leadero-root .inline-tool-call-status {
-  flex-shrink: 0;
-  color: var(--accent-green);
-}
-.leadero-root .inline-tool-call.failed {
-  border-color: var(--accent-red-ring);
-}
-.leadero-root .inline-tool-call.failed .inline-tool-call-status {
-  color: var(--accent-red);
-}
-.leadero-root .inline-tool-call-body {
-  padding: var(--space-1) var(--space-2) var(--space-1-5) var(--indent-tool-icon);
-  overflow: hidden;
-  min-width: 0;
-}
-.leadero-root .inline-tool-call-result {
-  margin-top: var(--space-1);
-  max-height: 250px;
-  overflow-y: auto;
-}
-.leadero-root .inline-tool-call-subtimeline {
-  margin: var(--space-1) 0;
-  padding-left: var(--nested-timeline-indent);
-  padding-block: var(--nested-timeline-padding-block);
-  border-left: 2px solid var(--nested-timeline-border);
-  max-height: var(--nested-timeline-max-height);
-  overflow-y: auto;
-}
-.leadero-root .inline-tool-call-subtimeline .live-progress-v2 {
-  background: transparent;
-  border: none;
-  padding: 0;
-}
-.leadero-root .inline-tool-call-subtimeline-more {
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  padding: var(--space-0-5) 0;
-  text-align: center;
-}
-
-/* ==================== LiveProgress v2 (Phase 5) ==================== */
-
+/* LiveProgress v2 — entrance fade */
 .leadero-root .live-progress-v2 {
-  padding: var(--space-2) 0;
-  margin: var(--space-1) 0;
   animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }
 
-/* LiveProgress v2 — header row */
-.leadero-root .live-progress-v2-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) 0;
-  margin-bottom: var(--space-1);
-}
-
-/* LiveProgress v2 — animated spinner */
+/* LiveProgress v2 — animated spinner (le-spin keyframe in leadero-animations.css) */
 .leadero-root .live-progress-v2-spinner {
-  display: inline-block;
-  width: var(--icon-sm);
-  height: var(--icon-sm);
-  border: 2px solid var(--fill-quinary);
-  border-top-color: var(--accent-blue);
-  border-radius: 50%;
   animation: le-spin 0.8s linear infinite;
-  flex-shrink: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -256,52 +40,38 @@
   }
 }
 
-/* LiveProgress v2 — label text */
-.leadero-root .live-progress-v2-label {
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-  font-weight: var(--font-weight-medium);
+/* ==================== LiveProgress v2 — State-machine color overrides ==================== */
+
+/* Tool step — icon accent */
+.leadero-root .live-progress-v2-step.tool .lpv2-icon {
+  color: var(--accent-blue);
 }
 
-/* LiveProgress v2 — steps container */
-.leadero-root .live-progress-v2-steps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
+/* Tool step done (success) — check icon green */
+.leadero-root .live-progress-v2-step.tool .lpv2-icon svg {
+  color: var(--accent-green);
 }
 
-/* LiveProgress v2 — individual step */
-.leadero-root .live-progress-v2-step {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-1-5);
-  padding: var(--space-0-5) 0;
-  font-size: var(--text-xs);
+/* Tool step failed — red icon + red tool name */
+.leadero-root .live-progress-v2-step.tool.failed .lpv2-icon {
+  background-color: var(--accent-red-ring);
+  color: var(--accent-red);
+}
+.leadero-root .live-progress-v2-step.tool.failed .lpv2-tool-name {
+  color: var(--accent-red);
 }
 
-/* LiveProgress v2 — icon wrapper */
-.leadero-root .lpv2-icon {
-  flex-shrink: 0;
-  width: var(--icon-md);
-  height: var(--icon-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  font-size: var(--text-2xs);
-  margin-top: var(--space-px);
-}
-
-/* LiveProgress v2 — thinking step */
-.leadero-root .live-progress-v2-step.thinking {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-1) 0;
-}
-.leadero-root .live-progress-v2-step.thinking .lpv2-icon.thinking-icon {
+/* System step — neutral icon + italic muted text */
+.leadero-root .live-progress-v2-step.system .lpv2-icon {
   background-color: var(--fill-quinary);
+  color: var(--accent-yellow);
 }
+.leadero-root .live-progress-v2-step.system .lpv2-text {
+  color: var(--fill-tertiary);
+  font-style: italic;
+}
+
+/* Thinking step — collapsible content (max-height transition + expanded override) */
 .leadero-root .live-progress-v2-step.thinking .lpv2-thinking-content {
   flex: 1;
   color: var(--fill-tertiary);
@@ -314,169 +84,19 @@
 .leadero-root .live-progress-v2-step.thinking.expanded .lpv2-thinking-content {
   max-height: none;
 }
-.leadero-root .live-progress-v2-step.thinking .lpv2-thinking-toggle {
-  background: none;
-  border: none;
-  color: var(--fill-secondary);
-  font-size: var(--text-xs);
-  cursor: pointer;
-  padding: var(--space-1) 0;
-  flex-shrink: 0;
-}
-.leadero-root .lpv2-thinking-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-  min-width: 0;
-}
 
-/* LiveProgress v2 — tool step */
-.leadero-root .live-progress-v2-step.tool .lpv2-icon {
-  color: var(--accent-blue);
-}
-.leadero-root .live-progress-v2-step.tool .lpv2-tool-name {
-  font-family: var(--font-mono);
-  font-weight: var(--font-weight-medium);
-  color: var(--fill-primary);
-}
+/* ==================== Descendant layout overrides ==================== */
 
-/* LiveProgress v2 — tool step done (success) */
-.leadero-root .live-progress-v2-step.tool .lpv2-icon svg {
-  color: var(--accent-green);
-}
-
-/* LiveProgress v2 — tool step failed */
-.leadero-root .live-progress-v2-step.tool.failed .lpv2-icon {
-  background-color: var(--accent-red-ring);
-  color: var(--accent-red);
-}
-.leadero-root .live-progress-v2-step.tool.failed .lpv2-tool-name {
-  color: var(--accent-red);
-}
-
-/* LiveProgress v2 — system step */
-.leadero-root .live-progress-v2-step.system .lpv2-icon {
-  background-color: var(--fill-quinary);
-  color: var(--accent-yellow);
-}
-.leadero-root .live-progress-v2-step.system .lpv2-text {
-  color: var(--fill-tertiary);
-  font-style: italic;
-}
-
-/* LiveProgress v2 — text content */
-.leadero-root .lpv2-text {
-  flex: 1;
-  min-width: 0;
-  color: var(--fill-secondary);
-  line-height: var(--leading-tight);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* LiveProgress v2 — inline spinner (next to pending items) */
-.leadero-root .lpv2-inline-spinner {
-  margin-left: var(--space-1-5);
-  width: var(--icon-xs);
-  height: var(--icon-xs);
-  border-width: 1.5px;
-  vertical-align: middle;
-}
-
-/* LiveProgress v2 — streaming text segment */
-.leadero-root .live-progress-v2-streaming {
-  margin-top: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--fill-quarternary);
-}
-
-/* ── Migrated from utilities.css ── */
-/* ==================== RunStatusIndicator ==================== */
-.leadero-root .run-status-indicator {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border-radius: var(--radius-md);
-  border: 1px solid transparent;
-  padding: var(--space-0-5) 0;
-}
-
-.leadero-root .run-status-indicator button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+/* Nested LiveProgress inside a sub-timeline resets its own padding/margin */
+.leadero-root .inline-tool-call-subtimeline .live-progress-v2 {
   background: transparent;
   border: none;
-  border-radius: var(--radius-md);
+  padding: 0;
+}
+
+/* Read-only QuoteChip inside message bubbles: narrower max-width + default cursor.
+   The base .attachment-chip.quote-chip style lives in leadero-input.css. */
+.leadero-root .leadero-user-request-attachments .attachment-chip.quote-chip {
+  max-width: min(220px, 100%);
   cursor: default;
 }
-
-.leadero-root .run-status-indicator.has-tool-call {
-  margin-top: -4px;
-}
-
-/* ── Migrated from utilities.css ── */
-/* ==================== RunErrorDisplay ==================== */
-.leadero-root .run-error-display {
-  border-radius: var(--radius-md);
-  border: 1px solid var(--accent-red-ring);
-  overflow: hidden;
-  margin-top: var(--space-1);
-}
-
-.leadero-root .run-error-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  width: 100%;
-  padding: var(--space-1-5) var(--space-3);
-  background: transparent;
-  border: none;
-  font-size: var(--text-xs);
-  cursor: pointer;
-  color: var(--fill-primary);
-}
-
-.leadero-root .run-error-header:hover {
-  background-color: var(--fill-senary);
-}
-
-.leadero-root .run-error-icon {
-  display: flex;
-  align-items: center;
-  color: var(--accent-red);
-  flex-shrink: 0;
-}
-
-.leadero-root .run-error-chevron {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  color: var(--fill-tertiary);
-}
-
-.leadero-root .run-error-content {
-  padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--fill-senary);
-  animation: leadero-fade-in 0.15s var(--ease-decelerate);
-}
-
-.leadero-root .run-error-message {
-  margin: 0;
-  font-size: var(--text-xs);
-  line-height: var(--leading-normal);
-  color: var(--fill-secondary);
-  word-break: break-word;
-}
-
-.leadero-root .run-error-actions {
-  margin-top: var(--space-2);
-  display: flex;
-  justify-content: flex-end;
-}
-

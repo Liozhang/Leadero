@@ -8,7 +8,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { researchRequest } from './researchRequest';
 import type { ResearchConfig } from '../../../core/research/types';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 import { Select } from '../ui/baseui/Select';
 import TagInput from '../ui/TagInput';
 
@@ -163,12 +163,12 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
       <div className="research-dash-form-actions">
         <div className="research-dash-form-hint">{getString('research-form-hint')}</div>
         <div className="research-dash-form-actions-buttons">
-          <Button variant="outline" size="md" onClick={onCancel}>
+          <Button variant="outline" size="default" onClick={onCancel}>
             {getString('btn-cancel')}
           </Button>
           <Button
-            variant="solid"
-            size="md"
+            variant="default"
+            size="default"
             disabled={!canStart}
             onClick={handleStart}
           >

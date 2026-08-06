@@ -1,11 +1,13 @@
 /*
  * leadero-cards.css
  * Search, approval cards, setup wizard, chevron toggle, research cards, research progress, message item.
+ *
+ * 残留规则：仅保留带状态/伪类/动画/后代选择器的类。简单单元素类已迁移至
+ * Tailwind（见各 Cards/* 与 Search/* 组件）。
  */
 
 /* ==================== Search ==================== */
-.leadero-root .search-bar { position: relative; padding: var(--space-2) var(--space-3); flex-shrink: 0; }
-.leadero-root .search-bar-icon { position: absolute; left: calc(var(--space-3) + var(--space-2)); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); display: flex; pointer-events: none; }
+/* search-bar / search-bar-icon: migrated. Kept: input (:focus), clear (:hover). */
 .leadero-root .search-bar-input {
   width: 100%; padding: var(--space-2) var(--space-8); border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md); background: var(--material-sidepane); color: var(--fill-primary);
@@ -14,48 +16,24 @@
 .leadero-root .search-bar-input:focus { border-color: var(--accent-blue); box-shadow: var(--focus-ring-subtle); }
 .leadero-root .search-bar-clear { position: absolute; right: calc(var(--space-3) + var(--space-2)); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: var(--space-0-5); border-radius: 50%; }
 .leadero-root .search-bar-clear:hover { background-color: var(--fill-quinary); }
-.leadero-root .search-results { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
-.leadero-root .search-results-header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-3); font-size: var(--text-xs); font-weight: var(--font-weight-semibold); color: var(--fill-secondary); flex-shrink: 0; }
 .leadero-root .search-results-close { cursor: pointer; color: var(--fill-tertiary); padding: var(--space-0-5); border-radius: var(--radius-sm); display: flex; }
 .leadero-root .search-results-close:hover { background-color: var(--fill-quinary); }
-.leadero-root .search-results-list { flex: 1; overflow-y: auto; padding: var(--space-1) 0; }
+/* search-result-item keeps :hover/.active/:active state. */
 .leadero-root .search-result-item { padding: var(--space-2) var(--space-3); cursor: pointer; border-bottom: 1px solid var(--fill-senary); }
 .leadero-root .search-result-item:hover, .leadero-root .search-result-item.active { background-color: var(--fill-quinary); }
 .leadero-root .search-result-item:active { background-color: var(--fill-senary); }
-.leadero-root .search-result-snippet { font-size: var(--text-base); color: var(--fill-primary); line-height: var(--leading-tight); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.leadero-root .search-result-meta { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); font-size: var(--text-xs); color: var(--fill-tertiary); }
-.leadero-root .search-result-session { color: var(--fill-secondary); font-weight: var(--font-weight-medium); }
-.leadero-root .search-result-role { padding: var(--space-px) var(--space-1-5); border-radius: var(--radius-sm); background-color: var(--fill-quinary); font-size: var(--text-2xs); text-transform: uppercase; }
-.leadero-root .search-result-time { margin-left: auto; }
 
 /* ==================== ApprovalCard ==================== */
+/* Children migrated. approval-card base keeps fade-in animation. */
 .leadero-root .approval-card {
   padding: var(--space-3);
   border: 2px solid var(--fill-quarternary); border-radius: var(--radius-lg);
   background-color: var(--fill-quinary); box-shadow: var(--shadow-sm);
   animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }
-.leadero-root .approval-card-header {
-  font-size: var(--text-base); font-weight: var(--font-weight-bold); color: var(--fill-primary);
-  margin-bottom: var(--space-1-5); font-family: var(--font-mono);
-  word-break: break-word;
-  overflow-wrap: break-word;
-}
-.leadero-root .approval-card-desc {
-  font-size: var(--text-base); color: var(--fill-secondary); line-height: var(--leading-normal);
-  margin-bottom: var(--space-3); word-break: break-word;
-}
-.leadero-root .approval-card-actions {
-  display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end;
-}
-.leadero-root .approval-card-auto-hint {
-  margin-top: var(--space-2);
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
+
 /* ==================== Chevron Toggle ==================== */
+/* State-driven (.expanded). Used by 6 call sites — keep coherent in CSS. */
 .leadero-root .chevron-toggle {
   transition: transform var(--transition-normal);
 }
@@ -72,25 +50,14 @@
 }
 
 /* ==================== Research Cards ==================== */
-.leadero-root .research-card-header { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); font-size: var(--text-base); font-weight: var(--font-weight-bold); color: var(--fill-primary); }
-.leadero-root .research-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
-.leadero-root .research-resume-list { display: flex; flex-direction: column; gap: var(--space-1); max-height: 200px; overflow-y: auto; }
+/* Siblings migrated. research-resume-item keeps :hover/:active. */
 .leadero-root .research-resume-item { padding: var(--space-1-5) var(--space-2); border: 1px solid var(--fill-quinary); border-radius: var(--radius-sm); cursor: pointer; }
 .leadero-root .research-resume-item:hover { background-color: var(--fill-quinary); }
 .leadero-root .research-resume-item:active { background-color: var(--fill-senary); }
-.leadero-root .research-resume-question { font-size: var(--text-base); color: var(--fill-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.leadero-root .research-resume-meta { font-size: var(--text-xs); color: var(--fill-tertiary); margin-top: var(--space-0-5); display: flex; align-items: center; gap: var(--space-2); }
-.leadero-root .research-resume-phase { color: var(--fill-secondary); }
-.leadero-root .research-resume-error { font-size: var(--text-xs); color: var(--color-error); margin-top: var(--space-0-5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.leadero-root .research-resume-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
 
 /* ==================== ResearchProgressView ==================== */
-.leadero-root .research-progress { margin: var(--space-2) 0; padding: var(--space-3); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg); background-color: var(--material-sidepane); box-shadow: var(--shadow-sm); }
-.leadero-root .research-progress-header { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
-.leadero-root .research-progress-icon { font-size: var(--text-lg); }
-.leadero-root .research-progress-title { font-size: var(--text-base); font-weight: var(--font-weight-semibold); color: var(--fill-primary); }
-.leadero-root .research-progress-meta { font-size: var(--text-xs); color: var(--fill-tertiary); }
-/* 5-phase progress bar */
+/* 5-phase progress bar — interrelated state machine + spinner animation.
+   Base/simple siblings migrated; this whole family stays in CSS for coherence. */
 .leadero-root .research-phase-bar { display: flex; align-items: center; gap: 0; padding: var(--space-2) 0; }
 .leadero-root .research-phase-step { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); flex: 1; }
 .leadero-root .research-phase-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--fill-quarternary); background: transparent; display: flex; align-items: center; justify-content: center; font-size: var(--text-2xs); color: var(--text-on-accent); }
@@ -109,35 +76,19 @@
     animation-duration: 1.5s;
   }
 }
-/* Detail text */
-.leadero-root .research-detail { padding: var(--space-1-5) 0; font-size: var(--text-base); color: var(--fill-secondary); }
-.leadero-root .research-detail-text { line-height: var(--leading-tight); }
-/* Subtask list (dimensions / sections) */
-.leadero-root .research-subtask-list { margin: var(--space-1-5) 0; }
-.leadero-root .research-subtask-header { font-size: var(--text-2xs); font-weight: var(--font-weight-semibold); color: var(--fill-tertiary); text-transform: uppercase; letter-spacing: var(--tracking-wide); margin-bottom: var(--space-1); }
+/* Subtask list (dimensions / sections) — item/label/icon are state-coupled. */
 .leadero-root .research-subtask-item { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) 0; font-size: var(--text-xs); color: var(--fill-secondary); }
 .leadero-root .research-subtask-item.completed .research-subtask-label { color: var(--accent-green); text-decoration: line-through; opacity: 0.7; }
 .leadero-root .research-subtask-item.active .research-subtask-label { color: var(--accent-caramel); font-weight: var(--font-weight-semibold); }
 .leadero-root .research-subtask-icon { width: var(--icon-base); text-align: center; flex-shrink: 0; font-size: var(--text-2xs); }
 .leadero-root .research-subtask-item.active .research-subtask-icon .research-phase-spinner { width: var(--icon-xs); height: var(--icon-xs); border-width: 1.5px; }
-.leadero-root .research-subtask-duration { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--fill-tertiary); flex-shrink: 0; }
-/* Progress actions */
-.leadero-root .research-progress-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
 
 /* ==================== ReviewCard (literature search results) ==================== */
-/* Base card style uses shared .leadero-overlay-card (see above) */
-.leadero-root .review-card-header {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: var(--space-3); font-size: var(--text-base); font-weight: var(--font-weight-semibold); color: var(--fill-primary);
-}
+/* Base card uses .leadero-overlay-card. Kept: select-all (:hover), row (:hover/:active), checkbox ([aria-checked]). */
 .leadero-root .review-card-select-all {
   font-size: var(--text-xs); font-weight: var(--font-weight-regular); color: var(--accent-blue); cursor: pointer;
 }
 .leadero-root .review-card-select-all:hover { text-decoration: underline; }
-.leadero-root .review-card-list {
-  display: flex; flex-direction: column; gap: var(--space-0-5);
-  max-height: 300px; overflow-y: auto;
-}
 .leadero-root .review-card-row {
   display: flex; align-items: center; gap: var(--space-2);
   padding: var(--space-1-5) var(--space-2); border-radius: var(--radius-sm); cursor: pointer;
@@ -156,57 +107,15 @@
 .leadero-root .review-checkbox[aria-checked="true"] {
   background-color: var(--accent-caramel); border-color: var(--accent-caramel);
 }
-.leadero-root .review-title {
-  font-size: var(--text-base); color: var(--fill-primary); line-height: var(--leading-tight);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  min-width: 0;
-  flex: 1;
-}
-.leadero-root .review-meta {
-  font-size: var(--text-xs); color: var(--fill-tertiary); margin-top: var(--space-0-5);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.leadero-root .review-card-actions {
-  display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; margin-top: var(--space-3);
-}
-.leadero-root .review-info {
-  flex: 1; min-width: 0;
-}
-.leadero-root .review-card-failed-notice {
-  margin-top: var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--accent-red);
-}
 
 /* ==================== GrillCard ==================== */
+/* grill-card base keeps fade-in animation. Children migrated.
+   Kept: recommended-toggle (:hover), textarea (:focus/::placeholder). */
 .leadero-root .grill-card {
   margin: var(--space-2) var(--space-3); padding: var(--space-3);
   border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg);
   background-color: var(--material-sidepane); box-shadow: var(--shadow-sm);
   animation: leadero-fade-in 0.2s var(--ease-decelerate);
-}
-.leadero-root .grill-card-header {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: var(--space-3);
-}
-.leadero-root .grill-card-title {
-  font-size: var(--text-base); font-weight: var(--font-weight-bold); color: var(--fill-primary);
-}
-.leadero-root .grill-card-progress {
-  font-size: var(--text-xs); color: var(--fill-tertiary); font-variant-numeric: tabular-nums;
-}
-.leadero-root .grill-card-body {
-  display: flex; flex-direction: column; gap: var(--space-3);
-}
-.leadero-root .grill-card-q {
-  display: flex; flex-direction: column; gap: var(--space-1);
-}
-.leadero-root .grill-card-label {
-  font-size: var(--text-xs); font-weight: var(--font-weight-bold); color: var(--accent-caramel);
-  text-transform: uppercase; letter-spacing: var(--tracking-wide);
-}
-.leadero-root .grill-card-question-text {
-  font-size: var(--text-base); color: var(--fill-primary); line-height: var(--leading-normal);
 }
 .leadero-root .grill-card-recommended-toggle {
   display: inline-flex; align-items: center; gap: var(--space-1);
@@ -214,11 +123,6 @@
   background: none; border: none; cursor: pointer; padding: 0;
 }
 .leadero-root .grill-card-recommended-toggle:hover { color: var(--fill-secondary); }
-.leadero-root .grill-card-recommended-text {
-  font-size: var(--text-xs); color: var(--fill-secondary); line-height: var(--leading-normal);
-  padding: var(--space-1) var(--space-2); background-color: var(--fill-quinary);
-  border-radius: var(--radius-sm); margin-top: var(--space-0-5);
-}
 .leadero-root .grill-card-textarea {
   width: 100%; box-sizing: border-box; resize: vertical;
   padding: var(--space-1-5) var(--space-2); border: 1px solid var(--fill-quarternary);
@@ -230,7 +134,3 @@
   border-color: var(--accent-blue); box-shadow: var(--focus-ring-subtle);
 }
 .leadero-root .grill-card-textarea::placeholder { color: var(--fill-quaternary); }
-.leadero-root .grill-card-actions {
-  display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end;
-  margin-top: var(--space-3);
-}

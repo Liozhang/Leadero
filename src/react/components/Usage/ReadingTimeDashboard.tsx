@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { toErrorMessage } from '../../utils/error';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 import EmptyState from '../ui/EmptyState';
 import { HEATMAP_COLORS } from './chartConstants';
 import { Heatmap, HeatmapDatum } from './Heatmap';
@@ -128,7 +128,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
           title={getString('reading-load-error')}
           desc={error}
         >
-          <Button size="md" variant="outline" disabled={!!error && loading} loading={!!error && loading} loadingText={getString('common-loading')} onClick={() => fetchData()}>{getString('btn-retry')}</Button>
+          <Button size="default" variant="outline" disabled={!!error && loading} loading={!!error && loading} loadingText={getString('common-loading')} onClick={() => fetchData()}>{getString('btn-retry')}</Button>
         </EmptyState>
       ) : stats != null ? (
         <>
@@ -152,7 +152,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
             {(['7d', '30d', 'all'] as ReadingRangeType[]).map(r => (
               <Button
                 key={r}
-                size="md"
+                size="default"
                 variant="outline"
                 className={range === r ? 'active' : ''}
                 onClick={() => setRange(r)}
@@ -233,7 +233,7 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({ stats, view, onV
           {tabs.map(t => (
             <Button
               key={t.id}
-              size="md"
+              size="default"
               variant="outline"
               className={view === t.id ? 'active' : ''}
               onClick={() => onViewChange(t.id)}

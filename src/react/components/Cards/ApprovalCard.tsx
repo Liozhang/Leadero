@@ -9,7 +9,7 @@ import type { ApprovalDecision } from '../../atoms/agent';
 import { getString } from '../../utils/locale';
 import { ShieldIcon, CheckCircleIcon, ShieldCheckIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 
 export interface ApprovalCardProps {
   skillId: string;
@@ -45,10 +45,10 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
     };
   }, [onDecision]);
 
-  const buttons: Array<{ label: string; value: ApprovalDecision; variant: 'solid'; tone?: 'danger' | 'success'; icon: React.ReactElement }> = [
-    { label: getString('approval-card-block'), value: 'block', variant: 'solid', tone: 'danger', icon: <ShieldIcon size={ICON.base} /> },
-    { label: getString('approval-card-allow-once'), value: 'allow_once', variant: 'solid', icon: <CheckCircleIcon size={ICON.base} /> },
-    { label: getString('approval-card-allow-session'), value: 'allow_session', variant: 'solid', tone: 'success', icon: <ShieldCheckIcon size={ICON.base} /> },
+  const buttons: Array<{ label: string; value: ApprovalDecision; variant: 'default' | 'destructive'; className?: string; icon: React.ReactElement }> = [
+    { label: getString('approval-card-block'), value: 'block', variant: 'destructive', icon: <ShieldIcon size={ICON.base} /> },
+    { label: getString('approval-card-allow-once'), value: 'allow_once', variant: 'default', icon: <CheckCircleIcon size={ICON.base} /> },
+    { label: getString('approval-card-allow-session'), value: 'allow_session', variant: 'default', className: 'bg-success text-success-foreground hover:bg-success/90', icon: <ShieldCheckIcon size={ICON.base} /> },
   ];
 
   const mm = Math.floor(remaining / 60);
@@ -57,15 +57,15 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
 
   return (
     <div className="approval-card" id="approval-card-active">
-      <div className="approval-card-header">{skillId}</div>
-      <div className="approval-card-desc">{argsSummary}</div>
-      <div className="approval-card-actions">
+      <div className="text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)] mb-[var(--space-1-5)] font-[var(--font-mono)] break-words overflow-wrap-break-word">{skillId}</div>
+      <div className="text-[length:var(--text-base)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] mb-[var(--space-3)] break-words">{argsSummary}</div>
+      <div className="flex flex-wrap gap-[var(--space-2)] justify-end">
         {buttons.map((btn) => (
           <Button
             key={btn.value}
             variant={btn.variant}
-            tone={btn.tone}
-            size="base"
+            className={btn.className}
+            size="lg"
             icon={btn.icon}
             loading={submitting && clickedBtn === btn.value}
             disabled={submitting}
@@ -75,7 +75,7 @@ export function ApprovalCard({ skillId, argsSummary, onDecision }: ApprovalCardP
           </Button>
         ))}
       </div>
-      <div className="approval-card-auto-hint">
+      <div className="mt-[var(--space-2)] text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] text-right tabular-nums">
         {getString('approval-card-auto-reject-hint')} ({countdown})
       </div>
     </div>

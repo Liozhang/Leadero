@@ -16,7 +16,7 @@
  */
 
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import Button from './Button';
+import Button from './_button-shadcn';
 import { Dialog } from './baseui/Dialog';
 import { getString } from '../../utils/locale';
 
@@ -134,14 +134,13 @@ export function ConfirmDialog({
       >
         {title && <Dialog.Title render={<h3 />}>{title}</Dialog.Title>}
         <p>{message}</p>
-        <div className="leadero-dialog-actions">
-          <Button variant="ghost" size="md" onClick={onCancel}>
+        <div className="flex gap-[var(--space-2)] justify-end">
+          <Button variant="ghost" size="default" onClick={onCancel}>
             {cancelLabel || getString('common-cancel')}
           </Button>
           <Button
-            variant="solid"
-            tone={danger ? 'danger' : 'default'}
-            size="md"
+            variant={danger ? 'destructive' : 'default'}
+            size="default"
             onClick={onConfirm}
           >
             {confirmLabel || getString('common-confirm')}

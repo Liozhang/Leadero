@@ -45,7 +45,7 @@ export function TimestampGap({ timestamp }: { timestamp: number }) {
   const text = formatRelativeTime(timestamp);
 
   return (
-    <div className="leadero-timestamp-gap">{text}</div>
+    <div className="text-center text-[length:var(--timestamp-font-size)] text-[color:var(--timestamp-color)] pt-[var(--space-3)] pb-[var(--space-1)] select-none">{text}</div>
   );
 }
 
@@ -61,9 +61,9 @@ export const AgentRunView = React.memo(function AgentRunView({
   searchQuery,
 }: AgentRunViewProps) {
   return (
-    <div className={`leadero-agent-run${compact ? ' compact' : ''}${isRunning ? ' running' : ''}`}>
+    <div className={`leadero-agent-run min-w-0${compact ? ' pt-[var(--space-1)]' : ' pt-[var(--space-4)]'} pb-[var(--space-4)]`}>
       {/* User Request — right-aligned bubble */}
-      <div className="leadero-user-row">
+      <div className="leadero-user-row flex flex-col items-end mb-[var(--space-2)] min-w-0">
         <UserRequestView message={userMessage} searchQuery={searchQuery} />
         <UserRequestActions message={userMessage} onAction={onAction} />
       </div>
@@ -78,7 +78,7 @@ export const AgentRunView = React.memo(function AgentRunView({
       )}
       {/* Model Response(s) — left-aligned */}
       {assistantMessages.map((msg) => (
-        <div key={msg.id} className="leadero-assistant-row">
+        <div key={msg.id} className="leadero-assistant-row flex flex-col gap-0 mb-[var(--space-2)] min-w-0">
           <ModelResponseView
             message={msg}
             sessionId={sessionId}

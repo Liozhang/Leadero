@@ -19,6 +19,8 @@ const SRC_ROOT = path.join(__dirname, '..', 'src', 'react');
 // Files that are intentionally loaded at runtime, not via import.
 const ALLOWED_ORPHANS = new Set([
   'katex-bundled.css',
+  // Tailwind v4 编译输入源文件（build-tailwind.mjs 读取，非运行时 import）
+  'tw-source.css',
 ]);
 
 /** Recursively collect all .css files under CSS_ROOT (including subdirs). */

@@ -1,269 +1,40 @@
 /*
- * leadero-literature-search.css
+ * leadero-literature-search.css (residual after Tailwind migration)
  * Styles for the Literature Search & Import Dashboard.
- * Uses design tokens from leadero-tokens.css.
+ *
+ * Migrated to Tailwind utilities (in src/react/components/LiteratureSearch/
+ * LiteratureSearchDashboard.tsx):
+ *   .literature-search-dashboard, .lit-search-row, .lit-search-input,
+ *   .lit-advanced-toggle, .lit-advanced-filters, .lit-filter-group,
+ *   .lit-filter-row (+ .lit-filter-group flex override), .lit-source-chips,
+ *   .lit-results-header, .lit-results-count, .lit-results-actions,
+ *   .lit-import-status, .lit-results-list, .lit-result-card (+hover/selected/
+ *   imported state via conditional classes), .lit-result-main, .lit-result-checkbox
+ *   (+disabled), .lit-result-content, .lit-result-title (+expandable/hover),
+ *   .lit-expand-icon, .lit-result-authors, .lit-result-meta, .lit-result-journal,
+ *   .lit-result-year, .lit-result-citations, .lit-result-if (+strong),
+ *   .lit-result-metrics, .lit-result-category, .lit-result-doi, .lit-result-doi-link
+ *   (+hover), .lit-result-abstract, .lit-abstract-label/-text/-actions,
+ *   .lit-translate-btn (+hover), .lit-translating, .lit-translation/-text/-truncated/
+ *   -error, .lit-result-tags, .lit-result-action, .lit-result-error.
+ *   Dead/unused classes removed: .lit-toast (+animation), .lit-imported-badge,
+ *   .lit-source-chip (+:hover/.active — Chip component renders its own markup).
+ *
+ * Residual below: the .lit-tag badge system (base + JCR/CAS quartile color tiers
+ * + top/warning/pdf/oa/source variants). These form a cohesive multi-class state
+ * system (e.g. .lit-tag-jcr.lit-tag-q1) whose color cannot be cleanly expressed
+ * as a single conditional className, plus a descendant flex override for EmptyState.
  */
 
-/* ==================== Layout ==================== */
+/* ==================== Tag / Badge System ==================== */
 
-.leadero-root .literature-search-dashboard {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: var(--page-content-padding);
-  gap: var(--space-3);
-  overflow: hidden;
-}
-
-/* ==================== Search Bar ==================== */
-
-.leadero-root .lit-search-row {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.leadero-root .lit-search-input {
-  flex: 1;
-  min-width: 0;
-}
-
-/* ==================== Advanced Filters ==================== */
-
-.leadero-root .lit-advanced-toggle {
-  background: none;
-  border: none;
-  color: var(--accent-blue-dark);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  padding: var(--space-1) 0;
-  text-align: left;
-  font-family: var(--font-sans);
-}
-
-.leadero-root .lit-advanced-toggle:hover {
-  text-decoration: underline;
-}
-
-.leadero-root .lit-advanced-filters {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  background: var(--hub-bg-elev);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--fill-quarternary);
-}
-
-.leadero-root .lit-filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.leadero-root .lit-filter-row {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.leadero-root .lit-filter-row .lit-filter-group {
-  flex: 1;
-  min-width: 120px;
-}
-
-.leadero-root .lit-source-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1-5);
-}
-
-.leadero-root .lit-source-chip {
-  padding: var(--space-1) var(--space-2-5);
-  border-radius: var(--radius-sm);
-  background: var(--fill-quinary);
-  color: var(--fill-secondary);
-  font-size: var(--text-xs);
-  cursor: pointer;
-  font-family: var(--font-sans);
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-.leadero-root .lit-source-chip:hover {
-  background: var(--leadero-brand-bg);
-  color: var(--leadero-brand);
-}
-
-.leadero-root .lit-source-chip.active {
-  background: var(--leadero-brand);
-  color: var(--text-on-accent);
-}
-
-/* ==================== Results Header ==================== */
-
-.leadero-root .lit-results-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-3) 0;
-  margin-top: var(--space-2);
-}
-
-.leadero-root .lit-results-count {
-  font-size: var(--text-sm);
-  color: var(--fill-secondary);
+.leadero-root .lit-tag {
+  font-size: var(--text-2xs);
+  padding: 1px var(--space-1-5);
+  border-radius: var(--radius-xs);
   font-weight: var(--font-weight-medium);
-}
-
-.leadero-root .lit-results-actions {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-/* ==================== Import Status ==================== */
-
-.leadero-root .lit-import-status {
-  font-size: var(--text-sm);
-  color: var(--accent-green-dark);
-  padding: var(--space-1) 0;
-}
-
-/* ==================== Toast ==================== */
-
-.leadero-root .lit-toast {
-  padding: var(--space-2-5) var(--space-4);
-  background: var(--fill-quarternary);
-  border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  color: var(--fill-primary);
-  box-shadow: var(--shadow-sm);
-  animation: le-lit-fade-in 0.2s ease;
-}
-
-/* ==================== Result Cards ==================== */
-
-.leadero-root .lit-results-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  overflow-y: auto;
-  flex: 1;
-  padding-right: var(--space-1);
-}
-
-.leadero-root .lit-result-card {
-  box-sizing: border-box;
-  background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
-  border-left: 3px solid transparent;
-  box-shadow: var(--shadow-sm);
-  /* Academia 签名:arch-top 拱顶(顶部 radius-xl 区别于其他 dashboard 卡片的全 radius-md)*/
-  border-radius: var(--radius-xl) var(--radius-xl) var(--radius-md) var(--radius-md);
-  padding: var(--space-3) var(--space-4);
-  /* 补全 transition：原缺 border-color 和 transform，hover 时边框/lift 会瞬跳 */
-  transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
-}
-
-.leadero-root .lit-result-card:hover {
-  background: var(--hub-bg-hover);
-  border-color: var(--leadero-brand-light);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-1px);
-}
-
-.leadero-root .lit-result-card.selected {
-  background: var(--leadero-brand-bg);
-  border-left-color: var(--leadero-brand);
-}
-
-.leadero-root .lit-result-card.imported {
-  background: var(--accent-green-bg);
-  border-left-color: var(--accent-green-dark);
-}
-
-.leadero-root .lit-result-main {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.leadero-root .lit-result-checkbox {
-  margin-top: var(--space-1);
-  accent-color: var(--leadero-brand);
-  cursor: pointer;
-  width: var(--icon-md);
-  height: var(--icon-md);
-  flex-shrink: 0;
-}
-
-.leadero-root .lit-result-checkbox:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.leadero-root .lit-result-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.leadero-root .lit-result-title {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
-  font-family: var(--font-display);
-  color: var(--accent-blue-dark);
-  line-height: var(--leading-tight);
-  margin-bottom: var(--space-1);
-  word-break: break-word;
-}
-
-.leadero-root .lit-result-authors {
-  font-size: var(--text-sm);
-  color: var(--fill-secondary);
-  margin-bottom: var(--space-1);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.leadero-root .lit-result-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-  margin-bottom: var(--space-1);
-  opacity: 0.8;
-}
-
-.leadero-root .lit-result-journal {
-  font-style: italic;
-}
-
-.leadero-root .lit-result-year {
-  opacity: 0.7;
-}
-
-.leadero-root .lit-result-citations {
-  color: var(--accent-yellow-text);
-}
-
-.leadero-root .lit-result-if {
-  font-weight: var(--font-weight-medium);
-}
-
-.leadero-root .lit-result-if strong {
-  color: var(--fill-primary);
-  font-weight: var(--font-weight-semibold);
-}
-
-.leadero-root .lit-result-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1-5);
-  margin-bottom: var(--space-1);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
 }
 
 /* JCR/CAS 分区徽章 —— 蓝色 alpha 阶梯，Q1/一区最深 → Q4/四区最浅 */
@@ -302,35 +73,6 @@
   color: var(--accent-red-strong);
 }
 
-.leadero-root .lit-result-category {
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-  opacity: var(--opacity-secondary);
-}
-
-.leadero-root .lit-result-doi {
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-  opacity: 0.6;
-  font-family: var(--font-mono);
-  margin-bottom: var(--space-1-5);
-  overflow-wrap: anywhere;
-}
-
-.leadero-root .lit-result-tags {
-  display: flex;
-  gap: var(--space-1-5);
-}
-
-.leadero-root .lit-tag {
-  font-size: var(--text-2xs);
-  padding: 1px var(--space-1-5);
-  border-radius: var(--radius-xs);
-  font-weight: var(--font-weight-medium);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
-}
-
 .leadero-root .lit-tag-pdf {
   background: var(--accent-green-bg);
   color: var(--accent-green-dark);
@@ -346,135 +88,6 @@
   color: var(--fill-secondary);
 }
 
-.leadero-root .lit-result-action {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  margin-left: var(--space-2);
-}
-
-.leadero-root .lit-imported-badge {
-  font-size: var(--text-sm);
-  color: var(--accent-green-dark);
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-}
-
-.leadero-root .lit-result-error {
-  margin-top: var(--space-2);
-  padding: var(--space-2);
-  background: var(--accent-red-bg);
-  color: var(--accent-red-strong);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-}
-
-/* ==================== Expandable Title + Abstract ==================== */
-
-.leadero-root .lit-result-title.expandable {
-  cursor: pointer;
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-1);
-}
-
-.leadero-root .lit-result-title.expandable:hover {
-  opacity: 0.85;
-}
-
-.leadero-root .lit-expand-icon {
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-  flex-shrink: 0;
-}
-
-.leadero-root .lit-result-doi-link {
-  color: var(--accent-blue-dark);
-  text-decoration: none;
-}
-
-.leadero-root .lit-result-doi-link:hover {
-  text-decoration: underline;
-}
-
-.leadero-root .lit-result-abstract {
-  margin-top: var(--space-2);
-  padding: var(--space-2-5) var(--space-3);
-  background: var(--accent-blue-faint);
-  border-radius: var(--radius-sm);
-}
-
-.leadero-root .lit-abstract-label {
-  font-size: var(--text-2xs);
-  color: var(--fill-secondary);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
-  font-weight: var(--font-weight-semibold);
-  margin-bottom: var(--space-1);
-}
-
-.leadero-root .lit-abstract-text {
-  font-size: var(--text-sm);
-  color: var(--fill-secondary);
-  line-height: var(--leading-normal);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.leadero-root .lit-abstract-actions {
-  margin-top: var(--space-2);
-}
-
-.leadero-root .lit-translate-btn {
-  background: none;
-  border: none;
-  color: var(--accent-blue-dark);
-  font-size: var(--text-xs);
-  cursor: pointer;
-  padding: var(--space-0-5) 0;
-  font-family: var(--font-sans);
-}
-
-.leadero-root .lit-translate-btn:hover {
-  text-decoration: underline;
-}
-
-.leadero-root .lit-translating {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-}
-
-.leadero-root .lit-translation {
-  margin-top: var(--space-3);
-  padding-top: var(--space-2);
-}
-
-.leadero-root .lit-translation-text {
-  font-size: var(--text-sm);
-  color: var(--fill-secondary);
-  line-height: var(--leading-normal);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.leadero-root .lit-translation-truncated {
-  margin-top: var(--space-1);
-  font-size: var(--text-2xs);
-  color: var(--accent-yellow-text);
-}
-
-.leadero-root .lit-translation-error {
-  margin-top: var(--space-2);
-  padding: var(--space-1-5) var(--space-2);
-  background: var(--accent-red-bg);
-  color: var(--accent-red-strong);
-  border-radius: var(--radius-xs);
-  font-size: var(--text-xs);
-}
-
 /* ==================== Empty States ==================== */
 
 /* EmptyState uses .leadero-empty (defined in leadero-shared.css).
@@ -483,6 +96,3 @@
 .leadero-root .literature-search-dashboard .leadero-empty {
   flex: 1;
 }
-
-/* ── Spinner helpers：使用 leadero-shared.css 的 .leadero-spinner-sm ── */
-

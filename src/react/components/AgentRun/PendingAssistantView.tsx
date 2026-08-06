@@ -19,8 +19,8 @@ export function PendingAssistantView() {
   if (!hasTimeline && !hasContent) return null;
 
   return (
-    <div className="leadero-assistant-row pending-assistant-view">
-      <div className="leadero-model-response">
+    <div className="pending-assistant-view leadero-assistant-row flex flex-col gap-0 mb-[var(--space-2)] min-w-0">
+      <div className="leadero-model-response max-w-full border-none rounded-none bg-transparent px-0 py-[var(--space-2)] overflow-hidden min-w-0">
         <LiveProgress
           steps={pending.timeline}
           streamingText={hasContent ? pending.content : ''}

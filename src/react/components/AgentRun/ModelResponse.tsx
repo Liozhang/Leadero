@@ -19,7 +19,7 @@ import { LiveProgress } from '../Agent/LiveProgress';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
 import { TokenUsageDisplay } from './TokenUsageDisplay';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 
 /* ==================== normalizeSteps (lazy migration) ==================== */
 
@@ -114,7 +114,7 @@ export function ModelResponseView({ message, sessionId, searchQuery }: ModelResp
   // Source mode falls back to renderContent for raw markdown inspection.
   if (hasSteps && !showSource) {
     return (
-      <div className="leadero-model-response">
+      <div className="leadero-model-response max-w-full border-none rounded-none bg-transparent px-0 py-[var(--space-2)] overflow-hidden min-w-0">
         <LiveProgress
           steps={steps}
           streamingText={hasContent ? message.content : ''}
@@ -127,7 +127,7 @@ export function ModelResponseView({ message, sessionId, searchQuery }: ModelResp
 
   // Plain conversation (no tools) OR source mode — single content bubble
   return (
-    <div className="leadero-model-response">
+    <div className="leadero-model-response max-w-full border-none rounded-none bg-transparent px-0 py-[var(--space-2)] overflow-hidden min-w-0">
       {renderContent(message, showSource, searchQuery)}
       {renderTokenFooter(message, sessionId)}
     </div>
@@ -139,13 +139,13 @@ export function ModelResponseView({ message, sessionId, searchQuery }: ModelResp
 export function renderContent(message: ChatMessage, showSource: boolean, searchQuery?: string) {
   if (showSource) {
     return (
-      <div className="leadero-model-response-content source-mode">
+      <div className="text-foreground select-text font-[var(--font-mono)] text-[length:var(--text-2xs)] whitespace-pre-wrap break-all">
         {message.content}
       </div>
     );
   }
   return (
-    <div className="leadero-model-response-content">
+    <div className="text-[length:var(--text-base)] leading-[var(--leading-comfortable)] text-foreground select-text break-words">
       <MarkdownRenderer content={message.content} searchQuery={searchQuery} />
     </div>
   );
@@ -156,7 +156,7 @@ export function renderContent(message: ChatMessage, showSource: boolean, searchQ
 export function renderTokenFooter(message: ChatMessage, sessionId: string) {
   if (!message.metadata?.tokens) return null;
   return (
-    <div className="leadero-model-response-footer">
+    <div className="text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] mt-[var(--space-1)] py-[var(--space-0-5)]">
       <TokenUsageDisplay
         tokens={message.metadata.tokens}
         sessionId={sessionId}
@@ -178,7 +178,7 @@ export function ModelResponseActions({ message, onAction }: ModelResponseActions
   const isSourceMode = showSourceId === message.id;
 
   return (
-    <div className="leadero-model-response-actions" role="toolbar" aria-label="Response actions">
+    <div className="leadero-model-response-actions flex items-center gap-[var(--space-0-5)] mt-[var(--space-1)] pl-[2px] opacity-0 transition-opacity" role="toolbar" aria-label="Response actions">
       <Button
         variant="ghost"
         className="action-btn"

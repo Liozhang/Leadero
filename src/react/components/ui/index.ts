@@ -8,7 +8,7 @@
  * @module react/components/ui
  */
 
-export { default as Button } from './Button';
+export { default as Button } from './_button-shadcn';
 export { Badge } from './Badge';
 export { Banner } from './Banner';
 export { Toggle } from './Toggle';

@@ -14,7 +14,7 @@ import { Icon, RssIcon } from "../../utils/icons";
 import { formatTimeAgo } from "../../utils/formatTime";
 import { trackRequest } from "../../utils/trackingBridge";
 import { onBackendEvent } from "../../utils/bridge";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 import ConfirmButton from "../ui/ConfirmButton";
 import ErrorBanner from "../ui/ErrorBanner";
 import { Badge } from "../ui/Badge";
@@ -120,7 +120,7 @@ export const TargetList: React.FC<Props> = ({
         <div className="tracking-header-actions">
           <Button
             variant="outline"
-            size="md"
+            size="default"
             onClick={onRefresh}
             title={getString("btn-refresh")}
             ariaLabel={getString("btn-refresh")}
@@ -202,7 +202,7 @@ export const TargetList: React.FC<Props> = ({
                       </Badge>
                       <Button
                         variant="ghost"
-                        size="compact"
+                        size="sm"
                         title={
                           !isActive
                             ? getString("tracking-resume")
@@ -224,7 +224,7 @@ export const TargetList: React.FC<Props> = ({
                       </Button>
                       <Button
                         variant="ghost"
-                        size="compact"
+                        size="sm"
                         title={getString("tracking-check-now")}
                         aria-label={getString("tracking-check-now")}
                         onClick={(e) => handleCheckNow(e, t)}

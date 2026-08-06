@@ -21,7 +21,7 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
 
   if (searchError) {
     return (
-      <div className="search-results">
+      <div className="flex-1 overflow-y-auto flex flex-col">
         <ErrorBanner message={searchError} onDismiss={onClose} />
       </div>
     );
@@ -30,8 +30,8 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
   if (results.length === 0) return null;
 
   return (
-    <div className="search-results">
-      <div className="search-results-header">
+    <div className="flex-1 overflow-y-auto flex flex-col">
+      <div className="flex items-center justify-between py-[var(--space-2)] px-[var(--space-3)] text-[length:var(--text-xs)] font-semibold text-[color:var(--fill-secondary)] shrink-0">
         <span>
           {matchIndex >= 0 ? `${matchIndex + 1}/${results.length}` : `${results.length} results`}
         </span>
@@ -44,7 +44,7 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
           <CloseIcon size={ICON.sm} />
         </button>
       </div>
-      <div className="search-results-list">
+      <div className="flex-1 overflow-y-auto py-[var(--space-1)]">
         {results.map((r, i) => (
           <div
             key={`${r.sessionId}-${r.messageId}`}
@@ -59,11 +59,11 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
               }
             }}
           >
-            <div className="search-result-snippet">{r.matchSnippet}</div>
-            <div className="search-result-meta">
-              <span className="search-result-session">{r.sessionTitle}</span>
-              <span className="search-result-role">{r.matchRole}</span>
-              <span className="search-result-time">{formatRelativeTime(r.matchTimestamp)}</span>
+            <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] leading-[var(--leading-tight)]">{r.matchSnippet}</div>
+            <div className="flex items-center gap-[var(--space-2)] mt-[var(--space-1)] text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
+              <span className="text-[color:var(--fill-secondary)] font-medium">{r.sessionTitle}</span>
+              <span className="px-[var(--space-1-5)] py-[var(--space-px)] rounded-sm bg-[var(--fill-quinary)] text-[length:var(--text-2xs)] uppercase">{r.matchRole}</span>
+              <span className="ml-auto">{formatRelativeTime(r.matchTimestamp)}</span>
             </div>
           </div>
         ))}

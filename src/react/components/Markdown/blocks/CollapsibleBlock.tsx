@@ -33,7 +33,7 @@ export function CollapsibleBlock({ children, streaming }: { children: React.Reac
     <div className={`leadero-collapsible-wrapper${expanded ? ' expanded' : ''}`}>
       <div
         ref={innerRef}
-        className="leadero-collapsible-content"
+        className="leadero-collapsible-content relative"
         style={expanded ? undefined : { maxHeight: COLLAPSE_HEIGHT }}
       >
         {children}

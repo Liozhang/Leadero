@@ -18,7 +18,7 @@ import { Badge } from '../ui/Badge';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import type { ResearchReport, BibliographyEntry, ReportHypothesisNode } from '../../../core/research/types';
 import { researchRequest } from './researchRequest';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 import { TabBar } from '../ui/Tab';
 import ConfirmButton from '../ui/ConfirmButton';
 import { EvidenceMapTab, type EvidenceMapEntry } from './EvidenceMapTab';
@@ -168,19 +168,19 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
 
       {/* Actions */}
       <div className="research-dash-report-actions">
-        <Button variant="outline" size="md" disabled={actionLoading} loading={actionLoading} loadingText={getString('common-loading')} onClick={handleCopy}>
+        <Button variant="outline" size="default" disabled={actionLoading} loading={actionLoading} loadingText={getString('common-loading')} onClick={handleCopy}>
           {getString('research-report-copy')}
         </Button>
-        <Button variant="outline" size="md" disabled={exportLoading} loading={exportLoading} loadingText={getString('common-loading')} onClick={handleExport}>
+        <Button variant="outline" size="default" disabled={exportLoading} loading={exportLoading} loadingText={getString('common-loading')} onClick={handleExport}>
           {getString('research-report-export')}
         </Button>
         {addToFollowingState === 'idle' && !session.addedToDomainId && (
-          <Button variant="outline" size="md" onClick={handleAddToFollowing}>
+          <Button variant="outline" size="default" onClick={handleAddToFollowing}>
             {getString('research-add-to-following')}
           </Button>
         )}
         {addToFollowingState === 'pending' && (
-          <Button variant="outline" size="md" disabled loading loadingText={getString('research-add-to-following-pending')}>
+          <Button variant="outline" size="default" disabled loading loadingText={getString('research-add-to-following-pending')}>
             {getString('research-add-to-following')}
           </Button>
         )}
@@ -198,7 +198,7 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
           </span>
         )}
         {session.status === 'failed' && (
-          <Button variant="solid" size="md" disabled={actionLoading} loading={actionLoading} loadingText={getString('common-loading')} onClick={handleRetry}>
+          <Button variant="default" size="default" disabled={actionLoading} loading={actionLoading} loadingText={getString('common-loading')} onClick={handleRetry}>
             {getString('research-retry')}
           </Button>
         )}

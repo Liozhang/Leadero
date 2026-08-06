@@ -40,7 +40,7 @@ import {
 } from "./graph/graphFilter";
 import EmptyState from "../ui/EmptyState";
 import ErrorBanner from "../ui/ErrorBanner";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 import { Chip } from "../ui/Chip";
 import { SidebarPane } from "../ui/SidebarPane";
 import { DetailPanel } from "../ui/DetailPanel";
@@ -540,7 +540,7 @@ export function GraphPane({
           <Button
             type="button"
             variant="outline"
-            size="md"
+            size="default"
             disabled={loading}
             loading={loading}
             loadingText={getString("common-loading")}
@@ -638,8 +638,8 @@ export function GraphPane({
               >
                 <Button
                   type="button"
-                  variant="solid"
-                  size="md"
+                  variant="default"
+                  size="default"
                   onClick={() => onSwitchFunc?.("brain")}
                 >
                   {getString("hub-graph-empty-cta")}
@@ -686,8 +686,8 @@ export function GraphPane({
             selectedNode && (
               <>
                 <Button
-                  variant="subtle"
-                  size="compact"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     void navigator.clipboard
                       .writeText(selectedNode.label)
@@ -704,8 +704,8 @@ export function GraphPane({
                 </Button>
                 {selectedNode.layer === "concept" && (
                   <Button
-                    variant="subtle"
-                    size="compact"
+                    variant="secondary"
+                    size="sm"
                     onClick={() =>
                       setActiveLayers((prev) => new Set(prev).add("paper"))
                     }
@@ -717,7 +717,7 @@ export function GraphPane({
                 <MenuDropdown
                   trigger={
                     <Button
-                      variant="subtle"
+                      variant="secondary"
                       size="icon"
                       aria-label={getString("hub-flow-more")}
                       title={getString("hub-flow-more")}

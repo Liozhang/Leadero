@@ -11,7 +11,7 @@ import { toErrorMessage } from "../../utils/error";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
 import PaperGraph from "../Brain/PaperGraph";
 import Spinner from "../ui/Spinner";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 import type { PaperGraphData } from "../../../core/citation/CitationGraphBuilder";
 
 type Status = "idle" | "building" | "done" | "error";
@@ -87,7 +87,7 @@ export function PaperGraphSection({ itemId }: Props) {
     return (
       <div className="leadero-pg-section-error">
         <span>{error}</span>
-        <Button variant="outline" size="compact" onClick={handleRetry}>
+        <Button variant="outline" size="sm" onClick={handleRetry}>
           {getString("btn-retry")}
         </Button>
       </div>

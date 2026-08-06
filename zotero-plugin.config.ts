@@ -112,7 +112,7 @@ if (typeof Buffer === "undefined") {
         // Post-build: replace problematic console calls
         write: true,
         bundle: true,
-        target: "firefox115",
+        target: "firefox140",
         plugins: [],
         outfile: `.scaffold/build/addon/content/scripts/${pkg.config.addonRef}.js`,
       },

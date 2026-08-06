@@ -17,7 +17,7 @@ import { MicroscopeIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import type { ResearchPhaseInfo } from '../../../core/research/types';
 import { SubtaskList, PHASE_ORDER, PHASE_LABELS } from '../Research/SubtaskList';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 
 export function ResearchProgressView() {
   const summary = useAtomValue(researchProgressAtom);
@@ -58,12 +58,12 @@ export function ResearchProgressView() {
   const activePhaseName = phaseState.latestPhase?.name;
 
   return (
-    <div className="research-progress">
-      <div className="research-progress-header">
-        <span className="research-progress-icon"><MicroscopeIcon size={ICON.base} /></span>
-        <span className="research-progress-title">{getString('research-progress-title')}</span>
+    <div className="my-[var(--space-2)] p-[var(--space-3)] border border-[var(--fill-quarternary)] rounded-lg bg-[var(--material-sidepane)] shadow-sm">
+      <div className="flex items-center gap-[var(--space-2)] mb-[var(--space-3)]">
+        <span className="text-[length:var(--text-lg)]"><MicroscopeIcon size={ICON.base} /></span>
+        <span className="text-[length:var(--text-base)] font-semibold text-[color:var(--fill-primary)]">{getString('research-progress-title')}</span>
         {summary.toolCallCount > 0 && (
-          <span className="research-progress-meta">{getString('research-tool-calls', { count: summary.toolCallCount })}</span>
+          <span className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">{getString('research-tool-calls', { count: summary.toolCallCount })}</span>
         )}
       </div>
 
@@ -93,8 +93,8 @@ export function ResearchProgressView() {
 
       {/* Detail text */}
       {detailText && (
-        <div className="research-detail">
-          <span className="research-detail-text">{detailText}</span>
+        <div className="py-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--fill-secondary)]">
+          <span className="leading-[var(--leading-tight)]">{detailText}</span>
         </div>
       )}
 
@@ -117,10 +117,10 @@ export function ResearchProgressView() {
       )}
 
       {/* Cancel button */}
-      <div className="research-progress-actions">
+      <div className="flex flex-wrap justify-end gap-[var(--space-2)] mt-[var(--space-3)]">
         <Button
           variant="outline"
-          size="md"
+          size="default"
           onClick={() => sendToBackend('researchCancel')}
         >
           {getString('research-cancel')}

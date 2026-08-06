@@ -35,7 +35,7 @@ export default (env, argv) => {
           use: {
             loader: "esbuild-loader",
             options: {
-              target: "firefox115",
+              target: "firefox140",
               jsx: "automatic",
               tsconfigRaw: '{ "compilerOptions": { "jsx": "react-jsx" } }',
             },
@@ -61,6 +61,9 @@ export default (env, argv) => {
     },
     resolve: {
       extensions: [".js", ".jsx", ".ts", ".tsx"],
+      alias: {
+        "@": path.resolve(__dirname, "src", "react"),
+      },
     },
     plugins: [
       new webpack.DefinePlugin({

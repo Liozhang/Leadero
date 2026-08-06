@@ -28,7 +28,7 @@ export function ScrollToBottomButton({ visible, onClick, unreadCount }: ScrollTo
     >
       <ArrowDownIcon size={ICON.base} />
       {unreadCount !== undefined && unreadCount > 0 && (
-        <span className="leadero-scroll-down-badge">{unreadCount}</span>
+        <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] py-0 px-[var(--space-1)] rounded-[var(--radius-lg)] bg-primary text-primary-foreground text-[length:var(--text-2xs)] font-bold flex items-center justify-center">{unreadCount}</span>
       )}
     </button>
   );

@@ -16,6 +16,7 @@
 import React from 'react';
 import { Select as BaseSelect } from '@base-ui/react/select';
 import { usePortalScope } from './PortalScope';
+import { cn } from '@/lib/utils';
 
 export interface SelectOption {
   value: string;
@@ -71,7 +72,13 @@ export function Select({
       }}
       disabled={disabled}
     >
-      <BaseSelect.Trigger className={className} aria-label={ariaLabel}>
+      <BaseSelect.Trigger
+        className={cn(
+          'flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+          className,
+        )}
+        aria-label={ariaLabel}
+      >
         <BaseSelect.Value>
           {/* 显示当前选中项的 label；Base UI 会从 items 自动解析。
               null/未选时返回占位符（避免 Trigger 空白）。 */}
@@ -83,14 +90,18 @@ export function Select({
         </BaseSelect.Value>
       </BaseSelect.Trigger>
       <BaseSelect.Portal container={portalRef}>
-        <BaseSelect.Positioner sideOffset={4} className="leadero-select-positioner">
-          <BaseSelect.Popup className="leadero-select-popup">
-            <BaseSelect.List className="leadero-select-list">
+        <BaseSelect.Positioner sideOffset={4} className="relative z-50">
+          <BaseSelect.Popup
+            className={cn(
+              'max-h-96 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md',
+            )}
+          >
+            <BaseSelect.List>
               {options.map((opt) => (
                 <BaseSelect.Item
                   key={opt.value}
                   value={opt.value}
-                  className="leadero-select-option"
+                  className="relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
                 >
                   <BaseSelect.ItemText>{opt.label}</BaseSelect.ItemText>
                 </BaseSelect.Item>

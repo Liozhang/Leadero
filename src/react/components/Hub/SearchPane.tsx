@@ -17,7 +17,7 @@ import { useSemanticSearchState } from "../Semantic/useSemanticSearchState";
 import { LiteratureSearchDashboard } from "../LiteratureSearch/LiteratureSearchDashboard";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 import { JournalSearchDashboard } from "../JournalSearch/JournalSearchDashboard";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 import {
   SearchIconSvg,
   FileTextIconSvg,
@@ -105,8 +105,8 @@ export function SearchPane(): React.ReactElement {
                 {getString("semantic-onboarding-desc")}
               </div>
               <Button
-                variant="solid"
-                size="md"
+                variant="default"
+                size="default"
                 onClick={() => {
                   s.handleBuildIndex();
                 }}

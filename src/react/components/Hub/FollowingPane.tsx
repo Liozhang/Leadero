@@ -19,7 +19,7 @@ import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import { TrackedEntitiesSection } from "./following/TrackedEntitiesSection";
 import { useHubResource } from "../../hooks/useHubResource";
 import ErrorBanner from "../ui/ErrorBanner";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 import { Badge } from "../ui/Badge";
 import { Toggle } from "../ui/Toggle";
 import { TabBar, type TabConfig } from "../ui/Tab";
@@ -131,8 +131,8 @@ function DomainFollowingSection({
             {getString("hub-following-empty-desc")}
           </p>
           <Button
-            variant="solid"
-            size="md"
+            variant="default"
+            size="default"
             onClick={() => onSwitchFunc?.("graph")}
           >
             {getString("hub-following-empty-cta")}

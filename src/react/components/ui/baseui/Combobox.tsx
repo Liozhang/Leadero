@@ -14,6 +14,7 @@
 import React from 'react';
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import { usePortalScope } from './PortalScope';
+import { cn } from '@/lib/utils';
 
 interface SearchableSelectProps {
   options: Array<{ id: number | string; label: string }>;
@@ -51,16 +52,16 @@ export function SearchableSelect({
         onChange(next ?? undefined);
       }}
     >
-      <div className={`searchable-select${className ? ` ${className}` : ''}`}>
-        <div className="searchable-select-input-row">
+      <div className={cn('relative', className)}>
+        <div className="relative">
           <BaseCombobox.Input
-            className="searchable-select-input"
+            className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             placeholder={placeholder || ''}
           />
           {value != null && (
             <button
               type="button"
-              className="searchable-select-clear"
+              className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-4 w-4 items-center justify-center text-muted-foreground hover:text-foreground"
               // 阻止 input blur（与原实现一致），防止点击 × 时下拉先收起
               onMouseDown={(e) => {
                 e.preventDefault();
@@ -74,23 +75,23 @@ export function SearchableSelect({
           )}
         </div>
         <BaseCombobox.Portal container={portalRef}>
-          <BaseCombobox.Positioner className="leadero-select-positioner">
-            <BaseCombobox.Popup className="leadero-select-popup">
-              <BaseCombobox.List className="leadero-select-list">
+          <BaseCombobox.Positioner className="relative z-50">
+            <BaseCombobox.Popup
+              className="max-h-96 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md"
+            >
+              <BaseCombobox.List>
                 {(item: { value: number | string; label: string }) => (
                   <BaseCombobox.Item
                     key={String(item.value)}
                     value={item.value}
-                    className="searchable-select-option"
+                    className="relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
                   >
-                    <span className="searchable-select-option-label">{item.label}</span>
+                    <span>{item.label}</span>
                   </BaseCombobox.Item>
                 )}
               </BaseCombobox.List>
-              <BaseCombobox.Empty className="searchable-select-empty">
-                <div className="searchable-select-option">
-                  <span className="searchable-select-option-label">无匹配项</span>
-                </div>
+              <BaseCombobox.Empty className="relative flex w-full select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm text-muted-foreground">
+                <span>无匹配项</span>
               </BaseCombobox.Empty>
             </BaseCombobox.Popup>
           </BaseCombobox.Positioner>

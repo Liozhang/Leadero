@@ -1,11 +1,21 @@
 /*
  * leadero-timeline.css
- * Message rendering: document feel, collapsible content, shimmer, user request view, model response, thinking parts, tool call parts, scroll down badge, pending actions bar.
+ * Message rendering: document feel, collapsible content, shimmer, user request
+ * view, model response, thinking parts, tool call parts, scroll down badge,
+ * pending actions bar.
+ *
+ * Residual rules only — simple single-element classes migrated to Tailwind
+ * utilities in the consuming .tsx (ModelResponse, UserRequest, MessageList,
+ * TokenUsageDisplay, CollapsibleBlock, ScrollToBottomButton, ChatPane).
+ * Retained here: descendant/compound combinators, pseudo-elements, keyframe
+ * animations, media queries, the shared .action-btn tooltip system, and rules
+ * whose className must remain for an overriding residual selector.
  */
 
 /* ==================== Document Feel (Phase 3) ==================== */
 
-/* Enhanced citation blocks */
+/* Enhanced citation blocks — .citation-author-year is injected as raw HTML by
+   citations.ts (markdown preprocessing), so it cannot be a Tailwind className. */
 .leadero-root .leadero-markdown .citation-author-year {
   background-color: var(--doc-citation-bg);
   color: var(--accent-blue);
@@ -14,7 +24,7 @@
   background-color: var(--accent-blue-bg);
 }
 
-/* Enhanced tables */
+/* Enhanced tables — descendant selectors targeting markdown-rendered <table>. */
 .leadero-root .leadero-markdown table th {
   background-color: var(--doc-table-header-bg);
   position: sticky;
@@ -24,13 +34,9 @@
   background-color: var(--doc-table-alt-bg);
 }
 
-/* Collapsible long content */
-.leadero-root .leadero-collapsible {
-  position: relative;
-}
-.leadero-root .leadero-collapsible-content {
-  position: relative;
-}
+/* Collapsible long content.
+   The leadero-collapsible-content base (position: relative) migrated to utilities
+   in CollapsibleBlock.tsx; the gradient-fade ::after pseudo-element stays. */
 .leadero-root .leadero-collapsible-content::after {
   content: '';
   position: absolute;
@@ -41,6 +47,10 @@
   background: var(--bubble-bg);
   pointer-events: none;
 }
+
+/* .leadero-collapsible-toggle retained: the `border: none` + `border-top`
+   shorthand interplay is brittle to reproduce with Tailwind border utilities
+   (preflight is disabled, so the explicit border reset matters). */
 .leadero-root .leadero-collapsible-toggle {
   display: block;
   width: 100%;
@@ -57,25 +67,24 @@
   color: var(--fill-primary);
 }
 
+/* Running state — opacity override depends on a base rule elsewhere; compound
+   state selector kept to avoid disturbing the running/idle opacity contract. */
 .leadero-root .leadero-agent-run.running {
   opacity: 1;
 }
 
+/* Fade-in animation for top-level message bubbles. The visual padding/color of
+   these classes is migrated to utilities; this rule remains for the keyframe
+   animation only (cannot be a static utility). */
 .leadero-root .leadero-user-request,
 .leadero-root .leadero-model-response,
 .leadero-root .leadero-system-message {
   animation: leadero-message-fade-in 0.2s var(--ease-decelerate);
 }
 
-/* System message (standalone, no user prefix) */
-.leadero-root .leadero-system-message {
-  padding: var(--space-1-5) var(--space-4);
-  font-size: var(--text-xs);
-  font-style: italic;
-  color: var(--fill-tertiary);
-  text-align: center;
-}
-
+/* System message modifiers — compound selectors that override the base
+   utilities (unlayered CSS beats Tailwind's @layer utilities). Base visual
+   styles migrated to utilities in MessageList.tsx. */
 .leadero-root .leadero-system-message.leadero-system-error {
   color: var(--accent-red);
   background: var(--accent-red-subtle);
@@ -92,14 +101,10 @@
   margin: var(--space-2) 0;
 }
 
-/* Shimmer placeholder for running agent */
-.leadero-root .leadero-agent-run-shimmer {
-  padding: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
+/* Shimmer placeholder for running agent.
+   The leadero-agent-run-shimmer container migrated to utilities in ChatPane.tsx;
+   the shimmer lines rely on a keyframe animation + reduced-motion override
+   (shared with streaming-cursor below), so they stay. */
 .leadero-root .leadero-shimmer-line {
   height: 12px;
   background: var(--fill-senary);
@@ -111,97 +116,18 @@
   width: 60%;
 }
 
-/* UserRequestView — accent bubble */
-.leadero-root .leadero-user-request {
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
-  background: var(--user-bubble-bg);
-  color: var(--user-bubble-text);
-  user-select: text;
-  cursor: default;
-  transition: background-color var(--transition-fast);
-  position: relative;
-}
-
-.leadero-root .leadero-user-request-edit-icon {
-  position: absolute;
-  bottom: var(--space-1-5);
-  right: var(--space-1-5);
-  padding: var(--space-1);
-  border-radius: var(--radius-sm);
-  color: var(--user-bubble-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity var(--transition-fast);
-  cursor: pointer;
-}
-
-.leadero-root .leadero-user-request:hover .leadero-user-request-edit-icon {
-  opacity: 0.8;
-}
-
-.leadero-root .leadero-user-request-edit-overlay {
-  position: absolute;
-  top: var(--space-1);
-  left: var(--space-2-5);
-  right: var(--space-2-5);
-  z-index: var(--z-input);
-  box-shadow: var(--shadow-lg);
-}
-
-.leadero-root .leadero-user-request-edit-textarea {
-  width: 100%;
-  min-height: 60px;
-  max-height: 200px;
-  padding: var(--space-2) var(--space-3);
-  background: var(--material-sidepane);
-  border: 2px solid var(--accent-blue);
-  border-radius: var(--radius-md);
-  resize: vertical;
-  font-family: inherit;
-  font-size: var(--text-base);
-  line-height: var(--leading-tight);
-  outline: none;
-  box-sizing: border-box;
-}
-
-/* ModelResponseView — padding handled by .leadero-assistant-row */
-.leadero-root .leadero-model-response {
-}
-
-.leadero-root .leadero-model-response-content {
-  font-size: var(--text-base);
-  line-height: var(--leading-comfortable);
-  color: var(--fill-primary);
-  user-select: text;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-}
-
-.leadero-root .leadero-model-response-content.source-mode {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-
-.leadero-root .leadero-model-response-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-0-5);
-  margin-top: var(--space-1);
-  padding-left: 2px;
-  opacity: 0;
-  transition: opacity var(--transition-fast);
-}
-
+/* ModelResponseView actions — reveal on row hover.
+   Base .leadero-model-response-actions migrated to utilities (opacity:0) in
+   ModelResponse.tsx; this descendant reveal rule + the touch-device media query
+   below remain, so the className is retained on the element. */
 .leadero-root .leadero-assistant-row:hover .leadero-model-response-actions {
   opacity: 1;
 }
 
+/* .action-btn shared system — used by 15+ components. Base padding + active
+   state + the ::after tooltip pseudo-element (and the parallel [data-tooltip]
+   tooltip) are kept together here because migrating would require touching every
+   consumer and the tooltip cannot be expressed as utilities. */
 .leadero-root .action-btn {
   padding: var(--space-1-5) var(--space-2);
   position: relative;
@@ -236,69 +162,18 @@
   opacity: 1;
 }
 
-.leadero-root .leadero-model-response-footer {
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  margin-top: var(--space-1);
-  padding: var(--space-0-5) 0;
-}
-
-/* UserRequestView — edit actions */
-.leadero-root .leadero-user-request-edit {
-  padding: var(--space-2);
-}
-
-.leadero-root .leadero-user-request-edit-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
-.leadero-root .leadero-user-request-edit-actions button {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-  cursor: pointer;
-  border: none;
-  background: transparent;
-  color: var(--fill-primary);
-  transition: background-color var(--transition-fast);
-}
-
-.leadero-root .leadero-user-request-edit-actions button:hover {
-  background-color: var(--fill-quinary);
-}
-
-.leadero-root .leadero-user-request-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-0-5);
-  margin-top: var(--space-1);
-  padding-right: 2px;
-  opacity: 0;
-  transition: opacity var(--transition-fast);
-}
-
+/* UserRequestView actions — reveal on row hover.
+   Base .leadero-user-request-actions migrated to utilities (opacity:0) in
+   UserRequest.tsx; this descendant reveal rule remains, so the className is
+   retained on the element. */
 .leadero-root .leadero-user-row:hover .leadero-user-request-actions {
   opacity: 1;
 }
 
-/* UserRequest content — primary text on light accent tint */
-.leadero-root .leadero-user-request-content {
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
-  user-select: text;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  min-width: 0;
-  color: var(--user-bubble-text);
-}
-
-/* Neutralize GitHub markdown-body opaque backgrounds inside the user bubble so
-   the bubble's tint shows through uniformly (no white/gray patch over the tint).
-   github.css is injected after our stylesheets, but these scoped rules win on
-   specificity. Covers the container plus code blocks, inline code, and table rows. */
+/* .leadero-user-request-content base migrated to utilities in UserRequest.tsx;
+   this block neutralizes GitHub markdown-body opaque backgrounds inside the
+   user bubble (multi-selector descendant), retained for specificity over
+   github.css. */
 .leadero-root .leadero-user-request-content .markdown-body,
 .leadero-root .leadero-user-request-content .markdown-body pre,
 .leadero-root .leadero-user-request-content .markdown-body code,
@@ -307,84 +182,7 @@
   background-color: transparent;
 }
 
-
-
-/* ==================== Scroll Down Button ==================== */
-.leadero-root .leadero-scroll-down-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-lg);
-  background-color: var(--accent-caramel);
-  color: var(--text-on-accent);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-bold);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* ==================== Pending Actions Bar ==================== */
-.leadero-root .leadero-pending-actions-bar {
-  margin: calc(-1 * var(--space-2-5)) calc(-1 * var(--space-2-5)) var(--space-2-5) calc(-1 * var(--space-2-5));
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  background-color: var(--fill-senary);
-  border: 1px solid var(--accent-caramel);
-  border-bottom: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  font-size: var(--text-xs);
-  animation: leadero-fade-in 0.2s var(--ease-decelerate);
-}
-
-.leadero-root .leadero-pending-actions-label {
-  flex: 1;
-  color: var(--fill-secondary);
-  font-size: var(--text-xs);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.leadero-root .leadero-pending-actions-buttons {
-  display: flex;
-  gap: var(--space-1-5);
-  flex-shrink: 0;
-}
-
-
-
-
-
-/* Smooth scroll for virtual list viewport */
-.leadero-root .virtual-list-viewport {
-  scroll-behavior: smooth;
-}
-
-/* Touch devices: always show action buttons (hover unavailable) */
-@media (hover: none) and (pointer: coarse) {
-  .leadero-root .leadero-model-response-actions,
-  .leadero-root .leadero-user-request-actions {
-    opacity: 0.6;
-  }
-}
-
-/* ── Migrated from utilities.css ── */
-/* ==================== MessageItem ==================== */
-.leadero-root .message-edit-actions { display: flex; justify-content: flex-end; gap: var(--space-1-5); margin-top: var(--space-1-5); }
-.leadero-root .message-edit-btn { padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); font-size: var(--text-xs); cursor: pointer; border: none; background: transparent; color: var(--fill-secondary); }
-.leadero-root .message-edit-btn:hover { background-color: var(--fill-quinary); }
-.leadero-root .message-edit-btn.save { background-color: var(--accent-caramel); color: var(--text-on-accent); }
-.leadero-root .message-edit-btn.cancel { color: var(--fill-tertiary); }
-
-/* ── Migrated from utilities.css ── */
-/* ==================== Streaming Cursor (used by LiveProgress streaming text) ==================== */
+/* Streaming Cursor (used by LiveProgress streaming text) — keyframe animation. */
 .leadero-root .streaming-cursor {
   display: inline-block;
   width: 2px;
@@ -395,6 +193,7 @@
   animation: leadero-cursor-blink 0.8s ease-in-out infinite;
 }
 
+/* Reduced motion — disables shimmer + cursor animations. Shared media query. */
 @media (prefers-reduced-motion: reduce) {
   .leadero-root .leadero-shimmer-line,
   .leadero-root .streaming-cursor {
@@ -402,16 +201,11 @@
   }
 }
 
-
-
-/* ── Migrated from utilities.css ── */
-/* ==================== TokenUsageDisplay (inline) ==================== */
-.leadero-root .token-usage-inline {
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+/* Touch devices: always show action buttons (hover unavailable). Media query
+   targeting the retained .leadero-*-actions classNames. */
+@media (hover: none) and (pointer: coarse) {
+  .leadero-root .leadero-model-response-actions,
+  .leadero-root .leadero-user-request-actions {
+    opacity: 0.6;
+  }
 }
-
-.leadero-root .token-usage-cost {
-  color: var(--fill-tertiary);
-}
-

@@ -9,7 +9,7 @@ import { getString, friendlyErrorMessage } from "../../utils/locale";
 import { toErrorMessage } from "../../utils/error";
 import { ReadingTimeDashboard } from "./ReadingTimeDashboard";
 import { ProfileDashboard } from "./ProfileDashboard";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 import { TabBar } from "../ui/Tab";
 import EmptyState from "../ui/EmptyState";
 import { Donut } from "../ui/Donut";
@@ -391,7 +391,7 @@ export function UsageDashboard({
       ) : error ? (
         <EmptyState icon={<AlertCircleIcon size={24} />} title={getString("usage-load-error")} desc={error}>
           <Button
-            size="md"
+            size="default"
             variant="outline"
             disabled={loading}
             loading={loading}
@@ -427,7 +427,7 @@ export function UsageDashboard({
             {(["7d", "30d", "all"] as RangeType[]).map((r) => (
               <Button
                 key={r}
-                size="md"
+                size="default"
                 variant="outline"
                 className={range === r ? "active" : ""}
                 onClick={() => setRange(r)}
@@ -466,7 +466,7 @@ export function UsageDashboard({
               ].map((t) => (
                 <Button
                   key={t.id}
-                  size="md"
+                  size="default"
                   variant="outline"
                   className={breakdownView === t.id ? "active" : ""}
                   onClick={() => setBreakdownView(t.id)}

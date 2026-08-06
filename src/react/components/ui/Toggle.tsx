@@ -13,6 +13,7 @@
 
 import React from 'react';
 import { Switch as BaseSwitch } from '@base-ui/react/switch';
+import { cn } from '@/lib/utils';
 
 export interface ToggleProps {
   /** 当前开关状态 */
@@ -34,22 +35,24 @@ export const Toggle: React.FC<ToggleProps> = ({
   disabled = false,
   ariaLabel,
 }) => {
-  const classes = [
-    'leadero-toggle',
-    checked ? 'is-on' : 'is-off',
-    loading ? 'is-loading' : '',
-    disabled ? 'is-disabled' : '',
-  ].filter(Boolean).join(' ');
-
   return (
     <BaseSwitch.Root
       checked={checked}
       onCheckedChange={onChange}
       disabled={disabled || loading}
-      className={classes}
+      className={cn(
+        'inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+        checked ? 'bg-primary' : 'bg-muted',
+        loading && 'animate-pulse',
+      )}
       aria-label={ariaLabel}
     >
-      <BaseSwitch.Thumb className="leadero-toggle-thumb" />
+      <BaseSwitch.Thumb
+        className={cn(
+          'pointer-events-none block h-4 w-4 rounded-full bg-background shadow-lg ring-0 transition-transform',
+          checked ? 'translate-x-4' : 'translate-x-0',
+        )}
+      />
     </BaseSwitch.Root>
   );
 };

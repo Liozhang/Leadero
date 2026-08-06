@@ -9,7 +9,7 @@
  */
 
 import React from 'react';
-import Button from './Button';
+import Button from './_button-shadcn';
 import { useConfirm } from './ConfirmDialog';
 
 interface ConfirmButtonProps {
@@ -69,14 +69,31 @@ export function ConfirmButton({
     if (ok) onConfirm();
   };
 
+  // Map the legacy public API (variant/tone/size) onto the new shadcn Button.
+  const variantMap = { solid: 'default', outline: 'outline', subtle: 'secondary', ghost: 'ghost' } as const;
+  const sizeMap = { icon: 'icon', compact: 'sm', md: 'default', base: 'lg' } as const;
+  const mappedVariant: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' =
+    variant === 'solid' && tone === 'danger'
+      ? 'destructive'
+      : variantMap[variant];
+  const successClass =
+    variant === 'solid' && tone === 'success'
+      ? ' bg-success text-success-foreground hover:bg-success/90'
+      : '';
+
+  // Normalize icon: new Button wants a ReactElement, but the legacy public API
+  // also accepts a component type — render it if needed.
+  const iconEl = icon
+    ? (typeof icon === 'function' ? React.createElement(icon as React.ComponentType<React.SVGProps<SVGSVGElement>>) : icon)
+    : undefined;
+
   return (
     <Button
-      variant={variant}
-      tone={tone}
-      size={size}
-      className={className}
+      variant={mappedVariant}
+      size={sizeMap[size]}
+      className={className ? `${className}${successClass}` : (successClass.trim() || undefined)}
       title={title}
-      icon={icon}
+      icon={iconEl}
       disabled={disabled}
       onClick={handleClick}
     >

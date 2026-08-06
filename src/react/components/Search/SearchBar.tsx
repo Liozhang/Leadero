@@ -70,7 +70,7 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
   }
 
   return (
-    <div className="search-bar">
+    <div className="relative py-[var(--space-2)] px-[var(--space-3)] shrink-0">
       {onClose && (
         <button
           type="button"
@@ -83,7 +83,10 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
         </button>
       )}
       <form onSubmit={handleSubmit}>
-        <SearchIcon size={ICON.base} className="search-bar-icon" />
+        <SearchIcon
+          size={ICON.base}
+          className="absolute left-[calc(var(--space-3)+var(--space-2))] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] flex pointer-events-none"
+        />
         <input
           ref={inputRef}
           type="text"

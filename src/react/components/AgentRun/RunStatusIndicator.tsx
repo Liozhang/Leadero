@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { useAtomValue } from 'jotai';
-import Button from '../ui/Button';
+import Button from '../ui/_button-shadcn';
 import { OrbitRings } from '../ui';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
@@ -23,7 +23,7 @@ export const RunStatusIndicator: React.FC = () => {
   // Single LiveProgress stream: steps + streaming text rendered together.
   if (hasProgress || hasStream) {
     return (
-      <div className="leadero-assistant-row execution-panel">
+      <div className="execution-panel leadero-assistant-row flex flex-col gap-0 mb-[var(--space-2)] min-w-0">
         <LiveProgress
           steps={progressSteps}
           streamingText={streamingContent}
@@ -35,11 +35,11 @@ export const RunStatusIndicator: React.FC = () => {
 
   // Shimmer when nothing else to show yet.
   return (
-    <div className="leadero-assistant-row execution-panel">
-      <div className="run-status-indicator">
+    <div className="execution-panel leadero-assistant-row flex flex-col gap-0 mb-[var(--space-2)] min-w-0">
+      <div className="run-status-indicator flex flex-col min-w-0 rounded-[var(--radius-md)] border border-transparent py-[var(--space-0-5)] -mt-1">
         <Button
           variant="ghost"
-          className="disabled-but-styled"
+          className="disabled-but-styled inline-flex items-center gap-[var(--space-1-5)] px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] bg-transparent border-none rounded-[var(--radius-md)] cursor-default"
           disabled
           aria-busy="true"
           aria-live="polite"

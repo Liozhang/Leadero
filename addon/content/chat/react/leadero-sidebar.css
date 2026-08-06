@@ -104,8 +104,7 @@
 .leadero-root .session-action-btn:hover { color: var(--fill-primary); background-color: var(--fill-quinary); transform: scale(1.1); }
 .leadero-root .session-action-btn:active { transform: scale(0.95); }
 .leadero-root .delete-btn:hover { color: var(--accent-red); background-color: var(--accent-red-bg); }
-.leadero-root .pin-btn:hover { background-color: var(--accent-gold-bg); }
-.leadero-root .export-btn:hover { color: var(--accent-blue); background-color: var(--accent-blue-bg); }
+/* pin-btn / export-btn: dead (0 consumers) — removed. */
 
 /* ==================== SessionList ==================== */
 .leadero-root .sidebar-sessions { flex: 1; overflow-y: auto; padding: 0 var(--space-1); }
@@ -249,26 +248,8 @@
 .leadero-root .batch-action-btn.danger:hover { filter: brightness(0.85); }
 .leadero-root .batch-action-btn.danger:disabled { filter: none; opacity: var(--opacity-batch-disabled); }
 .leadero-root .batch-progress-text { font-size: var(--text-xs); color: var(--fill-tertiary); }
-.leadero-root .custom-select { position: relative; }
-.leadero-root .custom-select .trigger {
-  display: flex; align-items: center; justify-content: space-between; padding: var(--space-1-5) var(--space-3);
-  border: 1px solid var(--fill-quarternary); border-radius: var(--radius-sm);
-  background: var(--material-sidepane); color: var(--fill-primary); font-size: var(--text-xs);
-  cursor: pointer; min-width: 100px;
-}
-.leadero-root .custom-select .trigger:hover { border-color: var(--fill-quinary); }
-.leadero-root .select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.leadero-root .options {
-  position: absolute; top: 100%; left: 0; right: 0; z-index: var(--z-setup); margin-top: var(--space-0-5);
-  background: var(--material-sidepane); border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-md); box-shadow: var(--shadow-lg); max-height: 200px; overflow-y: auto;
-}
-.leadero-root .options-up { top: auto; bottom: 100%; margin-top: 0; margin-bottom: var(--space-0-5); }
-.leadero-root .option { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1-5) var(--space-3); font-size: var(--text-xs); color: var(--fill-primary); cursor: pointer; }
-.leadero-root .option:hover { background-color: var(--fill-quinary); }
-.leadero-root .option:active { background-color: var(--fill-senary); }
-.leadero-root .option.selected { color: var(--accent-caramel); font-weight: var(--font-weight-medium); }
-.leadero-root .option-group-label { padding: var(--space-1-5) var(--space-3) var(--space-0-5); font-size: var(--text-2xs); font-weight: var(--font-weight-semibold); color: var(--fill-tertiary); text-transform: uppercase; }
+/* custom-select / .trigger / select-value / options / options-up / option (+states) /
+   option-group-label: dead (0 consumers) — removed. */
 
 /* ==================== Translate Panel ==================== */
 .leadero-root .translate-panel {

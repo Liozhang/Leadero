@@ -8,7 +8,7 @@ import { getString } from "../../utils/locale";
 import type { ResearchSessionSummary } from "../../atoms/researchWindow";
 import { researchRequest } from "./researchRequest";
 import { FlowCard, StageWall, ConfigCard, DetailPanel } from "./active";
-import Button from "../ui/Button";
+import Button from "../ui/_button-shadcn";
 
 interface PhaseEventData {
   phase: {
@@ -170,8 +170,8 @@ export function ActiveResearchView({
 
         {/* Detail text */}
         {progress.latestDetail && (
-          <div className="research-detail">
-            <span className="research-detail-text">
+          <div className="py-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--fill-secondary)]">
+            <span className="leading-[var(--leading-tight)]">
               {progress.latestDetail}
             </span>
           </div>
@@ -236,8 +236,8 @@ export function ActiveResearchView({
           <div className="research-dash-active-actions-right">
             {isPaused ? (
               <Button
-                variant="solid"
-                size="md"
+                variant="default"
+                size="default"
                 disabled={actionLoading}
                 loading={actionLoading}
                 loadingText={getString("common-loading")}
@@ -248,8 +248,7 @@ export function ActiveResearchView({
             ) : (
               <Button
                 variant="outline"
-                size="md"
-                tone="danger"
+                size="default"
                 disabled={actionLoading}
                 loading={actionLoading}
                 loadingText={getString("common-loading")}

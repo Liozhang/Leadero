@@ -17,7 +17,7 @@ import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import ErrorBoundary from "../../ui/ErrorBoundary";
 import ErrorBanner from "../../ui/ErrorBanner";
-import Button from "../../ui/Button";
+import Button from "../../ui/_button-shadcn";
 import { Badge } from "../../ui/Badge";
 import { useToast } from "../../ui/Toast";
 import { useConfirm } from "../../ui/ConfirmDialog";
@@ -178,8 +178,8 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
             </div>
             <div className="hub-settings-card-actions">
               <Button
-                variant="solid"
-                tone="success"
+                variant="default"
+               
                 icon={<PlusIconSvg size={16} />}
                 loading={creating}
                 onClick={handleCreate}
@@ -218,9 +218,9 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                         <div className="hub-custom-trackers-item-title">
                           {item.name}
                           {item.status === "active" ? (
-                            <Badge tone="success" size="sm">{getString("tracker-state-active")}</Badge>
+                            <Badge size="sm">{getString("tracker-state-active")}</Badge>
                           ) : item.status === "error" ? (
-                            <Badge tone="danger" size="sm">{getString("tracker-state-error")}</Badge>
+                            <Badge size="sm">{getString("tracker-state-error")}</Badge>
                           ) : (
                             <Badge tone="neutral" size="sm">{getString("tracker-state-idle")}</Badge>
                           )}

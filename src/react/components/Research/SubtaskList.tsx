@@ -32,8 +32,8 @@ export function SubtaskList({ title, items, subIndex, durations }: {
   durations?: (number | undefined)[];
 }): React.ReactElement {
   return (
-    <div className="research-subtask-list">
-      <div className="research-subtask-header">{title}</div>
+    <div className="my-[var(--space-1-5)]">
+      <div className="text-[length:var(--text-2xs)] font-semibold text-[color:var(--fill-tertiary)] uppercase tracking-[var(--tracking-wide)] mb-[var(--space-1)]">{title}</div>
       {items.map((item, i) => {
         const allDone = subIndex !== undefined && subIndex >= items.length;
         const isCompleted = allDone || (subIndex !== undefined && subIndex > i + 1);
@@ -49,7 +49,7 @@ export function SubtaskList({ title, items, subIndex, durations }: {
             </span>
             <span className="research-subtask-label">{item}</span>
             {duration != null && (
-              <span className="research-subtask-duration">{formatDuration(duration)}</span>
+              <span className="ml-auto font-[var(--font-mono)] text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] shrink-0">{formatDuration(duration)}</span>
             )}
           </div>
         );

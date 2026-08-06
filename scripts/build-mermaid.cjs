@@ -28,7 +28,7 @@ esbuild
     ],
     bundle: true,
     format: "iife",
-    target: "firefox115",
+    target: "firefox140",
     outfile: path.join(outDir, "mermaid-standalone.js"),
     write: true,
     minify: true,

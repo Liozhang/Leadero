@@ -22,7 +22,6 @@ import { loadKatexStyles } from "./utils/loadKatexStyles";
 import leaderoTokensCss from "../../addon/content/chat/react/leadero-tokens.css";
 import leaderoAnimationsCss from "../../addon/content/chat/react/leadero-animations.css";
 import leaderoLayoutCss from "../../addon/content/chat/react/leadero-layout.css";
-import leaderoHeaderCss from "../../addon/content/chat/react/leadero-header.css";
 import leaderoHomepageCss from "../../addon/content/chat/react/leadero-homepage.css";
 
 import leaderoThreadCss from "../../addon/content/chat/react/leadero-thread.css";
@@ -50,12 +49,12 @@ import semanticDashboardCss from "../../addon/content/chat/react/leadero-semanti
 import literatureSearchCss from "../../addon/content/chat/react/leadero-literature-search.css";
 import journalSearchCss from "../../addon/content/chat/react/leadero-journal-search.css";
 import taskCardCss from "../../addon/content/chat/react/leadero-task-card.css";
-import taskListPanelCss from "../../addon/content/chat/react/leadero-task-list-panel.css";
 import leaderoHubCss from "../../addon/content/chat/react/leadero-hub.css";
 import leaderoHubSidenavCss from "../../addon/content/chat/react/leadero-hub-sidenav.css";
 import leaderoHubHomeCss from "../../addon/content/chat/react/leadero-hub-home.css";
 import leaderoHubPaletteCss from "../../addon/content/chat/react/leadero-hub-palette.css";
 import leaderoBaseuiCss from "../../addon/content/chat/react/leadero-baseui.css";
+import twCss from "../../addon/content/chat/react/tw.css";
 import markdownCss from "../../addon/content/css/markdown.css";
 import githubCss from "../../addon/content/css/themes/github.css";
 
@@ -88,7 +87,6 @@ try {
     leaderoTokensCss,
     leaderoAnimationsCss,
     leaderoLayoutCss,
-    leaderoHeaderCss,
     leaderoHomepageCss,
     leaderoThreadCss,
     leaderoAgentCss,
@@ -114,12 +112,12 @@ try {
     markdownCss,
     githubCss,
     taskCardCss,
-    taskListPanelCss,
     leaderoHubCss,
     leaderoHubSidenavCss,
     leaderoHubHomeCss,
     leaderoHubPaletteCss,
     leaderoBaseuiCss,
+    twCss,
   );
 } catch {
   /* non-critical */

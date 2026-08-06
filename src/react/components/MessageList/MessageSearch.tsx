@@ -114,31 +114,31 @@ export function MessageSearch() {
   if (!active) return null;
 
   return (
-    <div className="leadero-message-search">
-      <div className="leadero-message-search-inner">
-        <SearchIcon size={ICON.sm} className="leadero-message-search-icon" />
+    <div className="shrink-0 py-[var(--space-1)] px-[var(--space-3)] border-b border-[var(--fill-quarternary)] bg-background">
+      <div className="relative flex items-center gap-[var(--space-1)]">
+        <SearchIcon size={ICON.sm} className="shrink-0 pointer-events-none text-[color:var(--fill-tertiary)]" />
         <input
           ref={inputRef}
           type="text"
-          className="leadero-message-search-input"
+          className="flex-1 min-w-0 box-border py-[var(--space-1)] px-[var(--space-2)] border border-[var(--fill-quarternary)] rounded-[var(--radius-md)] bg-background text-foreground text-[length:var(--text-base)] outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--focus-ring-subtle)]"
           value={inputValue}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           placeholder={getString('chat-search-placeholder')}
         />
         {count > 0 && (
-          <span className="leadero-message-search-count">
+          <span className="shrink-0 text-center text-xs text-muted-foreground whitespace-nowrap px-[var(--space-1)] min-w-[3em]">
             {index + 1}/{count}
           </span>
         )}
         {count === 0 && query && (
-          <span className="leadero-message-search-count leadero-message-search-no-results">
+          <span className="shrink-0 text-center text-xs text-[color:var(--fill-tertiary)] whitespace-nowrap px-[var(--space-1)] min-w-[3em]">
             {getString('common-no-results')}
           </span>
         )}
-        <div className="leadero-message-search-nav">
+        <div className="shrink-0 flex flex-col">
           <button
-            className="leadero-message-search-nav-btn"
+            className="flex items-center justify-center p-0 border-none bg-transparent text-muted-foreground cursor-pointer rounded-[var(--radius-xs)] w-[var(--space-7)] h-[var(--space-7)] hover:enabled:bg-[var(--fill-quinary)] hover:enabled:text-foreground disabled:opacity-30 disabled:cursor-default"
             onClick={handlePrev}
             disabled={count === 0}
             title={getString('chat-search-prev')}
@@ -148,7 +148,7 @@ export function MessageSearch() {
             <ChevronUpIcon size={ICON.xs} />
           </button>
           <button
-            className="leadero-message-search-nav-btn"
+            className="flex items-center justify-center p-0 border-none bg-transparent text-muted-foreground cursor-pointer rounded-[var(--radius-xs)] w-[var(--space-7)] h-[var(--space-7)] hover:enabled:bg-[var(--fill-quinary)] hover:enabled:text-foreground disabled:opacity-30 disabled:cursor-default"
             onClick={handleNext}
             disabled={count === 0}
             title={getString('chat-search-next')}
@@ -159,7 +159,7 @@ export function MessageSearch() {
           </button>
         </div>
         <button
-          className="leadero-message-search-close"
+          className="flex items-center justify-center p-0 border-none bg-transparent text-[color:var(--fill-tertiary)] cursor-pointer rounded-[var(--radius-sm)] shrink-0 w-[var(--icon-xl)] h-[var(--icon-xl)] hover:bg-[var(--fill-quinary)] hover:text-foreground"
           onClick={handleClose}
           title={getString('chat-search-close')}
           aria-label={getString('chat-search-close')}

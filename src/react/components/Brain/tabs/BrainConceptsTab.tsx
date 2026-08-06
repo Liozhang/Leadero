@@ -5,7 +5,7 @@ import { Dialog } from "../../ui/baseui/Dialog";
 import { Select } from "../../ui/baseui/Select";
 import { Checkbox } from "../../ui/baseui/Checkbox";
 import { SearchableSelect } from "../../ui/SearchableSelect";
-import Button from "../../ui/Button";
+import Button from "../../ui/_button-shadcn";
 import ConfirmButton from "../../ui/ConfirmButton";
 import { TabBar } from "../../ui/Tab";
 import {
@@ -362,7 +362,7 @@ export function BrainConceptsTab(): React.ReactElement {
             {getString("brain-remove-selected")}
           </ConfirmButton>
           <Button
-            size="md"
+            size="default"
             variant="outline"
             disabled={actionLoading}
             onClick={exportSelected}
@@ -464,7 +464,7 @@ export function BrainConceptsTab(): React.ReactElement {
                 onClick={(e) => e.stopPropagation()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
               >
                 <Button
-                  size="md"
+                  size="default"
                   variant="outline"
                   onClick={() => handleToggleHidden(c.id, !c.isHidden)}
                 >
@@ -535,7 +535,7 @@ export function BrainConceptsTab(): React.ReactElement {
         <div className="leadero-pagination">
           <Button
             variant="outline"
-            size="compact"
+            size="sm"
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
           >
@@ -546,7 +546,7 @@ export function BrainConceptsTab(): React.ReactElement {
           </span>
           <Button
             variant="outline"
-            size="compact"
+            size="sm"
             disabled={page >= totalPages}
             onClick={() => setPage((p) => p + 1)}
           >
