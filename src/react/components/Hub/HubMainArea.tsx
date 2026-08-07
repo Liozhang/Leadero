@@ -30,7 +30,7 @@ export function HubMainArea({
 
   const slot = (active: boolean, children: React.ReactNode) => (
     <div
-      className={`hub-pane-slot${active ? " is-active" : ""}`}
+      className={`hub-pane-slot flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden${active ? " is-active" : ""}`}
       style={{ display: active ? "flex" : "none" }}
     >
       <ErrorBoundary>{children}</ErrorBoundary>
@@ -38,8 +38,8 @@ export function HubMainArea({
   );
 
   return (
-    <main className="hub-main">
-      <div className="hub-content">
+    <main className="hub-main flex flex-1 flex-col min-w-0 min-h-0">
+      <div className="hub-content flex flex-1 min-h-0 overflow-hidden">
         {mounted.has("home") &&
           slot(
             func === "home",
@@ -66,7 +66,7 @@ export function HubMainArea({
         {mounted.has("stats") &&
           slot(
             func === "stats",
-            <div className="hub-stats-pane">
+            <div className="hub-stats-pane flex flex-1 min-w-0 min-h-0 overflow-hidden bg-transparent">
               <UsageDashboard isActive={func === "stats"} />
             </div>,
           )}
