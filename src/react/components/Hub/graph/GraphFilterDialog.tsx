@@ -20,12 +20,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
-import { Dialog } from "../../ui/baseui/Dialog";
+import { Dialog, DialogContent } from "../../ui/dialog";
 import { hubRequest } from "../../../utils/hubBridge";
 import Button from "../../ui/_button-shadcn";
 import { Chip } from "../../ui/Chip";
-import { Checkbox } from "../../ui/baseui/Checkbox";
-import { Slider } from "../../ui/baseui/Slider";
+import { Checkbox } from "../../ui/checkbox";
+import { Slider } from "../../ui/slider";
 import { XIconSvg } from "../../../utils/icons";
 import { getEntityTypeLabel } from "../../Discovery/constants";
 import type { GraphLayer, UnifiedGraphData } from "./unifiedGraphTypes";
@@ -341,7 +341,7 @@ export function GraphFilterDialog({
 
   return (
     <Dialog open onOpenChange={(next) => { if (!next) onClose(); }} modal>
-      <Dialog.Content
+      <DialogContent
         className="discovery-form-dialog hub-graph-filter-dialog"
         ariaLabel={getString("hub-graph-filter-title")}
       >
@@ -749,7 +749,7 @@ export function GraphFilterDialog({
             })}
           </span>
         </div>
-      </Dialog.Content>
+      </DialogContent>
     </Dialog>
   );
 }

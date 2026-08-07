@@ -22,7 +22,7 @@ import { Badge } from "../../ui/Badge";
 import { useToast } from "../../ui/Toast";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { PlusIconSvg, TrashIconSvg, RefreshIconSvg, GlobeIconSvg } from "../../../utils/icons";
-import { Select } from "../../ui/baseui/Select";
+import { Select } from "../../ui/select";
 
 interface CustomTrackerRow {
   entityId: number;

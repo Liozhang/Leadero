@@ -15,7 +15,7 @@ import { bridgeRequest } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import { PlusIconSvg, CheckIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
-import { Select } from "../ui/baseui/Select";
+import { Select } from "../ui/select";
 
 interface TaskContextItem {
   id: string;

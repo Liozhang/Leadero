@@ -28,7 +28,7 @@ import type { HubFunc } from './hubTypes';
 import { paletteCommands } from './hubCommands';
 import type { HubCommand, HubCommandGroupKey } from './hubCommands';
 import { getString } from '../../utils/locale';
-import { Dialog } from '../ui/baseui/Dialog';
+import { Dialog, DialogContent } from '../ui/dialog';
 
 interface PaletteApi {
   open: () => void;
@@ -225,7 +225,7 @@ function CommandPaletteOverlay({
 
   return (
     <Dialog open onOpenChange={handleOpenChange} modal>
-      <Dialog.Content
+      <DialogContent
         className="hub-command-palette"
         overlayClassName="hub-palette-overlay"
         ariaLabel={getString('hub-palette-aria-label')}
@@ -286,7 +286,7 @@ function CommandPaletteOverlay({
           <kbd className="hub-palette-kbd">esc</kbd>
           <span>{getString('common-cancel')}</span>
         </div>
-      </Dialog.Content>
+      </DialogContent>
     </Dialog>
   );
 }

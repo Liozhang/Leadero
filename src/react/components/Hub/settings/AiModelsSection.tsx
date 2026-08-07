@@ -30,7 +30,7 @@ import { Toggle } from "../../ui/Toggle";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
 import { NumberField } from "./PrefFields";
-import { NumberField as BaseNumberField } from "../../ui/baseui/NumberField";
+import { NumberField as BaseNumberField } from "../../ui/number-field";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import {
   ArrowLeftIconSvg,
@@ -41,7 +41,7 @@ import {
   CheckIconSvg,
 } from "./icons";
 import { ApiKeyInput } from "./ApiKeyInput";
-import { Select } from "../../ui/baseui/Select";
+import { Select } from "../../ui/select";
 
 interface ProviderRow {
   id: string;

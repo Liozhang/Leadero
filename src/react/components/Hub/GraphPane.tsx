@@ -45,7 +45,7 @@ import { Chip } from "../ui/Chip";
 import { SidebarPane } from "../ui/SidebarPane";
 import { DetailPanel } from "../ui/DetailPanel";
 import { useToast } from "../ui/Toast";
-import { MenuDropdown, type MenuItemConfig } from "../ui/baseui/Menu";
+import { MenuDropdown, type MenuItemConfig } from "../ui/dropdown-menu";
 import {
   brainToUnified,
   paperToUnified,

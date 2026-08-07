@@ -11,7 +11,7 @@ import { bridgeRequest } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import { PlusIconSvg, PlayIconSvg, TrashIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
-import { Checkbox } from "../ui/baseui/Checkbox";
+import { Checkbox } from "../ui/checkbox";
 
 interface CronJob {
   id: string;

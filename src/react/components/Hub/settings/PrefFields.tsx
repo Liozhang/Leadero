@@ -24,8 +24,8 @@ import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
 import { Toggle } from "../../ui/Toggle";
-import { Select } from "../../ui/baseui/Select";
-import { NumberField as BaseNumberField } from "../../ui/baseui/NumberField";
+import { Select } from "../../ui/select";
+import { NumberField as BaseNumberField } from "../../ui/number-field";
 import { useSettingsSearch } from "./SettingsSearch";
 
 /** 可用的写入 case（对应 HubPrefWriter 的不同副作用路径）。 */
