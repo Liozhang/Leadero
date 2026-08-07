@@ -5,6 +5,7 @@ import { HubSideNav } from './HubSideNav';
 import { HubTopBar } from './HubTopBar';
 import { HubSidebar } from './HubSidebar';
 import { HubMainArea } from './HubMainArea';
+import { HubShellV2 } from './HubShellV2';
 import { ResearchHubProvider } from './research/ResearchHubContext';
 import { CommandPaletteProvider, useCommandPalette } from './CommandPalette';
 import { getBridge } from '../../utils/bridge';
@@ -99,20 +100,11 @@ function HubShell({
   }, [palette]);
 
   return (
-    <div className="hub-window hub-window--sidenav leadero-root">
-      <HubSideNav active={func} onChange={onSwitchFunc} />
-      <main className="hub-main-wrap">
-        <HubTopBar func={func} onOpenPalette={palette.open} breadcrumb={func !== 'workspace'} />
-        <div className={`hub-body${cfg.sidebar === null ? ' no-sidebar' : ''}`}>
-          <HubSidebar pane={cfg.sidebar} />
-          <HubMainArea
-            func={func}
-            onSwitchFunc={onSwitchFunc}
-            researchSeed={func === 'research' ? researchSeed : null}
-            onConsumeSeed={onConsumeSeed}
-          />
-        </div>
-      </main>
-    </div>
+    <HubShellV2
+      func={func}
+      researchSeed={researchSeed}
+      onSwitchFunc={onSwitchFunc}
+      onConsumeSeed={onConsumeSeed}
+    />
   );
 }

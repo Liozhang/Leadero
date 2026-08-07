@@ -133,6 +133,7 @@ export function registerToolsMenu(win: Window): void {
     // Chat 和 Cron 入口已移入 Hub（Chat func + Settings 定时任务面板）。
     // 独立 Chat/Cron 窗口代码保留但不从菜单直达。
     { id: "open-hub", l10n: "tools-open-hub", action: "openHub" },
+    { id: "open-sidebar-test", l10n: "tools-open-sidebar-test", action: "openSidebarTest" },
   ];
 
   for (const item of items) {

@@ -3164,3 +3164,4 @@ hub-settings-tab-security-shortcuts = 安全与快捷键
 
 # === Hub Settings B4 ===
 hub-settings-section-about = 关于
+tools-open-sidebar-test = 侧边栏测试

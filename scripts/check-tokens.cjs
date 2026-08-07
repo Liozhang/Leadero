@@ -54,6 +54,8 @@ const CSS_SKIP = new Set([
   "github.css", // GitHub Primer theme (vendored, for markdown code highlight)
   "tw.css", // Tailwind v4 编译产物（build-tailwind.mjs），含 --tw-* 内部变量
   "tw-source.css", // Tailwind v4 编译输入源文件
+  "shadcn-style.css", // shadcn Base UI 样式定义（@apply，编译时处理）
+  "shadcn-utils.css", // shadcn Base UI @utility/@custom-variant 定义
 ]);
 
 // ─────────────────────────────────────────────────────────────

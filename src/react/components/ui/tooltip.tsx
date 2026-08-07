@@ -3,7 +3,6 @@
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
 
 import { cn } from "@/lib/utils"
-import { useReuiPortal } from "@/components/ui/reui-portal"
 
 function TooltipProvider({
   delay = 0,
@@ -39,9 +38,12 @@ function TooltipContent({
     TooltipPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset"
   >) {
-  const portalContainer = useReuiPortal()
+  // 不传 container 给 Portal——让 Base UI 回退到 document.body。
+  // 传 RefObject 在首次渲染时 ref.current 为 null，floating-ui 的
+  // tabbable 扫描会 getComputedStyle(null) 崩溃。Tooltip 只是文字提示，
+  // portal 到 body 不影响功能（bg-foreground/text-background 是通用色）。
   return (
-    <TooltipPrimitive.Portal container={portalContainer}>
+    <TooltipPrimitive.Portal>
       <TooltipPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}

@@ -21,6 +21,9 @@ const ALLOWED_ORPHANS = new Set([
   'katex-bundled.css',
   // Tailwind v4 编译输入源文件（build-tailwind.mjs 读取，非运行时 import）
   'tw-source.css',
+  // shadcn Base UI 样式定义（被 tw-source.css @import，编译时处理）
+  'shadcn-style.css',
+  'shadcn-utils.css',
 ]);
 
 /** Recursively collect all .css files under CSS_ROOT (including subdirs). */

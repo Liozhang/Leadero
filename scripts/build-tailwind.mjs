@@ -58,22 +58,46 @@ let prefixedCount = 0;
 const result = postcss().process(rawCss, { from: rawPath }).root;
 
 result.walkRules((rule) => {
-  // 跳过已在 @property / @keyframes 内部的规则（其实 walkRules 默认会进入，
-  // 但 @property 无选择器；@keyframes 内的 keyframe 规则 selector 是百分比，
-  // 不以 . 开头，自然跳过）。
   rule.selectors = rule.selectors.map((sel) => {
-    // 只前缀以 . 开头的类选择器；对 :root / 元素选择器 / keyframe 百分比不动
     const trimmed = sel.trim();
+    // 只前缀以 . 开头的类选择器
     if (!trimmed.startsWith(".")) return sel;
     // 已有前缀则跳过（幂等）
     if (trimmed.startsWith(SCOPE + " ") || trimmed.startsWith(SCOPE + ".")) return sel;
+    // 跳过含 :is( 或 :where( 的复杂选择器——这些已经有内置限定范围，
+    // Tailwind v4 的 group-data 变体用 :is(:where(.group)[...] *) 形式，
+    // 加前缀会破坏其语义。
+    if (trimmed.includes(":is(") || trimmed.includes(":where(")) return sel;
     prefixedCount++;
     return `${SCOPE} ${sel}`;
   });
   rule.selector = rule.selectors.join(", ");
 });
 
-const finalCss = result.toString();
+// 2b) 修复：Tailwind v4 --minify 把 @layer theme { ... } 编译成
+//     @media layer(theme){ ... }——这不是标准 CSS，Firefox 不认识它，
+//     导致 :root 上的 CSS 变量定义（--spacing 等）完全失效。
+//     把 @media layer(name){ ... } 转回标准 @layer name { ... }。
+function fixLayerSyntax(css) {
+  // @media layer(name){ → @layer name {
+  // 需要匹配对应的闭合 }——用括号深度跟踪
+  let out = "";
+  let i = 0;
+  while (i < css.length) {
+    const m = css.slice(i).match(/^@media layer\(([a-z]+)\)\s*\{/);
+    if (m) {
+      const layerName = m[1];
+      out += `@layer ${layerName} {`;
+      i += m[0].length;
+    } else {
+      out += css[i];
+      i++;
+    }
+  }
+  return out;
+}
+
+const finalCss = fixLayerSyntax(result.toString());
 
 // 3) 写出最终 tw.css，删除临时 raw 文件
 writeFileSync(OUTPUT, finalCss, "utf-8");

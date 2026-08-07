@@ -3071,6 +3071,7 @@ export type FluentMessageId =
   | 'tools-open-cron-manager'
   | 'tools-open-hub'
   | 'tools-open-prefs'
+  | 'tools-open-sidebar-test'
   | 'tools-route-add'
   | 'tools-route-disable'
   | 'tools-route-enable'

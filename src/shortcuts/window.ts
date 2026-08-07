@@ -14,4 +14,18 @@ export const windowShortcuts: Record<string, ShortcutHandler> = {
   openHub: async (_ctx: ShortcutContext) => {
     await hubWindowManager.openHub();
   },
+
+  openSidebarTest: async (_ctx: ShortcutContext) => {
+    const wm = Components.classes['@mozilla.org/appshell/window-mediator;1']
+      .getService(Components.interfaces.nsIWindowMediator);
+    const mainWindow = wm.getMostRecentWindow('navigator:browser');
+    if (!mainWindow) return;
+    const existing = wm.getMostRecentWindow('leadero:sidebar-test');
+    if (existing && !existing.closed) { existing.focus(); return; }
+    mainWindow.openDialog(
+      'chrome://leadero/content/sidebar-test/sidebar-test-window.xhtml',
+      'leadero-sidebar-test-window',
+      'chrome,resizable,centerscreen,dialog=false,width=1280,height=860',
+    );
+  },
 };

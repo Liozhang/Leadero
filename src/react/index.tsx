@@ -3,6 +3,7 @@ import { createRoot, Root } from "react-dom/client";
 import { Provider } from "jotai";
 import { getStore } from "./store";
 import { ChatSidebar } from "./components/Sidebar/ChatSidebar";
+import { renderSidebarTest } from "./components/SidebarTest/SidebarTestApp";
 import { ChatPane } from "./components/Sidebar/ChatPane";
 import { GlobeSpinner } from "./components/ui/GlobeSpinner";
 import { PostMessageBridge } from "../bridge/PostMessageBridge";
@@ -416,3 +417,6 @@ if (
     window.addEventListener("message", onInit);
   }
 }
+
+// 导出 sidebar 测试入口（供 sidebar-test.html 调用）
+export { renderSidebarTest };

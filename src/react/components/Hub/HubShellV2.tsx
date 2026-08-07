@@ -40,7 +40,15 @@ export function HubShellV2({ func, researchSeed, onSwitchFunc, onConsumeSeed }: 
   const cfg = HUB_FUNCS[func];
   return (
     <div className="leadero-root flex h-full w-full overflow-hidden bg-background">
-      <SidebarProvider style={{ "--sidebar-width": "calc(var(--spacing) * 48)", "--header-height": "calc(var(--spacing) * 12)" } as React.CSSProperties}>
+      <SidebarProvider
+        className="h-full"
+        style={
+          {
+            "--sidebar-width": "calc(var(--spacing) * 48)",
+            "--header-height": "calc(var(--spacing) * 12)",
+          } as React.CSSProperties
+        }
+      >
         <HubAppSidebar active={func} onChange={onSwitchFunc} />
         <SidebarInset>
           <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b border-border bg-background px-4">
@@ -48,8 +56,21 @@ export function HubShellV2({ func, researchSeed, onSwitchFunc, onConsumeSeed }: 
             <Separator orientation="vertical" className="mx-2 h-4" />
             <Breadcrumb>
               <BreadcrumbList>
-                <BreadcrumbItem><BreadcrumbPage className="font-semibold text-foreground">{getString("hub-title")}</BreadcrumbPage></BreadcrumbItem>
-                {func !== "home" && (<><BreadcrumbSeparator /><BreadcrumbItem><BreadcrumbPage className="text-muted-foreground">{getString(FUNC_LABELS[func] || "hub-title")}</BreadcrumbPage></BreadcrumbItem></>)}
+                <BreadcrumbItem>
+                  <BreadcrumbPage className="font-semibold text-foreground">
+                    {getString("hub-title")}
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+                {func !== "home" && (
+                  <>
+                    <BreadcrumbSeparator />
+                    <BreadcrumbItem>
+                      <BreadcrumbPage className="text-muted-foreground">
+                        {getString(FUNC_LABELS[func] || "hub-title")}
+                      </BreadcrumbPage>
+                    </BreadcrumbItem>
+                  </>
+                )}
               </BreadcrumbList>
             </Breadcrumb>
             <div className="ml-auto flex items-center gap-2">
@@ -63,7 +84,12 @@ export function HubShellV2({ func, researchSeed, onSwitchFunc, onConsumeSeed }: 
           <div className="flex flex-1 flex-col overflow-hidden">
             <div className="flex flex-1 min-h-0">
               <HubSidebar pane={cfg.sidebar} />
-              <HubMainArea func={func} onSwitchFunc={onSwitchFunc} researchSeed={func === "research" ? researchSeed : null} onConsumeSeed={onConsumeSeed} />
+              <HubMainArea
+                func={func}
+                onSwitchFunc={onSwitchFunc}
+                researchSeed={func === "research" ? researchSeed : null}
+                onConsumeSeed={onConsumeSeed}
+              />
             </div>
           </div>
         </SidebarInset>

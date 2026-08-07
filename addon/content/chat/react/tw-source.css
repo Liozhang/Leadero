@@ -26,9 +26,23 @@
 
 @import "tailwindcss/theme.css" source(none) layer(theme);
 @import "tailwindcss/utilities.css" source(none) layer(utilities);
+@import "tw-animate-css";
+
+/* shadcn Base UI 的 @utility + @custom-variant 定义 */
+@import "./shadcn-utils.css";
+
+/* shadcn Base UI 组件的 cn-* 样式定义（style-nova 变体） */
+@import "./shadcn-style.css";
 
 /* 扫描全部 React 源码（UI 原语 + 业务组件都用 Tailwind） */
 @source "../../../../src/react";
+
+/* sidebar group-data 变体类——Tailwind 扫描器在长 .tsx 文件中可能遗漏这些 token，
+   用 @source inline 显式声明确保生成 */
+@source inline("group-data-[side=left]:border-r");
+@source inline("group-data-[side=right]:border-l");
+@source inline("group-data-[side=left]:-right-4");
+@source inline("group-data-[side=right]:left-0");
 
 /*
  * Token 桥接：shadcn 语义变量 → leadero 真实 token。
@@ -74,6 +88,16 @@
   /* 反色（ReUI 独有） */
   --color-invert: var(--fill-primary);
   --color-invert-foreground: var(--material-sidepane);
+
+  /* Sidebar 专用语义色（shadcn sidebar 组件依赖） */
+  --color-sidebar: var(--material-sidepane);
+  --color-sidebar-foreground: var(--fill-secondary);
+  --color-sidebar-primary: var(--accent-caramel);
+  --color-sidebar-primary-foreground: var(--text-on-accent);
+  --color-sidebar-accent: var(--fill-senary);
+  --color-sidebar-accent-foreground: var(--fill-primary);
+  --color-sidebar-border: var(--fill-quinary);
+  --color-sidebar-ring: var(--accent-blue);
 
   /* 圆角阶梯（沿用 leadero 的 radius token） */
   --radius-sm: var(--radius-sm);
