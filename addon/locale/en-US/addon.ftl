@@ -3184,4 +3184,3 @@ hub-settings-tab-security-shortcuts = Security & Shortcuts
 
 # === Hub Settings B4 ===
 hub-settings-section-about = About
-tools-open-sidebar-test = Sidebar Test

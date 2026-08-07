@@ -3,7 +3,6 @@ import { createRoot, Root } from "react-dom/client";
 import { Provider } from "jotai";
 import { getStore } from "./store";
 import { ChatSidebar } from "./components/Sidebar/ChatSidebar";
-import { renderSidebarTest } from "./components/SidebarTest/SidebarTestApp";
 import { ChatPane } from "./components/Sidebar/ChatPane";
 import { GlobeSpinner } from "./components/ui/GlobeSpinner";
 import { PostMessageBridge } from "../bridge/PostMessageBridge";
@@ -51,7 +50,6 @@ import literatureSearchCss from "../../addon/content/chat/react/leadero-literatu
 import journalSearchCss from "../../addon/content/chat/react/leadero-journal-search.css";
 import taskCardCss from "../../addon/content/chat/react/leadero-task-card.css";
 import leaderoHubCss from "../../addon/content/chat/react/leadero-hub.css";
-import leaderoHubSidenavCss from "../../addon/content/chat/react/leadero-hub-sidenav.css";
 import leaderoHubHomeCss from "../../addon/content/chat/react/leadero-hub-home.css";
 import leaderoHubPaletteCss from "../../addon/content/chat/react/leadero-hub-palette.css";
 import leaderoBaseuiCss from "../../addon/content/chat/react/leadero-baseui.css";
@@ -114,7 +112,6 @@ try {
     githubCss,
     taskCardCss,
     leaderoHubCss,
-    leaderoHubSidenavCss,
     leaderoHubHomeCss,
     leaderoHubPaletteCss,
     leaderoBaseuiCss,
@@ -417,6 +414,3 @@ if (
     window.addEventListener("message", onInit);
   }
 }
-
-// 导出 sidebar 测试入口（供 sidebar-test.html 调用）
-export { renderSidebarTest };

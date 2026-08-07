@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { HubFunc } from './hubTypes';
 import { HUB_FUNCS } from './hubTypes';
-import { HubSideNav } from './HubSideNav';
-import { HubTopBar } from './HubTopBar';
-import { HubSidebar } from './HubSidebar';
-import { HubMainArea } from './HubMainArea';
 import { HubShellV2 } from './HubShellV2';
 import { ResearchHubProvider } from './research/ResearchHubContext';
 import { CommandPaletteProvider, useCommandPalette } from './CommandPalette';
