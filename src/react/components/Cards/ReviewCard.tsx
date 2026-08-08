@@ -83,11 +83,11 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
     <div className="leadero-overlay-card">
       <div className="flex items-center justify-between mb-[var(--space-3)] text-[length:var(--text-base)] font-semibold text-[color:var(--fill-primary)]">
         {getString('review-card-title')} ({articles.length})
-        <button className="review-card-select-all" onClick={toggleAll} type="button">
+        <Button variant="ghost" size="sm" className="review-card-select-all" onClick={toggleAll}>
           {selected.size === articles.length
             ? getString('review-card-deselect-all')
             : getString('review-card-select-all')}
-        </button>
+        </Button>
       </div>
 
       <div className="flex flex-col gap-[var(--space-0-5)] max-h-[300px] overflow-y-auto">

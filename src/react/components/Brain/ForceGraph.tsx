@@ -10,6 +10,7 @@ import type { Simulation, SimulationNodeDatum, SimulationLinkDatum } from 'd3-fo
 import { getString } from '../../utils/locale';
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from '../graphConstants';
 import { useForceGraphInteraction } from '../../hooks/useForceGraphInteraction';
+import Button from '../ui/button';
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -207,9 +208,9 @@ export default function ForceGraph({ nodes, edges }: Props): React.ReactElement 
       onMouseLeave={handleMouseUp}
     >
       <div className="leadero-brain-force-toolbar">
-        <button className="leadero-brain-force-btn" aria-label="Zoom in" onClick={() => zoomBy(1.3)}>+</button>
-        <button className="leadero-brain-force-btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.3)}>{'−'}</button>
-        <button className="leadero-brain-force-btn" aria-label="Reset zoom" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</button>
+        <Button variant="ghost" size="icon" className="leadero-brain-force-btn" aria-label="Zoom in" onClick={() => zoomBy(1.3)}>+</Button>
+        <Button variant="ghost" size="icon" className="leadero-brain-force-btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.3)}>{'−'}</Button>
+        <Button variant="ghost" size="icon" className="leadero-brain-force-btn" aria-label="Reset zoom" onClick={() => setTransform({ x: 0, y: 0, k: 1 })}>1:1</Button>
         <span className="leadero-brain-force-info">{nodes.length} nodes &middot; {edges.length} edges</span>
       </div>
 

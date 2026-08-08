@@ -19,6 +19,7 @@ import {
   type GrillCardQuestion,
 } from '../../atoms/grill';
 import Button from '../ui/button';
+import { Textarea } from '../ui/textarea';
 import { CheckIcon, ChevronDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 
@@ -172,7 +173,7 @@ function GrillQuestion({
         <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] py-[var(--space-1)] px-[var(--space-2)] bg-[var(--fill-quinary)] rounded-sm mt-[var(--space-0-5)]">{question.recommendedAnswer}</div>
       )}
 
-      <textarea
+      <Textarea
         ref={isFirst ? textareaRef : undefined}
         className="grill-card-textarea"
         value={value}

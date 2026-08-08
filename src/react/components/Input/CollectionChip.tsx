@@ -3,6 +3,7 @@
  * Displayed in the chat input attachment area when a collection is selected.
  */
 
+import Button from '../ui/button';
 import { FolderIcon, CloseIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
@@ -27,9 +28,9 @@ export function CollectionChip({ name, itemCount, onRemove }: CollectionChipProp
       </span>
       <span className="collection-chip-name">{name}</span>
       <span className="collection-chip-count">{countText}</span>
-      <button type="button" className="attachment-remove" onClick={onRemove}>
+      <Button variant="ghost" size="icon" className="attachment-remove" onClick={onRemove}>
         <CloseIcon size={ICON.xs} />
-      </button>
+      </Button>
     </div>
   );
 }

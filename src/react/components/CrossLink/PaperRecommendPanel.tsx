@@ -71,9 +71,9 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
     <div className="recommend-panel">
       <div className="recommend-panel-header">
         <span className="recommend-panel-title">{getString('recommend-panel-title')}</span>
-        <button className="recommend-panel-close" aria-label={getString('btn-close')} onClick={onClose}>
+        <Button variant="ghost" size="icon" className="recommend-panel-close" aria-label={getString('btn-close')} onClick={onClose}>
           {'\u00D7'}
-        </button>
+        </Button>
       </div>
 
       <div className="recommend-panel-content">

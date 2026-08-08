@@ -2,6 +2,7 @@
  * AttachmentPreview — Image thumbnails, Zotero item tags, and file chips with remove buttons.
  */
 
+import Button from '../ui/button';
 import { CloseIcon, FileTextIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 
@@ -56,9 +57,9 @@ export function AttachmentPreview({
         <div key={`img-${i}`} className="attachment-chip image-chip">
           <img src={img.dataUrl} alt={img.name} className="attachment-thumb" />
           {onRemoveImage && (
-            <button type="button" className="attachment-remove" onClick={() => onRemoveImage(i)}>
+            <Button variant="ghost" size="icon" className="attachment-remove" onClick={() => onRemoveImage(i)}>
               <CloseIcon size={ICON.xs} />
-            </button>
+            </Button>
           )}
         </div>
       ))}
@@ -66,9 +67,9 @@ export function AttachmentPreview({
         <div key={`item-${item.id}`} className="attachment-chip item-chip">
           <span className="attachment-item-title">{item.title}</span>
           {onRemoveItem && (
-            <button type="button" className="attachment-remove" onClick={() => onRemoveItem(item.id)}>
+            <Button variant="ghost" size="icon" className="attachment-remove" onClick={() => onRemoveItem(item.id)}>
               <CloseIcon size={ICON.xs} />
-            </button>
+            </Button>
           )}
         </div>
       ))}
@@ -85,9 +86,9 @@ export function AttachmentPreview({
             </span>
           )}
           {onRemoveFile && (
-            <button type="button" className="attachment-remove" onClick={() => onRemoveFile(i)}>
+            <Button variant="ghost" size="icon" className="attachment-remove" onClick={() => onRemoveFile(i)}>
               <CloseIcon size={ICON.xs} />
-            </button>
+            </Button>
           )}
         </div>
       ))}

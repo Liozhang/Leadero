@@ -37,6 +37,7 @@ import { useInputSend } from "./useInputSend";
 import { useInputKeyboard } from "./useInputKeyboard";
 import { ChatInputToolbar } from "./ChatInputToolbar";
 import { Toolbar } from "./Toolbar";
+import Button from "../ui/button";
 import type { SendOptions } from "../../../types/chat";
 
 export interface ChatInputProps {
@@ -333,9 +334,9 @@ export function ChatInput({
               <SparklesIcon size={ICON.sm} />
             </span>
             <span className="prompt-chip-name">{activeTemplate.name}</span>
-            <button type="button" className="attachment-remove" onClick={() => setSelectedPromptId(undefined)}>
+            <Button variant="ghost" size="icon" className="attachment-remove" onClick={() => setSelectedPromptId(undefined)}>
               <CloseIcon size={ICON.xs} />
-            </button>
+            </Button>
           </div>
         </div>
       )}

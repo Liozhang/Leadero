@@ -11,6 +11,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { runningInIframe } from '../../../utils/bridge';
 import { getString } from '../../../utils/locale';
+import Button from '../../ui/button';
 
 interface ImageData {
   base64?: string;
@@ -151,8 +152,8 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
           <div className="tool-result-image-prompt">{image.revisedPrompt}</div>
         )}
         <div className="tool-result-image-actions">
-          <button className="tool-result-image-btn" onClick={handleOpen}>{getString('btn-open')}</button>
-          <button className="tool-result-image-btn" onClick={handleSave}>{getString('btn-save')}</button>
+          <Button variant="ghost" size="sm" className="tool-result-image-btn" onClick={handleOpen}>{getString('btn-open')}</Button>
+          <Button variant="ghost" size="sm" className="tool-result-image-btn" onClick={handleSave}>{getString('btn-save')}</Button>
         </div>
       </div>
     </div>

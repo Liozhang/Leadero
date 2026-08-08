@@ -151,9 +151,9 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
         {/* Header */}
         <div className="item-picker-header">
           <span className="item-picker-title">{getString('item-picker-title')}</span>
-          <button className="item-picker-close" type="button" onClick={onClose} aria-label={getString('btn-cancel')}>
+          <Button variant="ghost" size="icon" className="item-picker-close" onClick={onClose} aria-label={getString('btn-cancel')}>
             <CloseIcon size={ICON.base} />
-          </button>
+          </Button>
         </div>
 
         {/* Search input */}
