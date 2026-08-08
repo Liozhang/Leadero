@@ -24,6 +24,7 @@ import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
+import Button from "../../ui/button";
 
 interface ShortcutRow {
   id: string;
@@ -168,14 +169,14 @@ export function ShortcutsSection(): React.ReactElement {
           <h2 className="hub-settings-view-title">
             {getString("hub-settings-section-shortcuts")}
           </h2>
-          <button
-            type="button"
-            className="hub-settings-action-btn"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleResetAll}
             disabled={loading}
           >
             {getString("hub-settings-reset-to-default")}
-          </button>
+          </Button>
         </header>
 
         <div className="hub-settings-card">
@@ -201,22 +202,22 @@ export function ShortcutsSection(): React.ReactElement {
                         <Badge tone={isDefault ? "neutral" : "brand"}>
                           {formatKey(s.currentKey)}
                         </Badge>
-                        <button
-                          type="button"
-                          className="hub-settings-action-btn"
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => setEditing(s)}
                         >
                           {getString("hub-settings-shortcut-edit")}
-                        </button>
+                        </Button>
                         {!isDefault && (
-                          <button
-                            type="button"
-                            className="hub-settings-icon-btn"
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             onClick={() => handleResetOne(s.id)}
                             title={getString("hub-settings-reset-to-default")}
                           >
                             ↺
-                          </button>
+                          </Button>
                         )}
                       </div>
                     );
@@ -295,21 +296,21 @@ function ShortcutCaptureModal({
           {getString("hub-settings-shortcut-capture-hint")}
         </div>
         <div className="hub-shortcut-capture-actions">
-          <button
-            type="button"
-            className="hub-settings-action-btn"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={onClose}
           >
             {getString("hub-settings-shortcut-cancel")}
-          </button>
-          <button
-            type="button"
-            className="hub-settings-action-btn"
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => captured && onSave(captured)}
             disabled={!captured}
           >
             {getString("hub-settings-saved")}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

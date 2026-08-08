@@ -16,6 +16,7 @@ import { ToggleField, NumberField, SelectField } from "./PrefFields";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
+import Button from "../../ui/button";
 
 interface JavaStatus {
   ready: boolean;
@@ -92,9 +93,9 @@ function JavaRuntimeStatus(): React.ReactElement {
         <span className="hub-settings-form-desc">{statusText}</span>
       </span>
       <div className="hub-settings-java-runtime-actions">
-        <button
-          type="button"
-          className="hub-settings-form-button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={install}
           disabled={ok || installing || checking}
           title={getString("prefs-java-runtime-download")}
@@ -102,15 +103,15 @@ function JavaRuntimeStatus(): React.ReactElement {
           {installing
             ? getString("prefs-java-runtime-installing")
             : getString("prefs-java-runtime-download")}
-        </button>
-        <button
-          type="button"
-          className="hub-settings-form-button hub-settings-form-button--ghost"
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
           onClick={refresh}
           disabled={installing || checking}
         >
           {getString("prefs-java-runtime-recheck")}
-        </button>
+        </Button>
       </div>
     </div>
   );

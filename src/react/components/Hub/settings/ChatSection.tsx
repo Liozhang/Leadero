@@ -11,6 +11,7 @@ import { toErrorMessage } from "../../../utils/error";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
 import { TrashIconSvg, DownloadIconSvg } from "../../../utils/icons";
+import Button from "../../ui/button";
 
 export function ChatSection(): React.ReactElement {
   const confirm = useConfirm();
@@ -72,22 +73,22 @@ export function ChatSection(): React.ReactElement {
           </div>
           <div className="hub-settings-card-body">
             <div className="hub-settings-actions">
-              <button
-                type="button"
-                className="hub-settings-action-btn"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={handleExport}
               >
                 <DownloadIconSvg size={14} />
                 {getString("pref-chat-export-history")}
-              </button>
-              <button
-                type="button"
-                className="hub-settings-action-btn is-danger"
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={handleClear}
               >
                 <TrashIconSvg size={14} />
                 {getString("pref-chat-clear-history")}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

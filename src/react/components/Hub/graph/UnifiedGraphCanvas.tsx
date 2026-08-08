@@ -42,6 +42,7 @@ import {
   isEdgeDashed,
   getEdgeStrokeWidth,
 } from "./nodeRender";
+import Button from "../../ui/button";
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -247,29 +248,29 @@ export default function UnifiedGraphCanvas({
       onMouseLeave={handleMouseUp}
     >
       <div className="hub-graph-zoom">
-        <button
-          type="button"
-          className="hub-graph-zoom-btn"
+        <Button
+          variant="ghost"
+          size="icon"
           aria-label={getString("hub-graph-zoom-in")}
           title={getString("hub-graph-zoom-in")}
           disabled={transform.k >= MAX_ZOOM - 0.01}
           onClick={() => zoomBy(1.2)}
         >
           +
-        </button>
-        <button
-          type="button"
-          className="hub-graph-zoom-btn"
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
           aria-label={getString("hub-graph-zoom-out")}
           title={getString("hub-graph-zoom-out")}
           disabled={transform.k <= MIN_ZOOM + 0.01}
           onClick={() => zoomBy(1 / 1.2)}
         >
           {"−"}
-        </button>
-        <button
-          type="button"
-          className="hub-graph-zoom-btn"
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
           aria-label={getString("hub-graph-zoom-reset")}
           title={getString("hub-graph-zoom-reset")}
           disabled={
@@ -280,7 +281,7 @@ export default function UnifiedGraphCanvas({
           onClick={() => setTransform({ x: 0, y: 0, k: 1 })}
         >
           1:1
-        </button>
+        </Button>
       </div>
 
       <svg

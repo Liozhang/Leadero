@@ -22,6 +22,7 @@ import {
   ShareNetworkIconSvg,
   BrainIconSvg,
 } from '../../../utils/icons';
+import Button from '../../ui/button';
 
 type MethodIcon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
 
@@ -43,9 +44,10 @@ export function MethodSelector({ initialQuestion }: { initialQuestion?: string }
           if (!m.enabled) {
             const DisabledIcon = m.icon;
             return (
-              <button
+              <Button
                 key={m.id}
-                type="button"
+                variant="ghost"
+                size="sm"
                 className="hub-research-method-card is-disabled"
                 disabled
               >
@@ -55,13 +57,14 @@ export function MethodSelector({ initialQuestion }: { initialQuestion?: string }
                 <span className="hub-research-method-name">{getString(m.labelKey)}</span>
                 <span className="hub-research-method-desc">{getString(m.descKey)}</span>
                 <span className="hub-research-method-badge">{getString('hub-research-method-coming-soon')}</span>
-              </button>
+              </Button>
             );
           }
           const EnabledIcon = m.icon;
           return (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               key={m.id}
               className={`hub-research-method-card${method === m.id ? ' active' : ''}`}
               onClick={() => setMethod(m.id)}
@@ -71,7 +74,7 @@ export function MethodSelector({ initialQuestion }: { initialQuestion?: string }
               </span>
               <span className="hub-research-method-name">{getString(m.labelKey)}</span>
               <span className="hub-research-method-desc">{getString(m.descKey)}</span>
-            </button>
+            </Button>
           );
         })}
       </div>

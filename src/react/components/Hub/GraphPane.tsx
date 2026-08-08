@@ -502,8 +502,9 @@ export function GraphPane({
             </Chip>
           );
         })}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           className={`hub-graph-filter-btn${!isDefaultFilter(filter) || !isDefaultScope(scope) ? " has-filter" : ""}`}
           aria-label={getString("hub-graph-filter-title")}
           title={getString("hub-graph-filter-title")}
@@ -511,9 +512,10 @@ export function GraphPane({
           onClick={() => setFilterDialogOpen(true)}
         >
           <Icon name="funnel" size={16} />
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
           className="hub-graph-filter-btn"
           aria-label={getString("btn-refresh")}
           title={getString("btn-refresh")}
@@ -521,7 +523,7 @@ export function GraphPane({
           onClick={() => void fetchData()}
         >
           <Icon name="refresh" size={16} />
-        </button>
+        </Button>
       </div>
 
       {layerErrors.length > 0 && (
@@ -570,9 +572,10 @@ export function GraphPane({
           >
             <div className="hub-graph-nav-list">
               {(selectedNode ? relatedNodes : recentNodes).map((n) => (
-                <button
-                  type="button"
+                <Button
                   key={n.id}
+                  variant="ghost"
+                  size="sm"
                   className={`hub-graph-nav-item${n.id === selectedNodeId ? " active" : ""}`}
                   onClick={() => setSelectedNodeId(n.id)}
                   title={n.label}
@@ -586,7 +589,7 @@ export function GraphPane({
                       )}
                     </span>
                   )}
-                </button>
+                </Button>
               ))}
               {(selectedNode ? relatedNodes : recentNodes).length === 0 && (
                 <p className="hub-graph-nav-empty">

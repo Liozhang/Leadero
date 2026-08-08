@@ -19,6 +19,7 @@ import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { RefreshIconSvg } from "../../../utils/icons";
+import Button from "../../ui/button";
 
 interface ToolRow {
   id: string;
@@ -130,25 +131,25 @@ export function ToolsSection(): React.ReactElement {
           <div className="hub-settings-card-title">
             <span>{getString("pref-tab-tools")}</span>
             <div className="hub-settings-card-actions">
-              <button
-                type="button"
-                className="hub-settings-action-btn"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={enableAll}
                 disabled={loading}
               >
                 {getString("pref-tools-enable-all")}
-              </button>
-              <button
-                type="button"
-                className="hub-settings-action-btn"
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={disableAll}
                 disabled={loading}
               >
                 {getString("pref-tools-disable-all")}
-              </button>
-              <button
-                type="button"
-                className="hub-settings-icon-btn"
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
                 onClick={handleReload}
                 disabled={reloading}
                 title={getString("hub-settings-refresh")}
@@ -158,7 +159,7 @@ export function ToolsSection(): React.ReactElement {
                 ) : (
                   <RefreshIconSvg size={14} />
                 )}
-              </button>
+              </Button>
             </div>
           </div>
           <div className="hub-settings-card-body">

@@ -29,6 +29,7 @@ import {
   TagIconSvg,
   RssIconSvg,
 } from "../../../utils/icons";
+import Button from "../../ui/button";
 
 /** kind → 图标 + 本地化标签 key 映射。 */
 const KIND_META: Record<string, { icon: React.ComponentType<React.SVGProps<SVGSVGElement>>; labelKey: string }> = {
@@ -189,14 +190,14 @@ export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({ isAct
                             )}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          className="hub-settings-action-btn"
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => handleCheckNow(entity.id, entity.name)}
                           title={getString("tracking-entities-check-now")}
                         >
                           {getString("tracking-entities-check-now")}
-                        </button>
+                        </Button>
                       </li>
                     );
                   })}

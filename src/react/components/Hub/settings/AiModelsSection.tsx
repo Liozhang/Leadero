@@ -43,6 +43,7 @@ import {
 } from "./icons";
 import { ApiKeyInput } from "./ApiKeyInput";
 import { Select } from "../../ui/select";
+import Button from "../../ui/button";
 
 interface ProviderRow {
   id: string;
@@ -153,20 +154,21 @@ function ModelDetailPage({
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-model-detail">
-        <button type="button" className="hub-settings-back" onClick={onBack}>
+        <Button variant="ghost" size="sm" className="hub-settings-back" onClick={onBack}>
           <ArrowLeftIconSvg size={14} />
           {getString("hub-settings-model-detail-back")}
-        </button>
+        </Button>
         <header className="hub-settings-view-header">
           <h2 className="hub-settings-view-title">{highlight(draft.name)}</h2>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             className="hub-settings-delete-btn"
             onClick={onDelete}
           >
             <TrashIconSvg size={14} />
             {getString("hub-settings-delete")}
-          </button>
+          </Button>
         </header>
         <p className="hub-settings-view-desc">
           {draft.modelId}
@@ -661,8 +663,9 @@ export function AiModelsSection({
                   className={`hub-provider-card${isCollapsed ? " is-collapsed" : ""}`}
                   key={p.id}
                 >
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     className="hub-provider-card-head"
                     aria-expanded={!isCollapsed}
                     onClick={() => toggleProviderCollapsed(p.id)}
@@ -692,7 +695,7 @@ export function AiModelsSection({
                         count: providerModels.length,
                       })}
                     </Badge>
-                  </button>
+                  </Button>
 
                   {!isCollapsed && (
                     <div className="hub-provider-card-body">
@@ -728,8 +731,9 @@ export function AiModelsSection({
                           {visibleModels.map((m) => {
                             const isChatDefault = featureModels.chat === m.id;
                             return (
-                              <button
-                                type="button"
+                              <Button
+                                variant="ghost"
+                                size="sm"
                                 key={m.id}
                                 className="hub-model-list-row"
                                 onClick={() => setDetailModelId(m.id)}
@@ -760,7 +764,7 @@ export function AiModelsSection({
                                       </Badge>
                                     ))}
                                 </span>
-                              </button>
+                              </Button>
                             );
                           })}
                         </div>

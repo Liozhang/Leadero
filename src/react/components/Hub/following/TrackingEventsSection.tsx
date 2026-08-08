@@ -20,6 +20,7 @@ import ErrorBanner from "../../ui/ErrorBanner";
 import EmptyState from "../../ui/EmptyState";
 import { Badge } from "../../ui/Badge";
 import { useToast } from "../../ui/Toast";
+import Button from "../../ui/button";
 
 const IMPORTANCE_TONE: Record<string, "neutral" | "info" | "success" | "warning" | "danger"> = {
   high: "danger",
@@ -97,13 +98,13 @@ export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({ isActi
           )}
         </span>
         {unreadCount > 0 && (
-          <button
-            type="button"
-            className="hub-settings-action-btn"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleMarkAllRead}
           >
             {getString("tracking-events-mark-all-read")}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -138,14 +139,14 @@ export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({ isActi
                 </div>
               </div>
               {!evt.read && (
-                <button
-                  type="button"
-                  className="hub-settings-action-btn"
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => handleMarkRead(evt.id)}
                   title={getString("tracking-events-mark-read")}
                 >
                   {getString("tracking-events-mark-read")}
-                </button>
+                </Button>
               )}
             </li>
           ))}

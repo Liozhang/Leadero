@@ -19,6 +19,7 @@ import { hubRequest } from "../../utils/hubBridge";
 import { useToast } from "../ui/Toast";
 import ErrorBanner from "../ui/ErrorBanner";
 import EmptyState from "../ui/EmptyState";
+import Button from "../ui/button";
 import { useHubResource } from "../../hooks/useHubResource";
 import { formatCount } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
@@ -228,8 +229,9 @@ export function HomePane({
             <div className="hub-home-insight-layout">
               {/* 大洞察卡：本周新概念（变化信号，符合"被告知什么变了"的设计意图）。
                   有新概念时突出展示 + CTA；无新概念时 fallback 到论文总数（知识库规模）。 */}
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 className="hub-home-insight-hero"
                 onClick={() => onSwitchFunc?.("brain")}
               >
@@ -245,7 +247,7 @@ export function HomePane({
                     ? getString("hub-home-insight-new-concepts")
                     : getString("hub-home-stat-papers")}
                 </div>
-              </button>
+              </Button>
               {/* 3 个次要指标行：横向小卡 */}
               <div className="hub-home-insight-minor">
                 <MiniStat
@@ -274,9 +276,10 @@ export function HomePane({
           </h2>
           <div className="hub-home-focus-list">
             {focusItems.map((it) => (
-              <button
+              <Button
                 key={it.key}
-                type="button"
+                variant="ghost"
+                size="sm"
                 className={`hub-home-focus-item tone-${it.tone}`}
                 onClick={it.onClick}
               >
@@ -286,7 +289,7 @@ export function HomePane({
                 <span className="hub-home-focus-label">
                   {getString(it.labelKey)}
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
         </section>
@@ -301,9 +304,10 @@ export function HomePane({
           {QUICK_ACTIONS.map((qa) => {
             const Icon = qa.icon;
             return (
-              <button
+              <Button
                 key={qa.func}
-                type="button"
+                variant="ghost"
+                size="sm"
                 className="hub-home-qa"
                 onClick={() => onSwitchFunc?.(qa.func)}
               >
@@ -313,7 +317,7 @@ export function HomePane({
                 <span className="hub-home-qa-label">
                   {getString(qa.labelKey)}
                 </span>
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -328,9 +332,10 @@ export function HomePane({
           {ASSISTANT_ACTIONS.map((aa) => {
             const Icon = aa.icon;
             return (
-              <button
+              <Button
                 key={aa.soulId}
-                type="button"
+                variant="ghost"
+                size="sm"
                 className="hub-home-assistant"
                 onClick={() => launchAssistant(aa)}
                 title={getString(aa.descKey)}
@@ -341,7 +346,7 @@ export function HomePane({
                 <span className="hub-home-assistant-label">
                   {getString(aa.labelKey)}
                 </span>
-              </button>
+              </Button>
             );
           })}
         </div>

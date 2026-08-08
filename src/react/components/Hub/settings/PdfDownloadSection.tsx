@@ -17,6 +17,7 @@ import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
+import Button from "../../ui/button";
 
 type InstitutionalType = "webvpn" | "carsi" | "ezproxy";
 
@@ -196,23 +197,23 @@ export function PdfDownloadSection(): React.ReactElement {
                       </Badge>
                     )}
                     {!isIn ? (
-                      <button
-                        type="button"
-                        className="hub-settings-action-btn"
+                      <Button
+                        variant="outline"
+                        size="sm"
                         disabled={working === group.type}
                         onClick={() => handleLogin(group)}
                       >
                         {getString(group.loginLabelKey)}
-                      </button>
+                      </Button>
                     ) : (
-                      <button
-                        type="button"
-                        className="hub-settings-action-btn"
+                      <Button
+                        variant="outline"
+                        size="sm"
                         disabled={working === group.type}
                         onClick={() => handleLogout(group)}
                       >
                         {getString(group.logoutLabelKey)}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>

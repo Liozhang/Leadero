@@ -17,6 +17,7 @@ import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { Input } from "../../ui/input";
 import type { ApiKeyField } from "../../../../utils/apiKeySchema";
+import Button from "../../ui/button";
 import {
   CopyIconSvg,
   CheckIconSvg,
@@ -176,9 +177,9 @@ export function ApiKeyInput({
           >
             <span className="hub-api-key-mask-value">{maskKey(value)}</span>
             <span className="hub-api-key-actions">
-              <button
-                type="button"
-                className="hub-api-key-action"
+              <Button
+                variant="ghost"
+                size="icon"
                 aria-label={
                   revealed
                     ? getString("hub-settings-key-hide")
@@ -194,10 +195,10 @@ export function ApiKeyInput({
                 ) : (
                   <EyeIconSvgIfPresent size={14} />
                 )}
-              </button>
-              <button
-                type="button"
-                className="hub-api-key-action"
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
                 aria-label={getString("hub-settings-key-copy")}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -209,7 +210,7 @@ export function ApiKeyInput({
                 ) : (
                   <CopyIconSvg size={14} />
                 )}
-              </button>
+              </Button>
             </span>
           </div>
         ) : (
@@ -241,9 +242,10 @@ export function ApiKeyInput({
               }}
             />
             {isPassword && (
-              <button
-                type="button"
-                className="hub-api-key-action hub-api-key-toggle"
+              <Button
+                variant="ghost"
+                size="icon"
+                className="hub-api-key-toggle"
                 aria-label={
                   revealed
                     ? getString("hub-settings-key-hide")
@@ -257,12 +259,12 @@ export function ApiKeyInput({
                 ) : (
                   <EyeIconSvgIfPresent size={14} />
                 )}
-              </button>
+              </Button>
             )}
             {hasValue && (
-              <button
-                type="button"
-                className="hub-api-key-action"
+              <Button
+                variant="ghost"
+                size="icon"
                 aria-label={getString("hub-settings-key-copy")}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleCopy}
@@ -272,7 +274,7 @@ export function ApiKeyInput({
                 ) : (
                   <CopyIconSvg size={14} />
                 )}
-              </button>
+              </Button>
             )}
             {saveState === "saved" && (
               <span className="hub-api-key-saved" role="status">

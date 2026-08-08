@@ -18,6 +18,7 @@ import { Badge } from "../../ui/Badge";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
+import Button from "../../ui/button";
 
 interface SoulConfig {
   id: string;
@@ -111,8 +112,9 @@ export function AgentSection(): React.ReactElement {
                 {souls.map((soul) => {
                   const isActive = soul.id === activeSoul;
                   return (
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       key={soul.id}
                       className={`hub-soul-item${isActive ? " is-active" : ""}`}
                       onClick={() => switchSoul(soul.id)}
@@ -128,7 +130,7 @@ export function AgentSection(): React.ReactElement {
                           {getString("hub-settings-soul-active")}
                         </Badge>
                       )}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>

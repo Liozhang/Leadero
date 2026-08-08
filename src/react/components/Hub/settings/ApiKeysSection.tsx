@@ -34,6 +34,7 @@ import { Badge } from "../../ui/Badge";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import { ApiKeyInput } from "./ApiKeyInput";
 import { ChevronDownIconSvg, ChevronUpIconSvg } from "./icons";
+import Button from "../../ui/button";
 
 const NON_ASCII = /[^\x20-\x7E]/;
 
@@ -209,8 +210,9 @@ export function ApiKeysSection({
                 key={group.groupId}
                 data-group={group.groupId}
               >
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="hub-api-group-header"
                   aria-expanded={!isCollapsed}
                   onClick={() => toggleGroup(group.groupId)}
@@ -228,7 +230,7 @@ export function ApiKeysSection({
                   <Badge tone={configured > 0 ? "success" : "neutral"}>
                     {configured > 0 ? `${configured}/${total}` : `${total}`}
                   </Badge>
-                </button>
+                </Button>
                 {!isCollapsed && (
                   <div className="hub-api-group-body">
                     {fields.map((field) => {

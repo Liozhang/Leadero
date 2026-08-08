@@ -195,13 +195,14 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
         <div className="hub-settings-card">
           <div className="hub-settings-card-title">
             <span>{getString("custom-trackers-list-title")}</span>
-            <button
-              className="hub-settings-icon-btn"
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={() => refresh()}
               title={getString("custom-trackers-refresh")}
             >
               <RefreshIconSvg size={16} />
-            </button>
+            </Button>
           </div>
           <div className="hub-settings-card-body">
             {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
@@ -237,13 +238,14 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                         ))}
                       </div>
                     </div>
-                    <button
-                      className="hub-settings-action-btn is-danger"
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       onClick={() => handleDelete(item.entityId, item.name)}
                       title={getString("custom-trackers-delete")}
                     >
                       <TrashIconSvg size={16} />
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>

@@ -23,6 +23,7 @@ import { EyeIconSvg, EyeOffIconSvg, PinIconSvg } from '../../utils/icons';
 import UnifiedGraphCanvas from './graph/UnifiedGraphCanvas';
 import { brainToUnified, relationshipToUnified } from './graph/adapters';
 import { SearchResultDisplay } from '../AgentRun/ToolCallDisplay/SearchResultDisplay';
+import Button from '../ui/button';
 
 export interface DashboardPanelProps {
   /** Workspace defaults to expanded welcome state regardless of content */
@@ -98,14 +99,15 @@ export function DashboardPanel({ forceExpanded = false }: DashboardPanelProps): 
               </div>
             )}
             {d.itemId && (
-              <button
-                className="hub-dashboard-open-item"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   (window as any).Zotero_Tabs?.select?.(d.itemId);
                 }}
               >
                 {getString('dashboard-open-in-library')}
-              </button>
+              </Button>
             )}
           </div>
         );
@@ -165,15 +167,16 @@ export function DashboardPanel({ forceExpanded = false }: DashboardPanelProps): 
   if (!effectiveExpanded) {
     return (
       <div className="hub-dashboard-panel is-collapsed">
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           className="hub-dashboard-collapsed-handle"
           onClick={handleExpand}
           title={getString('dashboard-expand-tooltip')}
           aria-label={getString('dashboard-expand-tooltip')}
-          type="button"
         >
           <EyeIconSvg size={18} />
-        </button>
+        </Button>
       </div>
     );
   }
@@ -188,25 +191,27 @@ export function DashboardPanel({ forceExpanded = false }: DashboardPanelProps): 
           <span className="hub-dashboard-source">{focus.toolName}</span>
         )}
         <span className="hub-dashboard-header-actions">
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             className="hub-dashboard-mode-btn"
             onClick={handlePinToggle}
             title={pinTooltip}
             aria-label={pinTooltip}
-            type="button"
             data-pinned={mode === 'pinned'}
           >
             <PinIconSvg size={14} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             className="hub-dashboard-mode-btn"
             onClick={handleHideToggle}
             title={hideTooltip}
             aria-label={hideTooltip}
-            type="button"
           >
             <EyeOffIconSvg size={14} />
-          </button>
+          </Button>
         </span>
       </div>
       <div className="hub-dashboard-content">{content}</div>

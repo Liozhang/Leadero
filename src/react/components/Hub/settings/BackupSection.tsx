@@ -24,6 +24,7 @@ import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { getBridge } from "../../../utils/bridge";
+import Button from "../../ui/button";
 
 interface GroupItem {
   id: string;
@@ -256,30 +257,30 @@ export function BackupSection(): React.ReactElement {
         )}
 
         <div className="hub-settings-actions">
-          <button
-            type="button"
-            className="hub-settings-action-btn"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleBackup}
             disabled={working || selected.size === 0}
           >
             {getString("pref-webdav-backup-now")}
-          </button>
-          <button
-            type="button"
-            className="hub-settings-action-btn"
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleRestore}
             disabled={working || selected.size === 0}
           >
             {getString("pref-webdav-backup-restore")}
-          </button>
-          <button
-            type="button"
-            className="hub-settings-action-btn is-danger"
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleDelete}
             disabled={working}
           >
             {getString("pref-webdav-backup-delete")}
-          </button>
+          </Button>
         </div>
       </section>
     </ErrorBoundary>

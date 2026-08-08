@@ -351,14 +351,15 @@ export function GraphFilterDialog({
           <span className="discovery-form-title">
             {getString("hub-graph-filter-title")}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             className="discovery-form-close"
             onClick={onClose}
             aria-label={getString("hub-graph-info-close")}
           >
             <XIconSvg size={16} />
-          </button>
+          </Button>
         </div>
 
         {/* Body */}
@@ -376,9 +377,10 @@ export function GraphFilterDialog({
               </h4>
               <div className="hub-graph-filter-time-presets">
                 {TIME_PRESETS.map((preset) => (
-                  <button
+                  <Button
                     key={preset.key}
-                    type="button"
+                    variant="ghost"
+                    size="sm"
                     className={`hub-graph-filter-time-preset${
                       scope.sinceDays === preset.value ? " is-active" : ""
                     }`}
@@ -386,7 +388,7 @@ export function GraphFilterDialog({
                     disabled={loading}
                   >
                     {getString(preset.key)}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </section>

@@ -300,6 +300,7 @@ import {
   SettingsSearchState,
 } from "./settings/SettingsSearch";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
+import Button from "../ui/button";
 import { Input } from "../ui/input";
 
 export interface SettingsPaneProps {
@@ -377,14 +378,15 @@ export function SettingsPane({
                 spellCheck={false}
               />
               {rawInput && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   className="hub-settings-search-clear"
                   aria-label={getString("hub-settings-key-clear")}
                   onClick={() => setRawInput("")}
                 >
                   <XIconSvg size={14} />
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -404,9 +406,10 @@ export function SettingsPane({
                     const active = item.id === activeCategory;
                     const Icon = item.icon;
                     return (
-                      <button
+                      <Button
                         key={item.id}
-                        type="button"
+                        variant="ghost"
+                        size="sm"
                         className={`hub-settings-nav-item${active ? " is-active" : ""}`}
                         aria-current={active ? "page" : undefined}
                         onClick={() => handleSelectCategory(item.id)}
@@ -418,7 +421,7 @@ export function SettingsPane({
                         <span className="hub-settings-nav-item-label">
                           {getString(item.labelKey)}
                         </span>
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>

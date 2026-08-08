@@ -16,6 +16,7 @@ import { getString } from "../../utils/locale";
 import { PlusIconSvg, CheckIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { Select } from "../ui/select";
+import Button from "../ui/button";
 import { Input } from "../ui/input";
 
 interface TaskContextItem {
@@ -87,14 +88,16 @@ export function TaskContextPanel(): React.ReactElement {
     <div className="hub-taskcontext">
       <div className="hub-taskcontext-header">
         <h3 className="hub-taskcontext-title">{getString("taskcontext-title")}</h3>
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           className="hub-taskcontext-add"
           onClick={() => setShowCreate(!showCreate)}
           aria-label={getString("taskcontext-create")}
           title={getString("taskcontext-create")}
         >
           <PlusIconSvg size={ICON.sm} />
-        </button>
+        </Button>
       </div>
 
       {showCreate && (
@@ -120,13 +123,15 @@ export function TaskContextPanel(): React.ReactElement {
               { value: "long", label: `◆ ${getString("taskcontext-scale-long")}` },
             ]}
           />
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             className="hub-taskcontext-confirm"
             onClick={handleCreate}
             disabled={!newLabel.trim() || creating}
           >
             <CheckIconSvg size={ICON.sm} />
-          </button>
+          </Button>
         </div>
       )}
 
@@ -142,14 +147,16 @@ export function TaskContextPanel(): React.ReactElement {
                 {SCALE_LABELS[ctx.scale] || "◯"}
               </span>
               <span className="hub-taskcontext-item-label">{ctx.label}</span>
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 className="hub-taskcontext-item-close"
                 onClick={() => void handleClose(ctx.id)}
                 title={getString("taskcontext-close")}
                 aria-label={getString("taskcontext-close")}
               >
                 ×
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

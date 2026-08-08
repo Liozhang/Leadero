@@ -18,6 +18,7 @@ import { Badge } from "../../ui/Badge";
 import { Input } from "../../ui/input";
 import { Spinner } from "../../ui/Spinner";
 import { FolderIconSvg, RefreshIconSvg } from "../../../utils/icons";
+import Button from "../../ui/button";
 
 interface PromptTemplate {
   id: string;
@@ -96,15 +97,15 @@ export function PromptTemplatesSection(): React.ReactElement {
                   spellCheck={false}
                 />
               </label>
-              <button
-                type="button"
-                className="hub-settings-action-btn"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={handleBrowse}
                 title={getString("pref-prompts-browse")}
               >
                 <FolderIconSvg size={14} />
                 {getString("pref-prompts-browse")}
-              </button>
+              </Button>
             </div>
             <p className="hub-settings-view-desc">{customDir || `(default)`}</p>
           </div>
@@ -113,14 +114,14 @@ export function PromptTemplatesSection(): React.ReactElement {
         <div className="hub-settings-card">
           <div className="hub-settings-card-title">
             <span>{getString("pref-prompts-title")}</span>
-            <button
-              type="button"
-              className="hub-settings-icon-btn"
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={refreshTemplates}
               title={getString("pref-prompts-refresh")}
             >
               <RefreshIconSvg size={14} />
-            </button>
+            </Button>
           </div>
           <div className="hub-settings-card-body">
             {loading ? (
