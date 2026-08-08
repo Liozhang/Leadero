@@ -19,6 +19,7 @@ import type { CoverageMatrix, BrainLevel } from "../../../../types/brain";
 import type { DiscoveryCoverageMatrix } from "../../../../types/discovery";
 import { ChevronDownIcon } from "../../../utils/icons";
 import { ICON } from "../../../utils/iconSizes";
+import Button from "../../ui/button";
 
 const LEVEL_LABELS: Record<BrainLevel, string> = {
   L1: "L1",
@@ -98,7 +99,9 @@ export function CoverageHeatmap(): React.ReactElement | null {
 
   return (
     <div className="leadero-brain-coverage">
-      <button
+      <Button
+        variant="ghost"
+        size="sm"
         className="leadero-brain-coverage-toggle"
         onClick={() => setExpanded(!expanded)}
         aria-expanded={expanded}
@@ -118,7 +121,7 @@ export function CoverageHeatmap(): React.ReactElement | null {
             })}
           </span>
         )}
-      </button>
+      </Button>
 
       {expanded && (
         <div className="leadero-brain-coverage-body">

@@ -38,6 +38,7 @@ import {
   FolderIcon,
   PanelLeftIcon,
 } from "../../utils/icons";
+import Button from "../ui/button";
 
 /** 图标组件类型（接受 size 等 props） */
 type IconCmp = React.ComponentType<{
@@ -101,15 +102,16 @@ export function AgentRail(): React.ReactElement | null {
       className={`leadero-agent-rail${collapsed ? " is-collapsed" : ""}`}
       aria-label={getString("agent-rail-label")}
     >
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="icon"
         className="leadero-agent-rail-toggle"
         onClick={() => setCollapsed((c) => !c)}
         aria-label={getString("agent-rail-toggle")}
         title={getString("agent-rail-toggle")}
       >
         <PanelLeftIcon size={ICON.sm} />
-      </button>
+      </Button>
       <div className="leadero-agent-rail-list">
         {agents.map((agent) => {
           const Icon = soulIcon(agent.soulId || agent.id);
@@ -117,9 +119,10 @@ export function AgentRail(): React.ReactElement | null {
           const name = getSoulName(agent.soulId || agent.id, agent.name);
           const tags = getSoulTags(agent.id);
           return (
-            <button
+            <Button
               key={agent.id}
-              type="button"
+              variant="ghost"
+              size="icon"
               className={`leadero-agent-rail-item${isActive ? " is-active" : ""}`}
               onClick={() => handleSelect(agent.soulId || agent.id)}
               aria-current={isActive ? "true" : undefined}
@@ -130,7 +133,7 @@ export function AgentRail(): React.ReactElement | null {
               {!collapsed && (
                 <span className="leadero-agent-rail-item-label">{name}</span>
               )}
-            </button>
+            </Button>
           );
         })}
       </div>

@@ -9,6 +9,7 @@
 import React, { useState, useCallback } from "react";
 import { runningInIframe } from "../../../utils/bridge";
 import { getString } from "../../../utils/locale";
+import Button from "../../ui/button";
 
 interface PaperImage {
   dataUrl: string;
@@ -157,18 +158,22 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({
                 className="tool-result-paper-images-actions"
                 onClick={(e) => e.stopPropagation()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
               >
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="tool-result-image-btn"
                   onClick={() => handleOpen(img)}
                 >
                   {getString("btn-open")}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="tool-result-image-btn"
                   onClick={() => handleSave(img)}
                 >
                   {getString("btn-save")}
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -189,24 +194,30 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({
             className="tool-result-paper-images-fullview-actions"
             onClick={(e) => e.stopPropagation()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
           >
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               className="tool-result-image-btn"
               onClick={() => handleOpen(images[expandedIdx])}
             >
               {getString("btn-open")}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               className="tool-result-image-btn"
               onClick={() => handleSave(images[expandedIdx])}
             >
               {getString("btn-save")}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               className="tool-result-image-btn"
               onClick={() => setExpandedIdx(null)}
             >
               {getString("btn-close")}
-            </button>
+            </Button>
           </div>
         </div>
       )}

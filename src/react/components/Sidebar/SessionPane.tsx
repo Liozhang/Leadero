@@ -37,6 +37,7 @@ import {
 import { ICON } from "../../utils/iconSizes";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
 import Button from "../ui/button";
+import { Input } from "../ui/input";
 import { createSession } from "../../utils/sessionHelpers";
 import { addToastAtom } from "../../atoms/chat";
 import { SessionList } from "./SessionList";
@@ -346,16 +347,20 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
           </div>
           <div className="sidebar-action-btns">
             {!batchMode && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 className="sidebar-icon-btn"
                 onClick={batchOps.handleToggleBatchMode}
                 title={getString("session-batch-select")}
                 aria-label={getString("session-batch-select")}
               >
                 <CheckIcon size={ICON.sm} />
-              </button>
+              </Button>
             )}
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               className="sidebar-icon-btn"
               onClick={() =>
                 sessionActions.handleExportSession(activeSessionId)
@@ -364,8 +369,10 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
               aria-label={getString("sidebar-export-chat")}
             >
               <DownloadIcon size={ICON.sm} />
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
               className="sidebar-icon-btn"
               onClick={sessionActions.handleAttachItems}
               title={getString("sidebar-attach-items")}
@@ -375,7 +382,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
                 size={ICON.sm}
                 style={{ transform: "rotate(180deg)" }}
               />
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -407,18 +414,22 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
       {batchMode && (
         <div className="batch-action-bar">
           <div className="batch-action-left">
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               className="batch-action-btn small"
               onClick={batchOps.handleBatchSelectAll}
             >
               {getString("session-batch-select-all")}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               className="batch-action-btn small"
               onClick={batchOps.handleBatchDeselectAll}
             >
               {getString("session-batch-deselect-all")}
-            </button>
+            </Button>
           </div>
           <div className="batch-action-right">
             {batchProgress ? (
@@ -438,7 +449,9 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
                 {getString("session-batch-delete", { count: selectedIds.size })}
               </Button>
             )}
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               className="batch-action-btn small"
               onClick={() => {
                 if (batchProgress) {
@@ -449,14 +462,14 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
               }}
             >
               {getString("btn-cancel")}
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
       {/* Jump to session ID */}
       <div className="sidebar-jump">
-        <input
+        <Input
           ref={jumpInputRef}
           type="text"
           className="sidebar-jump-input"

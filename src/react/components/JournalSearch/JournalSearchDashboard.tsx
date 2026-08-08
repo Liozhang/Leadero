@@ -15,6 +15,7 @@ import { NewspaperIcon } from '../../utils/icons';
 import { semanticRequest } from '../../utils/semanticBridge';
 import { handleUiError } from '../../utils/errorHandler';
 import Button from '../ui/button';
+import { Input } from '../ui/input';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import { Select } from '../ui/select';
@@ -174,7 +175,7 @@ export function JournalSearchDashboard(): React.ReactElement {
 
       {/* Input row */}
       <div className="semantic-search-row journal-search-row">
-        <input
+        <Input
           className={`leadero-form-input semantic-search-input${inputDisabled ? ' is-anchor-mode' : ''}`}
           type="text"
           placeholder={getString(placeholderKey)}

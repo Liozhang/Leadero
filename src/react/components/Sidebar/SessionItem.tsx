@@ -9,6 +9,7 @@ import { CloseIcon, PinIcon, CheckIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { formatRelativeTime, getString } from "../../utils/locale";
 import { useConfirm } from "../ui/ConfirmDialog";
+import { Input } from "../ui/input";
 
 export interface SessionItemProps {
   session: ChatSession;
@@ -102,7 +103,7 @@ export function SessionItemImpl({
       )}
 
       {isEditing ? (
-        <input
+        <Input
           ref={inputRef}
           className="session-title-input"
           value={editTitle}

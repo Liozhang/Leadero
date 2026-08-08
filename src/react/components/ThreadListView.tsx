@@ -12,6 +12,7 @@ import { SearchIcon, CloseIcon, TrashIcon, EditIcon, CheckIcon, PinIcon } from '
 import { ICON } from '../utils/iconSizes';
 import { getString, formatRelativeTime } from '../utils/locale';
 import ConfirmButton from './ui/ConfirmButton';
+import { Input } from './ui/input';
 
 export interface ThreadListViewProps {
   onSelectSession?: (sessionId: string) => void;
@@ -181,7 +182,7 @@ export function ThreadListView({
             <span className="thread-search-icon">
               <SearchIcon size={ICON.base} />
             </span>
-            <input
+            <Input
               className="w-full box-border py-[var(--space-1-5)] pr-[calc(var(--space-3)+var(--space-3-5))] pl-[calc(var(--space-3)+var(--space-4))] border border-[var(--fill-quarternary)] rounded-[var(--radius-md)] bg-background text-foreground text-[length:var(--text-base)] outline-none focus:border-[var(--accent-blue)]"
               type="text"
               placeholder={getString('chat-sidebar-search-placeholder')}
@@ -228,7 +229,7 @@ export function ThreadListView({
                 >
                   {renameId === session.id ? (
                     <div className="flex items-center gap-[var(--space-1)] w-full" onClick={(e) => e.stopPropagation()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}>
-                      <input
+                      <Input
                         ref={renameInputRef}
                         className="flex-1 box-border py-[var(--space-0-5)] px-[var(--space-1-5)] border border-[var(--accent-blue)] rounded-[var(--radius-sm)] text-[length:var(--text-base)] bg-background text-foreground outline-none"
                         value={renameText}

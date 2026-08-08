@@ -14,6 +14,7 @@ import { CopyIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import Spinner from '../ui/Spinner';
 import Button from '../ui/button';
+import { Input } from '../ui/input';
 
 type TranslateStatus = 'idle' | 'loading' | 'success' | 'error';
 
@@ -180,7 +181,7 @@ export function TranslatePanel(_props: TranslatePanelProps) {
       <div className="translate-panel-lang-bar">
         <span className="translate-panel-lang-auto">{getString('language-auto')}</span>
         <span className="translate-panel-lang-arrow">&rarr;</span>
-        <input
+        <Input
           className="translate-panel-lang-input"
           type="text"
           value={targetLang}

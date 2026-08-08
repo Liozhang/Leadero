@@ -4,6 +4,7 @@ import { toErrorMessage } from '../../../utils/error';
 import { brainRequest } from '../shared';
 import { useToast } from '../../ui/Toast';
 import Button from '../../ui/button';
+import { Input } from '../../ui/input';
 import { Select } from '../../ui/select';
 
 interface Inquiry {
@@ -73,7 +74,7 @@ export function LensInquirySelector({
       />
       {creating ? (
         <div className="lens-inquiry-create-inline">
-          <input
+          <Input
             className="leadero-form-input lens-inquiry-create-input"
             type="text"
             placeholder={getString('lens-inquiry-question')}

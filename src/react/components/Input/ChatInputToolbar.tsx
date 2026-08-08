@@ -9,6 +9,7 @@ import { undoStateAtom } from '../../atoms/agent';
 import { SendIcon, StopIcon, FileUpIcon, UndoIcon, PlusIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { Spinner } from '../ui/Spinner';
+import Button from '../ui/button';
 import { getString } from '../../utils/locale';
 import { sendToBackend } from '../../utils/bridge';
 
@@ -94,9 +95,10 @@ export function ChatInputToolbar({
   return (
     <div className="chat-input-float">
       {!isExecuting && sessionId && (
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           className={`attachment-btn${undoing || undoState.depth === 0 ? ' disabled' : ''}`}
-          type="button"
           disabled={undoing || undoState.depth === 0}
           onClick={() => {
             if (undoing || undoState.depth === 0) return;
@@ -116,63 +118,68 @@ export function ChatInputToolbar({
           {undoState.depth > 0 && (
             <span className="undo-badge">{undoState.depth}</span>
           )}
-        </button>
+        </Button>
       )}
-      <button
+      <Button
+        variant="ghost"
+        size="icon"
         className="attachment-btn"
-        type="button"
         onClick={onOpenItemPicker}
         title={getString('chat-input-attach-file')}
         aria-label={getString('chat-input-attach-file')}
       >
         <FileUpIcon size={ICON.lg} />
-      </button>
+      </Button>
       {/* Pick data file via native file picker — attaches absolute path.
            i18n key chat-input-pick-data-file is added in Task 14; until then
            getString() would return the raw key, so we fallback to a literal. */}
-      <button
+      <Button
+        variant="ghost"
+        size="icon"
         className="attachment-btn"
-        type="button"
         onClick={onOpenFilePathPicker}
         title={pickDataFileLabel}
         aria-label={pickDataFileLabel}
       >
         <PlusIcon size={ICON.lg} />
-      </button>
+      </Button>
       {isExecuting ? (
         <>
           {showSteerSend && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               className="send-btn steer ready"
-              type="button"
               onClick={onSend}
               title={getString('chat-action-send-steering')}
               aria-label={getString('chat-action-send-steering')}
             >
               <SendIcon size={ICON.lg} />
-            </button>
+            </Button>
           )}
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             className="send-btn stop"
-            type="button"
             onClick={onCancel}
             title={getString('action-stop')}
             aria-label={getString('action-stop')}
           >
             <StopIcon size={ICON.lg} />
-          </button>
+          </Button>
         </>
       ) : (
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           className={`send-btn${!canSend ? ' disabled' : ''}${canSend ? ' ready' : ''}`}
-          type="button"
           disabled={!canSend}
           onClick={onSend}
           title={getString('chat-input-send')}
           aria-label={getString('chat-input-send')}
         >
           <SendIcon size={ICON.lg} />
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -38,6 +38,7 @@ import { useInputKeyboard } from "./useInputKeyboard";
 import { ChatInputToolbar } from "./ChatInputToolbar";
 import { Toolbar } from "./Toolbar";
 import Button from "../ui/button";
+import { Textarea } from "../ui/textarea";
 import type { SendOptions } from "../../../types/chat";
 
 export interface ChatInputProps {
@@ -365,7 +366,7 @@ export function ChatInput({
         />
         <div className="chat-input-body">
           {conversationLength === 0 && <Toolbar onSendMessage={onSend} />}
-          <textarea
+          <Textarea
             ref={textareaRef}
             className="chat-input"
             placeholder={

@@ -7,6 +7,7 @@ import { SearchIcon, CloseIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { getString } from "../../utils/locale";
 import { useDebouncedCallback } from "../../hooks/useDebouncedCallback";
+import { Input } from "../ui/input";
 
 export interface SessionSearchProps {
   value: string;
@@ -40,7 +41,7 @@ export function SessionSearch({
   return (
     <div className="sidebar-search">
       <SearchIcon size={ICON.base} className="sidebar-search-icon" />
-      <input
+      <Input
         className="sidebar-search-input"
         type="text"
         value={localValue}

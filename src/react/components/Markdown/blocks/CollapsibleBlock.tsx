@@ -10,6 +10,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { ChevronDownIcon } from '../../../utils/icons';
 import { ICON } from '../../../utils/iconSizes';
 import { getString } from '../../../utils/locale';
+import Button from '../../ui/button';
 
 const COLLAPSE_HEIGHT = 400;
 
@@ -39,13 +40,15 @@ export function CollapsibleBlock({ children, streaming }: { children: React.Reac
         {children}
       </div>
       {!expanded && (
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           className="leadero-collapsible-toggle"
           onClick={() => setExpanded(true)}
         >
           <ChevronDownIcon size={ICON.xs} />
           {getString('markdown-expand-full')}
-        </button>
+        </Button>
       )}
     </div>
   );

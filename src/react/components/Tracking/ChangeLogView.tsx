@@ -117,14 +117,15 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
                     <div className="tracking-timeline-content">
                       <div className="tracking-timeline-title">
                         {!ev.read && <span className="tracking-unread-dot" aria-hidden />}
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           className="tracking-timeline-target"
                           onClick={() => onOpenTarget(ev.itemId)}
                           title={targetTitle}
                         >
                           {targetTitle}
-                        </button>
+                        </Button>
                       </div>
 
                       {ev.fieldChanges && ev.fieldChanges.length > 0 && (

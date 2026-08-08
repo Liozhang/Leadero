@@ -189,8 +189,9 @@ export function ActiveResearchView({
         {/* Warnings panel */}
         {warnings && warnings.length > 0 && (
           <div className="research-dash-warnings">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               className="research-dash-warnings-toggle"
               onClick={() => setWarningsExpanded((e) => !e)}
               aria-expanded={warningsExpanded}
@@ -202,7 +203,7 @@ export function ActiveResearchView({
               <span className="research-dash-warnings-chevron">
                 {warningsExpanded ? "\u25B2" : "\u25BC"}
               </span>
-            </button>
+            </Button>
             {warningsExpanded && (
               <ul className="research-dash-warnings-list">
                 {warnings.map((w, i) => (
@@ -220,8 +221,9 @@ export function ActiveResearchView({
         <div className="research-dash-active-actions">
           <div className="research-dash-active-actions-left">
             {session.researchCollectionId && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 className="research-dash-collection-link research-dash-collection-link-inline"
                 onClick={() =>
                   researchRequest("research.openCollection", {
@@ -230,7 +232,7 @@ export function ActiveResearchView({
                 }
               >
                 {getString("research-open-collection")}
-              </button>
+              </Button>
             )}
           </div>
           <div className="research-dash-active-actions-right">

@@ -125,13 +125,14 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
           {session.researchCollectionId && (
             <>
               {' · '}
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 className="research-dash-collection-link research-dash-collection-link-inline"
                 onClick={handleOpenCollection}
               >
                 {getString('research-open-collection')}
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -242,14 +243,15 @@ function BibliographyLink({ entry, onOpenItem }: { entry: BibliographyEntry; onO
   if (match && match[2].startsWith('zotero://select?itemId=') && entry.itemId) {
     const text = match[1];
     return (
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         className="research-dash-bib-link"
         onClick={() => onOpenItem(entry.itemId!)}
         title={`itemId: ${entry.itemId}`}
       >
         {text}
-      </button>
+      </Button>
     );
   }
 

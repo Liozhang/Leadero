@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import { getString } from '../../../utils/locale';
 import { truncate } from '../../../../utils/truncate';
+import Button from '../../ui/button';
 
 const PREVIEW_LENGTH = 500;
 
@@ -45,12 +46,14 @@ export const PdfExcerptDisplay: React.FC<PdfExcerptDisplayProps> = ({ result }) 
       )}
       <pre className="tool-result-code-output">{display}</pre>
       {isTruncatable && (
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           className="pdf-excerpt-toggle"
           onClick={() => setExpanded(!expanded)}
         >
           {expanded ? getString('btn-show-less') : getString('btn-show-more')}
-        </button>
+        </Button>
       )}
     </div>
   );

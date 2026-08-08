@@ -8,6 +8,7 @@ import { ICON } from '../../../utils/iconSizes';
 import { getString } from '../../../utils/locale';
 import { truncate } from '../../../../utils/truncate';
 import { formatAuthors } from '../../../utils/formatAuthors';
+import Button from '../../ui/button';
 
 interface SearchResultDisplayProps {
   results: any[];
@@ -29,7 +30,9 @@ export const SearchResultDisplay: React.FC<SearchResultDisplayProps> = ({ result
         <SearchResultItem key={item.doi || item.title || `result-${i}`} item={item} />
       ))}
       {hasMore && (
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           className="tool-result-search-more"
           onClick={() => setExpanded(!expanded)}
         >
@@ -40,7 +43,7 @@ export const SearchResultDisplay: React.FC<SearchResultDisplayProps> = ({ result
           {expanded
             ? getString('btn-show-less')
             : getString('btn-show-more-results', { count: results.length - MAX_VISIBLE })}
-        </button>
+        </Button>
       )}
     </div>
   );

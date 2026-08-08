@@ -9,6 +9,7 @@ import { SearchIcon, CloseIcon, CheckIcon, BookIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 import Button from '../ui/button';
+import { Input } from '../ui/input';
 import type { ZoteroItemAttachment } from './AttachmentPreview';
 
 interface SearchResult {
@@ -159,7 +160,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
         {/* Search input */}
         <div className="item-picker-search">
           <SearchIcon size={ICON.base} className="item-picker-search-icon" />
-          <input
+          <Input
             ref={inputRef}
             type="text"
             className="item-picker-search-input"

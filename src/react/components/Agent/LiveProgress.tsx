@@ -15,6 +15,7 @@ import { ResultDisplay } from '../AgentRun/ToolCallDisplay/ResultDisplay';
 import { CheckIcon, CancelIcon, ChevronDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { OrbitRings } from '../ui';
+import Button from '../ui/button';
 
 /**
  * ThinkingBlock — Expandable thinking step with full Markdown rendering.
@@ -39,14 +40,15 @@ const ThinkingBlock = React.memo(function ThinkingBlock({
         {isLast && <OrbitRings size={ICON.sm} stroke="var(--accent-blue)" />}
       </div>
       {hasContent && (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           className="lpv2-thinking-toggle bg-transparent border-none text-[color:var(--fill-secondary)] text-[length:var(--text-xs)] cursor-pointer py-[var(--space-1)] flex-shrink-0"
           onClick={() => setExpanded((p) => !p)}
           aria-expanded={expanded}
         >
           {expanded ? getString('btn-show-less') : getString('btn-show-more')}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -109,9 +111,9 @@ const LiveToolCard = React.memo(function LiveToolCard({
 
   return (
     <div className={`inline-tool-call${failed ? ' failed' : ''} border rounded-[var(--radius-md)] bg-[var(--timeline-tool-bg)] overflow-hidden ${failed ? 'border-[var(--accent-red-ring)]' : 'border-[var(--timeline-tool-border)]'}`}>
-      <button
+      <Button
+        variant="ghost"
         className="inline-tool-call-header flex flex-col gap-[var(--space-0-5)] px-[var(--space-2)] py-[var(--space-1)] cursor-pointer select-none transition-colors hover:bg-[var(--fill-quinary)]"
-        type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
       >
@@ -129,7 +131,7 @@ const LiveToolCard = React.memo(function LiveToolCard({
         {description && (
           <span className="inline-tool-call-desc pl-[var(--indent-tool-icon)] whitespace-nowrap overflow-hidden text-ellipsis font-normal text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)]" title={description}>{description}</span>
         )}
-      </button>
+      </Button>
       {expanded && (
         <div className="inline-tool-call-body overflow-hidden min-w-0 pt-[var(--space-1)] pb-[var(--space-1-5)] pl-[var(--indent-tool-icon)] pr-[var(--space-2)]">
           {cappedSub && (

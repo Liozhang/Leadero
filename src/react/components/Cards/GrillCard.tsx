@@ -157,8 +157,9 @@ function GrillQuestion({
       <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] leading-[var(--leading-normal)]">{question.question}</div>
 
       {/* Recommended answer — collapsible */}
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         className="grill-card-recommended-toggle"
         onClick={onToggleExpand}
         aria-expanded={expanded}
@@ -168,7 +169,7 @@ function GrillQuestion({
           style={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}
         />
         <span>{getString('grill-card-recommended') || 'Recommended answer'}</span>
-      </button>
+      </Button>
       {expanded && (
         <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] py-[var(--space-1)] px-[var(--space-2)] bg-[var(--fill-quinary)] rounded-sm mt-[var(--space-0-5)]">{question.recommendedAnswer}</div>
       )}

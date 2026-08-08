@@ -200,27 +200,33 @@ export function BrainInsightsTab(): React.ReactElement {
           />
         )}
         <div className="leadero-brain-view-toggle">
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             className={`leadero-brain-view-toggle-btn ${browserGroupBy === "level" ? "active" : ""}`}
             onClick={() => setBrowserGroupBy("level")}
             title={getString("brain-group-by-level")}
           >
             {getString("brain-group-by-level")}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             className={`leadero-brain-view-toggle-btn ${browserGroupBy === "type" ? "active" : ""}`}
             onClick={() => setBrowserGroupBy("type")}
             title={getString("brain-group-by-type")}
           >
             {getString("brain-group-by-type")}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             className={`leadero-brain-view-toggle-btn ${browserGroupBy === "domain" ? "active" : ""}`}
             onClick={() => setBrowserGroupBy("domain")}
             title={getString("brain-group-by-domain")}
           >
             {getString("brain-group-by-domain")}
-          </button>
+          </Button>
         </div>
       </div>
       <div className="leadero-brain-time-range-row">

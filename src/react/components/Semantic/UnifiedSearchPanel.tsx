@@ -21,6 +21,7 @@ import React, { useMemo, useState } from "react";
 import { getString } from "../../utils/locale";
 import { SearchIcon } from "../../utils/icons";
 import Button from "../ui/button";
+import { Input } from "../ui/input";
 import ConfirmButton from "../ui/ConfirmButton";
 import EmptyState from "../ui/EmptyState";
 import { Select } from "../ui/select";
@@ -127,7 +128,7 @@ export function UnifiedSearchPanel({
 
       {/* Unified input row */}
       <div className="semantic-search-row flex gap-[var(--space-2)] items-center flex-wrap">
-        <input
+        <Input
           className={`leadero-form-input semantic-search-input flex-1 min-w-[200px]${isSearchMode ? "" : " cursor-default opacity-70"}`}
           type="text"
           placeholder={getString(placeholderKey)}

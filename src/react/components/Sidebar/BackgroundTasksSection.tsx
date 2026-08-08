@@ -36,6 +36,7 @@ import {
   BoltIcon,
   RssIcon,
 } from "../../utils/icons";
+import Button from "../ui/button";
 
 const POLL_INTERVAL_MS = 30_000;
 
@@ -76,8 +77,9 @@ export function BackgroundTasksSection(): React.ReactElement | null {
 
       <div className="leadero-bg-tasks-summary">
         {/* Cron */}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           className="leadero-bg-tasks-row"
           onClick={() => {
             const next = expanded === "cron" ? "none" : "cron";
@@ -105,12 +107,13 @@ export function BackgroundTasksSection(): React.ReactElement | null {
               transform: expanded === "cron" ? "rotate(180deg)" : "none",
             }}
           />
-        </button>
+        </Button>
         {expanded === "cron" && <CronDetails />}
 
         {/* Feeds */}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           className="leadero-bg-tasks-row"
           onClick={() => {
             const next = expanded === "feeds" ? "none" : "feeds";
@@ -138,7 +141,7 @@ export function BackgroundTasksSection(): React.ReactElement | null {
               transform: expanded === "feeds" ? "rotate(180deg)" : "none",
             }}
           />
-        </button>
+        </Button>
         {expanded === "feeds" && <FeedsDetails />}
 
         {/* Tracking (read-only summary, details in Hub TrackingDashboard) */}
@@ -234,8 +237,9 @@ function CronDetails(): React.ReactElement {
             )}
           </div>
           <div className="leadero-bg-tasks-cron-actions">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon"
               className="leadero-bg-tasks-icon-btn"
               onClick={() => {
                 setRunning(task.id);
@@ -246,9 +250,10 @@ function CronDetails(): React.ReactElement {
               aria-label={getString("bg-tasks-run-now")}
             >
               {running === task.id ? "…" : <BoltIcon size={ICON.xs} />}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
               className="leadero-bg-tasks-icon-btn"
               onClick={() => toggleCron(task.id, !task.enabled)}
               title={
@@ -263,7 +268,7 @@ function CronDetails(): React.ReactElement {
               }
             >
               {task.enabled ? "●" : "○"}
-            </button>
+            </Button>
           </div>
         </div>
       ))}
@@ -312,8 +317,9 @@ function FeedsDetails(): React.ReactElement {
               <span className="leadero-bg-tasks-feed-error">⚠</span>
             )}
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             className="leadero-bg-tasks-icon-btn"
             onClick={() => {
               setRefreshing(feed.key);
@@ -324,7 +330,7 @@ function FeedsDetails(): React.ReactElement {
             aria-label={getString("bg-tasks-refresh-feed")}
           >
             {refreshing === feed.key ? "…" : <RefreshIcon size={ICON.xs} />}
-          </button>
+          </Button>
         </div>
       ))}
     </div>

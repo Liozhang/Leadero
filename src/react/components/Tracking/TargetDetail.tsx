@@ -271,14 +271,15 @@ export const TargetDetail: React.FC<Props> = ({
             <dt>{getString("common-url")}</dt>
             <dd>
               {target.lastSeenUrl ? (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="tracking-url-link"
                   onClick={handleOpenUrl}
                   title={target.lastSeenUrl}
                 >
                   {target.lastSeenUrl}
-                </button>
+                </Button>
               ) : (
                 <span className="tracking-url-link tracking-url-link-empty">
                   —

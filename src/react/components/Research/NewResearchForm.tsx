@@ -9,6 +9,8 @@ import { getString } from '../../utils/locale';
 import { researchRequest } from './researchRequest';
 import type { ResearchConfig } from '../../../core/research/types';
 import Button from '../ui/button';
+import { Input } from '../ui/input';
+import { Textarea } from '../ui/textarea';
 import { Select } from '../ui/select';
 import TagInput from '../ui/TagInput';
 
@@ -80,7 +82,7 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
       {/* Topic Name */}
       <div className="research-dash-form-group">
         <label className="leadero-form-label research-dash-form-label">{getString('research-form-topic-name')}</label>
-        <input
+        <Input
           className="leadero-form-input"
           type="text"
           placeholder={getString('research-form-topic-name-placeholder')}
@@ -93,7 +95,7 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
       {/* Question */}
       <div className="research-dash-form-group research-dash-form-group-spaced">
         <label className="leadero-form-label research-dash-form-label">{getString('research-form-question')}</label>
-        <textarea
+        <Textarea
           className="leadero-form-textarea"
           rows={3}
           placeholder={getString('research-form-question-placeholder')}
@@ -122,7 +124,7 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
       {/* Field */}
       <div className="research-dash-form-group research-dash-form-group-spaced">
         <label className="leadero-form-label research-dash-form-label">{getString('research-form-field')}</label>
-        <input
+        <Input
           className="leadero-form-input"
           type="text"
           placeholder={getString('research-form-field-placeholder')}
@@ -134,7 +136,7 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
       {/* Scope */}
       <div className="research-dash-form-group research-dash-form-group-spaced">
         <label className="leadero-form-label research-dash-form-label">{getString('research-form-scope')}</label>
-        <textarea
+        <Textarea
           className="leadero-form-textarea"
           rows={2}
           placeholder={getString('research-form-scope-placeholder')}

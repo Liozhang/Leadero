@@ -21,6 +21,8 @@ import { SearchIcon, CloseIcon, ChevronUpIcon, ChevronDownIcon } from '../../uti
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 import { useDebouncedCallback } from '../../hooks/useDebouncedCallback';
+import Button from '../ui/button';
+import { Input } from '../ui/input';
 
 export function MessageSearch() {
   const [active, setActive] = useAtom(inChatSearchActiveAtom);
@@ -117,7 +119,7 @@ export function MessageSearch() {
     <div className="shrink-0 py-[var(--space-1)] px-[var(--space-3)] border-b border-[var(--fill-quarternary)] bg-background">
       <div className="relative flex items-center gap-[var(--space-1)]">
         <SearchIcon size={ICON.sm} className="shrink-0 pointer-events-none text-[color:var(--fill-tertiary)]" />
-        <input
+        <Input
           ref={inputRef}
           type="text"
           className="flex-1 min-w-0 box-border py-[var(--space-1)] px-[var(--space-2)] border border-[var(--fill-quarternary)] rounded-[var(--radius-md)] bg-background text-foreground text-[length:var(--text-base)] outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--focus-ring-subtle)]"
@@ -137,36 +139,39 @@ export function MessageSearch() {
           </span>
         )}
         <div className="shrink-0 flex flex-col">
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             className="flex items-center justify-center p-0 border-none bg-transparent text-muted-foreground cursor-pointer rounded-[var(--radius-xs)] w-[var(--space-7)] h-[var(--space-7)] hover:enabled:bg-[var(--fill-quinary)] hover:enabled:text-foreground disabled:opacity-30 disabled:cursor-default"
             onClick={handlePrev}
             disabled={count === 0}
             title={getString('chat-search-prev')}
-            aria-label={getString('chat-search-prev')}
-            type="button"
+            ariaLabel={getString('chat-search-prev')}
           >
             <ChevronUpIcon size={ICON.xs} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             className="flex items-center justify-center p-0 border-none bg-transparent text-muted-foreground cursor-pointer rounded-[var(--radius-xs)] w-[var(--space-7)] h-[var(--space-7)] hover:enabled:bg-[var(--fill-quinary)] hover:enabled:text-foreground disabled:opacity-30 disabled:cursor-default"
             onClick={handleNext}
             disabled={count === 0}
             title={getString('chat-search-next')}
-            aria-label={getString('chat-search-next')}
-            type="button"
+            ariaLabel={getString('chat-search-next')}
           >
             <ChevronDownIcon size={ICON.xs} />
-          </button>
+          </Button>
         </div>
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           className="flex items-center justify-center p-0 border-none bg-transparent text-[color:var(--fill-tertiary)] cursor-pointer rounded-[var(--radius-sm)] shrink-0 w-[var(--icon-xl)] h-[var(--icon-xl)] hover:bg-[var(--fill-quinary)] hover:text-foreground"
           onClick={handleClose}
           title={getString('chat-search-close')}
-          aria-label={getString('chat-search-close')}
-          type="button"
+          ariaLabel={getString('chat-search-close')}
         >
           <CloseIcon size={ICON.sm} />
-        </button>
+        </Button>
       </div>
     </div>
   );

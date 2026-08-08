@@ -5,6 +5,7 @@ import { Dialog, DialogContent } from "../../ui/dialog";
 import { Select } from "../../ui/select";
 import { Checkbox } from "../../ui/checkbox";
 import { SearchableSelect } from "../../ui/SearchableSelect";
+import { Input } from "../../ui/input";
 import Button from "../../ui/button";
 import ConfirmButton from "../../ui/ConfirmButton";
 import { TabBar } from "../../ui/tabs";
@@ -265,7 +266,7 @@ export function BrainConceptsTab(): React.ReactElement {
       <CoverageHeatmap />
 
       <div className="leadero-brain-search-bar">
-        <input
+        <Input
           className="leadero-brain-search-input"
           placeholder={getString("common-search-placeholder")}
           value={query}

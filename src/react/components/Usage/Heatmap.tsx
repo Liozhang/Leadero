@@ -1,6 +1,7 @@
 import React from "react";
 import { getString } from "../../utils/locale";
 import { HEATMAP_COLORS, HEATMAP_CELL_PX } from "./chartConstants";
+import Button from "../ui/button";
 
 /** Standardized heatmap data point (callers pre-map domain fields to this shape). */
 export interface HeatmapDatum {
@@ -158,14 +159,16 @@ const Heatmap = React.memo(function Heatmap({
           aria-label={titleText}
         >
           {HEATMAP_COLORS.map((c) => (
-            <button
+            <Button
               key={c.id}
+              variant="ghost"
+              size="icon"
               className={`usage-color-dot ${activeColorId === c.id ? "active" : ""}`}
               style={{ background: c.color }}
               onClick={() => onColorChange(c.id)}
               onKeyDown={handleColorKeyDown}
               title={getString(c.labelKey)}
-              aria-label={getString(c.labelKey)}
+              ariaLabel={getString(c.labelKey)}
               role="radio"
               aria-checked={activeColorId === c.id}
               tabIndex={activeColorId === c.id ? 0 : -1}

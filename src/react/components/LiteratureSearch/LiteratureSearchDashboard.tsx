@@ -12,6 +12,7 @@ import { toErrorMessage } from "../../utils/error";
 import { Icon, SearchIcon } from "../../utils/icons";
 import { semanticRequest } from "../../utils/semanticBridge";
 import Button from "../ui/button";
+import { Input } from "../ui/input";
 import { Select } from "../ui/select";
 import { Checkbox } from "../ui/checkbox";
 import { NumberField } from "../ui/number-field";
@@ -403,7 +404,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
     <div className="literature-search-dashboard flex flex-col h-full p-[var(--page-content-padding)] gap-[var(--space-3)] overflow-hidden">
       {/* Search bar */}
       <div className="lit-search-row flex gap-[var(--space-2)] items-center">
-        <input
+        <Input
           className="leadero-form-input lit-search-input flex-1 min-w-0"
           type="text"
           placeholder={getString("lit-search-placeholder")}
@@ -433,8 +434,9 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       </div>
 
       {/* Advanced filters toggle */}
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         className="lit-advanced-toggle bg-transparent border-none text-[color:var(--accent-blue-dark)] text-[length:var(--text-sm)] cursor-pointer py-[var(--space-1)] text-left font-[var(--font-sans)] hover:underline"
         aria-expanded={showAdvanced}
         onClick={() => setShowAdvanced((v) => !v)}
@@ -442,7 +444,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
         {showAdvanced
           ? getString("lit-advanced-hide")
           : getString("lit-advanced-show")}
-      </button>
+      </Button>
 
       {showAdvanced && (
         <div className="lit-advanced-filters flex flex-col gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] bg-[var(--hub-bg-elev)] rounded-[var(--radius-md)] border border-[var(--fill-quarternary)]">
@@ -450,7 +452,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
             <label className="leadero-form-label">
               {getString("lit-year-range")}
             </label>
-            <input
+            <Input
               className="leadero-form-input"
               type="text"
               placeholder="e.g. 2022-2024"
@@ -507,7 +509,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
               <label className="leadero-form-label">
                 {getString("lit-filter-author")}
               </label>
-              <input
+              <Input
                 className="leadero-form-input"
                 type="text"
                 placeholder={getString("lit-filter-author-placeholder")}
@@ -718,12 +720,14 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                               {getString("lit-translating")}
                             </span>
                           ) : (
-                            <button
+                            <Button
+                              variant="ghost"
+                              size="sm"
                               className="lit-translate-btn bg-transparent border-none text-[color:var(--accent-blue-dark)] text-[length:var(--text-xs)] cursor-pointer py-[var(--space-0-5)] font-[var(--font-sans)] hover:underline"
                               onClick={() => handleTranslate(article, key)}
                             >
                               {getString("lit-translate-btn")}
-                            </button>
+                            </Button>
                           )}
                         </div>
                         {translation?.status === "success" && (

@@ -18,6 +18,7 @@ import { getString } from "../../../utils/locale";
 import { runningInIframe } from "../../../utils/bridge";
 import { sanitizeSvgHtml } from "../../../../utils/sanitizeSvgHtml";
 import { MermaidErrorDisplay, mermaidToolbarLabel } from "../mermaidShared";
+import Button from "../../ui/button";
 
 /**
  * Renders a mermaid diagram. Dispatches to Iframe vs Legacy implementation
@@ -83,47 +84,59 @@ function MermaidBlockIframe({ code }: { code: string }) {
     <div className="mermaid-container">
       <div className="mermaid-toolbar">
         {showCode ? (
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             className="mermaid-zoom-btn"
             onClick={() => setShowCode(false)}
           >
             {getString("mermaid-btn-diagram")}
-          </button>
+          </Button>
         ) : (
           <>
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               className="mermaid-zoom-btn"
               aria-label="Zoom in"
               onClick={() => setZoom((z) => Math.min(z * 1.25, 4))}
             >
               +
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
               className="mermaid-zoom-btn"
               aria-label="Zoom out"
               onClick={() => setZoom((z) => Math.max(z / 1.25, 0.25))}
             >
               {"\u2212"}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
               className="mermaid-zoom-btn"
               aria-label="Reset zoom"
               onClick={() => setZoom(1)}
             >
               1:1
-            </button>
+            </Button>
           </>
         )}
         <div className="mermaid-toolbar-spacer" />
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           className="mermaid-action-btn"
           onClick={() => setShowCode((s) => !s)}
         >
           {showCode
             ? getString("mermaid-btn-diagram")
             : getString("mermaid-btn-code")}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
           className="mermaid-action-btn"
           onClick={async () => {
             try {
@@ -140,9 +153,11 @@ function MermaidBlockIframe({ code }: { code: string }) {
             "code",
             getString("mermaid-btn-copy-code"),
           )}
-        </button>
+        </Button>
         {!showCode && (
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             className="mermaid-action-btn"
             onClick={async () => {
               if (!svgRef.current) return;
@@ -160,7 +175,7 @@ function MermaidBlockIframe({ code }: { code: string }) {
               "svg",
               getString("mermaid-btn-copy-svg"),
             )}
-          </button>
+          </Button>
         )}
       </div>
       <div
@@ -393,40 +408,50 @@ function MermaidBlockLegacy({ code }: { code: string }) {
     <div className="mermaid-container">
       <div className="mermaid-toolbar">
         {showCode ? (
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             className="mermaid-zoom-btn"
             onClick={() => setShowCode(false)}
             title={getString("mermaid-tooltip-view-diagram")}
           >
             {getString("mermaid-btn-diagram")}
-          </button>
+          </Button>
         ) : (
           <>
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               className="mermaid-zoom-btn"
               onClick={() => setZoom((z) => Math.min(z * 1.25, 4))}
               title={getString("mermaid-tooltip-zoom-in")}
             >
               +
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
               className="mermaid-zoom-btn"
               onClick={() => setZoom((z) => Math.max(z / 1.25, 0.25))}
               title={getString("mermaid-tooltip-zoom-out")}
             >
               {"\u2212"}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
               className="mermaid-zoom-btn"
               onClick={() => setZoom(1)}
               title={getString("mermaid-tooltip-reset")}
             >
               1:1
-            </button>
+            </Button>
           </>
         )}
         <div className="mermaid-toolbar-spacer" />
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           className="mermaid-action-btn"
           onClick={() => setShowCode((s) => !s)}
           title={
@@ -438,8 +463,10 @@ function MermaidBlockLegacy({ code }: { code: string }) {
           {showCode
             ? getString("mermaid-btn-diagram")
             : getString("mermaid-btn-code")}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
           className="mermaid-action-btn"
           onClick={handleCopyCode}
           title={getString("mermaid-tooltip-copy-source")}
@@ -449,10 +476,12 @@ function MermaidBlockLegacy({ code }: { code: string }) {
             "code",
             getString("mermaid-btn-copy-code"),
           )}
-        </button>
+        </Button>
         {!showCode && (
           <>
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               className="mermaid-action-btn"
               onClick={handleCopySvg}
               title={getString("mermaid-tooltip-copy-svg")}
@@ -462,8 +491,10 @@ function MermaidBlockLegacy({ code }: { code: string }) {
                 "svg",
                 getString("mermaid-btn-copy-svg"),
               )}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               className="mermaid-action-btn"
               onClick={handleDownloadSvg}
               title={getString("mermaid-tooltip-download-svg")}
@@ -473,7 +504,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
                 "download",
                 getString("mermaid-btn-download"),
               )}
-            </button>
+            </Button>
           </>
         )}
       </div>

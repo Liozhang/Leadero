@@ -8,6 +8,7 @@ import { ChevronDownIcon } from '../../../utils/icons';
 import { ICON } from '../../../utils/iconSizes';
 import { getString } from '../../../utils/locale';
 import { truncate } from '../../../../utils/truncate';
+import Button from '../../ui/button';
 
 interface ArgumentDisplayProps {
   args: Record<string, any>;
@@ -81,7 +82,9 @@ const ArgRow: React.FC<ArgRowProps> = ({ name, value }) => {
         <span className="tool-call-arg-value">
           <span className="tool-call-arg-badge">{getString('arg-badge-items', { count: value.length })}</span>
           {value.length > 0 && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               className="tool-call-arg-toggle"
               onClick={() => setExpanded(!expanded)}
             >
@@ -89,7 +92,7 @@ const ArgRow: React.FC<ArgRowProps> = ({ name, value }) => {
                 size={ICON.xs}
                 className={`chevron-toggle${expanded ? ' expanded' : ''}`}
               />
-            </button>
+            </Button>
           )}
           {expanded && (
             <div className="tool-call-arg-list">
@@ -119,7 +122,9 @@ const ArgRow: React.FC<ArgRowProps> = ({ name, value }) => {
         <span className="tool-call-arg-value">
           <span className="tool-call-arg-badge">{getString('arg-badge-fields', { count: keys.length })}</span>
           {keys.length > 0 && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               className="tool-call-arg-toggle"
               onClick={() => setExpanded(!expanded)}
             >
@@ -127,7 +132,7 @@ const ArgRow: React.FC<ArgRowProps> = ({ name, value }) => {
                 size={ICON.xs}
                 className={`chevron-toggle${expanded ? ' expanded' : ''}`}
               />
-            </button>
+            </Button>
           )}
           {expanded && (
             <div className="tool-call-arg-list">

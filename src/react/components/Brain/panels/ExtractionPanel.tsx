@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getString } from '../../../utils/locale';
 import Button from '../../ui/button';
+import { Input } from '../../ui/input';
 import ErrorBanner from '../../ui/ErrorBanner';
 import { Checkbox } from '../../ui/checkbox';
 import {
@@ -139,7 +140,7 @@ export function ExtractionPanel({
 
       <div className="leadero-brain-extraction-modes">
         <label className={`leadero-brain-extraction-mode ${mode === 'all' ? 'active' : ''}`}>
-          <input
+          <Input
             type="radio" name="extraction-mode" value="all"
             checked={mode === 'all'} onChange={() => setMode('all')}
             disabled={isRunning}
@@ -153,7 +154,7 @@ export function ExtractionPanel({
         </label>
 
         <label className={`leadero-brain-extraction-mode ${mode === 'unprocessed' ? 'active' : ''}`}>
-          <input
+          <Input
             type="radio" name="extraction-mode" value="unprocessed"
             checked={mode === 'unprocessed'} onChange={() => setMode('unprocessed')}
             disabled={isRunning}
@@ -165,7 +166,7 @@ export function ExtractionPanel({
         </label>
 
         <label className={`leadero-brain-extraction-mode ${mode === 'collections' ? 'active' : ''}`}>
-          <input
+          <Input
             type="radio" name="extraction-mode" value="collections"
             checked={mode === 'collections'} onChange={() => setMode('collections')}
             disabled={isRunning}

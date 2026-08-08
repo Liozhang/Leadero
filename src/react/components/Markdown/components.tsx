@@ -20,6 +20,7 @@ import { MermaidBlock } from './blocks/MermaidBlock';
 import { SvgBlock } from './blocks/SvgBlock';
 import { renderCardInline, CardData } from './cards';
 import { Checkbox } from '../ui/checkbox';
+import { Input } from '../ui/input';
 
 // Re-export for backward compatibility (external code may import these from here).
 export { MermaidErrorDisplay, mermaidToolbarLabel } from './mermaidShared';
@@ -46,7 +47,7 @@ export function InputHandler({ checked, disabled, type }: any): React.ReactEleme
   // 显示专用 checkbox（GFM 任务列表）：disabled + no-op onChange。
   // Base UI Checkbox 是受控组件需要 onChange，但 disabled 已阻止交互，no-op 永不触发。
   if (type === 'checkbox') return <Checkbox checked={!!checked} disabled={disabled ?? true} onChange={() => {}} />;
-  return <input type={type} checked={checked} disabled={disabled} />;
+  return <Input type={type} checked={checked} disabled={disabled} />;
 }
 
 /**

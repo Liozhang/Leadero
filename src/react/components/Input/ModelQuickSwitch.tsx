@@ -17,6 +17,7 @@ import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { BrainIcon, ChevronDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
+import Button from '../ui/button';
 
 interface ModelEntry {
   modelId: string;
@@ -123,7 +124,9 @@ export function ModelQuickSwitch() {
 
   return (
     <div className="model-quick-switch" ref={containerRef}>
-      <button
+      <Button
+        variant="ghost"
+        size="sm"
         className={`model-quick-switch-btn${switching ? ' switching' : ''}`}
         onClick={() => !switching && setIsOpen(!isOpen)}
         disabled={switching}
@@ -132,7 +135,7 @@ export function ModelQuickSwitch() {
         <BrainIcon size={ICON.sm} />
         <span className="model-quick-switch-name">{displayName}</span>
         <ChevronDownIcon size={ICON.xs} className={isOpen ? 'expanded' : ''} />
-      </button>
+      </Button>
       {isOpen && (
         <div className="model-quick-switch-dropdown">
           {Array.from(grouped.entries()).map(([providerId, providerModels]) => (
@@ -141,13 +144,15 @@ export function ModelQuickSwitch() {
                 {providerId.charAt(0).toUpperCase() + providerId.slice(1)}
               </div>
               {providerModels.map((model) => (
-                <button
+                <Button
                   key={model.modelId}
+                  variant="ghost"
+                  size="sm"
                   className={`model-quick-switch-item${model.modelId === currentModelId ? ' selected' : ''}`}
                   onClick={() => handleSelect(model.modelId)}
                 >
                   <span className="model-quick-switch-item-name">{model.name}</span>
-                </button>
+                </Button>
               ))}
             </div>
           ))}

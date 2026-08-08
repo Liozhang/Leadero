@@ -16,6 +16,7 @@ import type {
   PaperEdge,
 } from "../../../core/citation/CitationGraphBuilder";
 import { getString } from "../../utils/locale";
+import Button from "../ui/button";
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from "../graphConstants";
 import { useForceGraphInteraction } from "../../hooks/useForceGraphInteraction";
 
@@ -335,24 +336,30 @@ export default function PaperGraph({
       {/* Toolbar (hidden in compact) */}
       {!compact && (
         <div className="leadero-brain-force-toolbar leadero-brain-force-toolbar-wrap">
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             className="leadero-brain-force-btn"
             onClick={() => zoomBy(1.3)}
           >
             +
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             className="leadero-brain-force-btn"
             onClick={() => zoomBy(1 / 1.3)}
           >
             {"−"}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             className="leadero-brain-force-btn"
             onClick={() => setTransform({ x: 0, y: 0, k: 1 })}
           >
             1:1
-          </button>
+          </Button>
           <span className="leadero-brain-force-info">
             {nodes.length} papers &middot; {edges.length} edges
           </span>

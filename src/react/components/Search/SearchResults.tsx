@@ -8,6 +8,7 @@ import { formatRelativeTime, getString } from '../../utils/locale';
 import { CloseIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import ErrorBanner from '../ui/ErrorBanner';
+import Button from '../ui/button';
 
 export interface SearchResultsProps {
   onNavigate: (messageId: string) => void;
@@ -35,14 +36,15 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
         <span>
           {matchIndex >= 0 ? `${matchIndex + 1}/${results.length}` : `${results.length} results`}
         </span>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           className="search-results-close"
           onClick={onClose}
-          aria-label={getString('btn-close')}
+          ariaLabel={getString('btn-close')}
         >
           <CloseIcon size={ICON.sm} />
-        </button>
+        </Button>
       </div>
       <div className="flex-1 overflow-y-auto py-[var(--space-1)]">
         {results.map((r, i) => (

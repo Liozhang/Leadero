@@ -9,6 +9,7 @@ import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 import { getStore } from '../../store';
 import { addToastAtom } from '../../atoms/chat';
+import Button from '../ui/button';
 
 interface CodeBlockProps {
   children: string;
@@ -56,7 +57,9 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ children, className, langu
           )}
           <div className="flex gap-[var(--space-1)]">
             {isLong && (
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--fill-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--fill-primary)]"
                 onClick={() => setCollapsed(!collapsed)}
               >
@@ -65,15 +68,17 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ children, className, langu
                   className={`chevron-toggle${collapsed ? '' : ' expanded'}`}
                 />
                 {collapsed ? getString('codeblock-show-all', { count: lines.length }) : getString('codeblock-collapse')}
-              </button>
+              </Button>
             )}
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--fill-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--fill-primary)]"
               onClick={handleCopy}
             >
               {copied ? <CheckIcon size={ICON.xs} /> : <CopyIcon size={ICON.xs} />}
               {copied ? getString('common-copied') : getString('btn-copy')}
-            </button>
+            </Button>
           </div>
         </div>
       )}

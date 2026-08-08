@@ -10,6 +10,8 @@ import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 import { useSearchHistory } from '../../hooks/useSearchHistory';
 import { useDebouncedCallback } from '../../hooks/useDebouncedCallback';
+import Button from '../ui/button';
+import { Input } from '../ui/input';
 
 export interface SearchBarProps {
   onSearch: (query: string) => void;
@@ -72,22 +74,23 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
   return (
     <div className="relative py-[var(--space-2)] px-[var(--space-3)] shrink-0">
       {onClose && (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           className="search-bar-back"
           onClick={onClose}
           title={getString('search-back-to-chat')}
-          aria-label={getString('search-back-to-chat')}
+          ariaLabel={getString('search-back-to-chat')}
         >
           <ArrowLeftIcon size={ICON.lg} />
-        </button>
+        </Button>
       )}
       <form onSubmit={handleSubmit}>
         <SearchIcon
           size={ICON.base}
           className="absolute left-[calc(var(--space-3)+var(--space-2))] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] flex pointer-events-none"
         />
-        <input
+        <Input
           ref={inputRef}
           type="text"
           className="search-bar-input"
@@ -100,14 +103,15 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
           placeholder={getString('search-placeholder')}
         />
         {query && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             className="search-bar-clear"
             onClick={() => { setQuery(''); setShowHistory(true); inputRef.current?.focus(); }}
-            aria-label={getString('search-clear')}
+            ariaLabel={getString('search-clear')}
           >
             <CloseIcon size={ICON.sm} />
-          </button>
+          </Button>
         )}
       </form>
 
@@ -115,13 +119,14 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
         <div className="search-history-dropdown">
           <div className="search-history-header">
             <span>{getString('search-recent')}</span>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               className="search-history-clear"
               onClick={clear}
             >
               {getString('search-clear')}
-            </button>
+            </Button>
           </div>
           {history.map((entry) => (
             <div
@@ -139,14 +144,15 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
             >
               <SearchIcon size={ICON.sm} />
               <span>{entry.query}</span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon"
                 className="search-history-remove"
-                aria-label={getString('search-clear')}
+                ariaLabel={getString('search-clear')}
                 onClick={(e) => { e.stopPropagation(); remove(entry.query); }}
               >
                 <CloseIcon size={ICON.xs} />
-              </button>
+              </Button>
             </div>
           ))}
         </div>
