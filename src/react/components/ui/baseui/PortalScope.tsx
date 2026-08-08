@@ -30,9 +30,12 @@
 import React, { createContext, useContext, useRef } from 'react';
 
 /**
- * Portal 容器 ref —— Base UI `*.Portal` 的 `container` prop 接受此类型。
- * 初始为 null（首次渲染时容器尚未挂载）；Base UI Portal 会延迟读取，
- * 实际打开浮层时 ref 已就绪。
+ * Portal 容器 ref。
+ * 初始为 null（首次渲染时容器尚未挂载）。
+ * ⚠️ 传给 Base UI Portal 的 container 时必须解 ref 值：
+ *   container={portalRef?.current ?? undefined}
+ * 不能直接传 RefObject——ref.current 为 null 时 Base UI floating-ui 的
+ * tabbable 扫描会 getComputedStyle(null) 崩溃。
  */
 export type PortalContainerRef = React.RefObject<HTMLElement | null>;
 
@@ -43,10 +46,11 @@ const PortalScopeContext = createContext<PortalContainerRef | null>(null);
  *
  * 用法（封装组件内部）：
  *   const portalRef = usePortalScope();
- *   <Dialog.Portal container={portalRef}>...</Dialog.Portal>
+ *   // ⚠️ 必须解 ref，不能传 portalRef 本身
+ *   <Dialog.Portal container={portalRef?.current ?? undefined}>...</Dialog.Portal>
  *
  * 若无 Provider（理论上不应发生，因 PortalScopeRoot 挂在每个 React 根），
- * 返回 null —— Base UI 会回退到默认的 document.body。
+ * 返回 null。
  */
 export function usePortalScope(): PortalContainerRef | null {
   return useContext(PortalScopeContext);

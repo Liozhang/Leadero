@@ -153,7 +153,7 @@ function ToastViewport({
 }): React.ReactElement {
   const { toasts } = useToastManager();
   return (
-    <BaseToast.Portal container={portalContainer}>
+    <BaseToast.Portal container={portalContainer?.current ?? undefined}>
       <BaseToast.Viewport
         className="fixed bottom-0 right-0 z-[100] flex max-h-screen w-full flex-col-reverse gap-2 p-4 sm:max-w-[340px]"
         role="region"

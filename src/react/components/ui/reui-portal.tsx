@@ -15,7 +15,10 @@
  * 用法（在 shadcn 浮层组件内）：
  *   import { useReuiPortal } from '@/components/ui/reui-portal';
  *   const portalRef = useReuiPortal();
- *   <Dialog.Portal container={portalRef}>...</Dialog.Portal>
+ *   // ⚠️ 必须解 ref 值，不能传 RefObject 本身——ref.current 在首次渲染
+ *   //   或 ErrorBoundary 恢复期间可能为 null，Base UI floating-ui 的
+ *   //   tabbable 扫描会 getComputedStyle(null) 崩溃。
+ *   <Dialog.Portal container={portalRef?.current ?? undefined}>...</Dialog.Portal>
  *
  * 注意：本模块复用 baseui/PortalScope，不复制其实现。整个迁移期间
  *       PortalScope 是承重墙，不可删除。
@@ -28,9 +31,11 @@ import { usePortalScope, type PortalContainerRef } from "./baseui/PortalScope";
 /**
  * 获取当前作用域的 Portal 容器 ref，供 shadcn/ReUI 浮层组件使用。
  *
- * 返回值直接传给 Base UI 的 `*.Portal` 的 `container` prop。
- * 若无 Provider（理论上不应发生，因 PortalScopeRoot 挂在每个 React 根），
- * 返回 null —— Base UI 会回退到默认的 document.body。
+ * 返回值需解 ref 后传给 Base UI 的 `*.Portal` 的 `container` prop：
+ *   container={portalRef?.current ?? undefined}
+ * 若 ref.current 为 null（Provider 未挂载/div 未 commit），传 undefined
+ * 让 Base UI 回退到 document.body。直接传 RefObject 会导致
+ * getComputedStyle(null) 崩溃。
  */
 export function useReuiPortal(): PortalContainerRef | null {
   return usePortalScope();
