@@ -17,6 +17,7 @@ import { ToggleField } from "./PrefFields";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
+import { Textarea } from "../../ui/textarea";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { AlertCircleIconSvg } from "../../../utils/icons";
 
@@ -124,7 +125,7 @@ export function DiscoverySection(): React.ReactElement {
                   <span className="hub-settings-form-label">
                     {getString("pref-discovery-blacklist-domains-label")}
                   </span>
-                  <textarea
+                  <Textarea
                     className="hub-settings-form-textarea"
                     rows={3}
                     value={domainsText}
@@ -140,7 +141,7 @@ export function DiscoverySection(): React.ReactElement {
                   <span className="hub-settings-form-label">
                     {getString("pref-discovery-blacklist-journals-label")}
                   </span>
-                  <textarea
+                  <Textarea
                     className="hub-settings-form-textarea"
                     rows={3}
                     value={journalsText}
