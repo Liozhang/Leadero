@@ -11,7 +11,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "../../ui/ErrorBoundary";
 import { Badge } from "../../ui/Badge";
-import { Toggle } from "../../ui/Toggle";
+import { Toggle } from "../../ui/switch";
 import { EmptyState } from "../../ui/EmptyState";
 import { Spinner } from "../../ui/Spinner";
 import { hubRequest } from "../../../utils/hubBridge";

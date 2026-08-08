@@ -1,24 +1,33 @@
 /**
- * Badge — Lightweight tonal status badge (atom).
+ * Badge.tsx — Tailwind 化的 leadero Badge（保留 tone/size/spinner/pulse API）。
  *
- * Tone-based, domain-agnostic: 6 tones map to semantic accent colors.
+ * 由原 CSS 类实现迁移：leadero-badge--* CSS 类 → Tailwind 工具类。
+ * 对外 API 完全不变（tone/size/spinner/pulse/title/className），
+ * 19 个消费端零改动。
  *
- * Tones: neutral | info(success-blue) | success | warning | danger | brand
+ * Tones: neutral | info | success | warning | danger | brand
  * Size: sm (default) | md
  *
  * @module react/components/ui/Badge
  */
 
-import React from 'react';
-import { Spinner } from './Spinner';
+import * as React from "react";
+import { cn } from "@/lib/utils";
+import { Spinner } from "./Spinner";
 
-export type BadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'brand';
-export type BadgeSize = 'sm' | 'md';
+export type BadgeTone =
+  | "neutral"
+  | "info"
+  | "success"
+  | "warning"
+  | "danger"
+  | "brand";
+export type BadgeSize = "sm" | "md";
 
 interface BadgeProps {
   /** Semantic color. neutral=gray, info=blue, success=green, warning=yellow, danger=red, brand=red-brand. */
   tone?: BadgeTone;
-  /** Badge size. sm (default) uses --text-2xs, md uses --text-xs. */
+  /** Badge size. sm (default), md. */
   size?: BadgeSize;
   /** Optional leading spinner (e.g. for 'running'/'mining' states). */
   spinner?: boolean;
@@ -30,39 +39,42 @@ interface BadgeProps {
   children: React.ReactNode;
 }
 
+// tone → Tailwind 颜色映射（bg-X/10 + text-X 柔和色调，与原 leadero-badge 视觉一致）
 const TONE_CLASS: Record<BadgeTone, string> = {
-  neutral: 'leadero-badge--neutral',
-  info: 'leadero-badge--info',
-  success: 'leadero-badge--success',
-  warning: 'leadero-badge--warning',
-  danger: 'leadero-badge--danger',
-  brand: 'leadero-badge--brand',
+  neutral: "bg-muted text-muted-foreground",
+  info: "bg-info/10 text-info",
+  success: "bg-success/10 text-success",
+  warning: "bg-warning/10 text-warning",
+  danger: "bg-destructive/10 text-destructive",
+  brand: "bg-primary/10 text-primary",
 };
 
-export const Badge: React.FC<BadgeProps> = ({
-  tone = 'neutral',
-  size = 'sm',
+function Badge({
+  tone = "neutral",
+  size = "sm",
   spinner = false,
   pulse = false,
   title,
-  className = '',
+  className,
   children,
-}) => {
-  const classes = [
-    'leadero-badge',
-    TONE_CLASS[tone],
-    size === 'sm' ? 'leadero-badge-compact' : '',
-    size === 'md' ? 'leadero-badge-md' : '',
-    pulse ? 'leadero-badge-pulse' : '',
-    className,
-  ].filter(Boolean).join(' ');
-
+}: BadgeProps): React.ReactElement {
   return (
-    <span className={classes} title={title}>
-      {spinner && <Spinner size={size === 'md' ? 12 : 10} />}
+    <span
+      data-slot="badge"
+      title={title}
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full border border-transparent font-medium transition-colors",
+        TONE_CLASS[tone],
+        size === "sm" ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-xs",
+        pulse && "animate-pulse",
+        className,
+      )}
+    >
+      {spinner && <Spinner size={size === "md" ? 12 : 10} />}
       {children}
     </span>
   );
-};
+}
 
+export { Badge };
 export default Badge;

@@ -23,7 +23,7 @@ import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
-import { Toggle } from "../../ui/Toggle";
+import { Toggle } from "../../ui/switch";
 import { Select } from "../../ui/select";
 import { NumberField as BaseNumberField } from "../../ui/number-field";
 import { useSettingsSearch } from "./SettingsSearch";

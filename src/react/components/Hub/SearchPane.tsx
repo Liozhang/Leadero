@@ -11,7 +11,7 @@ import React, { useState } from "react";
 import { getString } from "../../utils/locale";
 import ErrorBanner from "../ui/ErrorBanner";
 import ErrorBoundary from "../ui/ErrorBoundary";
-import { TabBar } from "../ui/Tab";
+import { TabBar } from "../ui/tabs";
 import { UnifiedSearchPanel } from "../Semantic/UnifiedSearchPanel";
 import { useSemanticSearchState } from "../Semantic/useSemanticSearchState";
 import { LiteratureSearchDashboard } from "../LiteratureSearch/LiteratureSearchDashboard";

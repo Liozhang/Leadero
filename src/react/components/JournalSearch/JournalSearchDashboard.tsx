@@ -18,7 +18,7 @@ import Button from '../ui/button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import { Select } from '../ui/select';
-import { TabBar } from '../ui/Tab';
+import { TabBar } from '../ui/tabs';
 import JournalMetricCard from './JournalMetricCard';
 import JournalListItemView from './JournalListItem';
 import {

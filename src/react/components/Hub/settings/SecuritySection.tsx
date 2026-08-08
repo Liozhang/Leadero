@@ -16,7 +16,7 @@ import { getString } from "../../../utils/locale";
 import ErrorBoundary from "../../ui/ErrorBoundary";
 import { EmptyState } from "../../ui/EmptyState";
 import { Spinner } from "../../ui/Spinner";
-import { Toggle } from "../../ui/Toggle";
+import { Toggle } from "../../ui/switch";
 import { NumberField, ToggleField, TextAreaField } from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";

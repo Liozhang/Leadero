@@ -10,7 +10,7 @@ import { toErrorMessage } from "../../utils/error";
 import { ReadingTimeDashboard } from "./ReadingTimeDashboard";
 import { ProfileDashboard } from "./ProfileDashboard";
 import Button from "../ui/button";
-import { TabBar } from "../ui/Tab";
+import { TabBar } from "../ui/tabs";
 import EmptyState from "../ui/EmptyState";
 import { Donut } from "../ui/Donut";
 import { HEATMAP_COLORS, SUMMARY_PALETTE } from "./chartConstants";

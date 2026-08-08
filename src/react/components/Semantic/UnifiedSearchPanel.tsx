@@ -25,7 +25,7 @@ import ConfirmButton from "../ui/ConfirmButton";
 import EmptyState from "../ui/EmptyState";
 import { Select } from "../ui/select";
 import { Checkbox } from "../ui/checkbox";
-import { TabBar } from "../ui/Tab";
+import { TabBar } from "../ui/tabs";
 import { SemanticSearchState } from "./useSemanticSearchState";
 import ResultItem from "./ResultItem";
 import DuplicateGroupItem from "./DuplicateGroupItem";

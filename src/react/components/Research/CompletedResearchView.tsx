@@ -19,7 +19,7 @@ import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import type { ResearchReport, BibliographyEntry, ReportHypothesisNode } from '../../../core/research/types';
 import { researchRequest } from './researchRequest';
 import Button from '../ui/button';
-import { TabBar } from '../ui/Tab';
+import { TabBar } from '../ui/tabs';
 import ConfirmButton from '../ui/ConfirmButton';
 import { EvidenceMapTab, type EvidenceMapEntry } from './EvidenceMapTab';
 import {

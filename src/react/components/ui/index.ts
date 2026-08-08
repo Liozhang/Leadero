@@ -11,14 +11,14 @@
 export { default as Button } from './button';
 export { Badge } from './Badge';
 export { Banner } from './Banner';
-export { Toggle } from './Toggle';
+export { Toggle } from './switch';
 export { default as Spinner } from './Spinner';
 export { default as GlobeSpinner } from './GlobeSpinner';
 export { OrbitRings } from './OrbitRings';
 export { default as EmptyState } from './EmptyState';
 export { default as ErrorBanner } from './ErrorBanner';
 export { default as ErrorBoundary } from './ErrorBoundary';
-export { TabBar, type TabConfig } from './Tab';
+export { TabBar, type TabConfig } from './tabs';
 export { Chip } from './Chip';
 export { Donut } from './Donut';
 export { default as DetailPanel } from './DetailPanel';

@@ -26,7 +26,7 @@ import ErrorBoundary from "../../ui/ErrorBoundary";
 import { EmptyState } from "../../ui/EmptyState";
 import { Spinner } from "../../ui/Spinner";
 import { Badge } from "../../ui/Badge";
-import { Toggle } from "../../ui/Toggle";
+import { Toggle } from "../../ui/switch";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
 import { NumberField } from "./PrefFields";

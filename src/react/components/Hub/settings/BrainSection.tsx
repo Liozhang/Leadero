@@ -194,7 +194,7 @@ export function BrainSection(): React.ReactElement {
  * ToggleFromHub — 包装 Toggle + 自定义 onChange（绕过 ToggleField 的固定 writeCase 路径），
  * 用于 brain.enabled 这种"写之前要校验 token"的场景。
  */
-import { Toggle } from "../../ui/Toggle";
+import { Toggle } from "../../ui/switch";
 function ToggleFromHub({
   prefKey,
   onChange,

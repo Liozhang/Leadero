@@ -1,27 +1,26 @@
 /**
- * EmptyState — Centered empty/loading state.
+ * EmptyState.tsx — Tailwind 化的空/加载状态组件。
  *
- * Thin wrapper around leadero-empty-* CSS classes from leadero-shared.css.
- * Use `icon` for SVGs or spinners, `children` for arbitrary extra content
- * (tips, action buttons, etc.) rendered after `desc`.
+ * 由原 leadero-empty-* CSS 类迁移为 Tailwind 工具类。对外 API 完全不变
+ * （icon/title/desc/className/children/busy），30 个消费端零改动。
  *
  * 语义区分（WAI-ARIA）：默认 = "无数据"（role=status，无 aria-busy）；
  * 传 `busy` = "加载中"（aria-busy=true，让 AT 正确读作忙碌而非空）。
- * 此前 loading 用法未标 busy，与"空"语义混淆。
  *
  * @module react/components/ui/EmptyState
  */
 
-import React from 'react';
+import * as React from "react";
+import { cn } from "@/lib/utils";
 
 interface EmptyStateProps {
-  /** Icon node (SVG, spinner, etc.) — rendered inside .leadero-empty-icon */
+  /** Icon node (SVG, spinner, etc.) */
   icon?: React.ReactNode;
-  /** Title text — rendered inside .leadero-empty-title */
+  /** Title text */
   title?: React.ReactNode;
-  /** Description text — rendered inside .leadero-empty-desc */
+  /** Description text */
   desc?: React.ReactNode;
-  /** Additional className for the wrapper .leadero-empty div */
+  /** Additional className for the wrapper */
   className?: string;
   /** Arbitrary extra content rendered after desc (tips, buttons, etc.) */
   children?: React.ReactNode;
@@ -29,24 +28,39 @@ interface EmptyStateProps {
   busy?: boolean;
 }
 
-export const EmptyState: React.FC<EmptyStateProps> = ({
+function EmptyState({
   icon,
   title,
   desc,
   className,
   children,
   busy = false,
-}) => (
-  <div
-    className={`leadero-empty${className ? ` ${className}` : ''}`}
-    role="status"
-    aria-busy={busy || undefined}
-  >
-    {icon && <div className="leadero-empty-icon">{icon}</div>}
-    {title && <div className="leadero-empty-title">{title}</div>}
-    {desc && <div className="leadero-empty-desc">{desc}</div>}
-    {children}
-  </div>
-);
+}: EmptyStateProps): React.ReactElement {
+  return (
+    <div
+      data-slot="empty-state"
+      className={cn(
+        "flex flex-col items-center justify-center gap-3 p-8 text-center",
+        className,
+      )}
+      role="status"
+      aria-busy={busy || undefined}
+    >
+      {icon && (
+        <div className="text-muted-foreground flex shrink-0 items-center justify-center [&>svg]:size-10">
+          {icon}
+        </div>
+      )}
+      {title && (
+        <div className="text-foreground text-sm font-medium">{title}</div>
+      )}
+      {desc && (
+        <div className="text-muted-foreground max-w-sm text-sm">{desc}</div>
+      )}
+      {children}
+    </div>
+  );
+}
 
+export { EmptyState };
 export default EmptyState;

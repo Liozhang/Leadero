@@ -11,7 +11,7 @@
 import React, { useState } from "react";
 import { getString } from "../../utils/locale";
 import ErrorBoundary from "../ui/ErrorBoundary";
-import { TabBar } from "../ui/Tab";
+import { TabBar } from "../ui/tabs";
 import { ToggleField, NumberField } from "./settings/PrefFields";
 import { CronManagerPanel } from "./CronManagerPanel";
 import { CustomTrackersSection } from "./settings/CustomTrackersSection";

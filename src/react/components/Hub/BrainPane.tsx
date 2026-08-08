@@ -15,7 +15,7 @@ import { BrainConceptsTab } from "../Brain/tabs/BrainConceptsTab";
 import { BrainInsightsTab } from "../Brain/tabs/BrainInsightsTab";
 import { BrainLensTab } from "../Brain/tabs/BrainLensTab";
 import { BrainGapsTab } from "../Brain/tabs/BrainGapsTab";
-import { TabBar } from "../ui/Tab";
+import { TabBar } from "../ui/tabs";
 import ErrorBoundary from "../ui/ErrorBoundary";
 import ErrorBanner from "../ui/ErrorBanner";
 import { useKeepAlive } from "../../hooks/useKeepAlive";

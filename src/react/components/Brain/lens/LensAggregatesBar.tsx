@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getString } from '../../../utils/locale';
 import { toErrorMessage } from '../../../utils/error';
 import { brainRequest } from '../shared';
-import { TabBar } from '../../ui/Tab';
+import { TabBar } from '../../ui/tabs';
 import ErrorBanner from '../../ui/ErrorBanner';
 
 type Tab = 'consensus' | 'contradictions' | 'open' | 'cross';

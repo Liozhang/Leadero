@@ -16,7 +16,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "../../ui/ErrorBoundary";
 import { Spinner } from "../../ui/Spinner";
-import { Toggle } from "../../ui/Toggle";
+import { Toggle } from "../../ui/switch";
 import { ToggleField } from "./PrefFields";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
