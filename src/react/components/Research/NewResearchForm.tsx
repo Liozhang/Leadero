@@ -9,7 +9,7 @@ import { getString } from '../../utils/locale';
 import { researchRequest } from './researchRequest';
 import type { ResearchConfig } from '../../../core/research/types';
 import Button from '../ui/_button-shadcn';
-import { Select } from '../ui/baseui/Select';
+import { Select } from '../ui/select';
 import TagInput from '../ui/TagInput';
 
 interface NewResearchFormProps {

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import Button from "../../ui/_button-shadcn";
-import { Select } from "../../ui/baseui/Select";
+import { Select } from "../../ui/select";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
 import { LightbulbIcon } from "../../../utils/icons";
 import {

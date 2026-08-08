@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { toErrorMessage } from "../../../utils/error";
-import { Dialog } from "../../ui/baseui/Dialog";
-import { Select } from "../../ui/baseui/Select";
-import { Checkbox } from "../../ui/baseui/Checkbox";
+import { Dialog, DialogContent } from "../../ui/dialog";
+import { Select } from "../../ui/select";
+import { Checkbox } from "../../ui/checkbox";
 import { SearchableSelect } from "../../ui/SearchableSelect";
 import Button from "../../ui/_button-shadcn";
 import ConfirmButton from "../../ui/ConfirmButton";
@@ -567,7 +567,7 @@ export function BrainConceptsTab(): React.ReactElement {
           }}
           modal
         >
-          <Dialog.Content
+          <DialogContent
             className="leadero-brain-detail-dialog"
             ariaLabel={detailTarget.concept}
           >
@@ -699,7 +699,7 @@ export function BrainConceptsTab(): React.ReactElement {
                 <EmptyState desc={getString("brain-detail-no-relations")} />
               )
             )}
-          </Dialog.Content>
+          </DialogContent>
         </Dialog>
       )}
     </>

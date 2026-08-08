@@ -4,7 +4,7 @@ import { toErrorMessage } from '../../../utils/error';
 import { brainRequest } from '../shared';
 import { useToast } from '../../ui/Toast';
 import Button from '../../ui/_button-shadcn';
-import { Select } from '../../ui/baseui/Select';
+import { Select } from '../../ui/select';
 
 interface Inquiry {
   id: number;

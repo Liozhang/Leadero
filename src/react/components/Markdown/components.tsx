@@ -19,7 +19,7 @@ import { CodeBlock } from './CodeBlock';
 import { MermaidBlock } from './blocks/MermaidBlock';
 import { SvgBlock } from './blocks/SvgBlock';
 import { renderCardInline, CardData } from './cards';
-import { Checkbox } from '../ui/baseui/Checkbox';
+import { Checkbox } from '../ui/checkbox';
 
 // Re-export for backward compatibility (external code may import these from here).
 export { MermaidErrorDisplay, mermaidToolbarLabel } from './mermaidShared';

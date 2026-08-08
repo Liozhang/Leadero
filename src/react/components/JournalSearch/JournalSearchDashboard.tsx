@@ -17,7 +17,7 @@ import { handleUiError } from '../../utils/errorHandler';
 import Button from '../ui/_button-shadcn';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
-import { Select } from '../ui/baseui/Select';
+import { Select } from '../ui/select';
 import { TabBar } from '../ui/Tab';
 import JournalMetricCard from './JournalMetricCard';
 import JournalListItemView from './JournalListItem';

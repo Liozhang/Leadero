@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getString } from '../../../utils/locale';
 import Button from '../../ui/_button-shadcn';
 import ErrorBanner from '../../ui/ErrorBanner';
-import { Checkbox } from '../../ui/baseui/Checkbox';
+import { Checkbox } from '../../ui/checkbox';
 import {
   PlayFillIconSvg, StopCircleIconSvg,
 } from '../../../utils/icons';
