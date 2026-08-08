@@ -135,11 +135,11 @@
 
 /* ==================== ModelQuickSwitch ==================== */
 .leadero-root .model-quick-switch { position: relative; margin-left: auto; }
+/* padding/border/border-radius/transition 由 shadcn Button 组件内置 */
 .leadero-root .model-quick-switch-btn {
-  display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2);
-  border: 1px solid transparent; border-radius: var(--radius-md);
+  display: inline-flex; align-items: center; gap: var(--space-1);
   background: transparent; color: var(--fill-tertiary); font-size: var(--text-2xs);
-  cursor: pointer; transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+  cursor: pointer;
   max-width: 160px;
 }
 .leadero-root .model-quick-switch-btn:hover { color: var(--fill-secondary); background-color: var(--fill-senary); border-color: var(--fill-quinary); }

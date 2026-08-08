@@ -1323,15 +1323,11 @@
    复用 discovery-form-dialog 三段式骨架 + 共享 .leadero-chip（图层 chip 已迁移）。
    ══════════════════════════════════════════════════════════════ */
 
-/* 漏斗按钮：置于 hub-graph-layers pill 内末尾，与图层 chip 同行 */
+/* 漏斗按钮：padding/border 由 shadcn Button 组件内置 */
 .leadero-root .hub-graph-filter-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--btn-gap);
-  padding: var(--btn-padding-compact);
-  border: var(--stroke-thin) solid transparent;
-  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--fill-secondary);
   cursor: pointer;
@@ -1440,10 +1436,8 @@
   display: flex;
   gap: var(--space-1);
 }
+/* padding/border/border-radius 由 shadcn Button 组件内置 */
 .leadero-root .hub-graph-filter-time-preset {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
   font-size: var(--text-xs);
@@ -1457,10 +1451,6 @@
   background: var(--leadero-brand);
   border-color: var(--leadero-brand);
   color: var(--text-on-accent);
-}
-.leadero-root .hub-graph-filter-time-preset:disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
 }
 
 /* 分节 */
@@ -1549,22 +1539,13 @@
   background: var(--chip-dot);
 }
 
-/* keyword 输入框 */
+/* keyword 输入框：padding/border/border-radius/outline/focus 由 shadcn Input 内置 */
 .leadero-root .hub-graph-filter-keyword {
   width: 100%;
   box-sizing: border-box;
-  padding: var(--space-1-5) var(--space-2);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--fill-quinary);
   background: var(--card-bg);
   color: var(--fill-primary);
   font-size: var(--text-sm);
-  outline: none;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-.leadero-root .hub-graph-filter-keyword:focus-visible {
-  border-color: var(--accent-blue);
-  box-shadow: var(--focus-ring);
 }
 
 /* 双端年份 slider：两个原生 range 叠加（轨道穿透，仅 thumb 接收拖动） */
@@ -1922,13 +1903,11 @@
   line-height: var(--leading-normal);
 }
 
+/* padding/gap 由 shadcn Button 组件内置 */
 .leadero-root .hub-settings-back {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
   align-self: flex-start;
-  padding: var(--space-1) var(--space-1-5);
-  border: none;
   background: transparent;
   color: var(--fill-secondary);
   font: inherit;
@@ -1942,12 +1921,11 @@
   color: var(--fill-primary);
 }
 
+/* padding/gap 由 shadcn Button 组件内置 */
 .leadero-root .hub-settings-delete-btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
   margin-left: auto;
-  padding: var(--space-1) var(--space-1-5);
   border: 1px solid var(--accent-red-ring);
   background: transparent;
   color: var(--accent-red-strong);
@@ -2030,23 +2008,14 @@
   color: var(--fill-secondary);
 }
 
+/* padding/border/border-radius/outline/focus 由 shadcn Input 组件内置 */
 .leadero-root .hub-settings-form-input,
 .leadero-root .hub-settings-form-select {
-  padding: var(--space-1-5) var(--space-2);
   font: inherit;
   font-size: var(--text-sm);
-  border: 1px solid var(--stroke-edge);
-  border-radius: var(--radius-md);
   background: var(--hub-bg-page);
   color: var(--fill-primary);
   box-sizing: border-box;
-}
-
-.leadero-root .hub-settings-form-input:focus,
-.leadero-root .hub-settings-form-select:focus {
-  outline: none;
-  border-color: var(--leadero-brand);
-  box-shadow: 0 0 0 2px var(--leadero-brand-bg);
 }
 
 .leadero-root .hub-settings-form-input--sm {
@@ -2198,43 +2167,15 @@
 
 .leadero-root .hub-api-key-input {
   flex: 1;
-  padding: var(--space-1-5) var(--space-2);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  border: 1px solid var(--stroke-edge);
-  border-radius: var(--radius-md);
   background: var(--hub-bg-page);
   color: var(--fill-primary);
-}
-
-.leadero-root .hub-api-key-input:focus {
-  outline: none;
-  border-color: var(--leadero-brand);
-  box-shadow: 0 0 0 2px var(--leadero-brand-bg);
 }
 
 .leadero-root .hub-api-key.is-invalid .hub-api-key-input,
 .leadero-root .hub-api-key.is-invalid .hub-api-key-mask {
   border-color: var(--accent-red);
-}
-
-.leadero-root .hub-api-key-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid var(--stroke-edge);
-  background: var(--hub-bg-elev);
-  color: var(--fill-tertiary);
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-}
-
-.leadero-root .hub-api-key-action:hover {
-  background: var(--hub-bg-hover);
-  color: var(--fill-primary);
 }
 
 /* api-key 编辑态：input + toggle + copy + saved 反馈在同一行；toggle/copy 用
@@ -2249,26 +2190,11 @@
 /* 编辑态下 input 撑满，actions 浮在右侧上方（input 给右内边距留位） */
 .leadero-root .hub-api-key-control > .hub-api-key-input {
   flex: 1;
-  padding-right: 64px; /* 给 toggle(24) + gap + copy(24) + 余量 留位 */
-}
-.leadero-root .hub-api-key-toggle,
-.leadero-root .hub-api-key-control > .hub-api-key-action[aria-label]:not(.hub-api-key-toggle) {
-  /* 注：复制按钮单独靠 aria-label 区分；此规则统一覆盖 show-hide/copy 两个 action。
-     当 input + 两个 action 同行时，把它们 absolute 到右侧。 */
+  padding-right: 64px; /* 给 toggle + copy + 余量 留位 */
 }
 .leadero-root .hub-api-key-toggle {
   position: absolute;
   right: 32px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 1;
-  background: var(--hub-bg-elev);
-  border-color: transparent;
-}
-/* 编辑态的复制按钮（区别于 mask summary 内的复制按钮）也 absolute 到最右 */
-.leadero-root .hub-api-key-control > .hub-api-key-action {
-  position: absolute;
-  right: var(--space-1);
   top: 50%;
   transform: translateY(-50%);
   z-index: 1;
@@ -2500,40 +2426,6 @@
   padding: var(--space-1) 0;
 }
 
-.leadero-root .hub-settings-action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  padding: var(--space-1-5) var(--space-2-5);
-  border: 1px solid var(--stroke-edge);
-  border-radius: var(--radius-md);
-  background: var(--hub-bg-elev);
-  color: var(--fill-secondary);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast);
-}
-
-.leadero-root .hub-settings-action-btn:hover:not(:disabled) {
-  background: var(--hub-bg-hover);
-  color: var(--fill-primary);
-}
-
-.leadero-root .hub-settings-action-btn:disabled {
-  opacity: var(--opacity-secondary);
-  cursor: not-allowed;
-}
-
-.leadero-root .hub-settings-action-btn.is-danger {
-  border-color: var(--accent-red-ring);
-  color: var(--accent-red-strong);
-}
-
-.leadero-root .hub-settings-action-btn.is-danger:hover:not(:disabled) {
-  background: var(--accent-red-bg);
-}
-
 .leadero-root .hub-settings-form-desc {
   display: block;
   font-size: var(--text-2xs);
@@ -2542,23 +2434,15 @@
   line-height: var(--leading-tight);
 }
 
+/* padding/border/border-radius/focus 由 shadcn Textarea 组件内置 */
 .leadero-root .hub-settings-form-textarea {
   width: 100%;
-  padding: var(--space-1-5) var(--space-2);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  border: 1px solid var(--stroke-edge);
-  border-radius: var(--radius-md);
   background: var(--hub-bg-page);
   color: var(--fill-primary);
   box-sizing: border-box;
   resize: vertical;
-}
-
-.leadero-root .hub-settings-form-textarea:focus {
-  outline: none;
-  border-color: var(--leadero-brand);
-  box-shadow: 0 0 0 2px var(--leadero-brand-bg);
 }
 
 /* is-disabled 状态（gating 子项） */
@@ -2653,62 +2537,11 @@
   letter-spacing: normal;
 }
 
-.leadero-root .hub-settings-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid var(--stroke-edge);
-  background: var(--hub-bg-elev);
-  color: var(--fill-tertiary);
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-}
-
-.leadero-root .hub-settings-icon-btn:hover {
-  background: var(--hub-bg-hover);
-  color: var(--fill-primary);
-}
-
 /* Java Runtime Status 操作按钮容器 */
 .leadero-root .hub-settings-java-runtime-actions {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-/* 表单操作按钮 (Download / Recheck) */
-.leadero-root .hub-settings-form-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  padding: var(--space-1-5) var(--space-2-5);
-  border: 1px solid var(--stroke-edge);
-  border-radius: var(--radius-md);
-  background: var(--hub-bg-elev);
-  color: var(--fill-secondary);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast);
-}
-
-.leadero-root .hub-settings-form-button:hover:not(:disabled) {
-  background: var(--hub-bg-hover);
-  color: var(--fill-primary);
-}
-
-.leadero-root .hub-settings-form-button:disabled {
-  opacity: var(--opacity-secondary);
-  cursor: not-allowed;
-}
-
-/* Ghost 变体: 无边框无背景 */
-.leadero-root .hub-settings-form-button--ghost {
-  border-color: transparent;
-  background: transparent;
 }
 
 /* Prompt Templates */
@@ -3102,7 +2935,6 @@
   background: none;
   border: none;
   cursor: pointer;
-  padding: var(--space-1);
   border-radius: var(--radius-sm);
   color: var(--fill-tertiary);
   display: inline-flex;
@@ -3269,11 +3101,11 @@
 .leadero-root .hub-cron-add { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--fill-quaternary); border-radius: var(--radius-md); background: transparent; color: var(--fill-secondary); cursor: pointer; }
 .leadero-root .hub-cron-add:hover { background: var(--fill-secondary-bg); }
 .leadero-root .hub-cron-create { display: flex; flex-direction: column; gap: var(--space-1); }
-.leadero-root .hub-cron-input { padding: var(--space-1) var(--space-2); border: 1px solid var(--fill-quaternary); border-radius: var(--radius-md); font-size: var(--text-sm); background: var(--fill-secondary-bg); color: var(--fill-primary); }
-.leadero-root .hub-cron-input:focus { outline: none; border-color: var(--accent-blue); box-shadow: 0 0 0 2px var(--accent-blue-bg); }
+/* padding/border/border-radius/focus 由 shadcn Input 组件内置 */
+.leadero-root .hub-cron-input { font-size: var(--text-sm); background: var(--fill-secondary-bg); color: var(--fill-primary); }
 .leadero-root .hub-cron-schedule-input { font-family: var(--font-mono); }
-.leadero-root .hub-cron-confirm { padding: var(--space-1) var(--space-3); border: none; border-radius: var(--radius-md); background: var(--accent-blue); color: var(--text-on-accent); font-size: var(--text-sm); cursor: pointer; }
-.leadero-root .hub-cron-confirm:disabled { opacity: 0.4; cursor: not-allowed; }
+/* padding 由 shadcn Button 组件内置；保留品牌蓝背景（自定义色，非默认 variant） */
+.leadero-root .hub-cron-confirm { background: var(--accent-blue); color: var(--text-on-accent); font-size: var(--text-sm); cursor: pointer; }
 .leadero-root .hub-cron-loading, .leadero-root .hub-cron-empty, .leadero-root .hub-cron-error { font-size: var(--text-sm); color: var(--fill-tertiary); padding: var(--space-2) 0; }
 .leadero-root .hub-cron-error { color: var(--accent-red); }
 .leadero-root .hub-cron-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }

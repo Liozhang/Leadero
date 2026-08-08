@@ -117,20 +117,17 @@
   background-color: var(--material-sidepane); box-shadow: var(--shadow-sm);
   animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }
+/* background/border/padding 由 shadcn Button ghost variant 内置 */
 .leadero-root .grill-card-recommended-toggle {
   display: inline-flex; align-items: center; gap: var(--space-1);
   font-size: var(--text-xs); color: var(--fill-tertiary);
-  background: none; border: none; cursor: pointer; padding: 0;
+  cursor: pointer;
 }
 .leadero-root .grill-card-recommended-toggle:hover { color: var(--fill-secondary); }
+/* padding/border/border-radius/outline/focus/placeholder 由 shadcn Textarea 组件内置 */
 .leadero-root .grill-card-textarea {
   width: 100%; box-sizing: border-box; resize: vertical;
-  padding: var(--space-1-5) var(--space-2); border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-md); background: var(--fill-quinary);
+  background: var(--fill-quinary);
   color: var(--fill-primary); font-size: var(--text-base); font-family: var(--font-sans);
-  line-height: var(--leading-normal); outline: none; transition: border-color var(--transition-fast);
+  line-height: var(--leading-normal);
 }
-.leadero-root .grill-card-textarea:focus {
-  border-color: var(--accent-blue); box-shadow: var(--focus-ring-subtle);
-}
-.leadero-root .grill-card-textarea::placeholder { color: var(--fill-quaternary); }
