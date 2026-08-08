@@ -8,10 +8,12 @@
  */
 
 /* ── Universal Focus Visible ── */
-.leadero-root button:focus-visible,
-.leadero-root [role="button"]:focus-visible,
-.leadero-root [tabindex="0"]:focus-visible,
-.leadero-root select:focus-visible {
+/* 仅对非 shadcn 组件生效（shadcn 组件有 data-slot 属性 + 自带 focus-visible:ring）。
+   避免与 Button/Input 等组件的 focus ring 叠加产生双重焦点指示器。 */
+.leadero-root button:not([data-slot]):focus-visible,
+.leadero-root [role="button"]:not([data-slot]):focus-visible,
+.leadero-root [tabindex="0"]:not([data-slot]):focus-visible,
+.leadero-root select:not([data-slot]):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }

@@ -2008,12 +2008,11 @@
   color: var(--fill-secondary);
 }
 
-/* padding/border/border-radius/outline/focus 由 shadcn Input 组件内置 */
+/* padding/border/border-radius/outline/focus/background 由 shadcn 组件内置 */
 .leadero-root .hub-settings-form-input,
 .leadero-root .hub-settings-form-select {
   font: inherit;
   font-size: var(--text-sm);
-  background: var(--hub-bg-page);
   color: var(--fill-primary);
   box-sizing: border-box;
 }
@@ -2169,7 +2168,6 @@
   flex: 1;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  background: var(--hub-bg-page);
   color: var(--fill-primary);
 }
 
@@ -2434,12 +2432,11 @@
   line-height: var(--leading-tight);
 }
 
-/* padding/border/border-radius/focus 由 shadcn Textarea 组件内置 */
+/* padding/border/border-radius/focus/background 由 shadcn Textarea 内置 */
 .leadero-root .hub-settings-form-textarea {
   width: 100%;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  background: var(--hub-bg-page);
   color: var(--fill-primary);
   box-sizing: border-box;
   resize: vertical;

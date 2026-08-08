@@ -39,7 +39,19 @@ export function HubShellV2({ func, researchSeed, onSwitchFunc, onConsumeSeed }: 
   const palette = useCommandPalette();
   const cfg = HUB_FUNCS[func];
   return (
-    <div className="leadero-root flex h-full w-full overflow-hidden bg-background">
+    <div
+      className="leadero-root flex h-full w-full overflow-hidden bg-background"
+      style={
+        {
+          // Hub 使用暖色调表面体系（--hub-bg-page / --hub-bg-elev），
+          // 覆盖 shadcn 默认的 --color-background（=灰色 --material-sidepane），
+          // 让 Hub 内所有 bg-background / bg-card 组件统一解析到暖色 token。
+          "--color-background": "var(--hub-bg-page)",
+          "--color-card": "var(--hub-bg-elev)",
+          "--color-popover": "var(--hub-bg-elev)",
+        } as React.CSSProperties
+      }
+    >
       <SidebarProvider
         className="h-full"
         style={
