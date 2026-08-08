@@ -11,7 +11,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getString } from '../../utils/locale';
 import { trackRequest } from '../../utils/trackingBridge';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import type { ItemChangeEvent } from '../../../types/tracking';

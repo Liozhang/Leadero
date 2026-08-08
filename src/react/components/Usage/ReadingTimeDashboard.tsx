@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { toErrorMessage } from '../../utils/error';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 import EmptyState from '../ui/EmptyState';
 import { HEATMAP_COLORS } from './chartConstants';
 import { Heatmap, HeatmapDatum } from './Heatmap';

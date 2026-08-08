@@ -19,7 +19,7 @@ import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import { TrackedEntitiesSection } from "./following/TrackedEntitiesSection";
 import { useHubResource } from "../../hooks/useHubResource";
 import ErrorBanner from "../ui/ErrorBanner";
-import Button from "../ui/_button-shadcn";
+import Button from "../ui/button";
 import { Badge } from "../ui/Badge";
 import { Toggle } from "../ui/Toggle";
 import { TabBar, type TabConfig } from "../ui/Tab";

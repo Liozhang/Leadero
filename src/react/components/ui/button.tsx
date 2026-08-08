@@ -1,15 +1,14 @@
 /**
- * _button-shadcn.tsx — shadcn/ui Button（Base UI 变体）+ leadero 扩展 props。
+ * button.tsx — shadcn/ui Button（Base UI 变体）+ leadero 扩展 props。
  *
- * 暂时用下划线前缀文件名，避免与现有 Button.tsx（大写，45 消费点）在
- * Windows 不区分大小写的文件系统上冲突。当 Button 消费点迁移批次完成时，
- * 会把此文件正式替换 Button.tsx。
+ * 全部消费点已迁移完成（54 处），文件名正式定为 button.tsx（shadcn 惯例）。
+ * tooltip prop 现用 split API（Tooltip > TooltipTrigger + TooltipContent）。
  *
  * 设计原则：
  *   - 底层用 @base-ui/react/button（与 leadero 现有原语同源）
  *   - 变体用 cva + Tailwind 工具类（shadcn 标准）
- *   - 保留 leadero 高频扩展 props（icon/loading/loadingText/tooltip/tone/ariaLabel），
- *     使 45 个消费点的迁移仅需改 import 路径 + variant/size 名，无需重构 icon/loading 逻辑
+ *   - 保留 leadero 高频扩展 props（icon/loading/loadingText/tooltip/ariaLabel），
+ *     使消费点的迁移仅需改 import 路径 + variant/size 名，无需重构 icon/loading 逻辑
  *
  * 旧 → 新 API 映射（消费点迁移参考）：
  *   variant=solid                    → variant="default"
@@ -23,11 +22,11 @@
  *   size=base                        → size="lg"
  *   size=icon                        → size="icon"
  *   icon / loading / loadingText     → 保留，直接传
- *   tooltip                          → 保留，外层包 Base UI Tooltip
+ *   tooltip                          → 保留，外层包 Base UI Tooltip（split API）
  *   ariaLabel                        → 保留（映射到 aria-label）
  *   rightIcon / iconClassName / focusableWhenDisabled / role → 已废弃（0 使用）
  *
- * @module react/components/ui/_button-shadcn
+ * @module react/components/ui/button
  */
 
 import * as React from "react";
@@ -35,7 +34,11 @@ import { Button as BaseButton } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Spinner } from "./Spinner";
-import { Tooltip } from "./baseui/Tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "./tooltip";
 import { ICON } from "../../utils/iconSizes";
 
 const buttonVariants = cva(
@@ -110,9 +113,15 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       </BaseButton>
     );
 
-    // tooltip 接入 Base UI Tooltip（hover/focus 触发，进 a11y 树）
+    // tooltip 接入 Base UI Tooltip（hover/focus 触发，进 a11y 树）。
+    // 用 split API：Tooltip(Root) > TooltipTrigger(render=button) + TooltipContent。
     if (tooltip) {
-      return <Tooltip content={tooltip}>{button}</Tooltip>;
+      return (
+        <Tooltip>
+          <TooltipTrigger render={button} />
+          <TooltipContent>{tooltip}</TooltipContent>
+        </Tooltip>
+      );
     }
     return button;
   },

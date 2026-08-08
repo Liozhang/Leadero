@@ -18,7 +18,7 @@ import {
   DEFAULT_GRILL_CARD_STATE,
   type GrillCardQuestion,
 } from '../../atoms/grill';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 import { CheckIcon, ChevronDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 

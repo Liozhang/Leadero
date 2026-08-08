@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { getString } from '../../utils/locale';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 import EmptyState from '../ui/EmptyState';
 
 interface EmptyResearchStateProps {

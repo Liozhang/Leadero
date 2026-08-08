@@ -10,7 +10,7 @@ import { getString } from '../../utils/locale';
 import { formatAuthors } from '../../utils/formatAuthors';
 import { ImportIcon, NoteIcon, CloseIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 
 export interface ReviewCardProps {
   articles: ArticleResult[];

@@ -3,7 +3,7 @@ import { getString } from '../../../utils/locale';
 import { toErrorMessage } from '../../../utils/error';
 import { brainRequest } from '../shared';
 import { useToast } from '../../ui/Toast';
-import Button from '../../ui/_button-shadcn';
+import Button from '../../ui/button';
 import { Select } from '../../ui/select';
 
 interface Inquiry {

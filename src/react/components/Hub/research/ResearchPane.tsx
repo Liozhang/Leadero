@@ -20,7 +20,7 @@ import { EmptyResearchState } from "../../Research/EmptyResearchState";
 import { MethodSelector } from "./MethodSelector";
 import { getString } from "../../../utils/locale";
 import Banner from "../../ui/Banner";
-import Button from "../../ui/_button-shadcn";
+import Button from "../../ui/button";
 
 export function ResearchPane({
   isActive = true,

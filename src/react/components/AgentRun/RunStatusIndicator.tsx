@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { useAtomValue } from 'jotai';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 import { OrbitRings } from '../ui';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';

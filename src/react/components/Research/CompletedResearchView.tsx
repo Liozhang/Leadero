@@ -18,7 +18,7 @@ import { Badge } from '../ui/Badge';
 import type { ResearchSessionSummary } from '../../atoms/researchWindow';
 import type { ResearchReport, BibliographyEntry, ReportHypothesisNode } from '../../../core/research/types';
 import { researchRequest } from './researchRequest';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 import { TabBar } from '../ui/Tab';
 import ConfirmButton from '../ui/ConfirmButton';
 import { EvidenceMapTab, type EvidenceMapEntry } from './EvidenceMapTab';

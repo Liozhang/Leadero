@@ -8,7 +8,7 @@
  * @module react/components/ui
  */
 
-export { default as Button } from './_button-shadcn';
+export { default as Button } from './button';
 export { Badge } from './Badge';
 export { Banner } from './Banner';
 export { Toggle } from './Toggle';
@@ -29,4 +29,4 @@ export { TintedIcon } from './TintedIcon';
 export { default as ConfirmButton } from './ConfirmButton';
 export { ConfirmDialog, ConfirmProvider, useConfirm } from './ConfirmDialog';
 export { ToastProvider, useToast } from './Toast';
-export { Tooltip } from './baseui/Tooltip';
+export { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from './tooltip';

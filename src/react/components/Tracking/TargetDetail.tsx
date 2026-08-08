@@ -14,7 +14,7 @@ import { formatTimeAgo } from "../../utils/formatTime";
 import { trackRequest } from "../../utils/trackingBridge";
 import { onBackendEvent } from "../../utils/bridge";
 import { ChangeTimeline } from "./ChangeTimeline";
-import Button from "../ui/_button-shadcn";
+import Button from "../ui/button";
 import ConfirmButton from "../ui/ConfirmButton";
 import EmptyState from "../ui/EmptyState";
 import ErrorBanner from "../ui/ErrorBanner";

@@ -9,7 +9,7 @@
  */
 
 import React from 'react';
-import Button from './_button-shadcn';
+import Button from './button';
 import { useConfirm } from './ConfirmDialog';
 
 interface ConfirmButtonProps {

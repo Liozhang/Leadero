@@ -19,7 +19,7 @@ import {
 import { ICON } from "../utils/iconSizes";
 import { getString } from "../utils/locale";
 import { messagesAtom, activeSessionIdAtom, addToastAtom } from "../atoms/chat";
-import Button from "./ui/_button-shadcn";
+import Button from "./ui/button";
 import { exportToMarkdown, downloadMarkdown } from "../utils/exportChat";
 import { useLeaderoAPI } from "../hooks/useLeaderoAPI";
 import { useAtomValue, useSetAtom } from "jotai";

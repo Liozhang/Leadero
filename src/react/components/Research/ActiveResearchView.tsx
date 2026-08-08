@@ -8,7 +8,7 @@ import { getString } from "../../utils/locale";
 import type { ResearchSessionSummary } from "../../atoms/researchWindow";
 import { researchRequest } from "./researchRequest";
 import { FlowCard, StageWall, ConfigCard, DetailPanel } from "./active";
-import Button from "../ui/_button-shadcn";
+import Button from "../ui/button";
 
 interface PhaseEventData {
   phase: {

@@ -17,7 +17,7 @@ import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import ErrorBoundary from "../../ui/ErrorBoundary";
 import ErrorBanner from "../../ui/ErrorBanner";
-import Button from "../../ui/_button-shadcn";
+import Button from "../../ui/button";
 import { Badge } from "../../ui/Badge";
 import { useToast } from "../../ui/Toast";
 import { useConfirm } from "../../ui/ConfirmDialog";

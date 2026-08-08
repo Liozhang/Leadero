@@ -14,7 +14,7 @@ import { getString } from '../../utils/locale';
 import { ClockIcon } from '../../utils/icons';
 import { toErrorMessage } from '../../utils/error';
 import { trackRequest } from '../../utils/trackingBridge';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 import ErrorBanner from '../ui/ErrorBanner';
 import EmptyState from '../ui/EmptyState';
 import type { ItemChangeEvent, EnrichedTrackedItem } from '../../../types/tracking';

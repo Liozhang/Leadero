@@ -9,7 +9,7 @@
 
 import React from 'react';
 import { getString } from '../../utils/locale';
-import Button from './_button-shadcn';
+import Button from './button';
 
 interface Props {
   children: React.ReactNode;

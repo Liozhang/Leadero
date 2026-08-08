@@ -9,7 +9,7 @@ import type { ApprovalDecision } from '../../atoms/agent';
 import { getString } from '../../utils/locale';
 import { ShieldIcon, CheckCircleIcon, ShieldCheckIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 
 export interface ApprovalCardProps {
   skillId: string;

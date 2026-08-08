@@ -22,7 +22,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { Dialog, DialogContent } from "../../ui/dialog";
 import { hubRequest } from "../../../utils/hubBridge";
-import Button from "../../ui/_button-shadcn";
+import Button from "../../ui/button";
 import { Chip } from "../../ui/Chip";
 import { Checkbox } from "../../ui/checkbox";
 import { Slider } from "../../ui/slider";

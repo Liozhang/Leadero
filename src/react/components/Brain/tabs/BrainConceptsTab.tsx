@@ -5,7 +5,7 @@ import { Dialog, DialogContent } from "../../ui/dialog";
 import { Select } from "../../ui/select";
 import { Checkbox } from "../../ui/checkbox";
 import { SearchableSelect } from "../../ui/SearchableSelect";
-import Button from "../../ui/_button-shadcn";
+import Button from "../../ui/button";
 import ConfirmButton from "../../ui/ConfirmButton";
 import { TabBar } from "../../ui/Tab";
 import {

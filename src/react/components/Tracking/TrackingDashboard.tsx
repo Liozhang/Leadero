@@ -14,7 +14,7 @@ import { TargetDetail } from './TargetDetail';
 import { ChangeLogView } from './ChangeLogView';
 import { getString } from '../../utils/locale';
 import { trackRequest } from '../../utils/trackingBridge';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 import { TabBar } from '../ui/Tab';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';

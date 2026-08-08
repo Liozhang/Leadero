@@ -40,7 +40,7 @@ import {
 } from "./graph/graphFilter";
 import EmptyState from "../ui/EmptyState";
 import ErrorBanner from "../ui/ErrorBanner";
-import Button from "../ui/_button-shadcn";
+import Button from "../ui/button";
 import { Chip } from "../ui/Chip";
 import { SidebarPane } from "../ui/SidebarPane";
 import { DetailPanel } from "../ui/DetailPanel";

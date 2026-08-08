@@ -13,7 +13,7 @@ import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
 import { CopyIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import Spinner from '../ui/Spinner';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 
 type TranslateStatus = 'idle' | 'loading' | 'success' | 'error';
 

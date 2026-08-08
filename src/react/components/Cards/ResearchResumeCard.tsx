@@ -6,7 +6,7 @@ import { getString } from '../../utils/locale';
 import { formatRelativeTime } from '../../utils/locale';
 import { PlayCircleIcon, TrashIcon, PlusIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 import { ConfirmButton } from '../ui/ConfirmButton';
 
 export interface PausedSession {

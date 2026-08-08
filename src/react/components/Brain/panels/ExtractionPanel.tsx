@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { getString } from '../../../utils/locale';
-import Button from '../../ui/_button-shadcn';
+import Button from '../../ui/button';
 import ErrorBanner from '../../ui/ErrorBanner';
 import { Checkbox } from '../../ui/checkbox';
 import {

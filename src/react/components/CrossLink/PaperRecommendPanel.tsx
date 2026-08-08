@@ -12,7 +12,7 @@ import type { RecommendationResult } from '../../../core/crosslink/PaperRecommen
 import { RecommendCategory } from './RecommendCategory';
 import { sendToBackend, onBackendEvent } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 
 interface PaperRecommendPanelProps {
   onClose: () => void;

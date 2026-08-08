@@ -19,7 +19,7 @@ import { LiveProgress } from '../Agent/LiveProgress';
 import { MarkdownRenderer } from '../Markdown/MarkdownRenderer';
 import { getString } from '../../utils/locale';
 import { TokenUsageDisplay } from './TokenUsageDisplay';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 
 /* ==================== normalizeSteps (lazy migration) ==================== */
 

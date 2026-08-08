@@ -17,7 +17,7 @@ import { toErrorMessage } from "../../../utils/error";
 import ErrorBanner from "../../ui/ErrorBanner";
 import EmptyState from "../../ui/EmptyState";
 import { Badge } from "../../ui/Badge";
-import Button from "../../ui/_button-shadcn";
+import Button from "../../ui/button";
 import { LightbulbIcon } from "../../../utils/icons";
 
 interface Gap {

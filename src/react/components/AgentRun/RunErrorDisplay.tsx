@@ -8,7 +8,7 @@ import { errorExpandedAtom } from '../../atoms/messageUIState';
 import { AlertIcon, ChevronDownIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString, friendlyErrorMessage } from '../../utils/locale';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 
 interface RunErrorDisplayProps {
   messageId: string;

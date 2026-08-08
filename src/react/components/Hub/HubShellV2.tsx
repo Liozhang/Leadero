@@ -22,7 +22,7 @@ import {
   BreadcrumbPage, BreadcrumbSeparator,
 } from "../ui/breadcrumb";
 import { SettingsIcon, SearchIcon } from "lucide-react";
-import { Button } from "../ui/_button-shadcn";
+import { Button } from "../ui/button";
 
 const GROUPS = navGroups();
 const FUNC_LABELS: Record<HubFunc, string> = {

@@ -14,7 +14,7 @@ import { getString } from '../../utils/locale';
 import { NewspaperIcon } from '../../utils/icons';
 import { semanticRequest } from '../../utils/semanticBridge';
 import { handleUiError } from '../../utils/errorHandler';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import { Select } from '../ui/select';

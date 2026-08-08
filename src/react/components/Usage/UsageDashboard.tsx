@@ -9,7 +9,7 @@ import { getString, friendlyErrorMessage } from "../../utils/locale";
 import { toErrorMessage } from "../../utils/error";
 import { ReadingTimeDashboard } from "./ReadingTimeDashboard";
 import { ProfileDashboard } from "./ProfileDashboard";
-import Button from "../ui/_button-shadcn";
+import Button from "../ui/button";
 import { TabBar } from "../ui/Tab";
 import EmptyState from "../ui/EmptyState";
 import { Donut } from "../ui/Donut";

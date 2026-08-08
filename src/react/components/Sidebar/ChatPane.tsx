@@ -25,7 +25,7 @@ import { prefsGetDynamic } from "../../utils/prefsHelpers";
 import { getStore } from "../../store";
 import { getString } from "../../utils/locale";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
-import Button from "../ui/_button-shadcn";
+import Button from "../ui/button";
 
 import Header from "../Header";
 import HomePage from "../HomePage";

@@ -14,7 +14,7 @@
 import { getString } from "../../../utils/locale";
 import { useResearchHubContext } from "./ResearchHubContext";
 import { TaskCard } from "../../Research/TaskCard";
-import Button from "../../ui/_button-shadcn";
+import Button from "../../ui/button";
 import { PlusIconSvg } from "../../../utils/icons";
 
 export function ResearchTaskList(): React.ReactElement {

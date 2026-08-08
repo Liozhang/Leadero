@@ -20,7 +20,7 @@
 import React, { useMemo, useState } from "react";
 import { getString } from "../../utils/locale";
 import { SearchIcon } from "../../utils/icons";
-import Button from "../ui/_button-shadcn";
+import Button from "../ui/button";
 import ConfirmButton from "../ui/ConfirmButton";
 import EmptyState from "../ui/EmptyState";
 import { Select } from "../ui/select";

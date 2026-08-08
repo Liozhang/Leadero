@@ -17,7 +17,7 @@ import { MicroscopeIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import type { ResearchPhaseInfo } from '../../../core/research/types';
 import { SubtaskList, PHASE_ORDER, PHASE_LABELS } from '../Research/SubtaskList';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 
 export function ResearchProgressView() {
   const summary = useAtomValue(researchProgressAtom);

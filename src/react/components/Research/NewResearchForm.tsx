@@ -8,7 +8,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { researchRequest } from './researchRequest';
 import type { ResearchConfig } from '../../../core/research/types';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 import { Select } from '../ui/select';
 import TagInput from '../ui/TagInput';
 

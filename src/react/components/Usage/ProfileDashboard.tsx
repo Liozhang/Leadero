@@ -3,7 +3,7 @@ import { getString, friendlyErrorMessage } from '../../utils/locale';
 import { toErrorMessage } from '../../utils/error';
 import { DIMENSION_LABELS } from '../../../types/memory';
 import type { DimensionData, UserModelResult, ProfileExtractResult } from '../../../types/memory';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import { UserIcon } from '../../utils/icons';

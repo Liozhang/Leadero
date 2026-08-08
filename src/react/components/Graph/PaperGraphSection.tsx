@@ -11,7 +11,7 @@ import { toErrorMessage } from "../../utils/error";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
 import PaperGraph from "../Brain/PaperGraph";
 import Spinner from "../ui/Spinner";
-import Button from "../ui/_button-shadcn";
+import Button from "../ui/button";
 import type { PaperGraphData } from "../../../core/citation/CitationGraphBuilder";
 
 type Status = "idle" | "building" | "done" | "error";

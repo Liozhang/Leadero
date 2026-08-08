@@ -16,7 +16,7 @@ import { getString } from "../../utils/locale";
 import { QuoteChip } from "../Input/QuoteChip";
 import type { QuoteData } from "../../types/quote";
 import { sendToBackend } from "../../utils/bridge";
-import Button from "../ui/_button-shadcn";
+import Button from "../ui/button";
 
 /* ==================== UserRequestView ==================== */
 

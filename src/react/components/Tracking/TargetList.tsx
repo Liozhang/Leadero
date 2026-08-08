@@ -14,7 +14,7 @@ import { Icon, RssIcon } from "../../utils/icons";
 import { formatTimeAgo } from "../../utils/formatTime";
 import { trackRequest } from "../../utils/trackingBridge";
 import { onBackendEvent } from "../../utils/bridge";
-import Button from "../ui/_button-shadcn";
+import Button from "../ui/button";
 import ConfirmButton from "../ui/ConfirmButton";
 import ErrorBanner from "../ui/ErrorBanner";
 import { Badge } from "../ui/Badge";

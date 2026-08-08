@@ -11,7 +11,7 @@ import { getString, friendlyErrorMessage } from "../../utils/locale";
 import { toErrorMessage } from "../../utils/error";
 import { Icon, SearchIcon } from "../../utils/icons";
 import { semanticRequest } from "../../utils/semanticBridge";
-import Button from "../ui/_button-shadcn";
+import Button from "../ui/button";
 import { Select } from "../ui/select";
 import { Checkbox } from "../ui/checkbox";
 import { NumberField } from "../ui/number-field";

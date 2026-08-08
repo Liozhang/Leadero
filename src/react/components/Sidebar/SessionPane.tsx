@@ -36,7 +36,7 @@ import {
 } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
-import Button from "../ui/_button-shadcn";
+import Button from "../ui/button";
 import { createSession } from "../../utils/sessionHelpers";
 import { addToastAtom } from "../../atoms/chat";
 import { SessionList } from "./SessionList";

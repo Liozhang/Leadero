@@ -16,7 +16,7 @@
  */
 
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import Button from './_button-shadcn';
+import Button from './button';
 import { Dialog, DialogContent, DialogTitle } from './dialog';
 import { getString } from '../../utils/locale';
 

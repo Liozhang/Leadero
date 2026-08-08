@@ -7,7 +7,7 @@ import React, { useState, useCallback } from 'react';
 import { getString } from '../../utils/locale';
 import { PlayCircleIcon, StopIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
-import Button from '../ui/_button-shadcn';
+import Button from '../ui/button';
 
 export interface ContinuationCardProps {
   iterations: number;

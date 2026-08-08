@@ -17,7 +17,7 @@ import { useSemanticSearchState } from "../Semantic/useSemanticSearchState";
 import { LiteratureSearchDashboard } from "../LiteratureSearch/LiteratureSearchDashboard";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 import { JournalSearchDashboard } from "../JournalSearch/JournalSearchDashboard";
-import Button from "../ui/_button-shadcn";
+import Button from "../ui/button";
 import {
   SearchIconSvg,
   FileTextIconSvg,
