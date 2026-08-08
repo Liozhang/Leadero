@@ -22,44 +22,6 @@
  * 所有选择器以 .leadero-root 起始（check-css-scope.cjs 构建时强制要求）。
  */
 
-/* ==================== Hub Window Shell ==================== */
-.leadero-root .hub-window {
-  width: 100%;
-  height: 100%;
-  background: var(--hub-page-bg);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  position: relative;
-}
-
-/* ---- 重设计：全局左导航布局（grid: nav + main-wrap） ----
- * nav 默认折叠为 56px 图标条（--hub-nav-collapsed-width），hover/focus 时
- * 由 .hub-sidenav 自身 overlay 展开到 240px（不 reflow 此 grid 列）。
- * grid 列固定 56px 的关键收益：main 区域永不被 nav 展开挤压 → 不会触发
- * useForceGraphInteraction 的 ResizeObserver 风暴（图谱/Brain 每帧重启 d3 模拟），
- * 也为将来探索模式"导航淡出"铺好 overlay 基础设施。 */
-.leadero-root .hub-window--sidenav {
-  display: grid;
-  grid-template-columns: var(--hub-nav-collapsed-width) 1fr;
-  flex-direction: row;
-  overflow: visible;
-}
-
-/* 主区包裹：顶栏 + body 垂直堆叠 */
-.leadero-root .hub-main-wrap {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-/* 主内容区左侧 padding：nav 固定 44px（grid 列已占位），此处仅保留 gutter
-   间距（12px），不再有展开态 overlay 避让。 */
-.leadero-root .hub-main-wrap {
-  padding-left: var(--hub-nav-gutter);
-}
-
 /* ==================== Tab Component (shared base) ==================== */
 /* All Hub tabs now use the shared TabBar component (leadero-shared.css).
    Container class overrides (hub-brain-tabs, hub-search-tabs, etc.) only
@@ -68,17 +30,6 @@
 
 
 /* ==================== Body + Sidebar ==================== */
-.leadero-root .hub-body {
-  flex: 1;
-  display: flex;
-  min-height: 0;
-}
-
-/* 主窗全宽（无侧栏时） */
-.leadero-root .hub-body.no-sidebar .hub-main {
-  flex: 1;
-}
-
 .leadero-root .hub-sidebar {
   width: var(--dash-nav-width);
   flex-shrink: 0;
