@@ -16,6 +16,22 @@ import { ToastProvider } from "./components/ui/Toast";
 import { PortalScopeRoot } from "./components/ui/baseui/PortalScope";
 import { loadKatexStyles } from "./utils/loadKatexStyles";
 
+// === TEMP DIAGNOSTIC: catch getComputedStyle(null) crash with stack trace ===
+if (typeof window !== "undefined") {
+  const _origGCS = window.getComputedStyle.bind(window);
+  window.getComputedStyle = function (elt: Element, pseudoElt?: string | null) {
+    if (!elt || typeof elt !== "object") {
+      const stack = new Error().stack;
+      Zotero.debug("[Leadero] getComputedStyle(null) CRASH STACK:\n" + stack);
+      console.error("[Leadero] getComputedStyle(null) CRASH STACK:\n", stack);
+      // Return a dummy CSSStyleDeclaration to prevent crash — empty styles
+      return _origGCS(document.documentElement, pseudoElt);
+    }
+    return _origGCS(elt, pseudoElt);
+  } as typeof window.getComputedStyle;
+}
+// === END TEMP DIAGNOSTIC ===
+
 /* Bundle CSS as raw strings via webpack asset/source.
    Inject as <style> tags at runtime — works in chrome:// iframes
    where <link rel="stylesheet"> fails to load. */
