@@ -41,10 +41,13 @@ function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
 
 function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
   const portalContainer = useReuiPortal();
+  // 解 ref 值：当 ref.current 为 null（Provider 未挂载/div 未 commit）时，
+  // 不传 container，让 Base UI 回退到 document.body。
+  // 传 RefObject 本身会导致 floating-ui 的 tabbable 扫描 getComputedStyle(null) 崩溃。
   return (
     <DialogPrimitive.Portal
       data-slot="dialog-portal"
-      container={portalContainer}
+      container={portalContainer?.current ?? undefined}
       {...props}
     />
   );

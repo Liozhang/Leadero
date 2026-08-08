@@ -92,7 +92,7 @@ function Select({
           <ChevronDownIcon className="size-4 opacity-50" />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
-      <SelectPrimitive.Portal container={portalContainer}>
+      <SelectPrimitive.Portal container={portalContainer?.current ?? undefined}>
         <SelectPrimitive.Positioner
           data-slot="select-positioner"
           sideOffset={4}

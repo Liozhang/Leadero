@@ -83,7 +83,7 @@ function SearchableSelect({
             </button>
           )}
         </div>
-        <ComboboxPrimitive.Portal container={portalContainer}>
+        <ComboboxPrimitive.Portal container={portalContainer?.current ?? undefined}>
           <ComboboxPrimitive.Positioner
             data-slot="combobox-positioner"
             className="relative z-50"

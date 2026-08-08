@@ -29,7 +29,7 @@ function PopoverContent({
 }: React.ComponentProps<typeof PopoverPrimitive.Popup>) {
   const portalContainer = useReuiPortal();
   return (
-    <PopoverPrimitive.Portal container={portalContainer}>
+    <PopoverPrimitive.Portal container={portalContainer?.current ?? undefined}>
       <PopoverPrimitive.Positioner
         data-slot="popover-positioner"
         sideOffset={4}

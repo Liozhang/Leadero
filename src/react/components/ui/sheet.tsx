@@ -25,7 +25,7 @@ function SheetPortal({ ...props }: SheetPrimitive.Portal.Props) {
   return (
     <SheetPrimitive.Portal
       data-slot="sheet-portal"
-      container={portalContainer}
+      container={portalContainer?.current ?? undefined}
       {...props}
     />
   )

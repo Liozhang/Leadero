@@ -51,7 +51,7 @@ function MenuDropdown({
   return (
     <MenuPrimitive.Root disabled={disabled}>
       <MenuPrimitive.Trigger render={trigger} />
-      <MenuPrimitive.Portal container={portalContainer}>
+      <MenuPrimitive.Portal container={portalContainer?.current ?? undefined}>
         <MenuPrimitive.Positioner
           data-slot="dropdown-menu-positioner"
           align="start"

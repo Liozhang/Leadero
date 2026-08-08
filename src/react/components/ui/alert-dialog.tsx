@@ -40,7 +40,7 @@ function AlertDialogPortal({
   return (
     <AlertDialogPrimitive.Portal
       data-slot="alert-dialog-portal"
-      container={portalContainer}
+      container={portalContainer?.current ?? undefined}
       {...props}
     />
   );
