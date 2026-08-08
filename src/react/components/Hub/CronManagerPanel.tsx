@@ -12,6 +12,7 @@ import { getString } from "../../utils/locale";
 import { PlusIconSvg, PlayIconSvg, TrashIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { Checkbox } from "../ui/checkbox";
+import { Input } from "../ui/input";
 
 interface CronJob {
   id: string;
@@ -115,14 +116,14 @@ export function CronManagerPanel(): React.ReactElement {
 
       {showCreate && (
         <div className="hub-cron-create">
-          <input
+          <Input
             type="text"
             className="hub-cron-input"
             placeholder={getString("cron-name-placeholder")}
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
           />
-          <input
+          <Input
             type="text"
             className="hub-cron-input hub-cron-schedule-input"
             placeholder="0 * * * *"
@@ -130,7 +131,7 @@ export function CronManagerPanel(): React.ReactElement {
             onChange={(e) => setNewSchedule(e.target.value)}
             title={getString("cron-schedule-hint")}
           />
-          <input
+          <Input
             type="text"
             className="hub-cron-input"
             placeholder={getString("cron-message-placeholder")}

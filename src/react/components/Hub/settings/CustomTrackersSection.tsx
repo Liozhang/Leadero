@@ -23,6 +23,7 @@ import { useToast } from "../../ui/Toast";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { PlusIconSvg, TrashIconSvg, RefreshIconSvg, GlobeIconSvg } from "../../../utils/icons";
 import { Select } from "../../ui/select";
+import { Input } from "../../ui/input";
 
 interface CustomTrackerRow {
   entityId: number;
@@ -136,7 +137,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
             <div className="hub-settings-form-row">
               <label className="hub-settings-form-label">
                 {getString("custom-trackers-field-name")}
-                <input
+                <Input
                   className="hub-settings-form-input"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -145,7 +146,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
               </label>
               <label className="hub-settings-form-label" style={{ flex: 2 }}>
                 {getString("custom-trackers-field-url")}
-                <input
+                <Input
                   className="hub-settings-form-input"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
@@ -156,7 +157,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
             <div className="hub-settings-form-row">
               <label className="hub-settings-form-label" style={{ flex: 2 }}>
                 {getString("custom-trackers-field-selector")}
-                <input
+                <Input
                   className="hub-settings-form-input"
                   value={selector}
                   onChange={(e) => setSelector(e.target.value)}

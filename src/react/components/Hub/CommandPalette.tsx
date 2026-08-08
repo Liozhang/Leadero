@@ -29,6 +29,7 @@ import { paletteCommands } from './hubCommands';
 import type { HubCommand, HubCommandGroupKey } from './hubCommands';
 import { getString } from '../../utils/locale';
 import { Dialog, DialogContent } from '../ui/dialog';
+import { Input } from '../ui/input';
 
 interface PaletteApi {
   open: () => void;
@@ -231,7 +232,7 @@ function CommandPaletteOverlay({
         ariaLabel={getString('hub-palette-aria-label')}
       >
         <div className="hub-palette-input-row">
-          <input
+          <Input
             ref={inputRef}
             type="text"
             className="hub-palette-input"

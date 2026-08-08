@@ -15,6 +15,7 @@
  */
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
+import { Input } from "../../ui/input";
 import type { ApiKeyField } from "../../../../utils/apiKeySchema";
 import {
   CopyIconSvg,
@@ -213,7 +214,7 @@ export function ApiKeyInput({
           </div>
         ) : (
           <>
-            <input
+            <Input
               className="hub-api-key-input"
               type={inputType}
               value={draft}

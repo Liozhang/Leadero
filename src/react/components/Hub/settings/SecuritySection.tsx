@@ -17,6 +17,7 @@ import ErrorBoundary from "../../ui/ErrorBoundary";
 import { EmptyState } from "../../ui/EmptyState";
 import { Spinner } from "../../ui/Spinner";
 import { Toggle } from "../../ui/switch";
+import { RadioGroup, RadioGroupItem } from "../../ui/radio-group";
 import { NumberField, ToggleField, TextAreaField } from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
@@ -247,30 +248,21 @@ export function SecuritySection(): React.ReactElement {
               className={`hub-bypass-options${!bypassMode ? " is-disabled" : ""}`}
             >
               {/* mode 选择：whitelist / all（两选一 radio） */}
-              <div className="hub-bypass-mode-row">
-                <label className="hub-bypass-radio">
-                  <input
-                    type="radio"
-                    name="bypass-mode-kind"
-                    value="whitelist"
-                    checked={bypassModeKind !== "all"}
-                    disabled={!bypassMode}
-                    onChange={() => setModeKind("whitelist")}
-                  />
+              <RadioGroup
+                value={bypassModeKind}
+                onValueChange={(v) => setModeKind(v as "whitelist" | "all")}
+                disabled={!bypassMode}
+                className="hub-bypass-mode-row flex flex-row gap-4"
+              >
+                <label className="hub-bypass-radio flex items-center gap-2">
+                  <RadioGroupItem value="whitelist" />
                   <span>{getString("pref-tool-approval-mode-whitelist")}</span>
                 </label>
-                <label className="hub-bypass-radio">
-                  <input
-                    type="radio"
-                    name="bypass-mode-kind"
-                    value="all"
-                    checked={bypassModeKind === "all"}
-                    disabled={!bypassMode}
-                    onChange={() => setModeKind("all")}
-                  />
+                <label className="hub-bypass-radio flex items-center gap-2">
+                  <RadioGroupItem value="all" />
                   <span>{getString("pref-tool-approval-mode-all")}</span>
                 </label>
-              </div>
+              </RadioGroup>
 
               {/* whitelist 工具列表（仅 whitelist mode 显示） */}
               {bypassMode && bypassModeKind !== "all" && (

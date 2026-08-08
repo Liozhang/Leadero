@@ -26,6 +26,8 @@ import { useToast } from "../../ui/Toast";
 import { Toggle } from "../../ui/switch";
 import { Select } from "../../ui/select";
 import { NumberField as BaseNumberField } from "../../ui/number-field";
+import { Input } from "../../ui/input";
+import { Textarea } from "../../ui/textarea";
 import { useSettingsSearch } from "./SettingsSearch";
 
 /** 可用的写入 case（对应 HubPrefWriter 的不同副作用路径）。 */
@@ -222,7 +224,7 @@ export function TextField({
       className={`hub-settings-form-row${disabled ? " is-disabled" : ""}${badAscii ? " is-invalid" : ""}`}
     >
       <span className="hub-settings-form-label">{highlight(label)}</span>
-      <input
+      <Input
         className={`hub-settings-form-input${width === "sm" ? " hub-settings-form-input--sm" : ""}`}
         type={password ? "password" : "text"}
         value={value ?? ""}
@@ -286,7 +288,7 @@ export function TextAreaField({
       className={`hub-settings-form-field${disabled ? " is-disabled" : ""}${badJson ? " is-invalid" : ""}`}
     >
       <span className="hub-settings-form-label">{highlight(label)}</span>
-      <textarea
+      <Textarea
         className="hub-settings-form-textarea"
         rows={rows}
         value={value ?? ""}

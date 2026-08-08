@@ -16,6 +16,7 @@ import { getString } from "../../utils/locale";
 import { PlusIconSvg, CheckIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { Select } from "../ui/select";
+import { Input } from "../ui/input";
 
 interface TaskContextItem {
   id: string;
@@ -98,7 +99,7 @@ export function TaskContextPanel(): React.ReactElement {
 
       {showCreate && (
         <div className="hub-taskcontext-create">
-          <input
+          <Input
             type="text"
             className="hub-taskcontext-input"
             placeholder={getString("taskcontext-label-placeholder")}

@@ -27,6 +27,7 @@ import { EmptyState } from "../../ui/EmptyState";
 import { Spinner } from "../../ui/Spinner";
 import { Badge } from "../../ui/Badge";
 import { Toggle } from "../../ui/switch";
+import { Input } from "../../ui/input";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
 import { NumberField } from "./PrefFields";
@@ -177,7 +178,7 @@ function ModelDetailPage({
             <span className="hub-settings-form-label">
               {getString("pref-model-display-name-label")}
             </span>
-            <input
+            <Input
               className="hub-settings-form-input"
               type="text"
               value={draft.name}
@@ -253,7 +254,7 @@ function ModelDetailPage({
             <span className="hub-settings-form-label">
               {getString("pref-model-thinking-model-label")}
             </span>
-            <input
+            <Input
               className="hub-settings-form-input"
               type="text"
               value={draft.thinkingModel}

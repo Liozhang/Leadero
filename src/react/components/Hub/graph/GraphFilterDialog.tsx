@@ -26,6 +26,7 @@ import Button from "../../ui/button";
 import { Chip } from "../../ui/Chip";
 import { Checkbox } from "../../ui/checkbox";
 import { Slider } from "../../ui/slider";
+import { Input } from "../../ui/input";
 import { XIconSvg } from "../../../utils/icons";
 import { getEntityTypeLabel } from "../../Discovery/constants";
 import type { GraphLayer, UnifiedGraphData } from "./unifiedGraphTypes";
@@ -600,7 +601,7 @@ export function GraphFilterDialog({
             <h4 className="hub-graph-filter-section-title">
               {getString("hub-graph-filter-keyword")}
             </h4>
-            <input
+            <Input
               type="text"
               className="hub-graph-filter-keyword"
               value={keywordInput}

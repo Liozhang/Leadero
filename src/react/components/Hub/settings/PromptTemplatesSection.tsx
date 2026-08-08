@@ -15,6 +15,7 @@ import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "../../ui/Toast";
 import { Badge } from "../../ui/Badge";
+import { Input } from "../../ui/input";
 import { Spinner } from "../../ui/Spinner";
 import { FolderIconSvg, RefreshIconSvg } from "../../../utils/icons";
 
@@ -86,7 +87,7 @@ export function PromptTemplatesSection(): React.ReactElement {
                 <span className="hub-settings-form-label">
                   {getString("pref-prompts-custom-dir-label")}
                 </span>
-                <input
+                <Input
                   className="hub-settings-form-input"
                   type="text"
                   value={customDir || ""}

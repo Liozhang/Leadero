@@ -300,6 +300,7 @@ import {
   SettingsSearchState,
 } from "./settings/SettingsSearch";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
+import { Input } from "../ui/input";
 
 export interface SettingsPaneProps {
   /** keep-alive 下告知本 pane 是否为当前激活 func */
@@ -366,7 +367,7 @@ export function SettingsPane({
           <div className="hub-settings-topbar">
             <div className={`hub-settings-search${query ? " has-input" : ""}`}>
               <SearchIconSvg className="hub-settings-search-icon" size={14} />
-              <input
+              <Input
                 type="text"
                 className="hub-settings-search-input"
                 placeholder={getString("hub-settings-search-placeholder")}
