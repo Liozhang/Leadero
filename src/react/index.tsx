@@ -16,21 +16,24 @@ import { ToastProvider } from "./components/ui/Toast";
 import { PortalScopeRoot } from "./components/ui/baseui/PortalScope";
 import { loadKatexStyles } from "./utils/loadKatexStyles";
 
-// === TEMP DIAGNOSTIC: catch getComputedStyle(null) crash with stack trace ===
+// === 防御性补丁：getComputedStyle(null) 崩溃防护 ===
+// Base UI / floating-ui 内部在 focus trap / tabbable 扫描 / scrollIntoView 时，
+// 可能在元素尚未 commit 或已脱离 DOM 的情况下调用 getComputedStyle(null)。
+// Firefox 对 null 参数直接抛 TypeError，导致 ErrorBoundary 捕获 → Hub 白屏。
+// 此补丁拦截 null/undefined 参数，返回 documentElement 样式作为 fallback。
 if (typeof window !== "undefined") {
-  const _origGCS = window.getComputedStyle.bind(window);
-  window.getComputedStyle = function (elt: Element, pseudoElt?: string | null) {
-    if (!elt || typeof elt !== "object") {
-      const stack = new Error().stack;
-      Zotero.debug("[Leadero] getComputedStyle(null) CRASH STACK:\n" + stack);
-      console.error("[Leadero] getComputedStyle(null) CRASH STACK:\n", stack);
-      // Return a dummy CSSStyleDeclaration to prevent crash — empty styles
-      return _origGCS(document.documentElement, pseudoElt);
-    }
-    return _origGCS(elt, pseudoElt);
-  } as typeof window.getComputedStyle;
+  try {
+    const _origGCS = window.getComputedStyle.bind(window);
+    (window as any).getComputedStyle = function (elt: any, pseudoElt?: string | null) {
+      if (elt == null || typeof elt !== "object") {
+        return _origGCS(document.documentElement, pseudoElt);
+      }
+      return _origGCS(elt, pseudoElt);
+    };
+  } catch {
+    // 补丁安装失败不阻塞
+  }
 }
-// === END TEMP DIAGNOSTIC ===
 
 /* Bundle CSS as raw strings via webpack asset/source.
    Inject as <style> tags at runtime — works in chrome:// iframes
