@@ -13,6 +13,7 @@ import {
 import { useTypeName } from "../hooks/useTypeName";
 import EmptyState from "../../ui/EmptyState";
 import ErrorBanner from "../../ui/ErrorBanner";
+import { Spinner } from "../../ui/Spinner";
 
 const DIGEST_PAGE_SIZE = 50;
 
@@ -205,7 +206,7 @@ export function BrainInsightsTab(): React.ReactElement {
             size="sm"
             className={`leadero-brain-view-toggle-btn ${browserGroupBy === "level" ? "active" : ""}`}
             onClick={() => setBrowserGroupBy("level")}
-            title={getString("brain-group-by-level")}
+            tooltip={getString("brain-group-by-level")}
           >
             {getString("brain-group-by-level")}
           </Button>
@@ -214,7 +215,7 @@ export function BrainInsightsTab(): React.ReactElement {
             size="sm"
             className={`leadero-brain-view-toggle-btn ${browserGroupBy === "type" ? "active" : ""}`}
             onClick={() => setBrowserGroupBy("type")}
-            title={getString("brain-group-by-type")}
+            tooltip={getString("brain-group-by-type")}
           >
             {getString("brain-group-by-type")}
           </Button>
@@ -223,7 +224,7 @@ export function BrainInsightsTab(): React.ReactElement {
             size="sm"
             className={`leadero-brain-view-toggle-btn ${browserGroupBy === "domain" ? "active" : ""}`}
             onClick={() => setBrowserGroupBy("domain")}
-            title={getString("brain-group-by-domain")}
+            tooltip={getString("brain-group-by-domain")}
           >
             {getString("brain-group-by-domain")}
           </Button>
@@ -259,7 +260,7 @@ export function BrainInsightsTab(): React.ReactElement {
       )}
       {digestLoading ? (
         <div className="leadero-brain-digest-loading">
-          <div className="leadero-spinner" />
+          <Spinner size={16} />
         </div>
       ) : content ? (
         <>

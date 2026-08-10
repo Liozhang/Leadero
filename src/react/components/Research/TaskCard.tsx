@@ -18,6 +18,7 @@ import {
   methodShortLabel,
 } from "../Hub/research/methodBadge";
 import { Badge } from "../ui/Badge";
+import { Spinner } from "../ui/Spinner";
 
 interface TaskCardProps {
   session: ResearchSessionSummary;
@@ -113,7 +114,7 @@ export function TaskCard({
         >
           {isRunning && (
             <TintedIcon variant="running" size={16}>
-              <span className="leadero-spinner leadero-spinner-sm" />
+              <Spinner size={12} />
             </TintedIcon>
           )}
           {isCompleted && (

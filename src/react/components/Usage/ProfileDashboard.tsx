@@ -8,6 +8,7 @@ import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import { UserIcon } from '../../utils/icons';
 import { usageRequest } from './usageRequest';
+import { Spinner } from "../ui/Spinner";
 
 /* ── Constants ── */
 
@@ -107,7 +108,7 @@ export function ProfileDashboard(): React.ReactElement {
   }, []);
 
   if (phase === 'loading') {
-    return <EmptyState icon={<div className="leadero-spinner" />} busy />;
+    return <EmptyState icon={<Spinner size={16} />} busy />;
   }
 
   const dimensions = model?.dimensions || EMPTY_DIMS;

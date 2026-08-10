@@ -13,6 +13,7 @@ import { RecommendCategory } from './RecommendCategory';
 import { sendToBackend, onBackendEvent } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
 import Button from '../ui/button';
+import { Spinner } from "../ui/Spinner";
 
 interface PaperRecommendPanelProps {
   onClose: () => void;
@@ -79,7 +80,7 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
       <div className="recommend-panel-content">
         {loading && !result && (
           <div className="recommend-panel-loading">
-            <div className="leadero-spinner" />
+            <Spinner size={16} />
             <div className="recommend-panel-loading-text">
               {getString('recommend-panel-loading')}
             </div>

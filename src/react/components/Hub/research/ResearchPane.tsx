@@ -21,6 +21,7 @@ import { MethodSelector } from "./MethodSelector";
 import { getString } from "../../../utils/locale";
 import Banner from "../../ui/Banner";
 import Button from "../../ui/button";
+import { Spinner } from "../../ui/Spinner";
 
 export function ResearchPane({
   isActive = true,
@@ -65,10 +66,7 @@ export function ResearchPane({
 
   if (loading) {
     return (
-      <div
-        className="leadero-spinner"
-        style={{ margin: "var(--space-4) auto" }}
-      />
+      <Spinner size={16} className="mx-auto my-[var(--space-4)]" />
     );
   }
 
@@ -93,7 +91,7 @@ export function ResearchPane({
             variant="outline"
             size="sm"
             onClick={handleNewResearch}
-            title={getString("research-start-new")}
+            tooltip={getString("research-start-new")}
           >
             + {getString("research-start-new")}
           </Button>
@@ -119,17 +117,9 @@ export function ResearchPane({
         // 刚 start，session 尚未持久化（research.start 是 fire-and-forget，
         // 首个 progress 事件要等 afterInit 的 pre-search 完成）。
         // 不能兜底到 EmptyResearchState —— 否则用户以为没启动。
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "var(--space-3)",
-            padding: "var(--space-4)",
-          }}
-        >
-          <div className="leadero-spinner" />
-          <span style={{ opacity: 0.65 }}>
+        <div className="hub-research-starting">
+          <Spinner size={16} />
+          <span className="hub-research-starting-text">
             {getString("research-starting")}
           </span>
         </div>

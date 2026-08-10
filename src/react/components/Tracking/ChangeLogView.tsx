@@ -18,6 +18,7 @@ import Button from '../ui/button';
 import ErrorBanner from '../ui/ErrorBanner';
 import EmptyState from '../ui/EmptyState';
 import type { ItemChangeEvent, EnrichedTrackedItem } from '../../../types/tracking';
+import { Spinner } from "../ui/Spinner";
 
 interface Props {
   onOpenTarget: (itemId: number) => void;
@@ -102,7 +103,7 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
           <ErrorBanner message={error} onDismiss={() => setError(null)} />
         )}
         {loading && events.length === 0 ? (
-          <EmptyState icon={<div className="leadero-spinner" />} busy title={getString('common-loading')} />
+          <EmptyState icon={<Spinner size={16} />} busy title={getString('common-loading')} />
         ) : events.length === 0 ? (
           <EmptyState icon={<ClockIcon size={24} />} title={getString('tracking-no-changes')} />
         ) : (
@@ -122,7 +123,7 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
                           size="sm"
                           className="tracking-timeline-target"
                           onClick={() => onOpenTarget(ev.itemId)}
-                          title={targetTitle}
+                          tooltip={targetTitle}
                         >
                           {targetTitle}
                         </Button>

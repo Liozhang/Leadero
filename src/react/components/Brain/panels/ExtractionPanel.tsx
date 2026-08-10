@@ -8,6 +8,7 @@ import {
   PlayFillIconSvg, StopCircleIconSvg,
 } from '../../../utils/icons';
 import { ICON } from '../../../utils/iconSizes';
+import { Progress } from '../../ui/progress';
 import {
   brainRequest,
   type BrainStats,
@@ -220,12 +221,11 @@ export function ExtractionPanel({
 
       {(isRunning || status === 'complete') && (
         <div className="leadero-brain-extraction-progress">
-          <div className="leadero-brain-extraction-progress-bar">
-            <div
-              className="leadero-brain-extraction-progress-fill"
-              style={{ width: progress.total > 0 ? `${(progress.done / progress.total) * 100}%` : '0%' }}
-            />
-          </div>
+          <Progress
+            className="leadero-brain-extraction-progress-bar h-[var(--bar-height-sm)] rounded-[var(--radius-pill)] bg-[var(--fill-quinary)] [&_.cn-progress-indicator]:!rounded-[var(--radius-pill)] [&_.cn-progress-indicator]:!bg-[var(--leadero-brand)]"
+            value={progress.total > 0 ? (progress.done / progress.total) * 100 : 0}
+            aria-label={getString('brain-extraction-title')}
+          />
           <div className="leadero-brain-extraction-progress-text">
             {isRunning
               /* done/total 由 BrainPane tab 栏的 extraction badge 展示，此处不再重复——

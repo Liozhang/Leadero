@@ -14,6 +14,7 @@ import {
 } from "../shared";
 import { ExtractionPanel } from "../panels/ExtractionPanel";
 import EmptyState from "../../ui/EmptyState";
+import { Progress } from "../../ui/progress";
 
 /** Overview tab: aggregate statistics, recent activity, and extraction entry point. */
 export function BrainOverview({
@@ -117,12 +118,11 @@ export function BrainOverview({
             <span>{getString("brain-progress-label")}</span>
             <span>L3+ {pct}%</span>
           </div>
-          <div className="leadero-brain-progress-bar">
-            <div
-              className="leadero-brain-progress-fill"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
+          <Progress
+            className="leadero-brain-progress-bar h-[8px] rounded-[var(--radius-sm)] bg-[var(--fill-quinary)] [&_.cn-progress-indicator]:!rounded-[var(--radius-sm)] [&_.cn-progress-indicator]:!bg-[var(--leadero-brand)]"
+            value={pct}
+            aria-label={getString("brain-progress-label")}
+          />
         </div>
       )}
 

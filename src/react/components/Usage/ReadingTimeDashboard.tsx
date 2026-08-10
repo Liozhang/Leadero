@@ -8,6 +8,7 @@ import { Heatmap, HeatmapDatum } from './Heatmap';
 import { usageRequest } from './usageRequest';
 import { AlertCircleIcon } from '../../utils/icons';
 import type { ReadingTimeStats, ReadingHeatmapDay } from '../../../core/reading/ReadingTimeStore';
+import { Spinner } from "../ui/Spinner";
 
 type ReadingRangeType = '7d' | '30d' | 'all';
 type ReadingBreakdownView = 'item' | 'collection';
@@ -121,7 +122,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
   return (
     <div className="usage-tab-panel" style={{ '--usage-heatmap-color': colorObj.color } as React.CSSProperties}>
       {loading ? (
-        <EmptyState icon={<div className="leadero-spinner" />} busy />
+        <EmptyState icon={<Spinner size={16} />} busy />
       ) : error ? (
         <EmptyState
           icon={<AlertCircleIcon size={24} />}

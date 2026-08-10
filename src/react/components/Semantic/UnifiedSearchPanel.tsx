@@ -31,6 +31,7 @@ import { SemanticSearchState } from "./useSemanticSearchState";
 import ResultItem from "./ResultItem";
 import DuplicateGroupItem from "./DuplicateGroupItem";
 import { SECTION_OPTIONS } from "./types";
+import { Spinner } from "../ui/Spinner";
 
 type SearchMode = "search" | "similar" | "duplicates";
 
@@ -308,7 +309,7 @@ function SearchResultsBody({
   onOpenItem: (itemID: number) => void;
 }): React.ReactElement | null {
   if (isLoading) {
-    return <EmptyState icon={<div className="leadero-spinner" />} busy />;
+    return <EmptyState icon={<Spinner size={16} />} busy />;
   }
   if (results.length === 0) {
     // search mode: distinguish "not yet searched" (hint) from "searched, no hits" (no-results).
@@ -352,7 +353,7 @@ function DuplicatesBody({
   if (isScanning && scanProgress) {
     return (
       <div className="semantic-scan-progress flex items-center gap-[var(--space-2-5)] p-[var(--space-3)] text-[length:var(--text-base)] text-[color:var(--accent-blue-dark)]">
-        <div className="leadero-spinner" />
+        <Spinner size={16} />
         <span>
           {getString("semantic-scanning", {
             args: {

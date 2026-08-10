@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import type { RecommendCategory as RecommendCategoryType } from '../../../core/crosslink/PaperRecommendService';
 import { RecommendItem } from './RecommendItem';
 import { getString } from '../../utils/locale';
+import { Spinner } from "../ui/Spinner";
 
 interface RecommendCategoryProps {
   category: RecommendCategoryType;
@@ -49,7 +50,7 @@ export function RecommendCategory({ category }: RecommendCategoryProps) {
         <div className="recommend-category-content">
           {isLoading && (
             <div className="recommend-category-loading">
-              <div className="leadero-spinner leadero-spinner-sm" />
+              <Spinner size={12} />
             </div>
           )}
           {hasError && !isLoading && (

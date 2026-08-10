@@ -28,6 +28,7 @@ import { freqToCronOrDefault } from "../../../core/discovery/frequencyConfig";
 import type { ResearchDomain, DomainConfig } from "../../../types/discovery";
 import type { HubFunc } from "./hubTypes";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
+import { Spinner } from "../ui/Spinner";
 
 // ── Helpers ─────────────────────────────────────────────
 
@@ -100,7 +101,7 @@ function DomainFollowingSection({
           toast.success(getString("hub-following-toggle-on-done"));
         }
         await fetchDomains();
-      } catch (e: any) {
+      } catch (e: unknown) {
         toast.error(toErrorMessage(e) || getString("hub-following-toggle-error"));
       } finally {
         setTogglingId(null);
@@ -118,10 +119,7 @@ function DomainFollowingSection({
         />
       )}
       {loading ? (
-        <div
-          className="leadero-spinner"
-          style={{ margin: "var(--space-4) auto" }}
-        />
+        <Spinner size={16} className="mx-auto my-[var(--space-4)]" />
       ) : domains.length === 0 ? (
         <div className="hub-following-empty">
           <p className="hub-following-empty-text">
@@ -261,6 +259,7 @@ export function FollowingPane({
         tabs={FOLLOWING_TABS}
         onChange={(id) => setActiveTab(id as FollowingTab)}
         className="hub-following-tabs"
+        ariaLabel={getString("tracking-tab-domain")}
       />
       {mounted.has("domain") && (
         <div

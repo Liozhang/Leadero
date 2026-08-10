@@ -34,6 +34,7 @@ import type {
   JournalSearchResult,
   JournalSortBy,
 } from '../../../types/journalSearch';
+import { Spinner } from "../ui/Spinner";
 
 export function JournalSearchDashboard(): React.ReactElement {
   const [mode, setMode] = useState<JournalSearchMode>('metric');
@@ -223,7 +224,7 @@ export function JournalSearchDashboard(): React.ReactElement {
 
       {/* Results body */}
       {isLoading ? (
-        <EmptyState icon={<div className="leadero-spinner" />} busy />
+        <EmptyState icon={<Spinner size={16} />} busy />
       ) : isMetricMode ? (
         metric ? (
           <JournalMetricCard metric={metric} />

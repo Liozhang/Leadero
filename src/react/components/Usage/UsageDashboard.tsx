@@ -23,6 +23,7 @@ import {
   AlertCircleIcon,
 } from "../../utils/icons";
 import type { HeatmapDay } from "../../../core/ai/TokenUsageStore";
+import { Spinner } from "../ui/Spinner";
 
 type DashboardTab = "tokens" | "reading" | "profile";
 type RangeType = "7d" | "30d" | "all";
@@ -385,7 +386,7 @@ export function UsageDashboard({
         <ReadingTimeDashboard key={`reading-${activeTick}`} />
       ) : loading ? (
         <div className="usage-loading">
-          <div className="leadero-spinner" />
+          <Spinner size={16} />
           <span>{getString("common-loading")}</span>
         </div>
       ) : error ? (

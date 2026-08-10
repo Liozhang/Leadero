@@ -20,6 +20,7 @@ import ErrorBoundary from "../ui/ErrorBoundary";
 import ErrorBanner from "../ui/ErrorBanner";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 import { useHubResource } from "../../hooks/useHubResource";
+import { Spinner } from "../ui/Spinner";
 
 /** Hub-specific Brain container: horizontal sub-tabs (Hub style) instead of sidebar navigation.
  *
@@ -84,6 +85,7 @@ export function BrainPane({
               >,
             }))}
             className="hub-brain-tabs"
+            ariaLabel={getString("common-overview")}
           />
           {extractionStatus === "running" && (
             <Badge tone="info" spinner pulse>
@@ -105,7 +107,7 @@ export function BrainPane({
               slot、丢失用户搜索/分页等内部 state。 */}
           {loading && (
             <div className={mounted.size > 0 ? "hub-brain-loading-overlay" : "hub-brain-loading"}>
-              <div className="leadero-spinner" />
+              <Spinner size={16} />
               <span>{getString("common-loading")}</span>
             </div>
           )}

@@ -60,6 +60,7 @@ import type {
   UnifiedGraphEdge,
 } from "./graph/unifiedGraphTypes";
 import type { HubFunc } from "./hubTypes";
+import { Spinner } from "../ui/Spinner";
 
 // ── Layer config ───────────────────────────────────────────────────
 
@@ -214,6 +215,19 @@ export function GraphPane({
   // 选中节点 id；切换图层/重拉数据后清空（旧 id 可能已不在新图里）。
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [layerErrors, setLayerErrors] = useState<string[]>([]);
+
+  // Renderer 滞回（hysteresis）：避免节点数在阈值（300）附近波动时
+  // Canvas/SVG renderer 反复 mount/unmount（每次切换丢失 pan/zoom + 选中节点）。
+  // 上限 320 切 canvas，下限 280 切 svg，中间区间保持当前 renderer。
+  const [rendererType, setRendererType] = useState<"canvas" | "svg">("svg");
+  useEffect(() => {
+    const count = data.nodes.length;
+    setRendererType((prev) => {
+      if (prev === "svg" && count > CANVAS_SWITCH_THRESHOLD + 20) return "canvas";
+      if (prev === "canvas" && count < CANVAS_SWITCH_THRESHOLD - 20) return "svg";
+      return prev;
+    });
+  }, [data.nodes.length]);
 
   // Request ID guard：快速 toggle 图层时，旧请求返回不覆盖新数据、
   // 旧请求的 finally 不清掉新请求的 loading。
@@ -507,7 +521,7 @@ export function GraphPane({
           size="icon"
           className={`hub-graph-filter-btn${!isDefaultFilter(filter) || !isDefaultScope(scope) ? " has-filter" : ""}`}
           aria-label={getString("hub-graph-filter-title")}
-          title={getString("hub-graph-filter-title")}
+          tooltip={getString("hub-graph-filter-title")}
           aria-pressed={filterDialogOpen}
           onClick={() => setFilterDialogOpen(true)}
         >
@@ -518,7 +532,7 @@ export function GraphPane({
           size="icon"
           className="hub-graph-filter-btn"
           aria-label={getString("btn-refresh")}
-          title={getString("btn-refresh")}
+          tooltip={getString("btn-refresh")}
           disabled={loading}
           onClick={() => void fetchData()}
         >
@@ -546,7 +560,7 @@ export function GraphPane({
             disabled={loading}
             loading={loading}
             loadingText={getString("common-loading")}
-            style={{ alignSelf: "flex-start" }}
+            className="self-start"
             onClick={() => void fetchData()}
           >
             {getString("btn-retry")}
@@ -578,7 +592,7 @@ export function GraphPane({
                   size="sm"
                   className={`hub-graph-nav-item${n.id === selectedNodeId ? " active" : ""}`}
                   onClick={() => setSelectedNodeId(n.id)}
-                  title={n.label}
+                  tooltip={n.label}
                 >
                   <span className="hub-graph-nav-item-name">{n.label}</span>
                   {n.layer && (
@@ -609,12 +623,12 @@ export function GraphPane({
               already-rendered graph data. */}
           {loading && data.nodes.length === 0 && (
             <div className="hub-graph-loading">
-              <div className="leadero-spinner" />
+              <Spinner size={16} />
               {getString("hub-graph-loading")}
             </div>
           )}
           {!loading && !isEmpty && (
-            data.nodes.length > CANVAS_SWITCH_THRESHOLD ? (
+            rendererType === "canvas" ? (
               <CanvasGraphCanvas
                 data={data}
                 selectedId={selectedNodeId}
@@ -723,7 +737,7 @@ export function GraphPane({
                       variant="secondary"
                       size="icon"
                       aria-label={getString("hub-flow-more")}
-                      title={getString("hub-flow-more")}
+                      tooltip={getString("hub-flow-more")}
                     >
                       <Icon name="moreHorizontal" size={14} />
                     </Button>

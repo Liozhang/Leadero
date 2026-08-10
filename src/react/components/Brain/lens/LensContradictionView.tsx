@@ -5,6 +5,7 @@ import { AlertCircleIcon } from '../../../utils/icons';
 import { brainRequest } from '../shared';
 import ErrorBanner from '../../ui/ErrorBanner';
 import EmptyState from '../../ui/EmptyState';
+import { Spinner } from "../../ui/Spinner";
 
 interface Contradiction {
   id: number;
@@ -61,7 +62,7 @@ export function LensContradictionView({
   if (loading) {
     return (
       <div className="lens-loading">
-        <div className="leadero-spinner" />
+        <Spinner size={16} />
         <span>{getString('common-loading')}</span>
       </div>
     );

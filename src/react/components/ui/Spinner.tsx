@@ -1,5 +1,8 @@
 /**
- * Spinner — Loading indicator (CSS-only, XUL-safe).
+ * Spinner — Loading indicator (Tailwind, XUL-safe).
+ *
+ * 纯 Tailwind 实现：animate-spin + border + token 颜色。
+ * 替代旧 leadero-spinner-wrap/ring CSS 类（已删除）。
  */
 
 import React from 'react';
@@ -11,12 +14,12 @@ interface SpinnerProps {
 
 export const Spinner: React.FC<SpinnerProps> = ({ size = 16, className = '' }) => (
   <span
-    className={`leadero-spinner-wrap${className ? ` ${className}` : ''}`}
+    className={`inline-flex items-center ${className}`}
     aria-hidden="true"
   >
     <span
-      className="leadero-spinner-ring"
-      style={{ '--spinner-size': `${size}px` } as React.CSSProperties}
+      className="animate-spin rounded-full border-2 border-[var(--spinner-border)] border-t-[var(--spinner-top)] box-border"
+      style={{ width: `${size}px`, height: `${size}px` }}
     />
   </span>
 );

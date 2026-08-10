@@ -27,6 +27,7 @@ import { useTypeName } from "../hooks/useTypeName";
 import EmptyState from "../../ui/EmptyState";
 import ErrorBanner from "../../ui/ErrorBanner";
 import { useToast } from "../../ui/Toast";
+import { Spinner } from "../../ui/Spinner";
 
 const PAGE_SIZE = 12;
 
@@ -384,7 +385,7 @@ export function BrainConceptsTab(): React.ReactElement {
       )}
 
       {loading ? (
-        <EmptyState icon={<div className="leadero-spinner" />} busy />
+        <EmptyState icon={<Spinner size={16} />} busy />
       ) : items.length === 0 ? (
         <EmptyState
           title={getString("brain-no-concepts")}
@@ -581,7 +582,7 @@ export function BrainConceptsTab(): React.ReactElement {
                   setDetailTarget(null);
                   setDetailData(null);
                 }}
-                title={getString("btn-close")}
+                tooltip={getString("btn-close")}
               >
                 <XIconSvg size={ICON.sm} />
               </Button>
@@ -639,7 +640,7 @@ export function BrainConceptsTab(): React.ReactElement {
             )}
             {detailLoading ? (
               <div className="leadero-brain-concept-center">
-                <div className="leadero-spinner" />
+                <Spinner size={16} />
               </div>
             ) : detailData?.relations?.length > 0 ? (
               <div>

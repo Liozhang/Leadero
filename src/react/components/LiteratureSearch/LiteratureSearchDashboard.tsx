@@ -28,6 +28,8 @@ import {
   AVAILABLE_SOURCES,
   SORT_OPTIONS,
 } from "./types";
+import { Spinner } from "../ui/Spinner";
+import { ScrollArea } from "../ui/scroll-area";
 
 export function LiteratureSearchDashboard(): React.ReactElement {
   const confirm = useConfirm();
@@ -392,7 +394,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
       setImportingIds(new Set());
       importingRef.current = false;
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedIds, results, importResults, toast]);
 
   const selectedCount = selectedIds.size;
@@ -568,11 +570,14 @@ export function LiteratureSearchDashboard(): React.ReactElement {
 
       {/* Search results */}
       {isSearching ? (
-        <EmptyState icon={<div className="leadero-spinner" />} busy />
+        <EmptyState icon={<Spinner size={16} />} busy />
       ) : results.length === 0 && searchPerformed ? (
-        <EmptyState icon={<SearchIcon size={24} />} desc={getString("lit-no-results")} />
+        <EmptyState
+          icon={<SearchIcon size={24} />}
+          desc={getString("lit-no-results")}
+        />
       ) : results.length > 0 ? (
-        <div className="lit-results-list leadero-scroll flex flex-col gap-[var(--space-2)] overflow-y-auto flex-1 pr-[var(--space-1)]">
+        <ScrollArea className="lit-results-list leadero-scroll flex flex-col gap-[var(--space-2)] flex-1 pr-[var(--space-1)]">
           {results.map((article, index) => {
             const key = getKey(article, index);
             const importResult = importResults.get(key);
@@ -640,7 +645,9 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                       {article.jif != null && (
                         <span className="lit-result-if font-[var(--font-weight-medium)]">
                           {getString("lit-if-label")}{" "}
-                          <strong className="text-[color:var(--fill-primary)] font-[var(--font-weight-semibold)]">{article.jif}</strong>
+                          <strong className="text-[color:var(--fill-primary)] font-[var(--font-weight-semibold)]">
+                            {article.jif}
+                          </strong>
                         </span>
                       )}
                       {article.citationCount != null && (
@@ -716,7 +723,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                         <div className="lit-abstract-actions mt-[var(--space-2)]">
                           {isTranslating ? (
                             <span className="lit-translating inline-flex items-center gap-[var(--space-1)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
-                              <span className="leadero-spinner-sm" />{" "}
+                              <Spinner size={12} />{" "}
                               {getString("lit-translating")}
                             </span>
                           ) : (
@@ -770,7 +777,7 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                       <Badge tone="success">{getString("lit-imported")}</Badge>
                     ) : isImporting ? (
                       <Button variant="outline" size="sm" disabled>
-                        <span className="leadero-spinner-sm" />
+                        <Spinner size={12} />
                         {getString("lit-importing")}
                       </Button>
                     ) : (
@@ -786,12 +793,14 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                   </div>
                 </div>
                 {importResult?.error && (
-                  <div className="lit-result-error mt-[var(--space-2)] p-[var(--space-2)] bg-[var(--accent-red-bg)] text-[color:var(--accent-red-strong)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)]">{importResult.error}</div>
+                  <div className="lit-result-error mt-[var(--space-2)] p-[var(--space-2)] bg-[var(--accent-red-bg)] text-[color:var(--accent-red-strong)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)]">
+                    {importResult.error}
+                  </div>
                 )}
               </div>
             );
           })}
-        </div>
+        </ScrollArea>
       ) : !searchPerformed ? (
         <EmptyState desc={getString("lit-initial-hint")} />
       ) : null}

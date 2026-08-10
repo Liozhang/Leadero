@@ -20,6 +20,7 @@ import EmptyState from "../ui/EmptyState";
 import ErrorBanner from "../ui/ErrorBanner";
 import { Badge } from "../ui/Badge";
 import type { TrackedItem } from "../../../types/tracking";
+import { Spinner } from "../ui/Spinner";
 
 interface Props {
   targetId: string;
@@ -179,7 +180,7 @@ export const TargetDetail: React.FC<Props> = ({
           </Button>
         </div>
         <EmptyState
-          icon={<div className="leadero-spinner" />}
+          icon={<Spinner size={16} />}
           busy
           title={getString("common-loading")}
         />
@@ -226,7 +227,7 @@ export const TargetDetail: React.FC<Props> = ({
             size="sm"
             onClick={handleCheckNow}
             disabled={checking}
-            title={getString("tracking-check-now")}
+            tooltip={getString("tracking-check-now")}
           >
             ⟳
           </Button>
@@ -276,7 +277,7 @@ export const TargetDetail: React.FC<Props> = ({
                   size="sm"
                   className="tracking-url-link"
                   onClick={handleOpenUrl}
-                  title={target.lastSeenUrl}
+                  tooltip={target.lastSeenUrl}
                 >
                   {target.lastSeenUrl}
                 </Button>

@@ -21,6 +21,7 @@ import { Badge } from "../ui/Badge";
 import EmptyState from "../ui/EmptyState";
 import { TintedIcon } from "../ui/TintedIcon";
 import type { EnrichedTrackedItem } from "../../../types/tracking";
+import { Spinner } from "../ui/Spinner";
 
 interface Props {
   targets: EnrichedTrackedItem[];
@@ -122,7 +123,7 @@ export const TargetList: React.FC<Props> = ({
             variant="outline"
             size="default"
             onClick={onRefresh}
-            title={getString("btn-refresh")}
+            tooltip={getString("btn-refresh")}
             ariaLabel={getString("btn-refresh")}
           >
             <Icon name="refresh" />
@@ -140,7 +141,7 @@ export const TargetList: React.FC<Props> = ({
       <div className="tracking-content-area">
         {loading ? (
           <EmptyState
-            icon={<div className="leadero-spinner" />}
+            icon={<Spinner size={16} />}
             busy
             title={getString("common-loading")}
           />
@@ -203,7 +204,7 @@ export const TargetList: React.FC<Props> = ({
                       <Button
                         variant="ghost"
                         size="sm"
-                        title={
+                        tooltip={
                           !isActive
                             ? getString("tracking-resume")
                             : getString("action-pause")
@@ -225,7 +226,7 @@ export const TargetList: React.FC<Props> = ({
                       <Button
                         variant="ghost"
                         size="sm"
-                        title={getString("tracking-check-now")}
+                        tooltip={getString("tracking-check-now")}
                         aria-label={getString("tracking-check-now")}
                         onClick={(e) => handleCheckNow(e, t)}
                         disabled={checkingId === String(t.itemId)}

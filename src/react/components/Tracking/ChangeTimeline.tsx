@@ -15,6 +15,7 @@ import Button from '../ui/button';
 import EmptyState from '../ui/EmptyState';
 import ErrorBanner from '../ui/ErrorBanner';
 import type { ItemChangeEvent } from '../../../types/tracking';
+import { Spinner } from "../ui/Spinner";
 
 interface Props {
   targetId: string;
@@ -75,7 +76,7 @@ export const ChangeTimeline: React.FC<Props> = ({ targetId, maxItems = 20 }) => 
 
   if (loading && events.length === 0) {
     return (
-      <EmptyState icon={<div className="leadero-spinner" />} busy title={getString('common-loading')} />
+      <EmptyState icon={<Spinner size={16} />} busy title={getString('common-loading')} />
     );
   }
 
