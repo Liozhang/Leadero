@@ -253,24 +253,6 @@
   color: var(--fill-primary);
 }
 
-/* ── Wizard mining progress ── */
-.leadero-root .discovery-wizard-progress {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-8);
-  text-align: center;
-}
-
-.leadero-root .discovery-wizard-progress-icon.leadero-spinner {
-  width: var(--spinner-size-lg);
-  height: var(--spinner-size-lg);
-  border-width: 3px;
-  animation-duration: 2s;
-  margin-bottom: var(--space-4);
-}
 
 .leadero-root .discovery-wizard-progress-title {
   font-size: var(--text-base);

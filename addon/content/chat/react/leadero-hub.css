@@ -23,10 +23,10 @@
  */
 
 /* ==================== Tab Component (shared base) ==================== */
-/* All Hub tabs now use the shared TabBar component (leadero-shared.css).
+/* All Hub tabs now use the shared TabBar component (ui/tabs.tsx).
    Container class overrides (hub-brain-tabs, hub-search-tabs, etc.) only
    adjust container-level properties (padding, height). Tab active/hover
-   styling comes from the shared .leadero-tabbar--underline selectors. */
+   styling comes from TabBar's inline Tailwind classes (data-[selected]). */
 
 
 /* ==================== Body + Sidebar ==================== */
@@ -112,6 +112,13 @@
   flex-direction: column;
   overflow: hidden;
 }
+/* 非激活 slot 隐藏（keep-alive：DOM 保留但不可见）。
+   用 :not(.is-active) 而非 .hidden class——后者 specificity 低于 .hub-pane-slot 的
+   display:flex。与 BrainPane/FollowingPane 子 slot 的 .hidden 模式不同（那些是
+   纯 div 无 display 冲突），hub-pane-slot 自身有 display:flex 定义。 */
+.leadero-root .hub-pane-slot:not(.is-active) {
+  display: none;
+}
 
 /* 面板切换进场动画（阶段 1 感知提升）。
    动画绑在 .hub-pane-slot 基础类上（而非 .is-active）：keep-alive 模式下 slot
@@ -150,7 +157,7 @@
   border-bottom: 1px solid var(--fill-quarternary);
   background: transparent;
   /* chip 为 nowrap，窄宽度下会溢出；允许横向滚动而非被 pane-slot overflow:hidden 裁切。
-     与 .leadero-tabbar（shared.css）一致的滚动条策略。 */
+     滚动条策略与 TabBar 容器一致。 */
   overflow-x: auto;
   scrollbar-width: thin;
 }
@@ -193,7 +200,7 @@
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 /* 节点名（对齐 mockup 的 node-name） */
@@ -331,37 +338,6 @@
   flex-direction: column;
   gap: var(--space-0-5);
   z-index: var(--z-toolbar);
-}
-
-.leadero-root .hub-graph-zoom-btn {
-  min-width: var(--icon-btn-size);
-  min-height: var(--icon-btn-size);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--icon-btn-radius);
-  background: var(--card-bg);
-  color: var(--fill-secondary);
-  font-size: var(--text-base);
-  cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: color var(--transition-fast), background var(--transition-fast),
-    opacity var(--transition-fast);
-}
-
-.leadero-root .hub-graph-zoom-btn:hover {
-  color: var(--fill-primary);
-  background: var(--fill-quinary);
-}
-
-.leadero-root .hub-graph-zoom-btn:active {
-  background: var(--fill-quarternary);
-}
-
-.leadero-root .hub-graph-zoom-btn:disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
 }
 
 /* Tooltip：绝对定位浮层（位置由 Canvas tooltipPos 内联驱动） */
@@ -539,17 +515,6 @@
   padding: var(--space-4) var(--page-content-padding);
 }
 
-/* Empty state 在 Hub 里需撑满 hub-research-pane 才能垂直居中
- *（独立窗口由 research-dash-content 的 flex:1 + EmptyState 的 justify-content:center 处理）。
- * 补齐水平 padding 与 MethodSelector/Report 一致。 */
-.leadero-root .hub-research-pane .leadero-empty {
-  flex: 1;
-  padding: var(--space-4) var(--page-content-padding);
-}
-
-/* 通知横幅：改用通用 Banner 组件（leadero-shared.css 的 .leadero-banner-*），
- * 支持 success/error/info 三态。原 hub-research-notification-* 样式已移除。 */
-
 /* 任务列表容器：flex:1 + overflow，sb-list 已给基础 padding，
    此处补 flex/overflow 让列表可滚动。TaskCard 自带 research-dash-task 样式。 */
 .leadero-root .hub-research-tasks {
@@ -559,6 +524,19 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+/* 启动中占位：刚 start、session 尚未持久化时显示 spinner + 提示语。
+ * 居中列布局，与 EmptyState 的视觉重心一致。 */
+.leadero-root .hub-research-starting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.leadero-root .hub-research-starting-text {
+  color: var(--fill-tertiary);
 }
 
 /*
@@ -719,7 +697,7 @@
 }
 
 /* Hub 内 UsageDashboard 的 sub-tab 统一为下划线式（TabBar underline variant）。
-   水平 padding 由 .leadero-tabbar--underline（shared.css）提供，此处不重复声明。 */
+   水平 padding 由 TabBar 内联 Tailwind 类（px-3）提供。 */
 .leadero-root .hub-stats-pane .usage-dashboard-tabs {
   flex-shrink: 0;
 }
@@ -753,22 +731,20 @@
 }
 
 /* Following sub-tabs (Domain/Item)：TabBar underline variant。
-   水平 padding 由 .leadero-tabbar--underline 提供，此处不重复声明。 */
+   水平 padding 由 TabBar 内联 Tailwind 类（px-3）提供。 */
 .leadero-root .hub-following-tabs {
   flex-shrink: 0;
 }
 
 /* Tab content sections：both flex:1 to fill remaining space, display toggled via .hidden */
-.leadero-root .hub-following-domain-section,
-.leadero-root .hub-following-tracking-section {
+.leadero-root .hub-following-domain-section {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
-.leadero-root .hub-following-domain-section.hidden,
-.leadero-root .hub-following-tracking-section.hidden {
+.leadero-root .hub-following-domain-section.hidden {
   display: none;
 }
 
@@ -1087,7 +1063,7 @@
 }
 
 /* Search sub-tabs：TabBar underline variant。
-   水平 padding 由 .leadero-tabbar--underline 提供，此处不重复声明。 */
+   水平 padding 由 TabBar 内联 Tailwind 类（px-3）提供。 */
 .leadero-root .hub-search-tabs {
   flex-shrink: 0;
 }
@@ -1170,13 +1146,6 @@
   padding: 0;
   flex: 1;
   min-width: 0;
-}
-
-/* Brain tab icons — size via container since TabBar renders .leadero-tab */
-.leadero-root .hub-brain-tabs .leadero-tab svg {
-  width: var(--icon-base);
-  height: var(--icon-base);
-  flex-shrink: 0;
 }
 
 .leadero-root .hub-brain-content {
@@ -1301,16 +1270,6 @@
 .leadero-root .hub-brain-content .leadero-brain-lens-content {
   flex: none;
   overflow: visible;
-}
-
-.leadero-root .hub-brain-tabs-extraction-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--leadero-brand);
-  flex-shrink: 0;
-  white-space: nowrap;
 }
 
 /* ==================== Responsive ==================== */
@@ -1531,13 +1490,6 @@
   border-color: transparent;
   font-weight: var(--font-weight-semibold);
 }
-.leadero-root .hub-graph-filter-chip-dot {
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--chip-dot);
-}
 
 /* keyword 输入框：padding/border/border-radius/outline/focus 由 shadcn Input 内置 */
 .leadero-root .hub-graph-filter-keyword {
@@ -1615,10 +1567,10 @@
 }
 /* Slider keyboard focus — thumb enlarges for visibility */
 .leadero-root .hub-graph-filter-slider-wrap input[type="range"]:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 3px var(--leadero-brand-bg);
+  box-shadow: var(--focus-ring-brand);
 }
 .leadero-root .hub-graph-filter-slider-wrap input[type="range"]:focus-visible::-moz-range-thumb {
-  box-shadow: 0 0 0 3px var(--leadero-brand-bg);
+  box-shadow: var(--focus-ring-brand);
 }
 
 /* footer：Reset + 计数 */
@@ -1674,12 +1626,12 @@
 
 .leadero-root .hub-settings-search:focus-within {
   border-color: var(--leadero-brand);
-  box-shadow: 0 0 0 3px var(--leadero-brand-bg);
+  box-shadow: var(--focus-ring-brand);
 }
 
 .leadero-root .hub-settings-search.has-input {
   border-color: var(--leadero-brand);
-  box-shadow: 0 0 0 3px var(--leadero-brand-bg);
+  box-shadow: var(--focus-ring-brand);
 }
 
 .leadero-root .hub-settings-search-icon {
@@ -2008,6 +1960,22 @@
   color: var(--fill-secondary);
 }
 
+/* 多列单元格：CustomTrackers 等一行多字段场景，用 <label class="hub-settings-form-cell">
+ * 包裹字段（label 嵌 input 合法且可点击聚焦）。flex:1 等分宽，--wide 变体 flex:2
+ * 给 url/selector 等长字段两倍宽。取代旧的内联 style={{ flex: 2 }}。 */
+.leadero-root .hub-settings-form-cell {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+}
+.leadero-root .hub-settings-form-cell--wide {
+  flex: 2;
+}
+
 /* padding/border/border-radius/outline/focus/background 由 shadcn 组件内置 */
 .leadero-root .hub-settings-form-input,
 .leadero-root .hub-settings-form-select {
@@ -2195,7 +2163,7 @@
   right: 32px;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 1;
+  z-index: var(--z-base);
   background: var(--hub-bg-elev);
   border-color: transparent;
 }
@@ -2205,7 +2173,7 @@
   right: 64px;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 1;
+  z-index: var(--z-base);
   display: inline-flex;
   align-items: center;
   gap: var(--space-0-5);
@@ -2236,7 +2204,7 @@
   background: var(--accent-yellow-bg);
   color: var(--accent-yellow-text);
   border-radius: 2px;
-  padding: 0 2px;
+  padding: 0 var(--space-0-5);
 }
 
 /* ============================================================
@@ -2306,31 +2274,15 @@
   padding: var(--space-1) 0;
 }
 
-.leadero-root .hub-provider-apikey-label {
-  font-size: var(--text-xs);
-  color: var(--fill-tertiary);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
-  width: 80px;
-  flex-shrink: 0;
-}
-
 .leadero-root .hub-provider-apikey-row .hub-settings-form-input {
   flex: 1;
-}
-
-.leadero-root .hub-provider-oauth-hint {
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  font-style: italic;
-  padding-left: 92px; /* 对齐到 input 起点（label width + gap） */
 }
 
 /* ---- Model 列表（点击整行进详情） ---- */
 .leadero-root .hub-model-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   margin-top: var(--space-1);
 }
 
@@ -2391,7 +2343,6 @@
    Hub Settings Part B1: section 辅助样式
    - .hub-settings-restart-hint / .hub-settings-hint：信息提示行
    - .hub-settings-actions：action 按钮行
-   - .hub-settings-action-btn：通用按钮（danger 变体）
    - .hub-settings-form-desc：字段描述（label 下方次要文本）
    - .hub-settings-form-textarea：多行文本
    - .hub-institutional-row：institutional 单行（字段 + 登录按钮）
@@ -2869,7 +2820,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  gap: 1px;
+  gap: var(--space-px);
   background: var(--fill-quaternary);
 }
 .leadero-root .hub-workspace-left {
@@ -3034,19 +2985,6 @@
   border-radius: var(--radius-sm);
   color: var(--fill-primary);
   font-variant-numeric: tabular-nums;
-}
-.leadero-root .hub-dashboard-open-item {
-  align-self: flex-start;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--accent-blue);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--accent-blue);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-.leadero-root .hub-dashboard-open-item:hover {
-  background: var(--accent-blue-bg);
 }
 .leadero-root .hub-dashboard-gap-stats {
   font-size: var(--text-sm);

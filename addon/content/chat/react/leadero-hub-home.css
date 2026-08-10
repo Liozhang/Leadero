@@ -253,7 +253,7 @@
 }
 .leadero-root .hub-home-insight-hero-value {
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: var(--text-3xl);
   font-weight: var(--font-weight-bold);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);

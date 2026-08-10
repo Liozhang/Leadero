@@ -5,6 +5,7 @@
 import type { RecommendedPaper } from '../../../core/crosslink/PaperRecommendService';
 import { sendToBackend } from '../../utils/bridge';
 import { getString } from '../../utils/locale';
+import { Badge } from '../ui/Badge';
 
 interface RecommendItemProps {
   paper: RecommendedPaper;
@@ -33,7 +34,7 @@ export function RecommendItem({ paper }: RecommendItemProps) {
         {paper.authors && <span className="recommend-item-authors">{paper.authors}</span>}
         {paper.year && <span className="recommend-item-year">{paper.year}</span>}
         {paper.inLibrary && paper.itemId && (
-          <span className="leadero-badge leadero-badge--green">{getString('recommend-item-in-library')}</span>
+          <Badge tone="success">{getString('recommend-item-in-library')}</Badge>
         )}
         {paper.doi && (
           <span className="recommend-item-doi" title={paper.doi}>{getString('common-doi')}</span>

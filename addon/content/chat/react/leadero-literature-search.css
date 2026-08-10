@@ -89,10 +89,3 @@
 }
 
 /* ==================== Empty States ==================== */
-
-/* EmptyState uses .leadero-empty (defined in leadero-shared.css).
- * Dashboard is a flex column, so empty states need flex:1 to center
- * vertically in the remaining viewport. */
-.leadero-root .literature-search-dashboard .leadero-empty {
-  flex: 1;
-}

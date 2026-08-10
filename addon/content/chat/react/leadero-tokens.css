@@ -73,6 +73,7 @@
   --text-lg:  16px;   /* subheadings (Zotero: $font-size-h2) */
   --text-xl:  20px;   /* headings (Zotero: $font-size-h1) */
   --text-2xl: 28px;   /* display numbers (StatCard large values) */
+  --text-3xl: 40px;   /* hero numbers (Home insight hero value) */
 
   /* ── Radius: unified scale ── */
   --radius-xs: 3px;
@@ -162,10 +163,6 @@
   --stroke-thin: 1px;         /* node outlines, hairline borders */
   --stroke-edge: 2px;         /* legend swatches, slider thumb borders */
   --stroke-label: 3px;        /* text halo (paint-order stroke) */
-
-  /* ── Responsive breakpoints ── */
-  --breakpoint-tablet: 768px;
-  --breakpoint-desktop: 1024px;
 
   /* ── Font-weight ── */
   --font-weight-regular: 400;
@@ -418,7 +415,6 @@
 
   /* ── Spinner ── */
   --spinner-size: var(--icon-md);
-  --spinner-size-lg: 32px;
   --spinner-border: var(--fill-quinary);
   --spinner-top: var(--accent-blue);
 
@@ -476,6 +472,7 @@
   /* ── Focus rings ── */
   --focus-ring: 0 0 0 1.5px var(--accent-blue), 0 0 0 3px var(--accent-blue-bg);
   --focus-ring-subtle: 0 0 0 2px var(--accent-blue-ring);
+  --focus-ring-brand: 0 0 0 3px var(--leadero-brand-bg);
 
   /* ── Message bubbles ── */
   --bubble-bg: color-mix(in srgb, var(--fill-senary) 40%, transparent);
@@ -531,7 +528,7 @@
   /* ── Page content padding ──
    * pane 级水平间距的唯一来源。铁律（check-css 检查项）：
    *   1. pane 级水平 padding 只能用 --page-content-padding，禁止裸用 --space-5/--space-6。
-   *   2. sub-tab 行的水平 padding 由 .leadero-tabbar--underline（shared.css）提供，
+   *   2. sub-tab 行的水平 padding 由 TabBar 内联 Tailwind 类提供，
    *      各 pane 容器类（hub-search-tabs 等）禁止重复声明。
    *   3. 可读内容限宽用下面的 --readable-max-width（双档），禁止硬编码 720/780/800。 */
   --page-content-padding: var(--space-6);  /* 页面/pane 内容区统一间距 */

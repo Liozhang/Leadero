@@ -358,7 +358,7 @@
 
 /* ── Report Tab Bar ── */
 /* Report tabs now use TabBar underline variant. Only container-level
-   margin override needed; tab styling comes from shared .leadero-tabbar--underline. */
+   margin override needed; tab styling comes from TabBar's inline Tailwind classes. */
 .leadero-root .research-dash-report-tabs {
   margin-bottom: var(--space-4);
 }
