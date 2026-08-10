@@ -1,36 +1,10 @@
 import { config } from "../package.json";
-<<<<<<< HEAD
-import { ColumnOptions, DialogHelper } from "zotero-plugin-toolkit";
 import hooks from "./hooks";
-import { createZToolkit } from "./utils/ztoolkit";
-=======
-import hooks from "./hooks";
->>>>>>> feat/baseui-reui-tailwind-migration
 
 class Addon {
   public data: {
     alive: boolean;
     config: typeof config;
-<<<<<<< HEAD
-    // Env type, see build.js
-    env: "development" | "production";
-    ztoolkit: ZToolkit;
-    locale?: {
-      current: any;
-    };
-    prefs?: {
-      window: Window;
-      columns: Array<ColumnOptions>;
-      rows: Array<{ [dataKey: string]: string }>;
-    };
-    dialog?: DialogHelper;
-  };
-  // Lifecycle hooks
-  public hooks: typeof hooks;
-  // APIs
-  public api: object;
-
-=======
     env: "development" | "production";
     initialized?: boolean;
     locale?: {
@@ -118,17 +92,12 @@ class Addon {
     parseItemPdfToMarkdown: (itemId: number, options?: any) => Promise<any>;
   };
 
->>>>>>> feat/baseui-reui-tailwind-migration
   constructor() {
     this.data = {
       alive: true,
       config,
       env: __env__,
-<<<<<<< HEAD
-      ztoolkit: createZToolkit(),
-=======
       initialized: false,
->>>>>>> feat/baseui-reui-tailwind-migration
     };
     this.hooks = hooks;
     this.api = {};
