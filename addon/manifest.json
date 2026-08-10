@@ -6,25 +6,15 @@
   "homepage_url": "__homepage__",
   "author": "__author__",
   "icons": {
-<<<<<<< HEAD
-    "48": "content/icons/favicon@0.5x.png",
-    "96": "content/icons/favicon.png"
-=======
     "48": "content/icons/icon.svg",
     "96": "content/icons/icon.svg"
->>>>>>> feat/baseui-reui-tailwind-migration
   },
   "applications": {
     "zotero": {
       "id": "__addonID__",
       "update_url": "__updateURL__",
-<<<<<<< HEAD
-      "strict_min_version": "6.999",
-      "strict_max_version": "7.*"
-=======
       "strict_min_version": "9.0",
       "strict_max_version": "10.*"
->>>>>>> feat/baseui-reui-tailwind-migration
     }
   }
 }

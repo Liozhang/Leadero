@@ -1,8 +1,3 @@
-<<<<<<< HEAD
-/* eslint-disable no-undef */
-pref("enable", true);
-pref("input", "This is input");
-=======
 // Unified model/provider config (JSON, managed by ConfigManager)
 pref("ai.providers", "{}");
 pref("ai.models", "{}");
@@ -252,4 +247,3 @@ pref("pdfDownload.publisherRateLimitMs", 2000);
 pref("institutional.webvpn.school", "");
 pref("institutional.carsi.idp", "");
 pref("institutional.ezproxy.url", "");
->>>>>>> feat/baseui-reui-tailwind-migration

@@ -1,26 +1,3 @@
-<<<<<<< HEAD
-/* eslint-disable no-undef */
-
-/**
- * Most of this code is from Zotero team's official Make It Red example[1]
- * or the Zotero 7 documentation[2].
- * [1] https://github.com/zotero/make-it-red
- * [2] https://www.zotero.org/support/dev/zotero_7_for_developers
- */
-
-var chromeHandle;
-
-function install(data, reason) {}
-
-async function startup({ id, version, resourceURI, rootURI }, reason) {
-  await Zotero.initializationPromise;
-
-  // String 'rootURI' introduced in Zotero 7
-  if (!rootURI) {
-    rootURI = resourceURI.spec;
-  }
-
-=======
 /* eslint-disable */
 var chromeHandle;
 
@@ -28,7 +5,6 @@ function install(data, reason) {
 }
 
 async function startup({ id, version, resourceURI, rootURI }, reason) {
->>>>>>> feat/baseui-reui-tailwind-migration
   var aomStartup = Components.classes[
     "@mozilla.org/addons/addon-manager-startup;1"
   ].getService(Components.interfaces.amIAddonManagerStartup);
@@ -37,39 +13,13 @@ async function startup({ id, version, resourceURI, rootURI }, reason) {
     ["content", "__addonRef__", rootURI + "content/"],
   ]);
 
-<<<<<<< HEAD
-  /**
-   * Global variables for plugin code.
-   * The `_globalThis` is the global root variable of the plugin sandbox environment
-   * and all child variables assigned to it is globally accessible.
-   * See `src/index.ts` for details.
-   */
-  const ctx = {
-    rootURI,
-  };
-=======
   const ctx = { rootURI };
->>>>>>> feat/baseui-reui-tailwind-migration
   ctx._globalThis = ctx;
 
   Services.scriptloader.loadSubScript(
     `${rootURI}/content/scripts/__addonRef__.js`,
     ctx,
   );
-<<<<<<< HEAD
-  Zotero.__addonInstance__.hooks.onStartup();
-}
-
-async function onMainWindowLoad({ window }, reason) {
-  Zotero.__addonInstance__?.hooks.onMainWindowLoad(window);
-}
-
-async function onMainWindowUnload({ window }, reason) {
-  Zotero.__addonInstance__?.hooks.onMainWindowUnload(window);
-}
-
-function shutdown({ id, version, resourceURI, rootURI }, reason) {
-=======
   await Zotero.__addonInstance__.hooks.onStartup();
 }
 
@@ -82,27 +32,11 @@ async function onMainWindowUnload({ window }, reason) {
 }
 
 async function shutdown({ id, version, resourceURI, rootURI }, reason) {
->>>>>>> feat/baseui-reui-tailwind-migration
   if (reason === APP_SHUTDOWN) {
     return;
   }
 
-<<<<<<< HEAD
-  if (typeof Zotero === "undefined") {
-    Zotero = Components.classes["@zotero.org/Zotero;1"].getService(
-      Components.interfaces.nsISupports,
-    ).wrappedJSObject;
-  }
-  Zotero.__addonInstance__?.hooks.onShutdown();
-
-  Cc["@mozilla.org/intl/stringbundle;1"]
-    .getService(Components.interfaces.nsIStringBundleService)
-    .flushBundles();
-
-  Cu.unload(`${rootURI}/content/scripts/__addonRef__.js`);
-=======
   await Zotero.__addonInstance__?.hooks.onShutdown();
->>>>>>> feat/baseui-reui-tailwind-migration
 
   if (chromeHandle) {
     chromeHandle.destruct();
@@ -110,9 +44,6 @@ async function shutdown({ id, version, resourceURI, rootURI }, reason) {
   }
 }
 
-<<<<<<< HEAD
-function uninstall(data, reason) {}
-=======
 async function uninstall(data, reason) {
   // Ask the user whether to remove all Leadero data before cleanup. Runs in the
   // chrome context where Services.prompt and Zotero.DB are available.
@@ -168,4 +99,3 @@ async function uninstall(data, reason) {
     Zotero.logError("[Leadero] Uninstall cleanup failed: " + e);
   }
 }
->>>>>>> feat/baseui-reui-tailwind-migration
