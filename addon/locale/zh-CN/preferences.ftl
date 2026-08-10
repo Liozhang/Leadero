@@ -1,10 +1,3 @@
-<<<<<<< HEAD
-pref-title = 插件模板设置示例
-pref-enable =
-    .label = 开启
-pref-input = 输入
-pref-help = { $name } Build { $version } { $time }
-=======
 pref-title = Leadero 设置
 pref-help = 构建于 { $time }
 
@@ -769,4 +762,3 @@ pref-security-auto-approve-label = 自动审批只读操作
 pref-security-remote-exec-label = 启用远程执行
 pref-security-codeexec-whitelist-label = 代码执行白名单
 pref-security-codeexec-whitelist-placeholder = [{"pattern": "*.pdf"}, {"pattern": "*.txt"}]
->>>>>>> feat/baseui-reui-tailwind-migration

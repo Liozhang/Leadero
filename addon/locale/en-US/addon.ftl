@@ -1,16 +1,3 @@
-<<<<<<< HEAD
-startup-begin = Addon is loading
-startup-finish = Addon is ready
-menuitem-label = Addon Template: Helper Examples
-menupopup-label = Addon Template: Menupopup
-menuitem-submenulabel = Addon Template
-menuitem-filemenulabel = Addon Template: File Menuitem
-prefs-title = Template
-prefs-table-title = Title
-prefs-table-detail = Detail
-tabpanel-lib-tab-label = Lib Tab
-tabpanel-reader-tab-label = Reader Tab
-=======
 ## [Auto-merged] Common keys consolidated from module-specific duplicates.
 ## Source: tmp/merge-map.py. Do not re-split unless adding language that needs context-specific override.
 
@@ -3197,4 +3184,3 @@ hub-settings-tab-security-shortcuts = Security & Shortcuts
 
 # === Hub Settings B4 ===
 hub-settings-section-about = About
->>>>>>> feat/baseui-reui-tailwind-migration

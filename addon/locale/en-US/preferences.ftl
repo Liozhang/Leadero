@@ -1,10 +1,3 @@
-<<<<<<< HEAD
-pref-title = Addon Template Example
-pref-enable =
-    .label = Enable
-pref-input = Input
-pref-help = { $name } Build { $version } { $time }
-=======
 pref-title = Leadero Settings
 pref-help = Built on { $time }
 
@@ -769,4 +762,3 @@ pref-security-auto-approve-label = Auto-approve read-only operations
 pref-security-remote-exec-label = Enable remote execution
 pref-security-codeexec-whitelist-label = Code execution whitelist
 pref-security-codeexec-whitelist-placeholder = [{"pattern": "*.pdf"}, {"pattern": "*.txt"}]
->>>>>>> feat/baseui-reui-tailwind-migration

@@ -1,16 +1,3 @@
-<<<<<<< HEAD
-startup-begin = 插件加载中
-startup-finish = 插件已就绪
-menuitem-label = 插件模板: 帮助工具样例
-menupopup-label = 插件模板: 弹出菜单
-menuitem-submenulabel = 插件模板：子菜单
-menuitem-filemenulabel = 插件模板: 文件菜单
-prefs-title = 插件模板
-prefs-table-title = 标题
-prefs-table-detail = 详情
-tabpanel-lib-tab-label = 库标签
-tabpanel-reader-tab-label = 阅读器标签
-=======
 ## [Auto-merged] Common keys consolidated from module-specific duplicates.
 ## Source: tmp/merge-map.py. Do not re-split unless adding language that needs context-specific override.
 
@@ -3177,4 +3164,3 @@ hub-settings-tab-security-shortcuts = 安全与快捷键
 
 # === Hub Settings B4 ===
 hub-settings-section-about = 关于
->>>>>>> feat/baseui-reui-tailwind-migration
