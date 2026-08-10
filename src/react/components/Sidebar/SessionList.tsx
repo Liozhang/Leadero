@@ -12,6 +12,7 @@ import type { ChatSession, SessionGroupBy } from "../../../types/chat";
 import { SessionItem } from "./SessionItem";
 import { SessionGroupHeader } from "./SessionGroupHeader";
 import { getString } from "../../utils/locale";
+import { ScrollArea } from "../ui/scroll-area";
 
 interface SessionGroup {
   label: string;
@@ -60,9 +61,7 @@ function SkeletonRow({ index }: { index: number }) {
     <div className="session-item session-dimmed">
       <span
         className="session-title skeleton-title"
-        style={{
-          width: `${60 + (index % 3) * 15}%`,
-        }}
+        data-variant={index % 3}
       >
         {getString("common-loading")}
       </span>
@@ -119,8 +118,7 @@ const VirtualizedSessionRow = React.memo(function VirtualizedSessionRow({
 }) {
   return (
     <div
-      className={isDeleting ? "session-dimmed" : undefined}
-      style={{ position: "relative" }}
+      className={`session-virtual-row${isDeleting ? " session-dimmed" : ""}`}
     >
       <SessionItem
         session={session}
@@ -135,10 +133,7 @@ const VirtualizedSessionRow = React.memo(function VirtualizedSessionRow({
         onBatchSelect={onBatchSelect}
       />
       {operationHint && (
-        <div
-          className="session-operation-hint"
-          style={{ position: "absolute", left: 0, right: 0, top: "100%" }}
-        >
+        <div className="session-operation-hint">
           ...
         </div>
       )}
@@ -299,11 +294,11 @@ export function SessionList({
   // Show skeleton rows during initial load
   if (loading) {
     return (
-      <div className="sidebar-sessions leadero-scroll">
+      <ScrollArea className="sidebar-sessions leadero-scroll">
         {Array.from({ length: 6 }, (_, i) => (
           <SkeletonRow key={i} index={i} />
         ))}
-      </div>
+      </ScrollArea>
     );
   }
 

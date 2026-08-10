@@ -17,14 +17,6 @@
  *   .semantic-options-row/-spacer, .semantic-limit-input, .semantic-empty-hint,
  *   plus the orphan @media(max-width:640px) block.
  *
- * Residual below: the pill-variant active-tab brand-color override, which is a
- * descendant selector targeting the shared TabBar component's .leadero-tab.active
- * (style cannot move inline because the active class is owned by TabBar).
+ *   pill-variant active-tab brand-color override 已移除——TabBar 的 pill
+ *   variant 现在内置品牌红 active 样式（tabs.tsx data-[selected]）。
  */
-
-/* pill variant 默认 active 是 material-sidepane 底；语义搜索模式切换统一品牌红 */
-.leadero-root .semantic-mode-segmented .leadero-tab.active {
-  background: var(--leadero-brand-bg);
-  color: var(--leadero-brand);
-  font-weight: var(--font-weight-semibold);
-}

@@ -5,6 +5,9 @@
  * （variant/activeId/onChange/tabs/trailing），消费端零改动。内部用
  * Base UI Tabs，自动获得 WAI-ARIA tabs 模式 + roving tabindex + 方向键导航。
  *
+ * 激活模式：Base UI TabsList 默认 activateOnFocus=false（manual activation）。
+ * 方向键移动焦点但不激活，需 Enter/Space 才切换 tab。
+ *
  * 由原 Tab.tsx 迁移而来（已在 Base UI Tabs 之上，仅移动文件到小写命名）。
  * 导出保留 TabBar/TabConfig 别名以兼容现有 import。
  *
@@ -40,14 +43,8 @@ interface TabBarProps {
   activeId: string;
   /** Tab configs in display order. */
   tabs: TabConfig[];
-  /** Called when user selects a tab (click or keyboard nav in automatic mode). */
+  /** Called when user selects a tab (click or Enter/Space on a focused tab). */
   onChange: (id: string) => void;
-  /**
-   * Activation mode (WAI-ARIA tabs pattern):
-   *   - 'automatic' (default): arrow keys move focus AND immediately activate.
-   *   - 'manual': arrow keys move focus only; Enter/Space activates.
-   */
-  activationMode?: "automatic" | "manual";
   /** Optional aria-label for the tablist. */
   ariaLabel?: string;
   /** Base id for generating tab element ids. Required for aria-controls. */
@@ -60,7 +57,8 @@ interface TabBarProps {
 
 /**
  * TabBar — renders a role=tablist with full keyboard navigation.
- * 基于 Base UI Tabs，automatic activation + ArrowLeft/Right/Home/End 导航。
+ * 基于 Base UI Tabs，manual activation（方向键移动焦点，Enter/Space 激活）
+ * + ArrowLeft/Right/Home/End 导航 + roving tabindex。
  */
 function TabBar({
   variant = "underline",
@@ -94,7 +92,7 @@ function TabBar({
     solid:
       "inline-flex items-center gap-1.5 rounded-t-md px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary disabled:pointer-events-none disabled:opacity-50 data-[selected]:bg-primary data-[selected]:text-primary-foreground",
     pill:
-      "inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50 data-[selected]:bg-background data-[selected]:text-foreground data-[selected]:shadow-sm",
+      "inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50 data-[selected]:bg-[var(--leadero-brand-bg)] data-[selected]:text-[var(--leadero-brand)] data-[selected]:font-semibold data-[selected]:shadow-sm",
   }[variant];
 
   return (
@@ -122,7 +120,7 @@ function TabBar({
               aria-controls={tab.controlsId}
               id={tablistId ? `${tablistId}-${tab.id}` : undefined}
             >
-              {Icon && <Icon />}
+              {Icon && <Icon className="size-[var(--icon-base)] shrink-0" />}
               {tab.label}
             </TabsPrimitive.Tab>
           );

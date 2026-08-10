@@ -252,7 +252,7 @@ export default function UnifiedGraphCanvas({
           variant="ghost"
           size="icon"
           aria-label={getString("hub-graph-zoom-in")}
-          title={getString("hub-graph-zoom-in")}
+          tooltip={getString("hub-graph-zoom-in")}
           disabled={transform.k >= MAX_ZOOM - 0.01}
           onClick={() => zoomBy(1.2)}
         >
@@ -262,7 +262,7 @@ export default function UnifiedGraphCanvas({
           variant="ghost"
           size="icon"
           aria-label={getString("hub-graph-zoom-out")}
-          title={getString("hub-graph-zoom-out")}
+          tooltip={getString("hub-graph-zoom-out")}
           disabled={transform.k <= MIN_ZOOM + 0.01}
           onClick={() => zoomBy(1 / 1.2)}
         >
@@ -272,7 +272,7 @@ export default function UnifiedGraphCanvas({
           variant="ghost"
           size="icon"
           aria-label={getString("hub-graph-zoom-reset")}
-          title={getString("hub-graph-zoom-reset")}
+          tooltip={getString("hub-graph-zoom-reset")}
           disabled={
             Math.abs(transform.k - 1) < 0.01 &&
             transform.x === 0 &&

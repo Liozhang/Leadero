@@ -92,7 +92,7 @@ export function ConfirmButton({
       variant={mappedVariant}
       size={sizeMap[size]}
       className={className ? `${className}${successClass}` : (successClass.trim() || undefined)}
-      title={title}
+      tooltip={title}
       icon={iconEl}
       disabled={disabled}
       onClick={handleClick}

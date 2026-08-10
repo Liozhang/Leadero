@@ -26,6 +26,7 @@ import { getStore } from "../../store";
 import { getString } from "../../utils/locale";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
 import Button from "../ui/button";
+import { ScrollArea } from "../ui/scroll-area";
 
 import Header from "../Header";
 import HomePage from "../HomePage";
@@ -194,25 +195,13 @@ export function ChatPane({
             <div className="leadero-homepage">
               <div className="leadero-homepage-scroll scrollbar">
                 <div className="leadero-homepage-spacer" />
-                <div
-                  className="leadero-greeting"
-                  style={{ color: "var(--fill-tertiary)" }}
-                >
+                <div className="leadero-greeting text-[color:var(--fill-tertiary)]">
                   {getString("common-loading")}
                 </div>
                 <div className="p-[var(--space-3)] flex flex-col gap-[var(--space-2)]">
-                  <div
-                    className="leadero-shimmer-line"
-                    style={{ width: "80%" }}
-                  />
-                  <div
-                    className="leadero-shimmer-line"
-                    style={{ width: "60%" }}
-                  />
-                  <div
-                    className="leadero-shimmer-line"
-                    style={{ width: "70%" }}
-                  />
+                  <div className="leadero-shimmer-line w-80" />
+                  <div className="leadero-shimmer-line short" />
+                  <div className="leadero-shimmer-line w-70" />
                 </div>
               </div>
             </div>
@@ -331,11 +320,11 @@ export function ChatPane({
           <div className="leadero-action-panel-header">
             {getString("action-panel-title")}
           </div>
-          <div className="leadero-action-panel-body leadero-scroll">
+          <ScrollArea className="leadero-action-panel-body leadero-scroll">
             <OverlayCards />
             <SessionOutputSection sessionId={sm.activeSession} />
             <BackgroundTasksSection />
-          </div>
+          </ScrollArea>
         </aside>
       )}
     </div>

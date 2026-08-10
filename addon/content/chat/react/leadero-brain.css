@@ -511,16 +511,10 @@
 }
 
 /* lens aggregates 现使用共享 TabBar (variant="pill")。
-   容器外壳由 .leadero-tabbar--pill 提供，此处仅保留下边距。 */
+   容器外壳由 .leadero-tabbar--pill 提供，此处仅保留下边距。
+   pill active 品牌红由 TabBar 内置（tabs.tsx data-[selected]）。 */
 .leadero-root .lens-aggregates-bar {
   padding-bottom: var(--space-3);
-}
-
-/* pill variant 默认 active 是 material-sidepane 底；lens 聚合切换统一品牌红 */
-.leadero-root .lens-aggregates-bar .leadero-tab.active {
-  background: var(--leadero-brand-bg);
-  color: var(--leadero-brand);
-  font-weight: var(--font-weight-semibold);
 }
 
 .leadero-root .lens-contradiction-list {

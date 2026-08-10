@@ -44,6 +44,7 @@ import { SessionList } from "./SessionList";
 import { SessionSearch } from "./SessionSearch";
 import { useSessionActions } from "./useSessionActions";
 import { useBatchOperations } from "./useBatchOperations";
+import { Avatar, AvatarFallback } from "../ui/avatar";
 
 export interface SessionPaneProps {
   location?: "library" | "reader";
@@ -129,7 +130,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
       }
     }
     load();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setSessions, setHasMoreSessions, setSessionsOffset, addToast]);
 
   // Load the next page of sessions (appends to the atom). Guarded against
@@ -275,7 +276,15 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
                 ? { opacity: 0.6, pointerEvents: "none" }
                 : undefined
             }
-            onClick={() => setSoulDropdownOpen(!soulDropdownOpen)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+            onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.currentTarget.click();
+              }
+            }}
           >
             <span className="soul-select-label">
               {getString("sidebar-agent-label")}
@@ -292,7 +301,15 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
                 <div
                   key={agent.id}
                   className={`soul-select-option ${agent.soulId === activeSoulId ? "selected" : ""}`}
-                  onClick={() => sessionActions.handleAgentSelect(agent.soulId)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+                  onClick={() => sessionActions.handleAgentSelect(agent.soulId)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      e.currentTarget.click();
+                    }
+                  }}
                 >
                   <span className="soul-option-name">
                     {getSoulName(agent.soulId || agent.id, agent.name)}
@@ -335,7 +352,15 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
                     ? "none"
                     : "date";
               setGroupBy(next);
-            }} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+            }}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.currentTarget.click();
+              }
+            }}
           >
             <span>
               {groupBy === "date"
@@ -352,7 +377,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
                 size="icon"
                 className="sidebar-icon-btn"
                 onClick={batchOps.handleToggleBatchMode}
-                title={getString("session-batch-select")}
+                tooltip={getString("session-batch-select")}
                 aria-label={getString("session-batch-select")}
               >
                 <CheckIcon size={ICON.sm} />
@@ -365,7 +390,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
               onClick={() =>
                 sessionActions.handleExportSession(activeSessionId)
               }
-              title={getString("sidebar-export-chat")}
+              tooltip={getString("sidebar-export-chat")}
               aria-label={getString("sidebar-export-chat")}
             >
               <DownloadIcon size={ICON.sm} />
@@ -375,7 +400,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
               size="icon"
               className="sidebar-icon-btn"
               onClick={sessionActions.handleAttachItems}
-              title={getString("sidebar-attach-items")}
+              tooltip={getString("sidebar-attach-items")}
               aria-label={getString("sidebar-attach-items")}
             >
               <DownloadIcon
@@ -490,11 +515,21 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
       {activeAgentInfo && (
         <div
           className="sidebar-soul-footer"
-          onClick={() => setSoulDropdownOpen(!soulDropdownOpen)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+          onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              e.currentTarget.click();
+            }
+          }}
         >
-          <span className="sidebar-soul-footer-avatar">
-            {(activeSoulName || "?").charAt(0)}
-          </span>
+          <Avatar className="size-7">
+            <AvatarFallback className="sidebar-soul-footer-avatar bg-[var(--leadero-brand)] text-[color:var(--text-on-accent)]">
+              {(activeSoulName || "?").charAt(0)}
+            </AvatarFallback>
+          </Avatar>
           <div className="sidebar-soul-footer-info">
             <span className="sidebar-soul-footer-name">{activeSoulName}</span>
             {activeAgentInfo.description && (

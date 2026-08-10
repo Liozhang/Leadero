@@ -720,7 +720,7 @@ export function GraphFilterDialog({
 
         {/* Footer */}
         <div className="hub-graph-filter-footer">
-          <div style={{ display: "flex", gap: "var(--space-2)" }}>
+          <div className="flex gap-2">
             <Button
               type="button"
               variant="secondary"
