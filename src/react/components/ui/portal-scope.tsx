@@ -12,7 +12,7 @@
  *   在每个 React 根挂一个 `<PortalScopeRoot>`，它渲染一个物理上位于
  *   `.leadero-root` 子树内的专用容器节点 `.leadero-portal-layer`，并通过
  *   Context 向下暴露该容器的 ref。所有 Base UI 浮层封装组件
- *   （`ui/baseui/*`）读取这个 ref，作为 `*.Portal` 的 `container` prop，
+ *   （`ui/*`）读取这个 ref，作为 `*.Portal` 的 `container` prop，
  *   使浮层 DOM 物理上落在 `.leadero-root` 内。
  *
  *   关键：该容器自身带 `.leadero-root` 类，因此
@@ -24,7 +24,7 @@
  *   - mountElement（XUL sidebar/translate/paper-graph 挂载）
  *   - iframe 自动挂载（Hub 主路径）
  *
- * @module react/components/ui/baseui/PortalScope
+ * @module react/components/ui/portal-scope
  */
 
 import React, { createContext, useContext, useRef } from 'react';

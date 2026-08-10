@@ -17,7 +17,7 @@ import { HubRoot } from "./components/Hub/HubRoot";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { ConfirmProvider } from "./components/ui/ConfirmDialog";
 import { ToastProvider } from "./components/ui/Toast";
-import { PortalScopeRoot } from "./components/ui/baseui/PortalScope";
+import { PortalScopeRoot } from "./components/ui/portal-scope";
 import { loadKatexStyles } from "./utils/loadKatexStyles";
 
 /* Bundle CSS as raw strings via webpack asset/source.
