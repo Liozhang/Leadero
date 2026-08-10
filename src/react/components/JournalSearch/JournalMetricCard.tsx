@@ -11,7 +11,7 @@
 import React from 'react';
 import { getString } from '../../utils/locale';
 import type { JournalMetric } from '../../../types/journalSearch';
-import { getQuartileColor, formatQuartile } from './types';
+import { normalizeQuartile, formatQuartile } from './types';
 
 interface JournalMetricCardProps {
   metric: JournalMetric;
@@ -119,7 +119,7 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
             <MetricRow
               label={getString('journal-quartile-label')}
               value={
-                <span className="journal-quartile-badge" style={{ color: getQuartileColor(metric.jifQuartile) }}>
+                <span className="journal-quartile-badge" data-quartile={normalizeQuartile(metric.jifQuartile) ?? ""}>
                   {formatQuartile(metric.jifQuartile)}
                 </span>
               }
@@ -143,7 +143,7 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
             <MetricRow
               label={getString('journal-cass-quartile-label')}
               value={
-                <span className="journal-quartile-badge" style={{ color: getQuartileColor(metric.cassQuartile) }}>
+                <span className="journal-quartile-badge" data-quartile={normalizeQuartile(metric.cassQuartile) ?? ""}>
                   {formatQuartile(metric.cassQuartile)}
                 </span>
               }
@@ -164,7 +164,7 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
               <div className="journal-minor-categories-list">
                 {metric.cassMinorCategories.map((m, idx) => (
                   <span key={idx} className="journal-minor-category">
-                    <span style={{ color: getQuartileColor(m.quartile) }}>{formatQuartile(m.quartile)}</span>
+                    <span data-quartile={normalizeQuartile(m.quartile) ?? ""}>{formatQuartile(m.quartile)}</span>
                     {' '}
                     {m.nameCn || m.name}
                   </span>

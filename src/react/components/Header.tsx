@@ -100,7 +100,7 @@ const Header: React.FC<HeaderProps> = ({
             ariaLabel={
               backButton ? getString("btn-back") : getString("btn-close")
             }
-            title={backButton ? getString("btn-back") : getString("btn-close")}
+            tooltip={backButton ? getString("btn-back") : getString("btn-close")}
             onClick={onClose}
           />
         )}
@@ -109,7 +109,7 @@ const Header: React.FC<HeaderProps> = ({
             variant="ghost"
             className="header-btn"
             icon={<ClockIcon size={ICON.lg} />}
-            title={getString("header-chat-history")}
+            tooltip={getString("header-chat-history")}
             ariaLabel={getString("header-chat-history")}
             onClick={onToggleHistory}
           >
@@ -122,7 +122,7 @@ const Header: React.FC<HeaderProps> = ({
           variant="ghost"
           className="header-btn"
           icon={<PlusIcon size={ICON.lg} />}
-          title={
+          tooltip={
             creating
               ? getString("progress-creating")
               : getString("header-new-session")
@@ -148,7 +148,7 @@ const Header: React.FC<HeaderProps> = ({
             variant="ghost"
             className="header-btn"
             icon={<SearchIcon size={ICON.lg} />}
-            title={getString("common-search")}
+            tooltip={getString("common-search")}
             ariaLabel={getString("common-search")}
             onClick={onToggleSearch}
           />
@@ -158,7 +158,7 @@ const Header: React.FC<HeaderProps> = ({
             variant="ghost"
             className="header-btn"
             icon={<FileDownIcon size={ICON.lg} />}
-            title={getString("header-export-chat")}
+            tooltip={getString("header-export-chat")}
             ariaLabel={getString("header-export-chat")}
             onClick={handleExport}
           />
@@ -169,7 +169,7 @@ const Header: React.FC<HeaderProps> = ({
           variant="ghost"
           className="header-btn"
           icon={<SettingsIcon size={ICON.lg} />}
-          title={getString("header-settings")}
+          tooltip={getString("header-settings")}
           ariaLabel={getString("header-settings")}
           onClick={() => {
             try {

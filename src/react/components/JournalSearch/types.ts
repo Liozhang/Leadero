@@ -39,14 +39,26 @@ export const LIBRARY_SORT_OPTIONS: { value: JournalSortBy; labelKey: string }[] 
 ];
 
 /**
- * Quartile badge color. Accepts a numeric CASS quartile (1-4) or a JCR
- * quartile string ("Q1".."Q4"). Token usage mirrors getSimilarityColor.
+ * Normalize a quartile value to a numeric 1-4 (or undefined).
+ * Accepts numeric CASS quartile (1-4) or JCR quartile string ("Q1".."Q4").
  */
-export function getQuartileColor(quartile: number | string | undefined | null): string {
-  if (quartile == null || quartile === '') return 'var(--fill-secondary)';
+export function normalizeQuartile(quartile: number | string | undefined | null): number | undefined {
+  if (quartile == null || quartile === '') return undefined;
   const q = typeof quartile === 'number'
     ? quartile
     : parseInt(String(quartile).replace(/[^0-9]/g, ''), 10);
+  return (q >= 1 && q <= 4) ? q : undefined;
+}
+
+/**
+ * Quartile badge color. Accepts a numeric CASS quartile (1-4) or a JCR
+ * quartile string ("Q1".."Q4"). Token usage mirrors getSimilarityColor.
+ *
+ * @deprecated Use `data-quartile` attr on the element + CSS `[data-quartile="N"]`
+ *   rules instead of inline color. Retained for any non-CSS consumers.
+ */
+export function getQuartileColor(quartile: number | string | undefined | null): string {
+  const q = normalizeQuartile(quartile);
   if (q === 1) return 'var(--accent-green)';
   if (q === 2) return 'var(--accent-teal)';
   if (q === 3) return 'var(--accent-yellow)';

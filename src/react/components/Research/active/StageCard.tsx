@@ -13,6 +13,7 @@
 import React from 'react';
 import { getString } from '../../../utils/locale';
 import { SubtaskList } from '../SubtaskList';
+import { Progress } from '../../ui/progress';
 
 export interface StageTag {
   label: string;
@@ -108,9 +109,11 @@ export function StageCard(p: StageCardProps): React.ReactElement {
               {/* Writing phase: progress bar + text above the section list. */}
               {isWriting && (
                 <>
-                  <div className="research-stage-progress">
-                    <div className="research-stage-progress-fill" style={{ width: `${writingPercent}%` }} />
-                  </div>
+                  <Progress
+                    className="research-stage-progress h-[3px] rounded-[2px] bg-[var(--fill-quarternary)] [&_.cn-progress-indicator]:!rounded-[2px] [&_.cn-progress-indicator]:!bg-[var(--leadero-brand)]"
+                    value={writingPercent}
+                    aria-label={getString('research-writing-progress', { done: writingDone, total: sectionTotal })}
+                  />
                   <div className="research-stage-progress-text">
                     {getString('research-writing-progress', { done: writingDone, total: sectionTotal })}
                   </div>

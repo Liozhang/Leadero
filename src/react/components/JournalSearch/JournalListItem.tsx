@@ -10,7 +10,7 @@
 import React from 'react';
 import { getString } from '../../utils/locale';
 import type { JournalListItem } from '../../../types/journalSearch';
-import { getQuartileColor, formatQuartile } from './types';
+import { normalizeQuartile, formatQuartile } from './types';
 
 interface JournalListItemProps {
   item: JournalListItem;
@@ -42,12 +42,12 @@ export function JournalListItemView({ item, countKind, onClick }: JournalListIte
         <span className="journal-list-item-name">{item.name}</span>
         <span className="journal-list-item-badges">
           {item.jifQuartile && (
-            <span className="journal-quartile-badge" style={{ color: getQuartileColor(item.jifQuartile) }}>
+            <span className="journal-quartile-badge" data-quartile={normalizeQuartile(item.jifQuartile) ?? ""}>
               {getString('journal-jif-label').slice(0, 1)}{formatQuartile(item.jifQuartile)}
             </span>
           )}
           {item.cassQuartile != null && (
-            <span className="journal-quartile-badge" style={{ color: getQuartileColor(item.cassQuartile) }}>
+            <span className="journal-quartile-badge" data-quartile={normalizeQuartile(item.cassQuartile) ?? ""}>
               {formatQuartile(item.cassQuartile)}
             </span>
           )}
