@@ -1,34 +1,23 @@
 # dot files
 .DS_Store
-<<<<<<< HEAD
-=======
 .claude
 .agents
 CLAUDE.md
->>>>>>> feat/baseui-reui-tailwind-migration
 
 # Node.js
 node_modules
 pnpm-lock.yaml
 yarn.lock
 
-<<<<<<< HEAD
-# TSC
-tsconfig.tsbuildinfo
-=======
 # TSC compiled output
 *.tsbuildinfo
 src/**/*.js
 src/**/*.d.ts
->>>>>>> feat/baseui-reui-tailwind-migration
 
 # Scaffold
 .env
 .scaffold
 build
-<<<<<<< HEAD
-logs
-=======
 logs
 .playwright-mcp
 *.png
@@ -104,4 +93,3 @@ test/fixtures/*.ttf
 /tmp_auditModules.cjs
 /verify_handlers.cjs
 /tsc-out*.txt
->>>>>>> feat/baseui-reui-tailwind-migration
