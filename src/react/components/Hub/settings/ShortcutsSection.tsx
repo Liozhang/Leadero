@@ -24,6 +24,7 @@ import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useConfirm } from "../../ui/ConfirmDialog";
 import { useToast } from "../../ui/Toast";
+import { Dialog, DialogContent } from "../../ui/dialog";
 import Button from "../../ui/button";
 
 interface ShortcutRow {
@@ -214,7 +215,7 @@ export function ShortcutsSection(): React.ReactElement {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleResetOne(s.id)}
-                            title={getString("hub-settings-reset-to-default")}
+                            tooltip={getString("hub-settings-reset-to-default")}
                           >
                             ↺
                           </Button>
@@ -276,16 +277,11 @@ function ShortcutCaptureModal({
   }, [handleKeyDown]);
 
   return (
-    <div
-      className="hub-shortcut-capture-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-label={shortcut.name}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="hub-shortcut-capture-modal">
+    <Dialog open modal onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent
+        className="hub-shortcut-capture-modal"
+        ariaLabel={shortcut.name}
+      >
         <div className="hub-shortcut-capture-title">{shortcut.name}</div>
         <div className="hub-shortcut-capture-prompt">
           {captured
@@ -312,7 +308,7 @@ function ShortcutCaptureModal({
             {getString("hub-settings-saved")}
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

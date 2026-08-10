@@ -218,7 +218,19 @@ export function TextField({
   const label = safeText(labelKey) || prefKey;
   const placeholder = placeholderKey ? safeText(placeholderKey) : "";
   const doAsciiCheck = asciiCheck || password;
-  const badAscii = doAsciiCheck && !!value && /[^\x20-\x7E]/.test(value);
+
+  // 本地受控 draft：编辑期间只更新本地 state，失焦/回车时才提交 pref。
+  // 与 NumberField 一致——避免每个按键触发 broadcastPrefChanged 跨窗口广播。
+  const [draft, setDraft] = useState<string>(value ?? defaultValue);
+  useEffect(() => {
+    setDraft(value ?? defaultValue);
+  }, [value, defaultValue]);
+
+  const commit = useCallback(() => {
+    write(prefKey, draft);
+  }, [draft, prefKey, write]);
+
+  const badAscii = doAsciiCheck && !!draft && /[^\x20-\x7E]/.test(draft);
   return (
     <label
       className={`hub-settings-form-row${disabled ? " is-disabled" : ""}${badAscii ? " is-invalid" : ""}`}
@@ -227,12 +239,19 @@ export function TextField({
       <Input
         className={`hub-settings-form-input${width === "sm" ? " hub-settings-form-input--sm" : ""}`}
         type={password ? "password" : "text"}
-        value={value ?? ""}
+        value={draft}
         placeholder={placeholder}
         spellCheck={false}
         autoComplete="off"
         disabled={disabled}
-        onChange={(e) => write(prefKey, e.target.value)}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            (e.target as HTMLInputElement).blur();
+          }
+        }}
       />
       {badAscii && (
         <span className="hub-api-key-warn">
@@ -272,12 +291,27 @@ export function TextAreaField({
   const { highlight } = useSettingsSearch();
   const label = safeText(labelKey) || prefKey;
   const placeholder = placeholderKey ? safeText(placeholderKey) : "";
+
+  // 本地受控 draft：编辑期间只更新本地 state，失焦/回车时才提交 pref。
+  const [draft, setDraft] = useState<string>(value ?? defaultValue);
+  useEffect(() => {
+    setDraft(value ?? defaultValue);
+  }, [value, defaultValue]);
+
+  const commit = useCallback(() => {
+    // JSON 校验失败时阻止提交，避免存储格式错误的 JSON
+    if (jsonValidate && draft) {
+      try { JSON.parse(draft); } catch { return; }
+    }
+    write(prefKey, draft);
+  }, [draft, prefKey, write, jsonValidate]);
+
   const badJson =
     jsonValidate &&
-    !!value &&
+    !!draft &&
     (() => {
       try {
-        JSON.parse(value);
+        JSON.parse(draft);
         return false;
       } catch {
         return true;
@@ -291,11 +325,12 @@ export function TextAreaField({
       <Textarea
         className="hub-settings-form-textarea"
         rows={rows}
-        value={value ?? ""}
+        value={draft}
         placeholder={placeholder}
         spellCheck={false}
         disabled={disabled}
-        onChange={(e) => write(prefKey, e.target.value)}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
       />
       {badJson && <span className="hub-api-key-warn">Invalid JSON</span>}
     </label>

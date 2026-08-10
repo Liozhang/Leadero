@@ -14,6 +14,8 @@ import { ICON } from "../../utils/iconSizes";
 import { Checkbox } from "../ui/checkbox";
 import Button from "../ui/button";
 import { Input } from "../ui/input";
+import { useToast } from "../ui/Toast";
+import { toErrorMessage } from "../../utils/error";
 
 interface CronJob {
   id: string;
@@ -27,6 +29,7 @@ interface CronJob {
 }
 
 export function CronManagerPanel(): React.ReactElement {
+  const toast = useToast();
   const [jobs, setJobs] = useState<CronJob[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -42,8 +45,8 @@ export function CronManagerPanel(): React.ReactElement {
     try {
       const list = await bridgeRequest<CronJob[]>("cron.list");
       setJobs(list || []);
-    } catch (e: any) {
-      setError(e?.message || "failed");
+    } catch (e: unknown) {
+      setError(toErrorMessage(e, "failed"));
       setJobs([]);
     } finally {
       setLoading(false);
@@ -68,8 +71,8 @@ export function CronManagerPanel(): React.ReactElement {
       setNewMessage("");
       setShowCreate(false);
       await load();
-    } catch {
-      /* non-blocking */
+    } catch (e: unknown) {
+      toast.error(toErrorMessage(e, "Operation failed"));
     } finally {
       setCreating(false);
     }
@@ -79,8 +82,8 @@ export function CronManagerPanel(): React.ReactElement {
     try {
       await bridgeRequest("cron.update", { id: job.id, patch: { enabled: !job.enabled } });
       await load();
-    } catch {
-      /* non-blocking */
+    } catch (e: unknown) {
+      toast.error(toErrorMessage(e, "Operation failed"));
     }
   };
 
@@ -88,16 +91,16 @@ export function CronManagerPanel(): React.ReactElement {
     try {
       await bridgeRequest("cron.delete", { id });
       await load();
-    } catch {
-      /* non-blocking */
+    } catch (e: unknown) {
+      toast.error(toErrorMessage(e, "Operation failed"));
     }
   };
 
   const handleRun = async (id: string) => {
     try {
       await bridgeRequest("cron.run", { id });
-    } catch {
-      /* non-blocking */
+    } catch (e: unknown) {
+      toast.error(toErrorMessage(e, "Operation failed"));
     }
   };
 
@@ -111,7 +114,7 @@ export function CronManagerPanel(): React.ReactElement {
           className="hub-cron-add"
           onClick={() => setShowCreate(!showCreate)}
           aria-label={getString("cron-btn-add")}
-          title={getString("cron-btn-add")}
+          tooltip={getString("cron-btn-add")}
         >
           <PlusIconSvg size={ICON.sm} />
         </Button>
@@ -179,7 +182,7 @@ export function CronManagerPanel(): React.ReactElement {
                   size="icon"
                   className="hub-cron-action-btn"
                   onClick={() => void handleRun(job.id)}
-                  title={getString("cron-run-now")}
+                  tooltip={getString("cron-run-now")}
                   aria-label={getString("cron-run-now")}
                 >
                   <PlayIconSvg size={ICON.xs} />
@@ -189,7 +192,7 @@ export function CronManagerPanel(): React.ReactElement {
                   size="icon"
                   className="hub-cron-action-btn hub-cron-delete-btn"
                   onClick={() => void handleDelete(job.id)}
-                  title={getString("cron-btn-delete")}
+                  tooltip={getString("cron-btn-delete")}
                   aria-label={getString("cron-btn-delete")}
                 >
                   <TrashIconSvg size={ICON.xs} />

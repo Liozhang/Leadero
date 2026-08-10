@@ -92,7 +92,7 @@ export function DashboardPanel({ forceExpanded = false }: DashboardPanelProps): 
             {d.metrics && Array.isArray(d.metrics) && d.metrics.length > 0 && (
               <div className="hub-dashboard-paper-metrics">
                 {d.metrics.map((m: any, i: number) => (
-                  <span key={i} className="hub-dashboard-metric-chip">
+                  <span key={`${m.name}-${i}`} className="hub-dashboard-metric-chip">
                     {m.name}: {m.value}{m.unit ? ` ${m.unit}` : ''}
                   </span>
                 ))}
@@ -132,7 +132,7 @@ export function DashboardPanel({ forceExpanded = false }: DashboardPanelProps): 
             )}
             <ul className="hub-dashboard-gap-list">
               {gaps.map((gap: any, i: number) => (
-                <li key={i} className="hub-dashboard-gap-item">
+                <li key={`${gap.type}-${i}`} className="hub-dashboard-gap-item">
                   <span className="hub-dashboard-gap-type">{gap.type}</span>
                   <span className="hub-dashboard-gap-desc">{gap.description}</span>
                 </li>
@@ -172,7 +172,7 @@ export function DashboardPanel({ forceExpanded = false }: DashboardPanelProps): 
           size="icon"
           className="hub-dashboard-collapsed-handle"
           onClick={handleExpand}
-          title={getString('dashboard-expand-tooltip')}
+          tooltip={getString('dashboard-expand-tooltip')}
           aria-label={getString('dashboard-expand-tooltip')}
         >
           <EyeIconSvg size={18} />
@@ -196,7 +196,7 @@ export function DashboardPanel({ forceExpanded = false }: DashboardPanelProps): 
             size="icon"
             className="hub-dashboard-mode-btn"
             onClick={handlePinToggle}
-            title={pinTooltip}
+            tooltip={pinTooltip}
             aria-label={pinTooltip}
             data-pinned={mode === 'pinned'}
           >
@@ -207,7 +207,7 @@ export function DashboardPanel({ forceExpanded = false }: DashboardPanelProps): 
             size="icon"
             className="hub-dashboard-mode-btn"
             onClick={handleHideToggle}
-            title={hideTooltip}
+            tooltip={hideTooltip}
             aria-label={hideTooltip}
           >
             <EyeOffIconSvg size={14} />

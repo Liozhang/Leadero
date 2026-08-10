@@ -51,7 +51,7 @@ export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({ isActi
       ]);
       setEvents(eventsRes?.items ?? []);
       setUnreadCount(countRes?.count ?? 0);
-    } catch (e: any) {
+    } catch (e: unknown) {
       setError(toErrorMessage(e, getString("tracking-events-load-failed")));
     } finally {
       if (initialMountRef.current) initialMountRef.current = false;
@@ -73,7 +73,7 @@ export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({ isActi
       await unifiedTrack.markRead(eventId);
       setEvents((prev) => prev.map((e) => (e.id === eventId ? { ...e, read: true } : e)));
       setUnreadCount((c) => Math.max(0, c - 1));
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast.error(toErrorMessage(e));
     }
   }, [toast]);
@@ -83,7 +83,7 @@ export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({ isActi
       await unifiedTrack.markRead();
       setEvents((prev) => prev.map((e) => ({ ...e, read: true })));
       setUnreadCount(0);
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast.error(toErrorMessage(e));
     }
   }, [toast]);
@@ -143,7 +143,7 @@ export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({ isActi
                   variant="outline"
                   size="sm"
                   onClick={() => handleMarkRead(evt.id)}
-                  title={getString("tracking-events-mark-read")}
+                  tooltip={getString("tracking-events-mark-read")}
                 >
                   {getString("tracking-events-mark-read")}
                 </Button>

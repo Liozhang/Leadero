@@ -167,7 +167,7 @@ export function HomePane({
           soulId: action.soulId,
           initialPrompt: getString(action.promptKey),
         });
-      } catch (e: any) {
+      } catch (e: unknown) {
         toast.error(toErrorMessage(e) || getString("hub-assistant-launch-failed"));
       }
     },
@@ -338,7 +338,7 @@ export function HomePane({
                 size="sm"
                 className="hub-home-assistant"
                 onClick={() => launchAssistant(aa)}
-                title={getString(aa.descKey)}
+                tooltip={getString(aa.descKey)}
               >
                 <span className="hub-home-assistant-icon">
                   <Icon className="hub-home-assistant-icon-svg" />

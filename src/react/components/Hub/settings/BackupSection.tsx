@@ -249,7 +249,7 @@ export function BackupSection(): React.ReactElement {
         </div>
 
         {progress && (
-          <div className="hub-settings-restart-hint">
+          <div className="hub-settings-restart-hint" role="status" aria-live="polite">
             {working && <Spinner size={14} />}
             {progress.msg || progress.stage}
             {progress.pct != null ? ` (${progress.pct}%)` : ""}

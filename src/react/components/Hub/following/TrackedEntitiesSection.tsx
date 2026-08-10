@@ -103,7 +103,7 @@ export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({ isAct
     try {
       const res = await unifiedTrack.getEntities();
       setEntities(res?.items ?? []);
-    } catch (e: any) {
+    } catch (e: unknown) {
       setError(toErrorMessage(e, getString("tracking-entities-load-failed")));
     } finally {
       if (initialMountRef.current) initialMountRef.current = false;
@@ -123,7 +123,7 @@ export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({ isAct
     try {
       await unifiedTrack.checkNow(entityId);
       toast.success(getString("tracking-entities-check-sent", { args: { name } }));
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast.error(toErrorMessage(e));
     }
   }, [toast]);
@@ -194,7 +194,7 @@ export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({ isAct
                           variant="outline"
                           size="sm"
                           onClick={() => handleCheckNow(entity.id, entity.name)}
-                          title={getString("tracking-entities-check-now")}
+                          tooltip={getString("tracking-entities-check-now")}
                         >
                           {getString("tracking-entities-check-now")}
                         </Button>

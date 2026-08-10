@@ -19,7 +19,7 @@
  *
  * @module react/components/Hub/SettingsPane
  */
-import React, { useMemo, useState } from "react";
+import React, { useDeferredValue, useMemo, useState } from "react";
 import { getString } from "../../utils/locale";
 import ErrorBoundary from "../ui/ErrorBoundary";
 import { ApiKeysSection } from "./settings/ApiKeysSection";
@@ -313,9 +313,10 @@ export function SettingsPane({
 }: SettingsPaneProps): React.ReactElement {
   const [activeCategory, setActiveCategory] =
     useState<SettingsCategoryId>("apikeys");
-  // 搜索态：rawInput 是用户输入（含空格），query 是 trim 后小写的工作值
+  // 搜索态：rawInput 是用户输入（含空格），query 是 trim 后小写的工作值。
+  // useDeferredValue 延迟搜索计算到空闲帧，避免快速输入时 25 个 section 同步重渲染。
   const [rawInput, setRawInput] = useState("");
-  const query = rawInput.trim().toLowerCase();
+  const query = useDeferredValue(rawInput.trim().toLowerCase());
 
   // lazy mount：首次切到某分类才挂载对应 section（与 BrainPane / FollowingPane 一致），
   // 之后用 display 切换保留各自 state。修复 Bug-7：避免首次进 Settings 就同时拉两份全量数据。

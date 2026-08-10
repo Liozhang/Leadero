@@ -133,7 +133,7 @@ export function useResearchHub() {
       if (Array.isArray(result)) {
         setSessions(result);
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       notify("error", toErrorMessage(e) || getString("research-load-failed"));
     }
     setLoading(false);
@@ -302,7 +302,7 @@ export function useResearchHub() {
           setView("active");
           await loadSessions();
         }
-      } catch (e: any) {
+      } catch (e: unknown) {
         // C14 模型预检提示：错误信息与模型/适配器相关时，给出更具体的提示文案，
         // 引导用户去设置配置模型，而非笼统的"启动研究失败"。
         const rawMsg = toErrorMessage(e) || "";
@@ -324,7 +324,7 @@ export function useResearchHub() {
     if (!selectedId) return;
     try {
       await researchRequest("research.cancel", { sessionId: selectedId });
-    } catch (e: any) {
+    } catch (e: unknown) {
       notify("error", toErrorMessage(e) || getString("research-cancel-failed"));
     }
   }, [selectedId, notify]);
@@ -333,7 +333,7 @@ export function useResearchHub() {
     if (!selectedId) return;
     try {
       await researchRequest("research.resume", { sessionId: selectedId });
-    } catch (e: any) {
+    } catch (e: unknown) {
       notify("error", toErrorMessage(e) || getString("research-resume-failed"));
     }
   }, [selectedId, notify]);
@@ -348,7 +348,7 @@ export function useResearchHub() {
           setView("empty");
         }
         notify("success", getString("research-delete-success"));
-      } catch (e: any) {
+      } catch (e: unknown) {
         notify(
           "error",
           toErrorMessage(e) || getString("research-delete-failed"),
@@ -383,7 +383,7 @@ export function useResearchHub() {
       });
       setView("active");
       await loadSessions();
-    } catch (e: any) {
+    } catch (e: unknown) {
       notify("error", toErrorMessage(e) || getString("research-retry-failed"));
     }
   }, [selectedSession, loadSessions, notify]);

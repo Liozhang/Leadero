@@ -74,7 +74,7 @@ export interface SemanticSearchState {
   handleOpenItem: (itemID: number) => void;
 }
 
-export function useSemanticSearchState(): SemanticSearchState {
+export function useSemanticSearchState(isActive = true): SemanticSearchState {
   // Search form state
   const [searchQuery, setSearchQuery] = useState('');
   const [limit, setLimit] = useState(10);
@@ -185,8 +185,10 @@ export function useSemanticSearchState(): SemanticSearchState {
     };
   }, [refreshModelInfo, refreshIndexStatus]);
 
-  // Watchdog — if build/scan stalls for >5 min, force-clear loading flags
+  // Watchdog — if build/scan stalls for >5 min, force-clear loading flags.
+  // 仅在 isActive 时运行，避免 SearchPane 切走后 30s 定时器空转。
   useEffect(() => {
+    if (!isActive) return;
     const WATCHDOG_INTERVAL_MS = 30_000;
     const STALE_THRESHOLD_MS = 5 * 60_000;
     const timer = window.setInterval(() => {
@@ -204,7 +206,7 @@ export function useSemanticSearchState(): SemanticSearchState {
       }
     }, WATCHDOG_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [isBuilding, isScanning]);
+  }, [isBuilding, isScanning, isActive]);
 
   // Load model info + index status on mount
   useEffect(() => {
