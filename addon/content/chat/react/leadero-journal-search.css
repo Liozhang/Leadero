@@ -97,6 +97,12 @@
   font-weight: var(--font-weight-semibold);
   font-size: var(--text-sm);
 }
+/* Quartile 颜色映射：data-quartile attr 驱动，替代旧内联 style={{ color }} */
+.leadero-root [data-quartile="1"] { color: var(--accent-green); }
+.leadero-root [data-quartile="2"] { color: var(--accent-teal); }
+.leadero-root [data-quartile="3"] { color: var(--accent-yellow); }
+.leadero-root [data-quartile="4"] { color: var(--accent-orange); }
+.leadero-root [data-quartile=""]  { color: var(--fill-secondary); }
 
 .leadero-root .journal-minor-categories {
   display: flex;

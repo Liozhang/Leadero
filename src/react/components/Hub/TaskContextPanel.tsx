@@ -18,6 +18,8 @@ import { ICON } from "../../utils/iconSizes";
 import { Select } from "../ui/select";
 import Button from "../ui/button";
 import { Input } from "../ui/input";
+import { useToast } from "../ui/Toast";
+import { toErrorMessage } from "../../utils/error";
 
 interface TaskContextItem {
   id: string;
@@ -37,6 +39,7 @@ const SCALE_LABELS: Record<string, string> = {
 };
 
 export function TaskContextPanel(): React.ReactElement {
+  const toast = useToast();
   const [contexts, setContexts] = useState<TaskContextItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -49,8 +52,9 @@ export function TaskContextPanel(): React.ReactElement {
     try {
       const list = await bridgeRequest<TaskContextItem[]>("taskContext.list", "active");
       setContexts(list || []);
-    } catch {
+    } catch (e: unknown) {
       setContexts([]);
+      toast.error(toErrorMessage(e, "Operation failed"));
     } finally {
       setLoading(false);
     }
@@ -68,8 +72,8 @@ export function TaskContextPanel(): React.ReactElement {
       setNewScale("short");
       setShowCreate(false);
       await load();
-    } catch {
-      // non-blocking
+    } catch (e: unknown) {
+      toast.error(toErrorMessage(e, "Operation failed"));
     } finally {
       setCreating(false);
     }
@@ -79,8 +83,8 @@ export function TaskContextPanel(): React.ReactElement {
     try {
       await bridgeRequest("taskContext.updateStatus", { contextId: id, status: "closed" });
       await load();
-    } catch {
-      // non-blocking
+    } catch (e: unknown) {
+      toast.error(toErrorMessage(e, "Operation failed"));
     }
   };
 
@@ -94,7 +98,7 @@ export function TaskContextPanel(): React.ReactElement {
           className="hub-taskcontext-add"
           onClick={() => setShowCreate(!showCreate)}
           aria-label={getString("taskcontext-create")}
-          title={getString("taskcontext-create")}
+          tooltip={getString("taskcontext-create")}
         >
           <PlusIconSvg size={ICON.sm} />
         </Button>
@@ -152,7 +156,7 @@ export function TaskContextPanel(): React.ReactElement {
                 size="icon"
                 className="hub-taskcontext-item-close"
                 onClick={() => void handleClose(ctx.id)}
-                title={getString("taskcontext-close")}
+                tooltip={getString("taskcontext-close")}
                 aria-label={getString("taskcontext-close")}
               >
                 ×

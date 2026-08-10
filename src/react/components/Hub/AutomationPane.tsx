@@ -15,6 +15,7 @@ import { TabBar } from "../ui/tabs";
 import { ToggleField, NumberField } from "./settings/PrefFields";
 import { CronManagerPanel } from "./CronManagerPanel";
 import { CustomTrackersSection } from "./settings/CustomTrackersSection";
+import { useKeepAlive } from "../../hooks/useKeepAlive";
 
 type AutomationSubTab = "cron" | "trackers";
 
@@ -24,6 +25,7 @@ export function AutomationPane({
   isActive?: boolean;
 }): React.ReactElement {
   const [subTab, setSubTab] = useState<AutomationSubTab>("cron");
+  const { mounted } = useKeepAlive<AutomationSubTab>(subTab);
 
   return (
     <ErrorBoundary>
@@ -44,6 +46,7 @@ export function AutomationPane({
                 label: getString("hub-settings-section-custom-trackers"),
               },
             ]}
+            ariaLabel={getString("cron-panel-title")}
           />
         </div>
 
@@ -65,12 +68,18 @@ export function AutomationPane({
           </div>
         )}
 
-        {/* Panel content */}
+        {/* Panel content — keep-alive：切换不卸载，保留各面板内部 state。
+         * 与 BrainPane/FollowingPane/SearchPane 的 slot 约定一致。 */}
         <div className="hub-automation-content">
-          {subTab === "cron" ? (
-            <CronManagerPanel />
-          ) : (
-            <CustomTrackersSection />
+          {mounted.has("cron") && (
+            <div className={subTab === "cron" ? "" : " hidden"}>
+              <CronManagerPanel />
+            </div>
+          )}
+          {mounted.has("trackers") && (
+            <div className={subTab === "trackers" ? "" : " hidden"}>
+              <CustomTrackersSection />
+            </div>
           )}
         </div>
       </div>

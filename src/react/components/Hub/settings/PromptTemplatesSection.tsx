@@ -101,7 +101,7 @@ export function PromptTemplatesSection(): React.ReactElement {
                 variant="outline"
                 size="sm"
                 onClick={handleBrowse}
-                title={getString("pref-prompts-browse")}
+                tooltip={getString("pref-prompts-browse")}
               >
                 <FolderIconSvg size={14} />
                 {getString("pref-prompts-browse")}
@@ -118,7 +118,7 @@ export function PromptTemplatesSection(): React.ReactElement {
               variant="ghost"
               size="icon"
               onClick={refreshTemplates}
-              title={getString("pref-prompts-refresh")}
+              tooltip={getString("pref-prompts-refresh")}
             >
               <RefreshIconSvg size={14} />
             </Button>

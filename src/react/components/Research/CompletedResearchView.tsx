@@ -248,7 +248,7 @@ function BibliographyLink({ entry, onOpenItem }: { entry: BibliographyEntry; onO
         size="sm"
         className="research-dash-bib-link"
         onClick={() => onOpenItem(entry.itemId!)}
-        title={`itemId: ${entry.itemId}`}
+        tooltip={`itemId: ${entry.itemId}`}
       >
         {text}
       </Button>

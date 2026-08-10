@@ -79,7 +79,7 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
           size="icon"
           className="search-bar-back"
           onClick={onClose}
-          title={getString('search-back-to-chat')}
+          tooltip={getString('search-back-to-chat')}
           ariaLabel={getString('search-back-to-chat')}
         >
           <ArrowLeftIcon size={ICON.lg} />

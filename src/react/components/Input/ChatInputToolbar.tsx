@@ -109,7 +109,7 @@ export function ChatInputToolbar({
             // Fire-and-forget; spinner clears via depth effect or 30s timeout.
             sendToBackend('executeUndo', { sessionId });
           }}
-          title={undoState.description
+          tooltip={undoState.description
             ? `${getString('chat-action-undo')}: ${undoState.description}`
             : getString('chat-action-undo')}
           aria-label={getString('chat-action-undo')}
@@ -125,7 +125,7 @@ export function ChatInputToolbar({
         size="icon"
         className="attachment-btn"
         onClick={onOpenItemPicker}
-        title={getString('chat-input-attach-file')}
+        tooltip={getString('chat-input-attach-file')}
         aria-label={getString('chat-input-attach-file')}
       >
         <FileUpIcon size={ICON.lg} />
@@ -138,7 +138,7 @@ export function ChatInputToolbar({
         size="icon"
         className="attachment-btn"
         onClick={onOpenFilePathPicker}
-        title={pickDataFileLabel}
+        tooltip={pickDataFileLabel}
         aria-label={pickDataFileLabel}
       >
         <PlusIcon size={ICON.lg} />
@@ -151,7 +151,7 @@ export function ChatInputToolbar({
               size="icon"
               className="send-btn steer ready"
               onClick={onSend}
-              title={getString('chat-action-send-steering')}
+              tooltip={getString('chat-action-send-steering')}
               aria-label={getString('chat-action-send-steering')}
             >
               <SendIcon size={ICON.lg} />
@@ -162,7 +162,7 @@ export function ChatInputToolbar({
             size="icon"
             className="send-btn stop"
             onClick={onCancel}
-            title={getString('action-stop')}
+            tooltip={getString('action-stop')}
             aria-label={getString('action-stop')}
           >
             <StopIcon size={ICON.lg} />
@@ -175,7 +175,7 @@ export function ChatInputToolbar({
           className={`send-btn${!canSend ? ' disabled' : ''}${canSend ? ' ready' : ''}`}
           disabled={!canSend}
           onClick={onSend}
-          title={getString('chat-input-send')}
+          tooltip={getString('chat-input-send')}
           aria-label={getString('chat-input-send')}
         >
           <SendIcon size={ICON.lg} />

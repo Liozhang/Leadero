@@ -25,7 +25,7 @@ export function ScrollToBottomButton({ visible, onClick, unreadCount }: ScrollTo
       size="icon"
       className="leadero-scroll-down"
       onClick={onClick}
-      title={getString('btn-scroll-to-bottom')}
+      tooltip={getString('btn-scroll-to-bottom')}
       ariaLabel={getString('btn-scroll-to-bottom')}
     >
       <ArrowDownIcon size={ICON.base} />

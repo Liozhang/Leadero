@@ -166,7 +166,7 @@ function GrillQuestion({
       >
         <ChevronDownIcon
           size={ICON.compact}
-          style={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}
+          className={`grill-card-chevron${expanded ? ' expanded' : ''}`}
         />
         <span>{getString('grill-card-recommended') || 'Recommended answer'}</span>
       </Button>

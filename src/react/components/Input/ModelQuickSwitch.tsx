@@ -130,7 +130,7 @@ export function ModelQuickSwitch() {
         className={`model-quick-switch-btn${switching ? ' switching' : ''}`}
         onClick={() => !switching && setIsOpen(!isOpen)}
         disabled={switching}
-        title={getString('model-switch-label', { name: displayName })}
+        tooltip={getString('model-switch-label', { name: displayName })}
       >
         <BrainIcon size={ICON.sm} />
         <span className="model-quick-switch-name">{displayName}</span>

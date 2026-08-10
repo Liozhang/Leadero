@@ -98,7 +98,6 @@ export function getComponents(): Record<string, React.FC<any>> {
         className="citation-link"
         role="link"
         onClick={() => href && window.open(href, '_blank', 'noopener')}
-        style={{ cursor: href ? 'pointer' : undefined }}
       >
         {children}
       </span>

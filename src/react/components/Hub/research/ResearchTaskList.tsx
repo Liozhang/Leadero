@@ -35,7 +35,7 @@ export function ResearchTaskList(): React.ReactElement {
           variant="secondary"
           size="icon"
           onClick={handleNewResearch}
-          title={getString("research-start-new")}
+          tooltip={getString("research-start-new")}
           aria-label={getString("research-start-new")}
         >
           <PlusIconSvg size={16} />

@@ -78,7 +78,7 @@ export function SelectionActionBar({
           icon={<SparklesIcon size={ICON.sm} />}
           onClick={() => send("explain")}
           ariaLabel={getString("reader-action-explain")}
-          title={getString("reader-action-explain")}
+          tooltip={getString("reader-action-explain")}
         >
           {getString("reader-action-explain")}
         </Button>
@@ -88,7 +88,7 @@ export function SelectionActionBar({
           icon={<NoteIcon size={ICON.sm} />}
           onClick={() => send("summarize")}
           ariaLabel={getString("reader-action-summarize")}
-          title={getString("reader-action-summarize")}
+          tooltip={getString("reader-action-summarize")}
         >
           {getString("reader-action-summarize")}
         </Button>
@@ -98,7 +98,7 @@ export function SelectionActionBar({
           icon={<GlobeIcon size={ICON.sm} />}
           onClick={() => send("translate")}
           ariaLabel={getString("reader-action-translate")}
-          title={getString("reader-action-translate")}
+          tooltip={getString("reader-action-translate")}
         >
           {getString("reader-action-translate")}
         </Button>
@@ -108,7 +108,7 @@ export function SelectionActionBar({
           icon={<CloseIcon size={ICON.sm} />}
           onClick={() => clear(null)}
           ariaLabel={getString("common-close")}
-          title={getString("common-close")}
+          tooltip={getString("common-close")}
         />
       </div>
     </div>

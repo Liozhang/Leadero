@@ -241,10 +241,14 @@ function CommandPaletteOverlay({
             onChange={(e) => onQueryChange(e.target.value)}
             autoComplete="off"
             spellCheck={false}
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="hub-palette-list"
+            aria-activedescendant={filtered[focusedIndex] ? `hub-palette-opt-${focusedIndex}` : undefined}
           />
         </div>
 
-        <div className="hub-palette-list" ref={listRef}>
+        <div className="hub-palette-list" id="hub-palette-list" ref={listRef} role="listbox" aria-label={getString('hub-palette-aria-label')}>
           {filtered.length === 0 ? (
             <div className="hub-palette-empty">{getString('hub-palette-empty')}</div>
           ) : (
@@ -258,11 +262,15 @@ function CommandPaletteOverlay({
                 {group.items.map(({ it, idx }) => {
                   const Icon = it.cmd.icon;
                   const isFocused = idx === focusedIndex;
+                  const optionId = `hub-palette-opt-${idx}`;
                   return (
                     <div
+                      id={optionId}
                       key={it.cmd.func}
                       className={`hub-palette-item${isFocused ? ' is-focused' : ''}`}
                       data-focused={isFocused}
+                      role="option"
+                      aria-selected={isFocused}
                       onClick={() => onSelect(it.cmd.func)}
                       onMouseEnter={() => {
                         focusedRef.current = idx;

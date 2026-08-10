@@ -145,7 +145,7 @@ export function MessageSearch() {
             className="flex items-center justify-center p-0 border-none bg-transparent text-muted-foreground cursor-pointer rounded-[var(--radius-xs)] w-[var(--space-7)] h-[var(--space-7)] hover:enabled:bg-[var(--fill-quinary)] hover:enabled:text-foreground disabled:opacity-30 disabled:cursor-default"
             onClick={handlePrev}
             disabled={count === 0}
-            title={getString('chat-search-prev')}
+            tooltip={getString('chat-search-prev')}
             ariaLabel={getString('chat-search-prev')}
           >
             <ChevronUpIcon size={ICON.xs} />
@@ -156,7 +156,7 @@ export function MessageSearch() {
             className="flex items-center justify-center p-0 border-none bg-transparent text-muted-foreground cursor-pointer rounded-[var(--radius-xs)] w-[var(--space-7)] h-[var(--space-7)] hover:enabled:bg-[var(--fill-quinary)] hover:enabled:text-foreground disabled:opacity-30 disabled:cursor-default"
             onClick={handleNext}
             disabled={count === 0}
-            title={getString('chat-search-next')}
+            tooltip={getString('chat-search-next')}
             ariaLabel={getString('chat-search-next')}
           >
             <ChevronDownIcon size={ICON.xs} />
@@ -167,7 +167,7 @@ export function MessageSearch() {
           size="icon"
           className="flex items-center justify-center p-0 border-none bg-transparent text-[color:var(--fill-tertiary)] cursor-pointer rounded-[var(--radius-sm)] shrink-0 w-[var(--icon-xl)] h-[var(--icon-xl)] hover:bg-[var(--fill-quinary)] hover:text-foreground"
           onClick={handleClose}
-          title={getString('chat-search-close')}
+          tooltip={getString('chat-search-close')}
           ariaLabel={getString('chat-search-close')}
         >
           <CloseIcon size={ICON.sm} />

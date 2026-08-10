@@ -246,7 +246,7 @@ function CronDetails(): React.ReactElement {
                 runCronNow(task.id);
               }}
               disabled={running === task.id}
-              title={getString("bg-tasks-run-now")}
+              tooltip={getString("bg-tasks-run-now")}
               aria-label={getString("bg-tasks-run-now")}
             >
               {running === task.id ? "…" : <BoltIcon size={ICON.xs} />}
@@ -256,7 +256,7 @@ function CronDetails(): React.ReactElement {
               size="icon"
               className="leadero-bg-tasks-icon-btn"
               onClick={() => toggleCron(task.id, !task.enabled)}
-              title={
+              tooltip={
                 task.enabled
                   ? getString("bg-tasks-disable")
                   : getString("bg-tasks-enable")
@@ -326,7 +326,7 @@ function FeedsDetails(): React.ReactElement {
               refreshFeed(feed.key);
             }}
             disabled={refreshing === feed.key}
-            title={getString("bg-tasks-refresh-feed")}
+            tooltip={getString("bg-tasks-refresh-feed")}
             aria-label={getString("bg-tasks-refresh-feed")}
           >
             {refreshing === feed.key ? "…" : <RefreshIcon size={ICON.xs} />}

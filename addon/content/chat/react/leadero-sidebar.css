@@ -210,6 +210,10 @@
   display: inline-block;
   height: var(--icon-base);
 }
+/* 骨架宽度变体（替代旧内联 style={{ width }}，3 种循环宽度） */
+.leadero-root .skeleton-title[data-variant="0"] { width: 60%; }
+.leadero-root .skeleton-title[data-variant="1"] { width: 75%; }
+.leadero-root .skeleton-title[data-variant="2"] { width: 90%; }
 
 .leadero-root .skeleton-meta {
   width: 40px;
@@ -221,7 +225,14 @@
 }
 
 /* ── Session operation indicator (pinning / renaming) ── */
+.leadero-root .session-virtual-row {
+  position: relative;
+}
 .leadero-root .session-operation-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
   padding: 0 var(--space-2) var(--space-0-5);

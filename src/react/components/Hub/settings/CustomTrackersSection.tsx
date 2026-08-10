@@ -65,7 +65,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
     try {
       const res = await hubRequest<{ items: CustomTrackerRow[] }>("unifiedTracking.listCustomTrackers", undefined, 8000);
       setItems(res?.items ?? []);
-    } catch (e: any) {
+    } catch (e: unknown) {
       setError(toErrorMessage(e, getString("tracker-load-failed")));
     } finally {
       setLoading(false);
@@ -101,7 +101,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
       setSchedule("daily");
       toast.success(getString("tracker-create-success"));
       await refresh();
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast.error(toErrorMessage(e, getString("tracker-create-failed")));
     } finally {
       setCreating(false);
@@ -118,7 +118,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
       await hubRequest("unifiedTracking.deleteTracker", { entityId }, 8000);
       toast.success(getString("tracker-deleted"));
       await refresh();
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast.error(toErrorMessage(e, getString("tracker-delete-failed")));
     }
   }, [confirm, toast, refresh]);
@@ -135,7 +135,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <div className="hub-settings-form-row">
-              <label className="hub-settings-form-label">
+              <label className="hub-settings-form-cell">
                 {getString("custom-trackers-field-name")}
                 <Input
                   className="hub-settings-form-input"
@@ -144,7 +144,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                   placeholder={getString("custom-trackers-field-name-ph")}
                 />
               </label>
-              <label className="hub-settings-form-label" style={{ flex: 2 }}>
+              <label className="hub-settings-form-cell hub-settings-form-cell--wide">
                 {getString("custom-trackers-field-url")}
                 <Input
                   className="hub-settings-form-input"
@@ -155,7 +155,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
               </label>
             </div>
             <div className="hub-settings-form-row">
-              <label className="hub-settings-form-label" style={{ flex: 2 }}>
+              <label className="hub-settings-form-cell hub-settings-form-cell--wide">
                 {getString("custom-trackers-field-selector")}
                 <Input
                   className="hub-settings-form-input"
@@ -164,7 +164,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                   placeholder=".main-content"
                 />
               </label>
-              <label className="hub-settings-form-label">
+              <label className="hub-settings-form-cell">
                 {getString("custom-trackers-field-schedule")}
                 <Select
                   className="hub-settings-form-select"
@@ -199,7 +199,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
               variant="ghost"
               size="icon"
               onClick={() => refresh()}
-              title={getString("custom-trackers-refresh")}
+              tooltip={getString("custom-trackers-refresh")}
             >
               <RefreshIconSvg size={16} />
             </Button>
@@ -242,7 +242,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                       variant="ghost"
                       size="icon"
                       onClick={() => handleDelete(item.entityId, item.name)}
-                      title={getString("custom-trackers-delete")}
+                      tooltip={getString("custom-trackers-delete")}
                     >
                       <TrashIconSvg size={16} />
                     </Button>

@@ -31,7 +31,6 @@ export function HubMainArea({
   const slot = (active: boolean, children: React.ReactNode) => (
     <div
       className={`hub-pane-slot flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden${active ? " is-active" : ""}`}
-      style={{ display: active ? "flex" : "none" }}
     >
       <ErrorBoundary>{children}</ErrorBoundary>
     </div>
@@ -53,7 +52,7 @@ export function HubMainArea({
               isActive={func === "graph"}
             />,
           )}
-        {mounted.has("search") && slot(func === "search", <SearchPane />)}
+        {mounted.has("search") && slot(func === "search", <SearchPane isActive={func === "search"} />)}
         {mounted.has("research") &&
           slot(
             func === "research",

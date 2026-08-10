@@ -98,7 +98,7 @@ function JavaRuntimeStatus(): React.ReactElement {
           size="sm"
           onClick={install}
           disabled={ok || installing || checking}
-          title={getString("prefs-java-runtime-download")}
+          tooltip={getString("prefs-java-runtime-download")}
         >
           {installing
             ? getString("prefs-java-runtime-installing")

@@ -115,6 +115,9 @@
 .leadero-root .leadero-shimmer-line.short {
   width: 60%;
 }
+/* 骨架宽度变体（替代旧内联 style={{ width }}） */
+.leadero-root .leadero-shimmer-line.w-70 { width: 70%; }
+.leadero-root .leadero-shimmer-line.w-80 { width: 80%; }
 
 /* ModelResponseView actions — reveal on row hover.
    Base .leadero-model-response-actions migrated to utilities (opacity:0) in

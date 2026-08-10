@@ -108,7 +108,7 @@ export function AgentRail(): React.ReactElement | null {
         className="leadero-agent-rail-toggle"
         onClick={() => setCollapsed((c) => !c)}
         aria-label={getString("agent-rail-toggle")}
-        title={getString("agent-rail-toggle")}
+        tooltip={getString("agent-rail-toggle")}
       >
         <PanelLeftIcon size={ICON.sm} />
       </Button>
@@ -126,7 +126,7 @@ export function AgentRail(): React.ReactElement | null {
               className={`leadero-agent-rail-item${isActive ? " is-active" : ""}`}
               onClick={() => handleSelect(agent.soulId || agent.id)}
               aria-current={isActive ? "true" : undefined}
-              title={tags ? `${name} · ${tags}` : name}
+              tooltip={tags ? `${name} · ${tags}` : name}
               aria-label={name}
             >
               <Icon size={ICON.base} />

@@ -152,7 +152,7 @@ export function ToolsSection(): React.ReactElement {
                 size="icon"
                 onClick={handleReload}
                 disabled={reloading}
-                title={getString("hub-settings-refresh")}
+                tooltip={getString("hub-settings-refresh")}
               >
                 {reloading ? (
                   <Spinner size={14} />

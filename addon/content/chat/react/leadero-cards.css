@@ -124,6 +124,13 @@
   cursor: pointer;
 }
 .leadero-root .grill-card-recommended-toggle:hover { color: var(--fill-secondary); }
+/* chevron 旋转动画：展开时旋转 180° */
+.leadero-root .grill-card-chevron {
+  transition: transform 0.15s ease;
+}
+.leadero-root .grill-card-chevron.expanded {
+  transform: rotate(180deg);
+}
 /* padding/border/border-radius/outline/focus/placeholder 由 shadcn Textarea 组件内置 */
 .leadero-root .grill-card-textarea {
   width: 100%; box-sizing: border-box; resize: vertical;

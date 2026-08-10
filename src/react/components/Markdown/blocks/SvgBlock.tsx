@@ -283,27 +283,27 @@ function SvgBlockLegacy({ code }: { code: string }) {
     <div className="mermaid-container svg-block">
       <div className="mermaid-toolbar">
         {showCode ? (
-          <Button variant="ghost" size="sm" onClick={() => setShowCode(false)} title={getString('mermaid-tooltip-view-svg')}>{getString('mermaid-btn-svg')}</Button>
+          <Button variant="ghost" size="sm" onClick={() => setShowCode(false)} tooltip={getString('mermaid-tooltip-view-svg')}>{getString('mermaid-btn-svg')}</Button>
         ) : (
           <>
-            <Button variant="ghost" size="icon" onClick={() => setZoom(z => Math.min(z * 1.25, 4))} title={getString('mermaid-tooltip-zoom-in')}>+</Button>
-            <Button variant="ghost" size="icon" onClick={() => setZoom(z => Math.max(z / 1.25, 0.25))} title={getString('mermaid-tooltip-zoom-out')}>{'\u2212'}</Button>
-            <Button variant="ghost" size="icon" onClick={() => setZoom(1)} title={getString('mermaid-tooltip-reset')}>1:1</Button>
+            <Button variant="ghost" size="icon" onClick={() => setZoom(z => Math.min(z * 1.25, 4))} tooltip={getString('mermaid-tooltip-zoom-in')}>+</Button>
+            <Button variant="ghost" size="icon" onClick={() => setZoom(z => Math.max(z / 1.25, 0.25))} tooltip={getString('mermaid-tooltip-zoom-out')}>{'\u2212'}</Button>
+            <Button variant="ghost" size="icon" onClick={() => setZoom(1)} tooltip={getString('mermaid-tooltip-reset')}>1:1</Button>
           </>
         )}
         <div className="mermaid-toolbar-spacer" />
-        <Button variant="ghost" size="sm" onClick={() => setShowCode(s => !s)} title={showCode ? getString('mermaid-tooltip-view-svg') : getString('mermaid-tooltip-view-source')}>
+        <Button variant="ghost" size="sm" onClick={() => setShowCode(s => !s)} tooltip={showCode ? getString('mermaid-tooltip-view-svg') : getString('mermaid-tooltip-view-source')}>
           {showCode ? getString('mermaid-btn-svg') : getString('mermaid-btn-code')}
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => handleCopy(code, 'code')} title={getString('mermaid-tooltip-copy-source')}>
+        <Button variant="ghost" size="sm" onClick={() => handleCopy(code, 'code')} tooltip={getString('mermaid-tooltip-copy-source')}>
           {mermaidToolbarLabel(copied, 'code', getString('mermaid-btn-copy-code'))}
         </Button>
         {!showCode && (
           <>
-            <Button variant="ghost" size="sm" onClick={() => handleCopy(code, 'svg')} title={getString('mermaid-tooltip-copy-svg')}>
+            <Button variant="ghost" size="sm" onClick={() => handleCopy(code, 'svg')} tooltip={getString('mermaid-tooltip-copy-svg')}>
               {mermaidToolbarLabel(copied, 'svg', getString('mermaid-btn-copy-svg'))}
             </Button>
-            <Button variant="ghost" size="sm" onClick={handleDownload} title={getString('mermaid-tooltip-download-svg')}>
+            <Button variant="ghost" size="sm" onClick={handleDownload} tooltip={getString('mermaid-tooltip-download-svg')}>
               {mermaidToolbarLabel(copied, 'download', getString('mermaid-btn-download'))}
             </Button>
           </>

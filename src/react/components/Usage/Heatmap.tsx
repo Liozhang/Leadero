@@ -167,7 +167,7 @@ const Heatmap = React.memo(function Heatmap({
               style={{ background: c.color }}
               onClick={() => onColorChange(c.id)}
               onKeyDown={handleColorKeyDown}
-              title={getString(c.labelKey)}
+              tooltip={getString(c.labelKey)}
               ariaLabel={getString(c.labelKey)}
               role="radio"
               aria-checked={activeColorId === c.id}

@@ -413,7 +413,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
             size="sm"
             className="mermaid-zoom-btn"
             onClick={() => setShowCode(false)}
-            title={getString("mermaid-tooltip-view-diagram")}
+            tooltip={getString("mermaid-tooltip-view-diagram")}
           >
             {getString("mermaid-btn-diagram")}
           </Button>
@@ -424,7 +424,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
               size="icon"
               className="mermaid-zoom-btn"
               onClick={() => setZoom((z) => Math.min(z * 1.25, 4))}
-              title={getString("mermaid-tooltip-zoom-in")}
+              tooltip={getString("mermaid-tooltip-zoom-in")}
             >
               +
             </Button>
@@ -433,7 +433,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
               size="icon"
               className="mermaid-zoom-btn"
               onClick={() => setZoom((z) => Math.max(z / 1.25, 0.25))}
-              title={getString("mermaid-tooltip-zoom-out")}
+              tooltip={getString("mermaid-tooltip-zoom-out")}
             >
               {"\u2212"}
             </Button>
@@ -442,7 +442,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
               size="icon"
               className="mermaid-zoom-btn"
               onClick={() => setZoom(1)}
-              title={getString("mermaid-tooltip-reset")}
+              tooltip={getString("mermaid-tooltip-reset")}
             >
               1:1
             </Button>
@@ -454,7 +454,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
           size="sm"
           className="mermaid-action-btn"
           onClick={() => setShowCode((s) => !s)}
-          title={
+          tooltip={
             showCode
               ? getString("mermaid-tooltip-view-diagram")
               : getString("mermaid-tooltip-view-source")
@@ -469,7 +469,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
           size="sm"
           className="mermaid-action-btn"
           onClick={handleCopyCode}
-          title={getString("mermaid-tooltip-copy-source")}
+          tooltip={getString("mermaid-tooltip-copy-source")}
         >
           {mermaidToolbarLabel(
             copied,
@@ -484,7 +484,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
               size="sm"
               className="mermaid-action-btn"
               onClick={handleCopySvg}
-              title={getString("mermaid-tooltip-copy-svg")}
+              tooltip={getString("mermaid-tooltip-copy-svg")}
             >
               {mermaidToolbarLabel(
                 copied,
@@ -497,7 +497,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
               size="sm"
               className="mermaid-action-btn"
               onClick={handleDownloadSvg}
-              title={getString("mermaid-tooltip-download-svg")}
+              tooltip={getString("mermaid-tooltip-download-svg")}
             >
               {mermaidToolbarLabel(
                 copied,

@@ -44,9 +44,9 @@ const SEARCH_PANE_TABS: {
   },
 ];
 
-export function SearchPane(): React.ReactElement {
+export function SearchPane({ isActive = true }: { isActive?: boolean }): React.ReactElement {
   const [activeTab, setActiveTab] = useState<SearchPaneTabId>("semantic");
-  const s = useSemanticSearchState();
+  const s = useSemanticSearchState(isActive);
 
   // keep-alive：子 tab lazy mount + display 切换，避免切换 tab 丢失状态
   // （尤其 LiteratureSearchDashboard 的搜索结果/选中项/导入进度等本地 state）
