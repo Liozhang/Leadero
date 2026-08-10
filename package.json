@@ -5,7 +5,8 @@
   "sideEffects": [
     "*.css",
     "*.css.min",
-    "./src/polyfills/*.ts"
+    "./src/polyfills/*.ts",
+    "./src/react/utils/gcsGuard.ts"
   ],
   "description": "Leading open academic agent for Zotero",
   "config": {

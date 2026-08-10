@@ -1,3 +1,7 @@
+// gcsGuard 必须在所有其他 import 之前执行——它 patch window.getComputedStyle
+// 来防止 Base UI / floating-ui 的 getComputedStyle(null) 崩溃。
+import "./utils/gcsGuard";
+
 import React from "react";
 import { createRoot, Root } from "react-dom/client";
 import { Provider } from "jotai";
@@ -15,25 +19,6 @@ import { ConfirmProvider } from "./components/ui/ConfirmDialog";
 import { ToastProvider } from "./components/ui/Toast";
 import { PortalScopeRoot } from "./components/ui/baseui/PortalScope";
 import { loadKatexStyles } from "./utils/loadKatexStyles";
-
-// === 防御性补丁：getComputedStyle(null) 崩溃防护 ===
-// Base UI / floating-ui 内部在 focus trap / tabbable 扫描 / scrollIntoView 时，
-// 可能在元素尚未 commit 或已脱离 DOM 的情况下调用 getComputedStyle(null)。
-// Firefox 对 null 参数直接抛 TypeError，导致 ErrorBoundary 捕获 → Hub 白屏。
-// 此补丁拦截 null/undefined 参数，返回 documentElement 样式作为 fallback。
-if (typeof window !== "undefined") {
-  try {
-    const _origGCS = window.getComputedStyle.bind(window);
-    (window as any).getComputedStyle = function (elt: any, pseudoElt?: string | null) {
-      if (elt == null || typeof elt !== "object") {
-        return _origGCS(document.documentElement, pseudoElt);
-      }
-      return _origGCS(elt, pseudoElt);
-    };
-  } catch {
-    // 补丁安装失败不阻塞
-  }
-}
 
 /* Bundle CSS as raw strings via webpack asset/source.
    Inject as <style> tags at runtime — works in chrome:// iframes

@@ -17,7 +17,7 @@ export default (env, argv) => {
         config: [__filename],
       },
     },
-    entry: "./src/react/index.tsx",
+    entry: ["./src/react/utils/gcsGuard.ts", "./src/react/index.tsx"],
     devtool: mode === "development" ? "inline-source-map" : false,
     output: {
       path: path.resolve(__dirname, ".scaffold", "build", "addon", "content"),

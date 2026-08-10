@@ -5,7 +5,7 @@ const TEST_PREFIX = "TestOA";
 // A dummy import here "primes" the system so subsequent imports work correctly.
 before(async function () {
   try {
-    await import("../src/core/tool/builtin/handlers/academic-search/sources.js");
+    await import("../src/core/tool/builtin/handlers/academic-search/sources/index.js");
   } catch {
     // Swallow — we only need the side-effect of initializing the module
   }
@@ -36,7 +36,7 @@ describe("OpenAlex Author/Institution queries", function () {
     };
 
     const { searchOpenAlexByAuthor } =
-      await import("../src/core/tool/builtin/handlers/academic-search/sources.js");
+      await import("../src/core/tool/builtin/handlers/academic-search/sources/index.js");
     const since = new Date("2024-06-01");
     await searchOpenAlexByAuthor({ authorId: "A5023888390", since });
 
@@ -60,7 +60,7 @@ describe("OpenAlex Author/Institution queries", function () {
     };
 
     const { searchOpenAlexWorksByInstitution } =
-      await import("../src/core/tool/builtin/handlers/academic-search/sources.js");
+      await import("../src/core/tool/builtin/handlers/academic-search/sources/index.js");
     await searchOpenAlexWorksByInstitution({ institutionId: "I40233095" });
 
     expect(capturedUrl).to.include("author_institutions.id:I40233095");
@@ -87,7 +87,7 @@ describe("OpenAlex Author/Institution queries", function () {
     };
 
     const { searchOpenAlexByDoi } =
-      await import("../src/core/tool/builtin/handlers/academic-search/sources.js");
+      await import("../src/core/tool/builtin/handlers/academic-search/sources/index.js");
     const result = await searchOpenAlexByDoi({ doi: "10.1234/test" });
 
     expect(result?.title).to.equal("DOI Paper");
