@@ -1,0 +1,3100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leadero — All Pages Design Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════════════
+   Leadero — Complete Page Design Preview
+   ══════════════════════════════════════════════════════════ */
+
+:root {
+  --brand-primary: #b5343a;
+  --brand-bg: rgba(181, 52, 58, 0.06);
+  --brand-hover: #9a2d33;
+  --brand-light: rgba(181, 52, 58, 0.12);
+  --interactive-primary: #b45309;
+  --interactive-hover: #92400e;
+  --interactive-bg: rgba(180, 83, 9, 0.07);
+  --interactive-ring: rgba(180, 83, 9, 0.25);
+  --interactive-light: rgba(180, 83, 9, 0.12);
+  --danger-primary: #e74c3c;
+  --danger-bg: rgba(231, 76, 60, 0.10);
+  --surface-page: #faf9f7;
+  --surface-card: #f5f3ef;
+  --surface-input: #eeebe5;
+  --surface-hover: #eae6df;
+  --surface-elevated: #ffffff;
+  --border-warm: #e8e4df;
+  --border-subtle: #f0ece7;
+  --text-primary: #1c1917;
+  --text-secondary: #78716c;
+  --text-tertiary: #a8a29e;
+  --text-on-accent: #ffffff;
+  --fill-primary: #1c1917;
+  --fill-secondary: #78716c;
+  --fill-tertiary: #a8a29e;
+  --fill-quaternary: #d6d3cd;
+  --fill-quinary: #eae6df;
+  --fill-senary: #f5f3ef;
+  --success: #2d6a4f;
+  --success-bg: rgba(45, 106, 79, 0.08);
+  --info: #2ea8e5;
+  --info-bg: rgba(46, 168, 229, 0.08);
+  --purple: #7c3aed;
+  --purple-bg: rgba(124, 58, 237, 0.08);
+  --font-display: "Crimson Pro", Georgia, "Noto Serif CJK SC", "Songti SC", serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "SF Mono", "Cascadia Code", "JetBrains Mono", "Noto Sans Mono", monospace;
+  --space-0: 0px;
+  --space-0-5: 2px; --space-1: 4px; --space-1-5: 6px;
+  --space-2: 8px; --space-2-5: 10px; --space-3: 12px;
+  --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
+  --radius-xs: 3px; --radius-sm: 6px; --radius-md: 10px;
+  --radius-lg: 16px; --radius-xl: 20px;
+  --shadow-sm: 0 1px 4px rgba(0,0,0,0.04);
+  --shadow-md: 0 2px 12px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 24px rgba(0,0,0,0.08);
+  --transition-fast: 0.12s cubic-bezier(0.05, 0.7, 0.1, 1);
+  --transition-normal: 0.2s cubic-bezier(0.05, 0.7, 0.1, 1);
+  --transition-spring: 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --sidebar-w: 260px;
+  --dash-nav-w: 200px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: var(--surface-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+.demo-bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--border-warm);
+  box-shadow: var(--shadow-sm);
+}
+.demo-bar-label {
+  font-family: var(--font-display);
+  font-size: 14px; font-weight: 700;
+  color: var(--brand-primary);
+  margin-right: var(--space-3);
+}
+.demo-tab {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 12px; font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.demo-tab:hover { background: var(--surface-hover); color: var(--text-primary); }
+.demo-tab.active {
+  background: var(--brand-primary);
+  color: var(--text-on-accent);
+  border-color: var(--brand-primary);
+}
+.demo-sep {
+  width: 1px; height: 20px;
+  background: var(--border-warm);
+  margin: 0 var(--space-1);
+}
+.demo-dark-toggle {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-warm);
+  background: var(--surface-page);
+  font-family: var(--font-body);
+  font-size: 12px; color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.demo-dark-toggle:hover { border-color: var(--text-tertiary); color: var(--text-primary); }
+
+.page { display: none; padding-top: 44px; min-height: 100vh; }
+.page.active { display: block; }
+
+/* ══════════════════════════════════════════════════════════
+   PAGE 1: CHAT
+   ══════════════════════════════════════════════════════════ */
+.chat-layout { display: flex; height: calc(100vh - 44px); }
+.chat-sidebar {
+  width: var(--sidebar-w); min-width: var(--sidebar-w);
+  background: var(--surface-card);
+  border-right: 1px solid var(--border-warm);
+  display: flex; flex-direction: column;
+}
+.chat-sidebar-header {
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.chat-sidebar-brand { display: flex; align-items: center; gap: var(--space-2); }
+.chat-sidebar-logo {
+  width: 26px; height: 26px;
+  background: var(--brand-primary); border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 14px;
+}
+.chat-sidebar-name {
+  font-family: var(--font-display); font-size: 17px; font-weight: 700;
+  color: var(--brand-primary);
+}
+.chat-new-btn {
+  display: flex; align-items: center; gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm); border: none;
+  background: var(--interactive-primary); color: #fff;
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.chat-new-btn:hover { background: var(--interactive-hover); }
+.chat-sessions { flex: 1; overflow-y: auto; padding: var(--space-2); }
+.chat-session {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-sm); cursor: pointer;
+  transition: background var(--transition-fast); margin-bottom: 1px;
+}
+.chat-session:hover { background: var(--surface-hover); }
+.chat-session.active { background: var(--brand-bg); }
+.chat-session-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--text-tertiary); flex-shrink: 0;
+}
+.chat-session.active .chat-session-dot { background: var(--brand-primary); }
+.chat-session-name {
+  flex: 1; font-size: 12px; color: var(--text-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.chat-session.active .chat-session-name { color: var(--text-primary); font-weight: 500; }
+.chat-session-time {
+  font-size: 10px; color: var(--text-tertiary); flex-shrink: 0;
+}
+.chat-sidebar-footer {
+  padding: var(--space-3); border-top: 1px solid var(--border-subtle);
+}
+.chat-soul {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2); border: 1px solid var(--border-warm);
+  border-radius: var(--radius-sm); cursor: pointer;
+  transition: border-color var(--transition-fast);
+}
+.chat-soul:hover { border-color: var(--interactive-primary); }
+.chat-soul-avatar {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--brand-primary);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 12px; font-weight: 600; flex-shrink: 0;
+}
+.chat-soul-name { font-size: 12px; font-weight: 500; color: var(--text-primary); }
+.chat-soul-desc { font-size: 11px; color: var(--text-tertiary); }
+
+.chat-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.chat-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.chat-header-left { display: flex; align-items: center; gap: var(--space-3); }
+.chat-model-badge {
+  display: flex; align-items: center; gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-warm); border-radius: var(--radius-md);
+  background: var(--surface-card);
+  font-size: 12px; color: var(--text-secondary); cursor: pointer;
+}
+.chat-model-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; }
+.chat-header-actions { display: flex; gap: var(--space-1); }
+.chat-icon-btn {
+  width: 32px; height: 32px; border-radius: var(--radius-sm);
+  border: none; background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 15px; color: var(--text-tertiary);
+  transition: all var(--transition-fast);
+}
+.chat-icon-btn:hover { background: var(--surface-hover); color: var(--text-primary); }
+
+.chat-thread {
+  flex: 1; overflow-y: auto; padding: var(--space-4) var(--space-6);
+  display: flex; flex-direction: column; gap: var(--space-4);
+}
+.chat-greeting { text-align: center; padding: var(--space-8) 0 var(--space-4); }
+.chat-greeting-icon {
+  width: 48px; height: 48px;
+  background: var(--brand-primary); border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto var(--space-3); color: #fff;
+  font-family: var(--font-display); font-size: 24px; font-weight: 700;
+}
+.chat-greeting-title {
+  font-family: var(--font-display); font-size: 22px; font-weight: 700;
+  color: var(--text-primary); margin-bottom: var(--space-1);
+}
+.chat-greeting-sub { font-size: 14px; color: var(--text-secondary); }
+
+.chat-msg { display: flex; gap: var(--space-3); max-width: 680px; }
+.chat-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+.chat-msg-avatar {
+  width: 30px; height: 30px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600; flex-shrink: 0;
+}
+.chat-msg.assistant .chat-msg-avatar { background: var(--brand-primary); color: #fff; }
+.chat-msg.user .chat-msg-avatar { background: var(--interactive-primary); color: #fff; }
+.chat-msg-bubble {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg); font-size: 14px; line-height: 1.65;
+}
+.chat-msg.assistant .chat-msg-bubble {
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  color: var(--text-primary); border-top-left-radius: var(--radius-sm);
+}
+.chat-msg.user .chat-msg-bubble {
+  background: var(--interactive-primary); color: #fff;
+  border-top-right-radius: var(--radius-sm);
+}
+.chat-msg-meta {
+  display: flex; align-items: center; gap: var(--space-2);
+  margin-top: var(--space-1-5); padding-top: var(--space-1-5);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px; color: var(--text-tertiary);
+}
+.chat-msg.user .chat-msg-meta { border-top-color: rgba(255,255,255,0.2); }
+
+.chat-approval {
+  max-width: 480px; margin: var(--space-2) var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-warm); border-radius: var(--radius-md);
+  background: var(--surface-card); box-shadow: var(--shadow-sm);
+}
+.chat-approval-title {
+  font-family: var(--font-mono); font-size: 13px; font-weight: 600;
+  color: var(--text-primary); margin-bottom: var(--space-1-5);
+}
+.chat-approval-desc {
+  font-size: 13px; color: var(--text-secondary);
+  line-height: 1.5; margin-bottom: var(--space-3);
+}
+.chat-approval-actions {
+  display: flex; gap: var(--space-2); justify-content: flex-end;
+}
+
+.chat-input-area {
+  padding: var(--space-2) var(--space-4) var(--space-3); flex-shrink: 0;
+}
+.chat-input-box {
+  display: flex; flex-direction: column;
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+  background: var(--surface-card); border: 1px solid var(--border-warm);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.chat-input-box:focus-within {
+  border-color: var(--interactive-primary);
+  box-shadow: 0 0 0 3px var(--interactive-ring);
+}
+.chat-input-toolbar {
+  display: flex; gap: var(--space-1);
+  padding: 0 0 var(--space-2);
+  border-bottom: 1px solid var(--border-subtle); margin-bottom: var(--space-2);
+}
+.chat-input-chip {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 12px; color: var(--text-secondary);
+  cursor: pointer; transition: all var(--transition-fast);
+}
+.chat-input-chip:hover { background: var(--surface-hover); }
+.chat-input-chip.active { background: var(--interactive-light); color: var(--interactive-primary); }
+.chat-textarea {
+  width: 100%; border: none; background: transparent;
+  font-family: var(--font-body); font-size: 14px; line-height: 1.6;
+  color: var(--text-primary); resize: none; outline: none;
+  min-height: 24px; max-height: 160px;
+}
+.chat-textarea::placeholder { color: var(--text-tertiary); }
+.chat-input-bottom {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: var(--space-2);
+}
+.chat-send-btn {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: none; background: var(--interactive-primary); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 15px;
+  transition: all var(--transition-fast);
+}
+.chat-send-btn:hover { background: var(--interactive-hover); transform: scale(1.05); }
+.chat-send-btn:active { transform: scale(0.95); }
+.chat-stop-btn {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: none; background: var(--danger-primary); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 14px;
+}
+
+.chat-status {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-1) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px; color: var(--text-tertiary);
+}
+.chat-status-left { display: flex; align-items: center; gap: var(--space-2); }
+.chat-status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--interactive-primary); }
+
+/* ══════════════════════════════════════════════════════════
+   PAGE 2: BRAIN DASHBOARD
+   ══════════════════════════════════════════════════════════ */
+.brain-layout { display: flex; height: calc(100vh - 44px); }
+.brain-nav {
+  width: var(--dash-nav-w); min-width: var(--dash-nav-w);
+  background: var(--surface-card); border-right: 1px solid var(--border-warm);
+  display: flex; flex-direction: column;
+}
+.brain-nav-header {
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.brain-nav-title {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  color: var(--brand-primary);
+}
+.brain-nav-sub {
+  font-size: 12px; color: var(--text-tertiary); margin-top: var(--space-0-5);
+}
+.brain-nav-items { flex: 1; padding: var(--space-2); }
+.brain-nav-item {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-2-5); border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition-fast); margin-bottom: 1px;
+}
+.brain-nav-item:hover { background: var(--surface-hover); color: var(--text-primary); }
+.brain-nav-item.active {
+  background: var(--brand-bg); color: var(--brand-primary); font-weight: 600;
+}
+.brain-nav-item-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+.brain-nav-footer { padding: var(--space-3); border-top: 1px solid var(--border-subtle); }
+
+.brain-content {
+  flex: 1; display: flex; flex-direction: column;
+  min-width: 0; overflow: hidden;
+}
+.brain-content-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.brain-content-title {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+  color: var(--text-primary);
+}
+.brain-content-actions { display: flex; gap: var(--space-2); }
+.brain-body { flex: 1; overflow-y: auto; padding: var(--space-4) var(--space-6); }
+
+.brain-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3); margin-bottom: var(--space-4);
+}
+.brain-stat-card {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+.brain-stat-value {
+  font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.2;
+}
+.brain-stat-value.brand { color: var(--brand-primary); }
+.brain-stat-value.interactive { color: var(--interactive-primary); }
+.brain-stat-value.purple { color: var(--purple); }
+.brain-stat-value.success { color: var(--success); }
+.brain-stat-label {
+  font-size: 12px; color: var(--text-tertiary); margin-top: var(--space-1);
+}
+.brain-stat-change {
+  font-size: 11px; font-weight: 500; margin-top: var(--space-1-5);
+}
+.brain-stat-change.up { color: var(--success); }
+.brain-stat-change.down { color: var(--danger-primary); }
+
+.brain-graph-container {
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm); overflow: hidden;
+  margin-bottom: var(--space-4);
+}
+.brain-graph-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.brain-graph-title {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700;
+  color: var(--text-primary);
+}
+.brain-graph-actions { display: flex; gap: var(--space-1); }
+.brain-graph-body {
+  height: 360px;
+  background: linear-gradient(135deg, var(--surface-page) 0%, var(--surface-card) 100%);
+  display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+}
+.graph-node {
+  position: absolute; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; color: #fff;
+  box-shadow: var(--shadow-md); cursor: pointer;
+  transition: transform var(--transition-fast);
+}
+.graph-node:hover { transform: scale(1.15); }
+.graph-node.center { width: 56px; height: 56px; background: var(--brand-primary); font-size: 13px; z-index: 2; }
+.graph-node.l1 { width: 40px; height: 40px; background: var(--info); }
+.graph-node.l2 { width: 32px; height: 32px; background: var(--purple); }
+.graph-node.l3 { width: 26px; height: 26px; background: var(--interactive-primary); }
+.graph-node.l4 { width: 22px; height: 22px; background: var(--fill-tertiary); color: var(--text-primary); }
+.graph-legend {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  display: flex; gap: var(--space-3); padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px; color: var(--text-tertiary);
+  background: var(--surface-card);
+}
+.graph-legend-item { display: flex; align-items: center; gap: var(--space-1); }
+.graph-legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+.brain-table-section {
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm); overflow: hidden;
+}
+.brain-table-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.brain-table-title {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700;
+}
+.brain-table { width: 100%; border-collapse: collapse; }
+.brain-table th {
+  text-align: left; padding: var(--space-2) var(--space-4);
+  font-size: 11px; font-weight: 600; color: var(--text-tertiary);
+  text-transform: uppercase; letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border-subtle); background: var(--surface-page);
+}
+.brain-table td {
+  padding: var(--space-2-5) var(--space-4); font-size: 13px;
+  color: var(--text-primary); border-bottom: 1px solid var(--border-subtle);
+}
+.brain-table tr:last-child td { border-bottom: none; }
+.brain-table tr:hover td { background: var(--surface-hover); }
+.brain-level-badge {
+  display: inline-flex; align-items: center;
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-sm); font-size: 11px; font-weight: 600;
+}
+.brain-level-badge.l1 { background: var(--brand-light); color: var(--brand-primary); }
+.brain-level-badge.l2 { background: var(--info-bg); color: var(--info); }
+.brain-level-badge.l3 { background: var(--interactive-light); color: var(--interactive-primary); }
+.brain-type-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  display: inline-block; margin-right: var(--space-1-5);
+}
+.brain-type-dot.method { background: var(--info); }
+.brain-type-dot.theory { background: var(--purple); }
+.brain-type-dot.fact { background: var(--success); }
+.brain-type-dot.tool { background: var(--interactive-primary); }
+
+/* ══════════════════════════════════════════════════════════
+   PAGE 3: DISCOVERY
+   ══════════════════════════════════════════════════════════ */
+.discovery-layout { display: flex; height: calc(100vh - 44px); }
+.discovery-nav {
+  width: var(--dash-nav-w); min-width: var(--dash-nav-w);
+  background: var(--surface-card); border-right: 1px solid var(--border-warm);
+  display: flex; flex-direction: column;
+}
+.discovery-nav-header {
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.discovery-nav-title {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  color: var(--brand-primary);
+}
+.discovery-nav-sub { font-size: 12px; color: var(--text-tertiary); margin-top: var(--space-0-5); }
+.discovery-nav-items { flex: 1; padding: var(--space-2); }
+.discovery-nav-item {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-2-5); border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition-fast); margin-bottom: 1px;
+}
+.discovery-nav-item:hover { background: var(--surface-hover); color: var(--text-primary); }
+.discovery-nav-item.active { background: var(--brand-bg); color: var(--brand-primary); font-weight: 600; }
+.discovery-nav-item-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+
+.discovery-content {
+  flex: 1; display: flex; flex-direction: column;
+  min-width: 0; overflow: hidden;
+}
+.discovery-content-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.discovery-content-title {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+}
+.discovery-body { flex: 1; overflow-y: auto; padding: var(--space-4) var(--space-6); }
+
+.discovery-domains {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-3); margin-bottom: var(--space-4);
+}
+.discovery-domain-card {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm); cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.discovery-domain-card:hover { border-color: var(--brand-primary); box-shadow: var(--shadow-md); }
+.discovery-domain-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+.discovery-domain-name {
+  font-family: var(--font-display); font-size: 16px; font-weight: 700;
+  color: var(--text-primary);
+}
+.discovery-domain-status {
+  display: flex; align-items: center; gap: var(--space-1);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-sm); font-size: 11px; font-weight: 500;
+}
+.discovery-domain-status.active { background: var(--success-bg); color: var(--success); }
+.discovery-domain-status.mining { background: var(--interactive-light); color: var(--interactive-primary); }
+.discovery-domain-status.paused { background: var(--danger-bg); color: var(--danger-primary); }
+.discovery-domain-status-dot {
+  width: 5px; height: 5px; border-radius: 50%; background: currentColor;
+}
+.discovery-domain-desc {
+  font-size: 13px; color: var(--text-secondary); line-height: 1.5;
+  margin-bottom: var(--space-3);
+  display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden;
+}
+.discovery-domain-stats {
+  display: flex; gap: var(--space-3);
+  font-size: 12px; color: var(--text-tertiary);
+}
+.discovery-domain-stat { display: flex; align-items: center; gap: var(--space-1); }
+
+.discovery-entity-list {
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm); overflow: hidden;
+}
+.discovery-entity-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.discovery-entity-title {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700;
+}
+.discovery-entity {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background var(--transition-fast); cursor: pointer;
+}
+.discovery-entity:last-child { border-bottom: none; }
+.discovery-entity:hover { background: var(--surface-hover); }
+.discovery-entity-icon {
+  width: 36px; height: 36px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.discovery-entity-icon.researcher { background: rgba(59,130,246,0.1); color: #3b82f6; }
+.discovery-entity-icon.institution { background: rgba(239,68,68,0.1); color: #ef4444; }
+.discovery-entity-icon.conference { background: rgba(13,148,136,0.1); color: #0d9488; }
+.discovery-entity-icon.journal { background: rgba(139,92,246,0.1); color: #8b5cf6; }
+.discovery-entity-icon.technology { background: rgba(16,185,129,0.1); color: #10b981; }
+.discovery-entity-icon.dataset { background: rgba(249,115,22,0.1); color: #f97316; }
+.discovery-entity-icon.project { background: rgba(20,184,166,0.1); color: #14b8a6; }
+.discovery-entity-icon.paper { background: rgba(129,140,248,0.1); color: #818cf8; }
+.discovery-entity-info { flex: 1; min-width: 0; }
+.discovery-entity-name {
+  font-size: 13px; font-weight: 500; color: var(--text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.discovery-entity-meta { font-size: 12px; color: var(--text-tertiary); margin-top: 1px; }
+.discovery-entity-confidence {
+  display: flex; align-items: center; gap: var(--space-1);
+  font-size: 12px; font-weight: 500; flex-shrink: 0;
+}
+.discovery-confidence-bar {
+  width: 48px; height: 4px; border-radius: 2px;
+  background: var(--fill-quaternary); overflow: hidden;
+}
+.discovery-confidence-fill {
+  height: 100%; border-radius: 2px; transition: width var(--transition-normal);
+}
+
+/* ══════════════════════════════════════════════════════════
+   PAGE 4: RESEARCH DASHBOARD
+   ══════════════════════════════════════════════════════════ */
+.research-layout { display: flex; height: calc(100vh - 44px); }
+.research-nav {
+  width: var(--dash-nav-w); min-width: var(--dash-nav-w);
+  background: var(--surface-card); border-right: 1px solid var(--border-warm);
+  display: flex; flex-direction: column;
+}
+.research-nav-header {
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.research-nav-title {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  color: var(--brand-primary);
+}
+.research-nav-items { flex: 1; padding: var(--space-2); }
+.research-nav-item {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-2-5); border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition-fast); margin-bottom: 1px;
+}
+.research-nav-item:hover { background: var(--surface-hover); color: var(--text-primary); }
+.research-nav-item.active { background: var(--brand-bg); color: var(--brand-primary); font-weight: 600; }
+.research-nav-item-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+
+.research-content {
+  flex: 1; display: flex; flex-direction: column;
+  min-width: 0; overflow: hidden;
+}
+.research-content-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.research-content-title {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+}
+.research-body { flex: 1; overflow-y: auto; padding: var(--space-4) var(--space-6); }
+
+.research-tasks { display: flex; flex-direction: column; gap: var(--space-3); }
+.research-task-card {
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm); overflow: hidden;
+}
+.research-task-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4); cursor: pointer;
+  transition: background var(--transition-fast);
+}
+.research-task-header:hover { background: var(--surface-hover); }
+.research-task-left { display: flex; align-items: center; gap: var(--space-2-5); }
+.research-task-icon {
+  width: 32px; height: 32px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; flex-shrink: 0;
+}
+.research-task-icon.running { background: var(--interactive-light); color: var(--interactive-primary); }
+.research-task-icon.completed { background: var(--success-bg); color: var(--success); }
+.research-task-icon.failed { background: var(--danger-bg); color: var(--danger-primary); }
+.research-task-icon.pending { background: var(--surface-hover); color: var(--text-tertiary); }
+.research-task-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.research-task-meta { font-size: 12px; color: var(--text-tertiary); margin-top: 1px; }
+.research-task-status { display: flex; align-items: center; gap: var(--space-1-5); }
+.research-status-badge {
+  display: flex; align-items: center; gap: var(--space-1);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-sm); font-size: 11px; font-weight: 600;
+}
+.research-status-badge.running { background: var(--interactive-light); color: var(--interactive-primary); }
+.research-status-badge.completed { background: var(--success-bg); color: var(--success); }
+.research-status-badge.failed { background: var(--danger-bg); color: var(--danger-primary); }
+.research-status-badge.pending { background: var(--surface-hover); color: var(--text-tertiary); }
+.research-status-spinner {
+  width: 12px; height: 12px;
+  border: 2px solid var(--interactive-ring);
+  border-top-color: var(--interactive-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.research-task-body {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+.research-progress-bar {
+  height: 4px; border-radius: 2px; background: var(--fill-quaternary);
+  overflow: hidden; margin-bottom: var(--space-2);
+}
+.research-progress-fill {
+  height: 100%; border-radius: 2px; background: var(--interactive-primary);
+  transition: width var(--transition-normal);
+}
+.research-progress-text { font-size: 12px; color: var(--text-tertiary); }
+.research-subtasks {
+  display: flex; flex-direction: column; gap: var(--space-1-5);
+}
+.research-subtask {
+  display: flex; align-items: center; gap: var(--space-2);
+  font-size: 13px; color: var(--text-secondary);
+}
+.research-subtask-icon { font-size: 14px; width: 20px; text-align: center; flex-shrink: 0; }
+.research-subtask-name { flex: 1; }
+.research-subtask-time {
+  font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono);
+}
+
+/* ══════════════════════════════════════════════════════════
+   PAGE 5: USAGE DASHBOARD
+   ══════════════════════════════════════════════════════════ */
+.usage-layout { display: flex; height: calc(100vh - 44px); }
+.usage-nav {
+  width: var(--dash-nav-w); min-width: var(--dash-nav-w);
+  background: var(--surface-card); border-right: 1px solid var(--border-warm);
+  display: flex; flex-direction: column;
+}
+.usage-nav-header {
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.usage-nav-title {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  color: var(--brand-primary);
+}
+.usage-nav-items { flex: 1; padding: var(--space-2); }
+.usage-nav-item {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-2-5); border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition-fast); margin-bottom: 1px;
+}
+.usage-nav-item:hover { background: var(--surface-hover); color: var(--text-primary); }
+.usage-nav-item.active { background: var(--brand-bg); color: var(--brand-primary); font-weight: 600; }
+.usage-nav-item-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+
+.usage-content {
+  flex: 1; display: flex; flex-direction: column;
+  min-width: 0; overflow: hidden;
+}
+.usage-content-header {
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.usage-content-title {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+}
+.usage-body { flex: 1; overflow-y: auto; padding: var(--space-4) var(--space-6); }
+
+.usage-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3); margin-bottom: var(--space-4);
+}
+.usage-stat-card {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+.usage-stat-label { font-size: 12px; color: var(--text-tertiary); margin-bottom: var(--space-1); }
+.usage-stat-value {
+  font-family: var(--font-display); font-size: 24px; font-weight: 700;
+  color: var(--text-primary);
+}
+.usage-stat-sub {
+  font-size: 12px; color: var(--text-tertiary); margin-top: var(--space-1);
+  font-family: var(--font-mono);
+}
+
+.usage-heatmap-card {
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm); overflow: hidden;
+  margin-bottom: var(--space-4);
+}
+.usage-heatmap-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.usage-heatmap-title {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700;
+}
+.usage-heatmap-body { padding: var(--space-4); }
+.usage-heatmap-grid { display: flex; flex-direction: column; gap: var(--space-1-5); }
+.usage-heatmap-row { display: flex; align-items: center; gap: var(--space-2); }
+.usage-heatmap-label {
+  font-size: 12px; color: var(--text-secondary);
+  width: 50px; flex-shrink: 0; font-family: var(--font-mono);
+}
+.usage-heatmap-bar-bg {
+  flex: 1; height: 20px; border-radius: var(--radius-xs);
+  background: var(--fill-quaternary); overflow: hidden; position: relative;
+}
+.usage-heatmap-bar {
+  height: 100%; border-radius: var(--radius-xs);
+  transition: width var(--transition-normal);
+}
+.usage-heatmap-bar.input { background: var(--info); }
+.usage-heatmap-bar.output { background: var(--interactive-primary); }
+.usage-heatmap-bar.cache { background: var(--fill-tertiary); }
+.usage-heatmap-bar.reading { background: var(--success); }
+.usage-heatmap-value {
+  font-size: 12px; color: var(--text-tertiary);
+  width: 60px; text-align: right; font-family: var(--font-mono); flex-shrink: 0;
+}
+
+.usage-model-table {
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm); overflow: hidden;
+}
+.usage-model-header {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.usage-model-title {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700;
+}
+.usage-model-table table { width: 100%; border-collapse: collapse; }
+.usage-model-table th {
+  text-align: left; padding: var(--space-2) var(--space-4);
+  font-size: 11px; font-weight: 600; color: var(--text-tertiary);
+  text-transform: uppercase; letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border-subtle); background: var(--surface-page);
+}
+.usage-model-table td {
+  padding: var(--space-2-5) var(--space-4); font-size: 13px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.usage-model-table tr:last-child td { border-bottom: none; }
+.usage-model-table tr:hover td { background: var(--surface-hover); }
+.usage-model-name {
+  display: flex; align-items: center; gap: var(--space-2); font-weight: 500;
+}
+.usage-model-dot { width: 8px; height: 8px; border-radius: 50%; }
+.usage-model-provider {
+  font-size: 11px; color: var(--text-tertiary);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-sm); background: var(--surface-hover);
+}
+
+/* ══════════════════════════════════════════════════════════
+   PAGE 6: TRACKING DASHBOARD
+   ══════════════════════════════════════════════════════════ */
+.tracking-layout { display: flex; height: calc(100vh - 44px); }
+.tracking-nav {
+  width: var(--dash-nav-w); min-width: var(--dash-nav-w);
+  background: var(--surface-card); border-right: 1px solid var(--border-warm);
+  display: flex; flex-direction: column;
+}
+.tracking-nav-header {
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.tracking-nav-title {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  color: var(--brand-primary);
+}
+.tracking-nav-sub { font-size: 12px; color: var(--text-tertiary); margin-top: var(--space-0-5); }
+.tracking-nav-items { flex: 1; padding: var(--space-2); }
+.tracking-nav-item {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-2-5); border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition-fast); margin-bottom: 1px;
+}
+.tracking-nav-item:hover { background: var(--surface-hover); color: var(--text-primary); }
+.tracking-nav-item.active { background: var(--brand-bg); color: var(--brand-primary); font-weight: 600; }
+.tracking-nav-item-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+.tracking-nav-footer { padding: var(--space-3); border-top: 1px solid var(--border-subtle); }
+
+.tracking-content {
+  flex: 1; display: flex; flex-direction: column;
+  min-width: 0; overflow: hidden;
+}
+.tracking-content-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.tracking-content-title {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+  color: var(--text-primary);
+}
+.tracking-body { flex: 1; overflow-y: auto; padding: var(--space-4) var(--space-6); }
+
+.tracking-unread-banner {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-2-5) var(--space-4);
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--interactive-bg);
+  border: 1px solid var(--interactive-light);
+}
+.tracking-unread-text {
+  font-size: 13px; font-weight: 500; color: var(--interactive-primary);
+  display: flex; align-items: center; gap: var(--space-2);
+}
+.tracking-unread-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--interactive-primary);
+  animation: tracking-pulse 2s ease-in-out infinite;
+}
+@keyframes tracking-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.tracking-success-banner {
+  padding: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--success-bg);
+  border: 1px solid rgba(45, 106, 79, 0.15);
+  font-size: 13px; color: var(--success); font-weight: 500;
+  display: flex; align-items: center; gap: var(--space-2);
+}
+
+.tracking-targets { display: flex; flex-direction: column; gap: var(--space-2); }
+.tracking-target-card {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  cursor: pointer; transition: all var(--transition-fast);
+}
+.tracking-target-card:hover {
+  border-color: var(--border-warm); box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+.tracking-target-icon {
+  width: 36px; height: 36px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.tracking-target-icon.item { background: var(--info-bg); color: var(--info); }
+.tracking-target-icon.collection { background: var(--interactive-light); color: var(--interactive-primary); }
+.tracking-target-icon.author { background: var(--purple-bg); color: var(--purple); }
+.tracking-target-info { flex: 1; min-width: 0; }
+.tracking-target-name {
+  font-size: 13px; font-weight: 500; color: var(--text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tracking-target-meta {
+  font-size: 12px; color: var(--text-tertiary); margin-top: 1px;
+  display: flex; align-items: center; gap: var(--space-2);
+}
+.tracking-target-type {
+  display: inline-flex; align-items: center;
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-sm); font-size: 11px; font-weight: 500;
+  background: var(--surface-hover); color: var(--text-secondary);
+}
+.tracking-target-stats {
+  display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0;
+}
+.tracking-target-stat {
+  display: flex; align-items: center; gap: var(--space-1);
+  font-size: 12px; color: var(--text-tertiary);
+}
+.tracking-target-stat.changes { color: var(--interactive-primary); font-weight: 600; }
+.tracking-target-actions { display: flex; gap: var(--space-1); flex-shrink: 0; }
+
+.tracking-detail-header {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.tracking-detail-back {
+  display: inline-flex; align-items: center; gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-3);
+  border-radius: var(--radius-sm); border: 1px solid var(--border-warm);
+  background: transparent;
+  font-family: var(--font-body); font-size: 13px; color: var(--text-secondary);
+  cursor: pointer; transition: all var(--transition-fast);
+}
+.tracking-detail-back:hover { background: var(--surface-hover); color: var(--text-primary); }
+.tracking-detail-title {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+  color: var(--text-primary);
+}
+.tracking-detail-body { flex: 1; overflow-y: auto; padding: var(--space-4) var(--space-6); }
+.tracking-detail-section { margin-bottom: var(--space-4); }
+.tracking-detail-section-title {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700;
+  color: var(--text-primary); margin-bottom: var(--space-3);
+}
+.tracking-timeline {
+  position: relative; padding-left: var(--space-6);
+}
+.tracking-timeline::before {
+  content: ''; position: absolute;
+  left: 7px; top: 8px; bottom: 8px; width: 2px;
+  background: var(--border-warm);
+}
+.tracking-timeline-item {
+  position: relative; padding-bottom: var(--space-3);
+}
+.tracking-timeline-item:last-child { padding-bottom: 0; }
+.tracking-timeline-dot {
+  position: absolute;
+  left: calc(-1 * var(--space-6) + 2px); top: 4px;
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid var(--border-warm); background: var(--surface-card);
+}
+.tracking-timeline-item.added .tracking-timeline-dot { border-color: var(--success); background: var(--success-bg); }
+.tracking-timeline-item.modified .tracking-timeline-dot { border-color: var(--info); background: var(--info-bg); }
+.tracking-timeline-item.removed .tracking-timeline-dot { border-color: var(--danger-primary); background: var(--danger-bg); }
+.tracking-timeline-time {
+  font-size: 11px; color: var(--text-tertiary);
+  font-family: var(--font-mono); margin-bottom: 2px;
+}
+.tracking-timeline-text {
+  font-size: 13px; color: var(--text-secondary); line-height: 1.5;
+}
+
+/* ══════════════════════════════════════════════════════════
+   PAGE 7: SEMANTIC DASHBOARD
+   ══════════════════════════════════════════════════════════ */
+.semantic-layout { display: flex; height: calc(100vh - 44px); }
+.semantic-nav {
+  width: var(--dash-nav-w); min-width: var(--dash-nav-w);
+  background: var(--surface-card); border-right: 1px solid var(--border-warm);
+  display: flex; flex-direction: column;
+}
+.semantic-nav-header {
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.semantic-nav-title {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  color: var(--brand-primary);
+}
+.semantic-nav-sub { font-size: 12px; color: var(--text-tertiary); margin-top: var(--space-0-5); }
+.semantic-nav-items { flex: 1; padding: var(--space-2); }
+.semantic-nav-item {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-2-5); border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition-fast); margin-bottom: 1px;
+}
+.semantic-nav-item:hover { background: var(--surface-hover); color: var(--text-primary); }
+.semantic-nav-item.active { background: var(--brand-bg); color: var(--brand-primary); font-weight: 600; }
+.semantic-nav-item-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+.semantic-nav-footer { padding: var(--space-3); border-top: 1px solid var(--border-subtle); }
+
+.semantic-content {
+  flex: 1; display: flex; flex-direction: column;
+  min-width: 0; overflow: hidden;
+}
+.semantic-content-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.semantic-content-title {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+  color: var(--text-primary);
+}
+.semantic-body { flex: 1; overflow-y: auto; padding: var(--space-4) var(--space-6); }
+
+.semantic-tabs {
+  display: flex; gap: var(--space-2);
+  padding: var(--space-3) var(--space-6) 0; flex-shrink: 0;
+}
+.semantic-tab {
+  padding: var(--space-1-5) var(--space-3);
+  border-radius: var(--radius-sm); border: 1px solid var(--border-warm);
+  background: transparent;
+  font-family: var(--font-body); font-size: 13px; font-weight: 500;
+  color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.semantic-tab:hover { background: var(--surface-hover); color: var(--text-primary); }
+.semantic-tab.active {
+  background: var(--brand-primary); color: var(--text-on-accent);
+  border-color: var(--brand-primary);
+}
+.semantic-onboarding {
+  margin: var(--space-4) var(--space-6) 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px dashed var(--border-warm);
+  text-align: center;
+}
+.semantic-onboarding-title {
+  font-family: var(--font-display); font-size: 16px; font-weight: 700;
+  color: var(--text-primary); margin-bottom: var(--space-1);
+}
+.semantic-onboarding-desc {
+  font-size: 13px; color: var(--text-secondary); line-height: 1.5;
+}
+.semantic-controls {
+  display: flex; flex-wrap: wrap; gap: var(--space-3);
+  padding: var(--space-4) var(--space-6) 0; flex-shrink: 0;
+  align-items: flex-end;
+}
+.semantic-control-group {
+  display: flex; flex-direction: column; gap: var(--space-1);
+}
+.semantic-control-label {
+  font-size: 12px; font-weight: 500; color: var(--text-tertiary);
+}
+.semantic-control-value {
+  font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary);
+}
+.semantic-slider {
+  width: 120px; height: 4px; border-radius: 2px;
+  background: var(--fill-quaternary); appearance: none; cursor: pointer;
+}
+.semantic-slider::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--interactive-primary); cursor: pointer;
+}
+.semantic-select {
+  padding: var(--space-1-5) var(--space-2);
+  border: 1px solid var(--border-warm); border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  font-family: var(--font-body); font-size: 13px;
+  color: var(--text-primary); cursor: pointer;
+}
+.semantic-btn-row { display: flex; gap: var(--space-2); margin-left: auto; }
+
+.semantic-results {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-3) var(--space-6) 0;
+}
+.semantic-result-card {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  transition: all var(--transition-fast); cursor: pointer;
+}
+.semantic-result-card:hover { border-color: var(--border-warm); box-shadow: var(--shadow-sm); }
+.semantic-result-title {
+  font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: var(--space-1);
+}
+.semantic-result-meta {
+  font-size: 12px; color: var(--text-tertiary);
+  display: flex; gap: var(--space-2); align-items: center;
+}
+.semantic-result-score {
+  font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+  color: var(--success); margin-left: auto;
+}
+.semantic-confidence-bar {
+  width: 48px; height: 4px; border-radius: 2px;
+  background: var(--fill-quaternary); overflow: hidden;
+}
+.semantic-confidence-fill {
+  height: 100%; border-radius: 2px; background: var(--success);
+}
+.semantic-group { margin-bottom: var(--space-4); }
+.semantic-group-header {
+  font-size: 13px; font-weight: 600; color: var(--text-secondary);
+  margin-bottom: var(--space-2); padding: 0 var(--space-6);
+}
+
+/* ══════════════════════════════════════════════════════════
+   PAGE 8: LITERATURE SEARCH
+   ══════════════════════════════════════════════════════════ */
+.lit-layout { display: flex; height: calc(100vh - 44px); }
+.lit-nav {
+  width: var(--dash-nav-w); min-width: var(--dash-nav-w);
+  background: var(--surface-card); border-right: 1px solid var(--border-warm);
+  display: flex; flex-direction: column;
+}
+.lit-nav-header {
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.lit-nav-title {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  color: var(--brand-primary);
+}
+.lit-nav-sub { font-size: 12px; color: var(--text-tertiary); margin-top: var(--space-0-5); }
+.lit-nav-items { flex: 1; padding: var(--space-2); }
+.lit-nav-item {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-2-5); border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition-fast); margin-bottom: 1px;
+}
+.lit-nav-item:hover { background: var(--surface-hover); color: var(--text-primary); }
+.lit-nav-item.active { background: var(--brand-bg); color: var(--brand-primary); font-weight: 600; }
+.lit-nav-item-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+.lit-nav-footer { padding: var(--space-3); border-top: 1px solid var(--border-subtle); }
+
+.lit-content {
+  flex: 1; display: flex; flex-direction: column;
+  min-width: 0; overflow: hidden;
+}
+.lit-content-header {
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.lit-content-title {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+  color: var(--text-primary);
+}
+.lit-body { flex: 1; overflow-y: auto; padding: var(--space-4) var(--space-6); }
+
+.lit-search-row {
+  display: flex; gap: var(--space-2); align-items: center;
+  margin-bottom: var(--space-3);
+}
+.lit-search-input {
+  flex: 1;
+  padding: var(--space-2-5) var(--space-3);
+  border: 1px solid var(--border-warm); border-radius: var(--radius-md);
+  background: var(--surface-input);
+  font-family: var(--font-body); font-size: 14px;
+  color: var(--text-primary); outline: none;
+  transition: all var(--transition-fast);
+}
+.lit-search-input:focus {
+  border-color: var(--interactive-primary);
+  box-shadow: 0 0 0 3px var(--interactive-ring);
+}
+.lit-search-input::placeholder { color: var(--text-tertiary); }
+.lit-advanced-toggle {
+  padding: var(--space-1) var(--space-2); border: none; background: transparent;
+  font-family: var(--font-body); font-size: 12px; color: var(--interactive-primary);
+  cursor: pointer; transition: all var(--transition-fast);
+}
+.lit-advanced-toggle:hover { color: var(--interactive-hover); }
+.lit-advanced {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  margin-bottom: var(--space-3);
+}
+.lit-filter-group { margin-bottom: var(--space-2-5); }
+.lit-filter-group:last-child { margin-bottom: 0; }
+.lit-filter-label {
+  font-size: 12px; font-weight: 500; color: var(--text-tertiary); margin-bottom: var(--space-1);
+}
+.lit-filter-row { display: flex; gap: var(--space-3); }
+.lit-filter-input {
+  padding: var(--space-1-5) var(--space-2);
+  border: 1px solid var(--border-warm); border-radius: var(--radius-sm);
+  background: var(--surface-input);
+  font-family: var(--font-body); font-size: 13px;
+  color: var(--text-primary); outline: none;
+}
+.lit-source-chips { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
+.lit-source-chip {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm); border: 1px solid var(--border-warm);
+  background: transparent;
+  font-family: var(--font-body); font-size: 12px;
+  color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.lit-source-chip:hover { background: var(--surface-hover); }
+.lit-source-chip.active {
+  background: var(--interactive-light); color: var(--interactive-primary);
+  border-color: var(--interactive-primary);
+}
+.lit-results-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+.lit-results-count {
+  font-size: 13px; font-weight: 500; color: var(--text-secondary);
+}
+.lit-results-actions { display: flex; gap: var(--space-1); }
+.lit-results-list { display: flex; flex-direction: column; gap: var(--space-2); }
+.lit-result-card {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  transition: all var(--transition-fast);
+}
+.lit-result-card:hover { border-color: var(--border-warm); }
+.lit-result-card.selected { border-color: var(--interactive-primary); background: var(--interactive-bg); }
+.lit-result-card.imported { border-color: rgba(45, 106, 79, 0.2); }
+.lit-result-main {
+  display: flex; gap: var(--space-3); align-items: flex-start;
+}
+.lit-result-checkbox {
+  margin-top: var(--space-1);
+  accent-color: var(--interactive-primary); cursor: pointer;
+}
+.lit-result-content { flex: 1; min-width: 0; }
+.lit-result-title {
+  font-size: 14px; font-weight: 600; color: var(--text-primary);
+  margin-bottom: var(--space-1); line-height: 1.4;
+}
+.lit-result-title.expandable { cursor: pointer; }
+.lit-result-title.expandable:hover { color: var(--interactive-primary); }
+.lit-expand-icon {
+  font-size: 12px; color: var(--text-tertiary); margin-left: var(--space-1);
+}
+.lit-result-authors { font-size: 12px; color: var(--text-tertiary); margin-bottom: 2px; }
+.lit-result-meta {
+  font-size: 12px; color: var(--text-tertiary);
+  display: flex; gap: var(--space-2); margin-bottom: 2px;
+}
+.lit-result-doi {
+  font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono);
+}
+.lit-result-doi-link { color: var(--interactive-primary); text-decoration: none; }
+.lit-result-doi-link:hover { text-decoration: underline; }
+.lit-result-tags { display: flex; gap: var(--space-1-5); margin-top: var(--space-1-5); }
+.lit-tag {
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-sm); font-size: 11px; font-weight: 500;
+}
+.lit-tag-pdf { background: var(--info-bg); color: var(--info); }
+.lit-tag-oa { background: var(--success-bg); color: var(--success); }
+.lit-tag-source { background: var(--surface-hover); color: var(--text-tertiary); }
+.lit-result-action {
+  display: flex; align-items: flex-start; flex-shrink: 0; padding-top: var(--space-1);
+}
+.lit-imported-badge {
+  padding: var(--space-1-5) var(--space-2);
+  border-radius: var(--radius-sm); font-size: 12px; font-weight: 500;
+  background: var(--success-bg); color: var(--success); white-space: nowrap;
+}
+.lit-result-error {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm); background: var(--danger-bg);
+  font-size: 12px; color: var(--danger-primary);
+}
+.lit-result-abstract {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-page); border: 1px solid var(--border-subtle);
+}
+.lit-abstract-label {
+  font-size: 11px; font-weight: 600; color: var(--text-tertiary);
+  text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: var(--space-1);
+}
+.lit-abstract-text {
+  font-size: 13px; color: var(--text-secondary); line-height: 1.6;
+}
+.lit-abstract-actions { margin-top: var(--space-2); }
+.lit-translate-btn {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm); border: 1px solid var(--border-warm);
+  background: transparent;
+  font-family: var(--font-body); font-size: 12px;
+  color: var(--interactive-primary); cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.lit-translate-btn:hover { background: var(--interactive-light); }
+.lit-translating {
+  font-size: 12px; color: var(--text-tertiary);
+  display: flex; align-items: center; gap: var(--space-1);
+}
+.lit-translation {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--interactive-bg);
+  border-left: 3px solid var(--interactive-primary);
+}
+.lit-translation-text {
+  font-size: 13px; color: var(--text-secondary); line-height: 1.5;
+}
+.lit-translation-truncated {
+  font-size: 11px; color: var(--text-tertiary);
+  margin-top: var(--space-1); font-style: italic;
+}
+.lit-translation-error { margin-top: var(--space-1); font-size: 12px; color: var(--danger-primary); }
+.lit-toast {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated); border: 1px solid var(--border-warm);
+  box-shadow: var(--shadow-md);
+  font-size: 13px; color: var(--text-primary); margin-bottom: var(--space-3);
+  animation: lit-toast-in 0.3s ease-out;
+}
+@keyframes lit-toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+.lit-import-status {
+  font-size: 12px; color: var(--success); font-weight: 500; margin-bottom: var(--space-3);
+}
+
+/* ══════════════════════════════════════════════════════════
+   PAGE 9: PIPELINE DASHBOARD
+   ══════════════════════════════════════════════════════════ */
+.pipeline-layout { display: flex; height: calc(100vh - 44px); }
+.pipeline-nav {
+  width: var(--dash-nav-w); min-width: var(--dash-nav-w);
+  background: var(--surface-card); border-right: 1px solid var(--border-warm);
+  display: flex; flex-direction: column;
+}
+.pipeline-nav-header {
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.pipeline-nav-title {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+  color: var(--brand-primary);
+}
+.pipeline-nav-sub { font-size: 12px; color: var(--text-tertiary); margin-top: var(--space-0-5); }
+.pipeline-nav-tabs {
+  display: flex; gap: var(--space-1);
+  padding: var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.pipeline-nav-tab {
+  flex: 1; padding: var(--space-1-5) var(--space-1);
+  border-radius: var(--radius-sm); border: none; background: transparent;
+  font-family: var(--font-body); font-size: 12px; font-weight: 500;
+  color: var(--text-tertiary); cursor: pointer;
+  transition: all var(--transition-fast); text-align: center;
+}
+.pipeline-nav-tab:hover { background: var(--surface-hover); color: var(--text-primary); }
+.pipeline-nav-tab.active { background: var(--brand-bg); color: var(--brand-primary); font-weight: 600; }
+.pipeline-nav-items { flex: 1; padding: var(--space-2); overflow-y: auto; }
+.pipeline-nav-item {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-2-5); border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition-fast); margin-bottom: 1px;
+}
+.pipeline-nav-item:hover { background: var(--surface-hover); color: var(--text-primary); }
+.pipeline-nav-item.active { background: var(--brand-bg); color: var(--brand-primary); font-weight: 600; }
+.pipeline-nav-item-icon { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+.pipeline-nav-footer { padding: var(--space-3); border-top: 1px solid var(--border-subtle); }
+
+.pipeline-content {
+  flex: 1; display: flex; flex-direction: column;
+  min-width: 0; overflow: hidden;
+}
+.pipeline-content-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.pipeline-content-title {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+  color: var(--text-primary);
+}
+.pipeline-main { flex: 1; overflow-y: auto; padding: var(--space-4); }
+.pipeline-detail-panel {
+  width: 280px; min-width: 280px;
+  border-left: 1px solid var(--border-subtle);
+  background: var(--surface-card); padding: var(--space-4); overflow-y: auto;
+}
+.pipeline-detail-title {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700;
+  color: var(--text-primary); margin-bottom: var(--space-3);
+}
+.pipeline-detail-field { margin-bottom: var(--space-3); }
+.pipeline-detail-label {
+  font-size: 12px; font-weight: 500; color: var(--text-tertiary); margin-bottom: var(--space-0-5);
+}
+.pipeline-detail-value { font-size: 13px; color: var(--text-primary); }
+.pipeline-empty {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  height: 100%; color: var(--text-tertiary);
+  text-align: center; padding: var(--space-6);
+}
+.pipeline-empty-icon { font-size: 48px; margin-bottom: var(--space-3); opacity: 0.5; }
+.pipeline-empty-title {
+  font-family: var(--font-display); font-size: 16px; font-weight: 700;
+  color: var(--text-secondary); margin-bottom: var(--space-1);
+}
+.pipeline-empty-desc {
+  font-size: 13px; color: var(--text-tertiary); line-height: 1.5; max-width: 300px;
+}
+
+/* ══════════════════════════════════════════════════════════
+   PAGE 10: PREFERENCES
+   ══════════════════════════════════════════════════════════ */
+.pref-layout { display: flex; height: calc(100vh - 44px); }
+.pref-nav {
+  width: 220px; min-width: 220px;
+  background: var(--surface-card); border-right: 1px solid var(--border-warm);
+  display: flex; flex-direction: column; overflow-y: auto;
+}
+.pref-nav-group {
+  padding: var(--space-3) var(--space-2) var(--space-1);
+}
+.pref-nav-group-label {
+  font-size: 11px; font-weight: 600; color: var(--text-tertiary);
+  text-transform: uppercase; letter-spacing: 0.5px;
+  padding: 0 var(--space-2); margin-bottom: var(--space-1);
+}
+.pref-nav-item {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-2-5); border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text-secondary); cursor: pointer;
+  transition: all var(--transition-fast); margin-bottom: 1px;
+}
+.pref-nav-item:hover { background: var(--surface-hover); color: var(--text-primary); }
+.pref-nav-item.active { background: var(--brand-bg); color: var(--brand-primary); font-weight: 600; }
+.pref-nav-item-icon { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+.pref-content {
+  flex: 1; display: flex; flex-direction: column;
+  min-width: 0; overflow: hidden;
+}
+.pref-content-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-4) var(--space-6) var(--space-3); flex-shrink: 0;
+}
+.pref-content-title {
+  font-family: var(--font-display); font-size: 22px; font-weight: 700;
+  color: var(--text-primary);
+}
+.pref-content-subtitle {
+  font-size: 13px; color: var(--text-tertiary); margin-top: var(--space-0-5);
+}
+.pref-body { flex: 1; overflow-y: auto; padding: 0 var(--space-6) var(--space-6); }
+.pref-section { margin-bottom: var(--space-5); }
+.pref-section-title {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700;
+  color: var(--text-primary); margin-bottom: var(--space-0-5);
+}
+.pref-section-desc {
+  font-size: 12px; color: var(--text-tertiary); margin-bottom: var(--space-3);
+}
+.pref-field {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.pref-field:last-child { border-bottom: none; }
+.pref-field-label { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+.pref-field-desc { font-size: 12px; color: var(--text-tertiary); margin-top: 1px; }
+.pref-field-control { flex-shrink: 0; }
+.pref-select {
+  padding: var(--space-1-5) var(--space-2);
+  border: 1px solid var(--border-warm); border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  font-family: var(--font-body); font-size: 13px;
+  color: var(--text-primary); cursor: pointer; outline: none;
+}
+.pref-select:focus { border-color: var(--interactive-primary); }
+.pref-toggle {
+  width: 36px; height: 20px; border-radius: 10px;
+  background: var(--fill-quaternary); position: relative;
+  cursor: pointer; transition: background var(--transition-fast);
+}
+.pref-toggle.active { background: var(--interactive-primary); }
+.pref-toggle::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; transition: transform var(--transition-fast);
+}
+.pref-toggle.active::after { transform: translateX(16px); }
+.pref-shortcut-key {
+  font-family: var(--font-mono); font-size: 12px;
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-sm);
+  background: var(--surface-hover); border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+.pref-shortcut-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-2-5) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.pref-shortcut-row:last-child { border-bottom: none; }
+.pref-shortcut-name { font-size: 13px; color: var(--text-primary); }
+.pref-shortcut-desc { font-size: 12px; color: var(--text-tertiary); margin-top: 1px; }
+.pref-adapter-card {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  margin-bottom: var(--space-2);
+}
+.pref-adapter-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: var(--space-2-5);
+}
+.pref-adapter-name {
+  display: flex; align-items: center; gap: var(--space-2);
+  font-size: 14px; font-weight: 600; color: var(--text-primary);
+}
+.pref-adapter-dot { width: 8px; height: 8px; border-radius: 50%; }
+.pref-adapter-status { font-size: 12px; color: var(--success); font-weight: 500; }
+.pref-adapter-status.disconnected { color: var(--text-tertiary); }
+.pref-adapter-fields {
+  display: flex; flex-direction: column; gap: var(--space-2-5);
+}
+.pref-adapter-field-label {
+  font-size: 12px; color: var(--text-tertiary); margin-bottom: var(--space-1);
+}
+.pref-input {
+  width: 100%;
+  padding: var(--space-1-5) var(--space-2);
+  border: 1px solid var(--border-warm); border-radius: var(--radius-sm);
+  background: var(--surface-input);
+  font-family: var(--font-body); font-size: 13px;
+  color: var(--text-primary); outline: none;
+}
+.pref-input:focus { border-color: var(--interactive-primary); }
+.pref-input::placeholder { color: var(--text-tertiary); }
+.pref-about-card {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4);
+}
+.pref-about-logo {
+  width: 40px; height: 40px; border-radius: var(--radius-sm);
+  background: var(--brand-primary);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-family: var(--font-display);
+  font-size: 20px; font-weight: 700; flex-shrink: 0;
+}
+.pref-about-name {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+  color: var(--text-primary);
+}
+.pref-about-version {
+  font-size: 12px; color: var(--text-tertiary);
+  font-family: var(--font-mono); margin-top: 1px;
+}
+.pref-about-desc {
+  font-size: 12px; color: var(--text-secondary); line-height: 1.5;
+  margin-top: var(--space-1); max-width: 500px;
+}
+.pref-about-features {
+  display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2);
+}
+.pref-about-feature {
+  display: flex; align-items: center; gap: var(--space-1);
+  font-size: 11px; color: var(--text-tertiary);
+}
+.pref-about-feature-dot {
+  width: 4px; height: 4px; border-radius: 50%; background: var(--success);
+}
+
+/* ══════════════════════════════════════════════════════════
+   SHARED COMPONENTS
+   ══════════════════════════════════════════════════════════ */
+.btn {
+  display: inline-flex; align-items: center; gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-3);
+  border-radius: var(--radius-md);
+  font-family: var(--font-body); font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all var(--transition-fast);
+  border: 1px solid transparent; white-space: nowrap;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--interactive-primary); color: #fff; border-color: var(--interactive-primary); }
+.btn-primary:hover { background: var(--interactive-hover); }
+.btn-brand { background: var(--brand-primary); color: #fff; border-color: var(--brand-primary); }
+.btn-brand:hover { background: var(--brand-hover); }
+.btn-danger { background: var(--danger-primary); color: #fff; border-color: var(--danger-primary); }
+.btn-danger:hover { filter: brightness(0.9); }
+.btn-outline { background: transparent; color: var(--text-primary); border-color: var(--border-warm); }
+.btn-outline:hover { background: var(--surface-hover); }
+.btn-ghost { background: transparent; color: var(--text-secondary); border-color: transparent; }
+.btn-ghost:hover { background: var(--surface-hover); color: var(--text-primary); }
+.btn-sm {
+  padding: var(--space-1) var(--space-2); font-size: 12px; border-radius: var(--radius-sm);
+}
+
+.search-input {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  border: 1px solid var(--border-warm); border-radius: var(--radius-md);
+  background: var(--surface-input); transition: all var(--transition-fast); min-width: 200px;
+}
+.search-input:focus-within {
+  border-color: var(--interactive-primary); box-shadow: 0 0 0 3px var(--interactive-ring);
+}
+.search-input-icon { color: var(--text-tertiary); font-size: 14px; flex-shrink: 0; }
+.search-input input {
+  border: none; background: transparent; outline: none;
+  font-family: var(--font-body); font-size: 13px;
+  color: var(--text-primary); width: 100%;
+}
+.search-input input::placeholder { color: var(--text-tertiary); }
+
+.tag {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-sm); font-size: 11px; font-weight: 500;
+}
+
+/* ══════════════════════════════════════════════════════════
+   DARK MODE
+   ══════════════════════════════════════════════════════════ */
+body.force-dark {
+  --brand-primary: #e8a3a7;
+  --brand-bg: rgba(232, 163, 167, 0.08);
+  --brand-hover: #f0b4b8;
+  --brand-light: rgba(232, 163, 167, 0.15);
+  --interactive-primary: #86efac;
+  --interactive-hover: #4ade80;
+  --interactive-bg: rgba(134, 239, 172, 0.08);
+  --interactive-ring: rgba(134, 239, 172, 0.25);
+  --interactive-light: rgba(134, 239, 172, 0.12);
+  --danger-primary: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.12);
+  --surface-page: #1c1a18;
+  --surface-card: #252320;
+  --surface-input: #2d2a27;
+  --surface-hover: #353230;
+  --surface-elevated: #2a2724;
+  --border-warm: #3d3935;
+  --border-subtle: #2e2b28;
+  --text-primary: #e8e4df;
+  --text-secondary: #a8a29e;
+  --text-tertiary: #78716c;
+  --text-on-accent: #1c1a18;
+  --fill-primary: #e8e4df;
+  --fill-secondary: #a8a29e;
+  --fill-tertiary: #78716c;
+  --fill-quaternary: #44403c;
+  --fill-quinary: #353230;
+  --fill-senary: #252320;
+  --success: #4ade80;
+  --success-bg: rgba(74, 222, 128, 0.12);
+  --info: #5cc4f0;
+  --info-bg: rgba(92, 196, 240, 0.12);
+  --purple: #a78bfa;
+  --purple-bg: rgba(167, 139, 250, 0.12);
+  --shadow-sm: 0 1px 4px rgba(0,0,0,0.2);
+  --shadow-md: 0 2px 12px rgba(0,0,0,0.3);
+  --shadow-lg: 0 4px 24px rgba(0,0,0,0.4);
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--fill-quaternary); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--fill-tertiary); }
+
+/* ══════════════════════════════════════════════════════════
+   PIPELINE — Flow visualization
+   ══════════════════════════════════════════════════════════ */
+.pipeline-flow {
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: var(--space-4);
+}
+.pipeline-flow-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle);
+}
+.pipeline-flow-title { font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.pipeline-flow-body {
+  padding: var(--space-6) var(--space-4);
+  display: flex; align-items: center; justify-content: center; gap: 0;
+  overflow-x: auto;
+}
+.pipeline-flow-step { display: flex; align-items: center; gap: var(--space-2); }
+.pipeline-flow-node {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-1-5);
+  min-width: 80px;
+}
+.pipeline-flow-circle {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+.pipeline-flow-circle.completed { background: var(--success); }
+.pipeline-flow-circle.running {
+  background: var(--interactive-primary);
+  box-shadow: 0 0 0 4px var(--interactive-ring);
+  animation: pulse-ring 2s ease-in-out infinite;
+}
+@keyframes pulse-ring {
+  0%, 100% { box-shadow: 0 0 0 4px var(--interactive-ring); }
+  50% { box-shadow: 0 0 0 8px rgba(180, 83, 9, 0); }
+}
+.pipeline-flow-circle.pending { background: var(--fill-quaternary); color: var(--text-tertiary); }
+.pipeline-flow-circle.failed { background: var(--danger-primary); }
+.pipeline-flow-label {
+  font-size: 11px; color: var(--text-secondary); text-align: center;
+  max-width: 80px; line-height: 1.3;
+}
+.pipeline-flow-connector {
+  width: 40px; height: 2px; margin: 0 var(--space-1); border-radius: 1px;
+}
+.pipeline-flow-connector.done { background: var(--success); }
+.pipeline-flow-connector.active {
+  background: linear-gradient(90deg, var(--success) 50%, var(--fill-quaternary) 50%);
+  background-size: 8px 100%;
+}
+.pipeline-flow-connector.waiting { background: var(--fill-quaternary); }
+
+.pipeline-stages { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-4); }
+.pipeline-stage {
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm); overflow: hidden;
+}
+.pipeline-stage-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4); cursor: pointer;
+  transition: background var(--transition-fast);
+}
+.pipeline-stage-header:hover { background: var(--surface-hover); }
+.pipeline-stage-left { display: flex; align-items: center; gap: var(--space-2-5); }
+.pipeline-stage-number {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; flex-shrink: 0;
+}
+.pipeline-stage-number.completed { background: var(--success); color: #fff; }
+.pipeline-stage-number.running { background: var(--interactive-primary); color: #fff; }
+.pipeline-stage-number.pending { background: var(--fill-quaternary); color: var(--text-tertiary); }
+.pipeline-stage-number.failed { background: var(--danger-primary); color: #fff; }
+.pipeline-stage-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.pipeline-stage-desc { font-size: 12px; color: var(--text-tertiary); margin-top: 1px; }
+.pipeline-stage-status { display: flex; align-items: center; gap: var(--space-1-5); }
+.pipeline-status-badge {
+  display: flex; align-items: center; gap: var(--space-1);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-sm); font-size: 11px; font-weight: 600;
+}
+.pipeline-status-badge.completed { background: var(--success-bg); color: var(--success); }
+.pipeline-status-badge.running { background: var(--interactive-light); color: var(--interactive-primary); }
+.pipeline-status-badge.pending { background: var(--surface-hover); color: var(--text-tertiary); }
+.pipeline-status-badge.failed { background: var(--danger-bg); color: var(--danger-primary); }
+.pipeline-spinner {
+  width: 12px; height: 12px;
+  border: 2px solid var(--interactive-ring);
+  border-top-color: var(--interactive-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+.pipeline-stage-body {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+.pipeline-progress-bar {
+  height: 4px; border-radius: 2px; background: var(--fill-quaternary);
+  overflow: hidden; margin-bottom: var(--space-2);
+}
+.pipeline-progress-fill {
+  height: 100%; border-radius: 2px; background: var(--interactive-primary);
+  transition: width var(--transition-normal);
+}
+.pipeline-progress-text { font-size: 12px; color: var(--text-tertiary); }
+.pipeline-stage-error {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm); background: var(--danger-bg);
+  font-size: 13px; color: var(--danger-primary); margin-top: var(--space-2);
+}
+.pipeline-stage-actions { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+
+/* ═════ Chat status — token/cost meta ═════ */
+.chat-status-right { display: flex; align-items: center; gap: var(--space-1-5); }
+.chat-status-model { color: var(--text-secondary); }
+.chat-status-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); }
+
+/* ═════ Usage — year activity heatmap ═════ */
+.usage-year-heatmap-card {
+  border-radius: var(--radius-md);
+  background: var(--surface-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: var(--space-4);
+}
+.usage-year-heatmap-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle);
+}
+.usage-year-heatmap-title { font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.usage-year-heatmap-legend {
+  display: flex; align-items: center; gap: var(--space-1);
+  font-size: 11px; color: var(--text-tertiary);
+}
+.usage-year-heatmap-legend .usage-year-cell {
+  width: 11px; height: 11px; min-height: 0; aspect-ratio: auto; display: inline-block;
+}
+.usage-year-heatmap-months {
+  display: flex; justify-content: space-between;
+  padding: var(--space-3) var(--space-4) 0;
+  font-size: 10px; color: var(--text-tertiary);
+}
+.usage-year-heatmap-grid {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+}
+.usage-year-cell {
+  aspect-ratio: 1 / 1; min-height: 10px;
+  border-radius: 2px; background: var(--surface-hover);
+}
+.usage-year-cell.l1 { background: var(--brand-bg); }
+.usage-year-cell.l2 { background: var(--brand-light); }
+.usage-year-cell.l3 { background: color-mix(in srgb, var(--brand-primary) 40%, transparent); }
+.usage-year-cell.l4 { background: var(--brand-primary); }
+</style>
+</head>
+<body>
+
+<!-- Demo Bar -->
+<div class="demo-bar">
+  <span class="demo-bar-label">Leadero</span>
+  <button class="demo-tab active" data-page="chat" onclick="showPage('chat',this)">Chat</button>
+  <button class="demo-tab" data-page="brain" onclick="showPage('brain',this)">Brain</button>
+  <button class="demo-tab" data-page="discovery" onclick="showPage('discovery',this)">Discovery</button>
+  <button class="demo-tab" data-page="research" onclick="showPage('research',this)">Research</button>
+  <button class="demo-tab" data-page="usage" onclick="showPage('usage',this)">Usage</button>
+  <button class="demo-tab" data-page="tracking" onclick="showPage('tracking',this)">Tracking</button>
+  <button class="demo-tab" data-page="semantic" onclick="showPage('semantic',this)">Semantic</button>
+  <button class="demo-tab" data-page="literature" onclick="showPage('literature',this)">文献搜索</button>
+  <button class="demo-tab" data-page="pipeline" onclick="showPage('pipeline',this)">Pipeline</button>
+  <button class="demo-tab" data-page="prefs" onclick="showPage('prefs',this)">Preferences</button>
+  <div class="demo-sep"></div>
+  <button class="demo-dark-toggle" onclick="document.body.classList.toggle('force-dark')">🌓 暗色模式</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE 1: CHAT
+     ═══════════════════════════════════════════════════════════ -->
+<div class="page active" id="page-chat">
+  <div class="chat-layout">
+    <aside class="chat-sidebar">
+      <div class="chat-sidebar-header">
+        <div class="chat-sidebar-brand">
+          <div class="chat-sidebar-logo">L</div>
+          <span class="chat-sidebar-name">Leadero</span>
+        </div>
+        <button class="chat-new-btn">+ 新会话</button>
+      </div>
+      <div class="chat-sessions">
+        <div class="chat-session"><span class="chat-session-dot"></span><span class="chat-session-name">Transformer 架构中的注意力机制分析</span><span class="chat-session-time">2h</span></div>
+        <div class="chat-session active"><span class="chat-session-dot"></span><span class="chat-session-name">RAG 检索增强生成的文献综述</span><span class="chat-session-time">5m</span></div>
+        <div class="chat-session"><span class="chat-session-dot"></span><span class="chat-session-name">GraphRAG 与知识图谱的对比研究</span><span class="chat-session-time">1d</span></div>
+        <div class="chat-session"><span class="chat-session-dot"></span><span class="chat-session-name">多模态大模型的评测方法</span><span class="chat-session-time">3d</span></div>
+        <div class="chat-session"><span class="chat-session-dot"></span><span class="chat-session-name">LLM 推理中的 chain-of-thought</span><span class="chat-session-time">5d</span></div>
+      </div>
+      <div class="chat-sidebar-footer">
+        <div class="chat-soul">
+          <div class="chat-soul-avatar">研</div>
+          <div><div class="chat-soul-name">研究助手</div><div class="chat-soul-desc">学术分析 · 深度对话</div></div>
+        </div>
+      </div>
+    </aside>
+    <div class="chat-main">
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <div class="chat-model-badge"><span class="chat-model-dot"></span>Claude Sonnet 4.5<span style="font-size:10px;color:var(--text-tertiary)">▾</span></div>
+        </div>
+        <div class="chat-header-actions">
+          <button class="chat-icon-btn" title="搜索">🔍</button>
+          <button class="chat-icon-btn" title="Brain">🧠</button>
+          <button class="chat-icon-btn" title="设置">⚙</button>
+        </div>
+      </div>
+      <div class="chat-thread">
+        <div class="chat-greeting">
+          <div class="chat-greeting-icon">L</div>
+          <div class="chat-greeting-title">研究助手已就绪</div>
+          <div class="chat-greeting-sub">选择一篇文献，开始深度对话</div>
+        </div>
+        <div class="chat-msg user">
+          <div class="chat-msg-avatar">我</div>
+          <div class="chat-msg-bubble">
+            <p>请帮我分析这篇论文的核心方法论，特别关注 RAG 和 GraphRAG 的差异</p>
+            <div class="chat-msg-meta"><span>刚刚</span></div>
+          </div>
+        </div>
+        <div class="chat-msg assistant">
+          <div class="chat-msg-avatar">L</div>
+          <div class="chat-msg-bubble">
+            <p>这篇论文提出了一个基于知识图谱的检索增强生成框架。让我从几个维度来分析：</p>
+            <p><strong>核心方法论：</strong>论文将文档中的实体和关系抽取为知识图谱，在检索阶段利用图结构进行多跳推理，而非传统的向量相似度匹配。</p>
+            <p><strong>RAG vs GraphRAG 的关键差异：</strong>传统 RAG 依赖文本嵌入的语义相似度，适合扁平化信息检索；GraphRAG 通过图遍历实现结构化推理，在需要多步推导的复杂问题上有显著优势。</p>
+            <div class="chat-msg-meta"><span>Claude Sonnet 4.5</span><span>·</span><span>2.3s</span><span>·</span><span>1.2k tokens</span></div>
+          </div>
+        </div>
+        <div class="chat-approval">
+          <div class="chat-approval-title">🔍 检索到 3 篇相关文献</div>
+          <div class="chat-approval-desc">基于当前对话上下文，系统检索到以下可能相关的文献。是否将这些文献添加到分析范围？</div>
+          <div class="chat-approval-actions">
+            <button class="btn btn-ghost btn-sm">跳过</button>
+            <button class="btn btn-primary btn-sm">确认添加</button>
+          </div>
+        </div>
+      </div>
+      <div class="chat-input-area">
+        <div class="chat-input-box">
+          <div class="chat-input-toolbar">
+            <div class="chat-input-chip active">💬 对话</div>
+            <div class="chat-input-chip">📄 引用文献</div>
+            <div class="chat-input-chip">📊 分析</div>
+          </div>
+          <textarea class="chat-textarea" rows="1" placeholder="输入你的问题..."></textarea>
+          <div class="chat-input-bottom">
+            <div style="display:flex;align-items:center;gap:var(--space-1)">
+              <button class="chat-icon-btn" style="width:28px;height:28px" title="附件">📎</button>
+              <span style="font-size:11px;color:var(--text-tertiary)">Shift+Enter 换行</span>
+            </div>
+            <button class="chat-send-btn">➤</button>
+          </div>
+        </div>
+      </div>
+      <div class="chat-status">
+        <div class="chat-status-left"><span class="chat-status-dot"></span><span>研究助手 · 就绪</span></div>
+        <div class="chat-status-right"><span class="chat-status-model">Claude Sonnet 4.5</span><span class="chat-status-meta">· 2.4M tokens · ≈$0.42</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE 2: BRAIN DASHBOARD
+     ═══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-brain">
+  <div class="brain-layout">
+    <nav class="brain-nav">
+      <div class="brain-nav-header"><div class="brain-nav-title">Brain</div><div class="brain-nav-sub">知识图谱与概念追踪</div></div>
+      <div class="brain-nav-items">
+        <div class="brain-nav-item active"><span class="brain-nav-item-icon">◉</span> 概念图谱</div>
+        <div class="brain-nav-item"><span class="brain-nav-item-icon">◎</span> 实体关系</div>
+        <div class="brain-nav-item"><span class="brain-nav-item-icon">◈</span> 文献关联</div>
+        <div class="brain-nav-item"><span class="brain-nav-item-icon">◇</span> 追踪规则</div>
+      </div>
+      <div class="brain-nav-footer">
+        <div style="display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2);border:1px solid var(--border-warm);border-radius:var(--radius-sm);cursor:pointer">
+          <div style="width:26px;height:26px;border-radius:50%;background:var(--brand-primary);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;flex-shrink:0">研</div>
+          <div><div style="font-size:12px;font-weight:500;color:var(--text-primary)">研究助手</div><div style="font-size:11px;color:var(--text-tertiary)">学术分析 · 深度对话</div></div>
+        </div>
+      </div>
+    </nav>
+    <div class="brain-content">
+      <div class="brain-content-header">
+        <div class="brain-content-title">概念图谱</div>
+        <div class="brain-content-actions">
+          <button class="btn btn-outline btn-sm">🔍 搜索概念</button>
+          <button class="btn btn-brand btn-sm">+ 添加概念</button>
+        </div>
+      </div>
+      <div class="brain-body">
+        <div class="brain-stats">
+          <div class="brain-stat-card"><div class="brain-stat-value brand">1,284</div><div class="brain-stat-label">已提取概念</div><div class="brain-stat-change up">↑ 128 本周新增</div></div>
+          <div class="brain-stat-card"><div class="brain-stat-value interactive">3,847</div><div class="brain-stat-label">实体关系</div><div class="brain-stat-change up">↑ 412 本周新增</div></div>
+          <div class="brain-stat-card"><div class="brain-stat-value purple">89%</div><div class="brain-stat-label">平均置信度</div><div class="brain-stat-change up">↑ 3% 较上月</div></div>
+          <div class="brain-stat-card"><div class="brain-stat-value success">156</div><div class="brain-stat-label">追踪中实体</div><div class="brain-stat-change down">↓ 12 本周</div></div>
+        </div>
+        <div class="brain-graph-container">
+          <div class="brain-graph-header">
+            <div class="brain-graph-title">GraphRAG 知识图谱</div>
+            <div class="brain-graph-actions"><button class="btn btn-ghost btn-sm">放大</button><button class="btn btn-ghost btn-sm">导出</button></div>
+          </div>
+          <div class="brain-graph-body">
+            <div class="graph-node center">RAG</div>
+            <div class="graph-node l1" style="top:30%;left:25%">GraphRAG</div>
+            <div class="graph-node l1" style="top:25%;left:60%">LLM</div>
+            <div class="graph-node l1" style="top:65%;left:35%">知识图谱</div>
+            <div class="graph-node l2" style="top:15%;left:40%">检索</div>
+            <div class="graph-node l2" style="top:45%;left:70%">生成</div>
+            <div class="graph-node l2" style="top:70%;left:20%">实体</div>
+            <div class="graph-node l2" style="top:75%;left:55%">关系</div>
+            <div class="graph-node l3" style="top:10%;left:15%">Embedding</div>
+            <div class="graph-node l3" style="top:55%;left:80%">社区检测</div>
+            <div class="graph-node l3" style="top:80%;left:45%">置信度</div>
+            <div class="graph-node l4" style="top:40%;left:15%">向量</div>
+            <div class="graph-node l4" style="top:20%;left:75%">Prompt</div>
+            <div class="graph-legend">
+              <div class="graph-legend-item"><div class="graph-legend-dot" style="background:var(--brand-primary)"></div>核心</div>
+              <div class="graph-legend-item"><div class="graph-legend-dot" style="background:var(--info)"></div>L1</div>
+              <div class="graph-legend-item"><div class="graph-legend-dot" style="background:var(--purple)"></div>L2</div>
+              <div class="graph-legend-item"><div class="graph-legend-dot" style="background:var(--interactive-primary)"></div>L3</div>
+              <div class="graph-legend-item"><div class="graph-legend-dot" style="background:var(--fill-tertiary)"></div>L4</div>
+            </div>
+          </div>
+        </div>
+        <div class="brain-table-section">
+          <div class="brain-table-header">
+            <div class="brain-table-title">近期概念变化</div>
+            <button class="btn btn-ghost btn-sm">查看全部 →</button>
+          </div>
+          <table class="brain-table">
+            <thead><tr><th>概念</th><th>类型</th><th>层级</th><th>来源文献</th><th>置信度</th><th>时间</th></tr></thead>
+            <tbody>
+              <tr><td style="font-weight:500">Community Detection</td><td><span class="brain-type-dot method"></span>方法</td><td><span class="brain-level-badge l1">L1</span></td><td>GraphRAG (Edge 2024)</td><td style="font-family:var(--font-mono);font-size:12px;color:var(--success)">94%</td><td style="color:var(--text-tertiary)">2h 前</td></tr>
+              <tr><td style="font-weight:500">Multi-hop Reasoning</td><td><span class="brain-type-dot theory"></span>理论</td><td><span class="brain-level-badge l2">L2</span></td><td>Knowledge Graph RAG (Pan 2024)</td><td style="font-family:var(--font-mono);font-size:12px;color:var(--success)">87%</td><td style="color:var(--text-tertiary)">5h 前</td></tr>
+              <tr><td style="font-weight:500">Dense Passage Retrieval</td><td><span class="brain-type-dot tool"></span>工具</td><td><span class="brain-level-badge l2">L2</span></td><td>RAG (Lewis 2020)</td><td style="font-family:var(--font-mono);font-size:12px;color:var(--success)">91%</td><td style="color:var(--text-tertiary)">1d 前</td></tr>
+              <tr><td style="font-weight:500">LlamaIndex Framework</td><td><span class="brain-type-dot tool"></span>工具</td><td><span class="brain-level-badge l3">L3</span></td><td>RAG Survey (Gao 2024)</td><td style="font-family:var(--font-mono);font-size:12px;color:var(--interactive-primary)">76%</td><td style="color:var(--text-tertiary)">2d 前</td></tr>
+              <tr><td style="font-weight:500">Graph-based Retrieval</td><td><span class="brain-type-dot fact"></span>事实</td><td><span class="brain-level-badge l1">L1</span></td><td>GraphRAG (Edge 2024)</td><td style="font-family:var(--font-mono);font-size:12px;color:var(--success)">96%</td><td style="color:var(--text-tertiary)">3d 前</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE 3: DISCOVERY
+     ═══════════════════════════════════════════════════════════ -->
+<div class="page" id="page-discovery">
+  <div class="discovery-layout">
+    <nav class="discovery-nav">
+      <div class="discovery-nav-header"><div class="discovery-nav-title">Discovery</div><div class="discovery-nav-sub">领域探索与实体发现</div></div>
+      <div class="discovery-nav-items">
+        <div class="discovery-nav-item active"><span class="discovery-nav-item-icon">◉</span> 领域概览</div>
+        <div class="discovery-nav-item"><span class="discovery-nav-item-icon">◎</span> 实体列表</div>
+        <div class="discovery-nav-item"><span class="discovery-nav-item-icon">◈</span> 关系图谱</div>
+        <div class="discovery-nav-item"><span class="discovery-nav-item-icon">◇</span> 发现历史</div>
+      </div>
+    </nav>
+    <div class="discovery-content">
+      <div class="discovery-content-header">
+        <div class="discovery-content-title">领域概览</div>
+        <div style="display:flex;gap:var(--space-2)">
+          <button class="btn btn-outline btn-sm">⚙ 设置</button>
+          <button class="btn btn-brand btn-sm">+ 新建领域</button>
+        </div>
+      </div>
+      <div class="discovery-body">
+        <div class="discovery-domains">
+          <div class="discovery-domain-card">
+            <div class="discovery-domain-header">
+              <div class="discovery-domain-name">RAG 技术</div>
+              <div class="discovery-domain-status active"><span class="discovery-domain-status-dot"></span>活跃</div>
+            </div>
+            <div class="discovery-domain-desc">检索增强生成技术的最新进展，包括 GraphRAG、Hybrid RAG 等前沿方案</div>
+            <div class="discovery-domain-stats">
+              <div class="discovery-domain-stat">📄 42 篇文献</div>
+              <div class="discovery-domain-stat">◎ 128 实体</div>
+              <div class="discovery-domain-stat">⟷ 347 关系</div>
+            </div>
+          </div>
+          <div class="discovery-domain-card">
+            <div class="discovery-domain-header">
+              <div class="discovery-domain-name">知识图谱</div>
+              <div class="discovery-domain-status mining"><span class="discovery-domain-status-dot"></span>挖掘中</div>
+            </div>
+            <div class="discovery-domain-desc">知识图谱构建、社区检测、图神经网络等核心技术领域</div>
+            <div class="discovery-domain-stats">
+              <div class="discovery-domain-stat">📄 28 篇文献</div>
+              <div class="discovery-domain-stat">◎ 96 实体</div>
+              <div class="discovery-domain-stat">⟷ 214 关系</div>
+            </div>
+          </div>
+          <div class="discovery-domain-card">
+            <div class="discovery-domain-header">
+              <div class="discovery-domain-name">LLM 推理</div>
+              <div class="discovery-domain-status active"><span class="discovery-domain-status-dot"></span>活跃</div>
+            </div>
+            <div class="discovery-domain-desc">大语言模型的推理能力提升，包括 chain-of-thought、self-consistency 等方法</div>
+            <div class="discovery-domain-stats">
+              <div class="discovery-domain-stat">📄 35 篇文献</div>
+              <div class="discovery-domain-stat">◎ 84 实体</div>
+              <div class="discovery-domain-stat">⟷ 189 关系</div>
+            </div>
+          </div>
+        </div>
+        <div class="discovery-entity-list">
+          <div class="discovery-entity-header">
+            <div class="discovery-entity-title">最近发现实体</div>
+            <button class="btn btn-ghost btn-sm">查看全部 →</button>
+          </div>
+          <div class="discovery-entity">
+            <div class="discovery-entity-icon researcher">👤</div>
+            <div class="discovery-entity-info">
+              <div class="discovery-entity-name">Darren Edge</div>
+              <div class="discovery-entity-meta">Microsoft Research · GraphRAG 作者</div>
+            </div>
+            <div class="discovery-entity-confidence">
+              <div class="discovery-confidence-bar"><div class="discovery-confidence-fill" style="width:96%;background:var(--success)"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--success)">96%</span>
+            </div>
+          </div>
+          <div class="discovery-entity">
+            <div class="discovery-entity-icon institution">🏛</div>
+            <div class="discovery-entity-info">
+              <div class="discovery-entity-name">Microsoft Research AI</div>
+              <div class="discovery-entity-meta">机构 · 12 篇相关文献</div>
+            </div>
+            <div class="discovery-entity-confidence">
+              <div class="discovery-confidence-bar"><div class="discovery-confidence-fill" style="width:92%;background:var(--success)"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--success)">92%</span>
+            </div>
+          </div>
+          <div class="discovery-entity">
+            <div class="discovery-entity-icon conference">🎤</div>
+            <div class="discovery-entity-info">
+              <div class="discovery-entity-name">NeurIPS 2024</div>
+              <div class="discovery-entity-meta">会议 · 8 篇论文收录</div>
+            </div>
+            <div class="discovery-entity-confidence">
+              <div class="discovery-confidence-bar"><div class="discovery-confidence-fill" style="width:88%;background:var(--info)"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--info)">88%</span>
+            </div>
+          </div>
+          <div class="discovery-entity">
+            <div class="discovery-entity-icon journal">📰</div>
+            <div class="discovery-entity-info">
+              <div class="discovery-entity-name">ACM Computing Surveys</div>
+              <div class="discovery-entity-meta">期刊 · 影响因子 23.1</div>
+            </div>
+            <div class="discovery-entity-confidence">
+              <div class="discovery-confidence-bar"><div class="discovery-confidence-fill" style="width:95%;background:var(--success)"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--success)">95%</span>
+            </div>
+          </div>
+          <div class="discovery-entity">
+            <div class="discovery-entity-icon technology">⚙️</div>
+            <div class="discovery-entity-info">
+              <div class="discovery-entity-name">GraphRAG 框架</div>
+              <div class="discovery-entity-meta">技术 · 检索增强生成框架</div>
+            </div>
+            <div class="discovery-entity-confidence">
+              <div class="discovery-confidence-bar"><div class="discovery-confidence-fill" style="width:96%;background:var(--success)"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--success)">96%</span>
+            </div>
+          </div>
+          <div class="discovery-entity">
+            <div class="discovery-entity-icon dataset">🗄️</div>
+            <div class="discovery-entity-info">
+              <div class="discovery-entity-name">HotpotQA</div>
+              <div class="discovery-entity-meta">数据集 · 多跳问答基准</div>
+            </div>
+            <div class="discovery-entity-confidence">
+              <div class="discovery-confidence-bar"><div class="discovery-confidence-fill" style="width:85%;background:var(--info)"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--info)">85%</span>
+            </div>
+          </div>
+          <div class="discovery-entity">
+            <div class="discovery-entity-icon project">💻</div>
+            <div class="discovery-entity-info">
+              <div class="discovery-entity-name">microsoft/graphrag</div>
+              <div class="discovery-entity-meta">开源项目 · GitHub 2.8k★</div>
+            </div>
+            <div class="discovery-entity-confidence">
+              <div class="discovery-confidence-bar"><div class="discovery-confidence-fill" style="width:91%;background:var(--success)"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--success)">91%</span>
+            </div>
+          </div>
+          <div class="discovery-entity">
+            <div class="discovery-entity-icon paper">📄</div>
+            <div class="discovery-entity-info">
+              <div class="discovery-entity-name">GraphRAG: Unlocking LLM</div>
+              <div class="discovery-entity-meta">关键论文 · Edge et al. 2024</div>
+            </div>
+            <div class="discovery-entity-confidence">
+              <div class="discovery-confidence-bar"><div class="discovery-confidence-fill" style="width:98%;background:var(--success)"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--success)">98%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- PAGE 6: PIPELINE DASHBOARD -->
+<div class="page" id="page-pipeline">
+  <div class="pipeline-layout">
+    <nav class="pipeline-nav">
+      <div class="pipeline-nav-header"><div class="pipeline-nav-title">Pipeline</div><div class="pipeline-nav-sub">研究管道</div></div>
+      <div class="pipeline-nav-tabs">
+        <button class="pipeline-nav-tab active">活跃</button>
+        <button class="pipeline-nav-tab">已完成</button>
+        <button class="pipeline-nav-tab">模板</button>
+      </div>
+      <div class="pipeline-nav-items">
+        <div class="pipeline-nav-item active"><span class="pipeline-nav-item-icon">🔄</span> GraphRAG 综述</div>
+        <div class="pipeline-nav-item"><span class="pipeline-nav-item-icon">📝</span> LLM 推理调研</div>
+        <div class="pipeline-nav-item"><span class="pipeline-nav-item-icon">🧪</span> 评测方法探索</div>
+      </div>
+      <div class="pipeline-nav-footer">
+        <button class="btn btn-brand btn-sm" style="width:100%">+ 新建管道</button>
+      </div>
+    </nav>
+    <div class="pipeline-content">
+      <div class="pipeline-content-header">
+        <div style="display:flex;align-items:center;gap:var(--space-3)">
+          <div class="pipeline-content-title">GraphRAG 综述</div>
+          <span class="tag tag-interactive">进行中</span>
+        </div>
+        <div style="display:flex;gap:var(--space-2)">
+          <button class="btn btn-outline btn-sm">保存模板</button>
+          <button class="btn btn-outline btn-sm">历史记录</button>
+        </div>
+      </div>
+      <div style="display:flex;height:100%">
+        <div class="pipeline-main">
+          <div class="pipeline-flow">
+            <div class="pipeline-flow-header">
+              <div class="pipeline-flow-title">执行流程</div>
+              <div style="display:flex;align-items:center;gap:var(--space-2)">
+                <span style="font-size:12px;color:var(--text-tertiary)">总进度</span>
+                <span style="font-size:14px;font-weight:700;color:var(--interactive-primary);font-family:var(--font-display)">65%</span>
+              </div>
+            </div>
+            <div class="pipeline-flow-body">
+              <div class="pipeline-flow-step">
+                <div class="pipeline-flow-node"><div class="pipeline-flow-circle completed">✓</div><div class="pipeline-flow-label">检索文献</div></div>
+                <div class="pipeline-flow-connector done"></div>
+              </div>
+              <div class="pipeline-flow-step">
+                <div class="pipeline-flow-node"><div class="pipeline-flow-circle completed">✓</div><div class="pipeline-flow-label">提取概念</div></div>
+                <div class="pipeline-flow-connector done"></div>
+              </div>
+              <div class="pipeline-flow-step">
+                <div class="pipeline-flow-node"><div class="pipeline-flow-circle running">3</div><div class="pipeline-flow-label">生成综述</div></div>
+                <div class="pipeline-flow-connector active"></div>
+              </div>
+              <div class="pipeline-flow-step">
+                <div class="pipeline-flow-node"><div class="pipeline-flow-circle pending">4</div><div class="pipeline-flow-label">交叉引用</div></div>
+                <div class="pipeline-flow-connector waiting"></div>
+              </div>
+              <div class="pipeline-flow-step">
+                <div class="pipeline-flow-node"><div class="pipeline-flow-circle pending">5</div><div class="pipeline-flow-label">导出报告</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="pipeline-stages">
+            <div class="pipeline-stage">
+              <div class="pipeline-stage-header">
+                <div class="pipeline-stage-left">
+                  <div class="pipeline-stage-number completed">✓</div>
+                  <div><div class="pipeline-stage-name">1. 检索相关文献</div><div class="pipeline-stage-desc">从 Zotero 库和外部数据库中检索与 GraphRAG 相关的文献</div></div>
+                </div>
+                <div class="pipeline-stage-status">
+                  <div class="pipeline-status-badge completed">已完成</div>
+                  <span style="font-size:11px;color:var(--text-tertiary);font-family:var(--font-mono)">42s</span>
+                </div>
+              </div>
+              <div class="pipeline-stage-body">
+                <div style="display:flex;align-items:center;gap:var(--space-2);font-size:12px;color:var(--text-secondary)">
+                  <span class="tag tag-success">38 篇文献</span>
+                  <span>来源: Zotero 库 (24) + Semantic Scholar (14)</span>
+                </div>
+              </div>
+            </div>
+            <div class="pipeline-stage">
+              <div class="pipeline-stage-header">
+                <div class="pipeline-stage-left">
+                  <div class="pipeline-stage-number completed">✓</div>
+                  <div><div class="pipeline-stage-name">2. 提取核心概念</div><div class="pipeline-stage-desc">使用 LLM 从文献中抽取实体和关系，构建知识图谱</div></div>
+                </div>
+                <div class="pipeline-stage-status">
+                  <div class="pipeline-status-badge completed">已完成</div>
+                  <span style="font-size:11px;color:var(--text-tertiary);font-family:var(--font-mono)">1m 12s</span>
+                </div>
+              </div>
+              <div class="pipeline-stage-body">
+                <div style="display:flex;align-items:center;gap:var(--space-2);font-size:12px;color:var(--text-secondary)">
+                  <span class="tag tag-brand">1,284 概念</span>
+                  <span class="tag tag-info">3,847 关系</span>
+                  <span>平均置信度: 89%</span>
+                </div>
+              </div>
+            </div>
+            <div class="pipeline-stage">
+              <div class="pipeline-stage-header">
+                <div class="pipeline-stage-left">
+                  <div class="pipeline-stage-number running">⟳</div>
+                  <div><div class="pipeline-stage-name">3. 生成结构化综述</div><div class="pipeline-stage-desc">基于知识图谱生成多层级结构化文献综述</div></div>
+                </div>
+                <div class="pipeline-stage-status">
+                  <div class="pipeline-status-badge running"><div class="pipeline-spinner"></div> 执行中</div>
+                  <span style="font-size:11px;color:var(--text-tertiary);font-family:var(--font-mono)">2m 31s</span>
+                </div>
+              </div>
+              <div class="pipeline-stage-body">
+                <div class="pipeline-progress-bar"><div class="pipeline-progress-fill" style="width:65%"></div></div>
+                <div class="pipeline-progress-text">正在生成第 3/5 个章节...</div>
+                <div style="margin-top:var(--space-3);padding:var(--space-2-5) var(--space-3);border-radius:var(--radius-sm);background:var(--surface-hover);font-size:12px;color:var(--text-secondary);font-family:var(--font-mono)">已生成: 引言 → 方法论对比 → 实验结果（进行中）</div>
+              </div>
+            </div>
+            <div class="pipeline-stage">
+              <div class="pipeline-stage-header">
+                <div class="pipeline-stage-left">
+                  <div class="pipeline-stage-number pending">4</div>
+                  <div><div class="pipeline-stage-name">4. 交叉引用分析</div><div class="pipeline-stage-desc">分析文献间的引用关系和共识/矛盾点</div></div>
+                </div>
+                <div class="pipeline-stage-status"><div class="pipeline-status-badge pending">等待中</div></div>
+              </div>
+            </div>
+            <div class="pipeline-stage">
+              <div class="pipeline-stage-header">
+                <div class="pipeline-stage-left">
+                  <div class="pipeline-stage-number pending">5</div>
+                  <div><div class="pipeline-stage-name">5. 导出 Markdown 报告</div><div class="pipeline-stage-desc">将综述结果导出为 Markdown 文件，保存到 Zotero 附件</div></div>
+                </div>
+                <div class="pipeline-stage-status"><div class="pipeline-status-badge pending">等待中</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header" style="padding:var(--space-3) var(--space-4)"><div class="card-title">管道配置</div></div>
+            <div style="padding:var(--space-4);display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)">
+              <div><div style="font-size:12px;color:var(--text-tertiary);margin-bottom:var(--space-1)">使用的模型</div><div style="font-size:13px;color:var(--text-primary);font-weight:500">Claude Sonnet 4.5</div></div>
+              <div><div style="font-size:12px;color:var(--text-tertiary);margin-bottom:var(--space-1)">最大文献数</div><div style="font-size:13px;color:var(--text-primary);font-weight:500;font-family:var(--font-mono)">50</div></div>
+              <div><div style="font-size:12px;color:var(--text-tertiary);margin-bottom:var(--space-1)">概念提取深度</div><div style="font-size:13px;color:var(--text-primary);font-weight:500;font-family:var(--font-mono)">L3</div></div>
+              <div><div style="font-size:12px;color:var(--text-tertiary);margin-bottom:var(--space-1)">输出格式</div><div style="font-size:13px;color:var(--text-primary);font-weight:500">Markdown + 知识图谱</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="pipeline-detail-panel">
+          <div class="pipeline-detail-title">管道详情</div>
+          <div class="pipeline-detail-field"><div class="pipeline-detail-label">名称</div><div class="pipeline-detail-value">GraphRAG 综述</div></div>
+          <div class="pipeline-detail-field"><div class="pipeline-detail-label">状态</div><div class="pipeline-detail-value"><span class="tag tag-interactive">执行中</span></div></div>
+          <div class="pipeline-detail-field"><div class="pipeline-detail-label">创建时间</div><div class="pipeline-detail-value" style="font-family:var(--font-mono);font-size:12px">2024-12-15 09:32</div></div>
+          <div class="pipeline-detail-field"><div class="pipeline-detail-label">已用时间</div><div class="pipeline-detail-value" style="font-family:var(--font-mono);font-size:12px">4m 15s</div></div>
+          <div class="pipeline-detail-field"><div class="pipeline-detail-label">当前阶段</div><div class="pipeline-detail-value">3. 生成结构化综述</div></div>
+          <div style="margin-top:var(--space-4);padding:var(--space-3);border-radius:var(--radius-md);background:var(--surface-hover);font-size:12px;color:var(--text-secondary)">
+            <div style="font-weight:600;margin-bottom:var(--space-1)">输出文件</div>
+            <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-tertiary)">graphrag_survey_draft.md</div>
+            <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-tertiary)">concepts_graph.json</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 10: PREFERENCES -->
+<div class="page" id="page-prefs">
+  <div class="pref-layout">
+    <nav class="pref-nav">
+      <div class="pref-nav-group">
+        <div class="pref-nav-group-label">通用</div>
+        <div class="pref-nav-item active"><span class="pref-nav-item-icon">◉</span> 基本设置</div>
+        <div class="pref-nav-item"><span class="pref-nav-item-icon">◎</span> 外观</div>
+        <div class="pref-nav-item"><span class="pref-nav-item-icon">◈</span> 快捷键</div>
+      </div>
+      <div class="pref-nav-group">
+        <div class="pref-nav-group-label">AI</div>
+        <div class="pref-nav-item"><span class="pref-nav-item-icon">◎</span> 模型配置</div>
+        <div class="pref-nav-item"><span class="pref-nav-item-icon">◈</span> 适配器</div>
+        <div class="pref-nav-item"><span class="pref-nav-item-icon">◇</span> 提示词</div>
+      </div>
+      <div class="pref-nav-group">
+        <div class="pref-nav-group-label">高级</div>
+        <div class="pref-nav-item"><span class="pref-nav-item-icon">◎</span> 数据管理</div>
+        <div class="pref-nav-item"><span class="pref-nav-item-icon">◈</span> 关于</div>
+      </div>
+    </nav>
+    <div class="pref-content">
+      <div class="pref-content-header">
+        <div>
+          <div class="pref-content-title">偏好设置</div>
+          <div class="pref-content-subtitle">管理 Leadero 的行为和外观</div>
+        </div>
+      </div>
+      <div class="pref-body">
+        <div class="pref-section">
+          <div class="pref-section-title">基本设置</div>
+          <div class="pref-section-desc">配置 Leadero 的核心行为</div>
+          <div class="pref-field">
+            <div><div class="pref-field-label">语言</div><div class="pref-field-desc">界面显示语言</div></div>
+            <div class="pref-field-control"><select class="pref-select"><option>简体中文</option><option>English</option></select></div>
+          </div>
+          <div class="pref-field">
+            <div><div class="pref-field-label">自动检查更新</div><div class="pref-field-desc">启动时检查新版本</div></div>
+            <div class="pref-field-control"><div class="pref-toggle active"></div></div>
+          </div>
+          <div class="pref-field">
+            <div><div class="pref-field-label">启动时打开聊天窗口</div><div class="pref-field-desc">Zotero 启动时自动显示 Leadero</div></div>
+            <div class="pref-field-control"><div class="pref-toggle active"></div></div>
+          </div>
+        </div>
+        <div class="pref-section">
+          <div class="pref-section-title">外观</div>
+          <div class="pref-section-desc">自定义界面外观</div>
+          <div class="pref-field">
+            <div><div class="pref-field-label">主题</div><div class="pref-field-desc">选择浅色或深色主题</div></div>
+            <div class="pref-field-control"><select class="pref-select"><option>跟随系统</option><option>浅色</option><option>深色</option></select></div>
+          </div>
+          <div class="pref-field">
+            <div><div class="pref-field-label">字体大小</div><div class="pref-field-desc">聊天消息字体大小</div></div>
+            <div class="pref-field-control"><select class="pref-select"><option>小 (12px)</option><option selected>中 (14px)</option><option>大 (16px)</option></select></div>
+          </div>
+        </div>
+        <div class="pref-section">
+          <div class="pref-section-title">快捷键</div>
+          <div class="pref-section-desc">自定义键盘快捷键</div>
+          <div class="pref-shortcut-row">
+            <div><div class="pref-shortcut-name">打开聊天</div><div class="pref-shortcut-desc">打开 Leadero 聊天窗口</div></div>
+            <div><span class="pref-shortcut-key">Ctrl+Shift+L</span></div>
+          </div>
+          <div class="pref-shortcut-row">
+            <div><div class="pref-shortcut-name">新建会话</div><div class="pref-shortcut-desc">在当前窗口创建新对话</div></div>
+            <div><span class="pref-shortcut-key">Ctrl+N</span></div>
+          </div>
+          <div class="pref-shortcut-row">
+            <div><div class="pref-shortcut-name">发送消息</div><div class="pref-shortcut-desc">发送当前输入内容</div></div>
+            <div><span class="pref-shortcut-key">Enter</span></div>
+          </div>
+        </div>
+        <div class="pref-section">
+          <div class="pref-section-title">适配器</div>
+          <div class="pref-section-desc">管理 LLM 提供商连接</div>
+          <div class="pref-adapter-card">
+            <div class="pref-adapter-header">
+              <div class="pref-adapter-name"><div class="pref-adapter-dot" style="background:var(--brand-primary)"></div>Anthropic</div>
+              <div class="pref-adapter-status">已连接</div>
+            </div>
+            <div class="pref-adapter-fields">
+              <div><div class="pref-adapter-field-label">API Key</div><input class="pref-input" type="password" value="sk-ant-****" readonly></div>
+            </div>
+          </div>
+          <div class="pref-adapter-card">
+            <div class="pref-adapter-header">
+              <div class="pref-adapter-name"><div class="pref-adapter-dot" style="background:#059669"></div>OpenAI</div>
+              <div class="pref-adapter-status disconnected">未连接</div>
+            </div>
+            <div class="pref-adapter-fields">
+              <div><div class="pref-adapter-field-label">API Key</div><input class="pref-input" type="password" placeholder="sk-..."></div>
+            </div>
+          </div>
+        </div>
+        <div class="pref-section">
+          <div class="pref-about-card">
+            <div class="pref-about-logo">L</div>
+            <div>
+              <div class="pref-about-name">Leadero</div>
+              <div class="pref-about-version">v0.1.0-dev</div>
+              <div class="pref-about-desc">Zotero AI 驱动的文献管理与对话工具</div>
+              <div class="pref-about-features">
+                <div class="pref-about-feature"><div class="pref-about-feature-dot"></div>知识图谱</div>
+                <div class="pref-about-feature"><div class="pref-about-feature-dot"></div>语义搜索</div>
+                <div class="pref-about-feature"><div class="pref-about-feature-dot"></div>Pipeline</div>
+                <div class="pref-about-feature"><div class="pref-about-feature-dot"></div>文献追踪</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.demo-tab').forEach(t => t.classList.remove('active'));
+  const target = document.getElementById('page-' + name);
+  if (target) { target.classList.add('active'); }
+  el.classList.add('active');
+}
+
+// 全年活动热力图：53 周 × 7 天，确定性伪随机密度（工作日/周末差异 + 近期偏密 + 周期波动）
+// 注：script 在 body 中段，需等 DOM 完全解析后再填充（#page-usage 在 script 之后）
+window.addEventListener('DOMContentLoaded', function generateYearHeatmap() {
+  const grid = document.getElementById('usage-year-grid');
+  const months = document.getElementById('usage-year-months');
+  if (!grid || !months) return;
+  ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'].forEach(m => {
+    const s = document.createElement('span'); s.textContent = m; months.appendChild(s);
+  });
+  for (let week = 0; week < 53; week++) {
+    for (let day = 0; day < 7; day++) {
+      const weekend = (day === 0 || day === 6) ? 0.3 : 1;
+      const recency = 0.35 + (week / 53) * 0.65;
+      const wave = 0.5 + 0.5 * Math.sin(week * 0.55 + day * 0.9);
+      const v = weekend * recency * wave;
+      let level = 0;
+      if (v > 0.15) level = 1;
+      if (v > 0.35) level = 2;
+      if (v > 0.55) level = 3;
+      if (v > 0.78) level = 4;
+      const cell = document.createElement('span');
+      cell.className = 'usage-year-cell l' + level;
+      grid.appendChild(cell);
+    }
+  }
+});
+</script>
+
+<!-- PAGE 4: RESEARCH DASHBOARD -->
+<div class="page" id="page-research">
+  <div class="research-layout">
+    <nav class="research-nav">
+      <div class="research-nav-header"><div class="research-nav-title">Research</div><div class="research-nav-sub">研究任务与进度追踪</div></div>
+      <div class="research-nav-items">
+        <div class="research-nav-item active"><span class="research-nav-item-icon">◉</span> 任务面板</div>
+        <div class="research-nav-item"><span class="research-nav-item-icon">◎</span> 进度总览</div>
+        <div class="research-nav-item"><span class="research-nav-item-icon">◈</span> 历史记录</div>
+      </div>
+    </nav>
+    <div class="research-content">
+      <div class="research-content-header">
+        <div class="research-content-title">研究任务</div>
+        <div style="display:flex;gap:var(--space-2)">
+          <button class="btn btn-outline btn-sm">📋 模板</button>
+          <button class="btn btn-brand btn-sm">+ 新建任务</button>
+        </div>
+      </div>
+      <div class="research-body">
+        <div class="research-tasks">
+          <div class="research-task-card">
+            <div class="research-task-header">
+              <div class="research-task-left">
+                <div class="research-task-icon running">⟳</div>
+                <div>
+                  <div class="research-task-title">GraphRAG 综述调研</div>
+                  <div class="research-task-meta">Claude Sonnet 4.5 · 已运行 12 分钟</div>
+                </div>
+              </div>
+              <div class="research-task-status">
+                <div class="research-status-badge running"><div class="research-status-spinner"></div> 执行中</div>
+              </div>
+            </div>
+            <div class="research-task-body">
+              <div class="research-progress-bar"><div class="research-progress-fill" style="width:65%"></div></div>
+              <div class="research-progress-text">65% 完成 · 预计剩余 6 分钟</div>
+              <div class="research-subtasks">
+                <div class="research-subtask"><span class="research-subtask-icon">✓</span><span class="research-subtask-name">检索相关文献</span><span class="research-subtask-time">42s</span></div>
+                <div class="research-subtask"><span class="research-subtask-icon">✓</span><span class="research-subtask-name">提取核心概念</span><span class="research-subtask-time">1m 12s</span></div>
+                <div class="research-subtask"><span class="research-subtask-icon" style="color:var(--interactive-primary)">⟳</span><span class="research-subtask-name" style="color:var(--interactive-primary);font-weight:500">生成结构化综述</span><span class="research-subtask-time" style="color:var(--interactive-primary)">2m 31s</span></div>
+                <div class="research-subtask"><span class="research-subtask-icon">○</span><span class="research-subtask-name">交叉引用分析</span><span class="research-subtask-time">等待中</span></div>
+                <div class="research-subtask"><span class="research-subtask-icon">○</span><span class="research-subtask-name">导出 Markdown 报告</span><span class="research-subtask-time">等待中</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="research-task-card">
+            <div class="research-task-header">
+              <div class="research-task-left">
+                <div class="research-task-icon completed">✓</div>
+                <div>
+                  <div class="research-task-title">LLM 推理方法调研</div>
+                  <div class="research-task-meta">Claude Sonnet 4.5 · 完成于 3 天前</div>
+                </div>
+              </div>
+              <div class="research-task-status">
+                <div class="research-status-badge completed">已完成</div>
+              </div>
+            </div>
+            <div class="research-task-body">
+              <div class="research-progress-bar"><div class="research-progress-fill" style="width:100%;background:var(--success)"></div></div>
+              <div class="research-progress-text">100% · 产出 12 篇文献摘要 + 3 份对比表格</div>
+            </div>
+          </div>
+          <div class="research-task-card">
+            <div class="research-task-header">
+              <div class="research-task-left">
+                <div class="research-task-icon pending">○</div>
+                <div>
+                  <div class="research-task-title">多模态评测方法探索</div>
+                  <div class="research-task-meta">等待启动</div>
+                </div>
+              </div>
+              <div class="research-task-status">
+                <div class="research-status-badge pending">待处理</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 5: USAGE DASHBOARD -->
+<div class="page" id="page-usage">
+  <div class="usage-layout">
+    <nav class="usage-nav">
+      <div class="usage-nav-header"><div class="usage-nav-title">Usage</div><div class="usage-nav-sub">使用统计与成本分析</div></div>
+      <div class="usage-nav-items">
+        <div class="usage-nav-item active"><span class="usage-nav-item-icon">◉</span> 概览</div>
+        <div class="usage-nav-item"><span class="usage-nav-item-icon">◎</span> Token 消耗</div>
+        <div class="usage-nav-item"><span class="usage-nav-item-icon">◈</span> 模型对比</div>
+      </div>
+    </nav>
+    <div class="usage-content">
+      <div class="usage-content-header"><div class="usage-content-title">使用概览</div></div>
+      <div class="usage-body">
+        <div class="usage-stats">
+          <div class="usage-stat-card">
+            <div class="usage-stat-label">本月 Token 消耗</div>
+            <div class="usage-stat-value">2.4M</div>
+            <div class="usage-stat-sub">≈ $4.80 · 较上月 ↑12%</div>
+          </div>
+          <div class="usage-stat-card">
+            <div class="usage-stat-label">对话次数</div>
+            <div class="usage-stat-value">347</div>
+            <div class="usage-stat-sub">日均 11.6 次</div>
+          </div>
+          <div class="usage-stat-card">
+            <div class="usage-stat-label">平均响应时间</div>
+            <div class="usage-stat-value">3.2s</div>
+            <div class="usage-stat-sub">P95: 8.1s</div>
+          </div>
+        </div>
+        <div class="usage-heatmap-card">
+          <div class="usage-heatmap-header"><div class="usage-heatmap-title">Token 消耗分布（近 7 天）</div></div>
+          <div class="usage-heatmap-body">
+            <div class="usage-heatmap-grid">
+              <div class="usage-heatmap-row"><span class="usage-heatmap-label">周一</span><div class="usage-heatmap-bar-bg"><div class="usage-heatmap-bar input" style="width:45%"></div></div><span class="usage-heatmap-value">128K input</span></div>
+              <div class="usage-heatmap-row"><span class="usage-heatmap-label">周二</span><div class="usage-heatmap-bar-bg"><div class="usage-heatmap-bar output" style="width:62%"></div></div><span class="usage-heatmap-value">186K output</span></div>
+              <div class="usage-heatmap-row"><span class="usage-heatmap-label">周三</span><div class="usage-heatmap-bar-bg"><div class="usage-heatmap-bar input" style="width:38%"></div></div><span class="usage-heatmap-value">95K input</span></div>
+              <div class="usage-heatmap-row"><span class="usage-heatmap-label">周四</span><div class="usage-heatmap-bar-bg"><div class="usage-heatmap-bar cache" style="width:22%"></div></div><span class="usage-heatmap-value">52K cached</span></div>
+              <div class="usage-heatmap-row"><span class="usage-heatmap-label">周五</span><div class="usage-heatmap-bar-bg"><div class="usage-heatmap-bar reading" style="width:55%"></div></div><span class="usage-heatmap-value">72K reading</span></div>
+              <div class="usage-heatmap-row"><span class="usage-heatmap-label">周六</span><div class="usage-heatmap-bar-bg"><div class="usage-heatmap-bar input" style="width:18%"></div></div><span class="usage-heatmap-value">41K input</span></div>
+              <div class="usage-heatmap-row"><span class="usage-heatmap-label">周日</span><div class="usage-heatmap-bar-bg"><div class="usage-heatmap-bar output" style="width:30%"></div></div><span class="usage-heatmap-value">78K output</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="usage-year-heatmap-card">
+          <div class="usage-year-heatmap-header">
+            <div class="usage-year-heatmap-title">全年活动密度</div>
+            <div class="usage-year-heatmap-legend">
+              <span>少</span>
+              <span class="usage-year-cell l0"></span>
+              <span class="usage-year-cell l1"></span>
+              <span class="usage-year-cell l2"></span>
+              <span class="usage-year-cell l3"></span>
+              <span class="usage-year-cell l4"></span>
+              <span>多</span>
+            </div>
+          </div>
+          <div class="usage-year-heatmap-months" id="usage-year-months"></div>
+          <div class="usage-year-heatmap-grid" id="usage-year-grid"></div>
+        </div>
+        <div class="usage-model-table">
+          <div class="usage-model-header"><div class="usage-model-title">模型使用明细</div></div>
+          <table>
+            <thead><tr><th>模型</th><th>提供商</th><th>Input</th><th>Output</th><th>缓存</th><th>费用</th></tr></thead>
+            <tbody>
+              <tr><td><div class="usage-model-name"><div class="usage-model-dot" style="background:var(--brand-primary)"></div>Claude Sonnet 4.5</div></td><td><span class="usage-model-provider">Anthropic</span></td><td style="font-family:var(--font-mono);font-size:12px">1.2M</td><td style="font-family:var(--font-mono);font-size:12px">890K</td><td style="font-family:var(--font-mono);font-size:12px">340K</td><td style="font-family:var(--font-mono);font-size:12px;font-weight:600">$3.42</td></tr>
+              <tr><td><div class="usage-model-name"><div class="usage-model-dot" style="background:var(--interactive-primary)"></div>GPT-4o</div></td><td><span class="usage-model-provider">OpenAI</span></td><td style="font-family:var(--font-mono);font-size:12px">680K</td><td style="font-family:var(--font-mono);font-size:12px">420K</td><td style="font-family:var(--font-mono);font-size:12px">120K</td><td style="font-family:var(--font-mono);font-size:12px;font-weight:600">$1.38</td></tr>
+              <tr><td><div class="usage-model-name"><div class="usage-model-dot" style="background:#059669"></div>Gemini 2.5 Pro</div></td><td><span class="usage-model-provider">Google</span></td><td style="font-family:var(--font-mono);font-size:12px">320K</td><td style="font-family:var(--font-mono);font-size:12px">210K</td><td style="font-family:var(--font-mono);font-size:12px">80K</td><td style="font-family:var(--font-mono);font-size:12px;font-weight:600">$0.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 6: TRACKING DASHBOARD -->
+<div class="page" id="page-tracking">
+  <div class="tracking-layout">
+    <nav class="tracking-nav">
+      <div class="tracking-nav-header"><div class="tracking-nav-title">Tracking</div><div class="tracking-nav-sub">文献引用追踪</div></div>
+      <div class="tracking-nav-items">
+        <div class="tracking-nav-item active"><span class="tracking-nav-item-icon">◉</span> 追踪目标</div>
+        <div class="tracking-nav-item"><span class="tracking-nav-item-icon">◎</span> 变更日志</div>
+        <div class="tracking-nav-item"><span class="tracking-nav-item-icon">◈</span> 统计</div>
+      </div>
+      <div class="tracking-nav-footer">
+        <div style="display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2);border:1px solid var(--border-warm);border-radius:var(--radius-sm);cursor:pointer">
+          <div style="width:26px;height:26px;border-radius:50%;background:var(--brand-primary);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;flex-shrink:0">研</div>
+          <div><div style="font-size:12px;font-weight:500;color:var(--text-primary)">研究助手</div><div style="font-size:11px;color:var(--text-tertiary)">学术分析 · 深度对话</div></div>
+        </div>
+      </div>
+    </nav>
+    <div class="tracking-content">
+      <div class="tracking-content-header">
+        <div class="tracking-content-title">追踪目标</div>
+        <div style="display:flex;gap:var(--space-2)">
+          <button class="btn btn-outline btn-sm">⚙ 设置</button>
+          <button class="btn btn-brand btn-sm">+ 添加目标</button>
+        </div>
+      </div>
+      <div class="tracking-body">
+        <div class="tracking-unread-banner">
+          <div class="tracking-unread-text"><span class="tracking-unread-dot"></span> 3 个目标有新动态</div>
+          <button class="btn btn-ghost btn-sm">全部标为已读</button>
+        </div>
+        <div class="tracking-targets">
+          <div class="tracking-target-card">
+            <div class="tracking-target-icon item">📄</div>
+            <div class="tracking-target-info">
+              <div class="tracking-target-name">Attention Is All You Need</div>
+              <div class="tracking-target-meta"><span class="tracking-target-type">论文</span><span>📈 每周检查</span></div>
+            </div>
+            <div class="tracking-target-stats">
+              <div class="tracking-target-stat"><span style="font-family:var(--font-mono);font-size:13px;font-weight:600;color:var(--text-primary)">108,492</span><span>引用</span></div>
+              <div class="tracking-target-stat changes">+12 本周</div>
+            </div>
+            <div class="tracking-target-actions"><button class="btn btn-ghost btn-sm">查看</button></div>
+          </div>
+          <div class="tracking-target-card">
+            <div class="tracking-target-icon item">📄</div>
+            <div class="tracking-target-info">
+              <div class="tracking-target-name">Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</div>
+              <div class="tracking-target-meta"><span class="tracking-target-type">论文</span><span>📈 每周检查</span></div>
+            </div>
+            <div class="tracking-target-stats">
+              <div class="tracking-target-stat"><span style="font-family:var(--font-mono);font-size:13px;font-weight:600;color:var(--text-primary)">5,892</span><span>引用</span></div>
+              <div class="tracking-target-stat changes">+34 本周</div>
+            </div>
+            <div class="tracking-target-actions"><button class="btn btn-ghost btn-sm">查看</button></div>
+          </div>
+          <div class="tracking-target-card">
+            <div class="tracking-target-icon collection">📚</div>
+            <div class="tracking-target-info">
+              <div class="tracking-target-name">RAG 技术综述集合</div>
+              <div class="tracking-target-meta"><span class="tracking-target-type">集合</span><span>📅 每月检查</span></div>
+            </div>
+            <div class="tracking-target-stats">
+              <div class="tracking-target-stat"><span style="font-family:var(--font-mono);font-size:13px;font-weight:600;color:var(--text-primary)">24</span><span>篇文献</span></div>
+              <div class="tracking-target-stat changes">+3 新增</div>
+            </div>
+            <div class="tracking-target-actions"><button class="btn btn-ghost btn-sm">查看</button></div>
+          </div>
+          <div class="tracking-target-card">
+            <div class="tracking-target-icon author">👤</div>
+            <div class="tracking-target-info">
+              <div class="tracking-target-name">Darren Edge</div>
+              <div class="tracking-target-meta"><span class="tracking-target-type">作者</span><span>📅 每月检查</span></div>
+            </div>
+            <div class="tracking-target-stats">
+              <div class="tracking-target-stat"><span style="font-family:var(--font-mono);font-size:13px;font-weight:600;color:var(--text-primary)">8</span><span>篇文献</span></div>
+              <div class="tracking-target-stat changes">+1 新增</div>
+            </div>
+            <div class="tracking-target-actions"><button class="btn btn-ghost btn-sm">查看</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 7: SEMANTIC DASHBOARD -->
+<div class="page" id="page-semantic">
+  <div class="semantic-layout">
+    <nav class="semantic-nav">
+      <div class="semantic-nav-header"><div class="semantic-nav-title">Semantic</div><div class="semantic-nav-sub">语义搜索与相似性</div></div>
+      <div class="semantic-nav-items">
+        <div class="semantic-nav-item active"><span class="semantic-nav-item-icon">◉</span> 语义搜索</div>
+        <div class="semantic-nav-item"><span class="semantic-nav-item-icon">◎</span> 相似文献</div>
+        <div class="semantic-nav-item"><span class="semantic-nav-item-icon">◈</span> 重复检测</div>
+        <div class="semantic-nav-item"><span class="semantic-nav-item-icon">◇</span> 索引管理</div>
+      </div>
+      <div class="semantic-nav-footer">
+        <div style="display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2);border:1px solid var(--border-warm);border-radius:var(--radius-sm);cursor:pointer">
+          <div style="width:26px;height:26px;border-radius:50%;background:var(--brand-primary);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;flex-shrink:0">研</div>
+          <div><div style="font-size:12px;font-weight:500;color:var(--text-primary)">研究助手</div><div style="font-size:11px;color:var(--text-tertiary)">学术分析 · 深度对话</div></div>
+        </div>
+      </div>
+    </nav>
+    <div class="semantic-content">
+      <div class="semantic-content-header">
+        <div class="semantic-content-title">语义搜索</div>
+        <div style="display:flex;gap:var(--space-2)">
+          <button class="btn btn-outline btn-sm">历史记录</button>
+          <button class="btn btn-outline btn-sm">⚙ 索引管理</button>
+        </div>
+      </div>
+      <div class="semantic-body">
+        <div class="semantic-tabs" style="padding:var(--space-3) var(--space-6) 0">
+          <button class="semantic-tab active">语义搜索</button>
+          <button class="semantic-tab">相似文献</button>
+          <button class="semantic-tab">重复检测</button>
+        </div>
+        <div class="semantic-search-area" style="margin:var(--space-4) var(--space-6) 0">
+          <div class="semantic-search-input-row">
+            <div class="semantic-search-box">
+              <span style="color:var(--text-tertiary);font-size:16px">🔍</span>
+              <input type="text" placeholder="用自然语言描述你想查找的文献内容...">
+            </div>
+            <button class="semantic-search-btn">搜索</button>
+          </div>
+          <div class="semantic-filter-row">
+            <span style="font-size:12px;color:var(--text-tertiary)">范围:</span>
+            <div class="semantic-filter-chip active">全部文献</div>
+            <div class="semantic-filter-chip">当前集合</div>
+            <div class="semantic-filter-chip">已读文献</div>
+            <div class="semantic-filter-chip">收藏文献</div>
+            <span style="font-size:12px;color:var(--text-tertiary);margin-left:var(--space-2)">类型:</span>
+            <div class="semantic-filter-chip active">论文</div>
+            <div class="semantic-filter-chip">预印本</div>
+            <div class="semantic-filter-chip">书籍章节</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:0 var(--space-6);margin-bottom:var(--space-3)">
+          <div style="font-size:13px;color:var(--text-secondary)">找到 <strong style="color:var(--text-primary)">12</strong> 个语义相关结果</div>
+          <div style="display:flex;gap:var(--space-1)">
+            <button class="btn btn-ghost btn-sm">相关性 ▾</button>
+            <button class="btn btn-ghost btn-sm">日期 ▾</button>
+          </div>
+        </div>
+        <div class="semantic-results" style="padding:0 var(--space-6)">
+          <div class="semantic-result-card">
+            <div class="semantic-result-header">
+              <div class="semantic-result-title">From Local to Global: A GraphRAG Approach to Query-Focused Summarization</div>
+              <div class="semantic-result-score high">96%</div>
+            </div>
+            <div class="semantic-result-excerpt">本文提出 GraphRAG，一种结合<mark>知识图谱</mark>与检索增强生成的方法。通过在检索阶段利用<mark>图结构进行多跳推理</mark>，解决了传统 RAG 在复杂推理任务中的局限性。</div>
+            <div class="semantic-result-meta">
+              <span><strong>Edge et al.</strong></span><span>·</span><span>Microsoft Research, 2024</span>
+              <div class="semantic-result-tags">
+                <span class="tag tag-brand">GraphRAG</span>
+                <span class="tag tag-interactive">知识图谱</span>
+                <span class="tag tag-purple">多跳推理</span>
+              </div>
+            </div>
+          </div>
+          <div class="semantic-result-card">
+            <div class="semantic-result-header">
+              <div class="semantic-result-title">Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</div>
+              <div class="semantic-result-score high">92%</div>
+            </div>
+            <div class="semantic-result-excerpt">开创性的 RAG 框架论文。提出在生成阶段引入<mark>外部知识的检索</mark>，通过 dense passage retrieval 获取相关文档片段，显著提升开放域问答的性能。</div>
+            <div class="semantic-result-meta">
+              <span><strong>Lewis et al.</strong></span><span>·</span><span>NeurIPS 2020</span>
+              <div class="semantic-result-tags">
+                <span class="tag tag-interactive">RAG</span>
+                <span class="tag tag-brand">检索增强</span>
+              </div>
+            </div>
+          </div>
+          <div class="semantic-result-card">
+            <div class="semantic-result-header">
+              <div class="semantic-result-title">A Survey on Retrieval-Augmented Generation for Large Language Models</div>
+              <div class="semantic-result-score medium">84%</div>
+            </div>
+            <div class="semantic-result-excerpt">系统综述 RAG 技术的发展脉络，从 pre-RAG、RAG、advanced RAG 到 specialized RAG 的演进路径，涵盖<mark>检索策略、生成优化</mark>和评估方法。</div>
+            <div class="semantic-result-meta">
+              <span><strong>Zhang et al.</strong></span><span>·</span><span>arXiv 2024</span>
+              <div class="semantic-result-tags">
+                <span class="tag tag-interactive">RAG</span>
+                <span class="tag tag-purple">综述</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 8: LITERATURE SEARCH -->
+<div class="page" id="page-literature">
+  <div class="lit-layout">
+    <nav class="lit-nav">
+      <div class="lit-nav-header"><div class="lit-nav-title">文献搜索</div><div class="lit-nav-sub">跨数据库文献检索</div></div>
+      <div class="lit-nav-items">
+        <div class="lit-nav-item active"><span class="lit-nav-item-icon">◉</span> 搜索</div>
+        <div class="lit-nav-item"><span class="lit-nav-item-icon">◎</span> 历史记录</div>
+        <div class="lit-nav-item"><span class="lit-nav-item-icon">◈</span> 导入管理</div>
+      </div>
+      <div class="lit-nav-footer">
+        <div style="display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2);border:1px solid var(--border-warm);border-radius:var(--radius-sm);cursor:pointer">
+          <div style="width:26px;height:26px;border-radius:50%;background:var(--brand-primary);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;flex-shrink:0">研</div>
+          <div><div style="font-size:12px;font-weight:500;color:var(--text-primary)">研究助手</div><div style="font-size:11px;color:var(--text-tertiary)">学术分析 · 深度对话</div></div>
+        </div>
+      </div>
+    </nav>
+    <div class="lit-content">
+      <div class="lit-content-header">
+        <div class="lit-content-title">文献搜索</div>
+        <div style="display:flex;gap:var(--space-2)">
+          <button class="btn btn-outline btn-sm">搜索历史</button>
+          <button class="btn btn-outline btn-sm">⚙ 设置</button>
+        </div>
+      </div>
+      <div class="lit-body">
+        <div class="lit-search-row">
+          <input class="lit-search-input" type="text" placeholder="搜索文献标题、作者、DOI..." value="GraphRAG knowledge graph retrieval augmented generation">
+          <button class="btn btn-outline btn-sm">高级搜索 ▾</button>
+        </div>
+        <div class="lit-advanced">
+          <div class="lit-filter-group">
+            <div class="lit-filter-label">数据来源</div>
+            <div class="lit-source-chips">
+              <button class="lit-source-chip active">Semantic Scholar</button>
+              <button class="lit-source-chip">arXiv</button>
+              <button class="lit-source-chip">PubMed</button>
+              <button class="lit-source-chip">Google Scholar</button>
+              <button class="lit-source-chip">OpenAlex</button>
+            </div>
+          </div>
+          <div class="lit-filter-group">
+            <div class="lit-filter-label">年份范围</div>
+            <div class="lit-filter-row">
+              <input class="lit-filter-input" type="text" placeholder="从" value="2020">
+              <input class="lit-filter-input" type="text" placeholder="到" value="2025">
+            </div>
+          </div>
+        </div>
+        <div class="lit-results-header">
+          <div class="lit-results-count">找到 <strong>8</strong> 篇文献 · 来自 Semantic Scholar</div>
+          <div class="lit-results-actions">
+            <button class="btn btn-outline btn-sm">全选</button>
+            <button class="btn btn-brand btn-sm">📥 批量导入</button>
+          </div>
+        </div>
+        <div class="lit-results-list">
+          <div class="lit-result-card">
+            <div class="lit-result-main">
+              <input type="checkbox" class="lit-result-checkbox" checked>
+              <div class="lit-result-content">
+                <div class="lit-result-title expandable">From Local to Global: A GraphRAG Approach to Query-Focused Summarization <span class="lit-expand-icon">▾</span></div>
+                <div class="lit-result-authors"><strong>Darren Edge</strong>, Ha Trinh, Newman Cheng, et al.</div>
+                <div class="lit-result-meta"><span>Microsoft Research</span><span>·</span><span>2024</span></div>
+                <div class="lit-result-doi">DOI: <a href="#" class="lit-result-doi-link">10.48550/ARXIV.2404.16130</a></div>
+                <div class="lit-result-tags">
+                  <span class="lit-tag lit-tag-pdf">📄 PDF</span>
+                  <span class="lit-tag lit-tag-oa">OA</span>
+                  <span class="lit-tag lit-tag-source">Semantic Scholar</span>
+                </div>
+                <div class="lit-result-abstract">
+                  <div class="lit-abstract-label">摘要</div>
+                  <div class="lit-abstract-text">大型语言模型（LLMs）通过检索增强生成（RAG）进行推理时，受限于局部检索的上下文窗口。本文提出 GraphRAG，一种利用知识图谱层次结构实现全局推理的新方法。</div>
+                  <div class="lit-abstract-actions"><button class="lit-translate-btn">🌐 翻译摘要</button></div>
+                </div>
+              </div>
+              <div class="lit-result-action"><span class="lit-imported-badge">✓ 已导入</span></div>
+            </div>
+          </div>
+          <div class="lit-result-card">
+            <div class="lit-result-main">
+              <input type="checkbox" class="lit-result-checkbox" checked>
+              <div class="lit-result-content">
+                <div class="lit-result-title expandable">Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks <span class="lit-expand-icon">▾</span></div>
+                <div class="lit-result-authors"><strong>Patrick Lewis</strong>, Ethan Perez, Aleksandara Piktus, et al.</div>
+                <div class="lit-result-meta"><span>NeurIPS 2020</span></div>
+                <div class="lit-result-doi">DOI: <a href="#" class="lit-result-doi-link">10.48550/ARXIV.2005.11401</a></div>
+                <div class="lit-result-tags">
+                  <span class="lit-tag lit-tag-pdf">📄 PDF</span>
+                  <span class="lit-tag lit-tag-oa">OA</span>
+                  <span class="lit-tag lit-tag-source">Semantic Scholar</span>
+                </div>
+              </div>
+              <div class="lit-result-action"><button class="btn btn-primary btn-sm">导入</button></div>
+            </div>
+          </div>
+          <div class="lit-result-card">
+            <div class="lit-result-main">
+              <input type="checkbox" class="lit-result-checkbox">
+              <div class="lit-result-content">
+                <div class="lit-result-title expandable">A Survey on Retrieval-Augmented Generation for Large Language Models <span class="lit-expand-icon">▾</span></div>
+                <div class="lit-result-authors"><strong>Yunfan Gao</strong>, Yun Xiong, Xinyu Gao, et al.</div>
+                <div class="lit-result-meta"><span>arXiv 2024</span></div>
+                <div class="lit-result-doi">DOI: <a href="#" class="lit-result-doi-link">10.48550/ARXIV.2312.10997</a></div>
+                <div class="lit-result-tags">
+                  <span class="lit-tag lit-tag-pdf">📄 PDF</span>
+                  <span class="lit-tag lit-tag-source">Semantic Scholar</span>
+                </div>
+              </div>
+              <div class="lit-result-action"><button class="btn btn-primary btn-sm">导入</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

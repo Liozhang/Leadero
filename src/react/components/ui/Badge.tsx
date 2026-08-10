@@ -1,0 +1,80 @@
+/**
+ * Badge.tsx — Tailwind 化的 leadero Badge（保留 tone/size/spinner/pulse API）。
+ *
+ * 由原 CSS 类实现迁移：leadero-badge--* CSS 类 → Tailwind 工具类。
+ * 对外 API 完全不变（tone/size/spinner/pulse/title/className），
+ * 19 个消费端零改动。
+ *
+ * Tones: neutral | info | success | warning | danger | brand
+ * Size: sm (default) | md
+ *
+ * @module react/components/ui/Badge
+ */
+
+import * as React from "react";
+import { cn } from "@/lib/utils";
+import { Spinner } from "./Spinner";
+
+export type BadgeTone =
+  | "neutral"
+  | "info"
+  | "success"
+  | "warning"
+  | "danger"
+  | "brand";
+export type BadgeSize = "sm" | "md";
+
+interface BadgeProps {
+  /** Semantic color. neutral=gray, info=blue, success=green, warning=yellow, danger=red, brand=red-brand. */
+  tone?: BadgeTone;
+  /** Badge size. sm (default), md. */
+  size?: BadgeSize;
+  /** Optional leading spinner (e.g. for 'running'/'mining' states). */
+  spinner?: boolean;
+  /** Optional pulse animation class hook (for active/mining states). */
+  pulse?: boolean;
+  /** Optional tooltip title attribute. */
+  title?: string;
+  className?: string;
+  children: React.ReactNode;
+}
+
+// tone → Tailwind 颜色映射（bg-X/10 + text-X 柔和色调，与原 leadero-badge 视觉一致）
+const TONE_CLASS: Record<BadgeTone, string> = {
+  neutral: "bg-muted text-muted-foreground",
+  info: "bg-info/10 text-info",
+  success: "bg-success/10 text-success",
+  warning: "bg-warning/10 text-warning",
+  danger: "bg-destructive/10 text-destructive",
+  brand: "bg-primary/10 text-primary",
+};
+
+function Badge({
+  tone = "neutral",
+  size = "sm",
+  spinner = false,
+  pulse = false,
+  title,
+  className,
+  children,
+}: BadgeProps): React.ReactElement {
+  return (
+    <span
+      data-slot="badge"
+      title={title}
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full border border-transparent font-medium transition-colors",
+        TONE_CLASS[tone],
+        size === "sm" ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-xs",
+        pulse && "animate-pulse",
+        className,
+      )}
+    >
+      {spinner && <Spinner size={size === "md" ? 12 : 10} />}
+      {children}
+    </span>
+  );
+}
+
+export { Badge };
+export default Badge;

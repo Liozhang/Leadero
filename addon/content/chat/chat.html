@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Leadero Chat</title>
+  <style>html,body{margin:0;padding:0;overflow:hidden;}</style>
+</head>
+<body style="background:var(--material-sidepane);">
+  <!-- position:fixed fills the iframe viewport without depending on html/body height chain -->
+  <div id="root" style="position:fixed;top:0;left:0;right:0;bottom:0;background:var(--material-sidepane);"></div>
+  <!-- KaTeX JS: bundled into reactBundle.js via rehype-katex, no separate CDN needed -->
+  <!-- Mermaid JS (diagram rendering in MermaidBlockIframe + useRenderers). Initialize on load. -->
+  <script async src="chrome://leadero/content/scripts/mermaid-standalone.js"></script>
+  <script>
+    /* Initialize mermaid once the local script loads (async, may arrive after reactBundle.js).
+       The startOnLoad=false is critical — without it, mermaid auto-initializes on DOMContentLoaded
+       and will fail because the diagrams are rendered dynamically by React later. */
+    var _mermaidInitDone = false;
+    function _initMermaid() {
+      if (_mermaidInitDone) return false;
+      if (typeof mermaid === 'undefined') return false;
+      _mermaidInitDone = true;
+      try {
+        mermaid.initialize({ startOnLoad: false, theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default', securityLevel: 'loose' });
+      } catch(e) {}
+      return true;
+    }
+    /* Try immediately (in case script loaded before this inline block) */
+    _initMermaid();
+    /* Also try when mermaid defines itself (async script may arrive later).
+       10-second cap prevents a permanent timer if the script fails to load. */
+    var _mermaidTimer = setInterval(function() {
+      if (_initMermaid()) clearInterval(_mermaidTimer);
+    }, 200);
+    setTimeout(function() { clearInterval(_mermaidTimer); }, 10000);
+  </script>
+  <!-- React bundle loaded from chrome:// (same-origin, must load before app starts) -->
+  <script src="chrome://leadero/content/reactBundle.js"></script>
+  <script>
+    /* Signal parent that React bundle has finished loading and executing.
+       This replaces the unreliable iframe 'load' event in XUL chrome:// context.
+       Sent AFTER reactBundle.js, so index.tsx message listener is already registered. */
+    if (window.parent !== window.self) {
+      window.parent.postMessage({ type: 'leadero-react-ready' }, '*');
+    }
+
+    /* Diagnostic: verify React mounted within timeout */
+    if (typeof LeaderoReact === 'undefined') {
+      document.getElementById('root').innerHTML =
+        '<div style="padding:20px;color:#dc2626;font-family:sans-serif;">' +
+        'reactBundle.js failed to execute.</div>';
+    } else {
+      setTimeout(function() {
+        var root = document.getElementById('root');
+        if (root && root.children.length === 0) {
+          root.innerHTML =
+            '<div style="padding:20px;color:#dc2626;font-family:sans-serif;">' +
+            'React loaded but did not mount. contentType=' + document.contentType +
+            ', self===top:' + (window.self === window.top) + '</div>';
+        }
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

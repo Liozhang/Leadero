@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin/" type="text/css"?>
+<?xml-stylesheet href="chrome://zotero/skin/zotero.css" type="text/css"?>
+<?xml-stylesheet href="chrome://zotero/skin/overlay.css" type="text/css"?>
+<?xml-stylesheet href="chrome://zotero-platform/content/zotero.css" type="text/css"?>
+<!DOCTYPE window>
+<window
+  id="leadero-chat-window"
+  orient="vertical"
+  width="800"
+  height="600"
+  minwidth="600"
+  data-l10n-id="leadero-chat-window"
+  persist="screenX screenY width height"
+  windowtype="leadero:chat"
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+  xmlns:html="http://www.w3.org/1999/xhtml">
+
+  <linkset><html:link rel="localization" href="leadero-addon.ftl"/></linkset>
+  <script type="application/javascript" src="chrome://leadero/content/chat/chatWindow.js"/>
+
+  <!-- Iframe container: React runs inside an HTML iframe, isolated from XUL.
+       Uses absolute positioning to fill the window — CSS height:100% does not
+       resolve in XUL because the parent window uses XUL flex, not CSS height. -->
+  <html:div id="leadero-iframe-container" class="leadero-root"
+    style="position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;overflow:hidden;">
+  </html:div>
+
+</window>

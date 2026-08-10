@@ -1,0 +1,777 @@
+/*
+ * leadero-shared.css
+ * Shared component styles — single source of truth for cross-Dashboard components.
+ * Loaded by all Leadero interfaces (Brain, Discovery, Extract, Graph, Usage, Research).
+ *
+ * Design system: token-driven, accent-blue single-hue,
+ * surface + shadow hierarchy, --transition-fast interactions.
+ */
+
+/* ── Universal Focus Visible ── */
+/* 仅对非 shadcn 组件生效（shadcn 组件有 data-slot 属性 + 自带 focus-visible:ring）。
+   避免与 Button/Input 等组件的 focus ring 叠加产生双重焦点指示器。 */
+.leadero-root button:not([data-slot]):focus-visible,
+.leadero-root [role="button"]:not([data-slot]):focus-visible,
+.leadero-root [tabindex="0"]:not([data-slot]):focus-visible,
+.leadero-root select:not([data-slot]):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* ==================== Button Sub-rules (residual) ==================== */
+/* Button variants/sizes/tones migrated to inline Tailwind classes (Button.tsx).
+ * Only classes still consumed by non-migrated .tsx files remain below. */
+
+/* Disabled but styled — used by RunStatusIndicator (ghost Button in disabled state). */
+.leadero-root .disabled-but-styled { cursor: not-allowed; pointer-events: none; }
+
+.leadero-root .loading { opacity: 0.6; pointer-events: none; }
+
+/* ── Loading Spinner（keyframes → leadero-animations.css）── */
+.leadero-root .leadero-spinner {
+  display: inline-block;
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  border: 2px solid var(--spinner-border);
+  border-top-color: var(--spinner-top);
+  border-radius: 50%;
+  animation: le-spin 0.6s linear infinite;
+}
+
+.leadero-root .leadero-spinner-sm {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  border-width: 2px;
+}
+
+/* ── Globe Spinner（keyframes → leadero-animations.css）── */
+
+/* ── Spinner component (dynamic size) ── */
+.leadero-root .leadero-spinner-wrap {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+.leadero-root .leadero-spinner-ring {
+  display: block;
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  border: 2px solid var(--spinner-border);
+  border-top-color: var(--spinner-top);
+  border-radius: 50%;
+  animation: le-spin 0.8s linear infinite;
+  box-sizing: border-box;
+}
+
+/* ── Empty State ── */
+.leadero-root .leadero-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--empty-padding);
+  text-align: center;
+  color: var(--empty-fg);
+}
+
+.leadero-root .leadero-empty-icon {
+  font-size: var(--empty-icon-size);
+  margin-bottom: var(--space-3);
+  opacity: 0.4;
+}
+
+.leadero-root .leadero-empty-title {
+  font-size: var(--empty-title-size);
+  font-weight: var(--font-weight-semibold);
+  font-family: var(--font-display);
+  color: var(--fill-secondary);
+  margin-bottom: var(--space-1);
+}
+
+/* ── TintedIcon (32×32 tinted 方块外壳;配色由 .leadero-tinted-icon-${variant} 在各页 CSS 定义) ── */
+.leadero-root .leadero-tinted-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-none);
+}
+
+.leadero-root .leadero-empty-desc {
+  font-size: var(--text-base);
+  max-width: 400px;
+  margin-bottom: var(--space-4);
+}
+
+/* ── Error Banner ── */
+.leadero-root .leadero-error-banner {
+  background: var(--fill-quinary);
+  color: var(--color-error);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
+  margin-bottom: var(--space-3);
+  opacity: 0.9;
+  transition: opacity var(--transition-normal);
+}
+
+.leadero-root .leadero-error-banner:hover {
+  opacity: 1;
+}
+
+.leadero-root .leadero-error-banner-dismissible {
+  cursor: pointer;
+}
+
+/* retryable：消息 + 重试按钮横排，按钮靠右 */
+.leadero-root .leadero-error-banner-retryable {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: default;
+}
+.leadero-root .leadero-error-banner-message {
+  flex: 1;
+  min-width: 0;
+}
+.leadero-root .leadero-error-banner-retry {
+  flex-shrink: 0;
+  padding: var(--space-0-5) var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-error);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+.leadero-root .leadero-error-banner-retry:hover {
+  background: var(--accent-red-bg);
+}
+
+/* ── Banner (通用通知横幅：success/error/info 三态) ── */
+/* 深色底 + 白字，对比度达 WCAG AA 4.5:1（--accent-green(#22c55e)+白字仅 2.6:1 不达标，
+   故用 -dark/strong 变体；配色与原 hub-research-notification 验证一致）。 */
+.leadero-root .leadero-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text-on-accent);
+  font-size: var(--text-base);
+  margin-bottom: var(--space-3);
+}
+.leadero-root .leadero-banner-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.leadero-root .leadero-banner-success {
+  background: var(--accent-green-dark);
+}
+.leadero-root .leadero-banner-error {
+  background: var(--accent-red-strong);
+}
+.leadero-root .leadero-banner-info {
+  background: var(--accent-blue-strong);
+}
+.leadero-root .leadero-banner-retry {
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  cursor: pointer;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  padding: var(--space-0-5) var(--space-1-5);
+  flex-shrink: 0;
+  transition: opacity var(--transition-fast);
+}
+.leadero-root .leadero-banner-retry:hover { opacity: var(--opacity-secondary); }
+.leadero-root .leadero-banner-close {
+  background: none;
+  border: none;
+  border-radius: var(--radius-xs);
+  color: var(--text-on-accent);
+  cursor: pointer;
+  font-size: var(--text-base);
+  line-height: var(--leading-none);
+  padding: 0 var(--space-1);
+  opacity: var(--opacity-secondary);
+  transition: opacity var(--transition-fast);
+}
+.leadero-root .leadero-banner-close:hover { opacity: 1; }
+.leadero-root .leadero-banner-close:focus-visible {
+  outline: var(--stroke-thin) solid var(--accent-blue);
+  outline-offset: var(--stroke-thin);
+}
+
+/* ── Stat Card ── */
+.leadero-root .leadero-stat-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  padding: var(--card-padding);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.leadero-root .leadero-stat-card.primary {
+  background: var(--leadero-brand-bg);
+  border-color: var(--leadero-brand-light);
+}
+
+.leadero-root .leadero-stat-card:hover {
+  border-color: var(--card-hover-border);
+  box-shadow: var(--card-hover-shadow);
+}
+.leadero-root .leadero-stat-card.primary:hover {
+  background-color: var(--leadero-brand-light);
+  border-color: var(--leadero-brand);
+}
+
+.leadero-root .leadero-stat-card .stat-label {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  font-weight: var(--font-weight-semibold);
+}
+
+.leadero-root .leadero-stat-card .stat-value {
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--fill-primary);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-display);
+}
+
+.leadero-root .leadero-stat-card.primary .stat-value {
+  color: var(--leadero-brand);
+}
+
+.leadero-root .leadero-stat-card .stat-sub {
+  font-size: var(--text-xs);
+  color: var(--accent-blue-dark);
+  font-weight: var(--font-weight-medium);
+}
+
+.leadero-root .leadero-stat-card .stat-weekly {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent-green-dark);
+  margin-left: var(--space-1-5);
+  vertical-align: middle;
+}
+
+/* ── Pagination ── */
+.leadero-root .leadero-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--pagination-gap);
+  margin-top: var(--space-6);
+}
+
+/* 注：padding/border/border-radius/cursor/transition 由 shadcn Button 的
+   variant/size 内置处理，此处仅保留 active 态的颜色覆盖。 */
+.leadero-root .leadero-pagination button.active {
+  background: var(--pagination-active-bg);
+  color: var(--pagination-active-fg);
+  font-weight: var(--font-weight-medium);
+}
+
+.leadero-root .leadero-pagination-info {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+}
+
+/* ── Dialog Overlay ── */
+/* Dialog (.leadero-dialog-overlay / .leadero-dialog) migrated to inline Tailwind
+ * classes (baseui/Dialog.tsx). ConfirmDialog reuses Dialog.Content. */
+
+/* ── Form Controls ── */
+.leadero-root .leadero-form-label {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-secondary);
+  margin-bottom: var(--space-1);
+}
+
+/* 注：padding/border/border-radius/outline/focus/placeholder/disabled 由
+   shadcn Input/Textarea/Select 组件的 cn-input/cn-textarea/cn-select-trigger
+   内置处理，此处仅保留 width/font/color 等非间距属性。 */
+.leadero-root .leadero-form-input {
+  width: 100%;
+  background: var(--input-bg);
+  color: var(--input-fg);
+  font-size: var(--text-base);
+  font-family: var(--font-sans);
+  box-sizing: border-box;
+}
+
+.leadero-root .leadero-form-select {
+  width: 100%;
+  background: var(--input-bg);
+  color: var(--input-fg);
+  font-size: var(--text-base);
+  font-family: var(--font-sans);
+  box-sizing: border-box;
+}
+
+.leadero-root .leadero-form-textarea {
+  width: 100%;
+  background: var(--input-bg);
+  color: var(--input-fg);
+  font-size: var(--text-base);
+  font-family: var(--font-sans);
+  line-height: var(--leading-normal);
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+
+/* ── Globe wrapper ── */
+.leadero-root .leadero-globe-wrapper {
+  display: flex;
+  justify-content: center;
+}
+
+/* ── Form required marker ── */
+.leadero-root .leadero-form-required {
+  color: var(--accent-red);
+  margin-left: var(--space-0-5);
+}
+
+/* ── Migrated from utilities.css ── */
+/* ==================== ErrorBoundary ==================== */
+.leadero-root .error-boundary {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+  text-align: center;
+  color: var(--fill-secondary);
+  font-family: var(--font-sans);
+}
+.leadero-root .error-boundary-message {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-error);
+  margin-bottom: var(--space-2);
+}
+.leadero-root .error-boundary-detail {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  margin-bottom: var(--space-4);
+  max-width: 400px;
+  word-break: break-word;
+}
+.leadero-root .error-boundary-retry {
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-caramel);
+  background: var(--accent-caramel);
+  color: var(--text-on-accent);
+  cursor: pointer;
+  font-size: var(--text-base);
+}
+
+/* ── Section Title (shared across dashboards) ── */
+
+/* ── Tag Input ── */
+.leadero-root .leadero-tag-input {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1-5);
+  border: 1px solid var(--taginput-border);
+  border-radius: var(--taginput-radius);
+  background: var(--material-sidepane);
+  min-height: 36px;
+  align-items: center;
+  transition: border-color var(--transition-fast);
+}
+.leadero-root .leadero-tag-input:focus-within {
+  border-color: var(--accent-blue);
+}
+.leadero-root .leadero-tag-input-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--space-px) var(--space-1-5);
+  background: var(--taginput-chip-bg);
+  color: var(--taginput-chip-fg);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+}
+.leadero-root .leadero-tag-input-remove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--accent-blue);
+  opacity: 0.6;
+  padding: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-none);
+}
+.leadero-root .leadero-tag-input-remove:hover {
+  opacity: 1;
+}
+.leadero-root .leadero-tag-input-field {
+  border: none;
+  background: transparent;
+  padding: 0;
+  min-width: 100px;
+  flex: 1;
+  font-size: var(--text-base);
+  font-family: var(--font-sans);
+  color: var(--fill-primary);
+  outline: none;
+}
+
+/* ── ConfirmButton — inline two-click confirmation ── */
+
+
+/* ── Searchable Select (combo-box) ── */
+/* Combobox (.searchable-select*) migrated to inline Tailwind classes (Combobox.tsx). */
+
+/* ── Context Menu (was discovery-context-*) ── */
+/* Menu (.leadero-context-overlay / -menu / -item) migrated to inline Tailwind
+ * classes (baseui/Menu.tsx). */
+
+/* ── Badge（标准小色块 pill）── */
+.leadero-root .leadero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--badge-padding);
+  border-radius: var(--badge-radius);
+  font-size: var(--badge-font-size);
+  font-weight: var(--badge-font-weight);
+  white-space: nowrap;
+}
+/* Tone modifiers: --tone suffix (info=blue, success=green, warning=yellow, danger=red, brand, neutral) */
+.leadero-root .leadero-badge--neutral { background: var(--badge-neutral-bg); color: var(--badge-neutral-fg); }
+.leadero-root .leadero-badge--info    { background: var(--badge-blue-bg);   color: var(--badge-blue-fg); }
+.leadero-root .leadero-badge--success { background: var(--badge-green-bg);  color: var(--badge-green-fg); }
+.leadero-root .leadero-badge--warning { background: var(--badge-yellow-bg); color: var(--badge-yellow-fg); }
+.leadero-root .leadero-badge--danger  { background: var(--badge-red-bg);    color: var(--badge-red-fg); }
+.leadero-root .leadero-badge--brand   { background: var(--badge-brand-bg);  color: var(--badge-brand-fg); }
+/* Size: md uses --text-xs */
+.leadero-root .leadero-badge-md { font-size: var(--text-xs); padding: var(--space-1) var(--space-2); }
+/* Size: compact uses tighter padding for inline usage */
+.leadero-root .leadero-badge-compact { padding: var(--space-px) var(--space-1-5); font-size: var(--text-3xs); }
+/* Pulse animation (for mining/active states) */
+.leadero-root .leadero-badge-pulse { animation: leadero-badge-pulse 2s ease-in-out infinite; }
+@keyframes leadero-badge-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+/* Legacy alias classes (keep for existing discovery-status-badge consumers during migration) */
+.leadero-root .leadero-badge--blue    { background: var(--badge-blue-bg);   color: var(--badge-blue-fg); }
+.leadero-root .leadero-badge--red     { background: var(--badge-red-bg);    color: var(--badge-red-fg); }
+.leadero-root .leadero-badge--caramel { background: var(--badge-caramel-bg);color: var(--badge-caramel-fg); }
+.leadero-root .leadero-badge--green   { background: var(--badge-green-bg);  color: var(--badge-green-fg); }
+
+/* ── Toggle（二态开关 pill；用于领域关注等状态切换）── */
+/* Toggle (.leadero-toggle / .leadero-toggle-thumb) migrated to inline Tailwind
+ * classes (Toggle.tsx). */
+
+/* ── Donut（SVG 环形分布图）── */
+.leadero-root .leadero-donut {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.leadero-root .leadero-donut-svg {
+  display: block;
+}
+/* 中央内容绝对定位居中（如总计数字） */
+.leadero-root .leadero-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+}
+
+/* ── Toast（auto-dismissing notification）── */
+/* Toast (.leadero-toast* / .leadero-toast--{tone}) migrated to inline Tailwind
+ * classes (baseui/Toast.tsx). The @keyframes leadero-toast-in is removed with it. */
+
+/* ── Tab / TabBar (shared tab molecule with 3 weight variants) ── */
+/* TabBar (.leadero-tabbar / --pill / --solid / --underline / .leadero-tab) migrated
+ * to inline Tailwind classes (TabBar.tsx). */
+
+/* ── Chip (dot+label toggle chip; unifies layer/filter chip) ── */
+.leadero-root .leadero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fill-secondary);
+  font-size: var(--text-base);
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
+}
+.leadero-root .leadero-chip:hover { background: var(--fill-quinary); color: var(--fill-primary); }
+.leadero-root .leadero-chip.disabled { cursor: not-allowed; opacity: var(--opacity-disabled); }
+.leadero-root .leadero-chip.disabled:hover { background: transparent; color: var(--fill-secondary); }
+.leadero-root .leadero-chip.selected {
+  background: var(--material-sidepane);
+  color: var(--fill-primary);
+  font-weight: var(--font-weight-semibold);
+  border-color: transparent;
+  box-shadow: var(--shadow-sm);
+}
+/* 选中态 hover 反馈：原 .selected 后置且同特异性，悬停已选中 chip 无任何变化。
+   补一条更高特异性的 hover，给一个可辨的边框反馈。 */
+.leadero-root .leadero-chip.selected:hover {
+  border-color: var(--fill-quaternary);
+}
+.leadero-root .leadero-chip-dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--chip-dot);
+}
+.leadero-root .leadero-chip-icon { width: var(--icon-base); height: var(--icon-base); flex-shrink: 0; }
+.leadero-root .leadero-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.leadero-root .leadero-chip-delete {
+  margin-left: var(--space-0-5);
+  background: none;
+  border: none;
+  color: var(--fill-tertiary);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  line-height: 1;
+  padding: 0;
+  flex-shrink: 0;
+  transition: color var(--transition-fast);
+}
+.leadero-root .leadero-chip-delete:hover { color: var(--fill-primary); }
+
+/* ── StatCard (large number + label + optional change trend) ── */
+/* NOTE: .leadero-stat-card container is shared with BrainOverview's hand-written
+ * stat cards (which use .stat-label/.stat-value/.stat-sub child classes, no
+ * leadero- prefix). The container rules below (gap/padding/bg) apply to both;
+ * child rules use .leadero-stat-* prefix to avoid collision. Container padding
+ * is identical (--space-4) so no visual conflict. */
+.leadero-root .leadero-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--shadow-sm);
+  font-family: inherit;
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+}
+.leadero-root .leadero-stat-card.clickable { cursor: pointer; transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
+.leadero-root .leadero-stat-card.clickable:hover { border-color: var(--fill-quarternary); box-shadow: var(--shadow-md); }
+.leadero-root .leadero-stat-value {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  color: var(--fill-primary);
+}
+.leadero-root .leadero-stat-brand .leadero-stat-value { color: var(--leadero-brand); }
+.leadero-root .leadero-stat-blue .leadero-stat-value { color: var(--accent-blue-dark); }
+.leadero-root .leadero-stat-green .leadero-stat-value { color: var(--accent-green-dark); }
+.leadero-root .leadero-stat-purple .leadero-stat-value { color: var(--accent-purple); }
+.leadero-root .leadero-stat-label {
+  font-size: var(--text-sm);
+  color: var(--fill-tertiary);
+}
+.leadero-root .leadero-stat-change {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  margin-top: var(--space-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* change tone: default maps (up=green, down=red) + explicit overrides
+ * (positive/negative/neutral) for cases where direction≠sentiment. */
+.leadero-root .leadero-stat-change.up,
+.leadero-root .leadero-stat-change.positive { color: var(--accent-green); }
+.leadero-root .leadero-stat-change.down,
+.leadero-root .leadero-stat-change.negative { color: var(--accent-red); }
+.leadero-root .leadero-stat-change.neutral { color: var(--fill-tertiary); }
+
+/* ── SidebarPane (self-contained: layout + sb-head + sb-list) ── */
+/* Defined here (not leadero-hub.css) so SidebarPane works in any window. */
+.leadero-root .leadero-sidebar-pane {
+  width: var(--dash-nav-width);
+  flex-shrink: 0;
+  background: var(--card-bg);
+  border-right: 1px solid var(--fill-quinary);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.leadero-root .sb-head {
+  padding: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--fill-quinary);
+  gap: var(--space-2);
+}
+.leadero-root .sb-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+}
+.leadero-root .sb-head-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+.leadero-root .sb-head-subtitle {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  font-weight: var(--font-weight-medium);
+}
+.leadero-root .sb-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-1-5) var(--space-2);
+}
+
+/* ── SidebarPane responsive: hide on narrow screens (DetailPanel takes over) ── */
+@media (max-width: 768px) {
+  .leadero-root .leadero-sidebar-pane { display: none; }
+}
+
+/* ── DetailPanel (collapsible right panel; reuses hub-graph-detail transition) ── */
+.leadero-root .leadero-detail-panel {
+  width: 0;
+  min-width: 0;
+  flex-shrink: 0;
+  border-left: none;
+  background: var(--card-bg);
+  padding: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  /* width/padding/border 都触发 layout reflow（影响旁边 canvas）。
+     用 transition-fast 缩短持续时间 + will-change 提示浏览器优化合成层。
+     根治需改 canvas 在面板动画期间暂停 d3 simulation（画布层改动，留后续）。 */
+  transition: width var(--transition-fast), padding var(--transition-fast), border-left-width var(--transition-fast);
+  will-change: width;
+}
+.leadero-root .leadero-detail-panel.open {
+  width: var(--pg-right-width);
+  border-left: 1px solid var(--fill-quinary);
+  padding: var(--space-3);
+}
+/* close 按钮：宽屏定位右上角小按钮（随时可关闭面板），窄屏为浮层抽屉大按钮。
+   宽屏 32px 略大于 WCAG 2.5.8 (AA) 的 24px 最低值，鼠标点击更舒适；
+   窄屏放大到 44px 满足 WCAG 2.5.5 (AAA) 触摸目标。 */
+.leadero-root .leadero-detail-panel-close {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  min-width: 32px;
+  min-height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--fill-tertiary);
+  font-size: var(--text-lg);
+  line-height: 1;
+  cursor: pointer;
+  z-index: 1;
+  transition: color var(--transition-fast);
+}
+.leadero-root .leadero-detail-panel-close:hover { color: var(--fill-primary); }
+.leadero-root .leadero-detail-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.leadero-root .leadero-detail-panel-actions > button {
+  flex: 0 1 auto;
+  min-width: fit-content;
+}
+/* icon-only buttons (size=icon) don't stretch — stay fixed width */
+.leadero-root .leadero-detail-panel-actions > button.btn-size-icon {
+  flex: 0 0 auto;
+}
+/* Responsive: ≤1024px → floating drawer overlay */
+@media (max-width: 1024px) {
+  .leadero-root .leadero-detail-panel.open {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 100;
+    box-shadow: var(--shadow-panel);
+  }
+  /* narrow screen: enlarge close button for touch (44px target) */
+  .leadero-root .leadero-detail-panel-close {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: var(--text-xl);
+  }
+}
+
+/* ── Scrollbar（webkit + firefox；T6 迁移 4 处消费方）── */
+.leadero-root .leadero-scroll::-webkit-scrollbar { width: var(--scrollbar-width); }
+.leadero-root .leadero-scroll::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: var(--scrollbar-radius);
+}
+.leadero-root .leadero-scroll::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+.leadero-root .leadero-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* ── Reduced Motion ── */
+/* Respect user's motion preference: disable transform/scale animations but
+   keep color/opacity transitions (needed for state feedback visibility). */
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root *,
+  .leadero-root *::before,
+  .leadero-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

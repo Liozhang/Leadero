@@ -1,0 +1,8 @@
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- O: 圆环 -->
+  <circle cx="10" cy="10" r="8.5" stroke="context-fill" stroke-width="1.6" fill="none"/>
+  <!-- L: 实心直角三角形 -->
+  <polygon points="4,4 4,16 16,16" fill="context-fill"/>
+  <!-- 红笔: 右上角 -->
+  <line x1="11" y1="3" x2="16" y2="8" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

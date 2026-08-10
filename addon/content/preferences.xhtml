@@ -1,4 +1,5 @@
 <linkset>
+<<<<<<< HEAD
   <html:link rel="localization" href="__addonRef__-preferences.ftl" />
 </linkset>
 <groupbox
@@ -30,4 +31,1585 @@
     data-l10n-id="pref-help"
     data-l10n-args='{"time": "__buildTime__","name": "__addonName__","version":"__buildVersion__"}'
   ></html:label>
+=======
+  <html:link rel="stylesheet" href="chrome://leadero/content/chat/react/leadero-tokens.css"/>
+  <html:link rel="stylesheet" href="chrome://leadero/content/chat/react/leadero-shared.css"/>
+  <html:link rel="stylesheet" href="chrome://leadero/content/css/preferences.css" />
+</linkset>
+
+<vbox id="leadero-prefs-container" class="leadero-root"
+  onload="Zotero.__addonInstance__.hooks.onPrefsEvent('load', { window });"
+  onunload="Zotero.__addonInstance__.hooks.onPrefsEvent('unload', { window });">
+
+  <!-- ========== Category: Models ==========
+       Phase 1: 该分类的 API Keys / AI Models 子集已迁移到 Hub Settings
+       （src/react/components/Hub/settings/）。本面板保留作 fallback，pref 系统
+       为进程内单例，两端写同一 key 不冲突（最后写者生效）。
+       新增字段请同时改 src/utils/apiKeySchema.ts（共享真相源）。 -->
+  <html:div class="pref-category">
+    <html:div class="pref-category-header"
+         data-action="toggle-category" data-category="models" role="button" tabindex="0">
+      <html:h2 class="pref-category-title" data-l10n-id="pref-category-models"></html:h2>
+      <html:span class="pref-category-subtitle" data-l10n-id="pref-category-models-desc"></html:span>
+      <html:span class="pref-category-chevron">&#9660;</html:span>
+    </html:div>
+    <html:div class="pref-category-content" data-category-content="models">
+
+    <!-- ==================== AI Model Configuration (Unified) ==================== -->
+    <groupbox aria-label="AI Model Configuration">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-model-section"></html:h2></label>
+
+      <!-- Toolbar: add + preset provider quick-add -->
+      <hbox align="center" class="hbox-end" style="gap: var(--space-2);">
+        <button class="pref-action-link" id="leadero-model-add-btn" data-l10n-id="pref-model-add"></button>
+        <menulist id="leadero-preset-provider-select" native="true">
+          <menupopup>
+            <menuitem value="" data-l10n-id="pref-preset-provider-placeholder" />
+            <!-- Dynamically populated with preset provider templates -->
+          </menupopup>
+        </menulist>
+      </hbox>
+
+      <!-- Model list header -->
+      <html:div class="list-header">
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-model-name-label"></html:span>
+        <html:span class="list-header-col" style="width: 130px;" data-l10n-id="pref-model-provider-label"></html:span>
+        <html:span class="list-header-col" style="width: 50px;" data-l10n-id="prefs-column-temp"></html:span>
+        <html:span class="list-header-col" style="width: 65px;" data-l10n-id="prefs-column-context"></html:span>
+        <html:span class="list-header-col" style="width: 80px;" data-l10n-id="prefs-column-features"></html:span>
+        <html:span class="list-header-col" style="width: 30px;"></html:span>
+      </html:div>
+      <richlistbox id="leadero-model-list" style="height: var(--leadero-pref-list-height-lg);">
+        <!-- Dynamically populated -->
+      </richlistbox>
+
+      <!-- Feature Default Model (inline collapsible) -->
+      <html:div class="pref-detail-section" data-section="feature-assignment">
+        <label class="pref-section-toggle" data-action="toggle-section">
+          <html:h3 data-l10n-id="pref-feature-section"></html:h3>
+          <html:span class="pref-section-chevron">&#9656;</html:span>
+        </label>
+        <html:div class="pref-section-content" id="leadero-feature-config-grid">
+          <!-- Dynamically populated by populateFeatureConfigGrid() -->
+        </html:div>
+      </html:div>
+
+      <!-- Global settings (always visible) -->
+      <html:div class="form-grid" style="margin-top: var(--space-2-5);">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-vision-enabled" preference="extensions.zotero.leadero.vision.enabled" />
+          <html:span data-l10n-id="pref-vision-enabled-label"></html:span>
+        </html:label>
+
+        <html:label data-l10n-id="pref-tool-concurrency-label"></html:label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-ai-tool-concurrency"
+          preference="extensions.zotero.leadero.ai.toolConcurrency" min="1" max="10" step="1" value="3"
+          class="pref-number-input" />
+
+        <html:label data-l10n-id="pref-max-iterations-label"></html:label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-ai-max-iterations"
+          preference="extensions.zotero.leadero.ai.maxIterations" min="1" max="200" step="1" value="100"
+          class="pref-number-input" />
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== Embedding ==================== -->
+    <groupbox aria-label="Embedding">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-model-tab-embedding"></html:h2></label>
+
+      <html:div id="zotero-prefpane-__addonRef__-embedding-local-config" class="form-grid" style="margin-top: var(--space-2-5);">
+        <html:label data-l10n-id="pref-embedding-local-model-label"></html:label>
+        <menulist id="zotero-prefpane-__addonRef__-embedding-local-model" native="true">
+          <menupopup>
+            <menuitem value="Xenova/all-MiniLM-L6-v2" label="MiniLM L6 v2 (384-dim, ~22MB)" />
+            <menuitem value="Xenova/paraphrase-multilingual-mpnet-base-v2" label="MPNet Base v2 (768-dim, ~280MB, multilingual)" />
+            <menuitem value="Xenova/multilingual-e5-large" label="E5 Large (1024-dim, ~560MB, multilingual)" />
+          </menupopup>
+        </menulist>
+      </html:div>
+
+      <description class="pref-description" id="leadero-embedding-desc" data-l10n-id="pref-embedding-local-desc"></description>
+
+      <html:div id="zotero-prefpane-__addonRef__-embedding-download-section" class="full-width" style="margin-top: var(--space-2-5);">
+        <hbox align="center" style="gap: var(--space-2-5);">
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-download-btn" data-l10n-id="pref-embedding-local-download"></button>
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-embedding-delete-btn" data-l10n-id="pref-embedding-local-delete" style="display: none;"></button>
+          <html:span id="zotero-prefpane-__addonRef__-embedding-status" class="connection-status"></html:span>
+          <html:span id="zotero-prefpane-__addonRef__-embedding-message" class="connection-message"></html:span>
+        </hbox>
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== OpenDataLoader PDF ==================== -->
+    <groupbox aria-label="OpenDataLoader PDF">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-model-tab-opendataloader-pdf"></html:h2></label>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-opendataloader-enabled" />
+          <html:span data-l10n-id="prefs-opendataloader-pdf-enable"></html:span>
+        </html:label>
+      </html:div>
+      <html:div class="pref-sub-settings">
+        <html:div class="form-grid">
+          <html:label data-l10n-id="prefs-opendataloader-pdf-timeout"></html:label>
+          <html:input type="number" id="zotero-prefpane-__addonRef__-opendataloader-timeout" min="30" max="600" />
+        </html:div>
+        <html:div class="form-grid">
+          <html:label data-l10n-id="prefs-opendataloader-pdf-table"></html:label>
+          <menulist id="zotero-prefpane-__addonRef__-opendataloader-table-enable" native="true">
+            <menupopup>
+              <menuitem value="default" data-l10n-id="prefs-opendataloader-pdf-table-default" />
+              <menuitem value="cluster" data-l10n-id="prefs-opendataloader-pdf-table-cluster" />
+            </menupopup>
+          </menulist>
+        </html:div>
+        <html:div class="form-grid">
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-opendataloader-images" />
+            <html:span data-l10n-id="prefs-opendataloader-pdf-images"></html:span>
+          </html:label>
+        </html:div>
+      </html:div>
+
+      <html:div class="full-width" style="margin-top: var(--space-2-5);">
+        <hbox align="center" style="gap: var(--space-2-5);">
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-opendataloader-test-btn" data-l10n-id="prefs-opendataloader-pdf-test"></button>
+          <html:span id="zotero-prefpane-__addonRef__-opendataloader-test-status" class="connection-status"></html:span>
+          <html:span id="zotero-prefpane-__addonRef__-opendataloader-test-message" class="connection-message"></html:span>
+        </hbox>
+      </html:div>
+    </groupbox>
+
+    <!-- Modal overlay for model configuration -->
+    <html:div id="leadero-model-detail" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="leadero-modal-title">
+      <html:div class="modal-backdrop" id="leadero-modal-backdrop"></html:div>
+      <html:div class="modal-dialog">
+        <html:div class="modal-header">
+          <html:h3 class="modal-title" id="leadero-modal-title" data-l10n-id="pref-model-section"></html:h3>
+          <html:button class="modal-close" id="leadero-modal-close" aria-label="Close">&#215;</html:button>
+        </html:div>
+        <html:div class="modal-body">
+
+      <!-- Text Generation (modal) -->
+
+      <!-- Provider &amp; Connection -->
+      <html:div class="pref-detail-section-provider">
+        <label><html:h3 data-l10n-id="pref-provider-section"></html:h3></label>
+        <html:div class="form-grid">
+          <!-- 1. Protocol (adapter) — first field -->
+          <html:label data-l10n-id="pref-provider-adapter-label"></html:label>
+          <menulist id="leadero-provider-adapter" native="true">
+            <menupopup>
+              <menuitem label="OpenAI Compatible" value="openai" />
+              <menuitem label="Anthropic" value="anthropic" />
+              <menuitem label="Google" value="google" />
+            </menupopup>
+          </menulist>
+
+          <!-- 2. Provider — filtered by adapter, includes presets + custom -->
+          <html:label data-l10n-id="pref-model-provider-label"></html:label>
+          <menulist id="leadero-model-provider" native="true">
+            <menupopup>
+              <!-- Dynamically populated with preset providers filtered by adapter + "Custom..." -->
+            </menupopup>
+          </menulist>
+
+          <!-- 3. Base URL — auto-filled for presets (locked), editable for custom -->
+          <html:label data-l10n-id="pref-provider-baseurl-label"></html:label>
+          <hbox align="center" style="gap: var(--space-1);">
+            <html:input type="text" id="leadero-provider-baseurl" />
+            <html:span id="leadero-baseurl-lock" style="display: none; color: var(--fill-secondary);"></html:span>
+          </hbox>
+
+          <html:label id="leadero-provider-apikey-label" data-l10n-id="pref-provider-apikey-label"></html:label>
+          <html:input type="password" id="leadero-provider-apikey" />
+
+          <!-- Auth section for OAuth providers (Copilot, Codex) -->
+          <html:div id="leadero-provider-auth-section" class="full-width" style="display: none;">
+            <html:div class="auth-section-header">
+              <html:label data-l10n-id="pref-auth-status-label" style="white-space: nowrap; margin-top: var(--space-0-5);"></html:label>
+              <html:div class="auth-section" style="flex: 1;">
+                <html:span id="leadero-auth-status" class="connection-message" style="white-space: pre-line;"></html:span>
+                <hbox align="center" style="gap: var(--space-2-5); margin-top: var(--space-1);">
+                  <button class="pref-action-link" id="leadero-auth-login-btn"
+                        data-l10n-id="pref-auth-login"></button>
+                  <button class="pref-action-link" id="leadero-auth-logout-btn"
+                        data-l10n-id="pref-auth-logout" style="display: none;"></button>
+                </hbox>
+              </html:div>
+            </html:div>
+          </html:div>
+        </html:div>
+      </html:div>
+
+      <!-- Model Parameters -->
+      <html:div class="pref-detail-section-model">
+        <label><html:h3 data-l10n-id="pref-detail-section-model"></html:h3></label>
+        <html:div class="form-grid">
+          <html:label data-l10n-id="pref-model-id-label"></html:label>
+          <html:input type="text" id="leadero-model-modelid" list="leadero-model-recommended-list" />
+
+          <html:label data-l10n-id="pref-model-temperature-label"></html:label>
+          <html:input type="number" id="leadero-model-temperature" min="0" max="2" step="0.1" value="0.7" class="pref-number-input" />
+
+          <html:label data-l10n-id="pref-model-contextwindow-label"></html:label>
+          <html:input type="number" id="leadero-model-contextwindow" min="1024" max="2000000" step="1024" value="128000" class="pref-number-input" />
+
+          <html:label data-l10n-id="pref-model-maxoutput-label"></html:label>
+          <html:input type="number" id="leadero-model-maxoutput" min="1" max="1000000" step="1" placeholder="auto" class="pref-number-input" />
+        </html:div>
+        <html:div class="form-grid">
+            <html:label class="pref-checkbox">
+              <html:input type="checkbox" id="leadero-model-thinking" />
+              <html:span data-l10n-id="pref-model-thinking-enabled"></html:span>
+            </html:label>
+
+        </html:div>
+        <!-- datalist outside form-grid to avoid rogue grid item -->
+        <html:datalist id="leadero-model-recommended-list" />
+      </html:div>
+
+      <!-- Feature Assignment (text generation only — embedding has its own tab) -->
+      <html:div id="leadero-feature-checkboxes" class="pref-detail-section-features">
+        <label><html:h3 data-l10n-id="pref-detail-section-features"></html:h3></label>
+        <description class="pref-description" data-l10n-id="pref-detail-features-desc"></description>
+        <html:div class="feature-list">
+          <html:div class="feature-row">
+            <html:label class="feature-name" for="leadero-feature-translation" data-l10n-id="pref-ai-feature-translation-label"></html:label>
+            <html:input type="checkbox" id="leadero-feature-translation" />
+            <html:span class="feature-desc" data-l10n-id="pref-ai-feature-translation-desc"></html:span>
+          </html:div>
+          <html:div class="feature-row">
+            <html:label class="feature-name" for="leadero-feature-chat" data-l10n-id="pref-ai-feature-chat-label"></html:label>
+            <html:input type="checkbox" id="leadero-feature-chat" />
+            <html:span class="feature-desc" data-l10n-id="pref-ai-feature-chat-desc"></html:span>
+          </html:div>
+          <html:div class="feature-row">
+            <html:label class="feature-name" for="leadero-feature-agent" data-l10n-id="pref-ai-feature-agent-label"></html:label>
+            <html:input type="checkbox" id="leadero-feature-agent" />
+            <html:span class="feature-desc" data-l10n-id="pref-ai-feature-agent-desc"></html:span>
+          </html:div>
+          <html:div class="feature-row">
+            <html:label class="feature-name" for="leadero-feature-vision" data-l10n-id="pref-ai-feature-vision-label"></html:label>
+            <html:input type="checkbox" id="leadero-feature-vision" />
+            <html:span class="feature-desc" data-l10n-id="pref-ai-feature-vision-desc"></html:span>
+          </html:div>
+        </html:div>
+        </html:div>
+        <html:div class="modal-footer">
+        <hbox align="center" style="gap: var(--space-2-5);">
+          <button class="pref-action-link" id="leadero-model-confirm-btn" data-l10n-id="pref-model-add-confirm"></button>
+          <button class="pref-action-link" id="leadero-model-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;"></button>
+          <button class="pref-action-link" id="leadero-provider-test-btn" data-l10n-id="pref-test-connection"></button>
+        </hbox>
+        <html:div class="modal-status-bar">
+          <html:span id="leadero-provider-test-status" class="connection-status"></html:span>
+          <html:span id="leadero-provider-test-message" class="connection-message"></html:span>
+          <html:span id="leadero-model-test-status" class="connection-status"></html:span>
+          <html:span id="leadero-model-test-message" class="connection-message"></html:span>
+          <html:span id="leadero-model-feedback" class="connection-message"></html:span>
+        </html:div>
+        </html:div>
+      </html:div>
+    </html:div>
+    </html:div>
+  </html:div>
+
+  <!-- ========== Category: Chat &amp; Agent ========== -->
+  <html:div class="pref-category">
+    <html:div class="pref-category-header"
+         data-action="toggle-category" data-category="chat" role="button" tabindex="0">
+      <html:h2 class="pref-category-title" data-l10n-id="pref-category-chat"></html:h2>
+      <html:span class="pref-category-subtitle" data-l10n-id="pref-category-chat-desc"></html:span>
+      <html:span class="pref-category-chevron">&#9660;</html:span>
+    </html:div>
+    <html:div class="pref-category-content" data-category-content="chat">
+
+    <!-- ==================== Chat ==================== -->
+    <groupbox aria-label="Chat">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-chat"></html:h2></label>
+
+      <html:div class="form-grid">
+                  <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="leadero-ui-globe-animated" />
+            <html:span data-l10n-id="pref-ui-globe-animated-label"></html:span>
+          </html:label>
+      </html:div>
+
+      <hbox pack="end">
+        <button class="pref-action-link" data-l10n-id="pref-chat-clear-history"
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('clearChatHistory', { window })"></button>
+        <button class="pref-action-link" data-l10n-id="pref-chat-export-history"
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('exportChatHistory', { window })"></button>
+      </hbox>
+
+    </groupbox>
+
+    <!-- ==================== Translation ==================== -->
+    <groupbox aria-label="Translation">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-translation"></html:h2></label>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox"
+            id="zotero-prefpane-__addonRef__-translate-enabled"
+            preference="extensions.zotero.leadero.translate.enabled" />
+          <html:span data-l10n-id="pref-translate-section-enabled"></html:span>
+        </html:label>
+      </html:div>
+      <html:div class="pref-sub-settings">
+        <html:div class="form-grid">
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox"
+              id="zotero-prefpane-__addonRef__-translate-auto"
+              preference="extensions.zotero.leadero.translate.auto" />
+            <html:span data-l10n-id="pref-translate-auto"></html:span>
+          </html:label>
+          <html:label data-l10n-id="pref-translate-maxchars"></html:label>
+          <html:input type="number"
+            id="zotero-prefpane-__addonRef__-translate-maxchars"
+            preference="extensions.zotero.leadero.translate.maxChars" min="100" max="50000" step="100" value="10000"
+            class="pref-number-input-short" />
+
+          <html:label data-l10n-id="pref-translate-engine-type"></html:label>
+          <html:select id="zotero-prefpane-__addonRef__-translate-engine-type"
+            preference="extensions.zotero.leadero.translate.engineType"
+            class="pref-select"
+            oncommand="Zotero.Prefs.set('extensions.zotero.leadero.translate.engineType', this.value, true);">
+            <html:option value="ai" data-l10n-id="pref-translate-engine-ai"></html:option>
+            <html:option value="google" data-l10n-id="pref-translate-engine-google"></html:option>
+            <html:option value="bing" data-l10n-id="pref-translate-engine-bing"></html:option>
+            <html:option value="deepl" data-l10n-id="pref-translate-engine-deepl"></html:option>
+            <html:option value="custom" data-l10n-id="pref-translate-engine-custom"></html:option>
+          </html:select>
+
+          <html:label data-l10n-id="pref-translate-engine-google-key"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-google-key"
+            preference="extensions.zotero.leadero.translate.google.apiKey"
+            class="pref-text-input" />
+
+          <html:label data-l10n-id="pref-translate-engine-bing-key"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-bing-key"
+            preference="extensions.zotero.leadero.translate.bing.apiKey"
+            class="pref-text-input" />
+
+          <html:label data-l10n-id="pref-translate-engine-bing-region"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-bing-region"
+            preference="extensions.zotero.leadero.translate.bing.region"
+            class="pref-text-input" />
+
+          <html:label data-l10n-id="pref-translate-engine-deepl-key"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-deepl-key"
+            preference="extensions.zotero.leadero.translate.deepl.apiKey"
+            class="pref-text-input" />
+
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox"
+              id="zotero-prefpane-__addonRef__-translate-deepl-free"
+              preference="extensions.zotero.leadero.translate.deepl.useFree" />
+            <html:span data-l10n-id="pref-translate-engine-deepl-free"></html:span>
+          </html:label>
+
+          <html:label data-l10n-id="pref-translate-engine-custom-url"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-custom-url"
+            preference="extensions.zotero.leadero.translate.custom.apiUrl"
+            class="pref-text-input" />
+
+          <html:label data-l10n-id="pref-translate-engine-custom-key"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-custom-key"
+            preference="extensions.zotero.leadero.translate.custom.apiKey"
+            class="pref-text-input" />
+
+          <html:label data-l10n-id="pref-translate-engine-custom-model"></html:label>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-translate-custom-model"
+            preference="extensions.zotero.leadero.translate.custom.model"
+            class="pref-text-input" />
+        </html:div>
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== Agent Configuration ==================== -->
+    <groupbox aria-label="Agent Configuration">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-agent-section"></html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-agent-desc"></description>
+
+      <hbox align="center" style="gap: var(--space-2); margin-bottom: var(--space-1);">
+        <button class="pref-action-link" id="leadero-agent-add-btn" data-l10n-id="pref-agent-add"></button>
+      </hbox>
+
+      <html:div class="list-header">
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-agent-name-label"></html:span>
+        <html:span class="list-header-col" style="width: 60px;" data-l10n-id="pref-agent-col-type"></html:span>
+        <html:span class="list-header-col" style="width: 50px;" data-l10n-id="pref-agent-col-tools"></html:span>
+        <html:span class="list-header-col" style="width: 40px;"></html:span>
+        <html:span class="list-header-col" style="width: 30px;"></html:span>
+        <html:span class="list-header-col" style="width: 30px;"></html:span>
+      </html:div>
+      <richlistbox id="leadero-agent-list" style="height: var(--leadero-pref-list-height-md);">
+        <!-- Dynamically populated -->
+      </richlistbox>
+      <html:span id="leadero-agent-feedback" class="connection-message"></html:span>
+
+      <!-- Sub-agent concurrency (shared with RequestQueue) -->
+      <html:div class="form-grid" style="margin-top: var(--space-2-5);">
+        <html:label data-l10n-id="pref-agent-subagent-max-concurrent-label"></html:label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-agent-subagent-max-concurrent"
+          preference="extensions.zotero.leadero.agent.subAgentMaxConcurrent" min="1" max="10" step="1" value="3"
+          class="pref-number-input" />
+        <description class="pref-description" data-l10n-id="pref-agent-subagent-max-concurrent-desc" style="grid-column: 1 / -1;"></description>
+      </html:div>
+
+      <!-- Agent detail modal -->
+      <html:div id="leadero-agent-detail" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="leadero-agent-modal-title">
+        <html:div class="modal-backdrop" id="leadero-agent-backdrop"></html:div>
+        <html:div class="modal-dialog">
+          <html:div class="modal-header">
+            <html:div class="modal-header-layout">
+              <html:h3 class="modal-title" id="leadero-agent-modal-title" data-l10n-id="pref-agent-section"></html:h3>
+              <html:span class="agent-level-badge" id="leadero-agent-level-badge"></html:span>
+            </html:div>
+            <html:button class="modal-close" id="leadero-agent-modal-close" aria-label="Close">&#215;</html:button>
+          </html:div>
+          <html:div class="modal-body">
+
+        <!-- Section 1: Basic Info -->
+        <html:div class="pref-detail-section" data-section="basic">
+          <label><html:h3 data-l10n-id="pref-agent-section-basic"></html:h3></label>
+          <html:div class="form-grid">
+            <html:label data-l10n-id="pref-agent-name-label"></html:label>
+            <html:input type="text" id="leadero-agent-name" data-l10n-id="pref-agent-name-placeholder" />
+            <html:label data-l10n-id="pref-agent-description-label"></html:label>
+            <html:input type="text" id="leadero-agent-description" data-l10n-id="pref-agent-description-placeholder" />
+          </html:div>
+        </html:div>
+
+        <!-- Section 2: Soul (collapsible, readonly for system/preset) -->
+        <html:div class="pref-detail-section soul-section" data-section="soul">
+          <label class="pref-section-toggle" data-action="toggle-section">
+            <html:h3 data-l10n-id="pref-agent-section-soul"></html:h3>
+            <html:span class="pref-section-chevron">&#9656;</html:span>
+          </label>
+          <html:div class="pref-section-content" id="leadero-agent-soul-content">
+            <html:div class="form-grid" style="align-items: start;">
+              <html:label data-l10n-id="pref-soul-style-label"></html:label>
+              <html:textarea id="leadero-agent-personality" rows="3"
+                data-l10n-id="pref-agent-personality-placeholder" />
+              <html:label data-l10n-id="pref-agent-values-label"></html:label>
+              <html:textarea id="leadero-agent-values" rows="2"
+                data-l10n-id="pref-agent-values-placeholder" />
+              <html:label data-l10n-id="pref-soul-boundary-label"></html:label>
+              <html:textarea id="leadero-agent-constraints" rows="2"
+                data-l10n-id="pref-agent-constraints-placeholder" />
+              <html:label data-l10n-id="pref-agent-guidelines-label"></html:label>
+              <html:textarea id="leadero-agent-guidelines" rows="3"
+                data-l10n-id="pref-agent-guidelines-placeholder" />
+            </html:div>
+          </html:div>
+        </html:div>
+
+        <!-- Section 3: Tools &amp; Parameters -->
+        <html:div class="pref-detail-section" data-section="tools">
+          <label><html:h3 data-l10n-id="pref-agent-section-tools"></html:h3></label>
+          <html:div style="margin-top: var(--space-1);">
+            <label style="font-weight: bold;" data-l10n-id="pref-agent-tools-label"></label>
+            <html:div id="leadero-agent-tools-list" class="tool-list-container">
+              <!-- Dynamically populated: checkboxes for each registered tool -->
+            </html:div>
+          </html:div>
+          <html:div class="form-grid" style="margin-top: var(--space-1-5);">
+            <html:label data-l10n-id="pref-model-temperature-label"></html:label>
+            <html:input type="number" id="leadero-agent-temperature" min="0" max="2" step="0.1" value="0.7" />
+            <html:label data-l10n-id="pref-agent-default-label"></html:label>
+            <html:label class="pref-checkbox">
+              <html:input type="checkbox" id="leadero-agent-default" />
+              <html:span data-l10n-id="pref-agent-default-checkbox"></html:span>
+            </html:label>
+          </html:div>
+        </html:div>
+
+          </html:div>
+          <html:div class="modal-footer">
+            <hbox align="center" style="gap: var(--space-2-5);">
+              <button class="pref-action-link" id="leadero-agent-confirm-btn" data-l10n-id="pref-provider-add-confirm"></button>
+              <button class="pref-action-link" id="leadero-agent-cancel-btn" data-l10n-id="pref-model-cancel" style="display: none;"></button>
+              <button class="pref-action-link" id="leadero-agent-restore-btn" data-l10n-id="pref-agent-restore-default" style="display: none;"></button>
+              <button class="pref-action-link" id="leadero-agent-clone-btn" data-l10n-id="pref-agent-clone"></button>
+            </hbox>
+          </html:div>
+        </html:div>
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== Tools ==================== -->
+    <groupbox aria-label="Tools">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-tools"></html:h2></label>
+
+      <html:div class="list-header">
+        <html:span class="list-header-col" style="width: 24px;"></html:span>
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-list-col-name"></html:span>
+      </html:div>
+      <richlistbox id="zotero-prefpane-__addonRef__-tools-list"
+        style="height: var(--leadero-pref-list-height-md);">
+        <!-- Dynamically populated -->
+      </richlistbox>
+
+      <html:input type="text" class="pref-list-filter"
+        data-filter-target="zotero-prefpane-__addonRef__-tools-list"
+        data-l10n-id="pref-list-filter-placeholder" />
+
+      <hbox pack="end">
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-tools-enable-all" data-l10n-id="pref-tools-enable-all"></button>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-tools-disable-all" data-l10n-id="pref-tools-disable-all"></button>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-tools-refresh" data-l10n-id="pref-tools-refresh"></button>
+      </hbox>
+      <html:span id="zotero-prefpane-__addonRef__-feedback-tools" class="connection-message"></html:span>
+    </groupbox>
+
+    <!-- ==================== Prompt Templates ==================== -->
+    <groupbox aria-label="Prompt Templates">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-prompts-title"></html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-prompts-description"></description>
+
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-prompts-custom-dir-label"></html:label>
+        <hbox>
+          <html:input type="text"
+            id="zotero-prefpane-__addonRef__-prompts-custom-dir"
+            preference="extensions.zotero.leadero.prompts.customDir"
+            style="flex: 1;"
+            data-l10n-id="pref-prompts-custom-dir-placeholder" />
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-browse-dir" data-l10n-id="pref-prompts-browse"></button>
+        </hbox>
+      </html:div>
+
+      <html:div class="list-header">
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-list-col-name"></html:span>
+        <html:span class="list-header-col" style="width: 60px;" data-l10n-id="pref-prompts-col-source"></html:span>
+      </html:div>
+      <richlistbox id="zotero-prefpane-__addonRef__-prompts-list"
+        style="height: var(--leadero-pref-list-height-sm);">
+      </richlistbox>
+
+      <html:input type="text" class="pref-list-filter"
+        data-filter-target="zotero-prefpane-__addonRef__-prompts-list"
+        data-l10n-id="pref-list-filter-placeholder" />
+
+      <hbox pack="end">
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-add" data-l10n-id="pref-prompts-add"></button>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-refresh" data-l10n-id="pref-prompts-refresh"></button>
+      </hbox>
+      <html:span id="zotero-prefpane-__addonRef__-feedback-prompts" class="connection-message"></html:span>
+    </groupbox>
+
+    <!-- Prompt template detail modal -->
+    <html:div id="zotero-prefpane-__addonRef__-prompts-detail" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="zotero-prefpane-__addonRef__-prompts-modal-title">
+      <html:div class="modal-backdrop" id="zotero-prefpane-__addonRef__-prompts-backdrop"></html:div>
+      <html:div class="modal-dialog">
+        <html:div class="modal-header">
+          <html:h3 class="modal-title" id="zotero-prefpane-__addonRef__-prompts-modal-title" data-l10n-id="pref-prompts-modal-title"></html:h3>
+          <html:button class="modal-close" id="zotero-prefpane-__addonRef__-prompts-modal-close" aria-label="Close">&#215;</html:button>
+        </html:div>
+        <html:div class="modal-body">
+          <!-- View mode -->
+          <html:div id="zotero-prefpane-__addonRef__-prompts-view">
+            <hbox style="align-items: center; margin-bottom: var(--space-2);">
+              <html:h3 class="pref-prompts-view-name" id="zotero-prefpane-__addonRef__-prompts-view-name" />
+              <spacer flex="1" />
+              <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-edit-btn" data-l10n-id="pref-prompts-edit" style="display: none;"></button>
+            </hbox>
+            <html:div class="pref-prompts-view-section">
+              <html:div class="pref-prompts-view-label" data-l10n-id="pref-prompts-view-category-label"></html:div>
+              <html:div class="pref-prompts-view-content" id="zotero-prefpane-__addonRef__-prompts-view-category" />
+            </html:div>
+            <html:div class="pref-prompts-view-section">
+              <html:div class="pref-prompts-view-label" data-l10n-id="pref-prompts-view-desc-label"></html:div>
+              <html:div class="pref-prompts-view-content" id="zotero-prefpane-__addonRef__-prompts-view-desc" />
+            </html:div>
+            <html:div class="pref-prompts-view-section">
+              <html:div class="pref-prompts-view-label" data-l10n-id="pref-prompts-view-content-label"></html:div>
+              <html:pre class="pref-prompts-view-prompt" id="zotero-prefpane-__addonRef__-prompts-view-content" />
+            </html:div>
+          </html:div>
+
+          <!-- Edit mode -->
+          <html:div id="zotero-prefpane-__addonRef__-prompts-edit" style="display: none;">
+            <html:div class="form-grid" style="align-items: start;">
+              <html:label data-l10n-id="pref-prompts-name-label"></html:label>
+              <html:input type="text" id="zotero-prefpane-__addonRef__-prompts-name" />
+
+              <html:label data-l10n-id="pref-prompts-category-label"></html:label>
+              <html:input type="text" id="zotero-prefpane-__addonRef__-prompts-category" />
+
+              <html:label data-l10n-id="pref-prompts-desc-label"></html:label>
+              <html:input type="text" id="zotero-prefpane-__addonRef__-prompts-desc" />
+
+              <html:label data-l10n-id="pref-prompts-content-label"></html:label>
+              <html:textarea id="zotero-prefpane-__addonRef__-prompts-content"
+                rows="12" class="font-mono" />
+            </html:div>
+          </html:div>
+        </html:div>
+        <html:div class="modal-footer">
+          <hbox align="center" style="gap: var(--space-2-5);">
+            <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-save-btn" data-l10n-id="pref-prompts-save" style="display: none;"></button>
+            <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-cancel-btn" data-l10n-id="pref-prompts-cancel" style="display: none;"></button>
+            <button class="pref-action-link" id="zotero-prefpane-__addonRef__-prompts-close-btn" data-l10n-id="pref-prompts-close"></button>
+          </hbox>
+        </html:div>
+      </html:div>
+    </html:div>
+
+    </html:div>
+  </html:div>
+
+  <!-- ========== Category: Search &amp; Discovery ========== -->
+  <html:div class="pref-category">
+    <html:div class="pref-category-header"
+         data-action="toggle-category" data-category="search" role="button" tabindex="0">
+      <html:h2 class="pref-category-title" data-l10n-id="pref-category-search"></html:h2>
+      <html:span class="pref-category-subtitle" data-l10n-id="pref-category-search-desc"></html:span>
+      <html:span class="pref-category-chevron">&#9660;</html:span>
+    </html:div>
+    <html:div class="pref-category-content" data-category-content="search">
+
+    <!-- ==================== Sci-Hub ==================== -->
+    <groupbox aria-label="Sci-Hub">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-scihub-title"></html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-scihub-description"></description>
+
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-scihub-mirrors-label"></html:label>
+        <html:textarea
+          id="zotero-prefpane-__addonRef__-scihub-mirrors"
+          preference="extensions.zotero.leadero.scihub.mirrors"
+          rows="2"
+          data-l10n-id="pref-scihub-mirrors-placeholder"></html:textarea>
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== PDF Download ==================== -->
+    <groupbox aria-label="PDF Download">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-pdf-download-title"></html:h2></label>
+      <description id="zotero-prefpane-__addonRef__-pdf-publishers-status" class="pref-description" data-l10n-id="pref-pdf-download-publishers-status"></description>
+
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-pdf-download-batch-workers-label" control="zotero-prefpane-__addonRef__-pdf-batch-workers"></html:label>
+        <html:input id="zotero-prefpane-__addonRef__-pdf-batch-workers" type="number" min="1" max="20" class="pref-input"/>
+      </html:div>
+
+      <!-- Institutional Access -->
+      <label><html:h3 data-l10n-id="pref-pdf-download-institutional"></html:h3></label>
+
+      <!-- WebVPN -->
+      <html:div class="auth-section" style="margin-top: var(--space-1);">
+        <html:label data-l10n-id="pref-institutional-webvpn-title" style="font-weight: 600;"></html:label>
+        <html:div class="form-grid">
+          <html:label data-l10n-id="pref-institutional-webvpn-school-label" control="zotero-prefpane-__addonRef__-webvpn-school"></html:label>
+          <html:input id="zotero-prefpane-__addonRef__-webvpn-school" type="text" class="pref-input"/>
+        </html:div>
+        <html:span id="zotero-prefpane-__addonRef__-webvpn-status" class="connection-message"></html:span>
+        <hbox align="center" style="gap: var(--space-2-5); margin-top: var(--space-1);">
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-webvpn-login-btn" data-l10n-id="pref-institutional-webvpn-login"></button>
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-webvpn-logout-btn" data-l10n-id="pref-institutional-webvpn-logout" style="display: none;"></button>
+        </hbox>
+      </html:div>
+
+      <!-- CARSI -->
+      <html:div class="auth-section" style="margin-top: var(--space-1);">
+        <html:label data-l10n-id="pref-institutional-carsi-title" style="font-weight: 600;"></html:label>
+        <html:div class="form-grid">
+          <html:label data-l10n-id="pref-institutional-carsi-idp-label" control="zotero-prefpane-__addonRef__-carsi-idp"></html:label>
+          <html:input id="zotero-prefpane-__addonRef__-carsi-idp" type="text" class="pref-input"/>
+        </html:div>
+        <html:span id="zotero-prefpane-__addonRef__-carsi-status" class="connection-message"></html:span>
+        <hbox align="center" style="gap: var(--space-2-5); margin-top: var(--space-1);">
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-carsi-login-btn" data-l10n-id="pref-institutional-carsi-login"></button>
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-carsi-logout-btn" data-l10n-id="pref-institutional-carsi-logout" style="display: none;"></button>
+        </hbox>
+      </html:div>
+
+      <!-- EZproxy -->
+      <html:div class="auth-section" style="margin-top: var(--space-1);">
+        <html:label data-l10n-id="pref-institutional-ezproxy-title" style="font-weight: 600;"></html:label>
+        <html:div class="form-grid">
+          <html:label data-l10n-id="pref-institutional-ezproxy-url-label" control="zotero-prefpane-__addonRef__-ezproxy-url"></html:label>
+          <html:input id="zotero-prefpane-__addonRef__-ezproxy-url" type="text" class="pref-input"/>
+        </html:div>
+        <html:span id="zotero-prefpane-__addonRef__-ezproxy-status" class="connection-message"></html:span>
+        <hbox align="center" style="gap: var(--space-2-5); margin-top: var(--space-1);">
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-ezproxy-login-btn" data-l10n-id="pref-institutional-ezproxy-login"></button>
+          <button class="pref-action-link" id="zotero-prefpane-__addonRef__-ezproxy-logout-btn" data-l10n-id="pref-institutional-ezproxy-logout" style="display: none;"></button>
+        </hbox>
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== Custom PDF Sources ==================== -->
+    <groupbox aria-label="Custom PDF Sources">
+      <label><html:h2 class="groupbox-title" data-l10n-id="prefs-custom-pdf-title"></html:h2></label>
+      <description class="pref-description" data-l10n-id="prefs-custom-pdf-desc"></description>
+
+      <html:div class="form-grid">
+        <html:label data-l10n-id="prefs-custom-pdf-json-label"></html:label>
+        <html:textarea
+          id="zotero-prefpane-__addonRef__-pdffinder-custom-sources"
+          rows="3"
+          data-l10n-id="pref-custom-pdf-placeholder"></html:textarea>
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== Advanced PDF Analysis ==================== -->
+    <groupbox aria-label="Advanced PDF Analysis">
+      <label><html:h2 class="groupbox-title" data-l10n-id="prefs-pdf-analysis-title"></html:h2></label>
+      <description class="pref-description" data-l10n-id="prefs-pdf-analysis-desc"></description>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-enabled" preference="extensions.zotero.leadero.pdfAnalysis.enabled" checked="true" />
+          <html:span data-l10n-id="prefs-pdf-analysis-enable"></html:span>
+        </html:label>
+      </html:div>
+      <html:div class="pref-sub-settings">
+        <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-columnDetection" preference="extensions.zotero.leadero.pdfAnalysis.columnDetection" checked="true" />
+          <html:span data-l10n-id="prefs-pdf-analysis-columns"></html:span>
+        </html:label>
+
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-tableDetection" preference="extensions.zotero.leadero.pdfAnalysis.tableDetection" checked="true" />
+          <html:span data-l10n-id="prefs-pdf-analysis-tables"></html:span>
+        </html:label>
+
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-formulaDetection" preference="extensions.zotero.leadero.pdfAnalysis.formulaDetection" checked="true" />
+          <html:span data-l10n-id="prefs-pdf-analysis-formulas"></html:span>
+        </html:label>
+
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-chartDetection" preference="extensions.zotero.leadero.pdfAnalysis.chartDetection" checked="true" />
+          <html:span data-l10n-id="prefs-pdf-analysis-charts"></html:span>
+        </html:label>
+
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-headerFooterFilter" preference="extensions.zotero.leadero.pdfAnalysis.headerFooterFilter" checked="true" />
+          <html:span data-l10n-id="prefs-pdf-analysis-header-footer"></html:span>
+        </html:label>
+
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-pdfAnalysis-citationDetection" preference="extensions.zotero.leadero.pdfAnalysis.citationDetection" checked="true" />
+          <html:span data-l10n-id="prefs-pdf-analysis-citations"></html:span>
+        </html:label>
+        </html:div>
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== Discovery &amp; Recommendations ==================== -->
+    <groupbox aria-label="Discovery">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-discovery-title"></html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-discovery-desc"></description>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-discovery-autoExtract" preference="extensions.zotero.leadero.discovery.autoExtract" />
+          <html:span data-l10n-id="pref-discovery-autoExtract-label"></html:span>
+        </html:label>
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-search-query-rewrite" preference="extensions.zotero.leadero.search.queryRewrite" checked="true" />
+          <html:span data-l10n-id="pref-search-query-rewrite-label"></html:span>
+        </html:label>
+      </html:div>
+
+      <label data-l10n-id="pref-discovery-blacklist-title"></label>
+      <description class="pref-description" data-l10n-id="pref-discovery-blacklist-desc"></description>
+
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-discovery-blacklist-domains-label"></html:label>
+        <html:textarea
+          id="zotero-prefpane-__addonRef__-discovery-blacklist-domains"
+          rows="3"
+          data-l10n-id="pref-discovery-blacklist-domains-placeholder" />
+
+        <html:label data-l10n-id="pref-discovery-blacklist-journals-label"></html:label>
+        <html:textarea
+          id="zotero-prefpane-__addonRef__-discovery-blacklist-journals"
+          rows="3"
+          data-l10n-id="pref-discovery-blacklist-journals-placeholder" />
+      </html:div>
+    </groupbox>
+
+    </html:div>
+  </html:div>
+
+  <!-- ========== Category: API Keys ==========
+       Phase 1: 已迁移到 Hub Settings（API Keys 子区，完整迁移）。
+       本面板保留作 fallback，字段定义见 src/utils/apiKeySchema.ts。 -->
+  <html:div class="pref-category">
+    <html:div class="pref-category-header"
+         data-action="toggle-category" data-category="apikeys" role="button" tabindex="0">
+      <html:h2 class="pref-category-title" data-l10n-id="pref-category-apikeys"></html:h2>
+      <html:span class="pref-category-subtitle" data-l10n-id="pref-category-apikeys-desc"></html:span>
+      <html:span class="pref-category-chevron">&#9660;</html:span>
+    </html:div>
+    <html:div class="pref-category-content" data-category-content="apikeys">
+
+    <!-- ==================== API Keys ==================== -->
+    <groupbox aria-label="API Keys">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-api-keys-title"></html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-api-keys-description"></description>
+
+      <html:div class="pref-api-group">
+        <html:div class="pref-api-group-header" data-action="toggle-api-group" data-api-group="web-search" role="button" tabindex="0">
+          <html:span class="pref-api-group-title" data-l10n-id="pref-api-keys-web-search"></html:span>
+          <html:span class="pref-api-group-count" data-api-group-count="web-search"></html:span>
+          <html:span class="pref-section-chevron">&#9656;</html:span>
+        </html:div>
+        <html:div class="pref-api-group-content" data-api-group-content="web-search">
+          <label class="section-label" data-l10n-id="pref-api-keys-web-search"></label>
+          <html:div class="form-grid">
+
+            <html:label data-l10n-id="pref-api-key-serpapi"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-serpapi"
+              placeholder="https://serpapi.com" />
+
+            <html:label data-l10n-id="pref-api-key-brave"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-brave"
+              placeholder="https://brave.com/search/api/" />
+
+            <html:label data-l10n-id="pref-api-key-tavily"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-tavily"
+              placeholder="https://tavily.com" />
+
+            <html:label data-l10n-id="pref-api-key-google"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-google"
+              data-l10n-id="pref-api-key-google-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-google-cx"></html:label>
+            <html:input type="text"
+              id="zotero-prefpane-__addonRef__-search-web-google-cx"
+              data-l10n-id="pref-api-key-google-cx-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-serper"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-serper"
+              data-l10n-id="pref-api-key-serper-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-perplexity"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-perplexity"
+              data-l10n-id="pref-api-key-perplexity-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-exa"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-exa"
+              placeholder="https://exa.ai" />
+
+            <html:label data-l10n-id="pref-api-key-bing"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-search-web-bing"
+              placeholder="https://www.microsoft.com/en-us/bing/apis/bing-web-search-api" />
+
+            <html:label data-l10n-id="pref-api-key-searxng"></html:label>
+            <html:input type="text"
+              id="zotero-prefpane-__addonRef__-search-web-searxng"
+              placeholder="https://searx.example.com" />
+          </html:div>
+        </html:div>
+      </html:div>
+
+      <html:div class="pref-api-group">
+        <html:div class="pref-api-group-header" data-action="toggle-api-group" data-api-group="academic" role="button" tabindex="0">
+          <html:span class="pref-api-group-title" data-l10n-id="pref-api-keys-academic-search"></html:span>
+          <html:span class="pref-api-group-count" data-api-group-count="academic"></html:span>
+          <html:span class="pref-section-chevron">&#9656;</html:span>
+        </html:div>
+        <html:div class="pref-api-group-content" data-api-group-content="academic">
+          <label class="section-label" data-l10n-id="pref-api-keys-academic-search"></label>
+          <html:div class="form-grid">
+            <html:label data-l10n-id="pref-api-key-core"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-core-apiKey"
+              data-l10n-id="pref-api-key-core-placeholder"
+     />
+
+            <html:label data-l10n-id="pref-api-key-semanticscholar"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-semanticscholar-apiKey"
+              data-l10n-id="pref-api-key-semanticscholar-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-openalex"></html:label>
+            <html:input type="text"
+              id="zotero-prefpane-__addonRef__-apis-openalex-apiKey"
+              data-l10n-id="pref-api-key-openalex-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-dimensions"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-dimensions-apiKey"
+              placeholder="https://app.dimensions.ai" />
+
+            <html:label data-l10n-id="pref-api-key-pubmed"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-pubmed-apiKey"
+              data-l10n-id="pref-api-key-pubmed-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-github"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-github-token"
+              data-l10n-id="pref-api-key-github-placeholder" />
+          </html:div>
+        </html:div>
+      </html:div>
+
+      <html:div class="pref-api-group">
+        <html:div class="pref-api-group-header" data-action="toggle-api-group" data-api-group="tdm" role="button" tabindex="0">
+          <html:span class="pref-api-group-title" data-l10n-id="pref-api-keys-tdm"></html:span>
+          <html:span class="pref-api-group-count" data-api-group-count="tdm"></html:span>
+          <html:span class="pref-section-chevron">&#9656;</html:span>
+        </html:div>
+        <html:div class="pref-api-group-content" data-api-group-content="tdm">
+          <label class="section-label" data-l10n-id="pref-api-keys-tdm"></label>
+          <html:div class="form-grid">
+            <html:label data-l10n-id="pref-api-key-elsevier"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-elsevier-apiKey"
+              data-l10n-id="pref-api-key-elsevier-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-wiley"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-wiley-tdmToken"
+              data-l10n-id="pref-api-key-wiley-placeholder" />
+          </html:div>
+        </html:div>
+      </html:div>
+
+      <html:div class="pref-api-group">
+        <html:div class="pref-api-group-header" data-action="toggle-api-group" data-api-group="patent" role="button" tabindex="0">
+          <html:span class="pref-api-group-title" data-l10n-id="pref-api-keys-patent"></html:span>
+          <html:span class="pref-api-group-count" data-api-group-count="patent"></html:span>
+          <html:span class="pref-section-chevron">&#9656;</html:span>
+        </html:div>
+        <html:div class="pref-api-group-content" data-api-group-content="patent">
+          <label class="section-label" data-l10n-id="pref-api-keys-patent"></label>
+          <html:div class="form-grid">
+            <html:label data-l10n-id="pref-api-key-uspto"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-uspto-apiKey"
+              data-l10n-id="pref-api-key-uspto-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-epo-consumer"></html:label>
+            <html:input type="text"
+              id="zotero-prefpane-__addonRef__-apis-epo-consumerKey"
+              data-l10n-id="pref-api-key-epo-consumer-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-epo-secret"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-epo-consumerSecret"
+              data-l10n-id="pref-api-key-epo-secret-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-lens"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-lens-token"
+              data-l10n-id="pref-api-key-lens-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-pqai"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-pqai-token"
+              data-l10n-id="pref-api-key-pqai-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-jpo"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-jpo-apiKey"
+              data-l10n-id="pref-api-key-jpo-placeholder" />
+
+            <html:label data-l10n-id="pref-api-key-kipris"></html:label>
+            <html:input type="password"
+              id="zotero-prefpane-__addonRef__-apis-kipris-apiKey"
+              data-l10n-id="pref-api-key-kipris-placeholder" />
+          </html:div>
+        </html:div>
+      </html:div>
+    </groupbox>
+
+    </html:div>
+  </html:div>
+
+  <!-- ========== Category: Brain ========== -->
+  <html:div class="pref-category">
+    <html:div class="pref-category-header"
+         data-action="toggle-category" data-category="brain" role="button" tabindex="0">
+      <html:h2 class="pref-category-title" data-l10n-id="pref-category-brain"></html:h2>
+      <html:span class="pref-category-subtitle" data-l10n-id="pref-category-brain-desc"></html:span>
+      <html:span class="pref-category-chevron">&#9660;</html:span>
+    </html:div>
+    <html:div class="pref-category-content" data-category-content="brain">
+
+    <!-- ==================== Brain Settings ==================== -->
+    <groupbox aria-label="Brain">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-brain-title"></html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-brain-token-warning" id="leadero-brain-token-warning" style="color: var(--accent-yellow); font-weight: 500;"></description>
+
+      <html:div class="pref-warning-accept">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-token-accepted" preference="extensions.zotero.leadero.brain.tokenWarningAccepted" />
+          <html:span data-l10n-id="pref-brain-token-accepted"></html:span>
+        </html:label>
+      </html:div>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-enabled" preference="extensions.zotero.leadero.brain.enabled" />
+          <html:span data-l10n-id="pref-brain-enabled"></html:span>
+        </html:label>
+      </html:div>
+      <html:div class="pref-sub-settings">
+        <html:div class="form-grid">
+          <label class="section-label" data-l10n-id="pref-brain-trigger-mode"></label>
+
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-manual-only" preference="extensions.zotero.leadero.brain.manualOnly" checked="true" />
+            <html:span data-l10n-id="pref-brain-manual-only"></html:span>
+          </html:label>
+
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-papers" preference="extensions.zotero.leadero.brain.source.papers" checked="true" />
+            <html:span data-l10n-id="pref-brain-source-papers"></html:span>
+          </html:label>
+
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-annotations" preference="extensions.zotero.leadero.brain.source.annotations" checked="true" />
+            <html:span data-l10n-id="pref-brain-source-annotations"></html:span>
+          </html:label>
+
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-source-notes" preference="extensions.zotero.leadero.brain.source.notes" checked="true" />
+            <html:span data-l10n-id="pref-brain-source-notes"></html:span>
+          </html:label>
+
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-infer-relations" preference="extensions.zotero.leadero.brain.inferRelations" />
+            <html:span data-l10n-id="pref-brain-infer-relations"></html:span>
+          </html:label>
+
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-brain-extractL1" preference="extensions.zotero.leadero.brain.extractL1" />
+            <html:span data-l10n-id="pref-brain-extractL1"></html:span>
+          </html:label>
+          <html:div class="pref-indent-desc" data-l10n-id="pref-brain-extractL1-desc"></html:div>
+        </html:div>
+      </html:div>
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-brain-batch-limit"></html:label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-brain-batch-limit"
+          preference="extensions.zotero.leadero.brain.batchLimit" min="1" max="20" step="1" value="5"
+          />
+
+        <html:label data-l10n-id="pref-brain-confidence"></html:label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-brain-confidence"
+          preference="extensions.zotero.leadero.brain.confidenceThreshold" min="0" max="1" step="0.1" value="0.5"
+          />
+
+        <html:label data-l10n-id="pref-brain-abstraction"></html:label>
+        <menulist id="zotero-prefpane-__addonRef__-brain-abstraction"
+          preference="extensions.zotero.leadero.brain.abstractionLevel" native="true">
+          <menupopup>
+            <menuitem value="L2" data-l10n-id="brain-level-L2" />
+            <menuitem value="L1" data-l10n-id="brain-level-L1" />
+            <menuitem value="L3" data-l10n-id="brain-level-L3" />
+            <menuitem value="L4" data-l10n-id="brain-level-L4" />
+          </menupopup>
+        </menulist>
+      </html:div>
+
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-brain-excluded-label"></html:label>
+        <html:textarea
+          id="zotero-prefpane-__addonRef__-brain-excluded-tags"
+          preference="extensions.zotero.leadero.brain.excludedTags"
+          rows="3"
+          data-l10n-id="pref-brain-excluded-placeholder" />
+      </html:div>
+
+    </groupbox>
+
+    <!-- ==================== Brain Management ==================== -->
+    <groupbox aria-label="Brain Management">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-brain-management"></html:h2></label>
+
+      <hbox pack="end" style="gap: var(--space-2-5);">
+        <button class="pref-action-link" data-l10n-id="pref-brain-open-dashboard"
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('openBrainDashboard', { window })"></button>
+        <button class="pref-action-link" data-l10n-id="pref-brain-export"
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('brainExportKnowledge', { window })"></button>
+        <button class="pref-action-link" data-l10n-id="pref-brain-clear"
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('brainClearKnowledge', { window })"></button>
+      </hbox>
+    </groupbox>
+
+    </html:div>
+  </html:div>
+
+  <!-- ========== Category: Automation ========== -->
+  <html:div class="pref-category">
+    <html:div class="pref-category-header"
+         data-action="toggle-category" data-category="automation" role="button" tabindex="0">
+      <html:h2 class="pref-category-title" data-l10n-id="pref-category-automation"></html:h2>
+      <html:span class="pref-category-subtitle" data-l10n-id="pref-category-automation-desc"></html:span>
+      <html:span class="pref-category-chevron">&#9660;</html:span>
+    </html:div>
+    <html:div class="pref-category-content" data-category-content="automation">
+
+    <!-- ==================== MCP Client ==================== -->
+    <groupbox aria-label="MCP Client">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-mcp-client"></html:h2></label>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-mcp-client-enabled" preference="extensions.zotero.leadero.mcp.client.enabled" />
+          <html:span data-l10n-id="pref-mcp-client-enabled"></html:span>
+        </html:label>
+      </html:div>
+      <html:div class="pref-sub-settings">
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-mcp-servers"></html:label>
+        <html:textarea
+          id="zotero-prefpane-__addonRef__-mcp-client-servers"
+          preference="extensions.zotero.leadero.mcp.client.servers"
+          rows="3"
+          class="font-mono"
+          placeholder='[{"id":"my-mcp","name":"My MCP Server","transport":"http","url":"http://localhost:3000/mcp","enabled":true}]' />
+
+        <html:label data-l10n-id="pref-mcp-relay-url"></html:label>
+        <html:input type="text"
+          id="zotero-prefpane-__addonRef__-mcp-client-relay-url"
+          preference="extensions.zotero.leadero.mcp.client.relayUrl"
+          placeholder="https://..." />
+      </html:div>
+      </html:div>
+
+    </groupbox>
+
+    <!-- ==================== Auto Analysis ==================== -->
+    <groupbox aria-label="Auto Analysis">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-auto-analysis"></html:h2></label>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-new" preference="extensions.zotero.leadero.autoAnalyze.new" />
+          <html:span data-l10n-id="pref-auto-new-label"></html:span>
+        </html:label>
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-tag" preference="extensions.zotero.leadero.autoAnalyze.tagChange" />
+          <html:span data-l10n-id="pref-auto-tag-label"></html:span>
+        </html:label>
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-annotation" preference="extensions.zotero.leadero.autoAnalyze.annotation" />
+          <html:span data-l10n-id="pref-auto-annotation-label"></html:span>
+        </html:label>
+      </html:div>
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-auto-delay"></html:label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-autoAnalyze-delay"
+          preference="extensions.zotero.leadero.autoAnalyze.delay" min="500" max="10000" step="500" value="2000"
+          class="pref-number-input-short" />
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== Auto Scan ==================== -->
+    <groupbox aria-label="Auto Scan">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-auto-scan"></html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-auto-scan-desc"></description>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-scan-enabled" preference="extensions.zotero.leadero.autoScan.enabled" />
+          <html:span data-l10n-id="pref-auto-scan-enabled-label"></html:span>
+        </html:label>
+      </html:div>
+      <html:div class="pref-sub-settings">
+        <html:div class="form-grid">
+          <html:label class="pref-checkbox">
+            <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-scan-create-note" preference="extensions.zotero.leadero.autoScan.createNote" />
+            <html:span data-l10n-id="pref-auto-scan-create-note-label"></html:span>
+          </html:label>
+        </html:div>
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== Auto Actions (no LLM) ==================== -->
+    <groupbox aria-label="Auto Actions">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-auto-actions-title"></html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-auto-actions-desc"></description>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-actions-retraction-check" preference="extensions.zotero.leadero.autoActions.retractionCheck" />
+          <html:span data-l10n-id="pref-auto-actions-retraction-check-label"></html:span>
+        </html:label>
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-actions-annotation-tag-sync" preference="extensions.zotero.leadero.autoActions.annotationTagSync" />
+          <html:span data-l10n-id="pref-auto-actions-annotation-tag-sync-label"></html:span>
+        </html:label>
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-actions-duplicate-check" preference="extensions.zotero.leadero.autoActions.duplicateCheck" />
+          <html:span data-l10n-id="pref-auto-actions-duplicate-check-label"></html:span>
+        </html:label>
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-auto-actions-citation-resolve" preference="extensions.zotero.leadero.autoActions.citationResolve" />
+          <html:span data-l10n-id="pref-auto-actions-citation-resolve-label"></html:span>
+        </html:label>
+      </html:div>
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-auto-actions-delay"></html:label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-auto-actions-delay"
+          preference="extensions.zotero.leadero.autoActions.delay" min="1000" max="30000" step="1000" value="3000"
+          class="pref-number-input-short" />
+      </html:div>
+    </groupbox>
+
+    </html:div>
+  </html:div>
+
+  <!-- ========== Category: System ========== -->
+  <html:div class="pref-category">
+    <html:div class="pref-category-header"
+         data-action="toggle-category" data-category="system" role="button" tabindex="0">
+      <html:h2 class="pref-category-title" data-l10n-id="pref-category-system"></html:h2>
+      <html:span class="pref-category-subtitle" data-l10n-id="pref-category-system-desc"></html:span>
+      <html:span class="pref-category-chevron">&#9660;</html:span>
+    </html:div>
+    <html:div class="pref-category-content" data-category-content="system">
+
+    <!-- ==================== Shortcuts ==================== -->
+    <groupbox aria-label="Shortcuts">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-shortcuts"></html:h2></label>
+
+      <description data-l10n-id="pref-shortcuts-desc"></description>
+
+      <html:div class="list-header">
+        <html:span class="list-header-col" style="flex: 1;" data-l10n-id="pref-shortcuts-col-function"></html:span>
+        <html:span class="list-header-col" style="width: 120px;" data-l10n-id="pref-shortcuts-col-key"></html:span>
+      </html:div>
+      <richlistbox id="zotero-prefpane-__addonRef__-shortcuts-list"
+        style="height: var(--leadero-pref-list-height-md);">
+        <!-- Dynamically populated -->
+      </richlistbox>
+
+      <html:input type="text" class="pref-list-filter"
+        data-filter-target="zotero-prefpane-__addonRef__-shortcuts-list"
+        data-l10n-id="pref-list-filter-placeholder" />
+
+      <hbox pack="end">
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-shortcuts-reset" data-l10n-id="pref-shortcuts-reset"></button>
+        <button class="pref-action-link" id="zotero-prefpane-__addonRef__-shortcuts-edit" data-l10n-id="pref-shortcuts-edit"></button>
+      </hbox>
+      <html:span id="zotero-prefpane-__addonRef__-feedback-shortcuts" class="connection-message"></html:span>
+    </groupbox>
+
+    <!-- ==================== Item List Columns ==================== -->
+    <groupbox aria-label="Item List Columns">
+      <label><html:h2 class="groupbox-title" data-l10n-id="prefs-item-columns-title"></html:h2></label>
+      <description class="pref-description" data-l10n-id="prefs-item-columns-desc"></description>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showColumns" preference="extensions.zotero.leadero.itemMetrics.showColumns" />
+          <html:span data-l10n-id="prefs-item-columns-jcr"></html:span>
+        </html:label>
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showCASColumns" preference="extensions.zotero.leadero.itemMetrics.showCASColumns" />
+          <html:span data-l10n-id="prefs-item-columns-cass"></html:span>
+        </html:label>
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-itemMetrics-showWarningColumn" preference="extensions.zotero.leadero.itemMetrics.showWarningColumn" />
+          <html:span data-l10n-id="prefs-item-columns-warning"></html:span>
+        </html:label>
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== WebDAV Cloud Backup ==================== -->
+    <groupbox aria-label="WebDAV Cloud Backup">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-webdav-backup-title"></html:h2></label>
+      <description class="pref-description" data-l10n-id="pref-webdav-backup-desc"></description>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox"
+            id="zotero-prefpane-__addonRef__-backup-auto-sync"
+            preference="extensions.zotero.leadero.backup.autoOnSync" />
+          <html:span data-l10n-id="pref-webdav-backup-auto"></html:span>
+        </html:label>
+      </html:div>
+
+      <separator class="thin"/>
+
+      <html:label class="section-label" data-l10n-id="pref-webdav-backup-content-label"></html:label>
+      <html:div class="backup-groups-grid">
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-chat" />
+          <html:span data-l10n-id="pref-webdav-backup-group-chat"></html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-memory" />
+          <html:span data-l10n-id="pref-webdav-backup-group-memory"></html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-brain" />
+          <html:span data-l10n-id="pref-webdav-backup-group-brain"></html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-agent" />
+          <html:span data-l10n-id="pref-webdav-backup-group-agent"></html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-experience" />
+          <html:span data-l10n-id="pref-webdav-backup-group-experience"></html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-token" />
+          <html:span data-l10n-id="pref-webdav-backup-group-token"></html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-embeddings" />
+          <html:span>
+            <html:span data-l10n-id="pref-webdav-backup-group-embeddings"></html:span>
+            <html:span class="pref-description-inline" data-l10n-id="pref-webdav-backup-group-embeddings-desc"></html:span>
+          </html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-reading" />
+          <html:span data-l10n-id="pref-webdav-backup-group-reading"></html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-refs" />
+          <html:span data-l10n-id="pref-webdav-backup-group-refs"></html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-notes" />
+          <html:span data-l10n-id="pref-webdav-backup-group-notes"></html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-discovery" />
+          <html:span data-l10n-id="pref-webdav-backup-group-discovery"></html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-cron" />
+          <html:span data-l10n-id="pref-webdav-backup-group-cron"></html:span>
+        </html:label>
+        <html:label class="backup-group-item">
+          <html:input type="checkbox" id="leadero-backup-group-datasource" />
+          <html:span data-l10n-id="pref-webdav-backup-group-datasource"></html:span>
+        </html:label>
+      </html:div>
+
+      <html:div id="leadero-backup-detail" style="margin-top: var(--space-1); color: var(--fill-secondary);"></html:div>
+
+      <hbox align="center" style="gap: var(--space-2-5); margin-top: var(--space-1-5);">
+        <button class="pref-action-link"
+          data-l10n-id="pref-webdav-backup-now"
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('backupNow', { window })"></button>
+        <button class="pref-action-link"
+          data-l10n-id="pref-webdav-backup-restore"
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('backupRestore', { window })"></button>
+        <button class="pref-action-link"
+          data-l10n-id="pref-webdav-backup-delete"
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('backupDelete', { window })"></button>
+      </hbox>
+      <html:span id="leadero-backup-status" class="connection-message" style="white-space: pre-line;"></html:span>
+    </groupbox>
+
+    <!-- ==================== Data Management ==================== -->
+    <groupbox aria-label="Data Management">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-data-management"></html:h2></label>
+
+      <hbox align="center">
+        <html:span class="pref-action-desc" data-l10n-id="pref-clear-cache-desc"></html:span>
+        <spacer flex="1"/>
+        <button class="pref-action-link" data-l10n-id="pref-clear-cache"
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('clearCache', { window })"></button>
+        <html:span id="zotero-prefpane-__addonRef__-feedback-clear-cache"></html:span>
+      </hbox>
+
+      <separator class="thin"/>
+
+      <hbox align="center">
+        <html:span class="pref-action-desc" data-l10n-id="pref-reset-all-desc"></html:span>
+        <spacer flex="1"/>
+        <button class="pref-action-link pref-danger-link" data-l10n-id="pref-reset-all"
+          oncommand="Zotero.__addonInstance__.hooks.onPrefsEvent('resetAllData', { window })"></button>
+        <html:span id="zotero-prefpane-__addonRef__-feedback-reset-all"></html:span>
+      </hbox>
+    </groupbox>
+
+    <!-- ==================== Advanced ==================== -->
+    <groupbox aria-label="Advanced">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-advanced"></html:h2></label>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-debug" preference="extensions.zotero.leadero.advanced.debugLog" />
+          <html:span data-l10n-id="pref-enable-debug-label"></html:span>
+        </html:label>
+      </html:div>
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-timeout-label"></html:label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-timeout"
+          preference="extensions.zotero.leadero.advanced.timeout" min="5000" max="3600000" step="1000" value="300000"
+          class="pref-number-input-short" />
+      </html:div>
+    </groupbox>
+
+    <!-- ==================== Security Note ==================== -->
+    <groupbox aria-label="Security">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-tab-security"></html:h2></label>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-code-exec-enabled" preference="extensions.zotero.leadero.security.codeExec.enabled" />
+          <html:span data-l10n-id="pref-code-exec-enabled-label"></html:span>
+        </html:label>
+      </html:div>
+      <html:div class="form-grid">
+        <html:label data-l10n-id="pref-code-exec-timeout"></html:label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-code-exec-timeout"
+          preference="extensions.zotero.leadero.security.codeExec.timeout" min="10000" max="3600000" step="10000" value="300000"
+          class="pref-number-input-short" />
+
+        <html:label data-l10n-id="pref-code-exec-max-output"></html:label>
+        <html:input type="number"
+          id="zotero-prefpane-__addonRef__-code-exec-max-output"
+          preference="extensions.zotero.leadero.security.codeExec.maxOutputLength" min="1000" max="1000000" step="1000" value="100000"
+          class="pref-number-input" />
+      </html:div>
+
+      <html:div class="form-grid">
+        <html:label class="pref-checkbox">
+          <html:input type="checkbox" id="zotero-prefpane-__addonRef__-bypass-mode"
+            preference="extensions.zotero.leadero.security.bypassMode" />
+          <html:span data-l10n-id="pref-tool-approval-bypass-label"></html:span>
+        </html:label>
+      </html:div>
+
+      <html:div id="zotero-prefpane-__addonRef__-bypass-warning-container" style="margin-top: 2px;">
+        <description class="pref-warning-text" data-l10n-id="pref-tool-approval-bypass-warning"></description>
+      </html:div>
+
+      <html:div id="zotero-prefpane-__addonRef__-bypass-options" style="margin-top: 4px;">
+        <html:div class="form-grid" style="margin-bottom: 4px;">
+          <html:label class="pref-radio">
+            <html:input type="radio" name="__addonRef__-bypass-mode-radio" id="zotero-prefpane-__addonRef__-bypass-mode-all" value="all" />
+            <html:span data-l10n-id="pref-tool-approval-mode-all"></html:span>
+          </html:label>
+        </html:div>
+        <html:div class="form-grid">
+          <html:label class="pref-radio">
+            <html:input type="radio" name="__addonRef__-bypass-mode-radio" id="zotero-prefpane-__addonRef__-bypass-mode-whitelist" value="whitelist" />
+            <html:span data-l10n-id="pref-tool-approval-mode-whitelist"></html:span>
+          </html:label>
+        </html:div>
+        <html:div class="form-grid" style="margin-top: 4px;">
+          <description class="pref-muted-text" data-l10n-id="pref-tool-approval-whitelist-desc"></description>
+        </html:div>
+        <html:input type="text"
+          id="zotero-prefpane-__addonRef__-bypass-filter"
+          class="pref-list-filter" data-filter-target="zotero-prefpane-__addonRef__-bypass-whitelist-list"
+          data-l10n-id="pref-list-filter-placeholder" />
+        <richlistbox id="zotero-prefpane-__addonRef__-bypass-whitelist-list" flex="1" style="height: var(--leadero-pref-list-height-md);" />
+      </html:div>
+
+      <description class="pref-description" data-l10n-id="pref-security-note" style="color: var(--fill-secondary);"></description>
+    </groupbox>
+
+    <!-- ==================== About ==================== -->
+    <groupbox aria-label="About">
+      <label><html:h2 class="groupbox-title" data-l10n-id="pref-about"></html:h2></label>
+
+      <html:div class="pref-about-card">
+        <!-- Header: name + version -->
+        <html:div class="pref-about-header">
+          <html:div class="pref-about-name-row">
+            <html:span class="pref-about-name" data-l10n-id="pref-about-name"></html:span>
+            <html:span class="pref-about-version"
+              data-l10n-id="pref-about-version"
+              data-l10n-args='{"version": "__buildVersion__"}'></html:span>
+          </html:div>
+          </html:div>
+
+        <!-- Description -->
+        <html:p class="pref-about-desc" data-l10n-id="pref-about-description"></html:p>
+
+        <!-- Feature highlights -->
+        <html:div class="pref-about-features">
+          <html:div class="pref-about-feature-item">
+            <html:span class="pref-about-feature-dot"></html:span>
+            <html:span data-l10n-id="pref-about-feature-chat"></html:span>
+          </html:div>
+          <html:div class="pref-about-feature-item">
+            <html:span class="pref-about-feature-dot"></html:span>
+            <html:span data-l10n-id="pref-about-feature-research"></html:span>
+          </html:div>
+          <html:div class="pref-about-feature-item">
+            <html:span class="pref-about-feature-dot"></html:span>
+            <html:span data-l10n-id="pref-about-feature-discovery"></html:span>
+          </html:div>
+          <html:div class="pref-about-feature-item">
+            <html:span class="pref-about-feature-dot"></html:span>
+            <html:span data-l10n-id="pref-about-feature-brain"></html:span>
+          </html:div>
+          <html:div class="pref-about-feature-item">
+            <html:span class="pref-about-feature-dot"></html:span>
+            <html:span data-l10n-id="pref-about-feature-agents"></html:span>
+          </html:div>
+          <html:div class="pref-about-feature-item">
+            <html:span class="pref-about-feature-dot"></html:span>
+            <html:span data-l10n-id="pref-about-feature-tools"></html:span>
+          </html:div>
+        </html:div>
+
+        <!-- Links -->
+        <html:div class="pref-about-links">
+          <html:button type="button" class="pref-about-link"
+            onclick="Zotero.launchURL('https://github.com/Liozhang/leadero')">
+            <html:span data-l10n-id="pref-about-link-repo"></html:span>
+          </html:button>
+          <html:button type="button" class="pref-about-link"
+            onclick="Zotero.launchURL('https://github.com/Liozhang/leadero/issues')">
+            <html:span data-l10n-id="pref-about-link-issues"></html:span>
+          </html:button>
+          <html:button type="button" class="pref-about-link"
+            onclick="Zotero.launchURL('https://github.com/Liozhang/leadero/blob/main/LICENSE')">
+            <html:span data-l10n-id="pref-about-link-license"></html:span>
+          </html:button>
+        </html:div>
+
+        <!-- Footer -->
+        <html:div class="pref-about-footer">
+          <html:span data-l10n-id="pref-about-copyright"></html:span>
+        </html:div>
+      </html:div>
+    </groupbox>
+
+    </html:div>
+  </html:div>
+
+>>>>>>> feat/baseui-reui-tailwind-migration
 </vbox>

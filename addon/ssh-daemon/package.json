@@ -1,0 +1,9 @@
+{
+  "name": "leadero-ssh-daemon",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "dependencies": {
+    "ssh2": "^1.15.0"
+  }
+}

@@ -1,0 +1,164 @@
+/**
+ * HubShellV2 — shadcn Base UI sidebar Hub 布局。
+ * @module react/components/Hub/HubShellV2
+ */
+import React from "react";
+import type { HubFunc } from "./hubTypes";
+import { HUB_FUNCS } from "./hubTypes";
+import { getString } from "../../utils/locale";
+import { navGroups, type HubCommand } from "./hubCommands";
+import { HubSidebar } from "./HubSidebar";
+import { HubMainArea } from "./HubMainArea";
+import { useCommandPalette } from "./CommandPalette";
+import {
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup,
+  SidebarGroupContent, SidebarHeader, SidebarMenu,
+  SidebarMenuButton, SidebarMenuItem, SidebarInset,
+  SidebarProvider, SidebarTrigger,
+} from "../ui/sidebar";
+import { Separator } from "../ui/separator";
+import {
+  Breadcrumb, BreadcrumbItem, BreadcrumbList,
+  BreadcrumbPage, BreadcrumbSeparator,
+} from "../ui/breadcrumb";
+import { SettingsIcon, SearchIcon } from "lucide-react";
+import { Button } from "../ui/button";
+
+const GROUPS = navGroups();
+const FUNC_LABELS: Record<HubFunc, string> = {
+  home: "hub-nav-home", graph: "hub-nav-graph", search: "hub-nav-search",
+  research: "hub-nav-research", following: "hub-nav-following",
+  stats: "hub-nav-stats", brain: "hub-nav-brain", automation: "hub-nav-automation",
+  settings: "hub-nav-settings", workspace: "hub-nav-workspace",
+};
+
+export function HubShellV2({ func, researchSeed, onSwitchFunc, onConsumeSeed }: {
+  func: HubFunc; researchSeed: string | null;
+  onSwitchFunc: (next: HubFunc, seed?: string) => void; onConsumeSeed: () => void;
+}): React.ReactElement {
+  const palette = useCommandPalette();
+  const cfg = HUB_FUNCS[func];
+  return (
+    <div
+      className="leadero-root flex h-full w-full overflow-hidden bg-background"
+      style={
+        {
+          // Hub 使用暖色调表面体系（--hub-bg-page / --hub-bg-elev），
+          // 覆盖 shadcn 默认的 --color-background（=灰色 --material-sidepane），
+          // 让 Hub 内所有 bg-background / bg-card 组件统一解析到暖色 token。
+          "--color-background": "var(--hub-bg-page)",
+          "--color-card": "var(--hub-bg-elev)",
+          "--color-popover": "var(--hub-bg-elev)",
+        } as React.CSSProperties
+      }
+    >
+      <SidebarProvider
+        className="h-full"
+        style={
+          {
+            "--sidebar-width": "calc(var(--spacing) * 48)",
+            "--header-height": "calc(var(--spacing) * 12)",
+          } as React.CSSProperties
+        }
+      >
+        <HubAppSidebar active={func} onChange={onSwitchFunc} />
+        <SidebarInset>
+          <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b border-border bg-background px-4">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mx-2 h-4" />
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbPage className="font-semibold text-foreground">
+                    {getString("hub-title")}
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+                {func !== "home" && (
+                  <>
+                    <BreadcrumbSeparator />
+                    <BreadcrumbItem>
+                      <BreadcrumbPage className="text-muted-foreground">
+                        {getString(FUNC_LABELS[func] || "hub-title")}
+                      </BreadcrumbPage>
+                    </BreadcrumbItem>
+                  </>
+                )}
+              </BreadcrumbList>
+            </Breadcrumb>
+            <div className="ml-auto flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={palette.open} aria-label={getString("hub-palette-aria-label")}>
+                <SearchIcon className="size-4" />
+                <span className="hidden md:inline">{getString("hub-topbar-search-placeholder")}</span>
+                <kbd className="ml-2 inline-flex h-5 items-center rounded border border-border bg-muted px-1.5 font-mono text-xs">⌘K</kbd>
+              </Button>
+            </div>
+          </header>
+          <div className="flex flex-1 flex-col overflow-hidden">
+            <div className="flex flex-1 min-h-0">
+              <HubSidebar pane={cfg.sidebar} />
+              <HubMainArea
+                func={func}
+                onSwitchFunc={onSwitchFunc}
+                researchSeed={func === "research" ? researchSeed : null}
+                onConsumeSeed={onConsumeSeed}
+              />
+            </div>
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+    </div>
+  );
+}
+
+function HubAppSidebar({ active, onChange }: { active: HubFunc; onChange: (f: HubFunc) => void; }): React.ReactElement {
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" className="font-semibold" onClick={() => onChange("home")}>
+              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">L</div>
+              <div className="grid flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-semibold">Leadero</span>
+                <span className="truncate text-xs text-muted-foreground">{getString("hub-brand-sub")}</span>
+              </div>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+      <SidebarContent>
+        {GROUPS.map((group, gi) => (
+          <SidebarGroup key={gi}>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((item: HubCommand) => {
+                  const Icon = item.icon;
+                  const isActive = item.func === active;
+                  const labelText = getString(item.labelKey);
+                  return (
+                    <SidebarMenuItem key={item.func}>
+                      <SidebarMenuButton tooltip={labelText} isActive={isActive} onClick={() => onChange(item.func)}>
+                        {Icon && <Icon className="size-4" />}
+                        <span>{labelText}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip={getString("hub-nav-settings")} isActive={active === "settings"} onClick={() => onChange("settings")}>
+              <SettingsIcon className="size-4" />
+              <span>{getString("hub-nav-settings")}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

@@ -1,16 +1,107 @@
 # dot files
 .DS_Store
+<<<<<<< HEAD
+=======
+.claude
+.agents
+CLAUDE.md
+>>>>>>> feat/baseui-reui-tailwind-migration
 
 # Node.js
 node_modules
 pnpm-lock.yaml
 yarn.lock
 
+<<<<<<< HEAD
 # TSC
 tsconfig.tsbuildinfo
+=======
+# TSC compiled output
+*.tsbuildinfo
+src/**/*.js
+src/**/*.d.ts
+>>>>>>> feat/baseui-reui-tailwind-migration
 
 # Scaffold
 .env
 .scaffold
 build
+<<<<<<< HEAD
 logs
+=======
+logs
+.playwright-mcp
+*.png
+
+# Build-generated CSS (fonts embedded)
+addon/content/css/katex-bundled.css
+
+# Temp build/check artifacts
+tsc_err*.txt
+tsc_out*.txt
+tsc_check*.txt
+build_out.txt
+test_err.txt
+test_out.json
+/AUDIT_*.md
+*.bak
+tmp/
+
+# Visual Companion (brainstorming mockups)
+.superpowers/
+
+# Test fixture PDFs (third-party content, not committed)
+test/fixtures/*.pdf
+# Rasterized page fixtures (generated from PDFs, not committed)
+test/fixtures/*-page*.png
+# CJK font for translation tests (~18MB Noto Sans SC, downloaded at test time)
+test/fixtures/*.ttf
+
+# ZCode CLI local data
+.zcode/
+
+# One-off debug / refactor scripts and transient test/tsc output dumps.
+# These accumulate during iterative debugging (e.g. fix-reporter-v*.py,
+# patch-scaffold-v*.py, zotero-test-run*.txt, tsc_errors*.txt) and must not
+# be committed — the canonical tooling lives under scripts/.
+/debug-file.py
+/extract_mocha_setup.py
+/find_block.py
+/fix-reporter.py
+/fix-reporter-final.py
+/fix-reporter-v2.py
+/fix-reporter-v3.py
+/fix-reporter-v4.py
+/fix-reporter-v5.py
+/fix-reporter-v6.py
+/fix-reporter-v7.py
+/fix-reporter-v8.py
+/fix-reporter-v9.py
+/patch-fail-handler.py
+/patch-fail-targeted.py
+/patch-reporter-clean.py
+/patch-reporter-final.py
+/patch-reporter-v2.py
+/patch-reporter-v3.py
+/patch-reporter-v4.py
+/patch-scaffold.py
+/patch-scaffold-v2.py
+/patch-scaffold-v3.py
+/patch-testhttp.py
+/patch_mocha_reporter.py
+/test-output*.txt
+/test-final.txt
+/test-latest.txt
+/test-summary.txt
+/filelist.txt
+/tsc_errors*.txt
+/zotero-test-run*.txt
+
+# One-off refactor / audit scratch scripts and transient tsc output dumps.
+/findLargeFiles.cjs
+/refactor_handlers.mjs
+/split_handlers_simple.cjs
+/tmp_auditModules.cjs
+/verify_handlers.cjs
+/tsc-out*.txt
+>>>>>>> feat/baseui-reui-tailwind-migration

@@ -1,0 +1,151 @@
+/* Leadero - Markdown special element styles (non-github, non-ds)
+ *
+ * Base markdown typography (h1-h6, p, code, pre, blockquote, table, etc.)
+ * is defined in leadero.css under .leadero-markdown scope.
+ * This file only contains elements NOT covered by the main CSS:
+ *   - Mermaid diagram styles
+ *
+ * All colors use project design tokens (--fill-*, --leadero-*, --accent-*)
+ * which auto-adapt to light/dark via leadero-utilities.css fallbacks.
+ */
+
+/* Mermaid diagram styles */
+.leadero-markdown .mermaid {
+  display: flex;
+  justify-content: center;
+  margin: 1em 0;
+  overflow-x: auto;
+  padding: 0.75em;
+  border-radius: var(--radius-md);
+}
+
+.leadero-markdown .mermaid-error {
+  display: block;
+  background: var(--accent-red-bg);
+  padding: 0.75em;
+  border-radius: var(--radius-md);
+  font-family: monospace;
+  color: var(--accent-red);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.leadero-markdown .mermaid svg {
+  max-width: none;
+  height: auto;
+}
+
+/* ── Mermaid interactive container ── */
+
+.leadero-markdown .mermaid-container {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin: var(--space-3) 0;
+  background: var(--material-sidepane);
+}
+
+/* Toolbar */
+.leadero-markdown .mermaid-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 8px;
+  background: var(--fill-quinary);
+}
+
+.leadero-markdown .mermaid-toolbar button {
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fill-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  line-height: var(--leading-comfortable);
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s;
+}
+
+.leadero-markdown .mermaid-toolbar button:hover {
+  background: var(--fill-quarternary);
+  color: var(--fill-primary);
+}
+
+.leadero-markdown .mermaid-toolbar button:active {
+  background: var(--fill-tertiary);
+}
+
+/* Zoom group */
+.leadero-markdown .mermaid-zoom-btn {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* Action buttons */
+.leadero-markdown .mermaid-action-btn {
+  font-size: 11px;
+  color: var(--fill-secondary);
+}
+
+/* Viewport (scrollable area for diagram) */
+.leadero-markdown .mermaid-viewport {
+  overflow: auto;
+  max-height: 520px;
+}
+
+/* Display iframe — renders SVG directly via innerHTML */
+.leadero-markdown .mermaid-iframe {
+  border: none;
+  width: 100%;
+  display: block;
+}
+
+/* Source code view */
+.leadero-markdown .mermaid-source-view {
+  padding: 12px;
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 12px;
+  line-height: var(--leading-normal);
+  background: var(--fill-quinary);
+  max-height: 400px;
+  overflow: auto;
+}
+
+.leadero-markdown .mermaid-source-view code {
+  font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+}
+
+/* ── Mermaid error display ── */
+
+.leadero-markdown .mermaid-error pre {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  font-size: var(--text-xs);
+}
+
+.leadero-markdown .mermaid-error-msg {
+  font-size: var(--text-2xs);
+  color: var(--accent-red);
+}
+
+/* ── Mermaid toolbar spacer (flex: 1) ── */
+
+.leadero-markdown .mermaid-toolbar-spacer {
+  flex: 1;
+}
+
+/* ── Mermaid zoom target (transition) ── */
+
+.leadero-markdown .mermaid-zoom-target {
+  transition: transform 0.15s ease;
+}
+
+/* ── Mermaid viewport hidden state (showCode active) ── */
+
+.leadero-markdown .mermaid-viewport-hidden {
+  display: none;
+}

@@ -1,0 +1,167 @@
+/*
+ * leadero-layout.css
+ * Root layout, window sizing, XUL resets, utility classes, scroll buttons, shimmer text.
+ */
+
+
+/* ==================== Layout Utilities ==================== */
+/* Flexbox */
+.leadero-root, .leadero-root .display-flex, .leadero-root.display-flex { display: flex; }
+.leadero-root .flex-col, .leadero-root.flex-col { flex-direction: column; }
+.leadero-root .flex-1, .leadero-root.flex-1 { flex: 1; }
+
+/* Sizing */
+.leadero-root .h-full, .leadero-root.h-full { height: 100%; }
+.leadero-root .w-full, .leadero-root.w-full { width: 100%; }
+.leadero-root .min-w-0, .leadero-root.min-w-0 { min-width: 0; }
+.leadero-root .min-h-0, .leadero-root.min-h-0 { min-height: 0; }
+
+/* Position */
+.leadero-root .relative, .leadero-root.relative { position: relative; }
+
+/* Text */
+.leadero-root .truncate, .leadero-root.truncate { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+
+/* Padding (used) */
+.leadero-root .px-1 { padding-left: var(--space-1); padding-right: var(--space-1); }
+.leadero-root .px-3 { padding-left: var(--space-3); padding-right: var(--space-3); }
+.leadero-root .pb-2 { padding-bottom: var(--space-2); }
+
+/* Overflow (used) */
+.leadero-root .overflow-y-auto, .leadero-root.overflow-y-auto { overflow-y: auto; }
+.leadero-root .overflow-hidden, .leadero-root.overflow-hidden { overflow: hidden; }
+
+/* Background (used) — unified with root material-sidepane */
+.leadero-root .bg-sidepane { background-color: var(--material-sidepane); }
+
+/* Font color (used) */
+.leadero-root .font-color-primary { color: var(--fill-primary); }
+.leadero-root .font-color-secondary { color: var(--fill-secondary); }
+.leadero-root .font-color-tertiary { color: var(--fill-tertiary); }
+.leadero-root .font-color-red { color: var(--accent-red); }
+.leadero-root .font-color-green { color: var(--accent-green); }
+.leadero-root .font-color-orange { color: var(--accent-yellow); }
+.leadero-root .line-through { text-decoration: line-through; }
+
+/* States (used) */
+.leadero-root .opacity-50 { opacity: 0.5; }
+.leadero-root .cursor-pointer { cursor: pointer; }
+.leadero-root .cursor-default { cursor: default; }
+.leadero-root .pointer-events-none { pointer-events: none; }
+
+/* Scrollbar */
+.leadero-root .scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* ==================== XUL Reset ==================== */
+/* Specific property resets to strip XUL chrome styling from HTML form elements.
+ * We intentionally do NOT use `all: revert` because it resets properties we want
+ * to keep (e.g. display, position, cursor, transition from component CSS), and
+ * its specificity 0,1,1 would silently override 0,1,0 class selectors. */
+.leadero-root button,
+.leadero-root textarea,
+.leadero-root input,
+.leadero-root select,
+.leadero-root option {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  color: var(--fill-primary);
+  box-sizing: border-box;
+  -webkit-text-size-adjust: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+/* Restore native appearance for text inputs, textareas, and selects */
+.leadero-root textarea,
+.leadero-root input[type="text"],
+.leadero-root input[type="search"],
+.leadero-root input[type="number"],
+.leadero-root input[type="email"],
+.leadero-root input[type="url"],
+.leadero-root input[type="password"],
+.leadero-root select {
+  appearance: auto;
+  -webkit-appearance: auto;
+}
+
+/* ==================== Root Layout ==================== */
+.leadero-root .leadero-chat-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background-color: var(--material-sidepane);
+  color: var(--fill-primary);
+  position: relative;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+}
+
+/* Standalone window: material-background 区分侧栏（双模式差异化 #5）+ 内容居中收窄（书页感）*/
+.leadero-root .leadero-chat-root[data-window] {
+  background-color: var(--material-background);
+}
+.leadero-root .leadero-chat-root[data-window] .leadero-content {
+  max-width: var(--readable-max-width);  /* 标准 readable 档（780px），原 720px 是孤儿值 */
+  margin: 0 auto;
+  width: 100%;
+}
+
+.leadero-root .leadero-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Content transition between HomePage and Chat view */
+.leadero-root .leadero-content-transition {
+  animation: leadero-fade-in 0.15s var(--ease-decelerate);
+}
+
+/* Shimmer text */
+.leadero-root .shimmer-text {
+  color: var(--fill-primary);
+  animation: leadero-shimmer 1.4s linear 3;
+  animation-fill-mode: forwards;
+}
+
+/* Scroll down button */
+.leadero-root .leadero-scroll-down {
+  position: absolute;
+  bottom: var(--space-3);
+  right: var(--space-5);
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--material-mix-quarternary);
+  border: 1px solid var(--fill-quinary);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  z-index: var(--z-layout);
+  color: var(--fill-secondary);
+  transition: background-color var(--transition-normal), box-shadow var(--transition-normal),
+              color var(--transition-normal);
+}
+
+.leadero-root .leadero-scroll-down:hover {
+  background-color: var(--fill-quinary);
+  box-shadow: var(--shadow-md);
+}
+.leadero-root .leadero-scroll-down:active {
+  background-color: var(--fill-senary);
+}
+

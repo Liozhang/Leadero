@@ -1,0 +1,1006 @@
+/*
+ * leadero-research-dash.css
+ * Deep Research Dashboard styles.
+ * Token-driven, accent-blue single-hue, aligned with Brain Dashboard design language.
+ * All selectors scoped under .leadero-root.
+ *
+ * Reuses: .leadero-spinner (from leadero-shared.css)
+ * Reuses: .research-progress, .research-phase-*, .research-subtask-*, .research-detail
+ *         .research-progress-meta (from leadero-cards.css)
+ */
+
+/* ── Task List ── */
+
+
+/* ── Task Card ── */
+.leadero-root .research-dash-task {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.leadero-root .research-dash-task:hover {
+  background: var(--hub-bg-hover);
+}
+
+.leadero-root .research-dash-task.selected {
+  background: var(--leadero-brand-bg);
+}
+
+.leadero-root .research-dash-task-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.leadero-root .research-dash-task-status-running {
+  color: var(--leadero-brand);
+}
+
+.leadero-root .research-dash-task-status-paused {
+  color: var(--fill-secondary);
+}
+
+.leadero-root .research-dash-task-status-completed {
+  color: var(--accent-green-dark);
+}
+
+.leadero-root .research-dash-task-status-failed {
+  color: var(--accent-red-strong);
+}
+
+.leadero-root .research-dash-task-status-cancelled {
+  color: var(--fill-tertiary);
+  opacity: 0.7;
+}
+
+.leadero-root .research-dash-task-question {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-primary);
+  line-height: var(--leading-tight);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.leadero-root .research-dash-task-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+}
+
+/* Time pushed to the right edge of the meta row. */
+.leadero-root .research-dash-task-time {
+  margin-left: auto;
+}
+
+/* Compact method badge (2-letter code) in the meta row — overrides the
+   default pill padding so the abbreviation sits tightly with other meta items. */
+.leadero-root .research-dash-task-meta .leadero-badge-compact {
+  padding: 0 var(--space-1);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+  min-width: calc(var(--text-xs) * 2 + var(--space-2));
+  justify-content: center;
+}
+
+/* ── Task Card Delete Button ── */
+.leadero-root .research-dash-task-delete {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  opacity: 0.25;
+  background: none;
+  border: none;
+  padding: var(--space-0-5) var(--space-1);
+  cursor: pointer;
+  color: var(--fill-tertiary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-none);
+  transition: opacity var(--transition-fast), color var(--transition-fast);
+}
+
+.leadero-root .research-dash-task:hover .research-dash-task-delete,
+.leadero-root .research-dash-task:focus-within .research-dash-task-delete {
+  /* hover 或键盘聚焦任务卡时都显示删除按钮（触屏无 hover，键盘用户需可见） */
+  opacity: 1;
+}
+
+.leadero-root .research-dash-task-delete:hover {
+  color: var(--accent-red-strong);
+}
+
+/* ── Collection Link ── */
+.leadero-root .research-dash-collection-link:hover {
+  text-decoration: underline;
+}
+
+/* ── New Research Form ── */
+.leadero-root .research-dash-form {
+  max-width: 600px;
+}
+
+.leadero-root .research-dash-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* ── Form controls: see leadero-form-* in leadero-shared.css ── */
+/* Label modifier: uppercase + muted color */
+.leadero-root .research-dash-form-label {
+  color: var(--fill-tertiary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+.leadero-root .research-dash-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+/* ── Active Research View ── */
+/* Two-column layout: main (left, flex-grow) + aside (right, fixed 240px).
+ * On narrow viewports (<900px) the aside stacks below main as a single column.
+ * This element is the root of ActiveResearchView; .research-dash-active-main
+ * is the left content column, .research-dash-active-aside holds DetailPanel +
+ * ConfigCard. Restored per design plan Task 4 (was previously single-column
+ * because the aside components were not implemented). */
+.leadero-root .research-dash-active {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+.leadero-root .research-dash-active-main {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.leadero-root .research-dash-active-aside {
+  flex: 0 0 240px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  position: sticky;
+  top: 0;
+}
+@media (max-width: 900px) {
+  .leadero-root .research-dash-active { flex-direction: column; }
+  .leadero-root .research-dash-active-aside { flex-basis: auto; position: static; width: 100%; }
+}
+
+.leadero-root .research-dash-active-question {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--fill-primary);
+  margin-bottom: var(--space-1);
+  line-height: var(--leading-tight);
+}
+
+.leadero-root .research-dash-active-subtitle {
+  font-size: var(--text-base);
+  color: var(--fill-secondary);
+  margin-bottom: var(--space-4);
+  line-height: var(--leading-tight);
+}
+
+.leadero-root .research-dash-elapsed {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  margin-bottom: var(--space-3);
+}
+
+.leadero-root .research-dash-active-actions {
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-6);
+}
+
+.leadero-root .research-dash-active-actions-left {
+  flex: 1;
+}
+
+.leadero-root .research-dash-active-actions-right {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.leadero-root .research-dash-close-hint {
+  margin-top: var(--space-6);
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  text-align: center;
+}
+
+/* ── Active: Card shells (flow / stage) ── */
+.leadero-root .research-flow-card,
+.leadero-root .research-stage-card,
+.leadero-root .research-config-card,
+.leadero-root .research-detail-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.leadero-root .research-flow-header,
+.leadero-root .research-stage-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--card-border);
+}
+/* ConfigCard body (right aside) — 2-col grid of label/value pairs. */
+.leadero-root .research-config-grid {
+  padding: var(--space-4);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.leadero-root .research-config-label { font-size: var(--text-2xs); color: var(--fill-tertiary); margin-bottom: var(--space-1); }
+.leadero-root .research-config-value { font-size: var(--text-sm); color: var(--fill-primary); font-weight: var(--font-weight-medium); word-break: break-word; }
+/* DetailPanel body (right aside, above ConfigCard) — vertical field list. */
+.leadero-root .research-detail-body {
+  padding: var(--space-3) var(--space-4);
+  display: flex; flex-direction: column; gap: var(--space-2-5);
+}
+.leadero-root .research-detail-field { display: flex; flex-direction: column; gap: 1px; }
+.leadero-root .research-detail-label { font-size: var(--text-2xs); color: var(--fill-tertiary); }
+.leadero-root .research-detail-value { font-size: var(--text-sm); color: var(--fill-primary); }
+.leadero-root .research-detail-value-mono { font-family: var(--font-mono); font-size: var(--text-xs); }
+.leadero-root .research-flow-title { font-family: var(--font-display); font-size: var(--text-md); font-weight: var(--font-weight-bold); }
+.leadero-root .research-flow-percent { font-family: var(--font-display); font-size: var(--text-md); font-weight: var(--font-weight-bold); color: var(--leadero-brand); }
+.leadero-root .research-flow-body {
+  padding: var(--space-4);
+  /* safe center：阶段少时居中、阶段多溢出时从左起始可滚动（避免 center 导致左侧被裁）。
+     不支持 safe center 的引擎回退到 flex-start。 */
+  display: flex; align-items: center; justify-content: safe center; gap: 0;
+  overflow-x: auto;
+}
+
+/* ── Active: 36px phase circle + pulse animation ── */
+.leadero-root .research-phase-node {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-1-5);
+  min-width: 64px; flex-shrink: 0;
+}
+.leadero-root .research-phase-circle {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--text-xs); font-weight: var(--font-weight-bold);
+}
+.leadero-root .research-phase-circle.completed { background: var(--accent-green); color: var(--text-on-accent); }
+.leadero-root .research-phase-circle.active {
+  background: var(--leadero-brand); color: var(--text-on-accent);
+  animation: research-phase-pulse 2s ease-in-out infinite;
+}
+.leadero-root .research-phase-circle.pending { background: var(--fill-quarternary); color: var(--fill-tertiary); }
+
+.leadero-root .research-phase-label-sm { font-size: var(--text-2xs); color: var(--fill-secondary); text-align: center; max-width: 64px; line-height: var(--leading-tight); }
+/* connector 对齐圆圈中心：圆圈 36px，中心在 18px 处。connector 高 2px，
+ * margin-top = 18 - 1 = 17px 让连接线穿过圆圈中线（而非 node 中线）。 */
+.leadero-root .research-phase-connector { width: 32px; height: 2px; margin-top: 17px; border-radius: 1px; flex-shrink: 0; align-self: flex-start; }
+.leadero-root .research-phase-connector.completed { background: var(--accent-green); }
+.leadero-root .research-phase-connector.active { background: linear-gradient(90deg, var(--accent-green) 50%, var(--fill-quarternary) 50%); }
+.leadero-root .research-phase-connector.pending { background: var(--fill-quarternary); }
+
+/* ── Active: stage card wall ── */
+.leadero-root .research-stage-wall { display: flex; flex-direction: column; gap: var(--space-3); }
+.leadero-root .research-stage-left { display: flex; align-items: flex-start; gap: var(--space-2-5); }
+.leadero-root .research-stage-number {
+  width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--text-2xs); font-weight: var(--font-weight-bold);
+}
+.leadero-root .research-stage-number.completed { background: var(--accent-green); color: var(--text-on-accent); }
+.leadero-root .research-stage-number.active { background: var(--leadero-brand); color: var(--text-on-accent); }
+.leadero-root .research-stage-number.pending { background: var(--fill-quarternary); color: var(--fill-tertiary); }
+.leadero-root .research-stage-name { font-size: var(--text-sm); font-weight: var(--font-weight-semibold); color: var(--fill-primary); }
+.leadero-root .research-stage-desc { font-size: var(--text-xs); color: var(--fill-tertiary); margin-top: 1px; }
+.leadero-root .research-stage-meta { display: flex; align-items: center; gap: var(--space-1-5); }
+.leadero-root .research-stage-duration { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--fill-tertiary); }
+.leadero-root .research-stage-body { padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+.leadero-root .research-stage-tags { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
+.leadero-root .research-stage-tag { font-size: var(--text-2xs); padding: var(--space-0-5) var(--space-1-5); border-radius: var(--radius-pill); background: var(--fill-quinary); color: var(--fill-secondary); }
+.leadero-root .research-stage-progress { height: 3px; border-radius: 2px; background: var(--fill-quarternary); overflow: hidden; }
+.leadero-root .research-stage-progress-fill { height: 100%; background: var(--leadero-brand); transition: width var(--transition-normal); }
+.leadero-root .research-stage-progress-text { font-size: var(--text-2xs); color: var(--fill-tertiary); }
+.leadero-root .research-stage-trail { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--fill-secondary); padding: var(--space-1) var(--space-2); background: var(--fill-quinary); border-radius: var(--radius-pill); }
+
+/* ── Completed Report View ── */
+.leadero-root .research-dash-report {
+  max-width: var(--readable-max-width-wide);  /* 长文档档（800px） */
+}
+
+.leadero-root .research-dash-report-header {
+  margin-bottom: var(--space-4);
+}
+
+.leadero-root .research-dash-report-question {
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  font-family: var(--font-display);
+  color: var(--fill-primary);
+  line-height: var(--leading-tight);
+}
+
+.leadero-root .research-dash-report-subtitle {
+  font-size: var(--text-base);
+  color: var(--fill-secondary);
+  margin-top: var(--space-1);
+  line-height: var(--leading-tight);
+}
+
+.leadero-root .research-dash-report-meta {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  margin-top: var(--space-1);
+}
+
+/* ── Report Tab Bar ── */
+/* Report tabs now use TabBar underline variant. Only container-level
+   margin override needed; tab styling comes from shared .leadero-tabbar--underline. */
+.leadero-root .research-dash-report-tabs {
+  margin-bottom: var(--space-4);
+}
+
+/* ── Report Content ── */
+.leadero-root .research-dash-report-content {
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  /* 长篇研究报告内容：space-5 比 space-6 更紧凑，阅读时减少边缘留白、提升信息密度 */
+  padding: var(--space-5);
+  line-height: var(--leading-loose);
+  font-size: var(--text-base);
+  color: var(--fill-primary);
+  min-height: 120px;
+  box-shadow: var(--shadow-sm);
+}
+
+.leadero-root .research-dash-report-content h1 {
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  font-family: var(--font-display);
+  margin: 0 0 var(--space-3) 0;
+}
+
+.leadero-root .research-dash-report-content h2 {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  font-family: var(--font-display);
+  margin: var(--space-4) 0 var(--space-2) 0;
+  padding-left: var(--space-2);
+  background: var(--leadero-brand-bg);
+}
+
+.leadero-root .research-dash-report-content h3 {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  margin: var(--space-3) 0 var(--space-1) 0;
+}
+
+.leadero-root .research-dash-report-content p {
+  margin: var(--space-2) 0;
+}
+
+.leadero-root .research-dash-report-content ul {
+  padding-left: var(--space-4);
+  margin: var(--space-2) 0;
+}
+
+.leadero-root .research-dash-report-content ol {
+  padding-left: var(--space-4);
+  margin: var(--space-2) 0;
+}
+
+.leadero-root .research-dash-report-empty {
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--fill-tertiary);
+  font-size: var(--text-base);
+}
+
+
+
+.leadero-root .research-dash-report-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* ── Form Hint ── */
+.leadero-root .research-dash-form-hint {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  margin-top: var(--space-0-5);
+}
+
+/* ── Report Content: blockquote ── */
+.leadero-root .research-dash-report-content blockquote {
+  padding: var(--space-3);
+  background: var(--fill-senary);
+  color: var(--fill-secondary);
+  font-style: italic;
+  margin: var(--space-3) 0;
+  border-radius: var(--radius-sm);
+}
+
+/* ── Status Badge ── */
+.leadero-root .research-dash-status-badge {
+  display: inline-block; padding: var(--space-px) var(--space-2); border-radius: var(--radius-sm);
+  font-size: var(--text-xs); font-weight: var(--font-weight-medium); color: var(--text-on-accent); margin-right: var(--space-2);
+}
+.leadero-root .research-dash-status-badge-completed { background: var(--accent-green-dark); }
+.leadero-root .research-dash-status-badge-failed { background: var(--accent-red-strong); }
+.leadero-root .research-dash-status-badge-other { background: var(--fill-quarternary); color: var(--fill-primary); }
+
+/* ── Collection Link (inline in meta) ── */
+.leadero-root .research-dash-collection-link-inline {
+  cursor: pointer; color: var(--accent-blue-dark); font-size: var(--text-xs);
+}
+.leadero-root .research-dash-collection-link-inline:hover {
+  text-decoration: underline;
+}
+
+/* ── Bibliography ── */
+.leadero-root .research-dash-bibliography-list { padding-left: var(--space-5); line-height: var(--leading-loose); }
+.leadero-root .research-dash-bibliography-item { margin-bottom: var(--space-2); }
+
+/* ── Bibliography Link ── */
+.leadero-root .research-dash-bib-link {
+  cursor: pointer; color: var(--accent-blue-dark); text-decoration: none;
+}
+.leadero-root .research-dash-bib-link:hover { text-decoration: underline; }
+
+.leadero-root .research-dash-evidence-type-badge {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  flex-shrink: 0;
+}
+.leadero-root .research-dash-bib-excerpt {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  line-height: var(--leading-loose);
+}
+
+/* ── Empty State modifiers (use with .leadero-empty-*) ── */
+.leadero-root .research-dash-empty-desc {
+  color: var(--fill-secondary);
+  line-height: var(--leading-normal);
+  margin-bottom: var(--space-1);
+}
+.leadero-root .research-dash-empty-tip { font-size: var(--text-xs); color: var(--fill-tertiary); margin-top: var(--space-2); }
+.leadero-root .research-dash-empty-start-btn { margin-top: var(--space-4); }
+
+/* ── TintedIcon 状态 variants(Research TaskCard 四态 + pending) ── */
+.leadero-root .leadero-tinted-icon-running { background: var(--leadero-brand-bg); color: var(--leadero-brand); }
+.leadero-root .leadero-tinted-icon-completed { background: var(--accent-green-bg); color: var(--accent-green-dark); }
+.leadero-root .leadero-tinted-icon-failed { background: var(--accent-red-bg); color: var(--accent-red-strong); }
+.leadero-root .leadero-tinted-icon-paused { background: var(--accent-yellow-bg); color: var(--accent-yellow-text); }
+.leadero-root .leadero-tinted-icon-pending { background: var(--fill-quinary); color: var(--fill-tertiary); }
+.leadero-root .research-dash-task-status-completed,
+.leadero-root .research-dash-task-status-pending {
+  display: inline-flex; align-items: center;
+}
+
+/* ── Form Group Spacing ── */
+.leadero-root .research-dash-form-group-spaced { margin-top: var(--space-4); }
+
+/* ── Report Error ── */
+.leadero-root .research-dash-report-error {
+  font-size: var(--text-xs); color: var(--accent-red-strong); margin-top: var(--space-1);
+}
+
+/* ── Warnings Panel (Active + Completed) ── */
+.leadero-root .research-dash-paused-banner {
+  margin-top: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--accent-blue-bg);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  line-height: var(--leading-normal);
+}
+.leadero-root .research-dash-paused-banner-icon {
+  color: var(--accent-blue-dark);
+  font-size: var(--text-sm);
+  flex-shrink: 0;
+}
+.leadero-root .research-dash-paused-banner-text {
+  flex: 1;
+}
+.leadero-root .research-dash-warnings {
+  margin-top: var(--space-3);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.leadero-root .research-dash-warnings-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  background: var(--fill-quinary);
+  color: var(--fill-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+.leadero-root .research-dash-warnings-toggle:hover {
+  background: var(--fill-quarternary);
+}
+.leadero-root .research-dash-warnings-icon {
+  color: var(--accent-orange);
+}
+.leadero-root .research-dash-warnings-chevron {
+  margin-left: auto;
+  font-size: var(--text-2xs);
+}
+.leadero-root .research-dash-warnings-list {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  list-style: disc;
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  line-height: var(--leading-comfortable);
+}
+.leadero-root .research-dash-report-warnings {
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.leadero-root .research-dash-report-warnings-header {
+  padding: var(--space-2) var(--space-3);
+  background: var(--fill-quinary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-secondary);
+}
+.leadero-root .research-dash-report-warnings-list {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  list-style: disc;
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  line-height: var(--leading-comfortable);
+}
+
+/* ── Delete Button Auto Margin ── */
+.leadero-root .research-dash-delete-auto { margin-left: auto; }
+
+/* ── Following Success State ── */
+.leadero-root .research-dash-following-success {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent-green-dark);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+
+
+
+
+
+/* ── Form Actions Layout ── */
+.leadero-root .research-dash-form-actions-buttons {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* ==================== Semantic Progress (P2-11) ==================== */
+/* Direction hint + key metrics shown while a pipeline is running.
+   Accent color varies per direction so users can spot trouble at a glance. */
+
+.leadero-root .research-semantic {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1-5) var(--space-2);
+  margin: var(--space-1-5) 0;
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-sm);
+}
+
+.leadero-root .research-semantic-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex-wrap: wrap;
+}
+
+.leadero-root .research-semantic-badge {
+  display: inline-block;
+  padding: var(--space-px) var(--space-1-5);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-on-accent);
+  background: var(--fill-quarternary);
+  flex-shrink: 0;
+}
+
+.leadero-root .research-semantic-desc {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  line-height: var(--leading-tight);
+}
+
+.leadero-root .research-semantic-metrics {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-0-5);
+}
+
+.leadero-root .research-semantic-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .research-semantic-metric-label {
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+.leadero-root .research-semantic-metric-value {
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Direction-specific accent colors (bg tint coding, no borders) */
+.leadero-root .research-semantic-on_track {
+  background: var(--accent-green-bg);
+}
+.leadero-root .research-semantic-on_track .research-semantic-badge {
+  background: var(--accent-green);
+}
+
+.leadero-root .research-semantic-exploring {
+  background: var(--accent-blue-bg);
+}
+.leadero-root .research-semantic-exploring .research-semantic-badge {
+  background: var(--accent-blue);
+}
+
+.leadero-root .research-semantic-narrowing {
+  background: var(--accent-blue-bg);
+}
+.leadero-root .research-semantic-narrowing .research-semantic-badge {
+  background: var(--accent-blue-dark);
+}
+
+.leadero-root .research-semantic-stuck {
+  background: var(--accent-red-bg);
+}
+.leadero-root .research-semantic-stuck .research-semantic-badge {
+  background: var(--accent-red);
+}
+
+.leadero-root .research-semantic-pivoting {
+  background: var(--accent-yellow-bg);
+}
+.leadero-root .research-semantic-pivoting .research-semantic-badge {
+  background: var(--accent-yellow);
+  color: var(--fill-primary);
+}
+
+/* ── Hypothesis Tree (C6) ── */
+.leadero-root .research-dash-hypothesis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.leadero-root .research-dash-hypothesis-summary {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  padding: var(--space-2) var(--space-3);
+  background: var(--fill-secondary-bg);
+  border-radius: var(--radius-md);
+}
+.leadero-root .research-dash-hypothesis-empty {
+  font-size: var(--text-sm);
+  color: var(--fill-tertiary);
+  padding: var(--space-4) 0;
+}
+.leadero-root .research-dash-hypothesis-tree,
+.leadero-root .research-dash-hypothesis-children {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.leadero-root .research-dash-hypothesis-children {
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--fill-quaternary);
+  margin-left: var(--space-1);
+}
+.leadero-root .research-dash-hypothesis-node {
+  margin: var(--space-1-5) 0;
+}
+.leadero-root .research-dash-hypothesis-node-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1-5);
+  flex-wrap: wrap;
+}
+.leadero-root .research-dash-hypothesis-status {
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+.leadero-root .research-dash-hypothesis-status.is-active {
+  color: var(--accent-blue);
+  background: var(--accent-blue-bg);
+}
+.leadero-root .research-dash-hypothesis-status.is-completed {
+  color: var(--accent-green);
+  background: var(--accent-green-bg);
+}
+.leadero-root .research-dash-hypothesis-status.is-abandoned {
+  color: var(--fill-tertiary);
+  background: var(--fill-quinary);
+  text-decoration: line-through;
+}
+.leadero-root .research-dash-hypothesis-text {
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
+}
+.leadero-root .research-dash-hypothesis-node.is-abandoned .research-dash-hypothesis-text,
+.leadero-root .research-dash-hypothesis-node .research-dash-hypothesis-status.is-abandoned ~ .research-dash-hypothesis-text {
+  color: var(--fill-tertiary);
+}
+.leadero-root .research-dash-hypothesis-confidence {
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.leadero-root .research-dash-hypothesis-evidence {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  margin-top: var(--space-0-5);
+  padding-left: var(--space-1);
+}
+
+/* ── Evidence Map (Phase A list view) ── */
+/* Book-like, paper-textured list. No gradients, no glassmorphism.
+   All colors/spacing via design tokens. */
+.leadero-root .research-dash-evidence-map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Summary stats row */
+.leadero-root .research-dash-evidence-map-stats {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.leadero-root .research-dash-evidence-map-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  min-width: var(--space-6);
+}
+.leadero-root .research-dash-evidence-map-stat-value {
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--accent-blue-dark);
+  line-height: var(--leading-none);
+  font-variant-numeric: tabular-nums;
+}
+.leadero-root .research-dash-evidence-map-stat-label {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  margin-top: var(--space-1);
+  letter-spacing: var(--tracking-wide);
+}
+
+/* Section (Evidence / Contradictions / Warnings) */
+.leadero-root .research-dash-evidence-map-section {
+  display: flex;
+  flex-direction: column;
+}
+.leadero-root .research-dash-evidence-map-section-title {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--fill-primary);
+  margin: 0 0 var(--space-2) 0;
+  padding-left: var(--space-2);
+  background: var(--leadero-brand-bg);
+  border-radius: var(--radius-sm);
+}
+
+/* Evidence list */
+.leadero-root .research-dash-evidence-map-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.leadero-root .research-dash-evidence-map-item {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--fill-quinary);
+}
+.leadero-root .research-dash-evidence-map-item:last-child {
+  border-bottom: none;
+}
+.leadero-root .research-dash-evidence-map-item-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.leadero-root .research-dash-evidence-map-item-title {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-primary);
+  line-height: var(--leading-tight);
+}
+.leadero-root .research-dash-evidence-map-item-excerpt {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  line-height: var(--leading-comfortable);
+  font-style: italic;
+}
+.leadero-root .research-dash-evidence-map-item-source {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
+/* Contradictions section — restrained accent-red treatment */
+.leadero-root .research-dash-evidence-map-contradictions .research-dash-evidence-map-section-title {
+  color: var(--accent-red-strong);
+  background: var(--accent-red-bg);
+}
+.leadero-root .research-dash-evidence-map-contradiction-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.leadero-root .research-dash-evidence-map-contradiction-item {
+  padding: var(--space-2) var(--space-3);
+  background: var(--accent-red-bg);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
+  line-height: var(--leading-normal);
+}
+
+/* Dimension coverage radar — accent-blue treatment (informational, not alarming) */
+.leadero-root .research-dash-coverage {
+  align-items: center;
+}
+.leadero-root .research-dash-coverage .research-dash-evidence-map-section-title {
+  color: var(--accent-blue);
+  background: var(--accent-blue-bg);
+  align-self: stretch;
+}
+.leadero-root .research-dash-coverage-summary {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  margin-top: var(--space-1);
+}
+.leadero-root .research-dash-coverage-below-threshold {
+  color: var(--accent-orange);
+  font-weight: var(--font-weight-medium);
+}
+.leadero-root .research-dash-coverage-radar {
+  margin-top: var(--space-2);
+  display: flex;
+  justify-content: center;
+}
+.leadero-root .research-dash-coverage-grid-ring {
+  stroke: var(--fill-quaternary);
+  stroke-width: 1;
+}
+.leadero-root .research-dash-coverage-axis {
+  stroke: var(--fill-quaternary);
+  stroke-width: 1;
+}
+.leadero-root .research-dash-coverage-shape {
+  fill: var(--accent-blue);
+  fill-opacity: 0.18;
+  stroke: var(--accent-blue);
+  stroke-width: 1.5;
+}
+.leadero-root .research-dash-coverage-label {
+  font-size: 9px;
+  fill: var(--fill-secondary);
+}
+.leadero-root .research-dash-coverage-label.is-missed {
+  fill: var(--accent-orange);
+  font-weight: var(--font-weight-medium);
+}
+.leadero-root .research-dash-coverage-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-2) 0 0;
+  width: 100%;
+}
+.leadero-root .research-dash-coverage-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  padding: var(--space-0-5) 0;
+}
+.leadero-root .research-dash-coverage-item.is-covered .research-dash-coverage-item-mark {
+  color: var(--accent-green);
+}
+.leadero-root .research-dash-coverage-item.is-missed .research-dash-coverage-item-mark {
+  color: var(--accent-orange);
+}
+.leadero-root .research-dash-coverage-item-label {
+  color: var(--fill-primary);
+}
+
+/* Other warnings section — restrained accent-yellow treatment */
+.leadero-root .research-dash-evidence-map-warnings .research-dash-evidence-map-section-title {
+  color: var(--accent-yellow-text);
+  background: var(--accent-yellow-bg);
+}
+.leadero-root .research-dash-evidence-map-warning-list {
+  list-style: disc;
+  padding-left: var(--space-5);
+  margin: 0;
+}
+.leadero-root .research-dash-evidence-map-warning-item {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  line-height: var(--leading-comfortable);
+  margin-bottom: var(--space-1);
+}
+

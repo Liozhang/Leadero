@@ -1,0 +1,155 @@
+/*
+ * leadero-hub-palette.css
+ * ⌘K 命令面板样式（CommandPalette）。
+ *
+ * 顶部锚定浮层，居中 560px 宽，复用 .leadero-dialog-overlay 作 backdrop。
+ * 结构：input 行 → 分组列表 → 底部快捷键提示栏。
+ *
+ * 所有选择器以 .leadero-root 起始（check-css-scope.cjs 强制）。
+ * 所有颜色/间距/字号用 var(--xxx)，无硬编码。
+ */
+
+/* ---- 面板容器（顶部锚定，非居中） ---- */
+.leadero-root .hub-command-palette {
+  position: fixed;
+  top: 12vh;
+  /* 覆盖 .leadero-dialog 基类的 inset:0 + margin:auto 居中——命令面板用顶部定位 */
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+  width: min(560px, 92vw);
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--hub-bg-elev);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--fill-quinary);
+  overflow: hidden;
+  z-index: var(--z-modal);
+  animation: hub-palette-enter var(--transition-normal) var(--ease-decelerate);
+}
+
+@keyframes hub-palette-enter {
+  from { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* ---- 输入行 ---- */
+.leadero-root .hub-palette-input-row {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--fill-quinary);
+  flex-shrink: 0;
+}
+.leadero-root .hub-palette-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: var(--text-md);
+  font-family: var(--font-sans);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-palette-input::placeholder {
+  color: var(--fill-tertiary);
+}
+
+/* ---- 分组列表（可滚动） ---- */
+.leadero-root .hub-palette-list {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: var(--space-1-5) 0;
+}
+.leadero-root .hub-palette-group {
+  padding: var(--space-1) 0;
+}
+.leadero-root .hub-palette-group + .hub-palette-group {
+  border-top: 1px solid var(--fill-quinary);
+}
+.leadero-root .hub-palette-group-label {
+  font-size: var(--text-3xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--fill-tertiary);
+  font-weight: var(--font-weight-bold);
+  padding: var(--space-1-5) var(--space-4) var(--space-1);
+}
+
+/* ---- 命令项 ---- */
+.leadero-root .hub-palette-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+  color: var(--fill-secondary);
+  font-size: var(--text-base);
+  transition: background var(--transition-fast);
+}
+.leadero-root .hub-palette-item:hover,
+.leadero-root .hub-palette-item.is-focused {
+  background: var(--hub-bg-hover);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-palette-item.is-focused {
+  /* 键盘焦点：左侧品牌色细条 + 提升背景 */
+  box-shadow: inset var(--hub-nav-item-active-bar) 0 0 var(--leadero-brand);
+}
+.leadero-root .hub-palette-item-icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex-shrink: 0;
+  opacity: var(--opacity-secondary);
+  stroke-width: 1.7;
+}
+.leadero-root .hub-palette-item.is-focused .hub-palette-item-icon,
+.leadero-root .hub-palette-item:hover .hub-palette-item-icon {
+  opacity: 1;
+}
+.leadero-root .hub-palette-item-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- 空结果 ---- */
+.leadero-root .hub-palette-empty {
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--fill-tertiary);
+  font-size: var(--text-sm);
+}
+
+/* ---- 底部快捷键提示栏 ---- */
+.leadero-root .hub-palette-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-4);
+  border-top: 1px solid var(--fill-quinary);
+  background: var(--hub-page-bg);
+  font-size: var(--text-3xs);
+  color: var(--fill-tertiary);
+  flex-shrink: 0;
+}
+.leadero-root .hub-palette-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--fill-quinary);
+  color: var(--fill-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-3xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* 注：顶栏搜索触发器的 ⌘K 提示样式（.hub-topbar-search-kbd）已移入
+   leadero-hub-sidenav.css 与其余顶栏样式集中管理。 */

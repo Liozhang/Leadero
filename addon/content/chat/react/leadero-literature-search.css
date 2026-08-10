@@ -1,0 +1,98 @@
+/*
+ * leadero-literature-search.css (residual after Tailwind migration)
+ * Styles for the Literature Search & Import Dashboard.
+ *
+ * Migrated to Tailwind utilities (in src/react/components/LiteratureSearch/
+ * LiteratureSearchDashboard.tsx):
+ *   .literature-search-dashboard, .lit-search-row, .lit-search-input,
+ *   .lit-advanced-toggle, .lit-advanced-filters, .lit-filter-group,
+ *   .lit-filter-row (+ .lit-filter-group flex override), .lit-source-chips,
+ *   .lit-results-header, .lit-results-count, .lit-results-actions,
+ *   .lit-import-status, .lit-results-list, .lit-result-card (+hover/selected/
+ *   imported state via conditional classes), .lit-result-main, .lit-result-checkbox
+ *   (+disabled), .lit-result-content, .lit-result-title (+expandable/hover),
+ *   .lit-expand-icon, .lit-result-authors, .lit-result-meta, .lit-result-journal,
+ *   .lit-result-year, .lit-result-citations, .lit-result-if (+strong),
+ *   .lit-result-metrics, .lit-result-category, .lit-result-doi, .lit-result-doi-link
+ *   (+hover), .lit-result-abstract, .lit-abstract-label/-text/-actions,
+ *   .lit-translate-btn (+hover), .lit-translating, .lit-translation/-text/-truncated/
+ *   -error, .lit-result-tags, .lit-result-action, .lit-result-error.
+ *   Dead/unused classes removed: .lit-toast (+animation), .lit-imported-badge,
+ *   .lit-source-chip (+:hover/.active — Chip component renders its own markup).
+ *
+ * Residual below: the .lit-tag badge system (base + JCR/CAS quartile color tiers
+ * + top/warning/pdf/oa/source variants). These form a cohesive multi-class state
+ * system (e.g. .lit-tag-jcr.lit-tag-q1) whose color cannot be cleanly expressed
+ * as a single conditional className, plus a descendant flex override for EmptyState.
+ */
+
+/* ==================== Tag / Badge System ==================== */
+
+.leadero-root .lit-tag {
+  font-size: var(--text-2xs);
+  padding: 1px var(--space-1-5);
+  border-radius: var(--radius-xs);
+  font-weight: var(--font-weight-medium);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+/* JCR/CAS 分区徽章 —— 蓝色 alpha 阶梯，Q1/一区最深 → Q4/四区最浅 */
+.leadero-root .lit-tag-jcr.lit-tag-q1,
+.leadero-root .lit-tag-cass.cass-1 {
+  background: var(--accent-blue);
+  color: var(--text-on-accent);
+}
+
+.leadero-root .lit-tag-jcr.lit-tag-q2,
+.leadero-root .lit-tag-cass.cass-2 {
+  background: var(--accent-blue-strong);
+  color: var(--accent-blue-dark);
+}
+
+.leadero-root .lit-tag-jcr.lit-tag-q3,
+.leadero-root .lit-tag-cass.cass-3 {
+  background: var(--accent-blue-medium);
+  color: var(--accent-blue-dark);
+}
+
+.leadero-root .lit-tag-jcr.lit-tag-q4,
+.leadero-root .lit-tag-cass.cass-4 {
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-dark);
+}
+
+.leadero-root .lit-tag-top {
+  /* --accent-orange(#d29922) 文字不达 WCAG AA；改用 -yellow-text(#92400e) */
+  background: var(--accent-yellow-bg);
+  color: var(--accent-yellow-text);
+}
+
+.leadero-root .lit-tag-warning {
+  background: var(--accent-red-bg);
+  color: var(--accent-red-strong);
+}
+
+.leadero-root .lit-tag-pdf {
+  background: var(--accent-green-bg);
+  color: var(--accent-green-dark);
+}
+
+.leadero-root .lit-tag-oa {
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue-dark);
+}
+
+.leadero-root .lit-tag-source {
+  background: var(--fill-quarternary);
+  color: var(--fill-secondary);
+}
+
+/* ==================== Empty States ==================== */
+
+/* EmptyState uses .leadero-empty (defined in leadero-shared.css).
+ * Dashboard is a flex column, so empty states need flex:1 to center
+ * vertically in the remaining viewport. */
+.leadero-root .literature-search-dashboard .leadero-empty {
+  flex: 1;
+}

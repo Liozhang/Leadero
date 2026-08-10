@@ -1,0 +1,791 @@
+/*
+ * leadero-usage.css
+ * Token Usage Dashboard styles.
+ * Aligned with Leadero design system: token-driven, accent-blue single-hue,
+ * surface + shadow hierarchy, --transition-fast interactions.
+ */
+
+/* ── Dashboard Layout (single-page) ── */
+.leadero-root .usage-dashboard {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  color: var(--fill-primary);
+  background: transparent;
+  overflow-y: auto; scrollbar-width: thin;
+  padding: var(--page-content-padding);
+  gap: var(--space-6);
+}
+
+/* ── Tab Content Panel (shared flex container for tab sub-views) ── */
+.leadero-root .usage-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.leadero-root .usage-content-header {
+  /* gap from parent .usage-dashboard handles spacing */
+}
+
+.leadero-root .usage-content-header h2 {
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  font-family: var(--font-display);
+  margin: 0 0 var(--space-1) 0;
+  color: var(--fill-primary);
+}
+
+.leadero-root .usage-content-header p {
+  font-size: var(--text-base);
+  color: var(--fill-secondary);
+  margin: 0;
+}
+
+/* ── Stats Cards ── */
+.leadero-root .usage-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+
+/* ── Global Range Selector (page top, outside breakdown) ── */
+.leadero-root .usage-global-range {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* ── Section Options Bar (breakdown tabs) ── */
+.leadero-root .usage-options-bar {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.leadero-root .usage-range-bar {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.leadero-root .usage-breakdown-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+/* Reuse leadero-btn system；重设计后激活态统一品牌红（与 Hub 其他视图一致） */
+.leadero-root .usage-options-bar .leadero-btn.active {
+  background: var(--leadero-brand);
+  color: var(--text-on-accent);
+}
+
+.leadero-root .usage-range-bar .leadero-btn.active {
+  background: var(--leadero-brand);
+  color: var(--text-on-accent);
+}
+
+/* ── Heatmap（卡片化：暖纸 elevated + 边框 + 阴影，浮于页面之上） ── */
+/* ── 按模型分布环形图卡片（对齐 mockup 的 donut + legend）── */
+.leadero-root .usage-model-donut-card {
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--card-radius);
+  /* padding 与相邻 heatmap-section 一致（space-5 四周），原 16/20 不对称 */
+  padding: var(--space-5);
+  box-shadow: var(--shadow-sm);
+}
+.leadero-root .usage-model-donut-title {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--fill-primary);
+  margin-bottom: var(--space-3);
+}
+.leadero-root .usage-model-donut-body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+.leadero-root .usage-model-donut-total {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--fill-primary);
+  line-height: var(--leading-tight);
+}
+.leadero-root .usage-model-donut-total-label {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+.leadero-root .usage-model-donut-legend {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+.leadero-root .usage-model-donut-legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+}
+.leadero-root .usage-model-donut-swatch {
+  width: var(--space-2-5);
+  height: var(--space-2-5);
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+.leadero-root .usage-model-donut-legend-label {
+  flex: 1;
+  color: var(--fill-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leadero-root .usage-model-donut-legend-pct {
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+}
+
+/* ── 统计卡 spark 迷你柱（对齐 mockup）── */
+.leadero-root .usage-spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 24px;
+  /* margin-top 与 stat-card 内部 gap（space-1）一致，原 space-2 是双倍间距 */
+  margin-top: var(--space-1);
+}
+.leadero-root .usage-spark-bar {
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--radius-xs);
+  opacity: 0.75;
+  /* 入场：从底部生长（原静态，stats 加载后瞬现） */
+  animation: usage-spark-grow 0.2s var(--ease-decelerate);
+  transform-origin: bottom;
+}
+@keyframes usage-spark-grow {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .usage-spark-bar { animation: none; }
+}
+
+.leadero-root .usage-heatmap-section {
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--card-radius);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-sm);
+}
+
+.leadero-root .usage-heatmap-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.leadero-root .usage-heatmap-header span {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+}
+
+.leadero-root .usage-heatmap {
+  overflow-x: auto;
+  padding: var(--space-1) 0;
+}
+
+.leadero-root .usage-heatmap-months {
+  position: relative;
+  height: 16px;
+  min-width: calc(53 * var(--heatmap-cell-size) - 2px);
+  margin-left: var(--space-8);
+  margin-bottom: var(--space-1);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .usage-heatmap-body {
+  display: flex;
+}
+
+.leadero-root .usage-heatmap-labels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  margin-right: var(--space-1-5);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  line-height: var(--heatmap-cell-size);
+}
+
+.leadero-root .usage-heatmap-labels span {
+  height: var(--heatmap-cell-size);
+}
+
+.leadero-root .usage-heatmap-grid {
+  display: grid;
+  grid-template-rows: repeat(7, var(--heatmap-cell-size));
+  grid-auto-flow: column;
+  gap: var(--space-0-5);
+}
+
+.leadero-root .usage-heatmap-cell {
+  width: var(--heatmap-cell-size);
+  height: var(--heatmap-cell-size);
+  border-radius: var(--radius-xs);
+  background: var(--fill-quinary);
+  position: relative;
+  transition: transform var(--transition-fast);
+}
+.leadero-root .usage-heatmap-cell:hover {
+  transform: scale(1.15);
+  z-index: var(--z-base);
+}
+.leadero-root .usage-heatmap-cell[data-level="1"] {
+  background: var(--usage-heatmap-color);
+  opacity: 0.25;
+}
+.leadero-root .usage-heatmap-cell[data-level="2"] {
+  background: var(--usage-heatmap-color);
+  opacity: 0.5;
+}
+.leadero-root .usage-heatmap-cell[data-level="3"] {
+  background: var(--usage-heatmap-color);
+  opacity: 0.75;
+}
+.leadero-root .usage-heatmap-cell[data-level="4"] {
+  background: var(--usage-heatmap-color);
+  opacity: 1;
+}
+
+/* Legend */
+.leadero-root .usage-heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+.leadero-root .usage-heatmap-legend-cell {
+  width: var(--heatmap-cell-size);
+  height: var(--heatmap-cell-size);
+  border-radius: var(--radius-xs);
+  display: inline-block;
+}
+
+/* Color picker */
+.leadero-root .usage-color-picker {
+  display: flex;
+  gap: var(--space-1-5);
+  align-items: center;
+}
+.leadero-root .usage-color-dot {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: border-color var(--transition-fast);
+}
+.leadero-root .usage-color-dot:hover {
+  border-color: var(--fill-tertiary);
+}
+.leadero-root .usage-color-dot.active {
+  border-color: var(--fill-primary);
+}
+
+/* ── Scroll Area (removed: sections now flat) ── */
+/* Replaced by gap on .usage-dashboard */
+
+/* ── Breakdown: Summary Bar ── */
+.leadero-root .usage-summary-bar {
+  display: flex;
+  height: 10px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--fill-quinary);
+}
+
+.leadero-root .usage-summary-segment {
+  height: 100%;
+  cursor: default;
+  transition: opacity var(--transition-fast);
+}
+
+.leadero-root .usage-summary-segment:hover {
+  opacity: 0.8;
+}
+
+/* ── Breakdown: Bar Rows ── */
+.leadero-root .usage-bar-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* ── Model detail table (model view bar→table,5 列:模型/调用/输入/输出/总量) ── */
+.leadero-root .usage-model-table {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.leadero-root .usage-model-thead,
+.leadero-root .usage-model-trow {
+  display: grid;
+  /* minmax(0,...)：允许列宽收缩到内容宽度以下，让长模型名触发 ellipsis，
+     否则首列 auto 撑开把最右侧 total 列挤出可视区（被 overflow:hidden 裁切）。 */
+  grid-template-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  align-items: center;
+}
+.leadero-root .usage-model-thead {
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-tertiary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  background: var(--fill-senary);
+  border-bottom: 1px solid var(--fill-quinary);
+}
+.leadero-root .usage-model-trow {
+  font-size: var(--text-sm);
+  border-bottom: 1px solid var(--fill-quinary);
+}
+.leadero-root .usage-model-trow:last-child {
+  border-bottom: none;
+}
+.leadero-root .usage-model-trow:hover {
+  background: var(--hub-bg-hover);
+}
+.leadero-root .usage-model-name {
+  display: flex; align-items: center; gap: var(--space-1-5);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.leadero-root .usage-model-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.leadero-root .usage-num {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  text-align: right;
+}
+.leadero-root .usage-num-strong {
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+}
+
+/* ── Month-over-month stat-sub 方向色(Usage primary card 环比) ── */
+.leadero-root .stat-sub.mom-up { color: var(--accent-green); }
+.leadero-root .stat-sub.mom-down { color: var(--accent-red); }
+.leadero-root .stat-sub.mom-flat { color: var(--fill-tertiary); }
+
+.leadero-root .usage-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast);
+}
+.leadero-root .usage-bar-row:hover {
+  background: var(--hub-bg-hover);
+}
+
+.leadero-root .usage-bar-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: var(--text-base);
+}
+
+.leadero-root .usage-bar-name {
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 70%;
+}
+
+.leadero-root .usage-bar-meta {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  white-space: nowrap;
+  margin-left: var(--space-2);
+}
+
+.leadero-root .usage-bar-track {
+  height: 8px;
+  display: flex;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  background: var(--fill-quinary);
+  max-width: 100%;
+}
+
+.leadero-root .usage-bar-segment {
+  height: 100%;
+  cursor: default;
+  transition: opacity var(--transition-fast);
+}
+
+.leadero-root .usage-bar-segment:hover {
+  opacity: 0.75;
+}
+
+/* ── Breakdown: Legend ── */
+.leadero-root .usage-bar-legend {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.leadero-root .usage-bar-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+}
+
+.leadero-root .usage-bar-legend-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+}
+
+.leadero-root .usage-bar-legend-swatch.input {
+  background: var(--usage-segment-input);
+}
+
+.leadero-root .usage-bar-legend-swatch.output {
+  background: var(--usage-segment-output);
+}
+
+.leadero-root .usage-bar-legend-swatch.cache {
+  background: var(--usage-segment-cache);
+}
+
+/* ── Breakdown: Segment colors via data-key ── */
+.leadero-root .usage-bar-segment[data-key="input"] {
+  background: var(--usage-segment-input);
+}
+.leadero-root .usage-bar-segment[data-key="output"] {
+  background: var(--usage-segment-output);
+}
+.leadero-root .usage-bar-segment[data-key="cache"] {
+  background: var(--usage-segment-cache);
+}
+.leadero-root .usage-bar-segment[data-key="reading"] {
+  background: var(--usage-reading-bar);
+}
+
+/* ── Dashboard Tab Bar ── */
+.leadero-root .usage-dashboard-tabs {
+  display: flex;
+  gap: 0;
+  justify-content: flex-start;
+}
+
+/* Tab modifier on leadero-btn — override base border/background for background style */
+.leadero-root .usage-dashboard-tab {
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  font-size: var(--text-base);
+  border: none;
+  background: transparent;
+}
+
+.leadero-root .usage-dashboard-tab.active {
+  background: var(--leadero-brand-bg);
+  color: var(--fill-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ── Empty State Compact modifier (use with .leadero-empty) ── */
+.leadero-root .usage-empty-compact {
+  min-height: 80px;
+  padding: var(--space-3) var(--space-4);
+}
+
+/* loading 占位：居中 spinner + 文案。语义独立于 EmptyState（后者是"无内容引导"，
+ * loading 是"加载中"）。与 hub-graph-loading / hub-brain-loading 风格对齐。 */
+.leadero-root .usage-loading {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--fill-tertiary);
+  font-size: var(--text-base);
+}
+
+/* ════════════════════════════════════════════
+   Profile Tab — Radar Chart + User Model
+   ════════════════════════════════════════════ */
+
+/* Radar SVG local variables — 3 vars only, rest uses global tokens */
+.leadero-root .profile-loaded {
+  --profile-radar-grid: var(--fill-quinary);
+  --profile-radar-data-fill: var(--accent-blue-ring);
+  --profile-radar-data-stroke: var(--accent-blue);
+  --profile-radar-label: var(--fill-primary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.leadero-root .profile-loaded-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+.leadero-root .profile-loaded-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
+}
+.leadero-root .profile-loaded-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* ── Grid: row1 = side-left | radar | side-right, row2 = full-width details ── */
+.leadero-root .profile-loaded-content {
+  display: grid;
+  grid-template-columns: 1fr minmax(300px, 360px) 1fr;
+  grid-template-rows: auto auto;
+  gap: var(--space-5) var(--space-6);
+  align-items: start;
+}
+.leadero-root .profile-radar-column {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.leadero-root .profile-side-left {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.leadero-root .profile-side-right {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.leadero-root .profile-details-fullwidth {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5) var(--space-6);
+}
+
+/* Side column shared */
+.leadero-root .profile-side-left .profile-section,
+.leadero-root .profile-side-right .profile-section {
+  padding: var(--space-3);
+}
+
+/* Facts list in side-right */
+.leadero-root .profile-facts-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  font-size: var(--text-base);
+  line-height: var(--leading-comfortable);
+  color: var(--fill-primary);
+  padding: var(--space-3);
+}
+.leadero-root .profile-fact-item {
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--fill-primary);
+  padding: var(--space-1-5) var(--space-2);
+  background: var(--fill-quinary);
+  border-radius: var(--radius-sm);
+  word-break: break-word;
+}
+.leadero-root .profile-fact-key {
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent-blue);
+}
+
+/* Status bar in side-left */
+.leadero-root .profile-status-block {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  line-height: var(--leading-normal);
+  padding: var(--space-2);
+}
+
+/* Full-width dimensions grid */
+.leadero-root .profile-details-fullwidth .profile-dimensions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2) var(--space-4);
+}
+.leadero-root .profile-details-fullwidth .profile-dimension {
+  margin-bottom: 0;
+}
+
+/* SVG Radar */
+.leadero-root .profile-radar-svg {
+  max-width: 340px;
+}
+
+/* Section title */
+.leadero-root .profile-section-title {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-secondary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  margin-bottom: var(--space-2-5);
+}
+
+/* Summary card — no background for flat layout */
+.leadero-root .profile-overall-text {
+  font-size: var(--text-base);
+  line-height: var(--leading-comfortable);
+  color: var(--fill-primary);
+  padding: var(--space-3);
+}
+
+/* Dimension items */
+.leadero-root .profile-dimension {
+  padding: var(--space-2) var(--space-3);
+  background: var(--fill-quinary);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-1-5);
+}
+.leadero-root .profile-dim-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-0-5);
+}
+.leadero-root .profile-dim-name {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+}
+.leadero-root .profile-dim-score-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.leadero-root .profile-dim-score {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent-blue);
+}
+.leadero-root .profile-score-bar {
+  width: 80px;
+  height: 6px;
+  background: var(--fill-quinary);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  display: inline-block;
+}
+.leadero-root .profile-score-fill {
+  height: 100%;
+  border-radius: var(--radius-xs);
+  background: var(--accent-blue);
+  transition: width var(--transition-normal);
+}
+.leadero-root .profile-dim-summary {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  line-height: var(--leading-normal);
+}
+
+/* Status bar */
+.leadero-root .profile-status-bar {
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+  margin-top: var(--space-3);
+}
+
+.leadero-root .profile-phase-label {
+  font-size: var(--text-lg);
+  color: var(--fill-secondary);
+  animation: le-profile-pulse 1.5s ease-in-out infinite;
+}
+.leadero-root .profile-phase-label-inline {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  animation: le-profile-pulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .profile-phase-label,
+  .leadero-root .profile-phase-label-inline {
+    animation: none;
+  }
+}
+
+/* Error card */
+.leadero-root .profile-error-card {
+  padding: var(--space-5);
+  background: var(--accent-red-bg);
+  border: 1px solid var(--accent-red-ring);
+  border-radius: var(--card-radius);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+/* Confirm variant: same shell as profile-error-card, left-aligned for dialog actions */
+.leadero-root .profile-error-card.profile-confirm-card {
+  text-align: left;
+  align-items: stretch;
+}
+
+/* Feedback card (success toast) */
+.leadero-root .profile-feedback-card {
+  padding: var(--space-3) var(--space-4);
+  background: var(--accent-blue-bg);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--accent-blue);
+  text-align: center;
+  transition: opacity var(--transition-normal);
+}
+.leadero-root .profile-error-text {
+  color: var(--accent-red);
+  font-size: var(--text-base);
+}

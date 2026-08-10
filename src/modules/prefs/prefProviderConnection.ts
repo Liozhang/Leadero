@@ -1,0 +1,281 @@
+import { getString } from "../../utils/locale";
+import type { AdapterType } from "../../types/provider";
+import * as CopilotAuth from "../../core/auth/CopilotAuth";
+import * as CodexAuth from "../../core/auth/CodexAuth";
+import ConfigManager from "../../utils/config/ConfigManager";
+import { showConnectionResultGeneric, NULL_WIN } from "./prefUtils";
+import {} from "./prefProviderState";
+import { getProviderAuthMode } from "./prefProviderAuth";
+import { renderUnifiedModelList } from "./prefProviderList";
+
+function alertError(message: string): never {
+  Services.prompt.alert(NULL_WIN, "Leadero", message);
+  const err = new Error(message) as Error & { _alerted: boolean };
+  err._alerted = true;
+  throw err;
+}
+
+// ==================== Connection Testing ====================
+
+export async function testProviderConnection(doc: Document) {
+  try {
+    const _adapter = (doc.getElementById("leadero-provider-adapter") as any)?.value || "openai";
+    const baseUrl = (doc.getElementById("leadero-provider-baseurl") as HTMLInputElement)?.value?.trim();
+    const apiKey = (doc.getElementById("leadero-provider-apikey") as HTMLInputElement)?.value?.trim();
+
+    // Determine provider ID from model form dropdown
+    const providerSelect = doc.getElementById("leadero-model-provider") as any;
+    const providerId = providerSelect?.value;
+    const authMode = getProviderAuthMode(providerId);
+
+    if (!baseUrl) {
+      alertError(getString("pref-provider-fields-required"));
+      return;
+    }
+
+    if (authMode === "api_key" && !apiKey) {
+      alertError(getString("prefs-apikey-required"));
+      return;
+    }
+
+    if (apiKey && /[^\x20-\x7E]/.test(apiKey)) {
+      alertError(getString("pref-apikey-non-ascii-error"));
+      return;
+    }
+
+    if (authMode === "copilot_auth") {
+      await testCopilotConnection(doc);
+      return;
+    }
+    if (authMode === "codex_auth") {
+      await testCodexConnection(doc);
+      return;
+    }
+
+    // Edit mode: use selected provider
+    if (!providerId) {
+      alertError(getString("pref-provider-select-required"));
+      return;
+    }
+
+    const provider = ConfigManager.getProvider(providerId);
+    if (!provider) {
+      alertError(getString("pref-provider-select-required"));
+      return;
+    }
+
+    const models = ConfigManager.getModelsByProvider(providerId);
+    if (models.length > 0) {
+      await testModelConnection(
+        doc, provider.adapter, provider.baseUrl, provider.apiKey, models[0].modelId,
+        "leadero-provider-test-status", "leadero-provider-test-message"
+      );
+    } else {
+      await testProviderConnectivity(doc, provider.adapter, provider.baseUrl, provider.apiKey,
+        "leadero-provider-test-status", "leadero-provider-test-message");
+    }
+
+    // Success — update testedAt
+    provider.testedAt = Date.now();
+    ConfigManager.updateProvider(provider);
+    renderUnifiedModelList(doc);
+  } catch (error: any) {
+   
+    // Outer catch: only alert, do NOT re-throw via alertError
+    // (alertError already alerted if it was the source of the throw)
+    if (!error?._alerted) {
+      Services.prompt.alert(NULL_WIN, "Leadero",
+        `${getString("pref-test-connection-error")} ${error?.message || String(error)}`);
+    }
+  }
+}
+
+/**
+ * Test basic connectivity (API key + base URL) without a specific model.
+ * Lists available models or verifies auth.
+ */
+export async function testProviderConnectivity(
+  doc: Document,
+  adapter: AdapterType,
+  baseUrl: string,
+  apiKey: string,
+  statusElId: string,
+  messageElId: string,
+): Promise<boolean> {
+  const statusEl = doc.getElementById(statusElId) as HTMLElement;
+  const messageEl = doc.getElementById(messageElId) as HTMLElement;
+
+  if (statusEl) { statusEl.textContent = "\u23f3"; statusEl.className = "connection-status testing"; }
+  if (messageEl) { messageEl.textContent = getString("pref-test-connection-testing"); messageEl.className = "connection-message"; }
+
+  try {
+    let url: string;
+    const headers: Record<string, string> = {};
+    let method: "GET" | "POST" = "GET";
+    let body: string | undefined;
+
+    if (adapter === "anthropic") {
+      // Anthropic has no /v1/models endpoint — use minimal /v1/messages request
+      url = `${baseUrl}/v1/messages`;
+      headers["x-api-key"] = apiKey;
+      headers["anthropic-version"] = "2023-06-01";
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 1, messages: [{ role: "user", content: "hi" }] });
+      method = "POST";
+    } else if (adapter === "google") {
+      url = `${baseUrl}/v1beta/models?key=${apiKey}`;
+    } else {
+      // OpenAI compatible -- list models endpoint
+      url = `${baseUrl}/models`;
+      headers["Authorization"] = `Bearer ${apiKey}`;
+    }
+
+    const response = await Zotero.HTTP.request(
+      method,
+      url,
+      {
+        headers,
+        ...(body ? { body } : {}),
+        responseType: "json",
+        timeout: 15000,
+      }
+    );
+
+    if (response.status >= 400) {
+      const errorData = response.response as any;
+      let errorMsg = `HTTP ${response.status}`;
+      if (errorData?.error?.message) {
+        errorMsg = errorData.error.message;
+      } else if (errorData?.error?.type) {
+        errorMsg = `${errorData.error.type}: ${errorData.error.message || ""}`;
+      }
+      throw new Error(errorMsg);
+    }
+
+    showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
+    return true;
+
+  } catch (error: any) {
+   
+    const errorMsg = error?.message || String(error);
+    throw new Error(errorMsg, { cause: error });
+  }
+}
+
+/**
+ * Test Copilot connection by fetching JWT.
+ */
+export async function testCopilotConnection(doc: Document) {
+  const statusElId = "leadero-provider-test-status";
+  const messageElId = "leadero-provider-test-message";
+  const statusEl = doc.getElementById(statusElId) as HTMLElement;
+  const messageEl = doc.getElementById(messageElId) as HTMLElement;
+
+  if (statusEl) { statusEl.textContent = "\u23f3"; statusEl.className = "connection-status testing"; }
+  if (messageEl) { messageEl.textContent = getString("pref-test-connection-testing"); messageEl.className = "connection-message"; }
+
+  await CopilotAuth.getValidJwt();
+  showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
+  return true;
+}
+
+/**
+ * Test Codex connection by reading auth.json.
+ */
+export async function testCodexConnection(doc: Document) {
+  const statusElId = "leadero-provider-test-status";
+  const messageElId = "leadero-provider-test-message";
+  const statusEl = doc.getElementById(statusElId) as HTMLElement;
+  const messageEl = doc.getElementById(messageElId) as HTMLElement;
+
+  if (statusEl) { statusEl.textContent = "\u23f3"; statusEl.className = "connection-status testing"; }
+  if (messageEl) { messageEl.textContent = getString("pref-test-connection-testing"); messageEl.className = "connection-message"; }
+
+  await CodexAuth.getValidAccessToken();
+  showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
+  return true;
+}
+
+/**
+ * Test model connection by adapter type.
+ * Returns true on success, false on failure.
+ */
+export async function testModelConnection(
+  doc: Document,
+  adapter: AdapterType,
+  baseUrl: string,
+  apiKey: string,
+  modelId: string,
+  statusElId: string,
+  messageElId: string,
+): Promise<boolean> {
+  const statusEl = doc.getElementById(statusElId) as HTMLElement;
+  const messageEl = doc.getElementById(messageElId) as HTMLElement;
+
+  if (statusEl) { statusEl.textContent = "\u23f3"; statusEl.className = "connection-status testing"; }
+  if (messageEl) { messageEl.textContent = getString("pref-test-connection-testing"); messageEl.className = "connection-message"; }
+
+  try {
+    let url: string;
+    let headers: Record<string, string> = { "Content-Type": "application/json" };
+    let body: any;
+
+    if (adapter === "anthropic") {
+      url = `${baseUrl}/v1/messages`;
+      headers["x-api-key"] = apiKey;
+      headers["anthropic-version"] = "2023-06-01";
+      body = {
+        model: modelId,
+        max_tokens: 10,
+        messages: [{ role: "user", content: "Hi" }],
+      };
+    } else if (adapter === "google") {
+      url = `${baseUrl}/v1beta/models/${modelId}:generateContent?key=${apiKey}`;
+      headers = {};
+      body = {
+        contents: [{ parts: [{ text: "Hi" }] }],
+      };
+    } else {
+      // OpenAI compatible — always test /chat/completions for connectivity
+      url = `${baseUrl}/chat/completions`;
+      headers["Authorization"] = `Bearer ${apiKey}`;
+      body = {
+        model: modelId,
+        messages: [{ role: "user", content: "Hi" }],
+        max_tokens: 10,
+      };
+    }
+
+    const response = await Zotero.HTTP.request(
+      "POST",
+      url,
+      {
+        headers,
+        body: JSON.stringify(body),
+        responseType: "json",
+        timeout: 30000,
+      }
+    );
+
+    if (response.status >= 400) {
+      const errorData = response.response as any;
+      let errorMsg = `HTTP ${response.status}`;
+      if (errorData?.error?.message) {
+        errorMsg = errorData.error.message;
+      } else if (typeof errorData === "string") {
+        try {
+          const parsed = JSON.parse(errorData);
+          errorMsg = parsed.error?.message || errorData;
+        } catch {
+          errorMsg = errorData;
+        }
+      }
+      throw new Error(errorMsg);
+    }
+
+    showConnectionResultGeneric(doc, statusElId, messageElId, true, getString("pref-test-connection-success"));
+    return true;
+  } catch (__e: any) {
+    return false;
+  }
+}

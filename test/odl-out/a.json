@@ -1,0 +1,101 @@
+{
+  "file name" : "a.pdf",
+  "number of pages" : 1,
+  "author" : "",
+  "title" : "Reliable NGS genotyping of MHC class I and II genes requires template-specific optimization of pipeline settings",
+  "creation date" : "D:20230605110545+00'00",
+  "modification date" : "D:20260627053640-07'00'",
+  "kids" : [ {
+    "type" : "paragraph",
+    "pdfua_tag" : "P",
+    "id" : 1,
+    "page number" : 1,
+    "bounding box" : [ 25.619, 77.102, 31.074, 682.725 ],
+    "font" : "CMR10",
+    "font size" : 5.455,
+    "text color" : "[0.7]",
+    "content" : "Posted on 5 Jun 2023 — The copyright holder is the author/funder. All rights reserved. No reuse without permission. — https://doi.org/10.22541/au.168596314.41349658/v1 — This a preprint and has not been peer reviewed. Data may be preliminary."
+  }, {
+    "type" : "heading",
+    "pdfua_tag" : "H1",
+    "id" : 2,
+    "level" : "Doctitle",
+    "page number" : 1,
+    "bounding box" : [ 72.0, 641.972, 503.652, 681.088 ],
+    "heading level" : 1,
+    "font" : "CMR17",
+    "font size" : 17.215,
+    "text color" : "[0.0]",
+    "content" : "Reliable NGS genotyping of MHC class I and II genes requires template-speciﬁc optimization of pipeline settings"
+  }, {
+    "type" : "paragraph",
+    "pdfua_tag" : "P",
+    "id" : 3,
+    "page number" : 1,
+    "bounding box" : [ 72.0, 614.384, 501.616, 627.701 ],
+    "font" : "CMR12",
+    "font size" : 11.955,
+    "text color" : "[0.0]",
+    "content" : "Artemis Efstratiou1, Arnaud Gaigher1, Sven Ku¨nzel2, Ana Teles1, and Tobias Lenz1"
+  }, {
+    "type" : "paragraph",
+    "pdfua_tag" : "P",
+    "id" : 4,
+    "page number" : 1,
+    "bounding box" : [ 72.0, 576.526, 526.774, 603.791 ],
+    "font" : "CMR12",
+    "font size" : 11.955,
+    "text color" : "[0.0]",
+    "content" : "1University of Hamburg Faculty of Mathematics Computer Science and Natural Sciences 2Max Planck Institute for Evolutionary Biology"
+  }, {
+    "type" : "paragraph",
+    "pdfua_tag" : "P",
+    "id" : 5,
+    "page number" : 1,
+    "bounding box" : [ 72.0, 548.63, 136.549, 560.597 ],
+    "font" : "CMR12",
+    "font size" : 11.955,
+    "text color" : "[0.0]",
+    "content" : "June 5, 2023"
+  }, {
+    "type" : "paragraph",
+    "pdfua_tag" : "P",
+    "id" : 6,
+    "page number" : 1,
+    "bounding box" : [ 72.0, 516.264, 115.835, 526.227 ],
+    "font" : "CMBX10",
+    "font size" : 9.963,
+    "text color" : "[0.0]",
+    "content" : "Abstract"
+  }, {
+    "type" : "paragraph",
+    "pdfua_tag" : "P",
+    "id" : 7,
+    "page number" : 1,
+    "bounding box" : [ 72.0, 319.501, 540.003, 506.8 ],
+    "font" : "CMR8",
+    "font size" : 7.97,
+    "text color" : "[0.0]",
+    "content" : "Using high-throughput sequencing for precise genotyping of multi-locus gene families, such as the Major Histocompatibility Complex (MHC), remains challenging, due to the complexity of the data and diﬃculties in distinguishing genuine from erroneous variants. Several dedicated genotyping pipelines for data from high-throughput sequencing, such as next-generation sequencing (NGS), have been developed to tackle the ensuing risk of artiﬁcially inﬂated diversity. Here, we thoroughly assess three such multi-locus genotyping pipelines for NGS data, using MHC class IIβ datasets of three-spined stickleback gDNA, cDNA, and “artiﬁcial” plasmid samples with known allelic diversity. We show that genotyping of gDNA and plasmid samples at optimal pipeline parameters was highly accurate and reproducible across methods. However, for cDNA data, the same conﬁguration yielded decreased overall genotyping precision and consistency between pipelines. Further adjustments of key clustering parameters were required tο account for higher error rates and larger variation in sequencing depth per allele, highlighting the importance of template-speciﬁc pipeline optimization for reliable genotyping of multi-locus gene families. Through accurate paired gDNA-cDNA genotyping and MHC-II haplotype inference, we show that MHC-II allele-speciﬁc expression levels correlate negatively with allele number across haplotypes. Lastly, sibship-assisted cDNA genotyping of MHC-I revealed novel variants and haplotype-based allelic segregation with a higher-than-previously-reported individual allelic diversity for MHC-I in sticklebacks. In conclusion, we here provide novel genotyping protocols for MHC-I and -II genes of the three-spined stickleback, but also evaluate the performance of popular NGS-genotyping pipelines and highlight the need for template-speciﬁc optimization for reliable multi-locus genotyping."
+  }, {
+    "type" : "paragraph",
+    "pdfua_tag" : "P",
+    "id" : 8,
+    "page number" : 1,
+    "bounding box" : [ 72.0, 247.442, 539.504, 299.078 ],
+    "font" : "CMTT10",
+    "font size" : 9.963,
+    "text color" : "[0.0, 0.0, 1.0]",
+    "content" : "Hosted ﬁle Manuscript.docx available at https://authorea.com/users/625506/articles/647480-reliablengs-genotyping-of-mhc-class-i-and-ii-genes-requires-template-specific-optimization-ofpipeline-settings"
+  }, {
+    "type" : "paragraph",
+    "pdfua_tag" : "P",
+    "id" : 9,
+    "page number" : 1,
+    "bounding box" : [ 303.509, 69.509, 308.49, 79.472 ],
+    "font" : "CMR10",
+    "font size" : 9.963,
+    "text color" : "[0.0]",
+    "content" : "1"
+  } ]
+}

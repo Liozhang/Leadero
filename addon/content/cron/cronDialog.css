@@ -1,0 +1,264 @@
+/**
+ * Cron Dialog — Component Styles
+ *
+ * Design tokens are loaded from leadero-tokens.css via the .leadero-root scope.
+ * Shared component styles (buttons, form controls) come from leadero-shared.css.
+ * This file defines only dialog-specific layout, structure, and overrides.
+ */
+
+/* ==================== Token Layer ==================== */
+/* Design tokens are inherited from leadero-tokens.css via .leadero-root scope.
+   This file defines only dialog-specific overrides. */
+#leadero-cron-root {
+  /* Dialog needs larger base font for readability (override canonical 13px → 15px).
+     Renamed from --text-base to avoid clash with canonical token (13px); dialog-scoped variant only. */
+  --text-base-dialog: 15px;
+}
+
+/* ==================== Base ==================== */
+#leadero-cron-root {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
+  background: var(--material-sidepane);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ==================== XUL Adaptation (spec R2) ====================
+   XUL <html:button>/<html:input>/<html:select>/<html:textarea> 继承 Zotero 全局
+   widget 外观（button: -moz-appearance: button → 渐变边框 + 28px 高度；input/select:
+   原生 widget），覆盖 shared 的 variant/form 样式。shared.css 设计于 React iframe
+   的 HTML 元素（无 -moz-appearance 问题，chat 窗口正常），在 XUL window 需重置
+   appearance 才能生效。preferences.css 的 .modal-close/.pref-about-link 已用此模式。
+   Scoped 到 #leadero-cron-root，仅影响 cron window（不污染 shared 主体）。 */
+#leadero-cron-root button,
+#leadero-cron-root input,
+#leadero-cron-root select,
+#leadero-cron-root textarea {
+  -moz-appearance: none;
+  appearance: none;
+}
+
+/* ==================== Header ==================== */
+.leadero-cron-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--fill-quarternary);
+  flex-shrink: 0;
+}
+
+.leadero-cron-header-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--fill-primary);
+}
+
+.leadero-cron-header-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* ==================== Body ==================== */
+.leadero-cron-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-5);
+}
+
+/* ==================== Empty State ==================== */
+.leadero-cron-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--fill-secondary);
+  text-align: center;
+  opacity: var(--opacity-secondary);
+}
+
+.leadero-cron-empty-title {
+  font-size: var(--text-base-dialog);
+  margin: 0 0 var(--space-2);
+}
+
+.leadero-cron-empty-desc {
+  font-size: var(--text-xs);
+  margin: 0;
+}
+
+/* ==================== Job List ==================== */
+.leadero-cron-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+}
+
+/* ==================== Job Card ==================== */
+.leadero-cron-job-card {
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-3);
+  background: var(--fill-quinary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  transition: background 0.12s ease;
+}
+
+.leadero-cron-job-card:hover {
+  background: var(--fill-quarternary);
+}
+
+/* Card top row */
+.leadero-cron-job-card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.leadero-cron-job-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.leadero-cron-job-dot--enabled {
+  background: var(--accent-green);
+}
+
+.leadero-cron-job-dot--disabled {
+  background: var(--fill-secondary);
+}
+
+.leadero-cron-job-name {
+  font-size: var(--text-base-dialog);
+  font-weight: 600;
+  color: var(--fill-primary);
+  flex: 1;
+}
+
+/* Card info row */
+.leadero-cron-job-card-info {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.leadero-cron-job-status--ok {
+  color: var(--accent-green);
+}
+
+.leadero-cron-job-status--error {
+  color: var(--accent-red);
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Card actions row */
+.leadero-cron-card-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+/* ==================== Form ==================== */
+.leadero-cron-form {
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  margin-top: var(--space-2);
+  background: var(--fill-quinary);
+}
+
+.leadero-cron-form-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-base-dialog);
+  font-weight: 600;
+  color: var(--fill-primary);
+}
+
+.leadero-cron-form-group {
+  margin-bottom: var(--space-2-5);
+}
+
+/* Form controls (input/select/textarea) use shared .leadero-form-* classes.
+   Below are cron-specific width/font overrides for compact schedule rows.
+   Note: scoped under #leadero-cron-root (specificity 1,1,0) to override shared
+   .leadero-root .leadero-form-* (specificity 0,2,0) width:100% / font-family. */
+#leadero-cron-root .leadero-cron-select {
+  width: auto;
+}
+
+#leadero-cron-root .leadero-cron-time-input {
+  width: 120px;
+}
+
+#leadero-cron-root .leadero-cron-number-input {
+  width: 80px;
+}
+
+/* Mono font for cron expression input (shared form-input uses font-sans) */
+#leadero-cron-root .leadero-cron-mono {
+  font-family: var(--font-mono);
+}
+
+/* ==================== Schedule Type Radio Group ==================== */
+.leadero-cron-schedule-types {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-1-5);
+}
+
+.leadero-cron-schedule-types label {
+  font-size: var(--text-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+}
+
+/* Schedule value rows */
+.leadero-cron-schedule-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.leadero-cron-schedule-value span {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+}
+
+/* ==================== Form Actions ==================== */
+.leadero-cron-form-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.leadero-cron-form-test {
+  margin-left: auto;
+}
+
+.leadero-cron-form-feedback {
+  font-size: var(--text-xs);
+  margin-left: var(--space-2);
+}
+
+.leadero-cron-form-feedback--success {
+  color: var(--accent-green);
+}
+
+.leadero-cron-form-feedback--error {
+  color: var(--accent-red);
+}

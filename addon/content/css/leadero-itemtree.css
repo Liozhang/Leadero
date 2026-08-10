@@ -1,0 +1,96 @@
+/**
+ * Leadero Item Tree Column Styles
+ *
+ * These styles apply to cells in the Zotero main window item tree (XUL document),
+ * NOT inside the React iframe. Do NOT use .leadero-root prefix.
+ *
+ * Quartile/warning colors are Leadero-specific semantic colors with no Zotero
+ * token equivalent. Dark mode values are direct overrides following the same
+ * pattern as preferences.css --pref-danger-color.
+ */
+
+:root {
+  /* ── Quartile semantic colors (light) ── */
+  --quartile-jcr-q1: #2e7d32;
+  --quartile-jcr-q2: #1565c0;
+  --quartile-jcr-q3: #e65100;
+  --quartile-jcr-q4: #c62828;
+  --quartile-cass-1: #c0392b;
+  --quartile-cass-2: #e67e22;
+  --quartile-cass-3: #27ae60;
+  --quartile-cass-4: #7f8c8d;
+  --quartile-cass-top: #f39c12;
+}
+
+/* ── JCR Quartile Colors ── */
+.leadero-quartile-cell[data-quartile="Q1"] {
+  color: var(--quartile-jcr-q1);
+  font-weight: 600;
+}
+.leadero-quartile-cell[data-quartile="Q2"] {
+  color: var(--quartile-jcr-q2);
+}
+.leadero-quartile-cell[data-quartile="Q3"] {
+  color: var(--quartile-jcr-q3);
+}
+.leadero-quartile-cell[data-quartile="Q4"] {
+  color: var(--quartile-jcr-q4);
+}
+
+/* ── CASS Quartile Colors ── */
+.leadero-cass-cell[data-cass-quartile="1"] {
+  color: var(--quartile-cass-1);
+  font-weight: 600;
+}
+.leadero-cass-cell[data-cass-quartile="2"] {
+  color: var(--quartile-cass-2);
+}
+.leadero-cass-cell[data-cass-quartile="3"] {
+  color: var(--quartile-cass-3);
+}
+.leadero-cass-cell[data-cass-quartile="4"] {
+  color: var(--quartile-cass-4);
+}
+.leadero-cass-top::after {
+  content: "T";
+  font-size: 9px;
+  color: var(--quartile-cass-top);
+  margin-left: 2px;
+  vertical-align: super;
+}
+
+/* ── Warning Marker ── */
+.leadero-has-warning {
+  color: var(--accent-red);
+  font-weight: 700;
+}
+
+/* ── JIF Cell ── */
+.leadero-jif-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Citations Cell ── */
+.leadero-citations-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Dark Mode ── */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --quartile-jcr-q1: #66bb6a;
+    --quartile-jcr-q2: #42a5f5;
+    --quartile-jcr-q3: #ffa726;
+    --quartile-jcr-q4: #ef5350;
+    --quartile-cass-1: #ef5350;
+    --quartile-cass-2: #ffa726;
+    --quartile-cass-3: #66bb6a;
+    --quartile-cass-4: #b0bec5;
+    --quartile-cass-top: #ffb74d;
+  }
+  .leadero-has-warning {
+    color: var(--accent-red);
+  }
+}

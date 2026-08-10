@@ -1,0 +1,103 @@
+/**
+ * Chat atoms — Jotai state for React UI.
+ *
+ * These atoms are used by both the independent chat window and the sidebar.
+ * Shared via Zotero.__leaderoJotaiStore for cross-window consistency.
+ */
+
+import { atom } from 'jotai';
+import type { ChatMessage, ProgressStep } from '../../types/chat';
+
+/** Current session messages */
+export const messagesAtom = atom<ChatMessage[]>([]);
+
+/** Active session ID */
+export const activeSessionIdAtom = atom<string>('');
+
+/** Active soul ID */
+export const activeSoulIdAtom = atom<string>('default');
+
+/** Input box text */
+export const inputTextAtom = atom<string>('');
+
+// Expose on window for cross-bundle access (native ReaderIntegration → Jotai).
+// The atom reference is a stable JS object; store.set(atom, value) works across bundles.
+if (typeof window !== 'undefined') {
+  (window as any).__leaderoInputTextAtom = inputTextAtom;
+}
+
+/** Whether agent is currently executing */
+export const isExecutingAtom = atom<boolean>(false);
+
+/** Live progress steps during agent execution */
+export { type ProgressStep } from '../../types/chat';
+export const progressStepsAtom = atom<ProgressStep[]>([]);
+
+/** Message ID currently showing raw source (markdown) */
+export const showSourceMessageIdAtom = atom<string | null>(null);
+
+/** Toast notifications queue */
+export interface ToastEntry {
+  id: string;
+  message: string;
+  severity: 'info' | 'success' | 'warning' | 'error';
+  duration?: number;
+  action?: { label: string; onClick: () => void };
+}
+export const toastsAtom = atom<ToastEntry[]>([]);
+
+/** Write-only: add a toast */
+export const addToastAtom = atom(
+  null,
+  (get, set, toast: Omit<ToastEntry, 'id'>) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    set(toastsAtom, [...get(toastsAtom), { ...toast, id }]);
+  },
+);
+
+/** Write-only: remove a toast by ID */
+export const removeToastAtom = atom(null, (get, set, id: string) => {
+  set(toastsAtom, get(toastsAtom).filter((t) => t.id !== id));
+});
+
+/** Auto-synced Zotero item selections from the main thread */
+export interface ZoteroSelectionItem {
+  id: number;
+  title: string;
+  itemType: string;
+}
+export const zoteroSelectionAtom = atom<ZoteroSelectionItem[]>([]);
+
+/** Auto-synced Zotero collection context from the main thread */
+export interface ZoteroCollectionContext {
+  id: number;
+  name: string;
+  itemCount: number;
+}
+export const zoteroCollectionAtom = atom<ZoteroCollectionContext | null>(null);
+
+/** Pending assistant message — bridges the gap between execution_end clearing UI state
+ *  and reloadMessages fetching the final message. Prevents content flash. */
+export const pendingAssistantAtom = atom<{
+  content: string;
+  timeline: ProgressStep[];
+  sessionId: string;
+} | null>(null);
+
+/** Streaming content (growing text, cleared when execution ends) */
+export const streamingContentAtom = atom<string>('');
+
+/** Whether streaming output is active */
+export const isStreamingAtom = atom<boolean>(false);
+
+/** Number of visible message runs in the chat thread (pagination) */
+export const visibleMessageCountAtom = atom(50);
+
+/** Whether the first-use slash command hint has been shown (persisted in localStorage) */
+function safeReadLS(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+export const hasSeenSlashHintAtom = atom<boolean>(
+  safeReadLS('leadero-slash-hint-seen') === '1',
+);
+

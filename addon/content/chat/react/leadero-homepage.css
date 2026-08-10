@@ -1,0 +1,302 @@
+/*
+ * leadero-homepage.css
+ * Welcome screen: greeting, tagline, quick action cards, recent chats, header component.
+ */
+
+/* ==================== Header ==================== */
+.leadero-root .leadero-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  flex-shrink: 0;
+  background-color: transparent;
+}
+/* Standalone window: unified with sidebar — no card-on-gray */
+
+.leadero-root .leadero-header-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+  row-gap: var(--space-3);
+  align-items: center;
+}
+
+.leadero-root .leadero-header-right {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: var(--space-4);
+  row-gap: var(--space-3);
+  align-items: center;
+}
+
+.leadero-root .leadero-header-divider {
+  width: 1px;
+  height: 1rem;
+  background-color: var(--fill-quinary);
+  align-self: center;
+}
+
+.leadero-root .header-btn {
+  padding: var(--space-1) var(--space-2);
+}
+.leadero-root .header-btn-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Narrow window: collapse header button labels to icons-only. Buttons retain
+   their title attributes for tooltip access, so no functionality is lost. */
+@media (max-width: 640px) {
+  .leadero-root .header-btn-label {
+    display: none;
+  }
+  .leadero-root .leadero-header-left,
+  .leadero-root .leadero-header-right {
+    column-gap: var(--space-1);
+  }
+}
+
+/* ==================== HomePage (vertically centered with spacers) ==================== */
+.leadero-root .leadero-homepage {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background-color: transparent;
+}
+/* Standalone window: unified with sidebar — no card-on-gray */
+
+/* Scrollable area */
+.leadero-root .leadero-homepage-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-3);
+  gap: var(--space-3);
+}
+
+/* Flex spacers for vertical centering */
+.leadero-root .leadero-homepage-spacer {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Loading state spacer — mirrors .leadero-homepage-spacer but kept separate so
+   HomePage layout changes don't accidentally affect ChatPane's loading screen. */
+.leadero-root .leadero-chat-loading-spacer {
+  flex: 1;
+  min-height: 0;
+}
+
+/* No-model banner — lightweight inline notice shown when no chat model is configured */
+.leadero-root .leadero-no-model-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--fill-quinary);
+  border: 1px solid var(--fill-quarternary);
+  border-radius: var(--radius-md);
+}
+
+.leadero-root .leadero-no-model-banner-text {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  line-height: var(--leading-tight);
+}
+
+/* Fixed footer */
+.leadero-root .leadero-homepage-footer {
+  flex-shrink: 0;
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.leadero-root .leadero-greeting {
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  font-family: var(--font-display);
+  text-align: center;
+  padding: var(--space-2);
+  color: var(--leadero-brand);
+}
+
+/* Tagline below globe */
+.leadero-root .leadero-tagline {
+  text-align: center;
+  padding: var(--space-1) 0 var(--space-3);
+}
+.leadero-root .leadero-tagline-text {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-secondary);
+  letter-spacing: var(--tracking-wide);
+}
+
+/* Quick Action Cards */
+.leadero-root .leadero-action-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+  max-width: 30rem;
+  margin: 0 auto;
+}
+
+.leadero-root .leadero-action-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-3);
+  background-color: var(--fill-senary);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.leadero-root .leadero-action-card:hover {
+  background-color: var(--fill-quinary);
+  color: var(--fill-primary);
+}
+.leadero-root .leadero-action-card:active {
+  background-color: var(--fill-quarternary);
+}
+
+/* Divider between action cards and command palette trigger */
+.leadero-root .leadero-action-cards + .leadero-homepage-commands {
+  position: relative;
+  margin-top: var(--space-1);
+  padding-top: var(--space-3);
+}
+.leadero-root .leadero-action-cards + .leadero-homepage-commands::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2rem;
+  height: 1px;
+  background: var(--fill-quinary);
+}
+
+/* Command palette trigger — secondary, less prominent than action cards */
+.leadero-root .leadero-homepage-commands {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--fill-quinary);
+  color: var(--fill-tertiary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  margin: 0 auto;
+}
+.leadero-root .leadero-homepage-commands:hover {
+  background-color: var(--fill-quinary);
+  color: var(--fill-secondary);
+  border-color: var(--fill-quarternary);
+}
+.leadero-root .leadero-homepage-commands:active {
+  background-color: var(--fill-quarternary);
+}
+.leadero-root .leadero-homepage-commands kbd {
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--fill-quinary);
+  border: 1px solid var(--fill-quarternary);
+  color: var(--fill-secondary);
+  line-height: 1.4;
+}
+
+/* Reader 模式有 4 个 pill（普通模式 3 个），窄屏时 30rem 宽度内易出现"3+1"
+   不对称换行。≤480px 改 2 列 grid，让 4 个 pill 均匀分两行。 */
+@media (max-width: 480px) {
+  .leadero-root .leadero-action-cards.is-reader {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Recent Chats */
+.leadero-root .leadero-recent-chats {
+  padding-top: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.leadero-root .leadero-recent-chats-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-1-5);
+}
+
+.leadero-root .leadero-recent-chats-label {
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-tertiary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.leadero-root .leadero-recent-chats-view-all {
+  font-size: var(--text-2xs);
+  color: var(--accent-blue);
+  cursor: pointer;
+  font-weight: var(--font-weight-medium);
+}
+
+.leadero-root .leadero-recent-chats-view-all:hover {
+  opacity: 0.7;
+}
+
+.leadero-root .leadero-recent-chats-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1-5) var(--space-1);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.leadero-root .leadero-recent-chats-item:hover {
+  background-color: var(--fill-quinary);
+}
+.leadero-root .leadero-recent-chats-item:active {
+  background-color: var(--fill-senary);
+}
+
+.leadero-root .leadero-recent-chats-item-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+}
+
+.leadero-root .leadero-recent-chats-item-time {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  flex-shrink: 0;
+  margin-left: var(--space-2);
+}
+

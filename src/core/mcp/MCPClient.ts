@@ -1,0 +1,455 @@
+/**
+ * MCP (Model Context Protocol) Client
+ *
+ * Connects to external MCP servers to use their tools, resources, and prompts.
+ * This allows Leadero to extend its capabilities by connecting to external services.
+ *
+ * MCP Specification: https://spec.modelcontextprotocol.io/
+ */
+
+import { getPrefDynamic } from "../../utils/prefs";
+import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
+
+interface MCPClientConfig {
+  id: string;
+  name: string;
+  transport: "sse" | "http" | "relay";
+  url?: string; // For sse/http transports (external server endpoint)
+  enabled: boolean;
+}
+
+export interface MCPToolDefinition {
+  name: string;
+  description?: string;
+  inputSchema?: any;
+}
+
+interface MCPResource {
+  uri: string;
+  name: string;
+  description?: string;
+  mimeType?: string;
+}
+
+interface MCPPrompt {
+  name: string;
+  description?: string;
+  arguments?: Array<{
+    name: string;
+    description?: string;
+    required?: boolean;
+  }>;
+}
+
+export interface MCPToolCallResult {
+  content: Array<{
+    type: "text" | "image" | "resource";
+    text?: string;
+    data?: string;
+    mimeType?: string;
+  }>;
+  isError?: boolean;
+}
+
+class MCPClient {
+  private connections: Map<string, any> = new Map();
+  private tools: Map<string, MCPToolDefinition[]> = new Map();
+  private resources: Map<string, MCPResource[]> = new Map();
+  private prompts: Map<string, MCPPrompt[]> = new Map();
+  private initialized = false;
+
+  async initialize(): Promise<void> {
+    if (this.initialized) return;
+
+    // Load configured MCP servers from preferences
+    const servers = this.loadServerConfigs();
+
+    for (const server of servers) {
+      if (server.enabled) {
+        try {
+          await this.connectToServer(server);
+        } catch (e) {
+          Zotero.debug("[Leadero] MCP server connection error: " + e);
+        }
+      }
+    }
+
+    this.initialized = true;
+  }
+
+  /**
+   * Load configured MCP servers from the `mcp.client.servers` pref.
+   * Format: JSON array of { id, name, transport, url?, enabled }.
+   * Leadero only CONNECTS to external, already-running MCP servers (sse/http,
+   * or via a relay); it does not deploy or launch local stdio servers.
+   */
+  private loadServerConfigs(): MCPClientConfig[] {
+    const raw = getPrefDynamic("mcp.client.servers") as string || "";
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (s: any): s is MCPClientConfig =>
+          s && typeof s.id === "string" && typeof s.transport === "string",
+      );
+    } catch (e) {
+      Zotero.debug("[Leadero] MCP servers parse error: " + e);
+      return [];
+    }
+  }
+
+  async connectToServer(config: MCPClientConfig): Promise<void> {
+    // Leadero connects to EXTERNAL, already-running MCP servers. It does not
+    // launch local stdio server processes (that is deployment, out of scope).
+    switch (config.transport) {
+      case "sse":
+        await this.connectSSE(config);
+        break;
+      case "http":
+        await this.connectHTTP(config);
+        break;
+      case "relay":
+        await this.connectViaRelay(config);
+        break;
+      default:
+        throw new Error(
+          `Unsupported transport: ${config.transport}. Use sse/http to connect an external server, or relay to reach one via a relay.`,
+        );
+    }
+
+    await this.initializeConnection(config.id);
+
+    // Load tools, resources, and prompts
+    await this.loadServerCapabilities(config.id);
+  }
+
+  private async connectSSE(config: MCPClientConfig): Promise<void> {
+    if (!config.url) {
+      throw new Error(`SSE transport requires URL for ${config.name}`);
+    }
+
+    const _response = await Zotero.HTTP.request("GET", config.url, {
+      responseType: "text",
+      headers: {
+        Accept: "text/event-stream",
+        ...LEADERO_HTTP_HEADERS,
+      },
+    });
+
+    this.connections.set(config.id, {
+      type: "sse",
+      url: config.url,
+      config,
+    });
+  }
+
+  private async connectHTTP(config: MCPClientConfig): Promise<void> {
+    if (!config.url) {
+      throw new Error(`HTTP transport requires URL for ${config.name}`);
+    }
+
+    this.connections.set(config.id, {
+      type: "http",
+      url: config.url,
+      config,
+    });
+
+  }
+
+  /**
+   * Connect to an MCP server reached via a relay. Leadero only registers its
+   * intent to talk to an already-deployed server (by id); it never sends
+   * command/args/env, so it neither deploys nor configures the server itself.
+   */
+  private async connectViaRelay(config: MCPClientConfig): Promise<void> {
+    const relayUrl = getPrefDynamic("mcp.client.relayUrl") as string;
+    if (!relayUrl) {
+      throw new Error(
+        `Cannot reach ${config.name} via relay: mcp.client.relayUrl is not configured`,
+      );
+    }
+
+    await Zotero.HTTP.request("POST", `${relayUrl}/register`, {
+      body: JSON.stringify({ serverId: config.id, name: config.name }),
+      headers: {
+        "Content-Type": "application/json",
+        ...LEADERO_HTTP_HEADERS,
+      },
+    });
+
+    this.connections.set(config.id, {
+      type: "relay",
+      relayUrl,
+      config,
+    });
+  }
+
+  private async initializeConnection(serverId: string): Promise<void> {
+    const connection = this.connections.get(serverId);
+    if (!connection) return;
+
+    const initRequest = {
+      jsonrpc: "2.0",
+      id: this.getNextId(),
+      method: "initialize",
+      params: {
+        protocolVersion: "2024-11-05",
+        capabilities: {
+          roots: {
+            listChanged: true,
+          },
+          sampling: {},
+        },
+        clientInfo: {
+          name: "leadero",
+          version: LEADERO_HTTP_HEADERS["X-Leadero-Version"],
+        },
+      },
+    };
+
+    await this.sendRequest(serverId, initRequest);
+
+    const initializedNotification = {
+      jsonrpc: "2.0",
+      method: "notifications/initialized",
+    };
+
+    await this.sendRequest(serverId, initializedNotification);
+  }
+
+  private async loadServerCapabilities(serverId: string): Promise<void> {
+    const tools = await this.listTools(serverId);
+    this.tools.set(serverId, tools);
+
+    const resources = await this.listResources(serverId);
+    this.resources.set(serverId, resources);
+
+    const prompts = await this.listPrompts(serverId);
+    this.prompts.set(serverId, prompts);
+
+  }
+
+  async listTools(serverId: string): Promise<MCPToolDefinition[]> {
+    const request = {
+      jsonrpc: "2.0",
+      id: this.getNextId(),
+      method: "tools/list",
+    };
+
+    const response = await this.sendRequest(serverId, request);
+    return response.result?.tools || [];
+  }
+
+  async listResources(serverId: string): Promise<MCPResource[]> {
+    const request = {
+      jsonrpc: "2.0",
+      id: this.getNextId(),
+      method: "resources/list",
+    };
+
+    const response = await this.sendRequest(serverId, request);
+    return response.result?.resources || [];
+  }
+
+  async listPrompts(serverId: string): Promise<MCPPrompt[]> {
+    const request = {
+      jsonrpc: "2.0",
+      id: this.getNextId(),
+      method: "prompts/list",
+    };
+
+    const response = await this.sendRequest(serverId, request);
+    return response.result?.prompts || [];
+  }
+
+  async callTool(
+    serverId: string,
+    toolName: string,
+    args: any = {}
+  ): Promise<MCPToolCallResult> {
+    const request = {
+      jsonrpc: "2.0",
+      id: this.getNextId(),
+      method: "tools/call",
+      params: {
+        name: toolName,
+        arguments: args,
+      },
+    };
+
+    const response = await this.sendRequest(serverId, request);
+
+    if (response.error) {
+      throw new Error(`MCP tool call error: ${response.error.message}`);
+    }
+
+    return response.result;
+  }
+
+  async readResource(serverId: string, uri: string): Promise<string> {
+    const request = {
+      jsonrpc: "2.0",
+      id: this.getNextId(),
+      method: "resources/read",
+      params: {
+        uri,
+      },
+    };
+
+    const response = await this.sendRequest(serverId, request);
+
+    if (response.error) {
+      throw new Error(`MCP resource read error: ${response.error.message}`);
+    }
+
+    const contents = response.result?.contents;
+    if (contents && contents.length > 0) {
+      return contents[0].text || "";
+    }
+
+    return "";
+  }
+
+  async getPrompt(serverId: string, promptName: string, args?: any): Promise<string> {
+    const request = {
+      jsonrpc: "2.0",
+      id: this.getNextId(),
+      method: "prompts/get",
+      params: {
+        name: promptName,
+        arguments: args,
+      },
+    };
+
+    const response = await this.sendRequest(serverId, request);
+
+    if (response.error) {
+      throw new Error(`MCP prompt error: ${response.error.message}`);
+    }
+
+    const messages = response.result?.messages;
+    if (messages && messages.length > 0) {
+      return messages
+        .map((m: any) => m.content?.text || "")
+        .join("\n\n");
+    }
+
+    return "";
+  }
+
+  private async sendRequest(
+    serverId: string,
+    request: any
+  ): Promise<any> {
+    const connection = this.connections.get(serverId);
+    if (!connection) {
+      throw new Error(`No connection to server: ${serverId}`);
+    }
+
+    const body = JSON.stringify(request);
+
+    if (connection.type === "http" || connection.type === "sse") {
+      const url = connection.url;
+      const response = await Zotero.HTTP.request("POST", url, {
+        body,
+        headers: {
+          "Content-Type": "application/json",
+          ...LEADERO_HTTP_HEADERS,
+        },
+      });
+
+      return JSON.parse(response.responseText || "{}");
+    }
+
+    if (connection.type === "relay") {
+      const url = `${connection.relayUrl}/request/${serverId}`;
+      const response = await Zotero.HTTP.request("POST", url, {
+        body,
+        headers: {
+          "Content-Type": "application/json",
+          ...LEADERO_HTTP_HEADERS,
+        },
+      });
+
+      return JSON.parse(response.responseText || "{}");
+    }
+
+    throw new Error(`Cannot send request to ${serverId}: unsupported transport`);
+  }
+
+  getAllTools(): Map<string, MCPToolDefinition[]> {
+    return new Map(this.tools);
+  }
+
+  getAllResources(): Map<string, MCPResource[]> {
+    return new Map(this.resources);
+  }
+
+  getAllPrompts(): Map<string, MCPPrompt[]> {
+    return new Map(this.prompts);
+  }
+
+  async disconnect(serverId: string): Promise<void> {
+    const connection = this.connections.get(serverId);
+    if (!connection) return;
+
+    try {
+      await this.sendRequest(serverId, {
+        jsonrpc: "2.0",
+        method: "shutdown",
+      });
+    } catch (e) {
+      Zotero.debug("[Leadero] MCP shutdown error: " + e);
+    }
+
+    this.connections.delete(serverId);
+    this.tools.delete(serverId);
+    this.resources.delete(serverId);
+    this.prompts.delete(serverId);
+
+  }
+
+  async disconnectAll(): Promise<void> {
+    const serverIds = Array.from(this.connections.keys());
+
+    for (const serverId of serverIds) {
+      await this.disconnect(serverId);
+    }
+
+  }
+
+  private nextId = 0;
+  private getNextId(): number {
+    return ++this.nextId;
+  }
+
+  getStatus(): Array<{
+    id: string;
+    name: string;
+    connected: boolean;
+    tools: number;
+    resources: number;
+    prompts: number;
+  }> {
+    const status: any[] = [];
+
+    for (const [serverId, connection] of this.connections) {
+      status.push({
+        id: serverId,
+        name: connection.config?.name || serverId,
+        connected: true,
+        tools: this.tools.get(serverId)?.length ?? 0,
+        resources: this.resources.get(serverId)?.length ?? 0,
+        prompts: this.prompts.get(serverId)?.length ?? 0,
+      });
+    }
+
+    return status;
+  }
+}
+
+const mcpClient = new MCPClient();
+
+export default mcpClient;
+export { MCPClient };

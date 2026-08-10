@@ -1,0 +1,263 @@
+/**
+ * JournalSearchDashboard — Hub "Journal" tab. Single input box + 3-way mode
+ * segmented control (lookup / discover / library).
+ *
+ * Self-contained like LiteratureSearchDashboard: owns its own state and bridge
+ * calls. All async work happens in JournalSearchService (main script); this
+ * component only renders results and guards request races.
+ *
+ * @module react/components/JournalSearch/JournalSearchDashboard
+ */
+
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { getString } from '../../utils/locale';
+import { NewspaperIcon } from '../../utils/icons';
+import { semanticRequest } from '../../utils/semanticBridge';
+import { handleUiError } from '../../utils/errorHandler';
+import Button from '../ui/button';
+import { Input } from '../ui/input';
+import EmptyState from '../ui/EmptyState';
+import ErrorBanner from '../ui/ErrorBanner';
+import { Select } from '../ui/select';
+import { TabBar } from '../ui/tabs';
+import JournalMetricCard from './JournalMetricCard';
+import JournalListItemView from './JournalListItem';
+import {
+  MODE_OPTIONS,
+  DISCOVER_SORT_OPTIONS,
+  LIBRARY_SORT_OPTIONS,
+} from './types';
+import type {
+  JournalMetric,
+  JournalListItem,
+  JournalSearchMode,
+  JournalSearchResult,
+  JournalSortBy,
+} from '../../../types/journalSearch';
+
+export function JournalSearchDashboard(): React.ReactElement {
+  const [mode, setMode] = useState<JournalSearchMode>('metric');
+  const [query, setQuery] = useState('');
+  const [sortBy, setSortBy] = useState<JournalSortBy>('relevance');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [metric, setMetric] = useState<JournalMetric | null>(null);
+  const [list, setList] = useState<JournalListItem[]>([]);
+  const [total, setTotal] = useState<number | null>(null);
+  /** True once at least one search has completed (drives empty-state copy). */
+  const [hasSearched, setHasSearched] = useState(false);
+
+  // Race guard: increment per request; ignore stale responses.
+  const requestId = useRef(0);
+
+  const isMetricMode = mode === 'metric';
+  const isDiscoverMode = mode === 'discover';
+  const isLibraryMode = mode === 'library';
+
+  const placeholderKey = isMetricMode
+    ? 'journal-placeholder-metric'
+    : isDiscoverMode
+      ? 'journal-placeholder-discover'
+      : 'journal-placeholder-library';
+
+  const inputDisabled = isLibraryMode;
+
+  const onSearch = useCallback(async () => {
+    const trimmed = query.trim();
+    // Library mode needs no query; the others do.
+    if (!isLibraryMode && !trimmed) return;
+
+    const myId = ++requestId.current;
+    setIsLoading(true);
+    setError(null);
+    setHasSearched(false);
+
+    try {
+      const result = await semanticRequest<JournalSearchResult>('journal.search', {
+        mode,
+        query: isLibraryMode ? undefined : trimmed,
+        limit: isDiscoverMode ? 25 : isLibraryMode ? 50 : undefined,
+        sortBy: isDiscoverMode ? sortBy : isLibraryMode ? sortBy : undefined,
+      }, 60000);
+      if (myId !== requestId.current) return;
+
+      if (!result) {
+        setError(getString('journal-search-failed', { args: { error: 'no response' } }));
+        return;
+      }
+
+      setMetric(result.metric ?? null);
+      setList(result.list ?? []);
+      setTotal(result.total ?? null);
+      setHasSearched(true);
+    } catch (e: unknown) {
+      if (myId !== requestId.current) return;
+      setError(handleUiError(e, { silent: true }) || getString('journal-search-failed', { args: { error: '' } }));
+    } finally {
+      if (myId === requestId.current) setIsLoading(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, mode, sortBy, isLibraryMode]);
+
+  /**
+   * Run a metric-mode lookup for an explicit target (journal name or ISSN),
+   * bypassing the `query` state. Used by list-item clicks in discover/library
+   * mode to drill into a full metric card without the caller having to wait
+   * for two setState rounds (mode + query) to flush.
+   */
+  const runMetricLookup = useCallback(async (target: string) => {
+    const trimmed = target.trim();
+    if (!trimmed) return;
+
+    const myId = ++requestId.current;
+    setIsLoading(true);
+    setError(null);
+    setHasSearched(false);
+
+    try {
+      const result = await semanticRequest<JournalSearchResult>('journal.search', {
+        mode: 'metric',
+        query: trimmed,
+      }, 60000);
+      if (myId !== requestId.current) return;
+
+      if (!result) {
+        setError(getString('journal-search-failed', { args: { error: 'no response' } }));
+        return;
+      }
+      setMetric(result.metric ?? null);
+      setHasSearched(true);
+    } catch (e: unknown) {
+      if (myId !== requestId.current) return;
+      setError(handleUiError(e, { silent: true }) || getString('journal-search-failed', { args: { error: '' } }));
+    } finally {
+      if (myId === requestId.current) setIsLoading(false);
+    }
+  }, []);
+
+  // Library mode auto-runs on entry (no input needed). Re-runs whenever the
+  // sort changes there too, since there's no explicit search button press for
+  // the first load. Guarded by hasSearched so manual clears can re-trigger.
+  useEffect(() => {
+    if (isLibraryMode && !hasSearched && !isLoading) {
+      void onSearch();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLibraryMode, hasSearched]);
+
+  const onModeChange = (next: JournalSearchMode) => {
+    setMode(next);
+    setError(null);
+    setMetric(null);
+    setList([]);
+    setTotal(null);
+    setHasSearched(false);
+    if (next === 'discover') setSortBy('relevance');
+    if (next === 'library') setSortBy('library');
+  };
+
+  const showSortSelect = (isDiscoverMode || isLibraryMode)
+    && list.length > 1
+    && hasSearched;
+  const sortOptions = isLibraryMode ? LIBRARY_SORT_OPTIONS : DISCOVER_SORT_OPTIONS;
+
+  return (
+    <div className="journal-search-dashboard">
+      {/* Mode segmented control — 共享 TabBar (pill variant) 提供 WAI-ARIA 键盘导航 */}
+      <TabBar
+        variant="pill"
+        activeId={mode}
+        onChange={id => onModeChange(id as any)}
+        tabs={MODE_OPTIONS.map(opt => ({ id: opt.id, label: getString(opt.labelKey) }))}
+        ariaLabel={getString('hub-search-mode-journal')}
+        className="semantic-mode-segmented journal-mode-segmented"
+      />
+
+      {/* Input row */}
+      <div className="semantic-search-row journal-search-row">
+        <Input
+          className={`leadero-form-input semantic-search-input${inputDisabled ? ' is-anchor-mode' : ''}`}
+          type="text"
+          placeholder={getString(placeholderKey)}
+          value={inputDisabled ? '' : query}
+          disabled={inputDisabled}
+          onChange={e => setQuery(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Enter' && !isLoading && !inputDisabled) void onSearch();
+          }}
+        />
+        <Button
+          variant="default"
+          size="default"
+          disabled={isLoading || (!isLibraryMode && !query.trim())}
+          onClick={() => void onSearch()}
+        >
+          {isLoading ? getString('common-searching') : getString('common-search')}
+        </Button>
+      </div>
+
+      {error && <ErrorBanner message={error} onDismiss={() => setError(null)} onRetry={onSearch} />}
+
+      {/* Results header */}
+      {hasSearched && !isMetricMode && list.length > 0 && (
+        <div className="semantic-results-header journal-results-header">
+          <span>{getString('journal-results-count', { args: { count: total ?? list.length } })}</span>
+          {showSortSelect && (
+            <Select
+              className="leadero-form-select semantic-sort-select"
+              value={sortBy}
+              onChange={(v) => {
+                setSortBy(v as JournalSortBy);
+                // Re-query with new sort (cheap; local enrichment only).
+                void onSearch();
+              }}
+              ariaLabel={getString('journal-sort-label')}
+              options={sortOptions.map((o) => ({
+                value: o.value,
+                label: getString(o.labelKey),
+              }))}
+            />
+          )}
+        </div>
+      )}
+
+      {/* Results body */}
+      {isLoading ? (
+        <EmptyState icon={<div className="leadero-spinner" />} busy />
+      ) : isMetricMode ? (
+        metric ? (
+          <JournalMetricCard metric={metric} />
+        ) : hasSearched ? (
+          <EmptyState icon={<NewspaperIcon size={24} />} desc={getString('journal-not-found')} />
+        ) : (
+          <EmptyState icon={<NewspaperIcon size={24} />} desc={getString('journal-empty-hint')} />
+        )
+      ) : list.length === 0 ? (
+        <EmptyState
+          desc={hasSearched ? getString('journal-no-data') : getString('journal-empty-hint')}
+        />
+      ) : (
+        <div className="journal-list">
+          {list.map((item, idx) => (
+            <JournalListItemView
+              key={`${item.name}-${idx}`}
+              item={item}
+              countKind={isDiscoverMode ? 'works' : 'library'}
+              onClick={(name, issn) => {
+                // Drill into a full metric card: switch mode, seed the query
+                // box (so the user sees what was looked up), then fire the
+                // lookup immediately — no second manual click needed.
+                const target = issn || name;
+                setMode('metric');
+                setQuery(target);
+                void runMetricLookup(target);
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default JournalSearchDashboard;

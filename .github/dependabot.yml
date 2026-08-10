@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # To get started with Dependabot version updates, you'll need to specify which
 # package ecosystems to update and where the package manifests are located.
 # Please see the documentation for all configuration options:
@@ -14,3 +15,23 @@ updates:
         update-types:
           - "minor"
           - "patch"
+=======
+version: 2
+updates:
+  # Keep production npm dependencies up to date.
+  # CI already enforces `npm ci` against the committed lockfile, so Dependabot
+  # controls version drift by opening PRs we can review before they land.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    allow:
+      - dependency-type: direct
+    ignore:
+      # Local file dependency (sibling repo) — must be updated manually.
+      - dependency-name: "@opendataloader/pdf"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+>>>>>>> feat/baseui-reui-tailwind-migration

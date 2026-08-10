@@ -1,0 +1,104 @@
+/*
+ * leadero-thread.css
+ * Thread view container and scrollbar styling.
+ *
+ * Residual rules only — simple single-element classes migrated to Tailwind
+ * utilities in the consuming .tsx (MessageList, MessageSearch, ThreadListView).
+ * Complex selectors retained here: descendant/compound combinators, element+
+ * class, keyframe-driven spinner + reduced-motion media query.
+ */
+
+/* ==================== Overlay Zone (Approval/Continuation/Review cards) ==================== */
+
+/* Base .leadero-overlay-zone migrated to utilities in MessageList.tsx.
+   The floating cards themselves are targeted here via a descendant combinator
+   because their classes (.approval-card / .continuation-card / .review-card)
+   are authored in the Cards components and share common overlay chrome. */
+.leadero-root .leadero-overlay-zone .approval-card,
+.leadero-root .leadero-overlay-zone .continuation-card,
+.leadero-root .leadero-overlay-zone .review-card {
+  pointer-events: auto;
+  margin: var(--space-2) var(--space-3);
+  box-shadow: var(--shadow-lg);
+  background-color: var(--material-sidepane);
+}
+
+/* ==================== Search Highlight ==================== */
+
+/* Injected as raw <mark> HTML inside rendered markdown (highlight.ts /
+   MarkdownRenderer.ts), so it cannot be expressed as a Tailwind className. */
+.leadero-root mark.leadero-search-highlight {
+  background-color: var(--accent-yellow);
+  color: inherit;
+  padding: var(--space-px) 0;
+  border-radius: var(--radius-xs);
+  box-shadow: 0 0 0 1px var(--accent-yellow);
+}
+
+/* ==================== New Content Bar (spinner only) ==================== */
+
+/* Bar container + text migrated to utilities in MessageList.tsx.
+   Spinner retained: keyframe animation + reduced-motion override (slows the
+   loop rather than disabling it, which the motion-reduce variant cannot do). */
+.leadero-root .leadero-new-content-bar-spinner {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  border: 1.5px solid var(--fill-quinary);
+  border-top-color: var(--accent-blue);
+  border-radius: 50%;
+  animation: le-spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .leadero-new-content-bar-spinner {
+    animation-duration: 1.5s;
+  }
+}
+
+/* ==================== Thread List View (History Panel Overlay) ==================== */
+
+/* ---- Thread Search Icon ---- */
+
+/* Retained: the icon occupies a different inset edge depending on whether the
+   `.cursor-pointer` modifier is present (left search icon vs. right clear
+   button). The base sets `left` while the modifier adds `right`; reproducing
+   this subtle left/right interplay per-element in utilities is brittle. */
+.leadero-root .thread-search-icon {
+  position: absolute;
+  left: calc(var(--space-3) + var(--space-2));
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fill-tertiary);
+  display: flex;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.leadero-root .thread-search-icon.cursor-pointer {
+  pointer-events: auto;
+  cursor: pointer;
+  right: calc(var(--space-3) + var(--space-3-5));
+}
+
+/* ---- Thread List Item Actions (hover reveal) ---- */
+
+/* Base .thread-list-item-actions migrated to utilities in ThreadListView.tsx
+   (hidden by default). The reveal-on-parent-hover rule + nested action span
+   styling rely on descendant combinators, so they stay here. */
+.leadero-root .thread-list-item:hover .thread-list-item-actions {
+  display: flex;
+}
+.leadero-root .thread-list-item-actions span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--fill-tertiary);
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+.leadero-root .thread-list-item-actions span:hover {
+  color: var(--fill-primary);
+  background-color: var(--fill-quinary);
+}
