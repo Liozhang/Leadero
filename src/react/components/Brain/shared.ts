@@ -2,11 +2,12 @@ import React from 'react';
 import { PostMessageBridge } from '../../../bridge/PostMessageBridge';
 import {
   BarChartIconSvg, GlobeIconSvg, LightbulbIconSvg, ShareNetworkIconSvg, LayersIconSvg,
+  MicroscopeIconSvg,
 } from '../../utils/icons';
 import { bridgeRequest } from '../../utils/bridge';
 
 /** Top-level navigation view identifier. */
-export type ViewType = 'overview' | 'concepts' | 'insights' | 'lens' | 'gaps';
+export type ViewType = 'overview' | 'concepts' | 'insights' | 'lens' | 'gaps' | 'anatomy';
 
 /** Aggregated knowledge-base statistics returned by brain.getStats. */
 export interface BrainStats {
@@ -55,6 +56,7 @@ export const NAV_ITEMS: { id: ViewType; icon: React.FC; labelKey: string }[] = [
   { id: 'insights', icon: ShareNetworkIconSvg, labelKey: 'brain-nav-insights' },
   { id: 'lens', icon: GlobeIconSvg, labelKey: 'brain-nav-lens' },
   { id: 'gaps', icon: LayersIconSvg, labelKey: 'brain-nav-gaps' },
+  { id: 'anatomy', icon: MicroscopeIconSvg, labelKey: 'brain-nav-anatomy' },
 ];
 
 /** Level display name (currently identity; centralized for future i18n). */

@@ -15,6 +15,7 @@ import { BrainConceptsTab } from "../Brain/tabs/BrainConceptsTab";
 import { BrainInsightsTab } from "../Brain/tabs/BrainInsightsTab";
 import { BrainLensTab } from "../Brain/tabs/BrainLensTab";
 import { BrainGapsTab } from "../Brain/tabs/BrainGapsTab";
+import { BrainAnatomyTab } from "../Brain/tabs/BrainAnatomyTab";
 import { TabBar } from "../ui/tabs";
 import ErrorBoundary from "../ui/ErrorBoundary";
 import ErrorBanner from "../ui/ErrorBanner";
@@ -153,6 +154,13 @@ export function BrainPane({
               className={`hub-brain-slot${view === "gaps" ? "" : " hidden"}`}
             >
               <BrainGapsTab isActive={view === "gaps"} />
+            </div>
+          )}
+          {mounted.has("anatomy") && (
+            <div
+              className={`hub-brain-slot${view === "anatomy" ? "" : " hidden"}`}
+            >
+              <BrainAnatomyTab isActive={view === "anatomy"} />
             </div>
           )}
         </div>
