@@ -54,75 +54,43 @@ class ArgumentStore {
       const confidence = Math.min(1, Math.max(0, Number(arg.confidence) || 0.5));
       const argumentType = clampArgumentType(arg.argumentType);
 
-      // ON CONFLICT: keep max(confidence), and fill any NULL six-tuple
-      // fields from the new row (COALESCE(existing, new) — existing wins).
-      // For modality, the weaker (more conservative) one wins. We encode
-      // the rank order in a CASE expression since SQLite has no custom function.
-      const existingRows = (await Zotero.DB.queryAsync(
-        "SELECT modality, confidence FROM leadero_arguments WHERE claim_id = ? AND source_item_id IS ?",
-        [claimId, sourceItemId],
-      )) as any[];
-
-      if (existingRows.length > 0) {
-        const existing = existingRows[0];
-        const mergedModality =
-          modalityRank(existing.modality as Modality) >= modalityRank(modality)
-            ? (existing.modality as Modality)
-            : modality;
-        const mergedConfidence = Math.max(existing.confidence, confidence);
-        await Zotero.DB.queryAsync(
-          `UPDATE leadero_arguments SET
-             confidence  = ?,
-             modality    = ?,
-             datum       = COALESCE(leadero_arguments.datum, ?),
-             warrant     = COALESCE(leadero_arguments.warrant, ?),
-             backing     = COALESCE(leadero_arguments.backing, ?),
-             qualifier   = COALESCE(leadero_arguments.qualifier, ?),
-             rebuttal    = COALESCE(leadero_arguments.rebuttal, ?),
-             argument_type = COALESCE(leadero_arguments.argument_type, ?),
-             section     = COALESCE(leadero_arguments.section, ?),
-             location_hint = COALESCE(leadero_arguments.location_hint, ?),
-             updated_at  = (strftime('%s','now') * 1000)
-           WHERE claim_id = ? AND source_item_id IS ?`,
-          [
-            mergedConfidence,
-            mergedModality,
-            arg.datum?.slice(0, 1000) || null,
-            arg.warrant?.slice(0, 1000) || null,
-            arg.backing?.slice(0, 1000) || null,
-            arg.qualifier?.slice(0, 200) || null,
-            arg.rebuttal?.slice(0, 1000) || null,
-            argumentType,
-            arg.section?.slice(0, 100) || null,
-            arg.locationHint?.slice(0, 200) || null,
-            claimId,
-            sourceItemId,
-          ],
-        );
-      } else {
-        await Zotero.DB.queryAsync(
-          `INSERT INTO leadero_arguments
-             (claim_id, claim_text, source_item_id, datum, warrant, backing,
-              qualifier, rebuttal, argument_type, modality, confidence, section,
-              location_hint)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-          [
-            claimId,
-            claimText,
-            sourceItemId,
-            arg.datum?.slice(0, 1000) || null,
-            arg.warrant?.slice(0, 1000) || null,
-            arg.backing?.slice(0, 1000) || null,
-            arg.qualifier?.slice(0, 200) || null,
-            arg.rebuttal?.slice(0, 1000) || null,
-            argumentType,
-            modality,
-            confidence,
-            arg.section?.slice(0, 100) || null,
-            arg.locationHint?.slice(0, 200) || null,
-          ],
-        );
-      }
+      // Single UPSERT: insert new row, or on conflict keep max(confidence)
+      // and overwrite other fields with latest extraction. Two queries total
+      // (UPSERT + SELECT id) instead of the previous three-step dance.
+      await Zotero.DB.queryAsync(
+        `INSERT INTO leadero_arguments
+           (claim_id, claim_text, source_item_id, datum, warrant, backing,
+            qualifier, rebuttal, argument_type, modality, confidence, section,
+            location_hint)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(claim_id, source_item_id) DO UPDATE SET
+           confidence = MAX(leadero_arguments.confidence, excluded.confidence),
+           datum = excluded.datum,
+           warrant = excluded.warrant,
+           backing = excluded.backing,
+           qualifier = excluded.qualifier,
+           rebuttal = excluded.rebuttal,
+           argument_type = excluded.argument_type,
+           modality = excluded.modality,
+           section = excluded.section,
+           location_hint = excluded.location_hint,
+           updated_at = (strftime('%s','now') * 1000)`,
+        [
+          claimId,
+          claimText,
+          sourceItemId,
+          arg.datum?.slice(0, 1000) || null,
+          arg.warrant?.slice(0, 1000) || null,
+          arg.backing?.slice(0, 1000) || null,
+          arg.qualifier?.slice(0, 200) || null,
+          arg.rebuttal?.slice(0, 1000) || null,
+          argumentType,
+          modality,
+          confidence,
+          arg.section?.slice(0, 100) || null,
+          arg.locationHint?.slice(0, 200) || null,
+        ],
+      );
       const row = (await Zotero.DB.queryAsync(
         "SELECT id FROM leadero_arguments WHERE claim_id = ? AND source_item_id IS ?",
         [claimId, sourceItemId],

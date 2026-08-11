@@ -135,7 +135,7 @@ class BrainSchema {
             // future revisions will flip the status as conflicts are confirmed.
             ["status", "TEXT NOT NULL DEFAULT 'active'"],
             // Paper Anatomy (v7): concept-level aggregation from the three
-            // extraction layers. Written by UncertaintyDetector.aggregateForConcept.
+            // extraction layers. Written by UncertaintyStore.aggregateForConcept.
             ["modality", "TEXT NOT NULL DEFAULT 'probable'"],
             ["evidence_strength", "REAL NOT NULL DEFAULT 0"],
             ["uncertainty_score", "REAL NOT NULL DEFAULT 0"],

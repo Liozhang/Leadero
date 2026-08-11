@@ -390,7 +390,7 @@ export class BrainKnowledgeStore {
 
   /**
    * Paper Anatomy: update the three anatomy columns for a concept.
-   * Called by UncertaintyDetector.aggregateForConcept.
+   * Called by UncertaintyStore.aggregateForConcept.
    *
    * Only writes non-undefined fields, so callers can update a subset.
    * Setting undefined leaves the column unchanged.

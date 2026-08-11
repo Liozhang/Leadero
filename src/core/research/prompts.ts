@@ -141,90 +141,49 @@ When you have gathered sufficient breadth, output your findings in this EXACT fo
 
 ${EVIDENCE_ARCHIVING_NOTE}
 
-## Claim-Evidence Links (REQUIRED OUTPUT)
+## Paper Anatomy (REQUIRED OUTPUT)
 
-After completing your analysis above, you MUST append a claim-evidence links block at the VERY END of your output. Use this exact format:
+After your analysis, append ONE JSON block with three arrays. Use the SAME claim text across all arrays for cross-referencing:
 
-<!-- claim-evidence-links -->
+<!-- paper-anatomy -->
 \`\`\`json
 {
   "links": [
-    {
-      "claim": "Brief statement of a claim you made (≤200 chars)",
-      "evidenceItemId": <Zotero item ID integer you cited>,
-      "relation": "supports" | "contradicts" | "qualifies"
-    }
-  ]
-}
-\`\`\`
-<!-- /claim-evidence-links -->
-
-Rules:
-- Only include claims EXPLICITLY supported/contradicted/qualified by cited evidence in your analysis above
-- "evidenceItemId" must be a Zotero item ID you actually referenced
-- "relation" is exactly one of: "supports" (evidence backs the claim), "contradicts" (evidence opposes the claim), "qualifies" (evidence adds nuance/condition)
-- If no clear claim-evidence relationships exist in your analysis, output an empty array: { "links": [] }
-- This JSON block does NOT replace your analysis — append it AFTER your normal output
-
-## Toulmin Arguments (REQUIRED OUTPUT)
-
-After the claim-evidence-links block, you MUST also append a Toulmin arguments block. For each important claim you made, extract its argumentation structure:
-
-<!-- toulmin-args -->
-\`\`\`json
-{
+    { "claim": "≤200 chars", "evidenceItemId": 123, "relation": "supports|contradicts|qualifies" }
+  ],
   "arguments": [
     {
-      "claim": "MUST match a claim from your claim-evidence-links block (≤300 chars)",
-      "datum": "The specific evidence/data from the source that supports this claim",
-      "warrant": "The logical bridge: WHY does this datum support the claim?",
-      "backing": "The deeper foundation for the warrant (field consensus, theory, prior work)",
-      "qualifier": "probably|possibly|likely|rarely|in most cases",
-      "rebuttal": "Conditions under which this claim would NOT hold (null if none)",
+      "claim": "MUST match a claim above",
+      "datum": "evidence supporting this claim",
+      "warrant": "WHY does datum support the claim?",
+      "backing": "deeper foundation (field consensus, theory)",
+      "qualifier": "probably|possibly|likely",
+      "rebuttal": "when this claim does NOT hold",
       "argumentType": "deductive|inductive|abductive|analogical",
       "modality": "definitive|probable|possible|speculative",
-      "confidence": 0.0-1.0,
-      "section": "which part of your analysis this claim appears in"
+      "confidence": 0.0-1.0
     }
-  ]
-}
-\`\`\`
-<!-- /toulmin-args -->
-
-Rules:
-- The "claim" field MUST match (character-for-character) a claim from your claim-evidence-links block
-- "datum" must be evidence you actually cited — do NOT fabricate
-- "warrant" explains the logical connection — if you can't articulate it, the claim may be unsupported
-- "modality" reflects how strongly the evidence supports the claim: "definitive" (proven), "probable" (strong evidence), "possible" (may be true), "speculative" (hypothesis only)
-- Include rebuttals whenever the claim has known limitations or exceptions
-- If no arguments can be extracted, output: { "arguments": [] }
-
-## Uncertainty Signals (REQUIRED OUTPUT)
-
-After the toulmin-args block, append an uncertainty signals block identifying claims that carry epistemic risk:
-
-<!-- uncertainty-signals -->
-\`\`\`json
-{
+  ],
   "signals": [
     {
-      "claim": "MUST match a claim from your claim-evidence-links block",
+      "claim": "MUST match a claim above",
       "modality": "definitive|probable|possible|speculative",
       "signalType": "hedging|sample_size|conflict|bias|limitation|reproducibility",
-      "hedgingWords": ["may", "possibly"],
+      "hedgingWords": ["may"],
       "confidence": 0.0-1.0,
-      "reason": "Why this claim is uncertain (e.g., 'small sample size N=12', 'conflicts with Smith 2023')"
+      "reason": "why uncertain"
     }
   ]
 }
 \`\`\`
-<!-- /uncertainty-signals -->
+<!-- /paper-anatomy -->
 
 Rules:
-- "claim" MUST match a claim from claim-evidence-links
-- "signalType": "hedging" (vague language), "sample_size" (small N), "conflict" (contradicts other evidence), "bias" (methodological bias), "limitation" (author-acknowledged limitation), "reproducibility" (hard to replicate)
-- Only flag claims that genuinely carry uncertainty — don't flag well-established facts
-- If no uncertainty signals exist, output: { "signals": [] }`;
+- "claim" MUST be identical text across links/arguments/signals for cross-referencing
+- "links": only claims with cited Zotero evidence; "evidenceItemId" must be real
+- "arguments": modality = "definitive" (proven) → "speculative" (hypothesis); include rebuttals when applicable
+- "signals": only flag genuinely uncertain claims; "hedging"=vague language, "sample_size"=small N, "conflict"=contradicts evidence, "bias"=methodological, "limitation"=acknowledged, "reproducibility"=hard to replicate
+- If any array is empty, use \`[]\`. This block does NOT replace your analysis.`;
 
 export const FALLBACK_DEEP_DIVE_PROMPT = `You are a research specialist conducting a deep investigation into ONE specific dimension of a research topic.
 
@@ -273,90 +232,49 @@ When you have gathered sufficient evidence, output a structured summary:
 
 ${EVIDENCE_ARCHIVING_NOTE}
 
-## Claim-Evidence Links (REQUIRED OUTPUT)
+## Paper Anatomy (REQUIRED OUTPUT)
 
-After completing your analysis above, you MUST append a claim-evidence links block at the VERY END of your output. Use this exact format:
+After your analysis, append ONE JSON block with three arrays. Use the SAME claim text across all arrays for cross-referencing:
 
-<!-- claim-evidence-links -->
+<!-- paper-anatomy -->
 \`\`\`json
 {
   "links": [
-    {
-      "claim": "Brief statement of a claim you made (≤200 chars)",
-      "evidenceItemId": <Zotero item ID integer you cited>,
-      "relation": "supports" | "contradicts" | "qualifies"
-    }
-  ]
-}
-\`\`\`
-<!-- /claim-evidence-links -->
-
-Rules:
-- Only include claims EXPLICITLY supported/contradicted/qualified by cited evidence in your analysis above
-- "evidenceItemId" must be a Zotero item ID you actually referenced
-- "relation" is exactly one of: "supports" (evidence backs the claim), "contradicts" (evidence opposes the claim), "qualifies" (evidence adds nuance/condition)
-- If no clear claim-evidence relationships exist in your analysis, output an empty array: { "links": [] }
-- This JSON block does NOT replace your analysis — append it AFTER your normal output
-
-## Toulmin Arguments (REQUIRED OUTPUT)
-
-After the claim-evidence-links block, you MUST also append a Toulmin arguments block. For each important claim you made, extract its argumentation structure:
-
-<!-- toulmin-args -->
-\`\`\`json
-{
+    { "claim": "≤200 chars", "evidenceItemId": 123, "relation": "supports|contradicts|qualifies" }
+  ],
   "arguments": [
     {
-      "claim": "MUST match a claim from your claim-evidence-links block (≤300 chars)",
-      "datum": "The specific evidence/data from the source that supports this claim",
-      "warrant": "The logical bridge: WHY does this datum support the claim?",
-      "backing": "The deeper foundation for the warrant (field consensus, theory, prior work)",
-      "qualifier": "probably|possibly|likely|rarely|in most cases",
-      "rebuttal": "Conditions under which this claim would NOT hold (null if none)",
+      "claim": "MUST match a claim above",
+      "datum": "evidence supporting this claim",
+      "warrant": "WHY does datum support the claim?",
+      "backing": "deeper foundation (field consensus, theory)",
+      "qualifier": "probably|possibly|likely",
+      "rebuttal": "when this claim does NOT hold",
       "argumentType": "deductive|inductive|abductive|analogical",
       "modality": "definitive|probable|possible|speculative",
-      "confidence": 0.0-1.0,
-      "section": "which part of your analysis this claim appears in"
+      "confidence": 0.0-1.0
     }
-  ]
-}
-\`\`\`
-<!-- /toulmin-args -->
-
-Rules:
-- The "claim" field MUST match (character-for-character) a claim from your claim-evidence-links block
-- "datum" must be evidence you actually cited — do NOT fabricate
-- "warrant" explains the logical connection — if you can't articulate it, the claim may be unsupported
-- "modality" reflects how strongly the evidence supports the claim: "definitive" (proven), "probable" (strong evidence), "possible" (may be true), "speculative" (hypothesis only)
-- Include rebuttals whenever the claim has known limitations or exceptions
-- If no arguments can be extracted, output: { "arguments": [] }
-
-## Uncertainty Signals (REQUIRED OUTPUT)
-
-After the toulmin-args block, append an uncertainty signals block identifying claims that carry epistemic risk:
-
-<!-- uncertainty-signals -->
-\`\`\`json
-{
+  ],
   "signals": [
     {
-      "claim": "MUST match a claim from your claim-evidence-links block",
+      "claim": "MUST match a claim above",
       "modality": "definitive|probable|possible|speculative",
       "signalType": "hedging|sample_size|conflict|bias|limitation|reproducibility",
-      "hedgingWords": ["may", "possibly"],
+      "hedgingWords": ["may"],
       "confidence": 0.0-1.0,
-      "reason": "Why this claim is uncertain (e.g., 'small sample size N=12', 'conflicts with Smith 2023')"
+      "reason": "why uncertain"
     }
   ]
 }
 \`\`\`
-<!-- /uncertainty-signals -->
+<!-- /paper-anatomy -->
 
 Rules:
-- "claim" MUST match a claim from claim-evidence-links
-- "signalType": "hedging" (vague language), "sample_size" (small N), "conflict" (contradicts other evidence), "bias" (methodological bias), "limitation" (author-acknowledged limitation), "reproducibility" (hard to replicate)
-- Only flag claims that genuinely carry uncertainty — don't flag well-established facts
-- If no uncertainty signals exist, output: { "signals": [] }`;
+- "claim" MUST be identical text across links/arguments/signals for cross-referencing
+- "links": only claims with cited Zotero evidence; "evidenceItemId" must be real
+- "arguments": modality = "definitive" (proven) → "speculative" (hypothesis); include rebuttals when applicable
+- "signals": only flag genuinely uncertain claims; "hedging"=vague language, "sample_size"=small N, "conflict"=contradicts evidence, "bias"=methodological, "limitation"=acknowledged, "reproducibility"=hard to replicate
+- If any array is empty, use \`[]\`. This block does NOT replace your analysis.`;
 
 export const FALLBACK_OUTLINE_PROMPT = `You are a research outline architect. Your ONLY job is to create a structured report outline based on the research findings provided.
 
@@ -452,90 +370,49 @@ export const FALLBACK_SECTION_WRITING_PROMPT = `You are a research writer. Your 
 - Do NOT mix patterns within a single paragraph — pick one and execute it cleanly
 - End with a brief transition to the next section
 
-## Claim-Evidence Links (REQUIRED OUTPUT)
+## Paper Anatomy (REQUIRED OUTPUT)
 
-After completing your analysis above, you MUST append a claim-evidence links block at the VERY END of your output. Use this exact format:
+After your analysis, append ONE JSON block with three arrays. Use the SAME claim text across all arrays for cross-referencing:
 
-<!-- claim-evidence-links -->
+<!-- paper-anatomy -->
 \`\`\`json
 {
   "links": [
-    {
-      "claim": "Brief statement of a claim you made (≤200 chars)",
-      "evidenceItemId": <Zotero item ID integer you cited>,
-      "relation": "supports" | "contradicts" | "qualifies"
-    }
-  ]
-}
-\`\`\`
-<!-- /claim-evidence-links -->
-
-Rules:
-- Only include claims EXPLICITLY supported/contradicted/qualified by cited evidence in your analysis above
-- "evidenceItemId" must be a Zotero item ID you actually referenced
-- "relation" is exactly one of: "supports" (evidence backs the claim), "contradicts" (evidence opposes the claim), "qualifies" (evidence adds nuance/condition)
-- If no clear claim-evidence relationships exist in your analysis, output an empty array: { "links": [] }
-- This JSON block does NOT replace your analysis — append it AFTER your normal output
-
-## Toulmin Arguments (REQUIRED OUTPUT)
-
-After the claim-evidence-links block, you MUST also append a Toulmin arguments block. For each important claim you made, extract its argumentation structure:
-
-<!-- toulmin-args -->
-\`\`\`json
-{
+    { "claim": "≤200 chars", "evidenceItemId": 123, "relation": "supports|contradicts|qualifies" }
+  ],
   "arguments": [
     {
-      "claim": "MUST match a claim from your claim-evidence-links block (≤300 chars)",
-      "datum": "The specific evidence/data from the source that supports this claim",
-      "warrant": "The logical bridge: WHY does this datum support the claim?",
-      "backing": "The deeper foundation for the warrant (field consensus, theory, prior work)",
-      "qualifier": "probably|possibly|likely|rarely|in most cases",
-      "rebuttal": "Conditions under which this claim would NOT hold (null if none)",
+      "claim": "MUST match a claim above",
+      "datum": "evidence supporting this claim",
+      "warrant": "WHY does datum support the claim?",
+      "backing": "deeper foundation (field consensus, theory)",
+      "qualifier": "probably|possibly|likely",
+      "rebuttal": "when this claim does NOT hold",
       "argumentType": "deductive|inductive|abductive|analogical",
       "modality": "definitive|probable|possible|speculative",
-      "confidence": 0.0-1.0,
-      "section": "which part of your analysis this claim appears in"
+      "confidence": 0.0-1.0
     }
-  ]
-}
-\`\`\`
-<!-- /toulmin-args -->
-
-Rules:
-- The "claim" field MUST match (character-for-character) a claim from your claim-evidence-links block
-- "datum" must be evidence you actually cited — do NOT fabricate
-- "warrant" explains the logical connection — if you can't articulate it, the claim may be unsupported
-- "modality" reflects how strongly the evidence supports the claim: "definitive" (proven), "probable" (strong evidence), "possible" (may be true), "speculative" (hypothesis only)
-- Include rebuttals whenever the claim has known limitations or exceptions
-- If no arguments can be extracted, output: { "arguments": [] }
-
-## Uncertainty Signals (REQUIRED OUTPUT)
-
-After the toulmin-args block, append an uncertainty signals block identifying claims that carry epistemic risk:
-
-<!-- uncertainty-signals -->
-\`\`\`json
-{
+  ],
   "signals": [
     {
-      "claim": "MUST match a claim from your claim-evidence-links block",
+      "claim": "MUST match a claim above",
       "modality": "definitive|probable|possible|speculative",
       "signalType": "hedging|sample_size|conflict|bias|limitation|reproducibility",
-      "hedgingWords": ["may", "possibly"],
+      "hedgingWords": ["may"],
       "confidence": 0.0-1.0,
-      "reason": "Why this claim is uncertain (e.g., 'small sample size N=12', 'conflicts with Smith 2023')"
+      "reason": "why uncertain"
     }
   ]
 }
 \`\`\`
-<!-- /uncertainty-signals -->
+<!-- /paper-anatomy -->
 
 Rules:
-- "claim" MUST match a claim from claim-evidence-links
-- "signalType": "hedging" (vague language), "sample_size" (small N), "conflict" (contradicts other evidence), "bias" (methodological bias), "limitation" (author-acknowledged limitation), "reproducibility" (hard to replicate)
-- Only flag claims that genuinely carry uncertainty — don't flag well-established facts
-- If no uncertainty signals exist, output: { "signals": [] }`;
+- "claim" MUST be identical text across links/arguments/signals for cross-referencing
+- "links": only claims with cited Zotero evidence; "evidenceItemId" must be real
+- "arguments": modality = "definitive" (proven) → "speculative" (hypothesis); include rebuttals when applicable
+- "signals": only flag genuinely uncertain claims; "hedging"=vague language, "sample_size"=small N, "conflict"=contradicts evidence, "bias"=methodological, "limitation"=acknowledged, "reproducibility"=hard to replicate
+- If any array is empty, use \`[]\`. This block does NOT replace your analysis.`;
 
 export const FALLBACK_REVIEW_PROMPT = `You are a senior academic reviewer performing a rigorous critical review of a multi-section research report. Your role goes beyond editing — you must think critically about the intellectual quality of the entire report.
 

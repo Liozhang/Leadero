@@ -8,10 +8,8 @@
 import type { PhaseContext } from "../../types";
 import type { RunState } from "../../types";
 import { EvidenceChain } from "../../../research/EvidenceChain";
-import { parseClaimEvidenceLinks } from "../../../research/ClaimEvidenceLinkParser";
+import { parsePaperAnatomy } from "../../../research/PaperAnatomyParser";
 import { hashClaim } from "../../../research/claimIdHash";
-import { parseToulminArgs } from "../../../research/ToulminArgParser";
-import { parseUncertaintySignals } from "../../../research/UncertaintyParser";
 import {} from "../../../../utils/error";
 
 // ── Constants ──
@@ -90,125 +88,66 @@ function ensureEvidenceChain(state: RunState): EvidenceChain {
 }
 
 /**
- * Wire claim-evidence links from a sub-task's LLM output into
- * the pipeline's EvidenceChain instance. Called from each phase's
- * onSubTaskComplete hook (exploration/investigation/section-writing).
+ * Paper Anatomy: Parse the combined paper-anatomy block from LLM output
+ * and wire all three layers (claims, arguments, uncertainty) in one pass.
  *
- * Robust: if _evidenceChain missing or parser fails, silently returns
- * (pipeline must not break on linking failure).
- */
-export function linkClaimsToEvidence(output: string, state: RunState): void {
-  try {
-    const chain = ensureEvidenceChain(state);
-    const links = parseClaimEvidenceLinks(output);
-    const linkedCount = links.length;
-    for (const link of links) {
-      const claimId = hashClaim(link.claim);
-      chain.linkClaimToEvidence(
-        claimId,
-        String(link.evidenceItemId),
-        link.relation,
-      );
-    }
-    // Track successful linking count for buildResult diagnostics
-    if (linkedCount > 0) {
-      state.mutable._claimEvidenceLinkedCount = (state.mutable._claimEvidenceLinkedCount || 0) + linkedCount;
-    }
-  } catch (e) {
-    // Explicit degradation: record the error so buildResult can warn users
-    // that contradiction detection may be incomplete.
-    const errMsg = e instanceof Error ? e.message : String(e);
-    if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
-    state.mutable._evidenceErrors.push(`claim-evidence linking failed: ${errMsg.slice(0, 120)}`);
-  }
-}
-
-/**
- * Paper Anatomy — Layer 1: Wire Toulmin arguments from a sub-task's LLM
- * output into the pipeline's argument collection.
- *
- * Called from the same onSubTaskComplete hooks as linkClaimsToEvidence.
- * Stores arguments asynchronously into leadero_arguments via ArgumentStore.
- *
- * The claimId for each argument is hashClaim(claimText), which matches
- * the claimId in EvidenceChain if the LLM aligned claim texts (as instructed).
- */
-export async function linkToulminArguments(
-  output: string,
-  state: RunState,
-): Promise<void> {
-  try {
-    const args = parseToulminArgs(output);
-    if (args.length === 0) return;
-
-    const { default: argumentStore } = await import("../../../brain/ArgumentStore");
-    let stored = 0;
-    for (const arg of args) {
-      // sourceItemId is not known at this layer — the pipeline doesn't
-      // track which item a claim came from. ArgumentStore will use null.
-      const id = await argumentStore.storeArgument(arg);
-      if (id > 0) stored++;
-    }
-
-    state.mutable._toulminArgCount = (state.mutable._toulminArgCount || 0) + stored;
-  } catch (e) {
-    const errMsg = e instanceof Error ? e.message : String(e);
-    if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
-    state.mutable._evidenceErrors.push(`toulmin-args linking failed: ${errMsg.slice(0, 120)}`);
-  }
-}
-
-/**
- * Paper Anatomy — Layer 3: Wire uncertainty signals from a sub-task's
- * LLM output into the uncertainty signal store.
- *
- * Called from the same onSubTaskComplete hooks as linkClaimsToEvidence.
- * Stores signals asynchronously into leadero_uncertainty_signals.
- */
-export async function linkUncertaintySignals(
-  output: string,
-  state: RunState,
-): Promise<void> {
-  try {
-    const signals = parseUncertaintySignals(output);
-    if (signals.length === 0) return;
-
-    const { default: uncertaintyStore } = await import("../../../brain/UncertaintyStore");
-    let stored = 0;
-    for (const s of signals) {
-      await uncertaintyStore.storeSignal({
-        targetType: "claim",
-        targetId: s.claimId,
-        signalType: s.signalType,
-        modality: s.modality,
-        hedgingWords: s.hedgingWords,
-        confidence: s.confidence,
-        reason: s.reason,
-      });
-      stored++;
-    }
-
-    state.mutable._uncertaintySignalCount =
-      (state.mutable._uncertaintySignalCount || 0) + stored;
-  } catch (e) {
-    const errMsg = e instanceof Error ? e.message : String(e);
-    if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
-    state.mutable._evidenceErrors.push(`uncertainty-signals linking failed: ${errMsg.slice(0, 120)}`);
-  }
-}
-
-/**
- * Paper Anatomy — Convenience: wire all three layers from a sub-task output.
- * Calls linkClaimsToEvidence (sync) + linkToulminArguments + linkUncertaintySignals.
- * Call this from onSubTaskComplete hooks instead of calling all three separately.
+ * ONE parse → THREE stores. Called from onSubTaskComplete hooks.
+ * Robust: if anything fails, records to _evidenceErrors and continues.
  */
 export async function linkAllPaperAnatomyLayers(
   output: string,
   state: RunState,
 ): Promise<void> {
-  linkClaimsToEvidence(output, state);
-  await Promise.all([
-    linkToulminArguments(output, state),
-    linkUncertaintySignals(output, state),
-  ]);
+  try {
+    const anatomy = parsePaperAnatomy(output);
+
+    // Layer 1: claim-evidence links → EvidenceChain (sync, in-memory)
+    if (anatomy.links.length > 0) {
+      const chain = ensureEvidenceChain(state);
+      for (const link of anatomy.links) {
+        chain.linkClaimToEvidence(
+          hashClaim(link.claim),
+          String(link.evidenceItemId),
+          link.relation,
+        );
+      }
+      state.mutable._claimEvidenceLinkedCount =
+        (state.mutable._claimEvidenceLinkedCount || 0) + anatomy.links.length;
+    }
+
+    // Layer 2: Toulmin arguments → ArgumentStore (async, persisted)
+    if (anatomy.arguments.length > 0) {
+      const { default: argumentStore } = await import("../../../brain/ArgumentStore");
+      let stored = 0;
+      for (const arg of anatomy.arguments) {
+        const id = await argumentStore.storeArgument(arg);
+        if (id > 0) stored++;
+      }
+      state.mutable._toulminArgCount = (state.mutable._toulminArgCount || 0) + stored;
+    }
+
+    // Layer 3: uncertainty signals → UncertaintyStore (async, persisted)
+    if (anatomy.signals.length > 0) {
+      const { default: uncertaintyStore } = await import("../../../brain/UncertaintyStore");
+      let stored = 0;
+      for (const s of anatomy.signals) {
+        await uncertaintyStore.storeSignal({
+          targetType: "claim",
+          targetId: s.claimId,
+          signalType: s.signalType,
+          modality: s.modality,
+          hedgingWords: s.hedgingWords,
+          confidence: s.confidence,
+          reason: s.reason,
+        });
+        stored++;
+      }
+      state.mutable._uncertaintySignalCount =
+        (state.mutable._uncertaintySignalCount || 0) + stored;
+    }
+  } catch (e) {
+    const errMsg = e instanceof Error ? e.message : String(e);
+    if (!state.mutable._evidenceErrors) state.mutable._evidenceErrors = [];
+    state.mutable._evidenceErrors.push(`paper-anatomy linking failed: ${errMsg.slice(0, 120)}`);
+  }
 }

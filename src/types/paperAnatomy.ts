@@ -135,16 +135,6 @@ export type UncertaintySignalType =
 
 export type UncertaintyTargetType = 'claim' | 'concept' | 'result';
 
-/** Signal weight by type — used in aggregation. Higher = more uncertainty. */
-export const SIGNAL_WEIGHT: Record<UncertaintySignalType, number> = {
-  hedging: 0.15,
-  sample_size: 0.25,
-  conflict: 0.35,
-  bias: 0.2,
-  limitation: 0.15,
-  reproducibility: 0.2,
-};
-
 export interface UncertaintySignal {
   targetType: UncertaintyTargetType;
   targetId: string;

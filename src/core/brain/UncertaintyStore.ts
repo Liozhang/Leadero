@@ -21,8 +21,6 @@ import type {
 } from "../../types/paperAnatomy";
 import {
   MODALITY_ORDER,
-  modalityRank,
-  SIGNAL_WEIGHT,
   weakerModality,
 } from "../../types/paperAnatomy";
 import brainSchema from "./schema";
@@ -125,43 +123,47 @@ class UncertaintyStore {
   }
 
   /**
-   * Aggregate uncertainty for a concept: collect all signals for that
-   * concept (target_type='concept'), compute modality + scores.
+   * Aggregate uncertainty for a concept: collect all signals, compute
+   * a simple transparent score. No magic-number weights.
    *
-   * This is the method that BeliefRevisor / extraction layers call to
-   * get a concept's anatomy summary, then write back via
-   * BrainKnowledgeStore.updateAnatomy.
+   * uncertaintyScore = min(1, signalCount × 0.2)
+   *   — 0 signals = 0 (certain), 5+ signals = 1.0 (highly uncertain)
+   *
+   * evidenceStrength = hasConflict ? 0 : max(0, 1 - uncertaintyScore)
+   *   — conflict/bias signals zero out evidence strength
+   *
+   * modality = weakest signal modality (conservative)
    */
   async aggregateForConcept(conceptId: number): Promise<ConceptAnatomySummary> {
     const signals = await this.getSignalsForTarget("concept", String(conceptId));
-    return this.aggregate(signals, conceptId);
+    const uncertaintyScore = Math.min(1, signals.length * 0.2);
+    const hasConflict = signals.some(
+      (s) => s.signalType === "conflict" || s.signalType === "bias",
+    );
+    const evidenceStrength = hasConflict ? 0 : Math.max(0, 1 - uncertaintyScore);
+    const signalModalities = signals.map((s) => s.modality).filter(Boolean) as Modality[];
+    const modality = signalModalities.length > 0
+      ? signalModalities.reduce((w, m) => weakerModality(w, m))
+      : "probable";
+    return { conceptId, modality, uncertaintyScore, evidenceStrength, signals };
   }
 
   /**
-   * Aggregate uncertainty for a claim: collect all signals for that claim.
-   * Also pulls in any arguments for evidenceStrength.
+   * Aggregate uncertainty for a claim.
+   * netConfidence = 1 - min(1, signalCount × 0.2)
+   *   — simple inverse: more signals → less confidence. Transparent.
    */
   async aggregateForClaim(claimId: string): Promise<ClaimAnatomySummary> {
     const signals = await this.getSignalsForTarget("claim", claimId);
-    const signalModality = this.aggregateModality(signals.map((s) => s.modality).filter(Boolean) as Modality[]);
-
-    // Net confidence: weighted by signal type (conflict signals reduce confidence)
-    let netConfidence = 0.5;
-    for (const s of signals) {
-      const weight = SIGNAL_WEIGHT[s.signalType] ?? 0.1;
-      const conf = s.confidence ?? 0.5;
-      if (s.signalType === "conflict" || s.signalType === "bias") {
-        netConfidence -= weight * conf;
-      } else {
-        netConfidence += weight * conf * 0.2; // minor boost for documented limitations
-      }
-    }
-    netConfidence = Math.max(-1, Math.min(1, netConfidence));
-
+    const uncertaintyScore = Math.min(1, signals.length * 0.2);
+    const signalModalities = signals.map((s) => s.modality).filter(Boolean) as Modality[];
+    const modality = signalModalities.length > 0
+      ? signalModalities.reduce((w, m) => weakerModality(w, m))
+      : "probable";
     return {
       claimId,
-      modality: signalModality,
-      netConfidence,
+      modality,
+      netConfidence: 1 - uncertaintyScore,
       signals,
     };
   }
@@ -178,54 +180,6 @@ class UncertaintyStore {
     } catch (e) {
       Zotero.debug(`[Leadero] UncertaintyStore.deleteSignalsForTarget failed: ${e}`);
     }
-  }
-
-  // ─── Private helpers ──────────────────────────────────────────────
-
-  private aggregate(
-    signals: StoredUncertaintySignal[],
-    conceptId: number,
-  ): ConceptAnatomySummary {
-    // Uncertainty score: weighted sum of signal confidences (0=certain, 1=uncertain)
-    let uncertaintyScore = 0;
-    for (const s of signals) {
-      const weight = SIGNAL_WEIGHT[s.signalType] ?? 0.1;
-      const conf = s.confidence ?? 0.5;
-      uncertaintyScore += weight * conf;
-    }
-    uncertaintyScore = Math.min(1, uncertaintyScore);
-
-    // Modality: start from the weakest signal modality (most conservative)
-    const signalModalities = signals
-      .map((s) => s.modality)
-      .filter(Boolean) as Modality[];
-    const modality = this.aggregateModality(signalModalities);
-
-    // Evidence strength: inverse of uncertainty, boosted by absence of conflict signals
-    const hasConflict = signals.some(
-      (s) => s.signalType === "conflict" || s.signalType === "bias",
-    );
-    const evidenceStrength = hasConflict
-      ? Math.max(0, 0.3 - uncertaintyScore)
-      : Math.max(0, 1 - uncertaintyScore);
-
-    return {
-      conceptId,
-      modality,
-      uncertaintyScore,
-      evidenceStrength,
-      signals,
-    };
-  }
-
-  /**
-   * Aggregate modalities: returns the weakest (highest rank) modality.
-   * Conservative — if any signal says "speculative", the concept is speculative.
-   * Default 'probable' if no signals.
-   */
-  private aggregateModality(modalities: Modality[]): Modality {
-    if (modalities.length === 0) return "probable";
-    return modalities.reduce((weakest, m) => weakerModality(weakest, m));
   }
 
   private rowToSignal(row: any): StoredUncertaintySignal {
