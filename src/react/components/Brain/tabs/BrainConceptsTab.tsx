@@ -28,6 +28,7 @@ import EmptyState from "../../ui/EmptyState";
 import ErrorBanner from "../../ui/ErrorBanner";
 import { useToast } from "../../ui/Toast";
 import { Spinner } from "../../ui/Spinner";
+import { ModalityBadge, EvidenceStrengthBar, UncertaintyIndicator } from "../ModalityBadge";
 
 const PAGE_SIZE = 12;
 
@@ -443,6 +444,8 @@ export function BrainConceptsTab(): React.ReactElement {
                     {getTypeName((c as any).knowledgeType)}
                   </span>
                 )}
+                <ModalityBadge modality={(c as any).modality} />
+                <UncertaintyIndicator score={(c as any).uncertaintyScore} />
               </div>
               {c.description && (
                 <div className="leadero-brain-concept-desc">
@@ -527,6 +530,8 @@ export function BrainConceptsTab(): React.ReactElement {
                 >
                   {getTypeName((c as any).knowledgeType || DEFAULT_TYPE)}
                 </span>
+                <ModalityBadge modality={(c as any).modality} />
+                <UncertaintyIndicator score={(c as any).uncertaintyScore} />
               </div>
             ))}
           </div>

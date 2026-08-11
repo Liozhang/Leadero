@@ -103,6 +103,21 @@ export interface ResearchReport {
    * the pipeline session ends. Optional for backward compatibility.
    */
   hypothesisTree?: ReportHypothesisTree;
+  /**
+   * Paper Anatomy: count of Toulmin arguments extracted during the pipeline.
+   * Present when the toulmin-args prompt block was processed. Optional.
+   */
+  toulminArgCount?: number;
+  /**
+   * Paper Anatomy: count of uncertainty signals detected during the pipeline.
+   * Present when the uncertainty-signals prompt block was processed. Optional.
+   */
+  uncertaintySignalCount?: number;
+  /**
+   * Paper Anatomy: errors from claim/argument/uncertainty linking.
+   * Non-empty when any layer failed to link its data (non-blocking).
+   */
+  evidenceErrors?: string[];
 }
 
 /** Research session stored in MemoryStore */

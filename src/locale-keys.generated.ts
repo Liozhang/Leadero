@@ -2056,6 +2056,8 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "pref-translate-engine-google",
   "pref-translate-engine-google-key",
   "pref-translate-engine-type",
+  "pref-translate-engine-zotero-pdf-translate",
+  "pref-translate-engine-zotero-pdf-translate-desc",
   "pref-translate-maxchars",
   "pref-translate-model",
   "pref-translate-section-enabled",

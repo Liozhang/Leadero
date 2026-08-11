@@ -639,6 +639,9 @@ pref-translate-engine-deepl-free = Use DeepL Free Endpoint
 pref-translate-engine-custom-url = Custom API URL
 pref-translate-engine-custom-key = Custom API Key
 pref-translate-engine-custom-model = Custom Model Name
+pref-translate-engine-zotero-pdf-translate = Zotero PDF Translate
+pref-translate-engine-zotero-pdf-translate-desc =
+    Translation provided by zotero-pdf-translate plugin. Configure API keys and engines in its preferences.
 # ========== Agent 操作 ==========
 pref-agent-confirm-add = 確認添加
 pref-agent-save = 儲存

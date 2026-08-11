@@ -21,7 +21,7 @@ import { getPrefDynamic } from "../../utils/prefs";
 
 // ─── Types ───────────────────────────────────────────────────────────
 
-export type TranslationEngineType = "ai" | "google" | "bing" | "deepl" | "custom";
+export type TranslationEngineType = "ai" | "google" | "bing" | "deepl" | "custom" | "zotero-pdf-translate";
 
 export interface GoogleTranslateOptions {
   apiKey?: string;
@@ -302,6 +302,47 @@ async function translateWithCustom(
   }
 }
 
+/**
+ * Zotero PDF Translate plugin bridge.
+ *
+ * Delegates translation to the external zotero-pdf-translate plugin via its
+ * public API: `Zotero.PDFTranslate.api.translate(raw, options)`.
+ * The call returns a TranslateTask whose `result` is already populated
+ * because the API awaits `runTranslationTask` internally.
+ */
+async function translateWithZoteroPdfTranslate(
+  text: string,
+  targetLanguage: string,
+  sourceLanguage?: string,
+): Promise<{ success: boolean; translatedText?: string; error?: string }> {
+  try {
+    const api = (Zotero as any)?.PDFTranslate?.api;
+    if (!api?.translate) {
+      return {
+        success: false,
+        error: "zotero-pdf-translate 插件未安装或未启用，请在 Zotero 插件管理器中安装并启用它",
+      };
+    }
+
+    const task = await api.translate(text, {
+      pluginID: "leadero@zotero.org",
+      langfrom: sourceLanguage,
+      langto: targetLanguage,
+    });
+
+    if (task.status === "success" && task.result) {
+      return { success: true, translatedText: task.result };
+    }
+
+    return {
+      success: false,
+      error: task.result || "zotero-pdf-translate 翻译失败",
+    };
+  } catch (e: any) {
+    return { success: false, error: e?.message || String(e) };
+  }
+}
+
 // ─── Engine dispatcher ───────────────────────────────────────────────
 
 export interface EngineConfig {
@@ -390,6 +431,12 @@ export function createTranslator(
           model: cfg.customModel,
         });
         if (!result.success) throw new Error(result.error || "自定义 API 翻译失败");
+        return result.translatedText || "";
+      };
+    case "zotero-pdf-translate":
+      return async (text: string) => {
+        const result = await translateWithZoteroPdfTranslate(text, targetLanguage, sourceLanguage);
+        if (!result.success) throw new Error(result.error || "zotero-pdf-translate 翻译失败");
         return result.translatedText || "";
       };
     default:

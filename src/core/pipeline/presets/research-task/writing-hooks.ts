@@ -17,7 +17,7 @@ import {
 import {
   findBestDimensionMatch,
   buildCitationUniverse,
-  linkClaimsToEvidence,
+  linkAllPaperAnatomyLayers,
 } from "./shared-helpers";
 import researchGraphTracker from "../../../research/ResearchGraphTracker";
 import citationNetwork from "../../../research/CitationNetwork";
@@ -259,7 +259,7 @@ export const writingHooks = {
           note.setNote(noteMarkdownToHtml(output || ""));
           await note.saveTx();
           await state.evidenceStore.flush();
-          linkClaimsToEvidence(output, state);
+          await linkAllPaperAnatomyLayers(output, state);
           return;
         }
       } catch {
@@ -276,7 +276,7 @@ export const writingHooks = {
       state.mutable._sectionDraftNoteIds[subIndex] = noteId;
     }
     await state.evidenceStore.flush();
-    linkClaimsToEvidence(output, state);
+    await linkAllPaperAnatomyLayers(output, state);
   },
 
   buildSubTaskLoopMessage: (ctx: PhaseContext, subTask: SubTaskDef, previousDraft: string) => {

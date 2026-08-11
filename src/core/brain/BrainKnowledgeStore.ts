@@ -388,6 +388,49 @@ export class BrainKnowledgeStore {
     }
   }
 
+  /**
+   * Paper Anatomy: update the three anatomy columns for a concept.
+   * Called by UncertaintyDetector.aggregateForConcept.
+   *
+   * Only writes non-undefined fields, so callers can update a subset.
+   * Setting undefined leaves the column unchanged.
+   */
+  async updateAnatomy(
+    id: number,
+    fields: {
+      modality?: BrainKnowledge["modality"];
+      evidenceStrength?: number;
+      uncertaintyScore?: number;
+    },
+  ): Promise<void> {
+    const sets: string[] = [];
+    const params: any[] = [];
+    if (fields.modality !== undefined) {
+      sets.push("modality = ?");
+      params.push(fields.modality);
+    }
+    if (fields.evidenceStrength !== undefined) {
+      sets.push("evidence_strength = ?");
+      params.push(fields.evidenceStrength);
+    }
+    if (fields.uncertaintyScore !== undefined) {
+      sets.push("uncertainty_score = ?");
+      params.push(fields.uncertaintyScore);
+    }
+    if (sets.length === 0) return;
+    sets.push("updated_at = ?");
+    params.push(Date.now());
+    params.push(id);
+    try {
+      await Zotero.DB.queryAsync(
+        `UPDATE leadero_academic_knowledge SET ${sets.join(", ")} WHERE id = ?`,
+        params,
+      );
+    } catch (e) {
+      Zotero.debug(`[Leadero] AcademicBrainStore.updateAnatomy failed: ${e}`);
+    }
+  }
+
   // ─── Helpers ──────────────────────────────────────────────────────
 
   protected rowToKnowledge(row: any): BrainKnowledge {
@@ -399,6 +442,15 @@ export class BrainKnowledgeStore {
       rawStatus === "deprecated" || rawStatus === "superseded"
         ? rawStatus
         : "active";
+    // Paper Anatomy (v7): modality / evidenceStrength / uncertaintyScore
+    const rawModality = row.modality as BrainKnowledge["modality"] | undefined;
+    const modality: BrainKnowledge["modality"] =
+      rawModality === "definitive" ||
+      rawModality === "probable" ||
+      rawModality === "possible" ||
+      rawModality === "speculative"
+        ? rawModality
+        : "probable";
     return {
       id: row.id,
       concept: row.concept,
@@ -414,6 +466,9 @@ export class BrainKnowledgeStore {
       lastVerifiedAt: row.last_verified_at ?? undefined,
       isHidden: !!row.is_hidden,
       status,
+      modality,
+      evidenceStrength: row.evidence_strength ?? 0,
+      uncertaintyScore: row.uncertainty_score ?? 0,
     };
   }
 

@@ -1004,3 +1004,92 @@
   margin-bottom: var(--space-1);
 }
 
+/* ── Paper Anatomy: anatomy + arguments tabs ─────────────────── */
+
+.leadero-root .research-dash-anatomy {
+  padding: var(--space-4) 0;
+}
+.leadero-root .research-dash-anatomy-summary {
+  display: flex;
+  gap: var(--space-6);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+.leadero-root .research-dash-anatomy-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+.leadero-root .research-dash-anatomy-stat-value {
+  font-size: var(--text-3xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--accent-caramel);
+}
+.leadero-root .research-dash-anatomy-stat-label {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+}
+.leadero-root .research-dash-anatomy-warnings {
+  padding: var(--space-3);
+  background: rgba(239, 68, 68, 0.08);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-3);
+}
+.leadero-root .research-dash-anatomy-warnings h4 {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  margin: 0 0 var(--space-2) 0;
+}
+.leadero-root .research-dash-anatomy-warnings ul {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+.leadero-root .research-dash-anatomy-warnings li {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  margin-bottom: var(--space-1);
+}
+.leadero-root .research-dash-anatomy-hint {
+  font-size: var(--text-sm);
+  color: var(--fill-tertiary);
+  padding: var(--space-3);
+  background: var(--fill-secondary-bg);
+  border-radius: var(--radius-md);
+}
+.leadero-root .research-dash-anatomy-hint code {
+  font-family: var(--font-mono, monospace);
+  background: var(--fill-tertiary-bg, rgba(0,0,0,0.06));
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+
+.leadero-root .research-dash-arguments {
+  padding: var(--space-4) 0;
+}
+.leadero-root .research-dash-arguments-summary {
+  font-size: var(--text-base);
+  margin-bottom: var(--space-3);
+}
+.leadero-root .research-dash-arguments-hint {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  line-height: var(--leading-comfortable);
+  margin-bottom: var(--space-3);
+}
+.leadero-root .research-dash-arguments-action {
+  font-size: var(--text-sm);
+  color: var(--fill-tertiary);
+  padding: var(--space-3);
+  background: var(--fill-secondary-bg);
+  border-radius: var(--radius-md);
+}
+.leadero-root .research-dash-arguments-action code {
+  font-family: var(--font-mono, monospace);
+  background: var(--fill-tertiary-bg, rgba(0,0,0,0.06));
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+

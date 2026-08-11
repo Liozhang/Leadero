@@ -37,7 +37,7 @@ function statusLabel(status: string): string {
   }
 }
 
-type ReportTab = 'report' | 'bibliography' | 'evidence-map' | 'hypothesis';
+type ReportTab = 'report' | 'bibliography' | 'evidence-map' | 'hypothesis' | 'anatomy' | 'arguments';
 
 interface CompletedResearchViewProps {
   session: ResearchSessionSummary;
@@ -98,6 +98,14 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
     { id: 'report', label: getString('research-report-tab-report'), icon: FileTextIconSvg },
     { id: 'bibliography', label: getString('research-report-tab-bibliography'), icon: BookOpenIconSvg },
     { id: 'evidence-map', label: getString('research-report-tab-evidence-map'), icon: ShareNetworkIconSvg },
+    // Paper Anatomy: anatomy tab shows PMR extraction summary
+    ...(report?.toulminArgCount || report?.uncertaintySignalCount
+      ? [{ id: 'anatomy' as const, label: 'Anatomy', icon: ShareNetworkIconSvg }]
+      : []),
+    // Paper Anatomy: arguments tab shows Toulmin extraction
+    ...(report?.toulminArgCount
+      ? [{ id: 'arguments' as const, label: `Arguments (${report.toulminArgCount})`, icon: BookOpenIconSvg }]
+      : []),
     // Hypothesis tab only when the pipeline explored forks (C6)
     ...(report?.hypothesisTree && report.hypothesisTree.nodes.length > 1
       ? [{ id: 'hypothesis' as const, label: getString('research-report-tab-hypothesis'), icon: ShareNetworkIconSvg }]
@@ -164,6 +172,8 @@ export function CompletedResearchView({ session, onCopy, onExport, onDelete, onR
         {activeTab === 'report' && renderReportTab(report)}
         {activeTab === 'bibliography' && renderBibliographyTab(report, handleOpenItem)}
         {activeTab === 'evidence-map' && renderEvidenceMapTab(report)}
+        {activeTab === 'anatomy' && renderAnatomyTab(report)}
+        {activeTab === 'arguments' && renderArgumentsTab(report)}
         {activeTab === 'hypothesis' && renderHypothesisTab(report)}
       </div>
 
@@ -393,6 +403,92 @@ function renderHypothesisTab(report: ResearchReport | null | undefined): React.R
       <ul className="research-dash-hypothesis-tree">
         {root ? renderNode(root, 0) : tree.nodes.map(n => renderNode(n, 0))}
       </ul>
+    </div>
+  );
+}
+
+/**
+ * Paper Anatomy — Anatomy tab: shows PMR extraction summary and uncertainty stats.
+ * Displays aggregate counts of Toulmin arguments and uncertainty signals
+ * extracted during the research pipeline.
+ */
+function renderAnatomyTab(report: ResearchReport | null | undefined): React.ReactNode {
+  const argCount = report?.toulminArgCount ?? 0;
+  const uncertaintyCount = report?.uncertaintySignalCount ?? 0;
+  const evidenceErrors = report?.evidenceErrors;
+
+  if (argCount === 0 && uncertaintyCount === 0) {
+    return (
+      <EmptyState
+        title="No anatomy data"
+        desc="Toulmin arguments and uncertainty signals were not extracted for this report."
+      />
+    );
+  }
+
+  return (
+    <div className="research-dash-anatomy">
+      <div className="research-dash-anatomy-summary">
+        <div className="research-dash-anatomy-stat">
+          <span className="research-dash-anatomy-stat-value">{argCount}</span>
+          <span className="research-dash-anatomy-stat-label">Toulmin arguments extracted</span>
+        </div>
+        <div className="research-dash-anatomy-stat">
+          <span className="research-dash-anatomy-stat-value">{uncertaintyCount}</span>
+          <span className="research-dash-anatomy-stat-label">Uncertainty signals detected</span>
+        </div>
+      </div>
+
+      {evidenceErrors && evidenceErrors.length > 0 && (
+        <div className="research-dash-anatomy-warnings">
+          <h4>Extraction Issues</h4>
+          <ul>
+            {evidenceErrors.slice(0, 5).map((err: string, i: number) => (
+              <li key={i}>{err}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="research-dash-anatomy-hint">
+        Use the <strong>Arguments</strong> tab or run <code>brain-get-argument-chain</code> with a claim ID to see the full Toulmin structure (datum, warrant, backing, qualifier, rebuttal) and uncertainty analysis.
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Paper Anatomy — Arguments tab: shows Toulmin argument count and instructs
+ * the user how to query detailed arguments.
+ */
+function renderArgumentsTab(report: ResearchReport | null | undefined): React.ReactNode {
+  const argCount = report?.toulminArgCount ?? 0;
+
+  if (argCount === 0) {
+    return (
+      <EmptyState
+        title="No arguments extracted"
+        desc="No Toulmin arguments were found in this report's sources."
+      />
+    );
+  }
+
+  return (
+    <div className="research-dash-arguments">
+      <div className="research-dash-arguments-summary">
+        <strong>{argCount}</strong> Toulmin arguments were extracted from this report's sources.
+      </div>
+      <div className="research-dash-arguments-hint">
+        Each argument includes a six-tuple structure: <strong>claim</strong>, <strong>datum</strong> (evidence),
+        <strong> warrant</strong> (logical bridge), <strong>backing</strong> (foundation),
+        <strong> qualifier</strong> (strength modifier), and <strong>rebuttal</strong> (exceptions).
+        Arguments are classified by type (deductive/inductive/abductive/analogical) and modality
+        (definitive/probable/possible/speculative).
+      </div>
+      <div className="research-dash-arguments-action">
+        Ask the AI agent: <em>"Show me the arguments for claim about [topic]"</em> or use
+        the <code>brain-get-arguments</code> tool to query by claim or item ID.
+      </div>
     </div>
   );
 }

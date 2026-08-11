@@ -7,7 +7,15 @@
 export type BrainLevel = 'L1' | 'L2' | 'L3' | 'L4' | 'L5';
 
 /** Knowledge type categories */
-export type BrainKnowledgeType = 'method' | 'theory' | 'fact' | 'metric' | 'problem' | 'tool';
+export type BrainKnowledgeType =
+  | 'method'
+  | 'theory'
+  | 'fact'
+  | 'metric'
+  | 'problem'
+  | 'tool'
+  | 'argument'
+  | 'result';
 
 /**
  * Belief status for a Brain concept (P3-#14 BeliefRevisor).
@@ -33,7 +41,10 @@ export type BrainRelationType =
   | 'contradicts'
   | 'uses'
   | 'alternative_to'
-  | 'prerequisite';
+  | 'prerequisite'
+  | 'supports_arg'
+  | 'attacks'
+  | 'warranted_by';
 
 /** Academic knowledge entry */
 export interface BrainKnowledge {
@@ -52,6 +63,12 @@ export interface BrainKnowledge {
   isHidden?: boolean;
   /** P3-#14: belief status. Defaults to 'active'; see BrainConceptStatus. */
   status?: BrainConceptStatus;
+  /** Paper Anatomy: overall claim strength, aggregated from uncertainty layer. */
+  modality?: import('./paperAnatomy').Modality;
+  /** Paper Anatomy: Toulmin argument chain strength (0=none, 1=strong multi-source). */
+  evidenceStrength?: number;
+  /** Paper Anatomy: aggregated uncertainty score (0=certain, 1=highly uncertain). */
+  uncertaintyScore?: number;
 }
 
 /** Relation between two knowledge entries */

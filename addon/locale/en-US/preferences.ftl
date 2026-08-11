@@ -306,6 +306,9 @@ pref-translate-engine-deepl-free = Use DeepL Free Endpoint
 pref-translate-engine-custom-url = Custom API URL
 pref-translate-engine-custom-key = Custom API Key
 pref-translate-engine-custom-model = Custom Model Name
+pref-translate-engine-zotero-pdf-translate = Zotero PDF Translate
+pref-translate-engine-zotero-pdf-translate-desc =
+    Translation provided by zotero-pdf-translate plugin. Configure API keys and engines in its preferences.
 
 # ========== Unified Model Configuration ==========
 pref-unified-section = AI Model Configuration

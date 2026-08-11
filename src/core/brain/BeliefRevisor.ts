@@ -42,11 +42,14 @@ export interface Conflict {
   evidenceIds: string[];
   /**
    * Related Brain concept ids, when the conflict can be mapped to one or
-   * more stored concepts. Empty for the basic version — populating it
-   * requires querying AcademicBrainStore by the claim text, which is a
-   * P4 enhancement (auto-revision).
+   * more stored concepts. Populated by enrichConflictsWithConcepts().
    */
   conceptIds: number[];
+  /**
+   * Internal: claim IDs extracted from EvidenceChain for concept lookup.
+   * Used by enrichConflictsWithConcepts, stripped before serialization.
+   */
+  _claimIds?: string[];
 }
 
 /**
@@ -95,9 +98,9 @@ function mapSeverity(type: ContradictionRecord['type']): ConflictSeverity {
  * undefined when no EvidenceChain was populated for this run) and returns
  * normalized Conflict[]. Always returns an array — never throws.
  *
- * Basic version: conceptIds is always empty. Linking conflicts to stored
- * Brain concepts requires matching claim text against concept keywords,
- * which is a P4 enhancement.
+ * Paper Anatomy: conceptIds is populated by enrichConflictsWithConcepts()
+ * (async), which callers invoke after detectConflicts(). The sync version
+ * leaves conceptIds empty for backward compatibility.
  */
 export function detectConflicts(
   contradictions: ContradictionRecord[] | null | undefined,
@@ -114,15 +117,144 @@ export function detectConflicts(
     const evidenceIds: string[] = [];
     if (typeof c.evidenceIdA === 'string' && c.evidenceIdA.length > 0) evidenceIds.push(c.evidenceIdA);
     if (typeof c.evidenceIdB === 'string' && c.evidenceIdB.length > 0) evidenceIds.push(c.evidenceIdB);
+
+    // Extract claimId from the synthetic evidence IDs.
+    // EvidenceChain emits evidenceIdA/B as "claimId:evidenceId" for
+    // medium_conflict, or as raw evidenceId for direct.
+    // For direct, the claimId is embedded in the description.
+    const claimIds = extractClaimIds(c, evidenceIds);
+
     result.push({
       description,
       type: mapConflictType(c.type),
       severity: mapSeverity(c.type),
       evidenceIds,
       conceptIds: [],
+      _claimIds: claimIds,
     });
   }
   return result;
+}
+
+/**
+ * Extract claim IDs from a ContradictionRecord for concept lookup.
+ * EvidenceChain formats:
+ *   - direct: evidenceIdA = s.evidenceId, evidenceIdB = c.evidenceId
+ *     (claim is in description via claimId)
+ *   - medium_conflict: evidenceIdA = "sc:eid", evidenceIdB = "cc:eid"
+ *     (claim IDs are prefixes before ':')
+ */
+function extractClaimIds(c: ContradictionRecord, evidenceIds: string[]): string[] {
+  const claimIds: string[] = [];
+  // For medium_conflict, claim IDs are prefixes in "claimId:evidenceId" format
+  for (const eid of evidenceIds) {
+    const colonIdx = eid.indexOf(":");
+    if (colonIdx > 0) {
+      const prefix = eid.slice(0, colonIdx);
+      // Claim IDs from hashClaim look like "xxxx-yyyy" (base36)
+      if (/^[a-z0-9]+-[a-z0-9]+$/i.test(prefix)) {
+        claimIds.push(prefix);
+      }
+    }
+  }
+  // For direct contradictions, try extracting claimId from description
+  // Description format: Claim "claimId" is both supported by ...
+  const claimMatch = c.description.match(/Claim\s+"([^"]+)"/i);
+  if (claimMatch && claimMatch[1]) {
+    claimIds.push(claimMatch[1]);
+  }
+  return Array.from(new Set(claimIds));
+}
+
+/**
+ * Paper Anatomy: Enrich Conflict[] with conceptIds by looking up
+ * which Brain concepts match each conflict's claim text.
+ *
+ * Also auto-downgrades concept modality and flags high-severity concepts
+ * when conflicts are detected — implementing the reserved P4 behavior.
+ *
+ * Async because it queries ArgumentStore + AcademicBrainStore.
+ * Never throws; returns the input conflicts array (mutated in place).
+ */
+export async function enrichConflictsWithConcepts(
+  conflicts: Conflict[],
+): Promise<Conflict[]> {
+  if (!conflicts || conflicts.length === 0) return conflicts;
+
+  try {
+    const { default: argumentStore } = await import("./ArgumentStore");
+    const { default: academicBrainStore } = await import("./AcademicBrainStore");
+
+    for (const conflict of conflicts) {
+      const claimIds = (conflict as Conflict & { _claimIds?: string[] })._claimIds || [];
+      const allConceptIds = new Set<number>();
+
+      for (const claimId of claimIds) {
+        const conceptIds = await argumentStore.findConceptIdsForClaim(claimId);
+        for (const id of conceptIds) allConceptIds.add(id);
+      }
+
+      conflict.conceptIds = Array.from(allConceptIds);
+
+      // Evidence-aware arbitration: if high-severity conflict, only downgrade
+      // the WEAK-evidence side. A concept backed by strong Toulmin arguments
+      // (evidenceStrength ≥ 0.5) may well be correct — downgrading it just
+      // because a weaker concept disagrees would punish the wrong side.
+      //
+      // When all related concepts are strong (both ≥ 0.5), we don't downgrade
+      // either — this is a genuine academic disagreement that needs
+      // cross-soul review or user judgment, not automatic resolution.
+      if (conflict.severity === "high" && conflict.conceptIds.length > 0) {
+        // Gather evidenceStrength for each concept
+        const conceptStrengths: { id: number; strength: number }[] = [];
+        for (const conceptId of conflict.conceptIds) {
+          try {
+            const concept = await academicBrainStore.getKnowledge(conceptId);
+            const strength = concept?.evidenceStrength ?? 0;
+            conceptStrengths.push({ id: conceptId, strength });
+          } catch {
+            conceptStrengths.push({ id: conceptId, strength: 0 });
+          }
+        }
+
+        const hasStrongSide = conceptStrengths.some((c) => c.strength >= 0.5);
+        const maxStrength = Math.max(...conceptStrengths.map((c) => c.strength));
+
+        for (const { id, strength } of conceptStrengths) {
+          // Only downgrade if:
+          //   (a) this concept is the weak side (strength < 0.5), AND
+          //   (b) there IS a strong side to contrast against
+          // If all concepts are weak (< 0.5), downgrade all — nothing to defend.
+          // If all are strong (≥ 0.5), don't downgrade any — genuine disagreement.
+          const shouldDowngrade = hasStrongSide
+            ? strength < 0.5
+            : true; // no strong side → all are weak → downgrade all
+
+          if (shouldDowngrade) {
+            try {
+              await academicBrainStore.updateAnatomy(id, {
+                modality: "possible",
+                uncertaintyScore: 0.7,
+              });
+            } catch {
+              // non-blocking
+            }
+          }
+        }
+
+        // Tag winning side for downstream consumers (UI / cross-soul review)
+        if (hasStrongSide) {
+          (conflict as any).winningConceptIds = conceptStrengths
+            .filter((c) => c.strength === maxStrength)
+            .map((c) => c.id);
+        }
+      }
+    }
+  } catch (e) {
+    Zotero.debug(`[Leadero] BeliefRevisor.enrichConflictsWithConcepts failed: ${e}`);
+  }
+
+  return conflicts;
 }
 
 /**

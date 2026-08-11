@@ -8,7 +8,7 @@
 
 import { EvidenceChain } from "../../../research/EvidenceChain";
 import BrainTriggers from "../../../brain/BrainTriggers";
-import { detectConflicts, formatConflictReport } from "../../../brain/BeliefRevisor";
+import { detectConflicts, enrichConflictsWithConcepts, formatConflictReport } from "../../../brain/BeliefRevisor";
 import contradictionSync from "../../../brain/domainLens/ContradictionSync";
 import { advanceThemeCursor } from "../../../tracking/injectIncrementalEvidence";
 import type { ReportHypothesisNode, ReportHypothesisTree } from "../../../research/types";
@@ -48,7 +48,7 @@ export async function buildResult(
   const rawContent = typeof reviewContent === 'string' ? reviewContent : String(reviewContent || '');
 
   // 3-tier citation verification (R9 invalid / P1 unread / R10 low-similarity).
-  const verify = verifyCitations(rawContent, state);
+  const verify = await verifyCitations(rawContent, state);
   const checkedContent = verify.content;
 
   // Fallback content when review fails (mirrors Orchestrator.buildFallbackContent):
@@ -145,7 +145,7 @@ export async function buildResult(
 
   let confidence: number | null;
   if (usedFallback) {
-    const fallbackVerify = verifyCitations(effectiveContent, state);
+    const fallbackVerify = await verifyCitations(effectiveContent, state);
     // Re-verification strips invalid citations from effectiveContent; adopt
     // the cleaned content so the saved report and bibliography are consistent
     // with the confidence value.
@@ -273,6 +273,8 @@ export async function buildResult(
     const contradictions =
       chain instanceof EvidenceChain ? chain.detectContradictions() : [];
     const conflicts = detectConflicts(contradictions);
+    // Paper Anatomy: enrich conflicts with conceptIds + auto-downgrade modality
+    await enrichConflictsWithConcepts(conflicts);
     if (conflicts.length > 0) {
       const report = formatConflictReport(conflicts);
       if (report) beliefConflictWarnings.push(report);
@@ -308,6 +310,61 @@ export async function buildResult(
   const revisionInstructions = (state.mutable as any)._revisionInstructions as string | undefined;
   if (revisionInstructions?.trim()) {
     revisionWarnings.push(revisionInstructions.trim());
+  }
+
+  // ── Paper Anatomy: Epistemic risk warning from uncertainty signals ──
+  // Scans all claims tracked by EvidenceChain, queries UncertaintyStore for
+  // their aggregated uncertainty scores, and surfaces the top high-risk
+  // claims (score > 0.7) as a warning so the user knows which claims carry
+  // the most epistemic risk before relying on the report.
+  const epistemicRiskWarnings: string[] = [];
+  try {
+    const chain = state.mutable._evidenceChain as EvidenceChain | undefined;
+    if (chain) {
+      const { default: uncertaintyStore } = await import("../../../brain/UncertaintyStore");
+      // Collect all claimIds from the serialized chain state
+      const serialized = chain.serialize?.();
+      const parsed = serialized ? JSON.parse(serialized) : { links: [], claims: [] };
+      const claimIdSet = new Set<string>();
+      for (const link of parsed.links || []) {
+        if (link.claimId) claimIdSet.add(link.claimId);
+      }
+      for (const claimId of parsed.claims || []) {
+        claimIdSet.add(claimId);
+      }
+
+      // Query uncertainty for each claim, collect high-risk ones.
+      // ClaimAnatomySummary has signals[] (each with confidence) and netConfidence.
+      // Compute an effective uncertainty score: 1 - netConfidence, boosted by
+      // the number of negative signals.
+      const highRiskClaims: { claimId: string; score: number; signalCount: number }[] = [];
+      for (const claimId of claimIdSet) {
+        const summary = await uncertaintyStore.aggregateForClaim(claimId);
+        // Effective uncertainty: high when netConfidence is low AND many signals exist
+        const effectiveScore = Math.min(1, (1 - summary.netConfidence) * 0.5 + summary.signals.length * 0.1);
+        if (effectiveScore > 0.7) {
+          highRiskClaims.push({
+            claimId,
+            score: effectiveScore,
+            signalCount: summary.signals.length,
+          });
+        }
+      }
+
+      if (highRiskClaims.length > 0) {
+        // Sort by score descending, take top 5
+        highRiskClaims.sort((a, b) => b.score - a.score);
+        const top = highRiskClaims.slice(0, 5);
+        const lines = top.map(
+          (c) => `  - [${c.claimId}] uncertainty ${(c.score * 100).toFixed(0)}% (${c.signalCount} signals)`,
+        );
+        epistemicRiskWarnings.push(
+          `[Epistemic Risk] ${highRiskClaims.length} claim(s) carry high uncertainty:\n${lines.join("\n")}`,
+        );
+      }
+    }
+  } catch (e) {
+    Zotero.debug(`[Leadero] result-builder: epistemic risk scan failed (non-blocking): ${e}`);
   }
 
   // ── Metadata verification warnings ──
@@ -390,6 +447,7 @@ export async function buildResult(
           ...hypothesisWarnings,
           ...beliefConflictWarnings,
           ...revisionWarnings,
+          ...epistemicRiskWarnings,
           ...metadataWarnings,
         ],
         // Structured per-dimension coverage (consumed by frontend radar chart).
@@ -401,6 +459,11 @@ export async function buildResult(
         // Built from the runtime HypothesisTree via serialize(), stripped of
         // phaseSnapshot (bulky/internal) and nextForkId (internal counter).
         hypothesisTree: buildHypothesisSnapshot(state.mutable._hypothesisTree),
+        // Paper Anatomy: three new structured fields from the deep extraction layers.
+        // Optional: absent when no toulmin/uncertainty data was extracted.
+        toulminArgCount: state.mutable._toulminArgCount || undefined,
+        uncertaintySignalCount: state.mutable._uncertaintySignalCount || undefined,
+        evidenceErrors: state.mutable._evidenceErrors || undefined,
       },
     },
     reportContent: effectiveContent,

@@ -67,7 +67,7 @@ function jaccardSimilarity(textA: string, textB: string): number {
 
 // ── Citation Verification (3-tier) ──
 
-export function verifyCitations(content: string, state: RunState): VerifyResult {
+export async function verifyCitations(content: string, state: RunState): Promise<VerifyResult> {
   let checkedContent = content;
 
   // Strip pipeline-internal emission blocks before any citation processing.
@@ -133,12 +133,42 @@ export function verifyCitations(content: string, state: RunState): VerifyResult 
     );
   }
 
-  // R10: Remove low-similarity citations
+  // R10: Remove low-similarity citations (modality-adjusted threshold)
   const itemIdToExcerpt = new Map<number, string>();
   for (const e of evidenceEntries) {
     if (e.parentItemId && e.excerpt) itemIdToExcerpt.set(e.parentItemId, e.excerpt);
   }
   let lowSimCount = 0;
+
+  // Build itemId → modality map from ArgumentStore for adaptive threshold.
+  // Speculative claims get a HIGHER strip threshold (0.15) — they need
+  // stronger textual grounding to survive. Definitive claims get a LOWER
+  // threshold (0.05) — we're more lenient because the argument structure
+  // already vouches for them. Unknown/probable/possible → default 0.1.
+  const itemIdToModality = new Map<number, string>();
+  try {
+    const { default: argumentStore } = await import("../../../brain/ArgumentStore");
+    for (const itemId of validItemIds) {
+      const args = await argumentStore.getArgumentsForItem(itemId);
+      if (args.length > 0) {
+        // Take the weakest (most conservative) modality among all arguments
+        // for this item — that's the limiting epistemic state.
+        const modalityRanks: Record<string, number> = { definitive: 0, probable: 1, possible: 2, speculative: 3 };
+        let weakestRank = -1;
+        let weakestModality = "";
+        for (const a of args) {
+          const rank = modalityRanks[a.modality] ?? 1;
+          if (rank > weakestRank) {
+            weakestRank = rank;
+            weakestModality = a.modality;
+          }
+        }
+        if (weakestModality) itemIdToModality.set(itemId, weakestModality);
+      }
+    }
+  } catch {
+    // ArgumentStore not available — fall back to uniform 0.1 threshold
+  }
 
   if (itemIdToExcerpt.size > 0) {
     checkedContent = checkedContent.replace(
@@ -156,7 +186,13 @@ export function verifyCitations(content: string, state: RunState): VerifyResult 
           .slice(ctxStart, ctxEnd)
           .replace(/\[\[itemId:\d+\]\]/g, " ");
 
-        if (jaccardSimilarity(claimText, excerpt) < 0.1) {
+        // Adaptive threshold: weaker modality → higher bar to survive R10
+        const modality = itemIdToModality.get(itemId);
+        const simThreshold = modality === "speculative" ? 0.15
+          : modality === "definitive" ? 0.05
+          : 0.1; // probable/possible/unknown → default
+
+        if (jaccardSimilarity(claimText, excerpt) < simThreshold) {
           flaggedItemIds.add(itemId);
           lowSimCount++;
           return "";

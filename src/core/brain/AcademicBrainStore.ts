@@ -91,6 +91,21 @@ class AcademicBrainStore {
     return this.knowledge.setHidden(id, hidden);
   }
 
+  /**
+   * Paper Anatomy: update modality / evidenceStrength / uncertaintyScore
+   * for a concept. Delegates to BrainKnowledgeStore.updateAnatomy.
+   */
+  async updateAnatomy(
+    id: number,
+    fields: {
+      modality?: import("../../types/brain").BrainKnowledge["modality"];
+      evidenceStrength?: number;
+      uncertaintyScore?: number;
+    },
+  ): Promise<void> {
+    return this.knowledge.updateAnatomy(id, fields);
+  }
+
   // ─── Relations ───────────────────────────────────────────────────
 
   async storeRelation(

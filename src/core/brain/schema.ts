@@ -12,7 +12,7 @@
  * @module core/brain/schema
  */
 
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
 class BrainSchema {
   private initialized = false;
@@ -134,6 +134,11 @@ class BrainSchema {
             // BeliefRevisor basic version only READS this column (does not write);
             // future revisions will flip the status as conflicts are confirmed.
             ["status", "TEXT NOT NULL DEFAULT 'active'"],
+            // Paper Anatomy (v7): concept-level aggregation from the three
+            // extraction layers. Written by UncertaintyDetector.aggregateForConcept.
+            ["modality", "TEXT NOT NULL DEFAULT 'probable'"],
+            ["evidence_strength", "REAL NOT NULL DEFAULT 0"],
+            ["uncertainty_score", "REAL NOT NULL DEFAULT 0"],
           ];
           for (const [col, type] of migrations) {
             if (!colNames.has(col)) {
@@ -148,6 +153,89 @@ class BrainSchema {
             "CREATE INDEX IF NOT EXISTS idx_brain_knowledge_type ON leadero_academic_knowledge(knowledge_type)"
           );
         }
+
+        // === Paper Anatomy: three new tables (v7) ===
+
+        // 1. Toulmin arguments (claim-level)
+        await Zotero.DB.queryAsync(`
+          CREATE TABLE IF NOT EXISTS leadero_arguments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            claim_id TEXT NOT NULL,
+            claim_text TEXT NOT NULL,
+            source_item_id INTEGER,
+            datum TEXT,
+            warrant TEXT,
+            backing TEXT,
+            qualifier TEXT,
+            rebuttal TEXT,
+            argument_type TEXT,
+            modality TEXT NOT NULL DEFAULT 'probable',
+            confidence REAL NOT NULL DEFAULT 0.5,
+            section TEXT,
+            location_hint TEXT,
+            created_at INTEGER NOT NULL DEFAULT (strftime('%s','now') * 1000),
+            updated_at INTEGER NOT NULL DEFAULT (strftime('%s','now') * 1000),
+            UNIQUE(claim_id, source_item_id)
+          )
+        `);
+        await Zotero.DB.queryAsync(
+          "CREATE INDEX IF NOT EXISTS idx_arguments_claim ON leadero_arguments(claim_id)"
+        );
+        await Zotero.DB.queryAsync(
+          "CREATE INDEX IF NOT EXISTS idx_arguments_item ON leadero_arguments(source_item_id)"
+        );
+        await Zotero.DB.queryAsync(
+          "CREATE INDEX IF NOT EXISTS idx_arguments_modality ON leadero_arguments(modality)"
+        );
+
+        // 2. Paper structures — PMR four-tuple (paper-level singleton)
+        await Zotero.DB.queryAsync(`
+          CREATE TABLE IF NOT EXISTS leadero_paper_structures (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            item_id INTEGER NOT NULL UNIQUE,
+            problem TEXT,
+            problem_keywords TEXT,
+            method TEXT,
+            method_keywords TEXT,
+            method_type TEXT,
+            result TEXT,
+            result_metrics TEXT,
+            limitation TEXT,
+            design_type TEXT,
+            domain_overlay TEXT,
+            reproducibility TEXT,
+            extracted_at INTEGER NOT NULL DEFAULT (strftime('%s','now') * 1000)
+          )
+        `);
+        await Zotero.DB.queryAsync(
+          "CREATE INDEX IF NOT EXISTS idx_pmr_item ON leadero_paper_structures(item_id)"
+        );
+        await Zotero.DB.queryAsync(
+          "CREATE INDEX IF NOT EXISTS idx_pmr_design ON leadero_paper_structures(method_type)"
+        );
+
+        // 3. Uncertainty signals (claim / concept / result level)
+        await Zotero.DB.queryAsync(`
+          CREATE TABLE IF NOT EXISTS leadero_uncertainty_signals (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            target_type TEXT NOT NULL,
+            target_id TEXT NOT NULL,
+            signal_type TEXT NOT NULL,
+            modality TEXT,
+            hedging_words TEXT,
+            confidence REAL,
+            reason TEXT,
+            source_item_id INTEGER,
+            detected_at INTEGER NOT NULL DEFAULT (strftime('%s','now') * 1000),
+            UNIQUE(target_type, target_id, signal_type)
+          )
+        `);
+        await Zotero.DB.queryAsync(
+          "CREATE INDEX IF NOT EXISTS idx_uncertainty_target ON leadero_uncertainty_signals(target_type, target_id)"
+        );
+        await Zotero.DB.queryAsync(
+          "CREATE INDEX IF NOT EXISTS idx_uncertainty_modality ON leadero_uncertainty_signals(modality)"
+        );
 
         // Persist schema version in DB.
         await Zotero.DB.queryAsync(

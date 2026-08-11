@@ -17,6 +17,8 @@ export function TranslationSection(): React.ReactElement {
   const showBing = engineType === "bing";
   const showDeepL = engineType === "deepl";
   const showCustom = engineType === "custom";
+  const isZoteroPdfTranslateAvailable =
+    typeof (Zotero as any)?.PDFTranslate?.api?.translate === "function";
 
   return (
     <ErrorBoundary>
@@ -55,6 +57,12 @@ export function TranslationSection(): React.ReactElement {
                 { value: "bing", label: getString("pref-translate-engine-bing") || "Bing Translator" },
                 { value: "deepl", label: getString("pref-translate-engine-deepl") || "DeepL" },
                 { value: "custom", label: getString("pref-translate-engine-custom") || "Custom API" },
+                {
+                  value: "zotero-pdf-translate",
+                  label: isZoteroPdfTranslateAvailable
+                    ? (getString("pref-translate-engine-zotero-pdf-translate") || "Zotero PDF Translate")
+                    : (getString("pref-translate-engine-zotero-pdf-translate") || "Zotero PDF Translate") + " （未安装）",
+                },
               ]}
             />
 
@@ -106,6 +114,13 @@ export function TranslationSection(): React.ReactElement {
                   labelKey="pref-translate-engine-custom-model"
                 />
               </>
+            )}
+
+            {engineType === "zotero-pdf-translate" && (
+              <p className="hub-settings-hint">
+                {getString("pref-translate-engine-zotero-pdf-translate-desc") ||
+                  "Translation provided by zotero-pdf-translate plugin. Configure API keys and engines in its preferences."}
+              </p>
             )}
           </div>
         </div>

@@ -307,6 +307,9 @@ pref-translate-engine-deepl-free = 使用 DeepL 免费端点
 pref-translate-engine-custom-url = 自定义 API 地址
 pref-translate-engine-custom-key = 自定义 API 密钥
 pref-translate-engine-custom-model = 自定义模型名称
+pref-translate-engine-zotero-pdf-translate = Zotero PDF Translate
+pref-translate-engine-zotero-pdf-translate-desc =
+    翻译由 zotero-pdf-translate 插件提供，请在该插件的设置中配置 API Key 和引擎。
 
 # ========== 统一模型配置 ==========
 pref-unified-section = AI 模型配置

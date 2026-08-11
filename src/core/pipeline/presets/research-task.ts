@@ -56,7 +56,7 @@ import { truncate } from '../../../utils/truncate';
 import { writingHooks } from './research-task/writing-hooks';
 import { reviewHooks } from './research-task/review-hooks';
 import {
-  linkClaimsToEvidence,
+  linkAllPaperAnatomyLayers,
   MAX_DIMENSIONS,
 } from './research-task/shared-helpers';
 import {
@@ -357,7 +357,7 @@ export const researchTaskPreset: PipelinePreset = {
           output: string,
           state: RunState,
         ): Promise<void> => {
-          linkClaimsToEvidence(output, state);
+          await linkAllPaperAnatomyLayers(output, state);
         },
       };
     })(),
@@ -441,8 +441,8 @@ export const researchTaskPreset: PipelinePreset = {
             s.outputLength = output.length;
             s.learningsAdded = (state.mutable.learnings?.length as number) - (state.mutable._dimStartLearningsCount ?? 0);
           }
-          // P1.5 NEW: wire claim-evidence links
-          linkClaimsToEvidence(output, state);
+          // P1.5 NEW: wire all Paper Anatomy layers (claims + toulmin + uncertainty)
+          await linkAllPaperAnatomyLayers(output, state);
         },
         // Parallel-only precomputation: compute the shared semantic-evidence
         // context ONCE on the parent mutable so every concurrent sub-task's bag

@@ -303,6 +303,142 @@ const definitions: ToolConfig[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
   },
+  // ── Paper Anatomy: Argument / PMR / Uncertainty tools ───────────
+
+  {
+    id: "brain-extract-arguments",
+    name: "Extract Arguments",
+    description:
+      "Extract Toulmin six-tuple arguments (claim, datum, warrant, backing, qualifier, rebuttal) from one or more papers. Each argument is classified by argument type (deductive/inductive/abductive/analogical) and epistemic modality (definitive/probable/possible/speculative). Use this to understand HOW a paper proves its claims, not just WHAT it claims.",
+    category: "brain",
+    parameters: [
+      {
+        name: "itemIds",
+        type: "array",
+        description: "Item IDs to extract arguments from",
+        items: { type: "number" },
+        required: true,
+      },
+    ],
+    handler: "brainExtractArguments",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-get-arguments",
+    name: "Get Arguments",
+    description:
+      "Retrieve Toulmin arguments from the brain. Query by claim ID (to see all arguments for a specific claim), or by item ID (to see all arguments extracted from a paper). Returns the full six-tuple structure with modality and confidence.",
+    category: "brain",
+    parameters: [
+      {
+        name: "claimId",
+        type: "string",
+        description: "Claim ID to look up arguments for",
+        required: false,
+      },
+      {
+        name: "itemId",
+        type: "number",
+        description: "Item ID to look up arguments from",
+        required: false,
+      },
+    ],
+    handler: "brainGetArguments",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-get-paper-structure",
+    name: "Get Paper Structure",
+    description:
+      "Retrieve the PMR (Problem-Method-Result-Limitation) four-tuple for a paper. Returns the research question, methodology, key findings with metrics, and acknowledged limitations. Includes domain-specific overlays (PICO for clinical, hyperparams for ML, etc.) and reproducibility info.",
+    category: "brain",
+    parameters: [
+      {
+        name: "itemId",
+        type: "number",
+        description: "Item ID to get the paper structure for",
+        required: true,
+      },
+    ],
+    handler: "brainGetPaperStructure",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-compare-methods",
+    name: "Compare Methods Across Papers",
+    description:
+      "Compare the methodology and a specific metric across multiple papers. Returns a side-by-side comparison of method types and the specified metric values. Use this to identify methodological similarities, differences, and performance comparisons.",
+    category: "brain",
+    parameters: [
+      {
+        name: "itemIds",
+        type: "array",
+        description: "Item IDs to compare",
+        items: { type: "number" },
+        required: true,
+      },
+      {
+        name: "metricName",
+        type: "string",
+        description: "Metric name to compare (e.g., 'accuracy', 'F1', 'error rate')",
+        required: false,
+      },
+    ],
+    handler: "brainCompareMethods",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-get-uncertainty",
+    name: "Get Uncertainty Signals",
+    description:
+      "Retrieve uncertainty signals for a claim or concept. Returns hedging language, sample size concerns, conflicts, bias indicators, and reproducibility issues. Use this to assess how confident the evidence base is for a given claim or concept.",
+    category: "brain",
+    parameters: [
+      {
+        name: "claimId",
+        type: "string",
+        description: "Claim ID to check uncertainty for",
+        required: false,
+      },
+      {
+        name: "conceptId",
+        type: "number",
+        description: "Concept ID to check uncertainty for",
+        required: false,
+      },
+    ],
+    handler: "brainGetUncertainty",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-get-argument-chain",
+    name: "Get Full Argument Chain",
+    description:
+      "Given a claim ID, return the complete Toulmin argument chain: the strongest argument with its six-tuple, related claims, evidence strength score, and all uncertainty signals. Use this for deep-dive analysis of a single claim's full epistemic profile.",
+    category: "brain",
+    parameters: [
+      {
+        name: "claimId",
+        type: "string",
+        description: "Claim ID to analyze",
+        required: true,
+      },
+    ],
+    handler: "brainGetArgumentChain",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
 ];
 
 export default definitions;

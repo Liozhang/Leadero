@@ -356,6 +356,49 @@ export async function handleBrainMethod(
         result = { items: await aggregator.getCrossDomain(payload?.inquiryId) };
         break;
       }
+      // ── Paper Anatomy: argument / PMR / uncertainty queries ────────
+      case 'brain.getArguments': {
+        const { default: argumentStore } = await import('../../core/brain/ArgumentStore');
+        if (payload?.claimId) {
+          result = await argumentStore.getArgumentsForClaim(payload.claimId);
+        } else if (payload?.itemId) {
+          result = await argumentStore.getArgumentsForItem(payload.itemId);
+        } else {
+          error = 'Either claimId or itemId is required';
+        }
+        break;
+      }
+      case 'brain.getArgumentChain': {
+        const { default: argumentStore } = await import('../../core/brain/ArgumentStore');
+        const { default: uncertaintyStore } = await import('../../core/brain/UncertaintyStore');
+        const argChain = await argumentStore.getArgumentChain(payload?.claimId);
+        const uncertainty = await uncertaintyStore.aggregateForClaim(payload?.claimId);
+        result = {
+          argument: argChain?.argument || null,
+          relatedClaims: argChain?.relatedClaims || [],
+          evidenceStrength: argChain?.evidenceStrength ?? 0,
+          modality: uncertainty.modality,
+          netConfidence: uncertainty.netConfidence,
+          uncertaintySignals: uncertainty.signals,
+        };
+        break;
+      }
+      case 'brain.getPaperStructure': {
+        const { default: paperStructureStore } = await import('../../core/brain/PaperStructureStore');
+        result = await paperStructureStore.getStructure(payload?.itemId);
+        break;
+      }
+      case 'brain.getUncertainty': {
+        const { default: uncertaintyStore } = await import('../../core/brain/UncertaintyStore');
+        if (payload?.claimId) {
+          result = await uncertaintyStore.getSignalsForTarget('claim', payload.claimId);
+        } else if (payload?.conceptId !== undefined) {
+          result = await uncertaintyStore.aggregateForConcept(payload.conceptId);
+        } else {
+          error = 'Either claimId or conceptId is required';
+        }
+        break;
+      }
       default:
         error = `Unknown brain method: ${method}`;
     }

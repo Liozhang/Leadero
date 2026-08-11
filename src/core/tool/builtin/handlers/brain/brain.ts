@@ -857,6 +857,159 @@ const handlers = {
     }
   },
 
+  // ── Paper Anatomy: Argument / PMR / Uncertainty handlers ────────
+
+  async brainExtractArguments(args: {
+    itemIds: number[];
+  }): Promise<{ success: boolean; extracted?: number; error?: string }> {
+    try {
+      if (!isBrainEnabled()) {
+        return { success: false, error: "Brain feature is not enabled" };
+      }
+      if (!args.itemIds || args.itemIds.length === 0) {
+        return { success: false, error: "itemIds is required" };
+      }
+      const { default: argumentExtractor } = await import(
+        "../../../../brain/ArgumentExtractor"
+      );
+      let total = 0;
+      for (const itemId of args.itemIds.slice(0, 10)) {
+        const count = await argumentExtractor.extractFromPaper(itemId);
+        total += count;
+      }
+      return { success: true, extracted: total };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
+    }
+  },
+
+  async brainGetArguments(args: {
+    claimId?: string;
+    itemId?: number;
+  }): Promise<{ success: boolean; arguments?: any[]; error?: string }> {
+    try {
+      const { default: argumentStore } = await import(
+        "../../../../brain/ArgumentStore"
+      );
+      if (args.claimId) {
+        const arguments_ = await argumentStore.getArgumentsForClaim(args.claimId);
+        return { success: true, arguments: arguments_ };
+      }
+      if (args.itemId) {
+        const arguments_ = await argumentStore.getArgumentsForItem(args.itemId);
+        return { success: true, arguments: arguments_ };
+      }
+      return { success: false, error: "Either claimId or itemId is required" };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
+    }
+  },
+
+  async brainGetPaperStructure(args: {
+    itemId: number;
+  }): Promise<{ success: boolean; structure?: any; error?: string }> {
+    try {
+      const { default: paperStructureStore } = await import(
+        "../../../../brain/PaperStructureStore"
+      );
+      const structure = await paperStructureStore.getStructure(args.itemId);
+      if (!structure) {
+        return {
+          success: false,
+          error: "No structure extracted for this item. Run brain-extract-concepts first to trigger extraction.",
+        };
+      }
+      return { success: true, structure };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
+    }
+  },
+
+  async brainCompareMethods(args: {
+    itemIds: number[];
+    metricName?: string;
+  }): Promise<{ success: boolean; comparison?: any; error?: string }> {
+    try {
+      const { default: paperStructureStore } = await import(
+        "../../../../brain/PaperStructureStore"
+      );
+      const structures = await paperStructureStore.getStructuresBatch(args.itemIds);
+      const comparison: any[] = [];
+      for (const [itemId, s] of structures) {
+        comparison.push({
+          itemId,
+          methodType: s.methodType,
+          method: s.method?.slice(0, 300),
+          designType: s.designType,
+        });
+      }
+      let metricComparison: any[] | undefined;
+      if (args.metricName) {
+        metricComparison = await paperStructureStore.compareMetricsAcrossPapers(
+          args.itemIds,
+          args.metricName,
+        );
+      }
+      return { success: true, comparison: { papers: comparison, metrics: metricComparison } };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
+    }
+  },
+
+  async brainGetUncertainty(args: {
+    claimId?: string;
+    conceptId?: number;
+  }): Promise<{ success: boolean; signals?: any[]; error?: string }> {
+    try {
+      const { default: uncertaintyStore } = await import(
+        "../../../../brain/UncertaintyStore"
+      );
+      if (args.claimId) {
+        const signals = await uncertaintyStore.getSignalsForTarget("claim", args.claimId);
+        return { success: true, signals };
+      }
+      if (args.conceptId !== undefined) {
+        const summary = await uncertaintyStore.aggregateForConcept(args.conceptId);
+        return { success: true, signals: summary.signals };
+      }
+      return { success: false, error: "Either claimId or conceptId is required" };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
+    }
+  },
+
+  async brainGetArgumentChain(args: {
+    claimId: string;
+  }): Promise<{ success: boolean; chain?: any; error?: string }> {
+    try {
+      const { default: argumentStore } = await import(
+        "../../../../brain/ArgumentStore"
+      );
+      const { default: uncertaintyStore } = await import(
+        "../../../../brain/UncertaintyStore"
+      );
+      const argChain = await argumentStore.getArgumentChain(args.claimId);
+      const uncertainty = await uncertaintyStore.aggregateForClaim(args.claimId);
+      if (!argChain && uncertainty.signals.length === 0) {
+        return { success: false, error: "No argument or uncertainty data found for this claim" };
+      }
+      return {
+        success: true,
+        chain: {
+          claimId: args.claimId,
+          argument: argChain?.argument || null,
+          relatedClaims: argChain?.relatedClaims || [],
+          evidenceStrength: argChain?.evidenceStrength ?? 0,
+          modality: uncertainty.modality,
+          netConfidence: uncertainty.netConfidence,
+          uncertaintySignals: uncertainty.signals,
+        },
+      };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
+    }
+  },
+
 };
 
 export default handlers;
