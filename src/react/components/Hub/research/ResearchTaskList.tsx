@@ -14,7 +14,7 @@
 import { getString } from "../../../utils/locale";
 import { useResearchHubContext } from "./ResearchHubContext";
 import { TaskCard } from "../../Research/TaskCard";
-import Button from "../../ui/button";
+import Button from "@/components/ui/button";
 import { PlusIconSvg } from "../../../utils/icons";
 
 export function ResearchTaskList(): React.ReactElement {
@@ -50,9 +50,8 @@ export function ResearchTaskList(): React.ReactElement {
             <div className="hub-skeleton-row" />
           </>
         ) : sessions.length ===
-          0 ? /* 空状态不渲染 EmptyState：主区的 EmptyResearchState 已是唯一引导，
-         * 这里只保留 sb-head 的 + 按钮作为入口，避免双空状态冗余。 */
-        null : (
+          0 /* 空状态不渲染 EmptyState：主区的 EmptyResearchState 已是唯一引导，
+           * 这里只保留 sb-head 的 + 按钮作为入口，避免双空状态冗余。 */ ? null : (
           sessions.map((s) => (
             <TaskCard
               key={s.sessionId}

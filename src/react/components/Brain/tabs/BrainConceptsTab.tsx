@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { toErrorMessage } from "../../../utils/error";
-import { Dialog, DialogContent } from "../../ui/dialog";
-import { Select } from "../../ui/select";
-import { Checkbox } from "../../ui/checkbox";
-import { SearchableSelect } from "../../ui/SearchableSelect";
-import { Input } from "../../ui/input";
-import Button from "../../ui/button";
-import ConfirmButton from "../../ui/ConfirmButton";
-import { TabBar } from "../../ui/tabs";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Select } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
+import { Input } from "@/components/ui/input";
+import Button from "@/components/ui/button";
+import ConfirmButton from "@/components/ui/ConfirmButton";
+import { TabBar } from "@/components/ui/tabs";
 import {
   GridViewIconSvg,
   ListViewIconSvg,
@@ -24,11 +24,15 @@ import {
 } from "../shared";
 import { CoverageHeatmap } from "./CoverageHeatmap";
 import { useTypeName } from "../hooks/useTypeName";
-import EmptyState from "../../ui/EmptyState";
-import ErrorBanner from "../../ui/ErrorBanner";
-import { useToast } from "../../ui/Toast";
-import { Spinner } from "../../ui/Spinner";
-import { ModalityBadge, EvidenceStrengthBar, UncertaintyIndicator } from "../ModalityBadge";
+import EmptyState from "@/components/ui/EmptyState";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import { useToast } from "@/components/ui/Toast";
+import { Spinner } from "@/components/ui/Spinner";
+import {
+  ModalityBadge,
+  EvidenceStrengthBar,
+  UncertaintyIndicator,
+} from "../ModalityBadge";
 
 const PAGE_SIZE = 12;
 
@@ -411,7 +415,15 @@ export function BrainConceptsTab(): React.ReactElement {
             >
               <div
                 className="leadero-brain-insights-close"
-                onClick={(e) => e.stopPropagation()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+                onClick={(e) => e.stopPropagation()}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    e.currentTarget.click();
+                  }
+                }}
               >
                 <Checkbox
                   checked={selected.has(c.id)}
@@ -466,7 +478,15 @@ export function BrainConceptsTab(): React.ReactElement {
               </div>
               <div
                 className="leadero-brain-concept-actions"
-                onClick={(e) => e.stopPropagation()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+                onClick={(e) => e.stopPropagation()}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    e.currentTarget.click();
+                  }
+                }}
               >
                 <Button
                   size="default"

@@ -8,10 +8,10 @@
  * Uses window.leaderoAPI for file operations (bridge pattern).
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
-import { runningInIframe } from '../../../utils/bridge';
-import { getString } from '../../../utils/locale';
-import Button from '../../ui/button';
+import React, { useEffect, useState, useCallback } from "react";
+import { runningInIframe } from "../../../utils/bridge";
+import { getString } from "../../../utils/locale";
+import Button from "@/components/ui/button";
 
 interface ImageData {
   base64?: string;
@@ -28,11 +28,14 @@ interface ImageResultDisplayProps {
 
 function isSvgContent(content: string): boolean {
   if (!content) return false;
-  return content.trim().toLowerCase().startsWith('<svg') || content.includes('image/svg+xml');
+  return (
+    content.trim().toLowerCase().startsWith("<svg") ||
+    content.includes("image/svg+xml")
+  );
 }
 
 function svgToDataUrl(svg: string): string {
-  if (svg.startsWith('data:')) return svg;
+  if (svg.startsWith("data:")) return svg;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
@@ -53,40 +56,57 @@ function getFileExtension(image: ImageData): string {
     const match = image.url.match(/\.(svg|png|jpe?g|gif|webp|bmp)(\?|$)/i);
     if (match) return match[1].toLowerCase();
   }
-  if (image.base64 && isSvgContent(image.base64)) return 'svg';
-  return 'png';
+  if (image.base64 && isSvgContent(image.base64)) return "svg";
+  return "png";
 }
 
 /* ── Component ── */
 
-export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }) => {
+export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({
+  result,
+}) => {
   const [image, setImage] = useState<ImageData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let data = result;
-    if (typeof data === 'string' && data.trim().startsWith('{')) {
-      try { data = JSON.parse(data); } catch (e) {
-        Zotero.debug('[Leadero] ImageResultDisplay: parse result JSON failed: ' + e);
+    if (typeof data === "string" && data.trim().startsWith("{")) {
+      try {
+        data = JSON.parse(data);
+      } catch (e) {
+        Zotero.debug(
+          "[Leadero] ImageResultDisplay: parse result JSON failed: " + e,
+        );
       }
     }
 
     // SVG content from tool result
     const svgContent = data?.svgContent || data?.svg;
-    if (typeof svgContent === 'string' && svgContent.trim().startsWith('<svg')) {
-      setImage({ base64: svgContent, prompt: data?.prompt || '' });
+    if (
+      typeof svgContent === "string" &&
+      svgContent.trim().startsWith("<svg")
+    ) {
+      setImage({ base64: svgContent, prompt: data?.prompt || "" });
       setLoading(false);
       return;
     }
 
     // Direct image data (base64 or url)
     if (data?.base64 || data?.url) {
-      setImage({ base64: data.base64, url: data.url, prompt: data?.prompt || '' });
+      setImage({
+        base64: data.base64,
+        url: data.url,
+        prompt: data?.prompt || "",
+      });
     }
 
     setLoading(false);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typeof result === 'string' ? result : JSON.stringify(result?.svgContent ?? '')]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    typeof result === "string"
+      ? result
+      : JSON.stringify(result?.svgContent ?? ""),
+  ]);
 
   const handleOpen = useCallback(async () => {
     if (!image) return;
@@ -95,19 +115,19 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
       if (runningInIframe()) {
         const bridge = (window as any).__bridge;
         if (bridge) {
-          await bridge.request('image.openInSystem', {
-            content: image.base64 || image.url || '',
+          await bridge.request("image.openInSystem", {
+            content: image.base64 || image.url || "",
             ext,
           });
         }
       } else {
         const api = (window as any).leaderoAPI;
         if (api?.image?.openInSystem) {
-          await api.image.openInSystem(image.base64 || image.url || '', ext);
+          await api.image.openInSystem(image.base64 || image.url || "", ext);
         }
       }
     } catch (e) {
-      Zotero.debug('[Leadero] ImageResultDisplay: openInSystem failed: ' + e);
+      Zotero.debug("[Leadero] ImageResultDisplay: openInSystem failed: " + e);
     }
   }, [image]);
 
@@ -118,19 +138,22 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
       if (runningInIframe()) {
         const bridge = (window as any).__bridge;
         if (bridge) {
-          await bridge.request('image.saveToFile', {
-            content: image.base64 || '',
+          await bridge.request("image.saveToFile", {
+            content: image.base64 || "",
             filename: `leadero-image.${ext}`,
           });
         }
       } else {
         const api = (window as any).leaderoAPI;
         if (api?.image?.saveToFile) {
-          await api.image.saveToFile(image.base64 || '', `leadero-image.${ext}`);
+          await api.image.saveToFile(
+            image.base64 || "",
+            `leadero-image.${ext}`,
+          );
         }
       }
     } catch (e) {
-      Zotero.debug('[Leadero] ImageResultDisplay: saveToFile failed: ' + e);
+      Zotero.debug("[Leadero] ImageResultDisplay: saveToFile failed: " + e);
     }
   }, [image]);
 
@@ -142,7 +165,8 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
 
   if (!image || !src) return null;
 
-  const _isSvg = isSvgContent(image.base64 ?? '') || (image.url?.endsWith('.svg') ?? false);
+  const _isSvg =
+    isSvgContent(image.base64 ?? "") || (image.url?.endsWith(".svg") ?? false);
 
   return (
     <div className="tool-result-image">
@@ -152,8 +176,22 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({ result }
           <div className="tool-result-image-prompt">{image.revisedPrompt}</div>
         )}
         <div className="tool-result-image-actions">
-          <Button variant="ghost" size="sm" className="tool-result-image-btn" onClick={handleOpen}>{getString('btn-open')}</Button>
-          <Button variant="ghost" size="sm" className="tool-result-image-btn" onClick={handleSave}>{getString('btn-save')}</Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="tool-result-image-btn"
+            onClick={handleOpen}
+          >
+            {getString("btn-open")}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="tool-result-image-btn"
+            onClick={handleSave}
+          >
+            {getString("btn-save")}
+          </Button>
         </div>
       </div>
     </div>

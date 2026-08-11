@@ -147,13 +147,24 @@ export async function handleNavigateToPdf(
 
   try {
     const item = Zotero.Items.get(itemId);
-    if (!item) return;
+    if (!item) {
+      // 文献不在当前 Zotero 库中（如跨设备索引未同步）——通知前端给出反馈，
+      // 而非静默返回。sendToBackend 是 fire-and-forget，必须由后端推事件。
+      ctx.notify("navigateToPdfFailed", { itemId, reason: "item-not-found" });
+      return;
+    }
 
     // Find first PDF attachment
     const { getFirstPdfAttachment } =
       await import("../../core/pdf/PdfTextProvider");
     const pdfAttId = getFirstPdfAttachment(itemId);
-    if (!pdfAttId) return;
+    if (!pdfAttId) {
+      ctx.notify("navigateToPdfFailed", {
+        itemId,
+        reason: "no-pdf-attachment",
+      });
+      return;
+    }
 
     // Build location — priority: annotationKey > pageIndex > pageLabel
     let location: any = {};

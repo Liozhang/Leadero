@@ -22,12 +22,12 @@ import { getString } from "../../../utils/locale";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
-import { useToast } from "../../ui/Toast";
-import { Toggle } from "../../ui/switch";
-import { Select } from "../../ui/select";
-import { NumberField as BaseNumberField } from "../../ui/number-field";
-import { Input } from "../../ui/input";
-import { Textarea } from "../../ui/textarea";
+import { useToast } from "@/components/ui/Toast";
+import { Toggle } from "@/components/ui/switch";
+import { Select } from "@/components/ui/select";
+import { NumberField as BaseNumberField } from "@/components/ui/number-field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useSettingsSearch } from "./SettingsSearch";
 
 /** 可用的写入 case（对应 HubPrefWriter 的不同副作用路径）。 */
@@ -301,7 +301,11 @@ export function TextAreaField({
   const commit = useCallback(() => {
     // JSON 校验失败时阻止提交，避免存储格式错误的 JSON
     if (jsonValidate && draft) {
-      try { JSON.parse(draft); } catch { return; }
+      try {
+        JSON.parse(draft);
+      } catch {
+        return;
+      }
     }
     write(prefKey, draft);
   }, [draft, prefKey, write, jsonValidate]);

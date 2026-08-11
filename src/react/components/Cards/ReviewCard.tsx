@@ -2,15 +2,15 @@
  * ReviewCard — Literature search results with checkboxes and batch import.
  */
 
-import React, { useState } from 'react';
-import { useSetAtom } from 'jotai';
-import type { ArticleResult } from '../../atoms/agent';
-import { addToastAtom } from '../../atoms/chat';
-import { getString } from '../../utils/locale';
-import { formatAuthors } from '../../utils/formatAuthors';
-import { ImportIcon, NoteIcon, CloseIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import Button from '../ui/button';
+import React, { useState } from "react";
+import { useSetAtom } from "jotai";
+import type { ArticleResult } from "../../atoms/agent";
+import { addToastAtom } from "../../atoms/chat";
+import { getString } from "../../utils/locale";
+import { formatAuthors } from "../../utils/formatAuthors";
+import { ImportIcon, NoteIcon, CloseIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import Button from "@/components/ui/button";
 
 export interface ReviewCardProps {
   articles: ArticleResult[];
@@ -19,10 +19,15 @@ export interface ReviewCardProps {
   onCancel: () => void;
 }
 
-export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: ReviewCardProps) {
+export function ReviewCard({
+  articles,
+  onImport,
+  onSaveAsNote,
+  onCancel,
+}: ReviewCardProps) {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [importing, setImporting] = useState(false);
-  const [importProgress, setImportProgress] = useState('');
+  const [importProgress, setImportProgress] = useState("");
   const [failedItems, setFailedItems] = useState<string[]>([]);
   const addToast = useSetAtom(addToastAtom);
 
@@ -50,25 +55,44 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
     setFailedItems([]);
     const failed: string[] = [];
     for (let i = 0; i < items.length; i++) {
-      setImportProgress(`${getString('review-card-importing')} ${i + 1}/${items.length}`);
+      setImportProgress(
+        `${getString("review-card-importing")} ${i + 1}/${items.length}`,
+      );
       try {
         await onImport([items[i]]);
       } catch {
-        failed.push(items[i].title || getString('common-untitled'));
+        failed.push(items[i].title || getString("common-untitled"));
       }
     }
     setFailedItems(failed);
     setImporting(false);
     if (failed.length === items.length) {
-      setImportProgress(getString('review-card-import-failed'));
-      addToast({ message: getString('review-card-import-failed'), severity: 'error' });
+      setImportProgress(getString("review-card-import-failed"));
+      addToast({
+        message: getString("review-card-import-failed"),
+        severity: "error",
+      });
     } else {
       const successCount = items.length - failed.length;
-      setImportProgress(getString('review-card-import-summary', { args: { success: successCount, total: items.length } }));
+      setImportProgress(
+        getString("review-card-import-summary", {
+          args: { success: successCount, total: items.length },
+        }),
+      );
       if (failed.length > 0) {
-        addToast({ message: getString('review-card-import-summary', { args: { success: successCount, total: items.length } }), severity: 'warning' });
+        addToast({
+          message: getString("review-card-import-summary", {
+            args: { success: successCount, total: items.length },
+          }),
+          severity: "warning",
+        });
       } else {
-        addToast({ message: getString('review-card-import-summary', { args: { success: successCount, total: items.length } }), severity: 'success' });
+        addToast({
+          message: getString("review-card-import-summary", {
+            args: { success: successCount, total: items.length },
+          }),
+          severity: "success",
+        });
       }
     }
   }
@@ -82,11 +106,16 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
   return (
     <div className="leadero-overlay-card">
       <div className="flex items-center justify-between mb-[var(--space-3)] text-[length:var(--text-base)] font-semibold text-[color:var(--fill-primary)]">
-        {getString('review-card-title')} ({articles.length})
-        <Button variant="ghost" size="sm" className="review-card-select-all" onClick={toggleAll}>
+        {getString("review-card-title")} ({articles.length})
+        <Button
+          variant="ghost"
+          size="sm"
+          className="review-card-select-all"
+          onClick={toggleAll}
+        >
           {selected.size === articles.length
-            ? getString('review-card-deselect-all')
-            : getString('review-card-select-all')}
+            ? getString("review-card-deselect-all")
+            : getString("review-card-select-all")}
         </Button>
       </div>
 
@@ -95,7 +124,15 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
           <div
             key={index}
             className="review-card-row"
-            onClick={() => toggleSelect(index)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+            onClick={() => toggleSelect(index)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.currentTarget.click();
+              }
+            }}
           >
             <div
               className="review-checkbox"
@@ -107,22 +144,20 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
                 toggleSelect(index);
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
+                if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   toggleSelect(index);
                 }
               }}
             />
             <div className="flex-1 min-w-0">
-              <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap min-w-0 flex-1">{article.title || getString('common-untitled')}</div>
+              <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap min-w-0 flex-1">
+                {article.title || getString("common-untitled")}
+              </div>
               <div className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] mt-[var(--space-0-5)] overflow-hidden text-ellipsis whitespace-nowrap">
-                {[
-                  formatAuthors(article.authors),
-                  article.year,
-                  article.source,
-                ]
+                {[formatAuthors(article.authors), article.year, article.source]
                   .filter(Boolean)
-                  .join(' \u00B7 ')}
+                  .join(" \u00B7 ")}
               </div>
             </div>
           </div>
@@ -133,17 +168,19 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
         <Button
           variant="default"
           size="default"
-          className={importing ? 'importing' : ''}
+          className={importing ? "importing" : ""}
           icon={<ImportIcon size={ICON.base} />}
           disabled={importing}
           loading={importing}
           onClick={importing ? undefined : handleImport}
         >
-          {importProgress || getString('review-card-import')}
+          {importProgress || getString("review-card-import")}
         </Button>
         {failedItems.length > 0 && !importing && (
           <div className="mt-[var(--space-2)] text-[length:var(--text-xs)] text-destructive">
-            {getString('review-card-import-failed-items', { args: { count: failedItems.length } })}
+            {getString("review-card-import-failed-items", {
+              args: { count: failedItems.length },
+            })}
           </div>
         )}
         <Button
@@ -152,7 +189,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
           icon={<NoteIcon size={ICON.base} />}
           onClick={handleSaveAsNote}
         >
-          {getString('review-card-save-note')}
+          {getString("review-card-save-note")}
         </Button>
         <Button
           variant="ghost"
@@ -161,7 +198,7 @@ export function ReviewCard({ articles, onImport, onSaveAsNote, onCancel }: Revie
             onCancel();
           }}
         >
-          {getString('btn-cancel')}
+          {getString("btn-cancel")}
         </Button>
       </div>
     </div>

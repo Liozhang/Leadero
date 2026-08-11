@@ -16,7 +16,7 @@ import type {
   PaperEdge,
 } from "../../../core/citation/CitationGraphBuilder";
 import { getString } from "../../utils/locale";
-import Button from "../ui/button";
+import Button from "@/components/ui/button";
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from "../graphConstants";
 import { useForceGraphInteraction } from "../../hooks/useForceGraphInteraction";
 

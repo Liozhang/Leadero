@@ -23,18 +23,19 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { brainRequest } from "../shared";
 import { toErrorMessage } from "../../../utils/error";
-import ErrorBanner from "../../ui/ErrorBanner";
-import EmptyState from "../../ui/EmptyState";
-import { Badge } from "../../ui/Badge";
-import Button from "../../ui/button";
-import { Input } from "../../ui/input";
-import { Dialog, DialogContent } from "../../ui/dialog";
-import { Spinner } from "../../ui/Spinner";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import EmptyState from "@/components/ui/EmptyState";
+import { Badge } from "@/components/ui/Badge";
+import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/Spinner";
+import { ModalityBadge, EvidenceStrengthBar } from "../ModalityBadge";
 import {
-  ModalityBadge,
-  EvidenceStrengthBar,
-} from "../ModalityBadge";
-import { XIconSvg, ChevronDownIconSvg, ChevronRightIconSvg } from "../../../utils/icons";
+  XIconSvg,
+  ChevronDownIconSvg,
+  ChevronRightIconSvg,
+} from "../../../utils/icons";
 import { ICON } from "../../../utils/iconSizes";
 import type {
   PaperStructure,
@@ -91,7 +92,9 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
 
   // Dialog detail state
   const [detailTarget, setDetailTarget] = useState<ProcessedItem | null>(null);
-  const [paperStructure, setPaperStructure] = useState<PaperStructure | null>(null);
+  const [paperStructure, setPaperStructure] = useState<PaperStructure | null>(
+    null,
+  );
   const [arguments_, setArguments] = useState<ToulminArgument[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
 
@@ -100,7 +103,9 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
     setLoading(true);
     setError(null);
     try {
-      const res = await brainRequest<ProcessedItem[]>("brain.getProcessedItems");
+      const res = await brainRequest<ProcessedItem[]>(
+        "brain.getProcessedItems",
+      );
       setItems(Array.isArray(res) ? res : []);
     } catch (e: any) {
       setError(toErrorMessage(e, getString("brain-anatomy-load-failed")));
@@ -125,11 +130,16 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
     setDetailLoading(true);
     try {
       const [structRes, argsRes] = await Promise.allSettled([
-        brainRequest<PaperStructure>("brain.getPaperStructure", { itemId: item.id }),
-        brainRequest<ToulminArgument[]>("brain.getArguments", { itemId: item.id }),
+        brainRequest<PaperStructure>("brain.getPaperStructure", {
+          itemId: item.id,
+        }),
+        brainRequest<ToulminArgument[]>("brain.getArguments", {
+          itemId: item.id,
+        }),
       ]);
       if (structRes.status === "fulfilled") setPaperStructure(structRes.value);
-      if (argsRes.status === "fulfilled") setArguments(Array.isArray(argsRes.value) ? argsRes.value : []);
+      if (argsRes.status === "fulfilled")
+        setArguments(Array.isArray(argsRes.value) ? argsRes.value : []);
     } catch (e: any) {
       // 非致命：Dialog 仍然打开，只是显示空状态
     }
@@ -162,7 +172,9 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
           {getString("btn-refresh")}
         </Button>
       </div>
-      <p className="hub-brain-anatomy-desc">{getString("brain-anatomy-desc")}</p>
+      <p className="hub-brain-anatomy-desc">
+        {getString("brain-anatomy-desc")}
+      </p>
 
       {/* Search */}
       <Input
@@ -233,22 +245,20 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
                 <span>{getString("brain-anatomy-loading")}</span>
               </div>
             ) : !hasData ? (
-              <EmptyState
-                title={getString("brain-anatomy-no-data")}
-              />
+              <EmptyState title={getString("brain-anatomy-no-data")} />
             ) : (
               <div className="hub-brain-anatomy-dialog-body">
                 {/* PMR Section */}
-                {paperStructure && (
-                  <PmrSection structure={paperStructure} />
-                )}
+                {paperStructure && <PmrSection structure={paperStructure} />}
 
                 {/* Arguments Section */}
                 <div className="hub-brain-anatomy-section">
                   <h4 className="hub-brain-anatomy-section-title">
                     {getString("brain-anatomy-arguments")}
                     {arguments_.length > 0 && (
-                      <Badge tone="info" size="sm">{arguments_.length}</Badge>
+                      <Badge tone="info" size="sm">
+                        {arguments_.length}
+                      </Badge>
                     )}
                   </h4>
                   {arguments_.length === 0 ? (
@@ -261,7 +271,9 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
                         .slice()
                         .sort((a, b) => {
                           // modality (definitive first) → confidence DESC
-                          const mw = modalityWeight(a.modality) - modalityWeight(b.modality);
+                          const mw =
+                            modalityWeight(a.modality) -
+                            modalityWeight(b.modality);
                           if (mw !== 0) return mw;
                           return (b.confidence || 0) - (a.confidence || 0);
                         })
@@ -293,11 +305,7 @@ function PaperListItem({
   return (
     <li className="hub-brain-anatomy-item">
       <span className="hub-brain-anatomy-item-title">{item.title}</span>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={onClick}
-      >
+      <Button variant="ghost" size="sm" onClick={onClick}>
         {getString("brain-anatomy-view")}
       </Button>
     </li>
@@ -305,7 +313,11 @@ function PaperListItem({
 }
 
 /** PMR 四元组 + metrics + reproducibility 区块。 */
-function PmrSection({ structure }: { structure: PaperStructure }): React.ReactElement {
+function PmrSection({
+  structure,
+}: {
+  structure: PaperStructure;
+}): React.ReactElement {
   return (
     <div className="hub-brain-anatomy-section">
       <h4 className="hub-brain-anatomy-section-title">
@@ -317,7 +329,9 @@ function PmrSection({ structure }: { structure: PaperStructure }): React.ReactEl
             <span className="hub-brain-anatomy-field-label">
               {getString("brain-anatomy-problem")}
             </span>
-            <span className="hub-brain-anatomy-field-value">{structure.problem}</span>
+            <span className="hub-brain-anatomy-field-value">
+              {structure.problem}
+            </span>
           </div>
         )}
         {structure.method && (
@@ -325,12 +339,18 @@ function PmrSection({ structure }: { structure: PaperStructure }): React.ReactEl
             <span className="hub-brain-anatomy-field-label">
               {getString("brain-anatomy-method")}
             </span>
-            <span className="hub-brain-anatomy-field-value">{structure.method}</span>
+            <span className="hub-brain-anatomy-field-value">
+              {structure.method}
+            </span>
             {structure.methodType && (
-              <Badge tone="neutral" size="sm">{structure.methodType}</Badge>
+              <Badge tone="neutral" size="sm">
+                {structure.methodType}
+              </Badge>
             )}
             {structure.designType && (
-              <Badge tone="neutral" size="sm">{structure.designType}</Badge>
+              <Badge tone="neutral" size="sm">
+                {structure.designType}
+              </Badge>
             )}
           </div>
         )}
@@ -339,7 +359,9 @@ function PmrSection({ structure }: { structure: PaperStructure }): React.ReactEl
             <span className="hub-brain-anatomy-field-label">
               {getString("brain-anatomy-result")}
             </span>
-            <span className="hub-brain-anatomy-field-value">{structure.result}</span>
+            <span className="hub-brain-anatomy-field-value">
+              {structure.result}
+            </span>
           </div>
         )}
         {structure.resultMetrics && structure.resultMetrics.length > 0 && (
@@ -355,7 +377,9 @@ function PmrSection({ structure }: { structure: PaperStructure }): React.ReactEl
             <span className="hub-brain-anatomy-field-label">
               {getString("brain-anatomy-limitation")}
             </span>
-            <span className="hub-brain-anatomy-field-value">{structure.limitation}</span>
+            <span className="hub-brain-anatomy-field-value">
+              {structure.limitation}
+            </span>
           </div>
         )}
         {structure.reproducibility && (
@@ -403,7 +427,11 @@ function PmrSection({ structure }: { structure: PaperStructure }): React.ReactEl
 }
 
 /** ResultMetric[] 表格。 */
-function MetricTable({ metrics }: { metrics: ResultMetric[] }): React.ReactElement {
+function MetricTable({
+  metrics,
+}: {
+  metrics: ResultMetric[];
+}): React.ReactElement {
   return (
     <table className="hub-brain-anatomy-metrics-table">
       <thead>
@@ -420,7 +448,9 @@ function MetricTable({ metrics }: { metrics: ResultMetric[] }): React.ReactEleme
             <td>{m.name}</td>
             <td>
               {m.value}
-              {m.unit && <span className="hub-brain-anatomy-muted"> {m.unit}</span>}
+              {m.unit && (
+                <span className="hub-brain-anatomy-muted"> {m.unit}</span>
+              )}
             </td>
             <td>{m.ci || "—"}</td>
             <td>{m.significance || "—"}</td>
@@ -432,7 +462,11 @@ function MetricTable({ metrics }: { metrics: ResultMetric[] }): React.ReactEleme
 }
 
 /** 单条 Toulmin 论证，可展开显示不确定性信号。 */
-function ArgumentItem({ argument }: { argument: ToulminArgument }): React.ReactElement {
+function ArgumentItem({
+  argument,
+}: {
+  argument: ToulminArgument;
+}): React.ReactElement {
   const [expanded, setExpanded] = useState(false);
   const [chain, setChain] = useState<ArgumentChainResult | null>(null);
   const [chainLoading, setChainLoading] = useState(false);
@@ -485,7 +519,9 @@ function ArgumentItem({ argument }: { argument: ToulminArgument }): React.ReactE
         <div className="hub-brain-anatomy-argument-badges">
           <ModalityBadge modality={argument.modality} />
           {argument.argumentType && (
-            <Badge tone="neutral" size="sm">{argument.argumentType}</Badge>
+            <Badge tone="neutral" size="sm">
+              {argument.argumentType}
+            </Badge>
           )}
           {argument.confidence != null && (
             <span className="hub-brain-anatomy-muted">
@@ -498,19 +534,34 @@ function ArgumentItem({ argument }: { argument: ToulminArgument }): React.ReactE
       {/* Toulmin six-tuple fields */}
       <div className="hub-brain-anatomy-argument-body">
         {argument.datum && (
-          <ToulminField label={getString("brain-anatomy-datum")} value={argument.datum} />
+          <ToulminField
+            label={getString("brain-anatomy-datum")}
+            value={argument.datum}
+          />
         )}
         {argument.warrant && (
-          <ToulminField label={getString("brain-anatomy-warrant")} value={argument.warrant} />
+          <ToulminField
+            label={getString("brain-anatomy-warrant")}
+            value={argument.warrant}
+          />
         )}
         {argument.backing && (
-          <ToulminField label={getString("brain-anatomy-backing")} value={argument.backing} />
+          <ToulminField
+            label={getString("brain-anatomy-backing")}
+            value={argument.backing}
+          />
         )}
         {argument.qualifier && (
-          <ToulminField label={getString("brain-anatomy-qualifier")} value={argument.qualifier} />
+          <ToulminField
+            label={getString("brain-anatomy-qualifier")}
+            value={argument.qualifier}
+          />
         )}
         {argument.rebuttal && (
-          <ToulminField label={getString("brain-anatomy-rebuttal")} value={argument.rebuttal} />
+          <ToulminField
+            label={getString("brain-anatomy-rebuttal")}
+            value={argument.rebuttal}
+          />
         )}
         {argument.section && (
           <div className="hub-brain-anatomy-argument-meta">
@@ -528,9 +579,7 @@ function ArgumentItem({ argument }: { argument: ToulminArgument }): React.ReactE
             <span className="hub-brain-anatomy-uncertainty-title">
               {getString("brain-anatomy-uncertainty")}
             </span>
-            {chain && (
-              <EvidenceStrengthBar strength={chain.evidenceStrength} />
-            )}
+            {chain && <EvidenceStrengthBar strength={chain.evidenceStrength} />}
           </div>
           {chainLoading ? (
             <Spinner size={14} />

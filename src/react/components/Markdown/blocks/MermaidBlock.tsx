@@ -18,7 +18,7 @@ import { getString } from "../../../utils/locale";
 import { runningInIframe } from "../../../utils/bridge";
 import { sanitizeSvgHtml } from "../../../../utils/sanitizeSvgHtml";
 import { MermaidErrorDisplay, mermaidToolbarLabel } from "../mermaidShared";
-import Button from "../../ui/button";
+import Button from "@/components/ui/button";
 
 /**
  * Renders a mermaid diagram. Dispatches to Iframe vs Legacy implementation

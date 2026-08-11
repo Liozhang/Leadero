@@ -7,13 +7,13 @@
  * Filters events by itemId to prevent stale data.
  */
 
-import React, { useEffect, useState, useRef } from 'react';
-import type { RecommendationResult } from '../../../core/crosslink/PaperRecommendService';
-import { RecommendCategory } from './RecommendCategory';
-import { sendToBackend, onBackendEvent } from '../../utils/bridge';
-import { getString } from '../../utils/locale';
-import Button from '../ui/button';
-import { Spinner } from "../ui/Spinner";
+import React, { useEffect, useState, useRef } from "react";
+import type { RecommendationResult } from "../../../core/crosslink/PaperRecommendService";
+import { RecommendCategory } from "./RecommendCategory";
+import { sendToBackend, onBackendEvent } from "../../utils/bridge";
+import { getString } from "../../utils/locale";
+import Button from "@/components/ui/button";
+import { Spinner } from "@/components/ui/Spinner";
 
 interface PaperRecommendPanelProps {
   onClose: () => void;
@@ -28,9 +28,9 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
 
   // Listen for recommendation data via progress events, filtered by itemId
   useEffect(() => {
-    const unsub1 = onBackendEvent('progress', (event: any) => {
+    const unsub1 = onBackendEvent("progress", (event: any) => {
       const data = event?.data;
-      if (event?.type === 'recommendations_loaded') {
+      if (event?.type === "recommendations_loaded") {
         const itemId = data?.itemId;
         if (itemId == null) {
           setResult(data);
@@ -44,11 +44,11 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
         if (data.itemId !== activeItemId.current) return;
         setResult(data);
         setLoading(false);
-      } else if (event?.type === 'recommendations_updated') {
+      } else if (event?.type === "recommendations_updated") {
         if (data?.itemId !== activeItemId.current) return;
         setResult(data);
-      } else if (event?.type === 'recommendations_error') {
-        setError(data?.error || 'Unknown error');
+      } else if (event?.type === "recommendations_error") {
+        setError(data?.error || "Unknown error");
         setLoading(false);
       }
     });
@@ -58,22 +58,29 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
 
   // Request recommendations on mount, cancel polling on unmount
   useEffect(() => {
-    sendToBackend('getRecommendations', {});
+    sendToBackend("getRecommendations", {});
     return () => {
-      sendToBackend('cancelRecommendations', {});
+      sendToBackend("cancelRecommendations", {});
     };
   }, []);
 
-  const visibleCategories = result?.categories.filter(
-    c => c.error !== 'no_doi'
-  ) || [];
+  const visibleCategories =
+    result?.categories.filter((c) => c.error !== "no_doi") || [];
 
   return (
     <div className="recommend-panel">
       <div className="recommend-panel-header">
-        <span className="recommend-panel-title">{getString('recommend-panel-title')}</span>
-        <Button variant="ghost" size="icon" className="recommend-panel-close" aria-label={getString('btn-close')} onClick={onClose}>
-          {'\u00D7'}
+        <span className="recommend-panel-title">
+          {getString("recommend-panel-title")}
+        </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="recommend-panel-close"
+          aria-label={getString("btn-close")}
+          onClick={onClose}
+        >
+          {"\u00D7"}
         </Button>
       </div>
 
@@ -82,7 +89,7 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
           <div className="recommend-panel-loading">
             <Spinner size={16} />
             <div className="recommend-panel-loading-text">
-              {getString('recommend-panel-loading')}
+              {getString("recommend-panel-loading")}
             </div>
           </div>
         )}
@@ -93,22 +100,27 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => { setError(null); setLoading(true); sendToBackend('getRecommendations', {}); }}
+              onClick={() => {
+                setError(null);
+                setLoading(true);
+                sendToBackend("getRecommendations", {});
+              }}
             >
-              {getString('btn-retry')}
+              {getString("btn-retry")}
             </Button>
           </div>
         )}
 
         {!loading && result && visibleCategories.length === 0 && (
           <div className="recommend-panel-empty">
-            {getString('recommend-panel-empty')}
+            {getString("recommend-panel-empty")}
           </div>
         )}
 
-        {result && visibleCategories.map(cat => (
-          <RecommendCategory key={cat.key} category={cat} />
-        ))}
+        {result &&
+          visibleCategories.map((cat) => (
+            <RecommendCategory key={cat.key} category={cat} />
+          ))}
       </div>
     </div>
   );

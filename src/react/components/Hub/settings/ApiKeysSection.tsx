@@ -27,14 +27,14 @@ import {
 } from "../../../../utils/apiKeySchema";
 import { hubRequest } from "../../../utils/hubBridge";
 import { prefsGetDynamic, prefsSetDynamic } from "../../../utils/prefsHelpers";
-import ErrorBoundary from "../../ui/ErrorBoundary";
-import { EmptyState } from "../../ui/EmptyState";
-import { Spinner } from "../../ui/Spinner";
-import { Badge } from "../../ui/Badge";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Spinner } from "@/components/ui/Spinner";
+import { Badge } from "@/components/ui/Badge";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import { ApiKeyInput } from "./ApiKeyInput";
 import { ChevronDownIconSvg, ChevronUpIconSvg } from "./icons";
-import Button from "../../ui/button";
+import Button from "@/components/ui/button";
 
 const NON_ASCII = /[^\x20-\x7E]/;
 

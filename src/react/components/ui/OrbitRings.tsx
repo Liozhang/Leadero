@@ -4,7 +4,8 @@
  * Pure SVG + CSS, XUL-safe.
  */
 
-import React from 'react';
+import React from "react";
+import { cn } from "@/lib/utils";
 
 interface OrbitRingsProps {
   /** Overall pixel size of the component (default 16, matches --icon-sm). */
@@ -19,33 +20,49 @@ interface OrbitRingsProps {
 
 export const OrbitRings: React.FC<OrbitRingsProps> = ({
   size = 16,
-  stroke = 'var(--fill-tertiary)',
+  stroke = "var(--fill-tertiary)",
   animated = true,
-  className = '',
+  className = "",
 }) => {
   const cx = size / 2;
   const cy = size / 2;
   const baseR = size * 0.35;
 
   const orbitConfigs = [
-    { r: baseR * 1.2, segDeg: 75, gapDeg: 45, speed: 6, opacity: 0.25, sw: 1.2, anim: 'spin-orbit' as const },
-    { r: baseR * 1.1, segDeg: 50, gapDeg: 40, speed: 9, opacity: 0.15, sw: 0.8, anim: 'spin-orbit-reverse' as const },
-  ].map(o => {
+    {
+      r: baseR * 1.2,
+      segDeg: 75,
+      gapDeg: 45,
+      speed: 6,
+      opacity: 0.25,
+      sw: 1.2,
+      anim: "spin-orbit" as const,
+    },
+    {
+      r: baseR * 1.1,
+      segDeg: 50,
+      gapDeg: 40,
+      speed: 9,
+      opacity: 0.15,
+      sw: 0.8,
+      anim: "spin-orbit-reverse" as const,
+    },
+  ].map((o) => {
     const C = 2 * Math.PI * o.r;
-    const segLen = C * o.segDeg / 360;
-    const gapLen = C * o.gapDeg / 360;
+    const segLen = (C * o.segDeg) / 360;
+    const gapLen = (C * o.gapDeg) / 360;
     return { ...o, dash: `${segLen.toFixed(0)} ${gapLen.toFixed(0)}` };
   });
 
-  const animState = animated ? 'running' : 'paused';
+  const animState = animated ? "running" : "paused";
 
   return (
     <span
-      className={`orbit-rings${className ? ` ${className}` : ''}`}
+      className={cn("orbit-rings", className)}
       style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
         width: size,
         height: size,
         lineHeight: 0,

@@ -22,14 +22,20 @@
  */
 
 import React, {
-  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
-} from 'react';
-import type { HubFunc } from './hubTypes';
-import { paletteCommands } from './hubCommands';
-import type { HubCommand, HubCommandGroupKey } from './hubCommands';
-import { getString } from '../../utils/locale';
-import { Dialog, DialogContent } from '../ui/dialog';
-import { Input } from '../ui/input';
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { HubFunc } from "./hubTypes";
+import { paletteCommands } from "./hubCommands";
+import type { HubCommand, HubCommandGroupKey } from "./hubCommands";
+import { getString } from "../../utils/locale";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 
 interface PaletteApi {
   open: () => void;
@@ -41,19 +47,26 @@ const PaletteContext = createContext<PaletteApi | null>(null);
 /** 唤起/关闭命令面板。必须在 <CommandPaletteProvider> 内使用。 */
 export function useCommandPalette(): PaletteApi {
   const api = useContext(PaletteContext);
-  if (!api) throw new Error('useCommandPalette must be used within <CommandPaletteProvider>');
+  if (!api)
+    throw new Error(
+      "useCommandPalette must be used within <CommandPaletteProvider>",
+    );
   return api;
 }
 
 // ---- 分组标题本地化 key（无标题组=设置，不渲染标题） ----
 const GROUP_LABEL: Record<HubCommandGroupKey, string> = {
-  'hub-nav-mode-review': 'hub-nav-mode-review',
-  'hub-nav-mode-discover': 'hub-nav-mode-discover',
-  'hub-nav-mode-work': 'hub-nav-mode-work',
+  "hub-nav-mode-review": "hub-nav-mode-review",
+  "hub-nav-mode-discover": "hub-nav-mode-discover",
+  "hub-nav-mode-work": "hub-nav-mode-work",
 };
 
 /** 匹配：命令 label（已本地化）或分组标题（已本地化）含查询串。 */
-function commandMatches(label: string, groupLabel: string | undefined, q: string): boolean {
+function commandMatches(
+  label: string,
+  groupLabel: string | undefined,
+  q: string,
+): boolean {
   const ql = q.toLowerCase();
   if (label.toLowerCase().includes(ql)) return true;
   if (groupLabel && groupLabel.toLowerCase().includes(ql)) return true;
@@ -76,22 +89,28 @@ export function CommandPaletteProvider({
   children,
 }: CommandPaletteProviderProps): React.ReactElement {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const onNavigateRef = useRef(onNavigate);
   onNavigateRef.current = onNavigate;
 
   const openPalette = useCallback(() => {
-    setQuery('');
+    setQuery("");
     setOpen(true);
   }, []);
   const closePalette = useCallback(() => setOpen(false), []);
 
-  const value = useMemo<PaletteApi>(() => ({ open: openPalette, close: closePalette }), [openPalette, closePalette]);
+  const value = useMemo<PaletteApi>(
+    () => ({ open: openPalette, close: closePalette }),
+    [openPalette, closePalette],
+  );
 
-  const handleSelect = useCallback((func: HubFunc) => {
-    closePalette();
-    onNavigateRef.current(func);
-  }, [closePalette]);
+  const handleSelect = useCallback(
+    (func: HubFunc) => {
+      closePalette();
+      onNavigateRef.current(func);
+    },
+    [closePalette],
+  );
 
   return (
     <PaletteContext.Provider value={value}>
@@ -132,9 +151,15 @@ function CommandPaletteOverlay({
     const out: { labelKey?: HubCommandGroupKey; items: FlatItem[] }[] = [];
     const flat: FlatItem[] = [];
     for (const g of allGroups) {
-      const groupLabel = g.labelKey ? getString(GROUP_LABEL[g.labelKey]) : undefined;
+      const groupLabel = g.labelKey
+        ? getString(GROUP_LABEL[g.labelKey])
+        : undefined;
       const items: FlatItem[] = g.items.map((cmd) => {
-        const it: FlatItem = { cmd, label: getString(cmd.labelKey), groupLabel };
+        const it: FlatItem = {
+          cmd,
+          label: getString(cmd.labelKey),
+          groupLabel,
+        };
         flat.push(it);
         return it;
       });
@@ -172,19 +197,23 @@ function CommandPaletteOverlay({
     function handleKeyDown(e: KeyboardEvent) {
       const items = filtered;
       switch (e.key) {
-        case 'ArrowDown':
+        case "ArrowDown":
           e.preventDefault();
           e.stopPropagation();
-          focusedRef.current = items.length ? Math.min(focusedRef.current + 1, items.length - 1) : 0;
+          focusedRef.current = items.length
+            ? Math.min(focusedRef.current + 1, items.length - 1)
+            : 0;
           setFocusedIndex(focusedRef.current);
           break;
-        case 'ArrowUp':
+        case "ArrowUp":
           e.preventDefault();
           e.stopPropagation();
-          focusedRef.current = items.length ? Math.max(focusedRef.current - 1, 0) : 0;
+          focusedRef.current = items.length
+            ? Math.max(focusedRef.current - 1, 0)
+            : 0;
           setFocusedIndex(focusedRef.current);
           break;
-        case 'Enter':
+        case "Enter":
           e.preventDefault();
           e.stopPropagation();
           if (items[focusedRef.current]) {
@@ -193,14 +222,14 @@ function CommandPaletteOverlay({
           break;
       }
     }
-    window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [filtered]);
 
   // 焦点项滚入视口
   useEffect(() => {
     const el = listRef.current?.querySelector('[data-focused="true"]');
-    el?.scrollIntoView({ block: 'nearest' });
+    el?.scrollIntoView({ block: "nearest" });
   }, [focusedIndex]);
 
   // 过滤后分组（带扁平索引），用 useMemo 保持纯函数——避免渲染时 mutate。
@@ -220,23 +249,26 @@ function CommandPaletteOverlay({
 
   // Base UI Dialog modal：open=true 时自动 focus trap + scroll lock + Escape 关闭。
   // onOpenChange(false) 即 onClose（Escape / 点击 Backdrop 均触发）。
-  const handleOpenChange = useCallback((nextOpen: boolean) => {
-    if (!nextOpen) onClose();
-  }, [onClose]);
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen) onClose();
+    },
+    [onClose],
+  );
 
   return (
     <Dialog open onOpenChange={handleOpenChange} modal>
       <DialogContent
         className="hub-command-palette"
         overlayClassName="hub-palette-overlay"
-        ariaLabel={getString('hub-palette-aria-label')}
+        ariaLabel={getString("hub-palette-aria-label")}
       >
         <div className="hub-palette-input-row">
           <Input
             ref={inputRef}
             type="text"
             className="hub-palette-input"
-            placeholder={getString('hub-palette-placeholder')}
+            placeholder={getString("hub-palette-placeholder")}
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             autoComplete="off"
@@ -244,16 +276,28 @@ function CommandPaletteOverlay({
             role="combobox"
             aria-expanded="true"
             aria-controls="hub-palette-list"
-            aria-activedescendant={filtered[focusedIndex] ? `hub-palette-opt-${focusedIndex}` : undefined}
+            aria-activedescendant={
+              filtered[focusedIndex]
+                ? `hub-palette-opt-${focusedIndex}`
+                : undefined
+            }
           />
         </div>
 
-        <div className="hub-palette-list" id="hub-palette-list" ref={listRef} role="listbox" aria-label={getString('hub-palette-aria-label')}>
+        <div
+          className="hub-palette-list"
+          id="hub-palette-list"
+          ref={listRef}
+          role="listbox"
+          aria-label={getString("hub-palette-aria-label")}
+        >
           {filtered.length === 0 ? (
-            <div className="hub-palette-empty">{getString('hub-palette-empty')}</div>
+            <div className="hub-palette-empty">
+              {getString("hub-palette-empty")}
+            </div>
           ) : (
             filteredGroups.map((group) => (
-              <div className="hub-palette-group" key={group.labelKey ?? 'tail'}>
+              <div className="hub-palette-group" key={group.labelKey ?? "tail"}>
                 {group.labelKey && (
                   <div className="hub-palette-group-label">
                     {getString(GROUP_LABEL[group.labelKey])}
@@ -267,7 +311,7 @@ function CommandPaletteOverlay({
                     <div
                       id={optionId}
                       key={it.cmd.func}
-                      className={`hub-palette-item${isFocused ? ' is-focused' : ''}`}
+                      className={`hub-palette-item${isFocused ? " is-focused" : ""}`}
                       data-focused={isFocused}
                       role="option"
                       aria-selected={isFocused}
@@ -289,11 +333,11 @@ function CommandPaletteOverlay({
 
         <div className="hub-palette-footer">
           <kbd className="hub-palette-kbd">↑↓</kbd>
-          <span>{getString('hub-palette-navigate')}</span>
+          <span>{getString("hub-palette-navigate")}</span>
           <kbd className="hub-palette-kbd">↵</kbd>
-          <span>{getString('hub-palette-select')}</span>
+          <span>{getString("hub-palette-select")}</span>
           <kbd className="hub-palette-kbd">esc</kbd>
-          <span>{getString('common-cancel')}</span>
+          <span>{getString("common-cancel")}</span>
         </div>
       </DialogContent>
     </Dialog>

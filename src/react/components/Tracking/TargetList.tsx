@@ -14,14 +14,14 @@ import { Icon, RssIcon } from "../../utils/icons";
 import { formatTimeAgo } from "../../utils/formatTime";
 import { trackRequest } from "../../utils/trackingBridge";
 import { onBackendEvent } from "../../utils/bridge";
-import Button from "../ui/button";
-import ConfirmButton from "../ui/ConfirmButton";
-import ErrorBanner from "../ui/ErrorBanner";
-import { Badge } from "../ui/Badge";
-import EmptyState from "../ui/EmptyState";
-import { TintedIcon } from "../ui/TintedIcon";
+import Button from "@/components/ui/button";
+import ConfirmButton from "@/components/ui/ConfirmButton";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import { Badge } from "@/components/ui/Badge";
+import EmptyState from "@/components/ui/EmptyState";
+import { TintedIcon } from "@/components/ui/TintedIcon";
 import type { EnrichedTrackedItem } from "../../../types/tracking";
-import { Spinner } from "../ui/Spinner";
+import { Spinner } from "@/components/ui/Spinner";
 
 interface Props {
   targets: EnrichedTrackedItem[];
@@ -113,7 +113,7 @@ export const TargetList: React.FC<Props> = ({
   };
 
   return (
-    <div className="tracking-dashboard" >
+    <div className="tracking-dashboard">
       <div className="tracking-header">
         <div className="tracking-header-title">
           {getString("tracking-title")}

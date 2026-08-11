@@ -19,7 +19,7 @@ import type { CoverageMatrix, BrainLevel } from "../../../../types/brain";
 import type { DiscoveryCoverageMatrix } from "../../../../types/discovery";
 import { ChevronDownIcon } from "../../../utils/icons";
 import { ICON } from "../../../utils/iconSizes";
-import Button from "../../ui/button";
+import Button from "@/components/ui/button";
 
 const LEVEL_LABELS: Record<BrainLevel, string> = {
   L1: "L1",
@@ -50,8 +50,10 @@ interface CitationCoverageStats {
 
 export function CoverageHeatmap(): React.ReactElement | null {
   const [matrix, setMatrix] = useState<CoverageMatrix | null>(null);
-  const [discoveryMatrix, setDiscoveryMatrix] = useState<DiscoveryCoverageMatrix | null>(null);
-  const [citationStats, setCitationStats] = useState<CitationCoverageStats | null>(null);
+  const [discoveryMatrix, setDiscoveryMatrix] =
+    useState<DiscoveryCoverageMatrix | null>(null);
+  const [citationStats, setCitationStats] =
+    useState<CitationCoverageStats | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +72,11 @@ export function CoverageHeatmap(): React.ReactElement | null {
         setMatrix(result.brain);
         setDiscoveryMatrix(result.discovery);
         setCitationStats(result.citation);
-        if (!result.brain && !result.discovery && !result.citation?.totalEdges) {
+        if (
+          !result.brain &&
+          !result.discovery &&
+          !result.citation?.totalEdges
+        ) {
           setError("empty");
         }
       } else {
@@ -93,8 +99,15 @@ export function CoverageHeatmap(): React.ReactElement | null {
   if (error === "disabled") return null;
 
   // Compute max cell count for density scaling across BOTH matrices (shared scale).
-  const brainMax = matrix ? Math.max(1, ...matrix.cells.flatMap((row) => row.map((c) => c.count))) : 0;
-  const discoveryMax = discoveryMatrix ? Math.max(1, ...discoveryMatrix.cells.flatMap((row) => row.map((c) => c.count))) : 0;
+  const brainMax = matrix
+    ? Math.max(1, ...matrix.cells.flatMap((row) => row.map((c) => c.count)))
+    : 0;
+  const discoveryMax = discoveryMatrix
+    ? Math.max(
+        1,
+        ...discoveryMatrix.cells.flatMap((row) => row.map((c) => c.count)),
+      )
+    : 0;
   const maxCount = Math.max(brainMax, discoveryMax, 1);
 
   return (
@@ -111,7 +124,8 @@ export function CoverageHeatmap(): React.ReactElement | null {
           className={`chevron-toggle${expanded ? " expanded" : ""}`}
         />
         {getString("brain-coverage-title")}
-        {((matrix && matrix.totalConcepts > 0) || (discoveryMatrix && discoveryMatrix.totalEntities > 0)) && (
+        {((matrix && matrix.totalConcepts > 0) ||
+          (discoveryMatrix && discoveryMatrix.totalEntities > 0)) && (
           <span className="leadero-brain-coverage-summary">
             {getString("brain-coverage-unified-summary", {
               args: {
@@ -125,7 +139,11 @@ export function CoverageHeatmap(): React.ReactElement | null {
 
       {expanded && (
         <div className="leadero-brain-coverage-body">
-          {loading && <div className="leadero-brain-coverage-loading">{getString("common-loading")}</div>}
+          {loading && (
+            <div className="leadero-brain-coverage-loading">
+              {getString("common-loading")}
+            </div>
+          )}
           {error && error !== "disabled" && error !== "empty" && (
             <div className="leadero-brain-coverage-error">
               {getString("brain-coverage-load-failed")}
@@ -143,9 +161,14 @@ export function CoverageHeatmap(): React.ReactElement | null {
                   <tr>
                     <th aria-label="domain" />
                     {matrix.levels.map((lv) => (
-                      <th key={lv} scope="col">{LEVEL_LABELS[lv]}</th>
+                      <th key={lv} scope="col">
+                        {LEVEL_LABELS[lv]}
+                      </th>
                     ))}
-                    <th scope="col" className="leadero-brain-coverage-total-col">
+                    <th
+                      scope="col"
+                      className="leadero-brain-coverage-total-col"
+                    >
                       {getString("brain-coverage-total")}
                     </th>
                   </tr>
@@ -164,7 +187,11 @@ export function CoverageHeatmap(): React.ReactElement | null {
                           <td
                             key={lv}
                             style={densityStyle(count, maxCount)}
-                            className={count === 0 ? "leadero-brain-coverage-cell is-empty" : "leadero-brain-coverage-cell"}
+                            className={
+                              count === 0
+                                ? "leadero-brain-coverage-cell is-empty"
+                                : "leadero-brain-coverage-cell"
+                            }
                             title={
                               count > 0
                                 ? `${domain} · ${lv}: ${count} concept(s), ${Math.round(conf * 100)}% avg confidence`
@@ -199,9 +226,14 @@ export function CoverageHeatmap(): React.ReactElement | null {
                   <tr>
                     <th aria-label="domain" />
                     {discoveryMatrix.entityTypes.map((et) => (
-                      <th key={et} scope="col">{et}</th>
+                      <th key={et} scope="col">
+                        {et}
+                      </th>
                     ))}
-                    <th scope="col" className="leadero-brain-coverage-total-col">
+                    <th
+                      scope="col"
+                      className="leadero-brain-coverage-total-col"
+                    >
                       {getString("brain-coverage-total")}
                     </th>
                   </tr>
@@ -220,7 +252,11 @@ export function CoverageHeatmap(): React.ReactElement | null {
                           <td
                             key={et}
                             style={densityStyle(count, maxCount)}
-                            className={count === 0 ? "leadero-brain-coverage-cell is-empty" : "leadero-brain-coverage-cell"}
+                            className={
+                              count === 0
+                                ? "leadero-brain-coverage-cell is-empty"
+                                : "leadero-brain-coverage-cell"
+                            }
                             title={
                               count > 0
                                 ? `${domain} · ${et}: ${count} entit(ies), ${Math.round(conf * 100)}% avg confidence`
@@ -252,13 +288,19 @@ export function CoverageHeatmap(): React.ReactElement | null {
               </h4>
               <div className="leadero-brain-coverage-citation-stats">
                 <span className="leadero-brain-coverage-citation-stat">
-                  {getString("brain-coverage-citation-cites", { args: { count: citationStats.citesEdges } })}
+                  {getString("brain-coverage-citation-cites", {
+                    args: { count: citationStats.citesEdges },
+                  })}
                 </span>
                 <span className="leadero-brain-coverage-citation-stat">
-                  {getString("brain-coverage-citation-cited-by", { args: { count: citationStats.citedByEdges } })}
+                  {getString("brain-coverage-citation-cited-by", {
+                    args: { count: citationStats.citedByEdges },
+                  })}
                 </span>
                 <span className="leadero-brain-coverage-citation-stat">
-                  {getString("brain-coverage-citation-similar", { args: { count: citationStats.similarEdges } })}
+                  {getString("brain-coverage-citation-similar", {
+                    args: { count: citationStats.similarEdges },
+                  })}
                 </span>
               </div>
               <p className="leadero-brain-coverage-legend">

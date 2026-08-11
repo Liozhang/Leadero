@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { getString } from '../../../utils/locale';
-import { toErrorMessage } from '../../../utils/error';
-import { AlertCircleIcon } from '../../../utils/icons';
-import { brainRequest } from '../shared';
-import ErrorBanner from '../../ui/ErrorBanner';
-import EmptyState from '../../ui/EmptyState';
-import { Spinner } from "../../ui/Spinner";
+import React, { useEffect, useState } from "react";
+import { getString } from "../../../utils/locale";
+import { toErrorMessage } from "../../../utils/error";
+import { AlertCircleIcon } from "../../../utils/icons";
+import { brainRequest } from "../shared";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import EmptyState from "@/components/ui/EmptyState";
+import { Spinner } from "@/components/ui/Spinner";
 
 interface Contradiction {
   id: number;
@@ -19,14 +19,14 @@ interface Contradiction {
 
 function typeLabel(type: string): string {
   switch (type) {
-    case 'direct':
-      return getString('lens-contradiction-direct');
-    case 'medium':
-      return getString('lens-contradiction-medium');
-    case 'cross_domain':
-      return getString('lens-contradiction-cross-domain');
-    case 'latent':
-      return getString('lens-contradiction-latent');
+    case "direct":
+      return getString("lens-contradiction-direct");
+    case "medium":
+      return getString("lens-contradiction-medium");
+    case "cross_domain":
+      return getString("lens-contradiction-cross-domain");
+    case "latent":
+      return getString("lens-contradiction-latent");
     default:
       return type;
   }
@@ -44,7 +44,7 @@ export function LensContradictionView({
   useEffect(() => {
     setLoading(true);
     setLoadError(null);
-    brainRequest<{ items: Contradiction[] }>('lens.getContradictions', {
+    brainRequest<{ items: Contradiction[] }>("lens.getContradictions", {
       inquiryId,
     }).then(
       (res) => {
@@ -63,18 +63,23 @@ export function LensContradictionView({
     return (
       <div className="lens-loading">
         <Spinner size={16} />
-        <span>{getString('common-loading')}</span>
+        <span>{getString("common-loading")}</span>
       </div>
     );
   }
   if (loadError) {
     return (
-      <ErrorBanner message={`${getString('lens-error-load-failed')}: ${loadError}`} />
+      <ErrorBanner
+        message={`${getString("lens-error-load-failed")}: ${loadError}`}
+      />
     );
   }
   if (items.length === 0) {
     return (
-      <EmptyState icon={<AlertCircleIcon size={24} />} desc={getString('lens-empty-no-contradictions')} />
+      <EmptyState
+        icon={<AlertCircleIcon size={24} />}
+        desc={getString("lens-empty-no-contradictions")}
+      />
     );
   }
 
@@ -83,18 +88,16 @@ export function LensContradictionView({
       {items.map((c) => (
         <li key={c.id} className={`lens-contradiction-card type-${c.type}`}>
           <div className="lens-contradiction-header">
-            <span className="lens-contradiction-type">
-              {typeLabel(c.type)}
-            </span>
+            <span className="lens-contradiction-type">{typeLabel(c.type)}</span>
             <span className="lens-contradiction-severity">
               severity {(c.severity * 100).toFixed(0)}%
             </span>
           </div>
           <div className="lens-contradiction-stance-a">
-            A: {c.stanceA ?? '—'}
+            A: {c.stanceA ?? "—"}
           </div>
           <div className="lens-contradiction-stance-b">
-            B: {c.stanceB ?? '—'}
+            B: {c.stanceB ?? "—"}
           </div>
         </li>
       ))}

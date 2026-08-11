@@ -9,10 +9,10 @@ import { getString, friendlyErrorMessage } from "../../utils/locale";
 import { toErrorMessage } from "../../utils/error";
 import { ReadingTimeDashboard } from "./ReadingTimeDashboard";
 import { ProfileDashboard } from "./ProfileDashboard";
-import Button from "../ui/button";
-import { TabBar } from "../ui/tabs";
-import EmptyState from "../ui/EmptyState";
-import { Donut } from "../ui/Donut";
+import Button from "@/components/ui/button";
+import { TabBar } from "@/components/ui/tabs";
+import EmptyState from "@/components/ui/EmptyState";
+import { Donut } from "@/components/ui/Donut";
 import { HEATMAP_COLORS, SUMMARY_PALETTE } from "./chartConstants";
 import { Heatmap, HeatmapDatum } from "./Heatmap";
 import { usageRequest } from "./usageRequest";
@@ -23,7 +23,7 @@ import {
   AlertCircleIcon,
 } from "../../utils/icons";
 import type { HeatmapDay } from "../../../core/ai/TokenUsageStore";
-import { Spinner } from "../ui/Spinner";
+import { Spinner } from "@/components/ui/Spinner";
 
 type DashboardTab = "tokens" | "reading" | "profile";
 type RangeType = "7d" | "30d" | "all";
@@ -390,7 +390,11 @@ export function UsageDashboard({
           <span>{getString("common-loading")}</span>
         </div>
       ) : error ? (
-        <EmptyState icon={<AlertCircleIcon size={24} />} title={getString("usage-load-error")} desc={error}>
+        <EmptyState
+          icon={<AlertCircleIcon size={24} />}
+          title={getString("usage-load-error")}
+          desc={error}
+        >
           <Button
             size="default"
             variant="outline"

@@ -36,7 +36,7 @@ import {
   BoltIcon,
   RssIcon,
 } from "../../utils/icons";
-import Button from "../ui/button";
+import Button from "@/components/ui/button";
 
 const POLL_INTERVAL_MS = 30_000;
 

@@ -15,15 +15,20 @@ import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
-import ErrorBoundary from "../../ui/ErrorBoundary";
-import ErrorBanner from "../../ui/ErrorBanner";
-import Button from "../../ui/button";
-import { Badge } from "../../ui/Badge";
-import { useToast } from "../../ui/Toast";
-import { useConfirm } from "../../ui/ConfirmDialog";
-import { PlusIconSvg, TrashIconSvg, RefreshIconSvg, GlobeIconSvg } from "../../../utils/icons";
-import { Select } from "../../ui/select";
-import { Input } from "../../ui/input";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import Button from "@/components/ui/button";
+import { Badge } from "@/components/ui/Badge";
+import { useToast } from "@/components/ui/Toast";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import {
+  PlusIconSvg,
+  TrashIconSvg,
+  RefreshIconSvg,
+  GlobeIconSvg,
+} from "../../../utils/icons";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 
 interface CustomTrackerRow {
   entityId: number;
@@ -63,7 +68,11 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await hubRequest<{ items: CustomTrackerRow[] }>("unifiedTracking.listCustomTrackers", undefined, 8000);
+      const res = await hubRequest<{ items: CustomTrackerRow[] }>(
+        "unifiedTracking.listCustomTrackers",
+        undefined,
+        8000,
+      );
       setItems(res?.items ?? []);
     } catch (e: unknown) {
       setError(toErrorMessage(e, getString("tracker-load-failed")));
@@ -89,12 +98,16 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
     }
     setCreating(true);
     try {
-      await hubRequest("unifiedTracking.createCustomTracker", {
-        name: trimmedName,
-        url: trimmedUrl,
-        selector: selector.trim() || undefined,
-        schedule,
-      }, 10000);
+      await hubRequest(
+        "unifiedTracking.createCustomTracker",
+        {
+          name: trimmedName,
+          url: trimmedUrl,
+          selector: selector.trim() || undefined,
+          schedule,
+        },
+        10000,
+      );
       setName("");
       setUrl("");
       setSelector("");
@@ -108,27 +121,36 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
     }
   }, [name, url, selector, schedule, toast, refresh]);
 
-  const handleDelete = useCallback(async (entityId: number, trackerName: string) => {
-    const ok = await confirm({
-      message: getString("tracker-confirm-delete", { args: { name: trackerName } }),
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      await hubRequest("unifiedTracking.deleteTracker", { entityId }, 8000);
-      toast.success(getString("tracker-deleted"));
-      await refresh();
-    } catch (e: unknown) {
-      toast.error(toErrorMessage(e, getString("tracker-delete-failed")));
-    }
-  }, [confirm, toast, refresh]);
+  const handleDelete = useCallback(
+    async (entityId: number, trackerName: string) => {
+      const ok = await confirm({
+        message: getString("tracker-confirm-delete", {
+          args: { name: trackerName },
+        }),
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await hubRequest("unifiedTracking.deleteTracker", { entityId }, 8000);
+        toast.success(getString("tracker-deleted"));
+        await refresh();
+      } catch (e: unknown) {
+        toast.error(toErrorMessage(e, getString("tracker-delete-failed")));
+      }
+    },
+    [confirm, toast, refresh],
+  );
 
   return (
     <ErrorBoundary>
       <section className="hub-settings-view">
         <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">{getString("hub-settings-section-custom-trackers")}</h2>
-          <p className="hub-settings-view-desc">{getString("custom-trackers-desc")}</p>
+          <h2 className="hub-settings-view-title">
+            {getString("hub-settings-section-custom-trackers")}
+          </h2>
+          <p className="hub-settings-view-desc">
+            {getString("custom-trackers-desc")}
+          </p>
         </header>
 
         {/* Creation form */}
@@ -180,7 +202,6 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
             <div className="hub-settings-card-actions">
               <Button
                 variant="default"
-               
                 icon={<PlusIconSvg size={16} />}
                 loading={creating}
                 onClick={handleCreate}
@@ -205,11 +226,17 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
             </Button>
           </div>
           <div className="hub-settings-card-body">
-            {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
+            {error && (
+              <ErrorBanner message={error} onDismiss={() => setError(null)} />
+            )}
             {loading ? (
-              <div className="hub-settings-empty-line">{getString("custom-trackers-loading")}</div>
+              <div className="hub-settings-empty-line">
+                {getString("custom-trackers-loading")}
+              </div>
             ) : items.length === 0 ? (
-              <div className="hub-settings-empty-line">{getString("custom-trackers-empty")}</div>
+              <div className="hub-settings-empty-line">
+                {getString("custom-trackers-empty")}
+              </div>
             ) : (
               <ul className="hub-custom-trackers-list">
                 {items.map((item) => (
@@ -220,20 +247,35 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                         <div className="hub-custom-trackers-item-title">
                           {item.name}
                           {item.status === "active" ? (
-                            <Badge size="sm">{getString("tracker-state-active")}</Badge>
+                            <Badge size="sm">
+                              {getString("tracker-state-active")}
+                            </Badge>
                           ) : item.status === "error" ? (
-                            <Badge size="sm">{getString("tracker-state-error")}</Badge>
+                            <Badge size="sm">
+                              {getString("tracker-state-error")}
+                            </Badge>
                           ) : (
-                            <Badge tone="neutral" size="sm">{getString("tracker-state-idle")}</Badge>
+                            <Badge tone="neutral" size="sm">
+                              {getString("tracker-state-idle")}
+                            </Badge>
                           )}
                         </div>
                         {item.trackers.map((t) => (
-                          <div key={t.id} className="hub-custom-trackers-item-sub">
-                            <span className="hub-custom-trackers-item-url">{t.url}</span>
+                          <div
+                            key={t.id}
+                            className="hub-custom-trackers-item-sub"
+                          >
+                            <span className="hub-custom-trackers-item-url">
+                              {t.url}
+                            </span>
                             {t.selector && (
-                              <Badge tone="info" size="sm">{t.selector}</Badge>
+                              <Badge tone="info" size="sm">
+                                {t.selector}
+                              </Badge>
                             )}
-                            <Badge tone="neutral" size="sm">{getString(`tracker-schedule-${t.schedule}`)}</Badge>
+                            <Badge tone="neutral" size="sm">
+                              {getString(`tracker-schedule-${t.schedule}`)}
+                            </Badge>
                           </div>
                         ))}
                       </div>

@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { getString } from '../../../utils/locale';
-import { toErrorMessage } from '../../../utils/error';
-import { brainRequest } from '../shared';
-import { useToast } from '../../ui/Toast';
-import Button from '../../ui/button';
-import { Input } from '../../ui/input';
-import { Select } from '../../ui/select';
+import React, { useEffect, useState } from "react";
+import { getString } from "../../../utils/locale";
+import { toErrorMessage } from "../../../utils/error";
+import { brainRequest } from "../shared";
+import { useToast } from "@/components/ui/Toast";
+import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 
 interface Inquiry {
   id: number;
@@ -24,10 +24,10 @@ export function LensInquirySelector({
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const toast = useToast();
   const [creating, setCreating] = useState(false);
-  const [inputValue, setInputValue] = useState('');
+  const [inputValue, setInputValue] = useState("");
 
   useEffect(() => {
-    brainRequest<{ items: Inquiry[] }>('lens.listInquiries', {}).then(
+    brainRequest<{ items: Inquiry[] }>("lens.listInquiries", {}).then(
       (res) => setInquiries(res?.items ?? []),
       () => setInquiries([]),
     );
@@ -37,24 +37,26 @@ export function LensInquirySelector({
     const question = inputValue.trim();
     if (!question) return;
     try {
-      const res = await brainRequest<{ id: number }>('lens.createInquiry', {
+      const res = await brainRequest<{ id: number }>("lens.createInquiry", {
         question,
-        scopeType: 'mixed',
+        scopeType: "mixed",
         scope: {},
       });
       if (!res) {
-        throw new Error(getString('lens-inquiry-create') + ': no id returned');
+        throw new Error(getString("lens-inquiry-create") + ": no id returned");
       }
       onSelect(res.id);
       const refreshed = await brainRequest<{ items: Inquiry[] }>(
-        'lens.listInquiries',
+        "lens.listInquiries",
         {},
       );
       setInquiries(refreshed?.items ?? []);
       setCreating(false);
-      setInputValue('');
+      setInputValue("");
     } catch (e) {
-      toast.error(`${getString('lens-inquiry-create-failed')}: ${toErrorMessage(e)}`);
+      toast.error(
+        `${getString("lens-inquiry-create-failed")}: ${toErrorMessage(e)}`,
+      );
     }
   }
 
@@ -62,10 +64,10 @@ export function LensInquirySelector({
     <div className="lens-inquiry-selector">
       <Select
         className="lens-inquiry-select"
-        value={selectedId != null ? String(selectedId) : ''}
+        value={selectedId != null ? String(selectedId) : ""}
         onChange={(v) => onSelect(v ? Number(v) : null)}
         options={[
-          { value: '', label: getString('lens-empty-no-inquiry') },
+          { value: "", label: getString("lens-empty-no-inquiry") },
           ...inquiries.map((i) => ({
             value: String(i.id),
             label: `#${i.id} · ${i.question}`,
@@ -77,25 +79,43 @@ export function LensInquirySelector({
           <Input
             className="leadero-form-input lens-inquiry-create-input"
             type="text"
-            placeholder={getString('lens-inquiry-question')}
+            placeholder={getString("lens-inquiry-question")}
             value={inputValue}
             autoFocus
-            onChange={e => setInputValue(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter') { e.preventDefault(); handleCreate(); }
-              if (e.key === 'Escape') { setCreating(false); setInputValue(''); }
+            onChange={(e) => setInputValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleCreate();
+              }
+              if (e.key === "Escape") {
+                setCreating(false);
+                setInputValue("");
+              }
             }}
           />
-          <Button size="sm" variant="default" onClick={handleCreate} disabled={!inputValue.trim()}>
-            {getString('common-done')}
+          <Button
+            size="sm"
+            variant="default"
+            onClick={handleCreate}
+            disabled={!inputValue.trim()}
+          >
+            {getString("common-done")}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => { setCreating(false); setInputValue(''); }}>
-            {getString('btn-cancel')}
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setCreating(false);
+              setInputValue("");
+            }}
+          >
+            {getString("btn-cancel")}
           </Button>
         </div>
       ) : (
         <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
-          + {getString('lens-inquiry-create')}
+          + {getString("lens-inquiry-create")}
         </Button>
       )}
     </div>

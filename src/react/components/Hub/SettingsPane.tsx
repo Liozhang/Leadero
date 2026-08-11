@@ -21,7 +21,7 @@
  */
 import React, { useDeferredValue, useMemo, useState } from "react";
 import { getString } from "../../utils/locale";
-import ErrorBoundary from "../ui/ErrorBoundary";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { ApiKeysSection } from "./settings/ApiKeysSection";
 import { AiModelsSection } from "./settings/AiModelsSection";
 import { ChatSection } from "./settings/ChatSection";
@@ -101,7 +101,9 @@ export type SettingsCategoryId =
 interface SettingsCategory {
   id: SettingsCategoryId;
   labelKey: string;
-  icon: React.ComponentType<React.SVGProps<SVGSVGElement> & { size?: number | string }>;
+  icon: React.ComponentType<
+    React.SVGProps<SVGSVGElement> & { size?: number | string }
+  >;
 }
 
 /**
@@ -300,8 +302,8 @@ import {
   SettingsSearchState,
 } from "./settings/SettingsSearch";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
-import Button from "../ui/button";
-import { Input } from "../ui/input";
+import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export interface SettingsPaneProps {
   /** keep-alive 下告知本 pane 是否为当前激活 func */

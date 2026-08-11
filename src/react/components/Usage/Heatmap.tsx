@@ -1,7 +1,7 @@
 import React from "react";
 import { getString } from "../../utils/locale";
 import { HEATMAP_COLORS, HEATMAP_CELL_PX } from "./chartConstants";
-import Button from "../ui/button";
+import Button from "@/components/ui/button";
 
 /** Standardized heatmap data point (callers pre-map domain fields to this shape). */
 export interface HeatmapDatum {

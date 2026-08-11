@@ -20,18 +20,18 @@
 import React, { useMemo, useState } from "react";
 import { getString } from "../../utils/locale";
 import { SearchIcon } from "../../utils/icons";
-import Button from "../ui/button";
-import { Input } from "../ui/input";
-import ConfirmButton from "../ui/ConfirmButton";
-import EmptyState from "../ui/EmptyState";
-import { Select } from "../ui/select";
-import { Checkbox } from "../ui/checkbox";
-import { TabBar } from "../ui/tabs";
+import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import ConfirmButton from "@/components/ui/ConfirmButton";
+import EmptyState from "@/components/ui/EmptyState";
+import { Select } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { TabBar } from "@/components/ui/tabs";
 import { SemanticSearchState } from "./useSemanticSearchState";
 import ResultItem from "./ResultItem";
 import DuplicateGroupItem from "./DuplicateGroupItem";
 import { SECTION_OPTIONS } from "./types";
-import { Spinner } from "../ui/Spinner";
+import { Spinner } from "@/components/ui/Spinner";
 
 type SearchMode = "search" | "similar" | "duplicates";
 
@@ -204,7 +204,11 @@ export function UnifiedSearchPanel({
             </span>
           )}
           {s.isBuilding && (
-            <Button variant="outline" size="default" onClick={s.handleCancelBuild}>
+            <Button
+              variant="outline"
+              size="default"
+              onClick={s.handleCancelBuild}
+            >
               {getString("btn-cancel")}
             </Button>
           )}
@@ -243,12 +247,13 @@ export function UnifiedSearchPanel({
             <Select
               className="leadero-form-select semantic-sort-select font-[var(--font-body)] text-[length:var(--text-xs)] font-[var(--font-weight-medium)] px-[var(--space-1-5)] py-[var(--space-0-5)] w-auto h-auto"
               value={sortBy}
-              onChange={(v) =>
-                setSortBy(v as "relevance" | "date" | "title")
-              }
+              onChange={(v) => setSortBy(v as "relevance" | "date" | "title")}
               ariaLabel={getString("semantic-sort-label")}
               options={[
-                { value: "relevance", label: getString("semantic-sort-relevance") },
+                {
+                  value: "relevance",
+                  label: getString("semantic-sort-relevance"),
+                },
                 { value: "date", label: getString("semantic-sort-date") },
                 { value: "title", label: getString("semantic-sort-title") },
               ]}
@@ -320,7 +325,9 @@ function SearchResultsBody({
           ? "semantic-no-results"
           : "semantic-empty-hint"
         : "common-no-selection";
-    return <EmptyState icon={<SearchIcon size={24} />} desc={getString(emptyKey)} />;
+    return (
+      <EmptyState icon={<SearchIcon size={24} />} desc={getString(emptyKey)} />
+    );
   }
   return (
     <div className="semantic-results-list flex flex-col gap-[var(--space-2)]">

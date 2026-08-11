@@ -213,9 +213,10 @@ noteMarked.use(markedKatex({ nonStandard: true }));
  * Zotero native <span class="citation" data-citation="..."> elements.
  */
 function preprocessNoteCitations(md: string): string {
-  // [[itemId:123]] → text placeholder (survives marked escaping)
+  // [[itemId:123]]（含可选 :page=/:ann= 与 |title=…|doi=… 元数据块）→ text placeholder。
+  // note 路径由 postProcessCitations 注入完整 itemData，故 |meta 在此剥离。
   let result = md.replace(
-    /\[\[itemId:(\d+)\]\]/g,
+    /\[\[itemId:(\d+)(?::[\w=]+)?(?:\|[^\]]*)?\]\]/g,
     (_match, id: string) => `%%CITE_${id}%%`,
   );
 
@@ -225,10 +226,12 @@ function preprocessNoteCitations(md: string): string {
     (_match, id: string) => `%%NOTE_${id}%%`,
   );
 
-  // Fallback: strip malformed [[itemId:non-digit]]
+  // Fallback: strip malformed [[itemId:non-digit]]，但保留数字 id 开头的合法变体
+  // （含 :page= 或 |meta 扩展），避免把增强标记误降级为纯文本。
   result = result.replace(
     /\[\[itemId:([^\]]+)\]\]/g,
-    (_match, inner: string) => (/^\d+$/.test(inner) ? _match : inner),
+    (_match, inner: string) =>
+      /^\d+(?::[\w=]+)?(?:\|[^|\]]+(?:=[^|\]]*)?)*$/.test(inner) ? _match : inner,
   );
 
   return result;

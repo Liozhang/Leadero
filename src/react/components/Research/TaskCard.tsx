@@ -10,15 +10,15 @@ import type { ResearchSessionSummary } from "../../atoms/researchWindow";
 import { PHASE_ORDER } from "./SubtaskList";
 import { XIconSvg, CheckIconSvg, Icon, PauseIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
-import { TintedIcon } from "../ui/TintedIcon";
-import ConfirmButton from "../ui/ConfirmButton";
+import { TintedIcon } from "@/components/ui/TintedIcon";
+import ConfirmButton from "@/components/ui/ConfirmButton";
 import {
   methodBadgeTone,
   methodLabelKey,
   methodShortLabel,
 } from "../Hub/research/methodBadge";
-import { Badge } from "../ui/Badge";
-import { Spinner } from "../ui/Spinner";
+import { Badge } from "@/components/ui/Badge";
+import { Spinner } from "@/components/ui/Spinner";
 
 interface TaskCardProps {
   session: ResearchSessionSummary;

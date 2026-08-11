@@ -4,7 +4,7 @@ import { useSetAtom } from "jotai";
 import { getString } from "../../utils/locale";
 import { addToastAtom, activeSessionIdAtom } from "../../atoms/chat";
 import { sessionsAtom } from "../../atoms/sidebar";
-import { useConfirm } from "../ui/ConfirmDialog";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import type { ChatSession } from "../../../types/chat";
 import type { LeaderoAPI } from "../../../bridge/types";
 

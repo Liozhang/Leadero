@@ -22,16 +22,16 @@ import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { usePref } from "../../../hooks/usePref";
 import { prefsGetDynamic, prefsSetDynamic } from "../../../utils/prefsHelpers";
-import ErrorBoundary from "../../ui/ErrorBoundary";
-import { EmptyState } from "../../ui/EmptyState";
-import { Spinner } from "../../ui/Spinner";
-import { Badge } from "../../ui/Badge";
-import { Toggle } from "../../ui/switch";
-import { Input } from "../../ui/input";
-import { useConfirm } from "../../ui/ConfirmDialog";
-import { useToast } from "../../ui/Toast";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Spinner } from "@/components/ui/Spinner";
+import { Badge } from "@/components/ui/Badge";
+import { Toggle } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { useToast } from "@/components/ui/Toast";
 import { NumberField } from "./PrefFields";
-import { NumberField as BaseNumberField } from "../../ui/number-field";
+import { NumberField as BaseNumberField } from "@/components/ui/number-field";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import {
   ArrowLeftIconSvg,
@@ -42,8 +42,8 @@ import {
   CheckIconSvg,
 } from "./icons";
 import { ApiKeyInput } from "./ApiKeyInput";
-import { Select } from "../../ui/select";
-import Button from "../../ui/button";
+import { Select } from "@/components/ui/select";
+import Button from "@/components/ui/button";
 
 interface ProviderRow {
   id: string;
@@ -154,7 +154,12 @@ function ModelDetailPage({
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-model-detail">
-        <Button variant="ghost" size="sm" className="hub-settings-back" onClick={onBack}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="hub-settings-back"
+          onClick={onBack}
+        >
           <ArrowLeftIconSvg size={14} />
           {getString("hub-settings-model-detail-back")}
         </Button>
@@ -202,9 +207,7 @@ function ModelDetailPage({
               max={2}
               step={0.1}
               value={draft.temperature}
-              onChange={(v) =>
-                setDraft((d) => ({ ...d, temperature: v ?? 0 }))
-              }
+              onChange={(v) => setDraft((d) => ({ ...d, temperature: v ?? 0 }))}
               onBlur={() => commitField("temperature", draft.temperature)}
             />
             {savedField === "temperature" && <SaveMark />}

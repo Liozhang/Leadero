@@ -36,15 +36,15 @@ import {
 } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
-import Button from "../ui/button";
-import { Input } from "../ui/input";
+import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { createSession } from "../../utils/sessionHelpers";
 import { addToastAtom } from "../../atoms/chat";
 import { SessionList } from "./SessionList";
 import { SessionSearch } from "./SessionSearch";
 import { useSessionActions } from "./useSessionActions";
 import { useBatchOperations } from "./useBatchOperations";
-import { Avatar, AvatarFallback } from "../ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export interface SessionPaneProps {
   location?: "library" | "reader";

@@ -1,17 +1,20 @@
 /** Extracted from ChatInput.tsx */
-import React, { useState, useEffect, useRef } from 'react';
-import { useAtomValue } from 'jotai';
+import React, { useState, useEffect, useRef } from "react";
+import { useAtomValue } from "jotai";
+import { isExecutingAtom, activeSessionIdAtom } from "../../atoms/chat";
+import { undoStateAtom } from "../../atoms/agent";
 import {
-  isExecutingAtom,
-  activeSessionIdAtom,
-} from '../../atoms/chat';
-import { undoStateAtom } from '../../atoms/agent';
-import { SendIcon, StopIcon, FileUpIcon, UndoIcon, PlusIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { Spinner } from '../ui/Spinner';
-import Button from '../ui/button';
-import { getString } from '../../utils/locale';
-import { sendToBackend } from '../../utils/bridge';
+  SendIcon,
+  StopIcon,
+  FileUpIcon,
+  UndoIcon,
+  PlusIcon,
+} from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { Spinner } from "@/components/ui/Spinner";
+import Button from "@/components/ui/button";
+import { getString } from "../../utils/locale";
+import { sendToBackend } from "../../utils/bridge";
 
 /** Undo timeout fallback (ms) — if depth doesn't drop within this window,
  * assume the undo failed and surface a toast. */
@@ -20,8 +23,8 @@ const UNDO_TIMEOUT_MS = 30000;
 /** i18n key for the pick-data-file button — registered in Task 14.
  *  Until then, getString() returns the raw key; detect that and fall back
  *  to an English literal so users don't see a bare key in the tooltip. */
-const PICK_DATA_FILE_KEY = 'chat-input-pick-data-file';
-const PICK_DATA_FILE_FALLBACK = 'Pick data file';
+const PICK_DATA_FILE_KEY = "chat-input-pick-data-file";
+const PICK_DATA_FILE_FALLBACK = "Pick data file";
 
 interface ChatInputToolbarProps {
   /** Non-executing mode: whether send is allowed */
@@ -98,7 +101,7 @@ export function ChatInputToolbar({
         <Button
           variant="ghost"
           size="icon"
-          className={`attachment-btn${undoing || undoState.depth === 0 ? ' disabled' : ''}`}
+          className={`attachment-btn${undoing || undoState.depth === 0 ? " disabled" : ""}`}
           disabled={undoing || undoState.depth === 0}
           onClick={() => {
             if (undoing || undoState.depth === 0) return;
@@ -107,12 +110,14 @@ export function ChatInputToolbar({
             undoBaselineDepthRef.current = undoState.depth;
             setUndoing(true);
             // Fire-and-forget; spinner clears via depth effect or 30s timeout.
-            sendToBackend('executeUndo', { sessionId });
+            sendToBackend("executeUndo", { sessionId });
           }}
-          tooltip={undoState.description
-            ? `${getString('chat-action-undo')}: ${undoState.description}`
-            : getString('chat-action-undo')}
-          aria-label={getString('chat-action-undo')}
+          tooltip={
+            undoState.description
+              ? `${getString("chat-action-undo")}: ${undoState.description}`
+              : getString("chat-action-undo")
+          }
+          aria-label={getString("chat-action-undo")}
         >
           {undoing ? <Spinner size={ICON.lg} /> : <UndoIcon size={ICON.lg} />}
           {undoState.depth > 0 && (
@@ -125,8 +130,8 @@ export function ChatInputToolbar({
         size="icon"
         className="attachment-btn"
         onClick={onOpenItemPicker}
-        tooltip={getString('chat-input-attach-file')}
-        aria-label={getString('chat-input-attach-file')}
+        tooltip={getString("chat-input-attach-file")}
+        aria-label={getString("chat-input-attach-file")}
       >
         <FileUpIcon size={ICON.lg} />
       </Button>
@@ -151,8 +156,8 @@ export function ChatInputToolbar({
               size="icon"
               className="send-btn steer ready"
               onClick={onSend}
-              tooltip={getString('chat-action-send-steering')}
-              aria-label={getString('chat-action-send-steering')}
+              tooltip={getString("chat-action-send-steering")}
+              aria-label={getString("chat-action-send-steering")}
             >
               <SendIcon size={ICON.lg} />
             </Button>
@@ -162,8 +167,8 @@ export function ChatInputToolbar({
             size="icon"
             className="send-btn stop"
             onClick={onCancel}
-            tooltip={getString('action-stop')}
-            aria-label={getString('action-stop')}
+            tooltip={getString("action-stop")}
+            aria-label={getString("action-stop")}
           >
             <StopIcon size={ICON.lg} />
           </Button>
@@ -172,11 +177,11 @@ export function ChatInputToolbar({
         <Button
           variant="ghost"
           size="icon"
-          className={`send-btn${!canSend ? ' disabled' : ''}${canSend ? ' ready' : ''}`}
+          className={`send-btn${!canSend ? " disabled" : ""}${canSend ? " ready" : ""}`}
           disabled={!canSend}
           onClick={onSend}
-          tooltip={getString('chat-input-send')}
-          aria-label={getString('chat-input-send')}
+          tooltip={getString("chat-input-send")}
+          aria-label={getString("chat-input-send")}
         >
           <SendIcon size={ICON.lg} />
         </Button>

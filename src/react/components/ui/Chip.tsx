@@ -14,7 +14,8 @@
  * @module react/components/ui/Chip
  */
 
-import React from 'react';
+import React from "react";
+import { cn } from "@/lib/utils";
 
 interface ChipProps {
   /** Optional dot color (CSS var string or hex). Renders a leading dot. */
@@ -38,43 +39,53 @@ export const Chip: React.FC<ChipProps> = ({
   disabled = false,
   onClick,
   title,
-  className = '',
+  className = "",
   children,
 }) => {
   // Dev guard: dotColor should be a valid CSS color or var() expression.
-  if (process.env.NODE_ENV !== 'production' && dotColor !== undefined && dotColor !== '') {
+  if (
+    process.env.NODE_ENV !== "production" &&
+    dotColor !== undefined &&
+    dotColor !== ""
+  ) {
     const trimmed = dotColor.trim();
-    const looksValid = trimmed.startsWith('var(') || trimmed.startsWith('#') ||
-      trimmed.startsWith('rgb') || trimmed.startsWith('hsl') ||
+    const looksValid =
+      trimmed.startsWith("var(") ||
+      trimmed.startsWith("#") ||
+      trimmed.startsWith("rgb") ||
+      trimmed.startsWith("hsl") ||
       /^[a-z]+$/i.test(trimmed); // named colors like "red"
     if (!looksValid) {
-      console.warn(`[Chip] dotColor "${dotColor}" may not be a valid CSS color.`);
+      console.warn(
+        `[Chip] dotColor "${dotColor}" may not be a valid CSS color.`,
+      );
     }
   }
   // If onClick is provided, render a <button> (even when disabled — button's
   // native disabled gives correct a11y semantics). Only render <span> when
   // there's no onClick at all (purely decorative chip).
   const hasClick = !!onClick;
-  const Tag = hasClick ? 'button' : 'span';
+  const Tag = hasClick ? "button" : "span";
 
-  const classes = [
-    'inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-sm)] text-sm transition-colors',
-    'text-[var(--fill-secondary)] cursor-pointer',
-    selected
-      ? 'bg-[var(--material-sidepane)] text-[var(--fill-primary)] font-semibold shadow-sm'
-      : '',
-    disabled ? 'opacity-[var(--opacity-disabled)] cursor-not-allowed' : '',
-    !selected && !disabled ? 'hover:bg-[var(--fill-quinary)] hover:text-[var(--fill-primary)]' : '',
+  const classes = cn(
+    "inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-sm)] text-sm transition-colors",
+    "text-[var(--fill-secondary)] cursor-pointer",
+    selected &&
+      "bg-[var(--material-sidepane)] text-[var(--fill-primary)] font-semibold shadow-sm",
+    disabled && "opacity-[var(--opacity-disabled)] cursor-not-allowed",
+    !selected &&
+      !disabled &&
+      "hover:bg-[var(--fill-quinary)] hover:text-[var(--fill-primary)]",
     className,
-  ].filter(Boolean).join(' ');
+  );
 
   const dotStyle = dotColor
-    ? { '--chip-dot': dotColor } as React.CSSProperties
+    ? ({ "--chip-dot": dotColor } as React.CSSProperties)
     : undefined;
 
   return (
     <Tag
-      type={hasClick ? 'button' : undefined}
+      type={hasClick ? "button" : undefined}
       className={classes}
       disabled={hasClick ? disabled : undefined}
       aria-pressed={hasClick ? selected : undefined}
@@ -82,7 +93,9 @@ export const Chip: React.FC<ChipProps> = ({
       title={title}
       style={dotStyle}
     >
-      {dotColor && <span className="w-2 h-2 rounded-full bg-[var(--chip-dot)] shrink-0" />}
+      {dotColor && (
+        <span className="w-2 h-2 rounded-full bg-[var(--chip-dot)] shrink-0" />
+      )}
       <span className="min-w-0 truncate">{children}</span>
     </Tag>
   );

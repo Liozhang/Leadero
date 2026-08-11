@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { getString } from '../../../utils/locale';
-import { toErrorMessage } from '../../../utils/error';
-import { brainRequest } from '../shared';
-import { TabBar } from '../../ui/tabs';
-import ErrorBanner from '../../ui/ErrorBanner';
+import React, { useEffect, useState } from "react";
+import { getString } from "../../../utils/locale";
+import { toErrorMessage } from "../../../utils/error";
+import { brainRequest } from "../shared";
+import { TabBar } from "@/components/ui/tabs";
+import ErrorBanner from "@/components/ui/ErrorBanner";
 
-type Tab = 'consensus' | 'contradictions' | 'open' | 'cross';
+type Tab = "consensus" | "contradictions" | "open" | "cross";
 
 export function LensAggregatesBar({
   inquiryId,
@@ -31,8 +31,10 @@ export function LensAggregatesBar({
       contradictions: number;
       open: number;
       crossDomain: number;
-    }>('lens.getAggregateCounts', { inquiryId }).then(
-      (r) => { if (r) setCounts(r); },
+    }>("lens.getAggregateCounts", { inquiryId }).then(
+      (r) => {
+        if (r) setCounts(r);
+      },
       (e: unknown) => {
         // CLAUDE.md: 用户操作必须有反馈 — 不允许静默吞错显示假 0
         setLoadError(toErrorMessage(e));
@@ -41,19 +43,25 @@ export function LensAggregatesBar({
   }, [inquiryId]);
 
   const tabs: { id: Tab; count: number; labelKey: string }[] = [
-    { id: 'consensus', count: counts.consensus, labelKey: 'lens-tab-consensus' },
     {
-      id: 'contradictions',
-      count: counts.contradictions,
-      labelKey: 'lens-tab-contradictions',
+      id: "consensus",
+      count: counts.consensus,
+      labelKey: "lens-tab-consensus",
     },
-    { id: 'open', count: counts.open, labelKey: 'lens-tab-open' },
-    { id: 'cross', count: counts.crossDomain, labelKey: 'lens-tab-cross' },
+    {
+      id: "contradictions",
+      count: counts.contradictions,
+      labelKey: "lens-tab-contradictions",
+    },
+    { id: "open", count: counts.open, labelKey: "lens-tab-open" },
+    { id: "cross", count: counts.crossDomain, labelKey: "lens-tab-cross" },
   ];
 
   if (loadError) {
     return (
-      <ErrorBanner message={`${getString('lens-error-load-failed')}: ${loadError}`} />
+      <ErrorBanner
+        message={`${getString("lens-error-load-failed")}: ${loadError}`}
+      />
     );
   }
 
@@ -64,12 +72,12 @@ export function LensAggregatesBar({
       <TabBar
         variant="pill"
         activeId={active}
-        onChange={id => onChange(id as Tab)}
-        tabs={tabs.map(t => ({
+        onChange={(id) => onChange(id as Tab)}
+        tabs={tabs.map((t) => ({
           id: t.id,
           label: `${getString(t.labelKey)} · ${t.count}`,
         }))}
-        ariaLabel={getString('lens-tab-title')}
+        ariaLabel={getString("lens-tab-title")}
         className="lens-aggregates-tabs"
       />
     </div>

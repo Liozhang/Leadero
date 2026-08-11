@@ -16,19 +16,24 @@ import { getString } from "../../../utils/locale";
 import { unifiedTrack, type UnifiedEvent } from "../../../utils/trackingBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { formatDate } from "../../../utils/format";
-import ErrorBanner from "../../ui/ErrorBanner";
-import EmptyState from "../../ui/EmptyState";
-import { Badge } from "../../ui/Badge";
-import { useToast } from "../../ui/Toast";
-import Button from "../../ui/button";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import EmptyState from "@/components/ui/EmptyState";
+import { Badge } from "@/components/ui/Badge";
+import { useToast } from "@/components/ui/Toast";
+import Button from "@/components/ui/button";
 
-const IMPORTANCE_TONE: Record<string, "neutral" | "info" | "success" | "warning" | "danger"> = {
+const IMPORTANCE_TONE: Record<
+  string,
+  "neutral" | "info" | "success" | "warning" | "danger"
+> = {
   high: "danger",
   medium: "info",
   low: "neutral",
 };
 
-export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({ isActive = true }) => {
+export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({
+  isActive = true,
+}) => {
   const [events, setEvents] = useState<UnifiedEvent[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -68,15 +73,20 @@ export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({ isActi
     if (isActive) refresh();
   }, [isActive, refresh]);
 
-  const handleMarkRead = useCallback(async (eventId: string) => {
-    try {
-      await unifiedTrack.markRead(eventId);
-      setEvents((prev) => prev.map((e) => (e.id === eventId ? { ...e, read: true } : e)));
-      setUnreadCount((c) => Math.max(0, c - 1));
-    } catch (e: unknown) {
-      toast.error(toErrorMessage(e));
-    }
-  }, [toast]);
+  const handleMarkRead = useCallback(
+    async (eventId: string) => {
+      try {
+        await unifiedTrack.markRead(eventId);
+        setEvents((prev) =>
+          prev.map((e) => (e.id === eventId ? { ...e, read: true } : e)),
+        );
+        setUnreadCount((c) => Math.max(0, c - 1));
+      } catch (e: unknown) {
+        toast.error(toErrorMessage(e));
+      }
+    },
+    [toast],
+  );
 
   const handleMarkAllRead = useCallback(async () => {
     try {
@@ -94,24 +104,26 @@ export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({ isActi
         <span className="hub-tracking-events-title">
           {getString("tracking-events-title")}
           {unreadCount > 0 && (
-            <Badge tone="brand" size="sm">{unreadCount}</Badge>
+            <Badge tone="brand" size="sm">
+              {unreadCount}
+            </Badge>
           )}
         </span>
         {unreadCount > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleMarkAllRead}
-          >
+          <Button variant="outline" size="sm" onClick={handleMarkAllRead}>
             {getString("tracking-events-mark-all-read")}
           </Button>
         )}
       </div>
 
-      {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
+      {error && (
+        <ErrorBanner message={error} onDismiss={() => setError(null)} />
+      )}
 
       {loading ? (
-        <div className="hub-settings-empty-line">{getString("tracking-events-loading")}</div>
+        <div className="hub-settings-empty-line">
+          {getString("tracking-events-loading")}
+        </div>
       ) : events.length === 0 ? (
         <EmptyState
           title={getString("tracking-events-empty-title")}
@@ -125,11 +137,18 @@ export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({ isActi
               className={`hub-tracking-event-item${evt.read ? "" : " is-unread"}`}
             >
               <div className="hub-tracking-event-main">
-                {!evt.read && <span className="hub-tracking-event-dot" aria-hidden="true" />}
+                {!evt.read && (
+                  <span className="hub-tracking-event-dot" aria-hidden="true" />
+                )}
                 <div className="hub-tracking-event-content">
-                  <div className="hub-tracking-event-summary">{evt.summary}</div>
+                  <div className="hub-tracking-event-summary">
+                    {evt.summary}
+                  </div>
                   <div className="hub-tracking-event-meta">
-                    <Badge tone={IMPORTANCE_TONE[evt.importance] ?? "neutral"} size="sm">
+                    <Badge
+                      tone={IMPORTANCE_TONE[evt.importance] ?? "neutral"}
+                      size="sm"
+                    >
                       {getString(`tracking-change-type-${evt.changeType}`)}
                     </Badge>
                     <span className="hub-tracking-event-time">

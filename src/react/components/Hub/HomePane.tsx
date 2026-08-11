@@ -16,10 +16,10 @@ import React, { useMemo } from "react";
 import type { HubFunc } from "./hubTypes";
 import { getString } from "../../utils/locale";
 import { hubRequest } from "../../utils/hubBridge";
-import { useToast } from "../ui/Toast";
-import ErrorBanner from "../ui/ErrorBanner";
-import EmptyState from "../ui/EmptyState";
-import Button from "../ui/button";
+import { useToast } from "@/components/ui/Toast";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import EmptyState from "@/components/ui/EmptyState";
+import Button from "@/components/ui/button";
 import { useHubResource } from "../../hooks/useHubResource";
 import { formatCount } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
@@ -123,10 +123,14 @@ export function HomePane({
   const toast = useToast();
   // useHubResource: 统一的 fetch/loading/error/stale-guard/refresh-on-activate。
   // 替代原来手写的 reqIdRef + 双 effect + mountedRef（与其他 4 个面板复制同一模式）。
-  const { data: stats, loading, error } = useHubResource<HomeStats>(
-    "hub.getHomeStats",
-    { isActive, timeoutMs: 6000 },
-  );
+  const {
+    data: stats,
+    loading,
+    error,
+  } = useHubResource<HomeStats>("hub.getHomeStats", {
+    isActive,
+    timeoutMs: 6000,
+  });
 
   const focusItems: FocusItem[] = stats
     ? (
@@ -168,7 +172,9 @@ export function HomePane({
           initialPrompt: getString(action.promptKey),
         });
       } catch (e: unknown) {
-        toast.error(toErrorMessage(e) || getString("hub-assistant-launch-failed"));
+        toast.error(
+          toErrorMessage(e) || getString("hub-assistant-launch-failed"),
+        );
       }
     },
     [toast],
@@ -199,9 +205,7 @@ export function HomePane({
         <TaskContextPanel />
       </section>
 
-      {error && (
-        <ErrorBanner message={error} />
-      )}
+      {error && <ErrorBanner message={error} />}
 
       {/* 统计卡：4 个有真实数据支撑的指标。
           全 0（新用户/空库）时降级为 EmptyState 引导，而非渲染 4 张 0 卡。 */}
@@ -239,7 +243,7 @@ export function HomePane({
                   {formatCount(
                     stats && stats.recentNewConcepts > 0
                       ? stats.recentNewConcepts
-                      : stats?.totalPapers ?? 0,
+                      : (stats?.totalPapers ?? 0),
                   )}
                 </div>
                 <div className="hub-home-insight-hero-label">
@@ -366,7 +370,13 @@ function StatCardSkeleton(): React.ReactElement {
 }
 
 /** 次要指标小卡（大洞察旁的 3 个小指标） */
-function MiniStat({ label, value }: { label: string; value: number }): React.ReactElement {
+function MiniStat({
+  label,
+  value,
+}: {
+  label: string;
+  value: number;
+}): React.ReactElement {
   return (
     <div className="hub-home-mini-stat">
       <span className="hub-home-mini-stat-value">{formatCount(value)}</span>

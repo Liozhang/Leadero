@@ -4,13 +4,13 @@
  * Dual-mode: bridge.request (iframe) / leaderoAPI (sidebar).
  */
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { SearchIcon, CloseIcon, CheckIcon, BookIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { getString } from '../../utils/locale';
-import Button from '../ui/button';
-import { Input } from '../ui/input';
-import type { ZoteroItemAttachment } from './AttachmentPreview';
+import React, { useState, useRef, useEffect, useCallback } from "react";
+import { SearchIcon, CloseIcon, CheckIcon, BookIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { getString } from "../../utils/locale";
+import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import type { ZoteroItemAttachment } from "./AttachmentPreview";
 
 interface SearchResult {
   id: number;
@@ -27,7 +27,7 @@ interface ItemPickerProps {
 }
 
 export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(false);
@@ -38,7 +38,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
   // Reset state when opened
   useEffect(() => {
     if (open) {
-      setQuery('');
+      setQuery("");
       setResults([]);
       setSelected(new Set());
       setFocusedIndex(0);
@@ -59,7 +59,9 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
       // Dual-mode: bridge.request (iframe) or leaderoAPI (sidebar)
       const bridge = (window as any).__bridge;
       if (bridge?.request) {
-        const res = await bridge.request('zotero.searchLibrary', { query: q.trim() });
+        const res = await bridge.request("zotero.searchLibrary", {
+          query: q.trim(),
+        });
         items = res?.data ?? res ?? [];
       } else {
         const api = (window as any).leaderoAPI;
@@ -84,13 +86,16 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
 
   // Cleanup timer on unmount
   useEffect(() => {
-    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
   }, []);
 
   function toggleItem(id: number) {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }
@@ -100,12 +105,12 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
     for (const item of results) {
       if (selected.has(item.id)) {
         // Extract year from date field
-        const yearMatch = (item.date || '').match(/\d{4}/);
+        const yearMatch = (item.date || "").match(/\d{4}/);
         selectedItems.push({
           id: item.id,
           title: item.title,
           creators: item.firstCreator,
-          year: yearMatch ? yearMatch[0] : '',
+          year: yearMatch ? yearMatch[0] : "",
           itemType: item.itemType,
         });
       }
@@ -116,21 +121,21 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
 
   function handleKeyDown(e: React.KeyboardEvent) {
     switch (e.key) {
-      case 'ArrowDown':
+      case "ArrowDown":
         e.preventDefault();
         setFocusedIndex((prev) => Math.min(prev + 1, results.length - 1));
         break;
-      case 'ArrowUp':
+      case "ArrowUp":
         e.preventDefault();
         setFocusedIndex((prev) => Math.max(prev - 1, 0));
         break;
-      case 'Enter':
+      case "Enter":
         e.preventDefault();
         if (results.length > 0 && focusedIndex < results.length) {
           toggleItem(results[focusedIndex].id);
         }
         break;
-      case 'Escape':
+      case "Escape":
         e.preventDefault();
         onClose();
         break;
@@ -140,19 +145,38 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
   // Scroll focused item into view
   useEffect(() => {
     const el = document.querySelector('[data-picker-focused="true"]');
-    el?.scrollIntoView({ block: 'nearest' });
+    el?.scrollIntoView({ block: "nearest" });
   }, [focusedIndex]);
 
   if (!open) return null;
 
   return (
     <div className="item-picker-overlay">
-      <div className="item-picker-backdrop" onClick={onClose} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }} />
+      <div
+        className="item-picker-backdrop"
+        onClick={onClose}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            e.currentTarget.click();
+          }
+        }}
+      />
       <div className="item-picker-panel" onKeyDown={handleKeyDown}>
         {/* Header */}
         <div className="item-picker-header">
-          <span className="item-picker-title">{getString('item-picker-title')}</span>
-          <Button variant="ghost" size="icon" className="item-picker-close" onClick={onClose} aria-label={getString('btn-cancel')}>
+          <span className="item-picker-title">
+            {getString("item-picker-title")}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="item-picker-close"
+            onClick={onClose}
+            aria-label={getString("btn-cancel")}
+          >
             <CloseIcon size={ICON.base} />
           </Button>
         </div>
@@ -164,7 +188,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
             ref={inputRef}
             type="text"
             className="item-picker-search-input"
-            placeholder={getString('item-picker-search-placeholder')}
+            placeholder={getString("item-picker-search-placeholder")}
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
           />
@@ -173,45 +197,71 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
         {/* Results list */}
         <div className="item-picker-list scrollbar">
           {loading && (
-            <div className="item-picker-status">{getString('common-searching')}</div>
+            <div className="item-picker-status">
+              {getString("common-searching")}
+            </div>
           )}
           {!loading && query && results.length === 0 && (
-            <div className="item-picker-status">{getString('item-picker-no-results')}</div>
+            <div className="item-picker-status">
+              {getString("item-picker-no-results")}
+            </div>
           )}
-          {!loading && results.map((item, i) => {
-            const isSelected = selected.has(item.id);
-            const isFocused = i === focusedIndex;
-            return (
-              <div
-                key={item.id}
-                className={`item-picker-item${isSelected ? ' selected' : ''}${isFocused ? ' focused' : ''}`}
-                data-picker-focused={isFocused}
-                onClick={() => toggleItem(item.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
-                onMouseEnter={() => setFocusedIndex(i)}
-              >
-                <span className={`item-picker-checkbox${isSelected ? ' checked' : ''}`}>
-                  {isSelected && <CheckIcon size={ICON.xs} />}
-                </span>
-                <BookIcon size={ICON.sm} className="item-picker-item-type-icon" />
-                <div className="item-picker-item-info">
-                  <span className="item-picker-item-title">{item.title || `Item ${item.id}`}</span>
-                  <span className="item-picker-item-meta">
-                    {item.firstCreator}{item.firstCreator && item.date ? ', ' : ''}{item.date}
+          {!loading &&
+            results.map((item, i) => {
+              const isSelected = selected.has(item.id);
+              const isFocused = i === focusedIndex;
+              return (
+                <div
+                  key={item.id}
+                  className={`item-picker-item${isSelected ? " selected" : ""}${isFocused ? " focused" : ""}`}
+                  data-picker-focused={isFocused}
+                  onClick={() => toggleItem(item.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      e.currentTarget.click();
+                    }
+                  }}
+                  onMouseEnter={() => setFocusedIndex(i)}
+                >
+                  <span
+                    className={`item-picker-checkbox${isSelected ? " checked" : ""}`}
+                  >
+                    {isSelected && <CheckIcon size={ICON.xs} />}
                   </span>
+                  <BookIcon
+                    size={ICON.sm}
+                    className="item-picker-item-type-icon"
+                  />
+                  <div className="item-picker-item-info">
+                    <span className="item-picker-item-title">
+                      {item.title || `Item ${item.id}`}
+                    </span>
+                    <span className="item-picker-item-meta">
+                      {item.firstCreator}
+                      {item.firstCreator && item.date ? ", " : ""}
+                      {item.date}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
         </div>
 
         {/* Footer */}
         <div className="item-picker-footer">
           <span className="item-picker-selected-count">
-            {selected.size > 0 ? getString('item-picker-selected-count', { count: selected.size }) : ''}
+            {selected.size > 0
+              ? getString("item-picker-selected-count", {
+                  count: selected.size,
+                })
+              : ""}
           </span>
           <div className="item-picker-actions">
             <Button variant="secondary" size="default" onClick={onClose}>
-              {getString('btn-cancel')}
+              {getString("btn-cancel")}
             </Button>
             <Button
               variant="default"
@@ -219,7 +269,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
               onClick={handleConfirm}
               disabled={selected.size === 0}
             >
-              {getString('item-picker-attach', { count: selected.size })}
+              {getString("item-picker-attach", { count: selected.size })}
             </Button>
           </div>
         </div>

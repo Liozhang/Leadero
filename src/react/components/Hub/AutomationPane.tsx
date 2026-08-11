@@ -10,8 +10,8 @@
 
 import React, { useState } from "react";
 import { getString } from "../../utils/locale";
-import ErrorBoundary from "../ui/ErrorBoundary";
-import { TabBar } from "../ui/tabs";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { TabBar } from "@/components/ui/tabs";
 import { ToggleField, NumberField } from "./settings/PrefFields";
 import { CronManagerPanel } from "./CronManagerPanel";
 import { CustomTrackersSection } from "./settings/CustomTrackersSection";
@@ -53,10 +53,7 @@ export function AutomationPane({
         {/* Cron prefs — only relevant on the cron sub-tab */}
         {subTab === "cron" && (
           <div className="hub-automation-prefs">
-            <ToggleField
-              prefKey="cron.enabled"
-              labelKey="pref-cron-enabled"
-            />
+            <ToggleField prefKey="cron.enabled" labelKey="pref-cron-enabled" />
             <NumberField
               prefKey="cron.pollInterval"
               labelKey="pref-cron-poll-interval"

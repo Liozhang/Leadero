@@ -8,16 +8,20 @@
  * - Cancel button
  */
 
-import React, { useMemo } from 'react';
-import { useAtomValue } from 'jotai';
-import { researchProgressAtom } from '../../atoms/research';
-import { sendToBackend } from '../../utils/bridge';
-import { getString } from '../../utils/locale';
-import { MicroscopeIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import type { ResearchPhaseInfo } from '../../../core/research/types';
-import { SubtaskList, PHASE_ORDER, PHASE_LABELS } from '../Research/SubtaskList';
-import Button from '../ui/button';
+import React, { useMemo } from "react";
+import { useAtomValue } from "jotai";
+import { researchProgressAtom } from "../../atoms/research";
+import { sendToBackend } from "../../utils/bridge";
+import { getString } from "../../utils/locale";
+import { MicroscopeIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import type { ResearchPhaseInfo } from "../../../core/research/types";
+import {
+  SubtaskList,
+  PHASE_ORDER,
+  PHASE_LABELS,
+} from "../Research/SubtaskList";
+import Button from "@/components/ui/button";
 
 export function ResearchProgressView() {
   const summary = useAtomValue(researchProgressAtom);
@@ -25,9 +29,10 @@ export function ResearchProgressView() {
   // Extract phase info from compacted summary (bounded: max ~15 entries)
   const phaseState = useMemo(() => {
     const phaseEvents = summary.phaseEvents;
-    const latestPhase = phaseEvents.length > 0
-      ? phaseEvents[phaseEvents.length - 1]!.phase
-      : null;
+    const latestPhase =
+      phaseEvents.length > 0
+        ? phaseEvents[phaseEvents.length - 1]!.phase
+        : null;
     // A phase is completed only if a later phase has started (index > its index).
     // The latest phase is active, not completed — even though it exists in phaseEvents.
     const completedNames = new Set<string>();
@@ -60,10 +65,16 @@ export function ResearchProgressView() {
   return (
     <div className="my-[var(--space-2)] p-[var(--space-3)] border border-[var(--fill-quarternary)] rounded-lg bg-[var(--material-sidepane)] shadow-sm">
       <div className="flex items-center gap-[var(--space-2)] mb-[var(--space-3)]">
-        <span className="text-[length:var(--text-lg)]"><MicroscopeIcon size={ICON.base} /></span>
-        <span className="text-[length:var(--text-base)] font-semibold text-[color:var(--fill-primary)]">{getString('research-progress-title')}</span>
+        <span className="text-[length:var(--text-lg)]">
+          <MicroscopeIcon size={ICON.base} />
+        </span>
+        <span className="text-[length:var(--text-base)] font-semibold text-[color:var(--fill-primary)]">
+          {getString("research-progress-title")}
+        </span>
         {summary.toolCallCount > 0 && (
-          <span className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">{getString('research-tool-calls', { count: summary.toolCallCount })}</span>
+          <span className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
+            {getString("research-tool-calls", { count: summary.toolCallCount })}
+          </span>
         )}
       </div>
 
@@ -72,10 +83,12 @@ export function ResearchProgressView() {
         {phaseSegments.map((seg, i) => (
           <React.Fragment key={seg.name}>
             {i > 0 && (
-              <div className={`research-phase-connector${seg.isCompleted ? ' completed' : ''}`} />
+              <div
+                className={`research-phase-connector${seg.isCompleted ? " completed" : ""}`}
+              />
             )}
             <div
-              className={`research-phase-step${seg.isCompleted ? ' completed' : ''}${seg.isActive ? ' active' : ''}`}
+              className={`research-phase-step${seg.isCompleted ? " completed" : ""}${seg.isActive ? " active" : ""}`}
               title={getString(PHASE_LABELS[seg.name] || seg.name)}
             >
               <span className="research-phase-dot">
@@ -85,7 +98,9 @@ export function ResearchProgressView() {
                   <span className="research-phase-spinner" />
                 ) : null}
               </span>
-              <span className="research-phase-label">{getString(PHASE_LABELS[seg.name] || seg.name)}</span>
+              <span className="research-phase-label">
+                {getString(PHASE_LABELS[seg.name] || seg.name)}
+              </span>
             </div>
           </React.Fragment>
         ))}
@@ -99,18 +114,18 @@ export function ResearchProgressView() {
       )}
 
       {/* Dimension progress list (Phase 2) */}
-      {activePhaseName === 'deep-dive' && summary.dimensions.length > 0 && (
+      {activePhaseName === "deep-dive" && summary.dimensions.length > 0 && (
         <SubtaskList
-          title={getString('research-dimensions-title')}
+          title={getString("research-dimensions-title")}
           items={summary.dimensions}
           subIndex={subIndex}
         />
       )}
 
       {/* Section progress list (Phase 4) */}
-      {activePhaseName === 'writing' && summary.sections.length > 0 && (
+      {activePhaseName === "writing" && summary.sections.length > 0 && (
         <SubtaskList
-          title={getString('research-sections-title')}
+          title={getString("research-sections-title")}
           items={summary.sections}
           subIndex={subIndex}
         />
@@ -121,9 +136,9 @@ export function ResearchProgressView() {
         <Button
           variant="outline"
           size="default"
-          onClick={() => sendToBackend('researchCancel')}
+          onClick={() => sendToBackend("researchCancel")}
         >
-          {getString('research-cancel')}
+          {getString("research-cancel")}
         </Button>
       </div>
     </div>
@@ -135,18 +150,29 @@ function buildDetailText(
   phase: ResearchPhaseInfo | null,
   detail: string,
 ): string {
-  if (!phase && !detail) return '';
+  if (!phase && !detail) return "";
 
   const parts: string[] = [];
   if (phase) {
     const phaseName = getString(PHASE_LABELS[phase.name] || phase.name);
-    parts.push(getString('research-phase-label', { index: phase.index, total: phase.total, name: phaseName }));
+    parts.push(
+      getString("research-phase-label", {
+        index: phase.index,
+        total: phase.total,
+        name: phaseName,
+      }),
+    );
     if (phase.subTotal && phase.subTotal > 1 && phase.subIndex !== undefined) {
-      parts.push(getString('research-dimension-label', { index: phase.subIndex, total: phase.subTotal }));
+      parts.push(
+        getString("research-dimension-label", {
+          index: phase.subIndex,
+          total: phase.subTotal,
+        }),
+      );
     }
   }
   if (detail) {
     parts.push(parts.length > 0 ? ` — ${detail}` : detail);
   }
-  return parts.join('');
+  return parts.join("");
 }

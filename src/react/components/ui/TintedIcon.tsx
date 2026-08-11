@@ -1,4 +1,5 @@
-import React from 'react';
+import React from "react";
+import { cn } from "@/lib/utils";
 
 interface TintedIconProps {
   /**
@@ -21,9 +22,18 @@ interface TintedIconProps {
  * 用于统一 Research 状态 / Tracking 类型 / Discovery 实体 等处的图标视觉。
  * 配色由 variant 对应的 CSS class 控制(各页 CSS 用既有 token 定义)。
  */
-export const TintedIcon: React.FC<TintedIconProps> = ({ variant, size = 32, children, className, title }) => (
+export const TintedIcon: React.FC<TintedIconProps> = ({
+  variant,
+  size = 32,
+  children,
+  className,
+  title,
+}) => (
   <span
-    className={`leadero-tinted-icon leadero-tinted-icon-${variant}${className ? ` ${className}` : ''}`}
+    className={cn(
+      `leadero-tinted-icon leadero-tinted-icon-${variant}`,
+      className,
+    )}
     style={{ width: size, height: size }}
     title={title}
   >

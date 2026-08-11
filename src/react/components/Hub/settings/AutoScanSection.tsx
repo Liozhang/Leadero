@@ -4,7 +4,7 @@
  */
 import React from "react";
 import { getString } from "../../../utils/locale";
-import ErrorBoundary from "../../ui/ErrorBoundary";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { ToggleField } from "./PrefFields";
 
 export function AutoScanSection(): React.ReactElement {

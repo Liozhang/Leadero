@@ -12,12 +12,12 @@
  */
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
-import ErrorBoundary from "../../ui/ErrorBoundary";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { ToggleField } from "./PrefFields";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
-import { useToast } from "../../ui/Toast";
-import { Textarea } from "../../ui/textarea";
+import { useToast } from "@/components/ui/Toast";
+import { Textarea } from "@/components/ui/textarea";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { AlertCircleIconSvg } from "../../../utils/icons";
 

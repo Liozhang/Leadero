@@ -118,4 +118,38 @@ export default [
       "**/*.d.ts",
     ],
   },
+  // ── B1: 禁止消费端使用原生交互元素 ──
+  //    Hub 全量采用 shadcn Base UI 后,交互控件(button/input/select/textarea)
+  //    必须 from @/components/ui/*,防止"100% 采用"状态悄悄回退。ui/ 目录白名单
+  //    放行(原语/molecule 的底层实现允许用原生元素,这是它们的实现细节)。
+  //    现状:src/react 下 ui/ 之外 0 违例,故设为 error 不破坏既有构建。
+  {
+    files: ["src/react/**/*.tsx"],
+    ignores: ["src/react/components/ui/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name='button']",
+          message:
+            "Do not use raw <button>. Import Button from @/components/ui/button (shadcn Base UI). ui/ primitives are exempt.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='input']",
+          message:
+            "Do not use raw <input>. Use Input (@/components/ui/input) or NumberField (@/components/ui/number-field). ui/ primitives are exempt.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='select']",
+          message:
+            "Do not use raw <select>. Use Select (@/components/ui/select) or Combobox (@/components/ui/combobox). ui/ primitives are exempt.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='textarea']",
+          message:
+            "Do not use raw <textarea>. Use Textarea (@/components/ui/textarea). ui/ primitives are exempt.",
+        },
+      ],
+    },
+  },
 ];

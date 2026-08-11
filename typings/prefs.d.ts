@@ -19,6 +19,7 @@ declare namespace _ZoteroTypes {
       "ai.maxIterations": number;
       "agent.subAgentMaxConcurrent": number;
       "research.investigationParallel": boolean;
+      "research.citationStyle": string;
       "ai.model.maxContext": number;
       "soul.active": string;
       "mcp.client.enabled": boolean;

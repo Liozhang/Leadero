@@ -18,17 +18,17 @@ import { hubRequest } from "../../utils/hubBridge";
 import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import { TrackedEntitiesSection } from "./following/TrackedEntitiesSection";
 import { useHubResource } from "../../hooks/useHubResource";
-import ErrorBanner from "../ui/ErrorBanner";
-import Button from "../ui/button";
-import { Badge } from "../ui/Badge";
-import { Toggle } from "../ui/switch";
-import { TabBar, type TabConfig } from "../ui/tabs";
-import { useToast } from "../ui/Toast";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import Button from "@/components/ui/button";
+import { Badge } from "@/components/ui/Badge";
+import { Toggle } from "@/components/ui/switch";
+import { TabBar, type TabConfig } from "@/components/ui/tabs";
+import { useToast } from "@/components/ui/Toast";
 import { freqToCronOrDefault } from "../../../core/discovery/frequencyConfig";
 import type { ResearchDomain, DomainConfig } from "../../../types/discovery";
 import type { HubFunc } from "./hubTypes";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
-import { Spinner } from "../ui/Spinner";
+import { Spinner } from "@/components/ui/Spinner";
 
 // ── Helpers ─────────────────────────────────────────────
 
@@ -72,10 +72,15 @@ function DomainFollowingSection({
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   // useHubResource: 统一 fetch/loading/error/stale-guard/refresh-on-activate。
-  const { data: domainsRaw, loading, error, refresh: fetchDomains } = useHubResource<ResearchDomain[]>(
-    "discovery.listDomains",
-    { isActive, timeoutMs: 6000 },
-  );
+  const {
+    data: domainsRaw,
+    loading,
+    error,
+    refresh: fetchDomains,
+  } = useHubResource<ResearchDomain[]>("discovery.listDomains", {
+    isActive,
+    timeoutMs: 6000,
+  });
   const domains = Array.isArray(domainsRaw) ? domainsRaw : [];
 
   const toggleFollowing = useCallback(
@@ -102,7 +107,9 @@ function DomainFollowingSection({
         }
         await fetchDomains();
       } catch (e: unknown) {
-        toast.error(toErrorMessage(e) || getString("hub-following-toggle-error"));
+        toast.error(
+          toErrorMessage(e) || getString("hub-following-toggle-error"),
+        );
       } finally {
         setTogglingId(null);
       }
@@ -112,12 +119,7 @@ function DomainFollowingSection({
 
   return (
     <div className="hub-following-domain-content">
-      {error && (
-        <ErrorBanner
-          message={error}
-          onRetry={fetchDomains}
-        />
-      )}
+      {error && <ErrorBanner message={error} onRetry={fetchDomains} />}
       {loading ? (
         <Spinner size={16} className="mx-auto my-[var(--space-4)]" />
       ) : domains.length === 0 ? (
@@ -275,14 +277,18 @@ export function FollowingPane({
         <div
           className={`hub-following-entities-section${activeTab === "entities" ? "" : " hidden"}`}
         >
-          <TrackedEntitiesSection isActive={isActive && activeTab === "entities"} />
+          <TrackedEntitiesSection
+            isActive={isActive && activeTab === "entities"}
+          />
         </div>
       )}
       {mounted.has("events") && (
         <div
           className={`hub-following-events-section${activeTab === "events" ? "" : " hidden"}`}
         >
-          <TrackingEventsSection isActive={isActive && activeTab === "events"} />
+          <TrackingEventsSection
+            isActive={isActive && activeTab === "events"}
+          />
         </div>
       )}
     </div>

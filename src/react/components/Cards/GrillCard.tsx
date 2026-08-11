@@ -8,20 +8,20 @@
  * Skip:    sends an empty-answers array → backend records blanks and advances.
  */
 
-import React, { useState, useRef, useEffect } from 'react';
-import { getString } from '../../utils/locale';
-import { sendToBackend } from '../../utils/bridge';
-import { useSetAtom, useAtomValue } from 'jotai';
+import React, { useState, useRef, useEffect } from "react";
+import { getString } from "../../utils/locale";
+import { sendToBackend } from "../../utils/bridge";
+import { useSetAtom, useAtomValue } from "jotai";
 import {
   grillCardStateAtom,
   setGrillCardStateAtom,
   DEFAULT_GRILL_CARD_STATE,
   type GrillCardQuestion,
-} from '../../atoms/grill';
-import Button from '../ui/button';
-import { Textarea } from '../ui/textarea';
-import { CheckIcon, ChevronDownIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
+} from "../../atoms/grill";
+import Button from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { CheckIcon, ChevronDownIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
 
 export function GrillCard(): React.ReactElement {
   const state = useAtomValue(grillCardStateAtom);
@@ -74,13 +74,15 @@ export function GrillCard(): React.ReactElement {
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const answeredCount = questions.filter((q) => (answers[q.id] ?? "").trim().length > 0).length;
+  const answeredCount = questions.filter(
+    (q) => (answers[q.id] ?? "").trim().length > 0,
+  ).length;
 
   return (
     <div className="grill-card" id="grill-card-active">
       <div className="flex items-center justify-between mb-[var(--space-3)]">
         <span className="text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)]">
-          {getString('grill-card-title') || 'Grill Session'}
+          {getString("grill-card-title") || "Grill Session"}
         </span>
         <span className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] tabular-nums">
           {answeredCount}/{questions.length}
@@ -109,7 +111,7 @@ export function GrillCard(): React.ReactElement {
           onClick={handleCancel}
           disabled={submitting}
         >
-          {getString('grill-card-cancel') || 'End Session'}
+          {getString("grill-card-cancel") || "End Session"}
         </Button>
         <Button
           variant="ghost"
@@ -117,7 +119,7 @@ export function GrillCard(): React.ReactElement {
           onClick={handleSkip}
           disabled={submitting}
         >
-          {getString('grill-card-skip') || 'Skip'}
+          {getString("grill-card-skip") || "Skip"}
         </Button>
         <Button
           variant="default"
@@ -126,7 +128,7 @@ export function GrillCard(): React.ReactElement {
           onClick={handleSubmit}
           loading={submitting}
         >
-          {getString('grill-card-submit') || 'Submit Answers'}
+          {getString("grill-card-submit") || "Submit Answers"}
         </Button>
       </div>
     </div>
@@ -153,8 +155,12 @@ function GrillQuestion({
 }): React.ReactElement {
   return (
     <div className="flex flex-col gap-[var(--space-1)]">
-      <div className="text-[length:var(--text-xs)] font-bold text-primary uppercase tracking-[var(--tracking-wide)]">{question.label}</div>
-      <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] leading-[var(--leading-normal)]">{question.question}</div>
+      <div className="text-[length:var(--text-xs)] font-bold text-primary uppercase tracking-[var(--tracking-wide)]">
+        {question.label}
+      </div>
+      <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] leading-[var(--leading-normal)]">
+        {question.question}
+      </div>
 
       {/* Recommended answer — collapsible */}
       <Button
@@ -166,12 +172,16 @@ function GrillQuestion({
       >
         <ChevronDownIcon
           size={ICON.compact}
-          className={`grill-card-chevron${expanded ? ' expanded' : ''}`}
+          className={`grill-card-chevron${expanded ? " expanded" : ""}`}
         />
-        <span>{getString('grill-card-recommended') || 'Recommended answer'}</span>
+        <span>
+          {getString("grill-card-recommended") || "Recommended answer"}
+        </span>
       </Button>
       {expanded && (
-        <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] py-[var(--space-1)] px-[var(--space-2)] bg-[var(--fill-quinary)] rounded-sm mt-[var(--space-0-5)]">{question.recommendedAnswer}</div>
+        <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] py-[var(--space-1)] px-[var(--space-2)] bg-[var(--fill-quinary)] rounded-sm mt-[var(--space-0-5)]">
+          {question.recommendedAnswer}
+        </div>
       )}
 
       <Textarea
@@ -180,7 +190,7 @@ function GrillQuestion({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={3}
-        placeholder={getString('grill-card-placeholder') || 'Type your answer…'}
+        placeholder={getString("grill-card-placeholder") || "Type your answer…"}
       />
     </div>
   );

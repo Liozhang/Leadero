@@ -14,7 +14,7 @@
  */
 import React, { useCallback } from "react";
 import { getString } from "../../../utils/locale";
-import ErrorBoundary from "../../ui/ErrorBoundary";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import {
   ToggleField,
   NumberField,
@@ -24,7 +24,7 @@ import {
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
-import { useToast } from "../../ui/Toast";
+import { useToast } from "@/components/ui/Toast";
 import { AlertCircleIconSvg } from "../../../utils/icons";
 
 const ABSTRACTION_OPTIONS = [
@@ -194,7 +194,7 @@ export function BrainSection(): React.ReactElement {
  * ToggleFromHub — 包装 Toggle + 自定义 onChange（绕过 ToggleField 的固定 writeCase 路径），
  * 用于 brain.enabled 这种"写之前要校验 token"的场景。
  */
-import { Toggle } from "../../ui/switch";
+import { Toggle } from "@/components/ui/switch";
 function ToggleFromHub({
   prefKey,
   onChange,

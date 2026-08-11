@@ -14,8 +14,9 @@
  * @module react/components/ui/DetailPanel
  */
 
-import React from 'react';
-import { getString } from '../../utils/locale';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { getString } from "../../utils/locale";
 
 interface DetailPanelProps {
   /** true = expanded (width: --pg-right-width), false = collapsed (width: 0). */
@@ -40,19 +41,29 @@ export function DetailPanel({
   empty,
   onClose,
   width,
-  className = '',
+  className = "",
 }: DetailPanelProps): React.ReactElement {
   const style = width ? { width: open ? width : undefined } : undefined;
   // Detect "real" content: React.Children.toArray filters out null/undefined/false/true.
   // This avoids treating empty Fragment or conditional-false children as content.
-  const hasContent = React.Children.count(children) > 0 &&
+  const hasContent =
+    React.Children.count(children) > 0 &&
     React.Children.toArray(children).length > 0;
 
   return (
     <aside
-      className={`leadero-detail-panel${open ? ' open' : ''}${className ? ' ' + className : ''}`}
+      className={cn("leadero-detail-panel", open && "open", className)}
       style={style}
-      onKeyDown={open && onClose ? (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } } : undefined}
+      onKeyDown={
+        open && onClose
+          ? (e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                onClose();
+              }
+            }
+          : undefined
+      }
     >
       {open && (
         <>
@@ -61,11 +72,15 @@ export function DetailPanel({
               type="button"
               className="leadero-detail-panel-close"
               onClick={onClose}
-              aria-label={getString('common-close-panel')}
-            >✕</button>
+              aria-label={getString("common-close-panel")}
+            >
+              ✕
+            </button>
           )}
           {hasContent ? children : empty}
-          {actions && hasContent && <div className="leadero-detail-panel-actions">{actions}</div>}
+          {actions && hasContent && (
+            <div className="leadero-detail-panel-actions">{actions}</div>
+          )}
         </>
       )}
     </aside>

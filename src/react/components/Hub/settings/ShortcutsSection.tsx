@@ -16,16 +16,16 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
-import ErrorBoundary from "../../ui/ErrorBoundary";
-import { EmptyState } from "../../ui/EmptyState";
-import { Spinner } from "../../ui/Spinner";
-import { Badge } from "../../ui/Badge";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Spinner } from "@/components/ui/Spinner";
+import { Badge } from "@/components/ui/Badge";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
-import { useConfirm } from "../../ui/ConfirmDialog";
-import { useToast } from "../../ui/Toast";
-import { Dialog, DialogContent } from "../../ui/dialog";
-import Button from "../../ui/button";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { useToast } from "@/components/ui/Toast";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import Button from "@/components/ui/button";
 
 interface ShortcutRow {
   id: string;
@@ -277,7 +277,13 @@ function ShortcutCaptureModal({
   }, [handleKeyDown]);
 
   return (
-    <Dialog open modal onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Dialog
+      open
+      modal
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
       <DialogContent
         className="hub-shortcut-capture-modal"
         ariaLabel={shortcut.name}
@@ -292,11 +298,7 @@ function ShortcutCaptureModal({
           {getString("hub-settings-shortcut-capture-hint")}
         </div>
         <div className="hub-shortcut-capture-actions">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onClose}
-          >
+          <Button variant="outline" size="sm" onClick={onClose}>
             {getString("hub-settings-shortcut-cancel")}
           </Button>
           <Button

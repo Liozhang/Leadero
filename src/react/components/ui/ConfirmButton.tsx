@@ -8,9 +8,10 @@
  * 点击 → 弹 ConfirmDialog → 用户确认 → onConfirm()
  */
 
-import React from 'react';
-import Button from './button';
-import { useConfirm } from './ConfirmDialog';
+import React from "react";
+import { cn } from "@/lib/utils";
+import Button from "./button";
+import { useConfirm } from "./ConfirmDialog";
 
 interface ConfirmButtonProps {
   /** 触发按钮的文字/icon */
@@ -28,15 +29,17 @@ interface ConfirmButtonProps {
   /** 触发按钮额外 class */
   className?: string;
   /** 触发按钮 variant */
-  variant?: 'outline' | 'ghost' | 'subtle' | 'solid';
+  variant?: "outline" | "ghost" | "subtle" | "solid";
   /** 触发按钮 tone (danger=red, success=green) */
-  tone?: 'default' | 'danger' | 'success';
+  tone?: "default" | "danger" | "success";
   /** 触发按钮 size */
-  size?: 'icon' | 'compact' | 'md' | 'base';
+  size?: "icon" | "compact" | "md" | "base";
   /** Title 属性 */
   title?: string;
   /** 触发按钮 icon */
-  icon?: React.ComponentType<React.SVGProps<SVGSVGElement>> | React.ReactElement;
+  icon?:
+    | React.ComponentType<React.SVGProps<SVGSVGElement>>
+    | React.ReactElement;
   /** 禁用触发按钮（异步进行中防重复点击） */
   disabled?: boolean;
 }
@@ -48,10 +51,10 @@ export function ConfirmButton({
   cancelLabel,
   onConfirm,
   stopPropagation = true,
-  className = '',
-  variant = 'outline',
-  tone = 'default',
-  size = 'md',
+  className = "",
+  variant = "outline",
+  tone = "default",
+  size = "md",
   title,
   icon,
   disabled = false,
@@ -70,28 +73,47 @@ export function ConfirmButton({
   };
 
   // Map the legacy public API (variant/tone/size) onto the new shadcn Button.
-  const variantMap = { solid: 'default', outline: 'outline', subtle: 'secondary', ghost: 'ghost' } as const;
-  const sizeMap = { icon: 'icon', compact: 'sm', md: 'default', base: 'lg' } as const;
-  const mappedVariant: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' =
-    variant === 'solid' && tone === 'danger'
-      ? 'destructive'
+  const variantMap = {
+    solid: "default",
+    outline: "outline",
+    subtle: "secondary",
+    ghost: "ghost",
+  } as const;
+  const sizeMap = {
+    icon: "icon",
+    compact: "sm",
+    md: "default",
+    base: "lg",
+  } as const;
+  const mappedVariant:
+    | "default"
+    | "destructive"
+    | "outline"
+    | "secondary"
+    | "ghost" =
+    variant === "solid" && tone === "danger"
+      ? "destructive"
       : variantMap[variant];
   const successClass =
-    variant === 'solid' && tone === 'success'
-      ? ' bg-success text-success-foreground hover:bg-success/90'
-      : '';
+    variant === "solid" && tone === "success"
+      ? " bg-success text-success-foreground hover:bg-success/90"
+      : "";
 
   // Normalize icon: new Button wants a ReactElement, but the legacy public API
   // also accepts a component type — render it if needed.
   const iconEl = icon
-    ? (typeof icon === 'function' ? React.createElement(icon as React.ComponentType<React.SVGProps<SVGSVGElement>>) : icon)
+    ? typeof icon === "function"
+      ? React.createElement(
+          icon as React.ComponentType<React.SVGProps<SVGSVGElement>>,
+        )
+      : icon
     : undefined;
 
   return (
     <Button
       variant={mappedVariant}
       size={sizeMap[size]}
-      className={className ? `${className}${successClass}` : (successClass.trim() || undefined)}
+      className={cn(className, successClass) || undefined}
       tooltip={title}
       icon={iconEl}
       disabled={disabled}

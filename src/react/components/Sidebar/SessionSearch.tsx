@@ -7,7 +7,7 @@ import { SearchIcon, CloseIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { getString } from "../../utils/locale";
 import { useDebouncedCallback } from "../../hooks/useDebouncedCallback";
-import { Input } from "../ui/input";
+import { Input } from "@/components/ui/input";
 
 export interface SessionSearchProps {
   value: string;
@@ -49,7 +49,18 @@ export function SessionSearch({
         placeholder={resolvedPlaceholder}
       />
       {localValue && (
-        <span className="sidebar-search-clear" onClick={handleClear} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClear(); } }}>
+        <span
+          className="sidebar-search-clear"
+          onClick={handleClear}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleClear();
+            }
+          }}
+        >
           <CloseIcon size={ICON.sm} />
         </span>
       )}
