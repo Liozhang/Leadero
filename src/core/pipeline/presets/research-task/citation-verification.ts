@@ -10,6 +10,7 @@ import type {
   DimensionCoverageEntry,
   DimensionCoverageSnapshot,
 } from "../../../research/types";
+import { classifySourceTier } from "../../../research/SourceProvenance";
 import {} from "../../../../utils/truncate";
 
 // ── Types ──
@@ -28,6 +29,7 @@ interface VerifyResult {
   invalidCount: number;
   unverifiedCount: number;
   lowSimCount: number;
+  retractedCount: number;
 }
 
 // ── Entry Helpers ──
@@ -202,7 +204,28 @@ export async function verifyCitations(content: string, state: RunState): Promise
     );
   }
 
-  return { content: checkedContent, invalidCount, unverifiedCount, lowSimCount };
+  // R8: Strip retracted citations (reuse existing RetractionAdapter + Retraction Watch DB)
+  let retractedCount = 0;
+  try {
+    const { default: retractionAdapter } = await import("../../../zotero/retractionAdapter");
+    const retractionMap = await retractionAdapter.checkItemsBatch([...validItemIds]);
+    const retractedIds = new Set<number>();
+    for (const [id, status] of retractionMap) {
+      if (status.isRetracted) retractedIds.add(id);
+    }
+    if (retractedIds.size > 0) {
+      checkedContent = checkedContent.replace(
+        /\[\[itemId:(\d+)\]\]/g,
+        (fullMatch, idStr) => {
+          const itemId = parseInt(idStr, 10);
+          if (retractedIds.has(itemId)) { retractedCount++; return ""; }
+          return fullMatch;
+        },
+      );
+    }
+  } catch { /* non-blocking — retraction data may not be downloaded yet */ }
+
+  return { content: checkedContent, invalidCount, unverifiedCount, lowSimCount, retractedCount };
 }
 
 // ── Confidence ──
@@ -215,6 +238,7 @@ export function calculateConfidence(
   qualityWarningsCount: number = 0,
   dimensionCoverageRatio: number | undefined = undefined,
   crossSoulAssessment?: string,
+  retractedCount: number = 0,
 ): number | null {
   const totalCitations = (originalContent.match(/\[\[itemId:\d+\]\]/g) || []).length;
   if (totalCitations === 0) return null;
@@ -224,6 +248,11 @@ export function calculateConfidence(
   // Quality penalty: each warning reduces score by up to 3%, capped at 30%
   const qualityPenalty = Math.min(0.3, qualityWarningsCount * 0.03);
   score -= qualityPenalty;
+
+  // Retraction penalty: each retracted citation is a severe evidence failure
+  if (retractedCount > 0) {
+    score -= retractedCount * 0.15;
+  }
 
   // Coverage penalty: if dimension coverage is low, penalize proportionally
   if (dimensionCoverageRatio !== undefined && dimensionCoverageRatio < 0.5) {
@@ -316,6 +345,21 @@ export function checkDimensionCoverage(
 
   const ratio = covered / dims.length;
 
+  // Compute source-tier breakdown for the evidence map UI.
+  let sourceTiers: { primary: number; secondary: number; tertiary: number } | undefined;
+  try {
+    const items = Zotero.Items.get([...citedItemIds]) || [];
+    if (items.length > 0) {
+      const tiers = { primary: 0, secondary: 0, tertiary: 0 };
+      for (const item of items) {
+        const tags = (item.getTags?.() || []).map((t: any) => t.tag || "");
+        const tier = classifySourceTier(item.itemType, tags);
+        tiers[tier]++;
+      }
+      sourceTiers = tiers;
+    }
+  } catch { /* non-blocking */ }
+
   // Persist structured coverage snapshot for buildResult (non-breaking: the
   // warning-string qualityGate contract is unchanged; this only adds data).
   state.mutable[DIMENSION_COVERAGE_KEY] = {
@@ -324,6 +368,7 @@ export function checkDimensionCoverage(
     totalCount: dims.length,
     ratio,
     threshold,
+    sourceTiers,
   } as DimensionCoverageSnapshot;
 
   if (ratio < threshold) {
@@ -452,6 +497,88 @@ export function checkCitationBalance(
     if (topYear && topYearCount / yearTotal > yearThreshold) {
       warnings.push(
         `[CitationBalance] Year ${topYear} accounts for ${topYearCount}/${yearTotal} cited items (${Math.round(topYearCount / yearTotal * 100)}%, threshold ${Math.round(yearThreshold * 100)}%) — recentism bias detected`,
+      );
+    }
+  }
+
+  // Signal 4: Source-tier concentration
+  // tertiary > 60% → over-reliance on secondary/tertiary retellings
+  // primary = 0 and total > 10 → no first-hand evidence for core claims
+  {
+    const tierCounts = { primary: 0, secondary: 0, tertiary: 0 };
+    let tierTotal = 0;
+    for (const [id, citeCount] of itemIdCounts) {
+      const item = itemsById.get(id);
+      if (!item) continue;
+      try {
+        const tags = (item.getTags?.() || []).map((t: any) => t.tag || "");
+        const tier = classifySourceTier(item.itemType, tags);
+        tierCounts[tier] += citeCount;
+        tierTotal += citeCount;
+      } catch { /* skip */ }
+    }
+    if (tierTotal > 0) {
+      const tertiaryRatio = tierCounts.tertiary / tierTotal;
+      if (tertiaryRatio > 0.6) {
+        warnings.push(
+          `[SourceDiversity] ${Math.round(tertiaryRatio * 100)}% of citations are tertiary sources (blogs, news, web) — over-reliance on retellings rather than primary evidence`,
+        );
+      }
+      if (tierCounts.primary === 0 && tierTotal > 10) {
+        warnings.push(
+          `[SourceDiversity] No primary sources cited — core claims lack first-hand evidence (original research, raw data, or primary documents)`,
+        );
+      }
+    }
+  }
+
+  // Signal 5: Language diversity
+  // Only one language and total > 20 → potential linguistic bias
+  {
+    const langCounts = new Map<string, number>();
+    let langTotal = 0;
+    for (const [id, citeCount] of itemIdCounts) {
+      const item = itemsById.get(id);
+      if (!item) continue;
+      try {
+        const lang = item.getField?.("language") || "unknown";
+        langCounts.set(lang, (langCounts.get(lang) ?? 0) + citeCount);
+        langTotal += citeCount;
+      } catch { /* skip */ }
+    }
+    if (langTotal > 20 && langCounts.size === 1) {
+      const [onlyLang] = langCounts.keys();
+      if (onlyLang !== "unknown") {
+        warnings.push(
+          `[SourceDiversity] All ${langTotal} citations are in a single language ("${onlyLang}") — consider including non-${onlyLang} sources to mitigate linguistic bias`,
+        );
+      }
+    }
+  }
+
+  // Signal 6: Evidence staleness
+  // > 50% of citations older than 10 years → evidence may be outdated
+  {
+    const currentYear = new Date().getFullYear();
+    const tenYearsAgo = currentYear - 10;
+    let oldCitations = 0;
+    let datedTotal = 0;
+    for (const [id, citeCount] of itemIdCounts) {
+      const item = itemsById.get(id);
+      if (!item) continue;
+      try {
+        const date = item.getField?.("date");
+        if (!date) continue;
+        const yearMatch = String(date).match(/\d{4}/);
+        if (!yearMatch) continue;
+        const year = parseInt(yearMatch[0], 10);
+        datedTotal += citeCount;
+        if (year < tenYearsAgo) oldCitations += citeCount;
+      } catch { /* skip */ }
+    }
+    if (datedTotal > 10 && oldCitations / datedTotal > 0.5) {
+      warnings.push(
+        `[SourceDiversity] ${Math.round(oldCitations / datedTotal * 100)}% of dated citations are older than 10 years (${oldCitations}/${datedTotal}) — evidence may be outdated, verify against recent literature`,
       );
     }
   }

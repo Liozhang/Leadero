@@ -48,6 +48,8 @@ export interface DimensionCoverageSnapshot {
   totalCount: number;
   ratio: number;
   threshold: number;
+  /** Source-tier breakdown of all cited items (for evidence map UI). Optional. */
+  sourceTiers?: { primary: number; secondary: number; tertiary: number };
 }
 
 /**

@@ -47,9 +47,17 @@ export async function buildResult(
   // Read raw review content for verification.
   const rawContent = typeof reviewContent === 'string' ? reviewContent : String(reviewContent || '');
 
-  // 3-tier citation verification (R9 invalid / P1 unread / R10 low-similarity).
+  // 3-tier citation verification (R9 invalid / P1 unread / R10 low-similarity / R8 retracted).
   const verify = await verifyCitations(rawContent, state);
   const checkedContent = verify.content;
+
+  // Surface retracted citations as an explicit warning
+  if (verify.retractedCount > 0) {
+    if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
+    state.mutable._qualityWarnings.push(
+      `[Retracted] ${verify.retractedCount} citation(s) to retracted papers were stripped from the report (detected via Retraction Watch Database)`,
+    );
+  }
 
   // Fallback content when review fails (mirrors Orchestrator.buildFallbackContent):
   //   1) section drafts → 2) evidence entries listing → 3) search queries log
@@ -158,6 +166,7 @@ export async function buildResult(
       qualityWarningsCount,
       dimensionCoverage?.ratio,
       crossSoulAssessment,
+      fallbackVerify.retractedCount,
     );
     // Flag that this report was assembled from fallback content — the review
     // phase did not produce a final merged report, so confidence reflects
@@ -181,6 +190,7 @@ export async function buildResult(
       qualityWarningsCount,
       dimensionCoverage?.ratio,
       crossSoulAssessment,
+      verify.retractedCount,
     );
   }
 

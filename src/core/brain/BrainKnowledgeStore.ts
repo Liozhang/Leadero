@@ -439,7 +439,8 @@ export class BrainKnowledgeStore {
     // coerce to 'active' so callers always see a valid BrainConceptStatus.
     const rawStatus = row.status as BrainConceptStatus | undefined;
     const status: BrainConceptStatus =
-      rawStatus === "deprecated" || rawStatus === "superseded"
+      rawStatus === "deprecated" || rawStatus === "superseded" ||
+      rawStatus === "retracted" || rawStatus === "disputed"
         ? rawStatus
         : "active";
     // Paper Anatomy (v7): modality / evidenceStrength / uncertaintyScore

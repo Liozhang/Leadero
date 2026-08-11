@@ -1014,6 +1014,111 @@ const handlers = {
     }
   },
 
+  // ── Evidence governance: claim-evidence, contradictions, source tier ──
+
+  async brainGetClaimEvidence(args: {
+    claimId?: string;
+    claimText?: string;
+  }): Promise<{ success: boolean; evidence?: any[]; error?: string }> {
+    try {
+      // Resolve claimId from claimText if needed
+      let claimId = args.claimId;
+      if (!claimId && args.claimText) {
+        const { hashClaim } = await import("../../../../research/claimIdHash");
+        claimId = hashClaim(args.claimText);
+      }
+      if (!claimId) return { success: false, error: "Either claimId or claimText is required" };
+
+      // Query uncertainty aggregation for this claim
+      const { default: uncertaintyStore } = await import("../../../../brain/UncertaintyStore");
+      const summary = await uncertaintyStore.aggregateForClaim(claimId);
+
+      // Query arguments for this claim
+      const { default: argumentStore } = await import("../../../../brain/ArgumentStore");
+      const arguments_ = await argumentStore.getArgumentsForClaim(claimId);
+
+      return {
+        success: true,
+        evidence: [
+          {
+            claimId,
+            modality: summary.modality,
+            netConfidence: summary.netConfidence,
+            signals: summary.signals.map((s: any) => ({
+              signalType: s.signalType,
+              reason: s.reason,
+              confidence: s.confidence,
+            })),
+            arguments: arguments_.map((a: any) => ({
+              modality: a.modality,
+              confidence: a.confidence,
+              datum: a.datum,
+              warrant: a.warrant,
+              rebuttal: a.rebuttal,
+            })),
+          },
+        ],
+      };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
+    }
+  },
+
+  async brainGetContradictions(args: {
+    conceptId?: number;
+  }): Promise<{ success: boolean; contradictions?: any[]; error?: string }> {
+    try {
+      // Query contradictions from the Lens aggregator
+      const { default: lensAggregator } = await import("../../../../brain/domainLens/LensAggregator");
+      // getContradictions(inquiryId) returns that inquiry's + global ones.
+      // For agent queries, use 0 (no specific inquiry) to get all global contradictions.
+      const contradictions = await lensAggregator.getContradictions(args.conceptId ?? 0);
+
+      return {
+        success: true,
+        contradictions: contradictions.map((c: any) => ({
+          id: c.id,
+          type: c.type,
+          severity: c.severity,
+          stanceA: c.stanceA,
+          stanceB: c.stanceB,
+          status: c.status,
+          detectedAt: c.detectedAt,
+        })),
+      };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
+    }
+  },
+
+  async brainCheckSource(args: {
+    itemId: number;
+  }): Promise<{ success: boolean; sourceTier?: string; retracted?: boolean; retractionReason?: string; error?: string }> {
+    try {
+      const item = await Zotero.Items.getAsync(args.itemId);
+      if (!item) return { success: false, error: "Item not found" };
+
+      // Classify source tier
+      const { classifySourceTier } = await import("../../../../research/SourceProvenance");
+      const tags = (item.getTags?.() || []).map((t: any) => t.tag || "");
+      const sourceTier = classifySourceTier(item.itemType, tags);
+
+      // Check retraction status
+      let retracted = false;
+      let retractionReason: string | undefined;
+      try {
+        const { default: retractionAdapter } = await import("../../../../zotero/retractionAdapter");
+        const status = await retractionAdapter.checkItem(item);
+        retracted = status.isRetracted;
+        retractionReason = status.reason || undefined;
+      } catch { /* non-blocking */ }
+
+      return { success: true, sourceTier, retracted, retractionReason };
+    } catch (e: any) {
+      return { success: false, error: toErrorMessage(e) };
+    }
+  },
+
 };
 
 export default handlers;

@@ -29,7 +29,7 @@ export type BrainKnowledgeType =
  * the schema default). Status transitions are a P4 concern — the column
  * exists now so future revisions can update it without a second migration.
  */
-export type BrainConceptStatus = 'active' | 'deprecated' | 'superseded';
+export type BrainConceptStatus = 'active' | 'deprecated' | 'superseded' | 'retracted' | 'disputed';
 
 /** Source type for knowledge extraction */
 export type BrainSourceType = 'paper' | 'annotation' | 'note' | 'conversation';

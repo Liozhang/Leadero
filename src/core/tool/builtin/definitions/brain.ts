@@ -439,6 +439,50 @@ const definitions: ToolConfig[] = [
     createdAt: Date.now(),
     updatedAt: Date.now(),
   },
+  // ── Evidence governance: claim-evidence, contradictions, source tier ──
+  {
+    id: "brain-get-claim-evidence",
+    name: "Get Claim Evidence",
+    description:
+      "Query what evidence supports, contradicts, or qualifies a claim. Provide either a claimId (hash) or the claim text. Returns linked evidence items with their relation and strength. Use this before making assertions to verify the evidence base.",
+    category: "brain",
+    parameters: [
+      { name: "claimId", type: "string", description: "Claim ID (hash)", required: false },
+      { name: "claimText", type: "string", description: "Claim text (will be hashed to find matching claimId)", required: false },
+    ],
+    handler: "brainGetClaimEvidence",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-get-contradictions",
+    name: "Get Contradictions",
+    description:
+      "Query detected contradictions in the brain. Returns contradiction records with type, severity, stance A/B, and related concept IDs. Use this to check if your claims conflict with existing knowledge before asserting them.",
+    category: "brain",
+    parameters: [
+      { name: "conceptId", type: "number", description: "Filter contradictions related to a specific concept", required: false },
+    ],
+    handler: "brainGetContradictions",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
+  {
+    id: "brain-check-source",
+    name: "Check Source Quality",
+    description:
+      "Classify a Zotero item's source tier (primary/secondary/tertiary) and check retraction status. Returns the source tier classification, production mechanism, and whether the item has been retracted. Use this before citing a source to assess its epistemic value.",
+    category: "brain",
+    parameters: [
+      { name: "itemId", type: "number", description: "Zotero item ID to check", required: true },
+    ],
+    handler: "brainCheckSource",
+    isPreset: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  },
 ];
 
 export default definitions;
