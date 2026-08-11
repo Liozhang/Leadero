@@ -307,9 +307,9 @@ const definitions: ToolConfig[] = [
 
   {
     id: "brain-extract-arguments",
-    name: "Extract Arguments",
+    name: "Analyze Papers",
     description:
-      "Extract Toulmin six-tuple arguments (claim, datum, warrant, backing, qualifier, rebuttal) from one or more papers. Each argument is classified by argument type (deductive/inductive/abductive/analogical) and epistemic modality (definitive/probable/possible/speculative). Use this to understand HOW a paper proves its claims, not just WHAT it claims.",
+      "Extract paper anatomy (PMR structure + Toulmin arguments + uncertainty signals) from one or more papers. Reads the full paper, splits into context-window-sized chunks (no truncation), and stores all extracted data for later querying. Use this to deeply analyze how papers prove their claims.",
     category: "brain",
     parameters: [
       {

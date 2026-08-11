@@ -313,6 +313,15 @@ class BrainTriggers {
         'success',
       );
 
+      // Paper Anatomy: fire-and-forget PaperAnalyzer after concept extraction.
+      // Only for papers (not notes/annotations). Non-blocking — if it fails,
+      // concept extraction still succeeded.
+      if (sourceType === 'paper') {
+        this.runPaperAnalyzer(itemId).catch((e) => {
+          Zotero.debug(`[Leadero] BrainTriggers: PaperAnalyzer fire-and-forget failed for ${itemId}: ${e}`);
+        });
+      }
+
       return { concepts: result.concepts.length, success: true };
     } catch (e) {
       const errMsg = toErrorMessage(e);
@@ -329,6 +338,22 @@ class BrainTriggers {
         );
       } catch { /* logging failed */ }
       return { concepts: 0, success: false, failReason: getString('brain-fail-exception', { args: { error: errMsg } }) };
+    }
+  }
+
+  /**
+   * Paper Anatomy: Run PaperAnalyzer on an item (fire-and-forget).
+   * Called after successful concept extraction. Non-blocking.
+   */
+  private async runPaperAnalyzer(itemId: number): Promise<void> {
+    try {
+      const { default: paperAnalyzer } = await import('./PaperAnalyzer');
+      const result = await paperAnalyzer.extractFromPaper(itemId);
+      Zotero.debug(
+        `[Leadero] BrainTriggers: PaperAnalyzer completed for ${itemId}: ${result.arguments} args, ${result.signals} signals, PMR=${result.pmrStored}`,
+      );
+    } catch {
+      // Non-blocking — concept extraction already succeeded
     }
   }
 

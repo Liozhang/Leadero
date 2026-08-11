@@ -861,7 +861,7 @@ const handlers = {
 
   async brainExtractArguments(args: {
     itemIds: number[];
-  }): Promise<{ success: boolean; extracted?: number; error?: string }> {
+  }): Promise<{ success: boolean; arguments?: number; signals?: number; pmr?: number; error?: string }> {
     try {
       if (!isBrainEnabled()) {
         return { success: false, error: "Brain feature is not enabled" };
@@ -869,15 +869,19 @@ const handlers = {
       if (!args.itemIds || args.itemIds.length === 0) {
         return { success: false, error: "itemIds is required" };
       }
-      const { default: argumentExtractor } = await import(
-        "../../../../brain/ArgumentExtractor"
+      const { default: paperAnalyzer } = await import(
+        "../../../../brain/PaperAnalyzer"
       );
-      let total = 0;
+      let totalArgs = 0;
+      let totalSigs = 0;
+      let pmrCount = 0;
       for (const itemId of args.itemIds.slice(0, 10)) {
-        const count = await argumentExtractor.extractFromPaper(itemId);
-        total += count;
+        const result = await paperAnalyzer.extractFromPaper(itemId);
+        totalArgs += result.arguments;
+        totalSigs += result.signals;
+        if (result.pmrStored) pmrCount++;
       }
-      return { success: true, extracted: total };
+      return { success: true, arguments: totalArgs, signals: totalSigs, pmr: pmrCount };
     } catch (e: any) {
       return { success: false, error: toErrorMessage(e) };
     }

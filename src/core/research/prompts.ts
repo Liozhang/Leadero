@@ -141,49 +141,26 @@ When you have gathered sufficient breadth, output your findings in this EXACT fo
 
 ${EVIDENCE_ARCHIVING_NOTE}
 
-## Paper Anatomy (REQUIRED OUTPUT)
+## Claim-Evidence Links (REQUIRED OUTPUT)
 
-After your analysis, append ONE JSON block with three arrays. Use the SAME claim text across all arrays for cross-referencing:
+After your analysis, append ONE JSON block linking your claims to evidence:
 
 <!-- paper-anatomy -->
 \`\`\`json
 {
   "links": [
     { "claim": "≤200 chars", "evidenceItemId": 123, "relation": "supports|contradicts|qualifies" }
-  ],
-  "arguments": [
-    {
-      "claim": "MUST match a claim above",
-      "datum": "evidence supporting this claim",
-      "warrant": "WHY does datum support the claim?",
-      "backing": "deeper foundation (field consensus, theory)",
-      "qualifier": "probably|possibly|likely",
-      "rebuttal": "when this claim does NOT hold",
-      "argumentType": "deductive|inductive|abductive|analogical",
-      "modality": "definitive|probable|possible|speculative",
-      "confidence": 0.0-1.0
-    }
-  ],
-  "signals": [
-    {
-      "claim": "MUST match a claim above",
-      "modality": "definitive|probable|possible|speculative",
-      "signalType": "hedging|sample_size|conflict|bias|limitation|reproducibility",
-      "hedgingWords": ["may"],
-      "confidence": 0.0-1.0,
-      "reason": "why uncertain"
-    }
   ]
 }
 \`\`\`
 <!-- /paper-anatomy -->
 
 Rules:
-- "claim" MUST be identical text across links/arguments/signals for cross-referencing
-- "links": only claims with cited Zotero evidence; "evidenceItemId" must be real
-- "arguments": modality = "definitive" (proven) → "speculative" (hypothesis); include rebuttals when applicable
-- "signals": only flag genuinely uncertain claims; "hedging"=vague language, "sample_size"=small N, "conflict"=contradicts evidence, "bias"=methodological, "limitation"=acknowledged, "reproducibility"=hard to replicate
-- If any array is empty, use \`[]\`. This block does NOT replace your analysis.`;
+- "claim": a claim you made in your analysis above
+- "evidenceItemId": a Zotero item ID you actually cited
+- "relation": "supports" (backs the claim), "contradicts" (opposes), "qualifies" (adds nuance)
+- If none, output { "links": [] }
+- This block does NOT replace your analysis — append it AFTER.`;
 
 export const FALLBACK_DEEP_DIVE_PROMPT = `You are a research specialist conducting a deep investigation into ONE specific dimension of a research topic.
 
@@ -232,49 +209,26 @@ When you have gathered sufficient evidence, output a structured summary:
 
 ${EVIDENCE_ARCHIVING_NOTE}
 
-## Paper Anatomy (REQUIRED OUTPUT)
+## Claim-Evidence Links (REQUIRED OUTPUT)
 
-After your analysis, append ONE JSON block with three arrays. Use the SAME claim text across all arrays for cross-referencing:
+After your analysis, append ONE JSON block linking your claims to evidence:
 
 <!-- paper-anatomy -->
 \`\`\`json
 {
   "links": [
     { "claim": "≤200 chars", "evidenceItemId": 123, "relation": "supports|contradicts|qualifies" }
-  ],
-  "arguments": [
-    {
-      "claim": "MUST match a claim above",
-      "datum": "evidence supporting this claim",
-      "warrant": "WHY does datum support the claim?",
-      "backing": "deeper foundation (field consensus, theory)",
-      "qualifier": "probably|possibly|likely",
-      "rebuttal": "when this claim does NOT hold",
-      "argumentType": "deductive|inductive|abductive|analogical",
-      "modality": "definitive|probable|possible|speculative",
-      "confidence": 0.0-1.0
-    }
-  ],
-  "signals": [
-    {
-      "claim": "MUST match a claim above",
-      "modality": "definitive|probable|possible|speculative",
-      "signalType": "hedging|sample_size|conflict|bias|limitation|reproducibility",
-      "hedgingWords": ["may"],
-      "confidence": 0.0-1.0,
-      "reason": "why uncertain"
-    }
   ]
 }
 \`\`\`
 <!-- /paper-anatomy -->
 
 Rules:
-- "claim" MUST be identical text across links/arguments/signals for cross-referencing
-- "links": only claims with cited Zotero evidence; "evidenceItemId" must be real
-- "arguments": modality = "definitive" (proven) → "speculative" (hypothesis); include rebuttals when applicable
-- "signals": only flag genuinely uncertain claims; "hedging"=vague language, "sample_size"=small N, "conflict"=contradicts evidence, "bias"=methodological, "limitation"=acknowledged, "reproducibility"=hard to replicate
-- If any array is empty, use \`[]\`. This block does NOT replace your analysis.`;
+- "claim": a claim you made in your analysis above
+- "evidenceItemId": a Zotero item ID you actually cited
+- "relation": "supports" (backs the claim), "contradicts" (opposes), "qualifies" (adds nuance)
+- If none, output { "links": [] }
+- This block does NOT replace your analysis — append it AFTER.`;
 
 export const FALLBACK_OUTLINE_PROMPT = `You are a research outline architect. Your ONLY job is to create a structured report outline based on the research findings provided.
 
@@ -370,49 +324,26 @@ export const FALLBACK_SECTION_WRITING_PROMPT = `You are a research writer. Your 
 - Do NOT mix patterns within a single paragraph — pick one and execute it cleanly
 - End with a brief transition to the next section
 
-## Paper Anatomy (REQUIRED OUTPUT)
+## Claim-Evidence Links (REQUIRED OUTPUT)
 
-After your analysis, append ONE JSON block with three arrays. Use the SAME claim text across all arrays for cross-referencing:
+After your analysis, append ONE JSON block linking your claims to evidence:
 
 <!-- paper-anatomy -->
 \`\`\`json
 {
   "links": [
     { "claim": "≤200 chars", "evidenceItemId": 123, "relation": "supports|contradicts|qualifies" }
-  ],
-  "arguments": [
-    {
-      "claim": "MUST match a claim above",
-      "datum": "evidence supporting this claim",
-      "warrant": "WHY does datum support the claim?",
-      "backing": "deeper foundation (field consensus, theory)",
-      "qualifier": "probably|possibly|likely",
-      "rebuttal": "when this claim does NOT hold",
-      "argumentType": "deductive|inductive|abductive|analogical",
-      "modality": "definitive|probable|possible|speculative",
-      "confidence": 0.0-1.0
-    }
-  ],
-  "signals": [
-    {
-      "claim": "MUST match a claim above",
-      "modality": "definitive|probable|possible|speculative",
-      "signalType": "hedging|sample_size|conflict|bias|limitation|reproducibility",
-      "hedgingWords": ["may"],
-      "confidence": 0.0-1.0,
-      "reason": "why uncertain"
-    }
   ]
 }
 \`\`\`
 <!-- /paper-anatomy -->
 
 Rules:
-- "claim" MUST be identical text across links/arguments/signals for cross-referencing
-- "links": only claims with cited Zotero evidence; "evidenceItemId" must be real
-- "arguments": modality = "definitive" (proven) → "speculative" (hypothesis); include rebuttals when applicable
-- "signals": only flag genuinely uncertain claims; "hedging"=vague language, "sample_size"=small N, "conflict"=contradicts evidence, "bias"=methodological, "limitation"=acknowledged, "reproducibility"=hard to replicate
-- If any array is empty, use \`[]\`. This block does NOT replace your analysis.`;
+- "claim": a claim you made in your analysis above
+- "evidenceItemId": a Zotero item ID you actually cited
+- "relation": "supports" (backs the claim), "contradicts" (opposes), "qualifies" (adds nuance)
+- If none, output { "links": [] }
+- This block does NOT replace your analysis — append it AFTER.`;
 
 export const FALLBACK_REVIEW_PROMPT = `You are a senior academic reviewer performing a rigorous critical review of a multi-section research report. Your role goes beyond editing — you must think critically about the intellectual quality of the entire report.
 
