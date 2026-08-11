@@ -3,7 +3,7 @@
 > **文档定位**：超越"代码是否与文档一致"的核验，深入批判设计本身的合理性。回答四个问题：算法是否合理？方法是否科学？用户能否真正使用？系统是否健壮？
 > **审计方法**：4 个并行子代理深入代码 + 学术文献调研 + 实际数值复现验证。每个发现附 `file:line` 证据或学术引用。
 > **状态**：V1，2026-08-01
-> **配套文档**：`research-lifecycle-audit.md`（事实核验）、`research-lifecycle-implementation-guide.md`（原始指南）
+> **配套文档**：`archive/research-lifecycle-audit.md`（事实核验）、`research-lifecycle-implementation-guide.md`（原始指南）
 
 ---
 

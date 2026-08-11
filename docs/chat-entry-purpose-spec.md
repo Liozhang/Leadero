@@ -1,7 +1,7 @@
 # Chat 入口目的分工规范
 
 > 范围：定义 leadero 两个 chat 入口（**侧边栏** 与 **独立窗口**）各自服务的产品目的、能力边界、交互范式。
-> 关系：本文聚焦"目的如何分配到入口"。完整的 18 项目的全景见 [`hub-design-spec.md` §2](./hub-design-spec.md)；角色定义见 [`souls.md`](./souls.md)；视觉层审查见 [`chat-visual-audit.md`](./chat-visual-audit.md)。
+> 关系：本文聚焦"目的如何分配到入口"。完整的 18 项目的全景见 [`hub-design-spec.md` §2](./hub-design-spec.md)；角色定义见 [`souls.md`](./souls.md)；视觉层审查见 [`chat-visual-audit.md`](./archive/chat-visual-audit.md)。
 > 依据：leadero 现有 242 个工具、15 个角色（souls）、reader-copilot 路由配置（`src/core/routing/AgentRouter.ts`）。
 > 日期：2026-07-31
 

@@ -258,7 +258,7 @@ A1 不是单一场景，是 5 个根本不同的检索意图，输入/输出/质
 | 场景 | 工具/实现 | 覆盖 |
 |---|---|---|
 | A2-a 结构扫描 | `discover-search-domain`, `brain-get-network` | 🟡 有概念网络，无主题簇聚合 |
-| A2-b 行动者地图 | `discover-extract-entities`（person/org 类）| 🟡 实体抽取有，作者聚合弱（OpenAlex 仅覆盖 ~37% 中文核心，见 `research-lifecycle-audit.md`）|
+| A2-b 行动者地图 | `discover-extract-entities`（person/org 类）| 🟡 实体抽取有，作者聚合弱（OpenAlex 仅覆盖 ~37% 中文核心，见 `archive/research-lifecycle-audit.md`）|
 | A2-c 方法地图 | `discover-extract-entities`（method/work 类）| 🟡 同上 |
 | A2-d 时间脉络 | （无专用工具）| ❌ 无时间分桶脉络 |
 
@@ -939,7 +939,7 @@ A1 不是单一场景，是 5 个根本不同的检索意图，输入/输出/质
 
 ### ⑧ 非功能要求
 
-- 节点 >500 时需 LOD（`graph-performance-optimization-plan.md` 已规划）
+- 节点 >500 时需 LOD（`archive/graph-performance-optimization-plan.md` 已规划）
 - 图谱数据增量更新，不全量重算
 
 ---
@@ -1014,7 +1014,7 @@ A1 不是单一场景，是 5 个根本不同的检索意图，输入/输出/质
 
 **强项**：D1 是 leadero 最完整的目的——5 阶段管线 + 4 层验证 + 交叉灵魂评审 + 修正循环，端到端。
 **已知短路**（`verification.md:18`）：无工具调用/内容为空时验证整体不执行；CorrectionLoop 当前只以 warning 呈现，**不自动回送写作 Agent**（即发现错误但不自动改）。
-**中文场景**：领域覆盖依赖 OpenAlex，中文核心仅 ~37%（出处：Zhang et al. 2026, *Scientometrics*，见 `research-lifecycle-audit.md:378`——OpenAlex 索引 ~37% 中文核心期刊 GCJC、~24% 文章；91% 样本期刊覆盖率 < 50%）。
+**中文场景**：领域覆盖依赖 OpenAlex，中文核心仅 ~37%（出处：Zhang et al. 2026, *Scientometrics*，见 `archive/research-lifecycle-audit.md:378`——OpenAlex 索引 ~37% 中文核心期刊 GCJC、~24% 文章；91% 样本期刊覆盖率 < 50%）。
 
 ### ⑦ 验收标准
 

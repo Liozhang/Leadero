@@ -1,8 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "include": ["src", "typings"],
-  "exclude": ["build", "addon", "src/react", "node_modules"],
-  "compilerOptions": {
-    "strictNullChecks": true
-  }
-}
