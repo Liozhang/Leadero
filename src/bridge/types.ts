@@ -83,6 +83,8 @@ export interface LeaderoAPI {
       }>
     >;
     updateAgent(id: string, patch: { default?: boolean }): Promise<boolean>;
+    addAgent(payload: any): Promise<void>;
+    removeAgent(id: string): Promise<void>;
   };
   research: {
     start(
@@ -156,6 +158,7 @@ export interface LeaderoAPI {
     >;
     removeModel(modelId: string): void;
     removeProvider(providerId: string): void;
+    updateProvider(payload: any): void;
   };
   model: {
     list(): Promise<

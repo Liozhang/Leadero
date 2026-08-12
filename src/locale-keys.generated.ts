@@ -80,6 +80,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "brain-all-domains",
   "brain-anatomy-arguments",
   "brain-anatomy-backing",
+  "brain-anatomy-chain-failed",
   "brain-anatomy-code",
   "brain-anatomy-data",
   "brain-anatomy-datum",

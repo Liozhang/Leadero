@@ -176,6 +176,18 @@ export function buildLeaderoAPI(): LeaderoAPI {
         const result = await AgentRouter.updateAgent(id, patch);
         return !!result;
       },
+      addAgent: async (payload: any) => {
+        const { default: AgentRouter } =
+          await import("../core/routing/AgentRouter");
+        await AgentRouter.initialize();
+        await AgentRouter.addAgent(payload);
+      },
+      removeAgent: async (id: string) => {
+        const { default: AgentRouter } =
+          await import("../core/routing/AgentRouter");
+        await AgentRouter.initialize();
+        await AgentRouter.removeAgent(id);
+      },
     },
     research: {
       start: async (config: any, onProgress?: any) => {
@@ -413,6 +425,9 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
       removeProvider: (providerId: string) => {
         ConfigManager.removeProvider(providerId);
+      },
+      updateProvider: (payload: any) => {
+        ConfigManager.updateProvider(payload);
       },
     },
     model: {
