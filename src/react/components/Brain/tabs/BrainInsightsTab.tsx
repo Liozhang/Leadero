@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { useToast } from "@/components/ui/Toast";
 import { toErrorMessage } from "../../../utils/error";
+import { useBrainDomains } from "../../../atoms/brain";
 import Button from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
@@ -38,7 +39,7 @@ export function BrainInsightsTab(): React.ReactElement {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [selectedDomain, setSelectedDomain] = useState("");
-  const [domains, setDomains] = useState<string[]>([]);
+  const { domains } = useBrainDomains();
   const [browserTimeRange, setBrowserTimeRange] = useState<
     "all" | "7d" | "30d"
   >("all");
@@ -48,17 +49,6 @@ export function BrainInsightsTab(): React.ReactElement {
 
   const toast = useToast();
 
-  // Load domains on mount（失败时 toast 提示，与 ConceptsTab 一致；旧代码静默吞错，
-  // domain Select 默默为空，用户无法区分"无数据"与"加载失败"）
-  useEffect(() => {
-    brainRequest<string[]>("brain.getAllDomains")
-      .then((d) => {
-        if (d) setDomains(d);
-      })
-      .catch((e: unknown) => {
-        toast.error(toErrorMessage(e) || getString("brain-stats-load-failed"));
-      });
-  }, [toast]);
 
   // ── Browser generate ──
   const generateDigest = async (page = 1) => {

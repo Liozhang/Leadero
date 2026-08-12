@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { toErrorMessage } from "../../../utils/error";
+import { useBrainDomains } from "../../../atoms/brain";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -51,7 +52,7 @@ export function BrainConceptsTab(): React.ReactElement {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [items, setItems] = useState<any[]>([]);
-  const [domains, setDomains] = useState<string[]>([]);
+  const { domains } = useBrainDomains();
   const [processedItems, setProcessedItems] = useState<
     Array<{ id: number; title: string }>
   >([]);
@@ -116,12 +117,6 @@ export function BrainConceptsTab(): React.ReactElement {
     (async () => {
       // 三组筛选数据源并发拉取，各自独立 catch：单组失败只让对应下拉为空，
       // 不拖垮其他组。失败时 toast 提示用户筛选数据可能不全。
-      try {
-        const d = await brainRequest<string[]>("brain.getAllDomains");
-        if (Array.isArray(d)) setDomains(d.map((x: any) => x.domain || x));
-      } catch (e: any) {
-        toast.error(toErrorMessage(e) || getString("brain-stats-load-failed"));
-      }
       try {
         const pi = await brainRequest<Array<{ id: number; title: string }>>(
           "brain.getProcessedItems",

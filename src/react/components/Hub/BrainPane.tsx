@@ -22,6 +22,8 @@ import ErrorBanner from "@/components/ui/ErrorBanner";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 import { useHubResource } from "../../hooks/useHubResource";
 import { Spinner } from "@/components/ui/Spinner";
+import { useSetAtom } from "jotai";
+import { brainDomainsAtom } from "../../atoms/brain";
 
 /** Hub-specific Brain container: horizontal sub-tabs (Hub style) instead of sidebar navigation.
  *
@@ -33,6 +35,8 @@ export function BrainPane({
   isActive?: boolean;
 }): React.ReactElement {
   const [view, setView] = useState<ViewType>("overview");
+  // domains 共享 atom reset：extraction 完成后失效，各 tab 下次读时重 fetch
+  const setBrainDomains = useSetAtom(brainDomainsAtom);
   // useHubResource: stats fetch via bridge transport (brain.getStats is on Chat bridge).
   const {
     data: stats,
@@ -67,6 +71,8 @@ export function BrainPane({
       setExtractionStatus("complete");
       setExtractionResult(payload);
       refreshStats();
+      // 抽取后 domains 可能变化，失效共享缓存让各 tab 下次读时重 fetch
+      setBrainDomains(undefined);
     });
 
     return () => {
