@@ -2314,6 +2314,7 @@ brain-generate-digest = 生成摘要
 brain-digest-empty-title = 選擇類型並生成摘要
 brain-digest-no-response = 伺服器無回應
 brain-digest-unknown-error = 未知錯誤
+brain-anatomy-chain-failed = 不確定性訊號載入失敗
 brain-digest-empty-desc = 基於你積累的學術概念自動生成綜述
 brain-digest-weekly-title = 學術知識週報
 brain-digest-summary = 共 { $total } 個概念，本次展示 { $shown } 個。

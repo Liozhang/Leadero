@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { useToast } from "@/components/ui/Toast";
 import { toErrorMessage } from "../../../utils/error";
@@ -174,6 +174,17 @@ export function BrainInsightsTab(): React.ReactElement {
     }
     setDigestLoading(false);
   };
+
+  // groupBy 切换后自动重新生成（旧代码需手动再点"生成"，用户以为没生效）
+  const firstGroupRef = useRef(true);
+  useEffect(() => {
+    if (firstGroupRef.current) {
+      firstGroupRef.current = false;
+      return;
+    }
+    if (content) void generateDigest(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [browserGroupBy]);
 
   const totalDigestPages = Math.ceil(totalCount / DIGEST_PAGE_SIZE);
 

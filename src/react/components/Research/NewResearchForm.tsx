@@ -120,7 +120,8 @@ export function NewResearchForm({
       {/* Question */}
       <div className="research-dash-form-group research-dash-form-group-spaced">
         <label className="leadero-form-label research-dash-form-label">
-          {getString("research-form-question")}
+          {getString("research-form-question")}{" "}
+          <span className="leadero-form-required">*</span>
         </label>
         <Textarea
           className="leadero-form-textarea"

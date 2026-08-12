@@ -470,6 +470,7 @@ function ArgumentItem({
   const [expanded, setExpanded] = useState(false);
   const [chain, setChain] = useState<ArgumentChainResult | null>(null);
   const [chainLoading, setChainLoading] = useState(false);
+  const [chainError, setChainError] = useState(false);
 
   const toggleExpand = useCallback(async () => {
     if (expanded) {
@@ -480,6 +481,7 @@ function ArgumentItem({
     // 首次展开时延迟 fetch 不确定性信号
     if (!chain && !chainLoading) {
       setChainLoading(true);
+      setChainError(false);
       try {
         const res = await brainRequest<ArgumentChainResult>(
           "brain.getArgumentChain",
@@ -487,7 +489,8 @@ function ArgumentItem({
         );
         setChain(res || null);
       } catch {
-        // 非致命：只是不显示信号
+        // 非致命，但显式提示（旧代码静默，用户误判"无不确定性"）
+        setChainError(true);
       }
       setChainLoading(false);
     }
@@ -583,6 +586,10 @@ function ArgumentItem({
           </div>
           {chainLoading ? (
             <Spinner size={14} />
+          ) : chainError ? (
+            <p className="leadero-brain-anatomy-muted">
+              {getString("brain-anatomy-chain-failed")}
+            </p>
           ) : chain && chain.uncertaintySignals.length > 0 ? (
             <UncertaintyList signals={chain.uncertaintySignals} />
           ) : (

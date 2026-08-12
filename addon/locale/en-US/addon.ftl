@@ -2310,6 +2310,7 @@ brain-generate-digest = Generate Digest
 brain-digest-empty-title = Select type and generate digest
 brain-digest-no-response = No response from server
 brain-digest-unknown-error = Unknown error
+brain-anatomy-chain-failed = Failed to load uncertainty signals
 brain-digest-empty-desc = Auto-generate summaries from your accumulated academic concepts
 brain-digest-weekly-title = Academic Knowledge Weekly
 brain-digest-summary = { $total } concepts total, { $shown } shown this time.
