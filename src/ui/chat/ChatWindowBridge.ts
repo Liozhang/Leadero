@@ -446,13 +446,13 @@ export class ChatWindowBridge {
         case "model.list":
           result = await api.model.list();
           break;
-        // tool.*
-        case "tool.list":
-          result = await api.tool.list();
+        // tools.*
+        case "tools.list":
+          result = await api.tools.list();
           break;
         // prompt.*
-        case "prompt.list":
-          result = await api.prompt.list();
+        case "prompts.list":
+          result = await api.prompts.list();
           break;
         // prefs.*
         case "prefs.get":

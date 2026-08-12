@@ -81,12 +81,12 @@ export function Toolbar(_props: ToolbarProps) {
         let list: any[] = [];
         const bridge = getBridge();
         if (bridge) {
-          const res = await bridge.request("tool.list");
+          const res = await bridge.request("tools.list");
           list = res?.data || [];
         } else {
           const api = (window as any).leaderoAPI;
-          if (api?.tool?.list) {
-            list = await api.tool.list();
+          if (api?.tools?.list) {
+            list = await api.tools.list();
           }
         }
         if (!cancelled && list.length > 0) {
@@ -110,12 +110,12 @@ export function Toolbar(_props: ToolbarProps) {
         let list: any[] = [];
         const bridge = getBridge();
         if (bridge) {
-          const res = await bridge.request("prompt.list");
+          const res = await bridge.request("prompts.list");
           list = res?.data || [];
         } else {
           const api = (window as any).leaderoAPI;
-          if (api?.prompt?.list) {
-            list = await api.prompt.list();
+          if (api?.prompts?.list) {
+            list = await api.prompts.list();
           }
         }
         if (!cancelled && list.length > 0) {

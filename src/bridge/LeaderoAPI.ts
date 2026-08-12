@@ -425,7 +425,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
         }));
       },
     },
-    tool: {
+    tools: {
       list: async () => {
         const toolManager = (await import("../core/tool/ToolManager")).default;
         await toolManager.initialize();
@@ -438,7 +438,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
         }));
       },
     },
-    prompt: {
+    prompts: {
       list: async () => {
         const mgr = (await import("../core/prompt/PromptTemplateManager"))
           .default;
@@ -558,6 +558,26 @@ export function buildLeaderoAPI(): LeaderoAPI {
           });
         }
         return results;
+      },
+      getCollections: async () => {
+        const cols = await (Zotero as any).Collections.getByLibrary(
+          (Zotero as any).Libraries.userLibraryID,
+        );
+        return (cols || []).map((c: any) => ({
+          id: c.id,
+          name: c.name,
+          itemCount: c.getChildItems?.()?.length ?? 0,
+          parentId: c.parentID ?? null,
+        }));
+      },
+      getTags: async () => {
+        const tags = await (Zotero as any).Tags.getByLibrary(
+          (Zotero as any).Libraries.userLibraryID,
+        );
+        return (tags || []).map((t: any) => ({
+          name: t.name,
+          count: t.attachCount ?? 0,
+        }));
       },
     },
     prefs: {

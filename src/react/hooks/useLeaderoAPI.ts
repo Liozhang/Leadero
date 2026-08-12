@@ -41,8 +41,8 @@ const SINGLE_ARG: Record<string, string> = {
   'config.setApiKeyForProvider': 'providerId',
   'config.openPreferences': '',
   'model.list': '',
-  'tool.list': '',
-  'prompt.list': '',
+  'tools.list': '',
+  'prompts.list': '',
   'research.listPausedSessions': '',
   'research.deleteSession': 'sessionId',
   'soul.list': '',
@@ -210,8 +210,8 @@ function createIframeAPI(): LeaderoAPI {
       openPreferences: null,
     },
     model: { list: null },
-    tool: { list: null },
-    prompt: { list: null },
+    tools: { list: null },
+    prompts: { list: null },
     // render injected below (local stubs)
     // toast injected below (local Jotai)
     zotero: {

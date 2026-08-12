@@ -1031,6 +1031,18 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "settings.setToolsDisabled":
         case "settings.getCitationStyles":
         case "render.citations":
+        case "zotero.getCollections":
+        case "zotero.getTags":
+        case "zotero.searchLibrary":
+        case "model.list":
+        case "taskContext.list":
+        case "taskContext.create":
+        case "taskContext.get":
+        case "taskContext.addLink":
+        case "taskContext.removeLink":
+        case "taskContext.findByEntity":
+        case "taskContext.updateStatus":
+        case "taskContext.delete":
         case "prompts.list":
         case "prompts.browseDir":
         case "tools.list":
@@ -1502,6 +1514,64 @@ export class HubWindowBridge extends BaseWindowBridge {
               result = await api.render.citations(payload?.itemIds, payload?.style);
               break;
             }
+            case "zotero.getCollections":
+              result = await api.zotero.getCollections();
+              break;
+            case "zotero.getTags":
+              result = await api.zotero.getTags();
+              break;
+            case "zotero.searchLibrary":
+              result = await api.zotero.searchLibrary(
+                payload?.query,
+                payload?.maxResults,
+              );
+              break;
+            case "model.list":
+              result = await api.model.list();
+              break;
+            case "taskContext.list":
+              result = await api.taskContext.list(payload);
+              break;
+            case "taskContext.create":
+              result = await api.taskContext.create(
+                payload?.label,
+                payload?.scale,
+                payload?.description,
+              );
+              break;
+            case "taskContext.get":
+              result = await api.taskContext.get(payload?.contextId);
+              break;
+            case "taskContext.addLink":
+              result = await api.taskContext.addLink(
+                payload?.contextId,
+                payload?.kind,
+                payload?.entityId,
+                payload?.role,
+              );
+              break;
+            case "taskContext.removeLink":
+              result = await api.taskContext.removeLink(
+                payload?.contextId,
+                payload?.kind,
+                payload?.entityId,
+              );
+              break;
+            case "taskContext.findByEntity":
+              result = await api.taskContext.findByEntity(
+                payload?.kind,
+                payload?.entityId,
+              );
+              break;
+            case "taskContext.updateStatus":
+              result = await api.taskContext.updateStatus(
+                payload?.contextId,
+                payload?.status,
+              );
+              break;
+            case "taskContext.delete":
+              result = await api.taskContext.delete(payload?.contextId);
+              break;
             default:
               // unreachable：外层 case 已限定 method 集合
               break;

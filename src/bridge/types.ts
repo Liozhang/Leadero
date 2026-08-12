@@ -162,12 +162,12 @@ export interface LeaderoAPI {
       Array<{ id: string; name: string; modelId: string; providerId: string }>
     >;
   };
-  tool: {
+  tools: {
     list(): Promise<
       Array<{ id: string; name: string; description: string; category: string }>
     >;
   };
-  prompt: {
+  prompts: {
     list(): Promise<
       Array<{
         id: string;
@@ -214,6 +214,10 @@ export interface LeaderoAPI {
         itemType: string;
       }>
     >;
+    getCollections(): Promise<
+      Array<{ id: number; name: string; itemCount: number; parentId: number | null }>
+    >;
+    getTags(): Promise<Array<{ name: string; count: number }>>;
   };
   prefs: {
     get(key: string): any;
