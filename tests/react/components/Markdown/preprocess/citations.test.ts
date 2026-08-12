@@ -52,3 +52,34 @@ describe("preprocessCitations — itemId markers", () => {
     expect(out).toContain("&lt;B&gt;");
   });
 });
+
+describe("preprocessCitations — cslMap (resolved in-text citations)", () => {
+  it("uses the resolved CSL string as visible text when present (no extra brackets)", () => {
+    const out = preprocessCitations("[[itemId:42]]", { 42: "(Smith, 2023)" });
+    expect(out).toContain(">(Smith, 2023)<");
+    expect(out).toContain('data-item-id="42"');
+    // Should not wrap in extra [42] brackets
+    expect(out).not.toContain("[42]");
+  });
+
+  it("falls back to [itemId] when cslMap misses the id", () => {
+    const out = preprocessCitations("[[itemId:42]]", { 99: "(Doe, 2020)" });
+    expect(out).toContain("[42]");
+  });
+
+  it("works without cslMap (backward compatible)", () => {
+    const out = preprocessCitations("[[itemId:7]]");
+    expect(out).toContain("[7]");
+  });
+
+  it("escapes HTML in the resolved CSL string", () => {
+    const out = preprocessCitations("[[itemId:1]]", { 1: "(O'Brien & Co, 2021)" });
+    expect(out).toContain("&amp;");
+  });
+
+  it("numeric-style resolved text replaces visible content too", () => {
+    const out = preprocessCitations("[[itemId:5]]", { 5: "[1]" });
+    expect(out).toContain(">[1]<");
+  });
+});
+

@@ -4,6 +4,8 @@
  * Comprehensive citation and bibliography management
  */
 
+import { isNumericStyle } from "./cslStyleUtils";
+
 export type CitationFormat = "author-date" | "numeric" | "note";
 
 export type ExportFormat = "html" | "text" | "rtf";
@@ -798,6 +800,83 @@ class CiteManager {
     });
 
     return parts.join("; ");
+  }
+
+  /**
+   * Batch in-text citation resolution for multiple items in one CSL engine pass.
+   *
+   * - Numeric styles (IEEE / Vancouver / GB/T 7714 numeric): citeproc's single-item
+   *   `previewCitationCluster` cannot produce correct document-wide ordering, so the
+   *   caller-supplied first-appearance order assigns `[1] [2] …`.
+   * - Author-date styles (APA etc.): one `getCiteProc` engine → `updateItems(all)` →
+   *   per-item `previewCitationCluster`; engine freed once.
+   * - Engine unavailable / per-item failure: falls back to `makeCitation` (which itself
+   *   falls back to `formatCitationFallback`, covering the gb7714 family).
+   *
+   * @param orderedIds itemIds in first-appearance order (drives numeric numbering)
+   * @returns map { itemId → formatted in-text string }. Missing items are omitted.
+   */
+  async resolveCitations(
+    orderedIds: number[],
+    style: string = this.DEFAULT_STYLE,
+  ): Promise<Record<number, string>> {
+    const out: Record<number, string> = {};
+    if (!orderedIds?.length) return out;
+
+    const items = orderedIds.map((id) => Zotero.Items.get(id));
+    const present = orderedIds
+      .map((id, i) => ({ id, item: items[i] }))
+      .filter((e) => e.item);
+    if (present.length === 0) return out;
+
+    // Numeric styles: number by first-appearance order of PRESENT items.
+    if (isNumericStyle(style)) {
+      present.forEach((e, i) => {
+        out[e.id] = `[${i + 1}]`;
+      });
+      return out;
+    }
+
+    // Author-date: single CSL engine over all present items.
+    try {
+      const Styles = (Zotero as any).Styles;
+      const zStyle = Styles?.get?.(style);
+      if (Styles && zStyle) {
+        const cslEngine = zStyle.getCiteProc(Zotero.locale || "en-US", "text", {
+          cache: true,
+        });
+        try {
+          cslEngine.updateItems(present.map((e) => e.id));
+          for (const e of present) {
+            try {
+              const s = cslEngine.previewCitationCluster(
+                { citationItems: [{ id: e.id }], properties: {} },
+                [],
+                [],
+                "text",
+              );
+              out[e.id] = s || (await this.makeCitation(e.id, style));
+            } catch {
+              out[e.id] = await this.makeCitation(e.id, style);
+            }
+          }
+          return out;
+        } finally {
+          cslEngine.free();
+        }
+      }
+    } catch {
+      /* fall through to per-item makeCitation */
+    }
+
+    for (const e of present) {
+      try {
+        out[e.id] = await this.makeCitation(e.id, style);
+      } catch {
+        /* omit unresolved */
+      }
+    }
+    return out;
   }
 }
 

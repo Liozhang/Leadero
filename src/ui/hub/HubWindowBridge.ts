@@ -1029,6 +1029,8 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "settings.setBrainParam":
         case "settings.setPromptDir":
         case "settings.setToolsDisabled":
+        case "settings.getCitationStyles":
+        case "render.citations":
         case "prompts.list":
         case "prompts.browseDir":
         case "tools.list":
@@ -1490,6 +1492,14 @@ export class HubWindowBridge extends BaseWindowBridge {
               } catch (e: any) {
                 result = { success: false, error: e?.message || String(e) };
               }
+              break;
+            }
+            case "settings.getCitationStyles": {
+              result = await api.settings.getCitationStyles();
+              break;
+            }
+            case "render.citations": {
+              result = await api.render.citations(payload?.itemIds, payload?.style);
               break;
             }
             default:

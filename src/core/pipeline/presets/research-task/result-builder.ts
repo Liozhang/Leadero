@@ -222,12 +222,25 @@ export async function buildResult(
   } catch (e) {
     Zotero.debug(`[Leadero] result-builder: citation marker enrichment failed (non-blocking): ${e}`);
   }
+  // 一致性：按正文中首次出现顺序排列，使数值型样式（IEEE / GB/T 7714 numeric）的
+  // References 编号与文内 [i]（前端 resolveCitations 同样按首次出现编号）对齐。
+  // 未在正文引用的证据条目排在末尾（保留不丢失）。
+  const citedInOrder: number[] = [];
+  const citedSeen = new Set<number>();
+  for (const m of (effectiveContent || '').matchAll(/\[\[itemId:(\d+)/g)) {
+    const id = Number(m[1]);
+    if (Number.isFinite(id) && !citedSeen.has(id)) {
+      citedSeen.add(id);
+      citedInOrder.push(id);
+    }
+  }
   const bibItemIds = [
-    ...new Set(
-      bibliography
-        .map((b: any) => b.itemId)
-        .filter((id: any): id is number => typeof id === 'number'),
-    ),
+    ...citedInOrder.filter((id) => bibliography.some((b: any) => b.itemId === id)),
+    ...bibliography
+      .map((b: any) => b.itemId)
+      .filter(
+        (id: any): id is number => typeof id === 'number' && !citedSeen.has(id),
+      ),
   ];
 
   // 1) References（CSL 渲染）

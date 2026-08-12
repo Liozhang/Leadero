@@ -29,9 +29,15 @@ function parseMeta(blob: string | undefined): Record<string, string> {
  *   - `[[chat:sessionId:timestamp]]`
  *   - `(Author, Year)` (heuristic, skips authors containing digits)
  *
+ * 可选 `cslMap`：由 MarkdownRenderer 异步从后端解析的 `{ itemId → CSL 文内串 }`。
+ * 命中时 span 可见文本用 CSL 串（如 "(Smith, 2023)"），否则维持 `[itemId]` 回落。
+ *
  * Malformed `[[itemId:...]]` payloads are stripped to plain text as a fallback.
  */
-export function preprocessCitations(md: string): string {
+export function preprocessCitations(
+  md: string,
+  cslMap?: Record<number, string>,
+): string {
   let result = md.replace(
     /\[\[itemId:(\d+)(?::([\w=]+))?(?:\|([^\]]*))?\]\]/g,
     (_match, itemId: string, extra: string | undefined, metaBlob: string | undefined) => {
@@ -54,7 +60,11 @@ export function preprocessCitations(md: string): string {
       if (meta.title) hoverParts.push(meta.title);
       if (meta.doi) hoverParts.push(`DOI: ${meta.doi}`);
       const titleAttr = hoverParts.length > 0 ? ` title="${escapeHtml(hoverParts.join(' · '))}"` : '';
-      return `<span class="citation-link" ${dataAttrs}${titleAttr}>[${itemId}]</span>`;
+      // 可见文本：优先用后端解析的 CSL 文内串（已含格式，不再加方括号），否则回落 [itemId]
+      const idNum = Number(itemId);
+      const resolved = cslMap && cslMap[idNum];
+      const visible = resolved ? escapeHtml(resolved) : `[${itemId}]`;
+      return `<span class="citation-link" ${dataAttrs}${titleAttr}>${visible}</span>`;
     },
   );
 
