@@ -164,14 +164,20 @@ const zoteroVars = new Set(
 
 /**
  * Extract token definitions (`--name: value;`) and references (`var(--name)`)
- * from CSS source, skipping @keyframes blocks and comments.
+ * from CSS source. @keyframes bodies are excluded from definition extraction
+ * but their var() references ARE tracked; comments are stripped entirely.
  * @returns {{ definitions: Map<string, string>, references: Map<string, number[]> }}
  */
 function parseCss(source) {
   // Strip /* ... */ comments first (CSS comments don't nest)
   const noComments = source.replace(/\/\*[\s\S]*?\*\//g, "");
-  // Strip @keyframes blocks { ... } (non-nested by counting braces)
+  // Strip @keyframes blocks { ... } (non-nested by counting braces).
+  // Their bodies are preserved separately so var() refs inside animations
+  // (e.g. --accent-orange-bg in leadero-send-glow-steer) still count as
+  // references — otherwise tokens used only inside @keyframes are falsely
+  // flagged as dead. Definitions are unaffected (keyframes define none).
   let cleaned = "";
+  let keyframeBodies = "";
   let i = 0;
   while (i < noComments.length) {
     const keyframeStart = noComments.indexOf("@keyframes", i);
@@ -190,6 +196,7 @@ function parseCss(source) {
       else if (noComments[j] === "}") depth--;
       j++;
     }
+    keyframeBodies += noComments.slice(braceOpen + 1, j - 1);
     i = j;
   }
 
@@ -206,10 +213,12 @@ function parseCss(source) {
     if (!definitions.has(m[1])) definitions.set(m[1], m[2].trim());
   }
 
-  // References: var(--name[, fallback])
+  // References: var(--name[, fallback]) — scanned from cleaned source AND
+  // @keyframes bodies, so tokens used only inside animations are tracked.
   const references = new Map();
   const refRe = /var\((--[a-zA-Z][a-zA-Z0-9-]*)/g;
-  while ((m = refRe.exec(cleaned)) !== null) {
+  const refSource = cleaned + "\n" + keyframeBodies;
+  while ((m = refRe.exec(refSource)) !== null) {
     const arr = references.get(m[1]) || [];
     arr.push(m.index);
     references.set(m[1], arr);
