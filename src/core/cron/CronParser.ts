@@ -30,6 +30,13 @@ export function getNextRun(schedule: CronSchedule, now: number = Date.now()): nu
       return getNextCronRun(schedule.expr, now);
     }
 
+    case "delay": {
+      // One-shot：创建后 N 分钟运行一次。anchor 缺省 now（前端创建时应传 anchorMs=Date.now()）
+      if (schedule.delayMinutes <= 0) return -1;
+      const anchor = schedule.anchorMs ?? now;
+      return anchor + schedule.delayMinutes * 60_000;
+    }
+
     default:
       return -1;
   }
@@ -138,6 +145,8 @@ export function formatSchedule(schedule: CronSchedule): string {
     }
     case "cron":
       return `Cron: ${schedule.expr}`;
+    case "delay":
+      return `Once in ${schedule.delayMinutes}min`;
     default:
       return "Unknown schedule";
   }

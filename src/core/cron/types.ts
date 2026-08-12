@@ -5,7 +5,8 @@
 export type CronSchedule =
   | { kind: "at"; at: string } // One-shot: ISO timestamp
   | { kind: "every"; everyMs: number; anchorMs?: number } // Interval: milliseconds
-  | { kind: "cron"; expr: string; tz?: string }; // Cron expression (5-field)
+  | { kind: "cron"; expr: string; tz?: string } // Cron expression (5-field)
+  | { kind: "delay"; delayMinutes: number; anchorMs?: number }; // One-shot: run once N min after anchor (default now)
 
 export type CronPayload =
   | { kind: "agentTurn"; message: string; soulId?: string } // Execute via AgentEngine

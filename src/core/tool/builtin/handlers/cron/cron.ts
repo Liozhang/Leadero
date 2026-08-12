@@ -33,6 +33,7 @@ const handlers = {
         enabled: j.enabled,
         schedule: j.schedule.kind === "cron" ? j.schedule.expr
           : j.schedule.kind === "every" ? `every ${j.schedule.everyMs}ms`
+          : j.schedule.kind === "delay" ? `delay ${j.schedule.delayMinutes}min`
           : `at ${j.schedule.at}`,
         nextRunAt: j.state.nextRunAt,
         lastRunAt: j.state.lastRunAt,

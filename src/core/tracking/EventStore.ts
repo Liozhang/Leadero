@@ -138,21 +138,22 @@ class EventStore {
   /** Events for one entity, newest first. */
   async listByEntity(
     entityId: number,
-    opts?: { unreadOnly?: boolean; limit?: number },
+    opts?: { unreadOnly?: boolean; limit?: number; offset?: number },
   ): Promise<TrackingEvent[]> {
     const limit = opts?.limit ?? 100;
+    const offset = opts?.offset ?? 0;
     if (opts?.unreadOnly) {
       const rows = await queryPlain(
         `SELECT * FROM leadero_tracking_events WHERE entity_id = ? AND read = 0 ORDER BY detected_at DESC`,
         [entityId],
       );
-      return rows.slice(0, limit).map(r => this.toEvent(r));
+      return rows.slice(offset, offset + limit).map(r => this.toEvent(r));
     }
     const rows = await queryPlain(
       `SELECT * FROM leadero_tracking_events WHERE entity_id = ? ORDER BY detected_at DESC`,
       [entityId],
     );
-    return rows.slice(0, limit).map(r => this.toEvent(r));
+    return rows.slice(offset, offset + limit).map(r => this.toEvent(r));
   }
 
   /** All unread events across all entities, for the global notifications badge. */

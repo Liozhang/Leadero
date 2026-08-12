@@ -58,6 +58,12 @@ class ContradictionSync {
     let duplicates = 0;
     const inquiryId = options?.inquiryId ?? null;
     const suffix = options?.stanceASuffix ?? '';
+    // evidenceId 即 Zotero itemId 的字符串形式（shared-helpers.ts:108）→ 转 number[] 供前端溯源
+    const toId = (s: string | undefined): number[] => {
+      if (!s) return [];
+      const n = Number(s);
+      return Number.isFinite(n) && n > 0 ? [n] : [];
+    };
 
     for (const r of records) {
       const dupKey = this.buildDupKey(r.evidenceIdA, r.evidenceIdB);
@@ -75,8 +81,8 @@ class ContradictionSync {
         severity,
         stanceA,
         stanceB: dupKey,
-        evidenceAIds: [],
-        evidenceBIds: [],
+        evidenceAIds: toId(r.evidenceIdA),
+        evidenceBIds: toId(r.evidenceIdB),
       });
       synced++;
     }

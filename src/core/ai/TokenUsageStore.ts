@@ -404,7 +404,8 @@ class TokenUsageStore {
       // By item
       const itemRows: any[] = await Zotero.DB.queryAsync(
         `SELECT item_id, COUNT(*) as cnt, SUM(total_tokens) as total,
-                SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct
+                SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
+                SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
          FROM leadero_token_usage WHERE ${where} AND item_id IS NOT NULL
          GROUP BY item_id ORDER BY total DESC LIMIT 100`,
         params,
@@ -413,7 +414,8 @@ class TokenUsageStore {
       // By collection
       const collectionRows: any[] = await Zotero.DB.queryAsync(
         `SELECT collection_id, COUNT(*) as cnt, SUM(total_tokens) as total,
-                SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct
+                SUM(prompt_tokens) as pt, SUM(completion_tokens) as ct,
+                SUM(cache_read_tokens) as crt, SUM(reasoning_tokens) as rt
          FROM leadero_token_usage WHERE ${where} AND collection_id IS NOT NULL
          GROUP BY collection_id ORDER BY total DESC LIMIT 100`,
         params,
@@ -481,6 +483,8 @@ class TokenUsageStore {
           tokens: r.total ?? 0,
           inputTokens: r.pt ?? 0,
           outputTokens: r.ct ?? 0,
+          cacheReadTokens: r.crt ?? 0,
+          reasoningTokens: r.rt ?? 0,
         })),
         byCollection: collectionRows.map((r: any) => ({
           collectionId: r.collection_id,
@@ -488,6 +492,8 @@ class TokenUsageStore {
           tokens: r.total ?? 0,
           inputTokens: r.pt ?? 0,
           outputTokens: r.ct ?? 0,
+          cacheReadTokens: r.crt ?? 0,
+          reasoningTokens: r.rt ?? 0,
         })),
       };
     });

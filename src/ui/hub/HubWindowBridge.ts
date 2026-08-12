@@ -712,7 +712,7 @@ export class HubWindowBridge extends BaseWindowBridge {
           const { default: eventStore } =
             await import("../../core/tracking/EventStore");
           if (entityId) {
-            result = { items: await eventStore.listByEntity(entityId, { limit: payload?.limit ?? 50 }) };
+            result = { items: await eventStore.listByEntity(entityId, { limit: payload?.limit ?? 50, offset: payload?.offset }) };
           } else {
             result = { items: await eventStore.listUnread(payload?.limit ?? 100) };
           }
@@ -1026,6 +1026,7 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "config.setApiKeyForProvider":
         case "config.removeModel":
         case "config.removeProvider":
+        case "config.updateProvider":
         case "config.openPreferences":
         case "settings.setApiKey":
         case "settings.setProviderApiKey":
@@ -1057,6 +1058,10 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "soul.list":
         case "soul.getActive":
         case "soul.switchSoul":
+        case "agent.listAgents":
+        case "agent.addAgent":
+        case "agent.removeAgent":
+        case "agent.updateAgent":
         case "institutional.isLoggedIn":
         case "institutional.login":
         case "institutional.logout":
@@ -1149,6 +1154,10 @@ export class HubWindowBridge extends BaseWindowBridge {
               break;
             case "config.removeProvider":
               api.config.removeProvider(payload?.providerId);
+              result = { success: true };
+              break;
+            case "config.updateProvider":
+              api.config.updateProvider(payload);
               result = { success: true };
               break;
             case "config.openPreferences":
@@ -1607,6 +1616,20 @@ export class HubWindowBridge extends BaseWindowBridge {
               break;
             case "taskContext.delete":
               result = await api.taskContext.delete(payload?.contextId);
+              break;
+            case "agent.listAgents":
+              result = await api.agent.listAgents();
+              break;
+            case "agent.addAgent":
+              await api.agent.addAgent(payload);
+              result = { success: true };
+              break;
+            case "agent.removeAgent":
+              await api.agent.removeAgent(payload?.id);
+              result = { success: true };
+              break;
+            case "agent.updateAgent":
+              result = await api.agent.updateAgent(payload?.id, payload?.patch);
               break;
             default:
               // unreachable：外层 case 已限定 method 集合
