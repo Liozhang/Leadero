@@ -294,6 +294,7 @@ pref-translate-maxchars = 最大字符数
 pref-translate-section-enabled = 在阅读器侧边栏显示翻译面板
 pref-translate-auto = 选中文本自动翻译
 pref-translate-engine-type = 翻译引擎
+pref-research-citation-style = 引用样式
 pref-translate-engine-ai = AI 模型
 pref-translate-engine-google = Google 翻译
 pref-translate-engine-bing = Bing 翻译

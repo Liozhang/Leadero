@@ -26,6 +26,7 @@ import { ApiKeysSection } from "./settings/ApiKeysSection";
 import { AiModelsSection } from "./settings/AiModelsSection";
 import { ChatSection } from "./settings/ChatSection";
 import { TranslationSection } from "./settings/TranslationSection";
+import { ResearchSection } from "./settings/ResearchSection";
 import { AgentSection } from "./settings/AgentSection";
 import { AdvancedPdfSection } from "./settings/AdvancedPdfSection";
 import { AdvancedSection } from "./settings/AdvancedSection";
@@ -76,6 +77,7 @@ export type SettingsCategoryId =
   | "ai-models"
   | "chat"
   | "translation"
+  | "research"
   | "agent"
   | "advanced-pdf"
   | "advanced"
@@ -138,6 +140,11 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
         id: "translation",
         labelKey: "hub-settings-section-translation",
         icon: RefreshIconSvg,
+      },
+      {
+        id: "research",
+        labelKey: "hub-settings-section-research",
+        icon: BookIconSvg,
       },
       { id: "agent", labelKey: "hub-settings-section-agent", icon: BotIconSvg },
       {
@@ -274,6 +281,7 @@ const SECTION_RENDERERS: {
   { id: "ai-models", Comp: AiModelsSection, hasActive: true },
   { id: "chat", Comp: ChatSection },
   { id: "translation", Comp: TranslationSection },
+  { id: "research", Comp: ResearchSection },
   { id: "agent", Comp: AgentSection },
   { id: "advanced-pdf", Comp: AdvancedPdfSection },
   { id: "pdf-download", Comp: PdfDownloadSection },

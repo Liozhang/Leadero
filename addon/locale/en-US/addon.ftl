@@ -3144,6 +3144,7 @@ pref-model-supports-vision-label = Supports vision input
 # === Hub Settings Part B1: section titles ===
 hub-settings-section-chat = Chat
 hub-settings-section-translation = Translation
+hub-settings-section-research = Research
 hub-settings-section-agent = Agent
 hub-settings-section-advanced-pdf = Advanced PDF Analysis
 hub-settings-section-advanced = Advanced

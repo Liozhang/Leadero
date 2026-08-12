@@ -626,6 +626,7 @@ pref-translate-section-enabled = 在閱讀器側邊欄顯示翻譯面板
 pref-translate-auto = 選取文字自動翻譯
 
 pref-translate-engine-type = Translation Engine
+pref-research-citation-style = 引用樣式
 pref-translate-engine-ai = AI Model
 pref-translate-engine-google = Google Translate
 pref-translate-engine-bing = Bing Translator

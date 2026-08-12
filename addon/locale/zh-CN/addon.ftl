@@ -3124,6 +3124,7 @@ pref-model-supports-vision-label = 支持视觉输入
 # === Hub Settings Part B1: section 标题 ===
 hub-settings-section-chat = 聊天
 hub-settings-section-translation = 翻译
+hub-settings-section-research = 研究
 hub-settings-section-agent = Agent
 hub-settings-section-advanced-pdf = 高级 PDF 分析
 hub-settings-section-advanced = 高级
