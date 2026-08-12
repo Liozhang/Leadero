@@ -13,6 +13,7 @@
 .leadero-root button:not([data-slot]):focus-visible,
 .leadero-root [role="button"]:not([data-slot]):focus-visible,
 .leadero-root [tabindex="0"]:not([data-slot]):focus-visible,
+.leadero-root a:not([data-slot]):focus-visible,
 .leadero-root select:not([data-slot]):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);

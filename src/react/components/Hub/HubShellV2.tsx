@@ -6,7 +6,7 @@ import React from "react";
 import type { HubFunc } from "./hubTypes";
 import { HUB_FUNCS } from "./hubTypes";
 import { getString } from "../../utils/locale";
-import { navGroups, type HubCommand } from "./hubCommands";
+import { navGroups, HUB_COMMANDS, type HubCommand } from "./hubCommands";
 import { HubSidebar } from "./HubSidebar";
 import { HubMainArea } from "./HubMainArea";
 import { useCommandPalette } from "./CommandPalette";
@@ -42,18 +42,19 @@ import {
 } from "./settings/SettingsSearch";
 
 const GROUPS = navGroups();
-const FUNC_LABELS: Record<HubFunc, string> = {
-  home: "hub-nav-home",
-  graph: "hub-nav-graph",
-  search: "hub-nav-search",
-  research: "hub-nav-research",
-  following: "hub-nav-following",
-  stats: "hub-nav-stats",
-  brain: "hub-nav-brain",
-  automation: "hub-nav-automation",
-  settings: "hub-nav-settings",
-  workspace: "hub-nav-workspace",
-};
+// Breadcrumb 标签 key：复用 hubCommands 的 func→labelKey（已校验存在的 hub-tab-*），
+// 而非维护独立映射——原 FUNC_LABELS 引用了不存在的 hub-nav-* key，导致面包屑
+// 渲染裸 key（如 "hub-nav-graph"）。从 HUB_COMMANDS 派生，消除重复与漂移。
+const FUNC_LABEL_KEY: Record<HubFunc, string> = Object.fromEntries(
+  HUB_COMMANDS.map((c) => [c.func, c.labelKey]),
+) as Record<HubFunc, string>;
+// 平台感知修饰键提示：⌘K 监听实际是 metaKey||ctrlKey（见 HubRoot），提示须与平台
+// 一致，否则 Win/Linux 用户看到误导性的 ⌘。
+const MOD_KEY_LABEL =
+  typeof navigator !== "undefined" &&
+  /Mac|iPod|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "")
+    ? "⌘K"
+    : "Ctrl+K";
 
 export function HubShellV2({
   func,
@@ -107,7 +108,7 @@ export function HubShellV2({
                       <BreadcrumbSeparator />
                       <BreadcrumbItem>
                         <BreadcrumbPage className="text-muted-foreground">
-                          {getString(FUNC_LABELS[func] || "hub-title")}
+                          {getString(FUNC_LABEL_KEY[func] ?? "hub-title")}
                         </BreadcrumbPage>
                       </BreadcrumbItem>
                     </>
@@ -129,7 +130,7 @@ export function HubShellV2({
                       {getString("hub-topbar-search-placeholder")}
                     </span>
                     <kbd className="ml-2 inline-flex h-5 items-center rounded border border-border bg-muted px-1.5 font-mono text-xs">
-                      ⌘K
+                      {MOD_KEY_LABEL}
                     </kbd>
                   </Button>
                 )}

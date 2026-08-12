@@ -966,22 +966,20 @@
   gap: var(--space-3);
 }
 
+/* 卡片本身不可点击（仅内嵌 Toggle 是交互元素），故不施加 lift/press 这类
+   "我是按钮"的虚假可点击暗示——保留克制的 border/shadow hover 即可。 */
 .leadero-root .hub-following-card {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--card-radius);
   background: var(--card-bg);
   border: 1px solid var(--card-border);
   box-shadow: var(--shadow-sm);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .leadero-root .hub-following-card:hover {
   border-color: var(--leadero-brand-light);
   box-shadow: var(--shadow-md);
-  transform: translateY(-1px);
-}
-.leadero-root .hub-following-card:active {
-  transform: translateY(0);
 }
 
 .leadero-root .hub-following-card-header {
@@ -1393,7 +1391,7 @@
   font-weight: var(--font-weight-semibold);
   color: var(--fill-tertiary);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-wider);
 }
 .leadero-root .hub-brain-anatomy-field-value {
   font-size: var(--text-sm);
@@ -1436,7 +1434,7 @@
   color: var(--fill-tertiary);
   font-size: var(--text-xs);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-wider);
 }
 
 /* ── Argument cards ── */
@@ -3075,7 +3073,7 @@
   border-left: 1px solid var(--fill-quaternary);
   cursor: pointer;
   color: var(--fill-tertiary);
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background var(--transition-fast), color var(--transition-fast);
 }
 .leadero-root .hub-dashboard-collapsed-handle:hover {
   background: var(--fill-quaternary);
@@ -3096,7 +3094,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background var(--transition-fast), color var(--transition-fast);
 }
 .leadero-root .hub-dashboard-mode-btn:hover {
   background: var(--fill-secondary-bg);
