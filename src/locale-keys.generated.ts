@@ -3231,6 +3231,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "tracking-events-empty-desc",
   "tracking-events-empty-title",
   "tracking-events-load-failed",
+  "tracking-events-load-more",
   "tracking-events-loading",
   "tracking-events-mark-all-read",
   "tracking-events-mark-read",

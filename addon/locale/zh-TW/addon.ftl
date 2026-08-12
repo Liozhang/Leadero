@@ -3204,6 +3204,7 @@ tracker-edit-success = 追蹤器已更新
 tracker-edit-failed = 更新追蹤器失敗
 tracker-toggle-on = 啟用追蹤
 tracker-toggle-off = 停用追蹤
+tracking-events-load-more = 載入更多
 tracker-state-active = 活躍
 tracker-state-error = 錯誤
 tracker-state-idle = 閒置

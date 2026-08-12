@@ -3228,6 +3228,7 @@ tracker-edit-success = Tracker updated
 tracker-edit-failed = Failed to update tracker
 tracker-toggle-on = Enable tracking
 tracker-toggle-off = Disable tracking
+tracking-events-load-more = Load more
 tracker-state-active = Active
 tracker-state-error = Error
 tracker-state-idle = Idle

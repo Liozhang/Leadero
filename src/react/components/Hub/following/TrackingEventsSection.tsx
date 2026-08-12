@@ -42,6 +42,8 @@ export const TrackingEventsSection: React.FC<{
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const toast = useToast();
 
   // Only show the loading spinner on the very first mount. Keep-alive
@@ -58,8 +60,10 @@ export const TrackingEventsSection: React.FC<{
         unifiedTrack.getEvents(focusEntityId ?? undefined, 50),
         unifiedTrack.unreadCount(),
       ]);
-      setEvents(eventsRes?.items ?? []);
+      const items = eventsRes?.items ?? [];
+      setEvents(items);
       setUnreadCount(countRes?.count ?? 0);
+      setHasMore(items.length >= 50);
     } catch (e: unknown) {
       setError(toErrorMessage(e, getString("tracking-events-load-failed")));
     } finally {
@@ -101,6 +105,24 @@ export const TrackingEventsSection: React.FC<{
       toast.error(toErrorMessage(e));
     }
   }, [toast]);
+
+  const loadMore = useCallback(async () => {
+    setLoadingMore(true);
+    try {
+      const res = await unifiedTrack.getEvents(
+        focusEntityId ?? undefined,
+        50,
+        events.length,
+      );
+      const next = res?.items ?? [];
+      setEvents((prev) => [...prev, ...next]);
+      if (next.length < 50) setHasMore(false);
+    } catch (e: unknown) {
+      toast.error(toErrorMessage(e));
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [focusEntityId, events.length, toast]);
 
   return (
     <div className="hub-tracking-events-section">
@@ -174,6 +196,18 @@ export const TrackingEventsSection: React.FC<{
             </li>
           ))}
         </ul>
+      )}
+      {hasMore && (
+        <div className="hub-tracking-events-more">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={loadMore}
+            loading={loadingMore}
+          >
+            {getString("tracking-events-load-more")}
+          </Button>
+        </div>
       )}
     </div>
   );

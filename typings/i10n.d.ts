@@ -3231,6 +3231,7 @@ export type FluentMessageId =
   | 'tracking-events-empty-desc'
   | 'tracking-events-empty-title'
   | 'tracking-events-load-failed'
+  | 'tracking-events-load-more'
   | 'tracking-events-loading'
   | 'tracking-events-mark-all-read'
   | 'tracking-events-mark-read'

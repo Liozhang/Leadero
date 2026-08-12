@@ -53,8 +53,8 @@ export const unifiedTrack = {
   getEntities: () => bridgeRequest<{ items: UnifiedEntity[] }>('unifiedTracking.getEntities', undefined, 8000),
 
   /** Events for one entity, or all unread if no entityId. */
-  getEvents: (entityId?: number, limit = 50) =>
-    bridgeRequest<{ items: UnifiedEvent[] }>('unifiedTracking.getEvents', { entityId, limit }, 8000),
+  getEvents: (entityId?: number, limit = 50, offset?: number) =>
+    bridgeRequest<{ items: UnifiedEvent[] }>('unifiedTracking.getEvents', { entityId, limit, offset }, 8000),
 
   /** Unread event count (for badges). */
   unreadCount: () => bridgeRequest<{ count: number }>('unifiedTracking.unreadCount', undefined, 5000),

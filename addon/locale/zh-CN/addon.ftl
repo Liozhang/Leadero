@@ -3208,6 +3208,7 @@ tracker-edit-success = 追踪器已更新
 tracker-edit-failed = 更新追踪器失败
 tracker-toggle-on = 启用追踪
 tracker-toggle-off = 停用追踪
+tracking-events-load-more = 加载更多
 tracker-state-active = 活跃
 tracker-state-error = 错误
 tracker-state-idle = 空闲
