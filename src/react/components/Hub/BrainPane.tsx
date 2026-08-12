@@ -77,8 +77,8 @@ export function BrainPane({
 
   return (
     <ErrorBoundary>
-      <div className="hub-brain-pane">
-        <div className="hub-brain-tabs-row">
+      <div className="leadero-brain-pane">
+        <div className="leadero-brain-tabs-row">
           <TabBar
             variant="underline"
             activeId={view}
@@ -90,7 +90,7 @@ export function BrainPane({
                 React.SVGProps<SVGSVGElement>
               >,
             }))}
-            className="hub-brain-tabs"
+            className="leadero-brain-tabs"
             ariaLabel={getString("common-overview")}
           />
           {extractionStatus === "running" && (
@@ -104,7 +104,7 @@ export function BrainPane({
 
         {statsError && <ErrorBanner message={statsError} />}
 
-        <div className="hub-brain-content">
+        <div className="leadero-brain-content">
           {/* loading 覆盖层：首次加载（无数据）时全屏 spinner；后续 keep-alive
               重激活静默刷新时不遮挡已有内容。用 overlay 而非替换式 ternary，
               避免 loading 翻回 true 时卸载 concepts/insights/lens/gaps 的 keep-alive
@@ -113,8 +113,8 @@ export function BrainPane({
             <div
               className={
                 mounted.size > 0
-                  ? "hub-brain-loading-overlay"
-                  : "hub-brain-loading"
+                  ? "leadero-brain-loading-overlay"
+                  : "leadero-brain-loading"
               }
             >
               <Spinner size={16} />
@@ -139,35 +139,35 @@ export function BrainPane({
               keep-alive slot 约定一致，便于 CSS 接管（如窄屏适配）。 */}
           {mounted.has("concepts") && (
             <div
-              className={`hub-brain-slot${view === "concepts" ? "" : " hidden"}`}
+              className={`leadero-brain-slot${view === "concepts" ? "" : " hidden"}`}
             >
               <BrainConceptsTab />
             </div>
           )}
           {mounted.has("insights") && (
             <div
-              className={`hub-brain-slot${view === "insights" ? "" : " hidden"}`}
+              className={`leadero-brain-slot${view === "insights" ? "" : " hidden"}`}
             >
               <BrainInsightsTab />
             </div>
           )}
           {mounted.has("lens") && (
             <div
-              className={`hub-brain-slot${view === "lens" ? "" : " hidden"}`}
+              className={`leadero-brain-slot${view === "lens" ? "" : " hidden"}`}
             >
               <BrainLensTab />
             </div>
           )}
           {mounted.has("gaps") && (
             <div
-              className={`hub-brain-slot${view === "gaps" ? "" : " hidden"}`}
+              className={`leadero-brain-slot${view === "gaps" ? "" : " hidden"}`}
             >
               <BrainGapsTab isActive={view === "gaps"} />
             </div>
           )}
           {mounted.has("anatomy") && (
             <div
-              className={`hub-brain-slot${view === "anatomy" ? "" : " hidden"}`}
+              className={`leadero-brain-slot${view === "anatomy" ? "" : " hidden"}`}
             >
               <BrainAnatomyTab isActive={view === "anatomy"} />
             </div>

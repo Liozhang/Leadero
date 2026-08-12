@@ -24,7 +24,7 @@
 
 /* ==================== Tab Component (shared base) ==================== */
 /* All Hub tabs now use the shared TabBar component (ui/tabs.tsx).
-   Container class overrides (hub-brain-tabs, hub-search-tabs, etc.) only
+   Container class overrides (leadero-brain-tabs, hub-search-tabs, etc.) only
    adjust container-level properties (padding, height). Tab active/hover
    styling comes from TabBar's inline Tailwind classes (data-[selected]). */
 
@@ -120,11 +120,18 @@
   display: none;
 }
 
+/* 非激活 slot 隐藏（keep-alive：DOM 保留但不可见）。
+   .hub-pane-slot 自身有 display:flex（specificity 0,2,0），高于 .hidden（0,1,0），
+   故需显式声明 .hub-pane-slot.hidden 覆盖。与 BrainPane/FollowingPane 子 slot 的
+   .hidden 模式统一。 */
+.leadero-root .hub-pane-slot.hidden {
+  display: none;
+}
+
 /* 面板切换进场动画（阶段 1 感知提升）。
-   动画绑在 .hub-pane-slot 基础类上（而非 .is-active）：keep-alive 模式下 slot
-   只在首次访问时挂载（此时 func 已切到它 → active=true），故动画仅在"首次进入"
-   播放一次。后续 func 切换只是 toggle is-active + display，slot 元素不卸载不重挂，
-   动画不会重播——避免已渲染的重面板（Graph/Settings）每次切回都闪烁淡入。 */
+   动画绑在 .hub-pane-slot 基础类上：keep-alive 模式下 slot 只在首次访问时挂载，
+   故动画仅在"首次进入"播放一次。后续 func 切换只是 toggle .hidden + display，
+   slot 元素不卸载不重挂，动画不会重播——避免已渲染的重面板每次切回都闪烁淡入。 */
 @keyframes hub-pane-enter {
   from { opacity: 0; transform: translateY(2px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -143,8 +150,10 @@
 .leadero-root .hub-graph-pane {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: transparent;
 }
 
@@ -1114,9 +1123,9 @@
 }
 
 /* ==================== Brain Pane ==================== */
-/* 注：BrainPane 不渲染 leadero-brain-dashboard（它直接渲染 hub-brain-tabs + hub-brain-content），
-   故无需像 stats-pane 那样覆盖 height:100vh。hub-brain-content 是唯一滚动容器。 */
-.leadero-root .hub-brain-pane {
+/* 注：BrainPane 不渲染 leadero-brain-dashboard（它直接渲染 leadero-brain-tabs + leadero-brain-content），
+   故无需像 stats-pane 那样覆盖 height:100vh。leadero-brain-content 是唯一滚动容器。 */
+.leadero-root .leadero-brain-pane {
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -1130,7 +1139,7 @@
    避免 tabbar overflow-x:auto 滚动时把徽标一起带走（提取进度指示器永久可见）。
    min-width:0 让 TabBar 可收缩，badge flex-shrink:0 固定宽度。
    border-bottom 由 TabBar underline variant 自身管理，此处不加避免双线。 */
-.leadero-root .hub-brain-tabs-row {
+.leadero-root .leadero-brain-tabs-row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -1140,17 +1149,17 @@
 }
 
 /* Brain sub-tabs：TabBar underline variant（padding 由 tabs-row 统一提供，此处清零） */
-.leadero-root .hub-brain-tabs {
+.leadero-root .leadero-brain-tabs {
   padding: 0;
   flex: 1;
   min-width: 0;
 }
 
-.leadero-root .hub-brain-content {
+.leadero-root .leadero-brain-content {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  /* position:relative 让 hub-brain-loading-overlay 的 absolute 定位锚定到本容器，
+  /* position:relative 让 leadero-brain-loading-overlay 的 absolute 定位锚定到本容器，
      而非最近的已定位祖先（避免 overlay 脱离 content 区覆盖到 tabs 行）。 */
   position: relative;
   overflow-y: auto; scrollbar-width: thin;
@@ -1159,10 +1168,10 @@
 
 /* loading 占位：居中 spinner + 文案，语义独立于 EmptyState（空状态是"无内容引导"，
  * loading 是"加载中"）。风格与 hub-graph-loading 对齐。
- * hub-brain-loading：首次加载（无内容），撑满 content 区。
- * hub-brain-loading-overlay：keep-alive 重激活时的刷新，叠在已有内容上方不卸载 slots。 */
-.leadero-root .hub-brain-loading,
-.leadero-root .hub-brain-loading-overlay {
+ * leadero-brain-loading：首次加载（无内容），撑满 content 区。
+ * leadero-brain-loading-overlay：keep-alive 重激活时的刷新，叠在已有内容上方不卸载 slots。 */
+.leadero-root .leadero-brain-loading,
+.leadero-root .leadero-brain-loading-overlay {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1172,25 +1181,25 @@
   color: var(--fill-tertiary);
   font-size: var(--text-base);
 }
-.leadero-root .hub-brain-loading {
+.leadero-root .leadero-brain-loading {
   flex: 1;
   min-height: 0;
 }
-.leadero-root .hub-brain-loading-overlay {
+.leadero-root .leadero-brain-loading-overlay {
   position: absolute;
   inset: 0;
   z-index: var(--z-toolbar);
   background: var(--hub-bg-elev);
 }
 
-/* keep-alive slot（concepts/insights/lens）：普通块级容器，hub-brain-content 已提供
+/* keep-alive slot（concepts/insights/lens）：普通块级容器，leadero-brain-content 已提供
  * 统一滚动 + padding。display 用 .hidden 切换，与 SearchPane/FollowingPane 范式一致。 */
-.leadero-root .hub-brain-slot.hidden {
+.leadero-root .leadero-brain-slot.hidden {
   display: none;
 }
 
 /* ---- BrainGapsTab（A4 研究空白分析） ---- */
-.leadero-root .hub-brain-gaps {
+.leadero-root .leadero-brain-gaps {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -1198,23 +1207,23 @@
      标准 readable-max-width 档（780px）。 */
   max-width: var(--readable-max-width);
 }
-.leadero-root .hub-brain-gaps-header {
+.leadero-root .leadero-brain-gaps-header {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
-.leadero-root .hub-brain-gaps-title {
+.leadero-root .leadero-brain-gaps-title {
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
 }
-.leadero-root .hub-brain-gaps-desc {
+.leadero-root .leadero-brain-gaps-desc {
   font-size: var(--text-sm);
   color: var(--fill-secondary);
   line-height: var(--leading-normal);
   margin: 0;
 }
-.leadero-root .hub-brain-gaps-list {
+.leadero-root .leadero-brain-gaps-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1222,29 +1231,29 @@
   flex-direction: column;
   gap: var(--space-2-5);
 }
-.leadero-root .hub-brain-gap-item {
+.leadero-root .leadero-brain-gap-item {
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--hub-bg-elev);
   border: 1px solid var(--fill-quinary);
   border-left: 3px solid var(--leadero-brand);
 }
-.leadero-root .hub-brain-gap-head {
+.leadero-root .leadero-brain-gap-head {
   margin-bottom: var(--space-1-5);
 }
-.leadero-root .hub-brain-gap-desc-text {
+.leadero-root .leadero-brain-gap-desc-text {
   font-size: var(--text-sm);
   color: var(--fill-primary);
   line-height: var(--leading-normal);
   margin: 0 0 var(--space-1) 0;
 }
-.leadero-root .hub-brain-gap-action {
+.leadero-root .leadero-brain-gap-action {
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
   line-height: var(--leading-normal);
   margin: 0;
 }
-.leadero-root .hub-brain-gaps-stats {
+.leadero-root .leadero-brain-gaps-stats {
   display: flex;
   gap: var(--space-4);
   flex-wrap: wrap;
@@ -1255,56 +1264,56 @@
 }
 
 /* BrainLensTab：独立窗口下自带 height:100% + overflow:auto + padding（leadero-brain.css），
- * 在 Hub 里 hub-brain-content 已提供统一滚动 + padding，需清零避免嵌套双滚动条 + padding 翻倍。
+ * 在 Hub 里 leadero-brain-content 已提供统一滚动 + padding，需清零避免嵌套双滚动条 + padding 翻倍。
  * 其他 3 个 brain tab（Overview/Concepts/Insights）返回 Fragment，无此问题。 */
-.leadero-root .hub-brain-content .leadero-brain-lens-tab {
+.leadero-root .leadero-brain-content .leadero-brain-lens-tab {
   height: auto;
   overflow: visible;
   padding: 0;
 }
 /* lens-tab 内部的 .leadero-brain-lens-content 自带 flex:1 + overflow-y:auto（独立窗口用）。
    Hub 里父级 lens-tab 已 height:auto（无有界高度），flex:1 无可填充 → overflow-y:auto 成为
-   死滚动容器。清零让它退化为普通文档流，由外层 hub-brain-content 统一滚动。 */
-.leadero-root .hub-brain-content .leadero-brain-lens-content {
+   死滚动容器。清零让它退化为普通文档流，由外层 leadero-brain-content 统一滚动。 */
+.leadero-root .leadero-brain-content .leadero-brain-lens-content {
   flex: none;
   overflow: visible;
 }
 
 /* ── BrainAnatomyTab ──────────────────────────────────── */
 
-.leadero-root .hub-brain-anatomy {
+.leadero-root .leadero-brain-anatomy {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   max-width: var(--readable-max-width);
 }
-.leadero-root .hub-brain-anatomy-header {
+.leadero-root .leadero-brain-anatomy-header {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
-.leadero-root .hub-brain-anatomy-title {
+.leadero-root .leadero-brain-anatomy-title {
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
 }
-.leadero-root .hub-brain-anatomy-desc {
+.leadero-root .leadero-brain-anatomy-desc {
   font-size: var(--text-sm);
   color: var(--fill-secondary);
   line-height: var(--leading-normal);
   margin: 0;
 }
-.leadero-root .hub-brain-anatomy-search {
+.leadero-root .leadero-brain-anatomy-search {
   max-width: 320px;
 }
-.leadero-root .hub-brain-anatomy-loading {
+.leadero-root .leadero-brain-anatomy-loading {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-4);
   color: var(--fill-tertiary);
 }
-.leadero-root .hub-brain-anatomy-list {
+.leadero-root .leadero-brain-anatomy-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1312,7 +1321,7 @@
   flex-direction: column;
   gap: var(--space-1-5);
 }
-.leadero-root .hub-brain-anatomy-item {
+.leadero-root .leadero-brain-anatomy-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1323,10 +1332,10 @@
   border: 1px solid var(--fill-quinary);
   transition: border-color var(--transition-fast);
 }
-.leadero-root .hub-brain-anatomy-item:hover {
+.leadero-root .leadero-brain-anatomy-item:hover {
   border-color: var(--fill-quaternary);
 }
-.leadero-root .hub-brain-anatomy-item-title {
+.leadero-root .leadero-brain-anatomy-item-title {
   font-size: var(--text-sm);
   color: var(--fill-primary);
   line-height: var(--leading-normal);
@@ -1338,20 +1347,20 @@
 }
 
 /* ── Dialog body ── */
-.leadero-root .hub-brain-anatomy-dialog-loading {
+.leadero-root .leadero-brain-anatomy-dialog-loading {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-4);
   color: var(--fill-tertiary);
 }
-.leadero-root .hub-brain-anatomy-dialog-title {
+.leadero-root .leadero-brain-anatomy-dialog-title {
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.leadero-root .hub-brain-anatomy-dialog-body {
+.leadero-root .leadero-brain-anatomy-dialog-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -1360,12 +1369,12 @@
   min-height: 0;
   padding-right: var(--space-1);
 }
-.leadero-root .hub-brain-anatomy-section {
+.leadero-root .leadero-brain-anatomy-section {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-.leadero-root .hub-brain-anatomy-section-title {
+.leadero-root .leadero-brain-anatomy-section-title {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -1376,60 +1385,60 @@
 }
 
 /* ── PMR fields ── */
-.leadero-root .hub-brain-anatomy-pmr {
+.leadero-root .leadero-brain-anatomy-pmr {
   display: flex;
   flex-direction: column;
   gap: var(--space-2-5);
 }
-.leadero-root .hub-brain-anatomy-field {
+.leadero-root .leadero-brain-anatomy-field {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
-.leadero-root .hub-brain-anatomy-field-label {
+.leadero-root .leadero-brain-anatomy-field-label {
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--fill-tertiary);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
 }
-.leadero-root .hub-brain-anatomy-field-value {
+.leadero-root .leadero-brain-anatomy-field-value {
   font-size: var(--text-sm);
   color: var(--fill-primary);
   line-height: var(--leading-normal);
 }
-.leadero-root .hub-brain-anatomy-muted {
+.leadero-root .leadero-brain-anatomy-muted {
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
 }
-.leadero-root .hub-brain-anatomy-repro {
+.leadero-root .leadero-brain-anatomy-repro {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
 }
-.leadero-root .hub-brain-anatomy-link {
+.leadero-root .leadero-brain-anatomy-link {
   font-size: var(--text-sm);
   color: var(--leadero-brand);
   text-decoration: none;
 }
-.leadero-root .hub-brain-anatomy-link:hover {
+.leadero-root .leadero-brain-anatomy-link:hover {
   text-decoration: underline;
 }
 
 /* ── Metrics table ── */
-.leadero-root .hub-brain-anatomy-metrics-table {
+.leadero-root .leadero-brain-anatomy-metrics-table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--text-sm);
 }
-.leadero-root .hub-brain-anatomy-metrics-table th,
-.leadero-root .hub-brain-anatomy-metrics-table td {
+.leadero-root .leadero-brain-anatomy-metrics-table th,
+.leadero-root .leadero-brain-anatomy-metrics-table td {
   padding: var(--space-1) var(--space-2);
   text-align: left;
   border-bottom: 1px solid var(--fill-quinary);
 }
-.leadero-root .hub-brain-anatomy-metrics-table th {
+.leadero-root .leadero-brain-anatomy-metrics-table th {
   font-weight: var(--font-weight-semibold);
   color: var(--fill-tertiary);
   font-size: var(--text-xs);
@@ -1438,17 +1447,17 @@
 }
 
 /* ── Argument cards ── */
-.leadero-root .hub-brain-anatomy-arguments {
+.leadero-root .leadero-brain-anatomy-arguments {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-.leadero-root .hub-brain-anatomy-argument {
+.leadero-root .leadero-brain-anatomy-argument {
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
-.leadero-root .hub-brain-anatomy-argument-header {
+.leadero-root .leadero-brain-anatomy-argument-header {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
@@ -1456,65 +1465,65 @@
   cursor: pointer;
   user-select: none;
 }
-.leadero-root .hub-brain-anatomy-argument-header:hover {
+.leadero-root .leadero-brain-anatomy-argument-header:hover {
   background: var(--fill-senary);
 }
-.leadero-root .hub-brain-anatomy-argument-claim {
+.leadero-root .leadero-brain-anatomy-argument-claim {
   font-size: var(--text-sm);
   color: var(--fill-primary);
   line-height: var(--leading-normal);
   flex: 1;
   min-width: 0;
 }
-.leadero-root .hub-brain-anatomy-argument-badges {
+.leadero-root .leadero-brain-anatomy-argument-badges {
   display: flex;
   align-items: center;
   gap: var(--space-1-5);
   flex-shrink: 0;
 }
-.leadero-root .hub-brain-anatomy-argument-body {
+.leadero-root .leadero-brain-anatomy-argument-body {
   padding: 0 var(--space-3) var(--space-2);
   display: flex;
   flex-direction: column;
   gap: var(--space-1-5);
 }
-.leadero-root .hub-brain-anatomy-toulmin-field {
+.leadero-root .leadero-brain-anatomy-toulmin-field {
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
 }
-.leadero-root .hub-brain-anatomy-toulmin-label {
+.leadero-root .leadero-brain-anatomy-toulmin-label {
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--fill-tertiary);
 }
-.leadero-root .hub-brain-anatomy-toulmin-value {
+.leadero-root .leadero-brain-anatomy-toulmin-value {
   font-size: var(--text-sm);
   color: var(--fill-secondary);
   line-height: var(--leading-normal);
 }
-.leadero-root .hub-brain-anatomy-argument-meta {
+.leadero-root .leadero-brain-anatomy-argument-meta {
   padding-top: var(--space-1);
 }
-.leadero-root .hub-brain-anatomy-argument-uncertainty {
+.leadero-root .leadero-brain-anatomy-argument-uncertainty {
   padding: var(--space-2) var(--space-3) var(--space-2-5);
   border-top: 1px solid var(--fill-quinary);
   background: var(--fill-senary);
 }
-.leadero-root .hub-brain-anatomy-uncertainty-header {
+.leadero-root .leadero-brain-anatomy-uncertainty-header {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-1-5);
 }
-.leadero-root .hub-brain-anatomy-uncertainty-title {
+.leadero-root .leadero-brain-anatomy-uncertainty-title {
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--fill-tertiary);
 }
 
 /* ── Uncertainty signal list ── */
-.leadero-root .hub-brain-anatomy-signals {
+.leadero-root .leadero-brain-anatomy-signals {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1522,14 +1531,14 @@
   flex-direction: column;
   gap: var(--space-1);
 }
-.leadero-root .hub-brain-anatomy-signal {
+.leadero-root .leadero-brain-anatomy-signal {
   display: flex;
   align-items: center;
   gap: var(--space-1-5);
   font-size: var(--text-sm);
   flex-wrap: wrap;
 }
-.leadero-root .hub-brain-anatomy-signal-reason {
+.leadero-root .leadero-brain-anatomy-signal-reason {
   color: var(--fill-secondary);
   line-height: var(--leading-normal);
   flex: 1;
@@ -3233,6 +3242,31 @@
 .leadero-root .hub-workspace .leadero-overlay-zone {
   left: var(--space-3);
   right: var(--space-3);
+}
+
+/* ── AutomationPane (cron + custom trackers) ── */
+.leadero-root .hub-automation-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.leadero-root .hub-automation-tabs {
+  flex-shrink: 0;
+}
+.leadero-root .hub-automation-prefs {
+  flex-shrink: 0;
+}
+.leadero-root .hub-automation-prefs.hidden {
+  display: none;
+}
+.leadero-root .hub-automation-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 /* ── CronManagerPanel (in Settings) ── */

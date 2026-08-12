@@ -86,9 +86,9 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
   const gaps = result?.gaps ?? [];
 
   return (
-    <div className="hub-brain-gaps">
-      <div className="hub-brain-gaps-header">
-        <span className="hub-brain-gaps-title">
+    <div className="leadero-brain-gaps">
+      <div className="leadero-brain-gaps-header">
+        <span className="leadero-brain-gaps-title">
           {getString("brain-gaps-title")}
         </span>
         {!loading && !disabled && gaps.length > 0 && (
@@ -100,7 +100,7 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
           {getString("btn-refresh")}
         </Button>
       </div>
-      <p className="hub-brain-gaps-desc">{getString("brain-gaps-desc")}</p>
+      <p className="leadero-brain-gaps-desc">{getString("brain-gaps-desc")}</p>
 
       {disabled && (
         <EmptyState
@@ -125,19 +125,19 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
         )}
 
       {!disabled && !loading && !error && gaps.length > 0 && (
-        <ul className="hub-brain-gaps-list">
+        <ul className="leadero-brain-gaps-list">
           {gaps.map((gap, i) => {
             const tone = GAP_TONE[gap.type] ?? "neutral";
             const labelKey = GAP_LABEL_KEY[gap.type] ?? "brain-gap-type-other";
             return (
-              <li className="hub-brain-gap-item" key={`${gap.type}-${i}`}>
-                <div className="hub-brain-gap-head">
+              <li className="leadero-brain-gap-item" key={`${gap.type}-${i}`}>
+                <div className="leadero-brain-gap-head">
                   <Badge tone={tone} size="sm">
                     {getString(labelKey)}
                   </Badge>
                 </div>
-                <p className="hub-brain-gap-desc-text">{gap.description}</p>
-                <p className="hub-brain-gap-action">{gap.suggestedAction}</p>
+                <p className="leadero-brain-gap-desc-text">{gap.description}</p>
+                <p className="leadero-brain-gap-action">{gap.suggestedAction}</p>
               </li>
             );
           })}
@@ -146,7 +146,7 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
 
       {/* 统计上下文：让用户理解 gap 的基数 */}
       {result?.stats && (
-        <div className="hub-brain-gaps-stats">
+        <div className="leadero-brain-gaps-stats">
           <span>
             {getString("brain-gaps-stat-knowledge", {
               args: { n: result.stats.totalKnowledge },

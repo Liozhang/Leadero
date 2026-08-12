@@ -163,23 +163,23 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
 
   // ── Render ──
   return (
-    <div className="hub-brain-anatomy">
-      <div className="hub-brain-anatomy-header">
-        <span className="hub-brain-anatomy-title">
+    <div className="leadero-brain-anatomy">
+      <div className="leadero-brain-anatomy-header">
+        <span className="leadero-brain-anatomy-title">
           {getString("brain-anatomy-title")}
         </span>
         <Button variant="ghost" size="sm" onClick={refresh} loading={loading}>
           {getString("btn-refresh")}
         </Button>
       </div>
-      <p className="hub-brain-anatomy-desc">
+      <p className="leadero-brain-anatomy-desc">
         {getString("brain-anatomy-desc")}
       </p>
 
       {/* Search */}
       <Input
         type="text"
-        className="hub-brain-anatomy-search"
+        className="leadero-brain-anatomy-search"
         placeholder={getString("brain-anatomy-search-placeholder")}
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
@@ -187,7 +187,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
 
       {/* States */}
       {loading ? (
-        <div className="hub-brain-anatomy-loading">
+        <div className="leadero-brain-anatomy-loading">
           <Spinner size={16} />
           <span>{getString("common-loading")}</span>
         </div>
@@ -199,7 +199,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
           desc={searchQuery.trim() ? "" : getString("brain-anatomy-desc")}
         />
       ) : (
-        <ul className="hub-brain-anatomy-list">
+        <ul className="leadero-brain-anatomy-list">
           {filteredItems.map((item) => (
             <PaperListItem
               key={item.id}
@@ -240,20 +240,20 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
 
             {/* Body */}
             {detailLoading ? (
-              <div className="hub-brain-anatomy-dialog-loading">
+              <div className="leadero-brain-anatomy-dialog-loading">
                 <Spinner size={16} />
                 <span>{getString("brain-anatomy-loading")}</span>
               </div>
             ) : !hasData ? (
               <EmptyState title={getString("brain-anatomy-no-data")} />
             ) : (
-              <div className="hub-brain-anatomy-dialog-body">
+              <div className="leadero-brain-anatomy-dialog-body">
                 {/* PMR Section */}
                 {paperStructure && <PmrSection structure={paperStructure} />}
 
                 {/* Arguments Section */}
-                <div className="hub-brain-anatomy-section">
-                  <h4 className="hub-brain-anatomy-section-title">
+                <div className="leadero-brain-anatomy-section">
+                  <h4 className="leadero-brain-anatomy-section-title">
                     {getString("brain-anatomy-arguments")}
                     {arguments_.length > 0 && (
                       <Badge tone="info" size="sm">
@@ -262,11 +262,11 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
                     )}
                   </h4>
                   {arguments_.length === 0 ? (
-                    <p className="hub-brain-anatomy-muted">
+                    <p className="leadero-brain-anatomy-muted">
                       {getString("brain-anatomy-no-arguments")}
                     </p>
                   ) : (
-                    <div className="hub-brain-anatomy-arguments">
+                    <div className="leadero-brain-anatomy-arguments">
                       {arguments_
                         .slice()
                         .sort((a, b) => {
@@ -303,8 +303,8 @@ function PaperListItem({
   onClick: () => void;
 }): React.ReactElement {
   return (
-    <li className="hub-brain-anatomy-item">
-      <span className="hub-brain-anatomy-item-title">{item.title}</span>
+    <li className="leadero-brain-anatomy-item">
+      <span className="leadero-brain-anatomy-item-title">{item.title}</span>
       <Button variant="ghost" size="sm" onClick={onClick}>
         {getString("brain-anatomy-view")}
       </Button>
@@ -319,27 +319,27 @@ function PmrSection({
   structure: PaperStructure;
 }): React.ReactElement {
   return (
-    <div className="hub-brain-anatomy-section">
-      <h4 className="hub-brain-anatomy-section-title">
+    <div className="leadero-brain-anatomy-section">
+      <h4 className="leadero-brain-anatomy-section-title">
         {getString("brain-anatomy-pmr")}
       </h4>
-      <div className="hub-brain-anatomy-pmr">
+      <div className="leadero-brain-anatomy-pmr">
         {structure.problem && (
-          <div className="hub-brain-anatomy-field">
-            <span className="hub-brain-anatomy-field-label">
+          <div className="leadero-brain-anatomy-field">
+            <span className="leadero-brain-anatomy-field-label">
               {getString("brain-anatomy-problem")}
             </span>
-            <span className="hub-brain-anatomy-field-value">
+            <span className="leadero-brain-anatomy-field-value">
               {structure.problem}
             </span>
           </div>
         )}
         {structure.method && (
-          <div className="hub-brain-anatomy-field">
-            <span className="hub-brain-anatomy-field-label">
+          <div className="leadero-brain-anatomy-field">
+            <span className="leadero-brain-anatomy-field-label">
               {getString("brain-anatomy-method")}
             </span>
-            <span className="hub-brain-anatomy-field-value">
+            <span className="leadero-brain-anatomy-field-value">
               {structure.method}
             </span>
             {structure.methodType && (
@@ -355,45 +355,45 @@ function PmrSection({
           </div>
         )}
         {structure.result && (
-          <div className="hub-brain-anatomy-field">
-            <span className="hub-brain-anatomy-field-label">
+          <div className="leadero-brain-anatomy-field">
+            <span className="leadero-brain-anatomy-field-label">
               {getString("brain-anatomy-result")}
             </span>
-            <span className="hub-brain-anatomy-field-value">
+            <span className="leadero-brain-anatomy-field-value">
               {structure.result}
             </span>
           </div>
         )}
         {structure.resultMetrics && structure.resultMetrics.length > 0 && (
-          <div className="hub-brain-anatomy-field">
-            <span className="hub-brain-anatomy-field-label">
+          <div className="leadero-brain-anatomy-field">
+            <span className="leadero-brain-anatomy-field-label">
               {getString("brain-anatomy-metrics")}
             </span>
             <MetricTable metrics={structure.resultMetrics} />
           </div>
         )}
         {structure.limitation && (
-          <div className="hub-brain-anatomy-field">
-            <span className="hub-brain-anatomy-field-label">
+          <div className="leadero-brain-anatomy-field">
+            <span className="leadero-brain-anatomy-field-label">
               {getString("brain-anatomy-limitation")}
             </span>
-            <span className="hub-brain-anatomy-field-value">
+            <span className="leadero-brain-anatomy-field-value">
               {structure.limitation}
             </span>
           </div>
         )}
         {structure.reproducibility && (
-          <div className="hub-brain-anatomy-field">
-            <span className="hub-brain-anatomy-field-label">
+          <div className="leadero-brain-anatomy-field">
+            <span className="leadero-brain-anatomy-field-label">
               {getString("brain-anatomy-reproducibility")}
             </span>
-            <div className="hub-brain-anatomy-repro">
+            <div className="leadero-brain-anatomy-repro">
               {structure.reproducibility.codeUrl && (
                 <a
                   href={structure.reproducibility.codeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hub-brain-anatomy-link"
+                  className="leadero-brain-anatomy-link"
                 >
                   {getString("brain-anatomy-code")}
                 </a>
@@ -403,7 +403,7 @@ function PmrSection({
                   href={structure.reproducibility.dataUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hub-brain-anatomy-link"
+                  className="leadero-brain-anatomy-link"
                 >
                   {getString("brain-anatomy-data")}
                 </a>
@@ -414,7 +414,7 @@ function PmrSection({
                 </Badge>
               )}
               {structure.reproducibility.seed && (
-                <span className="hub-brain-anatomy-muted">
+                <span className="leadero-brain-anatomy-muted">
                   seed: {structure.reproducibility.seed}
                 </span>
               )}
@@ -433,7 +433,7 @@ function MetricTable({
   metrics: ResultMetric[];
 }): React.ReactElement {
   return (
-    <table className="hub-brain-anatomy-metrics-table">
+    <table className="leadero-brain-anatomy-metrics-table">
       <thead>
         <tr>
           <th>{getString("brain-anatomy-metric-name")}</th>
@@ -449,7 +449,7 @@ function MetricTable({
             <td>
               {m.value}
               {m.unit && (
-                <span className="hub-brain-anatomy-muted"> {m.unit}</span>
+                <span className="leadero-brain-anatomy-muted"> {m.unit}</span>
               )}
             </td>
             <td>{m.ci || "—"}</td>
@@ -494,10 +494,10 @@ function ArgumentItem({
   }, [expanded, chain, chainLoading, argument.claimId]);
 
   return (
-    <div className="hub-brain-anatomy-argument">
+    <div className="leadero-brain-anatomy-argument">
       {/* Claim header */}
       <div
-        className="hub-brain-anatomy-argument-header"
+        className="leadero-brain-anatomy-argument-header"
         onClick={toggleExpand}
         role="button"
         tabIndex={0}
@@ -513,10 +513,10 @@ function ArgumentItem({
         ) : (
           <ChevronRightIconSvg size={ICON.xs} />
         )}
-        <span className="hub-brain-anatomy-argument-claim">
+        <span className="leadero-brain-anatomy-argument-claim">
           {argument.claimText}
         </span>
-        <div className="hub-brain-anatomy-argument-badges">
+        <div className="leadero-brain-anatomy-argument-badges">
           <ModalityBadge modality={argument.modality} />
           {argument.argumentType && (
             <Badge tone="neutral" size="sm">
@@ -524,7 +524,7 @@ function ArgumentItem({
             </Badge>
           )}
           {argument.confidence != null && (
-            <span className="hub-brain-anatomy-muted">
+            <span className="leadero-brain-anatomy-muted">
               {(argument.confidence * 100).toFixed(0)}%
             </span>
           )}
@@ -532,7 +532,7 @@ function ArgumentItem({
       </div>
 
       {/* Toulmin six-tuple fields */}
-      <div className="hub-brain-anatomy-argument-body">
+      <div className="leadero-brain-anatomy-argument-body">
         {argument.datum && (
           <ToulminField
             label={getString("brain-anatomy-datum")}
@@ -564,8 +564,8 @@ function ArgumentItem({
           />
         )}
         {argument.section && (
-          <div className="hub-brain-anatomy-argument-meta">
-            <span className="hub-brain-anatomy-muted">
+          <div className="leadero-brain-anatomy-argument-meta">
+            <span className="leadero-brain-anatomy-muted">
               {getString("brain-anatomy-section")}: {argument.section}
             </span>
           </div>
@@ -574,9 +574,9 @@ function ArgumentItem({
 
       {/* Expandable uncertainty signals */}
       {expanded && (
-        <div className="hub-brain-anatomy-argument-uncertainty">
-          <div className="hub-brain-anatomy-uncertainty-header">
-            <span className="hub-brain-anatomy-uncertainty-title">
+        <div className="leadero-brain-anatomy-argument-uncertainty">
+          <div className="leadero-brain-anatomy-uncertainty-header">
+            <span className="leadero-brain-anatomy-uncertainty-title">
               {getString("brain-anatomy-uncertainty")}
             </span>
             {chain && <EvidenceStrengthBar strength={chain.evidenceStrength} />}
@@ -586,7 +586,7 @@ function ArgumentItem({
           ) : chain && chain.uncertaintySignals.length > 0 ? (
             <UncertaintyList signals={chain.uncertaintySignals} />
           ) : (
-            <p className="hub-brain-anatomy-muted">
+            <p className="leadero-brain-anatomy-muted">
               {getString("brain-anatomy-no-uncertainty")}
             </p>
           )}
@@ -605,9 +605,9 @@ function ToulminField({
   value: string;
 }): React.ReactElement {
   return (
-    <div className="hub-brain-anatomy-toulmin-field">
-      <span className="hub-brain-anatomy-toulmin-label">{label}</span>
-      <span className="hub-brain-anatomy-toulmin-value">{value}</span>
+    <div className="leadero-brain-anatomy-toulmin-field">
+      <span className="leadero-brain-anatomy-toulmin-label">{label}</span>
+      <span className="leadero-brain-anatomy-toulmin-value">{value}</span>
     </div>
   );
 }
@@ -619,16 +619,16 @@ function UncertaintyList({
   signals: StoredUncertaintySignal[];
 }): React.ReactElement {
   return (
-    <ul className="hub-brain-anatomy-signals">
+    <ul className="leadero-brain-anatomy-signals">
       {signals.map((sig) => (
-        <li key={sig.id} className="hub-brain-anatomy-signal">
+        <li key={sig.id} className="leadero-brain-anatomy-signal">
           <Badge tone={SIGNAL_TONE[sig.signalType] || "neutral"} size="sm">
             {sig.signalType}
           </Badge>
           {sig.modality && <ModalityBadge modality={sig.modality} />}
-          <span className="hub-brain-anatomy-signal-reason">{sig.reason}</span>
+          <span className="leadero-brain-anatomy-signal-reason">{sig.reason}</span>
           {sig.hedgingWords && sig.hedgingWords.length > 0 && (
-            <span className="hub-brain-anatomy-muted">
+            <span className="leadero-brain-anatomy-muted">
               ({sig.hedgingWords.join(", ")})
             </span>
           )}
