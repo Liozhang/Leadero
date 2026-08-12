@@ -13,28 +13,36 @@
  * Extracted from MarkdownRenderer.tsx.
  */
 
-import React from 'react';
-import { runningInIframe } from '../../utils/bridge';
-import { CodeBlock } from './CodeBlock';
-import { MermaidBlock } from './blocks/MermaidBlock';
-import { SvgBlock } from './blocks/SvgBlock';
-import { renderCardInline, CardData } from './cards';
-import { Checkbox } from '../ui/checkbox';
-import { Input } from '../ui/input';
+import React from "react";
+import { runningInIframe } from "../../utils/bridge";
+import { CodeBlock } from "./CodeBlock";
+import { MermaidBlock } from "./blocks/MermaidBlock";
+import { SvgBlock } from "./blocks/SvgBlock";
+import { renderCardInline, CardData } from "./cards";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 
 // Re-export for backward compatibility (external code may import these from here).
-export { MermaidErrorDisplay, mermaidToolbarLabel } from './mermaidShared';
+export { MermaidErrorDisplay, mermaidToolbarLabel } from "./mermaidShared";
 
 /** Shared pre handler: detects mermaid/card language classes and renders accordingly */
 export function PreHandler({ children }: any): React.ReactElement {
-  if (React.isValidElement(children) && children.type === 'code') {
-    const codeProps = children.props as { children?: string; className?: string };
-    const code = typeof codeProps?.children === 'string' ? codeProps.children : '';
-    const className = codeProps?.className || '';
-    if (className === 'language-mermaid') return <MermaidBlock code={code} />;
-    if (className === 'language-svg') return <SvgBlock code={code} />;
-    if (className === 'language-card') {
-      try { return <>{renderCardInline(JSON.parse(code) as CardData)}</>; } catch { /* fall through */ }
+  if (React.isValidElement(children) && children.type === "code") {
+    const codeProps = children.props as {
+      children?: string;
+      className?: string;
+    };
+    const code =
+      typeof codeProps?.children === "string" ? codeProps.children : "";
+    const className = codeProps?.className || "";
+    if (className === "language-mermaid") return <MermaidBlock code={code} />;
+    if (className === "language-svg") return <SvgBlock code={code} />;
+    if (className === "language-card") {
+      try {
+        return <>{renderCardInline(JSON.parse(code) as CardData)}</>;
+      } catch {
+        /* fall through */
+      }
     }
     return <CodeBlock className={className}>{code}</CodeBlock>;
   }
@@ -43,10 +51,21 @@ export function PreHandler({ children }: any): React.ReactElement {
 
 /** Shared input handler: renders display-only checkboxes via Base UI Checkbox.
  *  GFM task list items render as disabled checkboxes (no interaction). */
-export function InputHandler({ checked, disabled, type }: any): React.ReactElement {
+export function InputHandler({
+  checked,
+  disabled,
+  type,
+}: any): React.ReactElement {
   // 显示专用 checkbox（GFM 任务列表）：disabled + no-op onChange。
   // Base UI Checkbox 是受控组件需要 onChange，但 disabled 已阻止交互，no-op 永不触发。
-  if (type === 'checkbox') return <Checkbox checked={!!checked} disabled={disabled ?? true} onChange={() => {}} />;
+  if (type === "checkbox")
+    return (
+      <Checkbox
+        checked={!!checked}
+        disabled={disabled ?? true}
+        onChange={() => {}}
+      />
+    );
   return <Input type={type} checked={checked} disabled={disabled} />;
 }
 
@@ -68,7 +87,12 @@ export function getComponents(): Record<string, React.FC<any>> {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={(e) => { if (href) { e.preventDefault(); window.open(href, '_blank', 'noopener'); } }}
+          onClick={(e) => {
+            if (href) {
+              e.preventDefault();
+              window.open(href, "_blank", "noopener");
+            }
+          }}
         >
           {children}
         </a>
@@ -97,7 +121,7 @@ export function getComponents(): Record<string, React.FC<any>> {
       <span
         className="citation-link"
         role="link"
-        onClick={() => href && window.open(href, '_blank', 'noopener')}
+        onClick={() => href && window.open(href, "_blank", "noopener")}
       >
         {children}
       </span>

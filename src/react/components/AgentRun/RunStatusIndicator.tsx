@@ -4,14 +4,18 @@
  * as one narrative stream. Falls back to shimmer only when nothing to show.
  */
 
-import React from 'react';
-import { useAtomValue } from 'jotai';
-import Button from '../ui/button';
-import { OrbitRings } from '../ui';
-import { ICON } from '../../utils/iconSizes';
-import { getString } from '../../utils/locale';
-import { progressStepsAtom, streamingContentAtom, isStreamingAtom } from '../../atoms/chat';
-import { LiveProgress } from '../Agent/LiveProgress';
+import React from "react";
+import { useAtomValue } from "jotai";
+import Button from "@/components/ui/button";
+import { OrbitRings } from "@/components/ui/OrbitRings";
+import { ICON } from "../../utils/iconSizes";
+import { getString } from "../../utils/locale";
+import {
+  progressStepsAtom,
+  streamingContentAtom,
+  isStreamingAtom,
+} from "../../atoms/chat";
+import { LiveProgress } from "../Agent/LiveProgress";
 
 export const RunStatusIndicator: React.FC = () => {
   const progressSteps = useAtomValue(progressStepsAtom);
@@ -45,7 +49,9 @@ export const RunStatusIndicator: React.FC = () => {
           aria-live="polite"
         >
           <OrbitRings size={ICON.lg} />
-          <span className="shimmer-text">{getString('chat-status-generating')}</span>
+          <span className="shimmer-text">
+            {getString("chat-status-generating")}
+          </span>
         </Button>
       </div>
     </div>

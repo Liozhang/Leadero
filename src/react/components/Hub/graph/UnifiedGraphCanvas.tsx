@@ -42,7 +42,7 @@ import {
   isEdgeDashed,
   getEdgeStrokeWidth,
 } from "./nodeRender";
-import Button from "../../ui/button";
+import Button from "@/components/ui/button";
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -489,9 +489,15 @@ const GraphNode = React.memo(function GraphNode({
       ? NODE_FILL_HOVER_DIM
       : 1;
   const selStroke = isSelected
-    ? { stroke: "var(--leadero-brand)" as const, strokeWidth: NODE_SELECTED_STROKE_WIDTH }
+    ? {
+        stroke: "var(--leadero-brand)" as const,
+        strokeWidth: NODE_SELECTED_STROKE_WIDTH,
+      }
     : isHovered
-      ? { stroke: "var(--accent-blue)" as const, strokeWidth: NODE_HOVER_STROKE_WIDTH }
+      ? {
+          stroke: "var(--accent-blue)" as const,
+          strokeWidth: NODE_HOVER_STROKE_WIDTH,
+        }
       : undefined;
 
   return (
@@ -556,11 +562,7 @@ const GraphNode = React.memo(function GraphNode({
         />
       )}
       {showLabel && (
-        <text
-          y={r + 12}
-          textAnchor="middle"
-          className="hub-graph-node-label"
-        >
+        <text y={r + 12} textAnchor="middle" className="hub-graph-node-label">
           {node.data.label}
         </text>
       )}
@@ -613,11 +615,15 @@ const GraphEdge = React.memo(function GraphEdge({
   const directed = link.data.directed === true;
 
   // directed 边端点缩短到节点边缘
-  let x1 = s.x, y1 = s.y, x2 = t.x, y2 = t.y;
+  let x1 = s.x,
+    y1 = s.y,
+    x2 = t.x,
+    y2 = t.y;
   if (directed) {
     const r1 = getNodeRadius(s.data);
     const r2 = getNodeRadius(t.data);
-    const dx = t.x - s.x, dy = t.y - s.y;
+    const dx = t.x - s.x,
+      dy = t.y - s.y;
     const dist = Math.hypot(dx, dy) || 1;
     x1 = s.x + (dx / dist) * r1;
     y1 = s.y + (dy / dist) * r1;

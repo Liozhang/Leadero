@@ -20,13 +20,14 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
-import { Dialog, DialogContent } from "../../ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { hubRequest } from "../../../utils/hubBridge";
-import Button from "../../ui/button";
-import { Chip } from "../../ui/Chip";
-import { Checkbox } from "../../ui/checkbox";
-import { Slider } from "../../ui/slider";
-import { Input } from "../../ui/input";
+import Button from "@/components/ui/button";
+import { Chip } from "@/components/ui/Chip";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Slider } from "@/components/ui/slider";
+import { Input } from "@/components/ui/input";
+import { NumberField } from "@/components/ui/number-field";
 import { XIconSvg } from "../../../utils/icons";
 import { getEntityTypeLabel } from "../../Discovery/constants";
 import type { GraphLayer, UnifiedGraphData } from "./unifiedGraphTypes";
@@ -138,8 +139,25 @@ const ITEM_TYPE_OPTIONS = [
   "thesis",
 ];
 
+/**
+ * 出版年份快捷预设。锚点为数据中的最新年份（fullRange[1]）而非当前年份——
+ * 图谱过滤的是用户库内实际存在的文献，锚定最新文献年份可保证"近 N 年"永远
+ * 命中数据（锚定当前年份时，若库内最新文献较旧会得到空范围）。
+ * years=null 表示"全部"（yearRange 置 null，不过滤）。
+ */
+const YEAR_PRESETS: ReadonlyArray<{ key: string; years: number | null }> = [
+  { key: "hub-graph-filter-year-5y", years: 5 },
+  { key: "hub-graph-filter-year-10y", years: 10 },
+  { key: "hub-graph-filter-year-all", years: null },
+];
+
 function toggleInArray(arr: string[], value: string): string[] {
   return arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value];
+}
+
+/** 将年份归一为 [min, max] 内的整数（NumberField 输入可能为空或越界）。 */
+function clampYear(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, Math.round(v)));
 }
 
 /** cross 层 entityType → CSS 颜色变量（下划线转 kebab，与 nodeRender/entityTypeColorVar 一致） */
@@ -312,36 +330,51 @@ export function GraphFilterDialog({
     onScopeChange({ ...scope, maxNodes: clamped });
   };
 
-  // 年份双端 slider：约束 lo <= hi（抽成 handler，避免内联箭头函数块体在 TSX 中的解析歧义）
-  const setYearLo = (lo: number) => {
-    if (!range) return;
-    onFilterChange({
-      ...filter,
-      yearRange: [Math.min(lo, range[1]), range[1]],
-    });
+  // 年份起止：NumberField onChange 给出 number | undefined（清空时 undefined）。
+  // 归一为带边界的整数：空值回退到对应端点，并约束 lo <= hi。
+  const setYearLo = (lo: number | undefined) => {
+    if (!fullRange || !range) return;
+    const clamped = clampYear(lo ?? fullRange[0], fullRange[0], range[1]);
+    onFilterChange({ ...filter, yearRange: [clamped, range[1]] });
   };
-  const setYearHi = (hi: number) => {
-    if (!range) return;
-    onFilterChange({
-      ...filter,
-      yearRange: [range[0], Math.max(hi, range[0])],
-    });
+  const setYearHi = (hi: number | undefined) => {
+    if (!fullRange || !range) return;
+    const clamped = clampYear(hi ?? fullRange[1], range[0], fullRange[1]);
+    onFilterChange({ ...filter, yearRange: [range[0], clamped] });
   };
 
-  // slider fill 比例（动态 %，CSS 变量无法表达比例，故用内联计算值）
-  const pct = (v: number): number =>
-    !fullRange || fullRange[0] === fullRange[1]
-      ? 0
-      : ((v - fullRange[0]) / (fullRange[1] - fullRange[0])) * 100;
-  const fillLeft = range ? pct(range[0]) : 0;
-  const fillWidth = range ? pct(range[1]) - pct(range[0]) : 0;
+  // 年份快捷预设：返回目标 yearRange（null = 不过滤）；锚点见 YEAR_PRESETS 注释。
+  const presetTarget = (years: number | null): [number, number] | null => {
+    if (!fullRange) return null;
+    if (years === null) return null;
+    return [Math.max(fullRange[0], fullRange[1] - years + 1), fullRange[1]];
+  };
+  const isPresetActive = (years: number | null): boolean => {
+    if (years === null) return filter.yearRange === null;
+    const t = presetTarget(years);
+    return (
+      !!t &&
+      !!filter.yearRange &&
+      filter.yearRange[0] === t[0] &&
+      filter.yearRange[1] === t[1]
+    );
+  };
+  const applyPreset = (years: number | null) => {
+    onFilterChange({ ...filter, yearRange: presetTarget(years) });
+  };
 
   const conceptActive = activeLayers.has("concept");
   const crossActive = activeLayers.has("cross");
   const paperActive = activeLayers.has("paper");
 
   return (
-    <Dialog open onOpenChange={(next) => { if (!next) onClose(); }} modal>
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      modal
+    >
       <DialogContent
         className="discovery-form-dialog hub-graph-filter-dialog"
         ariaLabel={getString("hub-graph-filter-title")}
@@ -426,9 +459,7 @@ export function GraphFilterDialog({
                     selected={scope.itemTypes.includes(it)}
                     onClick={() => toggleItemType(it)}
                   >
-                    {getString(
-                      `hub-graph-scope-itemtype-${it}` as any,
-                    ) || it}
+                    {getString(`hub-graph-scope-itemtype-${it}` as any) || it}
                   </Chip>
                 ))}
               </div>
@@ -493,228 +524,230 @@ export function GraphFilterDialog({
               {getString("hub-graph-filter-group-filter")}
             </div>
 
-          {conceptActive && (
-            <section className="hub-graph-filter-section">
-              <h4 className="hub-graph-filter-section-title">
-                {getString("hub-graph-filter-knowledge-type")}
-              </h4>
-              <div className="hub-graph-filter-chips">
-                {KT_CHIPS.map((c) => (
-                  <FilterChip
-                    key={c.value}
-                    active={filter.knowledgeTypes.includes(c.value)}
-                    dot={c.dot}
-                    label={getString(c.labelKey)}
-                    onClick={() => toggleField("knowledgeTypes", c.value)}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {conceptActive && (
-            <section className="hub-graph-filter-section">
-              <h4 className="hub-graph-filter-section-title">
-                {getString("hub-graph-filter-level")}
-              </h4>
-              <div className="hub-graph-filter-chips">
-                {LEVEL_CHIPS.map((c) => (
-                  <FilterChip
-                    key={c.value}
-                    active={filter.levels.includes(c.value)}
-                    dot={c.dot}
-                    label={getString(c.labelKey)}
-                    onClick={() => toggleField("levels", c.value)}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {crossActive && presentEntityTypes.length > 0 && (
-            <section className="hub-graph-filter-section">
-              <h4 className="hub-graph-filter-section-title">
-                {getString("hub-graph-filter-entity-type")}
-              </h4>
-              <div className="hub-graph-filter-chips">
-                {presentEntityTypes.map((et) => (
-                  <FilterChip
-                    key={et}
-                    active={filter.entityTypes.includes(et)}
-                    dot={entityTypeDot(et)}
-                    label={getEntityTypeLabel(et)}
-                    onClick={() => toggleField("entityTypes", et)}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {paperActive && fullRange && range && (
-            <section className="hub-graph-filter-section">
-              <h4 className="hub-graph-filter-section-title">
-                {getString("hub-graph-filter-publication-year")}
-              </h4>
-              <div className="hub-graph-filter-range">
-                <div className="hub-graph-filter-range-labels">
-                  <span>{range[0]}</span>
-                  <span>{range[1]}</span>
+            {conceptActive && (
+              <section className="hub-graph-filter-section">
+                <h4 className="hub-graph-filter-section-title">
+                  {getString("hub-graph-filter-knowledge-type")}
+                </h4>
+                <div className="hub-graph-filter-chips">
+                  {KT_CHIPS.map((c) => (
+                    <FilterChip
+                      key={c.value}
+                      active={filter.knowledgeTypes.includes(c.value)}
+                      dot={c.dot}
+                      label={getString(c.labelKey)}
+                      onClick={() => toggleField("knowledgeTypes", c.value)}
+                    />
+                  ))}
                 </div>
-                <div className="hub-graph-filter-slider-wrap">
-                  {/* TODO: 双向 Slider 待优化 —— Base UI Slider 支持范围模式
-                      (value 数组 + 多 Thumb)，但当前实现用自定义穿透轨道 +
-                      两个原生 range 叠加，迁移到 Base UI 需重构 fillLeft/fillWidth
-                      计算与 hub-graph-filter-slider-wrap CSS。暂保留原生 range。 */}
-                  <div className="hub-graph-filter-slider-track" />
-                  <div
-                    className="hub-graph-filter-slider-fill"
-                    style={{ left: `${fillLeft}%`, width: `${fillWidth}%` }}
-                  />
-                  <input
-                    type="range"
-                    min={fullRange[0]}
-                    max={fullRange[1]}
+              </section>
+            )}
+
+            {conceptActive && (
+              <section className="hub-graph-filter-section">
+                <h4 className="hub-graph-filter-section-title">
+                  {getString("hub-graph-filter-level")}
+                </h4>
+                <div className="hub-graph-filter-chips">
+                  {LEVEL_CHIPS.map((c) => (
+                    <FilterChip
+                      key={c.value}
+                      active={filter.levels.includes(c.value)}
+                      dot={c.dot}
+                      label={getString(c.labelKey)}
+                      onClick={() => toggleField("levels", c.value)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {crossActive && presentEntityTypes.length > 0 && (
+              <section className="hub-graph-filter-section">
+                <h4 className="hub-graph-filter-section-title">
+                  {getString("hub-graph-filter-entity-type")}
+                </h4>
+                <div className="hub-graph-filter-chips">
+                  {presentEntityTypes.map((et) => (
+                    <FilterChip
+                      key={et}
+                      active={filter.entityTypes.includes(et)}
+                      dot={entityTypeDot(et)}
+                      label={getEntityTypeLabel(et)}
+                      onClick={() => toggleField("entityTypes", et)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {paperActive && fullRange && range && (
+              <section className="hub-graph-filter-section">
+                <h4 className="hub-graph-filter-section-title">
+                  {getString("hub-graph-filter-publication-year")}
+                </h4>
+                {/* 起止年份：两个 NumberField（min/max 绑定数据范围），离散整数语义，
+                  替代旧双拇指原生 range slider（精度差、键盘不可达）。 */}
+                <div className="hub-graph-filter-year-row">
+                  <NumberField
                     value={range[0]}
-                    aria-label={
-                      getString("hub-graph-filter-publication-year") +
-                      " " +
-                      range[0]
-                    }
-                    onChange={(e) => setYearLo(Number(e.target.value))}
-                  />
-                  <input
-                    type="range"
                     min={fullRange[0]}
-                    max={fullRange[1]}
+                    max={range[1]}
+                    step={1}
+                    className="hub-graph-filter-year-field"
+                    aria-label={getString("hub-graph-filter-year-from")}
+                    onChange={(v) => setYearLo(v)}
+                  />
+                  <span className="hub-graph-filter-year-sep">—</span>
+                  <NumberField
                     value={range[1]}
-                    aria-label={
-                      getString("hub-graph-filter-publication-year") +
-                      " " +
-                      range[1]
-                    }
-                    onChange={(e) => setYearHi(Number(e.target.value))}
+                    min={range[0]}
+                    max={fullRange[1]}
+                    step={1}
+                    className="hub-graph-filter-year-field"
+                    aria-label={getString("hub-graph-filter-year-to")}
+                    onChange={(v) => setYearHi(v)}
                   />
                 </div>
-              </div>
-            </section>
-          )}
+                {/* 快捷预设：近 N 年 / 全部（锚点见 YEAR_PRESETS） */}
+                <div className="hub-graph-filter-chips">
+                  {YEAR_PRESETS.map((preset) => (
+                    <Chip
+                      key={preset.key}
+                      selected={isPresetActive(preset.years)}
+                      onClick={() => applyPreset(preset.years)}
+                    >
+                      {getString(preset.key)}
+                    </Chip>
+                  ))}
+                </div>
+              </section>
+            )}
 
-          <section className="hub-graph-filter-section">
-            <h4 className="hub-graph-filter-section-title">
-              {getString("hub-graph-filter-keyword")}
-            </h4>
-            <Input
-              type="text"
-              className="hub-graph-filter-keyword"
-              value={keywordInput}
-              onChange={(e) => setKeywordInput(e.target.value)}
-              placeholder={getString("hub-graph-filter-keyword-placeholder")}
-            />
-          </section>
-
-          {edgeTypes.length > 0 && (
             <section className="hub-graph-filter-section">
               <h4 className="hub-graph-filter-section-title">
-                {getString("hub-graph-filter-edge-type")}
+                {getString("hub-graph-filter-keyword")}
               </h4>
-              <div className="hub-graph-filter-chips">
-                {edgeTypes.map((t) => (
-                  <FilterChip
-                    key={t}
-                    active={filter.edgeTypes.includes(t)}
-                    label={prettifyEdgeType(t)}
-                    onClick={() => toggleField("edgeTypes", t)}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* 领域（concept/cross 层 domain 白名单） */}
-          {domainOptions.length > 0 && (
-            <section className="hub-graph-filter-section">
-              <h4 className="hub-graph-filter-section-title">
-                {getString("hub-graph-filter-domains")}
-              </h4>
-              <div className="hub-graph-filter-chips">
-                {domainOptions.map((d) => (
-                  <FilterChip
-                    key={d}
-                    active={filter.domains.includes(d)}
-                    label={d}
-                    onClick={() => toggleField("domains", d)}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* 最低置信度 */}
-          <section className="hub-graph-filter-section">
-            <h4 className="hub-graph-filter-section-title">
-              {getString("hub-graph-filter-min-confidence")}
-            </h4>
-            <div className="hub-graph-filter-slider">
-              <Slider
-                min={0}
-                max={100}
-                step={5}
-                value={filter.minConfidence != null ? Math.round(filter.minConfidence * 100) : 0}
-                onChange={(v) => {
-                  onFilterChange({
-                    ...filter,
-                    minConfidence: v > 0 ? v / 100 : null,
-                  });
-                }}
-                ariaLabel={getString("hub-graph-filter-min-confidence")}
+              <Input
+                type="text"
+                className="hub-graph-filter-keyword"
+                value={keywordInput}
+                onChange={(e) => setKeywordInput(e.target.value)}
+                placeholder={getString("hub-graph-filter-keyword-placeholder")}
               />
-              <span className="hub-graph-filter-slider-value">
-                {filter.minConfidence != null
-                  ? `${Math.round(filter.minConfidence * 100)}%`
-                  : getString("hub-graph-filter-min-confidence-off")}
-              </span>
-            </div>
-          </section>
-
-          {/* 阅读状态（仅 paper 层有数据时显示） */}
-          {hasPaperNodes && (
-            <section className="hub-graph-filter-section">
-              <h4 className="hub-graph-filter-section-title">
-                {getString("hub-graph-filter-read-status")}
-              </h4>
-              <div className="hub-graph-filter-chips">
-                {(["unread", "reading", "read"] as const).map((rs) => (
-                  <FilterChip
-                    key={rs}
-                    active={filter.readStatus.includes(rs)}
-                    label={getString(`hub-graph-filter-read-status-${rs}` as any) || rs}
-                    onClick={() => toggleField("readStatus", rs)}
-                  />
-                ))}
-              </div>
             </section>
-          )}
 
-          {/* 标注状态（仅 paper 层有数据时显示） */}
-          {hasPaperNodes && (
+            {edgeTypes.length > 0 && (
+              <section className="hub-graph-filter-section">
+                <h4 className="hub-graph-filter-section-title">
+                  {getString("hub-graph-filter-edge-type")}
+                </h4>
+                <div className="hub-graph-filter-chips">
+                  {edgeTypes.map((t) => (
+                    <FilterChip
+                      key={t}
+                      active={filter.edgeTypes.includes(t)}
+                      label={prettifyEdgeType(t)}
+                      onClick={() => toggleField("edgeTypes", t)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* 领域（concept/cross 层 domain 白名单） */}
+            {domainOptions.length > 0 && (
+              <section className="hub-graph-filter-section">
+                <h4 className="hub-graph-filter-section-title">
+                  {getString("hub-graph-filter-domains")}
+                </h4>
+                <div className="hub-graph-filter-chips">
+                  {domainOptions.map((d) => (
+                    <FilterChip
+                      key={d}
+                      active={filter.domains.includes(d)}
+                      label={d}
+                      onClick={() => toggleField("domains", d)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* 最低置信度 */}
             <section className="hub-graph-filter-section">
               <h4 className="hub-graph-filter-section-title">
-                {getString("hub-graph-filter-annotations")}
+                {getString("hub-graph-filter-min-confidence")}
               </h4>
-              <label className="hub-graph-filter-checkbox">
-                <Checkbox
-                  checked={filter.hasAnnotations === true}
-                  onChange={(v) =>
+              <div className="hub-graph-filter-slider">
+                <Slider
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={
+                    filter.minConfidence != null
+                      ? Math.round(filter.minConfidence * 100)
+                      : 0
+                  }
+                  onChange={(v) => {
                     onFilterChange({
                       ...filter,
-                      hasAnnotations: v || null,
-                    })
-                  }
+                      minConfidence: v > 0 ? v / 100 : null,
+                    });
+                  }}
+                  ariaLabel={getString("hub-graph-filter-min-confidence")}
                 />
-                {getString("hub-graph-filter-annotations-only")}
-              </label>
+                <span className="hub-graph-filter-slider-value">
+                  {filter.minConfidence != null
+                    ? `${Math.round(filter.minConfidence * 100)}%`
+                    : getString("hub-graph-filter-min-confidence-off")}
+                </span>
+              </div>
             </section>
-          )}
+
+            {/* 阅读状态（仅 paper 层有数据时显示） */}
+            {hasPaperNodes && (
+              <section className="hub-graph-filter-section">
+                <h4 className="hub-graph-filter-section-title">
+                  {getString("hub-graph-filter-read-status")}
+                </h4>
+                <div className="hub-graph-filter-chips">
+                  {(["unread", "reading", "read"] as const).map((rs) => (
+                    <FilterChip
+                      key={rs}
+                      active={filter.readStatus.includes(rs)}
+                      label={
+                        getString(
+                          `hub-graph-filter-read-status-${rs}` as any,
+                        ) || rs
+                      }
+                      onClick={() => toggleField("readStatus", rs)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* 标注状态（仅 paper 层有数据时显示） */}
+            {hasPaperNodes && (
+              <section className="hub-graph-filter-section">
+                <h4 className="hub-graph-filter-section-title">
+                  {getString("hub-graph-filter-annotations")}
+                </h4>
+                <label className="hub-graph-filter-checkbox">
+                  <Checkbox
+                    checked={filter.hasAnnotations === true}
+                    onChange={(v) =>
+                      onFilterChange({
+                        ...filter,
+                        hasAnnotations: v || null,
+                      })
+                    }
+                  />
+                  {getString("hub-graph-filter-annotations-only")}
+                </label>
+              </section>
+            )}
           </div>
         </div>
 

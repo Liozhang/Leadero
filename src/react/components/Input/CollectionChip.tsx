@@ -3,10 +3,10 @@
  * Displayed in the chat input attachment area when a collection is selected.
  */
 
-import Button from '../ui/button';
-import { FolderIcon, CloseIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { getString } from '../../utils/locale';
+import Button from "@/components/ui/button";
+import { FolderIcon, CloseIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { getString } from "../../utils/locale";
 
 export interface CollectionChipProps {
   name: string;
@@ -14,9 +14,15 @@ export interface CollectionChipProps {
   onRemove: () => void;
 }
 
-export function CollectionChip({ name, itemCount, onRemove }: CollectionChipProps) {
-  const label = getString('collection-chip-label');
-  const countText = getString('collection-chip-items-count', { count: itemCount });
+export function CollectionChip({
+  name,
+  itemCount,
+  onRemove,
+}: CollectionChipProps) {
+  const label = getString("collection-chip-label");
+  const countText = getString("collection-chip-items-count", {
+    count: itemCount,
+  });
 
   return (
     <div
@@ -28,7 +34,12 @@ export function CollectionChip({ name, itemCount, onRemove }: CollectionChipProp
       </span>
       <span className="collection-chip-name">{name}</span>
       <span className="collection-chip-count">{countText}</span>
-      <Button variant="ghost" size="icon" className="attachment-remove" onClick={onRemove}>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="attachment-remove"
+        onClick={onRemove}
+      >
         <CloseIcon size={ICON.xs} />
       </Button>
     </div>

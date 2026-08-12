@@ -14,13 +14,13 @@ import { formatTimeAgo } from "../../utils/formatTime";
 import { trackRequest } from "../../utils/trackingBridge";
 import { onBackendEvent } from "../../utils/bridge";
 import { ChangeTimeline } from "./ChangeTimeline";
-import Button from "../ui/button";
-import ConfirmButton from "../ui/ConfirmButton";
-import EmptyState from "../ui/EmptyState";
-import ErrorBanner from "../ui/ErrorBanner";
-import { Badge } from "../ui/Badge";
+import Button from "@/components/ui/button";
+import ConfirmButton from "@/components/ui/ConfirmButton";
+import EmptyState from "@/components/ui/EmptyState";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import { Badge } from "@/components/ui/Badge";
 import type { TrackedItem } from "../../../types/tracking";
-import { Spinner } from "../ui/Spinner";
+import { Spinner } from "@/components/ui/Spinner";
 
 interface Props {
   targetId: string;
@@ -173,7 +173,7 @@ export const TargetDetail: React.FC<Props> = ({
 
   if (loading) {
     return (
-      <div className="tracking-dashboard" >
+      <div className="tracking-dashboard">
         <div className="tracking-header">
           <Button variant="ghost" size="sm" onClick={onBack}>
             <Icon name="arrowLeft" /> {getString("btn-back")}
@@ -190,7 +190,7 @@ export const TargetDetail: React.FC<Props> = ({
 
   if (error && !target) {
     return (
-      <div className="tracking-dashboard" >
+      <div className="tracking-dashboard">
         <div className="tracking-header">
           <Button variant="ghost" size="sm" onClick={onBack}>
             <Icon name="arrowLeft" /> {getString("btn-back")}
@@ -213,7 +213,7 @@ export const TargetDetail: React.FC<Props> = ({
   const changeCount = target.changeCount ?? 0;
 
   return (
-    <div className="tracking-dashboard tracking-detail" >
+    <div className="tracking-dashboard tracking-detail">
       <div className="tracking-header">
         <Button variant="ghost" size="sm" onClick={onBack}>
           <Icon name="arrowLeft" /> {getString("btn-back")}

@@ -4,15 +4,15 @@
  * scope textarea, collection selector, and start button.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { getString } from '../../utils/locale';
-import { researchRequest } from './researchRequest';
-import type { ResearchConfig } from '../../../core/research/types';
-import Button from '../ui/button';
-import { Input } from '../ui/input';
-import { Textarea } from '../ui/textarea';
-import { Select } from '../ui/select';
-import TagInput from '../ui/TagInput';
+import React, { useState, useEffect, useCallback } from "react";
+import { getString } from "../../utils/locale";
+import { researchRequest } from "./researchRequest";
+import type { ResearchConfig } from "../../../core/research/types";
+import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/ui/select";
+import TagInput from "@/components/ui/TagInput";
 
 interface NewResearchFormProps {
   onStart: (config: ResearchConfig) => void | Promise<void>;
@@ -29,23 +29,37 @@ interface NewResearchFormProps {
   };
 }
 
-export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearchFormProps): React.ReactElement {
-  const [topicName, setTopicName] = useState(initialValues?.topicName || '');
-  const [question, setQuestion] = useState(initialValues?.question || '');
-  const [keywords, setKeywords] = useState<string[]>(initialValues?.keywords || []);
-  const [field, setField] = useState(initialValues?.field || '');
-  const [scope, setScope] = useState('');
-  const [collectionId, setCollectionId] = useState<number | undefined>(undefined);
-  const [collections, setCollections] = useState<Array<{ id: number; name: string }>>([]);
+export function NewResearchForm({
+  onStart,
+  onCancel,
+  initialValues,
+}: NewResearchFormProps): React.ReactElement {
+  const [topicName, setTopicName] = useState(initialValues?.topicName || "");
+  const [question, setQuestion] = useState(initialValues?.question || "");
+  const [keywords, setKeywords] = useState<string[]>(
+    initialValues?.keywords || [],
+  );
+  const [field, setField] = useState(initialValues?.field || "");
+  const [scope, setScope] = useState("");
+  const [collectionId, setCollectionId] = useState<number | undefined>(
+    undefined,
+  );
+  const [collections, setCollections] = useState<
+    Array<{ id: number; name: string }>
+  >([]);
   const [starting, setStarting] = useState(false);
 
   // Load collections on mount
   useEffect(() => {
     (async () => {
       try {
-        const cols = await researchRequest<Array<{ id: number; name: string }>>('research.getCollections');
+        const cols = await researchRequest<Array<{ id: number; name: string }>>(
+          "research.getCollections",
+        );
         if (Array.isArray(cols)) setCollections(cols);
-      } catch { /* silent */ }
+      } catch {
+        /* silent */
+      }
     })();
   }, []);
 
@@ -73,7 +87,16 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
     } catch {
       setStarting(false);
     }
-  }, [question, scope, collectionId, topicName, keywords, field, initialValues, onStart]);
+  }, [
+    question,
+    scope,
+    collectionId,
+    topicName,
+    keywords,
+    field,
+    initialValues,
+    onStart,
+  ]);
 
   const canStart = question.trim().length > 0 && !starting;
 
@@ -81,28 +104,32 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
     <div className="research-dash-form">
       {/* Topic Name */}
       <div className="research-dash-form-group">
-        <label className="leadero-form-label research-dash-form-label">{getString('research-form-topic-name')}</label>
+        <label className="leadero-form-label research-dash-form-label">
+          {getString("research-form-topic-name")}
+        </label>
         <Input
           className="leadero-form-input"
           type="text"
-          placeholder={getString('research-form-topic-name-placeholder')}
+          placeholder={getString("research-form-topic-name-placeholder")}
           value={topicName}
-          onChange={e => setTopicName(e.target.value)}
+          onChange={(e) => setTopicName(e.target.value)}
           autoFocus
         />
       </div>
 
       {/* Question */}
       <div className="research-dash-form-group research-dash-form-group-spaced">
-        <label className="leadero-form-label research-dash-form-label">{getString('research-form-question')}</label>
+        <label className="leadero-form-label research-dash-form-label">
+          {getString("research-form-question")}
+        </label>
         <Textarea
           className="leadero-form-textarea"
           rows={3}
-          placeholder={getString('research-form-question-placeholder')}
+          placeholder={getString("research-form-question-placeholder")}
           value={question}
-          onChange={e => setQuestion(e.target.value)}
-          onKeyDown={e => {
-            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canStart) {
+          onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && canStart) {
               e.preventDefault();
               handleStart();
             }
@@ -114,48 +141,61 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
       <div className="research-dash-form-group research-dash-form-group-spaced">
         <TagInput
           values={keywords}
-          onAdd={kw => setKeywords(prev => [...prev, kw])}
-          onRemove={kw => setKeywords(prev => prev.filter(k => k !== kw))}
-          placeholder={getString('research-form-keywords-placeholder')}
-          label={<span className="research-dash-form-label">{getString('research-form-keywords')}</span>}
+          onAdd={(kw) => setKeywords((prev) => [...prev, kw])}
+          onRemove={(kw) => setKeywords((prev) => prev.filter((k) => k !== kw))}
+          placeholder={getString("research-form-keywords-placeholder")}
+          label={
+            <span className="research-dash-form-label">
+              {getString("research-form-keywords")}
+            </span>
+          }
         />
       </div>
 
       {/* Field */}
       <div className="research-dash-form-group research-dash-form-group-spaced">
-        <label className="leadero-form-label research-dash-form-label">{getString('research-form-field')}</label>
+        <label className="leadero-form-label research-dash-form-label">
+          {getString("research-form-field")}
+        </label>
         <Input
           className="leadero-form-input"
           type="text"
-          placeholder={getString('research-form-field-placeholder')}
+          placeholder={getString("research-form-field-placeholder")}
           value={field}
-          onChange={e => setField(e.target.value)}
+          onChange={(e) => setField(e.target.value)}
         />
       </div>
 
       {/* Scope */}
       <div className="research-dash-form-group research-dash-form-group-spaced">
-        <label className="leadero-form-label research-dash-form-label">{getString('research-form-scope')}</label>
+        <label className="leadero-form-label research-dash-form-label">
+          {getString("research-form-scope")}
+        </label>
         <Textarea
           className="leadero-form-textarea"
           rows={2}
-          placeholder={getString('research-form-scope-placeholder')}
+          placeholder={getString("research-form-scope-placeholder")}
           value={scope}
-          onChange={e => setScope(e.target.value)}
+          onChange={(e) => setScope(e.target.value)}
         />
       </div>
 
       {/* Collection */}
       {collections.length > 0 && (
         <div className="research-dash-form-group research-dash-form-group-spaced">
-          <label className="leadero-form-label research-dash-form-label">{getString('research-form-collection')}</label>
+          <label className="leadero-form-label research-dash-form-label">
+            {getString("research-form-collection")}
+          </label>
           <Select
             className="leadero-form-select"
-            value={collectionId != null ? String(collectionId) : ''}
+            value={collectionId != null ? String(collectionId) : ""}
             onChange={(v) => setCollectionId(v ? Number(v) : undefined)}
             options={[
-              { value: '', label: getString('research-form-collection-all') },
-              ...collections.map((c) => ({ value: String(c.id), label: c.name })),
+              { value: "", label: getString("research-form-collection-all") },
+              ...collections.map((c) => ({
+                value: String(c.id),
+                label: c.name,
+              })),
             ]}
           />
         </div>
@@ -163,10 +203,12 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
 
       {/* Hint & Actions */}
       <div className="research-dash-form-actions">
-        <div className="research-dash-form-hint">{getString('research-form-hint')}</div>
+        <div className="research-dash-form-hint">
+          {getString("research-form-hint")}
+        </div>
         <div className="research-dash-form-actions-buttons">
           <Button variant="outline" size="default" onClick={onCancel}>
-            {getString('btn-cancel')}
+            {getString("btn-cancel")}
           </Button>
           <Button
             variant="default"
@@ -174,7 +216,9 @@ export function NewResearchForm({ onStart, onCancel, initialValues }: NewResearc
             disabled={!canStart}
             onClick={handleStart}
           >
-            {starting ? getString('research-form-starting') : getString('research-form-start')}
+            {starting
+              ? getString("research-form-starting")
+              : getString("research-form-start")}
           </Button>
         </div>
       </div>

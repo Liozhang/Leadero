@@ -20,11 +20,36 @@ export interface ReportSection {
 export interface BibliographyEntry {
   itemId?: number;
   noteId?: number;
+  /**
+   * Layer 1: Zotero-runtime navigation. A markdown link such as
+   * `[Title](zotero://select?itemId=N)` — required for in-Zotero reading &
+   * jumping to the item. MUST be preserved; do not delete.
+   */
   citation: string;
   /** Evidence type for non-citation entries (pdf-text, deep-search, etc.) */
   type?: string;
   /** Brief excerpt for context */
   excerpt?: string;
+
+  // ---- Layer 2: open-format bibliographic metadata (portable, Zotero-independent) ----
+  // Populated in buildResult for entries with a resolvable parentItemId. All optional
+  // so that old persisted sessions (and non-academic/webpage entries) stay valid.
+  /** Authors as a display string, e.g. "Smith, J.; Doe, A." */
+  author?: string;
+  /** Publication year as a string (preserves original formatting). */
+  year?: string;
+  /** Raw item title (unlinked, machine-readable). */
+  title?: string;
+  /** Journal / publication name. */
+  journal?: string;
+  /** DOI, e.g. "10.1234/example". */
+  doi?: string;
+  /** Public URL (publisher page, preprint, etc.). */
+  url?: string;
+  /** Full BibTeX entry string (for LaTeX / long-term archival). */
+  bibtex?: string;
+  /** CSL-JSON object (for Pandoc / other CSL processors). */
+  csljson?: Record<string, any>;
 }
 
 /**
@@ -90,6 +115,13 @@ export interface ResearchReport {
   confidence: number;
   generatedAt: number;
   warnings?: string[];
+  /**
+   * CSL style id used to render this report's in-text citations and
+   * bibliography (e.g. "apa", "gb7714-2015-numeric"). Per-document override;
+   * falls back to the global `research.citationStyle` pref, then "apa".
+   * Optional for backward compatibility with reports predating this field.
+   */
+  citationStyle?: string;
   /**
    * Per-dimension coverage snapshot — structured counterpart to the
    * `[Coverage]` warning string. Present when the research-task pipeline

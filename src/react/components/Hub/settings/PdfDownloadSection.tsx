@@ -9,15 +9,15 @@
  */
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
-import ErrorBoundary from "../../ui/ErrorBoundary";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { NumberField, TextField } from "./PrefFields";
-import { Badge } from "../../ui/Badge";
+import { Badge } from "@/components/ui/Badge";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
-import { useToast } from "../../ui/Toast";
-import { useConfirm } from "../../ui/ConfirmDialog";
+import { useToast } from "@/components/ui/Toast";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
-import Button from "../../ui/button";
+import Button from "@/components/ui/button";
 
 type InstitutionalType = "webvpn" | "carsi" | "ezproxy";
 

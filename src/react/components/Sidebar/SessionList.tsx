@@ -12,7 +12,7 @@ import type { ChatSession, SessionGroupBy } from "../../../types/chat";
 import { SessionItem } from "./SessionItem";
 import { SessionGroupHeader } from "./SessionGroupHeader";
 import { getString } from "../../utils/locale";
-import { ScrollArea } from "../ui/scroll-area";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface SessionGroup {
   label: string;
@@ -59,10 +59,7 @@ const HEADER_ROW_HEIGHT = 24;
 function SkeletonRow({ index }: { index: number }) {
   return (
     <div className="session-item session-dimmed">
-      <span
-        className="session-title skeleton-title"
-        data-variant={index % 3}
-      >
+      <span className="session-title skeleton-title" data-variant={index % 3}>
         {getString("common-loading")}
       </span>
       <span className="session-meta skeleton-meta">...</span>
@@ -132,11 +129,7 @@ const VirtualizedSessionRow = React.memo(function VirtualizedSessionRow({
         selected={selected}
         onBatchSelect={onBatchSelect}
       />
-      {operationHint && (
-        <div className="session-operation-hint">
-          ...
-        </div>
-      )}
+      {operationHint && <div className="session-operation-hint">...</div>}
     </div>
   );
 });

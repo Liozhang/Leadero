@@ -13,17 +13,17 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
-import ErrorBoundary from "../../ui/ErrorBoundary";
-import { EmptyState } from "../../ui/EmptyState";
-import { Spinner } from "../../ui/Spinner";
-import { Toggle } from "../../ui/switch";
-import { RadioGroup, RadioGroupItem } from "../../ui/radio-group";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Spinner } from "@/components/ui/Spinner";
+import { Toggle } from "@/components/ui/switch";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { NumberField, ToggleField, TextAreaField } from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
-import { useConfirm } from "../../ui/ConfirmDialog";
-import { useToast } from "../../ui/Toast";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { useToast } from "@/components/ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 
 interface ToolRow {

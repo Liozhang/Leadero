@@ -21,11 +21,12 @@
  */
 import React, { useDeferredValue, useMemo, useState } from "react";
 import { getString } from "../../utils/locale";
-import ErrorBoundary from "../ui/ErrorBoundary";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { ApiKeysSection } from "./settings/ApiKeysSection";
 import { AiModelsSection } from "./settings/AiModelsSection";
 import { ChatSection } from "./settings/ChatSection";
 import { TranslationSection } from "./settings/TranslationSection";
+import { ResearchSection } from "./settings/ResearchSection";
 import { AgentSection } from "./settings/AgentSection";
 import { AdvancedPdfSection } from "./settings/AdvancedPdfSection";
 import { AdvancedSection } from "./settings/AdvancedSection";
@@ -76,6 +77,7 @@ export type SettingsCategoryId =
   | "ai-models"
   | "chat"
   | "translation"
+  | "research"
   | "agent"
   | "advanced-pdf"
   | "advanced"
@@ -101,7 +103,9 @@ export type SettingsCategoryId =
 interface SettingsCategory {
   id: SettingsCategoryId;
   labelKey: string;
-  icon: React.ComponentType<React.SVGProps<SVGSVGElement> & { size?: number | string }>;
+  icon: React.ComponentType<
+    React.SVGProps<SVGSVGElement> & { size?: number | string }
+  >;
 }
 
 /**
@@ -136,6 +140,11 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
         id: "translation",
         labelKey: "hub-settings-section-translation",
         icon: RefreshIconSvg,
+      },
+      {
+        id: "research",
+        labelKey: "hub-settings-section-research",
+        icon: BookIconSvg,
       },
       { id: "agent", labelKey: "hub-settings-section-agent", icon: BotIconSvg },
       {
@@ -272,6 +281,7 @@ const SECTION_RENDERERS: {
   { id: "ai-models", Comp: AiModelsSection, hasActive: true },
   { id: "chat", Comp: ChatSection },
   { id: "translation", Comp: TranslationSection },
+  { id: "research", Comp: ResearchSection },
   { id: "agent", Comp: AgentSection },
   { id: "advanced-pdf", Comp: AdvancedPdfSection },
   { id: "pdf-download", Comp: PdfDownloadSection },
@@ -300,8 +310,8 @@ import {
   SettingsSearchState,
 } from "./settings/SettingsSearch";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
-import Button from "../ui/button";
-import { Input } from "../ui/input";
+import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export interface SettingsPaneProps {
   /** keep-alive 下告知本 pane 是否为当前激活 func */

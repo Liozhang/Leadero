@@ -9,17 +9,17 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
-import ErrorBoundary from "../../ui/ErrorBoundary";
-import { Badge } from "../../ui/Badge";
-import { Toggle } from "../../ui/switch";
-import { EmptyState } from "../../ui/EmptyState";
-import { Spinner } from "../../ui/Spinner";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { Badge } from "@/components/ui/Badge";
+import { Toggle } from "@/components/ui/switch";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Spinner } from "@/components/ui/Spinner";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
-import { useToast } from "../../ui/Toast";
+import { useToast } from "@/components/ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { RefreshIconSvg } from "../../../utils/icons";
-import Button from "../../ui/button";
+import Button from "@/components/ui/button";
 
 interface ToolRow {
   id: string;

@@ -6,7 +6,7 @@
  */
 import React from "react";
 import { getString } from "../../../utils/locale";
-import ErrorBoundary from "../../ui/ErrorBoundary";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { ToggleField, TextField } from "./PrefFields";
 import { AlertCircleIconSvg } from "../../../utils/icons";
 

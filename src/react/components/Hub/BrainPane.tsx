@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { getString } from "../../utils/locale";
-import { Badge } from "../ui/Badge";
+import { Badge } from "@/components/ui/Badge";
 import {
   NAV_ITEMS,
   bridge,
@@ -15,12 +15,13 @@ import { BrainConceptsTab } from "../Brain/tabs/BrainConceptsTab";
 import { BrainInsightsTab } from "../Brain/tabs/BrainInsightsTab";
 import { BrainLensTab } from "../Brain/tabs/BrainLensTab";
 import { BrainGapsTab } from "../Brain/tabs/BrainGapsTab";
-import { TabBar } from "../ui/tabs";
-import ErrorBoundary from "../ui/ErrorBoundary";
-import ErrorBanner from "../ui/ErrorBanner";
+import { BrainAnatomyTab } from "../Brain/tabs/BrainAnatomyTab";
+import { TabBar } from "@/components/ui/tabs";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import ErrorBanner from "@/components/ui/ErrorBanner";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 import { useHubResource } from "../../hooks/useHubResource";
-import { Spinner } from "../ui/Spinner";
+import { Spinner } from "@/components/ui/Spinner";
 
 /** Hub-specific Brain container: horizontal sub-tabs (Hub style) instead of sidebar navigation.
  *
@@ -33,10 +34,15 @@ export function BrainPane({
 }): React.ReactElement {
   const [view, setView] = useState<ViewType>("overview");
   // useHubResource: stats fetch via bridge transport (brain.getStats is on Chat bridge).
-  const { data: stats, loading, error: statsError, refresh: refreshStats } = useHubResource<BrainStats>(
-    "brain.getStats",
-    { isActive, transport: 'bridge' },
-  );
+  const {
+    data: stats,
+    loading,
+    error: statsError,
+    refresh: refreshStats,
+  } = useHubResource<BrainStats>("brain.getStats", {
+    isActive,
+    transport: "bridge",
+  });
   // keep-alive：子 tab lazy mount + display 切换，保留 concepts/insights/lens 内部 state。
   // mounted Set + effect 由 useKeepAlive hook 统一提供。
   const { mounted } = useKeepAlive<ViewType>(view);
@@ -96,9 +102,7 @@ export function BrainPane({
           )}
         </div>
 
-        {statsError && (
-          <ErrorBanner message={statsError} />
-        )}
+        {statsError && <ErrorBanner message={statsError} />}
 
         <div className="hub-brain-content">
           {/* loading 覆盖层：首次加载（无数据）时全屏 spinner；后续 keep-alive
@@ -106,7 +110,13 @@ export function BrainPane({
               避免 loading 翻回 true 时卸载 concepts/insights/lens/gaps 的 keep-alive
               slot、丢失用户搜索/分页等内部 state。 */}
           {loading && (
-            <div className={mounted.size > 0 ? "hub-brain-loading-overlay" : "hub-brain-loading"}>
+            <div
+              className={
+                mounted.size > 0
+                  ? "hub-brain-loading-overlay"
+                  : "hub-brain-loading"
+              }
+            >
               <Spinner size={16} />
               <span>{getString("common-loading")}</span>
             </div>
@@ -153,6 +163,13 @@ export function BrainPane({
               className={`hub-brain-slot${view === "gaps" ? "" : " hidden"}`}
             >
               <BrainGapsTab isActive={view === "gaps"} />
+            </div>
+          )}
+          {mounted.has("anatomy") && (
+            <div
+              className={`hub-brain-slot${view === "anatomy" ? "" : " hidden"}`}
+            >
+              <BrainAnatomyTab isActive={view === "anatomy"} />
             </div>
           )}
         </div>

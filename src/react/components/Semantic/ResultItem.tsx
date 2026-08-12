@@ -13,7 +13,7 @@ import { highlightText } from "../../utils/highlight";
 import { escapeHtml } from "../../../utils/escapeHtml";
 import { SearchResult } from "./types";
 import { FileTextIconSvg } from "../../utils/icons";
-import { Badge } from "../ui/Badge";
+import { Badge } from "@/components/ui/Badge";
 
 interface ResultItemProps {
   result: SearchResult;
@@ -54,7 +54,10 @@ export function ResultItem({
       }}
     >
       {/* 论文图标缩略图（对齐 mockup 的 result-thumb） */}
-      <span className="semantic-result-thumb w-[var(--space-8)] h-[var(--space-8)] rounded-[var(--radius-sm)] bg-[var(--hub-bg-hover)] text-[color:var(--fill-tertiary)] grid place-items-center flex-shrink-0 [&_svg]:w-[var(--icon-base)] [&_svg]:h-[var(--icon-base)]" aria-hidden="true">
+      <span
+        className="semantic-result-thumb w-[var(--space-8)] h-[var(--space-8)] rounded-[var(--radius-sm)] bg-[var(--hub-bg-hover)] text-[color:var(--fill-tertiary)] grid place-items-center flex-shrink-0 [&_svg]:w-[var(--icon-base)] [&_svg]:h-[var(--icon-base)]"
+        aria-hidden="true"
+      >
         <FileTextIconSvg />
       </span>
       <div className="semantic-result-content flex-1 min-w-0 flex flex-col gap-[var(--space-1)]">

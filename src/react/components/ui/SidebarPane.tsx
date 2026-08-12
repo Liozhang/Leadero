@@ -17,7 +17,8 @@
  * @module react/components/ui/SidebarPane
  */
 
-import React from 'react';
+import React from "react";
+import { cn } from "@/lib/utils";
 
 interface SidebarPaneProps {
   /** Header title. */
@@ -37,10 +38,10 @@ export function SidebarPane({
   subtitle,
   actions,
   children,
-  className = '',
+  className = "",
 }: SidebarPaneProps): React.ReactElement {
   return (
-    <aside className={`hub-sidebar leadero-sidebar-pane${className ? ' ' + className : ''}`}>
+    <aside className={cn("hub-sidebar leadero-sidebar-pane", className)}>
       <div className="sb-head">
         <div className="sb-head-title">
           <h3>{title}</h3>
@@ -48,9 +49,7 @@ export function SidebarPane({
         </div>
         {actions}
       </div>
-      <div className="sb-list">
-        {children}
-      </div>
+      <div className="sb-list">{children}</div>
     </aside>
   );
 }

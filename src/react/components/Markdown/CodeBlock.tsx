@@ -3,13 +3,13 @@
  * Features: language label, copy button, collapsible for long blocks.
  */
 
-import React, { useState, useMemo, useCallback } from 'react';
-import { CopyIcon, CheckIcon, ChevronDownIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { getString } from '../../utils/locale';
-import { getStore } from '../../store';
-import { addToastAtom } from '../../atoms/chat';
-import Button from '../ui/button';
+import React, { useState, useMemo, useCallback } from "react";
+import { CopyIcon, CheckIcon, ChevronDownIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { getString } from "../../utils/locale";
+import { getStore } from "../../store";
+import { addToastAtom } from "../../atoms/chat";
+import Button from "@/components/ui/button";
 
 interface CodeBlockProps {
   children: string;
@@ -19,31 +19,41 @@ interface CodeBlockProps {
 
 const COLLAPSE_THRESHOLD = 20;
 
-export const CodeBlock: React.FC<CodeBlockProps> = ({ children, className, language }) => {
+export const CodeBlock: React.FC<CodeBlockProps> = ({
+  children,
+  className,
+  language,
+}) => {
   const [copied, setCopied] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
   const lang = useMemo(() => {
-    if (!className) return language || '';
+    if (!className) return language || "";
     const match = className.match(/language-(\w+)/);
-    return match ? match[1] : language || '';
+    return match ? match[1] : language || "";
   }, [className, language]);
 
-  const lines = useMemo(() => children.split('\n'), [children]);
+  const lines = useMemo(() => children.split("\n"), [children]);
   const isLong = lines.length > COLLAPSE_THRESHOLD;
 
   const visibleCode = useMemo(() => {
     if (!isLong || !collapsed) return children;
-    return lines.slice(0, COLLAPSE_THRESHOLD).join('\n');
+    return lines.slice(0, COLLAPSE_THRESHOLD).join("\n");
   }, [children, lines, isLong, collapsed]);
 
   const handleCopy = useCallback(() => {
-    navigator.clipboard.writeText(children).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }).catch(() => {
-      getStore().set(addToastAtom, { message: getString('copy-failed'), severity: 'error' });
-    });
+    navigator.clipboard
+      .writeText(children)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => {
+        getStore().set(addToastAtom, {
+          message: getString("copy-failed"),
+          severity: "error",
+        });
+      });
   }, [children]);
 
   return (
@@ -65,9 +75,11 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ children, className, langu
               >
                 <ChevronDownIcon
                   size={ICON.xs}
-                  className={`chevron-toggle${collapsed ? '' : ' expanded'}`}
+                  className={`chevron-toggle${collapsed ? "" : " expanded"}`}
                 />
-                {collapsed ? getString('codeblock-show-all', { count: lines.length }) : getString('codeblock-collapse')}
+                {collapsed
+                  ? getString("codeblock-show-all", { count: lines.length })
+                  : getString("codeblock-collapse")}
               </Button>
             )}
             <Button
@@ -76,8 +88,12 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ children, className, langu
               className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--fill-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--fill-primary)]"
               onClick={handleCopy}
             >
-              {copied ? <CheckIcon size={ICON.xs} /> : <CopyIcon size={ICON.xs} />}
-              {copied ? getString('common-copied') : getString('btn-copy')}
+              {copied ? (
+                <CheckIcon size={ICON.xs} />
+              ) : (
+                <CopyIcon size={ICON.xs} />
+              )}
+              {copied ? getString("common-copied") : getString("btn-copy")}
             </Button>
           </div>
         </div>

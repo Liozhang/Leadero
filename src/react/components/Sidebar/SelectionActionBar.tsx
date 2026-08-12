@@ -21,7 +21,7 @@ import {
   CloseIcon,
 } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
-import Button from "../ui/button";
+import Button from "@/components/ui/button";
 
 export interface SelectionActionBarProps {
   /** 发送消息的回调（复用 ChatPane 的 sm.handleSend）。选区文字作为引用

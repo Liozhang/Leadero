@@ -37,8 +37,8 @@ import { useInputSend } from "./useInputSend";
 import { useInputKeyboard } from "./useInputKeyboard";
 import { ChatInputToolbar } from "./ChatInputToolbar";
 import { Toolbar } from "./Toolbar";
-import Button from "../ui/button";
-import { Textarea } from "../ui/textarea";
+import Button from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import type { SendOptions } from "../../../types/chat";
 
 export interface ChatInputProps {
@@ -112,7 +112,7 @@ export function ChatInput({
       }
     };
     fetchUndo();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, isExecuting]);
 
   // Clear all attachments on session switch
@@ -132,7 +132,7 @@ export function ChatInput({
       attachments.zoteroSelBufferRef.current = [];
       prevSessionRef.current = sessionId;
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
 
   // Auto-resize on text change
@@ -335,7 +335,12 @@ export function ChatInput({
               <SparklesIcon size={ICON.sm} />
             </span>
             <span className="prompt-chip-name">{activeTemplate.name}</span>
-            <Button variant="ghost" size="icon" className="attachment-remove" onClick={() => setSelectedPromptId(undefined)}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="attachment-remove"
+              onClick={() => setSelectedPromptId(undefined)}
+            >
               <CloseIcon size={ICON.xs} />
             </Button>
           </div>
@@ -425,7 +430,18 @@ export function ChatInput({
       </div>
       {/* First-use slash hint — shows once, auto-dismisses */}
       {showSlashHint && (
-        <div className="cmd-slash-hint" onClick={dismissSlashHint} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}>
+        <div
+          className="cmd-slash-hint"
+          onClick={dismissSlashHint}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              e.currentTarget.click();
+            }
+          }}
+        >
           <span className="cmd-slash-hint-text">
             {getString("cmd-slash-hint")}
           </span>

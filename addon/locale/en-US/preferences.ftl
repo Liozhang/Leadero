@@ -293,6 +293,7 @@ pref-translate-maxchars = Max Characters
 pref-translate-section-enabled = Show translation panel in reader sidebar
 pref-translate-auto = Auto-translate selected text
 pref-translate-engine-type = Translation Engine
+pref-research-citation-style = Citation Style
 pref-translate-engine-ai = AI Model
 pref-translate-engine-google = Google Translate
 pref-translate-engine-bing = Bing Translator

@@ -15,10 +15,10 @@ import { bridgeRequest } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import { PlusIconSvg, CheckIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
-import { Select } from "../ui/select";
-import Button from "../ui/button";
-import { Input } from "../ui/input";
-import { useToast } from "../ui/Toast";
+import { Select } from "@/components/ui/select";
+import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/Toast";
 import { toErrorMessage } from "../../utils/error";
 
 interface TaskContextItem {
@@ -32,10 +32,10 @@ interface TaskContextItem {
 }
 
 const SCALE_LABELS: Record<string, string> = {
-  ephemeral: '⚡',
-  short: '◯',
-  reusable: '⟳',
-  long: '◆',
+  ephemeral: "⚡",
+  short: "◯",
+  reusable: "⟳",
+  long: "◆",
 };
 
 export function TaskContextPanel(): React.ReactElement {
@@ -50,7 +50,10 @@ export function TaskContextPanel(): React.ReactElement {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const list = await bridgeRequest<TaskContextItem[]>("taskContext.list", "active");
+      const list = await bridgeRequest<TaskContextItem[]>(
+        "taskContext.list",
+        "active",
+      );
       setContexts(list || []);
     } catch (e: unknown) {
       setContexts([]);
@@ -60,7 +63,9 @@ export function TaskContextPanel(): React.ReactElement {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const handleCreate = async () => {
     const label = newLabel.trim();
@@ -81,7 +86,10 @@ export function TaskContextPanel(): React.ReactElement {
 
   const handleClose = async (id: string) => {
     try {
-      await bridgeRequest("taskContext.updateStatus", { contextId: id, status: "closed" });
+      await bridgeRequest("taskContext.updateStatus", {
+        contextId: id,
+        status: "closed",
+      });
       await load();
     } catch (e: unknown) {
       toast.error(toErrorMessage(e, "Operation failed"));
@@ -91,7 +99,9 @@ export function TaskContextPanel(): React.ReactElement {
   return (
     <div className="hub-taskcontext">
       <div className="hub-taskcontext-header">
-        <h3 className="hub-taskcontext-title">{getString("taskcontext-title")}</h3>
+        <h3 className="hub-taskcontext-title">
+          {getString("taskcontext-title")}
+        </h3>
         <Button
           variant="ghost"
           size="icon"
@@ -112,7 +122,9 @@ export function TaskContextPanel(): React.ReactElement {
             placeholder={getString("taskcontext-label-placeholder")}
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") void handleCreate(); }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void handleCreate();
+            }}
             autoFocus
           />
           <Select
@@ -121,10 +133,22 @@ export function TaskContextPanel(): React.ReactElement {
             onChange={setNewScale}
             ariaLabel={getString("taskcontext-scale")}
             options={[
-              { value: "ephemeral", label: `⚡ ${getString("taskcontext-scale-ephemeral")}` },
-              { value: "short", label: `◯ ${getString("taskcontext-scale-short")}` },
-              { value: "reusable", label: `⟳ ${getString("taskcontext-scale-reusable")}` },
-              { value: "long", label: `◆ ${getString("taskcontext-scale-long")}` },
+              {
+                value: "ephemeral",
+                label: `⚡ ${getString("taskcontext-scale-ephemeral")}`,
+              },
+              {
+                value: "short",
+                label: `◯ ${getString("taskcontext-scale-short")}`,
+              },
+              {
+                value: "reusable",
+                label: `⟳ ${getString("taskcontext-scale-reusable")}`,
+              },
+              {
+                value: "long",
+                label: `◆ ${getString("taskcontext-scale-long")}`,
+              },
             ]}
           />
           <Button
@@ -140,9 +164,13 @@ export function TaskContextPanel(): React.ReactElement {
       )}
 
       {loading ? (
-        <div className="hub-taskcontext-loading">{getString("common-loading")}</div>
+        <div className="hub-taskcontext-loading">
+          {getString("common-loading")}
+        </div>
       ) : contexts.length === 0 ? (
-        <div className="hub-taskcontext-empty">{getString("taskcontext-empty")}</div>
+        <div className="hub-taskcontext-empty">
+          {getString("taskcontext-empty")}
+        </div>
       ) : (
         <ul className="hub-taskcontext-list">
           {contexts.map((ctx) => (

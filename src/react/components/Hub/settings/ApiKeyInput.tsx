@@ -15,9 +15,9 @@
  */
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
-import { Input } from "../../ui/input";
+import { Input } from "@/components/ui/input";
 import type { ApiKeyField } from "../../../../utils/apiKeySchema";
-import Button from "../../ui/button";
+import Button from "@/components/ui/button";
 import {
   CopyIconSvg,
   CheckIconSvg,

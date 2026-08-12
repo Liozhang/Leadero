@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
-import Button from "../../ui/button";
-import { Select } from "../../ui/select";
+import Button from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
 import { LightbulbIcon } from "../../../utils/icons";
 import {
@@ -11,9 +11,9 @@ import {
   LEVEL_NAMES,
 } from "../shared";
 import { useTypeName } from "../hooks/useTypeName";
-import EmptyState from "../../ui/EmptyState";
-import ErrorBanner from "../../ui/ErrorBanner";
-import { Spinner } from "../../ui/Spinner";
+import EmptyState from "@/components/ui/EmptyState";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import { Spinner } from "@/components/ui/Spinner";
 
 const DIGEST_PAGE_SIZE = 50;
 

@@ -8,17 +8,17 @@
  */
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
-import ErrorBoundary from "../../ui/ErrorBoundary";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 // PrefFields 不再直接用——prompts.customDir 改为只读 input + Browse 按钮，避免脱节 reload
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
-import { useToast } from "../../ui/Toast";
-import { Badge } from "../../ui/Badge";
-import { Input } from "../../ui/input";
-import { Spinner } from "../../ui/Spinner";
+import { useToast } from "@/components/ui/Toast";
+import { Badge } from "@/components/ui/Badge";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/Spinner";
 import { FolderIconSvg, RefreshIconSvg } from "../../../utils/icons";
-import Button from "../../ui/button";
+import Button from "@/components/ui/button";
 
 interface PromptTemplate {
   id: string;

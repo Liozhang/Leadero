@@ -9,37 +9,37 @@
  * @module react/components/JournalSearch/JournalSearchDashboard
  */
 
-import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { getString } from '../../utils/locale';
-import { NewspaperIcon } from '../../utils/icons';
-import { semanticRequest } from '../../utils/semanticBridge';
-import { handleUiError } from '../../utils/errorHandler';
-import Button from '../ui/button';
-import { Input } from '../ui/input';
-import EmptyState from '../ui/EmptyState';
-import ErrorBanner from '../ui/ErrorBanner';
-import { Select } from '../ui/select';
-import { TabBar } from '../ui/tabs';
-import JournalMetricCard from './JournalMetricCard';
-import JournalListItemView from './JournalListItem';
+import React, { useState, useRef, useCallback, useEffect } from "react";
+import { getString } from "../../utils/locale";
+import { NewspaperIcon } from "../../utils/icons";
+import { semanticRequest } from "../../utils/semanticBridge";
+import { handleUiError } from "../../utils/errorHandler";
+import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import EmptyState from "@/components/ui/EmptyState";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import { Select } from "@/components/ui/select";
+import { TabBar } from "@/components/ui/tabs";
+import JournalMetricCard from "./JournalMetricCard";
+import JournalListItemView from "./JournalListItem";
 import {
   MODE_OPTIONS,
   DISCOVER_SORT_OPTIONS,
   LIBRARY_SORT_OPTIONS,
-} from './types';
+} from "./types";
 import type {
   JournalMetric,
   JournalListItem,
   JournalSearchMode,
   JournalSearchResult,
   JournalSortBy,
-} from '../../../types/journalSearch';
-import { Spinner } from "../ui/Spinner";
+} from "../../../types/journalSearch";
+import { Spinner } from "@/components/ui/Spinner";
 
 export function JournalSearchDashboard(): React.ReactElement {
-  const [mode, setMode] = useState<JournalSearchMode>('metric');
-  const [query, setQuery] = useState('');
-  const [sortBy, setSortBy] = useState<JournalSortBy>('relevance');
+  const [mode, setMode] = useState<JournalSearchMode>("metric");
+  const [query, setQuery] = useState("");
+  const [sortBy, setSortBy] = useState<JournalSortBy>("relevance");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [metric, setMetric] = useState<JournalMetric | null>(null);
@@ -51,15 +51,15 @@ export function JournalSearchDashboard(): React.ReactElement {
   // Race guard: increment per request; ignore stale responses.
   const requestId = useRef(0);
 
-  const isMetricMode = mode === 'metric';
-  const isDiscoverMode = mode === 'discover';
-  const isLibraryMode = mode === 'library';
+  const isMetricMode = mode === "metric";
+  const isDiscoverMode = mode === "discover";
+  const isLibraryMode = mode === "library";
 
   const placeholderKey = isMetricMode
-    ? 'journal-placeholder-metric'
+    ? "journal-placeholder-metric"
     : isDiscoverMode
-      ? 'journal-placeholder-discover'
-      : 'journal-placeholder-library';
+      ? "journal-placeholder-discover"
+      : "journal-placeholder-library";
 
   const inputDisabled = isLibraryMode;
 
@@ -74,16 +74,24 @@ export function JournalSearchDashboard(): React.ReactElement {
     setHasSearched(false);
 
     try {
-      const result = await semanticRequest<JournalSearchResult>('journal.search', {
-        mode,
-        query: isLibraryMode ? undefined : trimmed,
-        limit: isDiscoverMode ? 25 : isLibraryMode ? 50 : undefined,
-        sortBy: isDiscoverMode ? sortBy : isLibraryMode ? sortBy : undefined,
-      }, 60000);
+      const result = await semanticRequest<JournalSearchResult>(
+        "journal.search",
+        {
+          mode,
+          query: isLibraryMode ? undefined : trimmed,
+          limit: isDiscoverMode ? 25 : isLibraryMode ? 50 : undefined,
+          sortBy: isDiscoverMode ? sortBy : isLibraryMode ? sortBy : undefined,
+        },
+        60000,
+      );
       if (myId !== requestId.current) return;
 
       if (!result) {
-        setError(getString('journal-search-failed', { args: { error: 'no response' } }));
+        setError(
+          getString("journal-search-failed", {
+            args: { error: "no response" },
+          }),
+        );
         return;
       }
 
@@ -93,11 +101,14 @@ export function JournalSearchDashboard(): React.ReactElement {
       setHasSearched(true);
     } catch (e: unknown) {
       if (myId !== requestId.current) return;
-      setError(handleUiError(e, { silent: true }) || getString('journal-search-failed', { args: { error: '' } }));
+      setError(
+        handleUiError(e, { silent: true }) ||
+          getString("journal-search-failed", { args: { error: "" } }),
+      );
     } finally {
       if (myId === requestId.current) setIsLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, mode, sortBy, isLibraryMode]);
 
   /**
@@ -116,21 +127,32 @@ export function JournalSearchDashboard(): React.ReactElement {
     setHasSearched(false);
 
     try {
-      const result = await semanticRequest<JournalSearchResult>('journal.search', {
-        mode: 'metric',
-        query: trimmed,
-      }, 60000);
+      const result = await semanticRequest<JournalSearchResult>(
+        "journal.search",
+        {
+          mode: "metric",
+          query: trimmed,
+        },
+        60000,
+      );
       if (myId !== requestId.current) return;
 
       if (!result) {
-        setError(getString('journal-search-failed', { args: { error: 'no response' } }));
+        setError(
+          getString("journal-search-failed", {
+            args: { error: "no response" },
+          }),
+        );
         return;
       }
       setMetric(result.metric ?? null);
       setHasSearched(true);
     } catch (e: unknown) {
       if (myId !== requestId.current) return;
-      setError(handleUiError(e, { silent: true }) || getString('journal-search-failed', { args: { error: '' } }));
+      setError(
+        handleUiError(e, { silent: true }) ||
+          getString("journal-search-failed", { args: { error: "" } }),
+      );
     } finally {
       if (myId === requestId.current) setIsLoading(false);
     }
@@ -153,14 +175,15 @@ export function JournalSearchDashboard(): React.ReactElement {
     setList([]);
     setTotal(null);
     setHasSearched(false);
-    if (next === 'discover') setSortBy('relevance');
-    if (next === 'library') setSortBy('library');
+    if (next === "discover") setSortBy("relevance");
+    if (next === "library") setSortBy("library");
   };
 
-  const showSortSelect = (isDiscoverMode || isLibraryMode)
-    && list.length > 1
-    && hasSearched;
-  const sortOptions = isLibraryMode ? LIBRARY_SORT_OPTIONS : DISCOVER_SORT_OPTIONS;
+  const showSortSelect =
+    (isDiscoverMode || isLibraryMode) && list.length > 1 && hasSearched;
+  const sortOptions = isLibraryMode
+    ? LIBRARY_SORT_OPTIONS
+    : DISCOVER_SORT_OPTIONS;
 
   return (
     <div className="journal-search-dashboard">
@@ -168,23 +191,27 @@ export function JournalSearchDashboard(): React.ReactElement {
       <TabBar
         variant="pill"
         activeId={mode}
-        onChange={id => onModeChange(id as any)}
-        tabs={MODE_OPTIONS.map(opt => ({ id: opt.id, label: getString(opt.labelKey) }))}
-        ariaLabel={getString('hub-search-mode-journal')}
+        onChange={(id) => onModeChange(id as any)}
+        tabs={MODE_OPTIONS.map((opt) => ({
+          id: opt.id,
+          label: getString(opt.labelKey),
+        }))}
+        ariaLabel={getString("hub-search-mode-journal")}
         className="semantic-mode-segmented journal-mode-segmented"
       />
 
       {/* Input row */}
       <div className="semantic-search-row journal-search-row">
         <Input
-          className={`leadero-form-input semantic-search-input${inputDisabled ? ' is-anchor-mode' : ''}`}
+          className={`leadero-form-input semantic-search-input${inputDisabled ? " is-anchor-mode" : ""}`}
           type="text"
           placeholder={getString(placeholderKey)}
-          value={inputDisabled ? '' : query}
+          value={inputDisabled ? "" : query}
           disabled={inputDisabled}
-          onChange={e => setQuery(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === 'Enter' && !isLoading && !inputDisabled) void onSearch();
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !isLoading && !inputDisabled)
+              void onSearch();
           }}
         />
         <Button
@@ -193,16 +220,28 @@ export function JournalSearchDashboard(): React.ReactElement {
           disabled={isLoading || (!isLibraryMode && !query.trim())}
           onClick={() => void onSearch()}
         >
-          {isLoading ? getString('common-searching') : getString('common-search')}
+          {isLoading
+            ? getString("common-searching")
+            : getString("common-search")}
         </Button>
       </div>
 
-      {error && <ErrorBanner message={error} onDismiss={() => setError(null)} onRetry={onSearch} />}
+      {error && (
+        <ErrorBanner
+          message={error}
+          onDismiss={() => setError(null)}
+          onRetry={onSearch}
+        />
+      )}
 
       {/* Results header */}
       {hasSearched && !isMetricMode && list.length > 0 && (
         <div className="semantic-results-header journal-results-header">
-          <span>{getString('journal-results-count', { args: { count: total ?? list.length } })}</span>
+          <span>
+            {getString("journal-results-count", {
+              args: { count: total ?? list.length },
+            })}
+          </span>
           {showSortSelect && (
             <Select
               className="leadero-form-select semantic-sort-select"
@@ -212,7 +251,7 @@ export function JournalSearchDashboard(): React.ReactElement {
                 // Re-query with new sort (cheap; local enrichment only).
                 void onSearch();
               }}
-              ariaLabel={getString('journal-sort-label')}
+              ariaLabel={getString("journal-sort-label")}
               options={sortOptions.map((o) => ({
                 value: o.value,
                 label: getString(o.labelKey),
@@ -229,13 +268,23 @@ export function JournalSearchDashboard(): React.ReactElement {
         metric ? (
           <JournalMetricCard metric={metric} />
         ) : hasSearched ? (
-          <EmptyState icon={<NewspaperIcon size={24} />} desc={getString('journal-not-found')} />
+          <EmptyState
+            icon={<NewspaperIcon size={24} />}
+            desc={getString("journal-not-found")}
+          />
         ) : (
-          <EmptyState icon={<NewspaperIcon size={24} />} desc={getString('journal-empty-hint')} />
+          <EmptyState
+            icon={<NewspaperIcon size={24} />}
+            desc={getString("journal-empty-hint")}
+          />
         )
       ) : list.length === 0 ? (
         <EmptyState
-          desc={hasSearched ? getString('journal-no-data') : getString('journal-empty-hint')}
+          desc={
+            hasSearched
+              ? getString("journal-no-data")
+              : getString("journal-empty-hint")
+          }
         />
       ) : (
         <div className="journal-list">
@@ -243,13 +292,13 @@ export function JournalSearchDashboard(): React.ReactElement {
             <JournalListItemView
               key={`${item.name}-${idx}`}
               item={item}
-              countKind={isDiscoverMode ? 'works' : 'library'}
+              countKind={isDiscoverMode ? "works" : "library"}
               onClick={(name, issn) => {
                 // Drill into a full metric card: switch mode, seed the query
                 // box (so the user sees what was looked up), then fire the
                 // lookup immediately — no second manual click needed.
                 const target = issn || name;
-                setMode('metric');
+                setMode("metric");
                 setQuery(target);
                 void runMetricLookup(target);
               }}

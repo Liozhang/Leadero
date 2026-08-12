@@ -2,13 +2,13 @@
  * RunErrorDisplay — Collapsible error card with retry button.
  */
 
-import React from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
-import { errorExpandedAtom } from '../../atoms/messageUIState';
-import { AlertIcon, ChevronDownIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { getString, friendlyErrorMessage } from '../../utils/locale';
-import Button from '../ui/button';
+import React from "react";
+import { useAtomValue, useSetAtom } from "jotai";
+import { errorExpandedAtom } from "../../atoms/messageUIState";
+import { AlertIcon, ChevronDownIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { getString, friendlyErrorMessage } from "../../utils/locale";
+import Button from "@/components/ui/button";
 
 interface RunErrorDisplayProps {
   messageId: string;
@@ -42,23 +42,25 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
         <span className="run-error-icon flex items-center text-[color:var(--accent-red)] flex-shrink-0">
           <AlertIcon size={ICON.base} />
         </span>
-        <span className="font-color-red">{getString('chat-msg-role-error')}</span>
-        <span className={`run-error-chevron${isExpanded ? ' expanded' : ''} ml-auto flex items-center text-[color:var(--fill-tertiary)]`}>
+        <span className="font-color-red">
+          {getString("chat-msg-role-error")}
+        </span>
+        <span
+          className={`run-error-chevron${isExpanded ? " expanded" : ""} ml-auto flex items-center text-[color:var(--fill-tertiary)]`}
+        >
           <ChevronDownIcon size={ICON.sm} />
         </span>
       </Button>
 
       {isExpanded && (
         <div className="run-error-content px-[var(--space-3)] py-[var(--space-2)] border-t border-t-[var(--fill-senary)]">
-          <p className="run-error-message m-0 text-[length:var(--text-xs)] leading-[var(--leading-normal)] text-[color:var(--fill-secondary)] break-words">{friendlyErrorMessage(message)}</p>
+          <p className="run-error-message m-0 text-[length:var(--text-xs)] leading-[var(--leading-normal)] text-[color:var(--fill-secondary)] break-words">
+            {friendlyErrorMessage(message)}
+          </p>
           {isLastRun && onRetry && (
             <div className="run-error-actions mt-[var(--space-2)] flex justify-end">
-              <Button
-                variant="secondary"
-                size="default"
-                onClick={onRetry}
-              >
-                {getString('btn-retry')}
+              <Button variant="secondary" size="default" onClick={onRetry}>
+                {getString("btn-retry")}
               </Button>
             </div>
           )}

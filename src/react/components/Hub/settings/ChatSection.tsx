@@ -4,14 +4,14 @@
  */
 import React, { useCallback } from "react";
 import { getString } from "../../../utils/locale";
-import ErrorBoundary from "../../ui/ErrorBoundary";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { ToggleField } from "./PrefFields";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
-import { useConfirm } from "../../ui/ConfirmDialog";
-import { useToast } from "../../ui/Toast";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { useToast } from "@/components/ui/Toast";
 import { TrashIconSvg, DownloadIconSvg } from "../../../utils/icons";
-import Button from "../../ui/button";
+import Button from "@/components/ui/button";
 
 export function ChatSection(): React.ReactElement {
   const confirm = useConfirm();
@@ -73,19 +73,11 @@ export function ChatSection(): React.ReactElement {
           </div>
           <div className="hub-settings-card-body">
             <div className="hub-settings-actions">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleExport}
-              >
+              <Button variant="outline" size="sm" onClick={handleExport}>
                 <DownloadIconSvg size={14} />
                 {getString("pref-chat-export-history")}
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleClear}
-              >
+              <Button variant="outline" size="sm" onClick={handleClear}>
                 <TrashIconSvg size={14} />
                 {getString("pref-chat-clear-history")}
               </Button>

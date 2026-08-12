@@ -13,10 +13,13 @@
  * 不依赖 @testing-library/react 渲染组件。
  */
 
-import { getString } from '../../utils/locale';
-import type { SubAgentTaskState, TaskStatus } from '../../../core/agent/TaskState';
-import { isTerminalStatus } from '../../../core/agent/TaskState';
-import ConfirmButton from '../ui/ConfirmButton';
+import { getString } from "../../utils/locale";
+import type {
+  SubAgentTaskState,
+  TaskStatus,
+} from "../../../core/agent/TaskState";
+import { isTerminalStatus } from "../../../core/agent/TaskState";
+import ConfirmButton from "@/components/ui/ConfirmButton";
 
 export interface TaskCardProps {
   task: SubAgentTaskState;
@@ -32,26 +35,34 @@ export interface TaskCardProps {
 export const DESCRIPTION_MAX_CHARS = 50;
 
 /** 截断长文本，超出 max 时尾部加 "..." */
-export function truncateDescription(text: string, max: number = DESCRIPTION_MAX_CHARS): string {
+export function truncateDescription(
+  text: string,
+  max: number = DESCRIPTION_MAX_CHARS,
+): string {
   if (text.length <= max) return text;
-  return text.slice(0, max) + '...';
+  return text.slice(0, max) + "...";
 }
 
 /** status → i18n key 映射（与 addon.ftl 中 multi-agent-task-status-* 对应） */
 export function getStatusI18nKey(status: TaskStatus): string {
   const map: Record<TaskStatus, string> = {
-    pending: 'multi-agent-task-status-pending',
-    running: 'multi-agent-task-status-running',
-    completed: 'status-completed',
-    failed: 'multi-agent-task-status-failed',
-    cancelled: 'status-cancelled',
+    pending: "multi-agent-task-status-pending",
+    running: "multi-agent-task-status-running",
+    completed: "status-completed",
+    failed: "multi-agent-task-status-failed",
+    cancelled: "status-cancelled",
   };
   return map[status];
 }
 
-export function TaskCard({ task, onCancelTask, onMarkNotified, evicting }: TaskCardProps) {
-  const isRunning = task.status === 'running';
-  const isPending = task.status === 'pending';
+export function TaskCard({
+  task,
+  onCancelTask,
+  onMarkNotified,
+  evicting,
+}: TaskCardProps) {
+  const isRunning = task.status === "running";
+  const isPending = task.status === "pending";
   const terminal = isTerminalStatus(task.status);
   const unread = terminal && task.notified === false;
   const cancellable = isRunning || isPending;
@@ -70,14 +81,16 @@ export function TaskCard({ task, onCancelTask, onMarkNotified, evicting }: TaskC
 
   return (
     <div
-      className={`task-card${evicting ? ' task-card--evict' : ''}${unread ? ' task-card--unread' : ''}`}
+      className={`task-card${evicting ? " task-card--evict" : ""}${unread ? " task-card--unread" : ""}`}
       role="listitem"
       data-task-id={task.id}
       data-status={task.status}
       onMouseEnter={handleDismissUnread}
     >
       <div className="task-card-row">
-        {unread && <span className="task-card-unread-dot" aria-label="unread" />}
+        {unread && (
+          <span className="task-card-unread-dot" aria-label="unread" />
+        )}
 
         {isRunning && (
           <span className="task-card-spinner" aria-label="loading" />
@@ -97,13 +110,13 @@ export function TaskCard({ task, onCancelTask, onMarkNotified, evicting }: TaskC
               variant="ghost"
               size="compact"
               className="task-card-cancel-btn"
-              title={getString('multi-agent-task-cancel')}
-              confirmMessage={getString('multi-agent-task-cancel-confirm')}
-              confirmLabel={getString('multi-agent-task-cancel-yes')}
-              cancelLabel={getString('multi-agent-task-cancel-no')}
+              title={getString("multi-agent-task-cancel")}
+              confirmMessage={getString("multi-agent-task-cancel-confirm")}
+              confirmLabel={getString("multi-agent-task-cancel-yes")}
+              cancelLabel={getString("multi-agent-task-cancel-no")}
               onConfirm={() => onCancelTask?.(task.id)}
             >
-              {'×'}
+              {"×"}
             </ConfirmButton>
           </span>
         )}
@@ -114,28 +127,36 @@ export function TaskCard({ task, onCancelTask, onMarkNotified, evicting }: TaskC
 
         {isPending && (
           <span className="task-card-counter">
-            {getString('multi-agent-task-queued')}
+            {getString("multi-agent-task-queued")}
           </span>
         )}
 
         {isRunning && task.progress && (
           <>
             <span className="task-card-counter">
-              {getString('multi-agent-task-progress-iteration', { current: task.progress.iteration })}
+              {getString("multi-agent-task-progress-iteration", {
+                current: task.progress.iteration,
+              })}
             </span>
             <span className="task-card-counter">
-              {getString('multi-agent-task-progress-tools', { count: task.progress.toolUseCount })}
+              {getString("multi-agent-task-progress-tools", {
+                count: task.progress.toolUseCount,
+              })}
             </span>
             <span className="task-card-counter">
-              {getString('multi-agent-task-progress-tokens', { count: task.progress.tokenCount })}
+              {getString("multi-agent-task-progress-tokens", {
+                count: task.progress.tokenCount,
+              })}
             </span>
           </>
         )}
       </div>
 
       {/* Error 独立第 3 行（块级 accent-red-bg），避免 meta 行信息过密 */}
-      {task.status === 'failed' && task.error && (
-        <div className="task-card-error" title={task.error}>{task.error}</div>
+      {task.status === "failed" && task.error && (
+        <div className="task-card-error" title={task.error}>
+          {task.error}
+        </div>
       )}
     </div>
   );

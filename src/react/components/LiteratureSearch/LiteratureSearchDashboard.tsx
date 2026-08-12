@@ -11,25 +11,25 @@ import { getString, friendlyErrorMessage } from "../../utils/locale";
 import { toErrorMessage } from "../../utils/error";
 import { Icon, SearchIcon } from "../../utils/icons";
 import { semanticRequest } from "../../utils/semanticBridge";
-import Button from "../ui/button";
-import { Input } from "../ui/input";
-import { Select } from "../ui/select";
-import { Checkbox } from "../ui/checkbox";
-import { NumberField } from "../ui/number-field";
-import ErrorBanner from "../ui/ErrorBanner";
-import EmptyState from "../ui/EmptyState";
-import { useConfirm } from "../ui/ConfirmDialog";
-import { Badge } from "../ui/Badge";
-import { Chip } from "../ui/Chip";
-import { useToast } from "../ui/Toast";
+import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { NumberField } from "@/components/ui/number-field";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import EmptyState from "@/components/ui/EmptyState";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { Badge } from "@/components/ui/Badge";
+import { Chip } from "@/components/ui/Chip";
+import { useToast } from "@/components/ui/Toast";
 import {
   ArticleResult,
   ImportResult,
   AVAILABLE_SOURCES,
   SORT_OPTIONS,
 } from "./types";
-import { Spinner } from "../ui/Spinner";
-import { ScrollArea } from "../ui/scroll-area";
+import { Spinner } from "@/components/ui/Spinner";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export function LiteratureSearchDashboard(): React.ReactElement {
   const confirm = useConfirm();

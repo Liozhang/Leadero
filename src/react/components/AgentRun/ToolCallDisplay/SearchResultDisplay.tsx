@@ -2,13 +2,13 @@
  * SearchResultDisplay — Renders academic search results as paper cards.
  */
 
-import React, { useState } from 'react';
-import { ChevronDownIcon } from '../../../utils/icons';
-import { ICON } from '../../../utils/iconSizes';
-import { getString } from '../../../utils/locale';
-import { truncate } from '../../../../utils/truncate';
-import { formatAuthors } from '../../../utils/formatAuthors';
-import Button from '../../ui/button';
+import React, { useState } from "react";
+import { ChevronDownIcon } from "../../../utils/icons";
+import { ICON } from "../../../utils/iconSizes";
+import { getString } from "../../../utils/locale";
+import { truncate } from "../../../../utils/truncate";
+import { formatAuthors } from "../../../utils/formatAuthors";
+import Button from "@/components/ui/button";
 
 interface SearchResultDisplayProps {
   results: any[];
@@ -16,7 +16,9 @@ interface SearchResultDisplayProps {
 
 const MAX_VISIBLE = 5;
 
-export const SearchResultDisplay: React.FC<SearchResultDisplayProps> = ({ results }) => {
+export const SearchResultDisplay: React.FC<SearchResultDisplayProps> = ({
+  results,
+}) => {
   const [expanded, setExpanded] = useState(false);
 
   if (!Array.isArray(results) || results.length === 0) return null;
@@ -27,7 +29,10 @@ export const SearchResultDisplay: React.FC<SearchResultDisplayProps> = ({ result
   return (
     <div className="tool-result-search">
       {visible.map((item, i) => (
-        <SearchResultItem key={item.doi || item.title || `result-${i}`} item={item} />
+        <SearchResultItem
+          key={item.doi || item.title || `result-${i}`}
+          item={item}
+        />
       ))}
       {hasMore && (
         <Button
@@ -38,11 +43,13 @@ export const SearchResultDisplay: React.FC<SearchResultDisplayProps> = ({ result
         >
           <ChevronDownIcon
             size={ICON.xs}
-            className={`chevron-toggle${expanded ? ' expanded' : ''}`}
+            className={`chevron-toggle${expanded ? " expanded" : ""}`}
           />
           {expanded
-            ? getString('btn-show-less')
-            : getString('btn-show-more-results', { count: results.length - MAX_VISIBLE })}
+            ? getString("btn-show-less")
+            : getString("btn-show-more-results", {
+                count: results.length - MAX_VISIBLE,
+              })}
         </Button>
       )}
     </div>
@@ -56,17 +63,17 @@ interface SearchResultItemProps {
 }
 
 const SearchResultItem: React.FC<SearchResultItemProps> = ({ item }) => {
-  const title = item.title || item.name || getString('common-untitled');
+  const title = item.title || item.name || getString("common-untitled");
   const authors = formatAuthors(item.authors || item.author);
-  const year = item.year || item.date?.substring(0, 4) || '';
-  const source = item.source || item.journal || item.venue || '';
-  const abstract = item.abstract || item.summary || '';
-  const doi = item.doi || item.url || '';
+  const year = item.year || item.date?.substring(0, 4) || "";
+  const source = item.source || item.journal || item.venue || "";
+  const abstract = item.abstract || item.summary || "";
+  const doi = item.doi || item.url || "";
   // AI-generated relevance explanation (only present for AI-scored results,
   // e.g. search-online-papers). Helps users decide "should I read this?".
-  const relevanceReason = item.relevanceReason || '';
+  const relevanceReason = item.relevanceReason || "";
 
-  const meta = [authors, year, source].filter(Boolean).join(' · ');
+  const meta = [authors, year, source].filter(Boolean).join(" · ");
 
   return (
     <div className="tool-result-search-item">
@@ -80,9 +87,7 @@ const SearchResultItem: React.FC<SearchResultItemProps> = ({ item }) => {
           {truncate(abstract, 150)}
         </div>
       )}
-      {doi && (
-        <div className="tool-result-search-doi">{doi}</div>
-      )}
+      {doi && <div className="tool-result-search-doi">{doi}</div>}
     </div>
   );
 };

@@ -24,6 +24,10 @@ pref("agent.subAgentMaxConcurrent", 3);
 // providers that don't tolerate concurrent requests well.
 pref("research.investigationParallel", true);
 
+// Default CSL citation style for research reports (e.g. "apa", "gb7714-2015-numeric").
+// Per-document override lives on ResearchReport.citationStyle; this is the fallback.
+pref("research.citationStyle", "apa");
+
 // Context management
 pref("ai.model.maxContext", 128000);
 

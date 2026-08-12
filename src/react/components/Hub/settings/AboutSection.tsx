@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
-import ErrorBoundary from "../../ui/ErrorBoundary";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { hubRequest } from "../../../utils/hubBridge";
 
 export function AboutSection(): React.ReactElement {

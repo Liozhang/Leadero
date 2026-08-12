@@ -6,15 +6,21 @@
  * Extracted from MarkdownRenderer.tsx.
  */
 
-import React, { useRef, useState, useEffect } from 'react';
-import { ChevronDownIcon } from '../../../utils/icons';
-import { ICON } from '../../../utils/iconSizes';
-import { getString } from '../../../utils/locale';
-import Button from '../../ui/button';
+import React, { useRef, useState, useEffect } from "react";
+import { ChevronDownIcon } from "../../../utils/icons";
+import { ICON } from "../../../utils/iconSizes";
+import { getString } from "../../../utils/locale";
+import Button from "@/components/ui/button";
 
 const COLLAPSE_HEIGHT = 400;
 
-export function CollapsibleBlock({ children, streaming }: { children: React.ReactNode; streaming?: boolean }) {
+export function CollapsibleBlock({
+  children,
+  streaming,
+}: {
+  children: React.ReactNode;
+  streaming?: boolean;
+}) {
   const innerRef = useRef<HTMLDivElement>(null);
   const [needsCollapse, setNeedsCollapse] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -31,7 +37,9 @@ export function CollapsibleBlock({ children, streaming }: { children: React.Reac
   if (!needsCollapse) return <>{children}</>;
 
   return (
-    <div className={`leadero-collapsible-wrapper${expanded ? ' expanded' : ''}`}>
+    <div
+      className={`leadero-collapsible-wrapper${expanded ? " expanded" : ""}`}
+    >
       <div
         ref={innerRef}
         className="leadero-collapsible-content relative"
@@ -47,7 +55,7 @@ export function CollapsibleBlock({ children, streaming }: { children: React.Reac
           onClick={() => setExpanded(true)}
         >
           <ChevronDownIcon size={ICON.xs} />
-          {getString('markdown-expand-full')}
+          {getString("markdown-expand-full")}
         </Button>
       )}
     </div>

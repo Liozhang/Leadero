@@ -19,9 +19,9 @@ import { CompletedResearchView } from "../../Research/CompletedResearchView";
 import { EmptyResearchState } from "../../Research/EmptyResearchState";
 import { MethodSelector } from "./MethodSelector";
 import { getString } from "../../../utils/locale";
-import Banner from "../../ui/Banner";
-import Button from "../../ui/button";
-import { Spinner } from "../../ui/Spinner";
+import Banner from "@/components/ui/Banner";
+import Button from "@/components/ui/button";
+import { Spinner } from "@/components/ui/Spinner";
 
 export function ResearchPane({
   isActive = true,
@@ -65,9 +65,7 @@ export function ResearchPane({
   }, [seed, view, onConsumeSeed, handleNewResearch]);
 
   if (loading) {
-    return (
-      <Spinner size={16} className="mx-auto my-[var(--space-4)]" />
-    );
+    return <Spinner size={16} className="mx-auto my-[var(--space-4)]" />;
   }
 
   return (

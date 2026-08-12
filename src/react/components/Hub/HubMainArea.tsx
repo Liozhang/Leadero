@@ -9,7 +9,7 @@ import { HomePane } from "./HomePane";
 import { SettingsPane } from "./SettingsPane";
 import { AutomationPane } from "./AutomationPane";
 import { Workspace } from "./Workspace";
-import ErrorBoundary from "../ui/ErrorBoundary";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 
 export function HubMainArea({
@@ -52,7 +52,8 @@ export function HubMainArea({
               isActive={func === "graph"}
             />,
           )}
-        {mounted.has("search") && slot(func === "search", <SearchPane isActive={func === "search"} />)}
+        {mounted.has("search") &&
+          slot(func === "search", <SearchPane isActive={func === "search"} />)}
         {mounted.has("research") &&
           slot(
             func === "research",
@@ -79,11 +80,7 @@ export function HubMainArea({
           )}
         {mounted.has("brain") &&
           slot(func === "brain", <BrainPane isActive={func === "brain"} />)}
-        {mounted.has("workspace") &&
-          slot(
-            func === "workspace",
-            <Workspace />,
-          )}
+        {mounted.has("workspace") && slot(func === "workspace", <Workspace />)}
         {mounted.has("automation") &&
           slot(
             func === "automation",

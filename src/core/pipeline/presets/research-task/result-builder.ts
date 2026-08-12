@@ -24,6 +24,14 @@ import { getString } from "../../../../utils/locale";
 import { toErrorMessage } from "../../../../utils/error";
 import { escapeHtml } from "../../../../utils/escapeHtml";
 import { truncate } from "../../../../utils/truncate";
+import { getPref } from "../../../../utils/prefs";
+import {
+  resolveLayer2Fields,
+  buildBibliographyYamlBlock,
+  computeBoundaryHash,
+  buildBoundaryMarker,
+  enrichCitationMarkers,
+} from "../../../research/BibliographyEnrichment";
 
 export async function buildResult(
   state: any,
@@ -110,11 +118,14 @@ export async function buildResult(
   const evidenceEntries = getEvidenceEntries(state);
   const bibliography = evidenceEntries.map((e: any) => {
     if (e.parentItemId) {
+      // Layer 1 citation 链接 + Layer 2 开放格式元数据（author/year/title/doi/
+      // bibtex/csljson 等）。resolveLayer2Fields 全守卫，item 不可解析时返回 {}。
       return {
         itemId: e.parentItemId,
         citation: `[${e.title || 'Untitled'}](zotero://select?itemId=${e.parentItemId})`,
         type: e.type,
         excerpt: e.excerpt,
+        ...resolveLayer2Fields(e.parentItemId),
       };
     }
     if (e.type === 'webpage') {
@@ -192,6 +203,76 @@ export async function buildResult(
       crossSoulAssessment,
       verify.retractedCount,
     );
+  }
+
+  // ── Layer 2：自包含可移植报告补全 ──
+  // 三项追加，让一份 Markdown 报告脱离 Zotero 后仍完整可用（§10/§11/§9.5A）：
+  //   1) References：CSL 渲染的参考文献段（人可读，自然流向 Zotero note + DOCX）
+  //   2) Bibliography Data：YAML 书目附录（机器可读，供 Pandoc / BibTeX 工具消费）
+  //   3) verified-boundary 哈希标记：声明"标记之前均为 Leadero 生成并验证"
+  // 这些追加发生在 confidence 计算之后，不影响置信度；在 note 保存之前，故 note 与
+  // reportContent 共享同一份富内容。citationStyle 解析：文档级 > 全局 pref > "apa"。
+  const citationStyle = getPref('research.citationStyle') || 'apa';
+
+  // 0) 引用标记内嵌最小证据包（§8 跨设备韧性）：把 [[itemId:N]] 解析成
+  //    [[itemId:N|title=…|doi=…|url=…|verified=…]]，使他设备索引未同步时前端
+  //    仍能展示标题/DOI。在 note 保存之前执行，note 路径会剥离 |meta（自带 itemData）。
+  try {
+    effectiveContent = enrichCitationMarkers(effectiveContent);
+  } catch (e) {
+    Zotero.debug(`[Leadero] result-builder: citation marker enrichment failed (non-blocking): ${e}`);
+  }
+  // 一致性：按正文中首次出现顺序排列，使数值型样式（IEEE / GB/T 7714 numeric）的
+  // References 编号与文内 [i]（前端 resolveCitations 同样按首次出现编号）对齐。
+  // 未在正文引用的证据条目排在末尾（保留不丢失）。
+  const citedInOrder: number[] = [];
+  const citedSeen = new Set<number>();
+  for (const m of (effectiveContent || '').matchAll(/\[\[itemId:(\d+)/g)) {
+    const id = Number(m[1]);
+    if (Number.isFinite(id) && !citedSeen.has(id)) {
+      citedSeen.add(id);
+      citedInOrder.push(id);
+    }
+  }
+  const bibItemIds = [
+    ...citedInOrder.filter((id) => bibliography.some((b: any) => b.itemId === id)),
+    ...bibliography
+      .map((b: any) => b.itemId)
+      .filter(
+        (id: any): id is number => typeof id === 'number' && !citedSeen.has(id),
+      ),
+  ];
+
+  // 1) References（CSL 渲染）
+  let referencesSection = '';
+  if (bibItemIds.length > 0) {
+    try {
+      const citeManager = (await import('../../../citation/CiteManager')).default;
+      const rendered = await citeManager.makeBibliography(bibItemIds, citationStyle);
+      if (rendered && rendered.trim()) {
+        // NOTE: auto-generated section headings use literals for now; add
+        // FluentMessageID keys (research-references-section / research-bibliography-data-section)
+        // to addon/locale/*/addon.ftl before shipping if localization is desired.
+        referencesSection = `\n\n## References\n\n${rendered.trim()}\n`;
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] result-builder: references rendering failed (non-blocking): ${e}`);
+    }
+  }
+  effectiveContent = (effectiveContent || '') + referencesSection;
+
+  // 2) Bibliography Data（YAML 附录）
+  const yamlBlock = buildBibliographyYamlBlock(bibliography);
+  if (yamlBlock) {
+    effectiveContent = effectiveContent + `\n\n## Bibliography Data\n\n` + yamlBlock;
+  }
+
+  // 3) 验证边界哈希标记（哈希覆盖标记之前的全部内容）
+  try {
+    const digest = await computeBoundaryHash(effectiveContent);
+    effectiveContent = effectiveContent + `\n\n${buildBoundaryMarker(digest)}\n`;
+  } catch (e) {
+    Zotero.debug(`[Leadero] result-builder: boundary marker failed (non-blocking): ${e}`);
   }
 
   // Save report note with structured header (Orchestrator.saveReportNote parity).
@@ -445,6 +526,7 @@ export async function buildResult(
         bibliography,
         summary: effectiveContent.slice(0, 500),
         confidence,
+        citationStyle,
         sections: (() => {
           const matches = effectiveContent.match(/^##\s+.+$/gm);
           return matches ? matches.map(s => s.replace(/^##\s*/, '').trim()) : [];

@@ -18,7 +18,10 @@ export interface BridgeState {
 }
 
 export interface BridgeNotify {
-  (channel: 'progress' | 'stream', event: any): void;
+  (
+    channel: 'progress' | 'stream' | 'navigateToPdfFailed',
+    event: any,
+  ): void;
 }
 
 export interface BridgeContext {

@@ -20,7 +20,7 @@
  *   - components.tsx                 — react-markdown component overrides + helpers
  */
 
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useMemo, useRef, useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -28,8 +28,9 @@ import rehypeKatex from 'rehype-katex';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize from 'rehype-sanitize';
 import { sanitizeSchema } from './sanitizeSchema';
-import { runningInIframe, sendToBackend } from '../../utils/bridge';
+import { runningInIframe, sendToBackend, bridgeRequest } from '../../utils/bridge';
 import { loadKatexStyles, hasMathContent } from '../../utils/loadKatexStyles';
+import { usePref } from '../../hooks/usePref';
 
 import { preprocessCitations } from './preprocess/citations';
 import { processPartialContent } from './preprocess/partialContent';
@@ -66,6 +67,33 @@ function useMarkdownTheme(): string {
   return 'markdown-body';
 }
 
+/* ==================== CSL in-text citation cache ==================== */
+
+/**
+ * Process-wide cache of resolved CSL in-text citations, keyed by `${style}:${itemId}`.
+ * Populated by the async resolution effect; read synchronously via the cslMap state.
+ * Avoids re-flashing `[N] → (Smith, 2023)` for items already seen, and avoids redundant
+ * backend round-trips across messages/reports. (Per-id keying is safe under concurrent
+ * mounts with different itemId sets; a few redundant requests for brand-new ids are
+ * acceptable and the `cancelled` guard prevents stale state writes.)
+ */
+const cslTextCache = new Map<string, string>();
+
+async function fetchCitations(
+  itemIds: number[],
+  style: string,
+): Promise<Record<number, string>> {
+  try {
+    const res = (await bridgeRequest('render.citations', {
+      itemIds,
+      style,
+    })) as Record<number, string> | null;
+    return res ?? {};
+  } catch {
+    return {};
+  }
+}
+
 /* ==================== MarkdownRenderer ==================== */
 
 interface MarkdownRendererProps {
@@ -84,14 +112,65 @@ function highlightSearchInContent(text: string, query: string): string {
 }
 
 export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, className, streaming, searchQuery }: MarkdownRendererProps) {
+  const [citationStyle] = usePref<string>('research.citationStyle', 'apa');
+  const [cslMap, setCslMap] = useState<Record<number, string>>({});
+
+  // Async-resolve [[itemId:N]] → real CSL in-text citations (§1-7 dynamic style switching).
+  // Switching the style pref broadcasts leadero:prefChanged → usePref updates → this effect
+  // re-fires with the new style → citations re-resolve → useMemo re-renders. Skipped during
+  // streaming (content churns too fast); flash-free for already-cached items.
+  useEffect(() => {
+    if (streaming) return;
+    const ids = Array.from(
+      new Set(
+        Array.from(content.matchAll(/\[\[itemId:(\d+)/g)).map((m) =>
+          Number(m[1]),
+        ),
+      ),
+    );
+    if (ids.length === 0) return;
+
+    // Seed state synchronously from the process cache (flash-free for seen items).
+    const cached: Record<number, string> = {};
+    const missing: number[] = [];
+    for (const id of ids) {
+      const hit = cslTextCache.get(`${citationStyle}:${id}`);
+      if (hit != null) cached[id] = hit;
+      else missing.push(id);
+    }
+    if (Object.keys(cached).length > 0) {
+      setCslMap((prev) => ({ ...prev, ...cached }));
+    }
+    if (missing.length === 0) return;
+
+    let cancelled = false;
+    fetchCitations(missing, citationStyle).then((resolved) => {
+      if (cancelled) return;
+      const merged: Record<number, string> = {};
+      for (const id of missing) {
+        const v = resolved[id];
+        if (v) {
+          cslTextCache.set(`${citationStyle}:${id}`, v);
+          merged[id] = v;
+        }
+      }
+      if (Object.keys(merged).length > 0) {
+        setCslMap((prev) => ({ ...prev, ...merged }));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [content, citationStyle, streaming]);
+
   const processed = useMemo(() => {
     let source = streaming ? processPartialContent(content) : content;
-    source = preprocessCitations(source);
+    source = preprocessCitations(source, cslMap);
     if (searchQuery) {
       source = highlightSearchInContent(source, searchQuery);
     }
     return source;
-  }, [content, streaming, searchQuery]);
+  }, [content, streaming, searchQuery, cslMap]);
   const themeClass = useMarkdownTheme();
   const componentsMap = useMemo(() => getComponents(), []);
   const containerRef = useRef<HTMLDivElement>(null);

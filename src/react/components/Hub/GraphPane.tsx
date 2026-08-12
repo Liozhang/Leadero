@@ -38,14 +38,17 @@ import {
   isDefaultScope,
   type GraphScope,
 } from "./graph/graphFilter";
-import EmptyState from "../ui/EmptyState";
-import ErrorBanner from "../ui/ErrorBanner";
-import Button from "../ui/button";
-import { Chip } from "../ui/Chip";
-import { SidebarPane } from "../ui/SidebarPane";
-import { DetailPanel } from "../ui/DetailPanel";
-import { useToast } from "../ui/Toast";
-import { MenuDropdown, type MenuItemConfig } from "../ui/dropdown-menu";
+import EmptyState from "@/components/ui/EmptyState";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import Button from "@/components/ui/button";
+import { Chip } from "@/components/ui/Chip";
+import { SidebarPane } from "@/components/ui/SidebarPane";
+import { DetailPanel } from "@/components/ui/DetailPanel";
+import { useToast } from "@/components/ui/Toast";
+import {
+  MenuDropdown,
+  type MenuItemConfig,
+} from "@/components/ui/dropdown-menu";
 import {
   brainToUnified,
   paperToUnified,
@@ -60,7 +63,7 @@ import type {
   UnifiedGraphEdge,
 } from "./graph/unifiedGraphTypes";
 import type { HubFunc } from "./hubTypes";
-import { Spinner } from "../ui/Spinner";
+import { Spinner } from "@/components/ui/Spinner";
 
 // ── Layer config ───────────────────────────────────────────────────
 
@@ -223,8 +226,10 @@ export function GraphPane({
   useEffect(() => {
     const count = data.nodes.length;
     setRendererType((prev) => {
-      if (prev === "svg" && count > CANVAS_SWITCH_THRESHOLD + 20) return "canvas";
-      if (prev === "canvas" && count < CANVAS_SWITCH_THRESHOLD - 20) return "svg";
+      if (prev === "svg" && count > CANVAS_SWITCH_THRESHOLD + 20)
+        return "canvas";
+      if (prev === "canvas" && count < CANVAS_SWITCH_THRESHOLD - 20)
+        return "svg";
       return prev;
     });
   }, [data.nodes.length]);
@@ -459,11 +464,11 @@ export function GraphPane({
         onClick: () => {
           void hubRequest("chat.open", {
             initialPrompt: selectedNode?.label
-              ? getString("hub-flow-start-chat-prompt", { args: { topic: selectedNode.label } })
+              ? getString("hub-flow-start-chat-prompt", {
+                  args: { topic: selectedNode.label },
+                })
               : undefined,
-          }).catch(() =>
-            toast.error(getString("hub-flow-failed")),
-          );
+          }).catch(() => toast.error(getString("hub-flow-failed")));
         },
       },
     );
@@ -627,8 +632,9 @@ export function GraphPane({
               {getString("hub-graph-loading")}
             </div>
           )}
-          {!loading && !isEmpty && (
-            rendererType === "canvas" ? (
+          {!loading &&
+            !isEmpty &&
+            (rendererType === "canvas" ? (
               <CanvasGraphCanvas
                 data={data}
                 selectedId={selectedNodeId}
@@ -644,8 +650,7 @@ export function GraphPane({
                 dimmedNodeIds={dimmedNodeIds}
                 dimmedEdgeIndices={dimmedEdgeIndices}
               />
-            )
-          )}
+            ))}
           {isEmpty && (
             <div className="hub-graph-empty">
               <EmptyState

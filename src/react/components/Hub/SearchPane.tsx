@@ -9,15 +9,15 @@
  */
 import React, { useState } from "react";
 import { getString } from "../../utils/locale";
-import ErrorBanner from "../ui/ErrorBanner";
-import ErrorBoundary from "../ui/ErrorBoundary";
-import { TabBar } from "../ui/tabs";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { TabBar } from "@/components/ui/tabs";
 import { UnifiedSearchPanel } from "../Semantic/UnifiedSearchPanel";
 import { useSemanticSearchState } from "../Semantic/useSemanticSearchState";
 import { LiteratureSearchDashboard } from "../LiteratureSearch/LiteratureSearchDashboard";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 import { JournalSearchDashboard } from "../JournalSearch/JournalSearchDashboard";
-import Button from "../ui/button";
+import Button from "@/components/ui/button";
 import {
   SearchIconSvg,
   FileTextIconSvg,
@@ -44,7 +44,11 @@ const SEARCH_PANE_TABS: {
   },
 ];
 
-export function SearchPane({ isActive = true }: { isActive?: boolean }): React.ReactElement {
+export function SearchPane({
+  isActive = true,
+}: {
+  isActive?: boolean;
+}): React.ReactElement {
   const [activeTab, setActiveTab] = useState<SearchPaneTabId>("semantic");
   const s = useSemanticSearchState(isActive);
 

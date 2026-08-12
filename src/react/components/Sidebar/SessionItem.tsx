@@ -8,8 +8,8 @@ import type { ChatSession } from "../../../types/chat";
 import { CloseIcon, PinIcon, CheckIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { formatRelativeTime, getString } from "../../utils/locale";
-import { useConfirm } from "../ui/ConfirmDialog";
-import { Input } from "../ui/input";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { Input } from "@/components/ui/input";
 
 export interface SessionItemProps {
   session: ChatSession;
@@ -81,7 +81,15 @@ export function SessionItemImpl({
   return (
     <div
       className={`session-item${isActive ? " active" : ""}${session.pinned ? " pinned" : ""}${selected ? " batch-selected" : ""}`}
-      onClick={handleClick} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+      onClick={handleClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.currentTarget.click();
+        }
+      }}
       onDoubleClick={batchMode ? undefined : handleDoubleClick}
     >
       {batchMode && (

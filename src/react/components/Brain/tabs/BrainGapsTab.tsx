@@ -14,10 +14,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { brainRequest } from "../shared";
 import { toErrorMessage } from "../../../utils/error";
-import ErrorBanner from "../../ui/ErrorBanner";
-import EmptyState from "../../ui/EmptyState";
-import { Badge } from "../../ui/Badge";
-import Button from "../../ui/button";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import EmptyState from "@/components/ui/EmptyState";
+import { Badge } from "@/components/ui/Badge";
+import Button from "@/components/ui/button";
 import { LightbulbIcon } from "../../../utils/icons";
 
 interface Gap {
@@ -54,7 +54,9 @@ const GAP_LABEL_KEY: Record<string, string> = {
   low_confidence: "brain-gap-type-confidence",
 };
 
-export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({ isActive = true }) => {
+export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
+  isActive = true,
+}) => {
   const [result, setResult] = useState<GapsResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +92,9 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({ isActive = true
           {getString("brain-gaps-title")}
         </span>
         {!loading && !disabled && gaps.length > 0 && (
-          <Badge tone="warning" size="sm">{gaps.length}</Badge>
+          <Badge tone="warning" size="sm">
+            {gaps.length}
+          </Badge>
         )}
         <Button variant="ghost" size="sm" onClick={refresh} loading={loading}>
           {getString("btn-refresh")}
@@ -108,13 +112,17 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({ isActive = true
 
       {error && <ErrorBanner message={error} onRetry={refresh} />}
 
-      {!disabled && !loading && !error && gaps.length === 0 && result?.success && (
-        <EmptyState
-          icon={<LightbulbIcon size={24} />}
-          title={getString("brain-gaps-empty-title")}
-          desc={getString("brain-gaps-empty-desc")}
-        />
-      )}
+      {!disabled &&
+        !loading &&
+        !error &&
+        gaps.length === 0 &&
+        result?.success && (
+          <EmptyState
+            icon={<LightbulbIcon size={24} />}
+            title={getString("brain-gaps-empty-title")}
+            desc={getString("brain-gaps-empty-desc")}
+          />
+        )}
 
       {!disabled && !loading && !error && gaps.length > 0 && (
         <ul className="hub-brain-gaps-list">
@@ -124,7 +132,9 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({ isActive = true
             return (
               <li className="hub-brain-gap-item" key={`${gap.type}-${i}`}>
                 <div className="hub-brain-gap-head">
-                  <Badge tone={tone} size="sm">{getString(labelKey)}</Badge>
+                  <Badge tone={tone} size="sm">
+                    {getString(labelKey)}
+                  </Badge>
                 </div>
                 <p className="hub-brain-gap-desc-text">{gap.description}</p>
                 <p className="hub-brain-gap-action">{gap.suggestedAction}</p>
@@ -138,14 +148,21 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({ isActive = true
       {result?.stats && (
         <div className="hub-brain-gaps-stats">
           <span>
-            {getString("brain-gaps-stat-knowledge", { args: { n: result.stats.totalKnowledge } })}
+            {getString("brain-gaps-stat-knowledge", {
+              args: { n: result.stats.totalKnowledge },
+            })}
           </span>
           <span>
-            {getString("brain-gaps-stat-relations", { args: { n: result.stats.totalRelations } })}
+            {getString("brain-gaps-stat-relations", {
+              args: { n: result.stats.totalRelations },
+            })}
           </span>
           <span>
             {getString("brain-gaps-stat-processed", {
-              args: { processed: result.stats.processedItems, total: result.stats.totalLibraryItems },
+              args: {
+                processed: result.stats.processedItems,
+                total: result.stats.totalLibraryItems,
+              },
             })}
           </span>
         </div>

@@ -19,7 +19,7 @@ import {
 import { ICON } from "../utils/iconSizes";
 import { getString } from "../utils/locale";
 import { messagesAtom, activeSessionIdAtom, addToastAtom } from "../atoms/chat";
-import Button from "./ui/button";
+import Button from "@/components/ui/button";
 import { exportToMarkdown, downloadMarkdown } from "../utils/exportChat";
 import { useLeaderoAPI } from "../hooks/useLeaderoAPI";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -100,7 +100,9 @@ const Header: React.FC<HeaderProps> = ({
             ariaLabel={
               backButton ? getString("btn-back") : getString("btn-close")
             }
-            tooltip={backButton ? getString("btn-back") : getString("btn-close")}
+            tooltip={
+              backButton ? getString("btn-back") : getString("btn-close")
+            }
             onClick={onClose}
           />
         )}

@@ -2,16 +2,16 @@
  * SearchBar — Full-text search input with history dropdown.
  */
 
-import React, { useState, useRef } from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
-import { searchQueryAtom } from '../../atoms/search';
-import { SearchIcon, CloseIcon, ArrowLeftIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { getString } from '../../utils/locale';
-import { useSearchHistory } from '../../hooks/useSearchHistory';
-import { useDebouncedCallback } from '../../hooks/useDebouncedCallback';
-import Button from '../ui/button';
-import { Input } from '../ui/input';
+import React, { useState, useRef } from "react";
+import { useAtomValue, useSetAtom } from "jotai";
+import { searchQueryAtom } from "../../atoms/search";
+import { SearchIcon, CloseIcon, ArrowLeftIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { getString } from "../../utils/locale";
+import { useSearchHistory } from "../../hooks/useSearchHistory";
+import { useDebouncedCallback } from "../../hooks/useDebouncedCallback";
+import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export interface SearchBarProps {
   onSearch: (query: string) => void;
@@ -57,13 +57,13 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       e.preventDefault();
       handleSubmit(e as any);
     }
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       if (query) {
-        setQuery('');
+        setQuery("");
         setShowHistory(history.length > 0);
       } else {
         onClose?.();
@@ -79,8 +79,8 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
           size="icon"
           className="search-bar-back"
           onClick={onClose}
-          tooltip={getString('search-back-to-chat')}
-          ariaLabel={getString('search-back-to-chat')}
+          tooltip={getString("search-back-to-chat")}
+          ariaLabel={getString("search-back-to-chat")}
         >
           <ArrowLeftIcon size={ICON.lg} />
         </Button>
@@ -100,15 +100,19 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
           onFocus={() => {
             if (!query) setShowHistory(true);
           }}
-          placeholder={getString('search-placeholder')}
+          placeholder={getString("search-placeholder")}
         />
         {query && (
           <Button
             variant="ghost"
             size="icon"
             className="search-bar-clear"
-            onClick={() => { setQuery(''); setShowHistory(true); inputRef.current?.focus(); }}
-            ariaLabel={getString('search-clear')}
+            onClick={() => {
+              setQuery("");
+              setShowHistory(true);
+              inputRef.current?.focus();
+            }}
+            ariaLabel={getString("search-clear")}
           >
             <CloseIcon size={ICON.sm} />
           </Button>
@@ -118,14 +122,14 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
       {showHistory && history.length > 0 && (
         <div className="search-history-dropdown">
           <div className="search-history-header">
-            <span>{getString('search-recent')}</span>
+            <span>{getString("search-recent")}</span>
             <Button
               variant="ghost"
               size="sm"
               className="search-history-clear"
               onClick={clear}
             >
-              {getString('search-clear')}
+              {getString("search-clear")}
             </Button>
           </div>
           {history.map((entry) => (
@@ -136,7 +140,7 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
               tabIndex={0}
               onClick={() => handleHistorySelect(entry.query)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
+                if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   handleHistorySelect(entry.query);
                 }
@@ -148,8 +152,11 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
                 variant="ghost"
                 size="icon"
                 className="search-history-remove"
-                ariaLabel={getString('search-clear')}
-                onClick={(e) => { e.stopPropagation(); remove(entry.query); }}
+                ariaLabel={getString("search-clear")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  remove(entry.query);
+                }}
               >
                 <CloseIcon size={ICON.xs} />
               </Button>

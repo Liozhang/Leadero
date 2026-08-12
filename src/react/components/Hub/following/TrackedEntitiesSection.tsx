@@ -12,15 +12,24 @@
  * @module react/components/Hub/following/TrackedEntitiesSection
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { getString } from "../../../utils/locale";
-import { unifiedTrack, type UnifiedEntity } from "../../../utils/trackingBridge";
+import {
+  unifiedTrack,
+  type UnifiedEntity,
+} from "../../../utils/trackingBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { formatDate } from "../../../utils/format";
-import ErrorBanner from "../../ui/ErrorBanner";
-import EmptyState from "../../ui/EmptyState";
-import { Badge } from "../../ui/Badge";
-import { useToast } from "../../ui/Toast";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import EmptyState from "@/components/ui/EmptyState";
+import { Badge } from "@/components/ui/Badge";
+import { useToast } from "@/components/ui/Toast";
 import {
   UserIconSvg,
   BookIconSvg,
@@ -29,17 +38,20 @@ import {
   TagIconSvg,
   RssIconSvg,
 } from "../../../utils/icons";
-import Button from "../../ui/button";
+import Button from "@/components/ui/button";
 
 /** kind → 图标 + 本地化标签 key 映射。 */
-const KIND_META: Record<string, { icon: React.ComponentType<React.SVGProps<SVGSVGElement>>; labelKey: string }> = {
-  person:       { icon: UserIconSvg,      labelKey: "tracking-kind-person" },
-  organization: { icon: GlobeIconSvg,     labelKey: "tracking-kind-organization" },
-  venue:        { icon: BookIconSvg,      labelKey: "tracking-kind-venue" },
-  work:         { icon: FileTextIconSvg,  labelKey: "tracking-kind-work" },
-  item:         { icon: FileTextIconSvg,  labelKey: "tracking-kind-item" },
-  custom:       { icon: TagIconSvg,       labelKey: "tracking-kind-custom" },
-  method:       { icon: TagIconSvg,       labelKey: "tracking-kind-method" },
+const KIND_META: Record<
+  string,
+  { icon: React.ComponentType<React.SVGProps<SVGSVGElement>>; labelKey: string }
+> = {
+  person: { icon: UserIconSvg, labelKey: "tracking-kind-person" },
+  organization: { icon: GlobeIconSvg, labelKey: "tracking-kind-organization" },
+  venue: { icon: BookIconSvg, labelKey: "tracking-kind-venue" },
+  work: { icon: FileTextIconSvg, labelKey: "tracking-kind-work" },
+  item: { icon: FileTextIconSvg, labelKey: "tracking-kind-item" },
+  custom: { icon: TagIconSvg, labelKey: "tracking-kind-custom" },
+  method: { icon: TagIconSvg, labelKey: "tracking-kind-method" },
 };
 
 const DEFAULT_META = { icon: RssIconSvg, labelKey: "tracking-kind-other" };
@@ -61,14 +73,24 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 /** 按 kind 分组（保持 KIND_META 定义顺序；未知 kind 归"其他"）。 */
-function groupByKind(entities: UnifiedEntity[]): { kind: string; labelKey: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>>; items: UnifiedEntity[] }[] {
+function groupByKind(entities: UnifiedEntity[]): {
+  kind: string;
+  labelKey: string;
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+  items: UnifiedEntity[];
+}[] {
   const map = new Map<string, UnifiedEntity[]>();
   for (const e of entities) {
     const arr = map.get(e.kind) ?? [];
     arr.push(e);
     map.set(e.kind, arr);
   }
-  const groups: { kind: string; labelKey: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>>; items: UnifiedEntity[] }[] = [];
+  const groups: {
+    kind: string;
+    labelKey: string;
+    icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+    items: UnifiedEntity[];
+  }[] = [];
   for (const kind of Object.keys(KIND_META)) {
     const items = map.get(kind);
     if (items && items.length) {
@@ -79,13 +101,20 @@ function groupByKind(entities: UnifiedEntity[]): { kind: string; labelKey: strin
   // 未知 kind
   for (const [kind, items] of map) {
     if (!KIND_META[kind] && items.length) {
-      groups.push({ kind, labelKey: DEFAULT_META.labelKey, icon: DEFAULT_META.icon, items });
+      groups.push({
+        kind,
+        labelKey: DEFAULT_META.labelKey,
+        icon: DEFAULT_META.icon,
+        items,
+      });
     }
   }
   return groups;
 }
 
-export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({ isActive = true }) => {
+export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({
+  isActive = true,
+}) => {
   const [entities, setEntities] = useState<UnifiedEntity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -119,14 +148,19 @@ export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({ isAct
     if (isActive) refresh();
   }, [isActive, refresh]);
 
-  const handleCheckNow = useCallback(async (entityId: number, name: string) => {
-    try {
-      await unifiedTrack.checkNow(entityId);
-      toast.success(getString("tracking-entities-check-sent", { args: { name } }));
-    } catch (e: unknown) {
-      toast.error(toErrorMessage(e));
-    }
-  }, [toast]);
+  const handleCheckNow = useCallback(
+    async (entityId: number, name: string) => {
+      try {
+        await unifiedTrack.checkNow(entityId);
+        toast.success(
+          getString("tracking-entities-check-sent", { args: { name } }),
+        );
+      } catch (e: unknown) {
+        toast.error(toErrorMessage(e));
+      }
+    },
+    [toast],
+  );
 
   const groups = useMemo(() => groupByKind(entities), [entities]);
   const totalCount = entities.length;
@@ -137,15 +171,21 @@ export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({ isAct
         <span className="hub-tracking-entities-title">
           {getString("tracking-entities-title")}
           {totalCount > 0 && (
-            <Badge tone="neutral" size="sm">{totalCount}</Badge>
+            <Badge tone="neutral" size="sm">
+              {totalCount}
+            </Badge>
           )}
         </span>
       </div>
 
-      {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
+      {error && (
+        <ErrorBanner message={error} onDismiss={() => setError(null)} />
+      )}
 
       {loading ? (
-        <div className="hub-settings-empty-line">{getString("tracking-entities-loading")}</div>
+        <div className="hub-settings-empty-line">
+          {getString("tracking-entities-loading")}
+        </div>
       ) : entities.length === 0 ? (
         <EmptyState
           title={getString("tracking-entities-empty-title")}
@@ -160,22 +200,34 @@ export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({ isAct
                 <div className="hub-tracking-entity-group-label">
                   <GroupIcon className="hub-tracking-entity-group-icon" />
                   <span>{getString(group.labelKey)}</span>
-                  <Badge tone="neutral" size="sm">{group.items.length}</Badge>
+                  <Badge tone="neutral" size="sm">
+                    {group.items.length}
+                  </Badge>
                 </div>
                 <ul className="hub-tracking-entity-list">
                   {group.items.map((entity) => {
-                    const enabledStrategies = (entity.strategies ?? []).filter((s: any) => s.enabled);
+                    const enabledStrategies = (entity.strategies ?? []).filter(
+                      (s: any) => s.enabled,
+                    );
                     return (
                       <li key={entity.id} className="hub-tracking-entity-item">
                         <div className="hub-tracking-entity-main">
-                          <div className="hub-tracking-entity-name">{entity.name}</div>
+                          <div className="hub-tracking-entity-name">
+                            {entity.name}
+                          </div>
                           <div className="hub-tracking-entity-meta">
                             {enabledStrategies.map((s: any, i: number) => {
-                              const srcKey = SOURCE_LABEL[s.source] ?? "tracking-source-other";
+                              const srcKey =
+                                SOURCE_LABEL[s.source] ??
+                                "tracking-source-other";
                               return (
                                 <Badge
                                   key={`${s.source}-${i}`}
-                                  tone={s.source === "semantic_scholar_citations" ? "brand" : "neutral"}
+                                  tone={
+                                    s.source === "semantic_scholar_citations"
+                                      ? "brand"
+                                      : "neutral"
+                                  }
                                   size="sm"
                                   title={s.identifier}
                                 >

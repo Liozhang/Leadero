@@ -462,6 +462,19 @@ export function buildLeaderoAPI(): LeaderoAPI {
         DiagramRenderer.getInstance().renderDiagram(content),
       isMathReady: () => MathRenderer.getInstance().isReady(),
       isDiagramReady: () => DiagramRenderer.getInstance().isReady(),
+      /**
+       * Batch-resolve in-text citations for a set of itemIds in one CSL engine pass.
+       * Used by the chat/report renderer to show real CSL in-text citations (APA / IEEE /
+       * GB/T 7714 …) instead of the hardcoded `[N]`. See CiteManager.resolveCitations.
+       */
+      citations: async (itemIds: number[], style: string = "apa") => {
+        const ids = Array.isArray(itemIds)
+          ? itemIds.filter((n): n is number => typeof n === "number")
+          : [];
+        if (ids.length === 0) return {};
+        const citeManager = (await import("../core/citation/CiteManager")).default;
+        return citeManager.resolveCitations(ids, style || "apa");
+      },
     },
     toast: {
       show: (
@@ -588,6 +601,19 @@ export function buildLeaderoAPI(): LeaderoAPI {
       setPromptDir: (path: string) => hubPrefWriter.setPromptDir(path),
       setToolsDisabled: (disabledIds: string[]) =>
         hubPrefWriter.setToolsDisabled(disabledIds),
+      /** Return the CSL styles installed in this Zotero (for the citation-style dropdown). */
+      getCitationStyles: async () => {
+        try {
+          const citeManager = (await import("../core/citation/CiteManager")).default;
+          const styles = await citeManager.getAvailableStyles();
+          return styles.map((s) => ({
+            value: s.id,
+            label: s.title || s.name || s.id,
+          }));
+        } catch {
+          return null;
+        }
+      },
       updateShortcut: (id: string, newKey: string) =>
         hubPrefWriter.updateShortcut(id, newKey),
       resetShortcut: (id: string) => hubPrefWriter.resetShortcut(id),

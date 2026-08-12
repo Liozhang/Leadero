@@ -5,16 +5,20 @@
  * 替代旧 leadero-spinner-wrap/ring CSS 类（已删除）。
  */
 
-import React from 'react';
+import React from "react";
+import { cn } from "@/lib/utils";
 
 interface SpinnerProps {
   size?: number;
   className?: string;
 }
 
-export const Spinner: React.FC<SpinnerProps> = ({ size = 16, className = '' }) => (
+export const Spinner: React.FC<SpinnerProps> = ({
+  size = 16,
+  className = "",
+}) => (
   <span
-    className={`inline-flex items-center ${className}`}
+    className={cn("inline-flex items-center", className)}
     aria-hidden="true"
   >
     <span

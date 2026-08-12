@@ -10,14 +10,14 @@
  * api.config.getModelForFeature, api.config.setModelForFeature).
  */
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useSetAtom } from 'jotai';
-import { addToastAtom } from '../../atoms/chat';
-import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
-import { BrainIcon, ChevronDownIcon } from '../../utils/icons';
-import { ICON } from '../../utils/iconSizes';
-import { getString } from '../../utils/locale';
-import Button from '../ui/button';
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { useSetAtom } from "jotai";
+import { addToastAtom } from "../../atoms/chat";
+import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
+import { BrainIcon, ChevronDownIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
+import { getString } from "../../utils/locale";
+import Button from "@/components/ui/button";
 
 interface ModelEntry {
   modelId: string;
@@ -44,7 +44,7 @@ export function ModelQuickSwitch() {
   const addToast = useSetAtom(addToastAtom);
 
   const [models, setModels] = useState<ModelEntry[]>([]);
-  const [currentModelId, setCurrentModelId] = useState<string>('');
+  const [currentModelId, setCurrentModelId] = useState<string>("");
   const [isOpen, setIsOpen] = useState(false);
   const [switching, setSwitching] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -59,31 +59,36 @@ export function ModelQuickSwitch() {
           ? raw.map((m: any) => ({
               modelId: m.modelId || m.id,
               name: m.name || m.modelId || m.id,
-              providerId: m.providerId || '',
+              providerId: m.providerId || "",
             }))
           : [];
         if (!cancelled) setModels(list);
 
-        const current = await api?.config?.getModelForFeature?.('agent');
+        const current = await api?.config?.getModelForFeature?.("agent");
         if (!cancelled && current) setCurrentModelId(current);
       } catch {
         // Models unavailable — component will render nothing
       }
     }
     load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [api]);
 
   // Close dropdown on outside click
   useEffect(() => {
     if (!isOpen) return;
     function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
         setIsOpen(false);
       }
     }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
 
   const grouped = useMemo(() => groupByProvider(models), [models]);
@@ -103,15 +108,17 @@ export function ModelQuickSwitch() {
     setIsOpen(false);
     setSwitching(true);
     try {
-      await api?.config?.setModelForFeature?.('agent', modelId);
+      await api?.config?.setModelForFeature?.("agent", modelId);
       const selected = models.find((m) => m.modelId === modelId);
       addToast({
-        message: getString('model-switch-success', { name: selected?.name || modelId }),
-        severity: 'success',
+        message: getString("model-switch-success", {
+          name: selected?.name || modelId,
+        }),
+        severity: "success",
       });
     } catch {
       setCurrentModelId(prevId);
-      addToast({ message: getString('model-switch-error'), severity: 'error' });
+      addToast({ message: getString("model-switch-error"), severity: "error" });
     } finally {
       setSwitching(false);
     }
@@ -120,21 +127,21 @@ export function ModelQuickSwitch() {
   // Don't render if no models loaded
   if (models.length === 0) return null;
 
-  const displayName = currentModel?.name || currentModelId || 'Model';
+  const displayName = currentModel?.name || currentModelId || "Model";
 
   return (
     <div className="model-quick-switch" ref={containerRef}>
       <Button
         variant="ghost"
         size="sm"
-        className={`model-quick-switch-btn${switching ? ' switching' : ''}`}
+        className={`model-quick-switch-btn${switching ? " switching" : ""}`}
         onClick={() => !switching && setIsOpen(!isOpen)}
         disabled={switching}
-        tooltip={getString('model-switch-label', { name: displayName })}
+        tooltip={getString("model-switch-label", { name: displayName })}
       >
         <BrainIcon size={ICON.sm} />
         <span className="model-quick-switch-name">{displayName}</span>
-        <ChevronDownIcon size={ICON.xs} className={isOpen ? 'expanded' : ''} />
+        <ChevronDownIcon size={ICON.xs} className={isOpen ? "expanded" : ""} />
       </Button>
       {isOpen && (
         <div className="model-quick-switch-dropdown">
@@ -148,10 +155,12 @@ export function ModelQuickSwitch() {
                   key={model.modelId}
                   variant="ghost"
                   size="sm"
-                  className={`model-quick-switch-item${model.modelId === currentModelId ? ' selected' : ''}`}
+                  className={`model-quick-switch-item${model.modelId === currentModelId ? " selected" : ""}`}
                   onClick={() => handleSelect(model.modelId)}
                 >
-                  <span className="model-quick-switch-item-name">{model.name}</span>
+                  <span className="model-quick-switch-item-name">
+                    {model.name}
+                  </span>
                 </Button>
               ))}
             </div>

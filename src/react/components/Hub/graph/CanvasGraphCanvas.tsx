@@ -45,7 +45,7 @@ import {
   isEdgeDashed,
   getEdgeStrokeWidth,
 } from "./nodeRender";
-import Button from "../../ui/button";
+import Button from "@/components/ui/button";
 import type {
   UnifiedGraphData,
   UnifiedGraphNode,
@@ -292,7 +292,9 @@ export default function CanvasGraphCanvas({
       )
       .force(
         "collide",
-        forceCollide<CanvasSimNode>().radius((d) => getNodeCollideRadius(d.data)),
+        forceCollide<CanvasSimNode>().radius((d) =>
+          getNodeCollideRadius(d.data),
+        ),
       )
       .alphaDecay(0.02)
       .on("tick", scheduleRender);
@@ -377,8 +379,10 @@ export default function CanvasGraphCanvas({
       const tex = t.x * k + tx;
       const tey = t.y * k + ty;
       if (
-        (sx < 0 && tex < 0) || (sx > w && tex > w) ||
-        (sy < 0 && tey < 0) || (sy > h && tey > h)
+        (sx < 0 && tex < 0) ||
+        (sx > w && tex > w) ||
+        (sy < 0 && tey < 0) ||
+        (sy > h && tey > h)
       ) {
         continue;
       }
@@ -390,11 +394,15 @@ export default function CanvasGraphCanvas({
       const directed = link.data.directed === true;
 
       // directed 边端点缩短到节点边缘
-      let x1 = s.x, y1 = s.y, x2 = t.x, y2 = t.y;
+      let x1 = s.x,
+        y1 = s.y,
+        x2 = t.x,
+        y2 = t.y;
       if (directed) {
         const r1 = getNodeRadius(s.data);
         const r2 = getNodeRadius(t.data);
-        const dx = t.x - s.x, dy = t.y - s.y;
+        const dx = t.x - s.x,
+          dy = t.y - s.y;
         const dist = Math.hypot(dx, dy) || 1;
         x1 = s.x + (dx / dist) * r1;
         y1 = s.y + (dy / dist) * r1;
@@ -456,7 +464,12 @@ export default function CanvasGraphCanvas({
       const r = getNodeRadius(node.data) * k;
 
       // viewport culling
-      if (screenX + r < 0 || screenX - r > w || screenY + r < 0 || screenY - r > h) {
+      if (
+        screenX + r < 0 ||
+        screenX - r > w ||
+        screenY + r < 0 ||
+        screenY - r > h
+      ) {
         continue;
       }
 
@@ -638,7 +651,8 @@ export default function CanvasGraphCanvas({
           canvasRef.current = el;
           // svgRef 也指向 canvas 元素：hook 用它做 wheel zoom 事件绑定
           // + ResizeObserver（不依赖元素是 <svg>，只需 getBoundingClientRect）
-          (svgRef as React.MutableRefObject<HTMLCanvasElement | null>).current = el;
+          (svgRef as React.MutableRefObject<HTMLCanvasElement | null>).current =
+            el;
         }}
         className="hub-graph-canvas-el"
         width={size.w}

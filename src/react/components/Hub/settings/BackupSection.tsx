@@ -14,17 +14,17 @@
  */
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
-import ErrorBoundary from "../../ui/ErrorBoundary";
-import { Spinner } from "../../ui/Spinner";
-import { Toggle } from "../../ui/switch";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { Spinner } from "@/components/ui/Spinner";
+import { Toggle } from "@/components/ui/switch";
 import { ToggleField } from "./PrefFields";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
-import { useConfirm } from "../../ui/ConfirmDialog";
-import { useToast } from "../../ui/Toast";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { useToast } from "@/components/ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { getBridge } from "../../../utils/bridge";
-import Button from "../../ui/button";
+import Button from "@/components/ui/button";
 
 interface GroupItem {
   id: string;
@@ -249,7 +249,11 @@ export function BackupSection(): React.ReactElement {
         </div>
 
         {progress && (
-          <div className="hub-settings-restart-hint" role="status" aria-live="polite">
+          <div
+            className="hub-settings-restart-hint"
+            role="status"
+            aria-live="polite"
+          >
             {working && <Spinner size={14} />}
             {progress.msg || progress.stage}
             {progress.pct != null ? ` (${progress.pct}%)` : ""}

@@ -11,10 +11,10 @@ import { bridgeRequest } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import { PlusIconSvg, PlayIconSvg, TrashIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
-import { Checkbox } from "../ui/checkbox";
-import Button from "../ui/button";
-import { Input } from "../ui/input";
-import { useToast } from "../ui/Toast";
+import { Checkbox } from "@/components/ui/checkbox";
+import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/Toast";
 import { toErrorMessage } from "../../utils/error";
 
 interface CronJob {
@@ -53,7 +53,9 @@ export function CronManagerPanel(): React.ReactElement {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const handleCreate = async () => {
     const name = newName.trim();
@@ -64,7 +66,10 @@ export function CronManagerPanel(): React.ReactElement {
         name,
         enabled: true,
         schedule: { kind: "cron", expr: newSchedule.trim() },
-        payload: { kind: "agentTurn", message: newMessage.trim() || `Run ${name}` },
+        payload: {
+          kind: "agentTurn",
+          message: newMessage.trim() || `Run ${name}`,
+        },
       });
       setNewName("");
       setNewSchedule("0 * * * *");
@@ -80,7 +85,10 @@ export function CronManagerPanel(): React.ReactElement {
 
   const handleToggle = async (job: CronJob) => {
     try {
-      await bridgeRequest("cron.update", { id: job.id, patch: { enabled: !job.enabled } });
+      await bridgeRequest("cron.update", {
+        id: job.id,
+        patch: { enabled: !job.enabled },
+      });
       await load();
     } catch (e: unknown) {
       toast.error(toErrorMessage(e, "Operation failed"));
@@ -165,7 +173,10 @@ export function CronManagerPanel(): React.ReactElement {
       ) : (
         <ul className="hub-cron-list">
           {jobs.map((job) => (
-            <li key={job.id} className={`hub-cron-item${job.enabled ? "" : " is-disabled"}`}>
+            <li
+              key={job.id}
+              className={`hub-cron-item${job.enabled ? "" : " is-disabled"}`}
+            >
               <label className="hub-cron-toggle">
                 <Checkbox
                   checked={job.enabled}

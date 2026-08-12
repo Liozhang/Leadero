@@ -5,7 +5,7 @@
  */
 import React from "react";
 import { getString } from "../../../utils/locale";
-import ErrorBoundary from "../../ui/ErrorBoundary";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { TextAreaField } from "./PrefFields";
 
 export function HooksSection(): React.ReactElement {
@@ -17,9 +17,7 @@ export function HooksSection(): React.ReactElement {
             {getString("pref-hooks-title")}
           </h2>
         </header>
-        <p className="hub-settings-view-desc">
-          {getString("pref-hooks-desc")}
-        </p>
+        <p className="hub-settings-view-desc">{getString("pref-hooks-desc")}</p>
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <TextAreaField

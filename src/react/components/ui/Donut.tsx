@@ -7,7 +7,8 @@
  * @module react/components/ui/Donut
  */
 
-import React from 'react';
+import React from "react";
+import { cn } from "@/lib/utils";
 
 export interface DonutSegment {
   /** 段数值（正数；占比按总和计算） */
@@ -39,7 +40,7 @@ export function Donut({
   strokeWidth = 16,
   children,
   ariaLabel,
-  className = '',
+  className = "",
 }: DonutProps): React.ReactElement {
   const total = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
   const radius = (size - strokeWidth) / 2;
@@ -51,7 +52,7 @@ export function Donut({
   let accumulated = 0;
 
   return (
-    <div className={`leadero-donut${className ? ` ${className}` : ''}`}>
+    <div className={cn("leadero-donut", className)}>
       <svg
         className="leadero-donut-svg"
         width={size}
@@ -69,31 +70,32 @@ export function Donut({
           stroke="var(--fill-quinary)"
           strokeWidth={strokeWidth}
         />
-        {total > 0 && segments.map((seg, i) => {
-          const frac = Math.max(0, seg.value) / total;
-          const dashLen = frac * circumference;
-          const offset = accumulated;
-          accumulated += dashLen;
-          // 跳过过小段（避免视觉噪点）
-          if (dashLen < 0.5) return null;
-          return (
-            <circle
-              key={i}
-              cx={center}
-              cy={center}
-              r={radius}
-              fill="none"
-              stroke={seg.color}
-              strokeWidth={strokeWidth}
-              strokeDasharray={`${dashLen} ${circumference - dashLen}`}
-              strokeDashoffset={-offset}
-              // 从顶部开始（默认 3 点钟，旋转 -90）
-              transform={`rotate(-90 ${center} ${center})`}
-            >
-              <title>{`${seg.label}: ${(frac * 100).toFixed(1)}%`}</title>
-            </circle>
-          );
-        })}
+        {total > 0 &&
+          segments.map((seg, i) => {
+            const frac = Math.max(0, seg.value) / total;
+            const dashLen = frac * circumference;
+            const offset = accumulated;
+            accumulated += dashLen;
+            // 跳过过小段（避免视觉噪点）
+            if (dashLen < 0.5) return null;
+            return (
+              <circle
+                key={i}
+                cx={center}
+                cy={center}
+                r={radius}
+                fill="none"
+                stroke={seg.color}
+                strokeWidth={strokeWidth}
+                strokeDasharray={`${dashLen} ${circumference - dashLen}`}
+                strokeDashoffset={-offset}
+                // 从顶部开始（默认 3 点钟，旋转 -90）
+                transform={`rotate(-90 ${center} ${center})`}
+              >
+                <title>{`${seg.label}: ${(frac * 100).toFixed(1)}%`}</title>
+              </circle>
+            );
+          })}
       </svg>
       {children && <div className="leadero-donut-center">{children}</div>}
     </div>

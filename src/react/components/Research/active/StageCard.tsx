@@ -10,10 +10,10 @@
  * Lifecycle: created Task 6. Rendered by StageWall for each of the 5 phases.
  */
 
-import React from 'react';
-import { getString } from '../../../utils/locale';
-import { SubtaskList } from '../SubtaskList';
-import { Progress } from '../../ui/progress';
+import React from "react";
+import { getString } from "../../../utils/locale";
+import { SubtaskList } from "../SubtaskList";
+import { Progress } from "@/components/ui/progress";
 
 export interface StageTag {
   label: string;
@@ -29,7 +29,7 @@ interface StageCardProps {
   labelKey: string;
   /** FTL key for the phase description, e.g. 'research-phase-exploration-desc' */
   descKey: string;
-  status: 'completed' | 'active' | 'pending';
+  status: "completed" | "active" | "pending";
   /** Per-phase wall-clock duration (ms) — from progress.phaseDurations[name] */
   durationMs?: number;
   /** Title for the embedded SubtaskList (dimensions / sections) */
@@ -46,7 +46,7 @@ interface StageCardProps {
 
 /** Format ms as compact duration: "45s" / "4m 15s". Empty string when undefined. */
 function formatDuration(ms?: number): string {
-  if (ms == null) return '';
+  if (ms == null) return "";
   if (ms < 60000) return `${Math.floor(ms / 1000)}s`;
   const m = Math.floor(ms / 60000);
   const s = Math.floor((ms % 60000) / 1000);
@@ -65,33 +65,44 @@ function writingDoneCount(subIndex: number | undefined, total: number): number {
 }
 
 export function StageCard(p: StageCardProps): React.ReactElement {
-  const hasBody = (p.tags && p.tags.length > 0) || (p.subtaskItems && p.subtaskItems.length > 0);
+  const hasBody =
+    (p.tags && p.tags.length > 0) ||
+    (p.subtaskItems && p.subtaskItems.length > 0);
 
   // Writing-phase section progress (only meaningful when subtaskItems = sections).
-  const isWriting = p.phaseName === 'writing';
+  const isWriting = p.phaseName === "writing";
   const sectionTotal = p.subtaskItems?.length ?? 0;
-  const writingDone = isWriting ? writingDoneCount(p.subIndex, sectionTotal) : 0;
-  const writingPercent = sectionTotal > 0 ? Math.round((writingDone / sectionTotal) * 100) : 0;
+  const writingDone = isWriting
+    ? writingDoneCount(p.subIndex, sectionTotal)
+    : 0;
+  const writingPercent =
+    sectionTotal > 0 ? Math.round((writingDone / sectionTotal) * 100) : 0;
 
   return (
     <div className="research-stage-card">
       <div className="research-stage-header">
         <div className="research-stage-left">
           <div className={`research-stage-number ${p.status}`}>
-            {p.status === 'completed'
-              ? '✓'
-              : p.status === 'active'
-                ? <span className="research-phase-spinner" />
-                : p.index}
+            {p.status === "completed" ? (
+              "✓"
+            ) : p.status === "active" ? (
+              <span className="research-phase-spinner" />
+            ) : (
+              p.index
+            )}
           </div>
           <div>
-            <div className="research-stage-name">{p.index}. {getString(p.labelKey)}</div>
+            <div className="research-stage-name">
+              {p.index}. {getString(p.labelKey)}
+            </div>
             <div className="research-stage-desc">{getString(p.descKey)}</div>
           </div>
         </div>
         <div className="research-stage-meta">
           {p.durationMs != null && (
-            <span className="research-stage-duration">{formatDuration(p.durationMs)}</span>
+            <span className="research-stage-duration">
+              {formatDuration(p.durationMs)}
+            </span>
           )}
         </div>
       </div>
@@ -99,8 +110,10 @@ export function StageCard(p: StageCardProps): React.ReactElement {
         <div className="research-stage-body">
           {p.tags && p.tags.length > 0 && (
             <div className="research-stage-tags">
-              {p.tags.map(t => (
-                <span key={t.label} className="research-stage-tag">{t.label}: {t.value}</span>
+              {p.tags.map((t) => (
+                <span key={t.label} className="research-stage-tag">
+                  {t.label}: {t.value}
+                </span>
               ))}
             </div>
           )}
@@ -112,10 +125,16 @@ export function StageCard(p: StageCardProps): React.ReactElement {
                   <Progress
                     className="research-stage-progress h-[3px] rounded-[2px] bg-[var(--fill-quarternary)] [&_.cn-progress-indicator]:!rounded-[2px] [&_.cn-progress-indicator]:!bg-[var(--leadero-brand)]"
                     value={writingPercent}
-                    aria-label={getString('research-writing-progress', { done: writingDone, total: sectionTotal })}
+                    aria-label={getString("research-writing-progress", {
+                      done: writingDone,
+                      total: sectionTotal,
+                    })}
                   />
                   <div className="research-stage-progress-text">
-                    {getString('research-writing-progress', { done: writingDone, total: sectionTotal })}
+                    {getString("research-writing-progress", {
+                      done: writingDone,
+                      total: sectionTotal,
+                    })}
                   </div>
                 </>
               )}
@@ -128,7 +147,7 @@ export function StageCard(p: StageCardProps): React.ReactElement {
               {/* Writing phase: completed-sections trail below the list. */}
               {isWriting && writingDone > 0 && (
                 <div className="research-stage-trail">
-                  {p.subtaskItems!.slice(0, writingDone).join(' → ')}
+                  {p.subtaskItems!.slice(0, writingDone).join(" → ")}
                 </div>
               )}
             </>

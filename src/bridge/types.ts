@@ -185,6 +185,8 @@ export interface LeaderoAPI {
     renderDiagram(content: string): Promise<string>;
     isMathReady(): boolean;
     isDiagramReady(): boolean;
+    /** Batch-resolve in-text citations → { itemId: formattedString }. */
+    citations(itemIds: number[], style?: string): Promise<Record<number, string>>;
   };
   toast: {
     show(
@@ -268,6 +270,8 @@ export interface LeaderoAPI {
       success: boolean;
       error?: string;
     };
+    /** Installed CSL styles as dropdown options; null on failure. */
+    getCitationStyles(): Promise<{ value: string; label: string }[] | null>;
     updateShortcut(
       id: string,
       newKey: string,

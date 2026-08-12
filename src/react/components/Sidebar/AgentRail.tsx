@@ -38,7 +38,7 @@ import {
   FolderIcon,
   PanelLeftIcon,
 } from "../../utils/icons";
-import Button from "../ui/button";
+import Button from "@/components/ui/button";
 
 /** 图标组件类型（接受 size 等 props） */
 type IconCmp = React.ComponentType<{

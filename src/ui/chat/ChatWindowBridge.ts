@@ -598,6 +598,15 @@ export class ChatWindowBridge {
           );
           break;
         }
+        // render.* — async citation rendering for the chat/report Markdown view
+        case "render.citations": {
+          result = await api.render.citations(payload?.itemIds, payload?.style);
+          break;
+        }
+        case "settings.getCitationStyles": {
+          result = await api.settings.getCitationStyles();
+          break;
+        }
         default: {
           this.sendResponse(
             id,
@@ -706,7 +715,7 @@ export class ChatWindowBridge {
   }
 
   /** Send a structured notification via BridgeTransport + iframe postMessage */
-  private notify(channel: "progress" | "stream", event: any): void {
+  private notify(channel: "progress" | "stream" | "navigateToPdfFailed", event: any): void {
     // High-frequency research_progress and iteration events are throttled to
     // prevent iframe OOM from excessive postMessage + React re-renders.
     // State-transition events (execution_start/end, error, approval, etc.)
@@ -753,7 +762,10 @@ export class ChatWindowBridge {
     this.sendNotification(channel, event);
   }
 
-  private sendNotification(channel: "progress" | "stream", event: any): void {
+  private sendNotification(
+    channel: "progress" | "stream" | "navigateToPdfFailed",
+    event: any,
+  ): void {
     // Use transport for sidebar / legacy React subscribers
     this.transport?.notify(channel, event);
     // Forward to iframe via postMessage

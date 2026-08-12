@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { formatDate } from "../../../utils/format";
 import { toErrorMessage } from "../../../utils/error";
-import ErrorBanner from "../../ui/ErrorBanner";
+import ErrorBanner from "@/components/ui/ErrorBanner";
 import { BrainIcon } from "../../../utils/icons";
 import {
   brainRequest,
@@ -13,8 +13,8 @@ import {
   type ExtractionStatus,
 } from "../shared";
 import { ExtractionPanel } from "../panels/ExtractionPanel";
-import EmptyState from "../../ui/EmptyState";
-import { Progress } from "../../ui/progress";
+import EmptyState from "@/components/ui/EmptyState";
+import { Progress } from "@/components/ui/progress";
 
 /** Overview tab: aggregate statistics, recent activity, and extraction entry point. */
 export function BrainOverview({
@@ -45,7 +45,8 @@ export function BrainOverview({
     byDomain: {},
     byLevel: {},
   };
-  const l3plus = (s.byLevel?.L3 || 0) + (s.byLevel?.L4 || 0) + (s.byLevel?.L5 || 0);
+  const l3plus =
+    (s.byLevel?.L3 || 0) + (s.byLevel?.L4 || 0) + (s.byLevel?.L5 || 0);
   const pct =
     s.totalKnowledge > 0 ? Math.round((l3plus / s.totalKnowledge) * 100) : 0;
   const domainCount = Object.keys(s.byDomain || {}).length;
@@ -177,7 +178,10 @@ function BrainRecentActivity(): React.ReactElement {
   }
   if (concepts.length === 0) {
     return (
-      <EmptyState desc={getString("brain-no-extractions")} icon={<BrainIcon size={24} />} />
+      <EmptyState
+        desc={getString("brain-no-extractions")}
+        icon={<BrainIcon size={24} />}
+      />
     );
   }
 
