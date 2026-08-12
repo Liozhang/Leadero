@@ -95,7 +95,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     { className, variant, size, render, icon, loading, loadingText, tooltip, ariaLabel, children, disabled, ...props },
     ref,
   ) => {
-    const button = (
+    const button = React.useMemo(() => (
       <BaseButton
         ref={ref}
         render={render}
@@ -111,19 +111,29 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         )}
         {loading && loadingText ? <span>{loadingText}</span> : children}
       </BaseButton>
-    );
+    ), [
+      render,
+      variant,
+      size,
+      className,
+      disabled,
+      loading,
+      ariaLabel,
+      props,
+      icon,
+      loadingText,
+      children,
+      ref,
+    ]);
 
-    // tooltip 接入 Base UI Tooltip（hover/focus 触发，进 a11y 树）。
-    // 用 split API：Tooltip(Root) > TooltipTrigger(render=button) + TooltipContent。
-    if (tooltip) {
-      return (
-        <Tooltip>
-          <TooltipTrigger render={button} />
-          <TooltipContent>{tooltip}</TooltipContent>
-        </Tooltip>
-      );
-    }
-    return button;
+    if (!tooltip) return button;
+
+    return (
+      <Tooltip>
+        <TooltipTrigger render={button} />
+        <TooltipContent>{tooltip}</TooltipContent>
+      </Tooltip>
+    );
   },
 );
 Button.displayName = "Button";

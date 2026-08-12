@@ -502,6 +502,10 @@ function SidebarMenuButton(
     } & VariantProps<typeof sidebarMenuButtonVariants>
 ) {
   const { isMobile, state } = useSidebar()
+  const tooltipRender = React.useMemo(
+    () => !tooltip ? render : <TooltipTrigger render={render} />,
+    [tooltip, render],
+  )
   const comp = useRender({
     defaultTagName: "button",
     props: mergeProps<"button">(
@@ -510,7 +514,7 @@ function SidebarMenuButton(
       },
       props
     ),
-    render: !tooltip ? render : <TooltipTrigger render={render} />,
+    render: tooltipRender,
     state: {
       slot: "sidebar-menu-button",
       sidebar: "menu-button",
