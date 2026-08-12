@@ -6,7 +6,7 @@
  *  2. 提供 Star 图标（now backed by lucide-react）
  */
 import React from "react";
-import { Star } from "lucide-react";
+import { Star, LogIn, LogOut } from "lucide-react";
 
 export {
   CopyIconSvg,
@@ -20,6 +20,7 @@ export {
   ArrowLeftIconSvg,
   ShieldIconSvg,
   BotIconSvg,
+  PencilIconSvg,
 } from "../../../utils/icons";
 
 // Aliases（保持 ApiKeyInput.tsx 里现有的命名）
@@ -30,3 +31,5 @@ export {
 
 /** Star 图标（lucide-react）。用于标记"默认模型"。 */
 export const StarIconSvgIfPresent = Star;
+export const LogInIconSvg = LogIn;
+export const LogOutIconSvg = LogOut;

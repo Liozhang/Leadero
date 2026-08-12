@@ -6,7 +6,7 @@
  *
  * 浏览按钮走 prompts.browseDir bridge（host 侧 selectFolder，弹原生目录选择器）。
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 // PrefFields 不再直接用——prompts.customDir 改为只读 input + Browse 按钮，避免脱节 reload
@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/Spinner";
 import { FolderIconSvg, RefreshIconSvg } from "../../../utils/icons";
+import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import Button from "@/components/ui/button";
 
 interface PromptTemplate {
@@ -32,6 +33,7 @@ export function PromptTemplatesSection(): React.ReactElement {
   const [templates, setTemplates] = useState<PromptTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const toast = useToast();
+  const { query, highlight } = useSettingsSearch();
 
   const refreshTemplates = useCallback(async () => {
     try {
@@ -47,6 +49,16 @@ export function PromptTemplatesSection(): React.ReactElement {
   useEffect(() => {
     refreshTemplates();
   }, [refreshTemplates]);
+
+  const visibleTemplates = useMemo(() => {
+    if (!query) return templates;
+    return templates.filter(
+      (t) =>
+        matchesQuery(t.name, query) ||
+        matchesQuery(t.category || "", query) ||
+        matchesQuery(t.description || "", query),
+    );
+  }, [templates, query]);
 
   const handleBrowse = useCallback(async () => {
     try {
@@ -132,15 +144,17 @@ export function PromptTemplatesSection(): React.ReactElement {
               </div>
             ) : (
               <div className="hub-prompt-list">
-                {templates.map((tpl) => (
+                {visibleTemplates.map((tpl) => (
                   <div className="hub-prompt-item" key={tpl.id}>
-                    <span className="hub-prompt-item-name">{tpl.name}</span>
+                    <span className="hub-prompt-item-name">
+                      {highlight(tpl.name)}
+                    </span>
                     {tpl.category && (
                       <Badge tone="neutral">{tpl.category}</Badge>
                     )}
                     {tpl.description && (
                       <span className="hub-prompt-item-desc">
-                        {tpl.description}
+                        {highlight(tpl.description)}
                       </span>
                     )}
                   </div>

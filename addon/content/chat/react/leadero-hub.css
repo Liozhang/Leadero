@@ -2455,6 +2455,14 @@
   background: var(--hub-bg-hover);
 }
 
+.leadero-root .hub-provider-card-delete {
+  color: var(--fill-tertiary);
+}
+.leadero-root .hub-provider-card-delete:hover {
+  color: var(--accent-red);
+  background: var(--accent-red-bg);
+}
+
 .leadero-root .hub-provider-card-chevron {
   color: var(--fill-tertiary);
   flex-shrink: 0;

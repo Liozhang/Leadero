@@ -82,6 +82,17 @@ export interface LeaderoAPI {
         tools?: string[];
       }>
     >;
+    addAgent(config: {
+      id: string;
+      name: string;
+      description?: string;
+      soulId: string;
+      default?: boolean;
+      tools?: string[];
+      temperature?: number;
+      level?: "system" | "preset" | "custom";
+    }): Promise<void>;
+    removeAgent(id: string): Promise<void>;
     updateAgent(id: string, patch: { default?: boolean }): Promise<boolean>;
     addAgent(payload: any): Promise<void>;
     removeAgent(id: string): Promise<void>;
@@ -158,7 +169,16 @@ export interface LeaderoAPI {
     >;
     removeModel(modelId: string): void;
     removeProvider(providerId: string): void;
-    updateProvider(payload: any): void;
+    updateProvider(provider: {
+      id: string;
+      name: string;
+      adapter: string;
+      baseUrl: string;
+      apiKey: string;
+      isPreset: boolean;
+      authMode?: string;
+      recommendedModels?: string[];
+    }): void;
   };
   model: {
     list(): Promise<
@@ -226,6 +246,11 @@ export interface LeaderoAPI {
     get(key: string): any;
     setDynamic(key: string, value: any): void;
     getDynamic(key: string): any;
+  };
+  auth: {
+    getOAuthStatus(providerId: string): Promise<{ loggedIn: boolean }>;
+    loginOAuth(providerId: string): Promise<void>;
+    logoutOAuth(providerId: string): Promise<void>;
   };
   /**
    * settings — Hub Settings 专用写入命名空间。

@@ -137,16 +137,14 @@ export function HubShellV2({
                 )}
               </div>
             </header>
-            <div className="flex flex-1 flex-col overflow-hidden">
-              <div className="flex flex-1 min-h-0">
-                <HubSidebar pane={cfg.sidebar} />
-                <HubMainArea
-                  func={func}
-                  onSwitchFunc={onSwitchFunc}
-                  researchSeed={func === "research" ? researchSeed : null}
-                  onConsumeSeed={onConsumeSeed}
-                />
-              </div>
+            <div className="flex flex-1 min-h-0 overflow-hidden">
+              <HubSidebar pane={cfg.sidebar} />
+              <HubMainArea
+                func={func}
+                onSwitchFunc={onSwitchFunc}
+                researchSeed={func === "research" ? researchSeed : null}
+                onConsumeSeed={onConsumeSeed}
+              />
             </div>
           </SidebarInset>
         </SidebarProvider>

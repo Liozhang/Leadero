@@ -23,7 +23,12 @@ const NOTIFY_METHODS = new Set([
 // Most handlers expect payloads like { id, soulId, sessionId, key, ... }
 const SINGLE_ARG: Record<string, string> = {
   'agent.listAgents': '',
+  'agent.addAgent': '',
+  'agent.removeAgent': 'id',
   'agent.updateAgent': 'id',
+  'auth.getOAuthStatus': 'providerId',
+  'auth.loginOAuth': 'providerId',
+  'auth.logoutOAuth': 'providerId',
   'chat.listSessions': 'soulId',
   'chat.createSession': 'soulId',
   'chat.deleteSession': 'id',
@@ -181,6 +186,11 @@ function createIframeAPI(): LeaderoAPI {
       cancelExecution: null, // Exception: notify
       listAgents: null,
       updateAgent: null,
+    },
+    auth: {
+      getOAuthStatus: null,
+      loginOAuth: null,
+      logoutOAuth: null,
     },
     research: {
       start: null,          // Exception: reject in iframe

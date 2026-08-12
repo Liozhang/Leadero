@@ -20,6 +20,7 @@ import { useToast } from "@/components/ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { RefreshIconSvg } from "../../../utils/icons";
 import Button from "@/components/ui/button";
+import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 
 interface ToolRow {
   id: string;
@@ -34,6 +35,7 @@ export function ToolsSection(): React.ReactElement {
   const [disabled, setDisabled] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const toast = useToast();
+  const { query, highlight } = useSettingsSearch();
 
   const refresh = useCallback(async () => {
     try {
@@ -107,16 +109,24 @@ export function ToolsSection(): React.ReactElement {
     }
   }, [refresh, toast]);
 
-  // 按 category 分组
-  const grouped = useMemo(() => {
+  const filteredGrouped = useMemo(() => {
+    const source = query
+      ? tools.filter(
+          (t) =>
+            matchesQuery(t.name, query) ||
+            matchesQuery(t.source || "", query) ||
+            matchesQuery(t.description || "", query) ||
+            matchesQuery(t.category || "", query),
+        )
+      : tools;
     const map = new Map<string, ToolRow[]>();
-    for (const t of tools) {
+    for (const t of source) {
       const cat = t.category || "other";
       if (!map.has(cat)) map.set(cat, []);
       map.get(cat)!.push(t);
     }
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [tools]);
+  }, [tools, query]);
 
   return (
     <ErrorBoundary>
@@ -169,8 +179,14 @@ export function ToolsSection(): React.ReactElement {
               <div className="hub-settings-empty-line">
                 {getString("hub-settings-no-tools")}
               </div>
+            ) : filteredGrouped.length === 0 ? (
+              <div className="hub-settings-empty-line">
+                {getString("hub-settings-search-no-results", {
+                  query,
+                })}
+              </div>
             ) : (
-              grouped.map(([category, items]) => (
+              filteredGrouped.map(([category, items]) => (
                 <div className="hub-tools-group" key={category}>
                   <div className="hub-tools-group-label">{category}</div>
                   {items.map((t) => {
@@ -182,11 +198,15 @@ export function ToolsSection(): React.ReactElement {
                           onChange={(v) => toggleTool(t.id, v)}
                           ariaLabel={t.name}
                         />
-                        <span className="hub-tools-item-name">{t.name}</span>
-                        {t.source && <Badge tone="neutral">{t.source}</Badge>}
+                        <span className="hub-tools-item-name">
+                          {highlight(t.name)}
+                        </span>
+                        {t.source && (
+                          <Badge tone="neutral">{highlight(t.source)}</Badge>
+                        )}
                         {t.description && (
                           <span className="hub-tools-item-desc">
-                            {t.description}
+                            {highlight(t.description)}
                           </span>
                         )}
                       </div>

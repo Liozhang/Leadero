@@ -22,6 +22,10 @@ import {
 } from "../core/pipeline/PipelinePersistence";
 import { toErrorMessage } from "../utils/error";
 import { CrossDomainEngine } from "../core/crossdomain/CrossDomainEngine";
+import * as CopilotAuth from "../core/auth/CopilotAuth";
+import * as CodexAuth from "../core/auth/CodexAuth";
+import { getProviderAuthMode, isProviderOAuthActive } from "../modules/prefs/prefProviderAuth";
+import type { AuthMode } from "../types/provider";
 import { MathRenderer } from "../core/utils/MathRenderer";
 import { DiagramRenderer } from "../core/utils/DiagramRenderer";
 import { markdownToHtml, noteMarkdownToHtml } from "../utils/markdown";
@@ -169,6 +173,18 @@ export function buildLeaderoAPI(): LeaderoAPI {
         await AgentRouter.initialize();
         return AgentRouter.listUserAgents();
       },
+      addAgent: async (config: any) => {
+        const { default: AgentRouter } =
+          await import("../core/routing/AgentRouter");
+        await AgentRouter.initialize();
+        await AgentRouter.addAgent(config);
+      },
+      removeAgent: async (id: string) => {
+        const { default: AgentRouter } =
+          await import("../core/routing/AgentRouter");
+        await AgentRouter.initialize();
+        await AgentRouter.removeAgent(id);
+      },
       updateAgent: async (id: string, patch: any) => {
         const { default: AgentRouter } =
           await import("../core/routing/AgentRouter");
@@ -176,17 +192,66 @@ export function buildLeaderoAPI(): LeaderoAPI {
         const result = await AgentRouter.updateAgent(id, patch);
         return !!result;
       },
-      addAgent: async (payload: any) => {
-        const { default: AgentRouter } =
-          await import("../core/routing/AgentRouter");
-        await AgentRouter.initialize();
-        await AgentRouter.addAgent(payload);
+    },
+    auth: {
+      getOAuthStatus: (providerId: string) => {
+        const provider = ConfigManager.getProvider(providerId);
+        return Promise.resolve({ loggedIn: isProviderOAuthActive(provider || {}) });
       },
-      removeAgent: async (id: string) => {
-        const { default: AgentRouter } =
-          await import("../core/routing/AgentRouter");
-        await AgentRouter.initialize();
-        await AgentRouter.removeAgent(id);
+      loginOAuth: async (providerId: string) => {
+        const provider = ConfigManager.getProvider(providerId);
+        if (!provider) return;
+        const authMode = (provider.authMode || getProviderAuthMode(providerId)) as AuthMode;
+        if (authMode === "copilot_auth") {
+          const device = await CopilotAuth.startDeviceFlow();
+          Zotero.launchURL(device.verification_uri);
+          const ok = Services.prompt.confirm(
+            (Zotero as any).NULL_WIN,
+            "GitHub Copilot",
+            getString("pref-copilot-device-code", { args: { code: device.user_code } }),
+          );
+          if (!ok) return;
+          const cancelled = { value: false };
+          const result = await CopilotAuth.pollDeviceAuth({
+            deviceCode: device.device_code,
+            interval: device.interval,
+            expiresIn: device.expires_in,
+            cancelled,
+          });
+          CopilotAuth.setStoredGithubToken(result);
+          await CopilotAuth.getValidJwt();
+        } else if (authMode === "codex_auth") {
+          const device = await CodexAuth.startDeviceFlow();
+          Zotero.launchURL(device.verification_uri);
+          const ok = Services.prompt.confirm(
+            (Zotero as any).NULL_WIN,
+            "Codex (ChatGPT)",
+            getString("pref-codex-device-code", { args: { code: device.user_code } }),
+          );
+          if (!ok) return;
+          const cancelled = { value: false };
+          const result = await CodexAuth.pollDeviceAuth({
+            deviceAuthId: device.device_auth_id,
+            userCode: device.user_code,
+            interval: device.interval,
+            expiresIn: device.expires_in,
+            cancelled,
+          });
+          await CodexAuth.getValidAccessToken();
+        }
+      },
+      logoutOAuth: (providerId: string) => {
+        const provider = ConfigManager.getProvider(providerId);
+        if (!provider) return Promise.resolve();
+        const authMode = (provider.authMode || getProviderAuthMode(providerId)) as AuthMode;
+        if (authMode === "copilot_auth") {
+          CopilotAuth.clearStoredGithubToken();
+          CopilotAuth.clearJwtCache();
+        } else if (authMode === "codex_auth") {
+          CodexAuth.clearStoredTokens();
+          CodexAuth.clearTokenCache();
+        }
+        return Promise.resolve();
       },
     },
     research: {
@@ -426,8 +491,20 @@ export function buildLeaderoAPI(): LeaderoAPI {
       removeProvider: (providerId: string) => {
         ConfigManager.removeProvider(providerId);
       },
-      updateProvider: (payload: any) => {
-        ConfigManager.updateProvider(payload);
+      updateProvider: (provider: {
+        id: string;
+        name: string;
+        adapter: string;
+        baseUrl: string;
+        apiKey: string;
+        isPreset: boolean;
+        authMode?: string;
+        recommendedModels?: string[];
+      }) => {
+        const existing = ConfigManager.getProvider(provider.id);
+        if (!existing) return;
+        Object.assign(existing, provider);
+        ConfigManager.updateProvider(existing);
       },
     },
     model: {

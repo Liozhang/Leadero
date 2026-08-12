@@ -12,7 +12,7 @@
  *
  * 二次确认（破坏性）：restore / delete 都用 useConfirm（替代原生 Services.prompt.confirm）。
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { Spinner } from "@/components/ui/Spinner";
@@ -25,6 +25,7 @@ import { useToast } from "@/components/ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { getBridge } from "../../../utils/bridge";
 import Button from "@/components/ui/button";
+import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 
 interface GroupItem {
   id: string;
@@ -71,6 +72,7 @@ export function BackupSection(): React.ReactElement {
   const [working, setWorking] = useState(false);
   const confirm = useConfirm();
   const toast = useToast();
+  const { query, highlight } = useSettingsSearch();
 
   // 拉组列表 + 当前 selectedGroups
   useEffect(() => {
@@ -96,6 +98,13 @@ export function BackupSection(): React.ReactElement {
       cancelled = true;
     };
   }, []);
+
+  const visibleGroups = useMemo(() => {
+    if (!query) return groups;
+    return groups.filter((g) =>
+      matchesQuery(groupLabel(g.id), query),
+    );
+  }, [groups, query]);
 
   // 订阅进度通知
   useEffect(() => {
@@ -233,14 +242,14 @@ export function BackupSection(): React.ReactElement {
               <Spinner size={20} />
             ) : (
               <div className="hub-backup-groups">
-                {groups.map((g) => (
+                {visibleGroups.map((g) => (
                   <label className="hub-backup-group" key={g.id}>
                     <Toggle
                       checked={selected.has(g.id)}
                       onChange={(v) => toggleGroup(g.id, v)}
                       ariaLabel={groupLabel(g.id)}
                     />
-                    <span>{groupLabel(g.id)}</span>
+                    <span>{highlight(groupLabel(g.id))}</span>
                   </label>
                 ))}
               </div>

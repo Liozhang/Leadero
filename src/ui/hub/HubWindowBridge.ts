@@ -1062,6 +1062,9 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "agent.addAgent":
         case "agent.removeAgent":
         case "agent.updateAgent":
+        case "auth.getOAuthStatus":
+        case "auth.loginOAuth":
+        case "auth.logoutOAuth":
         case "institutional.isLoggedIn":
         case "institutional.login":
         case "institutional.logout":
@@ -1630,6 +1633,17 @@ export class HubWindowBridge extends BaseWindowBridge {
               break;
             case "agent.updateAgent":
               result = await api.agent.updateAgent(payload?.id, payload?.patch);
+              break;
+            case "auth.getOAuthStatus":
+              result = await api.auth.getOAuthStatus(payload?.providerId);
+              break;
+            case "auth.loginOAuth":
+              await api.auth.loginOAuth(payload?.providerId);
+              result = { success: true };
+              break;
+            case "auth.logoutOAuth":
+              await api.auth.logoutOAuth(payload?.providerId);
+              result = { success: true };
               break;
             default:
               // unreachable：外层 case 已限定 method 集合

@@ -3118,6 +3118,9 @@ hub-settings-no-models = 尚無模型。請先在 Zotero 偏好面板中新增�
 hub-settings-no-providers = 尚無供應商。
 hub-settings-oauth-connected = OAuth 已連結
 hub-settings-oauth-disconnected = OAuth 未連結
+hub-settings-oauth-login = OAuth 登入
+hub-settings-oauth-logout = 登出
+hub-settings-oauth-logging-in = 登入中...
 hub-settings-bad-ascii = 值含非 ASCII 字元，會導致 HTTP 錯誤。
 hub-settings-delete-confirm = 刪除 { $name }？此操作無法復原。
 hub-settings-removed = 已刪除。
@@ -3145,6 +3148,12 @@ hub-settings-key-clear = 清除
 hub-settings-model-detail-back = 返回模型列表
 hub-settings-provider-api-key = API 金鑰
 hub-settings-provider-models-count = { $count } 個模型
+hub-settings-provider-base-url = 基底網址
+hub-settings-agent-create = 新增 Agent
+hub-settings-agent-new-default-name = 新 Agent { $id }
+hub-settings-agent-description = 描述
+hub-settings-agent-default = 預設 Agent
+hub-settings-agent-tools = 允許使用的工具（逗號分隔）
 hub-settings-feature-default-model = { $feature } 預設模型
 
 # === Hub Settings Part A bug 修復 ===

@@ -40,6 +40,9 @@ import {
   ChevronUpIconSvg,
   StarIconSvgIfPresent,
   CheckIconSvg,
+  PencilIconSvg,
+  LogInIconSvg,
+  LogOutIconSvg,
 } from "./icons";
 import { ApiKeyInput } from "./ApiKeyInput";
 import { Select } from "@/components/ui/select";
@@ -323,6 +326,233 @@ function SaveMark(): React.ReactElement {
   );
 }
 
+/**
+ * ProviderDetailPage — Provider 详情/编辑页（Phase 2）。
+ *
+ * 编辑字段：name / baseUrl / apiKey（OAuth 只读）。
+ * 删除走父组件传入的 onDelete。
+ */
+interface ProviderDetailPageProps {
+  provider: ProviderRow;
+  onBack: () => void;
+  onDelete: () => void;
+  onCommitField: (
+    provider: ProviderRow,
+    field: string,
+    value: any,
+  ) => Promise<void>;
+  highlight: (text: string) => React.ReactNode;
+}
+
+function ProviderDetailPage({
+  provider,
+  onBack,
+  onDelete,
+  onCommitField,
+  highlight,
+}: ProviderDetailPageProps): React.ReactElement {
+  const isOAuth =
+    OAUTH_PROVIDER_IDS.has(provider.id) || provider.authMode === "oauth";
+  const [draft, setDraft] = useState<ProviderRow>(provider);
+  const [savedField, setSavedField] = useState<string | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
+  const [oauthStatus, setOAuthStatus] = useState<boolean | null>(null);
+  const toast = useToast();
+  const confirm = useConfirm();
+
+  useEffect(() => {
+    if (savedField === null) return;
+    const t = setTimeout(() => setSavedField(null), 1200);
+    return () => clearTimeout(t);
+  }, [savedField]);
+
+  const commitField = async (field: string, value: any) => {
+    const prevValue = (draft as any)[field];
+    if (prevValue === value) return;
+    setDraft((d) => ({ ...d, [field]: value }));
+    try {
+      await onCommitField(provider, field, value);
+      setSavedField(field);
+    } catch (e) {
+      setDraft((d) => ({ ...d, [field]: prevValue }));
+      throw e;
+    }
+  };
+
+  // ---- OAuth status / login / logout ----
+  useEffect(() => {
+    if (!isOAuth) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const status = await hubRequest<{ loggedIn: boolean }>("auth.getOAuthStatus", {
+          providerId: provider.id,
+        });
+        if (!cancelled) setOAuthStatus(!!status?.loggedIn);
+      } catch {
+        if (!cancelled) setOAuthStatus(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOAuth, provider.id]);
+
+  const handleLogin = useCallback(async () => {
+    setLoggingIn(true);
+    try {
+      await hubRequest("auth.loginOAuth", { providerId: provider.id });
+      toast.success(getString("hub-settings-saved"));
+      setOAuthStatus(true);
+    } catch (e) {
+      toast.error(toErrorMessage(e, "Login failed"));
+    } finally {
+      setLoggingIn(false);
+    }
+  }, [provider.id, toast]);
+
+  const handleLogout = useCallback(async () => {
+    const ok = await confirm({
+      title: getString("hub-settings-section-providers"),
+      message: getString("hub-settings-delete-confirm", { name: provider.name }),
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await hubRequest("auth.logoutOAuth", { providerId: provider.id });
+      toast.success(getString("hub-settings-removed"));
+      setOAuthStatus(false);
+    } catch (e) {
+      toast.error(toErrorMessage(e, "Logout failed"));
+    }
+  }, [confirm, provider.id, provider.name, toast]);
+
+  return (
+    <ErrorBoundary>
+      <section className="hub-settings-view hub-settings-provider-detail">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="hub-settings-back"
+          onClick={onBack}
+        >
+          <ArrowLeftIconSvg size={14} />
+          {getString("hub-settings-model-detail-back")}
+        </Button>
+        <header className="hub-settings-view-header">
+          <h2 className="hub-settings-view-title">{highlight(draft.name)}</h2>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="hub-settings-delete-btn"
+            onClick={onDelete}
+          >
+            <TrashIconSvg size={14} />
+            {getString("hub-settings-delete")}
+          </Button>
+        </header>
+        <p className="hub-settings-view-desc">{draft.adapter}</p>
+
+        <div className="hub-settings-form">
+          <label className="hub-settings-form-field">
+            <span className="hub-settings-form-label">
+              {getString("pref-model-display-name-label")}
+            </span>
+            <Input
+              className="hub-settings-form-input"
+              type="text"
+              value={draft.name}
+              spellCheck={false}
+              onChange={(e) =>
+                setDraft((d) => ({ ...d, name: e.target.value }))
+              }
+              onBlur={(e) => commitField("name", e.target.value)}
+            />
+            {savedField === "name" && <SaveMark />}
+          </label>
+          <label className="hub-settings-form-field">
+            <span className="hub-settings-form-label">
+              {getString("hub-settings-provider-base-url")}
+            </span>
+            <Input
+              className="hub-settings-form-input"
+              type="text"
+              value={draft.baseUrl}
+              spellCheck={false}
+              onChange={(e) =>
+                setDraft((d) => ({ ...d, baseUrl: e.target.value }))
+              }
+              onBlur={(e) => commitField("baseUrl", e.target.value)}
+            />
+            {savedField === "baseUrl" && <SaveMark />}
+          </label>
+          <label className="hub-settings-form-field">
+            <span className="hub-settings-form-label">
+              {getString("hub-settings-provider-api-key")}
+            </span>
+            <Input
+              className="hub-settings-form-input"
+              type="text"
+              value={draft.apiKey}
+              spellCheck={false}
+              disabled={isOAuth}
+              onChange={(e) =>
+                setDraft((d) => ({ ...d, apiKey: e.target.value }))
+              }
+              onBlur={(e) => commitField("apiKey", e.target.value)}
+            />
+            {isOAuth && (
+              <div className="hub-settings-form-field hub-settings-oauth-row">
+                {oauthStatus === true ? (
+                  <>
+                    <span className="hub-settings-hint">
+                      {getString("hub-settings-oauth-connected")}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="hub-settings-oauth-btn"
+                      onClick={handleLogout}
+                    >
+                      <LogOutIconSvg size={14} />
+                      {getString("hub-settings-oauth-logout")}
+                    </Button>
+                  </>
+                ) : oauthStatus === false ? (
+                  <>
+                    <span className="hub-settings-hint">
+                      {getString("hub-settings-oauth-disconnected")}
+                    </span>
+                    <Button
+                      variant="default"
+                      size="sm"
+                      className="hub-settings-oauth-btn"
+                      onClick={handleLogin}
+                      disabled={loggingIn}
+                    >
+                      {loggingIn ? (
+                        <Spinner size={14} />
+                      ) : (
+                        <LogInIconSvg size={14} />
+                      )}
+                      {getString("hub-settings-oauth-login")}
+                    </Button>
+                  </>
+                ) : (
+                  <span className="hub-settings-hint">
+                    {getString("hub-settings-oauth-disconnected")}
+                  </span>
+                )}
+              </div>
+            )}
+            {savedField === "apiKey" && <SaveMark />}
+          </label>
+        </div>
+      </section>
+    </ErrorBoundary>
+  );
+}
+
 export function AiModelsSection(): React.ReactElement {
   const [providers, setProviders] = useState<ProviderRow[]>([]);
   const [models, setModels] = useState<ModelRow[]>([]);
@@ -338,6 +568,8 @@ export function AiModelsSection(): React.ReactElement {
   });
   // 详情页：当前选中的 model id（null = 列表态）
   const [detailModelId, setDetailModelId] = useState<string | null>(null);
+  // Provider 详情/编辑页（Phase 2）
+  const [editingProviderId, setEditingProviderId] = useState<string | null>(null);
   // provider 卡片折叠态（持久化到 ui.collapsedProviders，与 ApiKeysSection 的
   // ui.collapsedApiGroups 行为一致）
   const [collapsedProviders, setCollapsedProviders] = useState<
@@ -485,6 +717,31 @@ export function AiModelsSection(): React.ReactElement {
     [confirm, toast, refresh],
   );
 
+  // Provider 字段编辑（详情页用）
+  const commitProviderField = useCallback(
+    async (provider: ProviderRow, field: string, value: any) => {
+      try {
+        await hubRequest("config.updateProvider", {
+          id: provider.id,
+          name: field === "name" ? value : provider.name,
+          adapter: provider.adapter,
+          baseUrl: field === "baseUrl" ? value : provider.baseUrl,
+          apiKey: field === "apiKey" ? value : provider.apiKey,
+          isPreset: provider.isPreset,
+          authMode: provider.authMode,
+          recommendedModels: provider.recommendedModels,
+        });
+        setProviders((prev) =>
+          prev.map((p) => (p.id === provider.id ? { ...p, [field]: value } : p)),
+        );
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Save failed"));
+        throw e;
+      }
+    },
+    [toast],
+  );
+
   // ---- Model 参数编辑（详情页用） ----
   const commitModelField = useCallback(
     async (model: ModelRow, field: string, value: any) => {
@@ -567,6 +824,24 @@ export function AiModelsSection(): React.ReactElement {
         onBack={() => setDetailModelId(null)}
         onDelete={() => deleteModel(detailModel)}
         onCommitField={commitModelField}
+        highlight={highlight}
+      />
+    );
+  }
+
+  // ============ Provider 详情/编辑页（Phase 2） ============
+  const editingProvider = providers.find((p) => p.id === editingProviderId) ?? null;
+  if (editingProvider) {
+    return (
+      <ProviderDetailPage
+        key={editingProvider.id}
+        provider={editingProvider}
+        onBack={() => setEditingProviderId(null)}
+        onDelete={async () => {
+          await deleteProvider(editingProvider);
+          setEditingProviderId(null);
+        }}
+        onCommitField={commitProviderField}
         highlight={highlight}
       />
     );
@@ -692,6 +967,30 @@ export function AiModelsSection(): React.ReactElement {
                         count: providerModels.length,
                       })}
                     </Badge>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="hub-provider-card-edit"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingProviderId(p.id);
+                      }}
+                      tooltip={getString("common-edit")}
+                    >
+                      <PencilIconSvg size={14} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="hub-provider-card-delete"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void deleteProvider(p);
+                      }}
+                      tooltip={getString("hub-settings-delete")}
+                    >
+                      <TrashIconSvg size={14} />
+                    </Button>
                   </Button>
 
                   {!isCollapsed && (

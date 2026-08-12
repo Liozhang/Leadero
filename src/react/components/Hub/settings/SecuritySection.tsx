@@ -25,6 +25,7 @@ import { toErrorMessage } from "../../../utils/error";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
+import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 
 interface ToolRow {
   id: string;
@@ -44,6 +45,7 @@ export function SecuritySection(): React.ReactElement {
   const [loadingTools, setLoadingTools] = useState(true);
   const toast = useToast();
   const confirm = useConfirm();
+  const { query, highlight } = useSettingsSearch();
 
   // 拉工具列表 + 当前 whitelist
   useEffect(() => {
@@ -159,15 +161,23 @@ export function SecuritySection(): React.ReactElement {
     [whitelist, toast],
   );
 
-  const grouped = useMemo(() => {
+  const filteredGrouped = useMemo(() => {
+    const source = query
+      ? tools.filter(
+          (t) =>
+            matchesQuery(t.name, query) ||
+            matchesQuery(t.category || "", query) ||
+            matchesQuery(t.description || "", query),
+        )
+      : tools;
     const map = new Map<string, ToolRow[]>();
-    for (const t of tools) {
+    for (const t of source) {
       const cat = t.category || "other";
       if (!map.has(cat)) map.set(cat, []);
       map.get(cat)!.push(t);
     }
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [tools]);
+  }, [tools, query]);
 
   return (
     <ErrorBoundary>
@@ -269,8 +279,14 @@ export function SecuritySection(): React.ReactElement {
                 <div className="hub-bypass-whitelist">
                   {loadingTools ? (
                     <EmptyState busy icon={<Spinner size={20} />} />
+                  ) : filteredGrouped.length === 0 ? (
+                    <div className="hub-settings-empty-line">
+                      {getString("hub-settings-search-no-results", {
+                        query,
+                      })}
+                    </div>
                   ) : (
-                    grouped.map(([category, items]) => (
+                    filteredGrouped.map(([category, items]) => (
                       <div className="hub-tools-group" key={category}>
                         <div className="hub-tools-group-label">{category}</div>
                         {items.map((t) => (
@@ -281,7 +297,7 @@ export function SecuritySection(): React.ReactElement {
                               ariaLabel={t.name}
                             />
                             <span className="hub-tools-item-name">
-                              {t.name}
+                              {highlight(t.name)}
                             </span>
                           </div>
                         ))}

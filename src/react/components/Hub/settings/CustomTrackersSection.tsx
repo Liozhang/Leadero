@@ -11,7 +11,7 @@
  * @module react/components/Hub/settings/CustomTrackersSection
  */
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
@@ -32,6 +32,7 @@ import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Toggle } from "@/components/ui/switch";
+import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 
 interface CustomTrackerRow {
   entityId: number;
@@ -59,6 +60,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
   const confirm = useConfirm();
+  const { query, isSearching, highlight } = useSettingsSearch();
 
   // Creation form state.
   const [name, setName] = useState("");
@@ -97,6 +99,18 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  const visibleItems = useMemo(() => {
+    if (!query) return items;
+    return items.filter((item) =>
+      matchesQuery(item.name, query) ||
+      item.trackers.some(
+        (t) =>
+          matchesQuery(t.url, query) ||
+          matchesQuery(t.selector || "", query),
+      ),
+    );
+  }, [items, query]);
 
   const handleCreate = useCallback(async () => {
     const trimmedName = name.trim();
@@ -313,19 +327,21 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
               <div className="hub-settings-empty-line">
                 {getString("custom-trackers-loading")}
               </div>
-            ) : items.length === 0 ? (
+            ) : visibleItems.length === 0 ? (
               <div className="hub-settings-empty-line">
-                {getString("custom-trackers-empty")}
+                {getString("hub-settings-search-no-results", {
+                  query,
+                })}
               </div>
             ) : (
               <ul className="hub-custom-trackers-list">
-                {items.map((item) => (
+                {visibleItems.map((item) => (
                   <li key={item.entityId} className="hub-custom-trackers-item">
                     <div className="hub-custom-trackers-item-main">
                       <GlobeIconSvg size={16} />
                       <div className="hub-custom-trackers-item-text">
                         <div className="hub-custom-trackers-item-title">
-                          {item.name}
+                          {highlight(item.name)}
                           {item.status === "active" ? (
                             <Badge size="sm">
                               {getString("tracker-state-active")}
@@ -357,7 +373,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                               )}
                             />
                             <span className="hub-custom-trackers-item-url">
-                              {t.url}
+                              {highlight(t.url)}
                             </span>
                             {t.selector && (
                               <Badge tone="info" size="sm">

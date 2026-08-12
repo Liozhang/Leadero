@@ -26,6 +26,7 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import Button from "@/components/ui/button";
+import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 
 interface ShortcutRow {
   id: string;
@@ -82,6 +83,16 @@ export function ShortcutsSection(): React.ReactElement {
   const [editing, setEditing] = useState<ShortcutRow | null>(null);
   const toast = useToast();
   const confirm = useConfirm();
+  const { query, highlight } = useSettingsSearch();
+
+  const visibleShortcuts = useMemo(() => {
+    if (!query) return shortcuts;
+    return shortcuts.filter(
+      (s) =>
+        matchesQuery(s.name, query) ||
+        matchesQuery(s.description || "", query),
+    );
+  }, [shortcuts, query]);
 
   const refresh = useCallback(async () => {
     try {
@@ -154,14 +165,15 @@ export function ShortcutsSection(): React.ReactElement {
   }, [confirm, refresh, toast]);
 
   const grouped = useMemo(() => {
+    const source = visibleShortcuts;
     const map = new Map<string, ShortcutRow[]>();
-    for (const s of shortcuts) {
+    for (const s of source) {
       const cat = s.category || "other";
       if (!map.has(cat)) map.set(cat, []);
       map.get(cat)!.push(s);
     }
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [shortcuts]);
+  }, [visibleShortcuts]);
 
   return (
     <ErrorBoundary>
@@ -184,6 +196,16 @@ export function ShortcutsSection(): React.ReactElement {
           <div className="hub-settings-card-body">
             {loading ? (
               <EmptyState busy icon={<Spinner size={20} />} />
+            ) : shortcuts.length === 0 ? (
+              <div className="hub-settings-empty-line">
+                {getString("hub-settings-no-tools")}
+              </div>
+            ) : grouped.length === 0 ? (
+              <div className="hub-settings-empty-line">
+                {getString("hub-settings-search-no-results", {
+                  query,
+                })}
+              </div>
             ) : (
               grouped.map(([category, items]) => (
                 <div className="hub-shortcuts-group" key={category}>
@@ -193,10 +215,12 @@ export function ShortcutsSection(): React.ReactElement {
                     return (
                       <div className="hub-shortcut-row" key={s.id}>
                         <div className="hub-shortcut-info">
-                          <span className="hub-shortcut-name">{s.name}</span>
+                          <span className="hub-shortcut-name">
+                            {highlight(s.name)}
+                          </span>
                           {s.description && (
                             <span className="hub-shortcut-desc">
-                              {s.description}
+                              {highlight(s.description)}
                             </span>
                           )}
                         </div>

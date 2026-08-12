@@ -3142,6 +3142,9 @@ hub-settings-no-models = No models configured yet. Add one in the Zotero prefere
 hub-settings-no-providers = No providers configured.
 hub-settings-oauth-connected = OAuth connected
 hub-settings-oauth-disconnected = OAuth not connected
+hub-settings-oauth-login = Login with OAuth
+hub-settings-oauth-logout = Logout
+hub-settings-oauth-logging-in = Logging in...
 hub-settings-bad-ascii = Value contains non-ASCII characters which will cause HTTP errors.
 hub-settings-delete-confirm = Delete { $name }? This cannot be undone.
 hub-settings-removed = Removed.
@@ -3169,6 +3172,12 @@ hub-settings-key-clear = Clear
 hub-settings-model-detail-back = Back to models
 hub-settings-provider-api-key = API Key
 hub-settings-provider-models-count = { $count } models
+hub-settings-provider-base-url = Base URL
+hub-settings-agent-create = New Agent
+hub-settings-agent-new-default-name = New Agent { $id }
+hub-settings-agent-description = Description
+hub-settings-agent-default = Default agent
+hub-settings-agent-tools = Allowed tools (comma separated)
 hub-settings-feature-default-model = Default { $feature } model
 
 # === Hub Settings Part A bug fixes ===

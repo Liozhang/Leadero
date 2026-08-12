@@ -50,20 +50,18 @@ export function AutomationPane({
           />
         </div>
 
-        {/* Cron prefs — only relevant on the cron sub-tab */}
-        {subTab === "cron" && (
-          <div className="hub-automation-prefs">
-            <ToggleField prefKey="cron.enabled" labelKey="pref-cron-enabled" />
-            <NumberField
-              prefKey="cron.pollInterval"
-              labelKey="pref-cron-poll-interval"
-              defaultValue={60000}
-              min={1000}
-              max={3600000}
-              step={1000}
-            />
-          </div>
-        )}
+        {/* Cron prefs — always mounted to preserve layout; hidden when not active. */}
+        <div className={`hub-automation-prefs${subTab === "cron" ? "" : " hidden"}`}>
+          <ToggleField prefKey="cron.enabled" labelKey="pref-cron-enabled" />
+          <NumberField
+            prefKey="cron.pollInterval"
+            labelKey="pref-cron-poll-interval"
+            defaultValue={60000}
+            min={1000}
+            max={3600000}
+            step={1000}
+          />
+        </div>
 
         {/* Panel content — keep-alive：切换不卸载，保留各面板内部 state。
          * 与 BrainPane/FollowingPane/SearchPane 的 slot 约定一致。 */}
