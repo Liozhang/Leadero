@@ -65,8 +65,14 @@ export interface SemanticSearchState {
 
   // --- Handlers ---
   handleSearch: () => Promise<void>;
+  /** Cancel an in-flight semantic.search. Client-side only (no backend RPC):
+   *  bumps the requestId race guard so the pending response is dropped, and
+   *  clears the loading flag. Keeps existing query/results intact. */
+  handleCancelSearch: () => void;
   handleClear: () => void;
   handleFindSimilar: () => Promise<void>;
+  /** Cancel an in-flight semantic.findSimilar (same race-guard pattern). */
+  handleCancelFindSimilar: () => void;
   handleScanDuplicates: () => Promise<void>;
   handleBuildIndex: () => Promise<void>;
   handleCancelBuild: () => Promise<void>;
@@ -243,6 +249,18 @@ export function useSemanticSearchState(isActive = true): SemanticSearchState {
     }
   }, [searchQuery, limit, useFullText, sectionCategory]);
 
+  // Cancel an in-flight semantic.search. The backend exposes no
+  // semantic.searchCancel RPC (only semantic.cancelBuild), so cancellation is
+  // purely client-side: bumping the race-guard id makes the pending response a
+  // no-op when it resolves (myId !== searchRequestId.current guard above), and
+  // clearing isSearching unblocks the UI. Existing query/results are preserved
+  // so the user can refine the query and re-run. Mirrors Literature's
+  // handleStopSearch minus its backend RPC (which Semantic lacks).
+  const handleCancelSearch = useCallback(() => {
+    searchRequestId.current++;
+    setIsSearching(false);
+  }, []);
+
   const handleClear = useCallback(() => {
     searchRequestId.current++;
     setIsSearching(false);
@@ -271,6 +289,14 @@ export function useSemanticSearchState(isActive = true): SemanticSearchState {
     } finally {
       if (myId === similarRequestId.current) setIsFindingSimilar(false);
     }
+  }, []);
+
+  // Cancel an in-flight semantic.findSimilar (same race-guard pattern as
+  // handleCancelSearch). No backend RPC; the pending response is dropped via
+  // the similarRequestId guard.
+  const handleCancelFindSimilar = useCallback(() => {
+    similarRequestId.current++;
+    setIsFindingSimilar(false);
   }, []);
 
   const handleScanDuplicates = useCallback(async () => {
@@ -346,7 +372,8 @@ export function useSemanticSearchState(isActive = true): SemanticSearchState {
     isBuilding, buildProgress, buildResult,
     isScanning, scanProgress, duplicateResults, hasScanned,
     modelInfo, indexStatus,
-    handleSearch, handleClear, handleFindSimilar,
+    handleSearch, handleCancelSearch, handleClear, handleFindSimilar,
+    handleCancelFindSimilar,
     handleScanDuplicates, handleBuildIndex, handleCancelBuild,
     handleRebuildIndex, handleOpenItem,
   };

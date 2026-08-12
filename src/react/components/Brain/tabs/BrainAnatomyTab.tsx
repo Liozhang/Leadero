@@ -51,6 +51,16 @@ import { MODALITY_ORDER } from "../../../../types/paperAnatomy";
 interface ProcessedItem {
   id: number;
   title: string;
+  /**
+   * 论文年份（仅当后端返回时存在）。当前 brain.getProcessedItems 仅返回
+   * {id, title}，故该字段通常为 undefined；保留以向前兼容。
+   */
+  year?: string | number | null;
+  /**
+   * 第一作者（仅当后端返回时存在）。当前 brain.getProcessedItems 仅返回
+   * {id, title}，故该字段通常为 undefined；保留以向前兼容。
+   */
+  firstAuthor?: string | null;
 }
 
 interface ArgumentChainResult {
@@ -248,19 +258,25 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
               <EmptyState title={getString("brain-anatomy-no-data")} />
             ) : (
               <div className="leadero-brain-anatomy-dialog-body">
-                {/* PMR Section */}
-                {paperStructure && <PmrSection structure={paperStructure} />}
+                {/* PMR Section — 可折叠，默认收起 */}
+                {paperStructure && (
+                  <CollapsibleSection title={getString("brain-anatomy-pmr")}>
+                    <PmrSection structure={paperStructure} />
+                  </CollapsibleSection>
+                )}
 
-                {/* Arguments Section */}
-                <div className="leadero-brain-anatomy-section">
-                  <h4 className="leadero-brain-anatomy-section-title">
-                    {getString("brain-anatomy-arguments")}
-                    {arguments_.length > 0 && (
+                {/* Arguments Section — 可折叠，默认展开（用户最关心） */}
+                <CollapsibleSection
+                  title={getString("brain-anatomy-arguments")}
+                  defaultOpen
+                  badge={
+                    arguments_.length > 0 ? (
                       <Badge tone="info" size="sm">
                         {arguments_.length}
                       </Badge>
-                    )}
-                  </h4>
+                    ) : undefined
+                  }
+                >
                   {arguments_.length === 0 ? (
                     <p className="leadero-brain-anatomy-muted">
                       {getString("brain-anatomy-no-arguments")}
@@ -282,7 +298,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
                         ))}
                     </div>
                   )}
-                </div>
+                </CollapsibleSection>
               </div>
             )}
           </DialogContent>
@@ -302,13 +318,74 @@ function PaperListItem({
   item: ProcessedItem;
   onClick: () => void;
 }): React.ReactElement {
+  // 元信息行：仅当后端返回 year/firstAuthor 时渲染（中间以 · 分隔）。
+  // 当前 brain.getProcessedItems 仅返回 {id, title}，故 meta 为空、不渲染，
+  // 保留逻辑以向前兼容（后端扩展返回字段后界面即自动显示）。
+  const metaParts: string[] = [];
+  if (item.year != null && item.year !== "") metaParts.push(String(item.year));
+  if (item.firstAuthor) metaParts.push(item.firstAuthor);
+  const meta = metaParts.join(" · ");
   return (
     <li className="leadero-brain-anatomy-item">
       <span className="leadero-brain-anatomy-item-title">{item.title}</span>
+      {meta && (
+        <span
+          className="leadero-brain-anatomy-item-meta"
+          style={{ color: "var(--fill-tertiary)", flexShrink: 0 }}
+        >
+          {meta}
+        </span>
+      )}
       <Button variant="ghost" size="sm" onClick={onClick}>
         {getString("brain-anatomy-view")}
       </Button>
     </li>
+  );
+}
+
+/**
+ * 可折叠分区：header = chevron + 标题 + 可选 badge，点击切换展开。
+ * 复用既有 .leadero-brain-anatomy-section / .-section-title 样式（后者已是
+ * flex 横排 + gap），故无需新增 CSS。默认收起；Arguments 由调用方传 defaultOpen。
+ */
+function CollapsibleSection({
+  title,
+  badge,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  badge?: React.ReactNode;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}): React.ReactElement {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="leadero-brain-anatomy-section">
+      <h4
+        className="leadero-brain-anatomy-section-title"
+        style={{ cursor: "pointer" }}
+        onClick={() => setOpen((v) => !v)}
+        role="button"
+        aria-expanded={open}
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setOpen((v) => !v);
+          }
+        }}
+      >
+        {open ? (
+          <ChevronDownIconSvg size={ICON.xs} />
+        ) : (
+          <ChevronRightIconSvg size={ICON.xs} />
+        )}
+        <span>{title}</span>
+        {badge}
+      </h4>
+      {open && children}
+    </div>
   );
 }
 
@@ -319,11 +396,7 @@ function PmrSection({
   structure: PaperStructure;
 }): React.ReactElement {
   return (
-    <div className="leadero-brain-anatomy-section">
-      <h4 className="leadero-brain-anatomy-section-title">
-        {getString("brain-anatomy-pmr")}
-      </h4>
-      <div className="leadero-brain-anatomy-pmr">
+    <div className="leadero-brain-anatomy-pmr">
         {structure.problem && (
           <div className="leadero-brain-anatomy-field">
             <span className="leadero-brain-anatomy-field-label">
@@ -422,7 +495,6 @@ function PmrSection({
           </div>
         )}
       </div>
-    </div>
   );
 }
 

@@ -141,18 +141,28 @@ export function UnifiedSearchPanel({
               s.handleSearch();
           }}
         />
-        <Button
-          variant="default"
-          size="default"
-          disabled={submitDisabled}
-          onClick={onSubmit}
-        >
-          {isLoading
-            ? getString("common-searching")
-            : isDuplicatesMode
-              ? getString("semantic-scan-btn")
-              : getString("common-search")}
-        </Button>
+        {/* search mode: while a query is in flight, swap the primary action to a
+         * Cancel button (mirrors Literature's stop-search). Semantic has no
+         * backend searchCancel RPC, so cancel is client-side only: bumping the
+         * race-guard id drops the pending response and clears the loading flag. */}
+        {isSearchMode && s.isSearching ? (
+          <Button variant="outline" size="default" onClick={s.handleCancelSearch}>
+            {getString("btn-cancel")}
+          </Button>
+        ) : (
+          <Button
+            variant="default"
+            size="default"
+            disabled={submitDisabled}
+            onClick={onSubmit}
+          >
+            {isLoading
+              ? getString("common-searching")
+              : isDuplicatesMode
+                ? getString("semantic-scan-btn")
+                : getString("common-search")}
+          </Button>
+        )}
         {isSearchMode && (
           <Button variant="outline" size="default" onClick={s.handleClear}>
             {getString("semantic-btn-clear")}

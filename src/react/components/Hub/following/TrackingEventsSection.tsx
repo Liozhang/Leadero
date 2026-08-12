@@ -11,7 +11,7 @@
  * @module react/components/Hub/following/TrackingEventsSection
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { unifiedTrack, type UnifiedEvent } from "../../../utils/trackingBridge";
 import { toErrorMessage } from "../../../utils/error";
@@ -21,6 +21,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import Button from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 
 const IMPORTANCE_TONE: Record<
   string,
@@ -30,6 +31,57 @@ const IMPORTANCE_TONE: Record<
   medium: "info",
   low: "neutral",
 };
+
+/** Importance values offered in the filter (IMPORTANCE_TONE keys). */
+const IMPORTANCE_OPTIONS = ["high", "medium", "low"] as const;
+
+/**
+ * 把事件 detail（any）渲染成单行小字摘要。
+ * - string → 直接使用（超长时截断 ~200 字符避免撑爆布局）
+ * - object → 优先取常见关键字段；否则 JSON.stringify 截断到 ~120 字符
+ * - null/undefined/空 → 返回 null（不渲染）
+ */
+function formatEventDetail(detail: unknown): string | null {
+  if (detail == null) return null;
+  if (typeof detail === "string") {
+    const s = detail.trim();
+    if (!s) return null;
+    return s.length > 200 ? `${s.slice(0, 197)}...` : s;
+  }
+  if (typeof detail === "number" || typeof detail === "boolean") {
+    return String(detail);
+  }
+  if (typeof detail === "object") {
+    try {
+      const obj = detail as Record<string, unknown>;
+      const candidates = [
+        "summary",
+        "message",
+        "text",
+        "description",
+        "detail",
+        "note",
+        "diff",
+        "value",
+        "title",
+      ];
+      for (const k of candidates) {
+        const v = obj?.[k];
+        if (typeof v === "string" && v.trim()) {
+          const s = v.trim();
+          return s.length > 200 ? `${s.slice(0, 197)}...` : s;
+        }
+      }
+      // 回退：JSON 摘要，截断到 ~120 字符
+      let s = JSON.stringify(detail);
+      if (s.length > 120) s = `${s.slice(0, 117)}...`;
+      return s;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
 
 export const TrackingEventsSection: React.FC<{
   isActive?: boolean;
@@ -44,7 +96,23 @@ export const TrackingEventsSection: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  // 客户端筛选（events 已加载，用 useMemo 派生）
+  const [importanceFilter, setImportanceFilter] = useState<string>("all");
+  const [readFilter, setReadFilter] = useState<"all" | "unread" | "read">(
+    "all",
+  );
   const toast = useToast();
+
+  const filteredEvents = useMemo(() => {
+    if (importanceFilter === "all" && readFilter === "all") return events;
+    return events.filter((e) => {
+      if (importanceFilter !== "all" && e.importance !== importanceFilter)
+        return false;
+      if (readFilter === "unread" && e.read) return false;
+      if (readFilter === "read" && !e.read) return false;
+      return true;
+    });
+  }, [events, importanceFilter, readFilter]);
 
   // Only show the loading spinner on the very first mount. Keep-alive
   // re-activations silently refresh in the background when data already exists.
@@ -135,10 +203,53 @@ export const TrackingEventsSection: React.FC<{
             </Badge>
           )}
         </span>
-        {unreadCount > 0 && (
-          <Button variant="outline" size="sm" onClick={handleMarkAllRead}>
-            {getString("tracking-events-mark-all-read")}
-          </Button>
+        {!loading && events.length > 0 && (
+          <div className="flex items-center justify-end gap-2 flex-wrap">
+            <Select
+              ariaLabel="Importance"
+              className="h-7 w-auto min-w-[7rem] text-xs"
+              value={importanceFilter}
+              onChange={setImportanceFilter}
+              options={[
+                {
+                  value: "all",
+                  label: getString("tracking-events-filter-all"),
+                },
+                ...IMPORTANCE_OPTIONS.map((k) => ({
+                  value: k,
+                  label: k.charAt(0).toUpperCase() + k.slice(1),
+                })),
+              ]}
+            />
+            <div
+              className="flex items-center gap-0.5"
+              role="group"
+              aria-label="Read state"
+            >
+              {(
+                [
+                  { value: "all", key: "tracking-events-filter-all" },
+                  { value: "unread", key: "tracking-events-filter-unread" },
+                  { value: "read", key: "tracking-events-filter-read" },
+                ] as const
+              ).map((opt) => (
+                <Button
+                  key={opt.value}
+                  variant={readFilter === opt.value ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setReadFilter(opt.value)}
+                  aria-pressed={readFilter === opt.value}
+                >
+                  {getString(opt.key)}
+                </Button>
+              ))}
+            </div>
+            {unreadCount > 0 && (
+              <Button variant="outline" size="sm" onClick={handleMarkAllRead}>
+                {getString("tracking-events-mark-all-read")}
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
@@ -157,44 +268,61 @@ export const TrackingEventsSection: React.FC<{
         />
       ) : (
         <ul className="hub-tracking-events-list">
-          {events.map((evt) => (
-            <li
-              key={evt.id}
-              className={`hub-tracking-event-item${evt.read ? "" : " is-unread"}`}
-            >
-              <div className="hub-tracking-event-main">
-                {!evt.read && (
-                  <span className="hub-tracking-event-dot" aria-hidden="true" />
-                )}
-                <div className="hub-tracking-event-content">
-                  <div className="hub-tracking-event-summary">
-                    {evt.summary}
-                  </div>
-                  <div className="hub-tracking-event-meta">
-                    <Badge
-                      tone={IMPORTANCE_TONE[evt.importance] ?? "neutral"}
-                      size="sm"
-                    >
-                      {getString(`tracking-change-type-${evt.changeType}`)}
-                    </Badge>
-                    <span className="hub-tracking-event-time">
-                      {formatDate(evt.detectedAt)}
-                    </span>
+          {filteredEvents.map((evt) => {
+            const detailText = formatEventDetail(evt.detail);
+            return (
+              <li
+                key={evt.id}
+                className={`hub-tracking-event-item${evt.read ? "" : " is-unread"}`}
+              >
+                <div className="hub-tracking-event-main">
+                  {!evt.read && (
+                    <span
+                      className="hub-tracking-event-dot"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <div className="hub-tracking-event-content">
+                    <div className="hub-tracking-event-summary">
+                      {evt.summary}
+                    </div>
+                    {detailText && (
+                      <div
+                        className="hub-tracking-event-detail break-words"
+                        style={{
+                          fontSize: "var(--text-2xs)",
+                          color: "var(--fill-tertiary)",
+                        }}
+                      >
+                        {detailText}
+                      </div>
+                    )}
+                    <div className="hub-tracking-event-meta">
+                      <Badge
+                        tone={IMPORTANCE_TONE[evt.importance] ?? "neutral"}
+                        size="sm"
+                      >
+                        {getString(`tracking-change-type-${evt.changeType}`)}
+                      </Badge>
+                      <span className="hub-tracking-event-time">
+                        {formatDate(evt.detectedAt)}
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
-              {!evt.read && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleMarkRead(evt.id)}
-                  tooltip={getString("tracking-events-mark-read")}
-                >
-                  {getString("tracking-events-mark-read")}
-                </Button>
-              )}
-            </li>
-          ))}
+                {!evt.read && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleMarkRead(evt.id)}
+                    tooltip={getString("tracking-events-mark-read")}
+                  >
+                    {getString("tracking-events-mark-read")}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
       {hasMore && (
