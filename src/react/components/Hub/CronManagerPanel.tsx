@@ -14,6 +14,7 @@ import { ICON } from "../../utils/iconSizes";
 import { Checkbox } from "@/components/ui/checkbox";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/Toast";
 import { toErrorMessage } from "../../utils/error";
@@ -38,6 +39,8 @@ export function CronManagerPanel(): React.ReactElement {
   const [newSchedule, setNewSchedule] = useState("0 * * * *");
   const [newMessage, setNewMessage] = useState("");
   const [creating, setCreating] = useState(false);
+  const [scheduleKind, setScheduleKind] = useState<"cron" | "delay">("cron");
+  const [delayMinutes, setDelayMinutes] = useState(30);
   const [error, setError] = useState<string | null>(null);
   // 编辑 Dialog state
   const [editingJob, setEditingJob] = useState<CronJob | null>(null);
@@ -66,13 +69,20 @@ export function CronManagerPanel(): React.ReactElement {
 
   const handleCreate = async () => {
     const name = newName.trim();
-    if (!name || !newSchedule.trim()) return;
+    if (!name) return;
+    if (scheduleKind === "cron" && !newSchedule.trim()) return;
+    if (scheduleKind === "delay" && (!delayMinutes || delayMinutes <= 0)) return;
     setCreating(true);
     try {
+      const schedule =
+        scheduleKind === "delay"
+          ? { kind: "delay" as const, delayMinutes, anchorMs: Date.now() }
+          : { kind: "cron" as const, expr: newSchedule.trim() };
       await bridgeRequest("cron.create", {
         name,
         enabled: true,
-        schedule: { kind: "cron", expr: newSchedule.trim() },
+        schedule,
+        deleteAfterRun: scheduleKind === "delay",
         payload: {
           kind: "agentTurn",
           message: newMessage.trim() || `Run ${name}`,
@@ -80,6 +90,8 @@ export function CronManagerPanel(): React.ReactElement {
       });
       setNewName("");
       setNewSchedule("0 * * * *");
+      setDelayMinutes(30);
+      setScheduleKind("cron");
       setNewMessage("");
       setShowCreate(false);
       await load();
@@ -180,14 +192,34 @@ export function CronManagerPanel(): React.ReactElement {
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
           />
-          <Input
-            type="text"
-            className="hub-cron-input hub-cron-schedule-input"
-            placeholder="0 * * * *"
-            value={newSchedule}
-            onChange={(e) => setNewSchedule(e.target.value)}
-            title={getString("cron-schedule-hint")}
+          <Select
+            className="hub-cron-input"
+            value={scheduleKind}
+            onChange={(v) => setScheduleKind(v as "cron" | "delay")}
+            options={[
+              { value: "cron", label: getString("cron-schedule-cron") },
+              { value: "delay", label: getString("cron-schedule-delay") },
+            ]}
           />
+          {scheduleKind === "cron" ? (
+            <Input
+              type="text"
+              className="hub-cron-input hub-cron-schedule-input"
+              placeholder="0 * * * *"
+              value={newSchedule}
+              onChange={(e) => setNewSchedule(e.target.value)}
+              title={getString("cron-schedule-hint")}
+            />
+          ) : (
+            <Input
+              type="number"
+              className="hub-cron-input"
+              placeholder="30"
+              value={delayMinutes}
+              onChange={(e) => setDelayMinutes(Number(e.target.value) || 0)}
+              min={1}
+            />
+          )}
           <Input
             type="text"
             className="hub-cron-input"
@@ -200,7 +232,12 @@ export function CronManagerPanel(): React.ReactElement {
             size="sm"
             className="hub-cron-confirm"
             onClick={handleCreate}
-            disabled={!newName.trim() || !newSchedule.trim() || creating}
+            disabled={
+              !newName.trim() ||
+              creating ||
+              (scheduleKind === "cron" && !newSchedule.trim()) ||
+              (scheduleKind === "delay" && (!delayMinutes || delayMinutes <= 0))
+            }
           >
             {getString("cron-btn-add")}
           </Button>

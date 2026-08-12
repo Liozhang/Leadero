@@ -613,6 +613,8 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "cron-reset",
   "cron-run-now",
   "cron-run-now-done",
+  "cron-schedule-cron",
+  "cron-schedule-delay",
   "cron-schedule-hint",
   "custom-trackers-add",
   "custom-trackers-delete",
