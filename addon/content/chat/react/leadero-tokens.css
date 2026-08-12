@@ -50,7 +50,6 @@
   --color-green-500:#22c55e;
   --color-amber-500:#f59e0b;
   --color-brand:    #b5343a;
-  --color-brand-deep: #8d2730;   /* gradient 终点：品牌实色加深，用于强调元素的渐变 */
   --color-caramel:  #b45309;
   /* graph level primitives */
   --color-level-L1: #dc2626;
@@ -80,11 +79,9 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 10px;
-  --radius-input: 16px;
   --radius-xl: 20px;
   --radius-pill: 999px;              /* pill 形状：chip/badge/进度轨胶囊 */
   /* Radius: semantic aliases for cards/chips */
-  --radius-chip: var(--radius-md);   /* chip/badge 圆角，6px */
 
   /* ── Spacing: 4px grid (Apple HIG compatible) ── */
   --space-px: 1px;     /* sub-grid: optical alignment corrections */
@@ -118,7 +115,6 @@
   --opacity-batch-disabled: 0.4;
   --opacity-loading: 0.5;
   --opacity-extreme-disabled: 0.2;
-  --opacity-overlay: 0.92;           /* floating overlays on canvas (legend, HUD) */
 
   /* ── Shadows: dual-layer (crisp edge + soft spread = modern SaaS depth) ── */
   --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.06);
@@ -137,7 +133,6 @@
   --transition-fast: 0.12s var(--ease-decelerate);
   --transition-normal: 0.2s var(--ease-decelerate);
   --transition-spring: 0.35s var(--ease-spring);
-  --transition-pulse: 1.4s var(--ease-standard);   /* skeleton/loading pulse cycle */
 
   /* ── Z-index scale (intentional gaps for future layers) ── */
   --z-base: 1;
@@ -155,9 +150,7 @@
   --z-topmost: 10000;     /* 最高层：toast、快捷键捕获 modal（必须高于一切含 tooltip） */
 
   /* ── Status / decorative dots ── */
-  --dot-sm: 6px;              /* inline confidence dots, status indicators */
   --dot-md: 8px;              /* nav dots, activity dots */
-  --dot-lg: 10px;             /* timeline markers */
 
   /* ── Stroke widths (SVG + border) ── */
   --stroke-thin: 1px;         /* node outlines, hairline borders */
@@ -172,7 +165,6 @@
 
   /* ── Letter-spacing ── */
   --tracking-tight: -0.3px;   /* large display headings (optical tightening) */
-  --tracking-normal: 0;
   --tracking-wide: 0.5px;     /* uppercase labels, section headers */
   --tracking-wider: 0.04em;   /* all-caps eyebrows */
 
@@ -495,11 +487,9 @@
   --graph-force-height: 500px;
   --graph-force-compact-height: 280px;
   --form-dialog-width: 440px;
-  --confirm-dialog-width: 360px;
   --tooltip-max-width: 260px;
   --tooltip-max-width-lg: 360px;
   --toast-max-width: 340px;
-  --dropdown-min-width: 200px;
   --dropdown-max-height: 240px;
   --heatmap-cell-size: 13px;
   --cm-domain-col-width: 80px;
@@ -507,8 +497,6 @@
   --cm-type-col-width: 70px;
   --list-max-height-sm: 200px;
   --dialog-detail-max-width: 520px;
-  --context-menu-min-width: 140px;
-  --toolbar-btn-min-width: 32px;  /* 状态栏/工具栏按钮最小宽度，满足点击目标下限 */
 
   /* ── Page content padding ──
    * pane 级水平间距的唯一来源。铁律（check-css 检查项）：
@@ -540,7 +528,6 @@
   --overlay-bg: rgba(0, 0, 0, 0.4);
   --tooltip-bg-solid: rgba(30, 30, 30, 0.95);
   --toolbar-float-bg: rgba(30, 30, 30, 0.92);
-  --accent-gold-bg: rgba(255, 215, 0, 0.15);
 
   /* ── Hub layout sizes ── */
   --hub-method-grid-max: 400px;       /* method selector grid max-width */
@@ -555,14 +542,11 @@
   /* ── Hub warm-paper surfaces (重设计 mockup 引入；暖纸色调维持学术质感) ── */
   /* 仅 Hub 窗口内使用；不污染全局 --fill-* 体系。亮/暗双值见下方 dark 块。 */
   --hub-bg-page: #f0e8d5;        /* 主页面暖纸背景（加深以区分卡片层次） */
-  --hub-bg-shell: #e8e0d0;       /* app 外壳（导航栏底色用 --gradient-hub-shell） */
   --hub-bg-elev: #faf7f0;        /* 卡片 / 浮层 */
   --hub-bg-hover: rgba(40, 35, 28, 0.08);   /* 列表/按钮 hover 叠层 */
   --hub-bg-active: rgba(181, 52, 58, 0.10); /* 导航选中态叠层 */
 
   /* ── Hub gradients（克制使用：品牌标、头像、hero 光晕、外壳底色） ── */
-  --gradient-brand: linear-gradient(135deg, var(--leadero-brand) 0%, var(--color-brand-deep) 100%);
-  --gradient-hub-shell: linear-gradient(180deg, var(--hub-bg-elev) 0%, var(--hub-bg-page) 100%);
   --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-bg) 0%, transparent 70%);
 
   /* ── Hub backdrop frost（仅顶栏毛玻璃，克制使用） ── */
@@ -571,7 +555,6 @@
   --hub-nav-width: 200px;            /* 展开态宽度 */
   --hub-nav-collapsed-width: 44px;   /* nav 固定为 44px 图标条（无展开态） */
   --hub-nav-item-active-bar: 3px;    /* 选中项左侧品牌条宽度 */
-  --hub-nav-gutter: 12px;            /* sidenav 与主区之间的间距（独立于 page-content-padding） */
 
   /* ── Removed tokens ── */
   /* --hub-backdrop-frost: removed (topbar uses opaque --hub-bg-elev, no backdrop-filter) */
@@ -579,7 +562,6 @@
   --text-primary: var(--fill-primary);
   --text-secondary: var(--fill-secondary);
   --accent-primary: var(--accent-blue);
-  --border-primary: var(--fill-quaternary);
   --fill-tertiary-bg: var(--fill-senary);
   --tag-red-primary: var(--accent-red);
   --leading-snug: var(--leading-tight);
@@ -654,7 +636,6 @@
        原 #1c1a17 暖棕会让白色文字泛黄、降低可读性。改用 Apple 式中性暗底
         deepened for contrast against elevated surfaces. */
     --hub-bg-page: #161618;
-    --hub-bg-shell: #131316;
     --hub-bg-elev: #222224;
     --hub-bg-hover: rgba(255, 255, 255, 0.08);
     --hub-bg-active: rgba(181, 52, 58, 0.20);
@@ -666,7 +647,6 @@
     --accent-yellow-text: #fbbf24;
     --accent-green-dark: #4ade80;
     /* 渐变光晕：暗色下用更亮的 brand-light 保证可见性 */
-    --gradient-hub-shell: linear-gradient(180deg, var(--hub-bg-elev) 0%, var(--hub-bg-shell) 100%);
     --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-light) 0%, transparent 70%);
 
     /* Badge foregrounds 的 dark 覆盖已随 light 定义一并移除（Badge 迁移至 shadcn）。 */
