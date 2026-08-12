@@ -24,6 +24,7 @@ logs
 
 # Build-generated CSS (fonts embedded)
 addon/content/css/katex-bundled.css
+addon/content/chat/react/tw.css
 
 # Temp build/check artifacts
 tsc_err*.txt
