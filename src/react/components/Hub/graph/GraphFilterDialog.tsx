@@ -42,6 +42,7 @@ import {
   type GraphFilterState,
   type GraphScope,
 } from "./graphFilter";
+import { prettifyEdgeType } from "./nodeRender";
 
 interface Props {
   open: boolean;
@@ -163,11 +164,6 @@ function clampYear(v: number, min: number, max: number): number {
 /** cross 层 entityType → CSS 颜色变量（下划线转 kebab，与 nodeRender/entityTypeColorVar 一致） */
 function entityTypeDot(et: string): string {
   return `var(--discovery-${et.replace(/_/g, "-")})`;
-}
-
-/** concept/cross 边类型美化（无现成 locale）：related_to → "Related To" */
-function prettifyEdgeType(type: string): string {
-  return type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export function GraphFilterDialog({

@@ -500,6 +500,7 @@
 .leadero-root .leadero-tinted-icon-failed { background: var(--accent-red-bg); color: var(--accent-red-strong); }
 .leadero-root .leadero-tinted-icon-paused { background: var(--accent-yellow-bg); color: var(--accent-yellow-text); }
 .leadero-root .leadero-tinted-icon-pending { background: var(--fill-quinary); color: var(--fill-tertiary); }
+.leadero-root .leadero-tinted-icon-cancelled { background: var(--fill-quaternary); color: var(--fill-secondary); }
 .leadero-root .research-dash-task-status-completed,
 .leadero-root .research-dash-task-status-pending {
   display: inline-flex; align-items: center;

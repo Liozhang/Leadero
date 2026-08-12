@@ -19,6 +19,7 @@
  */
 
 import type { GraphLayer, UnifiedGraphNode, UnifiedGraphEdge } from './unifiedGraphTypes';
+import { getString } from '../../../utils/locale';
 
 // ── 节点大小（半径 px）────────────────────────────────────────────
 
@@ -173,6 +174,29 @@ const EDGE_STROKE_MAX = 3.0;
 /**
  * 边颜色 CSS 变量——concept 按 type 分色，paper 按引文方向分色，cross 走 default
  */
+/**
+ * 边类型 → 显示标签。已知类型走 locale；未知类型 fallback 下划线转空格 + 首字母大写。
+ * 唯一来源（GraphPane 图例 + GraphFilterDialog 边类型 chip 共享），消除两处重复实现。
+ */
+const EDGE_TYPE_LABEL_KEY: Record<string, string> = {
+  extends: 'graph-edge-extends',
+  uses: 'graph-edge-uses',
+  contradicts: 'graph-edge-contradicts',
+  prerequisite: 'graph-edge-prerequisite',
+  alternative_to: 'graph-edge-alternative-to',
+  related_to: 'graph-edge-related-to',
+  cites: 'graph-edge-cites',
+  'cited-by': 'graph-edge-cited-by',
+  similar: 'graph-edge-similar',
+  related: 'graph-edge-related',
+};
+
+export function prettifyEdgeType(type: string): string {
+  const key = EDGE_TYPE_LABEL_KEY[type];
+  if (key) return getString(key);
+  return type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export function getEdgeColorVar(edge: UnifiedGraphEdge): string {
   if (edge.layer === 'concept') {
     switch (edge.type) {

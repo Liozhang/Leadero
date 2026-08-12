@@ -133,7 +133,7 @@ export function TaskCard({
             </TintedIcon>
           )}
           {isCancelled && (
-            <TintedIcon variant="failed" size={16}>
+            <TintedIcon variant="cancelled" size={16}>
               <XIconSvg size={ICON.xs} />
             </TintedIcon>
           )}

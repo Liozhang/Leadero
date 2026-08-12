@@ -107,6 +107,7 @@ export function CronManagerPanel(): React.ReactElement {
   const handleRun = async (id: string) => {
     try {
       await bridgeRequest("cron.run", { id });
+      toast.success(getString("cron-run-now-done"));
     } catch (e: unknown) {
       toast.error(toErrorMessage(e, "Operation failed"));
     }

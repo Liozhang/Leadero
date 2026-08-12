@@ -55,7 +55,7 @@ import {
   domainToUnified,
   mergeLayers,
 } from "./graph/adapters";
-import { getEdgeColorVar, isEdgeDashed } from "./graph/nodeRender";
+import { getEdgeColorVar, isEdgeDashed, prettifyEdgeType } from "./graph/nodeRender";
 import type {
   GraphLayer,
   UnifiedGraphData,
@@ -131,11 +131,6 @@ const LEGEND: Record<GraphLayer, LegendEntry[]> = {
   ],
   cross: [{ type: "related", layer: "cross" }],
 };
-
-/** edge type → 显示标签：下划线转空格 + 首字母大写（同 GraphFilterDialog） */
-function prettifyEdgeType(type: string): string {
-  return type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
 
 // ── Raw payload types（与 adapters 输入对齐） ──────────────────────
 
