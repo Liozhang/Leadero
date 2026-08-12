@@ -398,14 +398,10 @@
   --chip-dot: var(--fill-tertiary);
 
   /* ── Form inputs ── */
+  /* input 组件样式已迁移至 shadcn Input；保留 --input-bg/--input-fg
+     （仍被部分表单样式引用）。 */
   --input-bg: var(--material-sidepane);
-  --input-border: var(--fill-quinary);
   --input-fg: var(--fill-primary);
-  --input-placeholder-fg: var(--fill-tertiary);
-  --input-focus-border: var(--accent-blue);
-  --input-focus-ring: var(--focus-ring);
-  --input-radius: var(--radius-md);
-  --input-padding: var(--space-2) var(--space-2-5);
 
   /* ── Cards ── */
   /* card-bg uses material-sidepane (lightest surface) so cards float above
@@ -418,10 +414,9 @@
   --card-hover-shadow: var(--shadow-md);
 
   /* ── Hub tabs ── */
-  --hub-tab-height: 42px;
+  /* hub-tab-height 已移除（Hub tabs 迁移至 shadcn Tabs）。 */
 
   /* ── Spinner ── */
-  --spinner-size: var(--icon-md);
   --spinner-border: var(--fill-quinary);
   --spinner-top: var(--accent-blue);
 
@@ -432,20 +427,13 @@
   --scrollbar-radius: 3px;
 
   /* ── Dialog ── */
-  --dialog-overlay-bg: var(--overlay-bg);
   --dialog-bg: var(--material-sidepane);
-  --dialog-radius: var(--radius-xl);
-  --dialog-padding: var(--space-6);
 
   /* ── Empty state ── */
-  --empty-padding: var(--space-8) var(--space-4);
-  --empty-icon-size: var(--icon-2xl);
-  --empty-title-size: var(--text-lg);
-  --empty-fg: var(--fill-tertiary);
+  /* empty-* 组件 token 已移除（Empty 组件迁移至 shadcn）。 */
 
   /* ── Pagination ── */
   --pagination-gap: var(--space-2);
-  --pagination-btn-padding: var(--space-1-5) var(--space-3);
   --pagination-active-bg: var(--accent-caramel-bg);
   --pagination-active-fg: var(--accent-caramel);
 
@@ -456,25 +444,15 @@
   --taginput-chip-fg: var(--accent-blue);
 
   /* ── Searchable select (combo) ── */
-  --combo-radius: var(--radius-lg);
-  --combo-border: var(--fill-quinary);
-  --combo-option-hover-bg: var(--accent-blue-bg);
+  /* combo-* 组件 token 已移除（搜索选择器迁移至 shadcn Combobox/Select）。 */
 
   /* ── Context menu ── */
-  --menu-bg: var(--material-sidepane);
-  --menu-border: var(--fill-quinary);
-  --menu-radius: var(--radius-md);
-  --menu-item-hover-bg: var(--fill-senary);
-  --menu-item-danger-fg: var(--accent-red);
-  --menu-item-danger-hover-bg: var(--accent-red-bg);
+  /* menu-* 组件 token 已移除（Context/Dropdown Menu 迁移至 shadcn）。 */
 
   /* ── Section title ── */
 
   /* ── Icon button ── */
   --icon-btn-size: 32px;            /* 紧凑图标按钮尺寸（zoom/filter 等工具栏图标按钮）；提升到 32px 满足 HIG 紧凑控件下限 */
-  --icon-btn-radius: var(--radius-sm);
-  --icon-btn-fg: var(--fill-secondary);
-  --icon-btn-hover-bg: var(--fill-quinary);
 
   /* ── Focus rings ── */
   --focus-ring: 0 0 0 1.5px var(--accent-blue), 0 0 0 3px var(--accent-blue-bg);
