@@ -19,7 +19,7 @@
  *
  * @module react/components/Hub/SettingsPane
  */
-import React, { useDeferredValue, useMemo, useState } from "react";
+import React, { useState } from "react";
 import { getString } from "../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { ApiKeysSection } from "./settings/ApiKeysSection";
@@ -51,7 +51,6 @@ import { AboutSection } from "./settings/AboutSection";
 import {
   ShieldIconSvg,
   BotIconSvg,
-  SearchIconSvg,
   MessageIconSvg,
   RefreshIconSvg,
   FileTextIconSvg,
@@ -63,11 +62,8 @@ import {
   TagIconSvg,
   BookIconSvg,
   ClockIconSvg,
-  XIconSvg,
   BrainIconSvg,
   ShieldCheckIconSvg,
-  ShareNetworkIconSvg,
-  EyeIconSvg,
   LinkIconSvg,
 } from "../../utils/icons";
 
@@ -305,13 +301,9 @@ const SECTION_RENDERERS: {
   { id: "about", Comp: AboutSection },
 ];
 
-import {
-  SettingsSearchContext,
-  SettingsSearchState,
-} from "./settings/SettingsSearch";
+import { useSettingsSearchInput } from "./settings/SettingsSearch";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 import Button from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 export interface SettingsPaneProps {
   /** keep-alive 下告知本 pane 是否为当前激活 func */
@@ -323,10 +315,10 @@ export function SettingsPane({
 }: SettingsPaneProps): React.ReactElement {
   const [activeCategory, setActiveCategory] =
     useState<SettingsCategoryId>("apikeys");
-  // 搜索态：rawInput 是用户输入（含空格），query 是 trim 后小写的工作值。
-  // useDeferredValue 延迟搜索计算到空闲帧，避免快速输入时 25 个 section 同步重渲染。
-  const [rawInput, setRawInput] = useState("");
-  const query = useDeferredValue(rawInput.trim().toLowerCase());
+  // settings 搜索状态已上移到 HubShellV2 的 SettingsSearchProvider（跨 tab 持久）。
+  // 这里只取 setter，用于切换分类时清空搜索；query/isSearching/highlight 由各子区
+  // 经 useSettingsSearch() 自行消费。
+  const { setRawInput } = useSettingsSearchInput();
 
   // lazy mount：首次切到某分类才挂载对应 section（与 BrainPane / FollowingPane 一致），
   // 之后用 display 切换保留各自 state。修复 Bug-7：避免首次进 Settings 就同时拉两份全量数据。
@@ -339,129 +331,63 @@ export function SettingsPane({
     setActiveCategory(id);
   };
 
-  const searchState = useMemo<SettingsSearchState>(
-    () => ({
-      query,
-      isSearching: query.length > 0,
-      highlight: (text: string) => {
-        if (!query) return text;
-        const lowerText = text.toLowerCase();
-        const idx = lowerText.indexOf(query);
-        if (idx === -1) return text;
-        const before = text.slice(0, idx);
-        const match = text.slice(idx, idx + query.length);
-        const after = text.slice(idx + query.length);
-        return (
-          <>
-            {before}
-            <mark className="hub-settings-highlight">{match}</mark>
-            {after}
-          </>
-        );
-      },
-    }),
-    [query],
-  );
-
-  // Esc 清空搜索
-  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Escape" && rawInput) {
-      e.preventDefault();
-      setRawInput("");
-    }
-  };
-
   return (
     <ErrorBoundary>
-      <SettingsSearchContext.Provider value={searchState}>
-        <div className="hub-settings-pane" data-active={isActive ? "1" : "0"}>
-          {/* ---- 顶部搜索条 ---- */}
-          <div className="hub-settings-topbar">
-            <div className={`hub-settings-search${query ? " has-input" : ""}`}>
-              <SearchIconSvg className="hub-settings-search-icon" size={14} />
-              <Input
-                type="text"
-                className="hub-settings-search-input"
-                placeholder={getString("hub-settings-search-placeholder")}
-                value={rawInput}
-                onChange={(e) => setRawInput(e.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                spellCheck={false}
-              />
-              {rawInput && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="hub-settings-search-clear"
-                  aria-label={getString("hub-settings-key-clear")}
-                  onClick={() => setRawInput("")}
-                >
-                  <XIconSvg size={14} />
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* ---- 主布局：左导航 + 右内容 ---- */}
-          <div className="hub-settings-layout">
-            <nav
-              className="hub-settings-nav"
-              aria-label={getString("hub-tab-settings")}
-            >
-              {NAV_GROUPS.map((group) => (
-                <div className="hub-settings-nav-group" key={group.labelKey}>
-                  <div className="hub-settings-nav-group-label">
-                    {getString(group.labelKey)}
-                  </div>
-                  {group.items.map((item) => {
-                    const active = item.id === activeCategory;
-                    const Icon = item.icon;
-                    return (
-                      <Button
-                        key={item.id}
-                        variant="ghost"
-                        size="sm"
-                        className={`hub-settings-nav-item${active ? " is-active" : ""}`}
-                        aria-current={active ? "page" : undefined}
-                        onClick={() => handleSelectCategory(item.id)}
-                      >
-                        <Icon
-                          className="hub-settings-nav-item-icon"
-                          size={16}
-                        />
-                        <span className="hub-settings-nav-item-label">
-                          {getString(item.labelKey)}
-                        </span>
-                      </Button>
-                    );
-                  })}
+      <div className="hub-settings-pane" data-active={isActive ? "1" : "0"}>
+        {/* ---- 主布局：左导航 + 右内容 ---- */}
+        <div className="hub-settings-layout">
+          <nav
+            className="hub-settings-nav"
+            aria-label={getString("hub-tab-settings")}
+          >
+            {NAV_GROUPS.map((group) => (
+              <div className="hub-settings-nav-group" key={group.labelKey}>
+                <div className="hub-settings-nav-group-label">
+                  {getString(group.labelKey)}
                 </div>
-              ))}
-            </nav>
+                {group.items.map((item) => {
+                  const active = item.id === activeCategory;
+                  const Icon = item.icon;
+                  return (
+                    <Button
+                      key={item.id}
+                      variant="ghost"
+                      size="sm"
+                      className={`hub-settings-nav-item${active ? " is-active" : ""}`}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => handleSelectCategory(item.id)}
+                    >
+                      <Icon className="hub-settings-nav-item-icon" size={16} />
+                      <span className="hub-settings-nav-item-label">
+                        {getString(item.labelKey)}
+                      </span>
+                    </Button>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
 
-            <main className="hub-settings-content">
-              {/* lazy mount + keep-alive：首次切到某分类才挂载；之后用 .hidden 切换保留 state。
+          <main className="hub-settings-content">
+            {/* lazy mount + keep-alive：首次切到某分类才挂载；之后用 .hidden 切换保留 state。
                   每个分类用 SLOT 宏展开，避免每段重复样板。 */}
-              {SECTION_RENDERERS.map(({ id, Comp, hasActive }) =>
-                mounted.has(id) ? (
-                  <div
-                    key={id}
-                    className={`hub-settings-section-slot${activeCategory === id ? "" : " hidden"}`}
-                  >
-                    <Comp
-                      isActive={
-                        hasActive
-                          ? isActive && activeCategory === id
-                          : undefined
-                      }
-                    />
-                  </div>
-                ) : null,
-              )}
-            </main>
-          </div>
+            {SECTION_RENDERERS.map(({ id, Comp, hasActive }) =>
+              mounted.has(id) ? (
+                <div
+                  key={id}
+                  className={`hub-settings-section-slot${activeCategory === id ? "" : " hidden"}`}
+                >
+                  <Comp
+                    isActive={
+                      hasActive ? isActive && activeCategory === id : undefined
+                    }
+                  />
+                </div>
+              ) : null,
+            )}
+          </main>
         </div>
-      </SettingsSearchContext.Provider>
+      </div>
     </ErrorBoundary>
   );
 }

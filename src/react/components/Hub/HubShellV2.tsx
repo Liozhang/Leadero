@@ -32,9 +32,14 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { SettingsIcon, SearchIcon } from "lucide-react";
+import { SettingsIcon, SearchIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ThemeScope } from "@/components/ui/ThemeScope";
+import {
+  SettingsSearchProvider,
+  useSettingsSearchInput,
+} from "./settings/SettingsSearch";
 
 const GROUPS = navGroups();
 const FUNC_LABELS: Record<HubFunc, string> = {
@@ -75,70 +80,116 @@ export function HubShellV2({
         "--color-popover": "var(--hub-bg-elev)",
       }}
     >
-      <SidebarProvider
-        className="h-full"
-        style={
-          {
-            "--sidebar-width": "calc(var(--spacing) * 48)",
-            "--header-height": "calc(var(--spacing) * 12)",
-          } as React.CSSProperties
-        }
-      >
-        <HubAppSidebar active={func} onChange={onSwitchFunc} />
-        <SidebarInset>
-          <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b border-border bg-background px-4">
-            <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mx-2 h-4" />
-            <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbPage className="font-semibold text-foreground">
-                    {getString("hub-title")}
-                  </BreadcrumbPage>
-                </BreadcrumbItem>
-                {func !== "home" && (
-                  <>
-                    <BreadcrumbSeparator />
-                    <BreadcrumbItem>
-                      <BreadcrumbPage className="text-muted-foreground">
-                        {getString(FUNC_LABELS[func] || "hub-title")}
-                      </BreadcrumbPage>
-                    </BreadcrumbItem>
-                  </>
+      <SettingsSearchProvider>
+        <SidebarProvider
+          className="h-full"
+          style={
+            {
+              "--sidebar-width": "calc(var(--spacing) * 48)",
+              "--header-height": "calc(var(--spacing) * 12)",
+            } as React.CSSProperties
+          }
+        >
+          <HubAppSidebar active={func} onChange={onSwitchFunc} />
+          <SidebarInset>
+            <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b border-border bg-background px-4">
+              <SidebarTrigger className="-ml-1" />
+              <Separator orientation="vertical" className="mx-2 h-4" />
+              <Breadcrumb>
+                <BreadcrumbList>
+                  <BreadcrumbItem>
+                    <BreadcrumbPage className="font-semibold text-foreground">
+                      {getString("hub-title")}
+                    </BreadcrumbPage>
+                  </BreadcrumbItem>
+                  {func !== "home" && (
+                    <>
+                      <BreadcrumbSeparator />
+                      <BreadcrumbItem>
+                        <BreadcrumbPage className="text-muted-foreground">
+                          {getString(FUNC_LABELS[func] || "hub-title")}
+                        </BreadcrumbPage>
+                      </BreadcrumbItem>
+                    </>
+                  )}
+                </BreadcrumbList>
+              </Breadcrumb>
+              <div className="ml-auto flex items-center gap-2">
+                {func === "settings" ? (
+                  <HubSettingsSearchBox />
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={palette.open}
+                    aria-label={getString("hub-palette-aria-label")}
+                  >
+                    <SearchIcon className="size-4" />
+                    <span className="hidden md:inline">
+                      {getString("hub-topbar-search-placeholder")}
+                    </span>
+                    <kbd className="ml-2 inline-flex h-5 items-center rounded border border-border bg-muted px-1.5 font-mono text-xs">
+                      ⌘K
+                    </kbd>
+                  </Button>
                 )}
-              </BreadcrumbList>
-            </Breadcrumb>
-            <div className="ml-auto flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={palette.open}
-                aria-label={getString("hub-palette-aria-label")}
-              >
-                <SearchIcon className="size-4" />
-                <span className="hidden md:inline">
-                  {getString("hub-topbar-search-placeholder")}
-                </span>
-                <kbd className="ml-2 inline-flex h-5 items-center rounded border border-border bg-muted px-1.5 font-mono text-xs">
-                  ⌘K
-                </kbd>
-              </Button>
+              </div>
+            </header>
+            <div className="flex flex-1 flex-col overflow-hidden">
+              <div className="flex flex-1 min-h-0">
+                <HubSidebar pane={cfg.sidebar} />
+                <HubMainArea
+                  func={func}
+                  onSwitchFunc={onSwitchFunc}
+                  researchSeed={func === "research" ? researchSeed : null}
+                  onConsumeSeed={onConsumeSeed}
+                />
+              </div>
             </div>
-          </header>
-          <div className="flex flex-1 flex-col overflow-hidden">
-            <div className="flex flex-1 min-h-0">
-              <HubSidebar pane={cfg.sidebar} />
-              <HubMainArea
-                func={func}
-                onSwitchFunc={onSwitchFunc}
-                researchSeed={func === "research" ? researchSeed : null}
-                onConsumeSeed={onConsumeSeed}
-              />
-            </div>
-          </div>
-        </SidebarInset>
-      </SidebarProvider>
+          </SidebarInset>
+        </SidebarProvider>
+      </SettingsSearchProvider>
     </ThemeScope>
+  );
+}
+
+/**
+ * Hub header 中的 settings 搜索框（仅 func === "settings" 时渲染）。
+ * 状态来自顶层 SettingsSearchProvider，与 SettingsPane / 各子区共享，
+ * 故 keep-alive 下切走 settings 再切回仍保留搜索词。Esc 清空。
+ */
+function HubSettingsSearchBox(): React.ReactElement {
+  const { rawInput, setRawInput } = useSettingsSearchInput();
+  return (
+    <div className="relative">
+      <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        type="text"
+        className="h-8 w-56 pl-8 pr-7"
+        placeholder={getString("hub-settings-search-placeholder")}
+        value={rawInput}
+        onChange={(e) => setRawInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && rawInput) {
+            e.preventDefault();
+            setRawInput("");
+          }
+        }}
+        spellCheck={false}
+        aria-label={getString("hub-settings-search-placeholder")}
+      />
+      {rawInput && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute right-1 top-1/2 size-6 -translate-y-1/2 text-muted-foreground hover:bg-muted hover:text-foreground"
+          onClick={() => setRawInput("")}
+          aria-label={getString("hub-settings-key-clear")}
+        >
+          <XIcon className="size-3.5" />
+        </Button>
+      )}
+    </div>
   );
 }
 
