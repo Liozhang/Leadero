@@ -75,7 +75,11 @@ export function LensAggregatesBar({
         onChange={(id) => onChange(id as Tab)}
         tabs={tabs.map((t) => ({
           id: t.id,
-          label: `${getString(t.labelKey)} · ${t.count}`,
+          // 仅 contradictions 已实现视图；其余为占位 tab，显示计数会误导用户以为有内容
+          label:
+            t.id === "contradictions"
+              ? `${getString(t.labelKey)} · ${t.count}`
+              : getString(t.labelKey),
         }))}
         ariaLabel={getString("lens-tab-title")}
         className="lens-aggregates-tabs"
