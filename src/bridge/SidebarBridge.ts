@@ -40,8 +40,8 @@ export function createSidebarBridge(win: Window): BridgeTransport {
     isSidebarMode: true, // SidebarBridge is always sidebar mode
   };
 
-  /** Notify React via progress/stream channel */
-  function notify(channel: "progress" | "stream", event: any): void {
+  /** Notify React via progress/stream/navigateToPdfFailed channel */
+  function notify(channel: "progress" | "stream" | "navigateToPdfFailed", event: any): void {
     transport.notify(channel, event);
   }
 
