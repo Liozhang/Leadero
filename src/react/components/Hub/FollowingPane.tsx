@@ -250,8 +250,15 @@ export function FollowingPane({
     { id: "events", label: getString("tracking-tab-events") },
   ];
   const [activeTab, setActiveTab] = useState<FollowingTab>("domain");
+  // 实体→事件联动：点实体/Check Now 后切 events tab 并聚焦该实体事件
+  const [focusEntityId, setFocusEntityId] = useState<number | null>(null);
 
   const { mounted } = useKeepAlive<FollowingTab>(activeTab);
+
+  const focusEvents = (entityId: number | null) => {
+    setFocusEntityId(entityId);
+    setActiveTab("events");
+  };
 
   return (
     <div className="hub-following-pane">
@@ -279,6 +286,7 @@ export function FollowingPane({
         >
           <TrackedEntitiesSection
             isActive={isActive && activeTab === "entities"}
+            onFocusEvents={focusEvents}
           />
         </div>
       )}
@@ -288,6 +296,7 @@ export function FollowingPane({
         >
           <TrackingEventsSection
             isActive={isActive && activeTab === "events"}
+            focusEntityId={focusEntityId}
           />
         </div>
       )}

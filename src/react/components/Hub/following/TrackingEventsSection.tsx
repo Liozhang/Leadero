@@ -31,8 +31,12 @@ const IMPORTANCE_TONE: Record<
   low: "neutral",
 };
 
-export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({
+export const TrackingEventsSection: React.FC<{
+  isActive?: boolean;
+  focusEntityId?: number | null;
+}> = ({
   isActive = true,
+  focusEntityId = null,
 }) => {
   const [events, setEvents] = useState<UnifiedEvent[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -51,7 +55,7 @@ export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({
     setError(null);
     try {
       const [eventsRes, countRes] = await Promise.all([
-        unifiedTrack.getEvents(undefined, 50),
+        unifiedTrack.getEvents(focusEntityId ?? undefined, 50),
         unifiedTrack.unreadCount(),
       ]);
       setEvents(eventsRes?.items ?? []);
@@ -62,7 +66,7 @@ export const TrackingEventsSection: React.FC<{ isActive?: boolean }> = ({
       if (initialMountRef.current) initialMountRef.current = false;
       setLoading(false);
     }
-  }, []);
+  }, [focusEntityId]);
 
   useEffect(() => {
     refresh();

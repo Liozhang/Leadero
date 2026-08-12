@@ -26,6 +26,7 @@ common-confirm = 確認
 common-cancel = 取消
 common-edit = 編輯
 common-save = 儲存
+common-back = 後退
 common-close = 關閉
 common-copied = 已複製
 common-hide = 隱藏

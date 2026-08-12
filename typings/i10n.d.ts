@@ -475,6 +475,7 @@ export type FluentMessageId =
   | 'collection-chip-items-count'
   | 'collection-chip-label'
   | 'common-all'
+  | 'common-back'
   | 'common-cancel'
   | 'common-close'
   | 'common-close-panel'

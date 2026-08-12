@@ -30,7 +30,7 @@ export function HubMainArea({
 
   const slot = (active: boolean, children: React.ReactNode) => (
     <div
-      className={`hub-pane-slot flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden${active ? " is-active" : ""}`}
+      className={`hub-pane-slot flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden${active ? "" : " hidden"}`}
     >
       <ErrorBoundary>{children}</ErrorBoundary>
     </div>
@@ -79,7 +79,10 @@ export function HubMainArea({
             />,
           )}
         {mounted.has("brain") &&
-          slot(func === "brain", <BrainPane isActive={func === "brain"} />)}
+          slot(
+            func === "brain",
+            <BrainPane isActive={func === "brain"} onSwitchFunc={onSwitchFunc} />,
+          )}
         {mounted.has("workspace") && slot(func === "workspace", <Workspace />)}
         {mounted.has("automation") &&
           slot(

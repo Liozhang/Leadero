@@ -24,6 +24,7 @@ import { useHubResource } from "../../hooks/useHubResource";
 import { Spinner } from "@/components/ui/Spinner";
 import { useSetAtom } from "jotai";
 import { brainDomainsAtom } from "../../atoms/brain";
+import type { HubFunc } from "./hubTypes";
 
 /** Hub-specific Brain container: horizontal sub-tabs (Hub style) instead of sidebar navigation.
  *
@@ -31,8 +32,10 @@ import { brainDomainsAtom } from "../../atoms/brain";
  * same 4 tab components. Uses bridge() from ../Brain/shared for event subscription. */
 export function BrainPane({
   isActive,
+  onSwitchFunc,
 }: {
   isActive?: boolean;
+  onSwitchFunc?: (func: HubFunc, seed?: string) => void;
 }): React.ReactElement {
   const [view, setView] = useState<ViewType>("overview");
   // domains 共享 atom reset：extraction 完成后失效，各 tab 下次读时重 fetch
@@ -147,7 +150,7 @@ export function BrainPane({
             <div
               className={`leadero-brain-slot${view === "concepts" ? "" : " hidden"}`}
             >
-              <BrainConceptsTab />
+              <BrainConceptsTab onSwitchFunc={onSwitchFunc} />
             </div>
           )}
           {mounted.has("insights") && (

@@ -26,6 +26,7 @@ common-confirm = Confirm
 common-cancel = Cancel
 common-edit = Edit
 common-save = Save
+common-back = Back
 common-close = Close
 common-copied = Copied
 common-hide = Hide

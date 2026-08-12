@@ -112,8 +112,12 @@ function groupByKind(entities: UnifiedEntity[]): {
   return groups;
 }
 
-export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({
+export const TrackedEntitiesSection: React.FC<{
+  isActive?: boolean;
+  onFocusEvents?: (entityId: number | null) => void;
+}> = ({
   isActive = true,
+  onFocusEvents,
 }) => {
   const [entities, setEntities] = useState<UnifiedEntity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -155,11 +159,13 @@ export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({
         toast.success(
           getString("tracking-entities-check-sent", { args: { name } }),
         );
+        // Check Now 后跳 events tab 看结果（旧代码 fire-and-forget 无反馈链路）
+        onFocusEvents?.(entityId);
       } catch (e: unknown) {
         toast.error(toErrorMessage(e));
       }
     },
-    [toast],
+    [toast, onFocusEvents],
   );
 
   const groups = useMemo(() => groupByKind(entities), [entities]);
@@ -211,7 +217,20 @@ export const TrackedEntitiesSection: React.FC<{ isActive?: boolean }> = ({
                     );
                     return (
                       <li key={entity.id} className="hub-tracking-entity-item">
-                        <div className="hub-tracking-entity-main">
+                        <div
+                          className="hub-tracking-entity-main"
+                          role="button"
+                          tabIndex={0}
+                          style={{ cursor: "pointer" }}
+                          title={getString("tracking-tab-events")}
+                          onClick={() => onFocusEvents?.(entity.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              onFocusEvents?.(entity.id);
+                            }
+                          }}
+                        >
                           <div className="hub-tracking-entity-name">
                             {entity.name}
                           </div>

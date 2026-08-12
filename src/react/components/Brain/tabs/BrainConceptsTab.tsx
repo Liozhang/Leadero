@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { toErrorMessage } from "../../../utils/error";
 import { useBrainDomains } from "../../../atoms/brain";
+import type { HubFunc } from "../../Hub/hubTypes";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -39,7 +40,11 @@ const PAGE_SIZE = 12;
 
 /** Concepts Tab (merged Concept Browser + Content Manager): search, filter,
  *  browse (card / table), select, hide, export, and inspect concept detail. */
-export function BrainConceptsTab(): React.ReactElement {
+export function BrainConceptsTab({
+  onSwitchFunc,
+}: {
+  onSwitchFunc?: (func: HubFunc, seed?: string) => void;
+}): React.ReactElement {
   const getTypeName = useTypeName();
   const [query, setQuery] = useState("");
   const [domain, setDomain] = useState("");
@@ -63,6 +68,8 @@ export function BrainConceptsTab(): React.ReactElement {
   const [viewMode, setViewMode] = useState<"card" | "table">("card");
   const [showHidden, setShowHidden] = useState(false);
   const [detailTarget, setDetailTarget] = useState<any>(null);
+  // 详情历史栈：relation 跳转 push 当前，后退 pop（旧 openDetail 直接覆盖无回溯）
+  const [detailHistory, setDetailHistory] = useState<any[]>([]);
   const [detailData, setDetailData] = useState<any>(null);
   // 详情弹窗焦点管理由 Base UI Dialog modal 接管（focus trap + restore + Escape）。
   const [detailLoading, setDetailLoading] = useState(false);
@@ -178,8 +185,7 @@ export function BrainConceptsTab(): React.ReactElement {
     });
   };
 
-  const openDetail = async (concept: any) => {
-    setDetailTarget(concept);
+  const fetchDetail = async (concept: any) => {
     setDetailData(null);
     setDetailLoading(true);
     try {
@@ -191,6 +197,22 @@ export function BrainConceptsTab(): React.ReactElement {
       toast.error(toErrorMessage(e) || getString("brain-stats-load-failed"));
     }
     setDetailLoading(false);
+  };
+
+  const openDetail = async (concept: any) => {
+    // push 当前到历史栈（relation 跳转时可后退回溯）
+    if (detailTarget) setDetailHistory((h) => [...h, detailTarget]);
+    setDetailTarget(concept);
+    await fetchDetail(concept);
+  };
+
+  // 后退到上一个详情（relation 遍历回溯）
+  const goBack = () => {
+    if (detailHistory.length === 0) return;
+    const prev = detailHistory[detailHistory.length - 1];
+    setDetailHistory((h) => h.slice(0, -1));
+    setDetailTarget(prev);
+    void fetchDetail(prev);
   };
 
   const toggleAll = () => {
@@ -585,6 +607,7 @@ export function BrainConceptsTab(): React.ReactElement {
             if (!next) {
               setDetailTarget(null);
               setDetailData(null);
+              setDetailHistory([]);
             }
           }}
           modal
@@ -594,18 +617,46 @@ export function BrainConceptsTab(): React.ReactElement {
             ariaLabel={detailTarget.concept}
           >
             <div className="leadero-brain-row-between">
-              <h3 className="leadero-brain-flex-1">{detailTarget.concept}</h3>
-              <Button
-                variant="outline"
-                className="leadero-brain-insights-tab"
-                onClick={() => {
-                  setDetailTarget(null);
-                  setDetailData(null);
-                }}
-                tooltip={getString("btn-close")}
-              >
-                <XIconSvg size={ICON.sm} />
-              </Button>
+              <div className="flex flex-1 items-center gap-2">
+                {detailHistory.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={goBack}
+                    tooltip={getString("common-back")}
+                    aria-label={getString("common-back")}
+                  >
+                    ←
+                  </Button>
+                )}
+                <h3>{detailTarget.concept}</h3>
+              </div>
+              <div className="flex items-center gap-2">
+                {onSwitchFunc && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      onSwitchFunc("research", detailTarget.concept)
+                    }
+                    tooltip={getString("hub-flow-open-in-research")}
+                  >
+                    {getString("hub-flow-open-in-research")}
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  className="leadero-brain-insights-tab"
+                  onClick={() => {
+                    setDetailTarget(null);
+                    setDetailData(null);
+                    setDetailHistory([]);
+                  }}
+                  tooltip={getString("btn-close")}
+                >
+                  <XIconSvg size={ICON.sm} />
+                </Button>
+              </div>
             </div>
             <div className="leadero-brain-concept-stats">
               <span
