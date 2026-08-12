@@ -161,6 +161,15 @@ class EntityStore {
     );
   }
 
+  /** Rename an entity. CustomTracker edit 用（name otherwise write-once at create). */
+  async updateName(id: number, name: string): Promise<void> {
+    const now = Date.now();
+    await Zotero.DB.queryAsync(
+      `UPDATE leadero_entities SET name = ?, updated_at = ? WHERE id = ?`,
+      [name, now, id],
+    );
+  }
+
   /** Append a strategy, deduplicating by (source, identifier) — keeps higher priority. */
   async addStrategy(id: number, strategy: TrackingStrategy): Promise<TrackedEntity | null> {
     const entity = await this.get(id);

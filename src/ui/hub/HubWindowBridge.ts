@@ -826,6 +826,42 @@ export class HubWindowBridge extends BaseWindowBridge {
           result = { deleted: true };
           break;
         }
+        case "unifiedTracking.updateCustomTracker": {
+          // Edit a custom tracker: rename entity + patch strategy fields.
+          const entityId = Number(payload?.entityId);
+          const trackerId = payload?.trackerId ? String(payload.trackerId) : undefined;
+          if (!entityId) { error = "updateCustomTracker: missing entityId"; break; }
+          const { default: entityStore } = await import("../../core/tracking/EntityStore");
+          // 1. rename entity (name is write-once at create otherwise)
+          if (payload?.name != null) {
+            await entityStore.updateName(entityId, String(payload.name).trim());
+          }
+          // 2. patch strategy fields (url→identifier / selector / schedule / enabled)
+          if (trackerId) {
+            const entity = await entityStore.get(entityId);
+            if (entity) {
+              const strategies = entity.strategies ?? [];
+              const idx = strategies.findIndex((s) => s.id === trackerId);
+              if (idx >= 0) {
+                const prev = strategies[idx];
+                strategies[idx] = {
+                  ...prev,
+                  ...(payload?.url != null && { identifier: String(payload.url).trim() }),
+                  ...(payload?.selector != null && {
+                    selector: payload.selector ? String(payload.selector).trim() : undefined,
+                  }),
+                  ...(payload?.schedule != null && { schedule: payload.schedule }),
+                  ...(payload?.enabled != null && { enabled: !!payload.enabled }),
+                };
+                await entityStore.setStrategies(entityId, strategies);
+              } else {
+                error = "updateCustomTracker: tracker not found";
+              }
+            }
+          }
+          result = { updated: true };
+          break;
+        }
 
         // === 搜索（P4c：聚合 SemanticWindowBridge + LiteratureSearchWindowBridge） ===
         case "semantic.search": {

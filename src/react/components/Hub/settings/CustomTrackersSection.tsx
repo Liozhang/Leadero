@@ -26,9 +26,12 @@ import {
   TrashIconSvg,
   RefreshIconSvg,
   GlobeIconSvg,
+  PencilIconSvg,
 } from "../../../utils/icons";
 import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Toggle } from "@/components/ui/switch";
 
 interface CustomTrackerRow {
   entityId: number;
@@ -63,6 +66,16 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
   const [selector, setSelector] = useState("");
   const [schedule, setSchedule] = useState("daily");
   const [creating, setCreating] = useState(false);
+  // 编辑 Dialog state（针对单个 tracker + entity name）
+  const [editingTracker, setEditingTracker] = useState<{
+    entityId: number;
+    tracker: CustomTrackerRow["trackers"][number];
+    entityName: string;
+  } | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editUrl, setEditUrl] = useState("");
+  const [editSelector, setEditSelector] = useState("");
+  const [editSchedule, setEditSchedule] = useState("daily");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -139,6 +152,73 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
       }
     },
     [confirm, toast, refresh],
+  );
+
+  // 打开编辑 Dialog 时预填字段
+  useEffect(() => {
+    if (editingTracker) {
+      setEditName(editingTracker.entityName);
+      setEditUrl(editingTracker.tracker.url);
+      setEditSelector(editingTracker.tracker.selector || "");
+      setEditSchedule(editingTracker.tracker.schedule);
+    }
+  }, [editingTracker]);
+
+  const handleEditSave = useCallback(async () => {
+    if (!editingTracker) return;
+    const trimmedUrl = editUrl.trim();
+    if (!/^https?:\/\//i.test(trimmedUrl)) {
+      toast.error(getString("tracker-create-url-invalid"));
+      return;
+    }
+    try {
+      await hubRequest(
+        "unifiedTracking.updateCustomTracker",
+        {
+          entityId: editingTracker.entityId,
+          trackerId: editingTracker.tracker.id,
+          name: editName.trim(),
+          url: trimmedUrl,
+          selector: editSelector.trim() || undefined,
+          schedule: editSchedule,
+        },
+        10000,
+      );
+      toast.success(getString("tracker-edit-success"));
+      setEditingTracker(null);
+      await refresh();
+    } catch (e: unknown) {
+      toast.error(toErrorMessage(e, getString("tracker-edit-failed")));
+    }
+  }, [editingTracker, editName, editUrl, editSelector, editSchedule, toast, refresh]);
+
+  const handleToggleEnabled = useCallback(
+    async (entityId: number, trackerId: string, enabled: boolean) => {
+      // 乐观更新；失败回滚
+      setItems((prev) =>
+        prev.map((it) =>
+          it.entityId === entityId
+            ? {
+                ...it,
+                trackers: it.trackers.map((t) =>
+                  t.id === trackerId ? { ...t, enabled } : t,
+                ),
+              }
+            : it,
+        ),
+      );
+      try {
+        await hubRequest(
+          "unifiedTracking.updateCustomTracker",
+          { entityId, trackerId, enabled },
+          5000,
+        );
+      } catch (e: unknown) {
+        toast.error(toErrorMessage(e, getString("tracker-edit-failed")));
+        await refresh();
+      }
+    },
+    [toast, refresh],
   );
 
   return (
@@ -265,6 +345,17 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                             key={t.id}
                             className="hub-custom-trackers-item-sub"
                           >
+                            <Toggle
+                              checked={t.enabled}
+                              onChange={() =>
+                                handleToggleEnabled(item.entityId, t.id, !t.enabled)
+                              }
+                              ariaLabel={getString(
+                                t.enabled
+                                  ? "tracker-toggle-off"
+                                  : "tracker-toggle-on",
+                              )}
+                            />
                             <span className="hub-custom-trackers-item-url">
                               {t.url}
                             </span>
@@ -276,6 +367,22 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                             <Badge tone="neutral" size="sm">
                               {getString(`tracker-schedule-${t.schedule}`)}
                             </Badge>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="hub-custom-trackers-item-edit"
+                              onClick={() =>
+                                setEditingTracker({
+                                  entityId: item.entityId,
+                                  tracker: t,
+                                  entityName: item.name,
+                                })
+                              }
+                              tooltip={getString("common-edit")}
+                              aria-label={getString("common-edit")}
+                            >
+                              <PencilIconSvg size={14} />
+                            </Button>
                           </div>
                         ))}
                       </div>
@@ -294,6 +401,83 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
             )}
           </div>
         </div>
+      {/* 编辑 Dialog：改 entity name + 该 tracker 的 url/selector/schedule */}
+      <Dialog
+        open={!!editingTracker}
+        onOpenChange={(next) => {
+          if (!next) setEditingTracker(null);
+        }}
+        modal
+      >
+        <DialogContent
+          className="discovery-form-dialog"
+          ariaLabel={getString("tracker-edit-title")}
+        >
+          <div className="discovery-form-header">
+            <span className="discovery-form-title">
+              {getString("tracker-edit-title")}
+            </span>
+          </div>
+          <div className="discovery-form-body">
+            <label className="hub-settings-form-cell">
+              {getString("custom-trackers-field-name")}
+              <Input
+                className="hub-settings-form-input"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                placeholder={getString("custom-trackers-field-name-ph")}
+              />
+            </label>
+            <label className="hub-settings-form-cell hub-settings-form-cell--wide">
+              {getString("custom-trackers-field-url")}
+              <Input
+                className="hub-settings-form-input"
+                value={editUrl}
+                onChange={(e) => setEditUrl(e.target.value)}
+                placeholder="https://example.com/page"
+              />
+            </label>
+            <label className="hub-settings-form-cell hub-settings-form-cell--wide">
+              {getString("custom-trackers-field-selector")}
+              <Input
+                className="hub-settings-form-input"
+                value={editSelector}
+                onChange={(e) => setEditSelector(e.target.value)}
+                placeholder=".main-content"
+              />
+            </label>
+            <label className="hub-settings-form-cell">
+              {getString("custom-trackers-field-schedule")}
+              <Select
+                className="hub-settings-form-select"
+                value={editSchedule}
+                onChange={setEditSchedule}
+                options={SCHEDULE_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: getString(opt.labelKey),
+                }))}
+              />
+            </label>
+          </div>
+          <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEditingTracker(null)}
+            >
+              {getString("common-cancel")}
+            </Button>
+            <Button
+              variant="default"
+              size="sm"
+              onClick={handleEditSave}
+              disabled={!editName.trim() || !editUrl.trim()}
+            >
+              {getString("common-save")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       </section>
     </ErrorBoundary>
   );

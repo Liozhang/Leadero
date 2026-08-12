@@ -9,11 +9,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { bridgeRequest } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
-import { PlusIconSvg, PlayIconSvg, TrashIconSvg } from "../../utils/icons";
+import { PlusIconSvg, PlayIconSvg, TrashIconSvg, PencilIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { Checkbox } from "@/components/ui/checkbox";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/Toast";
 import { toErrorMessage } from "../../utils/error";
 
@@ -38,6 +39,12 @@ export function CronManagerPanel(): React.ReactElement {
   const [newMessage, setNewMessage] = useState("");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 编辑 Dialog state
+  const [editingJob, setEditingJob] = useState<CronJob | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editSchedule, setEditSchedule] = useState("");
+  const [editMessage, setEditMessage] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -110,6 +117,41 @@ export function CronManagerPanel(): React.ReactElement {
       toast.success(getString("cron-run-now-done"));
     } catch (e: unknown) {
       toast.error(toErrorMessage(e, "Operation failed"));
+    }
+  };
+
+  // 打开编辑 Dialog 时预填字段
+  useEffect(() => {
+    if (editingJob) {
+      setEditName(editingJob.name);
+      setEditSchedule(editingJob.schedule?.expr || "0 * * * *");
+      setEditMessage(editingJob.payload?.message || "");
+    }
+  }, [editingJob]);
+
+  const handleEditSave = async () => {
+    if (!editingJob) return;
+    const name = editName.trim();
+    if (!name || !editSchedule.trim()) return;
+    setSaving(true);
+    try {
+      await bridgeRequest("cron.update", {
+        id: editingJob.id,
+        patch: {
+          name,
+          schedule: { kind: "cron", expr: editSchedule.trim() },
+          payload: {
+            kind: "agentTurn",
+            message: editMessage.trim() || `Run ${name}`,
+          },
+        },
+      });
+      setEditingJob(null);
+      await load();
+    } catch (e: unknown) {
+      toast.error(toErrorMessage(e, "Operation failed"));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -202,6 +244,16 @@ export function CronManagerPanel(): React.ReactElement {
                 <Button
                   variant="ghost"
                   size="icon"
+                  className="hub-cron-action-btn"
+                  onClick={() => setEditingJob(job)}
+                  tooltip={getString("cron-edit-title")}
+                  aria-label={getString("cron-edit-title")}
+                >
+                  <PencilIconSvg size={ICON.xs} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
                   className="hub-cron-action-btn hub-cron-delete-btn"
                   onClick={() => void handleDelete(job.id)}
                   tooltip={getString("cron-btn-delete")}
@@ -214,6 +266,63 @@ export function CronManagerPanel(): React.ReactElement {
           ))}
         </ul>
       )}
+
+      {/* 编辑 Dialog：改 name/schedule/message（cron.update 支持全字段 patch） */}
+      <Dialog
+        open={!!editingJob}
+        onOpenChange={(next) => {
+          if (!next) setEditingJob(null);
+        }}
+        modal
+      >
+        <DialogContent
+          className="discovery-form-dialog"
+          ariaLabel={getString("cron-edit-title")}
+        >
+          <div className="discovery-form-header">
+            <span className="discovery-form-title">
+              {getString("cron-edit-title")}
+            </span>
+          </div>
+          <div className="discovery-form-body">
+            <Input
+              type="text"
+              className="hub-cron-input"
+              placeholder={getString("cron-name-placeholder")}
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+            />
+            <Input
+              type="text"
+              className="hub-cron-input hub-cron-schedule-input"
+              placeholder="0 * * * *"
+              value={editSchedule}
+              onChange={(e) => setEditSchedule(e.target.value)}
+              title={getString("cron-schedule-hint")}
+            />
+            <Input
+              type="text"
+              className="hub-cron-input"
+              placeholder={getString("cron-message-placeholder")}
+              value={editMessage}
+              onChange={(e) => setEditMessage(e.target.value)}
+            />
+          </div>
+          <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+            <Button variant="outline" size="sm" onClick={() => setEditingJob(null)}>
+              {getString("common-cancel")}
+            </Button>
+            <Button
+              variant="default"
+              size="sm"
+              onClick={handleEditSave}
+              disabled={!editName.trim() || !editSchedule.trim() || saving}
+            >
+              {getString("common-save")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
