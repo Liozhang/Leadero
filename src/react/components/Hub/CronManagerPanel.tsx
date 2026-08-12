@@ -8,7 +8,7 @@
  */
 import React, { useCallback, useEffect, useState } from "react";
 import { bridgeRequest } from "../../utils/bridge";
-import { getString } from "../../utils/locale";
+import { getString, formatRelativeTime } from "../../utils/locale";
 import { PlusIconSvg, PlayIconSvg, TrashIconSvg, PencilIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -28,6 +28,8 @@ interface CronJob {
   payload: { message?: string; soulId?: string };
   createdAt: number;
   updatedAt: number;
+  nextRunAt?: number;
+  lastRunAt?: number;
 }
 
 export function CronManagerPanel(): React.ReactElement {
@@ -267,6 +269,20 @@ export function CronManagerPanel(): React.ReactElement {
               <span className="hub-cron-item-schedule">
                 {job.schedule?.expr || job.schedule?.kind || "—"}
               </span>
+              {job.payload?.message && (
+                <span
+                  className="hub-cron-item-message"
+                  title={job.payload.message}
+                >
+                  {job.payload.message}
+                </span>
+              )}
+              {job.nextRunAt && job.nextRunAt > 0 && (
+                <span className="hub-cron-item-next">
+                  {getString("cron-next-run")}:{" "}
+                  {formatRelativeTime(job.nextRunAt)}
+                </span>
+              )}
               <div className="hub-cron-item-actions">
                 <Button
                   variant="ghost"

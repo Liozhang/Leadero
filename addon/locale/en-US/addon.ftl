@@ -493,6 +493,7 @@ cron-run-now-done = Task triggered
 cron-edit-title = Edit Task
 cron-schedule-cron = Cron expression
 cron-schedule-delay = Delay (minutes)
+cron-next-run = Next run
 cron-btn-delete = Delete
 cron-load-failed = Failed to load scheduled tasks.
 cron-empty = No scheduled tasks. Create one to automate recurring research actions.

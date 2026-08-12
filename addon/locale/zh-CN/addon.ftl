@@ -489,6 +489,7 @@ cron-run-now-done = 任务已触发
 cron-edit-title = 编辑任务
 cron-schedule-cron = Cron 表达式
 cron-schedule-delay = 延迟（分钟）
+cron-next-run = 下次运行
 cron-btn-delete = 删除
 cron-load-failed = 加载定时任务失败。
 cron-empty = 没有定时任务。创建一个来自动化重复的研究操作。

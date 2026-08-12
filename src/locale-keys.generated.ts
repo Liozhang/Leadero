@@ -598,6 +598,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "cron-load-failed",
   "cron-message-placeholder",
   "cron-name-placeholder",
+  "cron-next-run",
   "cron-next-run-prefix",
   "cron-panel-title",
   "cron-preset-daily-note-review-desc",
