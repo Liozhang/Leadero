@@ -86,7 +86,6 @@ CREATE INDEX IF NOT EXISTS idx_task_context_links_entity ON task_context_links(k
 `;
 
 class TaskContextStore {
-  private db: any;
   private initialized = false;
 
   private getDbPath(): string {
@@ -97,14 +96,36 @@ class TaskContextStore {
   async init(): Promise<void> {
     if (this.initialized) return;
     const Zotero = (globalThis as any).Zotero;
-    const path = this.getDbPath();
+    const dbPath = this.getDbPath();
 
-    if (!await IOUtils.exists(path)) {
-      this.db = new Zotero.SQLiteDatabase(path);
-    } else {
-      this.db = new Zotero.SQLiteDatabase(path);
+    // Enable FK enforcement (SQLite disables it by default)
+    await Zotero.DB.queryAsync("PRAGMA foreign_keys = ON", [], { db: dbPath });
+
+    // Check if tables exist in the external database
+    const result = await Zotero.DB.queryAsync(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='task_contexts'",
+      [], { db: dbPath }
+    ).catch((_e: any): any => null);
+
+    // Create tables if not present
+    // Note: cannot use executeTransaction with { db: path } — transactions
+    // only work on the main Zotero database, not external SQLite files.
+    if (!result || (Array.isArray(result) && result.length === 0)) {
+      const statements = SCHEMA.split(";").filter(s => s.trim());
+      for (const stmt of statements) {
+        if (stmt.trim()) {
+          try {
+            await Zotero.DB.queryAsync(stmt, [], { db: dbPath });
+          } catch (stmtErr: any) {
+            // Log but don't fail — some statements (indexes) may fail silently
+            if (stmtErr.message?.includes("already exists") === false) {
+              throw stmtErr;
+            }
+          }
+        }
+      }
     }
-    await this.db.queryAsync(SCHEMA);
+
     this.initialized = true;
   }
 
@@ -134,10 +155,13 @@ class TaskContextStore {
       createdAt: now,
       updatedAt: now,
     };
-    await this.db.queryAsync(
+    const Zotero = (globalThis as any).Zotero;
+    const dbPath = this.getDbPath();
+    await Zotero.DB.queryAsync(
       `INSERT INTO task_contexts (id, label, scale, status, description, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [ctx.id, ctx.label, ctx.scale, ctx.status, ctx.description ?? null, now, now],
+      { db: dbPath }
     );
     return ctx;
   }
@@ -152,14 +176,18 @@ class TaskContextStore {
     await this.init();
     this.ensureInit();
     const now = Date.now();
-    await this.db.queryAsync(
+    const Zotero = (globalThis as any).Zotero;
+    const dbPath = this.getDbPath();
+    await Zotero.DB.queryAsync(
       `INSERT OR IGNORE INTO task_context_links (context_id, kind, entity_id, role, created_at)
        VALUES (?, ?, ?, ?, ?)`,
       [args.contextId, args.kind, String(args.entityId), args.role ?? null, now],
+      { db: dbPath }
     );
-    await this.db.queryAsync(
+    await Zotero.DB.queryAsync(
       `UPDATE task_contexts SET updated_at = ? WHERE id = ?`,
       [now, args.contextId],
+      { db: dbPath }
     );
   }
 
@@ -167,9 +195,12 @@ class TaskContextStore {
   async removeLink(contextId: string, kind: TaskContextLinkKind, entityId: string | number): Promise<void> {
     await this.init();
     this.ensureInit();
-    await this.db.queryAsync(
+    const Zotero = (globalThis as any).Zotero;
+    const dbPath = this.getDbPath();
+    await Zotero.DB.queryAsync(
       `DELETE FROM task_context_links WHERE context_id = ? AND kind = ? AND entity_id = ?`,
       [contextId, kind, String(entityId)],
+      { db: dbPath }
     );
   }
 
@@ -177,8 +208,11 @@ class TaskContextStore {
   async get(contextId: string): Promise<{ context: TaskContext; links: TaskContextLink[] } | null> {
     await this.init();
     this.ensureInit();
-    const ctxRows = await this.db.queryAsync(
+    const Zotero = (globalThis as any).Zotero;
+    const dbPath = this.getDbPath();
+    const ctxRows = await Zotero.DB.queryAsync(
       `SELECT * FROM task_contexts WHERE id = ?`, [contextId],
+      { db: dbPath }
     );
     if (!ctxRows || ctxRows.length === 0) return null;
     const c = ctxRows[0];
@@ -188,8 +222,9 @@ class TaskContextStore {
       createdAt: c.created_at, updatedAt: c.updated_at,
       closedAt: c.closed_at ?? undefined,
     };
-    const linkRows = await this.db.queryAsync(
+    const linkRows = await Zotero.DB.queryAsync(
       `SELECT * FROM task_context_links WHERE context_id = ? ORDER BY created_at`, [contextId],
+      { db: dbPath }
     );
     const links: TaskContextLink[] = (linkRows || []).map((r: any) => ({
       contextId: r.context_id, kind: r.kind, entityId: r.entity_id,
@@ -202,12 +237,16 @@ class TaskContextStore {
   async list(status?: 'active' | 'closed' | 'archived'): Promise<TaskContext[]> {
     await this.init();
     this.ensureInit();
+    const Zotero = (globalThis as any).Zotero;
+    const dbPath = this.getDbPath();
     const rows = status
-      ? await this.db.queryAsync(
+      ? await Zotero.DB.queryAsync(
           `SELECT * FROM task_contexts WHERE status = ? ORDER BY updated_at DESC`, [status],
+          { db: dbPath }
         )
-      : await this.db.queryAsync(
+      : await Zotero.DB.queryAsync(
           `SELECT * FROM task_contexts ORDER BY updated_at DESC`,
+          [], { db: dbPath }
         );
     return (rows || []).map((r: any) => ({
       id: r.id, label: r.label, scale: r.scale, status: r.status,
@@ -221,12 +260,15 @@ class TaskContextStore {
   async findByEntity(kind: TaskContextLinkKind, entityId: string | number): Promise<TaskContext[]> {
     await this.init();
     this.ensureInit();
-    const rows = await this.db.queryAsync(
+    const Zotero = (globalThis as any).Zotero;
+    const dbPath = this.getDbPath();
+    const rows = await Zotero.DB.queryAsync(
       `SELECT tc.* FROM task_contexts tc
        JOIN task_context_links tcl ON tcl.context_id = tc.id
        WHERE tcl.kind = ? AND tcl.entity_id = ?
        ORDER BY tc.updated_at DESC`,
       [kind, String(entityId)],
+      { db: dbPath }
     );
     return (rows || []).map((r: any) => ({
       id: r.id, label: r.label, scale: r.scale, status: r.status,
@@ -241,9 +283,12 @@ class TaskContextStore {
     await this.init();
     this.ensureInit();
     const now = Date.now();
-    await this.db.queryAsync(
+    const Zotero = (globalThis as any).Zotero;
+    const dbPath = this.getDbPath();
+    await Zotero.DB.queryAsync(
       `UPDATE task_contexts SET status = ?, updated_at = ?, closed_at = ? WHERE id = ?`,
       [status, now, status !== 'active' ? now : null, contextId],
+      { db: dbPath }
     );
   }
 
@@ -251,7 +296,9 @@ class TaskContextStore {
   async delete(contextId: string): Promise<void> {
     await this.init();
     this.ensureInit();
-    await this.db.queryAsync(`DELETE FROM task_contexts WHERE id = ?`, [contextId]);
+    const Zotero = (globalThis as any).Zotero;
+    const dbPath = this.getDbPath();
+    await Zotero.DB.queryAsync(`DELETE FROM task_contexts WHERE id = ?`, [contextId], { db: dbPath });
   }
 }
 

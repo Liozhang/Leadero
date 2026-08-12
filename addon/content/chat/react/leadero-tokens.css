@@ -333,6 +333,53 @@
   /* ── Stroke / Border tokens ── */
   --stroke-secondary: var(--fill-quaternary);
 
+  /* ── shadcn/ui CSS variable mapping (Base UI components) ─
+     Leadero 設計token別名，讓 @base-ui/react 元件（Tabs / Button / Input...）
+     的 shadcn 約定 class（text-foreground / bg-primary / border-border 等）
+     在 Hub / Chat 上下文直接可用，無需額外加載 shadcn-style.css。 */
+  --background:         var(--material-sidepane);
+  --foreground:         var(--fill-primary);
+  --muted:              var(--fill-quinary);
+  --muted-foreground:   var(--fill-tertiary);
+  --primary:            var(--accent-caramel);
+  --primary-foreground: var(--text-on-accent);
+  --secondary:          var(--fill-senary);
+  --secondary-foreground: var(--fill-secondary);
+  --border:             var(--fill-quaternary);
+  --ring:               var(--accent-blue);
+  --radius:             var(--radius-md);
+
+  /* ── shadcn/ui extended variable mapping ─
+     Card / Popover / Destructive / Accent / Input / Semantic（success/warning/info）
+     别名，覆蓋 @base-ui/react 元件與 shadcn-style.css 的完整變量集。 */
+  --card:            var(--material-sidepane);
+  --card-foreground: var(--fill-primary);
+  --popover:         var(--material-sidepane);
+  --popover-foreground: var(--fill-primary);
+  --destructive:     var(--accent-red);
+  --destructive-foreground: var(--text-on-accent);
+  --accent:          var(--fill-quinary);
+  --accent-foreground: var(--fill-primary);
+  --input:           var(--fill-quinary);
+  --success:         var(--accent-green);
+  --success-foreground: var(--accent-green-dark);
+  --warning:         var(--accent-yellow);
+  --warning-foreground: var(--accent-yellow-text);
+  --info:            var(--accent-blue);
+  --info-foreground: var(--accent-blue-dark);
+
+  /* ── shadcn/ui Sidebar variable mapping ─
+     sidebar.tsx 使用 bg-sidebar / text-sidebar-foreground / bg-sidebar-accent /
+     text-sidebar-accent-foreground / border-sidebar-border / ring-sidebar-ring。
+     HubShellV2 通過 ThemeScope 已覆蓋 --color-background/card/popover，
+     此處補齊 Sidebar 專用變量，使其在 Hub 暖色表面體系下正常顯示。 */
+  --sidebar:              var(--hub-bg-page);
+  --sidebar-foreground:   var(--fill-primary);
+  --sidebar-accent:       var(--hub-bg-active);
+  --sidebar-accent-foreground: var(--leadero-brand);
+  --sidebar-border:       var(--fill-quaternary);
+  --sidebar-ring:         var(--accent-blue);
+
   /* ═══════════════════════════════════════════════════════════════
      LAYER 3: COMPONENT — Composed, ready for component CSS
      ═══════════════════════════════════════════════════════════════ */

@@ -105,6 +105,7 @@ function TabBar({
     >
       <TabsPrimitive.List
         data-slot="tabs-list"
+        data-variant={variant}
         className={cn(listClass, className)}
         aria-label={ariaLabel}
         id={tablistId}

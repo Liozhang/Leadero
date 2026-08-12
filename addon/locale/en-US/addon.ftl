@@ -2898,6 +2898,7 @@ hub-palette-shortcut-hint = ⌘K
 hub-nav-mode-review = Review
 hub-nav-mode-discover = Discover
 hub-nav-mode-work = Work
+hub-nav-settings = Settings
 hub-tab-home = Home
 hub-home-welcome = Your library, organized.
 hub-home-welcome-sub = Pick a workspace below to begin, or use the search bar above.

@@ -2898,6 +2898,7 @@ hub-home-load-error = 加载主页统计失败。
 hub-nav-mode-review = 回顾
 hub-nav-mode-discover = 探索
 hub-nav-mode-work = 行动
+hub-nav-settings = 设置
 hub-topbar-search-placeholder = 在文献库中搜索…
 hub-palette-aria-label = 命令面板
 hub-palette-placeholder = 搜索或跳转至…

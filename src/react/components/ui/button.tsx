@@ -90,7 +90,7 @@ export interface ButtonProps
   ariaLabel?: string;
 }
 
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+const Button = React.memo(React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     { className, variant, size, render, icon, loading, loadingText, tooltip, ariaLabel, children, disabled, ...props },
     ref,
@@ -119,11 +119,14 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       disabled,
       loading,
       ariaLabel,
-      props,
       icon,
       loadingText,
       children,
       ref,
+      // Explicitize the commonly-changing props inside ...props (e.g. onClick, type)
+      // instead of spreading the whole `props` object here, which changes identity
+      // every render and would invalidate this memo on every parent update.
+      ...(Object.keys(props) as Array<keyof typeof props>).map((k) => (props as Record<string, unknown>)[k]),
     ]);
 
     if (!tooltip) return button;
@@ -135,8 +138,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       </Tooltip>
     );
   },
-);
-Button.displayName = "Button";
-
+));
+Button.displayName = "Button.memo";
 export { Button, buttonVariants };
 export default Button;

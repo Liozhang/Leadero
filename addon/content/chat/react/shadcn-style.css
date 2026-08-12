@@ -1149,6 +1149,9 @@
 
   .cn-sidebar-menu {
     @apply gap-0;
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
 
   .cn-sidebar-group-content {

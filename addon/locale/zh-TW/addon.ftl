@@ -2894,6 +2894,7 @@ hub-home-load-error = 載入首頁統計失敗。
 hub-nav-mode-review = 回顧
 hub-nav-mode-discover = 探索
 hub-nav-mode-work = 行動
+hub-nav-settings = 設定
 hub-topbar-search-placeholder = 在文獻庫中搜尋…
 hub-palette-aria-label = 命令面板
 hub-palette-placeholder = 搜尋或跳轉至…
