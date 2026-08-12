@@ -1,0 +1,51 @@
+diff --git a/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.esm.js b/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.esm.js
+index 87af2bc..671da4a 100644
+--- a/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.esm.js
++++ b/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.esm.js
+@@ -159,7 +159,11 @@ function getOverflowAncestors(node, list, traverseIframes) {
+   }
+ }
+ function getFrameElement(win) {
+-  return win.parent && Object.getPrototypeOf(win.parent) ? win.frameElement : null;
++  // [leadero patch] Never cross the iframe boundary. React runs inside an <iframe>
++  // whose parent is a Zotero XUL document (no <body>); floating-ui's overflow-ancestor
++  // walk loops forever between the iframe and its own frameElement. Blocking the
++  // cross-frame hop here is a complete fix (no remaining infinite-loop path).
++  return null;
+ }
+ 
+ export { getComputedStyle, getContainingBlock, getDocumentElement, getFrameElement, getNearestOverflowAncestor, getNodeName, getNodeScroll, getOverflowAncestors, getParentNode, getWindow, isContainingBlock, isElement, isHTMLElement, isLastTraversableNode, isNode, isOverflowElement, isShadowRoot, isTableElement, isTopLayer, isWebKit };
+diff --git a/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs b/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs
+index 87af2bc..671da4a 100644
+--- a/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs
++++ b/node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs
+@@ -159,7 +159,11 @@ function getOverflowAncestors(node, list, traverseIframes) {
+   }
+ }
+ function getFrameElement(win) {
+-  return win.parent && Object.getPrototypeOf(win.parent) ? win.frameElement : null;
++  // [leadero patch] Never cross the iframe boundary. React runs inside an <iframe>
++  // whose parent is a Zotero XUL document (no <body>); floating-ui's overflow-ancestor
++  // walk loops forever between the iframe and its own frameElement. Blocking the
++  // cross-frame hop here is a complete fix (no remaining infinite-loop path).
++  return null;
+ }
+ 
+ export { getComputedStyle, getContainingBlock, getDocumentElement, getFrameElement, getNearestOverflowAncestor, getNodeName, getNodeScroll, getOverflowAncestors, getParentNode, getWindow, isContainingBlock, isElement, isHTMLElement, isLastTraversableNode, isNode, isOverflowElement, isShadowRoot, isTableElement, isTopLayer, isWebKit };
+diff --git a/node_modules/@floating-ui/utils/dom/floating-ui.utils.dom.esm.js b/node_modules/@floating-ui/utils/dom/floating-ui.utils.dom.esm.js
+index 87af2bc..671da4a 100644
+--- a/node_modules/@floating-ui/utils/dom/floating-ui.utils.dom.esm.js
++++ b/node_modules/@floating-ui/utils/dom/floating-ui.utils.dom.esm.js
+@@ -159,7 +159,11 @@ function getOverflowAncestors(node, list, traverseIframes) {
+   }
+ }
+ function getFrameElement(win) {
+-  return win.parent && Object.getPrototypeOf(win.parent) ? win.frameElement : null;
++  // [leadero patch] Never cross the iframe boundary. React runs inside an <iframe>
++  // whose parent is a Zotero XUL document (no <body>); floating-ui's overflow-ancestor
++  // walk loops forever between the iframe and its own frameElement. Blocking the
++  // cross-frame hop here is a complete fix (no remaining infinite-loop path).
++  return null;
+ }
+ 
+ export { getComputedStyle, getContainingBlock, getDocumentElement, getFrameElement, getNearestOverflowAncestor, getNodeName, getNodeScroll, getOverflowAncestors, getParentNode, getWindow, isContainingBlock, isElement, isHTMLElement, isLastTraversableNode, isNode, isOverflowElement, isShadowRoot, isTableElement, isTopLayer, isWebKit };
