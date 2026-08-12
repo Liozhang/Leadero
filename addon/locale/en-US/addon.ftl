@@ -2140,6 +2140,7 @@ research-report-confidence = Confidence { $confidence }%
 research-report-export = Export Markdown
 research-report-copy = Copy
 research-report-empty = No report content
+research-report-summary-fallback = The following is a summary; the full report is being generated.
 research-export-success = Report exported
 research-export-empty = No content to export
 research-export-failed = Export failed
@@ -2163,6 +2164,7 @@ research-open-collection = Open Collection
 research-delete-session = Delete Research
 research-retry = Retry
 research-close-hint = Closing the window will pause the research. You can resume from where it left off.
+research-detail-toggle = Session Details
 
 research-warnings-title = { $count ->
     [one] 1 warning
@@ -3105,6 +3107,7 @@ hub-research-method-cite-desc = Trace citation chains from seeds
 hub-research-method-gap-desc = Identify research gaps via cross-analysis
 hub-research-method-p3b = (P3b)
 hub-research-method-coming-soon = Coming soon
+hub-research-method-upcoming = Upcoming
 error-hub-render = Failed to render Hub
 tools-open-hub = Open Hub
 
@@ -3275,6 +3278,8 @@ hub-settings-shortcut-capture-prompt = Press a key combination…
 hub-settings-shortcut-capture-hint = Some combos (Ctrl+W, Ctrl+N) are intercepted by the browser and cannot be captured.
 hub-settings-shortcut-cancel = Cancel
 hub-settings-tab-security-shortcuts = Security & Shortcuts
+hub-settings-tab-security = Security
+hub-settings-tab-shortcuts-backup = Shortcuts & Backup
 
 # === Hub Settings B4 ===
 hub-settings-section-about = About

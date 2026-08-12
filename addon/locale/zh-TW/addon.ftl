@@ -2159,6 +2159,7 @@ research-failed = 研究失敗
 research-pipeline-failed = 研究流程失敗
 research-load-failed = 載入研究任務失敗
 research-report-empty = 暫無報告內容
+research-report-summary-fallback = 以下為摘要，完整報告待生成。
 research-bibliography-empty = 暫無參考文獻
 research-report-tab-report = 報告
 research-report-tab-bibliography = 參考文獻
@@ -2170,6 +2171,7 @@ research-open-collection = 開啟文獻集
 research-delete-session = 刪除研究
 research-retry = 重新開始
 research-close-hint = 關閉視窗將暫停調研，下次開啟可從斷點繼續
+research-detail-toggle = 任務詳情
 
 research-warnings-title = { $count } 個警告
 
@@ -3081,6 +3083,7 @@ hub-research-method-cite-desc = 從種子文獻追蹤引文鏈
 hub-research-method-gap-desc = 透過交叉分析識別研究缺口
 hub-research-method-p3b = (P3b)
 hub-research-method-coming-soon = 即將推出
+hub-research-method-upcoming = 即將上線
 error-hub-render = Hub 渲染失敗
 tools-open-hub = 開啟 Hub
 
@@ -3251,6 +3254,8 @@ hub-settings-shortcut-capture-prompt = 請按組合鍵…
 hub-settings-shortcut-capture-hint = 部分組合鍵（Ctrl+W、Ctrl+N）會被瀏覽器攔截，無法捕獲。
 hub-settings-shortcut-cancel = 取消
 hub-settings-tab-security-shortcuts = 安全與快捷鍵
+hub-settings-tab-security = 安全
+hub-settings-tab-shortcuts-backup = 快捷鍵與備份
 
 # === Hub Settings B4 ===
 hub-settings-section-about = 關於

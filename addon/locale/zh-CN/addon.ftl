@@ -2114,6 +2114,7 @@ research-report-confidence = 置信度 { $confidence }%
 research-report-export = 导出 Markdown
 research-report-copy = 复制
 research-report-empty = 暂无报告内容
+research-report-summary-fallback = 以下为摘要，完整报告待生成。
 research-export-success = 报告已导出
 research-export-empty = 无可导出内容
 research-export-failed = 导出失败
@@ -2137,6 +2138,7 @@ research-open-collection = 打开文献集
 research-delete-session = 删除研究
 research-retry = 重新开始
 research-close-hint = 关闭窗口将暂停调研，下次打开可从断点继续
+research-detail-toggle = 任务详情
 
 research-warnings-title = { $count } 个警告
 
@@ -3085,6 +3087,7 @@ hub-research-method-cite-desc = 从种子文献追踪引文链
 hub-research-method-gap-desc = 通过交叉分析识别研究空白
 hub-research-method-p3b = (P3b)
 hub-research-method-coming-soon = 即将推出
+hub-research-method-upcoming = 即将上线
 error-hub-render = Hub 渲染失败
 tools-open-hub = 打开 Hub
 
@@ -3255,6 +3258,8 @@ hub-settings-shortcut-capture-prompt = 请按组合键…
 hub-settings-shortcut-capture-hint = 部分组合键（Ctrl+W、Ctrl+N）会被浏览器拦截，无法捕获。
 hub-settings-shortcut-cancel = 取消
 hub-settings-tab-security-shortcuts = 安全与快捷键
+hub-settings-tab-security = 安全
+hub-settings-tab-shortcuts-backup = 快捷键与备份
 
 # === Hub Settings B4 ===
 hub-settings-section-about = 关于
