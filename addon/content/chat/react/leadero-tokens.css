@@ -389,26 +389,8 @@
   --btn-padding-compact: var(--space-1) var(--space-2);
 
   /* ── Badges ── */
-  --badge-padding: var(--space-0-5) var(--space-1-5);
-  /* 重设计：badge/chip 统一胶囊形（pill），与 Home/Following 的 Badge 一致。
-     原 radius-sm(4px) 过方，与全产品 pill 语言不协调。 */
-  --badge-radius: var(--radius-pill);
-  --badge-font-size: var(--text-2xs);
-  --badge-font-weight: 500;
-  --badge-blue-bg: var(--accent-blue-bg);
-  --badge-blue-fg: var(--accent-blue-dark);
-  --badge-green-bg: var(--accent-green-bg);
-  --badge-green-fg: #15803d;
-  --badge-red-bg: var(--accent-red-bg);
-  --badge-red-fg: #b91c1c;
-  --badge-caramel-bg: var(--accent-caramel-bg);
-  --badge-caramel-fg: var(--accent-caramel);
-  --badge-brand-bg: var(--leadero-brand-bg);
-  --badge-brand-fg: var(--leadero-brand);
-  --badge-neutral-bg: var(--fill-quinary);
-  --badge-neutral-fg: var(--fill-secondary);
-  --badge-yellow-bg: var(--accent-yellow-bg);
-  --badge-yellow-fg: var(--accent-yellow-text);
+  /* Badge 组件已迁移至 shadcn，原 badge-* 组件 token 一并移除；
+     dark 块对应的 6 个 badge-*-fg 覆盖已同步删除。 */
 
   /* ── Chip（共享 Chip 组件）── */
   /* chip-dot：Chip 的圆点指示色。默认三级灰；GraphFilterDialog 通过 inline
@@ -709,16 +691,7 @@
     --gradient-hub-shell: linear-gradient(180deg, var(--hub-bg-elev) 0%, var(--hub-bg-shell) 100%);
     --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-light) 0%, transparent 70%);
 
-    /* ── Badge foregrounds (brightened to -400 tier for AA on dark) ──
-      浅色 badge-*-fg 是为浅底调的深色，暗色块原本未覆盖，叠在 #242426 上
-      对比度仅 1.9–3.0:1（远低于 AA 4.5:1）。这里统一提到 -400 档，与同块
-      discovery/type/level 的提亮策略一致。色值已在上述条目中验证过 AA。 */
-    --badge-blue-fg: #60a5fa;      /* blue-400    (was --accent-blue-dark #0d6fa5) */
-    --badge-green-fg: #4ade80;     /* green-400   (was #15803d) */
-    --badge-red-fg: #f87171;       /* red-400     (was #b91c1c) */
-    --badge-yellow-fg: #fbbf24;    /* amber-400   (was --accent-yellow-text #92400e) */
-    --badge-brand-fg: #f87171;     /* red-400     (was --leadero-brand #b5343a) */
-    --badge-caramel-fg: #fb923c;   /* orange-400  (was --accent-caramel #b45309) */
+    /* Badge foregrounds 的 dark 覆盖已随 light 定义一并移除（Badge 迁移至 shadcn）。 */
 
     /* ── Usage palette dark overrides ──
       亮色 usage tokens 为浅底深色设计，暗色下需提亮以保证 AA 对比度。 */
