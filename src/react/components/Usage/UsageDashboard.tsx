@@ -62,6 +62,8 @@ interface ItemEntry {
   tokens: number;
   inputTokens: number;
   outputTokens: number;
+  cacheReadTokens: number;
+  reasoningTokens: number;
 }
 interface CollectionEntry {
   collectionId: number;
@@ -69,6 +71,8 @@ interface CollectionEntry {
   tokens: number;
   inputTokens: number;
   outputTokens: number;
+  cacheReadTokens: number;
+  reasoningTokens: number;
 }
 
 /** Union of all breakdown-row shapes (share tokens/calls/inputTokens/outputTokens). */
@@ -321,7 +325,9 @@ export function UsageDashboard({
   const isCostView =
     breakdownView === "model" ||
     breakdownView === "feature" ||
-    breakdownView === "soul";
+    breakdownView === "soul" ||
+    breakdownView === "item" ||
+    breakdownView === "collection";
 
   const summaryData = useMemo(() => {
     if (!currentRows || currentRows.length === 0) return [];
