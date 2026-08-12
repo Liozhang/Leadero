@@ -29,14 +29,23 @@ for (const file of files) {
   const filePath = path.join(CSS_DIR, file);
   const lines = fs.readFileSync(filePath, 'utf-8').split('\n');
   let inKeyframes = false;
+  let inBlockComment = false;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const stripped = line.trimStart();
     const ln = i + 1;
 
-    // Skip empty lines and comments
-    if (!stripped || stripped.startsWith('/*') || stripped.startsWith('*') || stripped === '*/') continue;
+    if (inBlockComment) {
+      if (stripped.includes('*/')) inBlockComment = false;
+      continue;
+    }
+    if (!stripped) continue;
+    if (stripped.startsWith('/*')) {
+      if (!stripped.includes('*/')) inBlockComment = true;
+      continue;
+    }
+    if (stripped.startsWith('*')) continue;
 
     // Track @keyframes blocks
     if (stripped.startsWith('@keyframes')) { inKeyframes = true; continue; }
