@@ -693,16 +693,6 @@ const UsageStatsCards = React.memo(function UsageStatsCards({
         <span className="stat-value">
           {formatTokens(stats.totalInputTokens)}
         </span>
-        {stats.monthOverMonth && (
-          <span className={`stat-sub mom-${stats.monthOverMonth.direction}`}>
-            {stats.monthOverMonth.direction === "up"
-              ? "↑"
-              : stats.monthOverMonth.direction === "down"
-                ? "↓"
-                : "→"}
-            {Math.abs(stats.monthOverMonth.changePercent).toFixed(1)}%
-          </span>
-        )}
         <SparkBars data={spark} color="var(--leadero-brand)" />
       </div>
       <div className="leadero-stat-card">
