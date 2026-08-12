@@ -9,6 +9,7 @@ import type { ResearchSessionSummary } from "../../atoms/researchWindow";
 import { researchRequest } from "./researchRequest";
 import { FlowCard, StageWall, ConfigCard, DetailPanel } from "./active";
 import Button from "@/components/ui/button";
+import { ChevronDownIconSvg, ChevronRightIconSvg } from "../../utils/icons";
 
 interface PhaseEventData {
   phase: {
@@ -73,6 +74,9 @@ export function ActiveResearchView({
   const [warningsExpanded, setWarningsExpanded] = useState(false);
   // cancel/resume 进行中禁用按钮，防重复点击触发后端竞态
   const [actionLoading, setActionLoading] = useState(false);
+  // 右栏（DetailPanel + ConfigCard）默认折叠：让用户聚焦主区流程。
+  // 元信息概念门槛较高，默认收起；点击 toggle 展开。
+  const [asideCollapsed, setAsideCollapsed] = useState(true);
   const handleCancel = () => {
     if (actionLoading) return;
     setActionLoading(true);
@@ -272,12 +276,40 @@ export function ActiveResearchView({
           DetailPanel shows created/elapsed/current-phase; ConfigCard shows
           model/scope/field/collection/keywords. Both gracefully omit fields
           they have no data for (ConfigCard returns null entirely when empty). */}
-      <aside className="research-dash-active-aside">
-        <DetailPanel
-          session={session}
-          elapsedLabel={formatElapsed(elapsedMs)}
-        />
-        <ConfigCard session={session} />
+      <aside
+        className={`research-dash-active-aside${
+          asideCollapsed ? " is-collapsed" : ""
+        }`}
+        style={
+          asideCollapsed
+            ? { flex: "0 0 auto", width: "auto" }
+            : undefined
+        }
+      >
+        <Button
+          variant="ghost"
+          size="icon"
+          className="research-dash-aside-toggle"
+          onClick={() => setAsideCollapsed((c) => !c)}
+          aria-expanded={!asideCollapsed}
+          ariaLabel={getString("research-detail-toggle")}
+          tooltip={getString("research-detail-toggle")}
+        >
+          {asideCollapsed ? (
+            <ChevronRightIconSvg size={16} />
+          ) : (
+            <ChevronDownIconSvg size={16} />
+          )}
+        </Button>
+        {!asideCollapsed && (
+          <>
+            <DetailPanel
+              session={session}
+              elapsedLabel={formatElapsed(elapsedMs)}
+            />
+            <ConfigCard session={session} />
+          </>
+        )}
       </aside>
     </div>
   );

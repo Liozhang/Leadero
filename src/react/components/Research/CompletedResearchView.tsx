@@ -384,6 +384,9 @@ function renderReportTab(
       />
     );
   }
+  // 回退优先级：fullContent → summary → empty。fullContent 缺失但 summary 存在时，
+  // 渲染 summary 并提示用户这是摘要、完整报告尚未生成（避免误以为是完整报告）。
+  const fallbackToSummary = !report.fullContent && !!report.summary;
   const content = report.fullContent || report.summary || "";
   if (!content) {
     return (
@@ -393,7 +396,16 @@ function renderReportTab(
       />
     );
   }
-  return <MarkdownRenderer content={content} />;
+  return (
+    <>
+      {fallbackToSummary && (
+        <div className="research-dash-report-summary-fallback text-xs text-muted-foreground">
+          {getString("research-report-summary-fallback")}
+        </div>
+      )}
+      <MarkdownRenderer content={content} />
+    </>
+  );
 }
 
 /**

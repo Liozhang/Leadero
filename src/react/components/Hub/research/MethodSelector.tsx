@@ -1,14 +1,14 @@
 /**
  * MethodSelector — new-research method picker + form (spec §9).
  *
- * 2×2 preset grid: all 4 methods are shown. research-task is enabled (shows
- * NewResearchForm when selected); the other three (literature-scan /
- * citation-trace / gap-analysis) are disabled, rendered as greyed cards with a
- * "Coming soon" badge (non-interactive). Only the enabled method renders the
- * form below the grid.
+ * The enabled method (research-task) owns the main visual as a large card;
+ * disabled methods (literature-scan / citation-trace / gap-analysis) are
+ * collapsed into a compact muted "Upcoming" list below, so they no longer
+ * compete for attention as full-size greyed cards. Only the enabled method
+ * renders the NewResearchForm below.
  *
- * i18n keys + CSS classes are added in Task 7; this component only emits the
- * key/class strings.
+ * METHODS data and the `enabled` flag are unchanged — only the disabled
+ * methods' render form is slimmed down.
  */
 
 import { useState } from "react";
@@ -75,39 +75,15 @@ export function MethodSelector({
 }): React.ReactElement {
   const [method, setMethod] = useState<ResearchMethod>("research-task");
   const { handleStartResearch, cancelNew } = useResearchHubContext();
+  // 保持 METHODS 与 enabled 判断不变：仅将禁用方法从大卡缩为下方紧凑列表，
+  // 让 research-task 独占主视觉。
+  const enabledMethods = METHODS.filter((m) => m.enabled);
+  const upcomingMethods = METHODS.filter((m) => !m.enabled);
   return (
     <div className="hub-research-method-selector">
+      {/* 启用方法独占主视觉：大卡（当前仅 research-task）。 */}
       <div className="hub-research-method-grid">
-        {METHODS.map((m) => {
-          // Disabled methods: greyed card with "Coming soon" badge, non-interactive.
-          if (!m.enabled) {
-            const DisabledIcon = m.icon;
-            return (
-              <Button
-                key={m.id}
-                variant="ghost"
-                size="sm"
-                className="hub-research-method-card is-disabled"
-                disabled
-              >
-                <span
-                  className="hub-research-method-icon"
-                  style={{ background: m.iconColor }}
-                >
-                  <DisabledIcon />
-                </span>
-                <span className="hub-research-method-name">
-                  {getString(m.labelKey)}
-                </span>
-                <span className="hub-research-method-desc">
-                  {getString(m.descKey)}
-                </span>
-                <span className="hub-research-method-badge">
-                  {getString("hub-research-method-coming-soon")}
-                </span>
-              </Button>
-            );
-          }
+        {enabledMethods.map((m) => {
           const EnabledIcon = m.icon;
           return (
             <Button
@@ -133,6 +109,26 @@ export function MethodSelector({
           );
         })}
       </div>
+
+      {/* 即将上线：禁用方法缩为下方紧凑小字列表（muted），不占主视觉。
+          名称 + middot 分隔，弱化样式让 research-task 保持主视觉焦点。 */}
+      {upcomingMethods.length > 0 && (
+        <div className="hub-research-method-upcoming flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span className="hub-research-method-upcoming-label font-medium">
+            {getString("hub-research-method-upcoming")}
+          </span>
+          {upcomingMethods.map((m, i) => (
+            <span
+              key={m.id}
+              className="hub-research-method-upcoming-item inline-flex items-center gap-1"
+            >
+              {i > 0 && <span aria-hidden="true">·</span>}
+              <span className="opacity-80">{getString(m.labelKey)}</span>
+            </span>
+          ))}
+        </div>
+      )}
+
       {/* research-task 生效 → 显示 NewResearchForm 表单；其他方法禁用不显示表单。
           initialQuestion 来自跨 func 跳转的 seed（如 graph 节点 label），预填研究问题。 */}
       {method === "research-task" && (
