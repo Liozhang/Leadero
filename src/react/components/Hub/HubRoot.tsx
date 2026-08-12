@@ -78,8 +78,6 @@ function HubShell({
 
   // 外部深链（如 ShortcutManager / preferences）：hub.setActiveTab notify。
   // payload.tab → 切到指定功能区；payload.openPalette=true → 唤起命令面板。
-  // 例：Ctrl+Shift+Q（item.semanticSearch）现在发 openPalette:true 而非直达
-  // 已从 nav 移除的 search 面板，避免"跳进一个 nav 看不到的地方"的困惑。
   useEffect(() => {
     const br = getBridge();
     if (!br) return;

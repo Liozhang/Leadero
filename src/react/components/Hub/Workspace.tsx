@@ -8,6 +8,10 @@
  * 定位：Workspace 是 AI 驱动的工作空间——可调用 Hub 的所有工具（图谱/搜索/
  * 概念/统计），在右侧 Dashboard 呈现可视化结果。不持久化对话历史（仅内存，
  * 支持自动 compact），与 library/reader chat（持久化）是独立模式。
+ *
+ * 不接 isActive prop：与其它 pane 不同，Workspace 无"切回刷新数据"需求——
+ * 左侧 ChatSidebar 为内存对话态、右侧 DashboardPanel 由 dashboardFocusAtom
+ * 驱动，均不依赖 keep-alive 激活信号触发数据刷新。
  */
 import React from 'react';
 import { ChatSidebar } from '../Sidebar/ChatSidebar';

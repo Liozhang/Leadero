@@ -16,6 +16,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -227,6 +228,11 @@ function HubAppSidebar({
       <SidebarContent>
         {GROUPS.map((group, gi) => (
           <SidebarGroup key={gi}>
+            {group.labelKey && (
+              <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
+                {getString(group.labelKey)}
+              </SidebarGroupLabel>
+            )}
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item: HubCommand) => {

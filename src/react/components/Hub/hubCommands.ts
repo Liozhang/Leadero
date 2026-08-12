@@ -71,7 +71,12 @@ export interface NavGroup {
 }
 
 export function navGroups(): NavGroup[] {
-  const visible = HUB_COMMANDS.filter((c) => !c.hideFromNav);
+  // settings 在 SidebarFooter 有专属槽位（见 HubShellV2 HubAppSidebar），
+  // 故侧栏内容区不重复渲染——否则用户看到两个 Settings 入口。
+  // palette 仍含 settings（⌘K 需可达），见 paletteCommands。
+  const visible = HUB_COMMANDS.filter(
+    (c) => !c.hideFromNav && c.func !== 'settings',
+  );
   const groups: NavGroup[] = [];
   const byKey = new Map<HubCommandGroupKey, HubCommand[]>();
   const tail: HubCommand[] = [];
@@ -96,7 +101,8 @@ export function navGroups(): NavGroup[] {
   return groups;
 }
 
-/** palette 命令：全部（含 hideFromNav 项如 search），按分组顺序。 */
+/** palette 命令：全量（含 settings），按分组顺序。settings 在侧栏 nav 被排除
+ * （footer 专属槽位），但 ⌘K 仍需可达；其余命令与 nav 一致。 */
 export function paletteCommands(): NavGroup[] {
   const groups: NavGroup[] = [];
   const byKey = new Map<HubCommandGroupKey, HubCommand[]>();
