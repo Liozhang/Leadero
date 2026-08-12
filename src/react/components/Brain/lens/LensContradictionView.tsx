@@ -15,6 +15,8 @@ interface Contradiction {
   stanceB: string | null;
   status: string;
   detectedAt: number;
+  evidenceAIds?: number[];
+  evidenceBIds?: number[];
 }
 
 function typeLabel(type: string): string {
@@ -99,6 +101,33 @@ export function LensContradictionView({
           <div className="lens-contradiction-stance-b">
             B: {c.stanceB ?? "—"}
           </div>
+          {(() => {
+            const ids = Array.from(
+              new Set([...(c.evidenceAIds ?? []), ...(c.evidenceBIds ?? [])]),
+            );
+            if (ids.length === 0) return null;
+            return (
+              <div className="lens-contradiction-sources">
+                <span className="lens-contradiction-sources-label">
+                  {getString("lens-contradiction-sources")}
+                </span>
+                {ids.map((pid) => (
+                  <button
+                    key={pid}
+                    type="button"
+                    className="lens-contradiction-source"
+                    title={getString("lens-contradiction-open-source")}
+                    onClick={() => {
+                      const z = (window as any).Zotero;
+                      z?.getActiveZoteroPane?.()?.selectItem?.(pid);
+                    }}
+                  >
+                    #{pid}
+                  </button>
+                ))}
+              </div>
+            );
+          })()}
         </li>
       ))}
     </ul>
