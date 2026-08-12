@@ -200,9 +200,32 @@ export function HomePane({
         <p className="hub-home-sub">{getString("hub-home-welcome-sub")}</p>
       </section>
 
-      {/* Research contexts (X3) — lightweight task bundles */}
+      {/* 快捷操作 — 前置：对新用户友好，落地即可直达功能区 */}
       <section className="hub-home-section">
-        <TaskContextPanel />
+        <h2 className="hub-home-section-title">
+          {getString("hub-home-quick-actions")}
+        </h2>
+        <div className="hub-home-quickactions">
+          {QUICK_ACTIONS.map((qa) => {
+            const Icon = qa.icon;
+            return (
+              <Button
+                key={qa.func}
+                variant="ghost"
+                size="sm"
+                className="hub-home-qa"
+                onClick={() => onSwitchFunc?.(qa.func)}
+              >
+                <span className="hub-home-qa-icon">
+                  <Icon className="hub-home-qa-icon-svg" />
+                </span>
+                <span className="hub-home-qa-label">
+                  {getString(qa.labelKey)}
+                </span>
+              </Button>
+            );
+          })}
+        </div>
       </section>
 
       {error && <ErrorBanner message={error} />}
@@ -299,32 +322,10 @@ export function HomePane({
         </section>
       )}
 
-      {/* 快捷操作 */}
+      {/* Research contexts (X3) — lightweight task bundles。
+          概念门槛较高，下移至 stats / focus 之后，避免对新用户造成认知负担。 */}
       <section className="hub-home-section">
-        <h2 className="hub-home-section-title">
-          {getString("hub-home-quick-actions")}
-        </h2>
-        <div className="hub-home-quickactions">
-          {QUICK_ACTIONS.map((qa) => {
-            const Icon = qa.icon;
-            return (
-              <Button
-                key={qa.func}
-                variant="ghost"
-                size="sm"
-                className="hub-home-qa"
-                onClick={() => onSwitchFunc?.(qa.func)}
-              >
-                <span className="hub-home-qa-icon">
-                  <Icon className="hub-home-qa-icon-svg" />
-                </span>
-                <span className="hub-home-qa-label">
-                  {getString(qa.labelKey)}
-                </span>
-              </Button>
-            );
-          })}
-        </div>
+        <TaskContextPanel />
       </section>
 
       {/* 写作与分析助手（C2/D2/D3）— Chat preset agent 的 Hub 行动入口 */}

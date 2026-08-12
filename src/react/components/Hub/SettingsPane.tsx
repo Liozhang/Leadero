@@ -191,13 +191,18 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
     ],
   },
   {
-    labelKey: "hub-settings-tab-security-shortcuts",
+    labelKey: "hub-settings-tab-security",
     items: [
       {
         id: "security",
         labelKey: "hub-settings-section-security",
         icon: ShieldCheckIconSvg,
       },
+    ],
+  },
+  {
+    labelKey: "hub-settings-tab-shortcuts-backup",
+    items: [
       {
         id: "shortcuts",
         labelKey: "hub-settings-section-shortcuts",
