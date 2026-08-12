@@ -3280,6 +3280,8 @@ hub-settings-shortcut-cancel = Cancel
 hub-settings-tab-security-shortcuts = Security & Shortcuts
 hub-settings-tab-security = Security
 hub-settings-tab-shortcuts-backup = Shortcuts & Backup
+hub-settings-tab-security = Security
+hub-settings-tab-shortcuts-backup = Shortcuts & Backup
 
 # === Hub Settings B4 ===
 hub-settings-section-about = About

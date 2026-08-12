@@ -3260,6 +3260,8 @@ hub-settings-shortcut-cancel = 取消
 hub-settings-tab-security-shortcuts = 安全与快捷键
 hub-settings-tab-security = 安全
 hub-settings-tab-shortcuts-backup = 快捷键与备份
+hub-settings-tab-security = 安全
+hub-settings-tab-shortcuts-backup = 快捷键与备份
 
 # === Hub Settings B4 ===
 hub-settings-section-about = 关于
