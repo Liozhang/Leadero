@@ -233,8 +233,6 @@
 
   /* ── Accent caramel (交互主色;主操作按钮/running 态) ── */
   --accent-caramel: var(--color-caramel);
-  --accent-caramel-hover: #96420a;
-  --accent-caramel-active: #7d3810;
   --accent-caramel-bg: rgba(180, 83, 9, 0.08);
   --accent-caramel-light: rgba(180, 83, 9, 0.12);
   --accent-caramel-ring: rgba(180, 83, 9, 0.20);
@@ -385,30 +383,10 @@
      ═══════════════════════════════════════════════════════════════ */
 
   /* ── Buttons ── */
-  --btn-radius: var(--radius-md);
-  --btn-font-size: var(--text-base);
-  --btn-line-height: var(--leading-none);
-  --btn-gap: var(--space-1-5);
-  --btn-disabled-opacity: var(--opacity-disabled);
+  /* Button 组件已迁移至 shadcn cva + Tailwind（src/react/components/ui/button.tsx），
+     原 btn-* 组件 token 一并移除。--btn-padding-compact 仍被
+     leadero-brain-concept.css 引用，保留。 */
   --btn-padding-compact: var(--space-1) var(--space-2);
-  --btn-padding-md: var(--space-2) var(--space-3);
-  --btn-padding-base: var(--space-2-5) var(--space-4);
-  /* Button: solid */
-  --btn-solid-bg: var(--accent-caramel);
-  --btn-solid-fg: var(--text-on-accent);
-  --btn-solid-hover-bg: var(--accent-caramel-hover);
-  --btn-solid-active-bg: var(--accent-caramel-active);
-  /* Button: outline */
-  --btn-outline-bg: transparent;
-  --btn-outline-fg: var(--fill-secondary);
-  --btn-outline-hover-bg: var(--fill-quinary);
-  /* Button: subtle */
-  --btn-subtle-bg: var(--fill-senary);
-  --btn-subtle-fg: var(--fill-secondary);
-  --btn-subtle-hover-bg: var(--fill-quinary);
-  /* Button: ghost */
-  --btn-ghost-fg: var(--fill-secondary);
-  --btn-ghost-hover-bg: var(--fill-senary);
 
   /* ── Badges ── */
   --badge-padding: var(--space-0-5) var(--space-1-5);
