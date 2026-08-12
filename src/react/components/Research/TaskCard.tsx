@@ -162,9 +162,12 @@ export function TaskCard({
         {isRunning &&
           session.currentPhaseIndex != null &&
           (() => {
-            const phaseIdx = Math.max(
-              0,
-              Math.min(session.currentPhaseIndex! - 1, PHASE_ORDER.length - 1),
+            // currentPhaseIndex 是 0-based（后端 PipelinePhaseRunner 契约；详见
+            // active/DetailPanel）。直接索引 PHASE_ORDER；旧代码误用 -1 致阶段错位
+            // （deep-dive 显示成 exploration）。
+            const phaseIdx = Math.min(
+              session.currentPhaseIndex!,
+              PHASE_ORDER.length - 1,
             );
             const phaseName = getString(
               `research-phase-${PHASE_ORDER[phaseIdx]}`,
@@ -172,7 +175,7 @@ export function TaskCard({
             return (
               <span>
                 {getString("research-phase-label", {
-                  index: session.currentPhaseIndex,
+                  index: session.currentPhaseIndex! + 1,
                   total: PHASE_ORDER.length,
                   name: phaseName,
                 })}

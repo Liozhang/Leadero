@@ -6,7 +6,7 @@
  * - isWindow: Full chat UI in standalone window
  */
 
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useReaderTextSelection } from '../../hooks/useReaderTextSelection';
 import {
@@ -40,6 +40,23 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId, workspaceMo
   const activeSoulId = useAtomValue(activeSoulIdAtom);
   const readerAutoInitDone = useRef(false);
   const workspaceAutoInitDone = useRef(false);
+
+  // Workspace 是内存态单会话工作台：用户"关闭"当前对话 = 开始新对话（非回列表）。
+  // 提取为复用函数：首次 mount 自动建会话 + onClose 重新开对话都走它。
+  // 修复：旧代码 onClose 清 sessionId 回 SessionPane，但 workspaceAutoInitDone 一次性
+  // 守卫不再触发自动建会话，导致用户卡在空 SessionPane。
+  const startNewWorkspaceSession = useCallback(() => {
+    const store = getStore();
+    try {
+      const { id, session } = createSession(activeSoulId || 'default');
+      store.set(sessionsAtom, [session, ...(store.get(sessionsAtom) || [])]);
+      store.set(activeSessionIdAtom, id);
+      store.set(sidebarChatSessionIdAtom, id);
+      sendToBackend('loadSession', { sessionId: id, soulId: activeSoulId || 'default' });
+    } catch {
+      /* startNewWorkspaceSession failed */
+    }
+  }, [activeSoulId]);
 
   // Listen for PDF text selections (reader mode only)
   useReaderTextSelection(location === 'reader');
@@ -156,31 +173,22 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId, workspaceMo
     return () => window.removeEventListener('leadero:readerAction', handler);
   }, [location, activeSoulId]);
 
-  // Workspace mode: auto-create a session and open chat view directly
+  // Workspace mode: auto-create a session and open chat view directly (首次 mount)
   useEffect(() => {
     if (!workspaceMode) return;
     if (sidebarChatSessionId) return; // already in chat view
     if (workspaceAutoInitDone.current) return;
     workspaceAutoInitDone.current = true;
 
-    const store = getStore();
-
-    async function initWorkspaceSession() {
-      try {
-        const { id, session } = createSession(activeSoulId || 'default');
-        store.set(sessionsAtom, [session, ...(store.get(sessionsAtom) || [])]);
-        store.set(activeSessionIdAtom, id);
-        store.set(sidebarChatSessionIdAtom, id);
-        sendToBackend('loadSession', { sessionId: id, soulId: activeSoulId || 'default' });
-      } catch {
-        /* initWorkspaceSession failed */
-      }
-    }
-
-    initWorkspaceSession();
-  }, [location, sidebarChatSessionId, activeSoulId, workspaceMode]);
+    startNewWorkspaceSession();
+  }, [location, sidebarChatSessionId, workspaceMode, startNewWorkspaceSession]);
 
   function handleBackToList() {
+    if (workspaceMode) {
+      // 工作台单会话语义：关闭当前对话 = 开始新对话（不清空回列表）。
+      startNewWorkspaceSession();
+      return;
+    }
     setSidebarChatSession(null);
   }
 

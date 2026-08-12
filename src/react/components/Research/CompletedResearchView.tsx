@@ -167,7 +167,7 @@ export function CompletedResearchView({
       ? [
           {
             id: "anatomy" as const,
-            label: "Anatomy",
+            label: getString("research-report-tab-anatomy"),
             icon: ShareNetworkIconSvg,
           },
         ]
@@ -177,7 +177,9 @@ export function CompletedResearchView({
       ? [
           {
             id: "arguments" as const,
-            label: `Arguments (${report.toulminArgCount})`,
+            label: getString("research-report-tab-arguments", {
+              args: { count: report.toulminArgCount },
+            }),
             icon: BookOpenIconSvg,
           },
         ]
@@ -620,8 +622,8 @@ function renderAnatomyTab(
   if (argCount === 0 && uncertaintyCount === 0) {
     return (
       <EmptyState
-        title="No anatomy data"
-        desc="Toulmin arguments and uncertainty signals were not extracted for this report."
+        title={getString("research-anatomy-empty-title")}
+        desc={getString("research-anatomy-empty-desc")}
       />
     );
   }
@@ -632,7 +634,7 @@ function renderAnatomyTab(
         <div className="research-dash-anatomy-stat">
           <span className="research-dash-anatomy-stat-value">{argCount}</span>
           <span className="research-dash-anatomy-stat-label">
-            Toulmin arguments extracted
+            {getString("research-anatomy-args-label")}
           </span>
         </div>
         <div className="research-dash-anatomy-stat">
@@ -640,14 +642,14 @@ function renderAnatomyTab(
             {uncertaintyCount}
           </span>
           <span className="research-dash-anatomy-stat-label">
-            Uncertainty signals detected
+            {getString("research-anatomy-uncertainty-label")}
           </span>
         </div>
       </div>
 
       {evidenceErrors && evidenceErrors.length > 0 && (
         <div className="research-dash-anatomy-warnings">
-          <h4>Extraction Issues</h4>
+          <h4>{getString("research-anatomy-issues")}</h4>
           <ul>
             {evidenceErrors.slice(0, 5).map((err: string, i: number) => (
               <li key={i}>{err}</li>
@@ -657,10 +659,7 @@ function renderAnatomyTab(
       )}
 
       <div className="research-dash-anatomy-hint">
-        Use the <strong>Arguments</strong> tab or run{" "}
-        <code>brain-get-argument-chain</code> with a claim ID to see the full
-        Toulmin structure (datum, warrant, backing, qualifier, rebuttal) and
-        uncertainty analysis.
+        {getString("research-anatomy-hint")}
       </div>
     </div>
   );
@@ -678,8 +677,8 @@ function renderArgumentsTab(
   if (argCount === 0) {
     return (
       <EmptyState
-        title="No arguments extracted"
-        desc="No Toulmin arguments were found in this report's sources."
+        title={getString("research-arguments-empty-title")}
+        desc={getString("research-arguments-empty-desc")}
       />
     );
   }
@@ -687,23 +686,15 @@ function renderArgumentsTab(
   return (
     <div className="research-dash-arguments">
       <div className="research-dash-arguments-summary">
-        <strong>{argCount}</strong> Toulmin arguments were extracted from this
-        report's sources.
+        {getString("research-arguments-summary", {
+          args: { count: argCount },
+        })}
       </div>
       <div className="research-dash-arguments-hint">
-        Each argument includes a six-tuple structure: <strong>claim</strong>,{" "}
-        <strong>datum</strong> (evidence),
-        <strong> warrant</strong> (logical bridge), <strong>backing</strong>{" "}
-        (foundation),
-        <strong> qualifier</strong> (strength modifier), and{" "}
-        <strong>rebuttal</strong> (exceptions). Arguments are classified by type
-        (deductive/inductive/abductive/analogical) and modality
-        (definitive/probable/possible/speculative).
+        {getString("research-arguments-structure")}
       </div>
       <div className="research-dash-arguments-action">
-        Ask the AI agent:{" "}
-        <em>"Show me the arguments for claim about [topic]"</em> or use the{" "}
-        <code>brain-get-arguments</code> tool to query by claim or item ID.
+        {getString("research-arguments-action")}
       </div>
     </div>
   );

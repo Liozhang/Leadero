@@ -323,13 +323,7 @@ function SaveMark(): React.ReactElement {
   );
 }
 
-export interface AiModelsSectionProps {
-  isActive?: boolean;
-}
-
-export function AiModelsSection({
-  isActive: _isActive,
-}: AiModelsSectionProps): React.ReactElement {
+export function AiModelsSection(): React.ReactElement {
   const [providers, setProviders] = useState<ProviderRow[]>([]);
   const [models, setModels] = useState<ModelRow[]>([]);
   const [loading, setLoading] = useState(true);

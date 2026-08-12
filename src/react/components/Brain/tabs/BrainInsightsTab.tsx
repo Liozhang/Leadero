@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
+import { useToast } from "@/components/ui/Toast";
+import { toErrorMessage } from "../../../utils/error";
 import Button from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
@@ -44,14 +46,19 @@ export function BrainInsightsTab(): React.ReactElement {
     "level" | "domain" | "type"
   >("level");
 
-  // Load domains on mount
+  const toast = useToast();
+
+  // Load domains on mount（失败时 toast 提示，与 ConceptsTab 一致；旧代码静默吞错，
+  // domain Select 默默为空，用户无法区分"无数据"与"加载失败"）
   useEffect(() => {
     brainRequest<string[]>("brain.getAllDomains")
       .then((d) => {
         if (d) setDomains(d);
       })
-      .catch(() => {});
-  }, []);
+      .catch((e: unknown) => {
+        toast.error(toErrorMessage(e) || getString("brain-stats-load-failed"));
+      });
+  }, [toast]);
 
   // ── Browser generate ──
   const generateDigest = async (page = 1) => {
@@ -76,11 +83,11 @@ export function BrainInsightsTab(): React.ReactElement {
       });
 
       if (!result) {
-        setDigestError("No response");
+        setDigestError(getString("brain-digest-no-response"));
         return;
       }
       if (!result.success) {
-        setDigestError(result.error || "Unknown error");
+        setDigestError(result.error || getString("brain-digest-unknown-error"));
         return;
       }
 

@@ -59,13 +59,7 @@ function groupMatchesSearch(group: ApiKeyFieldGroup, query: string): boolean {
   );
 }
 
-export interface ApiKeysSectionProps {
-  isActive?: boolean;
-}
-
-export function ApiKeysSection({
-  isActive: _isActive,
-}: ApiKeysSectionProps): React.ReactElement {
+export function ApiKeysSection(): React.ReactElement {
   const [values, setValues] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});

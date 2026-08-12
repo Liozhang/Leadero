@@ -270,11 +270,10 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
  */
 const SECTION_RENDERERS: {
   id: SettingsCategoryId;
-  Comp: React.ComponentType<{ isActive?: boolean }>;
-  hasActive?: boolean;
+  Comp: React.ComponentType;
 }[] = [
-  { id: "apikeys", Comp: ApiKeysSection, hasActive: true },
-  { id: "ai-models", Comp: AiModelsSection, hasActive: true },
+  { id: "apikeys", Comp: ApiKeysSection },
+  { id: "ai-models", Comp: AiModelsSection },
   { id: "chat", Comp: ChatSection },
   { id: "translation", Comp: TranslationSection },
   { id: "research", Comp: ResearchSection },
@@ -371,17 +370,13 @@ export function SettingsPane({
           <main className="hub-settings-content">
             {/* lazy mount + keep-alive：首次切到某分类才挂载；之后用 .hidden 切换保留 state。
                   每个分类用 SLOT 宏展开，避免每段重复样板。 */}
-            {SECTION_RENDERERS.map(({ id, Comp, hasActive }) =>
+            {SECTION_RENDERERS.map(({ id, Comp }) =>
               mounted.has(id) ? (
                 <div
                   key={id}
                   className={`hub-settings-section-slot${activeCategory === id ? "" : " hidden"}`}
                 >
-                  <Comp
-                    isActive={
-                      hasActive ? isActive && activeCategory === id : undefined
-                    }
-                  />
+                  <Comp />
                 </div>
               ) : null,
             )}
