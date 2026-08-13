@@ -49,6 +49,7 @@ import {
 import { rasterizeRegionToDataURL } from "./ZoteroPdfRasterizer";
 import {
   translateParagraphs,
+  translateAllPagesBatched,
   type ParagraphTranslator,
 } from "./translateParagraphs";
 import { renderLayoutPreserving, renderOverlayTranslated } from "./LayoutPreservingRenderer";
@@ -67,6 +68,8 @@ export interface OdlSplitOptions {
   sourceItem: any;
   onProgress?: (msg: string) => void;
   openSplitView: (win: any, item: any, att: any) => Promise<string | null>;
+  /** Cooperative cancel signal — aborts translation mid-flight. */
+  signal?: AbortSignal;
 }
 
 export interface OdlSplitResult {
@@ -307,24 +310,54 @@ export async function translateAndSplitWithOpenDataLoader(
     );
   }
 
-  const translator = makeTranslator(targetLanguage);
-
-  // 5. Translate every page first (translation is the slow part; collect all
-  //    results, then render once).
+  // 5. Translate. Prefer the batched path (cross-page, token-budgeted, one LLM
+  //    call per chunk) for AI engines — it gives the model cross-paragraph
+  //    context and cuts call count ~25-50×. Fall back to per-page per-paragraph
+  //    for traditional MT engines (Google/Bing/DeepL) which are stateless.
   let failedTranslations = 0;
-  const translatedSets: string[][] = [];
-  for (let i = 0; i < totalPages; i++) {
-    const assembly = assemblies[i];
-    onProgress(
-      `正在翻译第 ${i + 1}/${totalPages} 页（${assembly.paragraphs.length} 段）…`,
+  let translatedSets: string[][];
+
+  const { supportsBatching, createAIBatchTranslator } = await import(
+    "../../translation/translationEngines"
+  );
+
+  if (supportsBatching()) {
+    const batchHandle = await createAIBatchTranslator(targetLanguage);
+    const batchResult = await translateAllPagesBatched(
+      assemblies.map((a) => a.texts),
+      batchHandle.translate,
+      {
+        targetLanguage,
+        inputBudgetChars: batchHandle.inputBudgetChars,
+        outputBudgetChars: batchHandle.outputBudgetChars,
+        onProgress,
+        signal: opts.signal,
+      },
     );
-    const { results, status } = await translateParagraphs(
-      assembly.texts,
-      translator,
-      targetLanguage,
-    );
-    translatedSets.push(results);
-    failedTranslations += status.filter((s) => s && s.failed).length;
+    translatedSets = batchResult.translatedSets;
+    failedTranslations = batchResult.failedCount;
+  } else {
+    const translator = makeTranslator(targetLanguage);
+    translatedSets = [];
+    for (let i = 0; i < totalPages; i++) {
+      const assembly = assemblies[i];
+      onProgress(
+        `正在翻译第 ${i + 1}/${totalPages} 页（${assembly.paragraphs.length} 段）…`,
+      );
+      const { results, status } = await translateParagraphs(
+        assembly.texts,
+        translator,
+        targetLanguage,
+      );
+      translatedSets.push(results);
+      failedTranslations += status.filter((s) => s && s.failed).length;
+    }
+  }
+
+  // Abort check: if the user cancelled during translation, stop before
+  // rendering — no point compositing a half-translated PDF.
+  if (opts.signal?.aborted) {
+    throw new Error("翻译已取消");
   }
 
   // 6. Render. Prefer overlay mode (load source PDF, overlay translations on

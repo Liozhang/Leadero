@@ -698,6 +698,13 @@ async function handleMissingJava(): Promise<boolean> {
 let _openDataLoaderMenuHandler: ((event: any) => void) | null = null;
 
 /**
+ * Currently active translation AbortController, or null when no translation
+ * is in progress. The "取消正在进行的翻译" context-menu item calls .abort()
+ * on this for cooperative cancellation.
+ */
+let activeTranslationController: AbortController | null = null;
+
+/**
  * Register a "翻译并分屏" (Translate & Split) item in the reader's context
  * menu. This is the DEFAULT translation path (no ORT dependency, no Python —
  * only needs Java + the Leadero-configured translation model). Registration
@@ -712,6 +719,16 @@ export function registerOpenDataLoaderMenu(): void {
     _openDataLoaderMenuHandler = (event: any) => {
       const { reader, append } = event;
       if (!append) return;
+
+      // Conditional cancel item — only shown when a translation is in progress.
+      if (activeTranslationController) {
+        append({
+          label: "取消正在进行的翻译",
+          onCommand: () => {
+            activeTranslationController?.abort();
+          },
+        });
+      }
 
       append({
         label: "翻译并分屏",
@@ -754,6 +771,8 @@ export function registerOpenDataLoaderMenu(): void {
             const { translateAndSplitWithOpenDataLoader } = await import(
               "../translation/opendataloaderSplitAdapter"
             );
+            const controller = new AbortController();
+            activeTranslationController = controller;
             const result = await translateAndSplitWithOpenDataLoader({
               sourceItem,
               onProgress: (msg: string) => {
@@ -764,6 +783,7 @@ export function registerOpenDataLoaderMenu(): void {
                 }
               },
               openSplitView,
+              signal: controller.signal,
             });
 
             try {
@@ -777,6 +797,16 @@ export function registerOpenDataLoaderMenu(): void {
           } catch (e: any) {
             Zotero.debug("[Leadero odl] failed: " + e);
             const rawMsg = e?.message || String(e);
+            // User cancellation — not an error, just stop gracefully.
+            if (rawMsg === "翻译已取消") {
+              try {
+                progress?.addDescription("翻译已取消");
+                progress?.startCloseTimer?.(3000);
+              } catch {
+                /* ignore */
+              }
+              return;
+            }
             // Close the in-flight translation progress so it doesn't linger
             // behind the install dialog.
             try {
@@ -801,6 +831,8 @@ export function registerOpenDataLoaderMenu(): void {
               "翻译并分屏 (OpenDataLoader)",
               friendly,
             );
+          } finally {
+            activeTranslationController = null;
           }
         },
       });
