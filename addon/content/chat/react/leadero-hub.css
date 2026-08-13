@@ -173,7 +173,7 @@
 
 /* 图层 chip 现在使用共享 Chip 组件（leadero-shared.css 的 .leadero-chip）。 */
 
-/* 三栏 body：左（节点信息）| 中（canvas）| 右（详情） */
+/* 两栏 body：左（节点信息）| 右（canvas）。详情面板改为 canvas 浮层，不再占列。 */
 .leadero-root .hub-graph-body {
   flex: 1;
   min-height: 0;
@@ -249,13 +249,26 @@
   text-align: center;
 }
 
-/* Canvas 区：flex:1，相对定位承载 tooltip/zoom 浮层 */
+/* Canvas 区：flex:1，相对定位承载 tooltip/zoom 浮层 + 详情浮层 */
 .leadero-root .hub-graph-canvas-wrap {
   flex: 1;
   min-height: 0;
   position: relative;
   overflow: hidden;
   background: var(--hub-bg-elev);
+}
+
+/* DetailPanel 作为 canvas 右侧浮层（始终 overlay，不再受 ≤1024px 断点门控）。
+   此前 .leadero-detail-panel.open 仅在 max-width:1024px 时转 absolute（见
+   leadero-shared.css），导致 1025–1400px 中宽屏仍占 320px 列挤压画布。
+   canvas-wrap 已 position:relative，此处强制 absolute 锚定画布右缘。 */
+.leadero-root .hub-graph-canvas-wrap .leadero-detail-panel.open {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: var(--z-dropdown);
+  box-shadow: var(--shadow-panel);
 }
 
 /* Canvas 容器：撑满父区，承载 svg + zoom + tooltip */
@@ -1252,6 +1265,39 @@
   color: var(--fill-tertiary);
   line-height: var(--leading-normal);
   margin: 0;
+}
+/* 来源论文溯源 chips：点击在 Zotero 中定位该论文 */
+.leadero-root .leadero-brain-gap-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.leadero-root .leadero-brain-gap-sources-label {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  margin-right: var(--space-0-5);
+}
+.leadero-root .leadero-brain-gap-source {
+  font-size: var(--text-2xs);
+  font-family: var(--font-mono, inherit);
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--fill-quinary);
+  background: var(--fill-senary);
+  color: var(--leadero-brand);
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+.leadero-root .leadero-brain-gap-source:hover {
+  background: var(--leadero-brand-bg);
+  border-color: var(--leadero-brand);
+}
+.leadero-root .leadero-brain-gap-source-more {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  padding-left: var(--space-0-5);
 }
 .leadero-root .leadero-brain-gaps-stats {
   display: flex;

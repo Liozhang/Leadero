@@ -202,6 +202,8 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "brain-filter-item",
   "brain-filter-time-30d",
   "brain-filter-time-7d",
+  "brain-gap-open-source",
+  "brain-gap-sources",
   "brain-gap-type-confidence",
   "brain-gap-type-missing",
   "brain-gap-type-other",

@@ -69,6 +69,8 @@ export interface BrainKnowledge {
   evidenceStrength?: number;
   /** Paper Anatomy: aggregated uncertainty score (0=certain, 1=highly uncertain). */
   uncertaintyScore?: number;
+  /** Zotero item IDs of source papers that contributed to this concept. */
+  sourceItemIds?: number[];
 }
 
 /** Relation between two knowledge entries */

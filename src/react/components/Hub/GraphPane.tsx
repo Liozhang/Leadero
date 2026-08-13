@@ -692,10 +692,10 @@ export function GraphPane({
               </div>
             </div>
           )}
-        </div>
-
-        {/* 右侧：DetailPanel — 详情 + 流转操作（主显2 + ⋯ 菜单4） */}
-        <DetailPanel
+          {/* DetailPanel 作为 canvas 浮层（右侧 overlay），而非占列。
+              canvas-wrap 已 position:relative，open 时 absolute 锚定画布右缘，
+              避免中宽屏（1025–1400px）三栏挤压画布。 */}
+          <DetailPanel
           open={!!selectedNode}
           onClose={() => setSelectedNodeId(null)}
           className="hub-graph-detail"
@@ -776,7 +776,8 @@ export function GraphPane({
               </div>
             </>
           )}
-        </DetailPanel>
+          </DetailPanel>
+        </div>
       </div>
 
       <GraphFilterDialog

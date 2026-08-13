@@ -535,6 +535,7 @@ const handlers = {
       type: string;
       description: string;
       suggestedAction: string;
+      relevantItemIds?: number[];
     }>;
     stats?: {
       totalKnowledge: number;
@@ -554,15 +555,30 @@ const handlers = {
       await academicBrainStore.initialize();
 
       const stats = await academicBrainStore.getStats();
-      const gaps: Array<{ type: string; description: string; suggestedAction: string }> = [];
+      const gaps: Array<{ type: string; description: string; suggestedAction: string; relevantItemIds?: number[] }> = [];
 
       // Gap: unprocessed papers
       if (stats.totalLibraryItems > 0 && stats.processedItems < stats.totalLibraryItems * 0.3) {
         const unprocessed = stats.totalLibraryItems - stats.processedItems;
+        // 采样若干未处理论文 ID，供前端"去处理"跳转溯源（采样失败不影响 gap 本身）
+        let sampleUnprocessedIds: number[] = [];
+        try {
+          const [allPaperIds, processedIds] = await Promise.all([
+            academicBrainStore.getAllLibraryPaperIds(),
+            academicBrainStore.getAllProcessedItemIds(),
+          ]);
+          const processedSet = new Set(processedIds);
+          sampleUnprocessedIds = allPaperIds
+            .filter((id) => !processedSet.has(id))
+            .slice(0, 12);
+        } catch {
+          /* 溯源采样失败不影响 gap 本身 */
+        }
         gaps.push({
           type: "unprocessed_paper",
           description: `${unprocessed} papers in your library have not been processed for knowledge extraction (${Math.round(stats.processedItems / stats.totalLibraryItems * 100)}% coverage)`,
           suggestedAction: "Run brain-extract-concepts on your most important collections to build a comprehensive knowledge base",
+          relevantItemIds: sampleUnprocessedIds.length > 0 ? sampleUnprocessedIds : undefined,
         });
       }
 
@@ -601,10 +617,20 @@ const handlers = {
           (item) => item.confidence * 100 < confidenceThreshold,
         );
         if (lowConfidence.length > stats.totalKnowledge * 0.4) {
+          // 收集低置信度概念的来源论文 ID（去重、限量），供前端溯源跳转
+          const lowConfidenceIds = new Set<number>();
+          for (const item of lowConfidence) {
+            for (const id of item.sourceItemIds ?? []) {
+              lowConfidenceIds.add(id);
+              if (lowConfidenceIds.size >= 12) break;
+            }
+            if (lowConfidenceIds.size >= 12) break;
+          }
           gaps.push({
             type: "low_confidence",
             description: `${lowConfidence.length} out of ${stats.totalKnowledge} concepts have confidence below ${confidenceThreshold}%`,
             suggestedAction: "Re-extract concepts from the source papers to improve confidence scores, or review and manually curate low-confidence entries",
+            relevantItemIds: lowConfidenceIds.size > 0 ? Array.from(lowConfidenceIds) : undefined,
           });
         }
       }

@@ -24,6 +24,8 @@ interface Gap {
   type: string;
   description: string;
   suggestedAction: string;
+  /** Zotero item IDs evidencing this gap（来源论文，点击可在 Zotero 中定位）。 */
+  relevantItemIds?: number[];
 }
 
 interface GapsResult {
@@ -138,6 +140,32 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
                 </div>
                 <p className="leadero-brain-gap-desc-text">{gap.description}</p>
                 <p className="leadero-brain-gap-action">{gap.suggestedAction}</p>
+                {gap.relevantItemIds && gap.relevantItemIds.length > 0 && (
+                  <div className="leadero-brain-gap-sources">
+                    <span className="leadero-brain-gap-sources-label">
+                      {getString("brain-gap-sources")}
+                    </span>
+                    {gap.relevantItemIds.slice(0, 8).map((pid) => (
+                      <button
+                        key={pid}
+                        type="button"
+                        className="leadero-brain-gap-source"
+                        title={getString("brain-gap-open-source")}
+                        onClick={() => {
+                          const z = (window as any).Zotero;
+                          z?.getActiveZoteroPane?.()?.selectItem?.(pid);
+                        }}
+                      >
+                        #{pid}
+                      </button>
+                    ))}
+                    {gap.relevantItemIds.length > 8 && (
+                      <span className="leadero-brain-gap-source-more">
+                        +{gap.relevantItemIds.length - 8}
+                      </span>
+                    )}
+                  </div>
+                )}
               </li>
             );
           })}

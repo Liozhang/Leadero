@@ -470,6 +470,16 @@ export class BrainKnowledgeStore {
       modality,
       evidenceStrength: row.evidence_strength ?? 0,
       uncertaintyScore: row.uncertainty_score ?? 0,
+      sourceItemIds: (() => {
+        try {
+          const raw = row.source_item_ids;
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed.filter((n: any) => Number.isFinite(n)) : [];
+        } catch {
+          return [];
+        }
+      })(),
     };
   }
 
