@@ -245,11 +245,6 @@
   /* ── Legacy aliases ── */
   --color-error: var(--accent-red);
 
-  /* ── Fill-quaternary alias ── */
-  /* NOTE: Zotero native variable is spelled --fill-quarternary (with 'r').
-     --fill-quaternary uses correct English spelling. Both resolve to the same value. */
-  --fill-quaternary: var(--fill-quarternary);
-
   /* ── Fill background aliases (semantic surface tiers from Zotero fill scale) ──
      --fill-primary-bg: 主面板/卡片背景（最亮面层，与 --card-bg 同源）。
      --fill-secondary-bg: 次级表面（浅灰底，用于输入框/表头/chip/列表项底色）。 */
@@ -321,54 +316,23 @@
   --usage-heatmap-color: #1a5276;  /* heatmap cell base; opacity 0.25-1.0 encodes usage intensity */
 
   /* ── Stroke / Border tokens ── */
-  --stroke-secondary: var(--fill-quaternary);
+  --stroke-secondary: var(--fill-quarternary);
 
-  /* ── shadcn/ui CSS variable mapping (Base UI components) ─
-     Leadero 設計token別名，讓 @base-ui/react 元件（Tabs / Button / Input...）
-     的 shadcn 約定 class（text-foreground / bg-primary / border-border 等）
-     在 Hub / Chat 上下文直接可用，無需額外加載 shadcn-style.css。 */
-  --background:         var(--material-sidepane);
-  --foreground:         var(--fill-primary);
-  --muted:              var(--fill-quinary);
-  --muted-foreground:   var(--fill-tertiary);
-  --primary:            var(--accent-caramel);
-  --primary-foreground: var(--text-on-accent);
-  --secondary:          var(--fill-senary);
-  --secondary-foreground: var(--fill-secondary);
-  --border:             var(--fill-quaternary);
-  --ring:               var(--accent-blue);
-  --radius:             var(--radius-md);
-
-  /* ── shadcn/ui extended variable mapping ─
-     Card / Popover / Destructive / Accent / Input / Semantic（success/warning/info）
-     别名，覆蓋 @base-ui/react 元件與 shadcn-style.css 的完整變量集。 */
-  --card:            var(--material-sidepane);
-  --card-foreground: var(--fill-primary);
-  --popover:         var(--material-sidepane);
-  --popover-foreground: var(--fill-primary);
-  --destructive:     var(--accent-red);
-  --destructive-foreground: var(--text-on-accent);
-  --accent:          var(--fill-quinary);
-  --accent-foreground: var(--fill-primary);
-  --input:           var(--fill-quinary);
-  --success:         var(--accent-green);
-  --success-foreground: var(--accent-green-dark);
-  --warning:         var(--accent-yellow);
-  --warning-foreground: var(--accent-yellow-text);
-  --info:            var(--accent-blue);
-  --info-foreground: var(--accent-blue-dark);
-
-  /* ── shadcn/ui Sidebar variable mapping ─
-     sidebar.tsx 使用 bg-sidebar / text-sidebar-foreground / bg-sidebar-accent /
-     text-sidebar-accent-foreground / border-sidebar-border / ring-sidebar-ring。
-     HubShellV2 通過 ThemeScope 已覆蓋 --color-background/card/popover，
-     此處補齊 Sidebar 專用變量，使其在 Hub 暖色表面體系下正常顯示。 */
-  --sidebar:              var(--hub-bg-page);
-  --sidebar-foreground:   var(--fill-primary);
-  --sidebar-accent:       var(--hub-bg-active);
-  --sidebar-accent-foreground: var(--leadero-brand);
-  --sidebar-border:       var(--fill-quaternary);
-  --sidebar-ring:         var(--accent-blue);
+  /* ── shadcn 原生变量（仅供 shadcn-style.css 的 oklch()/color-mix() 表达式消费）──
+     Tailwind 工具类（bg-primary / text-foreground / border-border 等）经
+     tw-source.css 的 @theme inline 直接解析到 leadero token，【不经过】这里的
+     原生变量。本组仅保留 shadcn-style.css 实际用 var() 引用的少数原生名；
+     其余 shadcn 约定名（--background/--card/--popover/--border/--ring/
+     --destructive/--accent/--input/--success/--warning/--info、所有 -*-foreground、
+     --sidebar/--sidebar-foreground/--sidebar-accent-foreground/--sidebar-ring）
+     经核实零引用，已删除。 */
+  --foreground:      var(--fill-primary);
+  --muted:           var(--fill-quinary);
+  --primary:         var(--accent-caramel);
+  --secondary:       var(--fill-senary);
+  --radius:          var(--radius-md);
+  --sidebar-accent:  var(--hub-bg-active);
+  --sidebar-border:  var(--fill-quarternary);
 
   /* ═══════════════════════════════════════════════════════════════
      LAYER 3: COMPONENT — Composed, ready for component CSS
@@ -399,7 +363,7 @@
   /* card-bg uses material-sidepane (lightest surface) so cards float above
      the page background (fill-senary / hub-page-bg). */
   --card-bg: var(--material-sidepane);
-  --card-border: var(--fill-quaternary);
+  --card-border: var(--fill-quarternary);
   --card-radius: var(--radius-lg);
   --card-padding: var(--space-4);
   --card-hover-border: var(--fill-tertiary);

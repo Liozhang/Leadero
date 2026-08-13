@@ -155,7 +155,7 @@
   font-weight: var(--font-weight-normal);
   color: var(--fill-tertiary);
   padding: 0 var(--space-1);
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-sm);
 }
 .leadero-root .tool-result-metrics-grid {
@@ -170,7 +170,7 @@
   padding: var(--space-1) var(--space-1-5);
   background: var(--fill-secondary-bg);
   border-radius: var(--radius-md);
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary);
 }
 .leadero-root .tool-result-metric-value {
   font-size: var(--text-lg);
@@ -191,7 +191,7 @@
 }
 .leadero-root .tool-result-metric-context {
   font-size: var(--text-2xs);
-  color: var(--fill-quaternary);
+  color: var(--fill-quarternary);
   font-style: italic;
 }
 .leadero-root .tool-result-metrics-empty {

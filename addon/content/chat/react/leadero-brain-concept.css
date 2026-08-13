@@ -674,7 +674,7 @@
 .leadero-root .leadero-brain-concept-type.type-argument,
 .leadero-root .cm-type.type-argument { background: var(--fill-quinary); color: var(--fill-secondary); }
 .leadero-root .leadero-brain-concept-type.type-result,
-.leadero-root .cm-type.type-result { background: var(--fill-quaternary); color: var(--fill-secondary); }
+.leadero-root .cm-type.type-result { background: var(--fill-quarternary); color: var(--fill-secondary); }
 
 /* Modality badges — claim strength indicators */
 .leadero-root .leadero-modality-badge {

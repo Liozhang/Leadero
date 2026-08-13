@@ -402,7 +402,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--fill-secondary);
@@ -420,7 +420,7 @@
 .leadero-root .hub-taskcontext-input {
   flex: 1;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   background: var(--fill-secondary-bg);
@@ -433,7 +433,7 @@
 }
 .leadero-root .hub-taskcontext-scale {
   padding: var(--space-1);
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
   font-size: var(--text-xs);
   background: var(--fill-secondary-bg);
@@ -474,7 +474,7 @@
   align-items: center;
   gap: var(--space-1-5);
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
   background: var(--fill-secondary-bg);
 }
@@ -500,7 +500,7 @@
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--fill-quaternary);
+  color: var(--fill-quarternary);
   cursor: pointer;
   font-size: var(--text-xs);
 }

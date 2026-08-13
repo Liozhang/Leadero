@@ -50,7 +50,7 @@
 /* ── Coverage Heatmap (C18) ── */
 .leadero-root .leadero-brain-coverage {
   margin-bottom: var(--space-4);
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -102,7 +102,7 @@
 .leadero-root .leadero-brain-coverage-table td {
   padding: var(--space-1) var(--space-1-5);
   text-align: center;
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary);
 }
 .leadero-root .leadero-brain-coverage-table thead th {
   background: var(--fill-secondary-bg);
@@ -124,7 +124,7 @@
   min-width: 36px;
 }
 .leadero-root .leadero-brain-coverage-cell.is-empty {
-  color: var(--fill-quaternary);
+  color: var(--fill-quarternary);
 }
 .leadero-root .leadero-brain-coverage-total-col,
 .leadero-root .leadero-brain-coverage-total-cell {

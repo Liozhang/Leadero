@@ -1379,7 +1379,7 @@
   transition: border-color var(--transition-fast);
 }
 .leadero-root .leadero-brain-anatomy-item:hover {
-  border-color: var(--fill-quaternary);
+  border-color: var(--fill-quarternary);
 }
 .leadero-root .leadero-brain-anatomy-item-title {
   font-size: var(--text-sm);
@@ -3090,7 +3090,7 @@
   height: 100%;
   overflow: hidden;
   gap: var(--space-px);
-  background: var(--fill-quaternary);
+  background: var(--fill-quarternary);
 }
 .leadero-root .hub-workspace-left {
   flex: 0 0 40%;
@@ -3133,13 +3133,13 @@
   justify-content: center;
   background: var(--fill-secondary-bg);
   border: none;
-  border-left: 1px solid var(--fill-quaternary);
+  border-left: 1px solid var(--fill-quarternary);
   cursor: pointer;
   color: var(--fill-tertiary);
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 .leadero-root .hub-dashboard-collapsed-handle:hover {
-  background: var(--fill-quaternary);
+  background: var(--fill-quarternary);
   color: var(--fill-primary);
 }
 .leadero-root .hub-dashboard-header-actions {
@@ -3174,7 +3174,7 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--fill-quaternary);
+  border-bottom: 1px solid var(--fill-quarternary);
   flex-shrink: 0;
 }
 .leadero-root .hub-dashboard-title {
@@ -3276,7 +3276,7 @@
   flex-direction: column;
   gap: var(--space-0-5);
   padding: var(--space-1-5) var(--space-2);
-  border: 1px solid var(--fill-quaternary);
+  border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
 }
 .leadero-root .hub-dashboard-gap-type {
@@ -3327,7 +3327,7 @@
 .leadero-root .hub-cron-manager { display: flex; flex-direction: column; gap: var(--space-2); }
 .leadero-root .hub-cron-header { display: flex; align-items: center; justify-content: space-between; }
 .leadero-root .hub-cron-title { font-size: var(--text-md); font-weight: var(--font-weight-bold); margin: 0; }
-.leadero-root .hub-cron-add { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--fill-quaternary); border-radius: var(--radius-md); background: transparent; color: var(--fill-secondary); cursor: pointer; }
+.leadero-root .hub-cron-add { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); background: transparent; color: var(--fill-secondary); cursor: pointer; }
 .leadero-root .hub-cron-add:hover { background: var(--fill-secondary-bg); }
 .leadero-root .hub-cron-create { display: flex; flex-direction: column; gap: var(--space-1); }
 /* padding/border/border-radius/focus 由 shadcn Input 组件内置 */
@@ -3338,7 +3338,7 @@
 .leadero-root .hub-cron-loading, .leadero-root .hub-cron-empty, .leadero-root .hub-cron-error { font-size: var(--text-sm); color: var(--fill-tertiary); padding: var(--space-2) 0; }
 .leadero-root .hub-cron-error { color: var(--accent-red); }
 .leadero-root .hub-cron-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.leadero-root .hub-cron-item { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-2); border: 1px solid var(--fill-quaternary); border-radius: var(--radius-md); background: var(--fill-secondary-bg); }
+.leadero-root .hub-cron-item { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-2); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); background: var(--fill-secondary-bg); }
 .leadero-root .hub-cron-item.is-disabled { opacity: 0.5; }
 .leadero-root .hub-cron-toggle { display: flex; align-items: center; gap: var(--space-1); flex: 1; cursor: pointer; }
 .leadero-root .hub-cron-item-name { font-size: var(--text-sm); color: var(--fill-primary); }
