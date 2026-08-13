@@ -16,8 +16,15 @@
  * no prompt mechanism, so callers that need formula safety must stay on "ai".
  */
 
-import type { ParagraphTranslator } from "../pdf/translation/translateParagraphs";
+import { z } from "zod";
+import type { IAIProvider, AIRequest, AIResponse } from "../../types/ai";
+import type {
+  ParagraphTranslator,
+  BatchTranslator,
+  BatchTranslateResult,
+} from "../pdf/translation/translateParagraphs";
 import { getPrefDynamic } from "../../utils/prefs";
+import { parseJsonFromMarkdown } from "../../utils/json";
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -492,4 +499,394 @@ function createAITranslator(
     }
     return result.content;
   };
+}
+
+// ─── Batch translation (LLM-native, multiple paragraphs per call) ─────
+
+/**
+ * Zod schema for the batch translation response. `generateObject` uses this to
+ * enforce structured output on providers that support it (OpenAI), and to
+ * validate + extract JSON on the prompt-fallback path (all other providers).
+ *
+ * A bare string array (not `{id, translation}` objects) keeps the schema simple
+ * and reduces the model error surface — alignment is positional, so array order
+ * is the source of truth.
+ */
+const BatchTranslationSchema = z.object({
+  translations: z.array(z.string()),
+});
+
+/**
+ * Handle returned by createAIBatchTranslator — carries the batch translator
+ * plus the token-budget parameters the orchestrator needs for chunking.
+ */
+export interface BatchTranslatorHandle {
+  translate: BatchTranslator;
+  /** Max input chars per chunk (from contextWindow − system − output reserve). */
+  inputBudgetChars: number;
+  /** Max estimated output chars per chunk (from maxOutputTokens). */
+  outputBudgetChars: number;
+}
+
+/**
+ * Whether the currently configured engine benefits from batch translation.
+ * Only the AI engine does — it reuses generateObject for structured JSON output.
+ * Traditional MT APIs (Google/Bing/DeepL) are stateless and accept single text,
+ * so per-paragraph dispatch stays appropriate for them.
+ */
+export function supportsBatching(): boolean {
+  return getEngineConfig().engineType === "ai";
+}
+
+/**
+ * System prompt for batch JSON translation. Instructs the model to output a
+ * JSON object with a "translations" string array, preserving formulas and
+ * {vn} tokens.
+ */
+function batchJsonPrompt(targetDesc: string, sourceDesc: string): string {
+  return (
+    `You are a professional translator. Translate from ${sourceDesc} to ${targetDesc}.\n\n` +
+    `You will receive a JSON object: {"segments": ["text1", "text2", ...]}.\n` +
+    `Translate each segment and output a JSON object: {"translations": ["translation1", "translation2", ...]}.\n\n` +
+    `CRITICAL RULES:\n` +
+    `1. The output array MUST contain EXACTLY the same number of elements as the input, in the same order.\n` +
+    `2. Do NOT merge, split, add, skip, or reorder segments.\n` +
+    `3. Preserve EVERY formula in $...$ or $$...$$ EXACTLY as-is. Never translate or modify content inside dollar signs.\n` +
+    `4. Preserve tokens like {v0}, {v1} verbatim.\n` +
+    `5. Output ONLY valid JSON, no markdown, no explanations.`
+  );
+}
+
+/**
+ * Replace empty-string translations with their originals and flag them as
+ * failed. Prevents silent content loss when the model returns "" for a
+ * non-empty input (e.g., it ran out of output budget mid-array and padded
+ * the tail with empty strings).
+ */
+function sanitizeTranslations(
+  translations: string[],
+  originals: string[],
+): BatchTranslateResult {
+  const failedIndices: number[] = [];
+  const out = translations.map((t, i) => {
+    if (!t && originals[i].trim()) {
+      failedIndices.push(i);
+      return originals[i];
+    }
+    return t;
+  });
+  return { translations: out, failedIndices };
+}
+
+// ─── Idle-timeout + cancel helpers ───────────────────────────────────
+
+/** Sentinel message for user-initiated cancellation. */
+const CANCELLED = "translation_cancelled";
+
+function isCancelled(e: unknown): boolean {
+  return e instanceof Error && e.message === CANCELLED;
+}
+
+/**
+ * Race a promise against an optional abort signal and optional total timeout.
+ * Used for generateObject (which has no streaming → no idleness detection).
+ */
+function raceAbort<T>(
+  work: Promise<T>,
+  signal?: AbortSignal,
+  timeoutMs?: number,
+): Promise<T> {
+  if (signal?.aborted) return Promise.reject(new Error(CANCELLED));
+
+  const racers: Promise<unknown>[] = [work];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  if (signal) {
+    racers.push(
+      new Promise<never>((_, reject) =>
+        signal.addEventListener("abort", () => reject(new Error(CANCELLED)), {
+          once: true,
+        }),
+      ),
+    );
+  }
+  if (timeoutMs) {
+    racers.push(
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timeout")), timeoutMs);
+      }),
+    );
+  }
+
+  if (racers.length === 1) return work;
+  for (const r of racers) r.catch(() => {});
+  return Promise.race(racers).finally(() => {
+    if (timer) clearTimeout(timer);
+  }) as Promise<T>;
+}
+
+/**
+ * Execute a provider call with an idleness-based timeout. The idle timer
+ * resets on every onStream event (token arrival), so it ONLY fires when the
+ * model truly stops producing output — not when a large batch legitimately
+ * takes minutes to stream.
+ *
+ * For OpenAI/Anthropic: onStream fires per-token → true idleness detection.
+ * For Google/custom: onStream fires once at the end → idle timer degrades to
+ * a generous total timeout (acceptable since most calls complete < idleMs).
+ *
+ * Also races against the external abort signal for cooperative cancellation.
+ */
+async function executeWithIdleTimeout(
+  provider: IAIProvider,
+  request: AIRequest,
+  idleMs: number,
+  signal?: AbortSignal,
+): Promise<AIResponse> {
+  if (signal?.aborted) throw new Error(CANCELLED);
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const idleP = new Promise<never>((_, reject) => {
+    const arm = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(
+        () =>
+          reject(
+            new Error(
+              `idle timeout — no tokens for ${Math.round(idleMs / 1000)}s`,
+            ),
+          ),
+        idleMs,
+      );
+    };
+    arm();
+    // Wrap onStream: each token event resets the idle timer.
+    const prev = request.onStream;
+    request.onStream = (ev: any) => {
+      arm();
+      prev?.(ev);
+    };
+  });
+
+  const racers: Promise<unknown>[] = [provider.execute(request), idleP];
+  if (signal) {
+    racers.push(
+      new Promise<never>((_, reject) => {
+        if (signal.aborted) return reject(new Error(CANCELLED));
+        signal.addEventListener("abort", () => reject(new Error(CANCELLED)), {
+          once: true,
+        });
+      }),
+    );
+  }
+  for (const r of racers) r.catch(() => {});
+
+  try {
+    return (await Promise.race(racers)) as AIResponse;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
+ * Create an AI-powered batch translator that packs multiple paragraphs into a
+ * single LLM call via generateObject (structured JSON output).
+ *
+ * The returned translator NEVER throws — on any failure it degrades:
+ *   1. generateObject with BatchTranslationSchema (native structured output or
+ *      prompt+parse fallback, one retry)
+ *   2. provider.execute + parseJsonFromMarkdown (manual JSON, one retry)
+ *   3. Per-paragraph execute (the original single-paragraph path)
+ *   4. Original text preserved (marked as failed)
+ *
+ * At every level the result always contains exactly `texts.length` strings.
+ *
+ * Also computes the token-budget parameters (inputBudgetChars,
+ * outputBudgetChars) from the resolved provider's contextWindow and
+ * maxOutputTokens, so the orchestrator can size chunks correctly.
+ *
+ * @throws if no AI model is configured for the "translation" feature.
+ */
+export async function createAIBatchTranslator(
+  targetLanguage: string,
+  sourceLanguage?: string,
+): Promise<BatchTranslatorHandle> {
+  const { default: modelRouter } = await import("../ai/ModelRouter");
+  const { default: tokenBudgetEstimator } = await import("../agent/TokenBudgetEstimator");
+
+  const provider = modelRouter.resolve("translate.reader");
+  if (!provider) {
+    throw new Error("翻译未配置（请在 Leadero 设置里配置 AI 模型的翻译功能）");
+  }
+  const model = modelRouter.resolveModelId("translate.reader") || "";
+
+  // ── Language descriptors ──
+  const LANG_NAMES: Record<string, string> = {
+    "zh-CN": "Simplified Chinese",
+    "zh-TW": "Traditional Chinese",
+    "en-US": "English",
+    "ja-JP": "Japanese",
+    "ko-KR": "Korean",
+    "fr-FR": "French",
+    "de-DE": "German",
+    "es-ES": "Spanish",
+  };
+  const targetDesc = LANG_NAMES[targetLanguage] || targetLanguage;
+  const sourceDesc = sourceLanguage
+    ? LANG_NAMES[sourceLanguage] || sourceLanguage
+    : "auto-detect";
+
+  // ── Token budgets ──
+  // Two hard constraints: contextWindow (input + output must fit) and
+  // maxOutputTokens (output cap). Output is usually the tighter bottleneck.
+  // `||` (not `??`) on both: a 0 return means "unknown", not "zero".
+  const contextWindow = provider.getContextWindow?.() || 128000;
+  const maxOutput = provider.getMaxOutputTokens?.() || 4096;
+  const charsPerToken = tokenBudgetEstimator.getCharsPerToken();
+  const SYSTEM_RESERVE_TOKENS = 600; // batch prompt + JSON wrapper overhead
+  const SAFETY_MARGIN = 0.15; // 15% for estimation error + delimiter overhead
+
+  const outputBudgetTokens = Math.floor(maxOutput * (1 - SAFETY_MARGIN));
+  const outputBudgetChars = Math.max(1000, Math.floor(outputBudgetTokens * charsPerToken));
+  const inputBudgetTokens = Math.max(1000, contextWindow - SYSTEM_RESERVE_TOKENS - maxOutput);
+  const inputBudgetChars = Math.max(1000, Math.floor(inputBudgetTokens * charsPerToken));
+
+  const prompt = batchJsonPrompt(targetDesc, sourceDesc);
+  const singlePrompt =
+    `You are a professional translator. Translate from ${sourceDesc} to ${targetDesc}.\n` +
+    `Output ONLY the translated text, no explanations.\n` +
+    `Preserve formulas in $...$ or $$...$$ and tokens like {v0}, {v1} verbatim.`;
+
+  // ── Timeouts ──
+  // generateObject has no streaming → generous total timeout only.
+  // execute() with onStream → idle timeout that resets per-token.
+  const TOTAL_TIMEOUT_GENOBJ_MS = 180000; // 3 min
+  const IDLE_TIMEOUT_BATCH_MS = 120000; // 2 min idle for batch calls
+  const IDLE_TIMEOUT_SINGLE_MS = 60000; // 1 min idle for single-paragraph
+
+  // ── Batch translator (multi-level fallback; throws CANCELLED on abort) ──
+  const translate: BatchTranslator = async (
+    texts: string[],
+    signal?: AbortSignal,
+  ): Promise<BatchTranslateResult> => {
+    const inputJson = JSON.stringify({ segments: texts });
+
+    // Level 1: generateObject (native structured output or prompt+parse).
+    // No streaming → no idleness detection → use generous total timeout.
+    if (typeof provider.generateObject === "function") {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (signal?.aborted) throw new Error(CANCELLED);
+        try {
+          const result = (await raceAbort(
+            provider.generateObject(
+              {
+                messages: [
+                  { role: "system", content: prompt },
+                  { role: "user", content: inputJson },
+                ],
+                model,
+                maxTokens: maxOutput,
+                temperature: 0.1,
+                feature: "translation",
+              },
+              BatchTranslationSchema,
+            ),
+            signal,
+            TOTAL_TIMEOUT_GENOBJ_MS,
+          )) as {
+            object: { translations: string[] };
+            usage?: { promptTokens?: number };
+          };
+          const out = result.object.translations;
+          if (out.length === texts.length) {
+            if (result.usage?.promptTokens) {
+              tokenBudgetEstimator.calibrate(inputJson.length, result.usage.promptTokens);
+            }
+            return sanitizeTranslations(out, texts);
+          }
+          // Count mismatch — retry.
+        } catch (e) {
+          if (isCancelled(e)) throw e;
+          // generateObject threw (parse/validation failure / timeout) — retry.
+        }
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 500));
+      }
+    }
+
+    // Level 2: execute with idle-timeout + JSON parse. The onStream callback
+    // triggers streaming for OpenAI/Anthropic, giving per-token idleness
+    // detection. For other providers it fires once at the end (idle timer
+    // acts as a generous total timeout).
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (signal?.aborted) throw new Error(CANCELLED);
+      try {
+        const result = await executeWithIdleTimeout(
+          provider,
+          {
+            messages: [
+              { role: "system", content: prompt },
+              { role: "user", content: inputJson },
+            ],
+            model,
+            maxTokens: maxOutput,
+            temperature: 0.1,
+            feature: "translation",
+            onStream: () => {}, // presence triggers streaming for OpenAI/Anthropic
+          },
+          IDLE_TIMEOUT_BATCH_MS,
+          signal,
+        );
+        if (result?.usage?.promptTokens) {
+          tokenBudgetEstimator.calibrate(inputJson.length, result.usage.promptTokens);
+        }
+        const parsed = parseJsonFromMarkdown(result?.content ?? "");
+        const arr = Array.isArray(parsed) ? parsed : parsed?.translations;
+        if (Array.isArray(arr) && arr.length === texts.length) {
+          const translations = arr.map((x: any) =>
+            typeof x === "string" ? x : (x?.translation ?? x?.text ?? ""),
+          );
+          return sanitizeTranslations(translations, texts);
+        }
+      } catch (e) {
+        if (isCancelled(e)) throw e;
+        // idle timeout or error — retry
+      }
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 500));
+    }
+
+    // Level 3: per-paragraph fallback with idle timeout.
+    const translations: string[] = [];
+    const failedIndices: number[] = [];
+    for (let i = 0; i < texts.length; i++) {
+      if (signal?.aborted) throw new Error(CANCELLED);
+      try {
+        const result = await executeWithIdleTimeout(
+          provider,
+          {
+            messages: [
+              { role: "system", content: singlePrompt },
+              { role: "user", content: texts[i] },
+            ],
+            model,
+            maxTokens: Math.min(texts[i].length * 2, 4000),
+            temperature: 0.1,
+            feature: "translation",
+            onStream: () => {},
+          },
+          IDLE_TIMEOUT_SINGLE_MS,
+          signal,
+        );
+        const content = result?.content || "";
+        translations.push(content || texts[i]);
+        if (!content && texts[i].trim()) failedIndices.push(i);
+      } catch (e) {
+        if (isCancelled(e)) throw e;
+        translations.push(texts[i]);
+        failedIndices.push(i);
+      }
+    }
+    return { translations, failedIndices };
+  };
+
+  return { translate, inputBudgetChars, outputBudgetChars };
 }
