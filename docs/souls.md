@@ -60,7 +60,7 @@
 
 ## Soul 的记忆
 
-> **2026-08 审计修订**：此前本节描述"每个 Soul 有完全独立的长期记忆"——这不准确。当前实现中，**会话历史（History）是 per-soul 隔离的**，但 **Facts/Rules/Summary/Profile 写入全局空间（`__global__`）**，跨所有 Soul 共享。存储层（`MemoryStore`）本身支持 per-soul 作用域，但应用层（`MemoryManager`）当前硬编码全局。真正的 per-soul Facts 隔离是规划中的改进（见 `research-lifecycle-critique.md` WS5）。
+> **2026-08 审计修订**：此前本节描述"每个 Soul 有完全独立的长期记忆"——这不准确。当前实现中，**会话历史（History）是 per-soul 隔离的**，但 **Facts/Rules/Summary/Profile 写入全局空间（`__global__`）**，跨所有 Soul 共享。存储层（`MemoryStore`）本身支持 per-soul 作用域，但应用层（`MemoryManager`）当前硬编码全局。真正的 per-soul Facts 隔离是规划中的改进（见 `archive/research-lifecycle-critique.md` WS5）。
 
 当前的实际行为：
 

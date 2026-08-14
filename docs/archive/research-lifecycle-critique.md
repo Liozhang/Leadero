@@ -56,7 +56,9 @@
 
 **正确指标**：非对称 containment coefficient `|A∩B| / min(|A|,|B|)`，或逐句最大 Jaccard，而非句子-文档的对称集合 Jaccard。
 
-### 2.2 ❌ CRITICAL：embedding fallback 默认不可用
+### 2.2 ✅ RESOLVED (2026-08 audit)：embedding fallback 默认不可用
+
+> **Resolution**: `@huggingface/transformers@^4.2.0` is now a regular dependency (not optional/peer). Default embedding mode is `"local"` (`addon/prefs.js:220`, `defaults.ts:36`). Layer 1 threshold changed from unreachable Jaccard 0.25 to containment 0.5 (`ClaimSourceVerifier.ts:66`). When embedding is unavailable (model download failure/offline/ONNX error), the degradation is surfaced via `embeddingUsed: false` → `degraded: ["claim-embedding-unavailable"]` → yellow warning in `VerificationPanel`. The stale comment in `LocalEmbeddingProvider.ts:9` ("ApiEmbeddingProvider is the default") has been corrected.
 
 **文件**：`src/core/verification/ClaimSourceVerifier.ts:281-330`；`src/core/ai/LocalEmbeddingProvider.ts`
 

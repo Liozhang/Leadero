@@ -8,7 +8,7 @@
 
 在开始之前，请确保：
 
-- **Zotero 7.0 及以上**已安装并正常运行。可在 Zotero 菜单栏 `Help → About Zotero` 查看版本号。
+- **Zotero 9 及以上**已安装并正常运行。可在 Zotero 菜单栏 `Help → About Zotero` 查看版本号。
 - **至少一个 AI Provider 的 API Key**。Leadero 支持以下 Provider：
 
 | 分类 | Provider | 说明 |

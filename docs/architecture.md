@@ -18,13 +18,13 @@ leadero/
 ├── src/                      # TypeScript 源码
 │   ├── react/                # React UI (iframe 模式)
 │   ├── types/                # 类型定义
-│   ├── bridge/               # PostMessage 桥接 (iframe ↔ XUL)
+│   ├── bridge/               # PostMessage 桥接 (React ↔ 特权侧)
 │   ├── core/                 # 核心系统
 │   │   ├── agent/            # Agent 引擎 (ReAct 循环)
 │   │   ├── ai/               # AI Provider 注册
 │   │   ├── context/          # 上下文管理
 │   │   ├── soul/             # Soul 人格系统
-│   │   ├── tool/             # 工具系统 (194 builtin tools, 68 handler modules)
+│   │   ├── tool/             # 工具系统 (213 builtin tools, 120 handler modules)
 │   │   ├── memory/           # 双层记忆系统
 │   │   ├── mcp/              # MCP 客户端
 │   │   ├── research/         # Deep Research 任务管线
@@ -33,7 +33,7 @@ leadero/
 │   │   ├── validation/       # 验证系统 (CrossSoulValidator, CorrectionLoop, parseReview)
 │   │   └── ...               # 其他 40+ 个功能模块
 │   ├── ui/                   # XUL UI 组件
-│   │   ├── chat/             # 聊天天窗口
+│   │   ├── chat/             # 聊天窗口
 │   │   ├── brain/            # 知识面板
 │   │   ├── graph/            # 图谱仪表板
 │   │   ├── notification/     # 通知组件
@@ -55,7 +55,7 @@ leadero/
 
 ### Bridge 通信
 
-- 5 个独立 Bridge（Chat/Discovery/Usage/Research/Brain）
+- 统一协议层 `PostMessageBridge`（`leadero-req` / `leadero-res` / `leadero-notify`），窗口桥继承 `BaseWindowBridge`：`SidebarBridge`（主窗口侧栏，XUL 直挂非 iframe）、`ChatWindowBridge`、`HubWindowBridge`；React 侧另有轻量 client（`hubBridge` / `trackingBridge` / `backgroundTasksBridge` 等）
 - `postMessage` 必须节流/批量处理
 - 每个 Bridge 的 `handleIframeMessage` 使用 `setTimeout(() => {}, 0)` 包裹异步请求，防止 Promise 拒绝被 Gecko 消息事件处理器静默吞掉
 - 组件销毁时必须清理所有 listener 和定时器

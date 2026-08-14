@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- MCP Server exposing Leadero tools to external agent clients
+- Provider connectivity probing and anchor-source probing in Hub settings
+- FeatureReadiness preflight checks
+- LLM batch translation engine with token-budgeted chunking, wired into split-view translation with cooperative cancel
+- MinerU PDF parsing backend with cascade fallback (replaces legacy pdfjs engine)
+- Embedding: API-capable architecture with local ONNX (e5-small) as zero-config default
+- Verification panel in chat UI
+- Graph detail overlay with gap-to-source-paper traceability
+
+### Changed
+- Hub is now the sole settings UI: legacy XUL preferences pane removed, preference defaults unified, obsolete PDF/UI prefs retired
+- Deep Research pipeline enhancements with citation verification
+
 ## [0.9.0] - 2026-07-29
 
 ### Added

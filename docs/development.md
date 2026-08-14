@@ -4,7 +4,7 @@
 
 - Node.js 18+
 - npm 或 yarn
-- Zotero 7.0+
+- Zotero 9+
 - TypeScript 5.8+
 
 ## 构建命令

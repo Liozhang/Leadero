@@ -45,7 +45,7 @@ Download the latest `.xpi` file from [Releases](https://github.com/Liozhang/lead
 
 ### 2. Configure AI Provider
 
-Open **Zotero > Preferences > Leadero**. Add your AI provider (Anthropic, OpenAI, Google, etc.) and API key. Most users need only one provider to get started.
+Open the LeadeRo Hub via **Zotero > Tools > LeadeRo > Open Hub**, then go to Settings. Add your AI provider (Anthropic, OpenAI, Google, etc.) and API key. Most users need only one provider to get started.
 
 See the [Configuration Guide](docs/configuration.md) for details.
 
@@ -134,7 +134,7 @@ Anthropic, OpenAI, Google Gemini, DeepSeek, Moonshot, Qwen, Groq, Together, and 
 Only the text you explicitly ask about is sent to your configured AI provider. Leadero does not upload your entire library. All knowledge extraction and verification happens locally in Zotero.
 
 **Which Zotero versions are supported?**
-Zotero 7.0 through 9.x.
+Zotero 9 and above.
 
 **Do I need an internet connection?**
 Yes, for AI-powered features. However, auto-actions (duplicate detection, retraction checks, annotation sync) run locally without LLM calls.

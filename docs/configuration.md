@@ -1,6 +1,6 @@
 # Configuration
 
-打开 **Zotero → Edit → Preferences → Leadero** 标签页。
+打开 **Zotero → 工具 → LeadeRo → 打开 Hub**。所有设置集中在 Hub 的 Settings 面板（旧的原生偏好面板已移除）。
 
 ## AI Configuration
 
@@ -92,7 +92,7 @@ Leadero 支持多种 AI Provider，通过统一的模型管理面板配置：
 
 ### Search API Keys
 
-在 Preferences 面板配置各搜索引擎的 API Key。DuckDuckGo 和 Wikipedia 无需 Key。
+在 Hub 设置中配置各搜索引擎的 API Key。DuckDuckGo 和 Wikipedia 无需 Key。
 
 学术搜索 API：SerpAPI、CORE、Semantic Scholar、OpenAlex、Dimensions、PubMed、GitHub Token。
 
@@ -200,7 +200,7 @@ AI 驱动的学术知识提取和管理：
 
 ### Shortcuts
 
-在 `Zotero → Edit → Preferences → Leadero → Shortcuts` 中自定义快捷键。涵盖：
+在 Hub 设置的 Shortcuts 部分自定义快捷键。涵盖：
 
 - **Chat 操作**：打开聊天、快速提问、新建会话、搜索、清空、导出、切换侧边栏、聚焦输入框
 - **Soul 操作**：切换 Soul 人格
@@ -221,7 +221,7 @@ AI 驱动的学术知识提取和管理：
 
 ### Data Management
 
-在 Preferences 面板底部：
+在 Hub 设置的 Data Management 部分：
 
 - **Clear AI Cache**：清除 AI 响应缓存
 - **Reset All Data**：删除所有 Leadero 数据库表和配置（不可逆，需输入 "RESET" 确认）

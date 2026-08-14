@@ -1,7 +1,7 @@
 # Leadero Roadmap
 
 > Leading Open Academic Agent for Zotero
-> Version: 0.9.0 | Last Updated: 2026-07-30
+> Version: 0.10.0-dev | Last Updated: 2026-08-14
 
 ---
 
@@ -30,6 +30,20 @@
 ---
 
 ## 进行中
+
+### v0.10.0 (2026-08, 开发中)
+
+已合入 main 的主要功能：
+
+- **MCP Server** — 将 Leadero 工具暴露给外部 Agent 客户端
+- **设置中心化** — 移除原生 XUL 偏好面板，Hub 成为唯一设置界面；新增 FeatureReadiness 预检与 Provider 连通性探测
+- **LLM 批量翻译** — token 预算分块引擎，接入分屏翻译路径（支持协作式取消）
+- **PDF 后端级联** — MinerU 远程解析（LaTeX 公式/表格质量最优）+ ODL fallback，替代旧 pdfjs 引擎
+- **Embedding 架构升级** — 本地 ONNX (e5-small) 零配置默认，API 模式可选
+- **Deep Research 增强** — 管线强化 + 引用核验（ClaimSourceVerifier）+ 聊天内验证面板
+- **Hub 图谱细化** — graph detail overlay + 缺口溯源 + Settings IA 重排
+
+### 持续进行
 
 | 功能 | 说明 |
 |------|------|

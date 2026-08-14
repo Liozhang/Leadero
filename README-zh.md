@@ -105,7 +105,7 @@
 
 ### 安装
 
-从 [Releases](https://github.com/Liozhang/leadero/releases) 下载最新的 `.xpi` 文件，拖入 Zotero 窗口即可。然后打开 **Zotero → 首选项 → Leadero** 添加 API Key。
+从 [Releases](https://github.com/Liozhang/leadero/releases) 下载最新的 `.xpi` 文件，拖入 Zotero 窗口即可。然后通过 **Zotero → 工具 → LeadeRo → 打开 Hub** 进入设置添加 API Key。
 
 ### 配置模型
 
@@ -118,7 +118,7 @@ Leadero 支持 Anthropic、OpenAI、Google 及任意 OpenAI 兼容 API。国产�
 | Moonshot | `https://api.moonshot.cn/v1` | Kimi 系列 |
 | Qwen | `https://dashscope.aliyuncs.com/compatible-mode/v1` | 通义千问系列 |
 
-在 **首选项 → Leadero → AI Configuration** 中添加 Provider，填入 Base URL 和 API Key 即可。可为不同功能（Chat、Agent、Translation、Embedding）分配不同模型。
+在 Hub 设置中添加 Provider（**Zotero → 工具 → LeadeRo → 打开 Hub** → Settings），填入 Base URL 和 API Key 即可。可为不同功能（Chat、Agent、Translation、Embedding）分配不同模型。
 
 [配置指南 →](docs/configuration.md)
 
@@ -141,7 +141,7 @@ Leadero 支持 Anthropic、OpenAI、Google 及任意 OpenAI 兼容 API。国产�
 
 ## 常见问题
 
-**支持哪些 Zotero 版本？** Zotero 7.0 至 9.x。
+**支持哪些 Zotero 版本？** Zotero 9 及以上版本。
 
 **需要联网吗？** 需要。Leadero 调用 AI 模型的 API，但你可以使用本地部署的模型（如 Ollama），实现完全离线使用。
 
