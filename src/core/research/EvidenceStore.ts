@@ -307,13 +307,6 @@ export class EvidenceStore {
   // ==================== Hydration / serialization ====================
 
   /**
-   * Rebuild internal state from previously saved entries (for session resumption).
-   */
-  hydrateFromEntries(savedEntries: EvidenceEntry[]): void {
-    this.archiver.hydrateFromEntries(savedEntries);
-  }
-
-  /**
    * Serialize the store's full state for fine-grained checkpointing.
    * Returns a JSON string compatible with the pre-refactor format.
    */

@@ -11,6 +11,7 @@
 
 import { extractReferences, scanFullTextSupplementary, type ExtractedReference } from "../tool/builtin/atomic/reference-extractor";
 import { analyzePdf } from "../pdf/PdfAnalyzerPipeline";
+import { PdfParseError } from "../pdf/PdfParseError";
 import doiIndex from "./DOIIndex";
 import relationManager, { RelationType } from "../relations/RelationManager";
 import { getPrefDynamic, getPref } from "../../utils/prefs";
@@ -145,37 +146,14 @@ class CitationResolver {
   /**
    * Extract references from a PDF without creating relations.
    * Returns the extracted references and the full text used.
+   *
+   * @throws PdfParseError when OpenDataLoader parsing fails (no attachment,
+   *   Java missing, etc.) — extraction cannot proceed without parsed text.
    */
   async extractReferencesFromPDF(itemId: number): Promise<{ references: ExtractedReference[]; fullText: string }> {
-    // Fetch fullText once (used for supplementary scanning and/or regex fallback)
-    let fullText = "";
-    try {
-      const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
-      const analysis = await analyzePdf(itemId, { source: useOdl ? "opendataloader" : "pdfjs" });
-      fullText = analysis.filteredMarkdown || analysis.filteredText || "";
-    } catch { /* no full text available */ }
+    const analysis = await analyzePdf(itemId);
+    const fullText = analysis.filteredMarkdown || analysis.filteredText || "";
 
-    // Try position-aware extraction first (internally calls its own analyzePdf)
-    try {
-      const { extractPositionalReferences } = await import("../pdf/ReferenceExtractor");
-      const result = await extractPositionalReferences(itemId);
-      if (result.references.length > 0) {
-        const references: ExtractedReference[] = result.references.map(r => ({
-          text: r.text,
-          doi: r.doi,
-          arxivId: r.arxivId,
-          url: r.url,
-          title: r.title,
-          authors: r.authors,
-          year: r.year,
-          source: r.source,
-          index: r.index,
-        }));
-        return { references, fullText };
-      }
-    } catch { /* fallback to text extraction */ }
-
-    // Fallback: regex extraction from full text
     if (fullText.length >= 100) {
       return { references: extractReferences(fullText), fullText };
     }
@@ -254,7 +232,9 @@ class CitationResolver {
         relationsCreated,
         storedPending,
       };
-    } catch {
+    } catch (e) {
+      // PDF parse failures are real errors — propagate them for the UI to surface.
+      if (e instanceof PdfParseError) throw e;
       return { totalReferences: 0, resolvedLocal: 0, resolvedRemote: 0, unresolved: 0, relationsCreated: 0, storedPending: 0 };
     }
   }

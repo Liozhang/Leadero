@@ -197,6 +197,12 @@ export class ProjectEvidenceAdapter implements EvidenceAdapter {
 
   deserialize(): void { /* no-op */ }
 
+  // V2: proxy getEvidenceCount so research-project preset records real counts
+  // instead of always 0 (the adapter didn't expose this method).
+  getEvidenceCount(): number {
+    return this.archiver?.getEvidenceCount?.() ?? 0;
+  }
+
   cancel(): void {
     this.archiver?.cancel?.();
   }

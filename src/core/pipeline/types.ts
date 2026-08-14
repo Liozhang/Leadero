@@ -417,8 +417,11 @@ export interface PipelinePreset {
    * Called before checkpoint save and pause.
    */
   onTruncated?: (state: RunState, phaseIndex: number, subIndex: number) => void;
-  /** Build the final pipeline result from accumulated state */
-  buildResult: (state: RunState) => Promise<PipelineResult>;
+  /** Build the final pipeline result from accumulated state.
+   *  opts.partial — when true, skip durable side effects (note creation, keyword
+   *  archive, theme-cursor advance); used by the truncation path so the
+   *  completion path runs them exactly once (M-P5-2). */
+  buildResult: (state: RunState, opts?: { partial?: boolean }) => Promise<PipelineResult>;
 }
 
 // ── Pipeline Session (persisted to MemoryStore) ──

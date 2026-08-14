@@ -58,11 +58,12 @@ export function parseDimensions(
 
 function extractDimensionTitles(content: string): string[] {
   // Strategy 1: numbered ### headers
-  const h3Match = content.match(/###\s+\d+[.)]\s+(.+)/g);
+  // R8: align separator class with parseSections (supports CJK 、）in addition to .))
+  const h3Match = content.match(/###\s+\d+[.、)\]）]\s+(.+)/g);
   if (h3Match) {
     return h3Match
       .slice(0, MAX_DIMENSIONS)
-      .map((h) => h.replace(/###\s+\d+[.)]\s+/, "").trim());
+      .map((h) => h.replace(/###\s+\d+[.、)\]）]\s+/, "").trim());
   }
   // Strategy 2: unnumbered ### headers
   const h3Plain = content.match(/###\s+(.+)/g);

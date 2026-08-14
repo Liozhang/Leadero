@@ -69,7 +69,7 @@ export class PipelineSubTaskRunner {
         state,
         phase,
         phaseIndex,
-        phaseIndex + 1,
+        state.definition.phases.length, // P2: was phaseIndex+1 (wrong — that's 1-based index, not phase count)
         i + 1,
         subTasks.length,
       );
@@ -116,7 +116,7 @@ export class PipelineSubTaskRunner {
         disableClaimVerification: phase.disableClaimVerification,
         disableMetadataVerification: phase.disableMetadataVerification,
         idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
-        preserveCancel: true,
+        preserveCancel: false, // H5: idle-timeout abort must not cascade to later sub-tasks/iterations
         allowedTools: phase.allowedTools,
         onToolApproval: (
           _skillId: string,
@@ -125,7 +125,9 @@ export class PipelineSubTaskRunner {
         ) => {
           agent.resolveApproval(approvalId, "allow_session");
         },
-        onIteration: makeOnIteration(hooks, state, false),
+        onIteration: makeOnIteration(hooks, state, false, () =>
+          this.engine.touchHeartbeat(state.sessionId),
+        ),
         context: {
           collectionId: state.config.collectionId,
           researchCollectionId: state.outputCollectionId,
@@ -288,7 +290,7 @@ export class PipelineSubTaskRunner {
             disableClaimVerification: phase.disableClaimVerification,
             disableMetadataVerification: phase.disableMetadataVerification,
             idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
-            preserveCancel: true,
+            preserveCancel: false, // H5: idle-timeout abort must not cascade to later sub-tasks/iterations
             allowedTools: phase.allowedTools,
             onToolApproval: (
               _skillId: string,
@@ -297,7 +299,9 @@ export class PipelineSubTaskRunner {
             ) => {
               agent.resolveApproval(approvalId, "allow_session");
             },
-            onIteration: makeOnIteration(hooks, state, false),
+            onIteration: makeOnIteration(hooks, state, false, () =>
+          this.engine.touchHeartbeat(state.sessionId),
+        ),
             context: {
               collectionId: state.config.collectionId,
               researchCollectionId: state.outputCollectionId,
@@ -328,7 +332,13 @@ export class PipelineSubTaskRunner {
             await hooks.onSubTaskComplete(i, subTasks[i], currentDraft, state);
           }
 
-          await savePhaseState(state.sessionId, state, phaseIndex, i + 1);
+          // M-Orch3: checkpoint at i (NOT i+1) during the self-review loop.
+          // Saving i+1 here meant a crash/resume would skip sub-task i entirely,
+          // abandoning its loop with whatever draft the last iteration produced
+          // (which may not have passed shouldContinue). Saving i lets resume
+          // re-run sub-task i — the main execute re-runs, which is safer than
+          // shipping an unconverged draft.
+          await savePhaseState(state.sessionId, state, phaseIndex, i);
           this.engine.checkCancel(state.sessionId);
         }
         // Clean up loop tracking state
@@ -432,7 +442,7 @@ export class PipelineSubTaskRunner {
           state,
           phase,
           phaseIndex,
-          phaseIndex + 1,
+          state.definition.phases.length, // P2: was phaseIndex+1
           i + 1,
           subTasks.length,
         );
@@ -467,7 +477,18 @@ export class PipelineSubTaskRunner {
         // Per-sub-task engine — bypasses the shared engine's executionLock.
         const engine = AgentEngineFactory.create(childSessionId);
 
-        const onIteration = makeOnIteration(hooks, bag.proxyState, false);
+        // P4: propagate user cancel to child engines. The shared engine's
+        // cancelExecution() (called by PipelineEngine.cancel) doesn't reach
+        // these independently-created child engines. Polling isCancelled in
+        // the heartbeat callback lets us abort mid-flight instead of waiting
+        // for natural completion (wasting tokens on cancelled work).
+        const childEngineRef = { engine };
+        const onIteration = makeOnIteration(hooks, bag.proxyState, false, () => {
+          this.engine.touchHeartbeat(state.sessionId);
+          if (this.engine.isCancelled(state.sessionId)) {
+            try { childEngineRef.engine.cancelExecution(); } catch { /* best-effort */ }
+          }
+        });
 
         let resultContent = "";
         let iterations = 0;
@@ -485,7 +506,7 @@ export class PipelineSubTaskRunner {
             disableClaimVerification: phase.disableClaimVerification,
             disableMetadataVerification: phase.disableMetadataVerification,
             idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
-            preserveCancel: true,
+            preserveCancel: false, // H5: idle-timeout abort must not cascade to later sub-tasks/iterations
             allowedTools: phase.allowedTools,
             onToolApproval: (
               _skillId: string,

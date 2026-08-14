@@ -33,7 +33,10 @@ export class CitationVerifier {
    * Main entry point. Verifies citations in AI-generated content against
    * items that appeared in tool results during the session.
    */
-  static verify(content: string, actions: AgentAction[]): CitationVerificationResult {
+  static verify(
+    content: string,
+    actions: AgentAction[],
+  ): CitationVerificationResult {
     const knownIds = CitationVerifier.extractKnownItemIds(actions);
     const authorYearIndex = CitationVerifier.buildAuthorYearIndex(knownIds);
 
@@ -43,7 +46,11 @@ export class CitationVerifier {
     let annotated = content;
 
     // Phase 1: Validate [[itemId:N]] citations
-    annotated = CitationVerifier.validateItemIdCitations(annotated, knownIds, warnings);
+    annotated = CitationVerifier.validateItemIdCitations(
+      annotated,
+      knownIds,
+      warnings,
+    );
     // Count occurrences (NOT deduped — duplicate citations each count toward
     // totalCount/validCount, affecting confidence ratio). Cannot use extractItemIds here.
     const itemIdPattern = /\[\[itemId:(\d+)\]\]/g;
@@ -57,7 +64,11 @@ export class CitationVerifier {
     }
 
     // Phase 2: Resolve (Author, Year) patterns to [[itemId:N]]
-    const resolveResult = CitationVerifier.resolveAuthorYearCitations(annotated, authorYearIndex, warnings);
+    const resolveResult = CitationVerifier.resolveAuthorYearCitations(
+      annotated,
+      authorYearIndex,
+      warnings,
+    );
     annotated = resolveResult.annotatedContent;
     totalCount += resolveResult.additionalTotal;
     validCount += resolveResult.additionalValid;
@@ -109,7 +120,10 @@ export class CitationVerifier {
       // Parse arguments for itemId and itemIds[]
       let args: Record<string, unknown>;
       try {
-        args = typeof action.arguments === 'string' ? JSON.parse(action.arguments) : action.arguments;
+        args =
+          typeof action.arguments === "string"
+            ? JSON.parse(action.arguments)
+            : action.arguments;
       } catch {
         continue;
       }
@@ -138,7 +152,9 @@ export class CitationVerifier {
    * Build a (lastName, year) -> itemId index from Zotero data for known items.
    * Creates entries for both "smith_2023" and "smith et al._2023" forms.
    */
-  static buildAuthorYearIndex(knownIds: Set<number>): Map<string, AuthorYearEntry[]> {
+  static buildAuthorYearIndex(
+    knownIds: Set<number>,
+  ): Map<string, AuthorYearEntry[]> {
     const index = new Map<string, AuthorYearEntry[]>();
 
     for (const id of knownIds) {
@@ -147,7 +163,10 @@ export class CitationVerifier {
         if (!item || item.isNote() || item.isAttachment()) continue;
 
         const firstCreator = (item.getField("firstCreator") as string) || "";
-        const dateField = (item.getField("date") as string) || (item.getField("year") as string) || "";
+        const dateField =
+          (item.getField("date") as string) ||
+          (item.getField("year") as string) ||
+          "";
 
         // Extract 4-digit year from date field
         const yearMatch = dateField.match(/\b((?:19|20)\d{2})\b/);
@@ -200,7 +219,11 @@ export class CitationVerifier {
     const pattern = /\[\[itemId:(\d+)\]\]/g;
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(content)) !== null) {
-      citations.push({ raw: match[0], id: parseInt(match[1], 10), index: match.index });
+      citations.push({
+        raw: match[0],
+        id: parseInt(match[1], 10),
+        index: match.index,
+      });
     }
 
     // Process in reverse order to preserve indices
@@ -232,7 +255,8 @@ export class CitationVerifier {
             type: "invalid",
             message: `Item ${cit.id} does not exist in the Zotero library`,
           });
-          result = result.substring(0, cit.index) +
+          result =
+            result.substring(0, cit.index) +
             `${cit.raw}[INVALID]` +
             result.substring(cit.index + cit.raw.length);
         }
@@ -244,7 +268,8 @@ export class CitationVerifier {
           type: "invalid",
           message: `Item ${cit.id} could not be resolved`,
         });
-        result = result.substring(0, cit.index) +
+        result =
+          result.substring(0, cit.index) +
           `${cit.raw}[INVALID]` +
           result.substring(cit.index + cit.raw.length);
       }
@@ -261,14 +286,24 @@ export class CitationVerifier {
     content: string,
     index: Map<string, AuthorYearEntry[]>,
     warnings: CitationWarning[],
-  ): { annotatedContent: string; additionalTotal: number; additionalValid: number } {
+  ): {
+    annotatedContent: string;
+    additionalTotal: number;
+    additionalValid: number;
+  } {
     let additionalTotal = 0;
     let additionalValid = 0;
 
     // Match patterns like (Smith, 2023), (Smith et al., 2023), (Smith & Jones, 2023)
-    const authorYearPattern = /\(([A-Z][a-zA-Z\u4e00-\u9fff]+(?:\s*(?:et al\.?|&|and)\s*[A-Z][a-zA-Z\u4e00-\u9fff]+)*)\s*,\s*((?:19|20)\d{2})\s*\)/g;
+    const authorYearPattern =
+      /\(([A-Z][a-zA-Z\u4e00-\u9fff]+(?:\s*(?:et al\.?|&|and)\s*[A-Z][a-zA-Z\u4e00-\u9fff]+)*)\s*,\s*((?:19|20)\d{2})\s*\)/g;
 
-    const replacements: Array<{ from: string; to: string; index: number; match: string }> = [];
+    const replacements: Array<{
+      from: string;
+      to: string;
+      index: number;
+      match: string;
+    }> = [];
     let match: RegExpExecArray | null;
 
     while ((match = authorYearPattern.exec(content)) !== null) {
@@ -287,7 +322,12 @@ export class CitationVerifier {
         // Use the first matching entry
         const entry = entries[0];
         const replacement = `[[itemId:${entry.itemId}]]`;
-        replacements.push({ from: fullMatch, to: replacement, index: match.index, match: fullMatch });
+        replacements.push({
+          from: fullMatch,
+          to: replacement,
+          index: match.index,
+          match: fullMatch,
+        });
         warnings.push({
           raw: fullMatch,
           itemId: entry.itemId,
@@ -303,7 +343,10 @@ export class CitationVerifier {
     let result = content;
     for (let i = replacements.length - 1; i >= 0; i--) {
       const r = replacements[i];
-      result = result.substring(0, r.index) + r.to + result.substring(r.index + r.from.length);
+      result =
+        result.substring(0, r.index) +
+        r.to +
+        result.substring(r.index + r.from.length);
     }
 
     return { annotatedContent: result, additionalTotal, additionalValid };
@@ -315,7 +358,7 @@ export class CitationVerifier {
    * "Smith et al." → "Smith"
    * "Smith and Jones" → "Smith"
    */
-  private static extractLastName(firstCreator: string): string {
+  static extractLastName(firstCreator: string): string {
     if (!firstCreator) return "";
     // Split on common delimiters and take the first segment
     const cleaned = firstCreator

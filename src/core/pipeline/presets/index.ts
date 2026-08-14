@@ -47,6 +47,7 @@ import {
   researchProjectPreset,
   incrementalProjectPreset,
 } from "./research-project";
+import { biasAuditPreset } from "./bias-audit";
 
 registerPreset(literatureScanPreset);
 registerPreset(citationTracePreset);
@@ -54,3 +55,4 @@ registerPreset(gapAnalysisPreset);
 registerPreset(researchTaskPreset);
 registerPreset(researchProjectPreset);
 registerPreset(incrementalProjectPreset);
+registerPreset(biasAuditPreset);

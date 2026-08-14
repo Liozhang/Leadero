@@ -33,7 +33,13 @@ export const writingHooks = {
     const phase2SubTasks =
       subTaskOutputs["investigation"] || subTaskOutputs["deep-dive"] || {};
     const summaries = Object.values(phase2SubTasks);
-    const dimensionLabels = Object.keys(phase2SubTasks);
+    // M-P34-1: subTaskOutputs is keyed by numeric sub-index, so Object.keys
+    // yields ["0","1",...] — useless for keyword matching (findBestDimensionMatch
+    // always returns -1 → every section got dimension 0's context). Use the
+    // actual discovered dimension labels (aligned with sub-task order) instead.
+    const dimensionLabels =
+      (mutable._discoveredDimensions as string[] | undefined) ||
+      Object.keys(phase2SubTasks);
 
     const parts: string[] = [
       `Research Question: ${config.question}`,

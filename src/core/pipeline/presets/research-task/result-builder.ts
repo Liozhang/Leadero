@@ -11,7 +11,6 @@ import BrainTriggers from "../../../brain/BrainTriggers";
 import { detectConflicts, enrichConflictsWithConcepts, formatConflictReport } from "../../../brain/BeliefRevisor";
 import contradictionSync from "../../../brain/domainLens/ContradictionSync";
 import { advanceThemeCursor } from "../../../tracking/injectIncrementalEvidence";
-import type { ReportHypothesisNode, ReportHypothesisTree } from "../../../research/types";
 import {
   verifyCitations,
   calculateConfidence,
@@ -35,6 +34,7 @@ import {
 
 export async function buildResult(
   state: any,
+  opts?: { partial?: boolean },
 ): Promise<{
   sessionId: string;
   pipelineType: string;
@@ -59,8 +59,11 @@ export async function buildResult(
   const verify = await verifyCitations(rawContent, state);
   const checkedContent = verify.content;
 
-  // Surface retracted citations as an explicit warning
-  if (verify.retractedCount > 0) {
+  // Surface retracted citations as an explicit warning.
+  // C6: wrap in partial guard — buildResult runs once on truncation and again
+  // on completion; without this the warning is pushed twice (once per call),
+  // duplicating it in the final warnings list.
+  if (!opts?.partial && verify.retractedCount > 0) {
     if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
     state.mutable._qualityWarnings.push(
       `[Retracted] ${verify.retractedCount} citation(s) to retracted papers were stripped from the report (detected via Retraction Watch Database)`,
@@ -158,19 +161,24 @@ export async function buildResult(
   // FIX (#5): previously this was a simple (total - flagged) / total, which ignored
   // quality warnings, dimension coverage, and cross-soul verdict. A report with
   // perfect citations but "reject" from peer review would show 100% confidence.
-  const qualityWarningsCount = (state.mutable._qualityWarnings || []).length;
+  const qualityWarningsCount = (state.mutable._qualityWarnings || []).length
+    + ((state.mutable as any)._crossSoulWarnings || []).length;
   const dimensionCoverage = state.mutable[DIMENSION_COVERAGE_KEY] as DimensionCoverageSnapshot | undefined;
   const crossSoulAssessment = (state.mutable as any)._crossSoulReview?.overallAssessment;
 
   let confidence: number | null;
   if (usedFallback) {
+    // FIX (H7): capture the PRE-verification citation population so the
+    // denominator matches fallbackVerify's counts (computed against this
+    // content, not the post-cleaning version).
+    const fallbackRaw = effectiveContent;
     const fallbackVerify = await verifyCitations(effectiveContent, state);
     // Re-verification strips invalid citations from effectiveContent; adopt
     // the cleaned content so the saved report and bibliography are consistent
     // with the confidence value.
     effectiveContent = fallbackVerify.content;
     confidence = calculateConfidence(
-      effectiveContent,
+      fallbackVerify.totalCitations,
       fallbackVerify.invalidCount,
       fallbackVerify.unverifiedCount,
       fallbackVerify.lowSimCount,
@@ -178,23 +186,29 @@ export async function buildResult(
       dimensionCoverage?.ratio,
       crossSoulAssessment,
       fallbackVerify.retractedCount,
+      dimensionCoverage?.threshold,
     );
     // Flag that this report was assembled from fallback content — the review
     // phase did not produce a final merged report, so confidence reflects
     // un-reviewed section drafts, not a vetted synthesis.
-    if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
-    state.mutable._qualityWarnings.push(
-      getString('research-warning-fallback-report', {
-        args: {
-          invalid: fallbackVerify.invalidCount,
-          unverified: fallbackVerify.unverifiedCount,
-          lowSim: fallbackVerify.lowSimCount,
-        },
-      }),
-    );
+    // C6: wrap in partial guard (same reason as the retracted push above).
+    if (!opts?.partial) {
+      if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
+      state.mutable._qualityWarnings.push(
+        getString('research-warning-fallback-report', {
+          args: {
+            invalid: fallbackVerify.invalidCount,
+            unverified: fallbackVerify.unverifiedCount,
+            lowSim: fallbackVerify.lowSimCount,
+          },
+        }),
+      );
+    }
   } else {
+    // C2: pass verify.totalCitations (post-normalization count) as the
+    // denominator, matching the numerator's counting basis.
     confidence = calculateConfidence(
-      effectiveContent,
+      verify.totalCitations,
       verify.invalidCount,
       verify.unverifiedCount,
       verify.lowSimCount,
@@ -202,6 +216,7 @@ export async function buildResult(
       dimensionCoverage?.ratio,
       crossSoulAssessment,
       verify.retractedCount,
+      dimensionCoverage?.threshold,
     );
   }
 
@@ -278,6 +293,11 @@ export async function buildResult(
   // Save report note with structured header (Orchestrator.saveReportNote parity).
   // Prefers subCollectionId (Evidence sub-collection) over the top-level output collection.
   let reportNoteId: number | undefined;
+  // M-P5-2: skip durable side effects on the truncation path ({ partial: true }).
+  // The completion path's buildResult runs them once. Without this, truncation→
+  // resume created duplicate report notes, double-archived keywords, and
+  // advanced the theme cursor in a run that never completed.
+  if (!opts?.partial) {
   try {
     const timestamp = new Date().toISOString().slice(0, 19).replace('T', ' ');
     const title = (config.question || '').slice(0, 60);
@@ -321,6 +341,7 @@ export async function buildResult(
       await Promise.all(uniqueIds.map(id => BrainTriggers.processItemAuto(id).catch(() => {})));
     }
   } catch { /* non-blocking */ }
+  } // end M-P5-2 partial guard
 
   // ── Caveat banner: honest positioning of what verification does/doesn't guarantee ──
   // Always present as the first warning so users understand the report's
@@ -329,21 +350,10 @@ export async function buildResult(
   // are NOT. See research-lifecycle-critique.md §7.
   const caveatWarning = getString('research-caveat-expert-review-required');
 
-  // ── P2-#8: HypothesisTree summary ──
-  // Append the tree summary to warnings only when forks were explored.
-  // A tree with only the root node (0 forks) is the normal basic-version state
-  // and does not need to be surfaced as a warning to the user.
-  const hypothesisWarnings: string[] = [];
-  try {
-    const tree = state.mutable._hypothesisTree as any;
-    if (tree && typeof tree.getSummary === 'function') {
-      const treeSummary = tree.getSummary();
-      // Only include summary if there are forks (nodes > 1)
-      if (treeSummary && tree.size?.() > 1) {
-        hypothesisWarnings.push(treeSummary);
-      }
-    }
-  } catch { /* non-blocking */ }
+  // R7: HypothesisTree dead code removed — the tree was initialized and
+  // serialized but never mutated (no fork/addEvidence calls anywhere in the
+  // codebase), so tree.size() > 1 was always false and hypothesisWarnings
+  // was always empty.
 
   // ── P3-#14: BeliefRevisor — detect evidence contradictions ──
   // Consumes ContradictionRecord[] from EvidenceChain when an instance
@@ -499,13 +509,17 @@ export async function buildResult(
 
   // ── Tracking backflow (T7): advance the theme's research cursor so the next
   // run only sees events newer than this one. Best-effort + non-blocking.
-  try {
-    const themeId = state.config.params?.themeId as string | undefined;
-    if (themeId) {
-      await advanceThemeCursor(themeId);
+  // M-P5-2: skip on the truncation/partial path — the cursor must only advance
+  // when the run actually completes.
+  if (!opts?.partial) {
+    try {
+      const themeId = state.config.params?.themeId as string | undefined;
+      if (themeId) {
+        await advanceThemeCursor(themeId);
+      }
+    } catch (e) {
+      Zotero.debug(`[Leadero] buildResult: theme cursor advance failed (non-blocking): ${e}`);
     }
-  } catch (e) {
-    Zotero.debug(`[Leadero] buildResult: theme cursor advance failed (non-blocking): ${e}`);
   }
 
   return {
@@ -535,8 +549,8 @@ export async function buildResult(
           caveatWarning,
           ...(state.mutable._stagnationWarnings || []),
           ...(state.mutable._qualityWarnings || []),
+          ...((state.mutable as any)._crossSoulWarnings || []),
           ...(state.mutable._evidenceErrors || []),
-          ...hypothesisWarnings,
           ...beliefConflictWarnings,
           ...revisionWarnings,
           ...epistemicRiskWarnings,
@@ -546,11 +560,6 @@ export async function buildResult(
         // Written by checkDimensionCoverage during the section-writing qualityGate.
         // Optional: absent when CoverageCheck never ran (e.g. no dimensions discovered).
         dimensionCoverage: state.mutable[DIMENSION_COVERAGE_KEY] || undefined,
-        // Serializable hypothesis tree (C6 persistence). Without this, the
-        // fork/abandon/complete evolution is lost when the session ends.
-        // Built from the runtime HypothesisTree via serialize(), stripped of
-        // phaseSnapshot (bulky/internal) and nextForkId (internal counter).
-        hypothesisTree: buildHypothesisSnapshot(state.mutable._hypothesisTree),
         // Paper Anatomy: three new structured fields from the deep extraction layers.
         // Optional: absent when no toulmin/uncertainty data was extracted.
         toulminArgCount: state.mutable._toulminArgCount || undefined,
@@ -565,57 +574,14 @@ export async function buildResult(
       caveatWarning,
       ...(state.mutable._stagnationWarnings || []),
       ...(state.mutable._qualityWarnings || []),
+      ...((state.mutable as any)._crossSoulWarnings || []),
       ...(state.mutable._evidenceErrors || []),
-      ...hypothesisWarnings,
       ...beliefConflictWarnings,
       ...revisionWarnings,
+      ...epistemicRiskWarnings,
       ...metadataWarnings,
     ],
     completedAt: Date.now(),
   };
 }
 
-/**
- * Build a serializable hypothesis-tree snapshot for ResearchReport.
- *
- * Returns undefined when:
- *   - no HypothesisTree was attached to mutable state, or
- *   - the tree has no forks (size ≤ 1) — a root-only tree carries no
- *     evolution history worth persisting (matches the existing
- *     hypothesisWarnings "only when forks" rule).
- *
- * Strips phaseSnapshot (bulky, internal debugging data) and nextForkId
- * (internal counter) so the persisted form stays lean and user-meaningful.
- */
-function buildHypothesisSnapshot(tree: any): ReportHypothesisTree | undefined {
-  if (!tree || typeof tree.serialize !== 'function' || typeof tree.size !== 'function') {
-    return undefined;
-  }
-  // Root-only tree: nothing to persist (no forks explored).
-  if (tree.size() <= 1) return undefined;
-
-  try {
-    const parsed = JSON.parse(tree.serialize());
-    if (!parsed || !Array.isArray(parsed.nodes) || !parsed.rootId) return undefined;
-
-    const nodes: ReportHypothesisNode[] = parsed.nodes.map((n: any) => ({
-      id: String(n.id),
-      parentId: n.parentId == null ? null : String(n.parentId),
-      hypothesis: String(n.hypothesis ?? ''),
-      status: n.status === 'abandoned' || n.status === 'completed' ? n.status : 'active',
-      evidenceIds: Array.isArray(n.evidenceIds) ? n.evidenceIds.filter((e: any) => typeof e === 'number') : [],
-      confidence: typeof n.confidence === 'number' ? n.confidence : 0,
-      createdAtPhase: String(n.createdAtPhase ?? ''),
-      createdAt: typeof n.createdAt === 'number' ? n.createdAt : 0,
-      children: Array.isArray(n.children) ? n.children.map((c: any) => String(c)) : [],
-    }));
-
-    return {
-      rootId: String(parsed.rootId),
-      activeNodeId: String(parsed.activeNodeId ?? parsed.rootId),
-      nodes,
-    };
-  } catch {
-    return undefined;
-  }
-}

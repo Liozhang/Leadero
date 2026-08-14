@@ -201,7 +201,14 @@ export class EvidenceArchiver {
     // the note is durably created; trackSave's removeStaleEntry cleans up on
     // failure, and the guard at line 181 lets the same query retry.
     if (this.mergedAcademicNoteId === 0) {
-      // First search: create entry + note
+      // First search: create entry + note.
+      // H3: record the query SYNCHRONOUSLY (before the async save resolves) so
+      // the line-181 guard dedupes a concurrent rapid call — e.g. the duplicated
+      // onToolResult snapshots that fire 2-4× per tool. The prior code recorded
+      // the query only inside the save's .then(), leaving a window where both
+      // calls saw mergedAcademicNoteId===0 and created duplicate notes. Roll the
+      // query back on save failure so retry-on-failure is preserved.
+      this.mergedAcademicQueries.push(query);
       const html = buildNoteHtml("Academic Search Results", query, "academic-search", sectionHtml, true);
       const entry: EvidenceEntry = {
         noteId: 0,
@@ -211,27 +218,38 @@ export class EvidenceArchiver {
         confidence: 'low',
       };
       const savePromise = saveNote(html, this.subCollectionId);
+      const rollbackQuery = () => {
+        const qi = this.mergedAcademicQueries.indexOf(query);
+        if (qi >= 0) this.mergedAcademicQueries.splice(qi, 1);
+      };
       savePromise.then((noteId) => {
         if (noteId) {
           this.mergedAcademicNoteId = noteId;
-          // Only record the query once the note is durably saved — if the
-          // save fails, removeStaleEntry fires and the query stays unrecorded,
-          // allowing retry on the next check.
-          this.mergedAcademicQueries.push(query);
+        } else {
+          // saveNote returned null (write failed) — roll back so the guard
+          // lets a retry through on the next call.
+          rollbackQuery();
         }
-      });
+      }).catch(rollbackQuery);
       this.trackSave(entry, savePromise);
     } else {
       // Subsequent searches: append to existing note
       try {
         const note = Zotero.Items.get(this.mergedAcademicNoteId);
         if (note) {
+          // V4: record the query SYNCHRONOUSLY (before the async save resolves)
+          // so the line-181 guard dedupes concurrent rapid calls — mirroring
+          // the first-search branch's H3 fix. Roll back on save failure so
+          // retry-on-failure is preserved.
+          this.mergedAcademicQueries.push(query);
+          const rollbackQuery = () => {
+            const qi = this.mergedAcademicQueries.indexOf(query);
+            if (qi >= 0) this.mergedAcademicQueries.splice(qi, 1);
+          };
           note.setNote(note.getNote() + sectionHtml);
           const appendPromise = note.saveTx();
           appendPromise.then(() => {
-            // Only record the query + update metadata after a durable append —
-            // a failed append should not block retry via the line-181 guard.
-            this.mergedAcademicQueries.push(query);
+            // Update metadata after durable append succeeds.
             const entry = this.entries.find(e => e.type === "academic-search");
             if (entry) {
               entry.title = `Academic Search Results (${this.mergedAcademicQueries.length} searches)`;
@@ -239,6 +257,7 @@ export class EvidenceArchiver {
             }
           }).catch((e) => {
             Zotero.debug(`[Leadero] EvidenceStore: append to academic search note failed: ${toErrorMessage(e)}`);
+            rollbackQuery();
           });
           // Auto-cleanup from pendingSaves on completion (same pattern as trackSave)
           const cleanup = () => {
@@ -523,21 +542,6 @@ export class EvidenceArchiver {
     return [...this.archived];
   }
 
-  /**
-   * Rebuild internal state from previously saved entries (for session resumption).
-   * Restores the entries array and dedup set so evidence is not re-archived.
-   */
-  hydrateFromEntries(savedEntries: EvidenceEntry[]): void {
-    this.entries = savedEntries;
-    this.archived = new Set(savedEntries.map(e => this.dedupKeyFor(e)));
-    // Restore merged academic search state
-    const academicEntry = savedEntries.find(e => e.type === "academic-search");
-    if (academicEntry) {
-      this.mergedAcademicNoteId = academicEntry.noteId;
-      this.mergedAcademicQueries = academicEntry.source.split("|").filter(Boolean);
-    }
-  }
-
   hasArchived(key: string): boolean {
     return this.archived.has(key);
   }
@@ -587,6 +591,15 @@ export class EvidenceArchiver {
       // Merge archived keys (union to preserve dedup state)
       for (const key of data.archivedKeys as string[]) {
         this.archived.add(key);
+      }
+
+      // V1: restore merged-academic-search state so resumed sessions don't
+      // create duplicate notes or lose query dedup. hydrateFromEntries (L541)
+      // has this logic but was dead code — never called from EvidenceStore.
+      const academicEntry = this.entries.find(e => e.type === "academic-search");
+      if (academicEntry) {
+        this.mergedAcademicNoteId = academicEntry.noteId;
+        this.mergedAcademicQueries = academicEntry.source.split("|").filter(Boolean);
       }
 
       return true;

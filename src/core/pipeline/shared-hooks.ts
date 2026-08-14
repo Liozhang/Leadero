@@ -54,7 +54,11 @@ export function smartTruncate(content: string, budget: number): string {
     result.push(para);
     used += needed;
   }
-  const truncated = result.join("\n\n");
+  const truncated = result.length > 0
+    ? result.join("\n\n")
+    : content.slice(0, budget); // R5: single oversized paragraph fallback —
+    // without this, result=[] and the function returns only the truncation
+    // notice with zero content, silently dropping all findings for that dimension.
   if (content.length > budget) {
     return truncated + `\n\n[${getString("research-truncated-notice")}]`;
   }
@@ -140,9 +144,17 @@ export function createExplorationHooks(options?: {
   return {
     buildMessage: async (
       ctx: PhaseContext,
-      _subTask?: SubTaskDef,
+      subTask?: SubTaskDef,
     ): Promise<string> => {
       const { config, mutable } = ctx;
+      // H1: when executing a per-dimension sub-task (the main broad survey has
+      // already identified dimensions), focus on the ASSIGNED dimension so each
+      // sub-task gathers dimension-specific evidence for Phase 2 — instead of
+      // re-running the identical broad-survey prompt N times (which made Phase 2
+      // deep-dive arbitrary/converging dimensions instead of the intended ones).
+      const dimension = subTask?.payload?.dimension as
+        | DimensionProposal
+        | undefined;
       const parts: string[] = [`Research Question: ${config.question}`];
       if (config.scope) parts.push(`Scope: ${config.scope}`);
       if (config.constraints) parts.push(`Constraints: ${config.constraints}`);
@@ -205,7 +217,24 @@ export function createExplorationHooks(options?: {
       const existingLearnings = Array.isArray(mutable.learnings)
         ? mutable.learnings.length
         : 0;
-      if (existingLearnings >= 20) {
+      if (dimension) {
+        // H1: dimension-specific sub-task — focus exploration on THIS dimension
+        // so Phase 2 receives one coherent, dimension-scoped survey per sub-task
+        // (its first `###` header) instead of N redundant broad surveys. This
+        // keeps the exploration→investigation dimension identity consistent.
+        parts.push(
+          `\n## Your Assigned Dimension: ${dimension.label}`,
+          dimension.sampleQuery
+            ? `Suggested search angle: ${dimension.sampleQuery}`
+            : "",
+          dimension.subTypes?.length
+            ? `Entity types to look for within this dimension: ${dimension.subTypes.slice(0, 5).join(", ")}`
+            : "",
+          `\nFocus your searches and reading on "${dimension.label}" ONLY. Gather concrete evidence, key papers/entities, and initial findings specific to this dimension.`,
+          "Do NOT re-survey the whole topic or enumerate other dimensions — the broad survey is already done.",
+          `Output your findings under a single header: \`### 1. ${dimension.label}\` with the key entities, seminal works, and initial findings you discovered.`,
+        );
+      } else if (existingLearnings >= 20) {
         const learningsList = (mutable.learnings as StructuredLearning[]) ?? [];
         const recentLearnings = learningsList.slice(-30);
         const learningsBlock = recentLearnings
@@ -278,11 +307,24 @@ export function createInvestigationHooks(options?: {
         dimension?.label || subTask?.payload?.dimension || "General Analysis";
       const _dimId = dimension?.id || "";
       const dimSubTypes = dimension?.subTypes?.join(", ") || "";
-      const dimIndex = (mutable._currentDimensionIndex as number) ?? -1;
-      const dimTotal =
-        (ctx.subTaskOutputs["exploration"] &&
-          Object.keys(ctx.subTaskOutputs["exploration"]).length) ??
-        0;
+      // M-P12-1: read the dimension index from the sub-task payload, NOT from
+      // mutable._currentDimensionIndex. In the SERIAL path buildMessage runs
+      // BEFORE onSubTaskStart sets that mutable, so it would hold the PREVIOUS
+      // dimension's index (off-by-one, wrong cross-dimension learnings filter,
+      // and the "Already-Used Queries in This Dimension" block would list the
+      // previous dimension's queries). payload.index is set by parseOutput.
+      const dimIndex =
+        (subTask?.payload?.index as number) ??
+        (mutable._currentDimensionIndex as number) ??
+        -1;
+      // R6: filter empty values — failed/empty exploration subtasks still
+      // write a key, inflating the denominator (e.g. "1/5" instead of "1/3").
+      // Mirrors parseOutput's own empty-filtering logic.
+      const dimTotal = ctx.subTaskOutputs["exploration"]
+        ? Object.values(ctx.subTaskOutputs["exploration"]).filter(
+            (v: any) => v && typeof v === "string" && v.trim().length > 0,
+          ).length
+        : 0;
       const dimIndicator =
         dimIndex >= 0 && dimTotal > 0 ? ` (${dimIndex + 1}/${dimTotal})` : "";
 
@@ -312,7 +354,9 @@ export function createInvestigationHooks(options?: {
 
       // Cross-dimension learnings feedback (structured format, exclude current dimension).
       // Only inject entries from *other* dimensions to avoid redundant hints.
-      const currentDimIdx = (mutable._currentDimensionIndex as number) ?? -1;
+      // M-P12-1: reuse the payload-derived dimIndex (see above) — same value,
+      // avoids re-reading the stale mutable.
+      const currentDimIdx = dimIndex;
       const allLearnings = (mutable.learnings || []) as StructuredLearning[];
       const otherLearnings = allLearnings
         .filter(
@@ -696,16 +740,28 @@ function createCommonToolResultHandler(options?: {
 export function parseSections(
   outline: string,
 ): Array<{ title: string; content: string }> {
-  // Strategy 1: split by ## headers
-  // Numbering separators supported: . ) ] (Latin) and 、 ） (CJK)
-  const sections = outline.split(/(?=^##\s)/m).filter((s) => s.trim());
-  if (sections.length > 1) {
-    return sections.slice(0, MAX_SECTIONS).map((s) => {
-      const match = s.match(/##\s+\d*[.、)\]）]?\s*(.+)/);
-      const title = match ? match[1].trim() : "Untitled";
-      const content = s.replace(/##\s+\d*[.、)\]）]?\s*.+/, "").trim();
-      return { title, content };
-    });
+  // Strategy 1: split by markdown headers. Match 2+ '#' so common LLM
+  // deviations (### instead of ##) are parsed, not silently collapsed into a
+  // single-section fallback. Numbering separators: . ) ] (Latin) and 、 ） (CJK).
+  const HEADER_RE = /^#{2,}\s+/m;
+  if (HEADER_RE.test(outline)) {
+    const chunks = outline
+      .split(/(?=^#{2,}\s)/m)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+    // R4: drop chunks that don't START with a header — the preamble text before
+    // the first ## line (e.g. "Here is the outline:") previously became a bogus
+    // { title: "Untitled" } section, inflating the count and producing a junk
+    // section-writing sub-task.
+    const headered = chunks.filter((s) => /^#{2,}\s+/.test(s));
+    if (headered.length > 0) {
+      return headered.slice(0, MAX_SECTIONS).map((s) => {
+        const match = s.match(/^#{2,}\s+\d*[.、)\]）]?\s*(.+)/);
+        const title = match ? match[1].trim() : "Untitled";
+        const content = s.replace(/^#{2,}\s+\d*[.、)\]）]?\s*.+/, "").trim();
+        return { title, content };
+      });
+    }
   }
   // Strategy 2: full-line bold (require entire trimmed line to be **wrapped**)
   const boldLines = outline
@@ -720,7 +776,9 @@ export function parseSections(
       content: "",
     }));
   }
-  // Fallback
+  // Fallback: no parseable structure. The outline quality-gate + loop will warn
+  // and retry; if it still fails, section-writing produces one section from the
+  // raw content rather than nothing.
   return [{ title: "Main Content", content: outline.slice(0, 4000) }];
 }
 

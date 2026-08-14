@@ -12,6 +12,7 @@ import type {
 } from "../../../research/types";
 import { classifySourceTier } from "../../../research/SourceProvenance";
 import {} from "../../../../utils/truncate";
+import { tokenize } from "../../../memory/textSimilarity";
 
 // ── Types ──
 
@@ -30,6 +31,7 @@ interface VerifyResult {
   unverifiedCount: number;
   lowSimCount: number;
   retractedCount: number;
+  totalCitations: number;
 }
 
 // ── Entry Helpers ──
@@ -47,24 +49,28 @@ export function getEvidenceEntries(state: RunState): any[] {
 
 // ── Similarity ──
 
-function jaccardSimilarity(textA: string, textB: string): number {
-  const tokenize = (text: string): Set<string> => {
-    return new Set(
-      text
-        .toLowerCase()
-        .split(/[^a-zA-Z0-9一-鿿]+/)
-        .filter(w => w.length >= 2),
-    );
-  };
-  const setA = tokenize(textA);
-  const setB = tokenize(textB);
-  if (setA.size === 0 && setB.size === 0) return 1;
-  if (setA.size === 0 || setB.size === 0) return 0;
+/**
+ * Grounding score: what fraction of the CLAIM's distinctive tokens appear in
+ * the excerpt. Uses containment (|claim∩excerpt| / |claim|) rather than
+ * Jaccard — Jaccard penalizes faithfully-cited claims when the stored excerpt
+ * is long (the union dominates and the score collapses below threshold),
+ * mass-stripping valid citations. Containment is invariant to excerpt length.
+ */
+function groundingScore(claimText: string, excerptText: string): number {
+  // C1: use the shared CJK-aware tokenizer (bigrams for Chinese/Japanese/Korean).
+  // The previous inline tokenizer split on [^a-zA-Z0-9一-鿿]+ which treated an
+  // entire Chinese sentence as one token — any paraphrased claim scored 0 and
+  // was stripped. The shared tokenizer extracts overlapping 2-char bigrams for
+  // CJK text, producing meaningful overlap for non-verbatim claims.
+  const claimWords = tokenize(claimText);
+  if (claimWords.size === 0) return 1; // nothing distinctive — don't penalize
+  const excerptWords = tokenize(excerptText);
+  if (excerptWords.size === 0) return 0;
   let intersection = 0;
-  for (const word of setA) {
-    if (setB.has(word)) intersection++;
+  for (const word of claimWords) {
+    if (excerptWords.has(word)) intersection++;
   }
-  return intersection / (setA.size + setB.size - intersection);
+  return intersection / claimWords.size;
 }
 
 // ── Citation Verification (3-tier) ──
@@ -76,6 +82,23 @@ export async function verifyCitations(content: string, state: RunState): Promise
   checkedContent = checkedContent
     .replace(/<!-- claim-evidence-links -->[\s\S]*?<!-- \/claim-evidence-links -->\s*/g, "")
     .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, "");
+
+  // H6: Normalize common LLM citation-marker variants to canonical
+  // [[itemId:N]] BEFORE the R9/P1/R10 tiers run. Without this, format drift
+  // ([itemId:5], [[ItemId:5]], [[itemId: 5]], [[item_id:5]]) silently bypasses
+  // every verification tier and lands verbatim in the user report — including
+  // fabricated ids. Canonicalizing here also makes downstream rendering
+  // (References/Bibliography/note spans) consistent.
+  checkedContent = checkedContent.replace(
+    /\[+\s*item_?id\s*:\s*(\d+)\s*\]+/gi,
+    (_full, id) => `[[itemId:${id}]]`,
+  );
+
+  // C2: Count post-normalization citation total for the confidence denominator.
+  // Must be counted here (after normalization, before stripping) so non-canonical
+  // markers are included — the invalid/unverified/lowSim counts below are all
+  // computed against normalized content, so the denominator must match.
+  const totalCitations = (checkedContent.match(/\[\[itemId:\d+\]\]/g) || []).length;
 
   const evidenceEntries = getEvidenceEntries(state);
 
@@ -188,13 +211,19 @@ export async function verifyCitations(content: string, state: RunState): Promise
           .slice(ctxStart, ctxEnd)
           .replace(/\[\[itemId:\d+\]\]/g, " ");
 
-        // Adaptive threshold: weaker modality → higher bar to survive R10
+        // Adaptive threshold: weaker modality → higher bar to survive R10.
+        // R10 fix: containment (|claim∩excerpt|/|claim|) replaces Jaccard.
+        // Containment is diluted by connective prose in the ~100-char claim
+        // window, so thresholds stay low: definitive 0.10 / default 0.15 /
+        // speculative 0.25. A fabricated citation (0 shared content tokens)
+        // scores ~0 and is always stripped; a faithful one sharing key terms
+        // scores 0.2+ and survives.
         const modality = itemIdToModality.get(itemId);
-        const simThreshold = modality === "speculative" ? 0.15
-          : modality === "definitive" ? 0.05
-          : 0.1; // probable/possible/unknown → default
+        const simThreshold = modality === "speculative" ? 0.25
+          : modality === "definitive" ? 0.10
+          : 0.15; // probable/possible/unknown → default
 
-        if (jaccardSimilarity(claimText, excerpt) < simThreshold) {
+        if (groundingScore(claimText, excerpt) < simThreshold) {
           flaggedItemIds.add(itemId);
           lowSimCount++;
           return "";
@@ -225,13 +254,13 @@ export async function verifyCitations(content: string, state: RunState): Promise
     }
   } catch { /* non-blocking — retraction data may not be downloaded yet */ }
 
-  return { content: checkedContent, invalidCount, unverifiedCount, lowSimCount, retractedCount };
+  return { content: checkedContent, invalidCount, unverifiedCount, lowSimCount, retractedCount, totalCitations };
 }
 
 // ── Confidence ──
 
 export function calculateConfidence(
-  originalContent: string,
+  totalCitations: number,
   invalidCount: number,
   unverifiedCount: number,
   lowSimCount: number,
@@ -239,8 +268,13 @@ export function calculateConfidence(
   dimensionCoverageRatio: number | undefined = undefined,
   crossSoulAssessment?: string,
   retractedCount: number = 0,
+  coverageThreshold: number = 0.5,
 ): number | null {
-  const totalCitations = (originalContent.match(/\[\[itemId:\d+\]\]/g) || []).length;
+  // C2: totalCitations is now passed in (post-normalization count from
+  // verifyCitations) instead of re-counting from raw content. The old code
+  // counted only canonical [[itemId:N]] markers via regex on rawContent,
+  // missing non-canonical markers that verifyCitations normalizes before
+  // counting flags — numerator/denominator mismatch.
   if (totalCitations === 0) return null;
   const flaggedCount = invalidCount + unverifiedCount + lowSimCount;
   let score = (totalCitations - flaggedCount) / totalCitations;
@@ -254,9 +288,11 @@ export function calculateConfidence(
     score -= retractedCount * 0.15;
   }
 
-  // Coverage penalty: if dimension coverage is low, penalize proportionally
-  if (dimensionCoverageRatio !== undefined && dimensionCoverageRatio < 0.5) {
-    score -= (0.5 - dimensionCoverageRatio) * 0.4;
+  // Coverage penalty: if dimension coverage is low, penalize proportionally.
+  // C4: use the dynamic threshold (passed from the coverage snapshot) instead
+  // of a hardcoded 0.5, so the penalty and the warning agree on what "low" means.
+  if (dimensionCoverageRatio !== undefined && dimensionCoverageRatio < coverageThreshold) {
+    score -= (coverageThreshold - dimensionCoverageRatio) * 0.4;
   }
 
   // CrossSoul assessment penalty
@@ -318,8 +354,9 @@ export function checkDimensionCoverage(
   }
 
   // Count coverage: a dimension is covered if >=1 cited item title matches it.
-  const tokenize = (text: string): Set<string> =>
-    new Set(text.toLowerCase().split(/[\s,;.]+/).filter(w => w.length > 2));
+  // C3: uses the shared CJK-aware tokenize() (imported from textSimilarity).
+  // The previous local tokenizer split on /[\s,;.]+/ which produced a single
+  // token for entire Chinese dimension strings — overlap was always 0.
 
   // Collect per-dimension coverage for the structured snapshot (consumed by
   // buildResult → ResearchReport.dimensionCoverage → frontend radar chart).
@@ -337,7 +374,11 @@ export function checkDimensionCoverage(
       const titleWords = tokenize(title);
       let overlap = 0;
       for (const w of dimWords) { if (titleWords.has(w)) overlap++; }
-      if (overlap / dimWords.size >= 0.1) { isCovered = true; matchCount++; }
+      // Coverage threshold tightened from 0.1 → 0.3: the old threshold counted
+      // a dimension "covered" if just 1 of 10 title tokens matched (e.g.
+      // "machine learning applications" covered by any title with "machine"),
+      // systematically overstating coverage and inflating confidence.
+      if (overlap / dimWords.size >= 0.3) { isCovered = true; matchCount++; }
     }
     if (isCovered) covered++;
     coverageEntries.push({ dimension: dim, covered: isCovered, matchCount });

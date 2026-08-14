@@ -40,7 +40,6 @@ import {
 } from '../shared-hooks';
 import { parseDimensions } from '../dimensions';
 import { build as buildCognitiveResume } from '../CognitiveResumeBuilder';
-import { HypothesisTree } from '../HypothesisTree';
 import DimensionRegistry from '../DimensionRegistry';
 import { default as SemanticMemoryRetriever } from '../../memory/SemanticMemoryRetriever';
 import { review as crossSoulReview } from '../../validation/CrossSoulValidator';
@@ -541,13 +540,22 @@ export const researchTaskPreset: PipelinePreset = {
        * for the CURRENT output.
        */
       const assessAndPlan = async (output: any, state: RunState) => {
+        // R1: clear stale _crossSoulReview BEFORE calling crossSoulReview.
+        // crossSoulReview only writes _crossSoulReview on the SUCCESS path
+        // (CrossSoulValidator.ts:136). On timeout/skip it returns warnings
+        // without touching _crossSoulReview, leaving the previous iteration's
+        // verdict. This caused a false 'revise' loop + wrong confidence when
+        // the reviewer timed out after a prior 'revise' round.
+        (state.mutable as any)._crossSoulReview = undefined;
         // Cross-soul review: peer-reviewer soul evaluates the report
         try {
           const crossWarnings = await crossSoulReview(state);
-          if (crossWarnings.length > 0) {
-            if (!state.mutable._qualityWarnings) state.mutable._qualityWarnings = [];
-            state.mutable._qualityWarnings.push(...crossWarnings);
-          }
+          // Store in a dedicated REPLACE field (not _qualityWarnings, which
+          // accumulates). assessAndPlan runs N+1 times (initial + per loop
+          // iteration); previously each run appended, duplicating cross-soul
+          // warnings and inflating the -3%/warning confidence penalty.
+          // result-builder merges this into the final warnings + count.
+          state.mutable._crossSoulWarnings = crossWarnings;
         } catch (e) {
           const errMsg = toErrorMessage(e);
           Zotero.debug(`[Leadero] research-task: cross-soul review failed (non-blocking): ${errMsg}`);
@@ -594,7 +602,12 @@ export const researchTaskPreset: PipelinePreset = {
             }
           } else {
             // approve (or no review) — clear context so loop exits cleanly.
+            // R2: also clear _revisionInstructions/_revisionPlan so a prior
+            // revise round's guidance doesn't surface as a warning on a
+            // report that ultimately passed review.
             (state.mutable as any)._revisionContext = undefined;
+            (state.mutable as any)._revisionInstructions = undefined;
+            (state.mutable as any)._revisionPlan = undefined;
           }
         } catch (e) {
           const errMsg = toErrorMessage(e);
@@ -690,18 +703,8 @@ export const researchTaskPreset: PipelinePreset = {
       state.report('Warning: collection creation failed — evidence will still be archived to notes');
     }
 
-    // ── P2-#8: HypothesisTree — initialize with research question as root hypothesis ──
-    // Stored in mutable._hypothesisTree; serialized to mutable._hypothesisTreeSerialized
-    // on checkpoint save (see PipelineEngine.buildPhaseState).
-    // All failures are non-blocking: a missing tree only degrades branch tracking,
-    // not pipeline correctness.
-    try {
-      const tree = new HypothesisTree();
-      tree.initialize(state.config.question, 'afterInit');
-      state.mutable._hypothesisTree = tree;
-    } catch (e) {
-      Zotero.debug(`[Leadero] afterInit: HypothesisTree init failed (non-blocking): ${e}`);
-    }
+    // R7: HypothesisTree initialization removed (dead code — tree was never
+    // mutated after init; no fork/addEvidence/setConfidence calls exist).
 
     // ── P3-#17: Resolve per-domain validation standards ──
     // Loads the domain's validationStandards from DimensionRegistry once
@@ -930,20 +933,7 @@ export const researchTaskPreset: PipelinePreset = {
     state.mutable._cognitiveResumeSummary = resumeSummary;
     state.mutable._cognitiveResumeInjected = false;
 
-    // ── P2-#8: HypothesisTree restore ──
-    // Tree was serialized as JSON at checkpoint time (HypothesisTree instances
-    // are not directly JSON-serializable). Rebuild from the serialized blob.
-    try {
-      const treeSerialized = state.mutable._hypothesisTreeSerialized as string | undefined;
-      if (treeSerialized) {
-        const tree = new HypothesisTree();
-        if (tree.deserialize(treeSerialized)) {
-          state.mutable._hypothesisTree = tree;
-        }
-      }
-    } catch (e) {
-      Zotero.debug(`[Leadero] onResume: HypothesisTree restore failed (non-blocking): ${e}`);
-    }
+    // R7: HypothesisTree restore removed (dead code — see afterInit comment).
 
     // ── P3-#17: Re-resolve validation standards ──
     // _validationStandards is JSON-serializable so it survives checkpoint
@@ -991,7 +981,7 @@ export const researchTaskPreset: PipelinePreset = {
     // Pipeline handles truncation natively
   },
 
-  buildResult: async (state: RunState): Promise<PipelineResult> => {
-    return buildResult(state);
+  buildResult: async (state: RunState, opts?: { partial?: boolean }): Promise<PipelineResult> => {
+    return buildResult(state, opts);
   },
 };

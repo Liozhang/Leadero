@@ -40,19 +40,52 @@ export function makeOnIteration(
   hooks: PhaseHooks,
   state: RunState,
   reportIterations: boolean = true,
+  touchHeartbeat?: () => void,
 ): (iteration: number, info: { status: string; tools?: any[] }) => void {
+  // Dedup state: onIteration fires once per tool completion (each carrying a
+  // FULL snapshot of all tools so far) PLUS a final round-end snapshot. Without
+  // dedup, onToolResult + actionLog.push would be invoked 2-4× per tool,
+  // inflating GraphTracker counts, actionLog (re-counted again on resume), and
+  // QueryCollector. We key by (name + result-prefix) within the current
+  // iteration and clear when the iteration counter advances.
+  let lastIteration = -1;
+  const processed = new Set<string>();
+
   return (iteration: number, info: { status: string; tools?: any[] }) => {
+    // R1: refresh heartbeat on every iteration so sub-task execution
+    // (reportIterations=false) isn't wrongly evicted by the 5-min stale TTL.
+    touchHeartbeat?.();
+
     if (reportIterations) {
       state.report(`iter-${iteration}-${info.status}`, iteration, {
         toolCallCount: iteration,
       });
     }
 
+    if (iteration !== lastIteration) {
+      processed.clear();
+      lastIteration = iteration;
+    }
+
     const tools = info.tools || [];
     for (const t of tools) {
+      // Skip tools that haven't completed yet — intermediate snapshots include
+      // pending tools (result undefined) which must not trigger side-effects.
+      if (t.result === undefined) continue;
+      const resultKey = typeof t.result === "string" ? t.result : JSON.stringify(t.result);
+      // P3: include arguments in the dedup key so two distinct same-name calls
+      // with similar result prefixes (e.g. two search-library calls returning
+      // similar JSON headers) are not silently dropped as duplicates.
+      const argsKey = typeof t.arguments === "string"
+        ? t.arguments
+        : JSON.stringify(t.arguments);
+      const dedupKey = `${t.name}|${argsKey.slice(0, 120)}|${resultKey.slice(0, 200)}`;
+      if (processed.has(dedupKey)) continue;
+      processed.add(dedupKey);
+
       hooks.onToolResult?.(t.name, t.arguments, t.result, t.success, state);
 
-      if (t.name && t.result !== undefined) {
+      if (t.name) {
         const rawResult =
           typeof t.result === "string" ? t.result : JSON.stringify(t.result);
         const truncatedResult = truncate(rawResult, 2000, {
@@ -168,6 +201,13 @@ export class PipelinePhaseRunner {
       // phases (e.g. review) that don't even have stagnation detection.
       state.mutable._stagnationWarnings = [];
 
+      // H4: track the real running phase index so the error-path checkpoint in
+      // PipelineEngine doesn't fall back to Object.keys(phaseOutputs).length,
+      // which overcounts for hasSubTasks phases (their main-execute output lands
+      // in phaseOutputs before sub-tasks finish → resume would skip the phase's
+      // remaining sub-tasks).
+      state.mutable._currentPhaseIndex = i;
+
       if (!phaseHooks) {
         state.report(
           `Phase ${i + 1}/${definition.phases.length}: ${phase.label} — no hooks defined, skipping`,
@@ -181,10 +221,11 @@ export class PipelinePhaseRunner {
       (state.mutable as any)._phaseStartTimes[phase.id] = Date.now();
 
       // Persist currentPhaseIndex so listSessions/DetailPanel can show which
-      // phase is active. Single write per phase entry (merged into pauseBefore's
-      // existing saveSession below when that path is taken, avoiding a double
-      // write in the pause case).
-      if (!phase.pauseBefore) {
+      // phase is active. Skip for pauseBefore phases on FIRST execution (the
+      // pause block below saves its own checkpoint). On resume into a
+      // pauseBefore phase (i === startPhase) the pause is skipped (E1 fix:
+      // resume = user confirmation), so we must save the entry checkpoint here.
+      if (!phase.pauseBefore || i === startPhase) {
         await savePhaseState(state.sessionId, state, i, 0);
       }
 
@@ -195,7 +236,10 @@ export class PipelinePhaseRunner {
 
       try {
         // ── Pause before if requested ──
-        if (phase.pauseBefore) {
+        // E1: skip pause on resume (i === startPhase) — resuming into a
+        // pauseBefore phase means the user confirmed and wants to proceed.
+        // Without this, the phase re-pauses infinitely on every resume.
+        if (phase.pauseBefore && i !== startPhase) {
           await savePhaseState(state.sessionId, state, i, 0);
           await saveSession(state.sessionId, {
             status: "paused",
@@ -244,49 +288,86 @@ export class PipelinePhaseRunner {
           // the entire phase.
           state.phaseOutputs[phase.id] = phaseResult.output;
 
-          // ROOT CAUSE FIX: truncation pause previously returned without calling
-          // buildResult, guaranteeing empty report on any truncation. Now attempt
-          // buildResult with whatever phases completed — section drafts from
-          // section-writing can still produce a usable partial report even if
-          // review didn't finish. buildResult has its own 3-tier fallback.
-          let partialReport: any = undefined;
-          try {
-            const partialResult = await preset.buildResult(state);
-            partialReport = partialResult?.data?.report;
-          } catch (e) {
-            Zotero.debug(
-              `[Leadero] truncation pause: buildResult failed (non-blocking): ${e}`,
-            );
-          }
+          // R2: truncation death-loop guard. When a phase truncates it pauses;
+          // on resume it re-executes and may truncate again → an unbounded
+          // pause/resume cycle when the phase's work genuinely exceeds the
+          // context budget. _resumeReExecCount only governs the reuse
+          // optimization, not the fresh-execution path, so it can't break this.
+          // After MAX cycles, accept the partial output and proceed (degraded
+          // but resumable) instead of looping forever until the user gives up.
+          const MAX_TRUNCATION_CYCLES = 3;
+          const truncKey = `_truncCount_${phase.id}`;
+          const truncCount =
+            ((state.mutable as any)[truncKey] ?? 0) + 1;
+          (state.mutable as any)[truncKey] = truncCount;
 
-          await savePhaseState(state.sessionId, state, i, 0);
-          await saveSession(state.sessionId, {
-            status: "paused",
-            currentPhaseIndex: i,
-            updatedAt: Date.now(),
-            result: partialReport
-              ? {
-                  sessionId: state.sessionId,
-                  pipelineType: definition.type,
-                  data: { report: partialReport },
-                  completedAt: Date.now(),
-                }
-              : undefined,
-          });
-          completeQueue(
-            state.queueId,
-            partialReport
-              ? "Paused — partial report available"
-              : "Paused — context limit",
-          );
-          return {
-            sessionId: state.sessionId,
-            pipelineType: definition.type,
-            data: partialReport
-              ? { ...state.phaseOutputs, report: partialReport }
-              : state.phaseOutputs,
-            completedAt: Date.now(),
-          };
+          if (truncCount > MAX_TRUNCATION_CYCLES) {
+            // Budget exhausted — break the loop.
+            if (!state.mutable._stagnationWarnings)
+              state.mutable._stagnationWarnings = [];
+            state.mutable._stagnationWarnings.push(
+              `[${phase.label}] truncated ${truncCount}× across resumes — accepting partial output to break the pause/resume loop. The phase's work may exceed the model's context window; consider narrowing scope or using a larger-context model.`,
+            );
+            state.onProgress?.({
+              pipelineType: definition.type,
+              stage: "executing",
+              type: "detail",
+              detail: `Phase ${phase.label}: truncation loop broken after ${truncCount} cycles — continuing with partial output`,
+              sessionId: state.sessionId,
+            });
+            // Reset so a fresh run starts clean, then fall through to normal
+            // phase completion (subTasks undefined → subtask block skipped).
+            delete (state.mutable as any)[truncKey];
+          } else {
+            // Normal truncation pause — give the user a chance to resume.
+            // ROOT CAUSE FIX: truncation pause previously returned without calling
+            // buildResult, guaranteeing empty report on any truncation. Now attempt
+            // buildResult with whatever phases completed — section drafts from
+            // section-writing can still produce a usable partial report even if
+            // review didn't finish. buildResult has its own 3-tier fallback.
+            let partialReport: any = undefined;
+            try {
+              // M-P5-2: partial=true skips durable side effects (note creation,
+              // keyword archive, theme-cursor advance) — the completion path's
+              // buildResult runs them once. Avoids duplicate notes / double
+              // cursor-advance on truncation→resume.
+              const partialResult = await preset.buildResult(state, { partial: true });
+              partialReport = partialResult?.data?.report;
+            } catch (e) {
+              Zotero.debug(
+                `[Leadero] truncation pause: buildResult failed (non-blocking): ${e}`,
+              );
+            }
+
+            await savePhaseState(state.sessionId, state, i, 0);
+            await saveSession(state.sessionId, {
+              status: "paused",
+              currentPhaseIndex: i,
+              updatedAt: Date.now(),
+              result: partialReport
+                ? {
+                    sessionId: state.sessionId,
+                    pipelineType: definition.type,
+                    data: { report: partialReport },
+                    completedAt: Date.now(),
+                  }
+                : undefined,
+            });
+            completeQueue(
+              state.queueId,
+              partialReport
+                ? "Paused — partial report available"
+                : "Paused — context limit",
+            );
+            return {
+              sessionId: state.sessionId,
+              pipelineType: definition.type,
+              data: partialReport
+                ? { ...state.phaseOutputs, report: partialReport }
+                : state.phaseOutputs,
+              completedAt: Date.now(),
+            };
+          }
         }
 
         state.phaseOutputs[phase.id] = phaseResult.output;
@@ -380,8 +461,15 @@ export class PipelinePhaseRunner {
           const maxSub = phase.maxSubTasks ?? phaseResult.subTasks.length;
           const subTasks = phaseResult.subTasks.slice(0, maxSub);
 
-          // startSub > 0 means we're resuming mid-subtask (only relevant when i === startPhase)
-          const resumeFromSub = i === startPhase && startSub > 0 ? startSub : 0;
+          // startSub > 0 means we're resuming mid-subtask (only relevant when i === startPhase).
+          // E4: only honor startSub when the partial output was actually reused. If the phase
+          // was fully re-executed (parseOutput failed / budget exhausted), old subtask outputs
+          // are stale and must be discarded — resume from sub 0 with a clean slate.
+          const reused = !!phaseResult.reused;
+          const resumeFromSub = i === startPhase && startSub > 0 && reused ? startSub : 0;
+          if (i === startPhase && startSub > 0 && !reused) {
+            delete state.subTaskOutputs[phase.id];
+          }
 
           // Send sub-task labels (dimensions/sections) to frontend for progress display
           const subTaskLabels = subTasks.map((st) => st.label);
@@ -396,7 +484,7 @@ export class PipelinePhaseRunner {
             const summaries = (state.mutable as any)?._iterationSummaries ?? {};
             const subTaskDurations: (number | undefined)[] = subTasks.map(
               (_, idx) => {
-                const s = summaries[idx + 1];
+                const s = summaries[idx]; // R4: was idx+1 (off-by-one — 0-based write, 1-based read)
                 return s?.startTime && s?.endTime
                   ? s.endTime - s.startTime
                   : undefined;
@@ -556,7 +644,11 @@ export class PipelinePhaseRunner {
         }
 
         // ── Save checkpoint ──
-        await savePhaseState(state.sessionId, state, i, 0);
+        // E2: save i+1 (next phase), not i (just-completed phase). Saving i
+        // means a hard crash before the next iteration's entry-checkpoint
+        // write would cause resume to re-run this phase's subtasks (duplicate
+        // notes, wasted tokens). Mirrors pauseAfter's L590 which saves i+1.
+        await savePhaseState(state.sessionId, state, i + 1, 0);
 
         this.engine.checkCancel(state.sessionId);
 
@@ -610,7 +702,7 @@ export class PipelinePhaseRunner {
     phaseIndex: number,
     preset: PipelinePreset,
     startPhase: number,
-  ): Promise<{ output: any; subTasks?: SubTaskDef[]; truncated?: boolean }> {
+  ): Promise<{ output: any; subTasks?: SubTaskDef[]; truncated?: boolean; reused?: boolean }> {
     const partialOutput =
       phaseIndex === startPhase && phase.hasSubTasks
         ? state.phaseOutputs[phase.id]
@@ -654,7 +746,7 @@ export class PipelinePhaseRunner {
             state.report(
               `Phase ${phaseIndex + 1}: resumed from partial output (${parsed.subTasks.length} subtasks extracted)`,
             );
-            return { output: partialOutput, subTasks: parsed.subTasks };
+            return { output: partialOutput, subTasks: parsed.subTasks, reused: true };
           }
           // Extraction yielded no subTasks — count as re-execution attempt
           state.mutable._resumeReExecCount[reExecKey] = prevCount + 1;
@@ -762,7 +854,7 @@ export class PipelinePhaseRunner {
       disableClaimVerification: phase.disableClaimVerification,
       disableMetadataVerification: phase.disableMetadataVerification,
       idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
-      preserveCancel: true,
+      preserveCancel: false, // H5: idle-timeout abort must not cascade to loop iterations
       allowedTools: phase.allowedTools,
       onToolApproval: (
         _skillId: string,
@@ -771,7 +863,9 @@ export class PipelinePhaseRunner {
       ) => {
         agent.resolveApproval(approvalId, "allow_session");
       },
-      onIteration: makeOnIteration(hooks, state),
+      onIteration: makeOnIteration(hooks, state, true, () =>
+        this.engine.touchHeartbeat(state.sessionId),
+      ),
       context: {
         collectionId: state.config.collectionId,
         researchCollectionId: state.outputCollectionId,
@@ -785,8 +879,17 @@ export class PipelinePhaseRunner {
     // block (PipelineEngine.ts:199). Surfacing here captures both paths.
     //   - needsMore && !cancelled → iteration_limit (actionLog trimmed at 500 entries, keeps last 200)
     //   - needsMore &&  cancelled → idle_timeout
-    if (result.needsMore) {
-      const diagReason = result.cancelled ? "idle_timeout" : "iteration_limit";
+    // M-Agent-3: terminal error returns (retries/auth/errors exhausted) carry an
+    // `error` field. Without detection, the "Error: …" content was parsed as
+    // valid phase output, producing garbage dimensions/sections downstream and
+    // letting the pipeline continue as if the phase succeeded.
+    const isErrorReturn = !!(result as any).error;
+    if (result.needsMore || isErrorReturn) {
+      const diagReason = isErrorReturn
+        ? `error: ${(result as any).error}`
+        : result.cancelled
+          ? "idle_timeout"
+          : "iteration_limit";
       state.onProgress?.({
         pipelineType: state.definition.type,
         stage: "executing",
@@ -799,7 +902,10 @@ export class PipelinePhaseRunner {
 
     this.engine.checkCancel(state.sessionId);
 
-    const content = result.content || "";
+    // M-Agent-3: empty content for error returns so the pause path stores
+    // nothing reusable (resume re-runs the phase cleanly instead of reusing
+    // the error string).
+    const content = isErrorReturn ? "" : (result.content || "");
     // Capture metadata mismatches (fabricated titles/years detected by
     // MetadataVerifier when metadata verification is enabled for this phase).
     // Accumulated on mutable so buildResult can surface them as warnings.
@@ -825,7 +931,7 @@ export class PipelinePhaseRunner {
         );
       }
     }
-    const truncated = !!(result as any).truncated || result.needsMore;
+    const truncated = !!(result as any).truncated || result.needsMore || isErrorReturn;
 
     if (truncated) {
       preset.onTruncated?.(state, phaseIndex, 0);

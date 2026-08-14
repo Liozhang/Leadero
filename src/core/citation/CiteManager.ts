@@ -484,7 +484,7 @@ class CiteManager {
           title: item.getField("title") || "",
           creators: authors,
           year: this.extractYear(item.getField("date") || ""),
-          type: item.getField("itemType") || "",
+          type: (item as any).itemType || "",
         },
       });
     }
@@ -675,33 +675,36 @@ class CiteManager {
 
       const year = this.extractYear(item.getField("date") || "");
       const title = item.getField("title") || "";
-      const itemType = item.getField("itemType") || "";
+      // FIX: itemType is a Zotero property, NOT a field — getField("itemType")
+      // always returns "". Must use item.itemType directly.
+      const itemType = (item as any).itemType || "";
+      const pubTitle = item.getField("publicationTitle") || "";
+      const vol = item.getField("volume") || "";
+      const issue = item.getField("issue") || "";
+      const pages = item.getField("pages") || "";
 
       switch (style.toLowerCase()) {
         case "mla": {
-          const mlaAuthors = creators.slice(0, 3).map((c: any) => {
-            const lastName = c.lastName || "";
-            const firstName = c.firstName || "";
-            return `${firstName} ${lastName}`;
-          }).join(", ");
-          return `${mlaAuthors.length > 3 ? `${mlaAuthors.split(", ")[0]} et al.` : mlaAuthors}. "${title}." ${year}.`;
+          // FIX: check creators.length (array), not mlaAuthors.length (string chars)
+          if (creators.length > 3) {
+            const first = creators[0];
+            return `${first.firstName || ""} ${first.lastName || ""} et al. "${title}." ${pubTitle ? `${pubTitle}, ` : ""}${vol ? `vol. ${vol}, ` : ""}no. ${issue || ""}, ${year}.`;
+          }
+          const mlaAuthors = creators.slice(0, 3).map((c: any) => `${c.firstName || ""} ${c.lastName || ""}`).join(", ");
+          return `${mlaAuthors}. "${title}." ${pubTitle ? `${pubTitle}, ` : ""}${vol ? `vol. ${vol}, ` : ""}no. ${issue || ""}, ${year}.`;
         }
 
         case "chicago": {
-          const chicagoAuthors = creators.slice(0, 3).map((c: any) => {
-            const lastName = c.lastName || "";
-            const firstName = c.firstName || "";
-            return `${lastName}, ${firstName}`;
-          }).join(", ");
-          return `${chicagoAuthors}. "${title}." ${year}.`;
+          const chicagoAuthors = creators.slice(0, 3).map((c: any) => `${c.lastName || ""}, ${c.firstName || ""}`).join(", ");
+          return `${chicagoAuthors}. "${title}." ${pubTitle} ${vol ? `${vol}` : ""}${issue ? `, no. ${issue}` : ""} (${year})${pages ? `: ${pages}` : ""}.`;
         }
 
         case "harvard1":
-          return `${authors} (${year}) ${title}.`;
+          return `${authors} (${year}) ${title}. ${pubTitle ? `${pubTitle}, ` : ""}${vol ? `${vol}` : ""}${issue ? `(${issue})` : ""}${pages ? `, pp. ${pages}` : ""}.`;
 
         case "vancouver": {
           const vancAuthors = creators.slice(0, 6).map((c: any) => c.lastName || "").join(", ");
-          return `${vancAuthors}${creators.length > 6 ? " et al" : ""}. ${title}. ${year};`;
+          return `${vancAuthors}${creators.length > 6 ? " et al" : ""}. ${title}. ${pubTitle ? `${pubTitle}. ` : ""}${year};${vol ? `${vol}` : ""}${issue ? `(${issue})` : ""}${pages ? `:${pages}` : ""}.`;
         }
 
         case "ieee": {
@@ -710,24 +713,23 @@ class CiteManager {
             const lastName = c.lastName || "";
             return `${initials} ${lastName}`;
           }).join(", ");
-          return `${ieeeAuthors}, "${title}," ${year}.`;
+          return `${ieeeAuthors}, "${title}," ${pubTitle ? `${pubTitle}, ` : ""}${vol ? `vol. ${vol}, ` : ""}no. ${issue || ""}, pp. ${pages || ""}, ${year}.`;
         }
 
+        case "gb7714":
         case "gb7714-2015":
         case "gb7714-2015-numeric":
         case "gb7714-2015-author-date": {
-          const gbAuthors = creators.slice(0, 3).map((c: any) => c.lastName || "").join(", ");
-          const pubTitle = item.getField("publicationTitle") || "";
-          const vol = item.getField("volume") || "";
-          const issue = item.getField("issue") || "";
-          const pages = item.getField("pages") || "";
-          const location = [vol, issue ? `(${issue})` : "", pages ? `: ${pages}` : ""].filter(Boolean).join("");
+          // FIX: add "等" suffix when >3 authors (GB/T 7714 requirement)
+          const gbAuthors = creators.slice(0, 3).map((c: any) => c.lastName || "").join(", ")
+            + (creators.length > 3 ? ", 等" : "");
+          const location = [vol, issue ? `(${issue})` : "", pages ? `:${pages}` : ""].filter(Boolean).join("");
           const gbType = itemType === "journalArticle" ? "[J]" : itemType === "conferencePaper" ? "[C]" : "[M]";
           return `${gbAuthors}. ${title}${gbType}. ${pubTitle}, ${year}${location ? `, ${location}` : ""}.`;
         }
 
         default: // APA
-          return `${authors} (${year}). ${title}.`;
+          return `${authors} (${year}). ${title}. ${pubTitle ? `${pubTitle}, ` : ""}${vol ? `${vol}` : ""}${issue ? `(${issue})` : ""}${pages ? `, ${pages}` : ""}.`;
       }
     } catch (_e) {
       return "";

@@ -50,6 +50,13 @@ export interface ParallelMutableBag {
   recentEntityIds: Array<[string, number]>;
   /** This sub-task's dimension index, for tracker attribution. */
   dimensionIndex: number;
+  /**
+   * R3: snapshot of additive-counter values at bag creation time, so mergeBag
+   * can compute the delta (localVal - baseline) instead of clobbering with
+   * "last merge wins". Without this, parallel subtask counters like
+   * _toulminArgCount lose all but the last subtask's contribution.
+   */
+  additiveBaselines: Record<string, number>;
 }
 
 /**
@@ -120,6 +127,18 @@ export function createIsolatedBag(
     actionLog,
   });
 
+  // R3: capture additive-counter baselines for correct delta computation at merge.
+  const ADDITIVE_COUNTERS = [
+    '_toulminArgCount',
+    '_uncertaintySignalCount',
+    '_claimEvidenceLinkedCount',
+  ];
+  const additiveBaselines: Record<string, number> = {};
+  for (const key of ADDITIVE_COUNTERS) {
+    const v = mutable[key];
+    if (typeof v === 'number') additiveBaselines[key] = v;
+  }
+
   return {
     proxyState,
     learnings,
@@ -128,6 +147,7 @@ export function createIsolatedBag(
     evidenceErrors,
     recentEntityIds,
     dimensionIndex,
+    additiveBaselines,
   };
 }
 
@@ -228,6 +248,14 @@ export function mergeBag(parentState: RunState, bag: ParallelMutableBag, _subInd
             parentVal[k] = v;
           }
         }
+      } else if (key in bag.additiveBaselines) {
+        // R3: additive counter — compute delta from creation-time baseline
+        // and add to parent's current value, instead of "last merge wins"
+        // which loses all but the last subtask's contribution.
+        const baseline = bag.additiveBaselines[key];
+        const delta = (localVal as number) - baseline;
+        const current = typeof parentVal === "number" ? parentVal : 0;
+        (parentState.mutable as any)[key] = current + delta;
       } else {
         // Scalar — last merge wins.
         (parentState.mutable as any)[key] = localVal;

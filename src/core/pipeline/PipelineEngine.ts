@@ -137,6 +137,18 @@ class PipelineEngine {
   }
 
   /**
+   * Public heartbeat refresh (R1). Sub-task execution passes
+   * reportIterations=false to makeOnIteration, which skips state.report() —
+   * the only path that refreshed the heartbeat. Without this method, a long
+   * investigation phase (>5 min) could be wrongly evicted by the stale-session
+   * TTL if the user starts another research. makeOnIteration calls this on
+   * every iteration regardless of reportIterations.
+   */
+  touchHeartbeat(sessionId: string): void {
+    this.touchSession(sessionId);
+  }
+
+  /**
    * X3 runtime linkage: associate a pipeline session with the most recently
    * active TaskContext. If no active context exists, this is a no-op —
    * users aren't forced to create one. Non-blocking by design.
@@ -334,7 +346,13 @@ class PipelineEngine {
       if (state) {
         try {
           await state.evidenceStore.flush();
-          const currentIdx = Object.keys(state.phaseOutputs).length;
+          // H4: prefer the tracked running phase index over the keys-length
+          // heuristic. Object.keys(phaseOutputs).length overcounts mid-sub-task
+          // for hasSubTasks phases (main-execute output is stored before sub-tasks
+          // finish), so resume would skip the phase's remaining sub-tasks.
+          const currentIdx =
+            state.mutable._currentPhaseIndex ??
+            Object.keys(state.phaseOutputs).length;
           await savePhaseState(
             sessionId,
             state,
@@ -417,6 +435,7 @@ class PipelineEngine {
     this.cancelTokens.set(sessionId, { aborted: false });
 
     let queueId = "";
+    let pipelineType = "";
 
     try {
       const session = await getSession(sessionId);
@@ -441,7 +460,7 @@ class PipelineEngine {
       }
 
       const config = session.config!;
-      const pipelineType = session.pipelineType;
+      pipelineType = session.pipelineType;
 
       // ── Get preset ──
       const { getPreset } = await import("./presets");
@@ -554,19 +573,40 @@ class PipelineEngine {
     } catch (error) {
       const errorMsg = toErrorMessage(error);
       const isCancelled = errorMsg === "cancelled";
-      await saveSession(sessionId, {
-        status: isCancelled ? "paused" : "failed",
-        error: isCancelled ? undefined : errorMsg,
-        updatedAt: Date.now(),
-      });
+
+      // E5: mirror startPipeline's error handling —
+      // 1. I8: wrap saveSession in try/catch (don't let persistence failure mask original error)
+      try {
+        await saveSession(sessionId, {
+          status: isCancelled ? "paused" : "failed",
+          error: isCancelled ? undefined : errorMsg,
+          updatedAt: Date.now(),
+        });
+      } catch (sessionErr) {
+        Zotero.debug(
+          `[Leadero] PipelineEngine: saveSession failed during resume error handling: ${toErrorMessage(sessionErr)}`,
+        );
+      }
+
       if (queueId)
         failQueue(
           queueId,
           isCancelled ? "Paused — resumable" : "Resumed pipeline failed",
         );
+
+      // 2. C2: signal status so bridge can route the correct notification
+      onProgress?.({
+        pipelineType,
+        stage: isCancelled ? "paused" : "error",
+        type: "detail",
+        detail: isCancelled ? "Paused — can resume" : `Error: ${errorMsg}`,
+        sessionId,
+      });
+
+      // 3. Return real pipelineType (was hardcoded "")
       return {
         sessionId,
-        pipelineType: "",
+        pipelineType,
         rejected: !isCancelled,
         paused: isCancelled,
         data: isCancelled ? {} : { error: errorMsg, status: "failed" },
@@ -643,6 +683,15 @@ class PipelineEngine {
     if (token?.aborted) {
       throw new Error("cancelled");
     }
+  }
+
+  /**
+   * Non-throwing cancel check. Used by parallel subtask runners to detect
+   * user-initiated cancellation and abort child engines without throwing
+   * inside iteration callbacks (where a throw would propagate as an error).
+   */
+  isCancelled(sessionId: string): boolean {
+    return this.cancelTokens.get(sessionId)?.aborted ?? false;
   }
 
   private createReportFn(

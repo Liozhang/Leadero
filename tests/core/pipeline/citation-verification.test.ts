@@ -90,8 +90,8 @@ function makeMockItem(opts: {
 
 // ── getEvidenceEntries ──
 
-describe("getEvidenceEntries", () => {
-  it("returns entries from the evidence adapter when present", () => {
+describe("getEvidenceEntries", async () => {
+  it("returns entries from the evidence adapter when present", async () => {
     const entries: EvidenceEntry[] = [
       { parentItemId: 1, noteId: 10, excerpt: "alpha" },
       { parentItemId: 2, noteId: 20, excerpt: "beta" },
@@ -100,17 +100,17 @@ describe("getEvidenceEntries", () => {
     expect(getEvidenceEntries(state)).toEqual(entries);
   });
 
-  it("returns [] when the adapter is missing", () => {
+  it("returns [] when the adapter is missing", async () => {
     const state = { mutable: {} } as unknown as RunState;
     expect(getEvidenceEntries(state)).toEqual([]);
   });
 
-  it("returns [] when getEntries is not a function", () => {
+  it("returns [] when getEntries is not a function", async () => {
     const state = { mutable: { _evidence: {} } } as unknown as RunState;
     expect(getEvidenceEntries(state)).toEqual([]);
   });
 
-  it("returns [] when getEntries throws", () => {
+  it("returns [] when getEntries throws", async () => {
     const state = {
       mutable: {
         _evidence: {
@@ -126,12 +126,12 @@ describe("getEvidenceEntries", () => {
 
 // ── verifyCitations ──
 
-describe("verifyCitations", () => {
-  it("strips claim-evidence-links emission blocks", () => {
+describe("verifyCitations", async () => {
+  it("strips claim-evidence-links emission blocks", async () => {
     const content =
       "Intro text.\n\n<!-- claim-evidence-links -->\nIGNORED INTERNAL DATA\n<!-- /claim-evidence-links -->\n\nOutro.";
     const state = makeState({});
-    const result = verifyCitations(content, state);
+    const result = await verifyCitations(content, state);
     expect(result.content).not.toContain("claim-evidence-links");
     expect(result.content).not.toContain("IGNORED INTERNAL DATA");
     expect(result.content).toContain("Intro text.");
@@ -141,29 +141,29 @@ describe("verifyCitations", () => {
     expect(result.lowSimCount).toBe(0);
   });
 
-  it("strips self-review markers", () => {
+  it("strips self-review markers", async () => {
     const content = "Intro. <!-- self-review: done --> Outro.";
     const state = makeState({});
-    const result = verifyCitations(content, state);
+    const result = await verifyCitations(content, state);
     expect(result.content).not.toContain("self-review");
     expect(result.content).toContain("Intro.");
     expect(result.content).toContain("Outro.");
   });
 
-  it("R9: removes citations whose itemId is not in evidence parentItemId set", () => {
+  it("R9: removes citations whose itemId is not in evidence parentItemId set", async () => {
     const content = "See [[itemId:1]] and [[itemId:999]] here.";
     // Only parentItemId 1 is known; 999 is invalid.
     const state = makeState({
       evidence: [{ parentItemId: 1, noteId: 10, excerpt: "see alpha here" }],
       readNoteIds: [10],
     });
-    const result = verifyCitations(content, state);
+    const result = await verifyCitations(content, state);
     expect(result.invalidCount).toBe(1);
     expect(result.content).toContain("[[itemId:1]]");
     expect(result.content).not.toContain("[[itemId:999]]");
   });
 
-  it("R9: ignores evidence entries with non-positive parentItemId when building validItemIds", () => {
+  it("R9: ignores evidence entries with non-positive parentItemId when building validItemIds", async () => {
     // parentItemId 0 / missing should not contribute to validItemIds.
     const content = "[[itemId:1]] [[itemId:2]]";
     const state = makeState({
@@ -174,14 +174,14 @@ describe("verifyCitations", () => {
       ],
       readNoteIds: [10],
     });
-    const result = verifyCitations(content, state);
+    const result = await verifyCitations(content, state);
     // itemId:1 valid, itemId:2 invalid
     expect(result.invalidCount).toBe(1);
     expect(result.content).toContain("[[itemId:1]]");
     expect(result.content).not.toContain("[[itemId:2]]");
   });
 
-  it("P1: removes valid citations whose noteId is not in _readNoteIds", () => {
+  it("P1: removes valid citations whose noteId is not in _readNoteIds", async () => {
     const content = "See [[itemId:1]] and [[itemId:2]] in context.";
     const state = makeState({
       evidence: [
@@ -191,14 +191,14 @@ describe("verifyCitations", () => {
       // readNoteIds non-empty, but note 20 was never read.
       readNoteIds: [10],
     });
-    const result = verifyCitations(content, state);
+    const result = await verifyCitations(content, state);
     expect(result.invalidCount).toBe(0);
     expect(result.unverifiedCount).toBe(1);
     expect(result.content).toContain("[[itemId:1]]");
     expect(result.content).not.toContain("[[itemId:2]]");
   });
 
-  it("P1: skipped entirely when _readNoteIds is empty (cannot prove unread)", () => {
+  it("P1: skipped entirely when _readNoteIds is empty (cannot prove unread)", async () => {
     // When the agent has read nothing, we cannot distinguish unread from
     // pre-read; the layer is skipped so valid citations survive.
     const content = "See [[itemId:1]] in context.";
@@ -208,12 +208,12 @@ describe("verifyCitations", () => {
       ],
       readNoteIds: [],
     });
-    const result = verifyCitations(content, state);
+    const result = await verifyCitations(content, state);
     expect(result.unverifiedCount).toBe(0);
     expect(result.content).toContain("[[itemId:1]]");
   });
 
-  it("R10: removes citations whose surrounding context has Jaccard similarity < 0.1 vs excerpt", () => {
+  it("R10: removes citations whose surrounding context has Jaccard similarity < 0.1 vs excerpt", async () => {
     // Context shares no 2+ char tokens with excerpt → similarity 0 → flagged.
     const content =
       "Completely unrelated prose around [[itemId:1]] marker here.";
@@ -227,12 +227,12 @@ describe("verifyCitations", () => {
       ],
       readNoteIds: [10],
     });
-    const result = verifyCitations(content, state);
+    const result = await verifyCitations(content, state);
     expect(result.lowSimCount).toBe(1);
     expect(result.content).not.toContain("[[itemId:1]]");
   });
 
-  it("R10: preserves citation when context overlaps the excerpt (similarity >= 0.1)", () => {
+  it("R10: preserves citation when context overlaps the excerpt (similarity >= 0.1)", async () => {
     // Use long shared tokens so the Jaccard ratio crosses 0.1.
     const shared = "alphabeta gammatext";
     const content = `Discussion of ${shared} surrounding the [[itemId:1]] citation point ${shared} more.`;
@@ -242,26 +242,26 @@ describe("verifyCitations", () => {
       ],
       readNoteIds: [10],
     });
-    const result = verifyCitations(content, state);
+    const result = await verifyCitations(content, state);
     expect(result.lowSimCount).toBe(0);
     expect(result.content).toContain("[[itemId:1]]");
   });
 
-  it("fully valid citation (known item, note read, sufficient similarity) is preserved", () => {
+  it("fully valid citation (known item, note read, sufficient similarity) is preserved", async () => {
     const shared = "methodology framework analysis";
     const content = `The ${shared} described [[itemId:1]] remains influential ${shared}.`;
     const state = makeState({
       evidence: [{ parentItemId: 1, noteId: 10, excerpt: shared + " results" }],
       readNoteIds: [10],
     });
-    const result = verifyCitations(content, state);
+    const result = await verifyCitations(content, state);
     expect(result.invalidCount).toBe(0);
     expect(result.unverifiedCount).toBe(0);
     expect(result.lowSimCount).toBe(0);
     expect(result.content).toContain("[[itemId:1]]");
   });
 
-  it("does not double-count an item across tiers (flaggedItemIds dedup)", () => {
+  it("does not double-count an item across tiers (flaggedItemIds dedup)", async () => {
     // itemId:1 is both invalid AND would be low-sim — invalid tier wins,
     // lowSimCount must stay 0 because the item is already flagged.
     const content = "Random unrelated text [[itemId:1]] end.";
@@ -272,13 +272,13 @@ describe("verifyCitations", () => {
       ],
       readNoteIds: [20],
     });
-    const result = verifyCitations(content, state);
+    const result = await verifyCitations(content, state);
     expect(result.invalidCount).toBe(1);
     expect(result.lowSimCount).toBe(0);
     expect(result.unverifiedCount).toBe(0);
   });
 
-  it("returns the four-field VerifyResult shape with correct counts", () => {
+  it("returns the four-field VerifyResult shape with correct counts", async () => {
     // itemId:1 survives (valid, read, sufficient similarity). Its surrounding
     // context must overlap the excerpt so the R10 tier doesn't flag it — note
     // the other [[itemId:N]] markers get stripped from context before sim is
@@ -294,12 +294,14 @@ describe("verifyCitations", () => {
       // Only note 10 was read → items 2 and 3 are unread.
       readNoteIds: [10],
     });
-    const result = verifyCitations(content, state);
+    const result = await verifyCitations(content, state);
     expect(result).toEqual({
       content: expect.stringContaining("[[itemId:1]]"),
       invalidCount: 1, // 999
       unverifiedCount: 2, // 2 and 3
       lowSimCount: 0,
+      retractedCount: 0,
+      totalCitations: 4, // C2: post-normalization count
     });
     expect(result.content).not.toContain("[[itemId:2]]");
     expect(result.content).not.toContain("[[itemId:3]]");
@@ -309,67 +311,61 @@ describe("verifyCitations", () => {
 
 // ── calculateConfidence ──
 
-describe("calculateConfidence", () => {
-  it("returns null when content has no citations", () => {
-    expect(calculateConfidence("no citations here", 0, 0, 0)).toBeNull();
+describe("calculateConfidence", async () => {
+  it("returns null when totalCitations is 0", async () => {
+    expect(calculateConfidence(0, 0, 0, 0)).toBeNull();
   });
 
-  it("returns 1.0 when all citations are valid (no flags)", () => {
-    const content = "[[itemId:1]] [[itemId:2]]";
-    expect(calculateConfidence(content, 0, 0, 0)).toBe(1);
+  it("returns 1.0 when all citations are valid (no flags)", async () => {
+    expect(calculateConfidence(2, 0, 0, 0)).toBe(1);
   });
 
-  it("returns (total - flagged) / total when some citations are flagged", () => {
-    const content = "[[itemId:1]] [[itemId:2]] [[itemId:3]] [[itemId:4]]";
+  it("returns (total - flagged) / total when some citations are flagged", async () => {
     // 4 total, 1 flagged → 3/4 = 0.75
-    expect(calculateConfidence(content, 1, 0, 0)).toBeCloseTo(0.75);
+    expect(calculateConfidence(4, 1, 0, 0)).toBeCloseTo(0.75);
   });
 
-  it("sums invalid + unverified + lowSim into the flagged count", () => {
-    const content =
-      "[[itemId:1]] [[itemId:2]] [[itemId:3]] [[itemId:4]] [[itemId:5]]";
+  it("sums invalid + unverified + lowSim into the flagged count", async () => {
     // 5 total, 1+1+1 = 3 flagged → 2/5 = 0.4
-    expect(calculateConfidence(content, 1, 1, 1)).toBeCloseTo(0.4);
+    expect(calculateConfidence(5, 1, 1, 1)).toBeCloseTo(0.4);
   });
 
-  it("returns 0 when every citation is flagged", () => {
-    const content = "[[itemId:1]] [[itemId:2]]";
-    expect(calculateConfidence(content, 2, 0, 0)).toBe(0);
+  it("returns 0 when every citation is flagged", async () => {
+    expect(calculateConfidence(2, 2, 0, 0)).toBe(0);
   });
 
-  it("clamps to 0 when flagged exceeds total (defensive)", () => {
-    const content = "[[itemId:1]]";
-    expect(calculateConfidence(content, 5, 0, 0)).toBe(0);
+  it("clamps to 0 when flagged exceeds total (defensive)", async () => {
+    expect(calculateConfidence(1, 5, 0, 0)).toBe(0);
   });
 });
 
 // ── checkDimensionCoverage ──
 
-describe("checkDimensionCoverage", () => {
+describe("checkDimensionCoverage", async () => {
   beforeEach(() => {
     // Safe empty stub so the Zotero fallback path never throws.
     stubZotero({});
   });
 
-  it("returns [] when there are no discovered dimensions", () => {
+  it("returns [] when there are no discovered dimensions", async () => {
     const state = makeState({ discoveredDimensions: [] });
     const sections: [string, unknown][] = [["s", "[[itemId:1]] text"]];
     expect(checkDimensionCoverage(state, sections)).toEqual([]);
   });
 
-  it("returns [] when discoveredDimensions is undefined", () => {
+  it("returns [] when discoveredDimensions is undefined", async () => {
     const state = makeState({});
     const sections: [string, unknown][] = [["s", "[[itemId:1]] text"]];
     expect(checkDimensionCoverage(state, sections)).toEqual([]);
   });
 
-  it("returns [] when no items are cited", () => {
+  it("returns [] when no items are cited", async () => {
     const state = makeState({ discoveredDimensions: ["methods", "results"] });
     const sections: [string, unknown][] = [["s", "no citations at all"]];
     expect(checkDimensionCoverage(state, sections)).toEqual([]);
   });
 
-  it("warns when coverage is below the default 0.5 threshold", () => {
+  it("warns when coverage is below the default 0.5 threshold", async () => {
     // 2 dimensions, 1 covered → ratio 0.5 is NOT below 0.5; use 3 dims so the
     // ratio is 1/3 ≈ 0.33, clearly below 0.5.
     const state = makeState({
@@ -392,7 +388,7 @@ describe("checkDimensionCoverage", () => {
     expect(warnings[0]).toContain("threshold 50%");
   });
 
-  it("returns [] when coverage meets or exceeds the default threshold", () => {
+  it("returns [] when coverage meets or exceeds the default threshold", async () => {
     const state = makeState({
       discoveredDimensions: ["methods analysis", "results data"],
       evidence: [
@@ -407,7 +403,7 @@ describe("checkDimensionCoverage", () => {
     expect(checkDimensionCoverage(state, sections)).toEqual([]);
   });
 
-  it("honors a custom (lower) threshold", () => {
+  it("honors a custom (lower) threshold", async () => {
     // 1/3 covered ≈ 33%; with a 0.3 threshold this should pass.
     const state = makeState({
       discoveredDimensions: [
@@ -421,7 +417,7 @@ describe("checkDimensionCoverage", () => {
     expect(checkDimensionCoverage(state, sections, 0.3)).toEqual([]);
   });
 
-  it("honors a custom (stricter) threshold", () => {
+  it("honors a custom (stricter) threshold", async () => {
     // 1/2 covered = 0.5; default threshold would pass, but 0.9 should fail.
     const state = makeState({
       discoveredDimensions: ["methods analysis", "results data"],
@@ -436,7 +432,7 @@ describe("checkDimensionCoverage", () => {
     expect(warnings[0]).toContain("threshold 90%");
   });
 
-  it("falls back to Zotero.Items.get for item titles not in evidence entries", () => {
+  it("falls back to Zotero.Items.get for item titles not in evidence entries", async () => {
     // itemId:1 has no title in evidence; Zotero fallback supplies it so the
     // "methods analysis" dimension is covered.
     stubZotero({ 1: makeMockItem({ id: 1, title: "Methods Analysis" }) });
@@ -452,18 +448,18 @@ describe("checkDimensionCoverage", () => {
 
 // ── checkCitationBalance ──
 
-describe("checkCitationBalance", () => {
+describe("checkCitationBalance", async () => {
   beforeEach(() => {
     stubZotero({});
   });
 
-  it("returns [] when there are no citations", () => {
+  it("returns [] when there are no citations", async () => {
     const state = makeState({});
     const sections: [string, unknown][] = [["s", "no citations"]];
     expect(checkCitationBalance(state, sections)).toEqual([]);
   });
 
-  it("Signal 1: flags a single source cited > 40% (non-strict default)", () => {
+  it("Signal 1: flags a single source cited > 40% (non-strict default)", async () => {
     // 5 citations: 3 of itemId:1 (60%) → exceeds 40%.
     const state = makeState({});
     const sections: [string, unknown][] = [
@@ -479,7 +475,7 @@ describe("checkCitationBalance", () => {
     expect(source!).toContain("threshold 40%");
   });
 
-  it("Signal 1: does not flag when no single source exceeds 40% (non-strict)", () => {
+  it("Signal 1: does not flag when no single source exceeds 40% (non-strict)", async () => {
     // 4 distinct itemIds each cited once — 25% each, below 40%.
     const state = makeState({});
     const sections: [string, unknown][] = [
@@ -489,7 +485,7 @@ describe("checkCitationBalance", () => {
     expect(checkCitationBalance(state, sections)).toEqual([]);
   });
 
-  it("Signal 1 (strict): uses the tightened 25% source threshold", () => {
+  it("Signal 1 (strict): uses the tightened 25% source threshold", async () => {
     // 4 citations, itemId:1 cited twice → 50%. In non-strict that's > 40% (flag);
     // here we check strict also flags with the 25% threshold in the message.
     const state = makeState({});
@@ -502,7 +498,7 @@ describe("checkCitationBalance", () => {
     expect(source!).toContain("threshold 25%");
   });
 
-  it("Signal 2: flags a single creator accounting for > 50% of cited items", () => {
+  it("Signal 2: flags a single creator accounting for > 50% of cited items", async () => {
     // 3 distinct itemIds all by "Smith"; cited 4 times total, all Smith → 100%.
     stubZotero({
       1: makeMockItem({ id: 1, lastName: "Smith", date: "2020" }),
@@ -523,7 +519,7 @@ describe("checkCitationBalance", () => {
     expect(creator!).toContain("threshold 50%");
   });
 
-  it("Signal 2 (strict): uses the tightened 35% creator threshold", () => {
+  it("Signal 2 (strict): uses the tightened 35% creator threshold", async () => {
     stubZotero({
       1: makeMockItem({ id: 1, lastName: "Smith" }),
       2: makeMockItem({ id: 2, lastName: "Jones" }),
@@ -540,7 +536,7 @@ describe("checkCitationBalance", () => {
     expect(creator!).toContain("threshold 35%");
   });
 
-  it("Signal 3: flags a single publication year accounting for > 50% of cited items", () => {
+  it("Signal 3: flags a single publication year accounting for > 50% of cited items", async () => {
     stubZotero({
       1: makeMockItem({ id: 1, lastName: "Smith", date: "2020-05-01" }),
       2: makeMockItem({ id: 2, lastName: "Jones", date: "2020" }),
@@ -560,7 +556,7 @@ describe("checkCitationBalance", () => {
     expect(year!).toContain("threshold 50%");
   });
 
-  it("Signal 3 (strict): uses the tightened 40% year threshold", () => {
+  it("Signal 3 (strict): uses the tightened 40% year threshold", async () => {
     stubZotero({
       1: makeMockItem({ id: 1, lastName: "Smith", date: "2020" }),
       2: makeMockItem({ id: 2, lastName: "Jones", date: "2018" }),
@@ -577,7 +573,7 @@ describe("checkCitationBalance", () => {
     expect(year!).toContain("threshold 40%");
   });
 
-  it("emits all applicable signals independently", () => {
+  it("emits all applicable signals independently", async () => {
     // itemId:1 cited 3/4 (75% > 40% → Signal 1); all items same author/year.
     stubZotero({
       1: makeMockItem({ id: 1, lastName: "Smith", date: "2020" }),
@@ -593,7 +589,7 @@ describe("checkCitationBalance", () => {
     expect(warnings.some((w) => w.includes("Year"))).toBe(true);
   });
 
-  it("skips creator/year signals gracefully when Zotero.Items.get returns no items", () => {
+  it("skips creator/year signals gracefully when Zotero.Items.get returns no items", async () => {
     // No Zotero stub data for the cited ids → itemsById empty → only Signal 1
     // can fire, and the call must not throw.
     const state = makeState({});

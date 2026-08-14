@@ -3,8 +3,8 @@
  *
  * Extracted from PipelineEngine to keep file under 1000 lines.
  * Pure functions: take inputs, return RunState / PipelinePhaseState.
- * No MemoryStore access, no side effects beyond HypothesisTree serialization
- * (which mutates state.mutable._hypothesisTreeSerialized in-place, matching
+ * No MemoryStore access, no side effects beyond EvidenceChain serialization
+ * (which mutates state.mutable._evidenceChainSerialized in-place, matching
  * the original in-class behavior so preset.onResume can read it).
  */
 
@@ -16,64 +16,6 @@ import type {
   PipelineProgressEvent,
   RunState,
 } from "./types";
-
-/**
- * Partition state.mutable into JSON-serializable `metadata` (written to
- * MemoryStore) and runtime-only `runtimeMetadata` (kept in-memory, restored
- * on resume). Any key NOT in this set is treated as runtime-only so new
- * class-instance fields cannot silently break checkpoint serialization.
- */
-const SERIALIZABLE_MUTABLE_KEYS = new Set([
-  // Checkpoint control
-  '_phaseLoopIteration',
-  '_resumeReExecCount',
-  '_qualityGateLoggedPhases',
-  '_metadataMismatchLoggedPhases',
-  '_preMessageConsumed',
-  '_evidenceInjected',
-  '_cognitiveResumeInjected',
-  // Pipeline outputs
-  '_qualityWarnings',
-  '_stagnationWarnings',
-  '_evidenceErrors',
-  '_metadataMismatches',
-  '_revisionPlan',
-  '_revisionInstructions',
-  '_revisionContext',
-  '_crossSoulReview',
-  '_beliefConflicts',
-  '_claimEvidenceLinkedCount',
-  '_revisionApplied',
-  // Structure
-  '_discoveredDimensions',
-  '_outlineSections',
-  '_outlinePrevHash',
-  '_validationStandards',
-  '_sectionDraftNoteIds',
-  '_readNoteIds',
-  '_readItemIds',
-  '_currentDimensionIndex',
-  '_collectionError',
-  // Stagnation / iteration tracking
-  '_stagnation',
-  '_dimStartLearningsCount',
-  '_dimStartEntitiesCount',
-  '_iterationSummaries',
-  '_miningRunId',
-  '_miningStats',
-  '_recentEntityIds',
-  '_seenEntityNames',
-  // Cognitive resume
-  '_cognitiveResumeSummary',
-  // Adapter config
-  '_adapterConfig',
-  // Serialized class instances (JSON strings)
-  '_hypothesisTreeSerialized',
-  '_evidenceChainSerialized',
-  '_evidenceSerialized',
-  // Dimension coverage snapshot
-  'dimensionCoverage',
-]);
 
 /** Return type from preset.beforePipeline — duplicated here to avoid coupling. */
 export interface BeforePipelineResult {
@@ -168,26 +110,13 @@ export function buildRunStateFromCheckpoint(
 /**
  * Build a PipelinePhaseState snapshot for checkpoint persistence.
  *
- * Serializes HypothesisTree instance into a JSON string under
- * mutable._hypothesisTreeSerialized so preset.onResume can rebuild the tree.
- * Mutation of state.mutable matches original in-class behavior.
+ * R7: HypothesisTree serialization removed (dead code — tree was never mutated).
  */
 export function buildPhaseState(
   state: RunState,
   phaseIndex: number,
   subIndex: number,
 ): PipelinePhaseState {
-  const tree = state.mutable._hypothesisTree as
-    | { serialize?: () => string }
-    | undefined;
-  if (tree && typeof tree.serialize === "function") {
-    try {
-      state.mutable._hypothesisTreeSerialized = tree.serialize();
-    } catch {
-      /* keep prior serialized blob if present; never block checkpoint */
-    }
-  }
-
   // D-P1-1: Wrap serialize() in try/catch — evidenceStore may contain
   // entries with circular refs or toJSON() that throws on edge cases.
   // Without this, a serialize failure aborts the entire checkpoint save,
@@ -225,14 +154,12 @@ export function buildPhaseState(
     // Class instances (with private fields, Promises, Sets, Maps, circular refs)
     // break JSON.stringify or produce useless output. Drop them here; in-memory
     // instances stay on state.mutable at runtime.
-    // - _hypothesisTree: serialized separately as _hypothesisTreeSerialized
     // - _evidenceChain (EvidenceChain, P1.5): serialized separately as
     //   _evidenceChainSerialized (C-A fix — previously dropped entirely,
     //   losing all P1.5 claim-evidence data on pause/resume)
     // - _evidence (TaskEvidenceAdapter): wraps EvidenceStore + Promise init
     metadata: {
       ...state.mutable,
-      _hypothesisTree: undefined,
       _evidenceChain: undefined,
       _evidence: undefined,
       _evidenceChainSerialized: (state.mutable._evidenceChain as

@@ -24,13 +24,11 @@ export async function saveSession(
   const existing = await getSession(sessionId);
   const merged: PipelineSession = {
     sessionId,
-    pipelineType: existing?.pipelineType ?? "",
-    question: existing?.question ?? "",
-    status: existing?.status ?? "executing",
-    createdAt: existing?.createdAt ?? Date.now(),
-    updatedAt: Date.now(),
+    // V3: updatedAt must come AFTER the spreads — placing it before
+    // ...(existing||{}) let existing.updatedAt overwrite the fresh timestamp.
     ...(existing || {}),
     ...updates,
+    updatedAt: updates.updatedAt ?? Date.now(),
   } as PipelineSession;
   await MemoryStore.create({
     id: `pipeline-${sessionId}`,
