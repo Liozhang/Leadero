@@ -23,6 +23,7 @@ import React, {
   useState,
 } from "react";
 import { getString } from "../../utils/locale";
+import { copyText } from "../../utils/clipboard";
 import { hubRequest } from "../../utils/hubBridge";
 import { Icon } from "../../utils/icons";
 import UnifiedGraphCanvas from "./graph/UnifiedGraphCanvas";
@@ -68,6 +69,7 @@ import type {
 } from "./graph/unifiedGraphTypes";
 import type { HubFunc } from "./hubTypes";
 import { Spinner } from "@/components/ui/Spinner";
+import { ICON } from "../../utils/iconSizes";
 
 // ── Layer config ───────────────────────────────────────────────────
 
@@ -531,7 +533,7 @@ export function GraphPane({
           aria-pressed={filterDialogOpen}
           onClick={() => setFilterDialogOpen(true)}
         >
-          <Icon name="funnel" size={16} />
+          <Icon name="funnel" size={ICON.md} />
         </Button>
         <Button
           variant="ghost"
@@ -542,7 +544,7 @@ export function GraphPane({
           disabled={loading}
           onClick={() => void fetchData()}
         >
-          <Icon name="refresh" size={16} />
+          <Icon name="refresh" size={ICON.md} />
         </Button>
       </div>
 
@@ -655,7 +657,7 @@ export function GraphPane({
           {isEmpty && (
             <div className="hub-graph-empty">
               <EmptyState
-                icon={<Icon name="network" size={24} />}
+                icon={<Icon name="network" size={ICON.xl} />}
                 title={getString("hub-graph-empty")}
                 desc={getString("hub-graph-empty-desc")}
               >
@@ -712,17 +714,13 @@ export function GraphPane({
                     variant="secondary"
                     size="sm"
                     onClick={() => {
-                      void navigator.clipboard
-                        .writeText(selectedNode.label)
-                        .then(() => {
-                          toast.success(getString("research-copy-success"));
-                        })
-                        .catch(() => {
-                          toast.error(getString("hub-flow-failed"));
-                        });
+                      void copyText(selectedNode.label).then((ok) => {
+                        if (ok) toast.success(getString("research-copy-success"));
+                        else toast.error(getString("hub-flow-failed"));
+                      });
                     }}
                   >
-                    <Icon name="copy" size={14} />
+                    <Icon name="copy" size={ICON.base} />
                     {getString("hub-flow-copy")}
                   </Button>
                   {selectedNode.layer === "concept" && (
@@ -733,7 +731,7 @@ export function GraphPane({
                         setActiveLayers((prev) => new Set(prev).add("paper"))
                       }
                     >
-                      <Icon name="fileText" size={14} />
+                      <Icon name="fileText" size={ICON.base} />
                       {getString("hub-flow-related-papers")}
                     </Button>
                   )}
@@ -745,7 +743,7 @@ export function GraphPane({
                         aria-label={getString("hub-flow-more")}
                         tooltip={getString("hub-flow-more")}
                       >
-                        <Icon name="moreHorizontal" size={14} />
+                        <Icon name="moreHorizontal" size={ICON.base} />
                       </Button>
                     }
                     items={menuItems}

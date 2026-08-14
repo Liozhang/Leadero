@@ -47,7 +47,6 @@ import {
 } from "./nodeRender";
 import Button from "@/components/ui/button";
 import type {
-  UnifiedGraphData,
   UnifiedGraphNode,
   UnifiedGraphEdge,
 } from "./unifiedGraphTypes";
@@ -238,7 +237,6 @@ export default function CanvasGraphCanvas({
     size,
     hovered,
     setHovered,
-    dragging,
     handleBgDown,
     handleNodeDown,
     handleMouseMove,

@@ -11,6 +11,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { getString } from "../../../utils/locale";
+import { copyText } from "../../../utils/clipboard";
 import { toErrorMessage } from "../../../utils/error";
 import { bridgeRequest, getBridge } from "../../../utils/bridge";
 import { researchRequest } from "../../Research/researchRequest";
@@ -412,12 +413,8 @@ export function useResearchHub() {
     const report = selectedSession?.report as ResearchReport | undefined | null;
     const content = report?.fullContent || report?.summary || "";
     if (!content) return;
-    try {
-      await navigator.clipboard.writeText(content);
-      notify("success", getString("copy-success"));
-    } catch {
-      notify("error", getString("copy-failed"));
-    }
+    const ok = await copyText(content);
+    notify(ok ? "success" : "error", getString(ok ? "copy-success" : "copy-failed"));
   }, [selectedSession, notify]);
 
   const handleExport = useCallback(() => {

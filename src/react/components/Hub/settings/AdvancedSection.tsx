@@ -5,20 +5,17 @@
 import React from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { ToggleField, NumberField } from "./PrefFields";
 
 export function AdvancedSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-advanced">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("hub-settings-section-advanced")}
-          </h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("hub-settings-desc-advanced")}
-        </p>
+        <SettingsSectionHeader
+          title={getString("hub-settings-section-advanced")}
+          desc={getString("hub-settings-desc-advanced")}
+        />
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField

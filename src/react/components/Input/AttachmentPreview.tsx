@@ -5,6 +5,7 @@
 import Button from "@/components/ui/button";
 import { CloseIcon, FileTextIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
+import { getString } from "../../utils/locale";
 
 export interface ImageAttachment {
   dataUrl: string;
@@ -62,6 +63,7 @@ export function AttachmentPreview({
               variant="ghost"
               size="icon"
               className="attachment-remove"
+              aria-label={getString("ux3-aria-remove-attachment")}
               onClick={() => onRemoveImage(i)}
             >
               <CloseIcon size={ICON.xs} />
@@ -77,6 +79,7 @@ export function AttachmentPreview({
               variant="ghost"
               size="icon"
               className="attachment-remove"
+              aria-label={getString("ux3-aria-remove-item")}
               onClick={() => onRemoveItem(item.id)}
             >
               <CloseIcon size={ICON.xs} />
@@ -104,6 +107,7 @@ export function AttachmentPreview({
               variant="ghost"
               size="icon"
               className="attachment-remove"
+              aria-label={getString("ux3-aria-remove-file")}
               onClick={() => onRemoveFile(i)}
             >
               <CloseIcon size={ICON.xs} />

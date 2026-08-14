@@ -21,6 +21,7 @@ import type { RecommendedPaper } from "../../../core/crosslink/PaperRecommendSer
 import { addToastAtom } from "../../atoms/chat";
 import { sendToBackend } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
+import { openExternalLink as sharedOpenExternalLink } from "../../utils/openExternalLink";
 import { Badge } from "@/components/ui/Badge";
 import { ContextMenu, type ContextMenuItem } from "@/components/ui/ContextMenu";
 
@@ -42,7 +43,6 @@ export function resolveExternalLink(paper: RecommendedPaper): string | null {
   return null;
 }
 
-/** window.open 失败（iframe 宿主可能拦截）→ 复制链接 + 警告 toast */
 function openExternalLink(
   href: string,
   addToast: (t: {
@@ -50,19 +50,7 @@ function openExternalLink(
     severity: "info" | "success" | "warning" | "error";
   }) => void,
 ): void {
-  const win = window.open(href, "_blank", "noopener");
-  if (win) return;
-  try {
-    navigator.clipboard?.writeText(href).catch(() => {
-      /* clipboard unavailable — the toast still shows the raw address */
-    });
-  } catch {
-    /* clipboard API unavailable */
-  }
-  addToast({
-    message: getString("ux3-rec-open-link-failed", { url: href }),
-    severity: "warning",
-  });
+  sharedOpenExternalLink(href, addToast, getString("ux3-rec-open-link-failed", { url: href }));
 }
 
 export function RecommendItem({

@@ -19,6 +19,7 @@ import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import { TrackedEntitiesSection } from "./following/TrackedEntitiesSection";
 import { useHubResource } from "../../hooks/useHubResource";
 import ErrorBanner from "@/components/ui/ErrorBanner";
+import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/button";
 import { Badge } from "@/components/ui/Badge";
 import { Toggle } from "@/components/ui/switch";
@@ -121,23 +122,16 @@ function DomainFollowingSection({
     <div className="hub-following-domain-content">
       {error && <ErrorBanner message={error} onRetry={fetchDomains} />}
       {loading ? (
-        <Spinner size={16} className="mx-auto my-[var(--space-4)]" />
+        <EmptyState busy icon={<Spinner size={20} />} />
       ) : domains.length === 0 ? (
-        <div className="hub-following-empty">
-          <p className="hub-following-empty-text">
-            {getString("hub-following-empty")}
-          </p>
-          <p className="hub-following-empty-desc">
-            {getString("hub-following-empty-desc")}
-          </p>
-          <Button
-            variant="default"
-            size="default"
-            onClick={() => onSwitchFunc?.("graph")}
-          >
+        <EmptyState
+          title={getString("hub-following-empty")}
+          desc={getString("hub-following-empty-desc")}
+        >
+          <Button variant="default" size="default" onClick={() => onSwitchFunc?.("graph")}>
             {getString("hub-following-empty-cta")}
           </Button>
-        </div>
+        </EmptyState>
       ) : (
         <div className="hub-following-domain-list">
           {domains.map((d) => {

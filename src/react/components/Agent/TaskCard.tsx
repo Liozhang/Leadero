@@ -21,6 +21,7 @@ import type {
   SubAgentTaskState,
   TaskStatus,
 } from "../../../core/agent/TaskState";
+import { copyText } from "../../utils/clipboard";
 import { isTerminalStatus } from "../../../core/agent/TaskState";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import Button from "@/components/ui/button";
@@ -89,18 +90,11 @@ export function TaskCard({
   // UX-M28: 复制完整错误信息（详情展开态里提供）
   const handleCopyError = async () => {
     if (!task.error) return;
-    try {
-      await navigator.clipboard?.writeText(task.error);
-      addToast({
-        message: getString("ux3-task-error-copied"),
-        severity: "success",
-      });
-    } catch {
-      addToast({
-        message: getString("ux3-task-error-copy-failed"),
-        severity: "error",
-      });
-    }
+    const ok = await copyText(task.error);
+    addToast({
+      message: getString(ok ? "ux3-task-error-copied" : "ux3-task-error-copy-failed"),
+      severity: ok ? "success" : "error",
+    });
   };
 
   return (

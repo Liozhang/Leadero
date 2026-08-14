@@ -30,12 +30,14 @@ import { getBridge } from "../../../utils/bridge";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { useCollapseState } from "../../../hooks/useCollapseState";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { Badge } from "@/components/ui/Badge";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import { ApiKeyInput } from "./ApiKeyInput";
 import { SectionLoading } from "./SectionLoading";
 import { ChevronDownIconSvg, ChevronUpIconSvg } from "./icons";
 import Button from "@/components/ui/button";
+import { ICON } from "../../../utils/iconSizes";
 
 const NON_ASCII = /[^\x20-\x7E]/;
 
@@ -172,20 +174,17 @@ export function ApiKeysSection(): React.ReactElement | null {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-apikeys">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("hub-settings-section-apikeys")}
-          </h2>
+        <SettingsSectionHeader
+          title={getString("hub-settings-section-apikeys")}
+          desc={getString("pref-api-keys-description")}
+        >
           <Badge tone={totalConfigured > 0 ? "brand" : "neutral"} size="md">
             {getString("hub-settings-group-configured", {
               configured: totalConfigured,
               total: totalFields,
             })}
           </Badge>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("pref-api-keys-description")}
-        </p>
+        </SettingsSectionHeader>
 
         <div className="hub-api-groups">
           {visibleGroups.map((group) => {
@@ -218,9 +217,9 @@ export function ApiKeysSection(): React.ReactElement | null {
                 >
                   <span className="hub-api-group-chevron" aria-hidden="true">
                     {isCollapsed ? (
-                      <ChevronDownIconSvg size={14} />
+                      <ChevronDownIconSvg size={ICON.base} />
                     ) : (
-                      <ChevronUpIconSvg size={14} />
+                      <ChevronUpIconSvg size={ICON.base} />
                     )}
                   </span>
                   <span className="hub-api-group-label">

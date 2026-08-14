@@ -9,6 +9,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 // PrefFields 不再直接用——prompts.customDir 改为只读 input + Browse 按钮，避免脱节 reload
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
@@ -20,6 +21,7 @@ import { SectionLoading } from "./SectionLoading";
 import { FolderIconSvg, RefreshIconSvg } from "../../../utils/icons";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import Button from "@/components/ui/button";
+import { ICON } from "../../../utils/iconSizes";
 
 interface PromptTemplate {
   id: string;
@@ -80,11 +82,9 @@ export function PromptTemplatesSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-prompt-templates">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("pref-prompts-title")}
-          </h2>
-        </header>
+        <SettingsSectionHeader
+          title={getString("pref-prompts-title")}
+        />
         <div className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("pref-prompts-custom-dir-label")}
@@ -115,7 +115,7 @@ export function PromptTemplatesSection(): React.ReactElement {
                 onClick={handleBrowse}
                 tooltip={getString("pref-prompts-browse")}
               >
-                <FolderIconSvg size={14} />
+                <FolderIconSvg size={ICON.base} />
                 {getString("pref-prompts-browse")}
               </Button>
             </div>
@@ -131,8 +131,9 @@ export function PromptTemplatesSection(): React.ReactElement {
               size="icon"
               onClick={refreshTemplates}
               tooltip={getString("pref-prompts-refresh")}
+              aria-label={getString("pref-prompts-refresh")}
             >
-              <RefreshIconSvg size={14} />
+              <RefreshIconSvg size={ICON.base} />
             </Button>
           </div>
           <div className="hub-settings-card-body">

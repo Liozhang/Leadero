@@ -33,6 +33,7 @@ import {
   BookOpenIconSvg,
   ShareNetworkIconSvg,
 } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
 
 function statusLabel(status: string): string {
   switch (status) {
@@ -183,7 +184,7 @@ export function CompletedResearchView({
                 {/* UX-H14: 红色徽标计数 — 有证据收集失败时让用户一眼看到 */}
                 {(report?.evidenceErrors?.length ?? 0) > 0 && (
                   <span
-                    className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive/15 px-1 text-[10px] font-semibold leading-none text-destructive"
+                    className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive/15 px-1 text-[length:var(--text-3xs)] font-semibold leading-none text-destructive"
                     title={getString("research-anatomy-issues")}
                   >
                     {report!.evidenceErrors!.length}
@@ -406,7 +407,7 @@ function renderReportTab(
   if (!report) {
     return (
       <EmptyState
-        icon={<FileTextIconSvg size={24} />}
+        icon={<FileTextIconSvg size={ICON.xl} />}
         desc={getString("research-report-empty")}
       />
     );
@@ -418,7 +419,7 @@ function renderReportTab(
   if (!content) {
     return (
       <EmptyState
-        icon={<FileTextIconSvg size={24} />}
+        icon={<FileTextIconSvg size={ICON.xl} />}
         desc={getString("research-report-empty")}
       />
     );

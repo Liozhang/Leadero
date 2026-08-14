@@ -9,6 +9,7 @@ import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { hubRequest } from "../../../utils/hubBridge";
+import { SettingsSectionHeader } from "./SectionHeader";
 
 export function AboutSection(): React.ReactElement {
   const [version, setVersion] = useState<string>("");
@@ -27,12 +28,10 @@ export function AboutSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-about">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">Leadero</h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("hub-settings-desc-about")}
-        </p>
+        <SettingsSectionHeader
+          title="Leadero"
+          desc={getString("hub-settings-desc-about")}
+        />
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <p className="hub-settings-about-desc">

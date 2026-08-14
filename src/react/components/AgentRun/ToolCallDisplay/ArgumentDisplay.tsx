@@ -89,6 +89,7 @@ const ArgRow: React.FC<ArgRowProps> = ({ name, value }) => {
               size="icon"
               className="tool-call-arg-toggle"
               onClick={() => setExpanded(!expanded)}
+              aria-label={getString("ux3-aria-toggle-argument")}
             >
               <ChevronDownIcon
                 size={ICON.xs}
@@ -131,6 +132,7 @@ const ArgRow: React.FC<ArgRowProps> = ({ name, value }) => {
               size="icon"
               className="tool-call-arg-toggle"
               onClick={() => setExpanded(!expanded)}
+              aria-label={getString("ux3-aria-toggle-argument")}
             >
               <ChevronDownIcon
                 size={ICON.xs}

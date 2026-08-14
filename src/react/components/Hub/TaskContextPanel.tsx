@@ -18,6 +18,8 @@ import { ICON } from "../../utils/iconSizes";
 import { Select } from "@/components/ui/select";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import EmptyState from "@/components/ui/EmptyState";
+import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
 import { toErrorMessage } from "../../utils/error";
 
@@ -157,6 +159,7 @@ export function TaskContextPanel(): React.ReactElement {
             className="hub-taskcontext-confirm"
             onClick={handleCreate}
             disabled={!newLabel.trim() || creating}
+            aria-label={getString("common-confirm")}
           >
             <CheckIconSvg size={ICON.sm} />
           </Button>
@@ -164,13 +167,9 @@ export function TaskContextPanel(): React.ReactElement {
       )}
 
       {loading ? (
-        <div className="hub-taskcontext-loading">
-          {getString("common-loading")}
-        </div>
+        <EmptyState busy icon={<Spinner size={16} />} className="p-3" />
       ) : contexts.length === 0 ? (
-        <div className="hub-taskcontext-empty">
-          {getString("taskcontext-empty")}
-        </div>
+        <EmptyState title={getString("taskcontext-empty")} className="p-3" />
       ) : (
         <ul className="hub-taskcontext-list">
           {contexts.map((ctx) => (

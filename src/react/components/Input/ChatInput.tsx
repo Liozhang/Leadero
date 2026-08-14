@@ -347,6 +347,7 @@ export function ChatInput({
               variant="ghost"
               size="icon"
               className="attachment-remove"
+              aria-label={getString("ux3-aria-remove-prompt-template")}
               onClick={() => setSelectedPromptId(undefined)}
             >
               <CloseIcon size={ICON.xs} />

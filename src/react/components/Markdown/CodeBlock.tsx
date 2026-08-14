@@ -7,6 +7,7 @@ import React, { useState, useMemo, useCallback } from "react";
 import { CopyIcon, CheckIcon, ChevronDownIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { getString } from "../../utils/locale";
+import { copyText } from "../../utils/clipboard";
 import { getStore } from "../../store";
 import { addToastAtom } from "../../atoms/chat";
 import Button from "@/components/ui/button";
@@ -42,18 +43,17 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
   }, [children, lines, isLong, collapsed]);
 
   const handleCopy = useCallback(() => {
-    navigator.clipboard
-      .writeText(children)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => {
+    void copyText(children).then((ok) => {
+      if (!ok) {
         getStore().set(addToastAtom, {
           message: getString("copy-failed"),
           severity: "error",
         });
-      });
+        return;
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
   }, [children]);
 
   return (

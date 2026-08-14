@@ -15,14 +15,18 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { ToggleField, TextField, NumberField } from "./PrefFields";
 import { AlertCircleIconSvg } from "../../../utils/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Toggle } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { createSerialPrefWriter } from "../../../utils/serialPrefWriter";
+import { ICON } from "../../../utils/iconSizes";
 
 /** FIFO 序列化 pref 写入：快速连续编辑时保证写入顺序（压测 H3 修复）。 */
 const writePref = createSerialPrefWriter();
@@ -97,10 +101,10 @@ function ServerRowEditor({
   return (
     <div className="hub-mcp-server-row">
       <label className="hub-mcp-server-enabled">
-        <input
-          type="checkbox"
+        <Toggle
           checked={row.enabled}
-          onChange={(e) => onChange({ enabled: e.target.checked })}
+          ariaLabel={getString("hub-mcp-toggle-enabled-aria", { name: row.name })}
+          onChange={(v) => onChange({ enabled: v })}
         />
       </label>
       <div className="hub-mcp-server-field">
@@ -114,19 +118,13 @@ function ServerRowEditor({
           <span className="hub-mcp-field-error">{errors.name}</span>
         )}
       </div>
-      <select
+      <Select
         className="hub-mcp-transport"
+        options={TRANSPORTS.map((t) => ({ value: t, label: t.toUpperCase() }))}
         value={row.transport}
-        onChange={(e) =>
-          onChange({ transport: e.target.value as "http" | "sse" })
-        }
-      >
-        {TRANSPORTS.map((t) => (
-          <option key={t} value={t}>
-            {t.toUpperCase()}
-          </option>
-        ))}
-      </select>
+        ariaLabel={getString("hub-mcp-transport-aria")}
+        onChange={(v) => onChange({ transport: v as "http" | "sse" })}
+      />
       <div className="hub-mcp-server-field hub-mcp-url-field">
         <Input
           value={row.url}
@@ -257,16 +255,12 @@ export function McpSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-mcp">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("pref-mcp-client")}
-          </h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("hub-settings-desc-mcp")}
-        </p>
+        <SettingsSectionHeader
+          title={getString("pref-mcp-client")}
+          desc={getString("hub-settings-desc-mcp")}
+        />
         <div className="hub-settings-restart-hint">
-          <AlertCircleIconSvg size={14} />
+          <AlertCircleIconSvg size={ICON.base} />
           {getString("hub-settings-need-restart")}
         </div>
         <div className="hub-settings-card">

@@ -5,6 +5,7 @@
 import React from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { ToggleField } from "./PrefFields";
 
 export function AutoScanSection(): React.ReactElement {
@@ -12,14 +13,10 @@ export function AutoScanSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-auto-scan">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("pref-tab-auto-scan")}
-          </h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("pref-auto-scan-desc")}
-        </p>
+        <SettingsSectionHeader
+          title={getString("pref-tab-auto-scan")}
+          desc={getString("pref-auto-scan-desc")}
+        />
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField

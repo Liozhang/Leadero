@@ -35,6 +35,7 @@ import type {
   JournalSortBy,
 } from "../../../types/journalSearch";
 import { Spinner } from "@/components/ui/Spinner";
+import { ICON } from "../../utils/iconSizes";
 
 export function JournalSearchDashboard(): React.ReactElement {
   const [mode, setMode] = useState<JournalSearchMode>("metric");
@@ -311,7 +312,7 @@ export function JournalSearchDashboard(): React.ReactElement {
             className="w-48 h-[3px] rounded-full bg-[var(--fill-quinary)] overflow-hidden"
             aria-hidden="true"
           >
-            <div className="h-full w-1/2 rounded-full bg-[var(--leadero-brand)] animate-pulse" />
+            <div className="h-full w-1/2 rounded-full bg-[var(--leadero-brand)] animate-pulse motion-reduce:animate-none" />
           </div>
         </EmptyState>
       ) : isMetricMode ? (
@@ -319,12 +320,12 @@ export function JournalSearchDashboard(): React.ReactElement {
           <JournalMetricCard metric={metric} />
         ) : hasSearched ? (
           <EmptyState
-            icon={<NewspaperIcon size={24} />}
+            icon={<NewspaperIcon size={ICON.xl} />}
             desc={getString("journal-not-found")}
           />
         ) : (
           <EmptyState
-            icon={<NewspaperIcon size={24} />}
+            icon={<NewspaperIcon size={ICON.xl} />}
             desc={getString("journal-empty-hint")}
           />
         )

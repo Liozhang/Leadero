@@ -12,6 +12,7 @@ import { PHASE_ORDER } from "./SubtaskList";
 import Button from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { ChevronDownIconSvg, ChevronRightIconSvg } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
 
 interface PhaseEventData {
   phase: {
@@ -330,9 +331,9 @@ export function ActiveResearchView({
           tooltip={getString("research-detail-toggle")}
         >
           {asideCollapsed ? (
-            <ChevronRightIconSvg size={16} />
+            <ChevronRightIconSvg size={ICON.md} />
           ) : (
-            <ChevronDownIconSvg size={16} />
+            <ChevronDownIconSvg size={ICON.md} />
           )}
         </Button>
         {!asideCollapsed && (

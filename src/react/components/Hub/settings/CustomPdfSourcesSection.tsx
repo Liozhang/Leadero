@@ -18,6 +18,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/Toast";
@@ -261,14 +262,10 @@ export function CustomPdfSourcesSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-custom-pdf-sources">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("hub-settings-section-custom-pdf-sources")}
-          </h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("hub-settings-desc-custom-pdf-sources")}
-        </p>
+        <SettingsSectionHeader
+          title={getString("hub-settings-section-custom-pdf-sources")}
+          desc={getString("hub-settings-desc-custom-pdf-sources")}
+        />
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <div className="hub-mcp-servers">

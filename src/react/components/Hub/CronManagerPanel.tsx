@@ -15,9 +15,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import EmptyState from "@/components/ui/EmptyState";
+import ErrorBanner from "@/components/ui/ErrorBanner";
+import { Spinner } from "@/components/ui/Spinner";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/Toast";
 import { toErrorMessage } from "../../utils/error";
+import { useHubResource } from "../../hooks/useHubResource";
 
 interface CronJob {
   id: string;
@@ -34,8 +38,6 @@ interface CronJob {
 
 export function CronManagerPanel(): React.ReactElement {
   const toast = useToast();
-  const [jobs, setJobs] = useState<CronJob[]>([]);
-  const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
   const [newSchedule, setNewSchedule] = useState("0 * * * *");
@@ -43,7 +45,6 @@ export function CronManagerPanel(): React.ReactElement {
   const [creating, setCreating] = useState(false);
   const [scheduleKind, setScheduleKind] = useState<"cron" | "delay">("cron");
   const [delayMinutes, setDelayMinutes] = useState(30);
-  const [error, setError] = useState<string | null>(null);
   // 编辑 Dialog state
   const [editingJob, setEditingJob] = useState<CronJob | null>(null);
   const [editName, setEditName] = useState("");
@@ -51,23 +52,14 @@ export function CronManagerPanel(): React.ReactElement {
   const [editMessage, setEditMessage] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const list = await bridgeRequest<CronJob[]>("cron.list");
-      setJobs(list || []);
-    } catch (e: unknown) {
-      setError(toErrorMessage(e, "failed"));
-      setJobs([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // useHubResource 统一 fetch/loading/error（补上此前缺失的 stale-request 防抖）
+  const {
+    data: jobList,
+    loading,
+    error,
+    refresh: load,
+  } = useHubResource<CronJob[]>("cron.list", { transport: "bridge" });
+  const jobs = jobList ?? [];
 
   const handleCreate = async () => {
     const name = newName.trim();
@@ -247,11 +239,11 @@ export function CronManagerPanel(): React.ReactElement {
       )}
 
       {loading ? (
-        <div className="hub-cron-loading">{getString("common-loading")}</div>
+        <EmptyState busy icon={<Spinner size={20} />} />
       ) : error ? (
-        <div className="hub-cron-error">{getString("cron-load-failed")}</div>
+        <ErrorBanner message={error} onRetry={load} />
       ) : jobs.length === 0 ? (
-        <div className="hub-cron-empty">{getString("cron-empty")}</div>
+        <EmptyState title={getString("cron-empty")} />
       ) : (
         <ul className="hub-cron-list">
           {jobs.map((job) => (

@@ -5,6 +5,7 @@ import { LensInquirySelector } from "../lens/LensInquirySelector";
 import { LensAggregatesBar } from "../lens/LensAggregatesBar";
 import { LensContradictionView } from "../lens/LensContradictionView";
 import EmptyState from "@/components/ui/EmptyState";
+import { ICON } from "../../../utils/iconSizes";
 
 type Tab = "consensus" | "contradictions" | "open" | "cross";
 
@@ -22,7 +23,7 @@ export function BrainLensTab(): React.ReactElement {
       </div>
       {inquiryId === null ? (
         <EmptyState
-          icon={<SearchIcon size={24} />}
+          icon={<SearchIcon size={ICON.xl} />}
           desc={getString("lens-empty-no-inquiry")}
         />
       ) : (

@@ -43,6 +43,7 @@ import {
   type GraphScope,
 } from "./graphFilter";
 import { prettifyEdgeType } from "./nodeRender";
+import { ICON } from "../../../utils/iconSizes";
 
 interface Props {
   open: boolean;
@@ -387,7 +388,7 @@ export function GraphFilterDialog({
             onClick={onClose}
             aria-label={getString("hub-graph-info-close")}
           >
-            <XIconSvg size={16} />
+            <XIconSvg size={ICON.md} />
           </Button>
         </div>
 

@@ -18,6 +18,7 @@ import { runningInIframe } from "../../utils/bridge";
 import { getStore } from "../../store";
 import { addToastAtom } from "../../atoms/chat";
 import { getString } from "../../utils/locale";
+import { openExternalLink as sharedOpenExternalLink } from "../../utils/openExternalLink";
 import { CodeBlock } from "./CodeBlock";
 import { MermaidBlock } from "./blocks/MermaidBlock";
 import { SvgBlock } from "./blocks/SvgBlock";
@@ -34,19 +35,7 @@ export { MermaidErrorDisplay, mermaidToolbarLabel } from "./mermaidShared";
  * the user can open it manually, and surface a toast.
  */
 function openExternalLink(href: string): void {
-  const win = window.open(href, "_blank", "noopener");
-  if (win) return;
-  try {
-    navigator.clipboard?.writeText(href).catch(() => {
-      /* clipboard unavailable — the toast still shows the raw address */
-    });
-  } catch {
-    /* clipboard API unavailable */
-  }
-  getStore().set(addToastAtom, {
-    message: getString("ux3-input-link-open-failed", { args: { url: href } }),
-    severity: "warning",
-  });
+  sharedOpenExternalLink(href, (t) => getStore().set(addToastAtom, t), getString("ux3-input-link-open-failed", { args: { url: href } }));
 }
 
 /** Shared pre handler: detects mermaid/card language classes and renders accordingly */

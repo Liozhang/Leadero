@@ -15,6 +15,7 @@
 import React, { useCallback, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import {
   ToggleField,
   NumberField,
@@ -109,18 +110,14 @@ export function BrainSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-brain">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("pref-brain-title")}
-          </h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("hub-settings-desc-brain")}
-        </p>
+        <SettingsSectionHeader
+          title={getString("pref-brain-title")}
+          desc={getString("hub-settings-desc-brain")}
+        />
 
         {/* Token warning 文案 */}
         <div className="hub-settings-restart-hint">
-          <AlertCircleIconSvg size={14} />
+          <AlertCircleIconSvg size={ICON.base} />
           {getString("pref-brain-token-warning")}
         </div>
 
@@ -266,6 +263,7 @@ export function BrainSection(): React.ReactElement {
  * 用于 brain.enabled 这种"写之前要校验 token"的场景。
  */
 import { Toggle } from "@/components/ui/switch";
+import { ICON } from "../../../utils/iconSizes";
 function ToggleFromHub({
   prefKey,
   onChange,

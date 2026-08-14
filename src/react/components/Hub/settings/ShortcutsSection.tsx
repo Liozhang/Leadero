@@ -17,6 +17,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/Badge";
@@ -178,10 +179,10 @@ export function ShortcutsSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-shortcuts">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("hub-settings-section-shortcuts")}
-          </h2>
+        <SettingsSectionHeader
+          title={getString("hub-settings-section-shortcuts")}
+          desc={getString("hub-settings-desc-shortcuts")}
+        >
           <Button
             variant="outline"
             size="sm"
@@ -190,10 +191,7 @@ export function ShortcutsSection(): React.ReactElement {
           >
             {getString("hub-settings-reset-to-default")}
           </Button>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("hub-settings-desc-shortcuts")}
-        </p>
+        </SettingsSectionHeader>
 
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
@@ -238,12 +236,13 @@ export function ShortcutsSection(): React.ReactElement {
                           {getString("hub-settings-shortcut-edit")}
                         </Button>
                         {!isDefault && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleResetOne(s.id)}
-                            tooltip={getString("hub-settings-reset-to-default")}
-                          >
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleResetOne(s.id)}
+                          tooltip={getString("hub-settings-reset-to-default")}
+                          aria-label={getString("hub-settings-reset-to-default")}
+                        >
                             ↺
                           </Button>
                         )}

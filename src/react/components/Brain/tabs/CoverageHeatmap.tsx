@@ -35,7 +35,9 @@ function densityStyle(count: number, maxCount: number): React.CSSProperties {
   const ratio = Math.min(count / maxCount, 1);
   // Interpolate alpha from 0.08 (barely visible) to 0.55 (deep).
   const alpha = 0.08 + ratio * 0.47;
-  return { backgroundColor: `rgba(59, 130, 246, ${alpha.toFixed(2)})` };
+  return {
+    backgroundColor: `color-mix(in srgb, var(--accent-blue) ${(alpha * 100).toFixed(0)}%, transparent)`,
+  };
 }
 
 interface CitationCoverageStats {

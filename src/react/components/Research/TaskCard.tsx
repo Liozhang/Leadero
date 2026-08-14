@@ -113,27 +113,27 @@ export function TaskCard({
           className={`research-dash-task-status research-dash-task-status-${statusVariant(status)}`}
         >
           {isRunning && (
-            <TintedIcon variant="running" size={16}>
+            <TintedIcon variant="running" size={ICON.md}>
               <Spinner size={12} />
             </TintedIcon>
           )}
           {isCompleted && (
-            <TintedIcon variant="completed" size={16}>
+            <TintedIcon variant="completed" size={ICON.md}>
               <CheckIconSvg size={ICON.xs} />
             </TintedIcon>
           )}
           {isFailed && (
-            <TintedIcon variant="failed" size={16}>
+            <TintedIcon variant="failed" size={ICON.md}>
               <XIconSvg size={ICON.xs} />
             </TintedIcon>
           )}
           {isPaused && (
-            <TintedIcon variant="paused" size={16}>
+            <TintedIcon variant="paused" size={ICON.md}>
               <PauseIconSvg size={ICON.xs} />
             </TintedIcon>
           )}
           {isCancelled && (
-            <TintedIcon variant="cancelled" size={16}>
+            <TintedIcon variant="cancelled" size={ICON.md}>
               <XIconSvg size={ICON.xs} />
             </TintedIcon>
           )}
@@ -142,7 +142,7 @@ export function TaskCard({
             !isCompleted &&
             !isFailed &&
             !isCancelled && (
-              <TintedIcon variant="pending" size={16}>
+              <TintedIcon variant="pending" size={ICON.md}>
                 <Icon name="clock" size={ICON.xs} />
               </TintedIcon>
             )}

@@ -9,6 +9,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { ToggleField, NumberField, SelectField, TextField } from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
@@ -124,11 +125,6 @@ function MinerUHealthCheck(): React.ReactElement {
   const [status, setStatus] = useState<MinerUStatus | null>(null);
   const [testing, setTesting] = useState(false);
   const [mode] = usePref<string>("pdfParser.mineru.mode", "cloud");
-  const [token] = usePref<string>("pdfParser.mineru.apiToken", "");
-  const [serverUrl] = usePref<string>(
-    "pdfParser.mineru.serverUrl",
-    "http://127.0.0.1:8000",
-  );
 
   // Quota lives in a JSON state file (not a pref) — pull via RPC, refresh
   // after each health test (a parse increments it server-side regardless).
@@ -219,14 +215,10 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-opendataloader-pdf">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("pref-model-tab-opendataloader-pdf")}
-          </h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("prefs-pdf-backend-desc")}
-        </p>
+        <SettingsSectionHeader
+          title={getString("pref-model-tab-opendataloader-pdf")}
+          desc={getString("prefs-pdf-backend-desc")}
+        />
 
         {/* ── Backend priority + fallback ── */}
         <div className="hub-settings-card">

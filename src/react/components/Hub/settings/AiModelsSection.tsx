@@ -31,6 +31,7 @@ import { useCollapseState } from "../../../hooks/useCollapseState";
 import { getBridge } from "../../../utils/bridge";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/Badge";
@@ -57,6 +58,7 @@ import { ApiKeyInput } from "./ApiKeyInput";
 import { SectionLoading } from "./SectionLoading";
 import { Select } from "@/components/ui/select";
 import Button from "@/components/ui/button";
+import { ICON } from "../../../utils/iconSizes";
 
 interface ProviderRow {
   id: string;
@@ -243,25 +245,28 @@ function ModelDetailPage({
           className="hub-settings-back"
           onClick={onBack}
         >
-          <ArrowLeftIconSvg size={14} />
+          <ArrowLeftIconSvg size={ICON.base} />
           {getString("hub-settings-model-detail-back")}
         </Button>
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">{highlight(draft.name)}</h2>
+        <SettingsSectionHeader
+          title={highlight(draft.name)}
+          desc={
+            <>
+              {draft.modelId}
+              {providerName && ` · ${providerName}`}
+            </>
+          }
+        >
           <Button
             variant="ghost"
             size="sm"
             className="hub-settings-delete-btn"
             onClick={onDelete}
           >
-            <TrashIconSvg size={14} />
+            <TrashIconSvg size={ICON.base} />
             {getString("hub-settings-delete")}
           </Button>
-        </header>
-        <p className="hub-settings-view-desc">
-          {draft.modelId}
-          {providerName && ` · ${providerName}`}
-        </p>
+        </SettingsSectionHeader>
 
         <div className="hub-settings-form">
           <label className="hub-settings-form-field">
@@ -398,7 +403,7 @@ function ModelDetailPage({
 function SaveMark(): React.ReactElement {
   return (
     <span className="hub-api-key-saved" role="status">
-      <CheckIconSvg size={12} />
+      <CheckIconSvg size={ICON.sm} />
       {getString("hub-settings-saved")}
     </span>
   );
@@ -568,22 +573,23 @@ function ProviderDetailPage({
           className="hub-settings-back"
           onClick={onBack}
         >
-          <ArrowLeftIconSvg size={14} />
+          <ArrowLeftIconSvg size={ICON.base} />
           {getString("hub-settings-model-detail-back")}
         </Button>
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">{highlight(draft.name)}</h2>
+        <SettingsSectionHeader
+          title={highlight(draft.name)}
+          desc={draft.adapter}
+        >
           <Button
             variant="ghost"
             size="sm"
             className="hub-settings-delete-btn"
             onClick={onDelete}
           >
-            <TrashIconSvg size={14} />
+            <TrashIconSvg size={ICON.base} />
             {getString("hub-settings-delete")}
           </Button>
-        </header>
-        <p className="hub-settings-view-desc">{draft.adapter}</p>
+        </SettingsSectionHeader>
 
         <div className="hub-settings-form">
           <label className="hub-settings-form-field">
@@ -648,7 +654,7 @@ function ProviderDetailPage({
                       className="hub-settings-oauth-btn"
                       onClick={handleLogout}
                     >
-                      <LogOutIconSvg size={14} />
+                      <LogOutIconSvg size={ICON.base} />
                       {getString("hub-settings-oauth-logout")}
                     </Button>
                   </>
@@ -667,7 +673,7 @@ function ProviderDetailPage({
                       {loggingIn ? (
                         <Spinner size={14} />
                       ) : (
-                        <LogInIconSvg size={14} />
+                        <LogInIconSvg size={ICON.base} />
                       )}
                       {getString("hub-settings-oauth-login")}
                     </Button>
@@ -1121,11 +1127,9 @@ export function AiModelsSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-ai-models">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("hub-settings-section-ai-models")}
-          </h2>
-        </header>
+        <SettingsSectionHeader
+          title={getString("hub-settings-section-ai-models")}
+        />
 
         {/* ---- Global Parameters ---- */}
         <div className="hub-settings-card">
@@ -1212,9 +1216,9 @@ export function AiModelsSection(): React.ReactElement {
                   >
                     <span className="hub-provider-card-chevron">
                       {isCollapsed ? (
-                        <ChevronDownIconSvg size={14} />
+                        <ChevronDownIconSvg size={ICON.base} />
                       ) : (
-                        <ChevronUpIconSvg size={14} />
+                        <ChevronUpIconSvg size={ICON.base} />
                       )}
                     </span>
                     <span className="hub-provider-card-name">
@@ -1247,8 +1251,9 @@ export function AiModelsSection(): React.ReactElement {
                       }}
                       onKeyDown={(e) => e.stopPropagation()}
                       tooltip={getString("common-edit")}
+                      aria-label={getString("common-edit")}
                     >
-                      <PencilIconSvg size={14} />
+                      <PencilIconSvg size={ICON.base} />
                     </Button>
                     <Button
                       variant="ghost"
@@ -1260,8 +1265,9 @@ export function AiModelsSection(): React.ReactElement {
                       }}
                       onKeyDown={(e) => e.stopPropagation()}
                       tooltip={getString("hub-settings-delete")}
+                      aria-label={getString("hub-settings-delete")}
                     >
-                      <TrashIconSvg size={14} />
+                      <TrashIconSvg size={ICON.base} />
                     </Button>
                   </div>
 
@@ -1316,7 +1322,7 @@ export function AiModelsSection(): React.ReactElement {
                                         { feature: "chat" },
                                       )}
                                     >
-                                      <StarIconSvgIfPresent size={12} />
+                                      <StarIconSvgIfPresent size={ICON.sm} />
                                     </span>
                                   )}
                                 </span>

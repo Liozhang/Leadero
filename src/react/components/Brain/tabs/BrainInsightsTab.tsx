@@ -1,12 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
-import { useToast } from "@/components/ui/Toast";
-import { toErrorMessage } from "../../../utils/error";
 import { useBrainDomains } from "../../../atoms/brain";
 import Button from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
-import { LightbulbIcon } from "../../../utils/icons";
 import {
   brainRequest,
   DEFAULT_LEVEL,
@@ -46,8 +43,6 @@ export function BrainInsightsTab(): React.ReactElement {
   const [browserGroupBy, setBrowserGroupBy] = useState<
     "level" | "domain" | "type"
   >("level");
-
-  const toast = useToast();
 
 
   // ── Browser generate ──

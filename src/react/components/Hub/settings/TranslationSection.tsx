@@ -9,6 +9,7 @@ import { getString } from "../../../utils/locale";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { useToast } from "@/components/ui/Toast";
 import { Select } from "@/components/ui/select";
 import { ToggleField, NumberField, SelectField, TextField } from "./PrefFields";
@@ -75,14 +76,10 @@ export function TranslationSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-translation">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("hub-settings-section-translation")}
-          </h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("hub-settings-desc-translation")}
-        </p>
+        <SettingsSectionHeader
+          title={getString("hub-settings-section-translation")}
+          desc={getString("hub-settings-desc-translation")}
+        />
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField

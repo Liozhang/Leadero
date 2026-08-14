@@ -15,6 +15,7 @@ import {
 import { ExtractionPanel } from "../panels/ExtractionPanel";
 import EmptyState from "@/components/ui/EmptyState";
 import { Progress } from "@/components/ui/progress";
+import { ICON } from "../../../utils/iconSizes";
 
 /** Overview tab: aggregate statistics, recent activity, and extraction entry point. */
 export function BrainOverview({
@@ -180,7 +181,7 @@ function BrainRecentActivity(): React.ReactElement {
     return (
       <EmptyState
         desc={getString("brain-no-extractions")}
-        icon={<BrainIcon size={24} />}
+        icon={<BrainIcon size={ICON.xl} />}
       />
     );
   }

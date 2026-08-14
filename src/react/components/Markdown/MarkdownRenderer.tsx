@@ -381,6 +381,7 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({
       source = highlightSearchInContent(source, searchQuery);
     }
     source = source.replace(
+      // eslint-disable-next-line no-control-regex -- NUL 哨兵（CODE 段占位协议）是我们自己写入的内部标记，非用户输入过滤
       /\u0000CODE(\d+)\u0000/g,
       (_m, idx: string) => codeSegments[Number(idx)],
     );

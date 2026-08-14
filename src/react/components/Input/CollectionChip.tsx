@@ -38,6 +38,7 @@ export function CollectionChip({
         variant="ghost"
         size="icon"
         className="attachment-remove"
+        aria-label={getString("ux3-aria-remove-collection")}
         onClick={onRemove}
       >
         <CloseIcon size={ICON.xs} />

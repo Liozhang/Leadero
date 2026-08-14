@@ -15,6 +15,7 @@
 
 import React, { useRef, useState, useEffect } from "react";
 import { getString } from "../../../utils/locale";
+import { copyText } from "../../../utils/clipboard";
 import { runningInIframe } from "../../../utils/bridge";
 import { sanitizeSvgHtml } from "../../../../utils/sanitizeSvgHtml";
 import { MermaidErrorDisplay, mermaidToolbarLabel } from "../mermaidShared";
@@ -139,12 +140,9 @@ function MermaidBlockIframe({ code }: { code: string }) {
           size="sm"
           className="mermaid-action-btn"
           onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(code);
+            if (await copyText(code)) {
               setCopied("code");
               setTimeout(() => setCopied(null), 1500);
-            } catch (_e) {
-              /* clipboard write failed */
             }
           }}
         >
@@ -161,12 +159,9 @@ function MermaidBlockIframe({ code }: { code: string }) {
             className="mermaid-action-btn"
             onClick={async () => {
               if (!svgRef.current) return;
-              try {
-                await navigator.clipboard.writeText(svgRef.current);
+              if (await copyText(svgRef.current)) {
                 setCopied("svg");
                 setTimeout(() => setCopied(null), 1500);
-              } catch (_e) {
-                /* clipboard write failed */
               }
             }}
           >
@@ -325,37 +320,18 @@ function MermaidBlockLegacy({ code }: { code: string }) {
   }, [zoom]);
 
   const handleCopyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
+    // copyText 回退链（Zotero.Clipboard → navigator → textarea）取代本地双层 try
+    if (await copyText(code)) {
       setCopied("code");
       setTimeout(() => setCopied(null), 1500);
-    } catch {
-      try {
-        (Zotero as any).Utilities?.Internal?.copyTextToClipboard?.(code);
-        setCopied("code");
-        setTimeout(() => setCopied(null), 1500);
-      } catch (_e) {
-        /* copy code fallback failed */
-      }
     }
   };
 
   const handleCopySvg = async () => {
     if (!svgRef.current) return;
-    try {
-      await navigator.clipboard.writeText(svgRef.current);
+    if (await copyText(svgRef.current)) {
       setCopied("svg");
       setTimeout(() => setCopied(null), 1500);
-    } catch {
-      try {
-        (Zotero as any).Utilities?.Internal?.copyTextToClipboard?.(
-          svgRef.current,
-        );
-        setCopied("svg");
-        setTimeout(() => setCopied(null), 1500);
-      } catch (_e) {
-        /* copy svg fallback failed */
-      }
     }
   };
 
@@ -425,6 +401,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
               className="mermaid-zoom-btn"
               onClick={() => setZoom((z) => Math.min(z * 1.25, 4))}
               tooltip={getString("mermaid-tooltip-zoom-in")}
+              aria-label={getString("mermaid-tooltip-zoom-in")}
             >
               +
             </Button>
@@ -434,6 +411,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
               className="mermaid-zoom-btn"
               onClick={() => setZoom((z) => Math.max(z / 1.25, 0.25))}
               tooltip={getString("mermaid-tooltip-zoom-out")}
+              aria-label={getString("mermaid-tooltip-zoom-out")}
             >
               {"\u2212"}
             </Button>
@@ -443,6 +421,7 @@ function MermaidBlockLegacy({ code }: { code: string }) {
               className="mermaid-zoom-btn"
               onClick={() => setZoom(1)}
               tooltip={getString("mermaid-tooltip-reset")}
+              aria-label={getString("mermaid-tooltip-reset")}
             >
               1:1
             </Button>

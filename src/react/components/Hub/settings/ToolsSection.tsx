@@ -10,6 +10,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Toggle } from "@/components/ui/switch";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -21,6 +22,7 @@ import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { RefreshIconSvg } from "../../../utils/icons";
 import Button from "@/components/ui/button";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
+import { ICON } from "../../../utils/iconSizes";
 
 interface ToolRow {
   id: string;
@@ -145,14 +147,10 @@ export function ToolsSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-tools">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("pref-tab-tools")}
-          </h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("hub-settings-desc-tools")}
-        </p>
+        <SettingsSectionHeader
+          title={getString("pref-tab-tools")}
+          desc={getString("hub-settings-desc-tools")}
+        />
 
         <div className="hub-settings-card">
           <div className="hub-settings-card-title">
@@ -180,11 +178,12 @@ export function ToolsSection(): React.ReactElement {
                 onClick={handleReload}
                 disabled={reloading}
                 tooltip={getString("hub-settings-refresh")}
+                aria-label={getString("hub-settings-refresh")}
               >
                 {reloading ? (
                   <Spinner size={14} />
                 ) : (
-                  <RefreshIconSvg size={14} />
+                  <RefreshIconSvg size={ICON.base} />
                 )}
               </Button>
             </div>

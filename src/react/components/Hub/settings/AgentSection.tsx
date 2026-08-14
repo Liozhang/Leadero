@@ -11,6 +11,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { NumberField } from "./PrefFields";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
@@ -21,6 +22,8 @@ import { useToast } from "@/components/ui/Toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import Button from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
+import { Toggle } from "@/components/ui/switch";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
@@ -29,6 +32,7 @@ import {
   CheckIconSvg,
   PencilIconSvg,
 } from "./icons";
+import { ICON } from "../../../utils/iconSizes";
 
 interface SoulConfig {
   id: string;
@@ -51,7 +55,7 @@ interface AgentRow {
 function SaveMark(): React.ReactElement {
   return (
     <span className="hub-api-key-saved" role="status">
-      <CheckIconSvg size={12} />
+      <CheckIconSvg size={ICON.sm} />
       {getString("hub-settings-saved")}
     </span>
   );
@@ -112,21 +116,20 @@ function AgentDetailPage({
           className="hub-settings-back"
           onClick={onBack}
         >
-          <ArrowLeftIconSvg size={14} />
+          <ArrowLeftIconSvg size={ICON.base} />
           {getString("hub-settings-model-detail-back")}
         </Button>
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">{highlight(draft.name)}</h2>
+        <SettingsSectionHeader title={highlight(draft.name)}>
           <Button
             variant="ghost"
             size="sm"
             className="hub-settings-delete-btn"
             onClick={onDelete}
           >
-            <TrashIconSvg size={14} />
+            <TrashIconSvg size={ICON.base} />
             {getString("hub-settings-delete")}
           </Button>
-        </header>
+        </SettingsSectionHeader>
         {draft.description && (
           <p className="hub-settings-view-desc">{draft.description}</p>
         )}
@@ -168,23 +171,19 @@ function AgentDetailPage({
             <span className="hub-settings-form-label">
               {getString("hub-settings-section-soul")}
             </span>
-            <select
+            <Select
               className="hub-settings-form-select"
+              options={soulOptions}
               value={draft.soulId}
-              onChange={(e) => commitField("soulId", e.target.value)}
-            >
-              {soulOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              ariaLabel={getString("hub-settings-section-soul")}
+              onChange={(v) => commitField("soulId", v)}
+            />
           </label>
           <label className="hub-settings-form-field hub-settings-form-toggle">
-            <input
-              type="checkbox"
+            <Toggle
               checked={!!draft.default}
-              onChange={(e) => commitField("default", e.target.checked)}
+              ariaLabel={getString("hub-settings-agent-default")}
+              onChange={(v) => commitField("default", v)}
             />
             <span>{getString("hub-settings-agent-default")}</span>
           </label>
@@ -364,11 +363,9 @@ export function AgentSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-agent">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("hub-settings-section-agent")}
-          </h2>
-        </header>
+        <SettingsSectionHeader
+          title={getString("hub-settings-section-agent")}
+        />
 
         <div className="hub-settings-card">
           <div className="hub-settings-card-title">
@@ -475,8 +472,9 @@ export function AgentSection(): React.ReactElement {
                       size="icon"
                       onClick={() => setEditingAgentId(a.id)}
                       tooltip={getString("common-edit")}
+                      aria-label={getString("common-edit")}
                     >
-                      <PencilIconSvg size={14} />
+                      <PencilIconSvg size={ICON.base} />
                     </Button>
                   </div>
                 ))}

@@ -15,7 +15,6 @@ export function HubRoot(): React.ReactElement {
   // research seed：跨 func 跳转时携带的预填数据（如 graph 节点 → research 表单）。
   // 传给 ResearchPane 后立即清空，避免下次手动进 research 仍带着旧 seed。
   const [researchSeed, setResearchSeed] = useState<string | null>(null);
-  const cfg = HUB_FUNCS[func];
 
   // 首运行直达向导：providers/models 均未配置时，AiModelsSection 顶部会渲染
   // QuickStartWizard——把落地页从 home 换成 settings，新用户打开 Hub 即见向导，
@@ -54,7 +53,6 @@ export function HubRoot(): React.ReactElement {
       <CommandPaletteProvider onNavigate={handleSwitchFunc}>
         <HubShell
           func={func}
-          cfg={cfg}
           researchSeed={researchSeed}
           onSwitchFunc={handleSwitchFunc}
           onConsumeSeed={() => setResearchSeed(null)}
@@ -71,13 +69,11 @@ export function HubRoot(): React.ReactElement {
  */
 function HubShell({
   func,
-  cfg,
   researchSeed,
   onSwitchFunc,
   onConsumeSeed,
 }: {
   func: HubFunc;
-  cfg: typeof HUB_FUNCS[HubFunc];
   researchSeed: string | null;
   onSwitchFunc: (next: HubFunc, seed?: string) => void;
   onConsumeSeed: () => void;

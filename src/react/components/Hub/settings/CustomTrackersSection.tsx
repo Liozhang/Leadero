@@ -18,6 +18,7 @@ import { toErrorMessage } from "../../../utils/error";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import Button from "@/components/ui/button";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -33,6 +34,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Toggle } from "@/components/ui/switch";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
+import { ICON } from "../../../utils/iconSizes";
 
 interface CustomTrackerRow {
   entityId: number;
@@ -60,7 +62,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
   const confirm = useConfirm();
-  const { query, isSearching, highlight } = useSettingsSearch();
+  const { query, highlight } = useSettingsSearch();
 
   // Creation form state.
   const [name, setName] = useState("");
@@ -238,14 +240,10 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("hub-settings-section-custom-trackers")}
-          </h2>
-          <p className="hub-settings-view-desc">
-            {getString("custom-trackers-desc")}
-          </p>
-        </header>
+        <SettingsSectionHeader
+          title={getString("hub-settings-section-custom-trackers")}
+          desc={getString("custom-trackers-desc")}
+        />
 
         {/* Creation form */}
         <div className="hub-settings-card">
@@ -296,7 +294,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
             <div className="hub-settings-card-actions">
               <Button
                 variant="default"
-                icon={<PlusIconSvg size={16} />}
+                icon={<PlusIconSvg size={ICON.md} />}
                 loading={creating}
                 onClick={handleCreate}
               >
@@ -315,8 +313,9 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
               size="icon"
               onClick={() => refresh()}
               tooltip={getString("custom-trackers-refresh")}
+              aria-label={getString("custom-trackers-refresh")}
             >
-              <RefreshIconSvg size={16} />
+              <RefreshIconSvg size={ICON.md} />
             </Button>
           </div>
           <div className="hub-settings-card-body">
@@ -338,7 +337,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                 {visibleItems.map((item) => (
                   <li key={item.entityId} className="hub-custom-trackers-item">
                     <div className="hub-custom-trackers-item-main">
-                      <GlobeIconSvg size={16} />
+                      <GlobeIconSvg size={ICON.md} />
                       <div className="hub-custom-trackers-item-text">
                         <div className="hub-custom-trackers-item-title">
                           {highlight(item.name)}
@@ -397,7 +396,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                               tooltip={getString("common-edit")}
                               aria-label={getString("common-edit")}
                             >
-                              <PencilIconSvg size={14} />
+                              <PencilIconSvg size={ICON.base} />
                             </Button>
                           </div>
                         ))}
@@ -408,8 +407,9 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                       size="icon"
                       onClick={() => handleDelete(item.entityId, item.name)}
                       tooltip={getString("custom-trackers-delete")}
+                      aria-label={getString("custom-trackers-delete")}
                     >
-                      <TrashIconSvg size={16} />
+                      <TrashIconSvg size={ICON.md} />
                     </Button>
                   </li>
                 ))}

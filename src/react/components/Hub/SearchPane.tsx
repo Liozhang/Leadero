@@ -11,6 +11,7 @@ import React, { useState } from "react";
 import { getString } from "../../utils/locale";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import EmptyState from "@/components/ui/EmptyState";
 import { TabBar } from "@/components/ui/tabs";
 import { UnifiedSearchPanel } from "../Semantic/UnifiedSearchPanel";
 import { useSemanticSearchState } from "../Semantic/useSemanticSearchState";
@@ -101,23 +102,15 @@ export function SearchPane({
           s.indexStatus.chunkCount === 0 &&
           !s.isBuilding &&
           !s.isScanning && (
-            <div className="semantic-onboarding-card">
-              <div className="semantic-onboarding-title">
-                {getString("semantic-onboarding-title")}
-              </div>
-              <div className="semantic-onboarding-desc">
-                {getString("semantic-onboarding-desc")}
-              </div>
-              <Button
-                variant="default"
-                size="default"
-                onClick={() => {
-                  s.handleBuildIndex();
-                }}
-              >
+            <EmptyState
+              className="m-4"
+              title={getString("semantic-onboarding-title")}
+              desc={getString("semantic-onboarding-desc")}
+            >
+              <Button variant="default" size="default" onClick={() => { s.handleBuildIndex(); }}>
                 {getString("semantic-build-index")}
               </Button>
-            </div>
+            </EmptyState>
           )}
 
         {/* Tab content — keep-alive（lazy mount + display 切换）保留各 tab 状态 */}

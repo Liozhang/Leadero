@@ -13,6 +13,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { ToggleField } from "./PrefFields";
 import { SectionLoading } from "./SectionLoading";
 import { hubRequest } from "../../../utils/hubBridge";
@@ -21,6 +22,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Textarea } from "@/components/ui/textarea";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { AlertCircleIconSvg } from "../../../utils/icons";
+import { ICON } from "../../../utils/iconSizes";
 
 interface BlacklistData {
   domains: string[];
@@ -98,14 +100,10 @@ export function DiscoverySection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-discovery">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("hub-settings-section-discovery")}
-          </h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("hub-settings-desc-discovery")}
-        </p>
+        <SettingsSectionHeader
+          title={getString("hub-settings-section-discovery")}
+          desc={getString("hub-settings-desc-discovery")}
+        />
 
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
@@ -161,7 +159,7 @@ export function DiscoverySection(): React.ReactElement {
                   />
                 </label>
                 <div className="hub-settings-hint">
-                  <AlertCircleIconSvg size={12} />
+                  <AlertCircleIconSvg size={ICON.sm} />
                   One item per line.
                 </div>
               </>

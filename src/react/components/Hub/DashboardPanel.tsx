@@ -24,6 +24,8 @@ import UnifiedGraphCanvas from "./graph/UnifiedGraphCanvas";
 import { brainToUnified, relationshipToUnified } from "./graph/adapters";
 import { SearchResultDisplay } from "../AgentRun/ToolCallDisplay/SearchResultDisplay";
 import Button from "@/components/ui/button";
+import EmptyState from "@/components/ui/EmptyState";
+import { ICON } from "../../utils/iconSizes";
 
 export interface DashboardPanelProps {
   /** Workspace defaults to expanded welcome state regardless of content */
@@ -49,9 +51,7 @@ export function DashboardPanel({
   const content = useMemo(() => {
     if (!focus || !focus.type) {
       return (
-        <div className="hub-dashboard-empty">
-          <p>{getString("dashboard-empty-hint")}</p>
-        </div>
+        <EmptyState title={getString("dashboard-empty-hint")} className="h-full" />
       );
     }
 
@@ -68,9 +68,7 @@ export function DashboardPanel({
             : brainToUnified(focus.data.nodes || [], focus.data.edges || []);
         if (data.nodes.length === 0) {
           return (
-            <div className="hub-dashboard-empty">
-              {getString("dashboard-no-data")}
-            </div>
+            <EmptyState title={getString("dashboard-no-data")} className="h-full" />
           );
         }
         return (
@@ -84,9 +82,7 @@ export function DashboardPanel({
         const articles = focus.data.articles || focus.data.items || [];
         if (articles.length === 0) {
           return (
-            <div className="hub-dashboard-empty">
-              {getString("dashboard-no-data")}
-            </div>
+            <EmptyState title={getString("dashboard-no-data")} className="h-full" />
           );
         }
         return (
@@ -167,9 +163,7 @@ export function DashboardPanel({
 
       default:
         return (
-          <div className="hub-dashboard-empty">
-            {getString("dashboard-no-data")}
-          </div>
+          <EmptyState title={getString("dashboard-no-data")} className="h-full" />
         );
     }
   }, [focus]);
@@ -202,7 +196,7 @@ export function DashboardPanel({
           tooltip={getString("dashboard-expand-tooltip")}
           aria-label={getString("dashboard-expand-tooltip")}
         >
-          <EyeIconSvg size={18} />
+          <EyeIconSvg size={ICON.lg} />
         </Button>
       </div>
     );
@@ -229,7 +223,7 @@ export function DashboardPanel({
             aria-label={pinTooltip}
             data-pinned={mode === "pinned"}
           >
-            <PinIconSvg size={14} />
+            <PinIconSvg size={ICON.base} />
           </Button>
           <Button
             variant="ghost"
@@ -239,7 +233,7 @@ export function DashboardPanel({
             tooltip={hideTooltip}
             aria-label={hideTooltip}
           >
-            <EyeOffIconSvg size={14} />
+            <EyeOffIconSvg size={ICON.base} />
           </Button>
         </span>
       </div>

@@ -15,6 +15,7 @@
  */
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
+import { copyText } from "../../../utils/clipboard";
 import { toErrorMessage } from "../../../utils/error";
 import { Input } from "@/components/ui/input";
 import type { ApiKeyField } from "../../../../utils/apiKeySchema";
@@ -26,6 +27,7 @@ import {
   EyeIconSvgIfPresent,
   EyeOffIconSvgIfPresent,
 } from "./icons";
+import { ICON } from "../../../utils/iconSizes";
 
 export interface ApiKeyInputProps {
   /**
@@ -136,11 +138,9 @@ export function ApiKeyInput({
 
   const handleCopy = async () => {
     if (!hasValue) return;
-    try {
-      await navigator.clipboard.writeText(value);
+    // copyText 回退链（Zotero.Clipboard → navigator → textarea）；失败静默
+    if (await copyText(value)) {
       setCopied(true); // 反馈定时器由上面的 effect 管理
-    } catch {
-      /* clipboard 不可用时静默 */
     }
   };
 
@@ -200,9 +200,9 @@ export function ApiKeyInput({
                 }}
               >
                 {revealed ? (
-                  <EyeOffIconSvgIfPresent size={14} />
+                  <EyeOffIconSvgIfPresent size={ICON.base} />
                 ) : (
-                  <EyeIconSvgIfPresent size={14} />
+                  <EyeIconSvgIfPresent size={ICON.base} />
                 )}
               </Button>
               <Button
@@ -215,9 +215,9 @@ export function ApiKeyInput({
                 }}
               >
                 {copied ? (
-                  <CheckIconSvg size={14} />
+                  <CheckIconSvg size={ICON.base} />
                 ) : (
-                  <CopyIconSvg size={14} />
+                  <CopyIconSvg size={ICON.base} />
                 )}
               </Button>
             </span>
@@ -264,9 +264,9 @@ export function ApiKeyInput({
                 onClick={() => setRevealed((r) => !r)}
               >
                 {revealed ? (
-                  <EyeOffIconSvgIfPresent size={14} />
+                  <EyeOffIconSvgIfPresent size={ICON.base} />
                 ) : (
-                  <EyeIconSvgIfPresent size={14} />
+                  <EyeIconSvgIfPresent size={ICON.base} />
                 )}
               </Button>
             )}
@@ -279,15 +279,15 @@ export function ApiKeyInput({
                 onClick={handleCopy}
               >
                 {copied ? (
-                  <CheckIconSvg size={14} />
+                  <CheckIconSvg size={ICON.base} />
                 ) : (
-                  <CopyIconSvg size={14} />
+                  <CopyIconSvg size={ICON.base} />
                 )}
               </Button>
             )}
             {saveState === "saved" && (
               <span className="hub-api-key-saved" role="status">
-                <CheckIconSvg size={12} />
+                <CheckIconSvg size={ICON.sm} />
                 {getString("hub-settings-saved")}
               </span>
             )}

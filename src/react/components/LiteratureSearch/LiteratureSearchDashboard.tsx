@@ -31,6 +31,7 @@ import {
 import { Spinner } from "@/components/ui/Spinner";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useClipboard } from "@/hooks/useClipboard";
+import { ICON } from "../../utils/iconSizes";
 
 /** UX-M41: windowing page size for the results list (module const: stable dep). */
 const VISIBLE_STEP = 30;
@@ -704,12 +705,12 @@ export function LiteratureSearchDashboard(): React.ReactElement {
             className="w-48 h-[3px] rounded-full bg-[var(--fill-quinary)] overflow-hidden"
             aria-hidden="true"
           >
-            <div className="h-full w-1/2 rounded-full bg-[var(--leadero-brand)] animate-pulse" />
+            <div className="h-full w-1/2 rounded-full bg-[var(--leadero-brand)] animate-pulse motion-reduce:animate-none" />
           </div>
         </EmptyState>
       ) : results.length === 0 && searchPerformed ? (
         <EmptyState
-          icon={<SearchIcon size={24} />}
+          icon={<SearchIcon size={ICON.xl} />}
           desc={getString("lit-no-results")}
         />
       ) : results.length > 0 ? (
@@ -770,9 +771,9 @@ export function LiteratureSearchDashboard(): React.ReactElement {
                         {article.abstract && (
                           <span className="lit-expand-icon text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] flex-shrink-0">
                             {isExpanded ? (
-                              <Icon name="chevronDown" size={12} />
+                              <Icon name="chevronDown" size={ICON.sm} />
                             ) : (
-                              <Icon name="chevronRight" size={12} />
+                              <Icon name="chevronRight" size={ICON.sm} />
                             )}
                           </span>
                         )}

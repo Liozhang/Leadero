@@ -14,6 +14,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
 import { Toggle } from "@/components/ui/switch";
@@ -214,14 +215,10 @@ export function SecuritySection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-security">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("hub-settings-section-security")}
-          </h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("hub-settings-desc-security")}
-        </p>
+        <SettingsSectionHeader
+          title={getString("hub-settings-section-security")}
+          desc={getString("hub-settings-desc-security")}
+        />
 
         {/* 代码执行 */}
         <div className="hub-settings-card">

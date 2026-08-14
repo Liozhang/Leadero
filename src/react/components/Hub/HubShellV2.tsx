@@ -33,7 +33,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { SettingsIcon, SearchIcon, XIcon } from "lucide-react";
+import { SettingsIconSvg, SearchIconSvg, XIconSvg } from "../../utils/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemeScope } from "@/components/ui/ThemeScope";
@@ -140,7 +140,7 @@ export function HubShellV2({
                     onClick={palette.open}
                     aria-label={getString("hub-palette-aria-label")}
                   >
-                    <SearchIcon className="size-4" />
+                    <SearchIconSvg className="size-4" />
                     <span className="hidden md:inline">
                       {getString("hub-topbar-search-placeholder")}
                     </span>
@@ -176,7 +176,7 @@ function HubSettingsSearchBox(): React.ReactElement {
   const { rawInput, setRawInput } = useSettingsSearchInput();
   return (
     <div className="relative">
-      <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <SearchIconSvg className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         type="text"
         className="h-8 w-56 pl-8 pr-7"
@@ -200,7 +200,7 @@ function HubSettingsSearchBox(): React.ReactElement {
           onClick={() => setRawInput("")}
           aria-label={getString("hub-settings-key-clear")}
         >
-          <XIcon className="size-3.5" />
+          <XIconSvg className="size-3.5" />
         </Button>
       )}
     </div>
@@ -293,7 +293,7 @@ function HubAppSidebar({
               isActive={active === "settings"}
               onClick={() => onChange("settings")}
             >
-              <SettingsIcon className="size-4" />
+              <SettingsIconSvg className="size-4" />
               <span>{getString("hub-nav-settings")}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

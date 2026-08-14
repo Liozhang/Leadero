@@ -5,23 +5,21 @@
 import React from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { TextAreaField } from "./PrefFields";
 import { AlertCircleIconSvg } from "../../../utils/icons";
+import { ICON } from "../../../utils/iconSizes";
 
 export function ScihubSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-scihub">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("hub-settings-section-scihub")}
-          </h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("hub-settings-desc-scihub")}
-        </p>
+        <SettingsSectionHeader
+          title={getString("hub-settings-section-scihub")}
+          desc={getString("hub-settings-desc-scihub")}
+        />
         <div className="hub-settings-restart-hint">
-          <AlertCircleIconSvg size={14} />
+          <AlertCircleIconSvg size={ICON.base} />
           {getString("hub-settings-need-restart")}
         </div>
         <div className="hub-settings-card">

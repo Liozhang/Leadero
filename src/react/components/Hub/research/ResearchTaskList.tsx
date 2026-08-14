@@ -16,6 +16,7 @@ import { useResearchHubContext } from "./ResearchHubContext";
 import { TaskCard } from "../../Research/TaskCard";
 import Button from "@/components/ui/button";
 import { PlusIconSvg } from "../../../utils/icons";
+import { ICON } from "../../../utils/iconSizes";
 
 export function ResearchTaskList(): React.ReactElement {
   const {
@@ -38,7 +39,7 @@ export function ResearchTaskList(): React.ReactElement {
           tooltip={getString("research-start-new")}
           aria-label={getString("research-start-new")}
         >
-          <PlusIconSvg size={16} />
+          <PlusIconSvg size={ICON.md} />
         </Button>
       </div>
       <div className="sb-list hub-research-tasks">

@@ -10,15 +10,16 @@
  * @module react/components/Brain/tabs/BrainGapsTab
  */
 
-import React, { useCallback, useEffect, useState } from "react";
+import React from "react";
 import { getString } from "../../../utils/locale";
-import { brainRequest } from "../shared";
-import { toErrorMessage } from "../../../utils/error";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import Button from "@/components/ui/button";
 import { LightbulbIcon } from "../../../utils/icons";
+import { SourcePills } from "../SourcePills";
+import { useHubResource } from "../../../hooks/useHubResource";
+import { ICON } from "../../../utils/iconSizes";
 
 interface Gap {
   type: string;
@@ -59,30 +60,12 @@ const GAP_LABEL_KEY: Record<string, string> = {
 export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
   isActive = true,
 }) => {
-  const [result, setResult] = useState<GapsResult | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await brainRequest<GapsResult>("brain.findGaps", undefined);
-      setResult(res);
-    } catch (e: any) {
-      setError(toErrorMessage(e, getString("brain-gaps-load-failed")));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
-
-  useEffect(() => {
-    if (isActive) refresh();
-  }, [isActive, refresh]);
+  // useHubResource 统一 fetch/loading/error + 激活刷新（顺带修掉 mount 双请求
+  // 隐性 bug）。timeoutMs 对齐 brainTimeoutFor 的 MEDIUM 档（30s）。
+  const { data: result, loading, error, refresh } = useHubResource<GapsResult>(
+    "brain.findGaps",
+    { transport: "bridge", isActive, timeoutMs: 30000 },
+  );
 
   const disabled = result?.disabled;
   const gaps = result?.gaps ?? [];
@@ -106,7 +89,7 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
 
       {disabled && (
         <EmptyState
-          icon={<LightbulbIcon size={24} />}
+          icon={<LightbulbIcon size={ICON.xl} />}
           title={getString("brain-gaps-disabled-title")}
           desc={getString("brain-gaps-disabled-desc")}
         />
@@ -120,7 +103,7 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
         gaps.length === 0 &&
         result?.success && (
           <EmptyState
-            icon={<LightbulbIcon size={24} />}
+            icon={<LightbulbIcon size={ICON.xl} />}
             title={getString("brain-gaps-empty-title")}
             desc={getString("brain-gaps-empty-desc")}
           />
@@ -145,25 +128,7 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
                     <span className="leadero-brain-gap-sources-label">
                       {getString("brain-gap-sources")}
                     </span>
-                    {gap.relevantItemIds.slice(0, 8).map((pid) => (
-                      <button
-                        key={pid}
-                        type="button"
-                        className="leadero-brain-gap-source"
-                        title={getString("brain-gap-open-source")}
-                        onClick={() => {
-                          const z = (window as any).Zotero;
-                          z?.getActiveZoteroPane?.()?.selectItem?.(pid);
-                        }}
-                      >
-                        #{pid}
-                      </button>
-                    ))}
-                    {gap.relevantItemIds.length > 8 && (
-                      <span className="leadero-brain-gap-source-more">
-                        +{gap.relevantItemIds.length - 8}
-                      </span>
-                    )}
+                    <SourcePills ids={gap.relevantItemIds} titleKey="brain-gap-open-source" max={8} />
                   </div>
                 )}
               </li>

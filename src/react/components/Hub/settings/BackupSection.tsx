@@ -21,6 +21,7 @@ import React, {
 } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import { Toggle } from "@/components/ui/switch";
 import { ToggleField } from "./PrefFields";
@@ -234,14 +235,10 @@ export function BackupSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-backup">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("hub-settings-section-backup")}
-          </h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("hub-settings-desc-backup")}
-        </p>
+        <SettingsSectionHeader
+          title={getString("hub-settings-section-backup")}
+          desc={getString("hub-settings-desc-backup")}
+        />
 
         <div className="hub-settings-card">
           <div className="hub-settings-card-title">

@@ -6,6 +6,8 @@ import { brainRequest } from "../shared";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
+import { SourcePills } from "../SourcePills";
+import { ICON } from "../../../utils/iconSizes";
 
 interface Contradiction {
   id: number;
@@ -79,7 +81,7 @@ export function LensContradictionView({
   if (items.length === 0) {
     return (
       <EmptyState
-        icon={<AlertCircleIcon size={24} />}
+        icon={<AlertCircleIcon size={ICON.xl} />}
         desc={getString("lens-empty-no-contradictions")}
       />
     );
@@ -111,20 +113,7 @@ export function LensContradictionView({
                 <span className="lens-contradiction-sources-label">
                   {getString("lens-contradiction-sources")}
                 </span>
-                {ids.map((pid) => (
-                  <button
-                    key={pid}
-                    type="button"
-                    className="lens-contradiction-source"
-                    title={getString("lens-contradiction-open-source")}
-                    onClick={() => {
-                      const z = (window as any).Zotero;
-                      z?.getActiveZoteroPane?.()?.selectItem?.(pid);
-                    }}
-                  >
-                    #{pid}
-                  </button>
-                ))}
+                <SourcePills ids={ids} titleKey="lens-contradiction-open-source" />
               </div>
             );
           })()}

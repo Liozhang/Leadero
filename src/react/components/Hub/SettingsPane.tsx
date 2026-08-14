@@ -474,6 +474,7 @@ function sectionMatchesSearch(
 }
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 import Button from "@/components/ui/button";
+import { ICON } from "../../utils/iconSizes";
 
 export interface SettingsPaneProps {
   /** keep-alive 下告知本 pane 是否为当前激活 func */
@@ -565,7 +566,7 @@ export function SettingsPane({
                       aria-current={active ? "page" : undefined}
                       onClick={() => handleSelectCategory(item.id)}
                     >
-                      <Icon className="hub-settings-nav-item-icon" size={16} />
+                      <Icon className="hub-settings-nav-item-icon" size={ICON.md} />
                       <span className="hub-settings-nav-item-label">
                         {getString(item.labelKey)}
                       </span>

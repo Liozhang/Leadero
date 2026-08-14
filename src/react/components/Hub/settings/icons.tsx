@@ -5,7 +5,6 @@
  *  1. 让子组件相对路径短（'./icons' 而非 '../../../utils/icons'）
  *  2. 提供 Star 图标（now backed by lucide-react）
  */
-import React from "react";
 import { Star, LogIn, LogOut } from "lucide-react";
 
 export {

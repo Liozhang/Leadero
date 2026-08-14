@@ -32,6 +32,7 @@ import ResultItem from "./ResultItem";
 import DuplicateGroupItem from "./DuplicateGroupItem";
 import { SECTION_OPTIONS } from "./types";
 import { Spinner } from "@/components/ui/Spinner";
+import { ICON } from "../../utils/iconSizes";
 
 type SearchMode = "search" | "similar" | "duplicates";
 
@@ -324,7 +325,7 @@ function SearchResultsBody({
   onOpenItem: (itemID: number) => void;
 }): React.ReactElement | null {
   if (isLoading) {
-    return <EmptyState icon={<Spinner size={16} />} busy />;
+    return <EmptyState icon={<Spinner size={ICON.md} />} busy />;
   }
   if (results.length === 0) {
     // search mode: distinguish "not yet searched" (hint) from "searched, no hits" (no-results).
@@ -336,7 +337,7 @@ function SearchResultsBody({
           : "semantic-empty-hint"
         : "common-no-selection";
     return (
-      <EmptyState icon={<SearchIcon size={24} />} desc={getString(emptyKey)} />
+      <EmptyState icon={<SearchIcon size={ICON.xl} />} desc={getString(emptyKey)} />
     );
   }
   return (

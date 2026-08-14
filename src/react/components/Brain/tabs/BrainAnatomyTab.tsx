@@ -150,7 +150,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
       if (structRes.status === "fulfilled") setPaperStructure(structRes.value);
       if (argsRes.status === "fulfilled")
         setArguments(Array.isArray(argsRes.value) ? argsRes.value : []);
-    } catch (e: any) {
+    } catch {
       // 非致命：Dialog 仍然打开，只是显示空状态
     }
     setDetailLoading(false);

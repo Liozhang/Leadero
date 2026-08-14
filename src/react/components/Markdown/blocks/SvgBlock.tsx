@@ -15,6 +15,7 @@
 
 import React, { useRef, useState, useEffect } from "react";
 import { getString } from "../../../utils/locale";
+import { copyText } from "../../../utils/clipboard";
 import { runningInIframe } from "../../../utils/bridge";
 import { sanitizeSvgHtml } from "../../../../utils/sanitizeSvgHtml";
 import { MermaidErrorDisplay, mermaidToolbarLabel } from "../mermaidShared";
@@ -112,14 +113,11 @@ function SvgBlockIframe({ code }: { code: string }) {
           variant="ghost"
           size="sm"
           onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(code);
+            if (await copyText(code)) {
               setCopied("code");
               setTimeout(() => setCopied(null), 1500);
-            } catch (e) {
-              Zotero.debug(
-                "[Leadero] SvgBlock: copy code to clipboard failed: " + e,
-              );
+            } else {
+              Zotero.debug("[Leadero] SvgBlock: copy code to clipboard failed");
             }
           }}
         >
@@ -134,14 +132,11 @@ function SvgBlockIframe({ code }: { code: string }) {
             variant="ghost"
             size="sm"
             onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(code);
+              if (await copyText(code)) {
                 setCopied("svg");
                 setTimeout(() => setCopied(null), 1500);
-              } catch (e) {
-                Zotero.debug(
-                  "[Leadero] SvgBlock: copy svg to clipboard failed: " + e,
-                );
+              } else {
+                Zotero.debug("[Leadero] SvgBlock: copy svg to clipboard failed");
               }
             }}
           >
@@ -311,18 +306,12 @@ function SvgBlockLegacy({ code }: { code: string }) {
   }, [zoom]);
 
   const handleCopy = async (text: string, key: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
+    // copyText 回退链（Zotero.Clipboard → navigator → textarea）取代本地双层 try
+    if (await copyText(text)) {
       setCopied(key);
       setTimeout(() => setCopied(null), 1500);
-    } catch {
-      try {
-        (Zotero as any).Utilities?.Internal?.copyTextToClipboard?.(text);
-        setCopied(key);
-        setTimeout(() => setCopied(null), 1500);
-      } catch (e) {
-        Zotero.debug("[Leadero] SvgBlock: copy fallback failed: " + e);
-      }
+    } else {
+      Zotero.debug("[Leadero] SvgBlock: copy fallback failed");
     }
   };
 
@@ -390,6 +379,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
               size="icon"
               onClick={() => setZoom((z) => Math.min(z * 1.25, 4))}
               tooltip={getString("mermaid-tooltip-zoom-in")}
+              aria-label={getString("mermaid-tooltip-zoom-in")}
             >
               +
             </Button>
@@ -398,6 +388,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
               size="icon"
               onClick={() => setZoom((z) => Math.max(z / 1.25, 0.25))}
               tooltip={getString("mermaid-tooltip-zoom-out")}
+              aria-label={getString("mermaid-tooltip-zoom-out")}
             >
               {"\u2212"}
             </Button>
@@ -406,6 +397,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
               size="icon"
               onClick={() => setZoom(1)}
               tooltip={getString("mermaid-tooltip-reset")}
+              aria-label={getString("mermaid-tooltip-reset")}
             >
               1:1
             </Button>

@@ -33,7 +33,6 @@ import { useToast } from "@/components/ui/Toast";
 import { Spinner } from "@/components/ui/Spinner";
 import {
   ModalityBadge,
-  EvidenceStrengthBar,
   UncertaintyIndicator,
 } from "../ModalityBadge";
 
@@ -408,7 +407,7 @@ export function BrainConceptsTab({
       )}
 
       {loading ? (
-        <EmptyState icon={<Spinner size={16} />} busy />
+        <EmptyState icon={<Spinner size={ICON.md} />} busy />
       ) : items.length === 0 ? (
         <EmptyState
           title={getString("brain-no-concepts")}

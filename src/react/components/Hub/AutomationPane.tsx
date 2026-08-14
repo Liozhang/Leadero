@@ -20,7 +20,7 @@ import { useKeepAlive } from "../../hooks/useKeepAlive";
 type AutomationSubTab = "cron" | "trackers";
 
 export function AutomationPane({
-  isActive,
+  isActive: _isActive,
 }: {
   isActive?: boolean;
 }): React.ReactElement {

@@ -10,6 +10,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { SettingsSectionHeader } from "./SectionHeader";
 import { NumberField, TextField } from "./PrefFields";
 import { Badge } from "@/components/ui/Badge";
 import { hubRequest } from "../../../utils/hubBridge";
@@ -154,14 +155,10 @@ export function PdfDownloadSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-pdf-download">
-        <header className="hub-settings-view-header">
-          <h2 className="hub-settings-view-title">
-            {getString("hub-settings-section-pdf-download")}
-          </h2>
-        </header>
-        <p className="hub-settings-view-desc">
-          {getString("hub-settings-desc-pdf-download")}
-        </p>
+        <SettingsSectionHeader
+          title={getString("hub-settings-section-pdf-download")}
+          desc={getString("hub-settings-desc-pdf-download")}
+        />
 
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
