@@ -1,16 +1,244 @@
 /**
- * McpSection — mcp.client.* 3 字段。
+ * McpSection — MCP client settings with a STRUCTURED server list editor.
  *
- * 消费时机：C 类（MCP 连接生命周期不可逆，必须重启 Zotero 才生效）。
- * UI 上加"需重启 Zotero"提示（对齐原生 prefEvents.ts:58 注释）。
+ * The pref storage stays a JSON string (mcp.client.servers — consumed by
+ * MCPClient.loadServerConfigs), but users no longer hand-write JSON: the
+ * list renders one row per server with an inline form (name/transport/url/
+ * enabled) and save-time validation with inline errors — a malformed entry
+ * used to fail silently downstream (loadServerConfigs returns [] on parse
+ * error), which is exactly the silent-failure class the settings redesign
+ * set out to eliminate.
+ *
+ * Consumption timing: class C (MCP connection lifecycle is not reversible at
+ * runtime) — restart hint stays.
  */
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
-import { ToggleField, TextField } from "./PrefFields";
+import { ToggleField, TextField, NumberField } from "./PrefFields";
 import { AlertCircleIconSvg } from "../../../utils/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/Toast";
+import { prefsGetDynamic } from "../../../utils/prefsHelpers";
+import { createSerialPrefWriter } from "../../../utils/serialPrefWriter";
+
+/** FIFO 序列化 pref 写入：快速连续编辑时保证写入顺序（压测 H3 修复）。 */
+const writePref = createSerialPrefWriter();
+
+interface McpServerRow {
+  id: string;
+  name: string;
+  transport: "http" | "sse";
+  url: string;
+  enabled: boolean;
+}
+
+interface FieldErrors {
+  name?: string;
+  url?: string;
+}
+
+const TRANSPORTS: Array<"http" | "sse"> = ["http", "sse"];
+
+function parseServers(raw: string | undefined | null): {
+  servers: McpServerRow[];
+  parseError: string | null;
+} {
+  if (typeof raw !== "string" || !raw.trim())
+    return { servers: [], parseError: null };
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed))
+      return { servers: [], parseError: "not-an-array" };
+    const servers: McpServerRow[] = parsed.map((s: any, i: number) => ({
+      id: typeof s?.id === "string" && s.id ? s.id : `srv-${Date.now()}-${i}`,
+      name: typeof s?.name === "string" ? s.name : "",
+      transport: s?.transport === "sse" ? ("sse" as const) : ("http" as const),
+      url: typeof s?.url === "string" ? s.url : "",
+      enabled: s?.enabled !== false,
+    }));
+    return { servers, parseError: null };
+  } catch {
+    return { servers: [], parseError: "invalid-json" };
+  }
+}
+
+/** Validate one row; returns field-level errors (empty = valid). */
+function validateRow(row: McpServerRow): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!row.name.trim()) errors.name = getString("hub-mcp-name-required");
+  const url = row.url.trim();
+  if (!url) {
+    errors.url = getString("hub-mcp-url-required");
+  } else {
+    try {
+      const u = new URL(url);
+      if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error();
+    } catch {
+      errors.url = getString("hub-mcp-url-invalid");
+    }
+  }
+  return errors;
+}
+
+function ServerRowEditor({
+  row,
+  errors,
+  onChange,
+  onRemove,
+}: {
+  row: McpServerRow;
+  errors: FieldErrors;
+  onChange: (patch: Partial<McpServerRow>) => void;
+  onRemove: () => void;
+}): React.ReactElement {
+  return (
+    <div className="hub-mcp-server-row">
+      <label className="hub-mcp-server-enabled">
+        <input
+          type="checkbox"
+          checked={row.enabled}
+          onChange={(e) => onChange({ enabled: e.target.checked })}
+        />
+      </label>
+      <div className="hub-mcp-server-field">
+        <Input
+          value={row.name}
+          placeholder={getString("hub-mcp-name-placeholder")}
+          onChange={(e) => onChange({ name: e.target.value })}
+          aria-invalid={!!errors.name}
+        />
+        {errors.name && (
+          <span className="hub-mcp-field-error">{errors.name}</span>
+        )}
+      </div>
+      <select
+        className="hub-mcp-transport"
+        value={row.transport}
+        onChange={(e) =>
+          onChange({ transport: e.target.value as "http" | "sse" })
+        }
+      >
+        {TRANSPORTS.map((t) => (
+          <option key={t} value={t}>
+            {t.toUpperCase()}
+          </option>
+        ))}
+      </select>
+      <div className="hub-mcp-server-field hub-mcp-url-field">
+        <Input
+          value={row.url}
+          placeholder="https://example.com/mcp"
+          onChange={(e) => onChange({ url: e.target.value })}
+          aria-invalid={!!errors.url}
+        />
+        {errors.url && (
+          <span className="hub-mcp-field-error">{errors.url}</span>
+        )}
+      </div>
+      <Button variant="ghost" size="sm" type="button" onClick={onRemove}>
+        ×
+      </Button>
+    </div>
+  );
+}
 
 export function McpSection(): React.ReactElement {
+  const toast = useToast();
+  const [servers, setServers] = useState<McpServerRow[]>([]);
+  const [errors, setErrors] = useState<Record<number, FieldErrors>>({});
+  const [parseError, setParseError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const raw = await prefsGetDynamic("mcp.client.servers");
+      if (cancelled) return;
+      const { servers: parsed, parseError: pe } = parseServers(raw);
+      setServers(parsed);
+      setParseError(pe);
+      setLoaded(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const persist = useCallback(
+    async (next: McpServerRow[], fieldErrors: Record<number, FieldErrors>) => {
+      // Refuse to persist invalid rows — errors stay inline until fixed.
+      if (Object.values(fieldErrors).some((e) => e.name || e.url)) return false;
+      try {
+        await writePref("mcp.client.servers", JSON.stringify(next));
+        return true;
+      } catch (e) {
+        toast.error(String(e));
+        return false;
+      }
+    },
+    [toast],
+  );
+
+  const updateRow = useCallback(
+    (index: number, patch: Partial<McpServerRow>) => {
+      setServers((prev) => {
+        const next = prev.map((r, i) => (i === index ? { ...r, ...patch } : r));
+        setErrors((prevErr) => {
+          const nextErrs = { ...prevErr };
+          nextErrs[index] = validateRow(next[index]);
+          void persist(next, nextErrs);
+          return nextErrs;
+        });
+        return next;
+      });
+    },
+    [persist],
+  );
+
+  const removeRow = useCallback(
+    (index: number) => {
+      setServers((prev) => {
+        const next = prev.filter((_, i) => i !== index);
+        setErrors((prevErr) => {
+          const nextErrs: Record<number, FieldErrors> = {};
+          for (const [k, v] of Object.entries(prevErr)) {
+            const idx = Number(k);
+            if (idx < index) nextErrs[idx] = v;
+            else if (idx > index) nextErrs[idx - 1] = v;
+          }
+          void persist(next, nextErrs);
+          return nextErrs;
+        });
+        return next;
+      });
+    },
+    [persist],
+  );
+
+  const addRow = useCallback(() => {
+    setServers((prev) => {
+      const next = [
+        ...prev,
+        {
+          id: `srv-${Date.now()}`,
+          name: "",
+          transport: "http" as const,
+          url: "",
+          enabled: true,
+        },
+      ];
+      // New empty row is invalid by design — errors guide the user; nothing
+      // is persisted until the row passes validation.
+      setErrors((prevErr) => ({
+        ...prevErr,
+        [next.length - 1]: validateRow(next[next.length - 1]),
+      }));
+      return next;
+    });
+  }, []);
+
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-mcp">
@@ -19,6 +247,9 @@ export function McpSection(): React.ReactElement {
             {getString("pref-mcp-client")}
           </h2>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-mcp")}
+        </p>
         <div className="hub-settings-restart-hint">
           <AlertCircleIconSvg size={14} />
           {getString("hub-settings-need-restart")}
@@ -29,14 +260,75 @@ export function McpSection(): React.ReactElement {
               prefKey="mcp.client.enabled"
               labelKey="pref-mcp-client-enabled"
             />
-            <TextField
-              prefKey="mcp.client.servers"
-              labelKey="pref-mcp-servers"
-            />
+
+            <div className="hub-mcp-servers">
+              <div className="hub-settings-field-label">
+                {getString("pref-mcp-servers")}
+              </div>
+              {parseError && (
+                <div className="hub-mcp-field-error hub-mcp-parse-error">
+                  {getString("hub-mcp-parse-error")}
+                </div>
+              )}
+              {loaded && servers.length === 0 && !parseError && (
+                <p className="hub-settings-form-desc">
+                  {getString("hub-mcp-empty")}
+                </p>
+              )}
+              {servers.map((row, i) => (
+                <ServerRowEditor
+                  key={row.id}
+                  row={row}
+                  errors={errors[i] ?? {}}
+                  onChange={(patch) => updateRow(i, patch)}
+                  onRemove={() => removeRow(i)}
+                />
+              ))}
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={addRow}
+              >
+                + {getString("hub-mcp-add")}
+              </Button>
+            </div>
+
             <TextField
               prefKey="mcp.client.relayUrl"
               labelKey="pref-mcp-relay-url"
             />
+          </div>
+        </div>
+
+        {/* ── MCP Server: expose Leadero tools to external agents ── */}
+        <div className="hub-settings-card">
+          <div className="hub-settings-card-body">
+            <div className="hub-settings-field-label">
+              {getString("pref-mcp-server-title")}
+            </div>
+            <ToggleField
+              prefKey="mcp.server.enabled"
+              labelKey="pref-mcp-server-enabled"
+            />
+            <NumberField
+              prefKey="mcp.server.port"
+              labelKey="pref-mcp-server-port"
+              defaultValue={23124}
+              min={1024}
+              max={65535}
+            />
+            <TextField
+              prefKey="mcp.server.token"
+              labelKey="pref-mcp-server-token"
+            />
+            <ToggleField
+              prefKey="mcp.server.allowWrite"
+              labelKey="pref-mcp-server-allow-write"
+            />
+            <p className="hub-settings-form-desc hub-mcp-server-warning">
+              {getString("pref-mcp-server-allow-write-warning")}
+            </p>
           </div>
         </div>
       </section>
