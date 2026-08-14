@@ -37,6 +37,7 @@ import {
   sessionsAtom,
   hasMoreSessionsAtom,
   sessionsOffsetAtom,
+  sessionsLoadedAtom,
   sidebarVisibleAtom,
   soulsAtom,
   agentsAtom,
@@ -57,17 +58,21 @@ import { useLeaderoAPI } from "./useLeaderoAPI";
 import { useConfirm } from "../components/ui/ConfirmDialog";
 import { useClipboard } from "./useClipboard";
 import { sendToBackend, onBackendEvent } from "../utils/bridge";
-import { createSession } from "../utils/sessionHelpers";
+import { createSession, loadSessionsFirstPage } from "../utils/sessionHelpers";
 import { getStore } from "../store";
 import { getString } from "../utils/locale";
 import { toErrorMessage } from "../../utils/error";
 import { truncate } from "../../utils/truncate";
-import { RESEARCH_TREE } from "../../core/grill/questionTrees";
+import { runSlashCommand } from "./sessionManagerCommands";
+import { useResearchAlignment } from "./useResearchAlignment";
 
 import type { ChatMessage, SendOptions } from "../../types/chat";
 
 /** Number of sessions fetched per page (must match SessionPane's page size). */
 const SESSIONS_PAGE_SIZE = 100;
+
+/** 切换会话前等待后端取消落定的防御性时长（见 handleSelectSession 注释）。 */
+const CANCEL_SETTLE_MS = 500;
 
 export interface UseSessionManagerProps {
   sessionId: string;
@@ -108,7 +113,6 @@ export interface UseSessionManagerReturn {
   handleClearMessages: () => void;
   handleNewSession: () => void;
   handleSelectSession: (id: string) => void;
-  handleDeleteSession: (id: string) => void;
   handleRenameSession: (id: string, title: string) => void;
   handleTogglePin: (id: string) => void;
   handleCopyMessage: (messageId: string) => void;
@@ -170,13 +174,14 @@ export function useSessionManager(
 
   const resetMessageUIState = useSetAtom(resetMessageUIStateAtom);
 
-  // Lightweight alignment state for /research pre-research interview
-  const alignmentRef = useRef<{
-    active: boolean;
-    topic: string;
-    stepIndex: number;
-    answers: Record<string, string>;
-  } | null>(null);
+  // /research 前置对齐访谈状态机（独立 hook，自持 alignmentRef）
+  const alignment = useResearchAlignment({
+    activeSession,
+    activeSoul,
+    api,
+    setMessages,
+    showPausedResearchRef,
+  });
 
   // NOTE: `api` may be null on first render (iframe bridge not ready yet).
   // Historically this did `if (!api) return null;` here, but that early
@@ -195,7 +200,7 @@ export function useSessionManager(
   // Reset UI state on session change (clear expansion states)
   useEffect(() => {
     resetMessageUIState();
-    alignmentRef.current = null;
+    alignment.reset();
     // UX-M8: opening a session clears its unread dot (central path — covers
     // window/sidebar alike; SessionItem also clears on isActive for the list).
     getStore().set(unreadSessionIdsAtom, (prev) => {
@@ -204,7 +209,7 @@ export function useSessionManager(
       next.delete(activeSession);
       return next;
     });
-  }, [activeSession, resetMessageUIState]);
+  }, [activeSession, resetMessageUIState, alignment.reset]);
 
   // Load messages when active session changes
   useEffect(() => {
@@ -232,17 +237,18 @@ export function useSessionManager(
   }, [activeSession, api, setMessages]);
 
   // Load sessions for the sidebar session list (initial mount — first page only)
+  // C3: 共享 loader + sessionsLoadedAtom 去重——SessionPane 已加载过（侧栏常驻时）
+  // 则跳过首拉；窗口模式先挂载者负责加载并置位。
   useEffect(() => {
     if (!api) return;
+    if (getStore().get(sessionsLoadedAtom)) return;
     const load = async () => {
       try {
-        const { items, total } = await api.chat.listSessionsPaged(undefined, {
-          limit: SESSIONS_PAGE_SIZE,
-          offset: 0,
-        });
+        const { items, total } = await loadSessionsFirstPage(api, SESSIONS_PAGE_SIZE);
         setSessions(items);
         setSessionsOffset(items.length);
         setHasMoreSessions(items.length < total);
+        getStore().set(sessionsLoadedAtom, true);
       } catch {
         getStore().set(addToastAtom, {
           message: getString("chat-error-load-sessions"),
@@ -259,10 +265,7 @@ export function useSessionManager(
     let cancelled = false;
     (async () => {
       try {
-        const { items, total } = await api.chat.listSessionsPaged(undefined, {
-          limit: SESSIONS_PAGE_SIZE,
-          offset: 0,
-        });
+        const { items, total } = await loadSessionsFirstPage(api, SESSIONS_PAGE_SIZE);
         if (!cancelled) {
           setSessions(items);
           setSessionsOffset(items.length);
@@ -433,83 +436,6 @@ export function useSessionManager(
       });
   };
 
-  /** Build structured alignment output from a completed interview */
-  const buildAlignment = (state: {
-    topic: string;
-    answers: Record<string, string>;
-    tree: typeof RESEARCH_TREE;
-  }): Record<string, any> => {
-    const qaPairs = state.tree.steps.map((step) => ({
-      id: step.id,
-      question: step.question,
-      answer: state.answers[step.id] || "",
-      recommendedAnswer: step.recommendedAnswer,
-    }));
-
-    const summaryLines = qaPairs.map((qa, i) => {
-      const snippet =
-        qa.answer.length > 120 ? qa.answer.slice(0, 120) + "..." : qa.answer;
-      return `${i + 1}. ${qa.question}\n   Answer: ${snippet}`;
-    });
-
-    return {
-      topic: state.topic,
-      qaPairs,
-      summary: summaryLines.join("\n\n"),
-      completedAt: Date.now(),
-    };
-  };
-
-  const handleContextInfo = () => {
-    (async () => {
-      try {
-        const info = await (api as any).context.getInfo(activeSession);
-        if (!info) return;
-        const pct = info.usagePercent;
-        // Textual level tag replaces the previous emoji bar (⚪🔴🟡🟢) — the emoji
-        // set rendered inconsistently across fonts/themes and clashed with the
-        // academic tone. Empty string when pct is unknown so the line stays clean.
-        const level =
-          pct == null
-            ? ""
-            : pct > 80
-              ? getString("context-usage-critical")
-              : pct > 50
-                ? getString("context-usage-high")
-                : getString("context-usage-low");
-        const ctxLabel =
-          info.contextWindow != null
-            ? formatNumber(info.contextWindow)
-            : getString("context-unknown");
-        const lines = [
-          `**${getString("context-report-title")}**`,
-          `**${getString("context-model")}**: ${info.model || "?"}`,
-          `**${getString("context-window")}**: ${ctxLabel}`,
-          ``,
-          `**${getString("context-composition")}** (${getString("context-estimated")}):`,
-          ...info.sections.map(
-            (s: any) =>
-              `  - ${s.label}: ~${formatNumber(s.tokens)} tok (${formatNumber(s.chars)} chars)`,
-          ),
-          ``,
-          `${level ? `${level} ` : ""}**${getString("context-usage")}**: ${pct != null ? `${pct}%` : getString("context-unknown")}`,
-          `  - ${getString("context-actual-input")}: ${formatNumber(info.actualInputTokens)}`,
-          `  - ${getString("context-actual-output")}: ${formatNumber(info.actualOutputTokens)}`,
-          `  - ${getString("context-remaining")}: ${info.remaining != null ? `~${formatNumber(info.remaining)}` : getString("context-unknown")}`,
-        ];
-        handleSystemMessage(lines.join("\n"));
-      } catch {
-        handleSystemMessage(getString("context-error"));
-      }
-    })();
-  };
-
-  const formatNumber = (n: number): string => {
-    if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
-    if (n >= 1000) return (n / 1000).toFixed(1) + "K";
-    return String(n);
-  };
-
   const closeSearch = () => {
     setShowSearch(false);
     setSearchResults([]);
@@ -521,153 +447,29 @@ export function useSessionManager(
     const trimmed = content.trim();
     if (!trimmed) return;
 
+    // Slash commands → 执行层 handler 表（sessionManagerCommands.ts，
+    // 元数据单源在 Input/slashCommands.ts）
     if (trimmed.startsWith("/")) {
       const cmd = trimmed.split(" ")[0].toLowerCase();
-      switch (cmd) {
-        case "/help":
-        case "/?":
-          handleSystemMessage(getString("chat-help-text"));
-          return;
-        case "/clear":
-          handleClearMessages();
-          return;
-        case "/new":
-          handleNewSession();
-          return;
-        case "/export":
-          sendToBackend("exportChat", {
-            sessionId: activeSession,
-            format: "markdown",
-          });
-          return;
-        case "/undo":
-          sendToBackend("executeUndo", { sessionId: activeSession });
-          return;
-        case "/compact":
-          handleSystemMessage(getString("chat-compact-starting"));
-          sendToBackend("compactSession", { sessionId: activeSession });
-          return;
-        case "/context":
-          handleContextInfo();
-          return;
-        case "/research": {
-          const topic = trimmed.replace(/^\/research\s*/, "").trim();
-
-          // If alignment is already active, /research acts as "skip alignment"
-          if (alignmentRef.current?.active) {
-            const state = alignmentRef.current;
-            alignmentRef.current = null;
-            getStore().set(researchStateAtom, {
-              phase: "executing",
-              question: state.topic,
-            });
-            sendToBackend("researchStart", {
-              config: { question: state.topic } as any,
-              sessionId: activeSession,
-            });
-            return;
-          }
-
-          if (topic) {
-            // Initialize alignment state and push Q1
-            alignmentRef.current = {
-              active: true,
-              topic,
-              stepIndex: 0,
-              answers: {},
-            };
-
-            const first = RESEARCH_TREE.steps[0];
-            if (first && api) {
-              const questionText = `Q1: ${first.question}\n\nRecommended answer: ${first.recommendedAnswer}`;
-              api.chat
-                .addMessage(
-                  activeSession,
-                  activeSoul,
-                  "assistant",
-                  questionText,
-                )
-                .then((msg) => {
-                  setMessages((prev) => [...prev, msg]);
-                })
-                .catch(() => {
-                  /* question push best-effort */
-                });
-            }
-          } else {
-            // Call showPausedResearch via ref (set by useResearchWorkflow)
-            showPausedResearchRef?.current();
-          }
-          return;
-        }
-        case "/grill":
-        case "/grill-agent": {
-          const topic = trimmed.replace(/^\/(grill|grill-agent)\s*/, "").trim();
-          sendToBackend("grillStart", {
-            topic,
-            mode: cmd === "/grill" ? "plan" : "agent",
-            sessionId: activeSession,
-          });
-          return;
-        }
-        case "/grill-end":
-          sendToBackend("grillEnd", { sessionId: activeSession });
-          return;
-        default:
-          break;
+      const arg = trimmed.slice(cmd.length).trim();
+      if (
+        runSlashCommand(cmd, arg, {
+          api,
+          activeSession,
+          activeSoul,
+          setMessages,
+          handleNewSession,
+          handleClearMessages,
+          handleSystemMessage,
+          alignment,
+        })
+      ) {
+        return;
       }
     }
 
-    // If a research-alignment session is active, route normal chat messages
-    // into the interview flow instead of sending them to the agent.
-    if (alignmentRef.current?.active && api) {
-      const state = alignmentRef.current;
-      const tree = RESEARCH_TREE;
-      const currentStep = tree.steps[state.stepIndex];
-
-      if (currentStep) {
-        // Record answer for the current question
-        state.answers[currentStep.id] = trimmed;
-        state.stepIndex += 1;
-
-        const nextIndex = state.stepIndex;
-        if (nextIndex < tree.steps.length) {
-          // More questions remaining — push the next one
-          const nextStep = tree.steps[nextIndex];
-          const questionText = `Q${nextIndex + 1}: ${nextStep.question}\n\nRecommended answer: ${nextStep.recommendedAnswer}`;
-          api.chat
-            .addMessage(activeSession, activeSoul, "assistant", questionText)
-            .then((msg) => {
-              setMessages((prev) => [...prev, msg]);
-            })
-            .catch(() => {
-              /* question push best-effort */
-            });
-        } else {
-          // Alignment complete — build structured output and start research
-          const alignment = buildAlignment({
-            topic: state.topic,
-            answers: state.answers,
-            tree,
-          });
-          alignmentRef.current = null;
-
-          getStore().set(researchStateAtom, {
-            phase: "executing",
-            question: state.topic,
-          });
-          sendToBackend("researchStart", {
-            config: {
-              question: state.topic,
-              topicName: state.topic,
-              params: { alignment },
-            } as any,
-            sessionId: activeSession,
-          });
-        }
-      }
-      return;
-    }
+    // 研究对齐访谈进行中：普通消息被消费为答案（返回 true = 已消费）
+    if (alignment.routeMessage(trimmed)) return;
 
     const selectedPromptId = getStore().get(selectedPromptIdAtom);
     let customInstructions: string | undefined;
@@ -873,8 +675,11 @@ export function useSessionManager(
       sendToBackend("cancelExecution");
       sendToBackend("researchCancel");
 
-      // Wait briefly for backend cancellation to settle before switching
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      // Wait briefly for backend cancellation to settle before switching.
+      // 注意：cancelExecution 是同步 fire-and-forget（AgentEngine.cancelExecution
+      // 同步调用、无完成事件可 await），这里是防御性等待而非精确同步——慢机器上
+      // 500ms 可能不足，但下方完整执行态清理兜底了 UI 竞态（ghost spinner）。
+      await new Promise((resolve) => setTimeout(resolve, CANCEL_SETTLE_MS));
     }
 
     // Full execution-state cleanup to prevent stale "generating" UI / ghost cards
@@ -912,20 +717,6 @@ export function useSessionManager(
       }
     } catch {
       // Session load failure handled by loadSession event
-    }
-  };
-
-  const handleDeleteSession = async (id: string) => {
-    // Confirmation handled by caller (SessionPane / inline confirm)
-    try {
-      await api.chat.deleteSession(id);
-      setSessions((prev) => prev.filter((s) => s.id !== id));
-      getStore().set(addToastAtom, {
-        message: getString("session-batch-delete-success", { count: 1 }),
-        severity: "success",
-      });
-    } catch {
-      // Error previously surfaced via the removed errorMessage state.
     }
   };
 
@@ -1034,7 +825,6 @@ export function useSessionManager(
     handleClearMessages,
     handleNewSession,
     handleSelectSession,
-    handleDeleteSession,
     handleRenameSession,
     handleTogglePin,
     handleCopyMessage,

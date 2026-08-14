@@ -36,3 +36,24 @@ export function createSession(
     },
   };
 }
+
+/** 会话列表第一页统一加载（C3：useSessionManager 与 SessionPane 双 loader 单源）。
+ *  返回 { items, total }，由调用方写入 atoms（sessionsAtom / offset / hasMore /
+ *  sessionsLoadedAtom），避免两个入口各写一份分页计算。 */
+export async function loadSessionsFirstPage(
+  api: {
+    chat: {
+      listSessionsPaged: (
+        soulId?: string,
+        opts?: { limit?: number; offset?: number },
+      ) => Promise<{ items: ChatSession[]; total: number }>;
+    };
+  },
+  pageSize: number,
+): Promise<{ items: ChatSession[]; total: number }> {
+  const { items, total } = await api.chat.listSessionsPaged(undefined, {
+    limit: pageSize,
+    offset: 0,
+  });
+  return { items, total };
+}

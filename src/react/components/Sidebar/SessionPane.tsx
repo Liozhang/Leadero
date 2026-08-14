@@ -18,6 +18,7 @@ import {
   hasMoreSessionsAtom,
   sessionsOffsetAtom,
   isLoadingMoreSessionsAtom,
+  sessionsLoadedAtom,
   groupByAtom,
   sidebarFilterAtom,
   soulsAtom,
@@ -36,9 +37,13 @@ import {
 } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
+import { getStore } from "../../store";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { createSession } from "../../utils/sessionHelpers";
+import {
+  createSession,
+  loadSessionsFirstPage,
+} from "../../utils/sessionHelpers";
 import { addToastAtom } from "../../atoms/chat";
 import { SessionList } from "./SessionList";
 import { SessionSearch } from "./SessionSearch";
@@ -109,17 +114,21 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
   const abortBatchRef = useRef(false);
 
   // Load sessions on mount (first page only; subsequent pages via loadMore)
+  // C3: sessionsLoadedAtom 去重——useSessionManager（窗口先挂载/侧栏 ChatPane）
+  // 已加载过则跳过首拉，避免重复 DB 读取；首拉统一走 loadSessionsFirstPage。
   useEffect(() => {
     async function load() {
       try {
         if (!api?.chat?.listSessionsPaged) return;
-        const { items, total } = await api.chat.listSessionsPaged(undefined, {
-          limit: SESSIONS_PAGE_SIZE,
-          offset: 0,
-        });
+        if (getStore().get(sessionsLoadedAtom)) return;
+        const { items, total } = await loadSessionsFirstPage(
+          api,
+          SESSIONS_PAGE_SIZE,
+        );
         setSessions(items);
         setSessionsOffset(items.length);
         setHasMoreSessions(items.length < total);
+        getStore().set(sessionsLoadedAtom, true);
       } catch {
         addToast({
           message: getString("chat-error-load-sessions"),
@@ -266,8 +275,9 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
         </div>
       </div>
 
-      {/* Agent Selector */}
-      {agents.length > 0 && (
+      {/* Agent Selector — 窗口模式（onSelectSession 存在）隐藏：角色切换由
+          AgentRail 承担，历史浮层内再放选择器是重复入口（布局 P4）。 */}
+      {!onSelectSession && agents.length > 0 && (
         <div className="sidebar-soul-selector" ref={soulSelectorRef}>
           <div
             className="soul-select-trigger"
@@ -512,8 +522,8 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
         {jumpError && <div className="jump-error">{jumpError}</div>}
       </div>
 
-      {/* Soul footer — 当前 soul 身份持续可见 */}
-      {activeAgentInfo && (
+      {/* Soul footer — 当前 soul 身份持续可见（窗口模式隐藏，AgentRail 已承担） */}
+      {!onSelectSession && activeAgentInfo && (
         <div
           className="sidebar-soul-footer"
           onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}

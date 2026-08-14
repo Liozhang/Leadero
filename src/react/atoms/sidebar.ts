@@ -36,6 +36,10 @@ export const sessionsOffsetAtom = atom<number>(0);
 /** True while a "load more" request is in-flight (guards against duplicate fetches) */
 export const isLoadingMoreSessionsAtom = atom<boolean>(false);
 
+/** 会话列表第一页是否已加载过（C3：useSessionManager 与 SessionPane 双 loader
+ *  去重）。任一入口完成首次加载后置 true，另一个入口挂载时跳过首拉。 */
+export const sessionsLoadedAtom = atom<boolean>(false);
+
 /** Session grouping mode */
 export const groupByAtom = atom<SessionGroupBy>('date');
 
