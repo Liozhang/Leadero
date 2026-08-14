@@ -246,6 +246,57 @@ async function execCommand(
   }
 }
 
+// M-19: nsIProcess.kill() only terminates the direct child (.bat host on
+// Windows, /bin/sh on Unix). The real JVM becomes an orphan and keeps
+// running. Use taskkill /T /F on Windows to take down the whole tree;
+// on other platforms fall back to plain kill().
+async function killProcessTree(proc: any): Promise<void> {
+  const Cc = (Components as any).classes;
+  const Ci = (Components as any).interfaces;
+  try {
+    if (!proc?.isRunning) return;
+    const pid: number | undefined = proc.pid;
+    const isWin = isWindows();
+    if (isWin && pid) {
+      const env = Cc["@mozilla.org/process/environment;1"]?.getService(
+        Ci.nsIEnvironment,
+      );
+      const sysRoot = env?.get("SystemRoot") || "C:\\Windows";
+      const taskkillPath = `${sysRoot}\\System32\\taskkill.exe`;
+      const tkFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+      tkFile.initWithPath(taskkillPath);
+      if (!tkFile.exists()) {
+        proc.kill();
+        return;
+      }
+      const tkProc = Cc["@mozilla.org/process/util;1"].createInstance(
+        Ci.nsIProcess,
+      );
+      tkProc.init(tkFile);
+      await new Promise<void>((resolve) => {
+        const obs = {
+          observe: () => resolve(),
+          QueryInterface: (iid: any) => {
+            if (iid.equals(Ci.nsIObserver) || iid.equals(Ci.nsISupports))
+              return obs;
+            throw (Components as any).results.NS_NOINTERFACE;
+          },
+        };
+        try {
+          tkProc.runwAsync(["/T", "/F", "/PID", String(pid)], 4, obs);
+        } catch {
+          resolve();
+        }
+        setTimeout(resolve, 10_000);
+      });
+      return;
+    }
+    proc.kill();
+  } catch {
+    try { proc.kill(); } catch { /* already dead */ }
+  }
+}
+
 /** Shared promise runner for an already-init'd nsIProcess. */
 function runProcessWithObserver(
   proc: any,
@@ -290,8 +341,13 @@ function runProcessWithObserver(
       {
         notify: () => {
           if (proc.isRunning) {
-            proc.kill();
-            finish({ exitCode: -1, timedOut: true });
+            // M-19: nsIProcess.kill() only terminates the direct child (.bat
+            // host on Windows, /bin/sh on Unix). Use tree-kill so the real
+            // JVM doesn't survive as an orphan.
+            void (async () => {
+              await killProcessTree(proc);
+              finish({ exitCode: -1, timedOut: true });
+            })();
           }
         },
       },

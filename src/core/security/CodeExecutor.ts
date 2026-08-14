@@ -52,6 +52,11 @@ const LANGUAGE_CONFIG: Record<string, LanguageConfig> = {
   rscript: { commands: ["Rscript"], args: [], ext: "R" },
 };
 
+// H-9: hard ceiling for any execution timeout, regardless of source (LLM
+// tool args, prefs, or programmatic callers). Without it the guard-timer kill
+// dialog can be deferred indefinitely while a hidden process keeps running.
+const HARD_TIMEOUT_CAP_MS = 600_000;
+
 // ── CodeExecutor ─────────────────────────────────────────
 
 export class CodeExecutor {
@@ -109,7 +114,7 @@ export class CodeExecutor {
       const resolved = this.resolveExecutableWithFallback(config.commands);
       if (!resolved) {
         // WSL fallback on Windows for non-Windows-native languages
-        const Svc = (globalThis as any).Services as any;
+        const Svc = (globalThis as any).Services;
         const isWin = (Svc.appinfo?.OS?.toUpperCase?.() || "").startsWith("WIN");
         if (isWin && language !== "powershell") {
           const wslExe = this.resolveExecutable("wsl.exe");
@@ -191,7 +196,12 @@ export class CodeExecutor {
    * fall back to Cu.Sandbox with null principal (no file/network/XPCOM access).
    */
   private async executeJavaScript(code: string, inputArgs?: Record<string, any>, timeout?: number): Promise<ExecutionResult> {
-    const timeoutMs = timeout ?? (getPref("security.codeExec.timeout") as number) ?? 300000;
+    // H-9 layer 2: clamp here too — custom skills and programmatic callers
+    // bypass the execute-code schema validation.
+    const timeoutMs = Math.min(
+      timeout ?? (getPref("security.codeExec.timeout") as number) ?? 300000,
+      HARD_TIMEOUT_CAP_MS,
+    );
 
     // Try Node.js first — external process can be killed on timeout / infinite loop
     const nodeResult = await this.executeJavaScriptViaNode(code, inputArgs, timeoutMs);
@@ -212,46 +222,32 @@ export class CodeExecutor {
     if (!nodeExe) return null;
 
     // Build a self-contained Node.js script that:
-    //   1. Defines __args__
-    //   2. Evaluates user code inside a vm sandbox (no fs/net/child_process)
+    //   1. Evaluates user code inside an EMPTY vm realm (its own intrinsics)
+    //   2. Passes args as a JSON literal — no host-realm object ever crosses
     //   3. Prints the result to stdout (JSON-encoded)
+    // C-2 security model: the previous version injected host-realm objects
+    // (JSON/Math/console:{…}) into the context AND referenced `sandbox`
+    // inside the vm (always ReferenceError → the whole Node path was dead).
+    // Any host object gives the sandbox `obj.constructor.constructor` = the
+    // HOST Function → `Function('return process')()` → full escape. A fresh
+    // realm's own builtins (JSON/Math/Date/Promise/…) are per-realm and safe.
+    // Inert `console` is defined INSIDE the sandbox so plain user code doesn't
+    // crash on console.log (its functions belong to the sandbox realm).
     const argsJson = JSON.stringify(inputArgs || {});
     const nodeScript = `
 "use strict";
 const vm = require('vm');
-const __args__ = JSON.parse(${JSON.stringify(argsJson)});
-const __code__ = ${JSON.stringify(code)};
 const __timeout__ = ${timeoutMs};
 
-// Sandbox with only safe computation globals — no require, process, fs, net
-const sandbox = vm.createContext({
-  __args__,
-  JSON, Math, Date, String, Number, Boolean, Array, Object,
-  Map, Set, WeakMap, WeakSet, Promise, RegExp, Error, TypeError,
-  RangeError, ReferenceError, SyntaxError, URIError, EvalError,
-  parseInt, parseFloat, isNaN, isFinite,
-  encodeURI, decodeURI, encodeURIComponent, decodeURIComponent,
-  ArrayBuffer, DataView,
-  Uint8Array, Uint16Array, Uint32Array,
-  Int8Array, Int16Array, Int32Array,
-  Float32Array, Float64Array,
-  TextEncoder, TextDecoder,
-  setTimeout, clearTimeout, setInterval, clearInterval,
-  structuredClone,
-  console: { log() {}, error() {}, warn() {}, info() {}, debug() {} },
-});
-
 const wrappedCode =
-  '(function(__args__) { ' +
-  'const __deadline__ = Date.now() + __timeout__; ' +
-  'const __checkTimeout__ = function() { if (Date.now() > __deadline__) throw new Error("Execution timeout (" + __timeout__ + "ms)"); }; ' +
-  'void __checkTimeout__; ' +
-  __code__ +
-  '})(sandbox.__args__)';
+  '(function(__args__) {\\n' +
+  'var console = { log: function(){}, error: function(){}, warn: function(){}, info: function(){}, debug: function(){} };\\n' +
+  ${JSON.stringify(code)} + '\\n' +
+  '})(' + ${JSON.stringify(argsJson)} + ')';
 
 let __result__;
 try {
-  __result__ = vm.runInContext(wrappedCode, sandbox, {
+  __result__ = vm.runInContext(wrappedCode, vm.createContext(), {
     timeout: __timeout__,
     displayErrors: true,
   });
@@ -299,7 +295,7 @@ Promise.resolve(__result__).then(function(v) {
   ): Promise<ExecutionResult> {
     try {
       const Cu = Components.utils as any;
-      const Services = (globalThis as any).Services as any;
+      const Services = (globalThis as any).Services;
 
       // Use null principal — no file system, network, or XPCOM access
       const nullPrincipal = Services.scriptSecurityManager
@@ -413,7 +409,7 @@ Promise.resolve(__result__).then(function(v) {
   private resolveExecutable(command: string): any {
     const Cc = (Components.classes as any);
     const Ci = (Components.interfaces as any);
-    const Services = (globalThis as any).Services as any;
+    const Services = (globalThis as any).Services;
 
     const createFile = (path: string) => {
       try {
@@ -482,7 +478,7 @@ Promise.resolve(__result__).then(function(v) {
       try {
         const Cc = (Components.classes as any);
         const Ci = (Components.interfaces as any);
-        const Services = (globalThis as any).Services as any;
+        const Services = (globalThis as any).Services;
 
         const isWindows = (Services.appinfo?.OS?.toUpperCase?.() || (navigator as any)?.platform || "").startsWith("WIN");
 
@@ -642,8 +638,12 @@ Promise.resolve(__result__).then(function(v) {
                     return;
                   }
                   // User chose kill (or dialog was dismissed)
-                  try { proc.kill(); } catch { /* already exited */ }
-                  finish(true);
+                  CodeExecutor.killProcessTree(proc).then(() => {
+                    finish(true);
+                  }).catch(() => {
+                    /* already exited */
+                    finish(true);
+                  });
                 } catch (e) {
                   cleanup();
                   resolve({
@@ -677,6 +677,59 @@ Promise.resolve(__result__).then(function(v) {
         });
       }
     });
+  }
+
+  // M-19: nsIProcess.kill() only terminates the direct child. On Windows this
+  // is a .bat host (cmd.exe); on Unix it's /bin/sh. The real interpreter/JVM
+  // becomes an orphan and keeps running (plus the JVM semaphore is already
+  // released, so the orphan can respawn). Use taskkill /T /F on Windows to
+  // take down the whole tree; on other platforms fall back to plain kill()
+  // (signal-based tree kill is not available via nsIProcess).
+  private static async killProcessTree(proc: any): Promise<void> {
+    const Cc = (Components as any).classes;
+    const Ci = (Components as any).interfaces;
+    try {
+      if (!proc?.isRunning) return;
+      const pid: number | undefined = proc.pid;
+      const isWindows = (globalThis as any).Zotero?.isWin;
+      if (isWindows && pid) {
+        const env = Cc["@mozilla.org/process/environment;1"]?.getService(
+          Ci.nsIEnvironment,
+        );
+        const sysRoot = env?.get("SystemRoot") || "C:\\Windows";
+        const taskkillPath = `${sysRoot}\\System32\\taskkill.exe`;
+        const tkFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+        tkFile.initWithPath(taskkillPath);
+        if (!tkFile.exists()) {
+          proc.kill();
+          return;
+        }
+        const tkProc = Cc["@mozilla.org/process/util;1"].createInstance(
+          Ci.nsIProcess,
+        );
+        tkProc.init(tkFile);
+        await new Promise<void>((resolve) => {
+          const obs = {
+            observe: () => resolve(),
+            QueryInterface: (iid: any) => {
+              if (iid.equals(Ci.nsIObserver) || iid.equals(Ci.nsISupports))
+                return obs;
+              throw Components.results.NS_NOINTERFACE;
+            },
+          };
+          try {
+            tkProc.runwAsync(["/T", "/F", "/PID", String(pid)], 4, obs);
+          } catch {
+            resolve();
+          }
+          setTimeout(resolve, 10_000);
+        });
+        return;
+      }
+      proc.kill();
+    } catch {
+      try { proc.kill(); } catch { /* already dead */ }
+    }
   }
 
   /**
@@ -793,7 +846,7 @@ Promise.resolve(__result__).then(function(v) {
    */
   private showTimeoutDialog(elapsed: number, alreadyExtended: boolean): "wait" | "kill" {
     const Ci = Components.interfaces as any;
-    const Services = (globalThis as any).Services as any;
+    const Services = (globalThis as any).Services;
 
     const seconds = Math.round(elapsed / 1000);
     const msg = alreadyExtended
