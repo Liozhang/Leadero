@@ -435,6 +435,11 @@ export class PipelinePhaseRunner {
               phaseResult.output = loopResult.output;
               phaseResult.truncated = true;
               state.phaseOutputs[phase.id] = loopResult.output;
+              // M-1: keep currentOutput in sync so the unconditional assignment
+              // after the loop doesn't clobber the fresh truncated partial with
+              // the previous iteration's stale output (breaking the "preserve
+              // partial for resume" intent).
+              currentOutput = loopResult.output;
               break;
             }
 
@@ -843,7 +848,9 @@ export class PipelinePhaseRunner {
     const result = await agent.execute({
       message: messageOverride,
       mode: "agent",
-      soulId: state.sessionId,
+      // L-14: soulId intentionally omitted — state.sessionId is NOT a soul id;
+        // passing it forced a fallback to the default soul, overriding the
+        // user's active soul. undefined lets the engine use getActiveSoul().
       customInstructions: systemPrompt,
       disableForceSynthesis: phase.disableForceSynthesis ?? false,
       disableVerification: phase.disableVerification ?? true,
@@ -855,7 +862,6 @@ export class PipelinePhaseRunner {
       disableClaimVerification: phase.disableClaimVerification,
       disableMetadataVerification: phase.disableMetadataVerification,
       idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
-      preserveCancel: false, // H5: idle-timeout abort must not cascade to loop iterations
       allowedTools: phase.allowedTools,
       onToolApproval: (
         _skillId: string,

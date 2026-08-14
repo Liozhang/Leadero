@@ -198,9 +198,11 @@ describe("verifyCitations", async () => {
     expect(result.content).not.toContain("[[itemId:2]]");
   });
 
-  it("P1: skipped entirely when _readNoteIds is empty (cannot prove unread)", async () => {
-    // When the agent has read nothing, we cannot distinguish unread from
-    // pre-read; the layer is skipped so valid citations survive.
+  it("P1: zero read records means every citation is unread (M-6)", async () => {
+    // The old behavior skipped the whole P1 layer when the agent read
+    // NOTHING — the all-fabricated scenario was exactly the one that went
+    // unchecked. Now: no reads → every cited item is treated as unread and
+    // stripped.
     const content = "See [[itemId:1]] in context.";
     const state = makeState({
       evidence: [
@@ -209,8 +211,8 @@ describe("verifyCitations", async () => {
       readNoteIds: [],
     });
     const result = await verifyCitations(content, state);
-    expect(result.unverifiedCount).toBe(0);
-    expect(result.content).toContain("[[itemId:1]]");
+    expect(result.unverifiedCount).toBe(1);
+    expect(result.content).not.toContain("[[itemId:1]]");
   });
 
   it("R10: removes citations whose surrounding context has Jaccard similarity < 0.1 vs excerpt", async () => {

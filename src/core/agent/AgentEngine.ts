@@ -251,14 +251,10 @@ class AgentEngine {
       this.executionLockReleaser = resolve;
     });
 
-    // Only preserve cancel state if explicitly requested (e.g. research orchestrator
-    // cancelling between phases). A fresh execute() call from the user should never
-    // inherit a stale abort from a previous cancelled execution — that causes the
-    // new execution to immediately exit with empty content.
-    const preserveCancel = input.preserveCancel === true;
-    const wasAborted =
-      preserveCancel && this.cancelToken?.aborted ? true : false;
-    this.cancelToken = { aborted: wasAborted };
+    // L-8: a fresh execute() call never inherits a stale abort from a previous
+    // cancelled execution — the old `preserveCancel` option had no `true`
+    // caller (dead API) and was removed.
+    this.cancelToken = { aborted: false };
     // Wrap incoming callbacks to create Promises stored in centralized Maps.
     // This allows any bridge (sidebar or chat window) to resolve the pending
     // approval/continuation via AgentEngine.resolveApproval / resolveContinuation.

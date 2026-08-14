@@ -63,7 +63,7 @@ export async function runToolCallsConcurrently(
   engine: IAgentEngine,
   toolCalls: Array<{ id: string; name: string; arguments: string }>,
   concurrency: number,
-  execute: (tc: { id: string; name: string; arguments: string }) => Promise<{
+  execute: (tc: { id: string; name: string; arguments: string }, signal?: AbortSignal) => Promise<{
     success: boolean;
     data?: any;
     error?: string;
@@ -194,7 +194,10 @@ export async function runToolCallsConcurrently(
           return blockedResult;
         }
 
-        if (engine.isCancelled() && !approvedIds.has(tc.id)) {
+        // M-3: cancellation takes precedence over pre-approval. The old
+        // `!approvedIds.has(tc.id)` exemption let WRITE tools execute after
+        // the user pressed cancel, contradicting the cancel semantics.
+        if (engine.isCancelled()) {
           const cancelledResult = {
             id: tc.id,
             name: tc.name,
@@ -241,16 +244,22 @@ export async function runToolCallsConcurrently(
           } else {
             const TOOL_TIMEOUT_MS = 300_000; // 5 min — same as ApprovalCard auto-timeout
             let timeoutId: ReturnType<typeof setTimeout>;
+            // M-2: abort on race timeout so cancellable executions (process
+            // tools like execute-code) actually STOP instead of running on
+            // invisibly after their result was already discarded.
+            const controller = new AbortController();
             result = await Promise.race([
-              execute(tc),
+              execute(tc, controller.signal),
               new Promise<never>((_, reject) => {
                 timeoutId = setTimeout(
-                  () =>
+                  () => {
+                    controller.abort();
                     reject(
                       new Error(
                         `Tool "${tc.name}" timed out after ${TOOL_TIMEOUT_MS / 1000}s`,
                       ),
-                    ),
+                    );
+                  },
                   TOOL_TIMEOUT_MS,
                 );
               }),

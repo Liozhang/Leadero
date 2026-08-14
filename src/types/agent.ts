@@ -62,7 +62,6 @@ export interface AgentInput {
   /** Manually trigger context compression regardless of threshold */
   forceCompress?: boolean;
   /** Preserve abort state across consecutive execute() calls (research multi-phase) */
-  preserveCancel?: boolean;
   /** Feature tag forwarded to AIRequest for token usage tracking */
   feature?: string;
   /** Optional callback for in-chat tool approval UI (replaces native dialog).

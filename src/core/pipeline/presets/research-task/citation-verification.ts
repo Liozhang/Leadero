@@ -136,7 +136,11 @@ export async function verifyCitations(content: string, state: RunState): Promise
   const readNoteIds = new Set(state.mutable._readNoteIds || []);
   const readItemIds = new Set(state.mutable._readItemIds || []);
 
-  if (readNoteIds.size > 0 || readItemIds.size > 0) {
+  // M-6: the old `size > 0 || size > 0` guard skipped the whole P1 layer when
+  // the agent read NOTHING — the all-fabricated scenario was precisely the
+  // one that went unchecked. With both sets empty every non-flagged citation
+  // is unread and gets stripped, which is the intended semantics.
+  {
     checkedContent = checkedContent.replace(
       /\[\[itemId:(\d+)\]\]/g,
       (fullMatch, idStr) => {

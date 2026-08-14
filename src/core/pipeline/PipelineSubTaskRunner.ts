@@ -108,7 +108,9 @@ export class PipelineSubTaskRunner {
       const result = await agent.execute({
         message: userMessage,
         mode: "agent",
-        soulId: state.sessionId,
+        // L-14: soulId intentionally omitted — state.sessionId is NOT a soul id;
+        // passing it forced a fallback to the default soul, overriding the
+        // user's active soul. undefined lets the engine use getActiveSoul().
         customInstructions: systemPrompt,
         disableForceSynthesis: phase.disableForceSynthesis ?? false,
         disableVerification: phase.disableVerification ?? true,
@@ -116,7 +118,6 @@ export class PipelineSubTaskRunner {
         disableClaimVerification: phase.disableClaimVerification,
         disableMetadataVerification: phase.disableMetadataVerification,
         idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
-        preserveCancel: false, // H5: idle-timeout abort must not cascade to later sub-tasks/iterations
         allowedTools: phase.allowedTools,
         onToolApproval: (
           _skillId: string,
@@ -282,7 +283,9 @@ export class PipelineSubTaskRunner {
           const loopResult = await agent.execute({
             message: loopMsg,
             mode: "agent",
-            soulId: state.sessionId,
+            // L-14: soulId intentionally omitted — state.sessionId is NOT a soul id;
+        // passing it forced a fallback to the default soul, overriding the
+        // user's active soul. undefined lets the engine use getActiveSoul().
             customInstructions: loopSystemPrompt,
             disableForceSynthesis: phase.disableForceSynthesis ?? false,
             disableVerification: phase.disableVerification ?? true,
@@ -290,8 +293,7 @@ export class PipelineSubTaskRunner {
             disableClaimVerification: phase.disableClaimVerification,
             disableMetadataVerification: phase.disableMetadataVerification,
             idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
-            preserveCancel: false, // H5: idle-timeout abort must not cascade to later sub-tasks/iterations
-            allowedTools: phase.allowedTools,
+                allowedTools: phase.allowedTools,
             onToolApproval: (
               _skillId: string,
               _argsSummary: string,
@@ -498,7 +500,9 @@ export class PipelineSubTaskRunner {
           const result = await engine.execute({
             message: userMessage,
             mode: "agent",
-            soulId: state.sessionId,
+            // L-14: soulId intentionally omitted — state.sessionId is NOT a soul id;
+        // passing it forced a fallback to the default soul, overriding the
+        // user's active soul. undefined lets the engine use getActiveSoul().
             customInstructions: systemPrompt,
             disableForceSynthesis: phase.disableForceSynthesis ?? false,
             disableVerification: phase.disableVerification ?? true,
@@ -506,8 +510,7 @@ export class PipelineSubTaskRunner {
             disableClaimVerification: phase.disableClaimVerification,
             disableMetadataVerification: phase.disableMetadataVerification,
             idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
-            preserveCancel: false, // H5: idle-timeout abort must not cascade to later sub-tasks/iterations
-            allowedTools: phase.allowedTools,
+                allowedTools: phase.allowedTools,
             onToolApproval: (
               _skillId: string,
               _argsSummary: string,
@@ -584,6 +587,10 @@ export class PipelineSubTaskRunner {
     // Sequential merge — no concurrency here, index order preserved.
     for (let i = 0; i < bags.length; i++) {
       mergeBag(state, bags[i], i);
+      // L-13: checkpoint per merged sub-task (the serial path saves after every
+      // sub-task) — a crash mid-merge previously lost the whole parallel
+      // phase's progress back to the pre-phase checkpoint.
+      await savePhaseState(state.sessionId, state, phaseIndex, i + 1);
     }
 
     // Flush the shared evidence store once after all parallel archives have

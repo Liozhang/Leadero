@@ -157,10 +157,22 @@ class AgentRouter {
   private agents: Map<string, AgentConfig> = new Map();
   private defaultAgent: AgentConfig | null = null;
   private initialized = false;
+  // L-4: in-flight guard — two concurrent initialize() calls both saw
+  // initialized=false and double-ran seedDefaults/reload (duplicate writes).
+  private initPromise: Promise<void> | null = null;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
+    if (this.initPromise) return this.initPromise;
+    this.initPromise = this.doInitialize();
+    try {
+      await this.initPromise;
+    } finally {
+      this.initPromise = null;
+    }
+  }
 
+  private async doInitialize(): Promise<void> {
     await AgentStore.initialize();
 
     // Seed default agents if none exist (fresh install or schema upgrade cleared tables)
@@ -178,6 +190,9 @@ class AgentRouter {
   async reload(): Promise<void> {
     const agents = await AgentStore.listAgents();
     this.agents.clear();
+    // L-3: clear the stale default — reload() must not keep a reference to an
+    // agent that may no longer be in the list; it is re-derived below.
+    this.defaultAgent = null;
     for (const agent of agents) {
       this.agents.set(agent.id, agent);
       if (agent.default) {
@@ -223,13 +238,46 @@ class AgentRouter {
       const canonical = PRESET_TOOLS_MAP[id];
       if (!canonical || canonical.length === 0) continue;
       const current = agent.tools ?? [];
-      // Additive: only patch if any canonical tool is absent from current
       const currentSet = new Set(current);
       const missing = canonical.filter((t) => !currentSet.has(t));
-      if (missing.length === 0) continue;
+      // Snapshot of the canonical list applied on the last migration run
+      // (stored alongside the agent record).
+      const prevCanonical: string[] | undefined = (agent as any).canonicalTools;
+      if (missing.length === 0) {
+        // Nothing to add — refresh the snapshot so FUTURE user removals are
+        // detected against the newest canonical.
+        if (
+          !prevCanonical ||
+          prevCanonical.length !== canonical.length ||
+          prevCanonical.some((t, i) => t !== canonical[i])
+        ) {
+          await this.updateAgent(id, {
+            tools: current,
+            canonicalTools: canonical,
+          } as any);
+        }
+        continue;
+      }
+      // L-38: respect user customizations. The old additive-only union silently
+      // re-added canonical tools the user had deliberately REMOVED on every
+      // startup. If the stored tools differ from the last canonical snapshot,
+      // the user edited the whitelist — skip the migration.
+      if (
+        prevCanonical &&
+        (prevCanonical.length !== current.length ||
+          prevCanonical.some((t, i) => t !== current[i]))
+      ) {
+        Zotero.debug(
+          `[Leadero] preset agent "${id}": tools customized by user — skipping canonical backfill`,
+        );
+        continue;
+      }
       // Union: keep user-added tools, add any missing canonical tools
       const merged = [...new Set([...current, ...canonical])];
-      await this.updateAgent(id, { tools: merged });
+      await this.updateAgent(id, {
+        tools: merged,
+        canonicalTools: canonical,
+      } as any);
       Zotero.debug(
         `[Leadero] tools patched onto preset agent "${id}": added ${missing.length} (${missing.join(", ")})`,
       );

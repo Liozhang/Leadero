@@ -522,7 +522,7 @@ export class AgentExecutionLoop {
               arguments: tc.function.arguments,
             })),
             concurrency,
-            (tc) =>
+            (tc, signal) =>
               MCPManager.instance?.isMCPTool(tc.name)
                 ? MCPManager.instance.executeToolCall(tc)
                 : toolManager.executeToolCall(
@@ -532,6 +532,7 @@ export class AgentExecutionLoop {
                       function: { name: tc.name, arguments: tc.arguments },
                     },
                     input.context?.sessionId,
+                    signal,
                   ),
             // Per-tool completion callback: fire intermediate iteration event
             (_completedIndex, completedResult) => {
@@ -607,7 +608,11 @@ export class AgentExecutionLoop {
               );
               if (
                 r.arguments?.itemId &&
-                typeof r.arguments.itemId === "number"
+                typeof r.arguments.itemId === "number" &&
+                // M-33: only actual READING tools count — metadata/writer tools
+                // carrying an itemId used to "launder" the item into the read
+                // set, diluting unread_source detection.
+                (await import("../verification/ClaimSourceVerifier")).isReadingTool(r.name)
               ) {
                 this.engine.claimVerifier.registerReadItemId(r.arguments.itemId);
               }
@@ -797,6 +802,16 @@ export class AgentExecutionLoop {
                   });
                   this.engine._contextWarningSent = false;
                   this.engine._contextLimitNoticeSent = false;
+                  // M-5: reset the token-estimation calibration baseline.
+                  // The old code kept the PRE-compact _lastPromptTokens while
+                  // messages shrank — with `newChars = totalChars -
+                  // _lastTotalChars` clamped to >= 0, estimatedTokens stayed
+                  // pinned at the pre-compact high until the next usage-
+                  // bearing response re-calibrated, spuriously re-triggering
+                  // warnings/force-synthesis. Recompute from the compressed
+                  // size (pure-estimate mode until the next real usage).
+                  this.engine._lastPromptTokens = 0;
+                  this.engine._lastTotalChars = 0;
                   onProgress?.();
                   continue;
                 }
@@ -841,7 +856,11 @@ export class AgentExecutionLoop {
               try {
                 finalResponse = await RequestQueue.enqueue(() =>
                   provider.execute({
-                    messages,
+                    // M-4/L-15: pass a shallow copy (the main call at L250 uses
+                    // [...messages]; providers that mutate their input would
+                    // otherwise corrupt the session history) and include
+                    // sessionId/soulId like the main call.
+                    messages: [...messages],
                     tools: undefined, // no tools — force synthesis
                     temperature:
                       input.agentTemperature ?? getPref("ai.temperature"),
@@ -855,6 +874,8 @@ export class AgentExecutionLoop {
                     systemBlocks,
                     onStream: wrappedOnStream ?? input.onStream,
                     feature: input.feature || "agent",
+                    sessionId: input.context?.sessionId,
+                    soulId,
                     itemId: input.context?.itemId,
                     collectionId: input.context?.collectionId,
                   }),
@@ -909,6 +930,18 @@ export class AgentExecutionLoop {
                   (finalResponse.usage as any).cacheWriteTokens ?? 0;
                 totalUsage.reasoningTokens +=
                   (finalResponse.usage as any).reasoningTokens ?? 0;
+                // M-4: the force-synthesis call is usually the LONGEST output
+                // of the turn — its tokens previously vanished from per-session
+                // cost tracking (the only recordUsage call lives on the main
+                // loop path).
+                const fsSessionId = input.context?.sessionId;
+                if (fsSessionId) {
+                  costTracker.recordUsage(
+                    fsSessionId,
+                    finalResponse.usage,
+                    modelId || "",
+                  );
+                }
               }
 
               this.engine.updateState({ status: "idle" });
@@ -1039,10 +1072,14 @@ export class AgentExecutionLoop {
         // background work queued messages that should continue the conversation.
         // If so, inject them and loop back to the top for another LLM call.
         const followUpMessages = this.engine.drainFollowUpQueue();
-        if (followUpMessages.length > 0) {
+        if (followUpMessages.length > 0 && !emptyExhausted) {
           messages.push(...followUpMessages);
           continue;
         }
+        // L-7: when retries were exhausted the result above carries `error`
+        // for M-Agent-3 truncation-pause routing — it must NOT be discarded by
+        // the follow-up continue (the error used to be silently dropped and
+        // the empty content flowed through as a valid phase output).
 
         return result;
       }

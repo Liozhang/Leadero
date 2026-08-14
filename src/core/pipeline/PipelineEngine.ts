@@ -436,6 +436,8 @@ class PipelineEngine {
 
     let queueId = "";
     let pipelineType = "";
+    // L-6: hoisted so the catch block can flush + checkpoint on error.
+    let state: RunState | null = null;
 
     try {
       const session = await getSession(sessionId);
@@ -512,7 +514,7 @@ class PipelineEngine {
       // ── Build RunState from checkpoint ──
       // Use the heartbeat-wrapped report so long-running resumed phases keep
       // the session alive against TTL eviction.
-      const state = buildRunStateFromCheckpoint(
+      state = buildRunStateFromCheckpoint(
         preset,
         config,
         sessionId,
@@ -573,6 +575,27 @@ class PipelineEngine {
     } catch (error) {
       const errorMsg = toErrorMessage(error);
       const isCancelled = errorMsg === "cancelled";
+
+      // L-6: mirror startPipeline's error handling FOR REAL — the old comment
+      // claimed to, but the flush + phase checkpoint block was missing, so a
+      // resumed pipeline that failed mid-phase lost all progress since the
+      // last checkpoint.
+      if (state) {
+        try {
+          await state.evidenceStore.flush();
+          const currentIdx =
+            state.mutable._currentPhaseIndex ??
+            Object.keys(state.phaseOutputs).length;
+          await savePhaseState(
+            sessionId,
+            state,
+            currentIdx,
+            state.subIndexTracker.value,
+          );
+        } catch {
+          // Best effort — don't let flush failure mask original error
+        }
+      }
 
       // E5: mirror startPipeline's error handling —
       // 1. I8: wrap saveSession in try/catch (don't let persistence failure mask original error)

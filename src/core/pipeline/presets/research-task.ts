@@ -782,6 +782,14 @@ export const researchTaskPreset: PipelinePreset = {
       // pre-search would block afterInit forever, preventing pipeline from reaching
       // savePhaseState/report. Timeout throws → caught by outer try/catch (non-blocking).
       const PRE_SEARCH_TIMEOUT_MS = 60_000;
+      // L-10: clear the timer on success (it used to hold the closure for the
+      // full 60s even after a fast result). The losing search continues in the
+      // background by design — SearchPipeline has no AbortSignal support, and
+      // plumbing one through for a best-effort pre-search is not worth it.
+      let preSearchTimer: ReturnType<typeof setTimeout> | null = setTimeout(
+        () => {},
+        0,
+      );
       const result = await Promise.race([
         runSearchPipeline({
           query: config.question,
@@ -794,13 +802,15 @@ export const researchTaskPreset: PipelinePreset = {
           // disabled web search). Seeds dimension discovery with review papers.
           includeReviewSearch: true,
         }),
-        new Promise<never>((_, reject) =>
-          setTimeout(
+        new Promise<never>((_, reject) => {
+          clearTimeout(preSearchTimer!);
+          preSearchTimer = setTimeout(
             () => reject(new Error(`Pre-search timeout (${PRE_SEARCH_TIMEOUT_MS}ms)`)),
             PRE_SEARCH_TIMEOUT_MS,
-          ),
-        ),
+          );
+        }),
       ]);
+      clearTimeout(preSearchTimer!);
 
       const papers = result?.papers || [];
       const metadata = result?.metadata;

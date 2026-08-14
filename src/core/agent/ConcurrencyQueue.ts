@@ -82,6 +82,11 @@ class ConcurrencyQueueImpl {
     const next = this.pending.shift();
     if (!next) return;
     this.start(next as QueueEntry<unknown>);
+    // L-5: keep draining — after the user RAISES the concurrency limit there
+    // are free slots and previously-queued tasks should start immediately,
+    // not wait for a running task to finish (drainNext used to be called only
+    // from completion callbacks).
+    this.drainNext();
   }
 }
 
