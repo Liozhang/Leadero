@@ -6,7 +6,6 @@ import { sendToBackend } from "../../utils/bridge";
 import {
   addToastAtom,
   activeSessionIdAtom,
-  activeSoulIdAtom,
   isExecutingAtom,
   progressStepsAtom,
   streamingContentAtom,
@@ -15,7 +14,8 @@ import {
 } from "../../atoms/chat";
 import { executionStateAtom } from "../../atoms/agent";
 import { getStore } from "../../store";
-import { sessionsAtom, sidebarChatSessionIdAtom, selectedAgentIdAtom } from "../../atoms/sidebar";
+import { sessionsAtom, sidebarChatSessionIdAtom } from "../../atoms/sidebar";
+import { useAgentSwitch } from "../../hooks/useAgentSwitch";
 import type { ChatSession } from "../../../types/chat";
 import type { LeaderoAPI } from "../../../bridge/types";
 
@@ -54,10 +54,14 @@ export function useSessionActions(args: UseSessionActionsArgs) {
 
   const setSessions = useSetAtom(sessionsAtom);
   const setActiveSessionId = useSetAtom(activeSessionIdAtom);
-  const setActiveSoulId = useSetAtom(activeSoulIdAtom);
-  const setSelectedAgentId = useSetAtom(selectedAgentIdAtom);
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
   const addToast = useSetAtom(addToastAtom);
+
+  // 共享 agent 切换实现（三入口单源，见 useAgentSwitch）
+  const { selectAgent } = useAgentSwitch({
+    onSwitching: setSwitchingSoul,
+    onSelected: () => setSoulDropdownOpen(false),
+  });
 
   // Refs capture the latest values of state used inside callbacks so the callbacks
   // can have empty dependency arrays (stable identity). This lets child components
@@ -229,28 +233,10 @@ export function useSessionActions(args: UseSessionActionsArgs) {
   }
 
   async function handleAgentSelect(soulId: string) {
-    const previousSoulId = activeSoulId;
-    // Set both atoms: activeSoulIdAtom drives UI highlight + prompt/history,
-    // selectedAgentIdAtom drives the agentId that sendMessage sends to the
-    // backend for routing (resolveAgentConfig → getAgent(agentId) → tools + soul).
-    // Without setSelectedAgentId, the agent's tool whitelist and permission
-    // matrix are silently dropped — the session runs with the full tool set.
-    setActiveSoulId(soulId);
-    setSelectedAgentId(soulId);
-    setSoulDropdownOpen(false);
-    setSwitchingSoul(true);
-    try {
-      await sendToBackend("switchSoul", { soulId });
-    } catch {
-      setActiveSoulId(previousSoulId ?? "default");
-      setSelectedAgentId(undefined);
-      addToast({
-        message: getString("sidebar-error-switch-soul"),
-        severity: "error",
-      });
-    } finally {
-      setSwitchingSoul(false);
-    }
+    // 共享实现见 useAgentSwitch：setActiveSoulIdAtom（UI 高亮 + prompt/history）
+    // + setSelectedAgentIdAtom（agentId 路由，漏掉则工具白名单/权限矩阵静默丢失）
+    // + switchSoul + 失败回滚。三处入口（AgentRail/Toolbar/SessionPane）单源。
+    await selectAgent(soulId, activeSoulId);
   }
 
   function handleJumpToSession() {

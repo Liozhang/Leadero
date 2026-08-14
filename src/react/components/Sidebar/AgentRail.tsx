@@ -13,14 +13,12 @@
  */
 
 import { useState } from "react";
-import { useAtomValue, useSetAtom } from "jotai";
-import { agentsAtom, selectedAgentIdAtom } from "../../atoms/sidebar";
+import { useAtomValue } from "jotai";
+import { agentsAtom } from "../../atoms/sidebar";
 import { activeSoulIdAtom } from "../../atoms/chat";
-import { sendToBackend } from "../../utils/bridge";
-import { getSoulName } from "../../utils/locale";
+import { useAgentSwitch } from "../../hooks/useAgentSwitch";
+import { getSoulName, getString } from "../../utils/locale";
 import { getSoulTags } from "../../utils/soulTags";
-import { addToastAtom } from "../../atoms/chat";
-import { getString } from "../../utils/locale";
 import { ICON } from "../../utils/iconSizes";
 import {
   BotIcon,
@@ -69,33 +67,10 @@ function soulIcon(soulId: string): IconCmp {
 export function AgentRail(): React.ReactElement | null {
   const agents = useAtomValue(agentsAtom);
   const activeSoulId = useAtomValue(activeSoulIdAtom);
-  const setActiveSoul = useSetAtom(activeSoulIdAtom);
-  const setSelectedAgentId = useSetAtom(selectedAgentIdAtom);
-  const addToast = useSetAtom(addToastAtom);
+  const { selectAgent } = useAgentSwitch();
   const [collapsed, setCollapsed] = useState(false);
 
   if (agents.length === 0) return null;
-
-  async function handleSelect(soulId: string) {
-    if (soulId === activeSoulId) return;
-    const prev = activeSoulId;
-    // Set both atoms: activeSoulIdAtom drives UI highlight,
-    // selectedAgentIdAtom drives the agentId that sendMessage sends to the
-    // backend for routing (resolveAgentConfig → getAgent(agentId) → tools + soul).
-    // For preset/system agents, agent.id === agent.soulId, so the same value works.
-    setActiveSoul(soulId);
-    setSelectedAgentId(soulId);
-    try {
-      sendToBackend("switchSoul", { soulId });
-    } catch {
-      setActiveSoul(prev ?? "default");
-      setSelectedAgentId(undefined);
-      addToast({
-        message: getString("sidebar-error-switch-soul"),
-        severity: "error",
-      });
-    }
-  }
 
   return (
     <nav
@@ -124,7 +99,7 @@ export function AgentRail(): React.ReactElement | null {
               variant="ghost"
               size="icon"
               className={`leadero-agent-rail-item${isActive ? " is-active" : ""}`}
-              onClick={() => handleSelect(agent.soulId || agent.id)}
+              onClick={() => selectAgent(agent.soulId || agent.id, activeSoulId)}
               aria-current={isActive ? "true" : undefined}
               tooltip={tags ? `${name} · ${tags}` : name}
               aria-label={name}
