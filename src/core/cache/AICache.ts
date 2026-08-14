@@ -469,7 +469,6 @@ export const CacheKeys = {
   related: (itemID: number, model: string) => `ai:related:${itemID}:${model}`,
   fulltext: (itemID: number) => `content:fulltext:${itemID}`,
   odlMarkdown: (itemID: number) => `content:odl:${itemID}`,
-  nativeMarkdown: (itemID: number) => `content:nativemd:${itemID}`,
   paperStructure: (itemID: number, mode: string) => `analysis:structure:${itemID}:${mode}`,
 };
 
@@ -498,101 +497,6 @@ export async function getOrComputeAIAnalysis(
   return await cache.getOrCompute(CacheKeys.analysis(itemID, model), compute, ttl);
 }
 
-export async function cacheEmbedding(
-  itemID: number,
-  model: string,
-  embedding: number[],
-  ttl?: number
-): Promise<void> {
-  const result: AIEmbeddingResult = {
-    embedding,
-    model,
-    dimension: embedding.length,
-  };
-  await cache.set(CacheKeys.embedding(itemID, model), result, ttl);
-}
-
-export async function getEmbedding(
-  itemID: number,
-  model: string
-): Promise<AIEmbeddingResult | null> {
-  return await cache.get<AIEmbeddingResult>(CacheKeys.embedding(itemID, model));
-}
-
-export async function storeEmbedding(
-  key: string | number,
-  embedding: number[],
-  model: string = 'text-embedding-3-small',
-  ttl?: number
-): Promise<void> {
-  const _id = typeof key === 'number' ? `embedding:${key}` : `embedding:${key}`;
-  const cacheKey = CacheKeys.embedding(
-    typeof key === 'number' ? key : parseInt(key) || 0,
-    model
-  );
-
-  const result: AIEmbeddingResult = {
-    embedding,
-    model,
-    dimension: embedding.length,
-  };
-
-  await cache.set(cacheKey, result, ttl);
-}
-
-export async function getEmbeddingByKey(
-  key: string | number,
-  model: string = 'text-embedding-3-small'
-): Promise<AIEmbeddingResult | null> {
-  const cacheKey = CacheKeys.embedding(
-    typeof key === 'number' ? key : parseInt(key) || 0,
-    model
-  );
-  return await cache.get<AIEmbeddingResult>(cacheKey);
-}
-
-/**
- * Find nearby embeddings by similarity
- * Searches all cached embeddings and returns those above threshold
- *
- * @param embedding - Query embedding vector
- * @param threshold - Minimum similarity threshold (0-1)
- * @param limit - Maximum results to return
- * @param model - Model name to filter by
- * @returns Array of keys with similarity scores
- */
-export async function findNearby(
-  embedding: number[],
-  threshold: number,
-  limit = 10,
-  model: string = 'text-embedding-3-small'
-): Promise<Array<{ key: string; similarity: number }>> {
-  const results: Array<{ key: string; similarity: number }> = [];
-
-  // Iterate through all cache entries
-  for (const [cacheKey, entry] of cache.cache) {
-    // Only check embedding entries for the specified model
-    if (!cacheKey.startsWith(`ai:embedding:`) || !cacheKey.endsWith(`:${model}`)) {
-      continue;
-    }
-
-    const result = entry.value as AIEmbeddingResult;
-    if (result.embedding && result.embedding.length === embedding.length) {
-      const similarity = cosineSimilarity(embedding, result.embedding);
-      if (similarity >= threshold) {
-        // Extract the key from cache key (remove prefix)
-        const key = cacheKey.replace(`ai:embedding:`, '').replace(`:${model}`, '');
-        results.push({ key, similarity });
-      }
-    }
-  }
-
-  // Sort by similarity descending and limit
-  return results
-    .sort((a, b) => b.similarity - a.similarity)
-    .slice(0, limit);
-}
-
 export async function cacheSearchResults(
   query: string,
   results: AISearchResult[],
@@ -605,18 +509,6 @@ export async function getSearchResults(query: string): Promise<AISearchResult[] 
   return await cache.get<AISearchResult[]>(CacheKeys.search(query));
 }
 
-export async function cacheFulltext(
-  itemID: number,
-  content: string,
-  ttl?: number
-): Promise<void> {
-  await cache.set(CacheKeys.fulltext(itemID), content, ttl);
-}
-
-export async function getFulltext(itemID: number): Promise<string | null> {
-  return await cache.get<string>(CacheKeys.fulltext(itemID));
-}
-
 export async function invalidateItem(itemID: number): Promise<void> {
   // Old-format keys (model-less) — delete exact matches for backward compat.
   cache.delete(`ai:analysis:${itemID}`);
@@ -625,7 +517,8 @@ export async function invalidateItem(itemID: number): Promise<void> {
   cache.delete(`ai:related:${itemID}`);
   cache.delete(CacheKeys.fulltext(itemID));
   cache.delete(CacheKeys.odlMarkdown(itemID));
-  cache.delete(CacheKeys.nativeMarkdown(itemID));
+  // Legacy key from the removed native converter — clean up old entries.
+  cache.delete(`content:nativemd:${itemID}`);
   cache.delete(CacheKeys.paperStructure(itemID, "heading"));
   cache.delete(CacheKeys.paperStructure(itemID, "ai"));
 

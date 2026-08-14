@@ -7,6 +7,7 @@ import chatHistoryStore from "../memory/ChatHistoryStore";
 import contextCompactor from "./ContextTruncator";
 import ContextBuilder from "./ContextBuilder";
 import { sanitizeExternalContent } from "../security/InputSanitizer";
+import { PdfParseError } from "../pdf/PdfParseError";
 
 /**
  * Initial message construction + context injection logic, extracted from
@@ -228,8 +229,13 @@ async function injectContextParts(
           `Current page (${pageCtx.pageNumber}): ${truncatedPageText}`,
         );
       }
-    } catch {
-      /* page extraction may fail */
+    } catch (e) {
+      if (e instanceof PdfParseError) {
+        // Parse failures are surfaced in-band so the model can tell the user
+        // why page context is missing (no silent degradation).
+        contextParts.push(`Current page unavailable: ${e.message}`);
+      }
+      /* other page extraction failures stay silent */
     }
 
     // Auto-inject section structure index from cached SectionTree

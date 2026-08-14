@@ -281,8 +281,14 @@ export async function getValidAccessToken(): Promise<string> {
         const token = await tryAuthJsonFallback();
         cachedAccessToken = { token, expiresAt: Date.now() + 3600 * 1000 };
         return token;
-      } catch {
-        throw prefError; // throw the original pref error
+      } catch (jsonError) {
+        // Both paths failed — surface both reasons so the user can diagnose
+        // which step broke (previously threw only prefError, masking the
+        // auth.json failure entirely).
+        throw new Error(
+          `Codex auth failed: token refresh (${prefError instanceof Error ? prefError.message : prefError}) ` +
+          `and auth.json fallback (${jsonError instanceof Error ? jsonError.message : jsonError})`,
+        );
       }
     } finally {
       pendingTokenRefresh = null;

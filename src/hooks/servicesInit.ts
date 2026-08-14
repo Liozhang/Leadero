@@ -1,4 +1,7 @@
-import { scanDuplicatePdfsInItem, executeDedupePlan } from "../core/zotero/attachmentDedupe";
+import {
+  scanDuplicatePdfsInItem,
+  executeDedupePlan,
+} from "../core/zotero/attachmentDedupe";
 import {
   institutionalManager,
   persistCookies,
@@ -22,6 +25,8 @@ import AgentSessionManager from "../core/agent/AgentSessionManager";
 import providerHealthChecker from "../core/search/ProviderHealthChecker";
 import mcpClient from "../core/mcp/MCPClient";
 import { MCPManager } from "../core/mcp/MCPManager";
+import { anchorProbeJudge } from "../core/probe/AnchorProbeJudge";
+import { registerBuiltinProfiles } from "../core/probe/profiles";
 import _FulltextSearch from "../core/search/FulltextSearch";
 import AutoAnalyzer from "../core/AutoAnalyzer";
 import AutoActions from "../core/AutoActions";
@@ -31,12 +36,18 @@ import _attachmentConverter from "../core/attachments/AttachmentConverter";
 import _citeManager from "../core/citation/CiteManager";
 import agentRouter from "../core/routing/AgentRouter";
 import cronScheduler from "../core/cron/CronScheduler";
-import { registerPrefs, registerNotifier } from "../modules/basic";
+import { registerNotifier } from "../modules/basic";
 import { registerItemTreeColumns } from "../modules/itemTree";
 import { registerItemDeleteObserver } from "../core/tracking/ItemDeleteObserver";
 import { ChangeTracker } from "../core/tracking/ChangeTracker";
 import * as TrackingStore from "../core/tracking/TrackingStore";
-import { openSplitView, cleanupTabResources, getSplitTabState, registerSplitViewMenu, registerOpenDataLoaderMenu } from "../core/pdf/splitview/splitViewFactory";
+import {
+  openSplitView,
+  cleanupTabResources,
+  getSplitTabState,
+  registerSplitViewMenu,
+  registerOpenDataLoaderMenu,
+} from "../core/pdf/splitview/splitViewFactory";
 import { translateAndSplitWithOpenDataLoader } from "../core/pdf/translation/opendataloaderSplitAdapter";
 import noteVersionStore from "../core/notes/NoteVersionStore";
 import * as SessionRepo from "../core/memory/chat/SessionRepo";
@@ -48,7 +59,6 @@ import { warn } from "../utils/logger";
 import {} from "../core/entityTracking";
 
 export async function servicesInit(): Promise<void> {
-
   // Run versioned pref migrations before any service reads prefs. prefs.js only
   // sets defaults for missing keys; this transforms existing pref values when
   // the config structure changes across releases (Requirement 7). Safe every
@@ -63,13 +73,27 @@ export async function servicesInit(): Promise<void> {
 
   // Register all services with AppStateManager for health tracking
   const allServices = [
-    "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
-    "AICache", "EmbeddingStore", "NoteTemplate",
-    "ToolManager", "PromptTemplateManager", "MethodologyManager", "HookManager", "AgentSessionManager",
-    "ProviderHealthChecker", "MCPClient", "PipelineEngine",
+    "MemoryManager",
+    "ChatHistoryStore",
+    "SoulManager",
+    "TaskManager",
+    "AICache",
+    "EmbeddingStore",
+    "NoteTemplate",
+    "ToolManager",
+    "PromptTemplateManager",
+    "MethodologyManager",
+    "HookManager",
+    "AgentSessionManager",
+    "ProviderHealthChecker",
+    "MCPClient",
+    "PipelineEngine",
     "AIEnhancements",
-    "AgentRouter", "CronScheduler", "RemoteExecutor",
+    "AgentRouter",
+    "CronScheduler",
+    "RemoteExecutor",
     "TrackingSchema",
+    "MCPServer",
   ];
   // Lazy-loaded modules exposed for integration tests.
   let odlClientMod: any, odlParserMod: any;
@@ -83,14 +107,28 @@ export async function servicesInit(): Promise<void> {
 
   // === Phase 1: Independent DB + store initialization (parallel) ===
   const phase1Names = [
-    "MemoryManager", "ChatHistoryStore", "SoulManager", "TaskManager",
-    "AICache", "EmbeddingStore", "NoteTemplate",
-    "BrainSchema", "AcademicBrainStore", "TokenUsageStore",
+    "MemoryManager",
+    "ChatHistoryStore",
+    "SoulManager",
+    "TaskManager",
+    "AICache",
+    "EmbeddingStore",
+    "NoteTemplate",
+    "BrainSchema",
+    "AcademicBrainStore",
+    "TokenUsageStore",
     "LensSchema",
-    "DomainSchema", "DomainEntityStore", "ReadingTimeStore",
-    "PendingRefStore", "JCRSchema", "JCRStore",
-    "ItemMetricsSchema", "CASSSchema", "CASSStore",
-    "WarningListSchema", "WarningListStore",
+    "DomainSchema",
+    "DomainEntityStore",
+    "ReadingTimeStore",
+    "PendingRefStore",
+    "JCRSchema",
+    "JCRStore",
+    "ItemMetricsSchema",
+    "CASSSchema",
+    "CASSStore",
+    "WarningListSchema",
+    "WarningListStore",
     "BeallsListSchema",
     "ProtocolSchema",
     "AuditSchema",
@@ -127,48 +165,62 @@ export async function servicesInit(): Promise<void> {
       if (domainCount > 0 || runCount > 0) {
         Zotero.debug(
           `[Leadero] Mining recovery: ${domainCount} domain(s) reset to 'active', ` +
-          `${runCount} mining run(s) marked 'interrupted'.`,
+            `${runCount} mining run(s) marked 'interrupted'.`,
         );
       }
     } catch (e) {
       Zotero.debug(`[Leadero] Mining recovery failed: ${e}`);
     }
   };
-  const [brainSchema, academicBrainStore, tokenUsageStore, lensSchema,
+  const [
+    brainSchema,
+    academicBrainStore,
+    tokenUsageStore,
+    lensSchema,
     domainSchema,
-    domainEntityStore, readingTimeStore, pendingRefStore, jcrSchema,
-    jcrStore, itemMetricsSchema, cassSchema, cassStore,
-    warningListSchema, warningListStore, beallsListSchema, protocolSchema,
-    openalexJournalCacheSchema, openalexJournalCacheStore,
+    domainEntityStore,
+    readingTimeStore,
+    pendingRefStore,
+    jcrSchema,
+    jcrStore,
+    itemMetricsSchema,
+    cassSchema,
+    cassStore,
+    warningListSchema,
+    warningListStore,
+    beallsListSchema,
+    protocolSchema,
+    openalexJournalCacheSchema,
+    openalexJournalCacheStore,
     trackingSchema,
     trackingEntityStore,
     trackingEventStore,
-    trackingThemeStore] =
-  await Promise.all([
-      import("../core/brain/schema"),
-      import("../core/brain/AcademicBrainStore"),
-      import("../core/ai/TokenUsageStore"),
-      import("../core/brain/domainLens/schema"),
-      import("../core/discovery/DomainSchema"),
-      import("../core/discovery/DomainEntityStore"),
-      import("../core/reading/ReadingTimeStore"),
-      import("../core/citation/PendingRefStore"),
-      import("../core/data/JCRSchema"),
-      import("../core/data/JCRStore"),
-      import("../core/data/ItemMetricsSchema"),
-      import("../core/data/CASSSchema"),
-      import("../core/data/CASSStore"),
-      import("../core/data/WarningListSchema"),
-      import("../core/data/WarningListStore"),
-      import("../core/data/BeallsListSchema"),
-      import("../core/protocol/ProtocolSchema"),
-      import("../core/data/OpenAlexJournalCacheSchema"),
-      import("../core/data/OpenAlexJournalCacheStore"),
-      import("../core/tracking/schema/TrackingSchema"),
-      import("../core/tracking/EntityStore"),
-      import("../core/tracking/EventStore"),
-      import("../core/tracking/ThemeStore"),
-    ]).then(modules => modules.map(m => m.default));
+    trackingThemeStore,
+  ] = await Promise.all([
+    import("../core/brain/schema"),
+    import("../core/brain/AcademicBrainStore"),
+    import("../core/ai/TokenUsageStore"),
+    import("../core/brain/domainLens/schema"),
+    import("../core/discovery/DomainSchema"),
+    import("../core/discovery/DomainEntityStore"),
+    import("../core/reading/ReadingTimeStore"),
+    import("../core/citation/PendingRefStore"),
+    import("../core/data/JCRSchema"),
+    import("../core/data/JCRStore"),
+    import("../core/data/ItemMetricsSchema"),
+    import("../core/data/CASSSchema"),
+    import("../core/data/CASSStore"),
+    import("../core/data/WarningListSchema"),
+    import("../core/data/WarningListStore"),
+    import("../core/data/BeallsListSchema"),
+    import("../core/protocol/ProtocolSchema"),
+    import("../core/data/OpenAlexJournalCacheSchema"),
+    import("../core/data/OpenAlexJournalCacheStore"),
+    import("../core/tracking/schema/TrackingSchema"),
+    import("../core/tracking/EntityStore"),
+    import("../core/tracking/EventStore"),
+    import("../core/tracking/ThemeStore"),
+  ]).then((modules) => modules.map((m) => m.default));
   const phase1Results = await Promise.allSettled([
     MemoryManager.initialize(),
     chatHistoryStore.initialize(),
@@ -177,14 +229,26 @@ export async function servicesInit(): Promise<void> {
     AICache.initialize(),
     EmbeddingStore.initialize(),
     (async () => {
-      const [{ default: PdfChunkStore }, { default: EmbeddingsManager }] = await Promise.all([
-        import('../core/search/PdfChunkStore'),
-        import('../core/ai/EmbeddingsManager'),
-      ]);
+      const [{ default: PdfChunkStore }, { default: EmbeddingsManager }] =
+        await Promise.all([
+          import("../core/search/PdfChunkStore"),
+          import("../core/ai/EmbeddingsManager"),
+        ]);
       // initialize() no longer takes a dimension — it's inferred from the
       // first embedding (storeChunks) or DB rows (loadIndexFromDB).
       await PdfChunkStore.initialize();
-      await PdfChunkStore.loadIndexFromDB(EmbeddingsManager.getModelInfo().name);
+      // Boot must not depend on embedding being configured. getModelInfo()
+      // throws a localized error when API mode has no model assigned; here we
+      // deliberately degrade (load nothing) with a debug note rather than
+      // rejecting this init task. The actionable error surfaces when the user
+      // actually runs search/build.
+      let bootModelName = '';
+      try {
+        bootModelName = EmbeddingsManager.getModelInfo().name;
+      } catch (e) {
+        Zotero.debug(`[Leadero] init: embedding model not configured, skipping PDF chunk index load: ${e}`);
+      }
+      await PdfChunkStore.loadIndexFromDB(bootModelName);
     })(),
     noteTemplate.initialize(),
     brainSchema.initialize(),
@@ -225,25 +289,33 @@ export async function servicesInit(): Promise<void> {
       const csvParser = await import("../core/data/utils/csvParser");
       const readFileMod = await import("../core/tool/builtin/atomic/read-file");
       const parseCsvMod = await import("../core/tool/builtin/atomic/parse-csv");
-      const parseJsonMod = await import("../core/tool/builtin/atomic/parse-json");
-      const validateDataMod = await import("../core/tool/builtin/atomic/validate-data");
+      const parseJsonMod =
+        await import("../core/tool/builtin/atomic/parse-json");
+      const validateDataMod =
+        await import("../core/tool/builtin/atomic/validate-data");
       const sendMessageMod = await import("../bridge/handlers/sendMessage");
       const leaderoApiMod = await import("../bridge/LeaderoAPI");
       const filePickerMod = await import("../utils/filePicker");
       const planStoreMod = await import("../core/data/utils/planStore");
       const sessionMod = await import("../core/agent/DatasourceManagerSession");
-      const litSearchBridgeMod = await import("../core/search/literatureSearchHelpers");
+      const litSearchBridgeMod =
+        await import("../core/search/literatureSearchHelpers");
       // Lazy imports for Plan 3 Task 13 integration tests. Loaded here (not at
       // module top) to keep servicesInit's static import surface unchanged and
       // because these modules are only needed by the test accessors below.
-      const [agentRouterMod, toolRegistryMod, subAgentConstMod, writeJcrMod, auditToolsMod] =
-        await Promise.all([
-          import("../core/routing/AgentRouter"),
-          import("../core/pipeline/ToolRegistry"),
-          import("../core/agent/subAgentConstants"),
-          import("../core/tool/builtin/atomic/datasource/write-jcr"),
-          import("../core/tool/builtin/atomic/datasource/audit"),
-        ]);
+      const [
+        agentRouterMod,
+        toolRegistryMod,
+        subAgentConstMod,
+        writeJcrMod,
+        auditToolsMod,
+      ] = await Promise.all([
+        import("../core/routing/AgentRouter"),
+        import("../core/pipeline/ToolRegistry"),
+        import("../core/agent/subAgentConstants"),
+        import("../core/tool/builtin/atomic/datasource/write-jcr"),
+        import("../core/tool/builtin/atomic/datasource/audit"),
+      ]);
       // Lazy imports for OpenDataLoader PDF integration tests.
       [odlClientMod, odlParserMod] = await Promise.all([
         import("../core/pdf/OpenDataLoaderPdfClient"),
@@ -308,7 +380,9 @@ export async function servicesInit(): Promise<void> {
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
       const svcName = phase1Names[i];
-      Zotero.debug(`[Leadero] Phase 1 service ${svcName} failed: ${result.reason}`);
+      Zotero.debug(
+        `[Leadero] Phase 1 service ${svcName} failed: ${result.reason}`,
+      );
       appStateManager.setServiceStatus(svcName, "failed");
     }
   }
@@ -334,19 +408,41 @@ export async function servicesInit(): Promise<void> {
       const JCR_EXPECTED_YEAR = 2024; // matches jcr-2024.json's embedded `year`
       const latestYear = await jcrStore.getLatestYear();
       if (latestYear !== JCR_EXPECTED_YEAR) {
-        const jcr = await loadDataFile<{ year: number; data: (string | number | null)[][] }>("jcr-2024.json");
+        const jcr = await loadDataFile<{
+          year: number;
+          data: (string | number | null)[][];
+        }>("jcr-2024.json");
         // tuple[] → object[] via IMPORT_COLUMNS mapping
-        const JCR_COLUMNS = ['jcr_year', 'journal_name', 'abbreviated_name', 'publisher',
-                             'issn', 'eissn', 'total_cites', 'total_articles', 'citable_items',
-                             'cited_half_life', 'citing_half_life', 'jif', 'five_year_jif',
-                             'jif_without_self', 'jci', 'jif_quartile', 'jif_rank'];
+        const JCR_COLUMNS = [
+          "jcr_year",
+          "journal_name",
+          "abbreviated_name",
+          "publisher",
+          "issn",
+          "eissn",
+          "total_cites",
+          "total_articles",
+          "citable_items",
+          "cited_half_life",
+          "citing_half_life",
+          "jif",
+          "five_year_jif",
+          "jif_without_self",
+          "jci",
+          "jif_quartile",
+          "jif_rank",
+        ];
         const objRows = jcr.data.map((tuple) => {
           const o: Record<string, unknown> = {};
-          JCR_COLUMNS.forEach((c, i) => { o[c] = tuple[i]; });
+          JCR_COLUMNS.forEach((c, i) => {
+            o[c] = tuple[i];
+          });
           return o;
         });
         const result = await jcrStore.importRows(objRows);
-        Zotero.debug(`[Leadero] JCR data imported: ${result.inserted} records (year ${jcr.year})`);
+        Zotero.debug(
+          `[Leadero] JCR data imported: ${result.inserted} records (year ${jcr.year})`,
+        );
       }
     } catch (e) {
       // JCR powers journal-impact scoring + recommendations; a failed import
@@ -362,18 +458,38 @@ export async function servicesInit(): Promise<void> {
       const CASS_EXPECTED_YEAR = 2025; // matches cass-2025.json's embedded `year`
       const latestYear = await cassStore.getLatestYear();
       if (latestYear !== CASS_EXPECTED_YEAR) {
-        const cass = await loadDataFile<{ year: number; data: (string | number | null)[][] }>("cass-2025.json");
+        const cass = await loadDataFile<{
+          year: number;
+          data: (string | number | null)[][];
+        }>("cass-2025.json");
         // tuple[] → object[] via IMPORT_COLUMNS mapping
-        const CASS_COLUMNS = ['cass_year', 'journal_name', 'issn', 'eissn', 'is_review', 'is_oa',
-                              'wos_category', 'major_category', 'major_category_en', 'major_quartile',
-                              'major_rank', 'major_total', 'is_top', 'minor_categories'];
+        const CASS_COLUMNS = [
+          "cass_year",
+          "journal_name",
+          "issn",
+          "eissn",
+          "is_review",
+          "is_oa",
+          "wos_category",
+          "major_category",
+          "major_category_en",
+          "major_quartile",
+          "major_rank",
+          "major_total",
+          "is_top",
+          "minor_categories",
+        ];
         const objRows = cass.data.map((tuple) => {
           const o: Record<string, unknown> = {};
-          CASS_COLUMNS.forEach((c, i) => { o[c] = tuple[i]; });
+          CASS_COLUMNS.forEach((c, i) => {
+            o[c] = tuple[i];
+          });
           return o;
         });
         const result = await cassStore.importRows(objRows);
-        Zotero.debug(`[Leadero] CASS data imported: ${result.inserted} records (year ${cass.year})`);
+        Zotero.debug(
+          `[Leadero] CASS data imported: ${result.inserted} records (year ${cass.year})`,
+        );
       }
     } catch (e) {
       warn("startup.cass_import_failed", { error: String(e) });
@@ -382,21 +498,33 @@ export async function servicesInit(): Promise<void> {
 
     // 3. Warning list data
     try {
-      const warningStore = (await import("../core/data/WarningListStore")).default;
+      const warningStore = (await import("../core/data/WarningListStore"))
+        .default;
       const count = await warningStore.getCount();
       if (count === 0) {
-        const warning = await loadDataFile<{ data: (string | number | null)[][] }>("warning.json");
+        const warning = await loadDataFile<{
+          data: (string | number | null)[][];
+        }>("warning.json");
         // tuple[] → object[] via IMPORT_COLUMNS mapping
-        const WARNING_COLUMNS = ['journal_name', 'warning_year',
-                                 'warning_level', 'warning_level_en',
-                                 'warning_reason', 'warning_reason_en'];
+        const WARNING_COLUMNS = [
+          "journal_name",
+          "warning_year",
+          "warning_level",
+          "warning_level_en",
+          "warning_reason",
+          "warning_reason_en",
+        ];
         const objRows = warning.data.map((tuple) => {
           const o: Record<string, unknown> = {};
-          WARNING_COLUMNS.forEach((c, i) => { o[c] = tuple[i]; });
+          WARNING_COLUMNS.forEach((c, i) => {
+            o[c] = tuple[i];
+          });
           return o;
         });
         const result = await warningStore.importRows(objRows);
-        Zotero.debug(`[Leadero] Warning data imported: ${result.inserted} records`);
+        Zotero.debug(
+          `[Leadero] Warning data imported: ${result.inserted} records`,
+        );
       }
     } catch (e) {
       warn("startup.warninglist_import_failed", { error: String(e) });
@@ -405,9 +533,14 @@ export async function servicesInit(): Promise<void> {
 
     // 4. Beall's list data (predatory journals/publishers/misleading metrics)
     try {
-      const beallsStore = (await import("../core/data/BeallsListStore")).default;
+      const beallsStore = (await import("../core/data/BeallsListStore"))
+        .default;
       const counts = await beallsStore.getCounts();
-      if (counts.journals === 0 && counts.publishers === 0 && counts.metrics === 0) {
+      if (
+        counts.journals === 0 &&
+        counts.publishers === 0 &&
+        counts.metrics === 0
+      ) {
         const bealls = await loadDataFile<{
           standalone: (string | null)[][];
           publishers: (string | null)[][];
@@ -415,11 +548,29 @@ export async function servicesInit(): Promise<void> {
           misleading: (string | null)[][];
         }>("bealls.json");
         // tuple[][] → object[] mapping per segment
-        const standalone = bealls.standalone.map((t) => ({ journal_name: t[0], journal_url: t[1] }));
-        const publishers = bealls.publishers.map((t) => ({ publisher_name: t[0], publisher_url: t[1] }));
-        const hijacked = bealls.hijacked.map((t) => ({ journal_name: t[0], journal_url: t[1], extra: t[2] }));
-        const misleading = bealls.misleading.map((t) => ({ metric_name: t[0], metric_url: t[1] }));
-        const imported = await beallsStore.importRows({ standalone, publishers, hijacked, misleading });
+        const standalone = bealls.standalone.map((t) => ({
+          journal_name: t[0],
+          journal_url: t[1],
+        }));
+        const publishers = bealls.publishers.map((t) => ({
+          publisher_name: t[0],
+          publisher_url: t[1],
+        }));
+        const hijacked = bealls.hijacked.map((t) => ({
+          journal_name: t[0],
+          journal_url: t[1],
+          extra: t[2],
+        }));
+        const misleading = bealls.misleading.map((t) => ({
+          metric_name: t[0],
+          metric_url: t[1],
+        }));
+        const imported = await beallsStore.importRows({
+          standalone,
+          publishers,
+          hijacked,
+          misleading,
+        });
         Zotero.debug(
           `[Leadero] Bealls data imported: ${imported.journals} journals, ${imported.publishers} publishers, ${imported.metrics} misleading metrics`,
         );
@@ -428,53 +579,66 @@ export async function servicesInit(): Promise<void> {
       warn("startup.bealls_import_failed", { error: String(e) });
       appStateManager.setServiceStatus("BeallsListStore", "degraded");
     }
-     
   })();
 
   // 1.0.1 Background: detect stale facts (fire-and-forget)
   (async () => {
     try {
-      const { default: driftDetector } = await import("../core/memory/DriftDetector");
+      const { default: driftDetector } =
+        await import("../core/memory/DriftDetector");
       const result = await driftDetector.detectDrift();
       if (result.markedStale > 0) {
-        Zotero.debug(`[Leadero] DriftDetector: ${result.markedStale} facts marked stale`);
+        Zotero.debug(
+          `[Leadero] DriftDetector: ${result.markedStale} facts marked stale`,
+        );
       }
-    } catch (e) { Zotero.debug("[Leadero] DriftDetector startup failed: " + e); }
-     
+    } catch (e) {
+      Zotero.debug("[Leadero] DriftDetector startup failed: " + e);
+    }
   })();
 
   // 1.1.1 Background: extract missing session summaries (fire-and-forget)
   (async () => {
     try {
-      const { default: backgroundExtractor } = await import("../core/memory/SessionSummaryBackfiller");
+      const { default: backgroundExtractor } =
+        await import("../core/memory/SessionSummaryBackfiller");
       const count = await backgroundExtractor.extractMissingSummaries();
       if (count > 0) {
-        Zotero.debug(`[Leadero] BackgroundExtractor: extracted ${count} missing summaries`);
+        Zotero.debug(
+          `[Leadero] BackgroundExtractor: extracted ${count} missing summaries`,
+        );
       }
-    } catch (e) { Zotero.debug("[Leadero] BackgroundExtractor startup failed: " + e); }
-     
+    } catch (e) {
+      Zotero.debug("[Leadero] BackgroundExtractor startup failed: " + e);
+    }
   })();
 
   // 1.0.2 Background: prune audit log + snapshots (fire-and-forget)
   (async () => {
     try {
-      const { pruneSnapshots, pruneAuditLog } = await import("../core/data/utils/audit");
+      const { pruneSnapshots, pruneAuditLog } =
+        await import("../core/data/utils/audit");
       const sp = await pruneSnapshots();
       const ap = await pruneAuditLog();
       if (sp.deleted > 0 || ap.deleted > 0) {
-        Zotero.debug(`[Leadero] Audit cleanup: ${sp.deleted} snapshots, ${ap.deleted} log entries pruned`);
+        Zotero.debug(
+          `[Leadero] Audit cleanup: ${sp.deleted} snapshots, ${ap.deleted} log entries pruned`,
+        );
       }
-    } catch (e) { Zotero.debug("[Leadero] Audit cleanup failed: " + e); }
-     
+    } catch (e) {
+      Zotero.debug("[Leadero] Audit cleanup failed: " + e);
+    }
   })();
 
   // 1.1.2 Background: initialize Brain triggers (fire-and-forget)
   (async () => {
     try {
-      const { default: brainTriggers } = await import("../core/brain/BrainTriggers");
+      const { default: brainTriggers } =
+        await import("../core/brain/BrainTriggers");
       await brainTriggers.initialize();
-    } catch (e) { Zotero.debug("[Leadero] BrainTriggers startup failed: " + e); }
-     
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainTriggers startup failed: " + e);
+    }
   })();
 
   // 2. AI Providers are now dynamically managed via ConfigManager
@@ -490,7 +654,9 @@ export async function servicesInit(): Promise<void> {
   }
 
   // 3.5.1 Initialize HookManager (subscribe to agent events)
-  try { hookManager.initialize(); } catch (e) {
+  try {
+    hookManager.initialize();
+  } catch (e) {
     Zotero.debug("[Leadero] HookManager init failed: " + e);
     appStateManager.setServiceStatus("HookManager", "failed");
   }
@@ -504,7 +670,11 @@ export async function servicesInit(): Promise<void> {
   }
 
   // === Phase 2: Systems that depend on Phase 1 ===
-  const phase2Names = ["ToolManager", "PromptTemplateManager", "MethodologyManager"];
+  const phase2Names = [
+    "ToolManager",
+    "PromptTemplateManager",
+    "MethodologyManager",
+  ];
   const phase2Results = await Promise.allSettled([
     ToolManager.initialize(),
     promptTemplateManager.initialize(),
@@ -513,7 +683,9 @@ export async function servicesInit(): Promise<void> {
   for (const [i, result] of phase2Results.entries()) {
     if (result.status === "rejected") {
       const svcName = phase2Names[i];
-      Zotero.debug(`[Leadero] Phase 2 service ${svcName} failed: ${result.reason}`);
+      Zotero.debug(
+        `[Leadero] Phase 2 service ${svcName} failed: ${result.reason}`,
+      );
       appStateManager.setServiceStatus(svcName, "failed");
     }
   }
@@ -528,7 +700,8 @@ export async function servicesInit(): Promise<void> {
 
   // 4.0.2 Run AI provider health checks (static config validation, no API calls)
   try {
-    const { default: aiHealthChecker } = await import("../core/ai/AIProviderHealthChecker");
+    const { default: aiHealthChecker } =
+      await import("../core/ai/AIProviderHealthChecker");
     await aiHealthChecker.runCheck();
   } catch (e) {
     Zotero.debug("[Leadero] AI provider health check failed: " + e);
@@ -545,9 +718,32 @@ export async function servicesInit(): Promise<void> {
     }
   }
 
+  // 4.1b MCP Server — expose Leadero tools to external agents (optional).
+  // Read-only by default (write tools rejected unless mcp.server.allowWrite).
+  // Gated on ToolManager health: a server with no callable tools is worse
+  // than no server. Fire-and-forget (like providerHealthChecker): port-bind
+  // retries can take up to 1.5s and must not block the startup chain.
+  if (getPrefDynamic("mcp.server.enabled")) {
+    if (ToolManager.listTools().length === 0) {
+      Zotero.debug("[Leadero] MCP server not started: ToolManager unavailable");
+      appStateManager.setServiceStatus("MCPServer", "failed");
+    } else {
+      void import("../core/mcp/MCPServer")
+        .then(({ default: mcpServer }) => mcpServer.start())
+        .then(() => {
+          appStateManager.setServiceStatus("MCPServer", "healthy");
+        })
+        .catch((e) => {
+          Zotero.debug("[Leadero] MCP server start failed: " + e);
+          appStateManager.setServiceStatus("MCPServer", "failed");
+        });
+    }
+  }
+
   // 4.2 Research system (PipelineEngine)
   try {
-    const PipelineEngineModule = await import("../core/pipeline/PipelineEngine");
+    const PipelineEngineModule =
+      await import("../core/pipeline/PipelineEngine");
     await PipelineEngineModule.default.getInstance().initialize();
   } catch (e) {
     Zotero.debug("[Leadero] Research system init failed: " + e);
@@ -590,7 +786,6 @@ export async function servicesInit(): Promise<void> {
   // registerItemTreeColumns are wrapped via safeRegister so a single throwing
   // registration never aborts the rest of startup (host fault tolerance).
   const { safeRegister } = await import("../utils/safeRegister");
-  await safeRegister("Prefs", () => registerPrefs());
 
   // Register remote execution preference defaults (before startup reads them)
   const remoteDefaults: Record<string, number | boolean | string> = {
@@ -611,7 +806,8 @@ export async function servicesInit(): Promise<void> {
   // Remote execution daemon (gated by master switch)
   if (getPrefDynamic("security.remoteExec.enabled")) {
     try {
-      const { default: remoteExecManager } = await import("../core/remote/RemoteExecManager");
+      const { default: remoteExecManager } =
+        await import("../core/remote/RemoteExecManager");
       await remoteExecManager.startup();
       appStateManager.setServiceStatus("RemoteExecutor", "healthy");
     } catch (e) {
@@ -621,6 +817,14 @@ export async function servicesInit(): Promise<void> {
   }
 
   await safeRegister("Notifier", () => registerNotifier());
+
+  // Anchor-Probe 通用判决器：订阅 agent:turn:end，按 session 挂载三判决
+  // （偏离转向 / 孤儿核查 / 增益停止）；注册内置 profile（generic 兜底 +
+  // academic 学术审计）。attach 幂等，profile 注册幂等。
+  await safeRegister("AnchorProbe", () => {
+    anchorProbeJudge.attach();
+    registerBuiltinProfiles();
+  });
 
   // Initialize Item Tracker schema migration
   try {
@@ -633,7 +837,8 @@ export async function servicesInit(): Promise<void> {
   // depend on cron.enabled, which defaults to false). Runs after the unified
   // stores are ready.
   try {
-    const { default: trackingScheduler } = await import("../core/tracking/TrackingScheduler");
+    const { default: trackingScheduler } =
+      await import("../core/tracking/TrackingScheduler");
     await trackingScheduler.initialize();
   } catch (e) {
     Zotero.debug(`[Leadero] TrackingScheduler initialize failed: ${e}`);
@@ -645,9 +850,12 @@ export async function servicesInit(): Promise<void> {
     ChangeTracker,
     Store: TrackingStore,
     // Unified tracking (phase 1): EntityStore over leadero_entities.
-    EntityStore: trackingEntityStore as typeof import('../core/tracking/EntityStore').default,
-    EventStore: trackingEventStore as typeof import('../core/tracking/EventStore').default,
-    ThemeStore: trackingThemeStore as typeof import('../core/tracking/ThemeStore').default,
+    EntityStore:
+      trackingEntityStore as typeof import("../core/tracking/EntityStore").default,
+    EventStore:
+      trackingEventStore as typeof import("../core/tracking/EventStore").default,
+    ThemeStore:
+      trackingThemeStore as typeof import("../core/tracking/ThemeStore").default,
     Scheduler: (await import("../core/tracking/TrackingScheduler")).default,
   };
 
@@ -757,7 +965,9 @@ export async function servicesInit(): Promise<void> {
 
   // Initialize reading time tracker (registers Notifier observer + attaches to existing windows)
   try {
-    const readingTimeTracker = (await import("../core/reading/ReadingTimeTracker")).default;
+    const readingTimeTracker = (
+      await import("../core/reading/ReadingTimeTracker")
+    ).default;
     readingTimeTracker.initialize();
   } catch (e) {
     Zotero.debug("[Leadero] ReadingTimeTracker global init failed: " + e);

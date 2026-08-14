@@ -4,6 +4,7 @@ import pdfFinder from "../../../../metadata/PDFFinder";
 import fileManager from "../../../../files/FileManager";
 import { LEADERO_HTTP_HEADERS } from "../../../../../utils/httpHeaders";
 import { toErrorMessage } from "../../../../../utils/error";
+import { getString } from "../../../../../utils/locale";
 
 const handlers = {
   async findAndAttachPDF(args: {
@@ -87,14 +88,26 @@ const handlers = {
         return { success: false, reason: "No DOI or arXiv ID", itemId };
       }
 
-      const result = await pdfFinder.findPDF({
+      // Per-call diagnostics: race-free under concurrent batch workers
+      // (the legacy lastDiagnostics field interleaves — do not read it).
+      const { result, diagnostics: diag } = await pdfFinder.findPDFWithDiagnostics({
         doi: doi || undefined,
         arxivId: arxivId || undefined,
         includeSciHub: opts.includeSciHub ?? true,
       });
 
       if (!result) {
-        return { success: false, reason: "No free PDF found", itemId, doi };
+        // findPDF returned null — surface why each source failed (localized).
+        let reason = "No free PDF found";
+        if (diag.length > 0) {
+          const lines = diag.map((d) =>
+            getString("pdf-find-diag-line", {
+              args: { source: d.source, reason: d.reason },
+            }),
+          );
+          reason = getString("pdf-find-diag-header") + "\n" + lines.join("\n");
+        }
+        return { success: false, reason, itemId, doi };
       }
 
       // Validate URL protocol

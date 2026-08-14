@@ -21,7 +21,31 @@ export async function emergencyCompact(
   prevSummary?: string,
 ): Promise<AIMessage[] | null> {
   const keepRecentCount = getKeepRecentRounds() * MESSAGES_PER_ROUND;
-  if (messages.length <= keepRecentCount + 1) return null; // nothing to compress
+  if (messages.length <= keepRecentCount + 1) {
+    // R5: history too short to compact by removing old rounds — but a single
+    // oversized tool result (e.g. a huge PDF text dump) can still overflow the
+    // context. Previously returned null, leaving the overflow unresolvable →
+    // terminal error. Now hard-truncate any message exceeding a per-message
+    // cap (~4k tokens) so the conversation fits. A tool result that large is
+    // too big to be useful verbatim anyway. If no message is oversized, the
+    // overflow is from accumulation — genuinely unresolvable here, return null.
+    const PER_MESSAGE_CAP = 16000;
+    let truncated = false;
+    const capped = messages.map((m) => {
+      const content = typeof m.content === "string" ? m.content : "";
+      if (content.length > PER_MESSAGE_CAP) {
+        truncated = true;
+        return {
+          ...m,
+          content:
+            content.slice(0, PER_MESSAGE_CAP) +
+            "\n[...truncated by emergency compact — result exceeded per-message budget]",
+        };
+      }
+      return m;
+    });
+    return truncated ? capped : null;
+  }
 
   const systemMsg = messages.find((m) => m.role === "system") ?? {
     role: "system",

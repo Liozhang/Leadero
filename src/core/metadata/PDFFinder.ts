@@ -97,6 +97,38 @@ function resolveUrl(baseUrl: string, relative: string): string {
 
 class PDFFinder {
   /**
+   * LEGACY (debug only): diagnostics from the most recent findPDF call.
+   * Concurrent findPDF calls interleave on this field — callers must use
+   * findPDFWithDiagnostics() which returns per-call diagnostics and is race-free.
+   */
+  lastDiagnostics: Array<{ source: string; reason: string }> = [];
+
+  /**
+   * Wrap a per-source query so its failure — a thrown error OR an empty/null
+   * (soft-fail) result — is recorded into the PER-CALL diagnostics array
+   * (race-free under concurrent batch workers). Never rejects, so it is safe
+   * to use in Promise.all and as a drop-in replacement for `.catch(() => null)`.
+   */
+  private async _trace(
+    diag: Array<{ source: string; reason: string }>,
+    source: string,
+    p: Promise<PDFFinderResult | null>,
+    softReason = "no pdf found",
+  ): Promise<PDFFinderResult | null> {
+    try {
+      const result = await p;
+      if (!result) diag.push({ source, reason: softReason });
+      return result;
+    } catch (e: any) {
+      diag.push({
+        source,
+        reason: (e && e.message) || "request failed",
+      });
+      return null;
+    }
+  }
+
+  /**
    * Query Unpaywall for OA PDF.
    * Requires a real email — returns null if not configured.
    */
@@ -423,7 +455,23 @@ class PDFFinder {
    * - Phase 2 (sequential): Unpaywall → Semantic Scholar → Sci-Hub — needs config or rate-limited
    */
   async findPDF(options: FindPDFOptions): Promise<PDFFinderResult | null> {
+    const { result, diagnostics } = await this.findPDFWithDiagnostics(options);
+    this.lastDiagnostics = diagnostics;
+    return result;
+  }
+
+  /**
+   * Race-free find: returns the result AND the diagnostics collected for THIS
+   * call. Concurrent callers (batch download workers, agent tool + batch)
+   * each get their own diagnostics — the legacy lastDiagnostics field
+   * interleaves under concurrency and must not be read by callers.
+   */
+  async findPDFWithDiagnostics(options: FindPDFOptions): Promise<{
+    result: PDFFinderResult | null;
+    diagnostics: Array<{ source: string; reason: string }>;
+  }> {
     const { doi, arxivId, includeSciHub = true } = options;
+    const diag: Array<{ source: string; reason: string }> = [];
 
     // Derive arXiv ID from DOI or options
     let resolvedArxivId = arxivId;
@@ -435,33 +483,33 @@ class PDFFinder {
     const cacheKey = doi || arxivId;
     if (cacheKey) {
       const cached = pdfCache.get(cacheKey);
-      if (cached) return cached;
+      if (cached) return { result: cached, diagnostics: diag };
     }
 
     // ========== Phase 1: Parallel (no rate limits, no config) ==========
     const parallelTasks: Promise<PDFFinderResult | null>[] = [];
 
     if (doi) {
-      parallelTasks.push(this.queryOpenAlex(doi).catch((): null => null));
+      parallelTasks.push(this._trace(diag, "OpenAlex", this.queryOpenAlex(doi)));
     }
 
     if (resolvedArxivId) {
-      parallelTasks.push(this.constructArxivUrl(resolvedArxivId).catch((): null => null));
+      parallelTasks.push(this._trace(diag, "arXiv", this.constructArxivUrl(resolvedArxivId)));
     }
 
     if (doi && doi.startsWith("10.1101/")) {
-      parallelTasks.push(this.queryBiorxiv(doi).catch((): null => null));
+      parallelTasks.push(this._trace(diag, "bioRxiv", this.queryBiorxiv(doi)));
     }
 
     // PubMed Central (free, no rate limit)
     if (doi) {
-      parallelTasks.push(queryPubMedCentral(doi).catch((): null => null));
+      parallelTasks.push(this._trace(diag, "PubMed Central", queryPubMedCentral(doi)));
     }
 
     // CORE + EuropePMC (open-access aggregators, free)
     if (doi) {
-      parallelTasks.push(queryCore(doi).catch((): null => null));
-      parallelTasks.push(queryEuropePMC(doi).catch((): null => null));
+      parallelTasks.push(this._trace(diag, "CORE", queryCore(doi)));
+      parallelTasks.push(this._trace(diag, "EuropePMC", queryEuropePMC(doi)));
     }
 
     if (parallelTasks.length > 0) {
@@ -469,7 +517,7 @@ class PDFFinder {
       const firstSuccess = results.find(r => r !== null);
       if (firstSuccess) {
         if (cacheKey) pdfCache.set(cacheKey, firstSuccess);
-        return firstSuccess;
+        return { result: firstSuccess, diagnostics: diag };
       }
       // Delay between phases to avoid triggering rate limits
       await sleep(300);
@@ -478,10 +526,10 @@ class PDFFinder {
     // ========== Phase 2: Sequential (needs config or rate-limited) ==========
     // Custom sources (user-defined, verified)
     if (doi) {
-      const result = await this.queryCustomSources(doi);
+      const result = await this._trace(diag, "Custom", this.queryCustomSources(doi));
       if (result) {
         if (cacheKey) pdfCache.set(cacheKey, result);
-        return result;
+        return { result: result, diagnostics: diag };
       }
     }
 
@@ -490,69 +538,77 @@ class PDFFinder {
     // tryPublisherDirect → verifyPdfUrl → HTTP.request（http.js:299-302 setOriginAttributes）。
     // 未登录返回 undefined = 匿名（仅 oa_only 出版商 + OA 子集有效）。
     if (doi) {
-      const publisherResult = await tryPublisherDirect(doi, {
+      const publisherResult = await this._trace(diag, "Publisher Direct", tryPublisherDirect(doi, {
         userContextId: institutionalManager.getCookieContextId(),
-      }).catch((): null => null);
+      }));
       if (publisherResult) {
         if (cacheKey) pdfCache.set(cacheKey, publisherResult);
-        return publisherResult;
+        return { result: publisherResult, diagnostics: diag };
       }
     }
 
     // TDM APIs (publisher-authorized, parallel)
     if (doi) {
       const tdmResults = await Promise.all([
-        queryElsevierTDM(doi).catch((): null => null),
-        queryWileyTDM(doi).catch((): null => null),
+        this._trace(diag, "Elsevier TDM", queryElsevierTDM(doi)),
+        this._trace(diag, "Wiley TDM", queryWileyTDM(doi)),
       ]);
       const tdmSuccess = tdmResults.find(r => r !== null);
       if (tdmSuccess) {
         if (cacheKey) pdfCache.set(cacheKey, tdmSuccess);
-        return tdmSuccess;
+        return { result: tdmSuccess, diagnostics: diag };
       }
       await sleep(500);
     }
 
     // Unpaywall (needs configured email)
     if (doi) {
-      const result = await this.queryUnpaywall(doi);
+      const result = await this._trace(diag, "Unpaywall", this.queryUnpaywall(doi), "not configured or no pdf");
       if (result) {
         if (cacheKey) pdfCache.set(cacheKey, result);
-        return result;
+        return { result: result, diagnostics: diag };
       }
       await sleep(300);
     }
 
     // Crossref (publisher links, polite pool)
     if (doi) {
-      const result = await queryCrossref(doi);
+      const result = await this._trace(diag, "Crossref", queryCrossref(doi));
       if (result) {
         if (cacheKey) pdfCache.set(cacheKey, result);
-        return result;
+        return { result: result, diagnostics: diag };
       }
       await sleep(300);
     }
 
     // Semantic Scholar (429 rate limit, has retry logic)
     if (doi) {
-      const result = await this.querySemanticScholar(doi);
+      const result = await this._trace(diag, "Semantic Scholar", this.querySemanticScholar(doi), "rate limited or no pdf");
       if (result) {
         if (cacheKey) pdfCache.set(cacheKey, result);
-        return result;
+        return { result: result, diagnostics: diag };
       }
       await sleep(300);
     }
 
     // Sci-Hub (last resort, multi-mirror rotation)
     if (doi && includeSciHub) {
-      const result = await this.querySciHub(doi);
+      const result = await this._trace(diag, "Sci-Hub", this.querySciHub(doi));
       if (result) {
         if (cacheKey) pdfCache.set(cacheKey, result);
-        return result;
+        return { result: result, diagnostics: diag };
       }
     }
 
-    return null;
+    // Whole cascade failed — log a diagnostics summary for bug reports.
+    if (diag.length > 0) {
+      Zotero.debug(
+        '[Leadero] PDFFinder: find failed — ' +
+          diag.map((d) => `${d.source}: ${d.reason}`).join(' | '),
+      );
+    }
+
+    return { result: null, diagnostics: diag };
   }
 }
 

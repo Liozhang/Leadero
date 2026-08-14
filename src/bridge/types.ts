@@ -323,6 +323,15 @@ export interface LeaderoAPI {
       }>;
       install(): Promise<{ success: boolean; path?: string; error?: string }>;
     };
+    mineruHealth: {
+      check(): Promise<{
+        healthy: boolean;
+        mode: string;
+        version?: string;
+        quotaUsedToday?: number;
+        error?: string;
+      }>;
+    };
   };
   cost: {
     getTotal(sessionId: string): {
@@ -418,6 +427,13 @@ export interface LeaderoAPI {
       scope: GraphScope,
       options?: GraphBuildOptions,
     ): Promise<PaperGraphData>;
+  };
+  /** "(Author, Year)" 行内引文点击解析（见 core/citation/AuthorYearResolver）。 */
+  citations: {
+    resolveAuthorYear(
+      author: string,
+      year: string,
+    ): Promise<{ matchType: string; matches: any[] }>;
   };
   tasks: {
     /** 一次性查询：返回当前所有任务的快照 */

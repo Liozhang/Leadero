@@ -249,50 +249,19 @@ class ConceptExtractor {
 
     // 4. PDF full text (priority=5) — all pages, grouped in 5-page chunks
     try {
-      const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
-      let pdfTextSource: "odl" | "pdfprovider" = "pdfprovider";
-      let fullText = "";
-      let odlTotalPages = 0;
+      const { getPdfFullText, getFirstPdfAttachment } = await import('../pdf/PdfTextProvider');
+      const attId = getFirstPdfAttachment(itemId);
+      if (attId) {
+        const pdfResult = await getPdfFullText(attId, null); // null = all pages
+        const fullText = pdfResult.text;
+        diag.push(`pdf:${fullText.length}chars/${pdfResult.totalPages || '?'}pages`);
 
-      if (useOdl) {
-        try {
-          const { analyzePdf } = await import('../pdf/PdfAnalyzerPipeline');
-          const analysis = await analyzePdf(itemId, {
-            source: "opendataloader",
-            maxPages: 100,
-            signal,
-          });
-          if (analysis.filteredText && analysis.filteredText.trim().length > 50) {
-            fullText = analysis.filteredText;
-            pdfTextSource = "odl";
-            odlTotalPages = analysis.totalPages;
-            diag.push(`pdf:odl:${fullText.length}chars/${analysis.totalPages || '?'}pages`);
-          }
-        } catch {
-          diag.push('pdf:odl:fail');
-        }
-      }
-
-      if (!fullText) {
-        const { getPdfFullText, getFirstPdfAttachment } = await import('../pdf/PdfTextProvider');
-        const attId = getFirstPdfAttachment(itemId);
-        if (attId) {
-          const pdfResult = await getPdfFullText(attId, null); // null = all pages
-          if (pdfResult?.text && pdfResult.text.trim().length > 50) {
-            fullText = pdfResult.text;
-            diag.push(`pdf:${pdfResult.text.length}chars/${pdfResult.totalPages || '?'}pages`);
-          }
-        } else {
-          diag.push('pdf:err(No PDF attachment found)');
-        }
-      }
-
-      if (fullText) {
-        const totalPages = pdfTextSource === "odl" ? odlTotalPages : undefined;
-
+        const totalPages = pdfResult.totalPages;
         if (totalPages && totalPages > 1) {
           const PAGES_PER_CHUNK = 5;
-          const pages = splitIntoPages(fullText, totalPages);
+          const pages = pdfResult.pages.length > 0
+            ? pdfResult.pages
+            : splitIntoPages(fullText, totalPages);
           for (let i = 0; i < pages.length; i += PAGES_PER_CHUNK) {
             const chunk = pages.slice(i, i + PAGES_PER_CHUNK);
             const pageRange = `pp.${chunk[0].pageNumber}-${chunk[chunk.length - 1].pageNumber}`;
@@ -312,6 +281,8 @@ class ConceptExtractor {
             priority: 5,
           });
         }
+      } else {
+        diag.push('pdf:err(No PDF attachment found)');
       }
     } catch { diag.push('pdf:fail'); }
 

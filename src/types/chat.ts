@@ -1,13 +1,12 @@
-
 /** Progress step during agent execution (shared between runtime and persistence) */
 export interface ProgressStep {
-  type: 'thinking' | 'tool' | 'system';
+  type: "thinking" | "tool" | "system";
   content: string;
   name?: string;
   success?: boolean;
   args?: string;
   result?: string;
-  status?: 'running' | 'done' | 'error';
+  status?: "running" | "done" | "error";
   /** Sub-agent internal tool timeline (only present on agent-tool steps) */
   subTimeline?: any[];
   /**
@@ -52,7 +51,17 @@ export interface ChatMessageMetadata {
   /** Interleaved timeline of thinking + tool calls in chronological order */
   timeline?: Array<
     | { type: "thinking"; content: string }
-    | { type: "tool"; id: string; name: string; args: any; result?: any; success?: boolean; status?: 'running' | 'done' | 'error'; _preState?: any; _subTimeline?: any }
+    | {
+        type: "tool";
+        id: string;
+        name: string;
+        args: any;
+        result?: any;
+        success?: boolean;
+        status?: "running" | "done" | "error";
+        _preState?: any;
+        _subTimeline?: any;
+      }
   >;
 
   /** File, Zotero item, or quote attachments */
@@ -64,6 +73,35 @@ export interface ChatMessageMetadata {
 
   /** Progress steps snapshot for instant restoration on page load */
   progressSteps?: ProgressStep[];
+
+  /**
+   * Verification execution report (AgentVerifier) — which layers actually ran
+   * and their counts, so the UI can distinguish "verified" from "not checked".
+   * Shape mirrors AgentOutput.verificationReport in types/agent.ts (kept
+   * structurally identical so the bridge can pass it through verbatim).
+   */
+  verificationReport?: {
+    ran: boolean;
+    citation?: { ran: boolean; total: number; valid: number; flagged: number };
+    claim?: {
+      ran: boolean;
+      total: number;
+      verified: number;
+      flagged: number;
+      embeddingUsed: boolean;
+    };
+    metadata?: { ran: boolean; mismatches: number };
+    degraded?: string[];
+  };
+
+  /** Metadata fabrication warnings (MetadataVerifier) — AI-claimed vs Zotero records */
+  metadataMismatches?: Array<{
+    itemId: number;
+    field: "title" | "year";
+    aiSaid: string;
+    zoteroSays: string;
+    similarity?: number;
+  }>;
 }
 
 export interface ChatMessage {
@@ -171,10 +209,13 @@ export interface ChatHistoryStats {
   totalMessages: number;
 
   /** Statistics per Soul */
-  bySoul: Record<string, {
-    sessions: number;
-    messages: number;
-  }>;
+  bySoul: Record<
+    string,
+    {
+      sessions: number;
+      messages: number;
+    }
+  >;
 
   /** Oldest session timestamp */
   oldestSession: number;
@@ -189,7 +230,17 @@ export interface ChatHistoryStats {
 export interface SendOptions {
   /** Attachments to include */
   attachments?: Array<{
-    type: "file" | "image" | "zotero-item" | "pdf" | "text" | "text-file" | "other" | "quote" | "file-path" | "zotero-collection";
+    type:
+      | "file"
+      | "image"
+      | "zotero-item"
+      | "pdf"
+      | "text"
+      | "text-file"
+      | "other"
+      | "quote"
+      | "file-path"
+      | "zotero-collection";
     content: string;
     name?: string;
     /** File size in bytes (used by file-path attachments) */

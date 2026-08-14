@@ -32,7 +32,7 @@ export async function scoreRelevance(
   if (useEmbeddings) {
     try {
       const { default: EmbeddingsManager } = await import("../../../ai/EmbeddingsManager");
-      const queryEmb = await EmbeddingsManager.embedText(query);
+      const queryEmb = await EmbeddingsManager.embedQuery(query);
       const paperText = `${title} ${abstract}`;
       const paperEmb = await EmbeddingsManager.embedText(paperText.slice(0, 2000));
 

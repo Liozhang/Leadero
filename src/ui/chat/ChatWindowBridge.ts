@@ -603,6 +603,14 @@ export class ChatWindowBridge {
           result = await api.render.citations(payload?.itemIds, payload?.style);
           break;
         }
+        // (Author, Year) citation-click resolution → item(s) for navigation
+        case "citations.resolveAuthorYear": {
+          result = await api.citations.resolveAuthorYear(
+            payload?.author,
+            payload?.year,
+          );
+          break;
+        }
         case "settings.getCitationStyles": {
           result = await api.settings.getCitationStyles();
           break;
@@ -715,7 +723,10 @@ export class ChatWindowBridge {
   }
 
   /** Send a structured notification via BridgeTransport + iframe postMessage */
-  private notify(channel: "progress" | "stream" | "navigateToPdfFailed", event: any): void {
+  private notify(
+    channel: "progress" | "stream" | "navigateToPdfFailed",
+    event: any,
+  ): void {
     // High-frequency research_progress and iteration events are throttled to
     // prevent iframe OOM from excessive postMessage + React re-renders.
     // State-transition events (execution_start/end, error, approval, etc.)

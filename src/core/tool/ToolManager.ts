@@ -13,6 +13,10 @@ import { getPref, setPref, getPrefDynamic } from "../../utils/prefs";
 import _progressTracker from "../progress/ProgressTracker";
 import ConfigManager from "../../utils/config/ConfigManager";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
+import {
+  checkFeatureReadiness,
+  createDefaultReadinessContext,
+} from "../config/FeatureReadiness";
 import type { AIFeature } from "../../types/config";
 import { getString } from "../../utils/locale";
 import { truncate } from "../../utils/truncate";
@@ -42,33 +46,65 @@ export function validateToolArgs(
     const val = args[p.name];
 
     if (p.required && (val === undefined || val === null || val === "")) {
-      return { valid: false, error: `Missing required parameter: "${p.name}" (${p.description})`, errorType: "invalid_arguments" };
+      return {
+        valid: false,
+        error: `Missing required parameter: "${p.name}" (${p.description})`,
+        errorType: "invalid_arguments",
+      };
     }
     if (val === undefined || val === null) continue;
 
     if (p.type === "number" && typeof val !== "number") {
-      return { valid: false, error: `Parameter "${p.name}" must be a number, got ${typeof val}: ${JSON.stringify(val)}`, errorType: "invalid_arguments" };
+      return {
+        valid: false,
+        error: `Parameter "${p.name}" must be a number, got ${typeof val}: ${JSON.stringify(val)}`,
+        errorType: "invalid_arguments",
+      };
     }
     if (p.type === "boolean" && typeof val !== "boolean") {
-      return { valid: false, error: `Parameter "${p.name}" must be a boolean, got ${typeof val}`, errorType: "invalid_arguments" };
+      return {
+        valid: false,
+        error: `Parameter "${p.name}" must be a boolean, got ${typeof val}`,
+        errorType: "invalid_arguments",
+      };
     }
     if (p.type === "string" && typeof val !== "string") {
-      return { valid: false, error: `Parameter "${p.name}" must be a string, got ${typeof val}`, errorType: "invalid_arguments" };
+      return {
+        valid: false,
+        error: `Parameter "${p.name}" must be a string, got ${typeof val}`,
+        errorType: "invalid_arguments",
+      };
     }
     if (p.type === "array" && !Array.isArray(val)) {
-      return { valid: false, error: `Parameter "${p.name}" must be an array, got ${typeof val}`, errorType: "invalid_arguments" };
+      return {
+        valid: false,
+        error: `Parameter "${p.name}" must be an array, got ${typeof val}`,
+        errorType: "invalid_arguments",
+      };
     }
 
     if (p.enum && p.enum.length > 0 && !p.enum.includes(val)) {
-      return { valid: false, error: `Parameter "${p.name}" must be one of [${p.enum.join(", ")}], got "${val}"`, errorType: "invalid_arguments" };
+      return {
+        valid: false,
+        error: `Parameter "${p.name}" must be one of [${p.enum.join(", ")}], got "${val}"`,
+        errorType: "invalid_arguments",
+      };
     }
 
     if (p.type === "number") {
       if (p.minimum !== undefined && val < p.minimum) {
-        return { valid: false, error: `Parameter "${p.name}" must be >= ${p.minimum}, got ${val}`, errorType: "invalid_arguments" };
+        return {
+          valid: false,
+          error: `Parameter "${p.name}" must be >= ${p.minimum}, got ${val}`,
+          errorType: "invalid_arguments",
+        };
       }
       if (p.maximum !== undefined && val > p.maximum) {
-        return { valid: false, error: `Parameter "${p.name}" must be <= ${p.maximum}, got ${val}`, errorType: "invalid_arguments" };
+        return {
+          valid: false,
+          error: `Parameter "${p.name}" must be <= ${p.maximum}, got ${val}`,
+          errorType: "invalid_arguments",
+        };
       }
     }
   }
@@ -139,7 +175,10 @@ export class ToolManager {
   }
 
   // Builtin workflow content (multi-step workflows)
-  private static readonly BUILTIN_WORKFLOWS: Array<{ id: string; content: string }> = [
+  private static readonly BUILTIN_WORKFLOWS: Array<{
+    id: string;
+    content: string;
+  }> = [
     { id: "translate-and-summarize", content: translateAndSummarize },
     { id: "deep-literature-review", content: deepLiteratureReview },
     { id: "citation-chain-analysis", content: citationChainAnalysis },
@@ -205,7 +244,9 @@ export class ToolManager {
         }
         if (s.arguments && s.arguments.length > 0) {
           const args = s.arguments
-            .map((a) => `${a.name}${a.required ? " (required)" : " (optional)"}`)
+            .map(
+              (a) => `${a.name}${a.required ? " (required)" : " (optional)"}`,
+            )
             .join(", ");
           section += `\n  Args: ${args}`;
         }
@@ -228,12 +269,16 @@ export class ToolManager {
   }
 
   isToolEnabled(toolId: string): boolean {
-    const disabled: string[] = JSON.parse((getPref("tools.disabled") as string) || "[]");
+    const disabled: string[] = JSON.parse(
+      (getPref("tools.disabled") as string) || "[]",
+    );
     return !disabled.includes(toolId);
   }
 
   setToolEnabled(toolId: string, enabled: boolean): void {
-    const disabled: string[] = JSON.parse((getPref("tools.disabled") as string) || "[]");
+    const disabled: string[] = JSON.parse(
+      (getPref("tools.disabled") as string) || "[]",
+    );
     if (enabled) {
       const idx = disabled.indexOf(toolId);
       if (idx >= 0) disabled.splice(idx, 1);
@@ -246,8 +291,12 @@ export class ToolManager {
   private registerBuiltinTools(): void {
     for (const tool of builtinToolDefinitions) {
       // Apply i18n: use localized name/desc with fallback to English originals
-      tool.name = getString(`tool-${tool.id}-name` as any, { fallback: tool.name });
-      tool.description = getString(`tool-${tool.id}-desc` as any, { fallback: tool.description });
+      tool.name = getString(`tool-${tool.id}-name` as any, {
+        fallback: tool.name,
+      });
+      tool.description = getString(`tool-${tool.id}-desc` as any, {
+        fallback: tool.description,
+      });
       this.tools.set(tool.id, tool);
     }
   }
@@ -271,62 +320,112 @@ export class ToolManager {
    * Uses a whitelist approach: only tools in TOOLBAR_TOOL_IDS are shown.
    */
   listToolbarTools(): ToolConfig[] {
-    return Array.from(this.tools.values()).filter(
-      (s) => ToolManager.TOOLBAR_TOOL_IDS.has(s.id),
+    return Array.from(this.tools.values()).filter((s) =>
+      ToolManager.TOOLBAR_TOOL_IDS.has(s.id),
     );
   }
 
   private static readonly WRITE_TOOL_IDS = new Set([
     // ── Note operations ──
     "create-note",
-    "replace-note-content", "delete-note", "delete-item", "append-to-note",
-    "replace-in-note", "insert-at-heading",
+    "replace-note-content",
+    "delete-note",
+    "delete-item",
+    "append-to-note",
+    "replace-in-note",
+    "insert-at-heading",
     "add-citation-to-note",
     "synthesize-notes",
     "store-html",
     // ── Tag operations ──
-    "modify-tags", "merge-tags",
+    "modify-tags",
+    "merge-tags",
     // ── Collection operations ──
-    "create-collection", "delete-collection", "add-to-collection",
-    "remove-from-collection", "move-items-to-collection",
+    "create-collection",
+    "delete-collection",
+    "add-to-collection",
+    "remove-from-collection",
+    "move-items-to-collection",
     // ── Item field operations ──
-    "update-item-field", "set-reading-status",
+    "update-item-field",
+    "set-reading-status",
     // ── Citation linking ──
-    "link-citations", "import-missing-references",
+    // resolve-references / link-extracted-references write leadero:cites and
+    // dc:relation data (see builtin/handlers/items/citations/resolve.ts) —
+    // they must never pass as read-only (agent approval + MCP write gate).
+    "link-citations",
+    "import-missing-references",
+    "resolve-references",
+    "link-extracted-references",
     // ── Import / download / attach ──
     "import-article",
-    "download-and-attach-pdf", "download-pdf-from-url", "attach-web-snapshot",
+    "download-and-attach-pdf",
+    "download-pdf-from-url",
+    "attach-web-snapshot",
     // ── Image generation ──
-    "generate-image", "edit-image",
+    "generate-image",
+    "edit-image",
     // ── Annotation operations ──
-    "mark-pdf-text", "update-annotation", "delete-annotation",
-    "batch-annotate-comments", "auto-annotate-sections",
+    "mark-pdf-text",
+    "update-annotation",
+    "delete-annotation",
+    "batch-annotate-comments",
+    "auto-annotate-sections",
     // ── Duplicate merging ──
-    "merge-duplicates", "merge-duplicate-sets",
+    "merge-duplicates",
+    "merge-duplicate-sets",
     // ── Batch operations ──
-    "batch-update-item-fields", "batch-replace-field",
-    "batch-format-creators", "batch-normalize-metadata",
-    "batch-rename-attachments", "batch-move-attachments",
+    "batch-update-item-fields",
+    "batch-replace-field",
+    "batch-format-creators",
+    "batch-normalize-metadata",
+    "batch-rename-attachments",
+    "batch-move-attachments",
     "batch-merge-duplicates",
     // ── Task management ──
-    "task-create", "task-update", "task-delete",
+    "task-create",
+    "task-update",
+    "task-delete",
     // ── Cron management ──
-    "cron-create", "cron-update", "cron-delete", "cron-run",
+    "cron-create",
+    "cron-update",
+    "cron-delete",
+    "cron-run",
     // ── Code / tool management ──
     "execute-code",
     // ── Memory writes ──
-    "record-profile-dimension", "remember-fact", "forget-fact",
-    "save-rule", "delete-rule", "record-knowledge",
+    "record-profile-dimension",
+    "remember-fact",
+    "forget-fact",
+    "save-rule",
+    "delete-rule",
+    "record-knowledge",
     // ── RSS writes ──
-    "rss-subscribe", "rss-update-feed",
+    "rss-subscribe",
+    "rss-update-feed",
     // ── Brain writes ──
-    "brain-extract-concepts", "brain-extract-from-conversation",
-    "brain-forget-concept", "brain-generate-digest",
+    "brain-extract-concepts",
+    "brain-extract-from-conversation",
+    "brain-forget-concept",
+    "brain-generate-digest",
+    "brain-extract-arguments",
+    // ── Destructive reset ──
+    "reset-data",
+    // ── Entity-graph mutations (M-Tool-1: were ungated, executable without
+    //     approval on hallucination) ──
+    "discover-add-entity",
+    "discover-add-relation",
+    "discover-add-evidence",
+    "discover-update-entity",
   ]);
 
   /** Categories excluded from chat (read-only) mode to reduce tool definition overhead. */
   private static readonly CHAT_EXCLUDED_CATEGORIES = new Set([
-    "maintenance", "feeds", "synthesis", "batch", "reader",
+    "maintenance",
+    "feeds",
+    "synthesis",
+    "batch",
+    "reader",
   ]);
 
   /**
@@ -340,45 +439,81 @@ export class ToolManager {
    */
   private static readonly TOOLBAR_TOOL_IDS = new Set([
     // ── Search ──
-    "search-library", "search-online-papers", "search-web",
-    "deep-search", "discover-related-papers", "generate-research-suggestions",
+    "search-library",
+    "search-online-papers",
+    "search-web",
+    "deep-search",
+    "discover-related-papers",
+    "generate-research-suggestions",
     // ── Analysis ──
-    "summarize-paper", "qa-paper-fulltext", "score-paper",
-    "recommend-papers", "recommend-journals", "analyze-journal-fit",
-    "recommend-reading-list", "analyze-domain-trends",
-    "find-item-backlinks", "build-relationship-graph",
+    "summarize-paper",
+    "qa-paper-fulltext",
+    "score-paper",
+    "recommend-papers",
+    "recommend-journals",
+    "analyze-journal-fit",
+    "recommend-reading-list",
+    "analyze-domain-trends",
+    "find-item-backlinks",
+    "build-relationship-graph",
     "list-format-templates",
     // ── Synthesis ──
-    "cross-analyze-papers", "draft-review", "find-research-gaps",
-    "qa-cross-papers", "cluster-annotations", "synthesize-notes",
+    "cross-analyze-papers",
+    "draft-review",
+    "find-research-gaps",
+    "qa-cross-papers",
+    "cluster-annotations",
+    "synthesize-notes",
     // ── Reader ──
-    "explain-text", "summarize-section", "translate-text",
+    "explain-text",
+    "summarize-section",
+    "translate-text",
     // ── Write (select few) ──
-    "create-note", "import-article", "download-and-attach-pdf",
+    "create-note",
+    "import-article",
+    "download-and-attach-pdf",
     // ── Annotations (export/sync/user-friendly) ──
-    "export-annotations-plain", "export-annotations-grouped",
-    "export-annotations-structured", "sync-annotation-tags",
-    "detect-external-annotations", "summarize-annotations",
+    "export-annotations-plain",
+    "export-annotations-grouped",
+    "export-annotations-structured",
+    "sync-annotation-tags",
+    "detect-external-annotations",
+    "summarize-annotations",
     "auto-annotate-sections",
     // ── Export ──
-    "export-notes", "export-docx", "export-bibtex",
-    "export-formatted-docx", "format-citation", "generate-bibliography",
+    "export-notes",
+    "export-docx",
+    "export-bibtex",
+    "export-formatted-docx",
+    "format-citation",
+    "generate-bibliography",
     // ── Maintenance (user-facing) ──
-    "check-item-retraction", "scan-library-retractions", "find-duplicates",
-    "get-library-stats", "library-health-report",
+    "check-item-retraction",
+    "scan-library-retractions",
+    "find-duplicates",
+    "get-library-stats",
+    "library-health-report",
     // ── Read (select few) ──
-    "extract-paper-keywords", "extract-paper-references",
+    "extract-paper-keywords",
+    "extract-paper-references",
     // ── Collections (select few) ──
     "analyze-tags",
     // ── Builtin workflows ──
-    "translate-and-summarize", "deep-literature-review",
-    "citation-chain-analysis", "batch-annotate",
-    "paper-gap-analysis", "auto-tagging", "draft-peer-review",
+    "translate-and-summarize",
+    "deep-literature-review",
+    "citation-chain-analysis",
+    "batch-annotate",
+    "paper-gap-analysis",
+    "auto-tagging",
+    "draft-peer-review",
     "format-review",
     // ── Brain ──
-    "brain-extract-concepts", "brain-search-concepts",
-    "brain-explain-concept", "brain-find-gaps",
-    "brain-generate-digest", "brain-get-network",
+    "brain-extract-concepts",
+    "brain-search-concepts",
+    "brain-explain-concept",
+    "brain-find-gaps",
+    "brain-generate-digest",
+    "brain-get-network",
   ]);
 
   /**
@@ -447,6 +582,45 @@ export class ToolManager {
   private _isReaderSidebar = false;
 
   /**
+   * Feature-gate report for settings UI: which tools are currently filtered
+   * out by a capability gate (NOT the user's own disable list), and why.
+   * Uses the exact predicates getEnabledTools() applies — one truth. The
+   * tools list renders these as "needs X first" hints instead of letting a
+   * tool silently sit inactive while shown as enabled.
+   */
+  getFeatureGates(): Record<string, { gate: string; active: boolean }> {
+    const report: Record<string, { gate: string; active: boolean }> = {};
+    const codeExecEnabled = this.isCodeExecutionEnabled();
+    const brainEnabled = this.isBrainEnabled();
+    const visionAvailable = this.isVisionAvailable();
+    const translationEnabled = this.isTranslationEnabled();
+    for (const tool of this.tools.values()) {
+      const inCodeExec = this.isCodeExecutionTool(tool);
+      const inBrain = ToolManager.BRAIN_GATED_TOOL_IDS.has(tool.id);
+      const inVision = ToolManager.VISION_GATED_TOOL_IDS.has(tool.id);
+      const inTranslation = ToolManager.TRANSLATION_GATED_TOOL_IDS.has(tool.id);
+      const inReader = ToolManager.READER_GATED_TOOL_IDS.has(tool.id);
+      if (!inCodeExec && !inBrain && !inVision && !inTranslation && !inReader) {
+        continue;
+      }
+      if (inCodeExec && !codeExecEnabled) {
+        report[tool.id] = { gate: "codeExec", active: false };
+      } else if (inBrain && !brainEnabled) {
+        report[tool.id] = { gate: "brain", active: false };
+      } else if (inVision && !visionAvailable) {
+        report[tool.id] = { gate: "vision", active: false };
+      } else if (inTranslation && !translationEnabled) {
+        report[tool.id] = { gate: "translation", active: false };
+      } else if (inReader && !this._isReaderSidebar) {
+        report[tool.id] = { gate: "reader", active: false };
+      } else {
+        report[tool.id] = { gate: "none", active: true };
+      }
+    }
+    return report;
+  }
+
+  /**
    * Set the execution context. Called by AgentEngine before toAITools().
    */
   setReaderSidebarMode(is: boolean): void {
@@ -466,11 +640,17 @@ export class ToolManager {
   }
 
   /**
-   * Check whether translation feature is enabled and a provider is configured.
+   * Check whether translation is enabled and usable.
+   *
+   * Engine-aware via FeatureReadiness: the translate-text tool goes through
+   * translationEngines.createTranslator, so Google/Bing/DeepL/custom engines
+   * with a configured key enable it too — the old check demanded an AI
+   * translation model even when a keyed engine was selected.
    */
   private isTranslationEnabled(): boolean {
     if (!getPrefDynamic("translate.enabled")) return false;
-    return !!ConfigManager.getModelForFeature("translation");
+    return checkFeatureReadiness("translation", createDefaultReadinessContext())
+      .ready;
   }
 
   /**
@@ -478,7 +658,9 @@ export class ToolManager {
    * Centralized gating shared by toAITools, toReadOnlyTools, and buildToolSummary.
    */
   getEnabledTools(): ToolConfig[] {
-    const disabled: string[] = JSON.parse((getPref("tools.disabled") as string) || "[]");
+    const disabled: string[] = JSON.parse(
+      (getPref("tools.disabled") as string) || "[]",
+    );
     const codeExecEnabled = this.isCodeExecutionEnabled();
     const brainEnabled = this.isBrainEnabled();
     const visionAvailable = this.isVisionAvailable();
@@ -487,10 +669,21 @@ export class ToolManager {
     return Array.from(this.tools.values())
       .filter((s) => !disabled.includes(s.id))
       .filter((s) => codeExecEnabled || !this.isCodeExecutionTool(s))
-      .filter((s) => brainEnabled || !ToolManager.BRAIN_GATED_TOOL_IDS.has(s.id))
-      .filter((s) => visionAvailable || !ToolManager.VISION_GATED_TOOL_IDS.has(s.id))
-      .filter((s) => translationEnabled || !ToolManager.TRANSLATION_GATED_TOOL_IDS.has(s.id))
-      .filter((s) => this._isReaderSidebar || !ToolManager.READER_GATED_TOOL_IDS.has(s.id));
+      .filter(
+        (s) => brainEnabled || !ToolManager.BRAIN_GATED_TOOL_IDS.has(s.id),
+      )
+      .filter(
+        (s) => visionAvailable || !ToolManager.VISION_GATED_TOOL_IDS.has(s.id),
+      )
+      .filter(
+        (s) =>
+          translationEnabled ||
+          !ToolManager.TRANSLATION_GATED_TOOL_IDS.has(s.id),
+      )
+      .filter(
+        (s) =>
+          this._isReaderSidebar || !ToolManager.READER_GATED_TOOL_IDS.has(s.id),
+      );
   }
 
   /**
@@ -498,34 +691,33 @@ export class ToolManager {
    * Disabled tools and feature-gated tools (when disabled) are filtered out.
    */
   toAITools(): AITool[] {
-    const tools: AITool[] = this.getEnabledTools()
-      .map((tool) => {
-        const description = tool.description;
+    const tools: AITool[] = this.getEnabledTools().map((tool) => {
+      const description = tool.description;
 
-        const schema = {
-          type: "object" as const,
-          properties: Object.fromEntries(
-            tool.parameters.map((p) => [
-              p.name,
-              {
-                type: p.type,
-                description: p.description,
-                ...(p.enum ? { enum: p.enum } : {}),
-              },
-            ]),
-          ),
-          required: tool.parameters.filter((p) => p.required).map((p) => p.name),
-        };
-        return {
-          type: "function" as const,
-          function: {
-            name: tool.id,
-            description,
-            parameters: schema,
-            inputSchema: schema,
-          },
-        };
-      });
+      const schema = {
+        type: "object" as const,
+        properties: Object.fromEntries(
+          tool.parameters.map((p) => [
+            p.name,
+            {
+              type: p.type,
+              description: p.description,
+              ...(p.enum ? { enum: p.enum } : {}),
+            },
+          ]),
+        ),
+        required: tool.parameters.filter((p) => p.required).map((p) => p.name),
+      };
+      return {
+        type: "function" as const,
+        function: {
+          name: tool.id,
+          description,
+          parameters: schema,
+          inputSchema: schema,
+        },
+      };
+    });
 
     return this._applyProviderHealth(tools);
   }
@@ -536,9 +728,10 @@ export class ToolManager {
    */
   toReadOnlyTools(): AITool[] {
     const tools: AITool[] = this.getEnabledTools()
-      .filter((s) =>
-        !ToolManager.WRITE_TOOL_IDS.has(s.id)
-        && !ToolManager.CHAT_EXCLUDED_CATEGORIES.has(s.category || "")
+      .filter(
+        (s) =>
+          !ToolManager.WRITE_TOOL_IDS.has(s.id) &&
+          !ToolManager.CHAT_EXCLUDED_CATEGORIES.has(s.category || ""),
       )
       .map((tool) => {
         const schema = {
@@ -553,7 +746,9 @@ export class ToolManager {
               },
             ]),
           ),
-          required: tool.parameters.filter((p) => p.required).map((p) => p.name),
+          required: tool.parameters
+            .filter((p) => p.required)
+            .map((p) => p.name),
         };
         return {
           type: "function" as const,
@@ -600,13 +795,40 @@ export class ToolManager {
    */
   private async _checkEmbeddingAvailable(): Promise<boolean> {
     const mode = (getPrefDynamic("embedding.mode") as string) || "local";
+    if (mode === "api") {
+      // API embedding: available when an embedding model is configured with
+      // an OpenAI-compatible provider that has an API key.
+      try {
+        const { default: ConfigManager } =
+          await import("../../utils/config/ConfigManager");
+        const modelId = ConfigManager.getModelForFeature("embedding");
+        if (!modelId) {
+          this._embeddingAvailable = false;
+          return false;
+        }
+        const config = ConfigManager.getModelFullConfig(modelId);
+        this._embeddingAvailable = !!(
+          config?.provider &&
+          config.provider.adapter === "openai" &&
+          config.provider.apiKey
+        );
+      } catch {
+        this._embeddingAvailable = false;
+      }
+      return this._embeddingAvailable;
+    }
     if (mode !== "local") {
       this._embeddingAvailable = false;
       return false;
     }
     try {
-      const { default: downloadMgr } = await import("../embedding/ModelDownloadManager");
-      const modelName = (getPrefDynamic("embedding.local.model") as string) || "Xenova/all-MiniLM-L6-v2";
+      const { default: downloadMgr } =
+        await import("../embedding/ModelDownloadManager");
+      const { DEFAULT_LOCAL_MODEL } =
+        await import("../embedding/EmbeddingProvider");
+      const modelName =
+        (getPrefDynamic("embedding.local.model") as string) ||
+        DEFAULT_LOCAL_MODEL;
       this._embeddingAvailable = await downloadMgr.isModelDownloaded(modelName);
     } catch {
       this._embeddingAvailable = false;
@@ -624,8 +846,10 @@ export class ToolManager {
     const available = providerHealthChecker.getAvailableWebProviders();
     const unavailable = providerHealthChecker.getUnavailableWebProviders();
     const patentAvailable = providerHealthChecker.getAvailablePatentProviders();
-    const patentUnavailable = providerHealthChecker.getUnavailablePatentProviders();
-    const academicUnavailable = providerHealthChecker.getUnavailableAcademicProviders();
+    const patentUnavailable =
+      providerHealthChecker.getUnavailablePatentProviders();
+    const academicUnavailable =
+      providerHealthChecker.getUnavailableAcademicProviders();
     const embeddingReady = this.isEmbeddingAvailable();
     for (const tool of tools) {
       if (tool.function.name === "search-web") {
@@ -638,23 +862,39 @@ export class ToolManager {
         }
         if (hint) tool.function.description += hint;
       }
-      if (tool.function.name === "search-patents" && typeof tool.function.parameters === "object") {
-        const sourcesParam = (tool.function.parameters as any).properties?.sources;
+      if (
+        tool.function.name === "search-patents" &&
+        typeof tool.function.parameters === "object"
+      ) {
+        const sourcesParam = (tool.function.parameters as any).properties
+          ?.sources;
         if (sourcesParam?.enum && patentUnavailable.length > 0) {
-          sourcesParam.enum = sourcesParam.enum.filter((s: string) => !patentUnavailable.includes(s));
+          sourcesParam.enum = sourcesParam.enum.filter(
+            (s: string) => !patentUnavailable.includes(s),
+          );
         }
         if (patentAvailable.length > 0) {
           tool.function.description += `\n\nAvailable patent sources (prefer these): ${patentAvailable.join(", ")}`;
         }
       }
-      if (tool.function.name === "search-online-papers" && typeof tool.function.parameters === "object") {
-        const sourcesParam = (tool.function.parameters as any).properties?.sources;
+      if (
+        tool.function.name === "search-online-papers" &&
+        typeof tool.function.parameters === "object"
+      ) {
+        const sourcesParam = (tool.function.parameters as any).properties
+          ?.sources;
         if (sourcesParam?.enum && academicUnavailable.length > 0) {
-          sourcesParam.enum = sourcesParam.enum.filter((s: string) => !academicUnavailable.includes(s));
+          sourcesParam.enum = sourcesParam.enum.filter(
+            (s: string) => !academicUnavailable.includes(s),
+          );
         }
       }
-      if (ToolManager.EMBEDDING_ANNOTATED_TOOL_IDS.has(tool.function.name) && !embeddingReady) {
-        tool.function.description += "\n\nNote: No embedding model configured. Results will use keyword-based fallback (lower quality). Configure an embedding model in Preferences for better results.";
+      if (
+        ToolManager.EMBEDDING_ANNOTATED_TOOL_IDS.has(tool.function.name) &&
+        !embeddingReady
+      ) {
+        tool.function.description +=
+          "\n\nNote: No embedding model configured. Results will use keyword-based fallback (lower quality). Configure an embedding model in Preferences for better results.";
       }
     }
     return tools;
@@ -721,14 +961,20 @@ export class ToolManager {
 
       // Auto-fill itemId/itemIds from current environment if AI omitted them
       try {
-        const hasParam = (name: string) => tool.parameters?.some((p: any) => p.name === name);
-        if ((args.itemId === undefined || args.itemId === null) && hasParam("itemId")) {
-          const { resolve: resolveCtx } = await import("../context/CurrentContextResolver");
+        const hasParam = (name: string) =>
+          tool.parameters?.some((p: any) => p.name === name);
+        if (
+          (args.itemId === undefined || args.itemId === null) &&
+          hasParam("itemId")
+        ) {
+          const { resolve: resolveCtx } =
+            await import("../context/CurrentContextResolver");
           const ctx = resolveCtx();
           if (ctx.primaryItemId) args.itemId = ctx.primaryItemId;
         }
-        if ((!args.itemIds?.length) && hasParam("itemIds")) {
-          const { resolve: resolveCtx } = await import("../context/CurrentContextResolver");
+        if (!args.itemIds?.length && hasParam("itemIds")) {
+          const { resolve: resolveCtx } =
+            await import("../context/CurrentContextResolver");
           const ctx = resolveCtx();
           if (ctx.selectedItemIds.length > 0) {
             args.itemIds = ctx.selectedItemIds;
@@ -738,8 +984,12 @@ export class ToolManager {
         }
         // save-image-as-note: parentItemId must mirror the imaged item (semantically distinct
         // from create-note / discover-add-evidence, so whitelist rather than blanket-fill)
-        if ((args.parentItemId === undefined || args.parentItemId === null) && tool.id === "save-image-as-note") {
-          const { resolve: resolveCtx } = await import("../context/CurrentContextResolver");
+        if (
+          (args.parentItemId === undefined || args.parentItemId === null) &&
+          tool.id === "save-image-as-note"
+        ) {
+          const { resolve: resolveCtx } =
+            await import("../context/CurrentContextResolver");
           const ctx = resolveCtx();
           if (ctx.primaryItemId) args.parentItemId = ctx.primaryItemId;
         }
@@ -773,46 +1023,72 @@ export class ToolManager {
         try {
           // Capture pre-state BEFORE execution for undo support
           let preState: any = null;
-          if (isWrite && sessionId && (this._resolveExecTool() as any).capturePreState) {
+          if (
+            isWrite &&
+            sessionId &&
+            (this._resolveExecTool() as any).capturePreState
+          ) {
             try {
-              preState = await (this._resolveExecTool() as any).capturePreState(toolName, args);
+              preState = await (this._resolveExecTool() as any).capturePreState(
+                toolName,
+                args,
+              );
             } catch {
               // Pre-state capture failure should not break tool execution
             }
           }
 
-          const result = await (this._resolveExecTool() as any)[tool.handler].call(this._resolveExecTool(), args);
+          const result = await (this._resolveExecTool() as any)[
+            tool.handler
+          ].call(this._resolveExecTool(), args);
           // Detect error-shaped handler returns (some handlers return { success: false, error })
-          const isErrorResult = result && typeof result === "object" && result.success === false && result.error;
+          const isErrorResult =
+            result &&
+            typeof result === "object" &&
+            result.success === false &&
+            result.error;
           const executionResult: ToolExecutionResult = isErrorResult
             ? (() => {
-              const errMsg = typeof result.error === "string" ? result.error : JSON.stringify(result.error);
-              // Classify: "not found" / "does not exist" → not_found, else execution_failed
-              const errorType: ToolErrorType = /not found|does not exist/i.test(errMsg)
-                ? "not_found"
-                : "execution_failed";
-              return {
-                success: false as const,
-                data: null as any,
-                error: tagError(errMsg, errorType),
-                _errorType: errorType,
+                const errMsg =
+                  typeof result.error === "string"
+                    ? result.error
+                    : JSON.stringify(result.error);
+                // Classify: "not found" / "does not exist" → not_found, else execution_failed
+                const errorType: ToolErrorType =
+                  /not found|does not exist/i.test(errMsg)
+                    ? "not_found"
+                    : "execution_failed";
+                return {
+                  success: false as const,
+                  data: null as any,
+                  error: tagError(errMsg, errorType),
+                  _errorType: errorType,
+                  // Sub-agent timeline (consumed by AgentEngine for nested UI, not sent to AI)
+                  _subTimeline: (result as any)?._subTimeline,
+                };
+              })()
+            : {
+                success: true,
+                data: result,
+                // Attach preState for diff display (consumed by AgentEngine, not sent to AI)
+                _preState:
+                  isWrite && preState
+                    ? this.sanitizePreState(toolName, preState)
+                    : undefined,
                 // Sub-agent timeline (consumed by AgentEngine for nested UI, not sent to AI)
                 _subTimeline: (result as any)?._subTimeline,
               };
-            })()
-            : {
-              success: true,
-              data: result,
-              // Attach preState for diff display (consumed by AgentEngine, not sent to AI)
-              _preState: isWrite && preState ? this.sanitizePreState(toolName, preState) : undefined,
-              // Sub-agent timeline (consumed by AgentEngine for nested UI, not sent to AI)
-              _subTimeline: (result as any)?._subTimeline,
-            };
 
           // Record undo entry for successful write operations
-          if (isWrite && sessionId && (this._resolveExecTool() as any).captureUndo) {
+          if (
+            isWrite &&
+            sessionId &&
+            (this._resolveExecTool() as any).captureUndo
+          ) {
             try {
-              const undoEntry = await (this._resolveExecTool() as any).captureUndo(toolName, args, result, preState);
+              const undoEntry = await (
+                this._resolveExecTool() as any
+              ).captureUndo(toolName, args, result, preState);
               if (undoEntry) {
                 undoStore.push(sessionId, {
                   toolCallId: toolCall.id || `tc-${Date.now()}`,
@@ -824,7 +1100,9 @@ export class ToolManager {
               }
             } catch (e: any) {
               // Undo capture failure — log but don't break tool execution
-              Zotero.debug(`[Leadero] captureUndo failed for ${toolName}: ${e?.message || e}`);
+              Zotero.debug(
+                `[Leadero] captureUndo failed for ${toolName}: ${e?.message || e}`,
+              );
             }
           }
 
@@ -868,12 +1146,12 @@ export class ToolManager {
     if (preState === null || preState === undefined) return preState;
 
     // Note content: truncate to 500 chars for diff display
-    if (typeof preState === 'string') {
+    if (typeof preState === "string") {
       return truncate(preState, 500);
     }
 
     // Annotation preState objects — keep as-is (small)
-    if (typeof preState === 'object' && !Array.isArray(preState)) {
+    if (typeof preState === "object" && !Array.isArray(preState)) {
       return preState;
     }
 

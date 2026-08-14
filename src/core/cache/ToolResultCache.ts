@@ -64,7 +64,11 @@ class ToolResultCache {
     try {
       return JSON.stringify(result).length * 2; // UTF-16 chars ≈ 2 bytes each
     } catch {
-      return 1024; // fallback
+      // Serialization failed (e.g. circular reference) — overestimate rather
+      // than underestimate so eviction still fires. A non-serializable result
+      // is likely complex; 64 KB keeps it visible to the byte budget without
+      // letting one entry dominate the 10 MB cap.
+      return 65536;
     }
   }
 

@@ -9,6 +9,7 @@ import PermissionManager from "../../core/security/PermissionManager";
 import agentRouter from "../../core/routing/AgentRouter";
 import agentEngineFactory from "../../core/agent/AgentEngineFactory";
 import { getString } from "../../utils/locale";
+import { friendlyErrorKey } from "../../utils/errorMessages";
 import { truncate } from "../../utils/truncate";
 import type { ChatMessage, ProgressStep } from "../../types/chat";
 import type { AIMessage } from "../../types/ai";
@@ -237,8 +238,19 @@ function appendVerificationReport(
   report:
     | {
         ran: boolean;
-        citation?: { ran: boolean; total: number; valid: number; flagged: number };
-        claim?: { ran: boolean; total: number; verified: number; flagged: number; embeddingUsed: boolean };
+        citation?: {
+          ran: boolean;
+          total: number;
+          valid: number;
+          flagged: number;
+        };
+        claim?: {
+          ran: boolean;
+          total: number;
+          verified: number;
+          flagged: number;
+          embeddingUsed: boolean;
+        };
         metadata?: { ran: boolean; mismatches: number };
         degraded?: string[];
       }
@@ -247,24 +259,53 @@ function appendVerificationReport(
   if (!report) return content;
   const lines: string[] = [""];
 
+  // Check degraded flags FIRST — they can appear with ran:false (e.g.
+  // context-overflow-fallback sets ran:false + degraded). Previously the
+  // degraded check was buried inside the ran===true else-branch, so these
+  // critical warnings were silently dropped.
+  const degradedParts: string[] = [];
+  if (report.degraded && report.degraded.length > 0) {
+    if (report.degraded.includes("context-overflow-fallback")) {
+      degradedParts.push(getString("chat-verification-context-overflow"));
+    }
+    if (report.degraded.includes("verification-threw")) {
+      degradedParts.push(getString("chat-verification-threw"));
+    }
+    if (report.degraded.includes("claim-embedding-unavailable")) {
+      degradedParts.push(getString("chat-verification-embedding-degraded"));
+    }
+  }
+
   if (!report.ran) {
     // Verification short-circuited (no tool calls / empty / threw).
-    lines.push(getString("chat-verification-not-run"));
+    if (degradedParts.length > 0) {
+      // Specific degradation reason available — show it instead of the
+      // generic "not run" message so the user knows WHY it's unverified.
+      for (const p of degradedParts) lines.push(`> ${p}`);
+    } else {
+      lines.push(getString("chat-verification-not-run"));
+    }
   } else {
-    const parts: string[] = [];
+    const parts: string[] = [...degradedParts];
     if (report.citation && report.citation.flagged > 0) {
-      parts.push(getString("chat-verification-citation-issues", { args: { flagged: report.citation.flagged, total: report.citation.total } }));
+      parts.push(
+        getString("chat-verification-citation-issues", {
+          args: {
+            flagged: report.citation.flagged,
+            total: report.citation.total,
+          },
+        }),
+      );
     }
     if (report.claim) {
       if (report.claim.total === 0) {
         // No [[itemId:N]] markers — claim verification had nothing to check.
       } else if (report.claim.flagged > 0) {
-        parts.push(getString("chat-verification-claim-issues", { args: { flagged: report.claim.flagged, total: report.claim.total } }));
-      }
-    }
-    if (report.degraded && report.degraded.length > 0) {
-      if (report.degraded.includes("claim-embedding-unavailable")) {
-        parts.push(getString("chat-verification-embedding-degraded"));
+        parts.push(
+          getString("chat-verification-claim-issues", {
+            args: { flagged: report.claim.flagged, total: report.claim.total },
+          }),
+        );
       }
     }
     if (parts.length > 0) {
@@ -730,22 +771,24 @@ function resolveRoutingConfig(
     const cmd = content.trim().split(/\s+/)[0].toLowerCase();
     if (cmd === "/digest" || cmd === "/synthesize" || cmd === "/cluster") {
       const cfg = resolveAgentConfig(ctx, "digest-agent");
-      if (cfg) return {
-        allowedTools: cfg.routedAllowedTools,
-        autoApprove: cfg.routedAutoApprove,
-        alwaysConfirm: cfg.routedAlwaysConfirm,
-        soulId: cfg.routedSoulId,
-        temperature: cfg.routedTemperature,
-      };
+      if (cfg)
+        return {
+          allowedTools: cfg.routedAllowedTools,
+          autoApprove: cfg.routedAutoApprove,
+          alwaysConfirm: cfg.routedAlwaysConfirm,
+          soulId: cfg.routedSoulId,
+          temperature: cfg.routedTemperature,
+        };
     } else if (cmd === "/rebuttal") {
       const cfg = resolveAgentConfig(ctx, "rebuttal-strategist");
-      if (cfg) return {
-        allowedTools: cfg.routedAllowedTools,
-        autoApprove: cfg.routedAutoApprove,
-        alwaysConfirm: cfg.routedAlwaysConfirm,
-        soulId: cfg.routedSoulId,
-        temperature: cfg.routedTemperature,
-      };
+      if (cfg)
+        return {
+          allowedTools: cfg.routedAllowedTools,
+          autoApprove: cfg.routedAutoApprove,
+          alwaysConfirm: cfg.routedAlwaysConfirm,
+          soulId: cfg.routedSoulId,
+          temperature: cfg.routedTemperature,
+        };
     }
   }
 
@@ -835,6 +878,14 @@ async function saveAssistantResult(
         : undefined,
       timeline,
       progressSteps,
+      // Structured verification data for the VerificationPanel (React side).
+      // The text banners above stay for source-mode/plain-text readers.
+      // Mismatch list is capped — the panel renders at most 5 and uncapped
+      // full-title entries would bloat per-message metadata JSON.
+      verificationReport: (result as any)?.verificationReport,
+      metadataMismatches: Array.isArray((result as any)?.metadataMismatches)
+        ? (result as any).metadataMismatches.slice(0, 20)
+        : (result as any)?.metadataMismatches,
     });
   }
 
@@ -872,12 +923,29 @@ async function handleSendMessageError(
   }
   // Error event MUST fire regardless of whether addMessage succeeds,
   // otherwise the UI stays stuck in executing state.
+  //
+  // The persisted message is what the user actually sees (rendered by
+  // MessageList), so it goes through the shared friendly mapping — config
+  // gaps like "No AI provider configured" must render actionable guidance
+  // ("open Settings → AI Models"), not a raw internal string. Unclassified
+  // errors keep their original text (chat-error-with-detail shape).
+  const displayText = (() => {
+    const key = friendlyErrorKey(err?.message ?? "");
+    if (key && key !== "chat-error-generic") {
+      try {
+        return getString(key as any);
+      } catch {
+        /* fall through to raw */
+      }
+    }
+    return `Error: ${err.message}`;
+  })();
   try {
     await api.chat.addMessage(
       activeSid,
       ctx.getState().soulId,
       "error",
-      `Error: ${err.message}`,
+      displayText,
     );
   } catch {
     /* best-effort */
@@ -886,7 +954,7 @@ async function handleSendMessageError(
     type: "error",
     sessionId: activeSid,
     error: err.message,
-    info: { message: err.message },
+    info: { message: displayText },
   });
 }
 
@@ -1113,6 +1181,12 @@ export async function handleRegenerateMessage(
             : undefined,
           timeline,
           progressSteps,
+          // Structured verification data for the VerificationPanel (React side).
+          // Same 20-entry cap as the main send path — see note there.
+          verificationReport: (result as any)?.verificationReport,
+          metadataMismatches: Array.isArray((result as any)?.metadataMismatches)
+            ? (result as any).metadataMismatches.slice(0, 20)
+            : (result as any)?.metadataMismatches,
         },
       );
     }

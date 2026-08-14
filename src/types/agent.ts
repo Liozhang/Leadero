@@ -25,6 +25,11 @@ export interface AgentInput {
      */
     traceId?: string;
   };
+  /** Anchor-Probe 判决器 profile id。声明审计意图；由锚定流程调
+   *  anchorProbeJudge.primeSession(sessionId, profile, anchors) 启用判决。
+   *  判决器据此 profile 的阈值 / 凭证类型 / 证据分类做偏离 / 孤儿 / 增益三判决。
+   *  内置值：'generic'（通用兜底，任意领域）、'academic'（学术审计）。 */
+  probeProfile?: string;
   /** Restrict available tools to this allowlist. undefined = all tools based on mode. MCP tools always included. */
   allowedTools?: string[];
   /** Tool IDs the resolved agent auto-approves (from AgentConfig.permissions.autoApprove) */

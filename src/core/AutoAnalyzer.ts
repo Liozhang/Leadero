@@ -248,9 +248,11 @@ Respond in JSON format:
       Zotero.debug("[Leadero] Analysis result parse error: " + e);
     }
 
-    // Fallback: extract summary from text
+    // Parse failed — return empty rather than polluting item metadata with raw
+    // LLM output (which may contain JSON syntax, markdown fences, or prompt echoes).
+    Zotero.debug("[Leadero] Analysis result unparseable, returning empty summary");
     return {
-      summary: content.substring(0, 500),
+      summary: "",
       keywords: [],
     };
   }
@@ -353,8 +355,10 @@ Respond in JSON format:
         note.addTag(LEADERO_AI_TAG);
         await note.saveTx();
       }
-    } catch {
-      // Auto-scan should never crash the plugin — silent fail
+    } catch (e) {
+      // Auto-scan must never crash the plugin, but complete silence makes
+      // failures undiagnosable — log so users can see why nothing happened.
+      Zotero.debug(`[Leadero] Auto-scan failed for item ${itemID}: ${e instanceof Error ? e.message : e}`);
     }
   }
 
@@ -380,17 +384,22 @@ Respond in JSON format:
     return false;
   }
 
+  /**
+   * Probe whether the item's PDF yields usable text (>100 chars in the first
+   * 3 pages). The full document is parsed once and cached, so the subsequent
+   * executeAutoScan extraction reuses the cache.
+   */
   private async hasUsablePDF(item: Zotero.Item): Promise<boolean> {
     try {
       const { getFirstPdfAttachment, getPdfFullText } = await import('./pdf/PdfTextProvider');
       const attId = getFirstPdfAttachment(item.id);
       if (!attId) return false;
       const result = await getPdfFullText(attId, 3);
-      return !!result && result.text.length > 100;
-    } catch {
-      // PDF text unavailable
+      return result.text.length > 100;
+    } catch (e) {
+      Zotero.debug(`[Leadero] AutoAnalyzer.hasUsablePDF: ${item.id}: ${e instanceof Error ? e.message : e}`);
+      return false;
     }
-    return false;
   }
 
   // ==================== End Auto-Scan ====================

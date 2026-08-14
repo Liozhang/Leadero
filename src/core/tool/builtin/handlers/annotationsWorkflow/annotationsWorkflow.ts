@@ -111,23 +111,21 @@ const handlers = {
     const attId = getFirstPdfAttachment(args.itemId);
     if (!attId) return { error: "No PDF attachment found" };
 
-    // Get markdown for structure parsing
+    // Get markdown for structure parsing: ODL cache → fulltext cache
     let markdown: string | null = null;
     try {
       const { default: AICache, CacheKeys } = await import("../../../../cache/AICache");
-      const odlMd = await AICache.get<string>(CacheKeys.odlMarkdown(args.itemId));
-      const nativeMd = await AICache.get<string>(CacheKeys.nativeMarkdown(args.itemId));
-      markdown = odlMd || nativeMd || null;
+      markdown = await AICache.get<string>(CacheKeys.odlMarkdown(args.itemId));
     } catch {
-      // Fall through to plain text
+      // Fall through to per-item fulltext
     }
 
     if (!markdown) {
       try {
         const result = await getPdfFullText(attId);
-        markdown = result?.text || null;
-      } catch {
-        return { error: "Failed to extract text from PDF" };
+        markdown = result.text;
+      } catch (e) {
+        return { error: e instanceof Error ? e.message : "Failed to extract text from PDF" };
       }
     }
 

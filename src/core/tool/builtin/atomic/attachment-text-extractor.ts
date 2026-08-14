@@ -55,28 +55,10 @@ export async function loadAttachmentSpec(attachmentItemId: number, signal?: Abor
 
 // ── Extractors ──────────────────────────────────────────────────
 
-async function extractFromPdf(attachmentItemId: number, signal?: AbortSignal): Promise<string> {
-  // Try OpenDataLoader first when enabled (cleaner structured text)
-  try {
-    const { getPref } = await import("../../../../utils/prefs");
-    const { analyzePdf } = await import("../../../pdf/PdfAnalyzerPipeline");
-    if (getPref("pdfParser.opendataloader.enabled") as boolean) {
-      const analysis = await analyzePdf(attachmentItemId, {
-        source: "opendataloader",
-        maxPages: 10,
-        signal,
-      });
-      if (analysis.filteredText && analysis.filteredText.trim().length > 0) {
-        return analysis.filteredText;
-      }
-    }
-  } catch {
-    // Fall through to PdfTextProvider
-  }
-
+async function extractFromPdf(attachmentItemId: number, _signal?: AbortSignal): Promise<string> {
   const { getPdfFullText } = await import("../../../pdf/PdfTextProvider");
   const result = await getPdfFullText(attachmentItemId, 10);
-  return result?.text || "";
+  return result.text;
 }
 
 async function extractFromLatex(filePath: string): Promise<string> {

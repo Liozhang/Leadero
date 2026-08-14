@@ -15,6 +15,7 @@
 
 import { getPref } from "../../utils/prefs";
 import tokenBudgetEstimator from "./TokenBudgetEstimator";
+import { PdfParseError } from "../pdf/PdfParseError";
 
 interface BudgetAllocation {
   systemPrompt: number;
@@ -58,7 +59,7 @@ class ContextBudgetManager {
 
   /**
    * Resolve a single item's context within a token budget.
-   * Checks AICache for OpenDataLoader PDF markdown first, falls back to Zotero fulltext.
+   * Single source: OpenDataLoader markdown (cache-aside), truncated to budget.
    */
   async resolveItemContext(
     itemId: number,
@@ -109,7 +110,9 @@ class ContextBudgetManager {
           budgetUsed += charsToTokens(excerpt.length);
         }
       }
-    } catch {
+    } catch (e) {
+      // PDF parse failures are real errors — propagate for the chat UI to surface.
+      if (e instanceof PdfParseError) throw e;
       // Item may have been deleted
     }
 
@@ -220,74 +223,34 @@ class ContextBudgetManager {
   }
 
   /**
-   * Get OpenDataLoader-generated markdown for an item.
-   * Returns null if ODL is disabled or parsing fails.
+   * Get OpenDataLoader-generated markdown for an item (on demand).
+   * Fills the ODL cache on success.
+   * @throws PdfParseError when OpenDataLoader parsing fails
    */
-  private async getOdlMarkdown(itemId: number): Promise<string | null> {
-    try {
-      const { default: AICache, CacheKeys } = await import("../cache/AICache");
-      const { analyzePdf } = await import("../pdf/PdfAnalyzerPipeline");
+  private async getOdlMarkdown(itemId: number): Promise<string> {
+    const { default: AICache, CacheKeys } = await import("../cache/AICache");
+    const { convertPdfToMarkdown } = await import("../pdf/PdfMarkdownConverter");
 
-      const analysis = await analyzePdf(itemId, { source: "opendataloader" });
-      if (analysis.filteredMarkdown && analysis.filteredMarkdown.length > 100) {
-        await AICache.set(CacheKeys.odlMarkdown(itemId), analysis.filteredMarkdown);
-        return analysis.filteredMarkdown;
-      }
-    } catch {
-      // ODL may fail (Java missing, JAR missing, parse error, etc.)
-    }
-
-    return null;
+    const result = await convertPdfToMarkdown(itemId, { maxPages: 50 });
+    await AICache.set(CacheKeys.odlMarkdown(itemId), result.markdown);
+    return result.markdown;
   }
 
   /**
-   * Get item full text. Priority: OpenDataLoader PDF cache → native markdown cache → on-demand native → plain text.
+   * Get item full text. Single source: OpenDataLoader markdown, cache-aside
+   * (cache hit → on-demand generation). No fallback engines.
+   * @throws PdfParseError when OpenDataLoader parsing fails
    */
   private async getItemFullText(itemId: number): Promise<string | null> {
-    try {
-      const { default: AICache, CacheKeys } = await import("../cache/AICache");
-      const { getPdfFullText, getFirstPdfAttachment } = await import("../pdf/PdfTextProvider");
+    const { default: AICache, CacheKeys } = await import("../cache/AICache");
 
-      const item = await Zotero.Items.getAsync(itemId);
-      if (!item) return null;
+    const item = await Zotero.Items.getAsync(itemId);
+    if (!item) return null;
 
-      const attID = getFirstPdfAttachment(itemId);
-      if (!attID) return null;
+    const odlMd = await AICache.get<string>(CacheKeys.odlMarkdown(itemId));
+    if (odlMd) return odlMd;
 
-      // 1. OpenDataLoader PDF cache (highest quality)
-      const odlMd = await AICache.get<string>(CacheKeys.odlMarkdown(itemId));
-      if (odlMd) return odlMd;
-
-      // 1b. On-demand OpenDataLoader generation (fills the ODL cache on miss)
-      const odlGenerated = await this.getOdlMarkdown(itemId);
-      if (odlGenerated) return odlGenerated;
-
-      // 2. Native markdown cache
-      const nativeMd = await AICache.get<string>(CacheKeys.nativeMarkdown(itemId));
-      if (nativeMd) return nativeMd;
-
-      // 3. On-demand native markdown conversion
-      try {
-        const { isNativePdfParserEnabled, convertPdfToMarkdown } = await import("../pdf/PdfMarkdownConverter");
-        if (isNativePdfParserEnabled()) {
-          const result = await convertPdfToMarkdown(attID, { maxPages: 50 });
-          if (result.success && result.markdown) {
-            await AICache.set(CacheKeys.nativeMarkdown(itemId), result.markdown);
-            return result.markdown;
-          }
-        }
-      } catch {
-        // Native conversion may fail, fall through to plain text
-      }
-
-      // 4. Plain text fallback (PDFWorker → attachmentText → SQL)
-      const result = await getPdfFullText(attID);
-      if (result && result.text && result.text.length > 100) return result.text;
-    } catch {
-      // Extraction may fail
-    }
-
-    return null;
+    return this.getOdlMarkdown(itemId);
   }
 
   /**

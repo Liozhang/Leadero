@@ -105,6 +105,11 @@ class AgentEngine {
   private emergencyCompactCount = 0;
   private summarizeFailCount = 0;
   private _contextWarningSent = false;
+  private _contextLimitNoticeSent = false;
+  /** H8: active tool allowlist for phase-restricted execution. Set by
+   *  AgentExecutionLoop from input.allowedTools; read by toolExecutor to
+   *  reject non-whitelisted builtin tools at dispatch time. */
+  private _allowedTools: Set<string> | null = null;
   private consecutiveErrorInjections = 0;
   private http500RetryCount = 0;
   private consecutiveEmptyContent = 0;
@@ -121,6 +126,16 @@ class AgentEngine {
   /** Used by toolExecutor to check cancellation state without exposing cancelToken. */
   isCancelled(): boolean {
     return !!this.cancelToken?.aborted;
+  }
+
+  /** H8: set the active tool allowlist (called by AgentExecutionLoop per execute). */
+  setAllowedTools(tools: string[] | undefined): void {
+    this._allowedTools = tools && tools.length > 0 ? new Set(tools) : null;
+  }
+
+  /** H8: toolExecutor reads this to reject non-whitelisted builtin tools. */
+  getAllowedTools(): Set<string> | null {
+    return this._allowedTools;
   }
 
   /** Used by toolExecutor to access the approval callback without exposing the field. */
@@ -292,6 +307,7 @@ class AgentEngine {
     this.emergencyCompactCount = 0;
     this.summarizeFailCount = 0;
     this._contextWarningSent = false;
+    this._contextLimitNoticeSent = false;
     this.consecutiveErrorInjections = 0;
     this.http500RetryCount = 0;
     this.consecutiveEmptyContent = 0;

@@ -8,6 +8,7 @@ import { getString } from "../../utils/locale";
 import { extractErrorMessage } from "./agentErrors";
 import { SUB_AGENT_DISALLOWED_TOOLS } from "./subAgentConstants";
 import { agentEvents, STREAM_EVENTS } from "./AgentEventBus";
+import { MCPManager } from "../mcp/MCPManager";
 
 // ── Tool result truncation ─────────────────────────────
 
@@ -28,7 +29,7 @@ const HIGH_VALUE_CATEGORIES = new Set([
  * High-value tools (by category) get a larger limit.
  * Output keeps the first 60% and last 40% with a notice in between.
  */
-function truncateToolResult(result: string, toolName: string): string {
+export function truncateToolResult(result: string, toolName: string): string {
   let isHighValue = false;
   try {
     const tool = toolManager.getTool(toolName);
@@ -62,11 +63,7 @@ export async function runToolCallsConcurrently(
   engine: IAgentEngine,
   toolCalls: Array<{ id: string; name: string; arguments: string }>,
   concurrency: number,
-  execute: (tc: {
-    id: string;
-    name: string;
-    arguments: string;
-  }) => Promise<{
+  execute: (tc: { id: string; name: string; arguments: string }) => Promise<{
     success: boolean;
     data?: any;
     error?: string;
@@ -75,7 +72,13 @@ export async function runToolCallsConcurrently(
   }>,
   onToolComplete?: (
     completedIndex: number,
-    result: { name: string; success: boolean; result: string; arguments: any; completedAt: number },
+    result: {
+      name: string;
+      success: boolean;
+      result: string;
+      arguments: any;
+      completedAt: number;
+    },
   ) => void,
   onIdleReset?: () => void,
 ): Promise<
@@ -118,6 +121,21 @@ export async function runToolCallsConcurrently(
       // （第一层是 AgentOrchestrator 的工具白名单过滤，这里是兜底，
       //   防止 LLM 幻觉调用或通过 MCP 间接派发）
       if (engine.isSubAgent?.() && SUB_AGENT_DISALLOWED_TOOLS.has(tc.name)) {
+        blockedIds.add(tc.id);
+        continue;
+      }
+      // H8: enforce the phase tool allowlist at dispatch time. The allowlist
+      // filter in AgentExecutionLoop only governs which tool DEFINITIONS are
+      // advertised to the LLM — without this check a hallucinated call to a
+      // non-whitelisted builtin tool would still execute. MCP tools are exempt
+      // (separately governed by their own server permissions).
+      const phaseAllowlist = engine.getAllowedTools?.();
+      if (
+        phaseAllowlist &&
+        phaseAllowlist.size > 0 &&
+        !phaseAllowlist.has(tc.name) &&
+        !MCPManager.instance?.isMCPTool(tc.name)
+      ) {
         blockedIds.add(tc.id);
         continue;
       }

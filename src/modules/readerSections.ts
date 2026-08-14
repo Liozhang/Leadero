@@ -8,6 +8,7 @@
 import { getPref } from '../utils/prefs';
 import { pollUntilReady } from '../utils/pollUntilReady';
 import { ensureLeaderoAPI } from './sidebar';
+import { checkFeatureReadiness, createDefaultReadinessContext } from '../core/config/FeatureReadiness';
 
 const registeredPaneIDs: string[] = [];
 
@@ -60,8 +61,12 @@ export function registerReaderSections(win: Window): void {
   const mgr = Zotero.ItemPaneManager;
   const pluginID = _globalThis.addon.data.config.addonID;
 
-  // Translate section — reader only, disabled by default
-  if (getPref('translate.enabled')) {
+  // Translate section — reader only. Capability-driven: the pane appears
+  // when the user opted in (translate.enabled) AND a translation engine is
+  // actually usable (AI model assigned or keyed engine) — previously the
+  // toggle could show a pane that fails on first use.
+  if (getPref('translate.enabled') &&
+      checkFeatureReadiness('translation', createDefaultReadinessContext()).ready) {
     const translatePaneID = mgr.registerSection({
       paneID: 'leadero-translate',
       pluginID,

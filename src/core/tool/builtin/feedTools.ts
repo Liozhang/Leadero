@@ -390,7 +390,7 @@ export const feedTools = {
       const EmbeddingsManager = embedModule.default || embedModule;
       let queryEmbedding: number[];
       try {
-        queryEmbedding = await EmbeddingsManager.embedText(queryText);
+        queryEmbedding = await EmbeddingsManager.embedQuery(queryText);
       } catch {
         // Fallback to keyword matching
         try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }

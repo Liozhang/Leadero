@@ -25,7 +25,7 @@ const handlers = {
     let queryEmbedding: number[];
     let embeddingAvailable = true;
     try {
-      queryEmbedding = await EmbeddingsManager.embedText(args.question);
+      queryEmbedding = await EmbeddingsManager.embedQuery(args.question);
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e: any) {
       embeddingAvailable = false;

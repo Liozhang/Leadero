@@ -176,7 +176,7 @@ export class SemanticSearch {
     }
 
     try {
-      const queryEmbedding = await this.embeddings.embedText(query);
+      const queryEmbedding = await this.embeddings.embedQuery(query);
       const queryVec = new Float32Array(queryEmbedding);
 
       const index = PdfChunkStore.getIndex();
@@ -352,7 +352,7 @@ export class SemanticSearch {
       const plainText = this.stripHTML(noteContent);
 
       // Generate embedding for reference note
-      const queryEmbedding = await this.embeddings.embedText(plainText);
+      const queryEmbedding = await this.embeddings.embedQuery(plainText);
 
       // Query only note item IDs directly from DB to avoid loading all items
       const noteIDs = await Zotero.DB.columnQueryAsync(

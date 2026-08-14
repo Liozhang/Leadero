@@ -205,8 +205,10 @@ class FulltextSearch {
       const attId = getFirstPdfAttachment(itemID);
       if (!attId) return null;
       const result = await getPdfFullText(attId, null);
-      return result?.text || null;
-    } catch (_e) {
+      return result.text;
+    } catch (e) {
+      // Per-item parse failure in an aggregate search — log it, skip the item.
+      Zotero.debug(`[Leadero] fulltext search: PDF parse failed for item ${itemID}: ${e instanceof Error ? e.message : e}`);
       return null;
     }
   }

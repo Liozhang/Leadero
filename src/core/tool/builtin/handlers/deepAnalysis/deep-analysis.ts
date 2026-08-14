@@ -7,7 +7,7 @@
  *   - analyzeImageDeep          : vision-based deep analysis of a single image
  *   - analyzePaperFigures       : vision analysis of figures + caption pairing
  *   - extractPaperKeywords      : AI or heuristic keyword extraction
- *   - extractPaperReferences    : positional or text-fallback reference parsing
+ *   - extractPaperReferences    : regex reference parsing on OpenDataLoader text
  *   - scorePaper                : heuristic or AI scoring with optional query relevance
  *
  * They were grouped in registry.ts because they share dependencies
@@ -371,36 +371,7 @@ Output only the JSON array, e.g.:
       return { error: `Item ${args.itemId} not found`, itemId: args.itemId, references: [] };
     }
 
-    // ── Try position-aware extraction (path B) ──
-    try {
-      const { extractPositionalReferences } = await import("../../../../pdf/ReferenceExtractor");
-      const result = await extractPositionalReferences(args.itemId);
-      if (result.references.length > 0) {
-        const refs = result.references.slice(0, limit);
-        return {
-          success: true,
-          itemId: args.itemId,
-          total: result.references.length,
-          returned: refs.length,
-          method: result.method,
-          references: refs.map(r => ({
-            index: r.index,
-            text: r.text,
-            doi: r.doi,
-            arxivId: r.arxivId,
-            url: r.url,
-            title: r.title,
-            authors: r.authors,
-            year: r.year,
-            source: r.source,
-            startPage: r.startPage,
-            confidence: r.confidence,
-          })),
-        };
-      }
-    } catch { /* fallback to text extraction */ }
-
-    // ── Text fallback (path A) ──
+    // ── Text extraction via OpenDataLoader + regex reference parsing ──
     const { extractPdfTextByPage } = await import("../../atomic/pdf-text-extractor");
     const textResult = await extractPdfTextByPage(args.itemId);
     if (!textResult.success) {
@@ -421,7 +392,7 @@ Output only the JSON array, e.g.:
 
     const count = countReferences(fullText);
     if (count === 0) {
-      return { success: true, itemId: args.itemId, references: [], total: 0, note: "No references section detected", method: "text-fallback" };
+      return { success: true, itemId: args.itemId, references: [], total: 0, note: "No references section detected", method: "text" };
     }
 
     const references = extractReferences(fullText).slice(0, limit);
@@ -431,7 +402,7 @@ Output only the JSON array, e.g.:
       itemId: args.itemId,
       total: count,
       returned: references.length,
-      method: "text-fallback",
+      method: "text",
       references: references.map(r => ({
         index: r.index,
         text: r.text,

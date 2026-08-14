@@ -24,7 +24,10 @@ import { toErrorMessage } from "../utils/error";
 import { CrossDomainEngine } from "../core/crossdomain/CrossDomainEngine";
 import * as CopilotAuth from "../core/auth/CopilotAuth";
 import * as CodexAuth from "../core/auth/CodexAuth";
-import { getProviderAuthMode, isProviderOAuthActive } from "../modules/prefs/prefProviderAuth";
+import {
+  getProviderAuthMode,
+  isProviderOAuthActive,
+} from "../core/auth/providerAuthMode";
 import type { AuthMode } from "../types/provider";
 import { MathRenderer } from "../core/utils/MathRenderer";
 import { DiagramRenderer } from "../core/utils/DiagramRenderer";
@@ -35,6 +38,7 @@ import { getString } from "../utils/locale";
 import { exportToFile, FileFilters, openFile } from "../utils/filePicker";
 import { truncate } from "../utils/truncate";
 import { createTranslator } from "../core/translation/translationEngines";
+import { checkMinerUHealth } from "../core/pdf/MinerUApiClient";
 import noteVersionStore from "../core/notes/NoteVersionStore";
 import taskRegistry from "../core/agent/TaskRegistry";
 import ProtocolStore from "../core/protocol/ProtocolStore";
@@ -196,19 +200,24 @@ export function buildLeaderoAPI(): LeaderoAPI {
     auth: {
       getOAuthStatus: (providerId: string) => {
         const provider = ConfigManager.getProvider(providerId);
-        return Promise.resolve({ loggedIn: isProviderOAuthActive(provider || {}) });
+        return Promise.resolve({
+          loggedIn: isProviderOAuthActive(provider || {}),
+        });
       },
       loginOAuth: async (providerId: string) => {
         const provider = ConfigManager.getProvider(providerId);
         if (!provider) return;
-        const authMode = (provider.authMode || getProviderAuthMode(providerId)) as AuthMode;
+        const authMode = (provider.authMode ||
+          getProviderAuthMode(providerId)) as AuthMode;
         if (authMode === "copilot_auth") {
           const device = await CopilotAuth.startDeviceFlow();
           Zotero.launchURL(device.verification_uri);
           const ok = Services.prompt.confirm(
             (Zotero as any).NULL_WIN,
             "GitHub Copilot",
-            getString("pref-copilot-device-code", { args: { code: device.user_code } }),
+            getString("pref-copilot-device-code", {
+              args: { code: device.user_code },
+            }),
           );
           if (!ok) return;
           const cancelled = { value: false };
@@ -226,7 +235,9 @@ export function buildLeaderoAPI(): LeaderoAPI {
           const ok = Services.prompt.confirm(
             (Zotero as any).NULL_WIN,
             "Codex (ChatGPT)",
-            getString("pref-codex-device-code", { args: { code: device.user_code } }),
+            getString("pref-codex-device-code", {
+              args: { code: device.user_code },
+            }),
           );
           if (!ok) return;
           const cancelled = { value: false };
@@ -243,7 +254,8 @@ export function buildLeaderoAPI(): LeaderoAPI {
       logoutOAuth: (providerId: string) => {
         const provider = ConfigManager.getProvider(providerId);
         if (!provider) return Promise.resolve();
-        const authMode = (provider.authMode || getProviderAuthMode(providerId)) as AuthMode;
+        const authMode = (provider.authMode ||
+          getProviderAuthMode(providerId)) as AuthMode;
         if (authMode === "copilot_auth") {
           CopilotAuth.clearStoredGithubToken();
           CopilotAuth.clearJwtCache();
@@ -272,13 +284,17 @@ export function buildLeaderoAPI(): LeaderoAPI {
         }
         _researchInProgress = true;
         try {
-          const { researchTaskPreset } =
-            await import("../core/pipeline/presets/research-task");
-          const result = await engine.startPipeline(
-            researchTaskPreset,
-            config,
-            onProgress,
-          );
+          // Select preset by config.pipelineType (default: research-task for
+          // backward compat). 'bias-audit' runs the Anchor-Probe anti-hallucination
+          // audit pipeline.
+          const pipelineType = config?.pipelineType || "research-task";
+          const preset =
+            pipelineType === "bias-audit"
+              ? (await import("../core/pipeline/presets/bias-audit"))
+                  .biasAuditPreset
+              : (await import("../core/pipeline/presets/research-task"))
+                  .researchTaskPreset;
+          const result = await engine.startPipeline(preset, config, onProgress);
           return {
             sessionId: result.sessionId,
             report: result.data?.report || null,
@@ -447,7 +463,14 @@ export function buildLeaderoAPI(): LeaderoAPI {
         ConfigManager.updateProvider(provider);
       },
       openPreferences: () => {
-        (Zotero as any).Utilities.Internal.openPreferences("leadero-prefs");
+        // Native prefs pane retired — settings live in the Hub. Open the Hub
+        // window and deep-link to Settings → AI Models (the chat no-model
+        // banner's destination: wizard + feature assignments live there).
+        import("../ui/hub/HubWindowManager").then(({ hubWindowManager }) => {
+          hubWindowManager.openHub().then(() => {
+            hubWindowManager.getBridge()?.setActiveTab("settings", false, "ai-models");
+          });
+        });
       },
       // === Hub Settings Phase 1 extensions ===
       getAllProvidersFull: async () => {
@@ -564,8 +587,25 @@ export function buildLeaderoAPI(): LeaderoAPI {
           ? itemIds.filter((n): n is number => typeof n === "number")
           : [];
         if (ids.length === 0) return {};
-        const citeManager = (await import("../core/citation/CiteManager")).default;
+        const citeManager = (await import("../core/citation/CiteManager"))
+          .default;
         return citeManager.resolveCitations(ids, style || "apa");
+      },
+    },
+    citations: {
+      /**
+       * Resolve an "(Author, Year)" in-text citation click to library item(s).
+       * Returns { matchType: 'single'|'multi'|'none', matches: [...] } so the
+       * React layer can navigate directly or show a disambiguation picker.
+       * See core/citation/AuthorYearResolver.
+       */
+      resolveAuthorYear: async (author: string, year: string) => {
+        if (typeof author !== "string" || typeof year !== "string") {
+          return { matchType: "none", matches: [] };
+        }
+        const { resolveAuthorYear } =
+          await import("../core/citation/AuthorYearResolver");
+        return resolveAuthorYear(author, year);
       },
     },
     toast: {
@@ -716,7 +756,8 @@ export function buildLeaderoAPI(): LeaderoAPI {
       /** Return the CSL styles installed in this Zotero (for the citation-style dropdown). */
       getCitationStyles: async () => {
         try {
-          const citeManager = (await import("../core/citation/CiteManager")).default;
+          const citeManager = (await import("../core/citation/CiteManager"))
+            .default;
           const styles = await citeManager.getAvailableStyles();
           return styles.map((s) => ({
             value: s.id,
@@ -737,6 +778,9 @@ export function buildLeaderoAPI(): LeaderoAPI {
       javaRuntime: {
         status: () => hubPrefWriter.getJavaRuntimeStatus(),
         install: () => hubPrefWriter.installJavaRuntime(),
+      },
+      mineruHealth: {
+        check: () => checkMinerUHealth(),
       },
     },
     cost: {
@@ -880,9 +924,12 @@ export function buildLeaderoAPI(): LeaderoAPI {
         // C18 unified coverage: Brain (domain × level) + Discovery (domain × entity_type)
         // + Citation (network density stats by edge type).
         // All fetched in parallel; each may be empty/null if that subsystem is unused.
-        const { default: brainStore } = await import("../core/brain/AcademicBrainStore");
-        const { default: domainStore } = await import("../core/discovery/DomainEntityStore");
-        const { default: relationManager } = await import("../core/relations/RelationManager");
+        const { default: brainStore } =
+          await import("../core/brain/AcademicBrainStore");
+        const { default: domainStore } =
+          await import("../core/discovery/DomainEntityStore");
+        const { default: relationManager } =
+          await import("../core/relations/RelationManager");
         const [brain, discovery, citation] = await Promise.all([
           brainStore.getCoverageMatrix().catch(() => null),
           domainStore.getCoverageMatrix().catch(() => null),
@@ -984,46 +1031,63 @@ export function buildLeaderoAPI(): LeaderoAPI {
     },
     taskContext: {
       // X3 lightweight research-context container (scale-aware, loose binding)
-      list: async (status?: 'active' | 'closed' | 'archived') => {
-        const { default: store } = await import("../core/task/TaskContextStore");
+      list: async (status?: "active" | "closed" | "archived") => {
+        const { default: store } =
+          await import("../core/task/TaskContextStore");
         await store.init();
         return store.list(status);
       },
       create: async (label: string, scale?: string, description?: string) => {
-        const { default: store } = await import("../core/task/TaskContextStore");
+        const { default: store } =
+          await import("../core/task/TaskContextStore");
         await store.init();
         return store.create({ label, scale: scale as any, description });
       },
       get: async (contextId: string) => {
-        const { default: store } = await import("../core/task/TaskContextStore");
+        const { default: store } =
+          await import("../core/task/TaskContextStore");
         await store.init();
         return store.get(contextId);
       },
-      addLink: async (contextId: string, kind: string, entityId: string | number, role?: string) => {
-        const { default: store } = await import("../core/task/TaskContextStore");
+      addLink: async (
+        contextId: string,
+        kind: string,
+        entityId: string | number,
+        role?: string,
+      ) => {
+        const { default: store } =
+          await import("../core/task/TaskContextStore");
         await store.init();
         await store.addLink({ contextId, kind: kind as any, entityId, role });
         return { success: true };
       },
-      removeLink: async (contextId: string, kind: string, entityId: string | number) => {
-        const { default: store } = await import("../core/task/TaskContextStore");
+      removeLink: async (
+        contextId: string,
+        kind: string,
+        entityId: string | number,
+      ) => {
+        const { default: store } =
+          await import("../core/task/TaskContextStore");
         await store.init();
         await store.removeLink(contextId, kind as any, entityId);
         return { success: true };
       },
       findByEntity: async (kind: string, entityId: string | number) => {
-        const { default: store } = await import("../core/task/TaskContextStore");
+        const { default: store } =
+          await import("../core/task/TaskContextStore");
         await store.init();
         return store.findByEntity(kind as any, entityId);
       },
       updateStatus: async (contextId: string, status: string) => {
-        const { default: store } = await import("../core/task/TaskContextStore");
+        const { default: store } =
+          await import("../core/task/TaskContextStore");
         await store.init();
         await store.updateStatus(contextId, status as any);
         return { success: true };
       },
       delete: async (contextId: string) => {
-        const { default: store } = await import("../core/task/TaskContextStore");
+        const { default: store } =
+          await import("../core/task/TaskContextStore");
         await store.init();
         await store.delete(contextId);
         return { success: true };

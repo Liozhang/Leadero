@@ -15,4 +15,8 @@ export interface IAgentEngine {
   isCancelled(): boolean;
   isSubAgent?: () => boolean;
   getApprovalUICallback(): any;
+  /** Active tool allowlist (phase-restricted). When set, toolExecutor rejects
+   *  any builtin tool NOT in this set at dispatch time (H8). MCP tools are
+   *  exempt (separately governed). Null/undefined = no restriction. */
+  getAllowedTools?: () => Set<string> | null;
 }

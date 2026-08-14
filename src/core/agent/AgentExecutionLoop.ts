@@ -91,13 +91,19 @@ export class AgentExecutionLoop {
     const baseTools = toolManager.toAITools();
     const mcpTools = MCPManager.instance?.toAITools() || [];
 
-    // Apply allowedTools filter: restrict base tools but always include MCP tools
+    // Apply allowedTools filter: restrict base tools but always include MCP tools.
+    // H8: also store the set on the engine so toolExecutor can ENFORCE it at
+    // dispatch time (the filter below only governs which DEFINITIONS are sent to
+    // the LLM — without the engine-side check, a hallucinated or MCP-relayed call
+    // to a non-whitelisted builtin tool would still execute).
     let tools: AITool[];
     if (input.allowedTools && input.allowedTools.length > 0) {
       const allowed = new Set(input.allowedTools);
+      this.engine.setAllowedTools(input.allowedTools);
       const filtered = baseTools.filter((t) => allowed.has(t.function.name));
       tools = [...filtered, ...mcpTools];
     } else {
+      this.engine.setAllowedTools(undefined);
       tools = [...baseTools, ...mcpTools];
     }
 
@@ -151,9 +157,12 @@ export class AgentExecutionLoop {
       while (true) {
         if (this.engine.isCancelled()) break;
 
-        // Reset retry counters each iteration so every API call gets a full retry budget
-        this.engine.retryCount = 0;
-        this.engine.http500RetryCount = 0;
+        // A1: retry counters are reset AFTER a successful API response (L449)
+        // and after recovery-path continues (error injection / emergency compact),
+        // NOT at the loop top. Resetting here zeroed the counters on every retry
+        // `continue` (L308), making retryCount > MAX_RETRIES unreachable — the
+        // retry budget was dead code and transient errors retried ~100× until
+        // the idle timeout fired.
 
         // Check for pending steering messages (non-blocking poll).
         // Drain queue first, then fall back to legacy onSteering callback.
@@ -163,6 +172,12 @@ export class AgentExecutionLoop {
           if (legacy) {
             pendingMessages = [{ role: "user" as const, content: legacy }];
           }
+        }
+        // Inject drained steering messages into the conversation so they reach
+        // the next LLM call. The AnchorProbeJudge (and legacy onSteering) rely
+        // on this; without it, engine.steer() messages were drained then dropped.
+        if (pendingMessages.length > 0) {
+          messages.push(...pendingMessages);
         }
 
         if (currentIteration >= hardLimit) {
@@ -327,6 +342,11 @@ export class AgentExecutionLoop {
               );
               if (compacted) {
                 messages = compacted;
+                // A1: fresh retry budget for the post-compact API call (different context).
+                // A6: reset context-limit notice so the AI can be re-informed as context grows.
+                this.engine.retryCount = 0;
+                this.engine.http500RetryCount = 0;
+                this.engine._contextLimitNoticeSent = false;
                 continue;
               }
             }
@@ -353,6 +373,7 @@ export class AgentExecutionLoop {
               iterations: currentIteration,
               soulId,
               modelId,
+              error: extractErrorMessage(e),
               usage: totalUsage,
             };
           }
@@ -372,21 +393,30 @@ export class AgentExecutionLoop {
               iterations: currentIteration,
               soulId,
               modelId,
+              error: extractErrorMessage(e),
               usage: totalUsage,
             };
           }
 
-          // Inject error as a tool-like assistant message so the AI can react
+          // Inject error as a tool-like assistant message so the AI can react.
+          // NOTE: do NOT suggest "try an alternative approach" — the system
+          // prompt explicitly forbids tool-substitution fallback (ContextBuilder
+          // "No tool fallback" rule). The error was already retried MAX_RETRIES
+          // times; the AI should report honestly and summarize, not switch tools.
           messages.push({
             role: "assistant",
-            content: `I encountered an error while processing: ${extractErrorMessage(e)}. Let me adjust my approach.`,
+            content: `I encountered an error while processing: ${extractErrorMessage(e)}. Let me report this to the user.`,
           });
           messages.push({
             role: "user",
             content:
-              "The previous API call failed. Please decide whether to retry with different parameters, try an alternative approach, or summarize what you have so far.",
+              "The previous API call failed after retries. Report this failure to the user and summarize what you have gathered so far. If you believe the error was transient, you may retry the same request; do not switch to a different tool to compensate.",
           });
 
+          // A1: fresh retry budget — error injection starts a new iteration type,
+          // not a retry of the same failed call.
+          this.engine.retryCount = 0;
+          this.engine.http500RetryCount = 0;
           continue;
         }
 
@@ -429,6 +459,13 @@ export class AgentExecutionLoop {
 
         // AI responded successfully — reset idle timer and error counter
         this.engine.consecutiveErrorInjections = 0;
+        // A1: reset transient-error retry budget on successful response so the
+        // next API call starts with a full budget.
+        this.engine.retryCount = 0;
+        this.engine.http500RetryCount = 0;
+        // A3: tool calls represent progress — reset empty-content counter so
+        // intermittent empty final responses don't accumulate across tool rounds.
+        this.engine.consecutiveEmptyContent = 0;
         onProgress?.();
 
         if (response.toolCalls && response.toolCalls.length > 0) {
@@ -759,6 +796,7 @@ export class AgentExecutionLoop {
                     contextWarning: undefined,
                   });
                   this.engine._contextWarningSent = false;
+                  this.engine._contextLimitNoticeSent = false;
                   onProgress?.();
                   continue;
                 }
@@ -773,14 +811,22 @@ export class AgentExecutionLoop {
               if (input.disableForceSynthesis) {
                 // Research mode: don't force synthesis, let AI decide when to stop.
                 // Context has already been compressed above — just notify the AI.
-                messages.push({
-                  role: "user" as const,
-                  content:
-                    "Context is approaching the limit. Your research materials have been " +
-                    "automatically archived to Zotero notes. " +
-                    "You may continue researching if needed, or if you have gathered sufficient " +
-                    "evidence, provide your final comprehensive answer without calling any more tools.",
-                });
+                // M-Agent-2: dedup — without this guard the same notice was pushed
+                // every iteration once context crossed 90% (while compaction couldn't
+                // help: summarizeFailCount exhausted or history too short), spinning
+                // up to ~hardLimit(100) wasted iterations before needsMore triggered.
+                // Reset after successful compaction (line above).
+                if (!this.engine._contextLimitNoticeSent) {
+                  this.engine._contextLimitNoticeSent = true;
+                  messages.push({
+                    role: "user" as const,
+                    content:
+                      "Context is approaching the limit. Your research materials have been " +
+                      "automatically archived to Zotero notes. " +
+                      "You may continue researching if needed, or if you have gathered sufficient " +
+                      "evidence, provide your final comprehensive answer without calling any more tools.",
+                  });
+                }
                 continue;
               }
               messages.push({
@@ -799,7 +845,15 @@ export class AgentExecutionLoop {
                     tools: undefined, // no tools — force synthesis
                     temperature:
                       input.agentTemperature ?? getPref("ai.temperature"),
-                    onStream: input.onStream,
+                    // A2/A4/A5: this call was a stripped-down copy of the main
+                    // execute (L250-265) and dropped systemBlocks (→ lost the
+                    // entire system prompt: persona, format rules, language),
+                    // modelOverride (→ thinking model not used for the final
+                    // answer), and wrappedOnStream (→ MESSAGE_DELTA/END events
+                    // never emitted for the final answer).
+                    model: modelOverride,
+                    systemBlocks,
+                    onStream: wrappedOnStream ?? input.onStream,
                     feature: input.feature || "agent",
                     itemId: input.context?.itemId,
                     collectionId: input.context?.collectionId,
@@ -824,6 +878,11 @@ export class AgentExecutionLoop {
                   soulId,
                   modelId,
                   usage: totalUsage,
+                  // A7: include error field for consistency with all other
+                  // error returns in this file (pipeline detects via result.error).
+                  error: extractErrorMessage(synthErr),
+                  thinkingSteps,
+                  thinkingStepTimestamps,
                   // This fallback path bypasses verification entirely — the
                   // content is raw concatenated assistant messages, never
                   // passed through any verifier. Surface that honestly so
@@ -897,7 +956,11 @@ export class AgentExecutionLoop {
           agentEvents.emit(STREAM_EVENTS.TURN_END, {
             sessionId: input.context?.sessionId,
             iteration: currentIteration,
-            toolResults: iterationTools.map((t) => ({ name: t.name, success: t.success })),
+            toolResults: iterationTools.map((t) => ({
+              name: t.name,
+              success: t.success,
+              arguments: t.arguments,
+            })),
           });
 
           // Continue the loop to let the LLM process tool results
@@ -912,10 +975,16 @@ export class AgentExecutionLoop {
         // If the model returns an empty string, retry up to MAX_EMPTY_CONTENT_RETRIES
         // times with a follow-up prompt. Prevents silent empty phase outputs that
         // propagate downstream as invalid investigation/writing results.
+        let emptyExhausted = false;
         if (
           finalContent.trim().length === 0 &&
           !(response.toolCalls && response.toolCalls.length > 0)
         ) {
+          // R3 fix: consecutiveEmptyContent was NEVER incremented, so the
+          // <= MAX check was always true (0 <= 2) and the "exhausted" safety
+          // valve below was dead code — empty responses retried until hardLimit
+          // (up to 100 wasted API calls). Now increment so the valve works.
+          this.engine.consecutiveEmptyContent++;
           if (
             this.engine.consecutiveEmptyContent <=
             MAX_EMPTY_CONTENT_RETRIES
@@ -927,7 +996,10 @@ export class AgentExecutionLoop {
             });
             continue;
           }
-          // Exhausted retries — fall through and return empty content with a warning
+          // Exhausted retries — flag so the result carries `error` and the
+          // pipeline treats it as a truncation pause (M-Agent-3 detection)
+          // instead of flowing an empty string through as valid phase output.
+          emptyExhausted = true;
           this.engine.updateState({
             status: "error",
             lastError: `[Warning] Empty LLM response after ${this.engine.consecutiveEmptyContent} attempts — returning empty content`,
@@ -955,6 +1027,12 @@ export class AgentExecutionLoop {
           soulId,
           modelId,
           usage: totalUsage,
+          // R3: when empty-content retries are exhausted, carry `error` so the
+          // pipeline's M-Agent-3 detection routes through the truncation-pause
+          // path instead of storing "" as valid phase output.
+          ...(emptyExhausted
+            ? { error: `empty_response_after_${this.engine.consecutiveEmptyContent}_retries` }
+            : {}),
         };
 
         // Pi-style followUp: after a natural stop (no tool calls), check whether

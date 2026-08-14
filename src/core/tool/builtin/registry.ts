@@ -22,6 +22,7 @@ import collectionsHandlers from "./handlers/collections";
 import academicSearchHandlers from "./handlers/academic-search";
 import patentSearchHandlers from "./handlers/patent-search";
 import researchHandlers from "./handlers/research";
+import probeHandlers from "./handlers/probe";
 import exportHandlers from "./handlers/export";
 import readerHandlers from "./handlers/reader";
 import synthesisHandlers from "./handlers/synthesis";
@@ -257,6 +258,7 @@ export const executeTool = {
   ...academicSearchHandlers,
   ...patentSearchHandlers,
   ...researchHandlers,
+  ...probeHandlers,
   ...exportHandlers,
   ...readerHandlers,
   ...synthesisHandlers,

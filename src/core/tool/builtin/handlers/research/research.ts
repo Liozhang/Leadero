@@ -256,7 +256,7 @@ const handlers = {
     let queryEmbedding: number[];
     let useEmbedding = true;
     try {
-      queryEmbedding = await EmbeddingsManager.embedText(args.question);
+      queryEmbedding = await EmbeddingsManager.embedQuery(args.question);
     } catch {
       try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
       useEmbedding = false;
@@ -359,7 +359,7 @@ const handlers = {
 
     let queryEmbedding: number[];
     try {
-      queryEmbedding = await EmbeddingsManager.embedText(args.query);
+      queryEmbedding = await EmbeddingsManager.embedQuery(args.query);
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e: any) {
       try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }

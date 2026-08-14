@@ -113,22 +113,19 @@ class PdfChunkIndexerClass {
     try {
       pdfResult = await getPdfFullText(attachmentId, null);
     } catch (e) {
+      // Batch semantics: log the parse failure (incl. PdfParseError reason)
+      // and skip this item — the batch continues.
       Zotero.debug(
-        `[Leadero] PdfChunkIndexer: getPdfFullText failed for item ${itemId}: ${e}`,
+        `[Leadero] PdfChunkIndexer: getPdfFullText failed for item ${itemId}: ${e instanceof Error ? e.message : e}`,
       );
       return { skipped: true, reason: 'extraction-failed' };
     }
-    // Scanned PDFs / image-only PDFs yield no text
-    if (!pdfResult || !pdfResult.text || pdfResult.text.trim().length === 0) {
-      return { skipped: true, reason: 'no-text' };
-    }
 
     // Garbage-text guard: PDF text extractors occasionally return binary
-    // noise decoded as a string (failed OCR, encrypted PDFs, image-only
-    // PDFs that fall through to Layer 2/3). Embedding such "text" pollutes
-    // the vector index with nonsense vectors that surface as noise in
-    // search results. Skip when the letter/digit ratio is too low or when
-    // the text is one huge unbroken token.
+    // noise decoded as a string (failed OCR, encrypted PDFs). Embedding such
+    // "text" pollutes the vector index with nonsense vectors that surface as
+    // noise in search results. Skip when the letter/digit ratio is too low
+    // or when the text is one huge unbroken token.
     if (PdfChunkIndexerClass.isLikelyGarbage(pdfResult.text)) {
       return { skipped: true, reason: 'low-quality-text' };
     }
