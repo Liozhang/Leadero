@@ -5,17 +5,6 @@ import AutoAnalyzer from "../core/AutoAnalyzer";
 import AutoActions from "../core/AutoActions";
 import type { EmbeddingProgressHandle } from "../core/progress/ProgressWindowManager";
 
-export function registerPrefs() {
-  Zotero.PreferencePanes.register({
-    id: 'leadero-prefs',
-    pluginID: addon.data.config.addonID,
-    src: rootURI + "content/preferences.xhtml",
-    scripts: [rootURI + "content/prefs-l10n.js"],
-    label: getString("prefs-title"),
-    image: `chrome://${addon.data.config.addonRef}/content/icons/icon.svg`,
-  });
-}
-
 let _notifierID: string;
 
 export function registerNotifier() {

@@ -1,6 +1,5 @@
 import { initLocale } from "./utils/locale";
 import { config } from "../package.json";
-import { registerPrefsScripts } from "./modules/preferenceScript";
 import { registerCaptchaHandlers } from "./core/metadata/CaptchaRegistration";
 import appStateManager from "./core/state/AppStateManager";
 import progressWindowManager from "./core/progress/ProgressWindowManager";
@@ -10,7 +9,6 @@ import ConfigManager from "./utils/config/ConfigManager";
 import { servicesInit } from "./hooks/servicesInit";
 import { onMainWindowLoad, onMainWindowUnload } from "./hooks/windowLifecycle";
 import { onShutdown } from "./hooks/shutdownSequence";
-import { onPrefsEvent } from "./hooks/prefsEventHandler";
 import { handleShortcut } from "./shortcuts";
 
 async function onStartup() {
@@ -82,7 +80,5 @@ export default {
   onMainWindowLoad,
   onMainWindowUnload,
   onNotify,
-  onPrefsEvent,
   onShortcuts,
-  prefsScripts: registerPrefsScripts,
 };
