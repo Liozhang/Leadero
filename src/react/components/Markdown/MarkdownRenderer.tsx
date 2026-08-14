@@ -145,7 +145,8 @@ function showAuthorYearPicker(
   dismissAuthorYearPicker();
   const doc = anchor.ownerDocument;
   if (!doc) return;
-  const mountPoint = doc.body || doc.documentElement;
+  const root = doc.querySelector(".leadero-root") || doc.body || doc.documentElement;
+  if (!root) return;
 
   const picker = doc.createElement("div");
   picker.className = "citation-picker";
@@ -181,7 +182,7 @@ function showAuthorYearPicker(
     list.appendChild(row);
   });
   picker.appendChild(list);
-  mountPoint.appendChild(picker);
+  root.appendChild(picker);
 
   const state: ActivePickerState = {
     el: picker,
@@ -263,14 +264,45 @@ interface MarkdownRendererProps {
   searchQuery?: string;
 }
 
-/** Wrap search matches in <mark> tags in the raw markdown content */
+/**
+ * Wrap search matches in <mark> tags in the markdown content.
+ *
+ * Protected regions: injecting <mark> into fenced/inline code, HTML tags
+ * (citation/verification spans), link destinations, or math would corrupt
+ * the structure — code blocks render blank (PreHandler gets non-string
+ * children), links/tables break apart, KaTeX fails to parse. Highlight is
+ * applied only to plain-text segments between protected regions.
+ */
 function highlightSearchInContent(text: string, query: string): string {
   if (!query) return text;
   const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return text.replace(
-    new RegExp(`(${escaped})`, "gi"),
-    '<mark class="leadero-search-highlight">$1</mark>',
+  const highlight = new RegExp(`(${escaped})`, "gi");
+  const wrap = (s: string) =>
+    s.replace(highlight, '<mark class="leadero-search-highlight">$1</mark>');
+
+  const protectedRegex = new RegExp(
+    [
+      "```[\\s\\S]*?```", // fenced code block (```)
+      "~~~[\\s\\S]*?~~~", // fenced code block (~~~)
+      "`[^`\\n]*`", // inline code span
+      "<[^>\\n]*>", // HTML tags (incl. preprocessed citation spans)
+      "\\]\\([^)\\s]*\\)", // inline link destination ](url)
+      "\\$\\$[\\s\\S]+?\\$\\$", // display math
+      "\\$[^\\s$][^$\\n]*?\\$", // inline math
+    ].join("|"),
+    "g",
   );
+
+  let out = "";
+  let last = 0;
+  for (const m of text.matchAll(protectedRegex)) {
+    const idx = m.index ?? 0;
+    if (idx > last) out += wrap(text.slice(last, idx));
+    out += m[0]; // protected — left untouched
+    last = idx + m[0].length;
+  }
+  if (last < text.length) out += wrap(text.slice(last));
+  return out;
 }
 
 export const MarkdownRenderer = React.memo(function MarkdownRenderer({

@@ -29,11 +29,13 @@ export { MermaidErrorDisplay, mermaidToolbarLabel } from "./mermaidShared";
 export function PreHandler({ children }: any): React.ReactElement {
   if (React.isValidElement(children) && children.type === "code") {
     const codeProps = children.props as {
-      children?: string;
+      children?: unknown;
       className?: string;
     };
-    const code =
-      typeof codeProps?.children === "string" ? codeProps.children : "";
+    // Children can be a non-string (element array) when preprocessing injects
+    // markup into the source (e.g. search <mark> in an unterminated fence).
+    // Extract the plain text instead of rendering a blank code block.
+    const code = extractText(codeProps?.children);
     const className = codeProps?.className || "";
     if (className === "language-mermaid") return <MermaidBlock code={code} />;
     if (className === "language-svg") return <SvgBlock code={code} />;
@@ -47,6 +49,18 @@ export function PreHandler({ children }: any): React.ReactElement {
     return <CodeBlock className={className}>{code}</CodeBlock>;
   }
   return <pre>{children}</pre>;
+}
+
+/** Recursively extract the plain-text content of react-markdown children */
+function extractText(node: unknown): string {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(extractText).join("");
+  if (React.isValidElement(node)) {
+    const props = node.props as { children?: unknown } | undefined;
+    return extractText(props?.children);
+  }
+  return "";
 }
 
 /** Shared input handler: renders display-only checkboxes via Base UI Checkbox.

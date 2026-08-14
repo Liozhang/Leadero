@@ -10,22 +10,47 @@ var _initError = null;
 var _initTimerId = null;
 var _fallbackTimerId = null;
 var _readyHandler = null;
+var _themeMq = null;
+var _reinjectTheme = null;
 
 // Minimal diagnostic state (check via: Zotero.debug(JSON.stringify(window.__leaderoDebug)))
 var _debug = { onLoadStart: false, bridgeAtLoad: null, iframeCreated: false, initSent: false, msgsReceived: 0, msgsRouted: 0, msgsDropped: 0, errors: [] };
 
 function _dbg(key, val) { _debug[key] = val; }
 
+/** Tag for injected theme styles — removed on re-injection (theme/font-size change) */
+var _THEME_STYLE_CLASS = 'leadero-theme-inject';
+
 /** Inject Zotero theme CSS variables from the XUL parent into the iframe */
 function injectThemeVars(iframeDoc) {
   try {
+    // Idempotent: drop the previous snapshot before appending a fresh one
+    var stale = iframeDoc.querySelectorAll('head style.' + _THEME_STYLE_CLASS);
+    for (var k = 0; k < stale.length; k++) stale[k].remove();
     var cs = window.getComputedStyle(document.documentElement);
+    // Keep in sync with hubWindow.js — one list for all window injectors
     var vars = [
+      // Core Zotero fill scale (auto-adapts to light/dark theme)
       '--fill-primary', '--fill-secondary', '--fill-tertiary',
       '--fill-quarternary', '--fill-quinary', '--fill-senary',
-      '--material-sidepane', '--material-mix-quarternary', '--material-mix-quinary',
+      // Surface tokens
+      '--material-sidepane', '--material-background', '--material-mix-quarternary', '--material-mix-quinary',
+      // Accent colors (injected values override @media overrides in leadero-tokens.css)
       '--accent-blue', '--accent-red', '--accent-green', '--accent-yellow',
-      '--color-accent', '--zotero-font-size'
+      '--accent-orange', '--accent-teal', '--accent-purple',
+      '--accent-caramel',
+      // Accent alpha variants (used by literature search badges, similarity colors)
+      '--accent-blue-bg', '--accent-blue-faint', '--accent-blue-subtle',
+      '--accent-blue-light', '--accent-blue-medium', '--accent-blue-soft',
+      '--accent-blue-strong', '--accent-blue-ring',
+      '--accent-blue-dark',
+      '--accent-green-bg', '--accent-red-bg', '--accent-yellow-bg',
+      '--accent-yellow-text',
+      '--accent-caramel-bg', '--accent-caramel-light', '--accent-caramel-ring',
+      // Brand
+      '--color-accent', '--leadero-brand', '--leadero-brand-bg',
+      // Typography
+      '--zotero-font-size', '--font-size-base'
     ];
     var lines = [];
     for (var i = 0; i < vars.length; i++) {
@@ -35,16 +60,34 @@ function injectThemeVars(iframeDoc) {
     // Sync Zotero root font-size into iframe html so rem calculations match Zotero
     var rootFontSize = cs.getPropertyValue('font-size').trim() || '13px';
     var htmlStyle = iframeDoc.createElement('style');
+    htmlStyle.setAttribute('class', _THEME_STYLE_CLASS);
     htmlStyle.textContent = 'html { font-size: ' + rootFontSize + '; }';
     iframeDoc.head.appendChild(htmlStyle);
     if (lines.length === 0) return;
     var style = iframeDoc.createElement('style');
+    style.setAttribute('class', _THEME_STYLE_CLASS);
     style.textContent = ':root { ' + lines.join(' ') + ' }';
     iframeDoc.head.appendChild(style);
     // Mark root so CSS fallback selector .leadero-root:not(.theme-injected) is disabled
     var roots = iframeDoc.querySelectorAll('.leadero-root');
     for (var j = 0; j < roots.length; j++) roots[j].classList.add('theme-injected');
   } catch (ex) { /* cross-origin or not ready */ }
+}
+
+/** Re-inject theme vars at runtime.
+ *  In chrome documents prefers-color-scheme follows Zotero's theme pref
+ *  (browser.theme.toolbar-theme, incl. auto mode tracking the OS), so a
+ *  matchMedia change covers every light/dark switch; UIPropertiesChanged
+ *  fires on Zotero font-size / UI-density changes. Without this, the
+ *  injected snapshot goes stale until the window is reopened. */
+function watchThemeChanges() {
+  _reinjectTheme = function() {
+    if (!_iframe || !_iframe.contentDocument) return;
+    try { injectThemeVars(_iframe.contentDocument); } catch (ex) {}
+  };
+  _themeMq = window.matchMedia('(prefers-color-scheme: dark)');
+  _themeMq.addEventListener('change', _reinjectTheme);
+  document.documentElement.addEventListener('UIPropertiesChanged', _reinjectTheme);
 }
 
 /** Create the chat iframe and set up postMessage routing */
@@ -250,6 +293,9 @@ async function onLoad() {
   // Listen for iframe postMessage
   window.addEventListener("message", onIframeMessage);
 
+  // Keep injected theme vars in sync with runtime theme/font-size changes
+  watchThemeChanges();
+
   // Create chat iframe (React runs inside it)
   createChatIframe(sessionId, soulId);
 }
@@ -260,6 +306,12 @@ function onUnload() {
   if (_readyHandler) {
     window.removeEventListener("message", _readyHandler);
     _readyHandler = null;
+  }
+  if (_themeMq && _reinjectTheme) {
+    _themeMq.removeEventListener("change", _reinjectTheme);
+    document.documentElement.removeEventListener("UIPropertiesChanged", _reinjectTheme);
+    _themeMq = null;
+    _reinjectTheme = null;
   }
   window.removeEventListener("message", onIframeMessage);
   if (_bridge) {

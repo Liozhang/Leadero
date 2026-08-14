@@ -11,10 +11,18 @@ var _initTimerId = null;
 var _fallbackTimerId = null;
 var _readyHandler = null;
 var _themeObserver = null;
+var _themeMq = null;
+var _themeMqHandler = null;
+
+/** Tag for injected theme styles — removed on re-injection (theme/font-size change) */
+var _THEME_STYLE_CLASS = 'leadero-theme-inject';
 
 /** Inject Zotero theme CSS variables from the XUL parent into the iframe */
 function injectThemeVars(iframeDoc) {
   try {
+    // Idempotent: drop the previous snapshot before appending a fresh one
+    var stale = iframeDoc.querySelectorAll('head style.' + _THEME_STYLE_CLASS);
+    for (var k = 0; k < stale.length; k++) stale[k].remove();
     var cs = window.getComputedStyle(document.documentElement);
     var vars = [
       // Core Zotero fill scale (auto-adapts to light/dark theme)
@@ -46,10 +54,12 @@ function injectThemeVars(iframeDoc) {
     }
     var rootFontSize = cs.getPropertyValue('font-size').trim() || '13px';
     var htmlStyle = iframeDoc.createElement('style');
+    htmlStyle.setAttribute('class', _THEME_STYLE_CLASS);
     htmlStyle.textContent = 'html { font-size: ' + rootFontSize + '; }';
     iframeDoc.head.appendChild(htmlStyle);
     if (lines.length === 0) return;
     var style = iframeDoc.createElement('style');
+    style.setAttribute('class', _THEME_STYLE_CLASS);
     style.textContent = ':root { ' + lines.join(' ') + ' }';
     iframeDoc.head.appendChild(style);
     var roots = iframeDoc.querySelectorAll('.leadero-root');
@@ -215,6 +225,18 @@ async function onLoad() {
     attributes: true,
     attributeFilter: ['style', 'class'],
   });
+  // Zotero's theme switch is purely media-query driven (no root attribute
+  // change in chrome documents — prefers-color-scheme follows
+  // browser.theme.toolbar-theme, incl. auto mode tracking the OS), so the
+  // MutationObserver above only covers font-size/density mutations. A
+  // matchMedia listener is required to catch actual light/dark switches.
+  _themeMq = window.matchMedia('(prefers-color-scheme: dark)');
+  _themeMqHandler = function () {
+    if (_iframe && _iframe.contentDocument) {
+      try { injectThemeVars(_iframe.contentDocument); } catch (ex) {}
+    }
+  };
+  _themeMq.addEventListener('change', _themeMqHandler);
 }
 
 function onUnload() {
@@ -224,6 +246,11 @@ function onUnload() {
   if (_themeObserver) {
     _themeObserver.disconnect();
     _themeObserver = null;
+  }
+  if (_themeMq && _themeMqHandler) {
+    _themeMq.removeEventListener('change', _themeMqHandler);
+    _themeMq = null;
+    _themeMqHandler = null;
   }
   if (_readyHandler) {
     window.removeEventListener("message", _readyHandler);
