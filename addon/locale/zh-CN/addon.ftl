@@ -389,7 +389,6 @@ cron-schedule-cron = Cron 表达式
 cron-schedule-delay = 延迟（分钟）
 cron-next-run = 下次运行
 cron-btn-delete = 删除
-cron-load-failed = 加载定时任务失败。
 cron-empty = 没有定时任务。创建一个来自动化重复的研究操作。
 cron-btn-enable = 启用
 cron-btn-disable = 停用
@@ -476,55 +475,44 @@ paper-graph-no-relations = 未找到该论文的引用关系
 # ============================================================
 # Tools (65 builtin) - Auto-generated i18n entries
 # ============================================================
-tool-search-library-name = 搜索文献库
-tool-search-library-desc = 搜索 Zotero 库中匹配查询的条目，返回标题、作者和 ID。
 
 tool-get-item-name = 获取条目详情
 tool-get-item-desc = 通过 ID 获取特定 Zotero 条目的详细信息。
 
-tool-get-item-notes-name = 获取条目笔记
-tool-get-item-notes-desc = 获取特定条目或整个库的所有笔记。
 
 tool-get-annotations-name = 获取批注
 tool-get-annotations-desc = 从特定条目的 PDF 附件中获取所有批注（高亮、笔记）。
 
-tool-create-note-name = 创建笔记
-tool-create-note-desc = 在 Zotero 库中创建新笔记。
 
-tool-get-pdf-text-name = 获取 PDF 文本
-tool-get-pdf-text-desc = 从 Zotero 条目的 PDF 附件中提取文本内容。
 
-tool-replace-note-content-name = 替换笔记内容
-tool-replace-note-content-desc = 替换现有笔记的全部内容。
 
-tool-delete-note-name = 删除笔记
 tool-delete-note-desc = 通过 ID 删除笔记。
 
-tool-delete-item-name = 删除条目
+tool-trash-name = 回收站管理
+tool-search-items-name = 搜索文库条目
+tool-manage-attachments-name = 管理附件
+tool-inspect-library-name = 检视文库
+tool-manage-saved-searches-name = 管理已保存搜索
+tool-relate-items-name = 关联条目
+tool-read-document-name = 阅读文献
+tool-write-note-name = 编写笔记
+tool-create-item-name = 创建条目
+tool-check-retractions-name = 检查撤稿
+tool-modify-items-name = 批量修改条目
+tool-manage-tags-name = 管理标签
+tool-manage-duplicates-name = 管理重复条目
 tool-delete-item-desc = 从 Zotero 库中永久删除一个或多个条目。此操作不可撤销。支持批量操作。重要：删除前必须与用户确认。
 
-tool-append-to-note-name = 追加到笔记
-tool-append-to-note-desc = 向现有笔记追加内容。
 
-tool-modify-tags-name = 更新标签
-tool-modify-tags-desc = 对一个或多个条目进行标签的添加、删除或替换。支持批量操作。
 
-tool-create-collection-name = 创建收藏夹
+tool-manage-collections-name = 管理收藏夹
 tool-create-collection-desc = 在库中创建新收藏夹。
 
-tool-add-to-collection-name = 添加到收藏夹
-tool-add-to-collection-desc = 将一个或多个条目添加到收藏夹。支持批量操作以避免多次调用。
 
-tool-list-collections-name = 获取收藏夹列表
 tool-list-collections-desc = 列出库中的所有收藏夹。
 
-tool-remove-from-collection-name = 从收藏夹移除
-tool-remove-from-collection-desc = 从一个收藏夹中移除一个或多个条目。条目本身不会从库中删除。支持批量操作。重要：执行前必须与用户确认。
 
-tool-move-items-to-collection-name = 移动条目到收藏夹
-tool-move-items-to-collection-desc = 将条目添加或移动到目标收藏夹。可选择从源收藏夹移除。条目不会被删除。
 
-tool-delete-collection-name = 删除收藏夹
 tool-delete-collection-desc = 从库中删除收藏夹。收藏夹内的条目会被保留——仅删除容器。重要：删除前必须告知用户收藏夹名称及其包含的条目数量，并询问"确定吗？"
 
 tool-search-online-papers-name = 搜索学术文献
@@ -536,19 +524,14 @@ tool-search-web-desc = 使用搜索引擎（DuckDuckGo、Brave、Tavily、SerpAP
 tool-visit-webpage-name = 访问网页
 tool-visit-webpage-desc = 访问指定 URL 并提取其主要文本内容。返回页面标题、去除模板噪声后的正文、字数统计和章节标题。
 
-tool-import-article-name = 导入文章
-tool-import-article-desc = 将研究论文或书籍导入 Zotero 库。支持 DOI、arXiv ID、PubMed ID、ISBN、URL 或标题（搜索 CrossRef）。支持通过标识符数组批量导入。创建具有完整元数据的新库条目。重要：导入前必须与用户确认。
 
-tool-rss-subscribe-name = 订阅 RSS 源
+tool-manage-feeds-name = 管理 RSS 订阅
 tool-rss-subscribe-desc = 订阅新 RSS/Atom 源。新文章将自动添加到 Zotero 库。
 
-tool-rss-list-feeds-name = 列出 RSS 订阅
 tool-rss-list-feeds-desc = 列出所有 RSS 订阅，包含条目统计和最后更新信息。
 
-tool-rss-update-feed-name = 更新 RSS 源
 tool-rss-update-feed-desc = 手动更新特定 RSS 源以立即获取新文章。
 
-tool-rss-list-items-name = 列出 RSS 源条目
 tool-rss-list-items-desc = 列出 RSS 源的文章。可按未读状态过滤并限制结果数量。
 
 tool-discover-rss-feeds-name = 从 URL 发现 RSS 源
@@ -557,17 +540,11 @@ tool-discover-rss-feeds-desc = 通过解析网页的 <link rel='alternate'> 标�
 tool-download-and-attach-pdf-name = 查找并附加 PDF
 tool-download-and-attach-pdf-desc = 自动查找并下载库条目的开放获取 PDF。查询 Unpaywall、OpenAlex、Semantic Scholar、arXiv、bioRxiv 和 Sci-Hub。如果条目已有 PDF 则跳过（除非 force=true）。
 
-tool-download-pdf-from-url-name = 从 URL 下载 PDF
-tool-download-pdf-from-url-desc = 从已知 URL 下载 PDF 文件并将其附加到 Zotero 条目。
 
-tool-attach-web-snapshot-name = 附加网页快照
-tool-attach-web-snapshot-desc = 将网页快照（HTML）作为附件保存到 Zotero 条目。
 
 tool-trace-citation-chain-name = 获取引用链
 tool-trace-citation-chain-desc = 追踪论文的引用链：查找它引用了哪些论文以及哪些论文引用了它。使用 Semantic Scholar API。同时检查被引用/相关论文是否已存在于 Zotero 库中。
 
-tool-rank-items-by-relevance-name = 按相关性排序
-tool-rank-items-by-relevance-desc = 使用嵌入相似性按与研究问题的相关性对收藏夹（或给定列表）中的条目进行排序。返回带相关性分数的排名列表。
 
 tool-search-annotations-name = 跨论文搜索批注
 tool-search-annotations-desc = 使用语义相似性跨论文搜索批注/高亮。即使在不同论文中也能找到相关段落。
@@ -581,35 +558,19 @@ tool-find-research-gaps-desc = 分析收藏夹中的论文以识别探索不足�
 tool-generate-hypotheses-name = 生成研究假设
 tool-generate-hypotheses-desc = 基于收藏夹中现有文献生成可测试的研究假设。识别空白并提出实验建议。
 
-tool-find-duplicates-name = 查找重复条目
-tool-find-duplicates-desc = 基于 DOI、ISBN、标题相似度和作者匹配查找库中可能重复的条目。返回待审查的重复候选组。
 
-tool-merge-duplicates-name = 合并重复条目
-tool-merge-duplicates-desc = 将两个重复条目合并为一个。保留主条目；将次条目的附件、笔记、标签和收藏夹迁移到主条目。次条目被永久删除。
 
-tool-merge-duplicate-sets-name = 合并重复组
-tool-merge-duplicate-sets-desc = 将整个重复组合并为一个条目。保留 primaryItemID，将该组中其他条目的所有附件/笔记/标签/收藏夹迁移到主条目，然后删除它们。使用此功能替代多次调用 duplicates-merge——一次调用处理整个组。
 
-tool-check-item-retraction-name = 检查条目是否被撤回
-tool-check-item-retraction-desc = 通过查询 Retraction Watch Database 检查特定条目是否被撤回。返回撤回状态、原因和来源（如适用）。
 
-tool-scan-library-retractions-name = 扫描库中的撤回论文
-tool-scan-library-retractions-desc = 扫描整个库（或特定收藏夹）中的撤回论文。报告 Retraction Watch Database 中出现的所有条目。这是长时间运行的操作。
 
-tool-update-item-field-name = 更新条目字段
-tool-update-item-field-desc = 更新条目的特定字段。
 
 tool-link-citations-name = 链接引用
 tool-link-citations-desc = 从 PDF 提取参考文献并自动链接文献库中的匹配条目。
 
-tool-batch-update-item-fields-name = 批量更新条目字段
-tool-batch-update-item-fields-desc = 在一次操作中更新多个条目的字段。每个更新指定 itemId、字段名和新值。所有更新在一个事务中原子执行。
 
 tool-export-notes-name = 导出笔记
 tool-export-notes-desc = 以各种格式导出笔记。
 
-tool-export-docx-name = 导出为 DOCX
-tool-export-docx-desc = 将 Markdown 内容转换为 Word 文档 (.docx) 并保存到文件。
 
 tool-explain-text-name = 解释文本（上下文）
 tool-explain-text-desc = 在父论文上下文中解释选中的文本。返回论文元数据和附近的批注。
@@ -784,10 +745,6 @@ reader-notification-citation-copied = 引用已复制到剪贴板
 # Profile Memory System
 tool-record-profile-dimension-name = 更新用户画像
 tool-record-profile-dimension-desc = 记录关于用户偏好、研究兴趣、情绪状态、理解水平或研究想法的观察。
-tool-format-citation-name = 格式化引用
-tool-format-citation-desc = 按指定引用格式（APA、MLA、GB/T 7714 等）格式化文献引用
-tool-generate-bibliography-name = 生成参考文献列表
-tool-generate-bibliography-desc = 为多个文献条目生成格式化的参考文献列表
 profile-extracting = 正在提取用户画像...
 profile-extracted = 用户画像已更新
 profile-empty = 暂无画像数据。画像会在对话过程中逐步积累。
@@ -958,10 +915,7 @@ discovery-empty-title = 还没有研究领域
 # ── Page Monitor (Tracking) ──
 leadero-tracking-window =
     .title = 页面监控
-tracking-title = 页面监控
-tracking-tab-targets = 目标列表
 tracking-tab-events = 事件流
-tracking-tab-changelog = 变更日志
 tracking-events-title = 追踪事件
 tracking-events-load-failed = 加载追踪事件失败
 tracking-events-loading = 加载中…
@@ -1005,20 +959,7 @@ tracking-source-rss = RSS
 tracking-source-custom = 自定义
 tracking-source-llm = LLM
 tracking-source-other = 来源
-tracking-empty-title = 还有没监控的页面
-tracking-empty-desc = 添加一个网址，开始追踪页面内容变化
 tracking-targets-title = 监控目标
-tracking-last-checked = 上次检查
-tracking-never-checked = 从未检查
-tracking-changes-count = 变更次数
-tracking-frequency-label = 频率
-tracking-resume = 恢复
-tracking-check-now = 立即检查
-tracking-check-failed = 检查失败
-tracking-delete-target = 删除目标
-tracking-delete-target-confirm = 再次点击确认删除
-tracking-delete-target-error = 删除目标失败
-tracking-delete-target-success = 已删除目标
 tracking-add-title = 添加监控页面
 tracking-frequency = 检查频率
 tracking-frequency-manual = 仅手动
@@ -1030,17 +971,6 @@ tracking-frequency-hourly-hint = 每小时检查一次
 tracking-frequency-daily-hint = 每天 9:00 检查
 tracking-frequency-weekly-hint = 每周一 9:00 检查
 tracking-detail-title = 监控详情
-tracking-pause-target = 暂停监控
-tracking-resume-target = 恢复监控
-tracking-target-error = 未找到该监控目标
-tracking-no-changes = 尚未检测到变化
-tracking-recent-changes = 最近变更
-tracking-mark-read = 标记已读
-tracking-marked-read = 已标记
-tracking-load-failed = 加载追踪数据失败，请重试。
-tracking-mark-read-failed = 标记已读失败。
-tracking-unread-changes = 未读变更
-tracking-view-all = 查看全部
 
 discovery-empty-desc = 创建你的第一个研究领域，开始追踪研究实体和趋势
 
@@ -1198,18 +1128,29 @@ arg-badge-fields = { $count } 个字段
 token-usage-format = { $input } 入 / { $output } 出
 
 # Tool Labels
-tool-label-search-library = 搜索文献库
-tool-label-missing-pdfs = 缺失 PDF
 tool-label-search-papers = 搜索论文
 tool-label-web-search = 网页搜索
+tool-label-search-items = 搜索文献库
+tool-label-modify-items = 批量修改条目
+tool-label-read-document = 阅读文献
+tool-label-manage-attachments = 管理附件
+tool-label-inspect-library = 检视文库
+tool-label-manage-saved-searches = 管理已保存搜索
+tool-label-relate-items = 关联条目
+tool-label-manage-trash = 回收站管理
+tool-label-write-note = 编写笔记
+tool-label-create-item = 创建条目
+tool-label-check-retractions = 检查撤稿
+tool-label-manage-collections = 管理收藏夹
+tool-label-manage-tags = 管理标签
+tool-label-manage-duplicates = 管理重复条目
+tool-label-manage-feeds = 管理 RSS 订阅
 tool-label-visit-page = 访问网页
 tool-label-citation-chain = 引用链
-tool-label-sort-relevance = 相关性排序
 tool-label-search-annotations = 搜索批注
 tool-label-item-details = 条目详情
 tool-label-get-notes = 获取笔记
 tool-label-get-annotations = 获取批注
-tool-label-pdf-text = PDF 文本
 tool-label-pdf-layout = PDF 布局
 tool-label-pdf-tables = PDF 表格
 tool-label-pdf-body = PDF 正文
@@ -1218,23 +1159,10 @@ tool-label-parse-pdf = 解析 PDF
 tool-label-images = 提取图片
 tool-label-keywords = 提取关键词
 tool-label-references = 提取参考文献
-tool-label-create-note = 创建笔记
-tool-label-replace-note-content = 替换笔记内容
-tool-label-delete-note = 删除笔记
-tool-label-delete-item = 删除条目
-tool-label-append-note = 追加笔记
-tool-label-import-article = 导入文献
 tool-label-attach-pdf = 附加 PDF
 tool-label-download-pdf = 下载 PDF
 tool-label-web-snapshot = 网页快照
-tool-label-update-field = 更新字段
-tool-label-update-tags = 更新标签
-tool-label-create-collection = 创建分类
-tool-label-add-collection = 加入分类
-tool-label-get-collections = 获取分类
-tool-label-remove-collection = 移出分类
 tool-label-move-collection = 移动到分类
-tool-label-delete-collection = 删除分类
 tool-label-suggest-tags = 推荐标签
 tool-label-backlinks = 查找反向链接
 tool-label-trends = 趋势分析
@@ -1257,13 +1185,7 @@ tool-label-summarize-section = 总结章节
 tool-label-clipboard = 读取剪贴板
 tool-label-execute-code = 执行代码
 tool-label-export-notes = 导出笔记
-tool-label-export-docx = 导出 DOCX
-tool-label-format-citation = 格式化引用
-tool-label-bibliography = 参考文献列表
-tool-label-duplicates = 查找重复
-tool-label-merge-duplicates = 合并重复
 tool-label-retraction = 检查撤稿
-tool-label-scan-retractions = 扫描撤稿
 tool-label-diagnose = 诊断工具
 tool-label-update-profile = 更新画像
 tool-label-clear-profile = 清除画像
@@ -1275,10 +1197,6 @@ tool-label-forget = 遗忘事实
 tool-label-set-rule = 设置规则
 tool-label-remove-rule = 删除规则
 tool-label-session-history = 会话历史
-tool-label-subscribe-rss = 订阅 RSS
-tool-label-rss-list = RSS 订阅
-tool-label-rss-update = 更新 RSS
-tool-label-rss-items = RSS 条目
 tool-label-rss-discover = 发现 RSS
 tool-label-rss-read = 阅读 RSS 文章
 tool-label-subtask = 子任务
@@ -1396,13 +1314,7 @@ session-output-generated-notes =
         [other] { $count } 篇笔记
        *[other] { $count } 篇笔记
     }
-session-output-tool-create-note = 新建笔记
-session-output-tool-append-to-note = 追加笔记
-session-output-tool-replace-in-note = 编辑笔记
-session-output-tool-replace-note-content = 替换笔记
-session-output-tool-insert-at-heading = 插入笔记
 session-output-tool-save-image-as-note = 图片笔记
-session-output-tool-add-citation-to-note = 添加引文
 session-output-tool-mark-pdf-text = 添加标注
 session-output-tool-update-annotation = 更新标注
 session-output-tool-delete-annotation = 删除标注
@@ -2862,6 +2774,8 @@ hub-mcp-name-required = 名称必填
 hub-mcp-url-required = URL 必填
 hub-mcp-url-invalid = URL 必须是有效的 http(s) 地址
 hub-mcp-parse-error = 已存储的服务器列表是非法 JSON，无法编辑——请检查后修正或清空。
+hub-mcp-transport-aria = { $name } 的传输协议
+hub-mcp-toggle-enabled-aria = 启用 { $name }
 
 hub-readiness-title = 完成初始配置
 hub-readiness-sub = 以下功能在可用前还需配置。每项都可直达对应的设置页。
@@ -3023,7 +2937,6 @@ ux3-rec-match = 推荐匹配度
 ux3-rec-dismiss = 隐藏此推荐
 ux3-rec-hidden-count = 已隐藏 { $count } 条
 ux3-rec-undo-dismiss = 撤销
-ux3-misc-tracking-field-change = { $field }：{ $from } → { $to }
 ux3-misc-tab-desc-home = 库概览与快捷操作
 ux3-misc-tab-desc-stats = 阅读活动与使用统计
 ux3-misc-tab-desc-graph = 可视化概念、文献与实体的知识网络
@@ -3045,3 +2958,9 @@ ux3-misc-sidebar-agents-hint = 更多助手角色：通过输入框旁的工具�
 ux3-misc-sr-close = 关闭
 ux3-misc-sr-more = 更多
 ux3-misc-sr-toggle-sidebar = 切换侧栏
+ux3-aria-remove-attachment = 移除附件
+ux3-aria-remove-item = 移除项目
+ux3-aria-remove-file = 移除文件
+ux3-aria-remove-prompt-template = 移除提示词模板
+ux3-aria-remove-collection = 移除集合
+ux3-aria-toggle-argument = 展开或折叠参数

@@ -393,7 +393,6 @@ cron-schedule-cron = Cron 運算式
 cron-schedule-delay = 延遲（分鐘）
 cron-next-run = 下次執行
 cron-btn-delete = 刪除
-cron-load-failed = 載入定時任務失敗。
 cron-empty = 沒有定時任務。建立一個來自動化重複的研究操作。
 cron-btn-enable = 啟用
 cron-btn-disable = 停用
@@ -480,55 +479,44 @@ paper-graph-no-relations = 未找到該論文的引用關係
 # ============================================================
 # Tools (65 builtin) - Auto-generated i18n entries
 # ============================================================
-tool-search-library-name = 搜索文獻庫
-tool-search-library-desc = 搜索 Zotero 庫中匹配查詢的條目，返回標題、作者和 ID。
 
 tool-get-item-name = 獲取條目詳情
 tool-get-item-desc = 通過 ID 獲取特定 Zotero 條目的詳細信息。
 
-tool-get-item-notes-name = 獲取條目筆記
-tool-get-item-notes-desc = 獲取特定條目或整個庫的所有筆記。
 
 tool-get-annotations-name = 獲取批註
 tool-get-annotations-desc = 從特定條目的 PDF 附件中獲取所有批註（高亮、筆記）。
 
-tool-create-note-name = 創建筆記
-tool-create-note-desc = 在 Zotero 庫中創建新筆記。
 
-tool-get-pdf-text-name = 獲取 PDF 文本
-tool-get-pdf-text-desc = 從 Zotero 條目的 PDF 附件中提取文本內容。
 
-tool-replace-note-content-name = 替換筆記內容
-tool-replace-note-content-desc = 替換現有筆記的全部內容。
 
-tool-delete-note-name = 刪除筆記
 tool-delete-note-desc = 通過 ID 刪除筆記。
 
-tool-delete-item-name = 刪除條目
+tool-trash-name = 回收站管理
+tool-search-items-name = 搜尋文庫條目
+tool-manage-attachments-name = 管理附件
+tool-inspect-library-name = 檢視文庫
+tool-manage-saved-searches-name = 管理已儲存搜尋
+tool-relate-items-name = 關聯條目
+tool-read-document-name = 閱讀文獻
+tool-write-note-name = 編寫筆記
+tool-create-item-name = 建立條目
+tool-check-retractions-name = 檢查撤稿
+tool-modify-items-name = 批量修改條目
+tool-manage-tags-name = 管理標籤
+tool-manage-duplicates-name = 管理重複條目
 tool-delete-item-desc = 從 Zotero 庫中永久刪除一個或多個條目。此操作不可撤銷。支持批量操作。重要：刪除前必須與用戶確認。
 
-tool-append-to-note-name = 追加到筆記
-tool-append-to-note-desc = 向現有筆記追加內容。
 
-tool-modify-tags-name = 更新標籤
-tool-modify-tags-desc = 對一個或多個條目進行標籤的添加、刪除或替換。支持批量操作。
 
-tool-create-collection-name = 創建收藏夾
+tool-manage-collections-name = 管理收藏夾
 tool-create-collection-desc = 在庫中創建新收藏夾。
 
-tool-add-to-collection-name = 添加到收藏夾
-tool-add-to-collection-desc = 將一個或多個條目添加到收藏夾。支持批量操作以避免多次調用。
 
-tool-list-collections-name = 獲取收藏夾列表
 tool-list-collections-desc = 列出庫中的所有收藏夾。
 
-tool-remove-from-collection-name = 從收藏夾移除
-tool-remove-from-collection-desc = 從一個收藏夾中移除一個或多個條目。條目本身不會從庫中刪除。支持批量操作。重要：執行前必須與用戶確認。
 
-tool-move-items-to-collection-name = 移動條目到收藏夾
-tool-move-items-to-collection-desc = 將條目添加或移動到目標收藏夾。可選擇從源收藏夾移除。條目不會被刪除。
 
-tool-delete-collection-name = 刪除收藏夾
 tool-delete-collection-desc = 從庫中刪除收藏夾。收藏夾內的條目會被保留——僅刪除容器。重要：刪除前必須告知用戶收藏夾名稱及其包含的條目數量，並詢問"確定嗎？"
 
 tool-search-online-papers-name = 搜索學術文獻
@@ -540,19 +528,14 @@ tool-search-web-desc = 使用搜索引擎（DuckDuckGo、Brave、Tavily、SerpAP
 tool-visit-webpage-name = 訪問網頁
 tool-visit-webpage-desc = 訪問指定 URL 並提取其主要文本內容。返回頁面標題、去除模板噪聲後的正文、字數統計和章節標題。
 
-tool-import-article-name = 導入文章
-tool-import-article-desc = 將研究論文或書籍導入 Zotero 庫。支持 DOI、arXiv ID、PubMed ID、ISBN、URL 或標題（搜索 CrossRef）。支持通過標識符數組批量導入。創建具有完整元數據的新庫條目。重要：導入前必須與用戶確認。
 
-tool-rss-subscribe-name = 訂閱 RSS 源
+tool-manage-feeds-name = 管理 RSS 訂閱
 tool-rss-subscribe-desc = 訂閱新 RSS/Atom 源。新文章將自動添加到 Zotero 庫。
 
-tool-rss-list-feeds-name = 列出 RSS 訂閱
 tool-rss-list-feeds-desc = 列出所有 RSS 訂閱，包含條目統計和最後更新信息。
 
-tool-rss-update-feed-name = 更新 RSS 源
 tool-rss-update-feed-desc = 手動更新特定 RSS 源以立即獲取新文章。
 
-tool-rss-list-items-name = 列出 RSS 源條目
 tool-rss-list-items-desc = 列出 RSS 源的文章。可按未讀狀態過濾並限制結果數量。
 
 tool-discover-rss-feeds-name = 從 URL 發現 RSS 源
@@ -561,17 +544,11 @@ tool-discover-rss-feeds-desc = 通過解析網頁的 <link rel='alternate'> 標�
 tool-download-and-attach-pdf-name = 查找並附加 PDF
 tool-download-and-attach-pdf-desc = 自動查找並下載庫條目的開放獲取 PDF。查詢 Unpaywall、OpenAlex、Semantic Scholar、arXiv、bioRxiv 和 Sci-Hub。如果條目已有 PDF 則跳過（除非 force=true）。
 
-tool-download-pdf-from-url-name = 從 URL 下載 PDF
-tool-download-pdf-from-url-desc = 從已知 URL 下載 PDF 文件並將其附加到 Zotero 條目。
 
-tool-attach-web-snapshot-name = 附加網頁快照
-tool-attach-web-snapshot-desc = 將網頁快照（HTML）作爲附件保存到 Zotero 條目。
 
 tool-trace-citation-chain-name = 獲取引用鏈
 tool-trace-citation-chain-desc = 追蹤論文的引用鏈：查找它引用了哪些論文以及哪些論文引用了它。使用 Semantic Scholar API。同時檢查被引用/相關論文是否已存在於 Zotero 庫中。
 
-tool-rank-items-by-relevance-name = 按相關性排序
-tool-rank-items-by-relevance-desc = 使用嵌入相似性按與研究問題的相關性對收藏夾（或給定列表）中的條目進行排序。返回帶相關性分數的排名列表。
 
 tool-search-annotations-name = 跨論文搜索批註
 tool-search-annotations-desc = 使用語義相似性跨論文搜索批註/高亮。即使在不同論文中也能找到相關段落。
@@ -585,35 +562,19 @@ tool-find-research-gaps-desc = 分析收藏夾中的論文以識別探索不足�
 tool-generate-hypotheses-name = 生成研究假設
 tool-generate-hypotheses-desc = 基於收藏夾中現有文獻生成可測試的研究假設。識別空白並提出實驗建議。
 
-tool-find-duplicates-name = 查找重複條目
-tool-find-duplicates-desc = 基於 DOI、ISBN、標題相似度和作者匹配查找庫中可能重複的條目。返回待審查的重複候選組。
 
-tool-merge-duplicates-name = 合併重複條目
-tool-merge-duplicates-desc = 將兩個重複條目合併爲一個。保留主條目；將次條目的附件、筆記、標籤和收藏夾遷移到主條目。次條目被永久刪除。
 
-tool-merge-duplicate-sets-name = 合併重複組
-tool-merge-duplicate-sets-desc = 將整個重複組合併爲一個條目。保留 primaryItemID，將該組中其他條目的所有附件/筆記/標籤/收藏夾遷移到主條目，然後刪除它們。使用此功能替代多次調用 duplicates-merge——一次調用處理整個組。
 
-tool-check-item-retraction-name = 檢查條目是否被撤回
-tool-check-item-retraction-desc = 通過查詢 Retraction Watch Database 檢查特定條目是否被撤回。返回撤回狀態、原因和來源（如適用）。
 
-tool-scan-library-retractions-name = 掃描庫中的撤回論文
-tool-scan-library-retractions-desc = 掃描整個庫（或特定收藏夾）中的撤回論文。報告 Retraction Watch Database 中出現的所有條目。這是長時間運行的操作。
 
-tool-update-item-field-name = 更新條目字段
-tool-update-item-field-desc = 更新條目的特定字段。
 
 tool-link-citations-name = 連結引用
 tool-link-citations-desc = 從 PDF 提取參考文獻並自動連結文獻庫中的匹配條目。
 
-tool-batch-update-item-fields-name = 批量更新條目字段
-tool-batch-update-item-fields-desc = 在一次操作中更新多個條目的字段。每個更新指定 itemId、字段名和新值。所有更新在一個事務中原子執行。
 
 tool-export-notes-name = 導出筆記
 tool-export-notes-desc = 以各種格式導出筆記。
 
-tool-export-docx-name = 導出爲 DOCX
-tool-export-docx-desc = 將 Markdown 內容轉換爲 Word 文檔 (.docx) 並保存到文件。
 
 tool-explain-text-name = 解釋文本（上下文）
 tool-explain-text-desc = 在父論文上下文中解釋選中的文本。返回論文元數據和附近的批註。
@@ -939,10 +900,7 @@ discovery-empty-title = 還沒有研究領域
 # ── Page Monitor (Tracking) ──
 leadero-tracking-window =
     .title = 頁面監控
-tracking-title = 頁面監控
-tracking-tab-targets = 目標列表
 tracking-tab-events = 事件流
-tracking-tab-changelog = 變更日誌
 tracking-events-title = 追蹤事件
 tracking-events-load-failed = 載入追蹤事件失敗
 tracking-events-loading = 載入中…
@@ -986,20 +944,7 @@ tracking-source-rss = RSS
 tracking-source-custom = 自訂
 tracking-source-llm = LLM
 tracking-source-other = 來源
-tracking-empty-title = 還沒有監控的頁面
-tracking-empty-desc = 新增一個網址，開始追蹤頁面內容變化
 tracking-targets-title = 監控目標
-tracking-last-checked = 上次檢查
-tracking-never-checked = 從未檢查
-tracking-changes-count = 變更次數
-tracking-frequency-label = 頻率
-tracking-resume = 恢復
-tracking-check-now = 立即檢查
-tracking-check-failed = 檢查失敗
-tracking-delete-target = 刪除目標
-tracking-delete-target-confirm = 再次點擊確認刪除
-tracking-delete-target-error = 刪除目標失敗
-tracking-delete-target-success = 已刪除目標
 tracking-add-title = 新增監控頁面
 tracking-frequency = 檢查頻率
 tracking-frequency-manual = 僅手動
@@ -1011,17 +956,6 @@ tracking-frequency-hourly-hint = 每小時檢查一次
 tracking-frequency-daily-hint = 每天 9:00 檢查
 tracking-frequency-weekly-hint = 每週一 9:00 檢查
 tracking-detail-title = 監控詳情
-tracking-pause-target = 暫停監控
-tracking-resume-target = 恢復監控
-tracking-target-error = 未找到該監控目標
-tracking-no-changes = 尚未偵測到變化
-tracking-recent-changes = 最近變更
-tracking-mark-read = 標記已讀
-tracking-marked-read = 已標記
-tracking-load-failed = 載入追蹤資料失敗，請重試。
-tracking-mark-read-failed = 標記已讀失敗。
-tracking-unread-changes = 未讀變更
-tracking-view-all = 查看全部
 
 discovery-empty-desc = 建立你的第一個研究領域，開始追蹤研究實體和趨勢
 
@@ -1189,18 +1123,29 @@ arg-badge-fields = { $count } 個欄位
 token-usage-format = { $input } 入 / { $output } 出
 
 # Tool Labels
-tool-label-search-library = 搜尋文獻庫
-tool-label-missing-pdfs = 缺失 PDF
 tool-label-search-papers = 搜尋論文
 tool-label-web-search = 網頁搜尋
+tool-label-search-items = 搜尋文獻庫
+tool-label-modify-items = 批量修改條目
+tool-label-read-document = 閱讀文獻
+tool-label-manage-attachments = 管理附件
+tool-label-inspect-library = 檢視文庫
+tool-label-manage-saved-searches = 管理已儲存搜尋
+tool-label-relate-items = 關聯條目
+tool-label-manage-trash = 回收站管理
+tool-label-write-note = 編寫筆記
+tool-label-create-item = 建立條目
+tool-label-check-retractions = 檢查撤稿
+tool-label-manage-collections = 管理收藏夾
+tool-label-manage-tags = 管理標籤
+tool-label-manage-duplicates = 管理重複條目
+tool-label-manage-feeds = 管理 RSS 訂閱
 tool-label-visit-page = 造訪網頁
 tool-label-citation-chain = 引用鏈
-tool-label-sort-relevance = 相關性排序
 tool-label-search-annotations = 搜尋批註
 tool-label-item-details = 條目詳情
 tool-label-get-notes = 取得筆記
 tool-label-get-annotations = 取得批註
-tool-label-pdf-text = PDF 文字
 tool-label-pdf-layout = PDF 佈局
 tool-label-pdf-tables = PDF 表格
 tool-label-pdf-body = PDF 正文
@@ -1209,23 +1154,10 @@ tool-label-parse-pdf = 解析 PDF
 tool-label-images = 擷取圖片
 tool-label-keywords = 擷取關鍵詞
 tool-label-references = 擷取參考文獻
-tool-label-create-note = 建立筆記
-tool-label-replace-note-content = 替換筆記內容
-tool-label-delete-note = 刪除筆記
-tool-label-delete-item = 刪除條目
-tool-label-append-note = 附加筆記
-tool-label-import-article = 匯入文獻
 tool-label-attach-pdf = 附加 PDF
 tool-label-download-pdf = 下載 PDF
 tool-label-web-snapshot = 網頁快照
-tool-label-update-field = 更新欄位
-tool-label-update-tags = 更新標籤
-tool-label-create-collection = 建立分類
-tool-label-add-collection = 加入分類
-tool-label-get-collections = 取得分類
-tool-label-remove-collection = 移出分類
 tool-label-move-collection = 移動到分類
-tool-label-delete-collection = 刪除分類
 tool-label-suggest-tags = 推薦標籤
 tool-label-backlinks = 尋找反向連結
 tool-label-trends = 趨勢分析
@@ -1248,13 +1180,7 @@ tool-label-summarize-section = 總結章節
 tool-label-clipboard = 讀取剪貼簿
 tool-label-execute-code = 執行程式碼
 tool-label-export-notes = 匯出筆記
-tool-label-export-docx = 匯出 DOCX
-tool-label-format-citation = 格式化引用
-tool-label-bibliography = 參考文獻列表
-tool-label-duplicates = 尋找重複
-tool-label-merge-duplicates = 合併重複
 tool-label-retraction = 檢查撤稿
-tool-label-scan-retractions = 掃描撤稿
 tool-label-diagnose = 診斷工具
 tool-label-update-profile = 更新畫像
 tool-label-clear-profile = 清除畫像
@@ -1266,10 +1192,6 @@ tool-label-forget = 遺忘事實
 tool-label-set-rule = 設定規則
 tool-label-remove-rule = 刪除規則
 tool-label-session-history = 會話歷史
-tool-label-subscribe-rss = 訂閱 RSS
-tool-label-rss-list = RSS 訂閱
-tool-label-rss-update = 更新 RSS
-tool-label-rss-items = RSS 項目
 tool-label-rss-discover = 發現 RSS
 tool-label-rss-read = 閱讀 RSS 文章
 tool-label-subtask = 子任務
@@ -1386,13 +1308,7 @@ session-output-generated-notes =
         [other] { $count } 篇筆記
        *[other] { $count } 篇筆記
     }
-session-output-tool-create-note = 新建筆記
-session-output-tool-append-to-note = 追加筆記
-session-output-tool-replace-in-note = 編輯筆記
-session-output-tool-replace-note-content = 替換筆記
-session-output-tool-insert-at-heading = 插入筆記
 session-output-tool-save-image-as-note = 圖片筆記
-session-output-tool-add-citation-to-note = 新增引文
 session-output-tool-mark-pdf-text = 新增標註
 session-output-tool-update-annotation = 更新標註
 session-output-tool-delete-annotation = 刪除標註
@@ -1716,10 +1632,6 @@ profile-section-title = 用戶畫像
 profile-sources = 基於與用戶的 { $count } 次對話
 
 # Tool keys
-tool-format-citation-name = 格式化引用
-tool-format-citation-desc = 按指定引用格式格式化文獻引用
-tool-generate-bibliography-name = 生成參考文獻列表
-tool-generate-bibliography-desc = 為多個文獻條目生成格式化的參考文獻列表
 tool-record-profile-dimension-name = 更新用戶畫像
 tool-record-profile-dimension-desc = 記錄關於用戶偏好、研究興趣、情緒狀態等的觀察。
 
@@ -2859,6 +2771,8 @@ hub-mcp-name-required = 名稱必填
 hub-mcp-url-required = URL 必填
 hub-mcp-url-invalid = URL 必須是有效的 http(s) 位址
 hub-mcp-parse-error = 已儲存的伺服器列表是非法 JSON，無法編輯——請檢查後修正或清空。
+hub-mcp-transport-aria = { $name } 的傳輸協定
+hub-mcp-toggle-enabled-aria = 啟用 { $name }
 
 hub-readiness-title = 完成初始設定
 hub-readiness-sub = 以下功能在可用前還需設定。每項都可直達對應的設定頁。
@@ -3020,7 +2934,6 @@ ux3-rec-match = 推薦匹配度
 ux3-rec-dismiss = 隱藏此推薦
 ux3-rec-hidden-count = 已隱藏 { $count } 筆
 ux3-rec-undo-dismiss = 復原
-ux3-misc-tracking-field-change = { $field }：{ $from } → { $to }
 ux3-misc-tab-desc-home = 庫概覽與快捷操作
 ux3-misc-tab-desc-stats = 閱讀活動與使用統計
 ux3-misc-tab-desc-graph = 視覺化概念、文獻與實體的知識網絡
@@ -3042,3 +2955,9 @@ ux3-misc-sidebar-agents-hint = 更多助手角色：透過輸入框旁的工具�
 ux3-misc-sr-close = 關閉
 ux3-misc-sr-more = 更多
 ux3-misc-sr-toggle-sidebar = 切換側欄
+ux3-aria-remove-attachment = 移除附件
+ux3-aria-remove-item = 移除項目
+ux3-aria-remove-file = 移除檔案
+ux3-aria-remove-prompt-template = 移除提示詞模板
+ux3-aria-remove-collection = 移除集合
+ux3-aria-toggle-argument = 展開或折疊參數

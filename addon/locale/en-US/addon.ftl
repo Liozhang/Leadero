@@ -395,7 +395,6 @@ cron-schedule-cron = Cron expression
 cron-schedule-delay = Delay (minutes)
 cron-next-run = Next run
 cron-btn-delete = Delete
-cron-load-failed = Failed to load scheduled tasks.
 cron-empty = No scheduled tasks. Create one to automate recurring research actions.
 cron-btn-enable = Enable
 cron-btn-disable = Disable
@@ -481,55 +480,44 @@ paper-graph-no-relations = No citation relations found for this paper
 # ============================================================
 # Tools (65 builtin) - Auto-generated i18n entries
 # ============================================================
-tool-search-library-name = Search Library
-tool-search-library-desc = Search the Zotero library for items matching a query. Returns item titles, authors, and IDs.
 
 tool-get-item-name = Get Item Details
 tool-get-item-desc = Get detailed information about a specific Zotero item by its ID.
 
-tool-get-item-notes-name = Get Item Notes
-tool-get-item-notes-desc = Get all notes associated with a specific item or the entire library.
 
 tool-get-annotations-name = Get Annotations
 tool-get-annotations-desc = Get all annotations (highlights, notes) from a specific item's PDF.
 
-tool-create-note-name = Create Note
-tool-create-note-desc = Create a new note in the Zotero library.
 
-tool-get-pdf-text-name = Get PDF Text
-tool-get-pdf-text-desc = Extract text content from a PDF attachment of a Zotero item.
 
-tool-replace-note-content-name = Replace Note Content
-tool-replace-note-content-desc = Replace the entire content of an existing note.
 
-tool-delete-note-name = Delete Note
 tool-delete-note-desc = Delete a note by its ID.
 
-tool-delete-item-name = Delete Item
+tool-trash-name = Manage Trash
+tool-search-items-name = Search Library Items
+tool-manage-attachments-name = Manage Attachments
+tool-inspect-library-name = Inspect Library
+tool-manage-saved-searches-name = Manage Saved Searches
+tool-relate-items-name = Relate Items
+tool-read-document-name = Read Document
+tool-write-note-name = Write Note
+tool-create-item-name = Create Item
+tool-check-retractions-name = Check Retractions
+tool-modify-items-name = Modify Items
+tool-manage-tags-name = Manage Tags
+tool-manage-duplicates-name = Manage Duplicates
 tool-delete-item-desc = Permanently delete one or more items from the Zotero library.
 
-tool-append-to-note-name = Append to Note
-tool-append-to-note-desc = Append content to an existing note.
 
-tool-modify-tags-name = Update Tags
-tool-modify-tags-desc = Add, remove, or replace tags on one or more items. Supports batch operations.
 
-tool-create-collection-name = Create Collection
+tool-manage-collections-name = Manage Collections
 tool-create-collection-desc = Create a new collection in the library.
 
-tool-add-to-collection-name = Add to Collection
-tool-add-to-collection-desc = Add one or more items to a collection. Supports batch operations.
 
-tool-list-collections-name = Get Collections
 tool-list-collections-desc = List all collections in the library.
 
-tool-remove-from-collection-name = Remove from Collection
-tool-remove-from-collection-desc = Remove one or more items from a collection. The items themselves are not deleted.
 
-tool-move-items-to-collection-name = Move Items to Collection
-tool-move-items-to-collection-desc = Add or move items to a target collection. Optionally remove them from a source collection.
 
-tool-delete-collection-name = Delete Collection
 tool-delete-collection-desc = Delete a collection from the library. Items inside the collection remain in the library.
 
 tool-search-online-papers-name = Search Academic Literature
@@ -541,19 +529,14 @@ tool-search-web-desc = Search the web using a web search engine (DuckDuckGo, Bra
 tool-visit-webpage-name = Visit Webpage
 tool-visit-webpage-desc = Visit a URL and extract its main text content. Returns the page title, extracted body text with boilerplate removed, word count, and section headings.
 
-tool-import-article-name = Import Article
-tool-import-article-desc = Import a research article or book into the Zotero library. Supports DOI, URL, and manual entry.
 
-tool-rss-subscribe-name = Subscribe to RSS Feed
+tool-manage-feeds-name = Manage RSS Feeds
 tool-rss-subscribe-desc = Subscribe to a new RSS/Atom feed. New articles will be automatically fetched.
 
-tool-rss-list-feeds-name = List RSS Subscriptions
 tool-rss-list-feeds-desc = List all RSS feed subscriptions with item counts and last update times.
 
-tool-rss-update-feed-name = Update RSS Feed
 tool-rss-update-feed-desc = Manually update a specific RSS feed to fetch new articles immediately.
 
-tool-rss-list-items-name = List RSS Feed Items
 tool-rss-list-items-desc = List articles from RSS feeds. Can filter by unread status and limit results.
 
 tool-discover-rss-feeds-name = Discover RSS Feed from URL
@@ -562,17 +545,11 @@ tool-discover-rss-feeds-desc = Discover RSS/Atom feed links from a webpage by pa
 tool-download-and-attach-pdf-name = Find and Attach PDF
 tool-download-and-attach-pdf-desc = Automatically find and download an open-access PDF for a library item from various sources.
 
-tool-download-pdf-from-url-name = Download PDF from URL
-tool-download-pdf-from-url-desc = Download a PDF file from a known URL and attach it to a Zotero item.
 
-tool-attach-web-snapshot-name = Attach Web Snapshot
-tool-attach-web-snapshot-desc = Save a web page snapshot (HTML) as an attachment to a Zotero item.
 
 tool-trace-citation-chain-name = Get Citation Chain
 tool-trace-citation-chain-desc = Trace the citation chain of a paper: find which papers it cites and which papers cite it.
 
-tool-rank-items-by-relevance-name = Sort Items by Relevance
-tool-rank-items-by-relevance-desc = Sort items in a collection (or given list) by relevance to a query using embeddings.
 
 tool-search-annotations-name = Search Annotations
 tool-search-annotations-desc = Search through annotations/highlights across papers using semantic or keyword search.
@@ -586,35 +563,19 @@ tool-find-research-gaps-desc = Analyze papers in a collection to identify under-
 tool-generate-hypotheses-name = Generate Research Hypotheses
 tool-generate-hypotheses-desc = Generate testable research hypotheses based on existing literature and identified gaps.
 
-tool-find-duplicates-name = Find Duplicate Items
-tool-find-duplicates-desc = Find potential duplicate items in the library based on DOI, title, or similarity.
 
-tool-merge-duplicates-name = Merge Duplicate Items
-tool-merge-duplicates-desc = Merge two duplicate items into one. The primary item is kept; attachments and notes are preserved.
 
-tool-merge-duplicate-sets-name = Merge Duplicate Set
-tool-merge-duplicate-sets-desc = Merge an entire duplicate set into a single item. Keeps the best version of each field.
 
-tool-check-item-retraction-name = Check Item Retraction
-tool-check-item-retraction-desc = Check if a specific item has been retracted by querying the Retraction Watch Database.
 
-tool-scan-library-retractions-name = Scan Library for Retractions
-tool-scan-library-retractions-desc = Scan the entire library (or a specific collection) for retracted papers.
 
-tool-update-item-field-name = Update Item Field
-tool-update-item-field-desc = Update a specific field on an item (title, abstract, date, etc.).
 
 tool-link-citations-name = Link Citations
 tool-link-citations-desc = Extract references from PDF and link matching items as Related.
 
-tool-batch-update-item-fields-name = Batch Update Item Fields
-tool-batch-update-item-fields-desc = Update fields on multiple items in a single operation. Each item can have different updates.
 
 tool-export-notes-name = Export Notes
 tool-export-notes-desc = Export notes in various formats (Markdown, plain text, JSON) with optional templates.
 
-tool-export-docx-name = Export to DOCX
-tool-export-docx-desc = Convert markdown content to a Word document (.docx) and save as an attachment.
 
 tool-explain-text-name = Explain Text in Context
 tool-explain-text-desc = Explain selected text in the context of its parent paper. Requires the PDF to be open.
@@ -790,10 +751,6 @@ reader-notification-citation-copied = Citation copied to clipboard
 # Profile Memory System
 tool-record-profile-dimension-name = Update User Profile
 tool-record-profile-dimension-desc = Record an observation about the user's preferences, interests, emotional state, comprehension level, or research ideas.
-tool-format-citation-name = Format Citation
-tool-format-citation-desc = Format a citation for an item in a specific citation style
-tool-generate-bibliography-name = Generate Bibliography
-tool-generate-bibliography-desc = Generate a formatted bibliography for multiple items
 profile-extracting = Extracting user profile...
 profile-extracted = User profile updated
 profile-empty = No profile data yet. Profile is built from conversations over time.
@@ -965,10 +922,7 @@ discovery-empty-desc = Create your first research domain to start tracking entit
 # ── Page Monitor (Tracking) ──
 leadero-tracking-window =
     .title = Page Monitor
-tracking-title = Page Monitor
-tracking-tab-targets = Targets
 tracking-tab-events = Events
-tracking-tab-changelog = Change Log
 tracking-events-title = Tracking Events
 tracking-events-load-failed = Failed to load tracking events
 tracking-events-loading = Loading events…
@@ -1012,20 +966,7 @@ tracking-source-rss = RSS
 tracking-source-custom = Custom
 tracking-source-llm = LLM
 tracking-source-other = Source
-tracking-empty-title = No tracked pages yet
-tracking-empty-desc = Add a URL to start tracking content changes
 tracking-targets-title = Tracked Targets
-tracking-last-checked = Last checked
-tracking-never-checked = Never checked
-tracking-changes-count = Changes
-tracking-frequency-label = Frequency
-tracking-resume = Resume
-tracking-check-now = Check now
-tracking-check-failed = Check failed
-tracking-delete-target = Delete target
-tracking-delete-target-confirm = Click again to confirm
-tracking-delete-target-error = Failed to delete target
-tracking-delete-target-success = Target deleted
 tracking-add-title = Add tracked page
 tracking-frequency = Check frequency
 tracking-frequency-manual = Manual only
@@ -1037,17 +978,6 @@ tracking-frequency-hourly-hint = Checks every hour
 tracking-frequency-daily-hint = Checks daily at 9:00
 tracking-frequency-weekly-hint = Checks every Monday at 9:00
 tracking-detail-title = Target detail
-tracking-pause-target = Pause tracking
-tracking-resume-target = Resume tracking
-tracking-target-error = Target not found
-tracking-no-changes = No changes detected yet
-tracking-recent-changes = Recent changes
-tracking-mark-read = Mark as read
-tracking-marked-read = Marked
-tracking-load-failed = Failed to load tracking data. Please try again.
-tracking-mark-read-failed = Failed to mark as read.
-tracking-unread-changes = Unread changes
-tracking-view-all = View all
 
 
 discovery-domains-title = Research Domains
@@ -1224,18 +1154,29 @@ arg-badge-fields = { $count } fields
 token-usage-format = { $input } in / { $output } out
 
 # Tool Labels
-tool-label-search-library = Search Library
-tool-label-missing-pdfs = Missing PDFs
 tool-label-search-papers = Search Papers
 tool-label-web-search = Web Search
+tool-label-search-items = Search Library
+tool-label-modify-items = Modify Items
+tool-label-read-document = Read Document
+tool-label-manage-attachments = Manage Attachments
+tool-label-inspect-library = Inspect Library
+tool-label-manage-saved-searches = Manage Saved Searches
+tool-label-relate-items = Relate Items
+tool-label-manage-trash = Manage Trash
+tool-label-write-note = Write Note
+tool-label-create-item = Create Item
+tool-label-check-retractions = Check Retractions
+tool-label-manage-collections = Manage Collections
+tool-label-manage-tags = Manage Tags
+tool-label-manage-duplicates = Manage Duplicates
+tool-label-manage-feeds = Manage RSS Feeds
 tool-label-visit-page = Visit Page
 tool-label-citation-chain = Citation Chain
-tool-label-sort-relevance = Sort by Relevance
 tool-label-search-annotations = Search Annotations
 tool-label-item-details = Item Details
 tool-label-get-notes = Get Notes
 tool-label-get-annotations = Get Annotations
-tool-label-pdf-text = PDF Text
 tool-label-pdf-layout = PDF Layout
 tool-label-pdf-tables = PDF Tables
 tool-label-pdf-body = PDF Body
@@ -1244,23 +1185,10 @@ tool-label-parse-pdf = Parse PDF
 tool-label-images = Images
 tool-label-keywords = Keywords
 tool-label-references = References
-tool-label-create-note = Create Note
-tool-label-replace-note-content = Replace Note Content
-tool-label-delete-note = Delete Note
-tool-label-delete-item = Delete Item
-tool-label-append-note = Append Note
-tool-label-import-article = Import Article
 tool-label-attach-pdf = Attach PDF
 tool-label-download-pdf = Download PDF
 tool-label-web-snapshot = Web Snapshot
-tool-label-update-field = Update Field
-tool-label-update-tags = Update Tags
-tool-label-create-collection = Create Collection
-tool-label-add-collection = Add to Collection
-tool-label-get-collections = Get Collections
-tool-label-remove-collection = Remove from Collection
 tool-label-move-collection = Move to Collection
-tool-label-delete-collection = Delete Collection
 tool-label-suggest-tags = Suggest Tags
 tool-label-backlinks = Find Backlinks
 tool-label-trends = Trends Analysis
@@ -1283,13 +1211,7 @@ tool-label-summarize-section = Summarize Section
 tool-label-clipboard = Read Clipboard
 tool-label-execute-code = Execute Code
 tool-label-export-notes = Export Notes
-tool-label-export-docx = Export DOCX
-tool-label-format-citation = Format Citation
-tool-label-bibliography = Bibliography
-tool-label-duplicates = Find Duplicates
-tool-label-merge-duplicates = Merge Duplicates
 tool-label-retraction = Check Retraction
-tool-label-scan-retractions = Scan Retractions
 tool-label-diagnose = Diagnose Tools
 tool-label-update-profile = Update Profile
 tool-label-clear-profile = Clear Profile
@@ -1301,10 +1223,6 @@ tool-label-forget = Forget Fact
 tool-label-set-rule = Set Rule
 tool-label-remove-rule = Remove Rule
 tool-label-session-history = Session History
-tool-label-subscribe-rss = Subscribe RSS
-tool-label-rss-list = RSS Subscriptions
-tool-label-rss-update = Update RSS
-tool-label-rss-items = RSS Items
 tool-label-rss-discover = Discover RSS
 tool-label-rss-read = Read RSS Article
 tool-label-subtask = Subtask
@@ -1421,13 +1339,7 @@ session-output-generated-notes =
         [one] { $count } note
        *[other] { $count } notes
     }
-session-output-tool-create-note = Created notes
-session-output-tool-append-to-note = Appended to notes
-session-output-tool-replace-in-note = Edited notes
-session-output-tool-replace-note-content = Replaced notes
-session-output-tool-insert-at-heading = Inserted into notes
 session-output-tool-save-image-as-note = Image notes
-session-output-tool-add-citation-to-note = Citations added
 session-output-tool-mark-pdf-text = Annotations
 session-output-tool-update-annotation = Updated annotations
 session-output-tool-delete-annotation = Deleted annotations
@@ -2881,6 +2793,8 @@ hub-mcp-name-required = Name is required
 hub-mcp-url-required = URL is required
 hub-mcp-url-invalid = URL must be a valid http(s) address
 hub-mcp-parse-error = The stored server list is malformed JSON and cannot be edited — fix or clear it below after reviewing.
+hub-mcp-transport-aria = Transport protocol for { $name }
+hub-mcp-toggle-enabled-aria = Enable { $name }
 
 hub-readiness-title = Finish setting up
 hub-readiness-sub = A few features need configuration before they can run. Each item links to the right settings page.
@@ -3042,7 +2956,6 @@ ux3-rec-match = Match confidence
 ux3-rec-dismiss = Hide this recommendation
 ux3-rec-hidden-count = { $count } hidden
 ux3-rec-undo-dismiss = Undo
-ux3-misc-tracking-field-change = { $field }: { $from } → { $to }
 ux3-misc-tab-desc-home = Overview of your library and quick actions
 ux3-misc-tab-desc-stats = Reading activity and usage statistics
 ux3-misc-tab-desc-graph = Visualize your knowledge network across concepts, papers, and entities
@@ -3064,3 +2977,9 @@ ux3-misc-sidebar-agents-hint = More assistant roles: switch via the toolbar next
 ux3-misc-sr-close = Close
 ux3-misc-sr-more = More
 ux3-misc-sr-toggle-sidebar = Toggle Sidebar
+ux3-aria-remove-attachment = Remove attachment
+ux3-aria-remove-item = Remove item
+ux3-aria-remove-file = Remove file
+ux3-aria-remove-prompt-template = Remove prompt template
+ux3-aria-remove-collection = Remove collection
+ux3-aria-toggle-argument = Toggle argument
