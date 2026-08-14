@@ -45,6 +45,17 @@ class AnchorProbeJudgeClass {
   }
 
   /**
+   * 反挂载（shutdownSequence 调用）：移除 attach() 注册的 TURN_END 订阅。
+   * L-17: disable/enable 不重启进程，不 detach 会留下指向已拆毁 probe
+   * registry 的僵尸回调。
+   */
+  detach(): void {
+    if (!this.attached) return;
+    agentEvents.off(STREAM_EVENTS.TURN_END, this.onTurnEnd);
+    this.attached = false;
+  }
+
+  /**
    * 锚定后启用某 session 的判决：预算锚点向量 → 注册 session 状态。
    * embedding 失败时降级（判决 A 自动跳过），不硬失败。
    */

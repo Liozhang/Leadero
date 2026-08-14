@@ -20,6 +20,9 @@ function generateId(): string {
 export class BridgeTransport {
   private handlers = new Map<string, Set<(payload: any) => void>>();
   private boundListener: ((e: Event) => void) | null = null;
+  // M-14: set by destroy() — checked in dispatch() to stop notifying a dead
+  // transport (dispatching a CustomEvent on a closed window throws).
+  private destroyed = false;
 
   constructor(private windowObj: Window) {}
 
@@ -82,6 +85,7 @@ export class BridgeTransport {
 
   /** Destroy all pending requests and handlers */
   destroy(): void {
+    this.destroyed = true; // M-14
     if (this.boundListener) {
       this.windowObj.removeEventListener('leadero:bridge', this.boundListener);
       this.boundListener = null;
@@ -90,6 +94,9 @@ export class BridgeTransport {
   }
 
   private dispatch(message: any): void {
+    // M-14: guard the single send point — after destroy() or once the window
+    // is closed, dispatching a CustomEvent would throw into unrelated callers.
+    if (this.destroyed || this.windowObj?.closed) return;
     const evt = new (this.windowObj as any).CustomEvent('leadero:bridge', {
       detail: message,
     });
@@ -105,7 +112,22 @@ export class BridgeTransport {
     const handlers = this.handlers.get(type);
     if (handlers) {
       for (const handler of handlers) {
-        Promise.resolve(handler(message.payload)).catch(() => {});
+        Promise.resolve(handler(message.payload)).catch((err: any) => {
+          // H-10: sidebar mode previously swallowed handler exceptions with no
+          // error channel at all. Log it and push an error event back to the
+          // window (same message shape notify() produces) so the UI can react.
+          Zotero.debug(
+            "[Leadero] sidebar handler error (type=" + type + "): " + err
+          );
+          try {
+            this.notify("progress", {
+              type: "error",
+              error: "Handler failed: " + type,
+            });
+          } catch {
+            /* window may already be dead — nothing more to do */
+          }
+        });
       }
     }
 

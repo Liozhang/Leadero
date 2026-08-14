@@ -32,6 +32,40 @@ export interface PrefWriteResult {
 let healthCheckTimer: ReturnType<typeof setTimeout> | null = null;
 const HEALTH_CHECK_DEBOUNCE_MS = 500;
 let healthCheckRunning = false;
+// L-18: 运行中收到的新触发不再被丢弃，而是记为 pending，当前检查结束后补跑一次。
+let healthCheckRerunPending = false;
+
+/**
+ * 执行一次 health check。运行中收到新触发时置 rerunPending，finally 里补跑
+ * （L-18：原实现 `if (healthCheckRunning) return;` 直接丢弃新触发）。
+ */
+async function runHealthCheck(): Promise<void> {
+  if (healthCheckRunning) {
+    healthCheckRerunPending = true;
+    return;
+  }
+  healthCheckRunning = true;
+  try {
+    // 动态 import 避免循环依赖（ProviderHealthChecker 可能间接引用此模块的下游）
+    const [{ default: providerHealthChecker }, { default: aiHealthChecker }] =
+      await Promise.all([
+        import("../core/search/ProviderHealthChecker"),
+        import("../core/ai/AIProviderHealthChecker"),
+      ]);
+    await Promise.all([
+      providerHealthChecker.runAllTests().catch(() => {}),
+      aiHealthChecker.runCheck().catch(() => {}),
+    ]);
+  } catch {
+    /* best-effort: health check 失败不阻塞写入 */
+  } finally {
+    healthCheckRunning = false;
+    if (healthCheckRerunPending) {
+      healthCheckRerunPending = false;
+      void runHealthCheck();
+    }
+  }
+}
 
 /**
  * 调度一次 debounce 后的 health check。连续写入只会触发一次执行。
@@ -40,26 +74,9 @@ let healthCheckRunning = false;
  */
 export function scheduleHealthCheck(): void {
   if (healthCheckTimer) clearTimeout(healthCheckTimer);
-  healthCheckTimer = setTimeout(async () => {
+  healthCheckTimer = setTimeout(() => {
     healthCheckTimer = null;
-    if (healthCheckRunning) return;
-    healthCheckRunning = true;
-    try {
-      // 动态 import 避免循环依赖（ProviderHealthChecker 可能间接引用此模块的下游）
-      const [{ default: providerHealthChecker }, { default: aiHealthChecker }] =
-        await Promise.all([
-          import("../core/search/ProviderHealthChecker"),
-          import("../core/ai/AIProviderHealthChecker"),
-        ]);
-      await Promise.all([
-        providerHealthChecker.runAllTests().catch(() => {}),
-        aiHealthChecker.runCheck().catch(() => {}),
-      ]);
-    } catch {
-      /* best-effort: health check 失败不阻塞写入 */
-    } finally {
-      healthCheckRunning = false;
-    }
+    void runHealthCheck();
   }, HEALTH_CHECK_DEBOUNCE_MS);
 }
 
@@ -131,12 +148,35 @@ export async function setProviderApiKey(payload: {
 // ==================== 通用 pref 写入（全局参数等） ====================
 
 /**
+ * M-09: cron.enabled 的运行时开关。servicesInit 只在启动时读一次该 pref，
+ * 运行时在 Hub 里打开/关闭不会生效——在写入点挂钩：开 → initialize + start，
+ * 关 → stop。异步 fire-and-forget，不阻塞写入返回。
+ */
+function applyCronRuntimeToggle(key: string, value: any): void {
+  if (key !== "cron.enabled") return;
+  void (async () => {
+    try {
+      const { default: cronScheduler } = await import("../core/cron/CronScheduler");
+      if (value === true) {
+        await cronScheduler.initialize();
+        cronScheduler.start();
+      } else {
+        cronScheduler.stop();
+      }
+    } catch (e) {
+      Zotero.debug("[Leadero] cron runtime enable failed: " + e);
+    }
+  })();
+}
+
+/**
  * 写一个通用 pref（如 vision.enabled / ai.toolConcurrency / ai.maxIterations）。
  * 用于全局参数这类不涉及 ConfigManager 缓存的简单 pref。
  */
 export function setGlobalParam(key: string, value: any): PrefWriteResult {
   try {
     setPrefDynamic(key, value);
+    applyCronRuntimeToggle(key, value); // M-09
     broadcastPrefChanged(key);
     return { success: true };
   } catch (e: any) {
@@ -170,8 +210,9 @@ export function setGlobalParams(
       written.push({ key, oldValue: getPrefDynamic(key) });
       setPrefDynamic(key, value);
     }
-    // 全部写入成功，统一广播
-    for (const { key } of entries) {
+    // 全部写入成功，统一广播；变更集里含 cron.enabled 时挂钩运行时开关（M-09）
+    for (const { key, value } of entries) {
+      applyCronRuntimeToggle(key, value);
       broadcastPrefChanged(key);
     }
     return { success: true };

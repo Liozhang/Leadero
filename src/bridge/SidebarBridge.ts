@@ -104,8 +104,12 @@ export function createSidebarBridge(win: Window): BridgeTransport {
   // Clean up pending approvals, monitors, and transport when the window closes
   win.addEventListener("unload", () => {
     // Abort in-flight AI provider calls to stop billing immediately.
-    // Window is closing — cancel ALL per-session engines (not just one sid).
-    agentEngineFactory.cancelAll();
+    // M-11: the factory is process-global — cancelAll() would kill engines
+    // owned by other windows' bridges (every Zotero main window runs one of
+    // these). Only cancel the session this bridge owns.
+    if (state.sessionId) {
+      agentEngineFactory.cancelSession(state.sessionId);
+    }
     for (const cb of cleanupCallbacks) cb();
     transport.destroy();
   });

@@ -212,6 +212,16 @@ async function onShutdown(): Promise<void> {
     Zotero.debug("[Leadero] AgentEngine shutdown error: " + e);
   }
 
+  // L-17: detach the AnchorProbeJudge global agent:turn-end subscription.
+  // disable/enable keeps the process alive, so a live listener would fire on
+  // later sessions' turns against a torn-down probe registry.
+  try {
+    const { anchorProbeJudge } = await import("../core/probe/AnchorProbeJudge");
+    anchorProbeJudge.detach();
+  } catch (e) {
+    Zotero.debug("[Leadero] AnchorProbeJudge detach error: " + e);
+  }
+
   try {
     agentRouter.destroy();
   } catch (e) {

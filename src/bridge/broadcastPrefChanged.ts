@@ -54,6 +54,23 @@ export function broadcastPrefChanged(key: string): void {
         }
       }
     }
+
+    // L-19: main windows host the library/reader sidebar React, whose usePref
+    // hook subscribes to the same 'leadero:prefChanged' event through the
+    // window's BridgeTransport (CustomEvent on 'leadero:bridge'). Without
+    // this loop, prefs changed in the Hub never refreshed sidebar React in
+    // the main windows.
+    for (const win of Zotero.getMainWindows() as any[]) {
+      try {
+        if (!win || win.closed) continue;
+        const transport = win.__bridgeTransport;
+        if (transport && typeof transport.notify === 'function') {
+          transport.notify('leadero:prefChanged', { key });
+        }
+      } catch {
+        /* skip this window */
+      }
+    }
   } catch {
     /* best-effort: swallow */
   }

@@ -219,8 +219,16 @@ export class ChatWindowBridge {
         // a useless sendResponse postMessage round-trip (no id to correlate).
         const handler = this.actionHandlers[data.event];
         if (handler) {
-          Promise.resolve(handler(payload)).catch(() => {
-            /* fire-and-forget */
+          Promise.resolve(handler(payload)).catch((err: any) => {
+            // H-10: log the swallowed fire-and-forget failure. The request
+            // path (handleRequest) already has a sendResponse error channel;
+            // this notify path had none — at minimum leave a debug trace.
+            Zotero.debug(
+              "[Leadero] chat window handler error (event=" +
+                data.event +
+                "): " +
+                err,
+            );
           });
         }
       }, 0);
@@ -259,8 +267,11 @@ export class ChatWindowBridge {
     }
 
     // Abort in-flight AI provider calls to stop billing immediately.
-    // Window is being destroyed — cancel ALL per-session engines.
-    agentEngineFactory.cancelAll();
+    // M-11: the factory is process-global — cancelAll() would kill engines
+    // owned by other windows' bridges. Only cancel this bridge's own session.
+    if (this.sessionId) {
+      agentEngineFactory.cancelSession(this.sessionId);
+    }
     this.steeringQueue = [];
 
     this.transport?.destroy();

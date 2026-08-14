@@ -66,6 +66,7 @@ export async function handleSaveAsNote(
     await api.zotero.saveNote(content, parentId);
     await ctx.addSystemMessage(getString("action-save-note-success"));
   } catch (_err: any) {
+    Zotero.debug("[Leadero] saveAsNote failed: " + _err); // L-16
     ctx.notify("progress", {
       type: "error",
       sessionId: ctx.getState().sessionId,

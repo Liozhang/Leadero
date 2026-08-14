@@ -21,7 +21,16 @@ async function onStartup() {
   initLocale();
   registerCaptchaHandlers();
 
-  await servicesInit();
+  // L-21: addon.data.initialized was a write-only flag — dead state. Reuse it
+  // as a re-entrancy latch: some hosts fire onStartup more than once per
+  // process (e.g. main-window reload), and re-running servicesInit would
+  // double-register observers and duplicate singleton setup. UI hooks below
+  // still run so window state stays consistent.
+  if (_globalThis.addon.data.initialized) {
+    Zotero.debug("[Leadero] services already initialized, skipping onStartup re-init");
+  } else {
+    await servicesInit();
+  }
 
   // Locale cache snapshot is now built LAZILY on first child-window use
   // (resolveAllLocaleKeys writes back to cacheSnapshot on its first cache miss).

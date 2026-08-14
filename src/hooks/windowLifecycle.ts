@@ -89,14 +89,29 @@ async function onMainWindowUnload(win: Window): Promise<void> {
     readingTimeTracker.destroyWindow(win);
   } catch (e) { Zotero.debug("[Leadero] ReadingTimeTracker window cleanup error: " + e); }
 
+  // H-13: Gecko's nsWindowMediator unregisters a window only AFTER
+  // OnCloseWindow fires, so during this unload callback the closing window
+  // is STILL in getMainWindows() — the old `length === 0` check never held
+  // and the quit flush never ran. Exclude the closing window instead.
+  const otherMainWindows = Zotero.getMainWindows().filter((w: any) => w !== win);
+  const isLastWindow = otherMainWindows.length === 0;
+
   unregisterSidebar(win);
-  unregisterReaderSections();
+  // M-12: reader sections and ReaderIntegration register on process-global
+  // singletons (Zotero.Reader) — unregistering them from ANY window's unload
+  // would strip reader UI from all remaining windows. Only tear them down
+  // when the LAST main window is closing.
+  if (isLastWindow) {
+    unregisterReaderSections();
+  }
   unregisterToolbarButton(win);
   unregisterStyleSheet(win);
   unregisterToolsMenu(win);
   unregisterMenus(win);
   unregisterCollectionMenu(win);
-  ReaderIntegration.unregisterAll();
+  if (isLastWindow) {
+    ReaderIntegration.unregisterAll();
+  }
 
   // On the last main window closing, the application is quitting. The plugin's
   // shutdown() is skipped for APP_SHUTDOWN (bootstrap.js returns early), so
@@ -104,12 +119,7 @@ async function onMainWindowUnload(win: Window): Promise<void> {
   // avoid losing buffered data / orphaning the daemon. The OS reclaims the rest
   // (memory, listeners, handles) on process exit.
   try {
-    // H-13: Gecko's nsWindowMediator unregisters a window only AFTER
-    // OnCloseWindow fires, so during this unload callback the closing window
-    // is STILL in getMainWindows() — the old `length === 0` check never held
-    // and the quit flush never ran. Exclude the closing window instead.
-    const otherMainWindows = Zotero.getMainWindows().filter((w: any) => w !== win);
-    if (otherMainWindows.length === 0) {
+    if (isLastWindow) {
       await flushCriticalState();
     }
   } catch (e) { Zotero.debug("[Leadero] Critical flush on quit failed: " + e); }

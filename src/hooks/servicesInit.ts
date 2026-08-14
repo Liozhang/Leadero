@@ -818,21 +818,12 @@ export async function servicesInit(): Promise<void> {
   // registration never aborts the rest of startup (host fault tolerance).
   const { safeRegister } = await import("../utils/safeRegister");
 
-  // Register remote execution preference defaults (before startup reads them)
-  const remoteDefaults: Record<string, number | boolean | string> = {
-    "security.remoteExec.enabled": false,
-    "remote.daemonPort": 19521,
-    "remote.timeout": 120,
-  };
-  for (const [key, value] of Object.entries(remoteDefaults)) {
-    try {
-      if (Zotero.Prefs.get(key, true) === undefined) {
-        Zotero.Prefs.set(key, value, true);
-      }
-    } catch {
-      // pref may be locked
-    }
-  }
+  // M-18: the remote-exec preference defaults block that lived here was
+  // removed. It wrote BARE keys via Zotero.Prefs.set(key, value, true) — no
+  // leadero branch prefix — so nothing in the codebase ever read them back
+  // (all reads go through the prefixed getPref/getPrefDynamic). The correct
+  // defaults already ship in addon/prefs.js:114-116 and are interlocked by
+  // the defaults.ts consistency test.
 
   // Remote execution daemon (gated by master switch)
   if (getPrefDynamic("security.remoteExec.enabled")) {

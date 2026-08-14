@@ -35,8 +35,7 @@ export function startZoteroMonitors(deps: ZoteroMonitorDeps): void {
 function monitorSelection({ notify, getSessionId, addCleanup }: ZoteroMonitorDeps): void {
   try {
     const zp = (Zotero as any).getActiveZoteroPane?.();
-    if (!zp?.itemsView) return;
-    const itemsView = zp.itemsView;
+    if (!zp) return;
 
     const notifySelection = () => {
       try {
@@ -52,20 +51,43 @@ function monitorSelection({ notify, getSessionId, addCleanup }: ZoteroMonitorDep
           info: { items },
         });
       } catch (e) { Zotero.debug(`${TAG} selection error: ${e}`); }
-       
+
     };
 
-    itemsView.onSelect.addListener(notifySelection);
+    // L-20: Zotero REBUILDS zp.itemsView when the user switches collection or
+    // library — a listener bound to the captured reference went stale and
+    // selection updates stopped reaching React. Attach through an indirection
+    // that re-binds to the CURRENT view whenever the collection changes.
+    let attachedView: any = null;
+    const attachToCurrentView = () => {
+      const current = zp.itemsView;
+      if (!current?.onSelect || current === attachedView) return;
+      if (attachedView?.onSelect) {
+        try { attachedView.onSelect.removeListener(notifySelection); }
+        catch { /* stale view already gone */ }
+      }
+      try {
+        current.onSelect.addListener(notifySelection);
+        attachedView = current;
+      } catch (e) { Zotero.debug(`${TAG} itemsView re-attach error: ${e}`); }
+    };
+
+    attachToCurrentView();
+    try {
+      zp.collectionsView?.onSelect.addListener(attachToCurrentView);
+    } catch { /* collectionsView not ready — initial attach above still holds */ }
+
     addCleanup(() => {
-      try { itemsView.onSelect.removeListener(notifySelection); }
+      try { attachedView?.onSelect.removeListener(notifySelection); }
       catch (e) { Zotero.debug(`${TAG} selection removeListener error: ${e}`); }
-       
+      try { zp.collectionsView?.onSelect.removeListener(attachToCurrentView); }
+      catch { /* cleanup */ }
     });
 
     // Emit initial selection state so chips appear for already-selected items
     notifySelection();
   } catch (e) { Zotero.debug(`${TAG} itemsView setup error: ${e}`); }
-   
+
 }
 
 // ── Collection ────────────────────────────────────────

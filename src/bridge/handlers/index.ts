@@ -13,6 +13,7 @@
 import type { BridgeTransport } from "../BridgeTransport";
 import type { BridgeContext } from "./BridgeContext";
 import { toErrorMessage } from "../../utils/error";
+import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 
 import {
   handleSendMessage,
@@ -100,13 +101,30 @@ async function handleGetRecommendations(
   ctx: BridgeContext,
   _payload: any,
 ): Promise<void> {
-  // Cancel any previous polling
+  // M-10: cancel any previous polling chain synchronously, and register OUR
+  // cancelFn BEFORE the first await. Previously it was only assigned after
+  // the dynamic import + fetch, so two concurrent triggers left the first
+  // chain running with its cancelFn overwritten by the second — an orphan
+  // poll loop nothing could stop.
   if (ctx.recommendCancelFn) {
-    ctx.recommendCancelFn();
+    try {
+      ctx.recommendCancelFn();
+    } catch {
+      /* previous chain cancellation is best-effort */
+    }
     ctx.recommendCancelFn = null;
   }
 
   let cancelled = false;
+  let pollTimer: ReturnType<typeof setTimeout> | null = null;
+  ctx.recommendCancelFn = () => {
+    cancelled = true;
+    if (pollTimer) {
+      clearTimeout(pollTimer);
+      pollTimer = null;
+    }
+  };
+
   try {
     const { PaperRecommendService } =
       await import("../../core/crosslink/PaperRecommendService");
@@ -125,10 +143,11 @@ async function handleGetRecommendations(
       data: { ...result, itemId },
     });
 
-    // Poll for async category updates with cancellation and timeout
+    // Poll for async category updates with cancellation and timeout.
+    // Each step re-checks the `cancelled` flag set by a newer call's
+    // entry-time cancellation (M-10).
     let pollCount = 0;
     const MAX_POLLS = 30; // 30 × 2s = 60s safety timeout
-    let pollTimer: ReturnType<typeof setTimeout> | null = null;
     const pollUpdates = async () => {
       if (cancelled) return;
       if (++pollCount > MAX_POLLS) return;
@@ -148,14 +167,6 @@ async function handleGetRecommendations(
       return pollUpdates();
     };
     pollTimer = setTimeout(pollUpdates, 3000);
-
-    ctx.recommendCancelFn = () => {
-      cancelled = true;
-      if (pollTimer) {
-        clearTimeout(pollTimer);
-        pollTimer = null;
-      }
-    };
   } catch (e: any) {
     ctx.notify("progress", {
       type: "recommendations_error",
@@ -169,6 +180,36 @@ function handleCancelRecommendations(ctx: BridgeContext, _payload: any): void {
   if (ctx.recommendCancelFn) {
     ctx.recommendCancelFn();
     ctx.recommendCancelFn = null;
+  }
+}
+
+/**
+ * Handle deleteMessage action — delete a single chat message (UX-M4).
+ *
+ * The React side removes the message optimistically; this handler broadcasts
+ * `message_deleted` on success (no-op for the UI) and `message_delete_failed`
+ * on DB errors, which triggers a message reload + error toast in
+ * useSessionManager so the view is restored.
+ */
+async function handleDeleteMessage(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<void> {
+  const messageId = payload?.messageId || payload?.id;
+  if (!messageId) return;
+  const sessionId = payload?.sessionId || ctx.getState().sessionId;
+  try {
+    await chatHistoryStore.initialize();
+    await chatHistoryStore.deleteMessage(messageId);
+    ctx.notify("progress", { type: "message_deleted", sessionId, messageId });
+  } catch (e: any) {
+    Zotero.debug("[Leadero] deleteMessage failed: " + e);
+    ctx.notify("progress", {
+      type: "message_delete_failed",
+      sessionId,
+      messageId,
+      error: toErrorMessage(e),
+    });
   }
 }
 
@@ -189,6 +230,7 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     continuation: (p) => handleContinuation(ctx, p),
     exportChat: (p) => handleExportChat(ctx, p),
     editMessage: (p) => handleEditMessage(ctx, p),
+    deleteMessage: (p) => handleDeleteMessage(ctx, p),
     compactSession: (p) => handleCompactSession(ctx, p),
     regenerateMessage: (p) => handleRegenerateMessage(ctx, p),
     saveAsNote: (p) => handleSaveAsNote(ctx, p),
