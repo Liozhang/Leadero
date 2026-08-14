@@ -6,7 +6,7 @@
  * a computed nextUpdate, support manual refresh (fire-and-forget + notify), and
  * mark-all-read.
  *
- * See docs/d5-background-tasks-api.md §4.2.
+ * See docs/archive/d5-background-tasks-api.md §4.2.
  */
 
 import FeedAdapter from "../../core/zotero/feedAdapter";
@@ -43,7 +43,7 @@ export async function handleFeedsRefresh(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { key } = payload;
+  const { key } = payload || {};
   // Do not await — updateFeed fetches from network, may take seconds.
   void FeedAdapter.updateFeed(key)
     .then((result: { success: boolean; newItems: number; error?: string }) => {
@@ -71,7 +71,19 @@ export async function handleFeedsMarkRead(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { key } = payload;
-  await FeedAdapter.markFeedRead(key);
-  ctx.notify("progress", { type: "feeds_markReadResult", key, updated: true });
+  const { key } = payload || {};
+  if (!key) {
+    ctx.notify("progress", { type: "feeds_markReadResult", key: null, updated: false });
+    return;
+  }
+  // M-8: markFeedRead now reports not-found/error distinctly — the old
+  // contract collapsed every failure into `0`, which this handler then
+  // reported to the UI as an unconditional success.
+  const result = await FeedAdapter.markFeedRead(key);
+  ctx.notify("progress", {
+    type: "feeds_markReadResult",
+    key,
+    updated: result.ok,
+    marked: result.marked,
+  });
 }

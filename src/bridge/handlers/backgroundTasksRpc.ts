@@ -5,7 +5,7 @@
  * producing a BackgroundTaskOverview DTO for the frontend "background tasks" view.
  * Results are pushed via ctx.notify (sidebar mode has no request-response).
  *
- * See docs/d5-background-tasks-api.md §4.4.
+ * See docs/archive/d5-background-tasks-api.md §4.4.
  */
 
 import cronScheduler from "../../core/cron/CronScheduler";

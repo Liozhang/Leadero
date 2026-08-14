@@ -5,7 +5,7 @@
  * list user tasks (filtering internal systemEvent anchors), support manual run
  * (fire-and-forget + notify), toggle, and delete.
  *
- * See docs/d5-background-tasks-api.md §4.1.
+ * See docs/archive/d5-background-tasks-api.md §4.1.
  */
 
 import cronScheduler from "../../core/cron/CronScheduler";
@@ -71,7 +71,16 @@ export async function handleCronRunNow(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { id } = payload;
+  const { id } = payload || {};
+  if (!id) {
+    ctx.notify("progress", {
+      type: "cron_runComplete",
+      id: null,
+      success: false,
+      error: "cron.runNow: missing id",
+    });
+    return;
+  }
   // Do not await — runJob may take tens of seconds (agent turn).
   void cronScheduler
     .runJob(id)
@@ -98,14 +107,22 @@ export async function handleCronToggle(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { id, enabled } = payload;
-  const job = await CronStore.get(id);
-  if (job) {
-    job.enabled = !!enabled;
-    job.updatedAt = Date.now();
-    await CronStore.save(job);
+  const { id, enabled } = payload || {};
+  if (!id) {
+    ctx.notify("progress", { type: "cron_toggleResult", id: null, updated: false });
+    return;
   }
-  ctx.notify("progress", { type: "cron_toggleResult", id, updated: true });
+  // H-12: route through updateJob so re-enabling re-anchors nextRunAt from
+  // now (direct CronStore.save left a stale past nextRunAt → immediate
+  // catch-up run on the next tick), and so a missing id reports honestly.
+  const updated = enabled === undefined
+    ? null
+    : await cronScheduler.updateJob(id, { enabled: !!enabled });
+  ctx.notify("progress", {
+    type: "cron_toggleResult",
+    id,
+    updated: updated !== null,
+  });
 }
 
 /** cron.delete — remove a job. */
@@ -113,7 +130,11 @@ export async function handleCronDelete(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { id } = payload;
-  await CronStore.remove(id);
-  ctx.notify("progress", { type: "cron_deleteResult", id, deleted: true });
+  const { id } = payload || {};
+  if (!id) {
+    ctx.notify("progress", { type: "cron_deleteResult", id: null, deleted: false });
+    return;
+  }
+  const deleted = await CronStore.remove(id);
+  ctx.notify("progress", { type: "cron_deleteResult", id, deleted });
 }

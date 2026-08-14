@@ -48,6 +48,8 @@ import {
   handleGetUndoState,
   handleNavigateToPdf,
   handleNavigateToChat,
+  handleSelectItem,
+  handleAddPaperToLibrary,
   handleListNoteVersions,
   handleRestoreNoteVersion,
 } from "./sharedActions";
@@ -205,6 +207,8 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     steeringMessage: (p) => handleSteeringMessage(ctx, p),
     navigateToPdf: (p) => handleNavigateToPdf(ctx, p),
     navigateToChat: (p) => handleNavigateToChat(ctx, p),
+    selectItem: (p) => handleSelectItem(ctx, p),
+    addPaperToLibrary: (p) => handleAddPaperToLibrary(ctx, p),
     listNoteVersions: (p) => handleListNoteVersions(ctx, p),
     restoreNoteVersion: (p) => handleRestoreNoteVersion(ctx, p),
     getRecommendations: (p) => handleGetRecommendations(ctx, p),

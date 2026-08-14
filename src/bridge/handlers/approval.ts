@@ -52,7 +52,7 @@ export async function handleApproval(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { approvalId, decision } = payload;
+  const { approvalId, decision } = payload || {};
   // Delegate to the per-session engine that owns the pending approval
   const engine = agentEngineFactory.get(ctx.getState().sessionId);
   engine?.resolveApproval(approvalId, decision || "allow_once");
@@ -67,7 +67,7 @@ export async function handleContinuation(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { continuationId, shouldContinue } = payload;
+  const { continuationId, shouldContinue } = payload || {};
   // Delegate to the per-session engine that owns the pending continuation
   const engine = agentEngineFactory.get(ctx.getState().sessionId);
   engine?.resolveContinuation(continuationId, !!shouldContinue);
