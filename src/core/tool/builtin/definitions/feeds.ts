@@ -2,96 +2,60 @@ import type { ToolConfig } from "../../../../types/tool";
 
 const definitions: ToolConfig[] = [
       {
-        id: "rss-subscribe",
-        name: "Subscribe to RSS Feed",
+        id: "manage-feeds",
+        name: "Manage RSS Feeds",
         description:
-          "Subscribe to a new RSS/Atom feed. New articles are automatically fetched and added to your Zotero library at the configured refresh interval. Use this to stay current with journals, preprint servers, or news sources. Provide a valid feed URL starting with http:// or https://. Optionally set a custom display name and refresh interval (1-168 hours, default 24). If you only know the website URL but not the feed URL, use discover-rss-feeds first to find available feeds.",
+          "RSS feed lifecycle in one tool. Actions: 'subscribe' (url required; optional feedName and refreshHours 1-168, default 24; if you only know the website URL, use discover-rss-feeds first); 'list' — all subscriptions with item/unread counts and last-update timestamps, returns the feedKey values needed by other actions; 'update' (feedKey) — refresh now, bypassing the refresh interval; 'read' (optional feedKey for one feed, omit for all feeds; unreadOnly, limit default 50) — browse incoming articles; 'delete' (feedKey) — unsubscribe; items already added to the library are kept. IMPORTANT: Confirm with the user before delete.",
         category: "feeds",
         parameters: [
           {
-            name: "url",
+            name: "action",
             type: "string",
-            description: "RSS/Atom feed URL (must start with http:// or https://)",
+            description: "Feed operation: subscribe | list | update | read | delete",
             required: true,
+            enum: ["subscribe", "list", "update", "read", "delete"],
           },
           {
-            name: "name",
+            name: "url",
             type: "string",
-            description: "Display name for this feed (default: use URL)",
+            description: "subscribe: RSS/Atom feed URL (must start with http:// or https://)",
+            required: false,
+          },
+          {
+            name: "feedName",
+            type: "string",
+            description: "subscribe: display name for the feed",
             required: false,
           },
           {
             name: "refreshHours",
             type: "number",
-            description: "Update interval in hours (1-168, default: 24)",
+            description: "subscribe: update interval in hours (1-168, default 24)",
             required: false,
             default: 24,
           },
-        ],
-        handler: "rssSubscribe",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "rss-list-feeds",
-        name: "List RSS Subscriptions",
-        description: "List all RSS feed subscriptions with item counts and last update timestamps. Use this to get an overview of your active feeds, see which feeds are producing the most articles, and identify feeds that may need attention (e.g., zero items or stale timestamps). The feedKey returned for each feed is needed as a parameter by rss-update-feed and rss-list-items.",
-        category: "feeds",
-        parameters: [],
-        handler: "rssListFeeds",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "rss-update-feed",
-        name: "Update RSS Feed",
-        description:
-          "Manually refresh a specific RSS feed to fetch new articles immediately, bypassing the scheduled refresh interval. Use this when you need the latest articles right away — for example, after subscribing to a new feed or before starting a literature review. Requires the feedKey obtained from rss-list-feeds. Only fetches new articles since the last update; does not re-fetch existing items.",
-        category: "feeds",
-        parameters: [
           {
             name: "feedKey",
             type: "string",
-            description: "Feed key (obtained from rss-list-feeds)",
-            required: true,
-          },
-        ],
-        handler: "rssUpdateFeed",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "rss-list-items",
-        name: "List RSS Feed Items",
-        description:
-          "List articles from RSS feeds. Filter by unread status to find new items you have not yet reviewed. Use this to browse incoming literature from your subscriptions. Omit feedKey to list articles from all feeds, or specify a single feed to narrow results. Set unreadOnly=true to see only new articles. The limit parameter caps the response size (default 50). For discovering new feeds to subscribe to, use discover-rss-feeds.",
-        category: "feeds",
-        parameters: [
-          {
-            name: "feedKey",
-            type: "string",
-            description: "Feed key (omit to list all feeds)",
+            description: "update/read/delete: feed key (obtained from action=list)",
             required: false,
           },
           {
             name: "unreadOnly",
             type: "boolean",
-            description: "Only show unread items",
+            description: "read: only show unread items",
             required: false,
             default: false,
           },
           {
             name: "limit",
             type: "number",
-            description: "Maximum number of items to return (default 50)",
+            description: "read: maximum number of items to return (default 50)",
             required: false,
             default: 50,
           },
         ],
-        handler: "rssListItems",
+        handler: "manageFeeds",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -100,7 +64,7 @@ const definitions: ToolConfig[] = [
         id: "discover-rss-feeds",
         name: "Discover RSS Feed from URL",
         description:
-          "Discover RSS/Atom feed links from a webpage URL by parsing <link rel='alternate'> tags. Use this when you know the website URL (e.g., a journal homepage) but not the exact feed URL. Returns all discovered feed URLs with their titles and types, so you can pick the right one to pass to rss-subscribe. Some websites may block automated fetching or use JavaScript-rendered feeds that this tool cannot detect.",
+          "Discover RSS/Atom feed links from a webpage URL by parsing <link rel='alternate'> tags. Use this when you know the website URL (e.g., a journal homepage) but not the exact feed URL. Returns all discovered feed URLs with their titles and types, so you can pick the right one to pass to manage-feeds (action=subscribe). Some websites may block automated fetching or use JavaScript-rendered feeds that this tool cannot detect.",
         category: "feeds",
         parameters: [
           {
@@ -119,7 +83,7 @@ const definitions: ToolConfig[] = [
         id: "rss-score-relevance",
         name: "Score RSS Items by Relevance",
         description:
-          "Score RSS feed items by relevance to a research query using embedding similarity. Returns ranked items with relevance scores. Requires an embedding API key to be configured. Use after rss-list-items to prioritize which articles to read. If no query is provided, uses your library's top tags and recent paper titles as a research profile.",
+          "Score RSS feed items by relevance to a research query using embedding similarity. Returns ranked items with relevance scores. Requires an embedding API key to be configured. Use after manage-feeds (action=read) to prioritize which articles to read. If no query is provided, uses your library's top tags and recent paper titles as a research profile.",
         category: "feeds",
         parameters: [
           {

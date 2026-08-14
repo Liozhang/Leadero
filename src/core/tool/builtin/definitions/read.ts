@@ -2,10 +2,68 @@ import type { ToolConfig } from "../../../../types/tool";
 
 const definitions: ToolConfig[] = [
       {
+        id: "read-document",
+        name: "Read Document",
+        description:
+          "Paper content access in one tool (absorbs get-pdf-text / read-section / parse-pdf-to-markdown). Modes: 'text' (default) — extracted PDF text, maxPages (default 20, max 50); pass goal for an AI-focused extraction+summary when the text is long; 'section' (sectionHeading required) — full text of one section by heading (case-insensitive partial match); the section index comes from the reader sidebar session — if not loaded the error lists available headings; 'markdown' — high-fidelity markdown conversion via OpenDataLoader (startPage/endPage optional, 1-indexed). For scanned PDFs or layout-heavy papers prefer markdown; for quick reading use text.",
+        category: "read",
+        parameters: [
+          {
+            name: "itemId",
+            type: "number",
+            description: "Parent item ID with the PDF attachment",
+            required: true,
+          },
+          {
+            name: "mode",
+            type: "string",
+            description: "Access mode: text | section | markdown",
+            required: false,
+            enum: ["text", "section", "markdown"],
+            default: "text",
+          },
+          {
+            name: "maxPages",
+            type: "number",
+            description: "text: max pages to extract (default 20, max 50)",
+            required: false,
+            default: 20,
+          },
+          {
+            name: "goal",
+            type: "string",
+            description: "text: research goal — triggers AI-focused extraction for long texts",
+            required: false,
+          },
+          {
+            name: "sectionHeading",
+            type: "string",
+            description: "section: heading to read (case-insensitive partial match)",
+            required: false,
+          },
+          {
+            name: "startPage",
+            type: "number",
+            description: "markdown: first page (1-indexed)",
+            required: false,
+          },
+          {
+            name: "endPage",
+            type: "number",
+            description: "markdown: last page (1-indexed)",
+            required: false,
+          },
+        ],
+        handler: "readDocument",
+        isPreset: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      {
         id: "get-item",
         name: "Get Item Details",
         description:
-          "Get detailed metadata (title, authors, abstract, DOI, tags, collections) for a Zotero item. Use this to retrieve item metadata for citations, summaries, or cross-referencing. For full-text content, use get-pdf-text instead. For annotations or notes, use their dedicated tools.",
+          "Get detailed metadata (title, authors, abstract, DOI, tags, collections) for a Zotero item. Use this to retrieve item metadata for citations, summaries, or cross-referencing. For full-text content, use read-document instead. Set includeNotes=true to embed the item notes in the same response.",
         category: "read",
         parameters: [
           {
@@ -14,27 +72,15 @@ const definitions: ToolConfig[] = [
             description: "Zotero item ID",
             required: true,
           },
+          {
+            name: "includeNotes",
+            type: "boolean",
+            description: "Also embed the item's notes in the response (absorbs the former get-item-notes call)",
+            required: false,
+            default: false,
+          }
         ],
         handler: "getItem",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "get-item-notes",
-        name: "Get Item Notes",
-        description:
-          "Get all notes linked to an item, or list all library notes if no itemId. Returns note IDs, content, and parent item info. Use this to review existing notes or find note IDs for updates. For creating new notes, see write tools.",
-        category: "read",
-        parameters: [
-          {
-            name: "itemId",
-            type: "number",
-            description: "Zotero item ID (optional, omit for all notes)",
-            required: false,
-          },
-        ],
-        handler: "getItemNotes",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -54,96 +100,6 @@ const definitions: ToolConfig[] = [
           },
         ],
         handler: "getAnnotations",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "get-pdf-text",
-        name: "Get PDF Text",
-        description:
-          "Extract raw text from a paper's PDF attachment. Use ONLY when read-section is NOT available or when the user explicitly asks to read the full paper content (not a specific section). When a section index is available in context, prefer read-section to access specific sections instantly. For structured extraction preserving tables and figures, use parse-pdf-to-markdown. For metadata only (title, authors, abstract), use get-item. Respects maxPages to control token usage.",
-        category: "read",
-        parameters: [
-          {
-            name: "itemId",
-            type: "number",
-            description: "Zotero item ID",
-            required: true,
-          },
-          {
-            name: "maxPages",
-            type: "number",
-            description: "Maximum pages to extract",
-            required: false,
-            default: 20,
-            minimum: 1,
-            maximum: 50,
-          },
-          {
-            name: "goal",
-            type: "string",
-            description: "Research goal to guide evidence extraction (e.g., 'find methodology', 'compare results')",
-            required: false,
-          },
-        ],
-        handler: "getPdfText",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "read-section",
-        name: "Read Paper Section",
-        description:
-          "Read the full text of a specific section from the current paper's parsed structure. The section index (with available heading names) is provided in the system context. Returns complete section text without truncation. Instant lookup from cached paper structure — no PDF extraction needed. Returns error if paper has not been parsed yet (use parse-paper-structure first).",
-        category: "read",
-        parameters: [
-          {
-            name: "itemId",
-            type: "number",
-            description: "Zotero item ID",
-            required: true,
-          },
-          {
-            name: "sectionHeading",
-            type: "string",
-            description: "Exact or partial heading text from the section index (case-insensitive)",
-            required: true,
-          },
-        ],
-        handler: "readSection",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "parse-pdf-to-markdown",
-        name: "Parse PDF to Markdown",
-        description:
-          "Convert PDF to structured Markdown preserving headings, lists, and basic table structure. Uses built-in converter by default (no external service). If OpenDataLoader PDF is configured and enabled, it will be used for higher quality output (better table/formula detection). For plain text extraction, use get-pdf-text.",
-        category: "read",
-        parameters: [
-          {
-            name: "itemId",
-            type: "number",
-            description: "Zotero item ID",
-            required: true,
-          },
-          {
-            name: "startPage",
-            type: "number",
-            description: "Start page (1-indexed)",
-            required: false,
-          },
-          {
-            name: "endPage",
-            type: "number",
-            description: "End page (1-indexed)",
-            required: false,
-          },
-        ],
-        handler: "parsePdfToMarkdown",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -247,7 +203,7 @@ const definitions: ToolConfig[] = [
         id: "get-note-sections",
         name: "Get Note Sections",
         description:
-          "Extract the heading-based section structure of a note. Returns each section's title, heading level, HTML content, and character count. Optionally filter by heading title (fuzzy match) or heading level. Use this to understand note structure before using insert-at-heading or replace-in-note.",
+          "Extract the heading-based section structure of a note. Returns each section's title, heading level, HTML content, and character count. Optionally filter by heading title (fuzzy match) or heading level. Use this to understand note structure before calling write-note (action=insertAtHeading or replaceIn).",
         category: "read",
         parameters: [
           {
@@ -304,22 +260,6 @@ const definitions: ToolConfig[] = [
           { name: "includeTimeStats", type: "boolean", description: "Include time-based statistics", required: false, default: false },
         ],
         handler: "getReadingProgress",
-        isPreset: true,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      {
-        id: "set-reading-status",
-        name: "Set Reading Status",
-        description: "Set the reading status or progress of a paper. Use when the user says 'mark as read' or 'I'm on page 15'.",
-        category: "write",
-        parameters: [
-          { name: "itemId", type: "number", description: "Item ID", required: true },
-          { name: "status", type: "string", description: "New reading status", required: false, enum: ["unread", "reading", "read", "skimmed"] },
-          { name: "currentPage", type: "number", description: "Current page number", required: false },
-          { name: "priority", type: "number", description: "Reading priority (0-5)", required: false, minimum: 0, maximum: 5 },
-        ],
-        handler: "setReadingStatus",
         isPreset: true,
         createdAt: Date.now(),
         updatedAt: Date.now(),
