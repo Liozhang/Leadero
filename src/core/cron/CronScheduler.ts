@@ -16,6 +16,10 @@ class CronScheduler {
   private timer: number | null = null;
   private running = false;
   private initialized = false;
+  // H-11: per-job lock. `running` only guards tick-vs-tick overlap; without
+  // this set, a manual runNow racing the tick could execute the SAME job twice
+  // concurrently (double agent turn, double billing, finalizeJob state races).
+  private runningJobIds = new Set<string>();
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -96,6 +100,13 @@ class CronScheduler {
     if (patch.schedule) {
       updated.state.nextRunAt = getNextRun(patch.schedule);
     }
+    // H-12: re-enabling must re-anchor nextRunAt from NOW. The job was
+    // disabled with a stale (past) nextRunAt; leaving it means the next tick
+    // sees nextRunAt <= now and fires an immediate catch-up run the user
+    // never asked for.
+    if (patch.enabled === true) {
+      updated.state.nextRunAt = getNextRun(updated.schedule);
+    }
 
     await CronStore.save(updated);
     return updated;
@@ -117,6 +128,10 @@ class CronScheduler {
   }
 
   async runJob(id: string): Promise<CronRunResult> {
+    // H-11: every other public method lazy-initializes; runJob didn't, so a
+    // "run now" click while cron.enabled was still false (scheduler never
+    // initialized → leadero_cron table missing) threw "no such table".
+    if (!this.initialized) await this.initialize();
     const job = await CronStore.get(id);
     if (!job) {
       return { success: false, error: `Job not found: ${id}`, durationMs: 0 };
@@ -147,52 +162,61 @@ class CronScheduler {
   }
 
   private async executeJob(job: CronJob): Promise<CronRunResult> {
-    const startTime = Date.now();
-
-    // Skip if payload is a system event (just log it)
-    if (job.payload.kind === "systemEvent") {
-      await this.finalizeJob(job, startTime, {
-        lastStatus: "ok",
-        lastError: undefined,
-        consecutiveErrors: 0,
-      });
-      return { success: true, content: job.payload.text, durationMs: Date.now() - startTime };
+    // H-11/M-16: skip if this job is already executing (manual run vs tick).
+    if (this.runningJobIds.has(job.id)) {
+      return { success: false, error: "Job is already running", durationMs: 0 };
     }
-
+    this.runningJobIds.add(job.id);
     try {
-      const AgentEngine = (await import("../agent/AgentEngine")).default;
-      const soulId = job.soulId || job.payload.soulId;
+      const startTime = Date.now();
 
-      const result = await AgentEngine.execute({
-        message: job.payload.message,
-        soulId,
-        context: undefined,
-      });
+      // Skip if payload is a system event (just log it)
+      if (job.payload.kind === "systemEvent") {
+        await this.finalizeJob(job, startTime, {
+          lastStatus: "ok",
+          lastError: undefined,
+          consecutiveErrors: 0,
+        });
+        return { success: true, content: job.payload.text, durationMs: Date.now() - startTime };
+      }
 
-      const durationMs = Date.now() - startTime;
-      await this.finalizeJob(job, startTime, {
-        lastStatus: "ok",
-        lastError: undefined,
-        consecutiveErrors: 0,
-      });
+      try {
+        const AgentEngine = (await import("../agent/AgentEngine")).default;
+        const soulId = job.soulId || job.payload.soulId;
 
-      return {
-        success: true,
-        content: result.content,
-        durationMs,
-      };
-    } catch (e: any) {
-      const durationMs = Date.now() - startTime;
-      const errorMsg = toErrorMessage(e);
-      const consecutiveErrors = (job.state.consecutiveErrors ?? 0) + 1;
+        const result = await AgentEngine.execute({
+          message: job.payload.message,
+          soulId,
+          context: undefined,
+        });
 
-      await this.finalizeJob(job, startTime, {
-        lastStatus: "error",
-        lastError: errorMsg,
-        consecutiveErrors,
-      });
+        const durationMs = Date.now() - startTime;
+        await this.finalizeJob(job, startTime, {
+          lastStatus: "ok",
+          lastError: undefined,
+          consecutiveErrors: 0,
+        });
 
-      return { success: false, error: errorMsg, durationMs };
+        return {
+          success: true,
+          content: result.content,
+          durationMs,
+        };
+      } catch (e: any) {
+        const durationMs = Date.now() - startTime;
+        const errorMsg = toErrorMessage(e);
+        const consecutiveErrors = (job.state.consecutiveErrors ?? 0) + 1;
+
+        await this.finalizeJob(job, startTime, {
+          lastStatus: "error",
+          lastError: errorMsg,
+          consecutiveErrors,
+        });
+
+        return { success: false, error: errorMsg, durationMs };
+      }
+    } finally {
+      this.runningJobIds.delete(job.id);
     }
   }
 

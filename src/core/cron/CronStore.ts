@@ -79,11 +79,16 @@ export async function save(job: CronJob): Promise<void> {
 }
 
 export async function remove(id: string): Promise<boolean> {
-  const result = await (Zotero.DB as any).queryAsync(
+  // Zotero's queryAsync returns undefined for non-SELECT statements (no
+  // `changes` property), so `result?.changes > 0` was always false. Check
+  // existence first to return an honest boolean.
+  const existing = await get(id);
+  if (!existing) return false;
+  await (Zotero.DB as any).queryAsync(
     `DELETE FROM ${TABLE_NAME} WHERE id = ?`,
     [id],
   );
-  return result?.changes > 0;
+  return true;
 }
 
 export async function updateState(id: string, state: CronJobState): Promise<void> {

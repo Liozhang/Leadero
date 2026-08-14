@@ -13,32 +13,42 @@ import { csvEscape } from "./normalize";
 
 export async function exportTable(opts: {
   tableName: string;
-  /** Column used when building a `col = N` where clause from opts.year. */
+  /** Column used when building a bound `col = ?` condition from opts.year. */
   yearColumn?: string;
   year?: number;
   format?: 'json' | 'csv';
-  whereClause?: string;
+  /** C-1: bound WHERE fragment from utils/filters (structured filters). */
+  where?: { sql: string; params: (string | number)[] };
 }): Promise<{
   format: 'json' | 'csv';
   year?: number;
   count: number;
   content: string;
   columns: string[];
-}> {
+  }> {
   const format = opts.format ?? 'json';
-  const where = opts.whereClause
-    ?? (opts.year !== undefined && opts.yearColumn
-      ? `${opts.yearColumn} = ${opts.year}`
-      : '');
+  // C-1: year is bound as a parameter (previously interpolated raw); filters
+  // arrive pre-bound from utils/filters. Both combine with AND.
+  const conditions: string[] = [];
+  const params: (string | number)[] = [];
+  if (opts.year !== undefined && opts.yearColumn) {
+    conditions.push(`"${opts.yearColumn}" = ?`);
+    params.push(opts.year);
+  }
+  if (opts.where) {
+    conditions.push(`(${opts.where.sql})`);
+    params.push(...opts.where.params);
+  }
   // Safety cap: these are fixed-size reference-data exports (JCR/CASS/Bealls),
   // not user-library content. The limit guards against a pathological table
   // size without truncating any realistic reference dataset.
   const EXPORT_ROW_CAP = 100000;
-  const baseSql = where
-    ? `SELECT * FROM ${opts.tableName} WHERE ${where}`
-    : `SELECT * FROM ${opts.tableName}`;
+  const baseSql =
+    conditions.length > 0
+      ? `SELECT * FROM ${opts.tableName} WHERE ${conditions.join(' AND ')}`
+      : `SELECT * FROM ${opts.tableName}`;
   const sql = `${baseSql} LIMIT ${EXPORT_ROW_CAP}`;
-  const rows = await queryPlain(sql);
+  const rows = await queryPlain(sql, params);
 
   if (format === 'json') {
     return {

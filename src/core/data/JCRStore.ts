@@ -22,6 +22,11 @@ import {
   type DeleteResult,
   type ConflictReport,
 } from "./utils/crud";
+import {
+  buildTableWhere,
+  type StructuredFilter,
+  type FilterLogic,
+} from './utils/filters';
 import { normalizeISSN } from "./utils/normalize";
 import { exportTable } from "./utils/export";
 
@@ -301,9 +306,16 @@ class JCRStore {
     return result;
   }
 
-  /** Clear rows. Pass whereClause to scope; omit to clear entire table. */
-  async clear(whereClause?: string): Promise<{ deleted: number }> {
-    const result = await clearTable('leadero_impact_factors', whereClause);
+  /**
+   * Clear rows. C-1: scoping is via structured filters (validated against
+   * real columns, bound parameters) — raw SQL strings are no longer accepted.
+   */
+  async clear(
+    filters?: StructuredFilter[],
+    filterLogic?: FilterLogic,
+  ): Promise<{ deleted: number }> {
+    const where = await buildTableWhere('leadero_impact_factors', filters, filterLogic);
+    const result = await clearTable('leadero_impact_factors', where);
     this.resetLatestYear();
     return result;
   }
@@ -312,7 +324,8 @@ class JCRStore {
   async exportData(opts?: {
     year?: number;
     format?: 'json' | 'csv';
-    whereClause?: string;
+    filters?: StructuredFilter[];
+    filterLogic?: FilterLogic;
   }): Promise<{
     format: 'json' | 'csv';
     year?: number;
@@ -320,10 +333,14 @@ class JCRStore {
     content: string;
     columns: string[];
   }> {
+    // C-1: filters compiled to bound parameters; year is bound inside exportTable.
+    const where = await buildTableWhere('leadero_impact_factors', opts?.filters, opts?.filterLogic);
     return exportTable({
       tableName: 'leadero_impact_factors',
       yearColumn: 'jcr_year',
-      ...opts,
+      year: opts?.year,
+      format: opts?.format,
+      where,
     });
   }
 

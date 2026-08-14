@@ -40,6 +40,14 @@ async function getTableColumns(tableName: string): Promise<string[]> {
   return cols;
 }
 
+/**
+ * Public column-name accessor (PRAGMA table_info, cached) — used by
+ * utils/filters to whitelist structured-filter fields per table.
+ */
+export async function getTableColumnNames(tableName: string): Promise<string[]> {
+  return getTableColumns(tableName);
+}
+
 function parseSelectColumns(colPart: string): string[] {
   return colPart.split(',').map(c => {
     const trimmed = c.trim();

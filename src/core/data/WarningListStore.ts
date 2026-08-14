@@ -22,6 +22,11 @@ import {
   type DeleteResult,
   type ConflictReport,
 } from "./utils/crud";
+import {
+  buildTableWhere,
+  type StructuredFilter,
+  type FilterLogic,
+} from './utils/filters';
 import { normalizeJournalName } from "./utils/normalize";
 import { exportTable } from "./utils/export";
 
@@ -178,16 +183,24 @@ class WarningListStore {
     });
   }
 
-  /** Clear rows. Pass whereClause to scope; omit to clear entire table. */
-  async clear(whereClause?: string): Promise<{ deleted: number }> {
-    return clearTable('leadero_journal_warnings', whereClause);
+  /**
+   * Clear rows. C-1: scoping is via structured filters (validated against
+   * real columns, bound parameters) — raw SQL strings are no longer accepted.
+   */
+  async clear(
+    filters?: StructuredFilter[],
+    filterLogic?: FilterLogic,
+  ): Promise<{ deleted: number }> {
+    const where = await buildTableWhere('leadero_journal_warnings', filters, filterLogic);
+    return clearTable('leadero_journal_warnings', where);
   }
 
   /** Export current data. Returns JSON or CSV string. */
   async exportData(opts?: {
     year?: number;
     format?: 'json' | 'csv';
-    whereClause?: string;
+    filters?: StructuredFilter[];
+    filterLogic?: FilterLogic;
   }): Promise<{
     format: 'json' | 'csv';
     year?: number;
@@ -195,10 +208,14 @@ class WarningListStore {
     content: string;
     columns: string[];
   }> {
+    // C-1: filters compiled to bound parameters; year is bound inside exportTable.
+    const where = await buildTableWhere('leadero_journal_warnings', opts?.filters, opts?.filterLogic);
     return exportTable({
       tableName: 'leadero_journal_warnings',
       yearColumn: 'warning_year',
-      ...opts,
+      year: opts?.year,
+      format: opts?.format,
+      where,
     });
   }
 

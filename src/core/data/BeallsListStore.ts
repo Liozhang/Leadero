@@ -533,29 +533,41 @@ class BeallsListStore {
   }
 
   /**
-   * Clear rows from a single table. Pass whereClause to scope; omit to clear
-   * the entire table. (For "clear all three tables" use clearAll.)
+   * Clear rows from a single table. C-1: scoping is via structured filters
+   * (validated, bound parameters); omit to clear the entire table.
+   * (For "clear all three tables" use clearAll.)
    */
-  async clear(table: BeallsTable, whereClause?: string) {
+  async clear(
+    table: BeallsTable,
+    filters?: StructuredFilter[],
+    filterLogic?: FilterLogic,
+  ) {
     const cfg = TABLE_CONFIG[table];
-    const result = await clearTable(cfg.name, whereClause);
+    const where = await buildTableWhere(cfg.name, filters, filterLogic);
+    const result = await clearTable(cfg.name, where);
     this.indexLoaded = false;
     return result;
   }
 
   /**
    * Clear all three Beall's tables. Each table can be scoped independently via
-   * its own whereClause; omit all opts to fully clear every table.
+   * its own structured filters; omit all opts to fully clear every table.
    */
   async clearAll(opts?: {
-    journalsWhere?: string;
-    publishersWhere?: string;
-    metricsWhere?: string;
+    journalsFilters?: StructuredFilter[];
+    publishersFilters?: StructuredFilter[];
+    metricsFilters?: StructuredFilter[];
+    filterLogic?: FilterLogic;
   }): Promise<{ journals: number; publishers: number; metrics: number }> {
+    const [jw, pw, mw] = await Promise.all([
+      buildTableWhere('leadero_bealls_journals', opts?.journalsFilters, opts?.filterLogic),
+      buildTableWhere('leadero_bealls_publishers', opts?.publishersFilters, opts?.filterLogic),
+      buildTableWhere('leadero_bealls_metrics', opts?.metricsFilters, opts?.filterLogic),
+    ]);
     const [j, p, m] = await Promise.all([
-      clearTable('leadero_bealls_journals', opts?.journalsWhere),
-      clearTable('leadero_bealls_publishers', opts?.publishersWhere),
-      clearTable('leadero_bealls_metrics', opts?.metricsWhere),
+      clearTable('leadero_bealls_journals', jw),
+      clearTable('leadero_bealls_publishers', pw),
+      clearTable('leadero_bealls_metrics', mw),
     ]);
     this.indexLoaded = false;
     return { journals: j.deleted, publishers: p.deleted, metrics: m.deleted };
@@ -564,7 +576,11 @@ class BeallsListStore {
   /** Export current data from a single table. Returns JSON or CSV string. */
   async exportData(
     table: BeallsTable,
-    opts?: { format?: 'json' | 'csv'; whereClause?: string },
+    opts?: {
+      format?: 'json' | 'csv';
+      filters?: StructuredFilter[];
+      filterLogic?: FilterLogic;
+    },
   ): Promise<{
     format: 'json' | 'csv';
     table: BeallsTable;
@@ -574,11 +590,14 @@ class BeallsListStore {
   }> {
     const cfg = TABLE_CONFIG[table];
     const format = opts?.format ?? 'json';
-    const where = opts?.whereClause ?? '';
+    // C-1: bound parameters via structured filters; row cap matches the
+    // shared exportTable helper (this path previously had NO cap at all).
+    const where = await buildTableWhere(cfg.name, opts?.filters, opts?.filterLogic);
+    const EXPORT_ROW_CAP = 100000;
     const sql = where
-      ? `SELECT * FROM ${cfg.name} WHERE ${where}`
-      : `SELECT * FROM ${cfg.name}`;
-    const rows = await queryPlain(sql);
+      ? `SELECT * FROM ${cfg.name} WHERE ${where.sql} LIMIT ${EXPORT_ROW_CAP}`
+      : `SELECT * FROM ${cfg.name} LIMIT ${EXPORT_ROW_CAP}`;
+    const rows = await queryPlain(sql, where?.params ?? []);
 
     if (format === 'json') {
       return {

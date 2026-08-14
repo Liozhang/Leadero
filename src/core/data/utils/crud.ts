@@ -369,25 +369,30 @@ export async function importRows(opts: {
  * Clear rows from a table. Caller is responsible for taking a snapshot first
  * (writeSnapshot) and writing audit log after — this function only does the DELETE.
  *
- * @param whereClause Optional WHERE clause to scope deletion. Use undefined to clear
- *   the entire table. NEVER pass user-controlled strings without sanitization.
+ * C-1: scoping is a BuiltWhere (bound parameters) produced by utils/filters —
+ * raw SQL strings are no longer accepted on this path.
+ *
+ * @param where Optional bound WHERE fragment. Use undefined to clear the
+ *   entire table.
  */
 export async function clearTable(
   tableName: string,
-  whereClause?: string,
+  where?: { sql: string; params: (string | number)[] },
   tx?: any,
 ): Promise<{ deleted: number }> {
-  const whereSql = whereClause ? `WHERE ${whereClause}` : '';
+  const whereSql = where ? `WHERE ${where.sql}` : '';
+  const params = where?.params ?? [];
 
   const doClear = async () => {
     // Count rows before delete. SQLite changes() is unreliable across
     // Zotero's wrapped connection, so we compute the delta explicitly.
     const beforeRow = await Zotero.DB.queryAsync(
       `SELECT COUNT(*) AS c FROM ${tableName} ${whereSql}`,
+      params,
     );
     const beforeCount = Number(beforeRow[0]?.c ?? 0);
 
-    await Zotero.DB.queryAsync(`DELETE FROM ${tableName} ${whereSql}`);
+    await Zotero.DB.queryAsync(`DELETE FROM ${tableName} ${whereSql}`, params);
 
     return { deleted: beforeCount };
   };
