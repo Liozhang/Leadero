@@ -156,8 +156,8 @@
 .leadero-root .leadero-markdown .citation-resolving { opacity: 0.55; }
 
 /* Disambiguation picker for multi-match (Author, Year) clicks.
-   Appended to document body / root (document-level overlay). */
-.citation-picker {
+   Appended inside .leadero-root (descendant selector required by scope policy). */
+.leadero-root .citation-picker {
   position: fixed;
   z-index: 2147483000;
   max-width: 420px;
@@ -168,7 +168,7 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
   overflow: hidden;
 }
-.citation-picker-list {
+.leadero-root .citation-picker-list {
   max-height: 260px;
   overflow-y: auto;
   padding: var(--space-1);
@@ -176,7 +176,7 @@
   flex-direction: column;
   gap: 2px;
 }
-.citation-picker-item {
+.leadero-root .citation-picker-item {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -190,8 +190,8 @@
   font: inherit;
   color: inherit;
 }
-.citation-picker-item:hover { background: var(--fill-quinary); }
-.citation-picker-title {
+.leadero-root .citation-picker-item:hover { background: var(--fill-quinary); }
+.leadero-root .citation-picker-title {
   font-size: var(--text-xs, 12px);
   line-height: 1.35;
   display: -webkit-box;
@@ -199,7 +199,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.citation-picker-meta {
+.leadero-root .citation-picker-meta {
   font-size: var(--text-2xs, 10px);
   color: var(--fill-tertiary);
 }
