@@ -16,7 +16,7 @@ export async function handleLoadSession(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { sessionId: sid, soulId: newSoulId } = payload;
+  const { sessionId: sid, soulId: newSoulId } = payload || {};
 
   // Cancel any in-flight execution on the CURRENT session before switching.
   // Use the current ctx sessionId (the one being switched away from), not the
@@ -92,7 +92,7 @@ export async function handleExportChat(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { sessionId: sid } = payload;
+  const { sessionId: sid } = payload || {};
   const api = ctx.getApi();
   if (!api) return;
 
@@ -128,7 +128,7 @@ export async function handleEditMessage(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { messageId, newContent } = payload;
+  const { messageId, newContent } = payload || {};
   const api = ctx.getApi();
   if (!api) return;
 

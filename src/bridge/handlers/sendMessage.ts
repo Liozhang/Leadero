@@ -1079,7 +1079,7 @@ export async function handleRegenerateMessage(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { messageId, sessionId: sid } = payload;
+  const { messageId, sessionId: sid } = payload || {};
   const api = ctx.getApi();
   if (!api) return;
 
@@ -1207,7 +1207,7 @@ export async function handleSteeringMessage(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { content, sessionId: sid } = payload;
+  const { content, sessionId: sid } = payload || {};
   if (!content?.trim()) return;
 
   // Sync sessionId from payload (same pattern as sendMessage)

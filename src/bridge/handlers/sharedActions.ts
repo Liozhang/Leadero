@@ -15,7 +15,15 @@ export async function handleSwitchSoul(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { soulId: newSoulId } = payload;
+  // M-13: guard the payload. `const { soulId } = payload` threw on undefined
+  // payloads, and an undefined soulId silently diverged between bridges
+  // (SidebarBridge's spread-overwrite cleared the field; ChatWindowBridge's
+  // !== undefined guard ignored it).
+  const { soulId: newSoulId } = payload || {};
+  if (!newSoulId || typeof newSoulId !== "string") {
+    Zotero.debug("[Leadero] switchSoul ignored: missing/invalid soulId");
+    return;
+  }
   ctx.setState({ soulId: newSoulId });
   const SoulManager = (await import("../../core/soul/SoulManager")).default;
   await SoulManager.initialize();
@@ -50,7 +58,7 @@ export async function handleSaveAsNote(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { content, parentId } = payload;
+  const { content, parentId } = payload || {};
   const api = ctx.getApi();
   if (!api) return;
 
@@ -71,7 +79,7 @@ export async function handleImportArticles(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { articles } = payload;
+  const { articles } = payload || {};
   if (!Array.isArray(articles) || articles.length === 0) return;
 
   try {
@@ -220,6 +228,100 @@ export async function handleNavigateToPdf(
         args: { error: toErrorMessage(e) },
       }),
     });
+  }
+}
+
+/** Handle selectItem action — select an item in the main Zotero items list */
+export function handleSelectItem(ctx: BridgeContext, payload: any): void {
+  const { itemId } = payload || {};
+  if (!itemId) return;
+
+  const item = Zotero.Items.get(itemId);
+  if (!item) {
+    ctx.notify("navigateToPdfFailed", { itemId, reason: "item-not-found" });
+    return;
+  }
+
+  const zoteroPane = (Zotero as any).getActiveZoteroPane?.();
+  if (zoteroPane) {
+    zoteroPane.selectItems([itemId]);
+  }
+}
+
+/**
+ * Handle addPaperToLibrary action — import an external recommended paper
+ * by DOI into the library, filed under the same collections as the source
+ * (currently open) item. Falls back to library root when the source item
+ * belongs to no collection.
+ */
+export async function handleAddPaperToLibrary(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<void> {
+  const { doi, title, sourceItemId } = payload || {};
+  if (!doi) return;
+
+  try {
+    const MetadataExtractor = (
+      await import("../../core/metadata/MetadataExtractor")
+    ).default;
+    const metadata = await MetadataExtractor.extract("doi", doi);
+
+    let newItemId = metadata.success ? metadata.zoteroItemId : undefined;
+    if (!newItemId && metadata.success) {
+      // Translate did not create the item — create manually
+      newItemId =
+        (await MetadataExtractor.createItemFromMetadata(metadata)) ?? undefined;
+    }
+    if (!newItemId) {
+      ctx.notify("progress", {
+        type: "recommend_add_failed",
+        sessionId: ctx.getState().sessionId,
+        error: getString("recommend-add-failed", {
+          args: { title: title || metadata.title || doi },
+        }),
+      });
+      return;
+    }
+
+    // File under the source item's collections (source item = the paper the
+    // recommendation panel is showing; user chose "add to its collections")
+    if (sourceItemId) {
+      const sourceItem = Zotero.Items.get(sourceItemId);
+      const newItem = Zotero.Items.get(newItemId);
+      if (sourceItem && newItem) {
+        const collections = sourceItem.getCollections();
+        const current = newItem.getCollections();
+        const merged = Array.from(new Set([...current, ...collections]));
+        newItem.setCollections(merged);
+        await newItem.saveTx();
+      }
+    }
+
+    // Refresh the recommend panel so the paper flips to "in library"
+    const { PaperRecommendService } = await import(
+      "../../core/crosslink/PaperRecommendService"
+    );
+    if (sourceItemId) {
+      PaperRecommendService.invalidateCache(sourceItemId);
+    }
+
+    ctx.notify("progress", {
+      type: "recommend_added",
+      sessionId: ctx.getState().sessionId,
+      itemId: newItemId,
+      doi,
+      title: title || metadata.title,
+    });
+  } catch (e: any) {
+    ctx.notify("progress", {
+      type: "recommend_add_failed",
+      sessionId: ctx.getState().sessionId,
+      error: getString("recommend-add-failed", {
+        args: { title: title || doi },
+      }),
+    });
+    Zotero.debug("[Leadero] addPaperToLibrary error: " + toErrorMessage(e));
   }
 }
 

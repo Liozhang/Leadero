@@ -13,7 +13,7 @@ export async function handleResearchStart(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { config, sessionId: sid } = payload;
+  const { config, sessionId: sid } = payload || {};
   const api = ctx.getApi();
   if (!api) return;
 
@@ -121,7 +121,7 @@ export async function handleResumeResearch(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { sessionId: researchSessionId, chatSessionId } = payload;
+  const { sessionId: researchSessionId, chatSessionId } = payload || {};
   const api = ctx.getApi();
   if (!api) return;
 
@@ -210,7 +210,7 @@ export async function handleDeleteResearchSession(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { sessionId } = payload;
+  const { sessionId } = payload || {};
   const api = ctx.getApi();
   if (!api?.research?.deleteSession) return;
   await api.research.deleteSession(sessionId);
