@@ -38,10 +38,10 @@
     "lint": "prettier --check . && eslint .",
     "lint:fix": "prettier --write . && eslint . --fix",
     "release": "zotero-plugin release",
-    "test": "node scripts/build-mermaid.cjs && zotero-plugin test --skip-build --exit-on-finish",
+    "test": "node scripts/build-mermaid.cjs && zotero-plugin test --exit-on-finish",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:patched": "zotero-plugin build --dev && node scripts/fix-console.js && node scripts/build-mermaid.cjs && zotero-plugin test --skip-build --exit-on-finish"
+    "test:patched": "zotero-plugin build --dev && node scripts/fix-console.js && node scripts/build-mermaid.cjs && zotero-plugin test --exit-on-finish"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.7",

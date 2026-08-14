@@ -199,7 +199,7 @@ pref("brain.inferRelations", false);
 pref("autoActions.retractionCheck", false);
 pref("autoActions.annotationTagSync", false);
 pref("autoActions.duplicateCheck", false);
-pref("autoActions.citationResolve", false);
+pref("autoActions.citationResolve", true);
 pref("autoActions.delay", 3000);
 pref("autoActions.retractionTagName", "retracted");
 pref("apis.semanticScholar.apiKey", "");
