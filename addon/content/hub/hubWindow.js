@@ -24,7 +24,9 @@ function injectThemeVars(iframeDoc) {
     var stale = iframeDoc.querySelectorAll('head style.' + _THEME_STYLE_CLASS);
     for (var k = 0; k < stale.length; k++) stale[k].remove();
     var cs = window.getComputedStyle(document.documentElement);
-    var vars = [
+    // Single source: scripts/theme-vars.json → themeVars.js (window.LEADERO_THEME_VARS).
+    // Fallback array kept so a missing themeVars.js never breaks injection.
+    var vars = window.LEADERO_THEME_VARS || [
       // Core Zotero fill scale (auto-adapts to light/dark theme)
       '--fill-primary', '--fill-secondary', '--fill-tertiary',
       '--fill-quarternary', '--fill-quinary', '--fill-senary',

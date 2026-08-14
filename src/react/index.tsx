@@ -80,11 +80,12 @@ function localized(key: string, fallback: string): string {
 function injectStyles(...sheets: string[]) {
   const target = document.head || document.documentElement;
   if (!target) return;
-  for (const css of sheets) {
-    const el = document.createElement("style");
-    el.textContent = css;
-    target.appendChild(el);
-  }
+  // 合并为单个 <style>（布局 P10）：33 个运行期注入节点 → 1 个，降低 DOM 开销。
+  // 级联顺序按 sheets 参数顺序不变（同 specificity 下后者覆盖前者），
+  // 与之前逐节点 appendChild 的级联结果完全一致。
+  const el = document.createElement("style");
+  el.textContent = sheets.join("\n");
+  target.appendChild(el);
 }
 try {
   injectStyles(
