@@ -1,3 +1,56 @@
+// zoteroShim — chrome:// iframe 中的 Zotero 全局变量防御性补丁。
+//
+// Hub 运行在 chrome:// iframe 中，window.Zotero 可能未定义，
+// 但大量 React 代码直接调用 Zotero.debug / Zotero.ProgressWindow 等 API 未加 typeof 守卫。
+// 此模块在 bundle 最顶部执行，若 Zotero 不存在则注入安全 no-op 桩，避免 ReferenceError。
+//
+// 设计原则：
+// - debug 等副作用 API 输出到 console.log，保持开发期可见
+// - ProgressWindow / Items / getActiveZoteroPane 等需要返回对象的 API 提供空桩
+// - 不尝试模拟真实 Zotero 行为；iframe 中本就无法访问这些 API
+if (typeof window !== "undefined" && typeof (window as any).Zotero === "undefined") {
+  const shim: Record<string, unknown> = {
+    debug: (...args: unknown[]) => {
+      console.log("[Zotero shim]", ...args);
+    },
+    locale: "en-US",
+    getActiveZoteroPane: () => null,
+    Items: { get: () => null },
+    Clipboard: null,
+    __leaderoJotaiStore: null,
+  };
+
+  class ProgressWindowStub {
+    constructor(_opts?: unknown) {}
+    changeHeadline(_msg?: string) {}
+    addDescription(_msg?: string) {}
+    addTab(_tab?: unknown) {
+      return this;
+    }
+    show() {
+      return this;
+    }
+    hide() {
+      return this;
+    }
+    startCloseTimer(_ms?: number) {
+      return this;
+    }
+  }
+
+  shim.ProgressWindow = ProgressWindowStub;
+
+  try {
+    Object.defineProperty(window, "Zotero", {
+      value: shim,
+      writable: true,
+      configurable: true,
+    });
+  } catch {
+    (window as unknown as Record<string, unknown>).Zotero = shim;
+  }
+}
+
 /**
  * gcsGuard — getComputedStyle(null) 防御性补丁。
  *
