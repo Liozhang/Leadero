@@ -248,11 +248,14 @@ interface ExecResult {
   stdout: string;
   stderr: string;
   timedOut: boolean;
+  /** M-20: set when the caller's AbortSignal (not a timeout) killed the process. */
+  aborted?: boolean;
 }
 
 async function execJava(
   args: string[],
   timeoutMs: number,
+  signal?: AbortSignal, // M-20: thread cancellation into the process runner
 ): Promise<ExecResult> {
   const javaExe = resolveJavaExecutable();
   if (!javaExe) {
@@ -275,7 +278,9 @@ async function execJava(
 
   const release = await JVM_SEMAPHORE.acquire();
   try {
-    return await runProcess(javaExe, commandArgs, timeoutMs);
+    // M-20: pass the caller's AbortSignal down so user cancellation kills the
+    // JVM immediately instead of waiting out the hard timeout.
+    return await runProcess(javaExe, commandArgs, timeoutMs, signal);
   } finally {
     release();
   }
@@ -340,17 +345,42 @@ function runProcess(
   resolvedExe: string,
   args: string[],
   timeoutMs: number,
+  signal?: AbortSignal, // M-20: cooperative cancellation
 ): Promise<ExecResult> {
   return new Promise((resolve) => {
     // Lifted to outer scope so the timeout callback can kill the process,
     // and the catch block can resolve safely.
     let proc: any = null;
     let settled = false;
+    // M-20: detach the abort listener on every settle path so a never-fired
+    // listener doesn't stay attached to a long-lived caller signal.
+    let onAbort: (() => void) | null = null;
     const safeResolve = (result: ExecResult) => {
       if (settled) return;
       settled = true;
+      if (onAbort) {
+        try {
+          signal?.removeEventListener("abort", onAbort);
+        } catch {
+          /* ignore */
+        }
+        onAbort = null;
+      }
       resolve(result);
     };
+
+    // M-20: already cancelled before spawn — don't even start the JVM.
+    if (signal?.aborted) {
+      resolve({
+        exitCode: -1,
+        stdout: "",
+        stderr: "aborted",
+        timedOut: false,
+        aborted: true,
+      });
+      return;
+    }
+
     try {
       const Cc = (Components as any).classes;
       const Ci = (Components as any).interfaces;
@@ -542,6 +572,26 @@ function runProcess(
           });
         })();
       }, timeoutMs);
+
+      // M-20: cooperative cancellation — mirror the hard-timeout path (tree
+      // kill + cleanup + resolve) when the caller's signal fires. The caller
+      // (runOpenDataLoader) also post-checks signal.aborted as a backstop.
+      if (signal) {
+        onAbort = () => {
+          void (async () => {
+            await killProcessTree(proc);
+            cleanup();
+            safeResolve({
+              exitCode: -1,
+              stdout: "",
+              stderr: "aborted",
+              timedOut: false,
+              aborted: true,
+            });
+          })();
+        };
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
     } catch (e: any) {
       safeResolve({
         exitCode: -1,
@@ -736,6 +786,19 @@ function removePath(path: string): Promise<void> {
 function extractImagesFromMarkdown(markdown: string): Record<string, string> {
   const images: Record<string, string> = {};
 
+  // L-25: images with the same alt text used to overwrite each other (map is
+  // keyed by filename, so only the last duplicate survived). De-dup by
+  // appending -2/-3… suffixes. The markdown itself keeps inline data URIs, so
+  // no body-text reference needs rewriting.
+  const uniqueName = (base: string) => {
+    let name = `${base}.png`;
+    let n = 2;
+    while (Object.prototype.hasOwnProperty.call(images, name)) {
+      name = `${base}-${n++}.png`;
+    }
+    return name;
+  };
+
   // Match Markdown image syntax: ![alt](data:image/png;base64,....)
   // Also match HTML <img src="data:image/..."> as fallback.
   const mdRegex =
@@ -744,15 +807,15 @@ function extractImagesFromMarkdown(markdown: string): Record<string, string> {
   while ((match = mdRegex.exec(markdown)) !== null) {
     const alt = match[1] || `image-${Object.keys(images).length + 1}`;
     const dataUri = match[2];
-    images[`${alt}.png`] = dataUri;
+    images[uniqueName(alt)] = dataUri;
   }
 
   // HTML img fallback
   const htmlRegex = /<img[^>]+src="(data:image\/[^"]+)"[^>]*>/g;
   while ((match = htmlRegex.exec(markdown)) !== null) {
     const dataUri = match[1];
-    const idx = Object.keys(images).length + 1;
-    images[`image-${idx}.png`] = dataUri;
+    const base = `image-${Object.keys(images).length + 1}`;
+    images[uniqueName(base)] = dataUri;
   }
 
   return images;
@@ -827,7 +890,7 @@ async function runOpenDataLoader(
 
     args.push(filePath);
 
-    const result = await execJava(args, config.timeout * 1000);
+    const result = await execJava(args, config.timeout * 1000, options?.signal); // M-20
 
     if (options?.signal?.aborted) {
       return { success: false, error: "OpenDataLoader parsing aborted" };

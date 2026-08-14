@@ -12,8 +12,14 @@
  */
 
 import { analyzePdf } from "./PdfAnalyzerPipeline";
+import type { PdfDocumentAnalysis } from "./PdfIR";
 import { PdfParseError } from "./PdfParseError";
 import cache, { CacheKeys } from "../cache/AICache";
+
+// M-24: in-flight analysis dedup — concurrent getPdfFullText calls for the
+// same parent item (search indexing + AI page injection running together)
+// share ONE JVM parse instead of racing duplicate parses of the same PDF.
+const inFlightAnalyses = new Map<number, Promise<PdfDocumentAnalysis>>();
 
 export interface PageText {
   pageNumber: number;
@@ -60,7 +66,18 @@ export async function getPdfFullText(
   if (cached && cached.text) {
     full = cached;
   } else {
-    const analysis = await analyzePdf(parentId);
+    // M-24: cache miss — reuse an in-flight analysis for this item, or
+    // register ours. Rejections (including M-20 AbortError) propagate to
+    // every awaiting caller as-is; there is no catch here that could convert
+    // an abort into PdfParseError("no-text").
+    let analysisPromise = inFlightAnalyses.get(parentId);
+    if (!analysisPromise) {
+      analysisPromise = analyzePdf(parentId).finally(() => {
+        inFlightAnalyses.delete(parentId);
+      });
+      inFlightAnalyses.set(parentId, analysisPromise);
+    }
+    const analysis = await analysisPromise;
     const pages: PageText[] = analysis.pages.map((p) => {
       const text = p.textBlocks.map((b) => b.text).join("\n");
       return {

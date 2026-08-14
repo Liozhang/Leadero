@@ -43,6 +43,12 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
   private cachedPipeline: any = null;
   private currentModelName = "";
 
+  // M-22: in-flight pipeline load — concurrent embed() calls for the same
+  // model previously each ran pipelineFn(); the last assignment overwrote
+  // (and leaked) every earlier pipeline's ONNX session.
+  private pipelineLoading: Promise<any> | null = null;
+  private loadingModelName = "";
+
   /**
    * True only when the ONNX pipeline is already loaded in memory AND points
    * at the currently-configured model. Model file existence is checked
@@ -79,41 +85,56 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
     // Step 2: load (or reload) pipeline if model changed
     const modelName = this.name;
     if (!this.cachedPipeline || this.currentModelName !== modelName) {
-      const modelDir = ModelDownloadManager.getModelDir(modelName);
-      // transformers.js expects cacheDir to be the PARENT of the model dir
-      // (it appends modelName itself). Our layout:
-      //   {DataDir}/leadero/models/{modelName}/...
-      // so cacheDir = {DataDir}/leadero/models
-      const cacheDir = PathUtils.parent(modelDir);
+      // M-22: same-model concurrent loads share one in-flight promise.
+      if (this.pipelineLoading && this.loadingModelName === modelName) {
+        this.cachedPipeline = await this.pipelineLoading;
+        this.currentModelName = modelName;
+      } else {
+        const modelDir = ModelDownloadManager.getModelDir(modelName);
+        // transformers.js expects cacheDir to be the PARENT of the model dir
+        // (it appends modelName itself). Our layout:
+        //   {DataDir}/leadero/models/{modelName}/...
+        // so cacheDir = {DataDir}/leadero/models
+        const cacheDir = PathUtils.parent(modelDir);
 
 
-      (env as any).cacheDir = cacheDir;
+        (env as any).cacheDir = cacheDir;
 
-      (env as any).allowRemoteModels = false;
+        (env as any).allowRemoteModels = false;
 
-      (env as any).allowLocalModels = true;
+        (env as any).allowLocalModels = true;
 
-      // WASM multi-threading: 2-3x speedup for CPU inference. Cap at 4 to
-      // avoid starving the main thread on low-core machines.
-      const hwThreads = (navigator as any).hardwareConcurrency ?? 4;
-      const numThreads = Math.max(1, Math.min(hwThreads, 4));
-      (env as any).backends ??= {};
-      (env as any).backends.onnx ??= {};
-      (env as any).backends.onnx.wasm = { numThreads };
+        // WASM multi-threading: 2-3x speedup for CPU inference. Cap at 4 to
+        // avoid starving the main thread on low-core machines.
+        const hwThreads = (navigator as any).hardwareConcurrency ?? 4;
+        const numThreads = Math.max(1, Math.min(hwThreads, 4));
+        (env as any).backends ??= {};
+        (env as any).backends.onnx ??= {};
+        (env as any).backends.onnx.wasm = { numThreads };
 
-      try {
-        this.cachedPipeline = await pipelineFn("feature-extraction", modelName, {
+        this.loadingModelName = modelName;
+        // M-22: capture the promise locally — a concurrent different-model
+        // load could reassign this.pipelineLoading before we await it.
+        const loadPromise = pipelineFn("feature-extraction", modelName, {
           device: "cpu",
         });
-        this.currentModelName = modelName;
-      } catch (e: any) {
-        this.cachedPipeline = null;
-        throw new Error(
-          "Failed to load local embedding model '" + modelName + "'. " +
-            "Ensure the model is downloaded (Settings -> Semantic & Vision -> Download Model). " +
-            "Original error: " + (toErrorMessage(e)),
-          { cause: e },
-        );
+        this.pipelineLoading = loadPromise;
+        try {
+          this.cachedPipeline = await loadPromise;
+          this.currentModelName = modelName;
+        } catch (e: any) {
+          this.cachedPipeline = null;
+          throw new Error(
+            "Failed to load local embedding model '" + modelName + "'. " +
+              "Ensure the model is downloaded (Settings -> Semantic & Vision -> Download Model). " +
+              "Original error: " + (toErrorMessage(e)),
+            { cause: e },
+          );
+        } finally {
+          // M-22: clear the in-flight marker whether the load succeeded or
+          // failed (a later embed() must be able to retry the load).
+          this.pipelineLoading = null;
+        }
       }
     }
 
@@ -153,6 +174,10 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
     }
     this.cachedPipeline = null;
     this.currentModelName = "";
+    // M-22: drop in-flight markers too — a dispose during a pending load must
+    // force the next embed() to start a fresh pipelineFn() call.
+    this.pipelineLoading = null;
+    this.loadingModelName = "";
   }
 }
 

@@ -772,8 +772,10 @@ function flattenTextBlock(
  * `parseItemPdfToJson`, and adapts the resulting JSON into PdfDocumentAnalysis.
  *
  * @throws PdfParseError when OpenDataLoader is disabled/unavailable or the
- *   parse/adapt step fails. Abort (signal) still returns the empty analysis
- *   so cooperative cancellation keeps its usual semantics.
+ *   parse/adapt step fails.
+ * @throws AbortError (name === "AbortError") when the caller's signal fired —
+ *   M-20: cancellation propagates as an AbortError instead of a fake "empty
+ *   analysis" (which downstream converted to no-text / triggered fallback).
  */
 export async function analyzePdfFromOpenDataLoader(
   itemId: number,
@@ -781,23 +783,23 @@ export async function analyzePdfFromOpenDataLoader(
 ): Promise<PdfDocumentAnalysis> {
   const startTime = Date.now();
 
+  // M-20: cancelled before we started — propagate, don't fabricate an empty
+  // analysis (it used to surface as PdfParseError("no-text") downstream).
   if (options?.signal?.aborted) {
-    return {
-      source: "tier2-opendataloader-pdf",
-      totalPages: 0,
-      pages: [],
-      allTables: [],
-      allFormulas: [],
-      allChartAreas: [],
-      allCitations: [],
-      filteredText: "",
-      filteredMarkdown: "OpenDataLoader analysis aborted",
-      confidence: 0,
-      processingMs: Date.now() - startTime,
-    };
+    throw Object.assign(new Error("OpenDataLoader analysis aborted"), {
+      name: "AbortError",
+    });
   }
 
   const result = await parseItemPdfToJson(itemId, options);
+
+  // M-20: cancelled mid-run (runProcess resolves "aborted" via the signal) —
+  // surface it as an AbortError, not a generic parse failure.
+  if (options?.signal?.aborted) {
+    throw Object.assign(new Error("OpenDataLoader analysis aborted"), {
+      name: "AbortError",
+    });
+  }
 
   if (!result.success || !result.data) {
     throw new PdfParseError(classifyOdlError(result.error || "OpenDataLoader JSON parsing failed"));

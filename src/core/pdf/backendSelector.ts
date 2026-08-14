@@ -184,6 +184,15 @@ async function isBackendAvailable(backend: PdfBackend): Promise<boolean> {
  * trigger fallback, vs. a "content" error that should propagate directly.
  */
 function isInfraError(e: any): boolean {
+  const msg = String(e?.message || e);
+
+  // M-20: user cancellation is NOT an infrastructure error — an AbortError
+  // (or 已取消/cancelled wording) must never trigger the secondary-backend
+  // fallback, which would restart a parse the user just cancelled.
+  if (e?.name === "AbortError" || /abort|已取消|cancelled/i.test(msg)) {
+    return false;
+  }
+
   // MinerU infra errors → fallback
   if (e instanceof MinerUInfraError) return true;
   // MinerU content errors → no fallback
@@ -206,8 +215,9 @@ function isInfraError(e: any): boolean {
 
   // Generic network errors → infra
   if (e instanceof TypeError) return true;
-  const msg = String(e?.message || e);
-  if (/network|fetch|timeout|ECONN|socket|abort/i.test(msg)) return true;
+  // M-20: "abort" removed from the infra pattern — see the cancellation
+  // guard at the top of this function.
+  if (/network|fetch|timeout|ECONN|socket/i.test(msg)) return true;
 
   return false;
 }
@@ -217,7 +227,14 @@ function classifyOdlRuntimeError(error: string): PdfParseError {
   if (lower.includes("timeout") || lower.includes("timed out")) {
     return new PdfParseError("timeout", error);
   }
-  if (lower.includes("java") || lower.includes("jvm")) {
+  // M-25: match Java *launch-failure* signatures instead of the bare "java"
+  // substring — a java.lang.* stack trace from a RUNNING JVM (e.g.
+  // NullPointerException) is a runtime error, not "Java is not installed".
+  const javaLaunchFailure =
+    /java.*(is not recognized|not found|command not found|no such file|无法找到|找不到)|(no such file|无法找到|找不到).*java/i.test(
+      lower,
+    ) || (lower.includes("jvm") && lower.includes("not found"));
+  if (javaLaunchFailure) {
     return new PdfParseError("java-missing", error);
   }
   return new PdfParseError("parse-failed", error);

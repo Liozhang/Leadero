@@ -140,7 +140,11 @@ async function parseCloud(
   }
 
   // 2. Upload the PDF to the pre-signed URL (PUT, no Content-Type).
-  if (signal?.aborted) throw new MinerUInfraError("已取消");
+  // M-20: cancellation must NOT be a MinerUInfraError — the backend selector
+  // would treat it as infra and re-parse via the fallback backend.
+  if (signal?.aborted) {
+    throw Object.assign(new Error("已取消"), { name: "AbortError" });
+  }
   onProgress("正在上传 PDF 到 MinerU 云端…");
   const fileBytes: Uint8Array = await IOUtils.read(filePath);
   const uploadResp = await fetch(uploadUrl, {
@@ -194,7 +198,10 @@ async function pollBatchResult(
   const start = Date.now();
 
   while (Date.now() - start < maxWaitMs) {
-    if (signal?.aborted) throw new MinerUInfraError("已取消");
+    // M-20: cancellation is an AbortError, not an infra error — see parseCloud.
+    if (signal?.aborted) {
+      throw Object.assign(new Error("已取消"), { name: "AbortError" });
+    }
 
     const resp = await fetchJson(url, {
       headers: { Authorization: `Bearer ${token}` },

@@ -121,8 +121,14 @@ class ArgumentStore {
 
   async getArgumentsForItem(itemId: number): Promise<ToulminArgument[]> {
     try {
+      // L-24: rank modality by evidential strength (definitive > probable >
+      // possible > speculative) via a CASE expression — the old
+      // `ORDER BY modality` was lexicographic ('possible' < 'probable'
+      // < 'speculative' < 'definitive'), inverting the intended order.
       const rows = (await Zotero.DB.queryAsync(
-        "SELECT * FROM leadero_arguments WHERE source_item_id = ? ORDER BY modality, confidence DESC",
+        "SELECT * FROM leadero_arguments WHERE source_item_id = ? " +
+          "ORDER BY CASE modality WHEN 'definitive' THEN 0 WHEN 'probable' THEN 1 " +
+          "WHEN 'possible' THEN 2 WHEN 'speculative' THEN 3 ELSE 4 END, confidence DESC",
         [itemId],
       )) as any[];
       return rows.map((r) => this.rowToArgument(r));

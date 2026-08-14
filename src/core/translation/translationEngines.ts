@@ -418,7 +418,20 @@ export function createTranslator(
     // Only cache texts under 5000 chars to avoid memory bloat from long PDFs.
     if (text.length > 5000) return inner(text, tgt, src);
 
-    const key = `${cfg.engineType}:${tgt || targetLanguage}:${src || sourceLanguage || "auto"}:${text}`;
+    // L-23: fold the model + API-key fingerprint into the cache key —
+    // switching key/model within the same engine type must not serve the
+    // previous configuration's cached translations.
+    const credKey =
+      cfg.engineType === "google"
+        ? cfg.googleApiKey
+        : cfg.engineType === "bing"
+          ? cfg.bingApiKey
+          : cfg.engineType === "deepl"
+            ? cfg.deeplApiKey
+            : cfg.engineType === "custom"
+              ? cfg.customApiKey
+              : "";
+    const key = `${cfg.engineType}:${cfg.customModel || ""}:${(credKey || "").slice(-6)}:${tgt || targetLanguage}:${src || sourceLanguage || "auto"}:${text}`;
     const cached = TRANSLATION_CACHE.get(key);
     if (cached !== undefined) {
       // LRU refresh: delete + re-insert moves entry to end (most recently used).

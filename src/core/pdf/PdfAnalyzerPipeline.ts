@@ -65,6 +65,14 @@ export async function analyzePdf(
 function isInfraError(e: any): boolean {
   // Import dynamically to avoid circular deps — simple name check instead.
   const name = e?.name || "";
+  const msg = String(e?.message || e);
+
+  // M-20: user cancellation is not an infra error — propagate as-is instead
+  // of falling back to the other backend for a parse the user cancelled.
+  if (name === "AbortError" || /abort|已取消|cancelled/i.test(msg)) {
+    return false;
+  }
+
   if (name === "MinerUInfraError") return true;
   if (name === "MinerUContentError") return false;
 
@@ -77,7 +85,7 @@ function isInfraError(e: any): boolean {
     return true;
   }
 
-  const msg = String(e?.message || e);
-  if (/network|fetch|timeout|ECONN|socket|abort/i.test(msg)) return true;
+  // M-20: "abort" removed from the infra pattern — see the guard above.
+  if (/network|fetch|timeout|ECONN|socket/i.test(msg)) return true;
   return false;
 }
