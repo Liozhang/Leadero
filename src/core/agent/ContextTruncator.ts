@@ -54,7 +54,7 @@ const LOW_VALUE_CATEGORIES = new Set([
  * Determine a tool's value tier from its category via ToolManager lookup.
  * Falls back to "default" (no bias) when the tool or category is unknown.
  * This replaces the previous hardcoded tool-name sets which went stale as
- * tools were renamed (e.g. get-paper-notes → get-item-notes).
+ * tools were renamed (e.g. get-paper-notes → get-item-notes (now get-item includeNotes)).
  */
 function toolValueTier(toolName: string): "high" | "low" | "default" {
   try {

@@ -17,7 +17,7 @@ import { truncate } from '../../utils/truncate';
 
 /** Tool names whose results should be archived as evidence */
 const ARCHIVABLE_TOOLS: Record<string, EvidenceType> = {
-  'get-pdf-text': 'pdf-text',
+  'read-document': 'pdf-text',
   'visit-webpage': 'webpage',
   'search-web': 'webpage',
   'search-online-papers': 'academic-search',
@@ -144,9 +144,9 @@ export class DiscoveryEvidenceArchiver {
     relatedEntityIds: number[],
   ): EvidenceRecord[] {
     const records: EvidenceRecord[] = [];
-    const confidence = toolName === 'get-pdf-text' ? 'high' : 'medium';
+    const confidence = toolName === 'read-document' ? 'high' : 'medium';
 
-    if (toolName === 'get-pdf-text') {
+    if (toolName === 'read-document') {
       // PDF text result — link to parent item
       const title = args?.itemId ? `PDF content (item ${args.itemId})` : 'PDF content';
       const excerpt = typeof result === 'string' ? result.slice(0, 300) : null;

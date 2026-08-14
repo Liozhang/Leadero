@@ -64,6 +64,8 @@ export interface DimensionProposal {
   priority: 1 | 2 | 3;
   /** Optional sub-types hint (tells AI what entity types to look for within this dimension) */
   subTypes?: string[];
+  /** Why this dimension was proposed (recorded from the proposing agent) */
+  rationale?: string;
   /** Where this dimension came from */
   origin: 'hardcoded' | 'ai-discovered' | 'user-custom';
   /**

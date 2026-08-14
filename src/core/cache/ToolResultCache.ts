@@ -18,11 +18,9 @@ interface CacheEntry {
 
 // TTL configuration by tool name prefix (milliseconds)
 const TTL_CONFIG: Array<{ prefix: string; ttl: number }> = [
-  { prefix: "search-library", ttl: Infinity },  // session-long: library content doesn't change
-  { prefix: "list-collections", ttl: Infinity },
+  { prefix: "search-items", ttl: Infinity },  // session-long: library content doesn't change
   { prefix: "visit-webpage", ttl: 10 * 60 * 1000 },  // 10 min
   { prefix: "get-item", ttl: 5 * 60 * 1000 },  // 5 min
-  { prefix: "get-item-notes", ttl: 5 * 60 * 1000 },
   { prefix: "get-annotations", ttl: 5 * 60 * 1000 },
   { prefix: "search-web", ttl: 2 * 60 * 1000 },  // 2 min
 ];

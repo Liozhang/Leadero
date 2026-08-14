@@ -20,20 +20,20 @@ import { createOutputCollections } from "../shared-hooks";
 const MAX_INVENTORY = 15;
 
 const SCOPE_TOOLS = [
-  "search-library",
+  "search-items",
   "analyze-domain-trends",
   "get-item",
-  "list-collections",
+  "manage-collections",
   "search-online-papers",
 ];
 
 const INVENTORY_TOOLS = [
   "get-item",
-  "get-pdf-text",
+  "read-document",
   "qa-paper-fulltext",
   "extract-paper-keywords",
   "get-annotations",
-  "get-item-notes",
+  "get-item",
   "summarize-paper",
 ];
 
@@ -41,7 +41,6 @@ const METHOD_MAP_TOOLS = [
   "cross-analyze-papers",
   "synthesize-notes",
   "get-item",
-  "get-item-notes",
 ];
 
 const CROSS_ANALYSIS_TOOLS = ["cross-analyze-papers", "synthesize-notes"];
@@ -53,9 +52,8 @@ const VALIDATION_TOOLS = [
 ];
 
 const REPORT_TOOLS = [
-  "create-note",
-  "replace-note-content",
-  "format-citation",
+  "write-note",
+  "export-citations",
   "get-item",
 ];
 

@@ -125,7 +125,7 @@ export async function verifyCitations(content: string, state: RunState): Promise
   );
 
   // P1: Remove unread citations (agent cited without reading evidence).
-  // The agent may read via get-item-notes (noteId tracked in _readNoteIds)
+  // The agent may read via get-item includeNotes (noteId tracked in _readNoteIds)
   // OR via PDF/content tools (itemId tracked in _readItemIds, FIX #7).
   const itemIdToNoteId = new Map<number, number>();
   for (const e of evidenceEntries) {

@@ -74,7 +74,7 @@ export function makeOnIteration(
       if (t.result === undefined) continue;
       const resultKey = typeof t.result === "string" ? t.result : JSON.stringify(t.result);
       // P3: include arguments in the dedup key so two distinct same-name calls
-      // with similar result prefixes (e.g. two search-library calls returning
+      // with similar result prefixes (e.g. two search-items calls returning
       // similar JSON headers) are not silently dropped as duplicates.
       const argsKey = typeof t.arguments === "string"
         ? t.arguments

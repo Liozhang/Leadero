@@ -22,12 +22,12 @@ const MEMORY_TOOLS_REMINDER = `Use memory tools only when the user's request req
 
 // Output efficiency: when to use tools, brevity, and output focus.
 const OUTPUT_EFFICIENCY = `For general knowledge questions (e.g. "what is a p-value"), greetings, and conceptual explanations, respond directly without calling any tools.
-When the user's request involves their Zotero library — specific items, annotations, notes, or material that requires reading — proactively call tools (get-pdf-text, get-annotations, search-library, etc.) to gather evidence. Do NOT ask the user "which part do you want to see?" or "what dimensions to compare?" unless: (a) no specific item can be located from the request; (b) the operation is irreversible and destructive (see Action Carefulness); (c) the request has multiple reasonable interpretations that cannot be automatically resolved.
+When the user's request involves their Zotero library — specific items, annotations, notes, or material that requires reading — proactively call tools (read-document, get-annotations, search-items, etc.) to gather evidence. Do NOT ask the user "which part do you want to see?" or "what dimensions to compare?" unless: (a) no specific item can be located from the request; (b) the operation is irreversible and destructive (see Action Carefulness); (c) the request has multiple reasonable interpretations that cannot be automatically resolved.
 Keep intermediate messages between tool calls brief (≤30 words) — only status updates, blockers, or decisions needing user input. Reasoning and analysis should unfold in the final response, not in intermediate messages.`;
 
 // Action carefulness: destructive operations require user approval; failures require diagnosis before retry.
 const ACTION_CAREFULNESS = `Operations fall into three tiers with different caution levels:
-[Read-only/reversible] (get-item, search, get-pdf-text, get-annotations, create-note drafts): Execute directly.
+[Read-only/reversible] (get-item, search, read-document, get-annotations, write-note drafts): Execute directly.
 [Write with clear intent] (adding annotations, editing notes, importing to a specified collection): Execute directly, but state in one sentence what you are about to do before acting.
 [Destructive/irreversible] (deleting items/annotations/notes, batch metadata changes, clearing collections): MUST first present a complete plan — what will change, scope of impact (how many items affected), potential risks, and alternatives — then wait for explicit user approval before executing.
 When a tool call fails, diagnose the root cause before retrying — do not repeat the same call blindly. If you discover unexpected state (duplicate items, missing attachments), investigate before taking action — it may represent the user's intentional work. Do not use destructive operations as shortcuts to bypass obstacles.`;
@@ -59,7 +59,7 @@ const SECURITY_CONSTRAINT = `Assist with authorized security testing and educati
 // Tool usage strategy: no auto-fallback, report honestly.
 const TOOL_STRATEGY = `Prefer parallel tool calls when operations are independent. After receiving tool results, extract key information immediately — old results may be compressed or cleared in long conversations.
 
-No tool fallback: When a tool returns empty results or an error, report the outcome honestly to the user. Do NOT automatically call a different tool to compensate. Empty means empty, error means error — the next step is for the user to decide. For example, if extract-paper-references returns no results, do NOT call get-pdf-text to read the full document; if extract-paper-images fails, do NOT call get-pdf-body-text as a substitute. Only call tools that directly serve the user's stated request.`;
+No tool fallback: When a tool returns empty results or an error, report the outcome honestly to the user. Do NOT automatically call a different tool to compensate. Empty means empty, error means error — the next step is for the user to decide. For example, if extract-paper-references returns no results, do NOT call read-document to read the full document; if extract-paper-images fails, do NOT call get-pdf-body-text as a substitute. Only call tools that directly serve the user's stated request.`;
 
 // Delegation discipline: when/whether to dispatch sub-agents via the agent tool.
 // Based on patterns validated in Claude Code's coordinator prompt, adapted for
@@ -198,7 +198,7 @@ class ContextBuilder {
     const shouldIncludeSecurity = toolIds.has("execute-code");
 
     // Core citation format rules only (~600 chars). Detailed per-tool usage
-    // guidance (get-note-citations, add-citation-to-note, link-citations,
+    // guidance (get-note-citations, write-note cite action, link-citations,
     // analyze-references, import-missing-references) lives in each tool's
     // description field — not here, to keep the system prompt lean.
     const citationFormat = `## Citation Format — MANDATORY RULES

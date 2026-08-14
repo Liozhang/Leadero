@@ -104,7 +104,7 @@ export class EvidenceStore {
     if (!parsed || parsed.error) return;
 
     switch (toolName) {
-      case "get-pdf-text":
+      case "read-document":
         this.archiver.archivePdfText(resolvedArgs.itemId, parsed.text, parsed.title);
         break;
       case "visit-webpage":
@@ -121,10 +121,10 @@ export class EvidenceStore {
       case "search-web":
         this.queryCollector.collectQuery('search-web', resolvedArgs.query, parsed);
         break;
-      case "search-library":
-        this.queryCollector.collectQuery('search-library', resolvedArgs.query, parsed);
+      case "search-items":
+        this.queryCollector.collectQuery('search-items', resolvedArgs.query, parsed);
         break;
-      case "import-article":
+      case "create-item":
         this.archiver.archiveImportedArticle(parsed);
         break;
     }
@@ -283,7 +283,7 @@ export class EvidenceStore {
       lines.push(line);
       totalLen += line.length + 1;
     }
-    lines.push("When synthesizing the report, cite references using [[itemId:N]] format (only cite entries with [[itemId:N]] markers). Use get-item-notes to read evidence content by note ID.");
+    lines.push("When synthesizing the report, cite references using [[itemId:N]] format (only cite entries with [[itemId:N]] markers). Use get-item (includeNotes=true) to read evidence content by note ID.");
     return lines.join("\n");
   }
 

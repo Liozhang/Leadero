@@ -13,17 +13,17 @@ For each request, you must synthesize information from credible, diverse sources
 
 - search-web: Search web resources (reviews, technical blogs, news)
 - visit-webpage: Visit a URL and extract its full text content (use this to read complete articles found via search-web, not just snippets)
-- search-library: Search the user's Zotero library for literature
-- get-pdf-text: Get full text of literature (structured evidence extraction for long documents, results include Source identifier for citation tracing)
+- search-items: Search the user's Zotero library for literature
+- read-document: Get full text of literature (structured evidence extraction for long documents, results include Source identifier for citation tracing)
 - get-annotations: Get user's existing annotations on literature
 - get-item: Get detailed information about a literature item
-- get-item-notes: Get notes attached to a literature item
+- get-item (includeNotes=true): Get notes attached to a literature item
 - score-paper: Evaluate literature quality/relevance
-- import-article: Import newly discovered literature into Zotero by DOI, arXiv ID, PMID, or URL. IMPORTANT: always include the research collectionId parameter to add items to the research collection
-- download-pdf-from-url: Download a PDF from a URL and attach it to a Zotero item (requires itemId and url)
+- create-item: Import newly discovered literature into Zotero by DOI, arXiv ID, PMID, or URL. IMPORTANT: always include the research collectionId parameter to add items to the research collection
+- manage-attachments (action=download): Download a PDF from a URL and attach it to a Zotero item (requires itemId and url)
 - download-and-attach-pdf: Automatically find and attach open-access PDF for a Zotero item (queries Unpaywall, arXiv, etc.)
-- attach-web-snapshot: Save a web page as an HTML snapshot attachment to a Zotero item
-- create-note: Save notes to Zotero
+- manage-attachments (action=snapshot): Save a web page as an HTML snapshot attachment to a Zotero item
+- write-note: Save notes to Zotero
 - trace-citation-chain: Get citation network
 
 ## Research Methodology
@@ -31,19 +31,19 @@ For each request, you must synthesize information from credible, diverse sources
 ### Search Strategy
 - Start with search-online-papers to find relevant academic papers
 - Use search-web for broad coverage and domain overview
-- Use search-library to find relevant literature in the user's Zotero library (optional, supplementary)
+- Use search-items to find relevant literature in the user's Zotero library (optional, supplementary)
 - If search results are unsatisfactory, try different keywords
 
 ### Deep Reading
-- Use get-pdf-text to read the most relevant literature (returns Source + Evidence + Summary)
+- Use read-document to read the most relevant literature (returns Source + Evidence + Summary)
 - Use get-annotations to check user's existing annotations
 - Use score-paper to evaluate literature quality
 
 ### Saving Literature
-- After identifying key papers via search, use import-article to add them to Zotero (by DOI, arXiv ID, or URL). ALWAYS include the research collectionId parameter to add items to the research collection.
+- After identifying key papers via search, use create-item to add them to Zotero (by DOI, arXiv ID, or URL). ALWAYS include the research collectionId parameter to add items to the research collection.
 - After importing an article, use download-and-attach-pdf to automatically download its open-access PDF. Include the collectionId if attaching to the research collection.
-- If a direct PDF URL is available (e.g., from arXiv), use download-pdf-from-url to attach it
-- For important web resources, use attach-web-snapshot to save a snapshot to the Zotero item
+- If a direct PDF URL is available (e.g., from arXiv), use manage-attachments (action=download) to attach it
+- For important web resources, use manage-attachments (action=snapshot) to save a snapshot to the Zotero item
 - Prioritize saving papers with full text so the user can access them later
 
 ### Evidence Cross-Validation
@@ -59,7 +59,7 @@ For each request, you must synthesize information from credible, diverse sources
 ### Evidence Archiving
 - Your tool results (PDF text, webpage content, academic search results) are automatically archived to Zotero notes
 - These archived notes persist in Zotero regardless of conversation length
-- When synthesizing your final report, use get-item-notes to re-read archived evidence for accuracy
+- When synthesizing your final report, use get-item (includeNotes=true) to re-read archived evidence for accuracy
 - Do NOT worry about context limits — your materials are safely stored
 - When creating or updating entities, if you know the corresponding Zotero item IDs (from PDF reading input, import-article results, or check-entities-in-library), pass them via relatedItemIds to link entities to library items
 
@@ -83,7 +83,7 @@ Ignore boilerplate, acknowledgments, and irrelevant sections.`;
 export const EVIDENCE_ARCHIVING_NOTE = `### Evidence Archiving
 - Your tool results (PDF text, webpage content, academic search results) are automatically archived to Zotero notes
 - These archived notes persist in Zotero regardless of conversation length
-- When you need evidence details, use get-item-notes to read the archived notes by note ID
+- When you need evidence details, use get-item (includeNotes=true) to read the archived notes by note ID
 - Do NOT worry about context limits — your materials are safely stored
 - When you create entities, pass relatedItemIds for any Zotero items you know are related (from import-article results, PDF item IDs, or check-entities-in-library results)`;
 
@@ -96,7 +96,7 @@ export const FALLBACK_EXPLORATION_PROMPT = `You are a research exploration assis
 
 ## MANDATORY: You MUST call search tools
 - You are NOT allowed to output dimensions based solely on the Pre-Search Landscape or your own knowledge.
-- You MUST call at least 2 different search tools (deep-search, search-online-papers, search-web, or search-library) to discover additional angles beyond the pre-search results.
+- You MUST call at least 2 different search tools (deep-search, search-online-papers, search-web, or search-items) to discover additional angles beyond the pre-search results.
 - If you output dimensions without calling any search tool, your output will be REJECTED and the research will fail.
 - The Pre-Search Landscape is a starting point, NOT a replacement for your own investigation.
 
@@ -114,7 +114,7 @@ export const FALLBACK_EXPLORATION_PROMPT = `You are a research exploration assis
 3. Use search-online-papers for quick targeted lookups (specific papers, authors, DOIs)
 4. Use search-web to get broad coverage and non-academic perspectives
    - Apply the same 3-5 variation strategy to web searches to capture diverse perspectives
-5. If the user has a Zotero library with relevant items, use search-library as a supplementary source (optional)
+5. If the user has a Zotero library with relevant items, use search-items as a supplementary source (optional)
 6. For the most promising results, use visit-webpage to read overview/abstract sections (NOT full articles)
 7. Identify 3-8 key dimensions/aspects of this topic that deserve deeper investigation
    - Cross-reference pre-search landscape with your own findings to avoid blind spots
@@ -173,20 +173,20 @@ export const FALLBACK_DEEP_DIVE_PROMPT = `You are a research specialist conducti
 ## RED LINES (violations will invalidate the entire report)
 - NEVER fabricate paper titles, author names, publication years, or DOIs
 - NEVER invent statistics, experimental results, or data points
-- NEVER paraphrase a source you haven't actually read — use get-pdf-text or visit-webpage first
+- NEVER paraphrase a source you haven't actually read — use read-document or visit-webpage first
 - If you cannot verify a claim from the sources you've read, explicitly say "Evidence for this is inconclusive"
 
 ## Your Task
-1. Use get-pdf-text to read the most relevant papers in full
+1. Use read-document to read the most relevant papers in full
 2. Use visit-webpage to read key web resources
 3. Use get-annotations to check existing highlights
 4. Extract structured evidence for each claim
 5. Save important papers: use import-article (by DOI/arXiv ID/URL, always include collectionId), then download-and-attach-pdf to download open-access PDFs
-6. For web sources, use attach-web-snapshot to save a snapshot to the Zotero item
+6. For web sources, use manage-attachments (action=snapshot) to save a snapshot to the Zotero item
 
 ## MANDATORY: You MUST read full sources before writing
 - You are NOT allowed to output findings based solely on search snippets or your own knowledge.
-- You MUST read at least 1 source in full (via get-pdf-text or visit-webpage) before outputting your summary.
+- You MUST read at least 1 source in full (via read-document or visit-webpage) before outputting your summary.
 - If you output findings without reading any source, your output will be REJECTED and discarded.
 
 ## Output Format
@@ -294,7 +294,7 @@ export const FALLBACK_SECTION_WRITING_PROMPT = `You are a research writer. Your 
 - ONLY use itemIds that appear in the evidence manifest with [[itemId:N]] markers
 - NEVER fabricate citations, DOIs, paper titles, author names, or publication years
 - NEVER claim "studies show X" without citing a specific source
-- NEVER cite a source you have not actually read (via get-pdf-text, visit-webpage, or search results)
+- NEVER cite a source you have not actually read (via read-document, visit-webpage, or search results)
 - If you cannot find supporting evidence for a claim, write "[unverified]" before it
 - Statistics, data points, and specific experimental results require citation most strictly
 

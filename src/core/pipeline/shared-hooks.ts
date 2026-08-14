@@ -69,7 +69,7 @@ export function smartTruncate(content: string, budget: number): string {
 export const SEARCH_TOOLS_FOR_LEARNINGS = new Set([
   "search-web",
   "search-online-papers",
-  "search-library",
+  "search-items",
 ]);
 
 /**
@@ -171,7 +171,7 @@ export function createExplorationHooks(options?: {
       if (mutable.preSearchSummary) {
         parts.push(
           `\n## Pre-Search Landscape (auto-discovered)\n${mutable.preSearchSummary}`,
-          "IMPORTANT: The above directions have already been explored by deep-search. Focus your own searches on gap-filling, non-academic sources (search-web), and library items (search-library). Do NOT call deep-search on the main topic again.",
+          "IMPORTANT: The above directions have already been explored by deep-search. Focus your own searches on gap-filling, non-academic sources (search-web), and library items (search-items). Do NOT call deep-search on the main topic again.",
         );
       }
 
@@ -346,7 +346,7 @@ export function createInvestigationHooks(options?: {
       }
 
       // Available evidence — papers/webpages already archived by pre-search or
-      // earlier phases. The agent can read these via get-pdf-text / get-annotations.
+      // earlier phases. The agent can read these via read-document / get-annotations.
       const manifest = (ctx.evidenceManifest as string | undefined)?.trim();
       if (manifest) {
         parts.push(`\n## Available Evidence\n${manifest.slice(0, 4000)}`);
@@ -406,7 +406,7 @@ export function createInvestigationHooks(options?: {
           "## Research Protocol (follow strictly)",
           "1. FIRST: Use search-online-papers or search-web to find sources for this dimension",
           "   (do NOT rely on your training data — all findings must come from actual sources)",
-          "2. THEN: Use get-pdf-text or visit-webpage to read the most relevant papers/pages",
+          "2. THEN: Use read-document or visit-webpage to read the most relevant papers/pages",
           "3. Extract structured evidence for each claim",
           "4. Output your findings WITH the claim-evidence JSON block at the end",
         );
@@ -552,7 +552,7 @@ function createCommonToolResultHandler(options?: {
     if (!success) return;
 
     // 1. Structured learnings from search tools only (Orchestrator pattern).
-    //    Avoids noise from non-search tools (visit-webpage, get-pdf-text, etc.)
+    //    Avoids noise from non-search tools (visit-webpage, read-document, etc.)
     //    and captures query→finding mapping for cross-dimension feedback.
     if (SEARCH_TOOLS_FOR_LEARNINGS.has(toolName)) {
       try {
@@ -623,8 +623,8 @@ function createCommonToolResultHandler(options?: {
       }
     }
 
-    // 4. CitationNetwork metadata relations (task mode, import-article)
-    if (!options?.isProject && toolName === "import-article") {
+    // 4. CitationNetwork metadata relations (task mode, create-item)
+    if (!options?.isProject && toolName === "create-item") {
       try {
         const parsed = JSON.parse(text);
         const itemId = parsed?.itemId || parsed?.item_id;
@@ -656,8 +656,8 @@ function createCommonToolResultHandler(options?: {
       }
     }
 
-    // 5. BrainTriggers — fire-and-forget on import-article
-    if (toolName === "import-article") {
+    // 5. BrainTriggers — fire-and-forget on create-item
+    if (toolName === "create-item") {
       try {
         const parsed = JSON.parse(text);
         const itemId = parsed?.itemId || parsed?.item_id;
@@ -721,7 +721,7 @@ function createCommonToolResultHandler(options?: {
       }
       if (
         [
-          "search-library",
+          "search-items",
           "search-online-papers",
           "search-web",
           "deep-search",

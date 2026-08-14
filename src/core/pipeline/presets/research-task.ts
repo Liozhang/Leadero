@@ -906,7 +906,7 @@ export const researchTaskPreset: PipelinePreset = {
 
     // GraphTracker replay — reconstruct dimension attribution from action log.
     // Only search/reading/pipeline tools carry attribution-relevant data.
-    const SEARCH_TOOLS = new Set(['search-web', 'search-online-papers', 'search-library', 'visit-webpage', 'get-pdf-text']);
+    const SEARCH_TOOLS = new Set(['search-web', 'search-online-papers', 'search-items', 'visit-webpage', 'read-document']);
     for (const action of state.actionLog) {
       if (!action.success) continue;
       try {

@@ -93,7 +93,7 @@ export async function buildResult(
         ).join('\n');
       }
       // Third fallback: extract search queries from action log
-      const SEARCH_TOOLS_FALLBACK = ['search-web', 'search-library', 'search-online-papers'];
+      const SEARCH_TOOLS_FALLBACK = ['search-web', 'search-items', 'search-online-papers'];
       const searchQueries = state.actionLog
         .filter((a: any) => SEARCH_TOOLS_FALLBACK.includes(a.toolName) && a.success)
         .map((a: any) => {

@@ -21,22 +21,21 @@ import { createOutputCollections } from "../shared-hooks";
 const MAX_EXTRACT = 30;
 
 const COLLECT_TOOLS = [
-  "search-library",
+  "search-items",
   "get-item",
-  "list-collections",
+  "manage-collections",
   "search-online-papers",
   "recommend-papers",
-  "rank-items-by-relevance",
+  "search-items",
 ];
 
 const EXTRACT_TOOLS = [
   "get-item",
-  "get-pdf-text",
-  "parse-pdf-to-markdown",
+  "read-document",
   "extract-paper-keywords",
   "extract-paper-references",
   "get-annotations",
-  "get-item-notes",
+  "get-item",
   "get-note-sections",
   "qa-paper-fulltext",
   "summarize-paper",
@@ -48,31 +47,24 @@ const EXTRACT_TOOLS = [
 const RELATE_TOOLS = [
   "recommend-papers",
   "find-item-backlinks",
-  "search-library",
+  "search-items",
   "cross-analyze-papers",
   "discover-related-papers",
 ];
 
 const CATEGORIZE_TOOLS = [
   "suggest-tags",
-  "add-to-collection",
-  "list-collections",
-  "modify-tags",
-  "batch-update-item-fields",
-  "create-collection",
-  "move-items-to-collection",
+  "modify-items",
 ];
 
 const DIGEST_TOOLS = [
-  "create-note",
-  "append-to-note",
+  "write-note",
   "cross-analyze-papers",
   "synthesize-notes",
   "summarize-paper",
   "get-item",
-  "get-pdf-text",
-  "format-citation",
-  "generate-bibliography",
+  "read-document",
+  "export-citations",
 ];
 
 // ── Phase Hooks ──

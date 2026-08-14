@@ -22,48 +22,45 @@ const MAX_DEEP_DIVE = 20;
 
 const SEED_TOOLS = [
   "get-item",
-  "get-pdf-text",
-  "parse-pdf-to-markdown",
+  "read-document",
   "extract-paper-references",
   "get-annotations",
-  "get-item-notes",
+  "get-item",
   "summarize-paper",
 ];
 
 const TRACE_TOOLS = [
   "search-online-papers",
-  "import-article",
+  "create-item",
   "trace-citation-chain",
-  "search-library",
+  "search-items",
   "get-item",
-  "get-pdf-text",
+  "read-document",
   "extract-paper-references",
-  "rank-items-by-relevance",
+  "search-items",
 ];
 
 const DEEP_DIVE_TOOLS = [
   "get-item",
-  "get-pdf-text",
+  "read-document",
   "summarize-paper",
   "get-annotations",
   "qa-paper-fulltext",
   "extract-paper-keywords",
-  "get-item-notes",
+  "get-item",
 ];
 
 const GRAPH_TOOLS = [
   "get-item",
   "find-item-backlinks",
   "get-annotations",
-  "get-item-notes",
+  "get-item",
   "cross-analyze-papers",
 ];
 
 const REPORT_TOOLS = [
-  "create-note",
-  "append-to-note",
-  "format-citation",
-  "generate-bibliography",
+  "write-note",
+  "export-citations",
   "get-item",
 ];
 

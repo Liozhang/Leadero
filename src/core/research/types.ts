@@ -231,7 +231,7 @@ export interface EvidenceEntry {
 export interface LearningsEntry {
   /** Search query that produced good results */
   query: string;
-  /** Tool that found this (search-web, search-online-papers, search-library) */
+  /** Tool that found this (search-web, search-online-papers, search-items) */
   source: string;
   /** Brief description of what was found */
   finding: string;

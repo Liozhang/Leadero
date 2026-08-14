@@ -1,5 +1,5 @@
 /**
- * Zotero 本地库锚点源 —— 适配 search-library。
+ * Zotero 本地库锚点源 —— 适配 search-items。
  *
  * Zotero 集成的关键：用户已读文献库天然是高质量的「事实基线」，
  * 让本地库参与锚定 = 用用户自己的知识体系去偏。学术 profile 使用。
@@ -10,7 +10,7 @@ import { ToolBackedAnchorProvider } from "./base";
 
 export class LibrarySearchProvider extends ToolBackedAnchorProvider {
   id = "zotero-library";
-  protected toolName = "search-library";
+  protected toolName = "search-items";
 
   protected buildArgs(query: string): Record<string, unknown> {
     return { query, maxResults: 10 };

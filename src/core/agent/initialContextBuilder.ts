@@ -253,7 +253,7 @@ async function injectContextParts(
             ? ` (${tree.totalPages} pages, ${tree.sections.reduce((s, n) => s + n.charCount, 0)} chars total)`
             : "";
         contextParts.push(
-          `Paper sections${wordInfo}, use read-section to get full text instantly:\n${truncated}`,
+          `Paper sections${wordInfo}, use read-document (mode=section) to get full text instantly:\n${truncated}`,
         );
       }
     } catch {
@@ -268,7 +268,7 @@ async function injectContextParts(
   }
   if (input.context!.researchCollectionId) {
     contextParts.push(
-      `Research collection ID: ${input.context!.researchCollectionId} (IMPORTANT: all import-article, download-and-attach-pdf, and attach-web-snapshot calls MUST include collectionId: ${input.context!.researchCollectionId})`,
+      `Research collection ID: ${input.context!.researchCollectionId} (IMPORTANT: all create-item, download-and-attach-pdf, and manage-attachments (download/snapshot actions) calls MUST include collectionId: ${input.context!.researchCollectionId})`,
     );
   }
   if (input.context!.selectedItems?.length) {

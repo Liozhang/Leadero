@@ -145,7 +145,7 @@ export class ResearchGraphTracker {
   ): Promise<void> {
     const parsed = success ? this.safeParseResult(result) : null;
 
-    const isSearchTool = toolName === "search-web" || toolName === "search-library" || toolName === "search-online-papers";
+    const isSearchTool = toolName === "search-web" || toolName === "search-items" || toolName === "search-online-papers";
 
     if (isSearchTool && parsed) {
       const query = args.query || "";
@@ -155,7 +155,7 @@ export class ResearchGraphTracker {
       this.mapSearchToDimension(query, toolName, iteration, dimensionIndex);
     }
 
-    const isReadingTool = toolName === "visit-webpage" || toolName === "get-pdf-text";
+    const isReadingTool = toolName === "visit-webpage" || toolName === "read-document";
     if (isReadingTool && parsed && !parsed.error) {
       this.mapReadingToDimension(iteration, dimensionIndex);
     }

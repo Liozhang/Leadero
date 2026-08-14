@@ -135,7 +135,7 @@ export const writingHooks = {
     }
 
     // Auto-add imported items to research output collection
-    if (toolName === "import-article") {
+    if (toolName === "create-item") {
       try {
         const parsed = JSON.parse(text);
         const itemIds: number[] = (parsed?.results || [])
@@ -160,7 +160,7 @@ export const writingHooks = {
 
     // CitationNetwork metadata relations — check each successfully imported item
     // against existing library items for author/journal/co-citation relationships.
-    if (toolName === "import-article") {
+    if (toolName === "create-item") {
       try {
         const parsed = JSON.parse(text);
         const importedIds: number[] = (parsed?.results || [])
@@ -195,7 +195,7 @@ export const writingHooks = {
     }
 
     // BrainTriggers — process each successfully imported item for auto-learning
-    if (toolName === "import-article") {
+    if (toolName === "create-item") {
       try {
         const parsed = JSON.parse(text);
         const importedIds: number[] = (parsed?.results || [])
@@ -210,14 +210,14 @@ export const writingHooks = {
     }
 
     // Track readNoteIds for citation verification (P1 unread check).
-    // get-item-notes returns note objects; we record the noteId so the
-    // verifier can confirm the agent actually opened the Zotero note.
-    if (toolName === "get-item-notes" && success) {
+    // get-item(includeNotes=true) returns { notes: [...] }; we record the
+    // noteId so the verifier can confirm the agent actually opened the note.
+    if (toolName === "get-item" && success) {
       try {
         const parsed = JSON.parse(text);
-        if (Array.isArray(parsed)) {
+        if (Array.isArray(parsed?.notes)) {
           if (!state.mutable._readNoteIds) state.mutable._readNoteIds = [];
-          for (const note of parsed) {
+          for (const note of parsed.notes) {
             if (note.id && typeof note.id === "number") {
               (state.mutable._readNoteIds as number[]).push(note.id);
             }
@@ -229,13 +229,13 @@ export const writingHooks = {
     }
 
     // FIX (#7): Expand read tracking to PDF/content tools so citations from
-    // papers read via get-pdf-text / get-pdf-body-text / qa-paper-fulltext
+    // papers read via read-document / get-pdf-body-text / qa-paper-fulltext
     // / get-annotations are not flagged as "unread" by P1 verification.
     // These tools return itemId directly (not noteId), so we record itemIds
     // in a parallel set that citation-verification.ts checks alongside
     // _readNoteIds.
     const PDF_READ_TOOLS = new Set([
-      'get-pdf-text',
+      'read-document',
       'get-pdf-body-text',
       'qa-paper-fulltext',
       'get-annotations',
