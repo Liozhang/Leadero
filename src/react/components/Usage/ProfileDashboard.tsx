@@ -13,7 +13,10 @@ import EmptyState from "@/components/ui/EmptyState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { UserIcon } from "../../utils/icons";
 import { usageRequest } from "./usageRequest";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { useToast } from "@/components/ui/Toast";
 import { Spinner } from "@/components/ui/Spinner";
+import { ICON } from "../../utils/iconSizes";
 
 /* ── Constants ── */
 
@@ -39,8 +42,8 @@ export function ProfileDashboard(): React.ReactElement {
   const [model, setModel] = useState<UserModelResult | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [phaseLabel, setPhaseLabel] = useState("");
-  const [feedback, setFeedback] = useState("");
-  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const confirm = useConfirm();
+  const toast = useToast();
   const extractingRef = useRef(false);
 
   useEffect(() => {
@@ -80,7 +83,6 @@ export function ProfileDashboard(): React.ReactElement {
     extractingRef.current = true;
     setPhase("extracting");
     setErrorMsg("");
-    setFeedback("");
     setPhaseLabel(getString("profile-phase-scanning"));
     try {
       const result = await usageRequest<ProfileExtractResult>(
@@ -90,8 +92,7 @@ export function ProfileDashboard(): React.ReactElement {
       );
       if (result && !("aborted" in result)) {
         setModel(result);
-        setFeedback(getString("profile-extracted"));
-        setTimeout(() => setFeedback(""), 3000);
+        toast.success(getString("profile-extracted"));
       }
       setPhase("idle");
     } catch (e: unknown) {
@@ -107,18 +108,18 @@ export function ProfileDashboard(): React.ReactElement {
     setPhase("idle");
   }, []);
 
-  const handleClear = useCallback(() => {
-    setClearConfirmOpen(true);
-  }, []);
-
-  const handleClearConfirm = useCallback(async () => {
-    setClearConfirmOpen(false);
-    setFeedback("");
+  const handleClear = useCallback(async () => {
+    const ok = await confirm({
+      title: getString("profile-title"),
+      message: getString("profile-clear-confirm"),
+      danger: true,
+      confirmLabel: getString("profile-btn-clear"),
+    });
+    if (!ok) return;
     try {
       await usageRequest("profile.clear");
       setModel(null);
-      setFeedback(getString("profile-cleared"));
-      setTimeout(() => setFeedback(""), 3000);
+      toast.success(getString("profile-cleared"));
     } catch (e: unknown) {
       setErrorMsg(
         getString("profile-clear-failed", {
@@ -127,10 +128,10 @@ export function ProfileDashboard(): React.ReactElement {
       );
       setPhase("error");
     }
-  }, []);
+  }, [confirm, toast]);
 
   if (phase === "loading") {
-    return <EmptyState icon={<Spinner size={16} />} busy />;
+    return <EmptyState icon={<Spinner size={ICON.md} />} busy />;
   }
 
   const dimensions = model?.dimensions || EMPTY_DIMS;
@@ -173,47 +174,6 @@ export function ProfileDashboard(): React.ReactElement {
           })}
           onRetry={handleExtract}
         />
-      )}
-
-      {/* Clear confirm dialog */}
-      {clearConfirmOpen && (
-        <div
-          className="profile-error-card profile-confirm-card"
-          role="alertdialog"
-        >
-          <div className="profile-error-text">
-            {getString("profile-clear-confirm")}
-          </div>
-          <div
-            style={{
-              display: "flex",
-              gap: "var(--space-2)",
-              marginTop: "var(--space-3)",
-            }}
-          >
-            <Button
-              size="default"
-              variant="outline"
-              onClick={handleClearConfirm}
-            >
-              {getString("profile-btn-clear")}
-            </Button>
-            <Button
-              size="default"
-              variant="outline"
-              onClick={() => setClearConfirmOpen(false)}
-            >
-              {getString("btn-cancel")}
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Success feedback */}
-      {feedback && (
-        <div className="profile-feedback-card" role="status">
-          {feedback}
-        </div>
       )}
 
       {/* Row 1: summary | radar | facts */}
@@ -271,7 +231,7 @@ export function ProfileDashboard(): React.ReactElement {
           ) : (
             <EmptyState
               className="usage-empty-compact"
-              icon={<UserIcon size={24} />}
+              icon={<UserIcon size={ICON.xl} />}
               desc={getString("profile-empty-hint")}
             />
           )}

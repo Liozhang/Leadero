@@ -216,7 +216,7 @@ function Sidebar({
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
-          "fixed inset-y-0 left-0 z-10 flex h-svh w-[var(--sidebar-width)] bg-sidebar text-sidebar-foreground transition-[left,right,width] duration-200 ease-linear",
+          "fixed inset-y-0 left-0 z-10 flex h-svh w-[var(--sidebar-width)] bg-sidebar text-sidebar-foreground transition-[left,right,width] duration-[var(--transition-normal)] ease-linear",
           "group-data-[collapsible=icon]:w-[var(--sidebar-width-icon)]",
           // Adjust the padding for floating and inset variants.
           // 注：Hub 是桌面 iframe（XUL minwidth=900），始终 side=left；group-data

@@ -1,21 +1,22 @@
-import React, {
-  useState,
-  useEffect,
-  useCallback,
-  useMemo,
-  useRef,
-} from "react";
-import { getString, friendlyErrorMessage } from "../../utils/locale";
-import { toErrorMessage } from "../../utils/error";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { getString } from "../../utils/locale";
 import { ReadingTimeDashboard } from "./ReadingTimeDashboard";
 import { ProfileDashboard } from "./ProfileDashboard";
 import Button from "@/components/ui/button";
 import { TabBar } from "@/components/ui/tabs";
 import EmptyState from "@/components/ui/EmptyState";
 import { Donut } from "@/components/ui/Donut";
-import { HEATMAP_COLORS, SUMMARY_PALETTE } from "./chartConstants";
+import { SUMMARY_PALETTE } from "./chartConstants";
 import { Heatmap, HeatmapDatum } from "./Heatmap";
-import { usageRequest } from "./usageRequest";
+import {
+  type UsageRange,
+  useUsageHeatmapLabels,
+  useUsageNames,
+  useHeatmapColorPref,
+  useUsageDashboardData,
+  SegmentedBar,
+  RangeBar,
+} from "./usageShared";
 import {
   BarChartIconSvg,
   BookOpenIconSvg,
@@ -24,9 +25,9 @@ import {
 } from "../../utils/icons";
 import type { HeatmapDay } from "../../../core/ai/TokenUsageStore";
 import { Spinner } from "@/components/ui/Spinner";
+import { ICON } from "../../utils/iconSizes";
 
 type DashboardTab = "tokens" | "reading" | "profile";
-type RangeType = "7d" | "30d" | "all";
 type BreakdownView = "model" | "feature" | "soul" | "item" | "collection";
 
 interface ModelEntry {
@@ -103,30 +104,6 @@ interface UsageStats {
   };
 }
 
-const DAY_KEYS = [
-  "",
-  "usage-day-mon",
-  "",
-  "usage-day-wed",
-  "",
-  "usage-day-fri",
-  "",
-];
-const MONTH_KEYS = [
-  "usage-month-jan",
-  "usage-month-feb",
-  "usage-month-mar",
-  "usage-month-apr",
-  "usage-month-may",
-  "usage-month-jun",
-  "usage-month-jul",
-  "usage-month-aug",
-  "usage-month-sep",
-  "usage-month-oct",
-  "usage-month-nov",
-  "usage-month-dec",
-];
-
 const FEATURE_KEYS: Record<string, string> = {
   chat: "usage-feature-chat",
   agent: "usage-feature-agent",
@@ -196,13 +173,16 @@ export function UsageDashboard({
     if (initialTab === "reading") return "reading";
     return "tokens";
   });
-  const dayLabels = useMemo(
-    () => DAY_KEYS.map((k) => (k ? getString(k) : "")),
-    [],
-  );
-  const monthLabels = useMemo(() => MONTH_KEYS.map((k) => getString(k)), []);
-  const [stats, setStats] = useState<UsageStats | null>(null);
-  const [heatmap, setHeatmap] = useState<HeatmapDay[]>([]);
+  const [range, setRange] = useState<UsageRange>("30d");
+  const [breakdownView, setBreakdownView] = useState<BreakdownView>("model");
+  const { dayLabels, monthLabels } = useUsageHeatmapLabels();
+  const { heatmapColor, changeColor, colorObj } = useHeatmapColorPref();
+  const { stats, heatmap, loading, error, fetchData } =
+    useUsageDashboardData<UsageStats, HeatmapDay>(
+      { stats: "usage.getStats", heatmap: "usage.getHeatmap" },
+      range,
+    );
+  const { itemNames, collectionNames } = useUsageNames(stats);
   const heatmapData = useMemo<HeatmapDatum[]>(
     () =>
       heatmap.map((d) => ({
@@ -212,72 +192,6 @@ export function UsageDashboard({
       })),
     [heatmap],
   );
-  const [range, setRange] = useState<RangeType>("30d");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [breakdownView, setBreakdownView] = useState<BreakdownView>("model");
-  const [heatmapColor, setHeatmapColor] = useState(() => {
-    try {
-      return localStorage.getItem("leadero-usage-heatmap-color") || "green";
-    } catch {
-      return "green";
-    }
-  });
-  const fetchIdRef = useRef(0);
-  const [itemNames, setItemNames] = useState<Record<number, string>>({});
-  const [collectionNames, setCollectionNames] = useState<
-    Record<number, string>
-  >({});
-
-  useEffect(() => {
-    if (!stats) return;
-    if (stats.byItem?.length) {
-      usageRequest<Record<number, string>>("usage.getItemNames", {
-        ids: stats.byItem.map((e) => e.itemId),
-      })
-        .then((r) => {
-          if (r) setItemNames(r);
-        })
-        .catch(() => {});
-    }
-    if (stats.byCollection?.length) {
-      usageRequest<Record<number, string>>("usage.getCollectionNames", {
-        ids: stats.byCollection.map((e) => e.collectionId),
-      })
-        .then((r) => {
-          if (r) setCollectionNames(r);
-        })
-        .catch(() => {});
-    }
-  }, [stats]);
-
-  const fetchData = useCallback(async () => {
-    const thisId = ++fetchIdRef.current;
-    setLoading(true);
-    setStats(null);
-    setHeatmap([]);
-    setError(null);
-    try {
-      let payload: { from?: number } | undefined = undefined;
-      if (range === "7d") payload = { from: Date.now() - 7 * 86400000 };
-      else if (range === "30d") payload = { from: Date.now() - 30 * 86400000 };
-
-      const [s, h] = await Promise.all([
-        usageRequest<UsageStats>("usage.getStats", payload),
-        usageRequest<HeatmapDay[]>("usage.getHeatmap"),
-      ]);
-      if (thisId !== fetchIdRef.current) return;
-      if (s) setStats(s);
-      if (h) setHeatmap(h);
-    } catch (e: unknown) {
-      setError(friendlyErrorMessage(toErrorMessage(e)));
-    }
-    setLoading(false);
-  }, [range]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
 
   // Hub keep-alive：切回统计功能区时刷新。
   // mountedRef 跳过首次 effect（mount 时上面的 effect 已 fetch），避免双重请求。
@@ -296,17 +210,6 @@ export function UsageDashboard({
     }
   }, [isActive, fetchData]);
 
-  const changeColor = (colorId: string) => {
-    setHeatmapColor(colorId);
-    try {
-      localStorage.setItem("leadero-usage-heatmap-color", colorId);
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const colorObj =
-    HEATMAP_COLORS.find((c) => c.id === heatmapColor) || HEATMAP_COLORS[0];
 
   // ── Derived data for breakdown section (hooks must be at top level) ──
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -397,7 +300,7 @@ export function UsageDashboard({
         </div>
       ) : error ? (
         <EmptyState
-          icon={<AlertCircleIcon size={24} />}
+          icon={<AlertCircleIcon size={ICON.xl} />}
           title={getString("usage-load-error")}
           desc={error}
         >
@@ -434,19 +337,7 @@ export function UsageDashboard({
             }}
           />
 
-          <div className="usage-global-range">
-            {(["7d", "30d", "all"] as RangeType[]).map((r) => (
-              <Button
-                key={r}
-                size="default"
-                variant="outline"
-                className={range === r ? "active" : ""}
-                onClick={() => setRange(r)}
-              >
-                {getString(`usage-${r}`)}
-              </Button>
-            ))}
-          </div>
+          <RangeBar value={range} onChange={setRange} />
 
           <UsageStatsCards stats={stats} heatmap={heatmap} />
 
@@ -461,8 +352,8 @@ export function UsageDashboard({
 
           {/* Breakdown toolbar */}
           <div className="usage-breakdown-toolbar">
-            <div className="usage-options-bar">
-              {[
+            <SegmentedBar
+              options={[
                 { id: "model" as BreakdownView, labelKey: "usage-by-model" },
                 {
                   id: "feature" as BreakdownView,
@@ -474,18 +365,10 @@ export function UsageDashboard({
                   id: "collection" as BreakdownView,
                   labelKey: "usage-by-collection",
                 },
-              ].map((t) => (
-                <Button
-                  key={t.id}
-                  size="default"
-                  variant="outline"
-                  className={breakdownView === t.id ? "active" : ""}
-                  onClick={() => setBreakdownView(t.id)}
-                >
-                  {getString(t.labelKey)}
-                </Button>
-              ))}
-            </div>
+              ]}
+              value={breakdownView}
+              onChange={setBreakdownView}
+            />
           </div>
 
           {!currentRows || currentRows.length === 0 ? (

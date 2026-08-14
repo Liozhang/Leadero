@@ -8,6 +8,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { getString } from "../../utils/locale";
+import { copyText } from "../../utils/clipboard";
 import { toErrorMessage } from "../../utils/error";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
 import { CopyIcon } from "../../utils/icons";
@@ -124,12 +125,9 @@ export function TranslatePanel(_props: TranslatePanelProps) {
 
   const handleCopy = useCallback(async () => {
     if (!result) return;
-    try {
-      await navigator.clipboard.writeText(result);
+    if (await copyText(result)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard write failed */
     }
   }, [result]);
 

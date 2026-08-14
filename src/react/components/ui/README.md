@@ -35,7 +35,7 @@ shadcn 标准语义变量 (--color-primary / --color-background / --color-border
 
 | 层              | 命名                            | 职责                                                                      | 底层依赖                | 示例                                                                                                                                                   |
 | --------------- | ------------------------------- | ------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **A. 原语**     | lowercase(`button.tsx`)         | 交互原语,直接封装 `@base-ui/react`,无业务逻辑,对齐 shadcn registry 可升级 | `@base-ui/react/*`      | `button` `dialog` `select` `tabs` `slider` `number-field` `popover` `tooltip` `toast` `menu` `combobox` `scroll-area` `sheet` `sidebar` `breadcrumb` … |
+| **A. 原语**     | lowercase(`button.tsx`)         | 交互原语,直接封装 `@base-ui/react`,无业务逻辑,对齐 shadcn registry 可升级 | `@base-ui/react/*`      | `button` `dialog` `select` `tabs` `slider` `number-field` `tooltip` `toast` `menu` `combobox` `scroll-area` `sheet` `sidebar` `breadcrumb` … |
 | **B. molecule** | PascalCase(`ConfirmDialog.tsx`) | 叠在原语上的复合组件,允许业务语义,必须用 `cn()` 合并 className            | 原语 + `cn()`           | `ConfirmDialog`(dialog+button) `ErrorBanner`(alert) `Badge` `EmptyState` `SidebarPane` `DetailPanel` `TagInput` `ConfirmButton` `ThemeScope`           |
 | **C. 视觉分子** | PascalCase                      | 纯展示/动画的 SVG+CSS 组件,功能性(非装饰),跨页复用                        | Tailwind + token,`cn()` | `Spinner` `GlobeSpinner` `OrbitRings` `Donut` `TintedIcon` `Chip`                                                                                      |
 
@@ -128,6 +128,7 @@ Hub pane 的 `.tsx` 中 `overflow-auto` / `overflow-y-auto` 用法 = **0 处**,�
 - React 代码中 `待迁移 / 暂保留 / TODO 迁移` 注释 = **0 条**(图谱年份双拇指滑块是最后一块,已改为 `NumberField` + 预设 Chip)。
 - 交互原语采用率 = **100%**(零原生 `<button>/<input>/<select>/<textarea>` 消费端,B1 + B3 持续守护)。
 - 自建组件 `cn()` 采用 = **100%**(凡有类组合的均覆盖)。
+- 死原语清理(2026-08-14):`accordion` / `alert-dialog`(被 `ConfirmDialog` 取代) / `card`(Hub 布局走 `hub-*` CSS,见第 6 节) / `label` / `popover` 经全库消费者核查为 0,已删除。需要时从 shadcn registry 重新生成。
 
 ---
 

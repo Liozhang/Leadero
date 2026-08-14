@@ -76,7 +76,6 @@ import {
   Search,
   Send,
   Settings,
-  Share,
   Share2,
   Shield,
   ShieldCheck,

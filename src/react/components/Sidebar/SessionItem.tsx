@@ -127,7 +127,7 @@ export function SessionItemImpl({
             onBatchSelect?.(session.id);
           }}
         >
-          {selected && <CheckIcon size={12} />}
+          {selected && <CheckIcon size={ICON.sm} />}
         </span>
       )}
 

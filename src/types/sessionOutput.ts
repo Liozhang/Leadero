@@ -10,7 +10,7 @@
 
 /** A single write-operation group, aggregated by tool name within a session. */
 export interface WriteActionGroup {
-  /** Tool id (e.g. "create-note", "update-item-field"). */
+  /** Tool id (e.g. "write-note", "modify-items"). */
   toolName: string;
   /** Human-readable category for grouping in the UI (e.g. "note", "annotation"). */
   category: string;

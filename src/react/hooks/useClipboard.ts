@@ -1,47 +1,15 @@
 /**
  * Cross-environment clipboard hook.
- * Tries Zotero.Clipboard → navigator.clipboard → textarea fallback.
+ * 三级回退链（Zotero.Clipboard → navigator.clipboard → textarea）实现在
+ * utils/clipboard.ts 的纯函数 copyText 中；本 hook 仅提供组件内惯用包装。
  */
 
 import { useCallback } from 'react';
+import { copyText } from '../utils/clipboard';
 
 export function useClipboard() {
-  const copy = useCallback(async (text: string): Promise<boolean> => {
-    // Strategy 1: Zotero clipboard
-    try {
-      const zotero = (window as any).Zotero;
-      if (zotero?.Clipboard?.copy) {
-        zotero.Clipboard.copy(text);
-        return true;
-      }
-    } catch {
-      // Not in Zotero context
-    }
-
-    // Strategy 2: Navigator clipboard API
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-    } catch {
-      // Clipboard API may fail in non-secure contexts
-    }
-
-    // Strategy 3: Hidden textarea fallback
-    try {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(textarea);
-      return ok;
-    } catch {
-      return false;
-    }
+  const copy = useCallback((text: string): Promise<boolean> => {
+    return copyText(text);
   }, []);
 
   return { copy };

@@ -14,13 +14,24 @@ export const HEATMAP_COLORS = [
 
 /**
  * Summary bar segment palette (10-color rotating).
- * 数据可视化色板：分段统计图需 10 个高区分度色相，无现成语义 token 对应。
- * 刻意定制（非品牌色），用于 by-model/by-feature 等分布条形图的段区分。
+ * 消费 --chart-c* 语义 token（tokens.css，亮 600 档 / 暗色 400 档提亮）。
+ * 历史教训：曾硬编码暗哑 hex，暗色页底 #161618 上不可见
+ * （docs/component-audit-2026-08-14.md V-H-1）。
  */
 export const SUMMARY_PALETTE = [
-  '#2c3e50', '#8e6f3e', '#2e6b5b', '#6b3a5b', '#3a5b6b',
-  '#5b6b3a', '#6b5b3a', '#3a6b5b', '#5b3a6b', '#3a3a6b',
+  'var(--chart-c1)', 'var(--chart-c2)', 'var(--chart-c3)', 'var(--chart-c4)', 'var(--chart-c5)',
+  'var(--chart-c6)', 'var(--chart-c7)', 'var(--chart-c8)', 'var(--chart-c9)', 'var(--chart-c10)',
 ] as const;
 
 /** Heatmap cell width in pixels */
 export const HEATMAP_CELL_PX = 15;
+
+/** Heatmap 周/月标签 locale 键（空串 = 隔行不标注；两仪表盘共享）。 */
+export const DAY_KEYS = [
+  '', 'usage-day-mon', '', 'usage-day-wed', '', 'usage-day-fri', '',
+];
+export const MONTH_KEYS = [
+  'usage-month-jan', 'usage-month-feb', 'usage-month-mar', 'usage-month-apr',
+  'usage-month-may', 'usage-month-jun', 'usage-month-jul', 'usage-month-aug',
+  'usage-month-sep', 'usage-month-oct', 'usage-month-nov', 'usage-month-dec',
+];

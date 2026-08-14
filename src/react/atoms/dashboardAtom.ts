@@ -15,7 +15,7 @@ import { atom } from 'jotai';
 /** Visualization type — one per category of tool result. */
 export type DashboardFocusType =
   | 'concept-graph'    // brain-get-network
-  | 'search-results'   // search-online-papers / search-library
+  | 'search-results'   // search-online-papers / search-items
   | 'paper-card'       // summarize-paper / extract-paper-metrics
   | 'gap-list'         // brain-find-gaps
   | null;              // no visualizable tool called yet
@@ -42,7 +42,7 @@ export const dashboardFocusAtom = atom<DashboardFocus>(NO_FOCUS);
 
 /**
  * Map a tool name + result to a DashboardFocus, or null if the tool doesn't
- * produce visualizable data (e.g. create-note, update-item-field).
+ * produce visualizable data (e.g. create-note, modify-items).
  *
  * Only tools whose results have a clear visual representation are mapped.
  * Tools that return only success/status (write operations) are skipped.
@@ -71,7 +71,7 @@ export function mapToolToFocus(
       }
       return null;
 
-    case 'search-library':
+    case 'search-items':
       if (Array.isArray(result.items) && result.items.length > 0) {
         return { type: 'search-results', data: { items: result.items }, toolName, timestamp: now };
       }

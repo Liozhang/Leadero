@@ -44,7 +44,9 @@ const TONE_CLASS: Record<BadgeTone, string> = {
   neutral: "bg-muted text-muted-foreground",
   info: "bg-info/10 text-info",
   success: "bg-success/10 text-success",
-  warning: "bg-warning/10 text-warning",
+  // warning 特例：--accent-yellow 直接做文字在浅底仅 ~2.2:1，用专用的
+  // --accent-yellow-text（亮 #92400e / 暗 #fbbf24，tokens.css 带 AA 注释）
+  warning: "bg-warning/10 text-[var(--accent-yellow-text)]",
   danger: "bg-destructive/10 text-destructive",
   brand: "bg-primary/10 text-primary",
 };
@@ -65,8 +67,10 @@ function Badge({
       className={cn(
         "inline-flex max-w-full items-center gap-1 overflow-hidden rounded-full border border-transparent font-medium transition-colors",
         TONE_CLASS[tone],
-        size === "sm" ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-xs",
-        pulse && "animate-pulse",
+        size === "sm"
+          ? "px-2 py-0.5 text-[length:var(--text-3xs)]"
+          : "px-2.5 py-0.5 text-xs",
+        pulse && "animate-pulse motion-reduce:animate-none",
         className,
       )}
     >

@@ -1,54 +1,30 @@
-import React, {
-  useState,
-  useEffect,
-  useCallback,
-  useMemo,
-  useRef,
-} from "react";
-import { getString, friendlyErrorMessage } from "../../utils/locale";
-import { toErrorMessage } from "../../utils/error";
+import React, { useState, useMemo } from "react";
+import { getString } from "../../utils/locale";
 import Button from "@/components/ui/button";
 import EmptyState from "@/components/ui/EmptyState";
-import { HEATMAP_COLORS } from "./chartConstants";
 import { Heatmap, HeatmapDatum } from "./Heatmap";
-import { usageRequest } from "./usageRequest";
+import {
+  type UsageRange,
+  useUsageHeatmapLabels,
+  useUsageNames,
+  useHeatmapColorPref,
+  useUsageDashboardData,
+  SegmentedBar,
+  RangeBar,
+} from "./usageShared";
 import { AlertCircleIcon } from "../../utils/icons";
 import type {
   ReadingTimeStats,
   ReadingHeatmapDay,
 } from "../../../core/reading/ReadingTimeStore";
 import { Spinner } from "@/components/ui/Spinner";
+import { ICON } from "../../utils/iconSizes";
 
-type ReadingRangeType = "7d" | "30d" | "all";
 type ReadingBreakdownView = "item" | "collection";
 
 type ReadingBreakdownRow =
   | { itemId: number; minutes: number; sessions: number }
   | { collectionId: number; minutes: number; sessions: number };
-
-const DAY_KEYS = [
-  "",
-  "usage-day-mon",
-  "",
-  "usage-day-wed",
-  "",
-  "usage-day-fri",
-  "",
-];
-const MONTH_KEYS = [
-  "usage-month-jan",
-  "usage-month-feb",
-  "usage-month-mar",
-  "usage-month-apr",
-  "usage-month-may",
-  "usage-month-jun",
-  "usage-month-jul",
-  "usage-month-aug",
-  "usage-month-sep",
-  "usage-month-oct",
-  "usage-month-nov",
-  "usage-month-dec",
-];
 
 function formatReadingTime(minutes: number): string {
   if (!minutes || !Number.isFinite(minutes)) return "0m";
@@ -86,13 +62,17 @@ function computeStreak(heatmap: ReadingHeatmapDay[]): number {
 }
 
 export function ReadingTimeDashboard(): React.ReactElement {
-  const [stats, setStats] = useState<ReadingTimeStats | null>(null);
-  const [heatmap, setHeatmap] = useState<ReadingHeatmapDay[]>([]);
-  const dayLabels = useMemo(
-    () => DAY_KEYS.map((k) => (k ? getString(k) : "")),
-    [],
-  );
-  const monthLabels = useMemo(() => MONTH_KEYS.map((k) => getString(k)), []);
+  const [range, setRange] = useState<UsageRange>("30d");
+  const [breakdownView, setBreakdownView] =
+    useState<ReadingBreakdownView>("item");
+  const { dayLabels, monthLabels } = useUsageHeatmapLabels();
+  const { heatmapColor, changeColor, colorObj } = useHeatmapColorPref();
+  const { stats, heatmap, loading, error, fetchData } =
+    useUsageDashboardData<ReadingTimeStats, ReadingHeatmapDay>(
+      { stats: "usage.getReadingStats", heatmap: "usage.getReadingHeatmap" },
+      range,
+    );
+  const { itemNames, collectionNames } = useUsageNames(stats);
   const heatmapData = useMemo<HeatmapDatum[]>(
     () =>
       heatmap.map((d) => ({
@@ -102,85 +82,6 @@ export function ReadingTimeDashboard(): React.ReactElement {
       })),
     [heatmap],
   );
-  const [range, setRange] = useState<ReadingRangeType>("30d");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [breakdownView, setBreakdownView] =
-    useState<ReadingBreakdownView>("item");
-  const [heatmapColor, setHeatmapColor] = useState(() => {
-    try {
-      return localStorage.getItem("leadero-usage-heatmap-color") || "green";
-    } catch {
-      return "green";
-    }
-  });
-  const fetchIdRef = useRef(0);
-  const [itemNames, setItemNames] = useState<Record<number, string>>({});
-  const [collectionNames, setCollectionNames] = useState<
-    Record<number, string>
-  >({});
-
-  useEffect(() => {
-    if (!stats) return;
-    if (stats.byItem?.length) {
-      usageRequest<Record<number, string>>("usage.getItemNames", {
-        ids: stats.byItem.map((e) => e.itemId),
-      })
-        .then((r) => {
-          if (r) setItemNames(r);
-        })
-        .catch(() => {});
-    }
-    if (stats.byCollection?.length) {
-      usageRequest<Record<number, string>>("usage.getCollectionNames", {
-        ids: stats.byCollection.map((e) => e.collectionId),
-      })
-        .then((r) => {
-          if (r) setCollectionNames(r);
-        })
-        .catch(() => {});
-    }
-  }, [stats]);
-
-  const fetchData = useCallback(async () => {
-    const thisId = ++fetchIdRef.current;
-    setLoading(true);
-    setStats(null);
-    setHeatmap([]);
-    setError(null);
-    try {
-      let payload: { from?: number } | undefined = undefined;
-      if (range === "7d") payload = { from: Date.now() - 7 * 86400000 };
-      else if (range === "30d") payload = { from: Date.now() - 30 * 86400000 };
-
-      const [s, h] = await Promise.all([
-        usageRequest<ReadingTimeStats>("usage.getReadingStats", payload),
-        usageRequest<ReadingHeatmapDay[]>("usage.getReadingHeatmap"),
-      ]);
-      if (thisId !== fetchIdRef.current) return;
-      if (s) setStats(s);
-      if (h) setHeatmap(h);
-    } catch (e: unknown) {
-      setError(friendlyErrorMessage(toErrorMessage(e)));
-    }
-    setLoading(false);
-  }, [range]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const changeColor = (colorId: string) => {
-    setHeatmapColor(colorId);
-    try {
-      localStorage.setItem("leadero-usage-heatmap-color", colorId);
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const colorObj =
-    HEATMAP_COLORS.find((c) => c.id === heatmapColor) || HEATMAP_COLORS[0];
   const streak = useMemo(() => computeStreak(heatmap), [heatmap]);
 
   return (
@@ -189,10 +90,10 @@ export function ReadingTimeDashboard(): React.ReactElement {
       style={{ "--usage-heatmap-color": colorObj.color } as React.CSSProperties}
     >
       {loading ? (
-        <EmptyState icon={<Spinner size={16} />} busy />
+        <EmptyState icon={<Spinner size={ICON.md} />} busy />
       ) : error ? (
         <EmptyState
-          icon={<AlertCircleIcon size={24} />}
+          icon={<AlertCircleIcon size={ICON.xl} />}
           title={getString("reading-load-error")}
           desc={error}
         >
@@ -229,19 +130,7 @@ export function ReadingTimeDashboard(): React.ReactElement {
             }}
           />
 
-          <div className="usage-global-range">
-            {(["7d", "30d", "all"] as ReadingRangeType[]).map((r) => (
-              <Button
-                key={r}
-                size="default"
-                variant="outline"
-                className={range === r ? "active" : ""}
-                onClick={() => setRange(r)}
-              >
-                {getString(`usage-${r}`)}
-              </Button>
-            ))}
-          </div>
+          <RangeBar value={range} onChange={setRange} />
 
           <ReadingStatsCards stats={stats} streak={streak} />
 
@@ -332,19 +221,7 @@ const ReadingBreakdown = React.memo(function ReadingBreakdown({
   return (
     <>
       <div className="usage-breakdown-toolbar">
-        <div className="usage-options-bar">
-          {tabs.map((t) => (
-            <Button
-              key={t.id}
-              size="default"
-              variant="outline"
-              className={view === t.id ? "active" : ""}
-              onClick={() => onViewChange(t.id)}
-            >
-              {getString(t.labelKey)}
-            </Button>
-          ))}
-        </div>
+        <SegmentedBar options={tabs} value={view} onChange={onViewChange} />
       </div>
 
       {hasRows ? (

@@ -24,6 +24,20 @@ export const OrbitRings: React.FC<OrbitRingsProps> = ({
   animated = true,
   className = "",
 }) => {
+  // reduced-motion：与 GlobeSpinner 相同的冻结策略（组件级统一，消费端无需处理）
+  const [reducedMotion, setReducedMotion] = React.useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  const running = animated && !reducedMotion;
   const cx = size / 2;
   const cy = size / 2;
   const baseR = size * 0.35;
@@ -54,7 +68,7 @@ export const OrbitRings: React.FC<OrbitRingsProps> = ({
     return { ...o, dash: `${segLen.toFixed(0)} ${gapLen.toFixed(0)}` };
   });
 
-  const animState = animated ? "running" : "paused";
+  const animState = running ? "running" : "paused";
 
   return (
     <span
