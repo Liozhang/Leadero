@@ -26,6 +26,11 @@ const UI_DIR = path.join(ROOT, "components", "ui");
 
 // <button>/<input>/<select>/<textarea> as JSX opening tags.
 // The (?=[\s/>]) lookahead rules out <Button (capital) and <inputX identifiers.
+// NOTE: the lookahead needs a char AFTER the tag name — when the tag sits at
+// end-of-line with attributes on the next line (common JSX formatting), the
+// split() line has no trailing char and the lookahead would fail silently.
+// Matching against `line + "\n"` restores it (this was a real blind spot that
+// let 4 raw <select>/<input> regressions through).
 const RAW_ELEMENTS = ["button", "input", "select", "textarea"];
 const RAW_RE = new RegExp(`<(${RAW_ELEMENTS.join("|")})(?=[\\s/>])`);
 
@@ -55,7 +60,8 @@ for (const file of files) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (COMMENT_RE.test(line)) continue;
-    const m = line.match(RAW_RE);
+    // Append \n so EOL tags (attributes on the next line) satisfy the lookahead.
+    const m = (line + "\n").match(RAW_RE);
     if (m) {
       const rel = path.relative(path.join(__dirname, ".."), file);
       details.push(

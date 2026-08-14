@@ -26,7 +26,7 @@ vi.hoisted(() => {
 
 const WRITE_TOOLS = new Set([
   "create-note",
-  "delete-item",
+  "trash",
   "execute-code",
   "reset-data",
 ]);
