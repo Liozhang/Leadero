@@ -17,6 +17,9 @@ export function ItemColumnsSection(): React.ReactElement {
             {getString("hub-settings-section-item-columns")}
           </h2>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-item-columns")}
+        </p>
         <div className="hub-settings-restart-hint">
           <AlertCircleIconSvg size={14} />
           {getString("hub-settings-need-restart")}

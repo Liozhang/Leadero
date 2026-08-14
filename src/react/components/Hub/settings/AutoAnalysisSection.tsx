@@ -17,6 +17,9 @@ export function AutoAnalysisSection(): React.ReactElement {
             {getString("pref-tab-auto-analysis")}
           </h2>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-auto-analysis")}
+        </p>
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField

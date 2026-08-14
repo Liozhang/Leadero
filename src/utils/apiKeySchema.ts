@@ -41,6 +41,12 @@ export interface ApiKeyFieldGroup {
    * 与 prefApiKeys.ts 原 clearsCache 行为一致。
    */
   clearsPdfCache?: boolean;
+  /**
+   * 反向标注：这组密钥被哪些功能消费（Fluent label keys of Hub settings
+   * sections）。密钥总览据此渲染 "用于：xxx" chips，把孤立的密钥页与
+   * 消费它的功能页连起来（设置重设计的 consumedBy 双面策略）。
+   */
+  consumedBy?: string[];
   fields: ApiKeyField[];
 }
 
@@ -54,6 +60,7 @@ export const API_KEY_GROUPS: ApiKeyFieldGroup[] = [
   {
     groupId: 'web-search',
     labelKey: 'pref-api-keys-web-search',
+    consumedBy: ['hub-settings-section-research', 'hub-settings-section-tools'],
     fields: [
       { fieldId: 'search-web-serpapi',     prefKey: 'search.web.serpapi.apiKey',     labelKey: 'pref-api-key-serpapi',     placeholderKey: 'pref-api-key-serpapi-placeholder' },
       { fieldId: 'search-web-serper',      prefKey: 'search.web.serper.apiKey',      labelKey: 'pref-api-key-serper',      placeholderKey: 'pref-api-key-serper-placeholder' },
@@ -71,6 +78,7 @@ export const API_KEY_GROUPS: ApiKeyFieldGroup[] = [
     groupId: 'academic',
     labelKey: 'pref-api-keys-academic-search',
     clearsPdfCache: true,
+    consumedBy: ['hub-settings-section-research', 'hub-settings-tab-pdf-download', 'hub-settings-section-item-columns'],
     fields: [
       { fieldId: 'apis-core-apiKey',            prefKey: 'apis.core.apiKey',            labelKey: 'pref-api-key-core',            placeholderKey: 'pref-api-key-core-placeholder' },
       { fieldId: 'apis-semanticscholar-apiKey', prefKey: 'apis.semanticScholar.apiKey', labelKey: 'pref-api-key-semanticscholar', placeholderKey: 'pref-api-key-semanticscholar-placeholder' },
@@ -84,6 +92,7 @@ export const API_KEY_GROUPS: ApiKeyFieldGroup[] = [
     groupId: 'tdm',
     labelKey: 'pref-api-keys-tdm',
     clearsPdfCache: true,
+    consumedBy: ['hub-settings-tab-pdf-download'],
     fields: [
       { fieldId: 'apis-elsevier-apiKey', prefKey: 'apis.elsevier.apiKey', labelKey: 'pref-api-key-elsevier', placeholderKey: 'pref-api-key-elsevier-placeholder' },
       { fieldId: 'apis-wiley-tdmToken',  prefKey: 'apis.wiley.tdmToken',  labelKey: 'pref-api-key-wiley',    placeholderKey: 'pref-api-key-wiley-placeholder' },
@@ -92,6 +101,7 @@ export const API_KEY_GROUPS: ApiKeyFieldGroup[] = [
   {
     groupId: 'patent',
     labelKey: 'pref-api-keys-patent',
+    consumedBy: ['hub-settings-section-research'],
     fields: [
       { fieldId: 'apis-uspto-apiKey',         prefKey: 'apis.uspto.apiKey',         labelKey: 'pref-api-key-uspto',         placeholderKey: 'pref-api-key-uspto-placeholder' },
       { fieldId: 'apis-epo-consumerKey',      prefKey: 'apis.epo.consumerKey',      labelKey: 'pref-api-key-epo-consumer',  placeholderKey: 'pref-api-key-epo-consumer-placeholder', type: 'text' },

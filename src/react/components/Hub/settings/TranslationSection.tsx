@@ -4,14 +4,66 @@
  *
  * 消费时机：A 类（readerSections.ts 和 ToolManager 每次读）。
  */
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
+import { hubRequest } from "../../../utils/hubBridge";
+import { toErrorMessage } from "../../../utils/error";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import { useToast } from "@/components/ui/Toast";
+import { Select } from "@/components/ui/select";
 import { ToggleField, NumberField, SelectField, TextField } from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
 
+/** getAllModelsFull 返回的模型行子集（仅取翻译模型选择需要的字段）。 */
+interface ModelRow {
+  id: string;
+  name: string;
+  modelId: string;
+  capabilities?: string[];
+}
+
 export function TranslationSection(): React.ReactElement {
   const [engineType] = usePref<string>("translate.engineType", "ai");
+  const toast = useToast();
+  const [models, setModels] = useState<ModelRow[]>([]);
+  const [transModelId, setTransModelId] = useState<string>("");
+
+  // 翻译模型指派（ai.selection.translation）：仅在 AI 引擎下需要。
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      hubRequest<ModelRow[]>("config.getAllModelsFull").catch(
+        () => [] as ModelRow[],
+      ),
+      hubRequest<string>("config.getModelForFeature", {
+        feature: "translation",
+      }).catch(() => ""),
+    ]).then(([m, current]) => {
+      if (cancelled) return;
+      setModels(m ?? []);
+      setTransModelId(current ?? "");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const setTransModel = useCallback(
+    async (modelId: string) => {
+      try {
+        await hubRequest("settings.setFeatureModel", {
+          feature: "translation",
+          modelId,
+        });
+        setTransModelId(modelId);
+      } catch (e) {
+        toast.error(
+          toErrorMessage(e, getString("hub-settings-save-failed")),
+        );
+      }
+    },
+    [toast],
+  );
 
   const showGoogle = engineType === "google";
   const showBing = engineType === "bing";
@@ -28,6 +80,9 @@ export function TranslationSection(): React.ReactElement {
             {getString("hub-settings-section-translation")}
           </h2>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-translation")}
+        </p>
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField
@@ -88,6 +143,38 @@ export function TranslationSection(): React.ReactElement {
                 },
               ]}
             />
+
+            {engineType === "ai" && (
+              <>
+                <label className="hub-settings-form-row">
+                  <span className="hub-settings-form-label">
+                    {getString("hub-translation-model")}
+                  </span>
+                  <Select
+                    className="hub-settings-form-select"
+                    value={transModelId}
+                    onChange={setTransModel}
+                    options={[
+                      {
+                        value: "",
+                        label: getString("hub-translation-model-none"),
+                      },
+                      ...models
+                        .filter((m) =>
+                          (m.capabilities ?? []).includes("translation"),
+                        )
+                        .map((m) => ({
+                          value: m.id,
+                          label: `${m.name} (${m.modelId})`,
+                        })),
+                    ]}
+                  />
+                </label>
+                <p className="hub-settings-hint">
+                  {getString("hub-translation-model-hint")}
+                </p>
+              </>
+            )}
 
             {showGoogle && (
               <TextField

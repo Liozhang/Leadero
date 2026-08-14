@@ -17,6 +17,9 @@ export function ScihubSection(): React.ReactElement {
             {getString("hub-settings-section-scihub")}
           </h2>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-scihub")}
+        </p>
         <div className="hub-settings-restart-hint">
           <AlertCircleIconSvg size={14} />
           {getString("hub-settings-need-restart")}

@@ -12,12 +12,13 @@
  *
  * 二次确认（破坏性）：restore / delete 都用 useConfirm（替代原生 Services.prompt.confirm）。
  */
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { Spinner } from "@/components/ui/Spinner";
 import { Toggle } from "@/components/ui/switch";
 import { ToggleField } from "./PrefFields";
+import { SectionLoading } from "./SectionLoading";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -116,19 +117,31 @@ export function BackupSection(): React.ReactElement {
     return unsub;
   }, []);
 
+  // ref 跟踪最新 selected set，消除闭包快照导致的并发覆盖（修 #4）。
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
   const toggleGroup = useCallback(
     async (id: string, checked: boolean) => {
-      const next = new Set(selected);
+      const prev = selectedRef.current;
+      const next = new Set(prev);
       if (checked) next.add(id);
       else next.delete(id);
-      setSelected(next);
-      // 走 hubRequest('settings.setGlobalParam') 触发 broadcastPrefChanged，让 Chat / Hub 跨窗口同步
-      await hubRequest("settings.setGlobalParam", {
-        key: "backup.selectedGroups",
-        value: Array.from(next).join(","),
-      });
+      selectedRef.current = next;
+      setSelected(next); // 乐观更新
+      try {
+        // 走 hubRequest('settings.setGlobalParam') 触发 broadcastPrefChanged，让 Chat / Hub 跨窗口同步
+        await hubRequest("settings.setGlobalParam", {
+          key: "backup.selectedGroups",
+          value: Array.from(next).join(","),
+        });
+      } catch (e) {
+        // 写入失败：回滚到 prev（原代码无 try/catch，reject 变成未处理 Promise rejection）（修 #7）。
+        selectedRef.current = prev;
+        setSelected(prev);
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
+      }
     },
-    [selected],
+    [toast],
   );
 
   const handleBackup = useCallback(async () => {
@@ -220,6 +233,9 @@ export function BackupSection(): React.ReactElement {
             {getString("hub-settings-section-backup")}
           </h2>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-backup")}
+        </p>
 
         <div className="hub-settings-card">
           <div className="hub-settings-card-title">
@@ -239,7 +255,7 @@ export function BackupSection(): React.ReactElement {
           </div>
           <div className="hub-settings-card-body">
             {loading ? (
-              <Spinner size={20} />
+              <SectionLoading />
             ) : (
               <div className="hub-backup-groups">
                 {visibleGroups.map((g) => (

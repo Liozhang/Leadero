@@ -12,7 +12,7 @@
  * 防止通过 about:config 绕过 UI。所以即使 Hub UI bug 让 enabled=true 但 tokenAccepted=false，
  * 运行时仍不会触发 Brain。
  */
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import {
@@ -26,6 +26,8 @@ import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "@/components/ui/Toast";
 import { AlertCircleIconSvg } from "../../../utils/icons";
+import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 
 const ABSTRACTION_OPTIONS = [
   { value: "L2", label: getString("brain-level-L2") || "L2" },
@@ -40,6 +42,47 @@ export function BrainSection(): React.ReactElement {
   const [tokenAccepted] = usePref<boolean>("brain.tokenWarningAccepted", false);
   const [enabled] = usePref<boolean>("brain.enabled", false);
   const toast = useToast();
+  const confirm = useConfirm();
+  const [knowledgeBusy, setKnowledgeBusy] = useState<"export" | "clear" | null>(null);
+
+  /** 导出知识库到 JSON 文件（迁移自原生面板 brainExportKnowledge）。 */
+  const handleExportKnowledge = useCallback(async () => {
+    setKnowledgeBusy("export");
+    try {
+      const res = await hubRequest<{ success: boolean; path?: string; cancelled?: boolean }>(
+        "brain.exportKnowledge",
+      );
+      if (res?.success && res.path) {
+        toast.success(getString("hub-settings-exported", { path: res.path }));
+      } else if (!res?.cancelled) {
+        toast.error(getString("pref-brain-export-failed", { error: "" }));
+      }
+    } catch (e) {
+      toast.error(toErrorMessage(e, getString("pref-brain-export-failed", { error: String(e) })));
+    } finally {
+      setKnowledgeBusy(null);
+    }
+  }, [toast]);
+
+  /** 清空知识库（二次确认后走 brain.clearKnowledge RPC）。 */
+  const handleClearKnowledge = useCallback(async () => {
+    const ok = await confirm({
+      title: getString("pref-brain-management"),
+      message: getString("pref-brain-clear-confirm"),
+      danger: true,
+      confirmLabel: getString("pref-brain-clear"),
+    });
+    if (!ok) return;
+    setKnowledgeBusy("clear");
+    try {
+      await hubRequest("brain.clearKnowledge");
+      toast.success(getString("pref-brain-clear-success"));
+    } catch (e) {
+      toast.error(toErrorMessage(e, getString("pref-brain-clear-failed", { error: String(e) })));
+    } finally {
+      setKnowledgeBusy(null);
+    }
+  }, [confirm, toast]);
 
   /**
    * 写 brain.enabled：如果 tokenAccepted=false 则强制 false（与原生 preferenceScript.ts:140 一致）。
@@ -71,6 +114,9 @@ export function BrainSection(): React.ReactElement {
             {getString("pref-brain-title")}
           </h2>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-brain")}
+        </p>
 
         {/* Token warning 文案 */}
         <div className="hub-settings-restart-hint">
@@ -183,6 +229,31 @@ export function BrainSection(): React.ReactElement {
               writeCase={writeCase}
               disabled={subDisabled}
             />
+
+            {/* 知识库管理（迁移自原生面板） */}
+            <div className="hub-settings-actions">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={knowledgeBusy !== null}
+                onClick={handleExportKnowledge}
+              >
+                {knowledgeBusy === "export"
+                  ? getString("common-loading")
+                  : getString("pref-brain-export")}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="hub-settings-danger-btn"
+                disabled={knowledgeBusy !== null}
+                onClick={handleClearKnowledge}
+              >
+                {knowledgeBusy === "clear"
+                  ? getString("common-loading")
+                  : getString("pref-brain-clear")}
+              </Button>
+            </div>
           </div>
         </div>
       </section>

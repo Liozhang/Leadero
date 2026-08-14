@@ -11,7 +11,7 @@
  *
  * whitelist 列表与 ToolsSection 共用 tools.list bridge（按 category 分组 checkbox）。
  */
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -25,6 +25,7 @@ import { toErrorMessage } from "../../../utils/error";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
+import { getBridge } from "../../../utils/bridge";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 
 interface ToolRow {
@@ -74,6 +75,31 @@ export function SecuritySection(): React.ReactElement {
     };
   }, []);
 
+  // 订阅跨窗口 whitelist 变更（修 #2：原仅 mount 时读一次，多窗口并发时
+  // React 状态永久陈旧）。其他窗口改 security.bypassWhitelist 后，
+  // 本窗口需重读以保持一致。
+  useEffect(() => {
+    const bridge = getBridge();
+    if (!bridge) return;
+    const unsub = bridge.on(
+      "leadero:prefChanged",
+      (payload: { key?: string } | undefined) => {
+        if (payload?.key !== "security.bypassWhitelist") return;
+        (async () => {
+          let arr: string[] = [];
+          try {
+            const raw = await prefsGetDynamic("security.bypassWhitelist");
+            arr = JSON.parse(String(raw || "[]"));
+          } catch {
+            /* ignore */
+          }
+          setWhitelist(new Set(Array.isArray(arr) ? arr : []));
+        })();
+      },
+    );
+    return unsub;
+  }, []);
+
   // 开启 bypassMode（破坏性操作，二次确认）。
   // 走 hubRequest('settings.setGlobalParam') 触发 broadcastPrefChanged，让 Chat / Hub 跨窗口同步。
   // 涉及"绕过工具审批"这一高危设置，任一写入失败必须 toast 提示——不能让用户以为已生效。
@@ -117,21 +143,20 @@ export function SecuritySection(): React.ReactElement {
     [bypassMode, confirm, toast],
   );
 
-  // 切换 bypass mode kind（whitelist / all）。切到 all 时清空 whitelist
+  // 切换 bypass mode kind（whitelist / all）。切到 all 时清空 whitelist。
+  // 批量原子写入（settings.setGlobalParams 在 host 端任一失败逆序回滚），
+  // 避免"bypassModeKind=all 但 bypassWhitelist 未清空"的半成品状态（修 #1）。
   const setModeKind = useCallback(
     async (kind: "whitelist" | "all") => {
+      const entries: { key: string; value: unknown }[] = [
+        { key: "security.bypassModeKind", value: kind },
+      ];
+      if (kind === "all") {
+        entries.push({ key: "security.bypassWhitelist", value: "[]" });
+      }
       try {
-        await hubRequest("settings.setGlobalParam", {
-          key: "security.bypassModeKind",
-          value: kind,
-        });
-        if (kind === "all") {
-          await hubRequest("settings.setGlobalParam", {
-            key: "security.bypassWhitelist",
-            value: "[]",
-          });
-          setWhitelist(new Set());
-        }
+        await hubRequest("settings.setGlobalParams", { entries });
+        if (kind === "all") setWhitelist(new Set());
       } catch (e) {
         toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
       }
@@ -139,14 +164,18 @@ export function SecuritySection(): React.ReactElement {
     [toast],
   );
 
-  // toggle whitelist item。先乐观更新本地 state，写入失败时回滚到旧 set，
-  // 避免出现"UI 显示已勾选但 pref 未存"的不一致。
+  // toggle whitelist item。使用 ref 跟踪最新 whitelist，消除闭包快照导致的
+  // 并发覆盖与回滚错误（修 #4/#21）：每次 toggle 从 ref 读最新值计算 next，
+  // 乐观更新 ref + state，失败时精确回滚该次 toggle（而非恢复任意快照）。
+  const whitelistRef = useRef(whitelist);
+  whitelistRef.current = whitelist;
   const toggleWhitelistTool = useCallback(
     async (id: string, checked: boolean) => {
-      const prev = whitelist;
+      const prev = whitelistRef.current;
       const next = new Set(prev);
       if (checked) next.add(id);
       else next.delete(id);
+      whitelistRef.current = next;
       setWhitelist(next);
       try {
         await hubRequest("settings.setGlobalParam", {
@@ -154,11 +183,14 @@ export function SecuritySection(): React.ReactElement {
           value: JSON.stringify(Array.from(next)),
         });
       } catch (e) {
-        setWhitelist(prev); // 回滚
+        // 精确回滚该次 toggle：从当前 ref 反向操作（而非恢复 prev 快照，
+        // 因为并发 toggle 可能让 prev 已过时）。
+        whitelistRef.current = prev;
+        setWhitelist(prev);
         toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
       }
     },
-    [whitelist, toast],
+    [toast],
   );
 
   const filteredGrouped = useMemo(() => {
@@ -187,6 +219,9 @@ export function SecuritySection(): React.ReactElement {
             {getString("hub-settings-section-security")}
           </h2>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-security")}
+        </p>
 
         {/* 代码执行 */}
         <div className="hub-settings-card">

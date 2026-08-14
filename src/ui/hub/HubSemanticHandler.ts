@@ -175,7 +175,17 @@ export async function handleSemanticRequest(
           await import("../../core/ai/EmbeddingsManager");
         const PdfChunkStore2 =
           await import("../../core/search/PdfChunkStore");
-        const info = EM2.getModelInfo();
+        // Status read for panel display: if API mode has no embedding model
+        // assigned, getModelInfo() throws a localized error. Degrade to an
+        // empty shape (panel renders its "configure embedding" state) with a
+        // debug note; the actionable error surfaces when the user runs a
+        // search/build action.
+        let info: { name: string; dimension: number } = { name: '', dimension: 0 };
+        try {
+          info = EM2.getModelInfo();
+        } catch (e) {
+          Zotero.debug(`[Leadero] semantic.getModelInfo: ${e}`);
+        }
         const hasStale = await PdfChunkStore2.default.hasStaleChunks(
           info.name,
         );
@@ -190,7 +200,14 @@ export async function handleSemanticRequest(
           await import("../../core/search/PdfChunkStore");
         const EmbeddingStore3 =
           await import("../../core/search/EmbeddingStore");
-        const modelName = EM3.getModelInfo().name;
+        // Same catch-and-degrade as getModelInfo: unconfigured API embedding
+        // yields zero counts (nothing indexed) instead of rejecting the RPC.
+        let modelName = '';
+        try {
+          modelName = EM3.getModelInfo().name;
+        } catch (e) {
+          Zotero.debug(`[Leadero] semantic.getIndexStatus: ${e}`);
+        }
         const [metadataCount, chunkCount] = await Promise.all([
           EmbeddingStore3.default.getEmbeddingCount(modelName),
           PdfChunkStore3.default.countChunks(modelName),

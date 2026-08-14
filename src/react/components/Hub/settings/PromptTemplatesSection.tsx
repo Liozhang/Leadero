@@ -16,7 +16,7 @@ import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "@/components/ui/Toast";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/Spinner";
+import { SectionLoading } from "./SectionLoading";
 import { FolderIconSvg, RefreshIconSvg } from "../../../utils/icons";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import Button from "@/components/ui/button";
@@ -119,7 +119,7 @@ export function PromptTemplatesSection(): React.ReactElement {
                 {getString("pref-prompts-browse")}
               </Button>
             </div>
-            <p className="hub-settings-view-desc">{customDir || `(default)`}</p>
+            <p className="hub-settings-view-desc">{customDir || getString("pref-prompts-default-dir")}</p>
           </div>
         </div>
 
@@ -137,7 +137,7 @@ export function PromptTemplatesSection(): React.ReactElement {
           </div>
           <div className="hub-settings-card-body">
             {loading ? (
-              <Spinner size={20} />
+              <SectionLoading />
             ) : templates.length === 0 ? (
               <div className="hub-settings-empty-line">
                 {getString("hub-settings-no-templates")}

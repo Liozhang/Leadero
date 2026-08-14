@@ -56,6 +56,9 @@ export function ResearchSection(): React.ReactElement {
             {getString("hub-settings-section-research")}
           </h2>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-research")}
+        </p>
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <SelectField

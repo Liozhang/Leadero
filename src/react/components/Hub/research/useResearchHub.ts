@@ -12,7 +12,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { getString } from "../../../utils/locale";
 import { toErrorMessage } from "../../../utils/error";
-import { getBridge } from "../../../utils/bridge";
+import { bridgeRequest, getBridge } from "../../../utils/bridge";
 import { researchRequest } from "../../Research/researchRequest";
 import { accumulateProgress } from "../../../hooks/useProgressAccumulator";
 import type {
@@ -292,6 +292,23 @@ export function useResearchHub() {
 
   const handleStartResearch = useCallback(
     async (config: ResearchConfig) => {
+      // Preflight via FeatureReadiness (settings.readiness RPC): Deep Research
+      // snapshots getModelForFeature("agent") at session start. Checking the
+      // real resolution chain BEFORE research.start replaces the old
+      // regex-sniffing of error text — the toast now fires before any work,
+      // with an actionable message instead of a raw "start failed".
+      try {
+        const readiness = await bridgeRequest<any[]>("settings.readiness");
+        const research = (readiness ?? []).find?.(
+          (r: any) => r?.feature === "research",
+        );
+        if (research && !research.ready) {
+          notify("error", getString("research-start-no-model"));
+          return;
+        }
+      } catch {
+        /* preflight is best-effort — let research.start surface real errors */
+      }
       try {
         const result = await researchRequest<{ sessionId: string }>(
           "research.start",
@@ -303,17 +320,9 @@ export function useResearchHub() {
           await loadSessions();
         }
       } catch (e: unknown) {
-        // C14 模型预检提示：错误信息与模型/适配器相关时，给出更具体的提示文案，
-        // 引导用户去设置配置模型，而非笼统的"启动研究失败"。
-        const rawMsg = toErrorMessage(e) || "";
-        const isModelRelated =
-          /model|agent|adapter|not\s*configured|no\s*[\w-]*model/i.test(rawMsg);
         notify(
           "error",
-          isModelRelated
-            ? getString("research-start-no-model") ||
-                getString("research-start-failed")
-            : rawMsg || getString("research-start-failed"),
+          toErrorMessage(e) || getString("research-start-failed"),
         );
       }
     },

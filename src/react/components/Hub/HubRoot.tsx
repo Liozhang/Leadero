@@ -5,6 +5,8 @@ import { HubShellV2 } from './HubShellV2';
 import { ResearchHubProvider } from './research/ResearchHubContext';
 import { CommandPaletteProvider, useCommandPalette } from './CommandPalette';
 import { getBridge } from '../../utils/bridge';
+import { prefsGetDynamic } from '../../utils/prefsHelpers';
+import { focusSettingsSection } from './settingsNavigation';
 
 export function HubRoot(): React.ReactElement {
   // 默认落地 home：仪表盘对新老用户都有全局概览价值，比直接进 search 更友好。
@@ -14,6 +16,32 @@ export function HubRoot(): React.ReactElement {
   // 传给 ResearchPane 后立即清空，避免下次手动进 research 仍带着旧 seed。
   const [researchSeed, setResearchSeed] = useState<string | null>(null);
   const cfg = HUB_FUNCS[func];
+
+  // 首运行直达向导：providers/models 均未配置时，AiModelsSection 顶部会渲染
+  // QuickStartWizard——把落地页从 home 换成 settings，新用户打开 Hub 即见向导，
+  // 不需要先读懂 home 清单再点一次。只做一次（ref 防抖），配好后不再打扰。
+  const firstRunChecked = useRef(false);
+  useEffect(() => {
+    if (firstRunChecked.current) return;
+    firstRunChecked.current = true;
+    (async () => {
+      try {
+        const [providers, models] = await Promise.all([
+          prefsGetDynamic('ai.providers'),
+          prefsGetDynamic('ai.models'),
+        ]);
+        const empty = (v: unknown) =>
+          !v || v === '{}' || v === '[]' || v === '';
+        if (empty(providers) && empty(models)) {
+          setFunc((cur) => (cur === 'home' ? 'settings' : cur));
+          // 向导位于 ai-models 分区；pending 槽位保证首挂载也能消费。
+          focusSettingsSection('ai-models');
+        }
+      } catch {
+        /* 检测失败保持默认落地 home */
+      }
+    })();
+  }, []);
 
   /** 切换 func；可选携带 seed（目前仅 research 消费，预填 NewResearchForm）。 */
   const handleSwitchFunc = (next: HubFunc, seed?: string) => {
@@ -77,17 +105,21 @@ function HubShell({
   }, [palette]);
 
   // 外部深链（如 ShortcutManager / preferences）：hub.setActiveTab notify。
-  // payload.tab → 切到指定功能区；payload.openPalette=true → 唤起命令面板。
+  // payload.tab → 切到指定功能区；payload.openPalette=true → 唤起命令面板；
+  // payload.section → 进入 settings 后聚焦到具体分区（如 ai-models 的向导）。
   useEffect(() => {
     const br = getBridge();
     if (!br) return;
-    const unsub = br.on('hub.setActiveTab', (payload: { tab?: string; openPalette?: boolean }) => {
+    const unsub = br.on('hub.setActiveTab', (payload: { tab?: string; openPalette?: boolean; section?: string }) => {
       if (payload?.openPalette) {
         palette.open();
         return;
       }
       if (payload?.tab && payload.tab in HUB_FUNCS) {
         onSwitchFuncRef.current(payload.tab as HubFunc);
+        if (payload.tab === 'settings' && payload.section) {
+          focusSettingsSection(payload.section);
+        }
       }
     });
     return unsub;

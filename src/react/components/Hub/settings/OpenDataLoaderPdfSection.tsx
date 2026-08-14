@@ -1,22 +1,22 @@
 /**
- * OpenDataLoaderPdfSection — pdfParser.opendataloader.* 字段（兼容旧 pref key）。
+ * OpenDataLoaderPdfSection — PDF parsing engine configuration.
  *
- * 消费时机细分：
- *  - 大部分字段（timeout/table/returnImages/useStructTree）：
- *    A 类，OpenDataLoaderPdfClient.loadConfig 每次解析时读 → 走 setGlobalParam（默认）
- *  - pdfParser.opendataloader.autoWatch：B 类，进 AutoAnalyzer.config 缓存 → 走 setAutoAnalyzerParam
- *
- * 之前所有字段都走 setAutoAnalyzerParam 触发多余 reload，已精化：只 autoWatch 走专用路径。
- * 注：原生 XHTML 没暴露 autoWatch UI，Hub 也不暴露（避免误改），但保留 pref 写入路径注释。
+ * Dual-backend UI: lets users choose between OpenDataLoader (local Java) and
+ * MinerU (remote cloud API or local deployment). Supports priority + fallback:
+ * the primary engine is tried first; on infrastructure errors, the other
+ * engine is used as fallback automatically.
  */
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
-import { ToggleField, NumberField, SelectField } from "./PrefFields";
+import { ToggleField, NumberField, SelectField, TextField } from "./PrefFields";
+import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "@/components/ui/Toast";
 import Button from "@/components/ui/button";
+
+// ─── Java runtime status (existing) ──────────────────────────────────────
 
 interface JavaStatus {
   ready: boolean;
@@ -25,14 +25,6 @@ interface JavaStatus {
   error?: string;
 }
 
-/**
- * Java runtime status indicator + install/recheck controls.
- *
- * Calls `settings.javaRuntime.status` on mount and on demand; if no usable
- * Java is found, offers a one-click install that downloads a portable Temurin
- * JRE into the user data dir (no admin rights needed). This is what makes the
- * "Translate & Split" feature work out of the box even on Java-less machines.
- */
 function JavaRuntimeStatus(): React.ReactElement {
   const toast = useToast();
   const [status, setStatus] = useState<JavaStatus | null>(null);
@@ -117,9 +109,113 @@ function JavaRuntimeStatus(): React.ReactElement {
   );
 }
 
+// ─── MinerU health check ─────────────────────────────────────────────────
+
+interface MinerUStatus {
+  healthy: boolean;
+  mode: string;
+  version?: string;
+  quotaUsedToday?: number;
+  error?: string;
+}
+
+function MinerUHealthCheck(): React.ReactElement {
+  const toast = useToast();
+  const [status, setStatus] = useState<MinerUStatus | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [mode] = usePref<string>("pdfParser.mineru.mode", "cloud");
+  const [token] = usePref<string>("pdfParser.mineru.apiToken", "");
+  const [serverUrl] = usePref<string>(
+    "pdfParser.mineru.serverUrl",
+    "http://127.0.0.1:8000",
+  );
+
+  // Quota lives in a JSON state file (not a pref) — pull via RPC, refresh
+  // after each health test (a parse increments it server-side regardless).
+  const [quotaUsed, setQuotaUsed] = useState(0);
+  const refreshQuota = useCallback(async () => {
+    try {
+      const q = await hubRequest<{ usedToday: number }>("settings.mineru.quota");
+      setQuotaUsed(q?.usedToday ?? 0);
+    } catch {
+      /* informational only */
+    }
+  }, []);
+  useEffect(() => {
+    void refreshQuota();
+  }, [refreshQuota]);
+
+  const test = useCallback(async () => {
+    setTesting(true);
+    try {
+      const r = await hubRequest<MinerUStatus>("settings.mineruHealth.check");
+      setStatus(r);
+      if (r?.healthy) {
+        toast.success(getString("prefs-mineru-test-ok"));
+      } else {
+        toast.error(
+          getString("prefs-mineru-test-fail") + (r?.error ? `: ${r.error}` : ""),
+        );
+      }
+      await refreshQuota();
+    } catch (e) {
+      setStatus({ healthy: false, mode, error: toErrorMessage(e, String(e)) });
+      toast.error(toErrorMessage(e, getString("prefs-mineru-test-fail")));
+    } finally {
+      setTesting(false);
+    }
+  }, [mode, toast, refreshQuota]);
+
+  return (
+    <>
+      <div className="hub-settings-form-row">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={test}
+          disabled={testing}
+        >
+          {testing
+            ? getString("prefs-mineru-testing")
+            : getString("prefs-mineru-test")}
+        </Button>
+        {status && (
+          <span className="hub-settings-form-desc" style={{ marginLeft: "0.5rem" }}>
+            {status.healthy
+              ? (mode === "cloud"
+                  ? `✓ ${getString("prefs-mineru-health-online")}`
+                  : `✓ ${getString("prefs-mineru-health-online")}${status.version ? ` v${status.version}` : ""}`)
+              : `✗ ${status.error || getString("prefs-mineru-health-offline")}`}
+          </span>
+        )}
+      </div>
+      {mode === "cloud" && (
+        <div className="hub-settings-form-row">
+          <span className="hub-settings-form-desc">
+            {getString("prefs-mineru-quota", {
+              args: { used: String(quotaUsed) },
+            })}
+          </span>
+        </div>
+      )}
+      <div className="hub-settings-form-row">
+        <span className="hub-settings-form-desc">
+          {mode === "cloud"
+            ? getString("prefs-mineru-privacy-cloud")
+            : getString("prefs-mineru-privacy-local")}
+        </span>
+      </div>
+    </>
+  );
+}
+
+// ─── Main section ────────────────────────────────────────────────────────
+
 export function OpenDataLoaderPdfSection(): React.ReactElement {
-  // autoWatch 字段进 AutoAnalyzer 缓存，必须走 reload 路径；其他字段实时读走默认 setGlobalParam。
-  // 注：原生 XHTML 没暴露 autoWatch UI，Hub 也不暴露（避免误改），但保留 pref 写入路径注释。
+  const [backend] = usePref<string>("pdfParser.backend", "opendataloader");
+  const [mineruMode] = usePref<string>("pdfParser.mineru.mode", "cloud");
+  const isMineru = backend === "mineru";
+
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-opendataloader-pdf">
@@ -129,13 +225,46 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
           </h2>
         </header>
         <p className="hub-settings-view-desc">
-          {getString("prefs-opendataloader-pdf-desc")}
+          {getString("prefs-pdf-backend-desc")}
         </p>
+
+        {/* ── Backend priority + fallback ── */}
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
+            <SelectField
+              prefKey="pdfParser.backend"
+              labelKey="prefs-pdf-backend-priority"
+              defaultValue="opendataloader"
+              options={[
+                {
+                  value: "opendataloader",
+                  label: getString("prefs-pdf-backend-opendataloader"),
+                },
+                {
+                  value: "mineru",
+                  label: getString("prefs-pdf-backend-mineru"),
+                },
+              ]}
+            />
+            <ToggleField
+              prefKey="pdfParser.backendFallback"
+              labelKey="prefs-pdf-backend-fallback"
+              descKey="prefs-pdf-backend-fallback-desc"
+              defaultValue={true}
+            />
+          </div>
+        </div>
+
+        {/* ── OpenDataLoader config ── */}
+        <div className="hub-settings-card">
+          <div className="hub-settings-card-body">
+            <h3 className="hub-settings-card-title">
+              {getString("prefs-pdf-section-opendataloader")}
+            </h3>
             <ToggleField
               prefKey="pdfParser.opendataloader.enabled"
               labelKey="prefs-opendataloader-pdf-enable"
+              disabled={isMineru}
             />
             <NumberField
               prefKey="pdfParser.opendataloader.timeout"
@@ -144,6 +273,7 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
               min={30}
               max={600}
               step={10}
+              disabled={isMineru}
             />
             <SelectField
               prefKey="pdfParser.opendataloader.tableEnable"
@@ -160,15 +290,90 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
                   value: "cluster",
                   label:
                     getString("prefs-opendataloader-pdf-table-cluster") ||
-                    "Cluster (better detection)",
+                    "Cluster",
+                },
+              ]}
+              disabled={isMineru}
+            />
+            <JavaRuntimeStatus />
+          </div>
+        </div>
+
+        {/* ── MinerU config ── */}
+        <div className="hub-settings-card">
+          <div className="hub-settings-card-body">
+            <h3 className="hub-settings-card-title">
+              {getString("prefs-pdf-section-mineru")}
+            </h3>
+
+            {/* Mode: cloud vs local */}
+            <SelectField
+              prefKey="pdfParser.mineru.mode"
+              labelKey="prefs-mineru-mode"
+              defaultValue="cloud"
+              options={[
+                {
+                  value: "cloud",
+                  label: getString("prefs-mineru-mode-cloud"),
+                },
+                {
+                  value: "local",
+                  label: getString("prefs-mineru-mode-local"),
+                },
+              ]}
+              disabled={!isMineru && backend !== "opendataloader"}
+            />
+
+            {/* Cloud-specific fields */}
+            {mineruMode === "cloud" && (
+              <TextField
+                prefKey="pdfParser.mineru.apiToken"
+                labelKey="prefs-mineru-api-token"
+                placeholderKey="prefs-mineru-api-token-placeholder"
+                password
+                width="full"
+              />
+            )}
+
+            {/* Local-specific fields */}
+            {mineruMode === "local" && (
+              <TextField
+                prefKey="pdfParser.mineru.serverUrl"
+                labelKey="prefs-mineru-server-url"
+                defaultValue="http://127.0.0.1:8000"
+                width="full"
+              />
+            )}
+
+            {/* Shared fields */}
+            <SelectField
+              prefKey="pdfParser.mineru.model"
+              labelKey="prefs-mineru-model"
+              defaultValue="vlm"
+              options={[
+                {
+                  value: "vlm",
+                  label: getString("prefs-mineru-model-vlm"),
+                },
+                {
+                  value: "pipeline",
+                  label: getString("prefs-mineru-model-pipeline"),
                 },
               ]}
             />
-            <ToggleField
-              prefKey="pdfParser.opendataloader.returnImages"
-              labelKey="prefs-opendataloader-pdf-images"
+            <SelectField
+              prefKey="pdfParser.mineru.language"
+              labelKey="prefs-mineru-language"
+              defaultValue="en"
+              options={[
+                { value: "en", label: "English" },
+                { value: "ch", label: "中文" },
+                { value: "japan", label: "日本語" },
+                { value: "korean", label: "한국어" },
+              ]}
             />
-            <JavaRuntimeStatus />
+
+            <MinerUHealthCheck />
           </div>
         </div>
       </section>

@@ -17,7 +17,7 @@
  *
  * @module react/components/Hub/settings/PrefFields
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
@@ -38,15 +38,19 @@ export type PrefWriteCase =
   | "settings.setBrainParam" // Brain：仅广播
   | "settings.setToolsDisabled"; // Tools.disabled：JSON 数组写入
 
-/** 内部工具：写 pref（走指定 HubPrefWriter case 触发对应副作用）。 */
+/** 内部工具：写 pref（走指定 HubPrefWriter case 触发对应副作用）。
+ *  返回 success 让调用方在失败时回滚本地 draft（usePrefWriter 自身只 toast，
+ *  不触碰 draft）。 */
 function usePrefWriter(writeCase: PrefWriteCase = "settings.setGlobalParam") {
   const toast = useToast();
   return useCallback(
-    async (key: string, value: any) => {
+    async (key: string, value: any): Promise<boolean> => {
       try {
         await hubRequest(writeCase, { key, value });
+        return true;
       } catch (e) {
-        toast.error(toErrorMessage(e, "Save failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
+        return false;
       }
     },
     [toast, writeCase],
@@ -93,7 +97,7 @@ export function ToggleField({
       <span className="hub-settings-form-label">
         {highlight(label)}
         {descKey && (
-          <span className="hub-settings-form-desc">{getString(descKey)}</span>
+          <span className="hub-settings-form-desc">{safeText(descKey)}</span>
         )}
       </span>
       <Toggle
@@ -141,27 +145,42 @@ export function NumberField({
   // 若每个按键都写（onChange），数字 "2000" 会触发 4 次广播 + 远程回读抖动。
   // clamp 也只在提交时执行，避免输入中间态（如清空到 ""）被强制 clamp。
   const [draft, setDraft] = useState<string>(String(prefValue ?? defaultValue));
-  // pref 远端变更（如其他窗口改了同一 pref）同步回 draft
+  // editing 守卫：用户正在编辑时，外部 pref 变更（如另一窗口改了同一 pref
+  // 触发 broadcast）不覆盖 draft，避免输入中途被清空。参照 ApiKeyInput 模式。
+  const [editing, setEditing] = useState(false);
+  // pref 远端变更同步回 draft——仅当用户未在编辑时（防 draft 被覆盖）。
+  // 同时 clamp 到 [min, max]，保证显示值与提交值一致（修 #20）。
   useEffect(() => {
-    setDraft(String(prefValue ?? defaultValue));
-  }, [prefValue, defaultValue]);
+    if (editing) return;
+    let synced = String(prefValue ?? defaultValue);
+    const n = Number(synced);
+    if (!Number.isNaN(n)) {
+      if (typeof min === "number") synced = String(Math.max(min, n));
+      if (typeof max === "number") synced = String(Math.min(max, n));
+    }
+    setDraft(synced);
+  }, [prefValue, defaultValue, editing, min, max]);
 
   const commit = useCallback(() => {
+    setEditing(false);
     const v = Number(draft);
     if (Number.isNaN(v)) return; // 空串或非法输入，放弃提交（draft 保留待用户修正）
     let clamped = v;
     if (typeof min === "number") clamped = Math.max(min, clamped);
     if (typeof max === "number") clamped = Math.min(max, clamped);
     if (clamped !== v) setDraft(String(clamped)); // 回显 clamp 后的值
-    write(prefKey, clamped);
-  }, [draft, min, max, prefKey, write]);
+    // 写入失败时回滚 draft 到当前 pref 值（修 #6/#22：假保存）。
+    write(prefKey, clamped).then((ok) => {
+      if (!ok) setDraft(String(prefValue ?? defaultValue));
+    });
+  }, [draft, min, max, prefKey, write, prefValue, defaultValue]);
 
   return (
     <label className={`hub-settings-form-row${disabled ? " is-disabled" : ""}`}>
       <span className="hub-settings-form-label">
         {highlight(label)}
         {descKey && (
-          <span className="hub-settings-form-desc">{getString(descKey)}</span>
+          <span className="hub-settings-form-desc">{safeText(descKey)}</span>
         )}
       </span>
       <BaseNumberField
@@ -171,7 +190,10 @@ export function NumberField({
         max={max}
         step={step}
         disabled={disabled}
-        onChange={(v) => setDraft(v == null ? "" : String(v))}
+        onChange={(v) => {
+          setEditing(true);
+          setDraft(v == null ? "" : String(v));
+        }}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
@@ -222,13 +244,19 @@ export function TextField({
   // 本地受控 draft：编辑期间只更新本地 state，失焦/回车时才提交 pref。
   // 与 NumberField 一致——避免每个按键触发 broadcastPrefChanged 跨窗口广播。
   const [draft, setDraft] = useState<string>(value ?? defaultValue);
+  // editing 守卫：防止外部 pref 变更在用户编辑中途覆盖 draft（修 #3）。
+  const [editing, setEditing] = useState(false);
   useEffect(() => {
-    setDraft(value ?? defaultValue);
-  }, [value, defaultValue]);
+    if (!editing) setDraft(value ?? defaultValue);
+  }, [value, defaultValue, editing]);
 
   const commit = useCallback(() => {
-    write(prefKey, draft);
-  }, [draft, prefKey, write]);
+    setEditing(false);
+    // 写入失败时回滚 draft 到当前 pref 值（修 #6/#22）。
+    write(prefKey, draft).then((ok) => {
+      if (!ok) setDraft(value ?? defaultValue);
+    });
+  }, [draft, prefKey, write, value, defaultValue]);
 
   const badAscii = doAsciiCheck && !!draft && /[^\x20-\x7E]/.test(draft);
   return (
@@ -244,7 +272,10 @@ export function TextField({
         spellCheck={false}
         autoComplete="off"
         disabled={disabled}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => {
+          setEditing(true);
+          setDraft(e.target.value);
+        }}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
@@ -294,9 +325,11 @@ export function TextAreaField({
 
   // 本地受控 draft：编辑期间只更新本地 state，失焦/回车时才提交 pref。
   const [draft, setDraft] = useState<string>(value ?? defaultValue);
+  // editing 守卫：防止外部 pref 变更在用户编辑中途覆盖 draft（修 #3）。
+  const [editing, setEditing] = useState(false);
   useEffect(() => {
-    setDraft(value ?? defaultValue);
-  }, [value, defaultValue]);
+    if (!editing) setDraft(value ?? defaultValue);
+  }, [value, defaultValue, editing]);
 
   const commit = useCallback(() => {
     // JSON 校验失败时阻止提交，避免存储格式错误的 JSON
@@ -307,20 +340,23 @@ export function TextAreaField({
         return;
       }
     }
-    write(prefKey, draft);
-  }, [draft, prefKey, write, jsonValidate]);
+    setEditing(false);
+    // 写入失败时回滚 draft 到当前 pref 值（修 #6/#22）。
+    write(prefKey, draft).then((ok) => {
+      if (!ok) setDraft(value ?? defaultValue);
+    });
+  }, [draft, prefKey, write, jsonValidate, value, defaultValue]);
 
-  const badJson =
-    jsonValidate &&
-    !!draft &&
-    (() => {
-      try {
-        JSON.parse(draft);
-        return false;
-      } catch {
-        return true;
-      }
-    })();
+  // JSON 校验结果：memoize 避免每次渲染都 JSON.parse（修 #35）。
+  const badJson = useMemo(() => {
+    if (!jsonValidate || !draft) return false;
+    try {
+      JSON.parse(draft);
+      return false;
+    } catch {
+      return true;
+    }
+  }, [jsonValidate, draft]);
   return (
     <label
       className={`hub-settings-form-field${disabled ? " is-disabled" : ""}${badJson ? " is-invalid" : ""}`}
@@ -333,7 +369,10 @@ export function TextAreaField({
         placeholder={placeholder}
         spellCheck={false}
         disabled={disabled}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => {
+          setEditing(true);
+          setDraft(e.target.value);
+        }}
         onBlur={commit}
       />
       {badJson && <span className="hub-api-key-warn">Invalid JSON</span>}

@@ -26,13 +26,14 @@ import {
   type ApiKeyFieldGroup,
 } from "../../../../utils/apiKeySchema";
 import { hubRequest } from "../../../utils/hubBridge";
-import { prefsGetDynamic, prefsSetDynamic } from "../../../utils/prefsHelpers";
+import { prefsGetDynamic } from "../../../utils/prefsHelpers";
+import { useCollapseState } from "../../../hooks/useCollapseState";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/Badge";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import { ApiKeyInput } from "./ApiKeyInput";
+import { SectionLoading } from "./SectionLoading";
 import { ChevronDownIconSvg, ChevronUpIconSvg } from "./icons";
 import Button from "@/components/ui/button";
 
@@ -62,7 +63,9 @@ function groupMatchesSearch(group: ApiKeyFieldGroup, query: string): boolean {
 export function ApiKeysSection(): React.ReactElement {
   const [values, setValues] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  // Collapse persistence moved out of prefs (ui.collapsedApiGroups) into
+  // localStorage — view state, not configuration.
+  const [collapsed, toggleGroup] = useCollapseState("apiGroups");
   const { query, isSearching, highlight } = useSettingsSearch();
 
   useEffect(() => {
@@ -81,18 +84,8 @@ export function ApiKeysSection(): React.ReactElement {
         );
         const next: Record<string, string> = {};
         for (const [k, v] of entries) next[k] = v;
-        const collapsedRaw = await prefsGetDynamic("ui.collapsedApiGroups");
-        let collapsedMap: Record<string, boolean> = {};
-        if (typeof collapsedRaw === "string" && collapsedRaw) {
-          try {
-            collapsedMap = JSON.parse(collapsedRaw);
-          } catch {
-            /* ignore */
-          }
-        }
         if (!cancelled) {
           setValues(next);
-          setCollapsed(collapsedMap);
           setLoading(false);
         }
       } catch {
@@ -125,24 +118,8 @@ export function ApiKeysSection(): React.ReactElement {
     [values],
   );
 
-  const toggleGroup = useCallback((groupId: string) => {
-    setCollapsed((prev) => {
-      const next = { ...prev, [groupId]: !prev[groupId] };
-      prefsSetDynamic("ui.collapsedApiGroups", JSON.stringify(next)).catch(
-        () => {},
-      );
-      return next;
-    });
-  }, []);
-
   if (loading) {
-    return (
-      <EmptyState
-        busy
-        icon={<Spinner size={24} />}
-        title={getString("common-loading")}
-      />
-    );
+    return <SectionLoading title={getString("common-loading")} />;
   }
 
   // 搜索态下：仅显示命中搜索的 group；展开所有 group；过滤掉不命中字段
@@ -221,6 +198,12 @@ export function ApiKeysSection(): React.ReactElement {
                   <span className="hub-api-group-label">
                     {highlight(getString(group.labelKey))}
                   </span>
+                  {group.consumedBy && group.consumedBy.length > 0 && (
+                    <span className="hub-api-group-usedby">
+                      {getString("hub-api-used-by")}
+                      {group.consumedBy.map((k) => getString(k)).join(" · ")}
+                    </span>
+                  )}
                   <Badge tone={configured > 0 ? "success" : "neutral"}>
                     {configured > 0 ? `${configured}/${total}` : `${total}`}
                   </Badge>

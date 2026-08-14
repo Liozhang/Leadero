@@ -208,6 +208,10 @@ class ConfigManagerClass {
     this.ensurePrefsLoaded();
     this.models.push(model);
     this.saveModels();
+    // Keep AIProviderRegistry caches honest for direct addModel callers
+    // (wizard flow only stays fresh by accident — setFeatureModel after
+    // addModel happens to invalidate; a bare addModel left stale entries).
+    this.invalidateRegistryCache();
   }
 
   updateModel(model: ModelConfig): void {
@@ -256,12 +260,27 @@ class ConfigManagerClass {
     this.invalidateRegistryCache();
   }
 
-  /** Get models that declare a specific capability. Falls back to all models if none match (except embedding, which has its own source config). */
-  getModelsByCapability(feature: AIFeature): ModelConfig[] {
+  /**
+   * Get models for a capability with a `verified` flag describing whether the
+   * result is the genuinely-capable set or a fallback guess:
+   *  - capable models found → { models: <capable>, verified: true }
+   *  - none capable (non-embedding) → { models: <ALL models>, verified: false }
+   *  - embedding NEVER falls back (own source config) → always verified: true
+   *
+   * Single source of truth for the rule; `getModelsByCapability` delegates here.
+   */
+  getModelsByCapabilityFlagged(feature: AIFeature): { models: ModelConfig[]; verified: boolean } {
     this.ensurePrefsLoaded();
     const capable = this.models.filter(m => m.capabilities?.includes(feature));
-    if (feature === 'embedding') return capable;
-    return capable.length > 0 ? capable : this.models;
+    if (feature === 'embedding') return { models: capable, verified: true };
+    return capable.length > 0
+      ? { models: capable, verified: true }
+      : { models: this.models, verified: false };
+  }
+
+  /** Get models that declare a specific capability. Falls back to all models if none match (except embedding, which has its own source config). */
+  getModelsByCapability(feature: AIFeature): ModelConfig[] {
+    return this.getModelsByCapabilityFlagged(feature).models;
   }
 
   // ==================== Unified Config for AIProviderRegistry ====================

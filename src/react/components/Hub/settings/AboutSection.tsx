@@ -30,6 +30,9 @@ export function AboutSection(): React.ReactElement {
         <header className="hub-settings-view-header">
           <h2 className="hub-settings-view-title">Leadero</h2>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-about")}
+        </p>
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <p className="hub-settings-about-desc">

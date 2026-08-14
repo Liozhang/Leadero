@@ -12,7 +12,7 @@
  * @module react/components/Hub/HomePane
  */
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { HubFunc } from "./hubTypes";
 import { getString } from "../../utils/locale";
 import { hubRequest } from "../../utils/hubBridge";
@@ -37,6 +37,7 @@ import {
 } from "../../utils/icons";
 import type { FluentMessageId } from "../../../../typings/i10n";
 import { TaskContextPanel } from "./TaskContextPanel";
+import { focusSettingsSection } from "./settingsNavigation";
 
 interface HomeStats {
   totalPapers: number;
@@ -114,6 +115,109 @@ const ASSISTANT_ACTIONS: AssistantAction[] = [
 export interface HomePaneProps {
   isActive?: boolean;
   onSwitchFunc?: (func: HubFunc) => void;
+}
+
+/** Feature id → label key for the readiness checklist. */
+const READINESS_LABELS: Record<string, string> = {
+  chat: "hub-readiness-feature-chat",
+  agent: "hub-readiness-feature-agent",
+  translation: "hub-readiness-feature-translation",
+  research: "hub-readiness-feature-research",
+  brain: "hub-readiness-feature-brain",
+  embedding: "hub-readiness-feature-embedding",
+  pdfParse: "hub-readiness-feature-pdf-parse",
+};
+
+interface ReadinessItem {
+  feature: string;
+  ready: boolean;
+  missing?: Array<{ prefKey: string; reasonKey: string; hubSection: string }>;
+}
+
+/**
+ * Setup checklist — per-feature readiness from FeatureReadiness
+ * (settings.readiness RPC). Every not-ready row carries a "fix" exit into
+ * Settings; the card hides itself entirely when everything is green so it
+ * never becomes wallpaper.
+ */
+function ReadinessCard({
+  onSwitchFunc,
+}: {
+  onSwitchFunc?: (func: HubFunc) => void;
+}): React.ReactElement | null {
+  const [items, setItems] = useState<ReadinessItem[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await hubRequest<ReadinessItem[]>("settings.readiness");
+        if (!cancelled) setItems(res ?? []);
+      } catch {
+        if (!cancelled) setItems([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!items) return null;
+  const pending = items.filter((r) => !r.ready);
+  if (pending.length === 0) return null;
+
+  return (
+    <section className="hub-home-section hub-home-readiness">
+      <h2 className="hub-home-section-title">
+        {getString("hub-readiness-title")}
+      </h2>
+      <p className="hub-home-readiness-sub">
+        {getString("hub-readiness-sub")}
+      </p>
+      <div className="hub-home-readiness-list">
+        {pending.map((r) => {
+          // 深链到第一个缺失步骤指向的分区（MissingStep.hubSection）。
+          const target = r.missing?.[0]?.hubSection ?? "ai-models";
+          return (
+            <div key={r.feature} className="hub-home-readiness-row">
+              <div className="hub-home-readiness-main">
+                <div className="hub-home-readiness-head">
+                  <span className="hub-home-readiness-dot" aria-hidden="true" />
+                  <span className="hub-home-readiness-label">
+                    {getString(READINESS_LABELS[r.feature] ?? "hub-readiness-title")}
+                  </span>
+                  <span className="hub-home-readiness-missing">
+                    {getString("hub-readiness-missing-count", {
+                      count: String(r.missing?.length ?? 1),
+                    })}
+                  </span>
+                </div>
+                {r.missing && r.missing.length > 0 && (
+                  <ul className="hub-home-readiness-reasons">
+                    {r.missing.slice(0, 3).map((m, i) => (
+                      <li key={`${m.prefKey}-${i}`}>
+                        {getString(m.reasonKey)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  onSwitchFunc?.("settings");
+                  focusSettingsSection(target);
+                }}
+              >
+                {getString("hub-readiness-fix")}
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
 
 export function HomePane({
@@ -227,6 +331,9 @@ export function HomePane({
           })}
         </div>
       </section>
+
+      {/* 配置就绪清单 — 有未完成配置项时才出现（全绿自动隐藏） */}
+      <ReadinessCard onSwitchFunc={onSwitchFunc} />
 
       {error && <ErrorBanner message={error} />}
 

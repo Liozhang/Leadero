@@ -18,6 +18,7 @@ import { toErrorMessage } from "../../utils/error";
 import { withTimeout } from "../../utils/timeout";
 import type { ImportResult } from "../../types/literatureSearch";
 import { handleBrainMethod } from "../brain/brainHandlers";
+import { isSettingsAction, handleSettingsMethod } from "./settingsActions";
 import {
   listSessions as ppListSessions,
   getSession as ppGetSession,
@@ -26,7 +27,10 @@ import {
 import { handleResearchRequest } from "./HubResearchHandler";
 import { handleSemanticRequest } from "./HubSemanticHandler";
 import { handleLiteratureRequest } from "./HubLiteratureHandler";
-import type { BridgeContext, BridgeState } from "../../bridge/handlers/BridgeContext";
+import type {
+  BridgeContext,
+  BridgeState,
+} from "../../bridge/handlers/BridgeContext";
 import { buildHandlerMap } from "../../bridge/handlers";
 
 const {
@@ -141,7 +145,10 @@ export class HubWindowBridge extends BaseWindowBridge {
   private _chatSoulId = "default";
   private _chatSessionPersisted = false;
   private _chatSteeringQueue: string[] = [];
-  private _chatActionHandlers: Record<string, (p: any) => Promise<void> | void> | null = null;
+  private _chatActionHandlers: Record<
+    string,
+    (p: any) => Promise<void> | void
+  > | null = null;
 
   /** Build chat BridgeContext lazily (only when Chat func is used). */
   private buildChatCtx(): BridgeContext {
@@ -157,21 +164,32 @@ export class HubWindowBridge extends BaseWindowBridge {
         isSidebarMode: false,
       }),
       setState: (patch) => {
-        if (patch.sessionId !== undefined) this._chatSessionId = patch.sessionId;
+        if (patch.sessionId !== undefined)
+          this._chatSessionId = patch.sessionId;
         if (patch.soulId !== undefined) this._chatSoulId = patch.soulId;
-        if (patch.sessionPersisted !== undefined) this._chatSessionPersisted = patch.sessionPersisted;
-        if (patch.steeringQueue !== undefined) this._chatSteeringQueue = patch.steeringQueue;
-        if (patch.activeResearchSessionId !== undefined) this.activeResearchSessionId = patch.activeResearchSessionId;
+        if (patch.sessionPersisted !== undefined)
+          this._chatSessionPersisted = patch.sessionPersisted;
+        if (patch.steeringQueue !== undefined)
+          this._chatSteeringQueue = patch.steeringQueue;
+        if (patch.activeResearchSessionId !== undefined)
+          this.activeResearchSessionId = patch.activeResearchSessionId;
       },
-      ensureSessionPersisted: async () => { /* Hub sessions persist on demand via chat.* RPC */ },
-      addSystemMessage: async (_content) => { /* Hub doesn't inject system messages into iframe */ },
+      ensureSessionPersisted: async () => {
+        /* Hub sessions persist on demand via chat.* RPC */
+      },
+      addSystemMessage: async (_content) => {
+        /* Hub doesn't inject system messages into iframe */
+      },
       isSidebarMode: () => false,
       recommendCancelFn: null,
     };
   }
 
   /** Lazy-init chat action handlers (built once, reused). */
-  private get chatActionHandlers(): Record<string, (p: any) => Promise<void> | void> {
+  private get chatActionHandlers(): Record<
+    string,
+    (p: any) => Promise<void> | void
+  > {
     if (!this._chatActionHandlers) {
       this._chatActionHandlers = buildHandlerMap(this.buildChatCtx());
     }
@@ -185,7 +203,9 @@ export class HubWindowBridge extends BaseWindowBridge {
   protected override handleNotify(event: string, payload: any): void {
     const handler = this.chatActionHandlers[event];
     if (handler) {
-      Promise.resolve(handler(payload)).catch(() => { /* fire-and-forget */ });
+      Promise.resolve(handler(payload)).catch(() => {
+        /* fire-and-forget */
+      });
     }
     // Non-chat notifies are silently dropped (Hub doesn't need them).
   }
@@ -203,14 +223,17 @@ export class HubWindowBridge extends BaseWindowBridge {
    * @param openPalette true=打开后唤起 ⌘K 命令面板而非直达某面板。
    *   用于让外部快捷键（如 Ctrl+Shift+Q 语义搜索）跳进一个 nav 里已移除的入口时，
    *   不再直扔面板，而是弹 palette 让用户看到去向。
+   * @param section 可选：tab='settings' 时聚焦到具体分区（如 'ai-models'，
+   *   chat 横幅"打开设置"直达模型配置/向导）。HubRoot 消费该字段。
    *
    * 因 openHub 后 iframe 可能尚未加载完成（iframeWindow 未设置），
    * 此方法会重试直到 iframe 就绪或超时（~3s）。
    */
-  setActiveTab(tab: string, openPalette?: boolean): void {
-    const payload: { tab?: string; openPalette?: boolean } = {};
+  setActiveTab(tab: string, openPalette?: boolean, section?: string): void {
+    const payload: { tab?: string; openPalette?: boolean; section?: string } = {};
     if (tab) payload.tab = tab;
     if (openPalette) payload.openPalette = true;
+    if (tab === "settings" && section) payload.section = section;
     const send = () => this.sendNotifyToIframe("hub.setActiveTab", payload);
     send(); // 立即尝试（覆盖 Hub 已打开的场景）
     // iframe 刚打开时 iframeWindow 尚未就绪，重试几次确保送达
@@ -240,7 +263,12 @@ export class HubWindowBridge extends BaseWindowBridge {
   }
 
   /** Public wrapper for protected BaseWindowBridge.sendResponse */
-  public respond(id: string | number, result: any, error: string | null, source: Window): void {
+  public respond(
+    id: string | number,
+    result: any,
+    error: string | null,
+    source: Window,
+  ): void {
     this.sendResponse(id, result, error, source);
   }
 
@@ -267,11 +295,13 @@ export class HubWindowBridge extends BaseWindowBridge {
     this.activeResearchSessionId = null;
     this._researchInProgress = false;
     if (sid) {
-      getEngine().then((engine) => {
-        return engine.cancel(sid);
-      }).catch(() => {
-        // Best-effort — engine may already be torn down or cancel may reject.
-      });
+      getEngine()
+        .then((engine) => {
+          return engine.cancel(sid);
+        })
+        .catch(() => {
+          // Best-effort — engine may already be torn down or cancel may reject.
+        });
     }
     // 清理 hubPrefWriter 挂起的 health check debounce timer，避免 Hub 关闭后
     // 500ms 触发无意义的 runAllTests 网络请求。
@@ -309,6 +339,19 @@ export class HubWindowBridge extends BaseWindowBridge {
           id,
         );
         if (handled.result?._earlyResponse) return;
+        this.sendResponse(id, handled.result, handled.error, source);
+        return;
+      }
+
+      // === Settings actions (explicit registry — NOT more switch cases) ===
+      // Mirrors the brain./lens. delegation above: settingsActions.ts owns a
+      // handler map (backup/brain-export/data/embedding/institutional/
+      // provider-test/readiness). Unknown methods fall through to the legacy
+      // switch below so existing settings.* cases keep working.
+      if (isSettingsAction(method)) {
+        const handled = await handleSettingsMethod(method, payload, {
+          notify: (evt, p) => this.sendNotifyToIframe(evt, p),
+        });
         this.sendResponse(id, handled.result, handled.error, source);
         return;
       }
@@ -712,9 +755,16 @@ export class HubWindowBridge extends BaseWindowBridge {
           const { default: eventStore } =
             await import("../../core/tracking/EventStore");
           if (entityId) {
-            result = { items: await eventStore.listByEntity(entityId, { limit: payload?.limit ?? 50, offset: payload?.offset }) };
+            result = {
+              items: await eventStore.listByEntity(entityId, {
+                limit: payload?.limit ?? 50,
+                offset: payload?.offset,
+              }),
+            };
           } else {
-            result = { items: await eventStore.listUnread(payload?.limit ?? 100) };
+            result = {
+              items: await eventStore.listUnread(payload?.limit ?? 100),
+            };
           }
           break;
         }
@@ -743,7 +793,10 @@ export class HubWindowBridge extends BaseWindowBridge {
         }
         case "unifiedTracking.checkNow": {
           const entityId = Number(payload?.entityId);
-          if (!entityId) { error = "checkNow: missing entityId"; break; }
+          if (!entityId) {
+            error = "checkNow: missing entityId";
+            break;
+          }
           const { default: scheduler } =
             await import("../../core/tracking/TrackingScheduler");
           result = { started: true };
@@ -751,9 +804,14 @@ export class HubWindowBridge extends BaseWindowBridge {
           (async () => {
             try {
               await scheduler.checkEntity(entityId, { manual: true });
-              this.sendNotifyToIframe("unifiedTracking.checkComplete", { entityId });
+              this.sendNotifyToIframe("unifiedTracking.checkComplete", {
+                entityId,
+              });
             } catch (e: any) {
-              this.sendNotifyToIframe("unifiedTracking.checkError", { entityId, error: toErrorMessage(e) });
+              this.sendNotifyToIframe("unifiedTracking.checkError", {
+                entityId,
+                error: toErrorMessage(e),
+              });
             }
           })();
           return; // Skip unified sendResponse
@@ -762,7 +820,10 @@ export class HubWindowBridge extends BaseWindowBridge {
           const { default: scheduler } =
             await import("../../core/tracking/TrackingScheduler");
           const entityId = Number(payload?.entityId);
-          if (!entityId || !payload?.strategy) { error = "trackEntity: missing entityId or strategy"; break; }
+          if (!entityId || !payload?.strategy) {
+            error = "trackEntity: missing entityId or strategy";
+            break;
+          }
           await scheduler.track(entityId, payload.strategy);
           result = { tracked: true };
           break;
@@ -771,7 +832,10 @@ export class HubWindowBridge extends BaseWindowBridge {
           const { default: scheduler } =
             await import("../../core/tracking/TrackingScheduler");
           const entityId = Number(payload?.entityId);
-          if (!entityId || !payload?.strategyId) { error = "untrackEntity: missing entityId or strategyId"; break; }
+          if (!entityId || !payload?.strategyId) {
+            error = "untrackEntity: missing entityId or strategyId";
+            break;
+          }
           await scheduler.untrack(entityId, payload.strategyId);
           result = { untracked: true };
           break;
@@ -780,12 +844,24 @@ export class HubWindowBridge extends BaseWindowBridge {
           // Create a 'custom' kind entity + attach a custom strategy + seed.
           const name = String(payload?.name || "").trim();
           const url = String(payload?.url || "").trim();
-          if (!name || !url) { error = "createCustomTracker: missing name or url"; break; }
-          const selector = payload?.selector ? String(payload.selector).trim() : undefined;
+          if (!name || !url) {
+            error = "createCustomTracker: missing name or url";
+            break;
+          }
+          const selector = payload?.selector
+            ? String(payload.selector).trim()
+            : undefined;
           const schedule = payload?.schedule || "daily";
-          const { default: entityStore } = await import("../../core/tracking/EntityStore");
-          const { default: scheduler } = await import("../../core/tracking/TrackingScheduler");
-          const entity = await entityStore.upsert({ kind: "custom", name, metadata: {}, source: "manual" });
+          const { default: entityStore } =
+            await import("../../core/tracking/EntityStore");
+          const { default: scheduler } =
+            await import("../../core/tracking/TrackingScheduler");
+          const entity = await entityStore.upsert({
+            kind: "custom",
+            name,
+            metadata: {},
+            source: "manual",
+          });
           await scheduler.track(entity.id, {
             id: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             source: "custom",
@@ -802,17 +878,24 @@ export class HubWindowBridge extends BaseWindowBridge {
         }
         case "unifiedTracking.listCustomTrackers": {
           // Return entities that have at least one isCustom strategy.
-          const { default: entityStore } = await import("../../core/tracking/EntityStore");
+          const { default: entityStore } =
+            await import("../../core/tracking/EntityStore");
           const trackable = await entityStore.listTrackable();
           const custom = trackable
-            .filter(e => (e.strategies ?? []).some(s => s.isCustom))
-            .map(e => ({
+            .filter((e) => (e.strategies ?? []).some((s) => s.isCustom))
+            .map((e) => ({
               entityId: e.id,
               name: e.name,
               status: e.status,
               trackers: (e.strategies ?? [])
-                .filter(s => s.isCustom)
-                .map(s => ({ id: s.id, url: s.identifier, selector: s.selector, schedule: s.schedule, enabled: s.enabled })),
+                .filter((s) => s.isCustom)
+                .map((s) => ({
+                  id: s.id,
+                  url: s.identifier,
+                  selector: s.selector,
+                  schedule: s.schedule,
+                  enabled: s.enabled,
+                })),
             }));
           result = { items: custom };
           break;
@@ -820,8 +903,12 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "unifiedTracking.deleteTracker": {
           // Delete the entity entirely (CASCADE removes events + strategies).
           const entityId = Number(payload?.entityId);
-          if (!entityId) { error = "deleteTracker: missing entityId"; break; }
-          const { default: entityStore } = await import("../../core/tracking/EntityStore");
+          if (!entityId) {
+            error = "deleteTracker: missing entityId";
+            break;
+          }
+          const { default: entityStore } =
+            await import("../../core/tracking/EntityStore");
           await entityStore.delete(entityId);
           result = { deleted: true };
           break;
@@ -829,9 +916,15 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "unifiedTracking.updateCustomTracker": {
           // Edit a custom tracker: rename entity + patch strategy fields.
           const entityId = Number(payload?.entityId);
-          const trackerId = payload?.trackerId ? String(payload.trackerId) : undefined;
-          if (!entityId) { error = "updateCustomTracker: missing entityId"; break; }
-          const { default: entityStore } = await import("../../core/tracking/EntityStore");
+          const trackerId = payload?.trackerId
+            ? String(payload.trackerId)
+            : undefined;
+          if (!entityId) {
+            error = "updateCustomTracker: missing entityId";
+            break;
+          }
+          const { default: entityStore } =
+            await import("../../core/tracking/EntityStore");
           // 1. rename entity (name is write-once at create otherwise)
           if (payload?.name != null) {
             await entityStore.updateName(entityId, String(payload.name).trim());
@@ -846,12 +939,20 @@ export class HubWindowBridge extends BaseWindowBridge {
                 const prev = strategies[idx];
                 strategies[idx] = {
                   ...prev,
-                  ...(payload?.url != null && { identifier: String(payload.url).trim() }),
-                  ...(payload?.selector != null && {
-                    selector: payload.selector ? String(payload.selector).trim() : undefined,
+                  ...(payload?.url != null && {
+                    identifier: String(payload.url).trim(),
                   }),
-                  ...(payload?.schedule != null && { schedule: payload.schedule }),
-                  ...(payload?.enabled != null && { enabled: !!payload.enabled }),
+                  ...(payload?.selector != null && {
+                    selector: payload.selector
+                      ? String(payload.selector).trim()
+                      : undefined,
+                  }),
+                  ...(payload?.schedule != null && {
+                    schedule: payload.schedule,
+                  }),
+                  ...(payload?.enabled != null && {
+                    enabled: !!payload.enabled,
+                  }),
                 };
                 await entityStore.setStrategies(entityId, strategies);
               } else {
@@ -997,7 +1098,10 @@ export class HubWindowBridge extends BaseWindowBridge {
           // rebuttal-strategist / synthesis-agent) so Hub action entries can
           // route users into the right specialist without manual selection.
           const chatOpts: { initialPrompt?: string; soulId?: string } = {};
-          if (typeof payload?.initialPrompt === "string" && payload.initialPrompt.trim()) {
+          if (
+            typeof payload?.initialPrompt === "string" &&
+            payload.initialPrompt.trim()
+          ) {
             chatOpts.initialPrompt = payload.initialPrompt.trim();
           }
           if (typeof payload?.soulId === "string" && payload.soulId.trim()) {
@@ -1075,6 +1179,7 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "settings.setToolsDisabled":
         case "settings.getCitationStyles":
         case "render.citations":
+        case "citations.resolveAuthorYear":
         case "zotero.getCollections":
         case "zotero.getTags":
         case "zotero.searchLibrary":
@@ -1281,32 +1386,40 @@ export class HubWindowBridge extends BaseWindowBridge {
               break;
             // ── Cron management (for Hub Settings panel) ──
             case "cron.list": {
-              const { default: cronScheduler } = await import("../../core/cron/CronScheduler");
+              const { default: cronScheduler } =
+                await import("../../core/cron/CronScheduler");
               await cronScheduler.initialize();
               result = await cronScheduler.listJobs();
               break;
             }
             case "cron.create": {
-              const { default: cronScheduler } = await import("../../core/cron/CronScheduler");
+              const { default: cronScheduler } =
+                await import("../../core/cron/CronScheduler");
               await cronScheduler.initialize();
               result = await cronScheduler.addJob(payload);
               break;
             }
             case "cron.update": {
-              const { default: cronScheduler } = await import("../../core/cron/CronScheduler");
+              const { default: cronScheduler } =
+                await import("../../core/cron/CronScheduler");
               await cronScheduler.initialize();
-              result = await cronScheduler.updateJob(payload?.id, payload?.patch);
+              result = await cronScheduler.updateJob(
+                payload?.id,
+                payload?.patch,
+              );
               break;
             }
             case "cron.delete": {
-              const { default: cronScheduler } = await import("../../core/cron/CronScheduler");
+              const { default: cronScheduler } =
+                await import("../../core/cron/CronScheduler");
               await cronScheduler.initialize();
               await cronScheduler.removeJob(payload?.id);
               result = { success: true };
               break;
             }
             case "cron.run": {
-              const { default: cronScheduler } = await import("../../core/cron/CronScheduler");
+              const { default: cronScheduler } =
+                await import("../../core/cron/CronScheduler");
               await cronScheduler.initialize();
               result = await cronScheduler.runJob(payload?.id);
               break;
@@ -1559,7 +1672,18 @@ export class HubWindowBridge extends BaseWindowBridge {
               break;
             }
             case "render.citations": {
-              result = await api.render.citations(payload?.itemIds, payload?.style);
+              result = await api.render.citations(
+                payload?.itemIds,
+                payload?.style,
+              );
+              break;
+            }
+            // (Author, Year) citation-click resolution → item(s) for navigation
+            case "citations.resolveAuthorYear": {
+              result = await api.citations.resolveAuthorYear(
+                payload?.author,
+                payload?.year,
+              );
               break;
             }
             case "zotero.getCollections":

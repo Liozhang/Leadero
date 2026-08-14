@@ -251,16 +251,28 @@ export async function setFeatureModel(payload: {
 }): Promise<PrefWriteResult> {
   try {
     // embedding 特殊路径（对齐原生 prefProviderFeatureConfig.ts:139-141 行为）：
-    // 写 embedding.local.model + embedding.mode=local + 显式清空 ai.selection.embedding
-    // 注意：调用方传的 modelId 是裸模型名（如 "Xenova/all-MiniLM-L6-v2"），不带 local: 前缀。
+    // embedding 特殊路径：按 modelId 前缀自动路由 local / api 模式。
+    // - "Xenova/" 开头 → 本地 ONNX 模式（写 embedding.local.model + mode=local）
+    // - 其他 → API 模式（写 ai.selection.embedding + mode=api，与 LLM/Agent 统一架构）
     if (payload.feature === "embedding") {
-      const prevModel = String(getPrefDynamic("embedding.local.model") || "");
-      setPrefDynamic("embedding.local.model", payload.modelId);
-      setPrefDynamic("embedding.mode", "local");
-      ConfigManager.setModelForFeature("embedding", "");
+      const isLocal = payload.modelId.startsWith("Xenova/");
+      const prevMode = String(getPrefDynamic("embedding.mode") || "");
+      const prevLocal = String(getPrefDynamic("embedding.local.model") || "");
+      const prevApi = String(ConfigManager.getModelForFeature("embedding") || "");
+      const prevModel = prevMode === "local" ? prevLocal : prevApi;
+
+      if (isLocal) {
+        setPrefDynamic("embedding.local.model", payload.modelId);
+        setPrefDynamic("embedding.mode", "local");
+        ConfigManager.setModelForFeature("embedding", "");
+      } else {
+        setPrefDynamic("embedding.mode", "api");
+        ConfigManager.setModelForFeature("embedding", payload.modelId);
+      }
       broadcastPrefChanged("embedding.local.model");
+      broadcastPrefChanged("embedding.mode");
       broadcastPrefChanged("ai.selection.embedding");
-      // 触发 PdfChunkStore 重新索引（异步、best-effort）——参考原生行为
+      // 触发 PdfChunkStore 重新索引（异步、best-effort）——模型/维度变了旧索引失效
       if (prevModel && prevModel !== payload.modelId) {
         import("../core/search/PdfChunkStore")
           .then((m) => (m as any).default?.deleteChunksByModel?.(prevModel))
@@ -295,11 +307,14 @@ export async function listDownloadedEmbeddingModels(): Promise<string[]> {
   } catch {
     /* fall through to defaults */
   }
-  // Fallback：原生 menulist 里硬编码的 3 个 Xenova 模型
+  // Fallback: must match ModelDownloadManager.AVAILABLE_MODELS names.
+  // B4 fix: removed bogus "paraphrase-multilingual-MiniLM-L12-v2" (not in
+  // AVAILABLE_MODELS — the real entry is mpnet-base-v2); added e5-small.
   return [
+    "Xenova/multilingual-e5-small",
     "Xenova/all-MiniLM-L6-v2",
+    "Xenova/paraphrase-multilingual-mpnet-base-v2",
     "Xenova/multilingual-e5-large",
-    "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
   ];
 }
 

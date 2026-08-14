@@ -16,6 +16,9 @@ export function AdvancedPdfSection(): React.ReactElement {
             {getString("hub-settings-section-advanced-pdf")}
           </h2>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-advanced-pdf")}
+        </p>
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField

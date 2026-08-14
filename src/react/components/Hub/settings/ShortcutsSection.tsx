@@ -191,6 +191,9 @@ export function ShortcutsSection(): React.ReactElement {
             {getString("hub-settings-reset-to-default")}
           </Button>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-shortcuts")}
+        </p>
 
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">

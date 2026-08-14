@@ -19,7 +19,7 @@
  *
  * @module react/components/Hub/SettingsPane
  */
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { getString } from "../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { ApiKeysSection } from "./settings/ApiKeysSection";
@@ -67,7 +67,7 @@ import {
   LinkIconSvg,
 } from "../../utils/icons";
 
-/** 当前生效的分类。完整 25 个 section。 */
+/** 当前生效的分类。完整 26 个 section。 */
 export type SettingsCategoryId =
   | "apikeys"
   | "ai-models"
@@ -105,18 +105,22 @@ interface SettingsCategory {
 }
 
 /**
- * 分类注册表。后续 Phase 加 Brain/Discovery/Automation/Security/Shortcuts 时
- * 只需在此追加 + 在下面 switch 加渲染分支。分组（section）也在此声明。
+ * 分类注册表（任务中心制 IA）。
+ *
+ * 分组原则（settings 重设计）：按用户目标而非内部架构组织——
+ *  - 「AI 模型」置顶：首次使用的起点（QuickStartWizard + 功能指派都在这）
+ *  - 「功能」：模型就绪后用户想做的事（聊天/翻译/研究/学术脑）
+ *  - 「PDF 处理」「自动化」：按文献工作流阶段聚合
+ *  - 「扩展」：智能体/工具/MCP/提示词等能力扩展（进阶用户）
+ *  - 「数据与安全」：密钥/备份/安全等资产管理；密钥的就近发现由
+ *    ApiKeysSection 的 consumedBy 反向标注 + 功能页 chips 补足
+ *  - 「界面与系统」：杂项
+ * 分区 id 保持不变（FeatureReadiness 深链 / 搜索注册表零破坏）。
  */
 const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
   {
-    labelKey: "hub-settings-nav-section-config",
+    labelKey: "hub-settings-nav-models",
     items: [
-      {
-        id: "apikeys",
-        labelKey: "hub-settings-tab-apikeys",
-        icon: ShieldIconSvg,
-      },
       {
         id: "ai-models",
         labelKey: "hub-settings-tab-ai-models",
@@ -125,7 +129,7 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
     ],
   },
   {
-    labelKey: "hub-settings-tab-chat",
+    labelKey: "hub-settings-nav-features",
     items: [
       {
         id: "chat",
@@ -142,76 +146,10 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
         labelKey: "hub-settings-section-research",
         icon: BookIconSvg,
       },
-      { id: "agent", labelKey: "hub-settings-section-agent", icon: BotIconSvg },
-      {
-        id: "prompt-templates",
-        labelKey: "hub-settings-section-prompt-templates",
-        icon: FileTextIconSvg,
-      },
-      {
-        id: "tools",
-        labelKey: "hub-settings-section-tools",
-        icon: TerminalIconSvg,
-      },
-    ],
-  },
-  {
-    labelKey: "hub-settings-tab-automation",
-    items: [
-      {
-        id: "auto-analysis",
-        labelKey: "hub-settings-section-auto-analysis",
-        icon: BoltIconSvg,
-      },
-      {
-        id: "auto-scan",
-        labelKey: "hub-settings-section-auto-scan",
-        icon: FileTextIconSvg,
-      },
-      {
-        id: "auto-actions",
-        labelKey: "hub-settings-section-auto-actions",
-        icon: BoltIconSvg,
-      },
-      {
-        id: "discovery",
-        labelKey: "hub-settings-section-discovery",
-        icon: RssIconSvg,
-      },
       {
         id: "brain",
         labelKey: "hub-settings-section-brain",
         icon: BrainIconSvg,
-      },
-      {
-        id: "hooks",
-        labelKey: "hub-settings-section-hooks",
-        icon: LinkIconSvg,
-      },
-    ],
-  },
-  {
-    labelKey: "hub-settings-tab-security",
-    items: [
-      {
-        id: "security",
-        labelKey: "hub-settings-section-security",
-        icon: ShieldCheckIconSvg,
-      },
-    ],
-  },
-  {
-    labelKey: "hub-settings-tab-shortcuts-backup",
-    items: [
-      {
-        id: "shortcuts",
-        labelKey: "hub-settings-section-shortcuts",
-        icon: ClockIconSvg,
-      },
-      {
-        id: "backup",
-        labelKey: "hub-settings-section-backup",
-        icon: DownloadIconSvg,
       },
     ],
   },
@@ -246,8 +184,80 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
     ],
   },
   {
-    labelKey: "hub-settings-tab-system",
+    labelKey: "hub-settings-tab-automation",
     items: [
+      {
+        id: "auto-analysis",
+        labelKey: "hub-settings-section-auto-analysis",
+        icon: BoltIconSvg,
+      },
+      {
+        id: "auto-scan",
+        labelKey: "hub-settings-section-auto-scan",
+        icon: FileTextIconSvg,
+      },
+      {
+        id: "auto-actions",
+        labelKey: "hub-settings-section-auto-actions",
+        icon: BoltIconSvg,
+      },
+      {
+        id: "discovery",
+        labelKey: "hub-settings-section-discovery",
+        icon: RssIconSvg,
+      },
+      {
+        id: "hooks",
+        labelKey: "hub-settings-section-hooks",
+        icon: LinkIconSvg,
+      },
+    ],
+  },
+  {
+    labelKey: "hub-settings-nav-extensions",
+    items: [
+      { id: "agent", labelKey: "hub-settings-section-agent", icon: BotIconSvg },
+      {
+        id: "tools",
+        labelKey: "hub-settings-section-tools",
+        icon: TerminalIconSvg,
+      },
+      { id: "mcp", labelKey: "pref-mcp-client", icon: LinkIconSvg },
+      {
+        id: "prompt-templates",
+        labelKey: "hub-settings-section-prompt-templates",
+        icon: FileTextIconSvg,
+      },
+    ],
+  },
+  {
+    labelKey: "hub-settings-nav-data-security",
+    items: [
+      {
+        id: "apikeys",
+        labelKey: "hub-settings-tab-apikeys",
+        icon: ShieldIconSvg,
+      },
+      {
+        id: "backup",
+        labelKey: "hub-settings-section-backup",
+        icon: DownloadIconSvg,
+      },
+      {
+        id: "security",
+        labelKey: "hub-settings-section-security",
+        icon: ShieldCheckIconSvg,
+      },
+    ],
+  },
+  {
+    labelKey: "hub-settings-nav-interface",
+    items: [
+      {
+        id: "shortcuts",
+        labelKey: "hub-settings-section-shortcuts",
+        icon: ClockIconSvg,
+      },
       {
         id: "item-columns",
         labelKey: "hub-settings-section-item-columns",
@@ -258,7 +268,6 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
         labelKey: "hub-settings-section-advanced",
         icon: BoltIconSvg,
       },
-      { id: "mcp", labelKey: "pref-mcp-client", icon: TerminalIconSvg },
       {
         id: "about",
         labelKey: "hub-settings-section-about",
@@ -305,7 +314,85 @@ const SECTION_RENDERERS: {
   { id: "about", Comp: AboutSection },
 ];
 
-import { useSettingsSearchInput } from "./settings/SettingsSearch";
+import { useSettingsSearchInput, useSettingsSearch, matchesQuery } from "./settings/SettingsSearch";
+import { onSettingsSectionFocus, consumePendingSectionFocus } from "./settingsNavigation";
+
+// ─── 搜索：跨全部 26 个 section 的匹配注册表 ──────────────────────────────
+
+/** 所有导航项的扁平查找表（用于搜索时按 id 取 labelKey）。 */
+const ALL_NAV_ITEMS: SettingsCategory[] = NAV_GROUPS.flatMap((g) => g.items);
+
+/**
+ * 每个 section 的额外搜索关键词（英文技术术语）。用户常按功能名搜索，
+ * 而本地化 label/desc 可能不含这些术语。关键词覆盖常见功能名、pref 名、
+ * provider 名等。仅英文——中英文用户都能按技术术语搜到对应 section。
+ */
+const SECTION_SEARCH_TERMS: Partial<Record<SettingsCategoryId, string[]>> = {
+  apikeys: ["api key", "secret", "token", "semantic scholar", "crossref", "unpaywall", "openalex", "core", "patent", "tdm"],
+  "ai-models": ["model", "provider", "temperature", "context window", "embedding", "vision", "thinking", "capabilities", "openai", "anthropic", "gemini", "ollama"],
+  chat: ["chat", "memory", "context", "export", "history", "conversation", "stream"],
+  translation: ["translation", "translate", "language", "pair", "target"],
+  research: ["research", "search", "literature", "provider", "result", "query"],
+  agent: ["agent", "soul", "persona", "iteration", "concurrency"],
+  "prompt-templates": ["prompt", "template", "directory", "custom prompt"],
+  tools: ["tool", "enable", "disable", "builtin", "function calling"],
+  "auto-analysis": ["auto", "analysis", "extract", "metadata", "concept", "tag", "keyword"],
+  "auto-scan": ["auto", "scan", "monitor", "watch", "folder", "file"],
+  "auto-actions": ["auto", "action", "trigger", "rule", "cron", "schedule"],
+  discovery: ["discovery", "blacklist", "domain", "journal", "query rewrite"],
+  brain: ["brain", "knowledge", "abstraction", "trigger", "relation", "concept"],
+  hooks: ["hook", "event", "trigger", "callback", "lifecycle"],
+  security: ["security", "code execution", "sandbox", "bypass", "whitelist", "approval", "timeout"],
+  backup: ["backup", "restore", "webdav", "cloud", "sync"],
+  shortcuts: ["shortcut", "keyboard", "hotkey", "keybinding"],
+  "opendataloader-pdf": ["opendataloader", "pdf", "java", "grobid", "parser"],
+  "advanced-pdf": ["pdf", "extraction", "ocr", "parsing", "text"],
+  "pdf-download": ["pdf", "download", "auto", "naming", "fetch", "rename"],
+  "custom-pdf-sources": ["pdf", "source", "download", "url", "custom", "rewrite"],
+  scihub: ["scihub", "sci-hub", "mirror", "fulltext"],
+  "item-columns": ["column", "metadata", "library", "field", "display"],
+  advanced: ["advanced", "debug", "log", "experimental", "developer", "verbose"],
+  mcp: ["mcp", "model context protocol", "server", "extension"],
+  about: ["about", "version", "credit", "license"],
+};
+
+/**
+ * 部分 section 使用 legacy 描述 key（非 hub-settings-desc-{id} 模式）。
+ * 搜索时需查这些 key 以覆盖全部 26 个 section 的描述文本。
+ */
+const SECTION_DESC_KEYS: Partial<Record<SettingsCategoryId, string>> = {
+  apikeys: "pref-api-keys-description",
+  "opendataloader-pdf": "prefs-opendataloader-pdf-desc",
+  "auto-scan": "pref-auto-scan-desc",
+  "auto-actions": "pref-auto-actions-desc",
+  hooks: "pref-hooks-desc",
+};
+
+/**
+ * 判断某 section 是否匹配搜索词。三层匹配：
+ *  1. 本地化分类名（nav labelKey）——中英文用户输入分类名时命中
+ *  2. 本地化描述——先查 SECTION_DESC_KEYS（legacy），再查 hub-settings-desc-{id}
+ *  3. 静态关键词——搜索技术术语时命中
+ */
+function sectionMatchesSearch(
+  id: SettingsCategoryId,
+  labelKey: string,
+  query: string,
+): boolean {
+  if (matchesQuery(getString(labelKey), query)) return true;
+  // 描述层：先查 legacy key，再查标准 key
+  const legacyKey = SECTION_DESC_KEYS[id];
+  if (legacyKey) {
+    const desc = getString(legacyKey);
+    if (desc !== legacyKey && matchesQuery(desc, query)) return true;
+  }
+  const stdKey = `hub-settings-desc-${id}`;
+  const stdDesc = getString(stdKey);
+  if (stdDesc !== stdKey && matchesQuery(stdDesc, query)) return true;
+  const terms = SECTION_SEARCH_TERMS[id];
+  if (terms && terms.some((t) => matchesQuery(t, query))) return true;
+  return false;
+}
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 import Button from "@/components/ui/button";
 
@@ -320,14 +407,25 @@ export function SettingsPane({
   const [activeCategory, setActiveCategory] =
     useState<SettingsCategoryId>("apikeys");
   // settings 搜索状态已上移到 HubShellV2 的 SettingsSearchProvider（跨 tab 持久）。
-  // 这里只取 setter，用于切换分类时清空搜索；query/isSearching/highlight 由各子区
-  // 经 useSettingsSearch() 自行消费。
   const { setRawInput } = useSettingsSearchInput();
+  const { isSearching, query } = useSettingsSearch();
 
-  // lazy mount：首次切到某分类才挂载对应 section（与 BrainPane / FollowingPane 一致），
-  // 之后用 display 切换保留各自 state。修复 Bug-7：避免首次进 Settings 就同时拉两份全量数据。
-  // mounted Set + effect 由 useKeepAlive hook 统一提供。
+  // lazy mount：首次切到某分类才挂载对应 section，之后用 display 切换保留 state。
   const { mounted } = useKeepAlive<SettingsCategoryId>(activeCategory);
+
+  // 搜索态：计算哪些 section 匹配当前 query。跨全部 26 个 section 搜索，
+  // 不再只依赖各 section 自身的 matchesQuery（仅 8/26 有）。
+  const searchMatches = useMemo<Set<SettingsCategoryId> | null>(() => {
+    if (!isSearching) return null;
+    const matches = new Set<SettingsCategoryId>();
+    for (const { id } of SECTION_RENDERERS) {
+      const item = ALL_NAV_ITEMS.find((i) => i.id === id);
+      if (item && sectionMatchesSearch(id, item.labelKey, query)) {
+        matches.add(id);
+      }
+    }
+    return matches;
+  }, [isSearching, query]);
 
   // 切换分类时清空搜索（避免上一个分类的 query 残留）
   const handleSelectCategory = (id: SettingsCategoryId) => {
@@ -335,21 +433,44 @@ export function SettingsPane({
     setActiveCategory(id);
   };
 
+  // 深链：Home 就绪清单等外部调用方经 settingsNavigation 聚焦到具体分区。
+  // keep-alive 保证本组件隐藏时订阅仍然存活，调用顺序无关；挂载时再消费一次
+  // pending 槽位，覆盖"聚焦先于首次挂载"的首运行场景。
+  useEffect(() => {
+    const pending = consumePendingSectionFocus();
+    if (pending) {
+      const valid = SECTION_RENDERERS.some(({ id }) => id === (pending as SettingsCategoryId));
+      if (valid) handleSelectCategory(pending as SettingsCategoryId);
+    }
+    return onSettingsSectionFocus((sectionId) => {
+      const valid = SECTION_RENDERERS.some(
+        ({ id }) => id === (sectionId as SettingsCategoryId),
+      );
+      if (valid) handleSelectCategory(sectionId as SettingsCategoryId);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
-    <ErrorBoundary>
-      <div className="hub-settings-pane" data-active={isActive ? "1" : "0"}>
-        {/* ---- 主布局：左导航 + 右内容 ---- */}
-        <div className="hub-settings-layout">
-          <nav
-            className="hub-settings-nav"
-            aria-label={getString("hub-tab-settings")}
-          >
-            {NAV_GROUPS.map((group) => (
+    <div className="hub-settings-pane" data-active={isActive ? "1" : "0"}>
+      {/* ---- 主布局：左导航 + 右内容 ---- */}
+      <div className="hub-settings-layout">
+        <nav
+          className="hub-settings-nav"
+          aria-label={getString("hub-tab-settings")}
+        >
+          {NAV_GROUPS.map((group) => {
+            // 搜索态过滤：只显示匹配的导航项，空组自动隐藏。
+            const items = searchMatches
+              ? group.items.filter((item) => searchMatches.has(item.id))
+              : group.items;
+            if (items.length === 0) return null;
+            return (
               <div className="hub-settings-nav-group" key={group.labelKey}>
                 <div className="hub-settings-nav-group-label">
                   {getString(group.labelKey)}
                 </div>
-                {group.items.map((item) => {
+                {items.map((item) => {
                   const active = item.id === activeCategory;
                   const Icon = item.icon;
                   return (
@@ -369,25 +490,55 @@ export function SettingsPane({
                   );
                 })}
               </div>
-            ))}
-          </nav>
+            );
+          })}
+        </nav>
 
+        {/*
+          ErrorBoundary 只包裹 <main>（内容区），不包裹 <nav>。
+          这样内容区渲染崩溃时左导航仍可用——用户可以切到其他分类或离开设置页。
+          各 section 组件自身也有内部 ErrorBoundary（先于本层接住 section 内部错误）。
+        */}
+        <ErrorBoundary>
           <main className="hub-settings-content">
-            {/* lazy mount + keep-alive：首次切到某分类才挂载；之后用 .hidden 切换保留 state。
-                  每个分类用 SLOT 宏展开，避免每段重复样板。 */}
-            {SECTION_RENDERERS.map(({ id, Comp }) =>
-              mounted.has(id) ? (
-                <div
-                  key={id}
-                  className={`hub-settings-section-slot${activeCategory === id ? "" : " hidden"}`}
-                >
-                  <Comp />
-                </div>
-              ) : null,
+            {/* 搜索结果计数 / 无结果提示 */}
+            {isSearching && (
+              <div className="hub-settings-search-summary">
+                {searchMatches && searchMatches.size > 0
+                  ? getString("hub-settings-search-count", {
+                      count: String(searchMatches.size),
+                    })
+                  : getString("hub-settings-search-no-results", { query })}
+              </div>
             )}
+            {/* lazy mount + keep-alive + 搜索态多 section 堆叠：
+                  - 正常态：仅 activeCategory 可见，其余 mounted 的 slot hidden 保留 state
+                  - 搜索态：所有匹配 section 可见（未 mount 的直接渲染），
+                    不匹配的 mounted slot hidden */}
+            {SECTION_RENDERERS.map(({ id, Comp }) => {
+              const isVisible = isSearching
+                ? (searchMatches?.has(id) ?? false)
+                : activeCategory === id;
+              const isKeptAlive = mounted.has(id);
+              if (isVisible) {
+                return (
+                  <div key={id} className="hub-settings-section-slot">
+                    <Comp />
+                  </div>
+                );
+              }
+              if (isKeptAlive) {
+                return (
+                  <div key={id} className="hub-settings-section-slot hidden">
+                    <Comp />
+                  </div>
+                );
+              }
+              return null;
+            })}
           </main>
-        </div>
+        </ErrorBoundary>
       </div>
-    </ErrorBoundary>
+    </div>
   );
 }

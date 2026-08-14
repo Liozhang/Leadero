@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { ToggleField } from "./PrefFields";
+import { SectionLoading } from "./SectionLoading";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "@/components/ui/Toast";
@@ -75,20 +76,23 @@ export function DiscoverySection(): React.ReactElement {
 
   const commitBlacklist = useCallback(
     async (key: "domains" | "journals", text: string) => {
-      // 先读现有 blacklist，更新对应字段，再写回（避免覆盖另一个字段）
+      // 从两个本地字段共同序列化写入，避免 read-modify-write 竞态（修 #19）：
+      // 原实现在 onBlur 时重读整个 pref 再改一个字段写回，两个 textarea 快速
+      // 连续 blur 时后写者覆盖先写者的字段。本地 state 始终持有两个字段最新值。
+      const data: BlacklistData = {
+        domains: linesToList(key === "domains" ? text : domainsText),
+        journals: linesToList(key === "journals" ? text : journalsText),
+      };
       try {
-        const raw = await prefsGetDynamic("discovery.blacklist");
-        const current = parseBlacklist(String(raw ?? "{}"));
-        current[key] = linesToList(text);
         await hubRequest("settings.setGlobalParam", {
           key: "discovery.blacklist",
-          value: serializeBlacklist(current),
+          value: serializeBlacklist(data),
         });
       } catch (e) {
-        toast.error(toErrorMessage(e, "Save failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
       }
     },
-    [toast],
+    [toast, domainsText, journalsText],
   );
 
   return (
@@ -99,6 +103,9 @@ export function DiscoverySection(): React.ReactElement {
             {getString("hub-settings-section-discovery")}
           </h2>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-discovery")}
+        </p>
 
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
@@ -119,7 +126,7 @@ export function DiscoverySection(): React.ReactElement {
             {getString("hub-settings-section-blacklist")}
           </div>
           <div className="hub-settings-card-body">
-            {loading ? null : (
+            {loading ? <SectionLoading /> : (
               <>
                 <label className="hub-settings-form-field">
                   <span className="hub-settings-form-label">

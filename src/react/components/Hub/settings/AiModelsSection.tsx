@@ -21,7 +21,9 @@ import { getString } from "../../../utils/locale";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { usePref } from "../../../hooks/usePref";
-import { prefsGetDynamic, prefsSetDynamic } from "../../../utils/prefsHelpers";
+import { useCollapseState } from "../../../hooks/useCollapseState";
+import { getBridge } from "../../../utils/bridge";
+import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
@@ -31,6 +33,7 @@ import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { NumberField } from "./PrefFields";
+import { QuickStartWizard } from "./QuickStartWizard";
 import { NumberField as BaseNumberField } from "@/components/ui/number-field";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import {
@@ -45,6 +48,7 @@ import {
   LogOutIconSvg,
 } from "./icons";
 import { ApiKeyInput } from "./ApiKeyInput";
+import { SectionLoading } from "./SectionLoading";
 import { Select } from "@/components/ui/select";
 import Button from "@/components/ui/button";
 
@@ -73,6 +77,13 @@ interface ModelRow {
   capabilities?: string[];
 }
 
+/** Lean capability rows from config.getModelsByCapabilityFlagged RPC. */
+interface CapabilityRows {
+  rows: { id: string; name: string; modelId: string }[];
+  /** false = fallback (all models, none verified-capable). */
+  verified: boolean;
+}
+
 const FEATURES = [
   "translation",
   "chat",
@@ -82,6 +93,14 @@ const FEATURES = [
 ] as const;
 type Feature = (typeof FEATURES)[number];
 const OAUTH_PROVIDER_IDS = new Set(["copilot", "codex"]);
+
+/** 本地 ONNX 嵌入模型清单（与 ModelDownloadManager.AVAILABLE_MODELS 对齐）。 */
+const LOCAL_EMBEDDING_MODELS = [
+  "Xenova/multilingual-e5-small",
+  "Xenova/all-MiniLM-L6-v2",
+  "Xenova/paraphrase-multilingual-mpnet-base-v2",
+  "Xenova/multilingual-e5-large",
+];
 
 const FEATURE_LABEL_KEY: Record<Feature, string> = {
   translation: "pref-ai-feature-translation-label",
@@ -559,6 +578,12 @@ export function AiModelsSection(): React.ReactElement {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [embeddingModels, setEmbeddingModels] = useState<string[]>([]);
+  // Per-feature capability rows from the flagged RPC (non-embedding features).
+  // When absent (not yet resolved / RPC failed) the dropdown falls back to the
+  // local capabilities filter so it never empties.
+  const [capRowsByFeature, setCapRowsByFeature] = useState<
+    Partial<Record<Feature, CapabilityRows>>
+  >({});
   const [featureModels, setFeatureModels] = useState<Record<Feature, string>>({
     translation: "",
     chat: "",
@@ -570,11 +595,37 @@ export function AiModelsSection(): React.ReactElement {
   const [detailModelId, setDetailModelId] = useState<string | null>(null);
   // Provider 详情/编辑页（Phase 2）
   const [editingProviderId, setEditingProviderId] = useState<string | null>(null);
-  // provider 卡片折叠态（持久化到 ui.collapsedProviders，与 ApiKeysSection 的
-  // ui.collapsedApiGroups 行为一致）
-  const [collapsedProviders, setCollapsedProviders] = useState<
-    Record<string, boolean>
-  >({});
+  // provider 卡片折叠态 — localStorage（视图状态，已迁出 ui.collapsedProviders pref）
+  const [collapsedProviders, toggleProviderCollapsed] = useCollapseState("providers");
+
+  // ---- Local embedding download/delete（迁移自原生 prefEmbedding.ts）----
+  const [embeddingBusy, setEmbeddingBusy] = useState<"download" | "delete" | null>(null);
+  const [embeddingProgress, setEmbeddingProgress] = useState("");
+  /** 当前下拉选中的本地模型名（Xenova/ 前缀 = 本地）。 */
+  const embeddingTarget = featureModels.embedding?.startsWith("Xenova/")
+    ? featureModels.embedding
+    : LOCAL_EMBEDDING_MODELS.includes(featureModels.embedding ?? "")
+      ? featureModels.embedding
+      : LOCAL_EMBEDDING_MODELS[0];
+
+  // 下载进度：宿主 trackPagesUsed…（settings.embedding.progress notify）→ 百分比文本
+  useEffect(() => {
+    const bridge = getBridge();
+    if (!bridge?.on) return;
+    return bridge.on("settings.embedding.progress", (p: any) => {
+      const pr = p?.progress;
+      if (!pr) return;
+      if (pr.totalBytes > 0 && pr.percent > 0) {
+        setEmbeddingProgress(`${pr.file ?? ""} ${pr.percent}%`);
+      } else if (pr.downloadedBytes > 0) {
+        setEmbeddingProgress(`${pr.file ?? ""} ${(pr.downloadedBytes / 1_000_000).toFixed(1)}MB`);
+      } else {
+        setEmbeddingProgress(`${pr.file ?? ""} …`);
+      }
+    });
+  }, []);
+
+
 
   const [visionEnabled] = usePref<boolean>("vision.enabled", false);
 
@@ -608,6 +659,8 @@ export function AiModelsSection(): React.ReactElement {
         fVision,
         fTrans,
         embLocalModel,
+        embMode,
+        fEmbedding,
       ] = await Promise.all([
         hubRequest<ProviderRow[]>("config.getAllProvidersFull"),
         hubRequest<ModelRow[]>("config.getAllModelsFull"),
@@ -619,16 +672,22 @@ export function AiModelsSection(): React.ReactElement {
           feature: "translation",
         }),
         prefsGetDynamic("embedding.local.model"),
+        prefsGetDynamic("embedding.mode"),
+        hubRequest<string>("config.getModelForFeature", { feature: "embedding" }),
       ]);
       setProviders(p ?? []);
       setModels(m ?? []);
       setEmbeddingModels(downloadedEmb ?? []);
+      // embedding current value: API mode reads feature config, local reads pref
+      const embCurrent = embMode === "local"
+        ? String(embLocalModel ?? "")
+        : String(fEmbedding ?? "");
       setFeatureModels({
         translation: fTrans ?? "",
         chat: fChat ?? "",
         agent: fAgent ?? "",
         vision: fVision ?? "",
-        embedding: String(embLocalModel ?? ""),
+        embedding: embCurrent,
       });
       setLoading(false);
     } catch (e) {
@@ -637,41 +696,96 @@ export function AiModelsSection(): React.ReactElement {
     }
   }, []);
 
-  // 挂载时拉折叠持久化状态（与 ApiKeysSection 的 ui.collapsedApiGroups 一致）
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const raw = await prefsGetDynamic("ui.collapsedProviders");
-      if (cancelled) return;
-      let map: Record<string, boolean> = {};
-      if (typeof raw === "string" && raw) {
-        try {
-          map = JSON.parse(raw);
-        } catch {
-          /* ignore */
-        }
-      }
-      setCollapsedProviders(map);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   useEffect(() => {
     refresh();
   }, [refresh]);
 
-  /** Provider 折叠/展开：本地更新 + 持久化到 ui.collapsedProviders。 */
-  const toggleProviderCollapsed = useCallback((providerId: string) => {
-    setCollapsedProviders((prev) => {
-      const next = { ...prev, [providerId]: !prev[providerId] };
-      prefsSetDynamic("ui.collapsedProviders", JSON.stringify(next)).catch(
-        () => {},
+  // Fetch capability-flagged rows for non-embedding features whenever the model
+  // list changes (mount / after add/delete/edit). On per-feature RPC failure the
+  // entry is left absent so the dropdown renders the local-filter fallback.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const feats: Feature[] = ["translation", "chat", "agent", "vision"];
+      type RpcShape = {
+        models: { id: string; name: string; modelId: string }[];
+        verified: boolean;
+      } | null;
+      const results = await Promise.all(
+        feats.map((f) =>
+          hubRequest<RpcShape>("config.getModelsByCapabilityFlagged", {
+            feature: f,
+          })
+            .then((res) => [f, res] as const)
+            .catch(() => [f, null] as const),
+        ),
       );
-      return next;
+      if (cancelled) return;
+      setCapRowsByFeature((prev) => {
+        const next: Partial<Record<Feature, CapabilityRows>> = { ...prev };
+        for (const [f, res] of results) {
+          if (res && Array.isArray(res.models)) {
+            next[f as Feature] = {
+              rows: res.models.map((r) => ({
+                id: String(r?.id ?? ""),
+                name: String(r?.name ?? ""),
+                modelId: String(r?.modelId ?? ""),
+              })),
+              verified: !!res.verified,
+            };
+          }
+        }
+        return next;
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [models]);
+
+  const handleEmbeddingDownload = useCallback(async () => {
+    if (!embeddingTarget) return;
+    setEmbeddingBusy("download");
+    setEmbeddingProgress("");
+    try {
+      const res = await hubRequest<{ success: boolean; error?: string }>(
+        "settings.embedding.download",
+        { model: embeddingTarget },
+      );
+      if (res?.success) {
+        toast.success(getString("pref-embedding-local-success"));
+        await refresh();
+      } else {
+        toast.error(res?.error || getString("pref-embedding-local-failed"));
+      }
+    } catch (e) {
+      toast.error(toErrorMessage(e, getString("pref-embedding-local-failed")));
+    } finally {
+      setEmbeddingBusy(null);
+      setEmbeddingProgress("");
+    }
+  }, [embeddingTarget, refresh, toast]);
+
+  const handleEmbeddingDelete = useCallback(async () => {
+    if (!embeddingTarget) return;
+    const ok = await confirm({
+      title: getString("pref-model-tab-embedding"),
+      message: getString("pref-embedding-local-delete-confirm"),
+      danger: true,
+      confirmLabel: getString("pref-embedding-local-delete"),
     });
-  }, []);
+    if (!ok) return;
+    setEmbeddingBusy("delete");
+    try {
+      await hubRequest("settings.embedding.delete", { model: embeddingTarget });
+      toast.success(getString("pref-embedding-local-delete-success"));
+      await refresh();
+    } catch (e) {
+      toast.error(toErrorMessage(e, getString("pref-embedding-local-failed")));
+    } finally {
+      setEmbeddingBusy(null);
+    }
+  }, [confirm, embeddingTarget, refresh, toast]);
 
   // ---- Provider apiKey 编辑 ----
   const commitProviderApiKey = useCallback(
@@ -800,13 +914,7 @@ export function AiModelsSection(): React.ReactElement {
   );
 
   if (loading) {
-    return (
-      <EmptyState
-        busy
-        icon={<Spinner size={24} />}
-        title={getString("common-loading")}
-      />
-    );
+    return <SectionLoading title={getString("common-loading")} />;
   }
   if (loadError) {
     return <EmptyState title={loadError} />;
@@ -909,9 +1017,9 @@ export function AiModelsSection(): React.ReactElement {
             {getString("hub-settings-section-providers")}
           </div>
           {providers.length === 0 && (
-            <div className="hub-settings-empty-line">
-              {getString("hub-settings-no-providers")}
-            </div>
+            /* 首次使用：向导取代空态文案 — 一屏完成 provider/key/model/
+               chat+agent 指派（对标竞品"贴一个 key 即用"的基线）。 */
+            <QuickStartWizard onDone={refresh} />
           )}
           <div className="hub-settings-card-body">
             {visibleProviders.map((p) => {
@@ -1080,28 +1188,50 @@ export function AiModelsSection(): React.ReactElement {
           </div>
           <div className="hub-settings-card-body">
             {FEATURES.map((feature) => {
-              // embedding 用裸模型名作 value（host 端 ai.selection.embedding 实际存裸名，
-              // 且原生 prefProviderFeatureConfig.ts:141 切换 embedding 时显式清空此 pref）。
-              // 这里读取用 embedding.local.model，commit 时写 embedding.local.model +
-              // 清空 ai.selection.embedding（与原生行为一致）。
-              const embeddingCurrentValue =
-                featureModels.embedding &&
-                featureModels.embedding.startsWith("local:")
-                  ? featureModels.embedding.slice("local:".length)
-                  : featureModels.embedding;
+              // embedding: value is the model id (API model id or local "Xenova/..." name).
+              // hubPrefWriter routes by "Xenova/" prefix → local vs api mode automatically.
               const currentValue =
                 feature === "embedding"
-                  ? embeddingCurrentValue
+                  ? featureModels.embedding
                   : featureModels[feature];
-              const options =
-                feature === "embedding"
-                  ? embeddingModels.map((mn) => ({ value: mn, label: mn }))
-                  : models
-                      .filter((m) => (m.capabilities ?? []).includes(feature))
-                      .map((m) => ({
-                        value: m.id,
-                        label: `${m.name} (${m.modelId})`,
-                      }));
+              let options: { value: string; label: string }[];
+              if (feature === "embedding") {
+                options = [
+                  // API models from OpenAI-compatible providers (any can do /v1/embeddings)
+                  ...models
+                    .filter((m) => {
+                      const prov = providers.find(
+                        (p) => p.id === m.providerId,
+                      );
+                      return prov?.adapter === "openai";
+                    })
+                    .map((m) => ({ value: m.id, label: m.name })),
+                  // Local ONNX models (offline fallback, marked)
+                  ...embeddingModels.map((mn) => ({
+                    value: mn,
+                    label: `[Local] ${mn}`,
+                  })),
+                ];
+              } else {
+                const cap = capRowsByFeature[feature];
+                if (cap) {
+                  const suffix = cap.verified
+                    ? ""
+                    : `（${getString("hub-model-unverified")}）`;
+                  options = cap.rows.map((r) => ({
+                    value: r.id,
+                    label: `${r.name} (${r.modelId})${suffix}`,
+                  }));
+                } else {
+                  // RPC not resolved / failed → local filter so dropdown never empties
+                  options = models
+                    .filter((m) => (m.capabilities ?? []).includes(feature))
+                    .map((m) => ({
+                      value: m.id,
+                      label: `${m.name} (${m.modelId})`,
+                    }));
+                }
+              }
               return (
                 <label className="hub-settings-form-row" key={feature}>
                   <span className="hub-settings-form-label">
@@ -1116,6 +1246,59 @@ export function AiModelsSection(): React.ReactElement {
                 </label>
               );
             })}
+          </div>
+        </div>
+
+        {/* ---- Local embedding models（下载/删除 — 迁移自原生面板） ---- */}
+        <div className="hub-settings-card">
+          <div className="hub-settings-card-title">
+            {getString("pref-model-tab-embedding")}
+          </div>
+          <div className="hub-settings-card-body">
+            <p className="hub-settings-form-desc">
+              {getString("pref-embedding-local-desc")}
+            </p>
+            <div className="hub-settings-form-row">
+              <span className="hub-settings-form-label">
+                {getString("pref-embedding-local-model-label")}
+              </span>
+              <Select
+                className="hub-settings-form-select"
+                value={featureModels.embedding?.startsWith("Xenova/")
+                  ? featureModels.embedding
+                  : ""}
+                onChange={(v) => {
+                  if (v) setFeatureModel("embedding", v);
+                }}
+                options={[
+                  { value: "", label: "—" },
+                  ...LOCAL_EMBEDDING_MODELS.map((mn) => ({
+                    value: mn,
+                    label: embeddingModels.includes(mn) ? mn : `${mn} (未下载)`,
+                  })),
+                ]}
+              />
+            </div>
+            <div className="hub-settings-actions">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={embeddingBusy !== null || !embeddingTarget}
+                onClick={handleEmbeddingDownload}
+              >
+                {embeddingBusy === "download"
+                  ? embeddingProgress
+                  : getString("pref-embedding-local-download")}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={embeddingBusy !== null || !embeddingTarget}
+                onClick={handleEmbeddingDelete}
+              >
+                {getString("pref-embedding-local-delete")}
+              </Button>
+            </div>
           </div>
         </div>
       </section>

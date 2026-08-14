@@ -7,7 +7,7 @@
  *
  * UI：按 category 分组的 checkbox 列表，工具名 + source 标签。
  */
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { Badge } from "@/components/ui/Badge";
@@ -32,6 +32,7 @@ interface ToolRow {
 
 export function ToolsSection(): React.ReactElement {
   const [tools, setTools] = useState<ToolRow[]>([]);
+  const [gates, setGates] = useState<Record<string, { gate: string; active: boolean }>>({});
   const [disabled, setDisabled] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const toast = useToast();
@@ -39,9 +40,12 @@ export function ToolsSection(): React.ReactElement {
 
   const refresh = useCallback(async () => {
     try {
-      const [list, disabledRaw] = await Promise.all([
+      const [list, disabledRaw, gates] = await Promise.all([
         hubRequest<ToolRow[]>("tools.list"),
         prefsGetDynamic("tools.disabled"),
+        // 功能门控报告（translate-text/brain/vision/code-exec/reader）：
+        // 门控未满足的工具在列表里显示"需先…"提示，而非静默失效。
+        hubRequest<Record<string, { gate: string; active: boolean }>>("tools.gates").catch(() => null),
       ]);
       let arr: string[] = [];
       try {
@@ -51,6 +55,7 @@ export function ToolsSection(): React.ReactElement {
       }
       setTools(list ?? []);
       setDisabled(new Set(Array.isArray(arr) ? arr : []));
+      setGates(gates ?? {});
     } catch (e) {
       toast.error(toErrorMessage(e, "Load failed"));
     } finally {
@@ -62,15 +67,23 @@ export function ToolsSection(): React.ReactElement {
     refresh();
   }, [refresh]);
 
+  // ref 跟踪最新 disabled set，消除闭包快照导致的并发覆盖（修 #4）。
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
   const commitDisabled = useCallback(
     async (next: Set<string>) => {
-      setDisabled(next);
+      const prev = disabledRef.current;
+      disabledRef.current = next;
+      setDisabled(next); // 乐观更新
       try {
         await hubRequest("settings.setToolsDisabled", {
           disabledIds: Array.from(next),
         });
       } catch (e) {
-        toast.error(toErrorMessage(e, "Save failed"));
+        // 写入失败：回滚到 prev，保证 UI 与 pref 一致（修 #7）。
+        disabledRef.current = prev;
+        setDisabled(prev);
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
       }
     },
     [toast],
@@ -78,12 +91,13 @@ export function ToolsSection(): React.ReactElement {
 
   const toggleTool = useCallback(
     (id: string, checked: boolean) => {
-      const next = new Set(disabled);
+      // 从 ref 读最新值，避免闭包快照在快速连续点击时覆盖前序操作（修 #4）。
+      const next = new Set(disabledRef.current);
       if (checked) next.delete(id);
       else next.add(id);
       commitDisabled(next);
     },
-    [disabled, commitDisabled],
+    [commitDisabled],
   );
 
   const enableAll = useCallback(
@@ -136,6 +150,9 @@ export function ToolsSection(): React.ReactElement {
             {getString("pref-tab-tools")}
           </h2>
         </header>
+        <p className="hub-settings-view-desc">
+          {getString("hub-settings-desc-tools")}
+        </p>
 
         <div className="hub-settings-card">
           <div className="hub-settings-card-title">
@@ -191,6 +208,14 @@ export function ToolsSection(): React.ReactElement {
                   <div className="hub-tools-group-label">{category}</div>
                   {items.map((t) => {
                     const enabled = !disabled.has(t.id);
+                    // 功能门控未满足：用户开关打开也不会生效——显式提示
+                    // 需要先满足的前置（如"需先指派翻译模型"），而非静默失效。
+                    const gate = gates[t.id];
+                    const gateInactive = gate && !gate.active;
+                    const gateKey =
+                      gateInactive && gate.gate !== "none"
+                        ? `hub-tools-gate-${gate.gate}`
+                        : null;
                     return (
                       <div className="hub-tools-item" key={t.id}>
                         <Toggle
@@ -203,6 +228,9 @@ export function ToolsSection(): React.ReactElement {
                         </span>
                         {t.source && (
                           <Badge tone="neutral">{highlight(t.source)}</Badge>
+                        )}
+                        {gateKey && (
+                          <Badge tone="warning">{getString(gateKey)}</Badge>
                         )}
                         {t.description && (
                           <span className="hub-tools-item-desc">
