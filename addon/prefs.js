@@ -39,6 +39,13 @@ pref("mcp.client.enabled", false);
 pref("mcp.client.servers", "");
 pref("mcp.client.relayUrl", "");
 
+// MCP Server settings (expose Leadero tools to external agents over
+// streamable HTTP on 127.0.0.1). Read-only by default; token auto-generated.
+pref("mcp.server.enabled", false);
+pref("mcp.server.port", 23124);
+pref("mcp.server.token", "");
+pref("mcp.server.allowWrite", false);
+
 // Auto-analysis settings
 pref("autoAnalyze.new", false);
 pref("autoAnalyze.tagChange", false);
@@ -82,6 +89,17 @@ pref("ui.globeAnimated", true);
 pref("translate.enabled", false);
 pref("translate.auto", false);
 pref("translate.maxChars", 10000);
+// Engine selection + per-engine credentials. Defaults mirror
+// src/utils/defaults.ts (single source of truth; consistency-tested).
+pref("translate.engineType", "ai");
+pref("translate.google.apiKey", "");
+pref("translate.bing.apiKey", "");
+pref("translate.bing.region", "");
+pref("translate.deepl.apiKey", "");
+pref("translate.deepl.useFree", false);
+pref("translate.custom.apiUrl", "");
+pref("translate.custom.apiKey", "");
+pref("translate.custom.model", "");
 
 // Cron settings
 pref("cron.enabled", false);
@@ -108,25 +126,24 @@ pref("security.bypassWhitelist", "[]");
 // Stored separately from bypassWhitelist so an empty whitelist is unambiguous.
 pref("security.bypassModeKind", "whitelist");
 
-// OpenDataLoader PDF Parser Settings (compat keys retained)
-pref("pdfParser.opendataloader.enabled", false);
+// PDF Parser backend selection — primary engine + automatic fallback.
+pref("pdfParser.backend", "opendataloader");          // "opendataloader" | "mineru"
+pref("pdfParser.backendFallback", true);               // auto-switch on infra errors
+
+// OpenDataLoader PDF Parser — local Java-based backend.
+pref("pdfParser.opendataloader.enabled", true);
 pref("pdfParser.opendataloader.tableEnable", "default");
 pref("pdfParser.opendataloader.returnImages", false);
 pref("pdfParser.opendataloader.timeout", 300);
 pref("pdfParser.opendataloader.autoWatch", false);
 pref("pdfParser.opendataloader.useStructTree", false);
 
-// Native PDF Parser (Built-in)
-pref("pdfParser.native.enabled", true);
-
-// Advanced PDF Analysis (pdf.js-based)
-pref("pdfAnalysis.enabled", true);
-pref("pdfAnalysis.columnDetection", true);
-pref("pdfAnalysis.tableDetection", true);
-pref("pdfAnalysis.formulaDetection", true);
-pref("pdfAnalysis.chartDetection", true);
-pref("pdfAnalysis.headerFooterFilter", true);
-pref("pdfAnalysis.citationDetection", true);
+// MinerU PDF Parser — remote (cloud) or local deployment backend.
+pref("pdfParser.mineru.mode", "cloud");                // "cloud" | "local"
+pref("pdfParser.mineru.apiToken", "");                 // cloud: sk-... Bearer token
+pref("pdfParser.mineru.serverUrl", "http://127.0.0.1:8000"); // local: self-hosted endpoint
+pref("pdfParser.mineru.model", "vlm");                 // "vlm" | "pipeline"
+pref("pdfParser.mineru.language", "en");               // OCR / document language
 
 // Search Query Rewrite
 pref("search.queryRewrite", true);
@@ -199,9 +216,9 @@ pref("backup.lastStatus", "");
 pref("backup.autoOnSync", false);
 pref("backup.selectedGroups", "");
 
-// Embedding (local-only)
-pref("embedding.mode", "local");
-pref("embedding.local.model", "Xenova/all-MiniLM-L6-v2");
+// Embedding (API by default, local ONNX as offline fallback)
+pref("embedding.mode", "api");
+pref("embedding.local.model", "Xenova/multilingual-e5-small");
 
 // Item Metrics display
 pref("itemMetrics.showColumns", false);
@@ -229,12 +246,6 @@ pref("search.web.perplexity.apiKey", "");
 pref("search.web.exa.apiKey", "");
 pref("search.web.bing.apiKey", "");
 pref("search.web.searxng.instanceUrl", "");
-
-// UI collapsed state
-pref("ui.collapsedCategories", "{}");
-pref("ui.collapsedApiGroups", "{}");
-pref("ui.collapsedSections", "{}");
-pref("ui.collapsedProviders", "{}");
 
 // Other missing prefs
 pref("brain.excludedConcepts", "");

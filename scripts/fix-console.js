@@ -127,8 +127,11 @@ if (patchedCount > 0) {
 fs.writeFileSync(buildFile, content, "utf8");
 
 // Validate XML files for common errors (unescaped &, etc.)
-const xmlFiles = ["addon/content/preferences.xhtml"];
+// (preferences.xhtml was removed with the native prefs pane — the list is
+// kept as a no-op pattern for any future XML assets.)
+const xmlFiles = [];
 for (const file of xmlFiles) {
+  if (!fs.existsSync(file)) continue;
   const xmlContent = fs.readFileSync(file, "utf8");
   const lines = xmlContent.split("\n");
   let hasError = false;
