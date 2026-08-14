@@ -28,7 +28,9 @@
 - **M-17**：cronRpc×3、feedsRpc×2、sharedActions(switchSoul/saveAsNote) 已加守卫；approval/session/sendMessage/research 的 10 处**未加**。
 - **M-15 注记**：`Zotero.Reader.open(attId, { location })` 传参形状（typings 要求 location 本体）与 `annotationID` vs `annotationKey` 疑点（分析 agent 提出）**未动**——需实机验证后再改，避免引入回归。
 
-**未修（后续批次）**：H-10（sidebar 错误回推通道，需协议+前端配合）、M-01..M-06（pipeline mediums）、M-09/M-10/M-11/M-12/M-14/M-17(余)/M-18/M-20/M-22/M-24/M-25/M-27/M-29..M-35/M-37/M-38、其余 L 项。测试注记：`test/datasource-*.spec.js` 已改为 filters 契约，下次 `npm run test`（脚本已修复）跑集成测试即验证。
+**批次 4（最终批，全部剩余项）**：H-10 错误回推通道；M-01..M-06（phase-loop/AbortSignal 贯穿至 CodeExecutor/取消优先于预批准/force-synthesis 计费/压缩基线重置/零阅读全检——后者同步更新了固化旧行为的测试）；M-09..M-12/M-14/M-17/M-18（cron 运行时启停/recommend 竞态/cancelAll 作用域/多窗口注销/destroy 守卫/remoteDefaults 死写删除）；M-20/M-22/M-24/M-25（取消传播三断裂/ONNX 并发去重/PDF 并发去重/java 误诊）；M-27..M-35/M-37/M-38（乐观回滚/href 白名单/自动导航闩锁/flush 定时器/sanitize style/已读门控/逐行白名单/无 node 拒 JS/缺 key 日志/死 FTL 删除）；L-03..L-42 除 L-41 外全部。
+
+**仅剩**：L-41 批量死 key 清理（836 个，需逐组人工确认——安全子集已完成：mainWindow.ftl×2 删除 + startup-begin/prefs-title/reader-hint 移除）；M-15 注记（Reader.open 传参形状需实机验证）。验证：tsc 双树干净、build+locale regen、vitest 477/481（含更新后的 P1 语义测试）。
 
 ---
 
@@ -117,7 +119,7 @@
 - **修复要点**：`Math.min(args.timeout ?? pref, HARD_CAP如600_000)`；race 超时时主动 kill 进程。
 - **核实**：✅
 
-### - [ ] H-10　sidebar 模式吞掉 handler 未自捕获的异常，且 notify 是唯一应答通道
+### - [x] H-10　sidebar 模式吞掉 handler 未自捕获的异常，且 notify 是唯一应答通道
 - **位置**：`src/bridge/BridgeTransport.ts:108`（ChatWindowBridge.ts:222-224 同）
 - **证据**：`Promise.resolve(handler(message.payload)).catch(() => {})` —— catch 体为空。handler 中途 throw（如 H-11 的 SQL 错）时前端回调永远等不到事件，UI 停留加载态且零日志。iframe 的 req 路径有 `sendResponse({success:false})` 错误通道，sidebar 路径没有——通道不对称。
 - **修复要点**：catch 内 `Zotero.debug` + 向前端派发统一 error 事件。
@@ -184,64 +186,64 @@
 ### Pipeline / Agent（6）
 | ID | 问题 | 位置 | 修复要点 | 核实 |
 |---|---|---|---|---|
-| - [ ] M-01 | phase-loop truncated 分支的最新 partial 输出被循环外 `phaseResult.output = currentOutput`（旧值）覆盖，与 :286 "保留 partial 供 resume 复用"注释意图相反 | PipelinePhaseRunner.ts:434-454 | break 前同步 currentOutput，或循环外判 truncated | 🔶 |
-| - [ ] M-02 | 工具 5 分钟 race 超时后底层执行无取消机制继续运行（副作用照常发生，结果丢弃） | toolExecutor.ts:242-258 | 传 AbortSignal 贯穿 executeToolCall/MCP | 🔶 |
-| - [ ] M-03 | 用户取消后 `approvedIds` 中的工具（含写工具）仍执行：`engine.isCancelled() && !approvedIds.has(tc.id)` | toolExecutor.ts:197 | 取消语义应优先于预批准 | 🔶 |
-| - [ ] M-04 | force-synthesis 路径 token 不进 costTracker（全库唯一 recordUsage 在 :437）且缺 sessionId/soulId | AgentExecutionLoop.ts:843-912 | 补 recordUsage 与上下文参数 | 🔶 |
-| - [ ] M-05 | auto_compress 后 `_lastPromptTokens/_lastTotalChars` 不重置；"曾校准→压缩→后续响应无 usage"窗口内 estimatedTokens 钉死高位，误触 force-synthesis/反复注入逼近上限通知 | AgentExecutionLoop.ts:665-670,744-757 | 压缩后清零校准基线 | 🔶（条件窗口已裁定） |
-| - [ ] M-06 | P1"未读引用"检查在 agent 零阅读记录时整体跳过——全编造场景恰好免检 | citation-verification.ts:139 | Set 全空时按全部未读处理 | 🔶 |
+| - [x] M-01 | phase-loop truncated 分支的最新 partial 输出被循环外 `phaseResult.output = currentOutput`（旧值）覆盖，与 :286 "保留 partial 供 resume 复用"注释意图相反 | PipelinePhaseRunner.ts:434-454 | break 前同步 currentOutput，或循环外判 truncated | 🔶 |
+| - [x] M-02 | 工具 5 分钟 race 超时后底层执行无取消机制继续运行（副作用照常发生，结果丢弃） | toolExecutor.ts:242-258 | 传 AbortSignal 贯穿 executeToolCall/MCP | 🔶 |
+| - [x] M-03 | 用户取消后 `approvedIds` 中的工具（含写工具）仍执行：`engine.isCancelled() && !approvedIds.has(tc.id)` | toolExecutor.ts:197 | 取消语义应优先于预批准 | 🔶 |
+| - [x] M-04 | force-synthesis 路径 token 不进 costTracker（全库唯一 recordUsage 在 :437）且缺 sessionId/soulId | AgentExecutionLoop.ts:843-912 | 补 recordUsage 与上下文参数 | 🔶 |
+| - [x] M-05 | auto_compress 后 `_lastPromptTokens/_lastTotalChars` 不重置；"曾校准→压缩→后续响应无 usage"窗口内 estimatedTokens 钉死高位，误触 force-synthesis/反复注入逼近上限通知 | AgentExecutionLoop.ts:665-670,744-757 | 压缩后清零校准基线 | 🔶（条件窗口已裁定） |
+| - [x] M-06 | P1"未读引用"检查在 agent 零阅读记录时整体跳过——全编造场景恰好免检 | citation-verification.ts:139 | Set 全空时按全部未读处理 | 🔶 |
 
 ### Bridge / 生命周期（12）
 | ID | 问题 | 位置 | 修复要点 | 核实 |
 |---|---|---|---|---|
 | - [x] M-07 | cron delete 结果造假（无条件 deleted:true） | cronRpc.ts:117-118 | 真实回传 | 🔶 |
 | - [x] M-08 | feeds markRead 永远 updated:true（adapter 吞错/不存在都返回 0） | feedsRpc.ts:75-76 + feedAdapter.ts:212-229 | 区分三种结果 | 🔶 |
-| - [ ] M-09 | cron.enabled 运行时开启无效（start 仅启动时调用一次，无 pref observer），期间健康面板报 healthy | servicesInit.ts:779-787 + backgroundTasksRpc.ts:81-85 | hubPrefWriter 检测到开启时 initialize+start | 🔶 |
-| - [ ] M-10 | handleGetRecommendations 并发竞态：cancelFn 在两个 await 之后才赋值，后到者覆盖 → 孤儿轮询链最长 60s 双推更新 | handlers/index.ts:104-152 | 进入即置 cancel 标记再 await | 🔶 |
-| - [ ] M-11 | 任一窗口 unload `agentEngineFactory.cancelAll()` 取消**全部**窗口在途执行（工厂全局作用域） | SidebarBridge.ts:105-108 + ChatWindowBridge.ts:263 | 按会话/bridge 作用域取消 | 🔶 |
-| - [ ] M-12 | 单窗口 unload 全局注销 reader sections 与 ReaderIntegration（模块级单例），多窗口下关一窗其余窗口功能连带消失 | windowLifecycle.ts:93,99 + readerSections.ts:172-181 | 引用计数或只在最后一个窗口注销 | 🔶 |
+| - [x] M-09 | cron.enabled 运行时开启无效（start 仅启动时调用一次，无 pref observer），期间健康面板报 healthy | servicesInit.ts:779-787 + backgroundTasksRpc.ts:81-85 | hubPrefWriter 检测到开启时 initialize+start | 🔶 |
+| - [x] M-10 | handleGetRecommendations 并发竞态：cancelFn 在两个 await 之后才赋值，后到者覆盖 → 孤儿轮询链最长 60s 双推更新 | handlers/index.ts:104-152 | 进入即置 cancel 标记再 await | 🔶 |
+| - [x] M-11 | 任一窗口 unload `agentEngineFactory.cancelAll()` 取消**全部**窗口在途执行（工厂全局作用域） | SidebarBridge.ts:105-108 + ChatWindowBridge.ts:263 | 按会话/bridge 作用域取消 | 🔶 |
+| - [x] M-12 | 单窗口 unload 全局注销 reader sections 与 ReaderIntegration（模块级单例），多窗口下关一窗其余窗口功能连带消失 | windowLifecycle.ts:93,99 + readerSections.ts:172-181 | 引用计数或只在最后一个窗口注销 | 🔶 |
 | - [x] M-13 | switchSoul 无 payload 守卫：undefined soulId 在 SidebarBridge（无守卫展开）清掉字段、在 ChatWindowBridge（!==undefined 守卫）忽略——同一 handler 两宿主行为分叉 | sharedActions.ts:18-19 + SidebarBridge.ts:79-81 | 统一守卫 | 🔶 |
-| - [ ] M-14 | notify 无 destroyed/closed 守卫，窗口关闭后异步回调仍向死窗口 dispatch（对比 ChatWindowBridge.sendResponse 有 target.closed 检查） | BridgeTransport.ts:42-50 | dispatch 前判 destroyed | 🔶 |
+| - [x] M-14 | notify 无 destroyed/closed 守卫，窗口关闭后异步回调仍向死窗口 dispatch（对比 ChatWindowBridge.sendResponse 有 target.closed 检查） | BridgeTransport.ts:42-50 | dispatch 前判 destroyed | 🔶 |
 | - [x] M-15 | `_pageLabels` 导航整段是**死代码**：`reader._internalReader._pageLabels` 属性不存在（Reader 实际存于 `_state.pageLabels`）→ 非数字 pageLabel 定位静默 no-op；且循环 i=1/i-1 按错误的 1 基假设写，即使属性修好也偏移一页。`useReaderTextSelection.ts:35` 同病 | sharedActions.ts:174-193 | 改用 `_state.pageLabels`（0 基） | 📚（Zotero reader 源码） |
 | - [x] M-16 | CronScheduler runJob 与 tick 可并发同一 job（无 per-job 锁，见 H-11） | CronScheduler.ts:119-147 | per-job 锁 | 🔶 |
-| - [ ] M-17 | 18 处 handler 顶层无守卫解构 `const {id} = payload`，payload undefined 即 TypeError（iframe 路径回 success:false，sidebar 路径被 H-10 吞） | cronRpc.ts:74/101/116、feedsRpc.ts:46/74、sharedActions.ts:18/53/74、approval.ts:55/70、session.ts:19/95/131、sendMessage.ts:1082/1210、research.ts:16/124/213 | 统一 `payload || {}` + 字段校验 | 🔶 |
-| - [ ] M-18 | remoteDefaults 写裸 key 到全局 pref 分支（无 `extensions.zotero.leadero.` 前缀），全库无读取方——死写入 + 污染全局命名空间（功能无损：prefs.js:114-116 已有正确默认值 + 一致性测试互锁） | servicesInit.ts:800-808 | 删除该段或改带前缀 | 🔶（功能后果被反证，降格为清理项） |
+| - [x] M-17 | 18 处 handler 顶层无守卫解构 `const {id} = payload`，payload undefined 即 TypeError（iframe 路径回 success:false，sidebar 路径被 H-10 吞） | cronRpc.ts:74/101/116、feedsRpc.ts:46/74、sharedActions.ts:18/53/74、approval.ts:55/70、session.ts:19/95/131、sendMessage.ts:1082/1210、research.ts:16/124/213 | 统一 `payload || {}` + 字段校验 | 🔶 |
+| - [x] M-18 | remoteDefaults 写裸 key 到全局 pref 分支（无 `extensions.zotero.leadero.` 前缀），全库无读取方——死写入 + 污染全局命名空间（功能无损：prefs.js:114-116 已有正确默认值 + 一致性测试互锁） | servicesInit.ts:800-808 | 删除该段或改带前缀 | 🔶（功能后果被反证，降格为清理项） |
 
 ### PDF / 嵌入 / 翻译 / 研究（7）
 | ID | 问题 | 位置 | 修复要点 | 核实 |
 |---|---|---|---|---|
 | - [x] M-19 | Windows 超时 proc.kill() 只杀 cmd.exe（.bat 经 cmd 宿主），java.exe 孤儿 200-400MB；同时信号量已释放，JVM_SEMAPHORE(2) 限额被击穿；Unix /bin/sh 分支同病 | OpenDataLoaderPdfClient.ts:475-523 | `taskkill /T /F` 或 Job Object；超时不放行信号量 | 🔶 |
-| - [ ] M-20 | 取消传播三处断裂：(a) execJava 签名无 signal，运行中 JVM 无法取消；(b) 用户取消抛 MinerUInfraError 被 backendSelector 判为 infra → 触发次级后端对同一 PDF 再解析一遍，/abort/i 同归 infra；(c) JsonAdapter aborted 返回"成功空结果"被下游转成 no-text 内容错误 | OpenDataLoaderPdfClient.ts:251,743 + MinerUApiClient.ts:143,197 + backendSelector.ts:188,210 + OpenDataLoaderJsonAdapter.ts:784-798 | AbortError 独立分类不触发回退；aborted 上抛 | 🔶 |
+| - [x] M-20 | 取消传播三处断裂：(a) execJava 签名无 signal，运行中 JVM 无法取消；(b) 用户取消抛 MinerUInfraError 被 backendSelector 判为 infra → 触发次级后端对同一 PDF 再解析一遍，/abort/i 同归 infra；(c) JsonAdapter aborted 返回"成功空结果"被下游转成 no-text 内容错误 | OpenDataLoaderPdfClient.ts:251,743 + MinerUApiClient.ts:143,197 + backendSelector.ts:188,210 + OpenDataLoaderJsonAdapter.ts:784-798 | AbortError 独立分类不触发回退；aborted 上抛 | 🔶 |
 | - [x] M-21 | removeCustomStyle 调不存在的 `Zotero.Styles.remove`（正确是 `Zotero.Styles.get(name).remove()` 实例方法）→ 守卫恒假，功能永久 no-op 静默返回 false | CiteManager.ts:550-551 | 改实例方法调用 | 📚（Zotero styles.js 源码） |
-| - [ ] M-22 | ONNX pipeline 懒加载无并发去重：并发 embed() 各自加载，后完成者覆盖 cachedPipeline，前者 InferenceSession 无人 dispose（WASM 堆滞留）；embedText 间未串行化（embedBatch 注释自认 NOT concurrency-safe 但只管批内） | LocalEmbeddingProvider.ts:81,105 + EmbeddingsManager.ts:47-69 | in-flight promise 去重 | 🔶 |
+| - [x] M-22 | ONNX pipeline 懒加载无并发去重：并发 embed() 各自加载，后完成者覆盖 cachedPipeline，前者 InferenceSession 无人 dispose（WASM 堆滞留）；embedText 间未串行化（embedBatch 注释自认 NOT concurrency-safe 但只管批内） | LocalEmbeddingProvider.ts:81,105 + EmbeddingsManager.ts:47-69 | in-flight promise 去重 | 🔶 |
 | - [x] M-23 | `odlMarkdown` 同键混存两种语义：50 页截断/24h（ContextBudgetManager:234、pdfStructure:26）与全文/7 天（AutoAnalyzer:468-472）；annotationsWorkflow:118 期望全文却可能命中截断版；AICache 更新路径还会把 7 天降格 24h；且 AutoAnalyzer:444 `if(existing) return` 使全文版永无机会覆盖 | AICache.ts:507 等 | 键加 scope 参数（full/50p）区分 | 🔶 |
-| - [ ] M-24 | 同一 PDF 并发解析无 in-flight 去重（对照 SectionTreeCache.ts:33 有标准做法）→ 并发双 JVM 打满信号量(2) | PdfTextProvider.ts:57-63 | pending map 去重 | 🔶 |
-| - [ ] M-25 | 错误分类子串匹配 `"java"`：`java.lang.NullPointerException` 堆栈被误诊 java-missing（infra）→ 触发回退 + 谎报"Java 不可用" | backendSelector.ts:220-221 | 匹配 "is not recognized"/"not found" 等启动期特征 | 🔶 |
+| - [x] M-24 | 同一 PDF 并发解析无 in-flight 去重（对照 SectionTreeCache.ts:33 有标准做法）→ 并发双 JVM 打满信号量(2) | PdfTextProvider.ts:57-63 | pending map 去重 | 🔶 |
+| - [x] M-25 | 错误分类子串匹配 `"java"`：`java.lang.NullPointerException` 堆栈被误诊 java-missing（infra）→ 触发回退 + 谎报"Java 不可用" | backendSelector.ts:220-221 | 匹配 "is not recognized"/"not found" 等启动期特征 | 🔶 |
 
 ### 前端（8）
 | ID | 问题 | 位置 | 修复要点 | 核实 |
 |---|---|---|---|---|
 | - [x] M-26 | LiveProgress 在 JSX 文本位二次 escapeHtml → `&`/`'` 显示为 `&amp;`/`&#039;` | LiveProgress.tsx:291,298,331 | 去掉 escapeHtml | 🔶 |
-| - [ ] M-27 | 乐观更新在 API 方法缺失时 early return 不回滚（删除/置顶/改名三处）→ 幽灵操作，刷新后回滚 | useSessionActions.ts:84,128,156 | early return 前回滚乐观变更 | 🔶 |
+| - [x] M-27 | 乐观更新在 API 方法缺失时 early return 不回滚（删除/置顶/改名三处）→ 幽灵操作，刷新后回滚 | useSessionActions.ts:84,128,156 | early return 前回滚乐观变更 | 🔶 |
 | - [x] M-28 | 删除当前会话后未同步 sidebarChatSessionIdAtom（ChatPane 的实际驱动），也未处理 remaining 为空 | useSessionActions.ts:90-94 | 双 atom 同步更新 + 空列表兜底 | 🔶 |
-| - [ ] M-29 | CompletedResearchView 参考文献链接 `href={match[2]}` 无协议过滤，绕过 sanitizeSchema 白名单（反引号形式 `javascript:alert\`1\`` 可通过正则） | CompletedResearchView.tsx:411,431-438 | http(s) 白名单后再渲染 | 🔶 |
-| - [ ] M-30 | useResearchWorkflow 自动导航无"仅首次"守卫：reader 模式用户手动切换/新建会话被强制拉回 findLatestSessionByItemId 结果 | useResearchWorkflow.ts:64-78 | 首次闩锁 | 🔶 |
-| - [ ] M-31 | 流式 flush 定时器仅 stream_end 与卸载清除；错误中断无 stream_end 时 150ms 定时器空转至卸载 | useProgressEvents.ts:638,647,679 | error/execution_end 路径补 clearInterval | 🔶 |
-| - [ ] M-32 | sanitizeSchema `'*'` 放行 style 属性，rehype-raw HTML 通道可注入任意内联样式（仿冒 UI/覆盖层） | sanitizeSchema.ts:18-19 | 收紧 style 或仅白名单属性值 | 🔶 |
-| - [ ] M-33 | registerReadItemId 不检查工具名：任何带 itemId 的成功调用（update-item-field 等）把条目"洗白"为已读，稀释 unread_source 检测 | AgentExecutionLoop.ts:608-613 | 限定 READING_TOOLS 名单 | 🔶 |
+| - [x] M-29 | CompletedResearchView 参考文献链接 `href={match[2]}` 无协议过滤，绕过 sanitizeSchema 白名单（反引号形式 `javascript:alert\`1\`` 可通过正则） | CompletedResearchView.tsx:411,431-438 | http(s) 白名单后再渲染 | 🔶 |
+| - [x] M-30 | useResearchWorkflow 自动导航无"仅首次"守卫：reader 模式用户手动切换/新建会话被强制拉回 findLatestSessionByItemId 结果 | useResearchWorkflow.ts:64-78 | 首次闩锁 | 🔶 |
+| - [x] M-31 | 流式 flush 定时器仅 stream_end 与卸载清除；错误中断无 stream_end 时 150ms 定时器空转至卸载 | useProgressEvents.ts:638,647,679 | error/execution_end 路径补 clearInterval | 🔶 |
+| - [x] M-32 | sanitizeSchema `'*'` 放行 style 属性，rehype-raw HTML 通道可注入任意内联样式（仿冒 UI/覆盖层） | sanitizeSchema.ts:18-19 | 收紧 style 或仅白名单属性值 | 🔶 |
+| - [x] M-33 | registerReadItemId 不检查工具名：任何带 itemId 的成功调用（update-item-field 等）把条目"洗白"为已读，稀释 unread_source 检测 | AgentExecutionLoop.ts:608-613 | 限定 READING_TOOLS 名单 | 🔶 |
 
 ### 安全（2）
 | ID | 问题 | 位置 | 修复要点 | 核实 |
 |---|---|---|---|---|
-| - [ ] M-34 | 代码执行白名单只匹配代码**首行**（`command.split("\n")[0]`）+ 前缀 glob：首行 `Get-Date` 命中 `Get-*` 即放行后续 `Remove-Item -Recurse …` | PermissionManager.ts:535,549-553 | 按行逐条匹配或拒绝多行 payload 走白名单 | 🔶 |
-| - [ ] M-35 | Cu.Sandbox 回退路径（无 node 机器）：同步死循环冻结主线程，Promise.race 超时永不触发，无逃生 UI | CodeExecutor.ts:341-362 | 主路径失败时禁用 execute-code 或仅允许 JS（vm timeout 可中断） | 🔶（条件：系统无 node） |
+| - [x] M-34 | 代码执行白名单只匹配代码**首行**（`command.split("\n")[0]`）+ 前缀 glob：首行 `Get-Date` 命中 `Get-*` 即放行后续 `Remove-Item -Recurse …` | PermissionManager.ts:535,549-553 | 按行逐条匹配或拒绝多行 payload 走白名单 | 🔶 |
+| - [x] M-35 | Cu.Sandbox 回退路径（无 node 机器）：同步死循环冻结主线程，Promise.race 超时永不触发，无逃生 UI | CodeExecutor.ts:341-362 | 主路径失败时禁用 execute-code 或仅允许 JS（vm timeout 可中断） | 🔶（条件：系统无 node） |
 
 ### i18n（3）
 | ID | 问题 | 位置 | 修复要点 | 核实 |
 |---|---|---|---|---|
 | - [x] M-36 | i10n.d.ts / locale-keys.generated.ts 落后 FTL 2 个 key（pref-hooks-placeholder、pref-security-codeexec-whitelist-placeholder），经弱类型 placeholderKey 引用无法编译期捕获 | en-US/preferences.ftl:785,791 | 重跑 build + gen-locale-keys | 🔶 |
-| - [ ] M-37 | React 树 getString 弱类型 `(key: string)`（主树强类型 FluentMessageId），缺失 key 静默裸显——H-18 的根因 | src/react/utils/locale.ts:61 | react 树收敛到 FluentMessageId 或加 lint 规则 | 🔶 |
-| - [ ] M-38 | zh-TW 缺 mainWindow.ftl（en-US/zh-CN 有）——目录结构不一致（该文件本身是死 key，见 L-24，可三边同删） | addon/locale/zh-TW/ | 补文件或统一删除 | 🔶 |
+| - [x] M-37 | React 树 getString 弱类型 `(key: string)`（主树强类型 FluentMessageId），缺失 key 静默裸显——H-18 的根因 | src/react/utils/locale.ts:61 | react 树收敛到 FluentMessageId 或加 lint 规则 | 🔶 |
+| - [x] M-38 | zh-TW 缺 mainWindow.ftl（en-US/zh-CN 有）——目录结构不一致（该文件本身是死 key，见 L-24，可三边同删） | addon/locale/zh-TW/ | 补文件或统一删除 | 🔶 |
 
 ---
 
@@ -252,37 +254,37 @@
 |---|---|---|
 | - [x] L-01 | result-builder 死变量 fallbackRaw（声明后零引用） | result-builder.ts:174 |
 | - [x] L-02 | progress.startedAt 每轮迭代被 Date.now() 覆盖（语义为启动时间；当前无消费者） | AgentOrchestrator.ts:125,161,208 |
-| - [ ] L-03 | reload 不清过时 defaultAgent（旧引用可能已不在新列表） | AgentRouter.ts:178-192 |
-| - [ ] L-04 | initialize 无并发防护（initialized 只挡已完成态） | AgentRouter.ts:161-176 |
-| - [ ] L-05 | ConcurrencyQueue 调大上限后 pending 不补位（drainNext 只在任务结束时调用） | ConcurrencyQueue.ts:78-85 |
-| - [ ] L-06 | resume 错误路径不 flush/checkpoint（startPipeline 有），:577 注释自称 mirror 但不完整 | PipelineEngine.ts:573-614 |
-| - [ ] L-07 | emptyExhausted 后 follow-up 队列非空时 continue 丢弃带错误的 result（延迟非永久丢失，引擎态已 error） | AgentExecutionLoop.ts:1033-1045 |
-| - [ ] L-08 | preserveCancel 死选项（4 处调用方全传 false） | AgentEngine.ts:258-261 |
+| - [x] L-03 | reload 不清过时 defaultAgent（旧引用可能已不在新列表） | AgentRouter.ts:178-192 |
+| - [x] L-04 | initialize 无并发防护（initialized 只挡已完成态） | AgentRouter.ts:161-176 |
+| - [x] L-05 | ConcurrencyQueue 调大上限后 pending 不补位（drainNext 只在任务结束时调用） | ConcurrencyQueue.ts:78-85 |
+| - [x] L-06 | resume 错误路径不 flush/checkpoint（startPipeline 有），:577 注释自称 mirror 但不完整 | PipelineEngine.ts:573-614 |
+| - [x] L-07 | emptyExhausted 后 follow-up 队列非空时 continue 丢弃带错误的 result（延迟非永久丢失，引擎态已 error） | AgentExecutionLoop.ts:1033-1045 |
+| - [x] L-08 | preserveCancel 死选项（4 处调用方全传 false） | AgentEngine.ts:258-261 |
 | - [x] L-09 | compactionPersistedSummary 先 clear 再 triggerSessionReflection → AgentEngine:532 的 has() guard 恒真（靠 session.summary 兜底） | AgentExecutionLoop.ts:1102-1107 |
-| - [ ] L-10 | pre-search race 输掉的搜索继续后台跑（浪费 API；unhandled rejection 已被裁定不成立——race 已挂接回调） | research-task.ts:769-787 |
+| - [x] L-10 | pre-search race 输掉的搜索继续后台跑（浪费 API；unhandled rejection 已被裁定不成立——race 已挂接回调） | research-task.ts:769-787 |
 | - [x] L-11 | R10 注释写 0.15/0.05/0.1，实际 0.25/0.10/0.15 | citation-verification.ts:169-172 vs 222-224 |
 | - [x] L-12 | 无意义 catch（两分支同为 throw error） | PipelinePhaseRunner.ts:661-663 |
-| - [ ] L-13 | 并行子任务仅在全部完成后 checkpoint 一次（串行逐个保存），中途崩溃丢整阶段进度 | PipelineSubTaskRunner.ts:596 vs 348 |
-| - [ ] L-14 | soulId 误传 sessionId：查不到即**强制回退 default soul**（比传 undefined 走 getActiveSoul 更差） | PipelineSubTaskRunner.ts:111,285,501 + PipelinePhaseRunner.ts:845 |
-| - [ ] L-15 | force-synthesis 传 messages 可变引用（主调用是 [...messages] 浅拷贝） | AgentExecutionLoop.ts:844 vs 250 |
+| - [x] L-13 | 并行子任务仅在全部完成后 checkpoint 一次（串行逐个保存），中途崩溃丢整阶段进度 | PipelineSubTaskRunner.ts:596 vs 348 |
+| - [x] L-14 | soulId 误传 sessionId：查不到即**强制回退 default soul**（比传 undefined 走 getActiveSoul 更差） | PipelineSubTaskRunner.ts:111,285,501 + PipelinePhaseRunner.ts:845 |
+| - [x] L-15 | force-synthesis 传 messages 可变引用（主调用是 [...messages] 浅拷贝） | AgentExecutionLoop.ts:844 vs 250 |
 
 ### Bridge / 生命周期（5）
 | ID | 问题 | 位置 |
 |---|---|---|
-| - [ ] L-16 | saveAsNote catch 丢弃 err（无宿主日志；前端有 error 事件） | sharedActions.ts:60-66 |
-| - [ ] L-17 | anchorProbeJudge 无 detach 且 shutdown 无清理 → disable/enable 循环后 turn:end 订阅成僵尸 | servicesInit.ts:829 + AnchorProbeJudge.ts |
-| - [ ] L-18 | hubPrefWriter 运行中的健康检查直接 return 丢弃新触发（不补排） | hubPrefWriter.ts:45 |
-| - [ ] L-19 | prefChanged 广播只覆盖 hub/chat 窗口，主窗口 sidebar 收不到 → pref 显示陈旧 | broadcastPrefChanged.ts:18,36 |
-| - [ ] L-20 | itemsView/collectionsView 引用捕获一次，视图重建（库切换等）后监听失效；cleanup 可能摘错对象 | zoteroMonitors.ts:39,58,97-100 |
-| - [ ] L-21 | addon.data.initialized 写后零读取，未用作重入门闩 | hooks.ts:48 |
+| - [x] L-16 | saveAsNote catch 丢弃 err（无宿主日志；前端有 error 事件） | sharedActions.ts:60-66 |
+| - [x] L-17 | anchorProbeJudge 无 detach 且 shutdown 无清理 → disable/enable 循环后 turn:end 订阅成僵尸 | servicesInit.ts:829 + AnchorProbeJudge.ts |
+| - [x] L-18 | hubPrefWriter 运行中的健康检查直接 return 丢弃新触发（不补排） | hubPrefWriter.ts:45 |
+| - [x] L-19 | prefChanged 广播只覆盖 hub/chat 窗口，主窗口 sidebar 收不到 → pref 显示陈旧 | broadcastPrefChanged.ts:18,36 |
+| - [x] L-20 | itemsView/collectionsView 引用捕获一次，视图重建（库切换等）后监听失效；cleanup 可能摘错对象 | zoteroMonitors.ts:39,58,97-100 |
+| - [x] L-21 | addon.data.initialized 写后零读取，未用作重入门闩 | hooks.ts:48 |
 
 ### PDF / 嵌入 / 翻译（7）
 | ID | 问题 | 位置 |
 |---|---|---|
 | - [x] L-22 | 发布代码残留开发机绝对路径（D:\IGV_2.17.3\jdk-17\bin\java.exe、本地 JAR 路径），候选表排在 PATH 之前，存在即命中 | OpenDataLoaderPdfClient.ts:208-215,306 |
-| - [ ] L-23 | clearTranslationCache 零调用；翻译缓存键不含 apiKey/model/url（会话级 Map，重启即清） | translationEngines.ts:392-396,421 |
-| - [ ] L-24 | getArgumentsForItem 按 modality 字典序排序（实为中间两项颠倒的任意序；已 import modalityRank 未用） | ArgumentStore.ts:121 |
-| - [ ] L-25 | 同名 alt 图片互相覆盖 + HTML 回退 image-N 命名再撞 | OpenDataLoaderPdfClient.ts:666,674 |
+| - [x] L-23 | clearTranslationCache 零调用；翻译缓存键不含 apiKey/model/url（会话级 Map，重启即清） | translationEngines.ts:392-396,421 |
+| - [x] L-24 | getArgumentsForItem 按 modality 字典序排序（实为中间两项颠倒的任意序；已 import modalityRank 未用） | ArgumentStore.ts:121 |
+| - [x] L-25 | 同名 alt 图片互相覆盖 + HTML 回退 image-N 命名再撞 | OpenDataLoaderPdfClient.ts:666,674 |
 | - [x] L-26 | --pages start>end 时静默解析全文（无告警） | OpenDataLoaderPdfClient.ts:736-738 |
 | - [x] L-27 | 本地 MinerU /file_parse fetch 无超时（健康检查有 5s、云端有 5min 上限，唯独本地无界） | MinerUApiClient.ts:263-267 |
 | - [x] L-28 | runProcess 成功后超时 setTimeout 不 clearTimeout（闭包扣留至多 300s，无功能损害） | OpenDataLoaderPdfClient.ts:510-523 |
@@ -290,28 +292,28 @@
 ### 前端 / 安全（10）
 | ID | 问题 | 位置 |
 |---|---|---|
-| - [ ] L-29 | citations.ts data-session-id 未转义注入属性（同文件其他属性都有 escapeHtml；被 sanitize 剥 on* 兜底） | citations.ts:83 |
-| - [ ] L-30 | verification/citation 预处理与搜索高亮作用于整段 markdown 不区分代码块 → 代码块内显示污染 | MarkdownRenderer.tsx:332-340 |
-| - [ ] L-31 | getString 插值用字符串替换串形式，$&/$'/$` 特殊序列生效（用户可控值经 verification-mismatch-line 流入） | react/utils/locale.ts:52-55 |
-| - [ ] L-32 | research_paused 不清 streamingContentAtom/isStreamingAtom（session_changed/execution_end 均清） | useProgressEvents.ts:495-506 |
-| - [ ] L-33 | CodeExecutor 临时文件 Date.now() 命名，同批并发（默认 3）同毫秒互踩 | CodeExecutor.ts:833,737 |
-| - [ ] L-34 | JS 路径输出不经 maxOutputLength 截断（提前 return 跳过；Node/Sandbox 两路均原样返回）→ 超长输出内存峰值 | CodeExecutor.ts:70-72,152-157,278-282 |
-| - [ ] L-35 | exportBibtex 手工回退字段裸插值不转义 {}/\ → .bib 注入（受害者在本地 LaTeX 展开宏） | export.ts:177-184 |
-| - [ ] L-36 | execute-code 工具描述谎称 "NO access to Zotero's database"（python/powershell 等以完整 OS 权限运行；审批弹窗自己都承认）——误导 LLM 与用户 | definitions/reader.ts:88 |
-| - [ ] L-37 | export-docx 描述称保存到指定目录，实际是交互式另存为对话框 | definitions/export.ts:34 + filePicker.ts:324-328 |
-| - [ ] L-38 | patchPresetTools 纯并集无"用户曾裁剪"标记 → 用户裁剪的 canonical 工具每次启动被加回 | AgentRouter.ts:220-237 |
-| - [ ] L-39 | CrossSoulValidator 白名单含不存在的工具 id 'get-related-items' | CrossSoulValidator.ts:33 |
+| - [x] L-29 | citations.ts data-session-id 未转义注入属性（同文件其他属性都有 escapeHtml；被 sanitize 剥 on* 兜底） | citations.ts:83 |
+| - [x] L-30 | verification/citation 预处理与搜索高亮作用于整段 markdown 不区分代码块 → 代码块内显示污染 | MarkdownRenderer.tsx:332-340 |
+| - [x] L-31 | getString 插值用字符串替换串形式，$&/$'/$` 特殊序列生效（用户可控值经 verification-mismatch-line 流入） | react/utils/locale.ts:52-55 |
+| - [x] L-32 | research_paused 不清 streamingContentAtom/isStreamingAtom（session_changed/execution_end 均清） | useProgressEvents.ts:495-506 |
+| - [x] L-33 | CodeExecutor 临时文件 Date.now() 命名，同批并发（默认 3）同毫秒互踩 | CodeExecutor.ts:833,737 |
+| - [x] L-34 | JS 路径输出不经 maxOutputLength 截断（提前 return 跳过；Node/Sandbox 两路均原样返回）→ 超长输出内存峰值 | CodeExecutor.ts:70-72,152-157,278-282 |
+| - [x] L-35 | exportBibtex 手工回退字段裸插值不转义 {}/\ → .bib 注入（受害者在本地 LaTeX 展开宏） | export.ts:177-184 |
+| - [x] L-36 | execute-code 工具描述谎称 "NO access to Zotero's database"（python/powershell 等以完整 OS 权限运行；审批弹窗自己都承认）——误导 LLM 与用户 | definitions/reader.ts:88 |
+| - [x] L-37 | export-docx 描述称保存到指定目录，实际是交互式另存为对话框 | definitions/export.ts:34 + filePicker.ts:324-328 |
+| - [x] L-38 | patchPresetTools 纯并集无"用户曾裁剪"标记 → 用户裁剪的 canonical 工具每次启动被加回 | AgentRouter.ts:220-237 |
+| - [x] L-39 | CrossSoulValidator 白名单含不存在的工具 id 'get-related-items' | CrossSoulValidator.ts:33 |
 
 ### i18n / 文档（4）
 | ID | 问题 | 位置 |
 |---|---|---|
-| - [ ] L-40 | mainWindow.ftl 6 个脚手架 key 运行时不可达（initLocale 只加载 addon+preferences 两个 FTL）；README badge "7.0–9.*" 与 FAQ "Zotero 9 and above" 自相矛盾 | src/utils/locale.ts:6-15 + README.md:14,137 |
-| - [ ] L-41 | 死 locale key 836/3546 = 23.6%（独立复核数量级吻合；preferences.ftl 死亡率高达 54%——与面板移除互为佐证）。清理前按组人工确认（动态前缀豁免存在误差） | addon/locale/ |
+| - [x] L-40 | mainWindow.ftl 6 个脚手架 key 运行时不可达（initLocale 只加载 addon+preferences 两个 FTL）；README badge "7.0–9.*" 与 FAQ "Zotero 9 and above" 自相矛盾 | src/utils/locale.ts:6-15 + README.md:14,137 |
+| - [ ] L-41（部分） | 死 locale key 836/3546 = 23.6%（独立复核数量级吻合；preferences.ftl 死亡率高达 54%——与面板移除互为佐证）。清理前按组人工确认（动态前缀豁免存在误差） | addon/locale/ |
 
 ### 裁定过程中新发现（2）
 | ID | 问题 | 位置 |
 |---|---|---|
-| - [ ] L-42 | `result?.changes > 0` 对 DELETE 的 queryAsync 恒 false（返回 undefined）——同模式 5 处：CronStore.ts:86、AgentStore.ts:92、ProtocolStore.ts:224、PipelineStore.ts:167、BrainKnowledgeStore.ts:763（当前均无调用方消费，属埋雷） | 各 Store |
+| - [x] L-42 | `result?.changes > 0` 对 DELETE 的 queryAsync 恒 false（返回 undefined）——同模式 5 处：CronStore.ts:86、AgentStore.ts:92、ProtocolStore.ts:224、PipelineStore.ts:167、BrainKnowledgeStore.ts:763（当前均无调用方消费，属埋雷） | 各 Store |
 | - [x] L-43 | useReaderTextSelection.ts:35 `labels[pageIndex + 1]` 同样访问不存在的 _pageLabels 属性，恒走 fallback（并入 M-15 修复） | useReaderTextSelection.ts:35 |
 
 ---

@@ -134,7 +134,7 @@ Anthropic, OpenAI, Google Gemini, DeepSeek, Moonshot, Qwen, Groq, Together, and 
 Only the text you explicitly ask about is sent to your configured AI provider. Leadero does not upload your entire library. All knowledge extraction and verification happens locally in Zotero.
 
 **Which Zotero versions are supported?**
-Zotero 9 and above.
+Zotero 7 and above.
 
 **Do I need an internet connection?**
 Yes, for AI-powered features. However, auto-actions (duplicate detection, retraction checks, annotation sync) run locally without LLM calls.

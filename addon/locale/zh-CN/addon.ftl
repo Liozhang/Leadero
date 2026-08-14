@@ -66,7 +66,6 @@ translate-action = 翻译
 # DO NOT EDIT manually - use consistent naming: tool-{id}-{field}
 # ============================================================
 
-startup-begin = Leadero 正在加载
 menuitem-leadero-label = Leadero
 menuitem-leadero-ask = 向 Leadero 提问
 menuitem-summarize = 总结此条目
@@ -119,12 +118,10 @@ menuitem-check-item-now = 立即检查
 menuitem-export-annotations-grouped = 导出标注（分组）
 menuitem-export-image-annotations = 导出图片标注
 menuitem-export-note-as-docx = 导出笔记为 DOCX
-prefs-title = Leadero
 item-section-reader-head-text =
     .label = Leadero 阅读器
 item-section-reader-sidenav-tooltip =
     .tooltiptext = Leadero 阅读器助手
-reader-hint = 在阅读器中选择文本以与 Leadero 交互。
 reader-send-selection = 发送选中文本到对话
 reader-ask-about-paper = 关于论文提问
 error-boundary-message = 出错了

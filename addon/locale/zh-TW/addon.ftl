@@ -66,7 +66,6 @@ translate-action = 翻譯
 # DO NOT EDIT manually - use consistent naming: tool-{id}-{field}
 # ============================================================
 
-startup-begin = Leadero 正在加載
 menuitem-leadero-label = Leadero
 menuitem-leadero-ask = 向 Leadero 提問
 menuitem-summarize = 總結此條目
@@ -119,12 +118,10 @@ menuitem-check-item-now = 立即檢查
 menuitem-export-annotations-grouped = 匯出標註（分組）
 menuitem-export-image-annotations = 匯出圖片標註
 menuitem-export-note-as-docx = 匯出筆記為 DOCX
-prefs-title = Leadero
 item-section-reader-head-text =
     .label = Leadero 閱讀器
 item-section-reader-sidenav-tooltip =
     .tooltiptext = Leadero 閱讀器助手
-reader-hint = 在閱讀器中選擇文本以與 Leadero 交互。
 reader-send-selection = 發送選取文字到對話
 reader-ask-about-paper = 關於論文提問
 error-boundary-message = 發生錯誤
