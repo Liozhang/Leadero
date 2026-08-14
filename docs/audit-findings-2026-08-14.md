@@ -5,10 +5,20 @@
 > **结果**：原始发现 ~110 项 → 去重后 103 项送审 → **0 项被完全推翻**，8 个子论断被精化/降级（见附录 A，勿照单修）。PARTIALLY 项已按更正后的口径收录。
 > **用法**：每项有稳定 ID 与复选框，修完打勾并注明 commit。行号为 2026-08-14 快照，若代码已移动请按符号搜索。
 
-## 🔧 修复进度（2026-08-14 当天，两批）
+## 🔧 修复进度（2026-08-14 当天，三批）
 
-**批次 1+2 已修复 49 项**（打勾标记）。验证：双 tsc 树干净、vitest 477/481 通过（与基线一致）。
-修复附带产出：H-18 实际缺 6 个 key（审计漏了 `dashboard-pin/unpin-tooltip` 2 个）；M-36 根因 = Fluent 值中 `{"` 被当作非法 placeable → scaffold 静默丢 key（已改无花括号文案）。
+**累计修复 62 项**（打勾标记），4 个 CRITICAL 全修、19 个 HIGH 中 18 个已修。验证：双 tsc 树干净、`zotero-plugin build` + locale 再生成通过、vitest 477/481（与基线一致）。
+修复附带产出：H-18 实际缺 6 个 key（审计漏了 `dashboard-pin/unpin-tooltip` 2 个）；M-36 根因 = Fluent 值中 `{"` 被当作非法 placeable → scaffold 静默丢 key（已改无花括号文案）；M-19/M-15 两项经裁定后"实况比指控更糟"（孤儿进程链/整段死代码），修复覆盖加重部分。
+
+**批次 3（决策项，用户拍板：filters 方案 + 7 个 clear 审批 + 首用审批）**：
+- **C-1 主修**：新增 `src/core/data/utils/filters.ts`（结构化 `{field,op,value}[]`，字段白名单=PRAGMA 真实列，全量参数绑定）；crud.clearTable/exportTable 改 BuiltWhere；4 个 Store + 4 个原子工具 + bealls-clear-all 三表独立 filters；schema/三语言 FTL/soul prompt 同步；审计 recordKey 存 filters JSON；exportTable 的 year 内插一并绑定。**12 个注入点全部关闭**。
+- **C-1 审批门**：7 个 clear 类进 WRITE_TOOL_IDS + ALWAYS_CONFIRM_PATTERNS（每弹必审，免疫 per-tool 会话缓存）；审批卡展示 filters/路径（防盲盒）。
+- **H-08**：read-file/parse-csv/parse-json 进审批门（首用审批，能力保留）。
+- **H-06**：ParallelMutableBag 新增 CUSTOM_MERGERS 注册表，_evidenceChain 走 deserialize 联合合并。
+- **H-07**：backflow 超时改 abort→await partial→finalize（archive+markInjected）；孤儿/重复注入双关闭。
+- **H-05**：schema v8 迁移（source_item_id NOT NULL DEFAULT 0 + 去重重建）；storeArgument/rowToArgument 适配。
+- **M-23**：odlMarkdown 键加 scope（full/50p）；AICache.set 更新不再缩短既有 TTL；invalidateItem 清三键。
+- **M-15**：页码导航统一走 `_state.pageLabels`（0 基）+ navigate()；数字标签同语义；useReaderTextSelection 同修。
 
 **部分修复（已打勾但有残留，按符号搜索跟进）**：
 - **C-2**：Node vm 路径已重写（空 realm + JSON 字面量传参 + 沙箱内惰性 console）；Cu.Sandbox 回退路径（无 node 机器）的宿主对象注入与同步死循环冻结**未处理**，见 M-35。
@@ -16,21 +26,22 @@
 - **M-19**：ODL 的 Unix `exec` 前缀 + Windows `taskkill /T /F` 已做；CodeExecutor guard-kill、RemoteExecManager.ts:124、JavaRuntimeManager.ts:293 三处同模式 `proc.kill()` **未改**。
 - **L-42**：CronStore.remove 已修；AgentStore/ProtocolStore/PipelineStore/BrainKnowledgeStore 4 处同模式**未修**。
 - **M-17**：cronRpc×3、feedsRpc×2、sharedActions(switchSoul/saveAsNote) 已加守卫；approval/session/sendMessage/research 的 10 处**未加**。
+- **M-15 注记**：`Zotero.Reader.open(attId, { location })` 传参形状（typings 要求 location 本体）与 `annotationID` vs `annotationKey` 疑点（分析 agent 提出）**未动**——需实机验证后再改，避免引入回归。
 
-**待决策/待实施**（批次 3）：C-1（SQL 注入方案）、H-05（schema 迁移）、H-06/H-07（管线）、H-08（read-file 策略）、H-10（错误通道）、M-15（页码）、M-23（缓存键）及其余 MEDIUM/LOW。
+**未修（后续批次）**：H-10（sidebar 错误回推通道，需协议+前端配合）、M-01..M-06（pipeline mediums）、M-09/M-10/M-11/M-12/M-14/M-17(余)/M-18/M-20/M-22/M-24/M-25/M-27/M-29..M-35/M-37/M-38、其余 L 项。测试注记：`test/datasource-*.spec.js` 已改为 filters 契约，下次 `npm run test`（脚本已修复）跑集成测试即验证。
 
 ---
 
 ## 🔴 CRITICAL（4）
 
-### - [ ] C-1　datasource 工具 SQL 注入直达 Zotero 主库 + 写工具全量绕过审批
+### - [x] C-1　datasource 工具 SQL 注入直达 Zotero 主库 + 写工具全量绕过审批
 - **位置**：`src/core/tool/builtin/atomic/datasource/write-jcr.ts:158-162`、`src/core/data/utils/crud.ts:380`、`src/core/data/utils/export.ts:29-38`、`src/core/tool/ToolManager.ts:328`（WRITE_TOOL_IDS）
 - **证据**：`const where = args.whereClause ?? '1=1'; SELECT * FROM ${TABLE} WHERE ${where}` —— LLM 可控的 `whereClause` 原样拼接进 SQL，目标库是 `Zotero.DB`（主库 zotero.sqlite）。schema（`datasource-write.ts:66`）主动向 LLM 宣告该参数。`jcr-*`/`cass-*`/`bealls-*`/`warning-*` 全部不在 `WRITE_TOOL_IDS`（grep 为空）→ `toolExecutor.ts:142-145` 只对 write 工具触发审批 → `jcr-clear`/`bealls-clear-all`（自述 DANGEROUS）**零用户确认执行**。
 - **攻击链**：恶意 PDF/导入内容提示注入 → 子代理调 `jcr-export` 传 `whereClause: "1=1 UNION SELECT … FROM items"` → 主库任意表读出进对话并外发 LLM 供应商。
 - **修复要点**：whereClause 改结构化过滤（字段白名单 + 参数绑定）；全部 datasource 写工具加入 WRITE_TOOL_IDS。
 - **核实**：✅
 
-### - [ ] C-2　CodeExecutor JS 沙箱：当前 100% 必败，修好后 100% 可逃逸
+### - [x] C-2　CodeExecutor JS 沙箱：当前 100% 必败，修好后 100% 可逃逸
 - **位置**：`src/core/security/CodeExecutor.ts:244-257`
 - **证据**：`'…})(sandbox.__args__)'` —— `sandbox` 是 Node 外层脚本的变量，vm 上下文内不存在 → 任何 `language:"javascript"` 调用必抛 `ReferenceError`（整条 JS 执行路径当前是死路，:212 的 Cu.Sandbox 回退因 Node 路径"成功返回"永不触发）。逃逸面：`:241` `console:{log(){},…}` 为宿主 realm 函数对象，进入 vm 上下文后 `console.log.constructor("return process")()` 即取宿主 process（Node 官方明确 vm 非安全机制）——一旦有人修掉 ReferenceError 即激活。
 - **修复要点**：改用 `vm.runInNewContext` 且上下文内不放假函数对象（用 `vm.Script`+`runInContext` 传参模式），或直接放弃 vm 用 `worker_threads`+`resourceLimits`。
@@ -76,31 +87,31 @@
 - **修复要点**：更新 existing.size 的同时累加 delta。
 - **核实**：✅
 
-### - [ ] H-05　ArgumentStore UNIQUE 约束含 NULL 列 → upsert 失效，重复行无限累积
+### - [x] H-05　ArgumentStore UNIQUE 约束含 NULL 列 → upsert 失效，重复行无限累积
 - **位置**：`src/core/brain/schema.ts:178` + `src/core/brain/ArgumentStore.ts:61-70`
 - **证据**：`UNIQUE(claim_id, source_item_id)` 中 SQLite NULL 互不相等 → 管道写入的 arg 不带 sourceItemId（PaperAnatomyParser.normalizeArguments 不产出该字段）时 `ON CONFLICT(claim_id, source_item_id) DO UPDATE` 永不命中，每次深研重跑同论文都插入新行；`storeArgument` 的 `SELECT id … LIMIT 1` 无序，返回任意行 id。
 - **修复要点**：source_item_id 改 NOT NULL DEFAULT ''（迁移）或冲突目标改为 `(claim_id, coalesce(source_item_id,''))` 的表达式索引；管道侧补传 sourceItemId。
 - **核实**：✅
 
-### - [ ] H-06　并行 investigation 的 EvidenceChain 合并丢失（前置条件：exploration 阶段未产出 anatomy links）
+### - [x] H-06　并行 investigation 的 EvidenceChain 合并丢失（前置条件：exploration 阶段未产出 anatomy links）
 - **位置**：`src/core/pipeline/ParallelMutableBag.ts:242-249` + `PipelineSubTaskRunner.ts:586` + `shared-helpers.ts:83-88`
 - **证据**（裁定后收窄）：bag 的 mutable 由 `Object.assign({}, parentState.mutable, …)` 构成，`_evidenceChain` 按引用转发——若父 state 已有 chain（exploration 产出了 links）则各 bag 共享同一实例、**不丢失**。仅当 exploration 未产出可解析 links 且非 resume 恢复时，各 sub-task 在自己 bag 上 `new EvidenceChain()`，mergeBag 对象分支用 bag-N 的 `links`/`claimIds` **字段级覆盖** bag-(N-1) 的（数组只在顶层合并，嵌套字段不合并）→ 只剩最后 merge 的 sub-task 的 claim-evidence 链接；矛盾检测（result-builder.ts:373-398）与 epistemic risk 扫描静默失去输入。`getInvestigationParallel()` 默认 true（constants.ts:57）。
 - **修复要点**：EvidenceChain 注册为 bag 的自定义合并器（concat links / union claimIds），或 merge 时对 EvidenceChain 实例调用 `chain.merge(other)`。
 - **核实**：✅机制 + 🔶可达性（裁定修正：非必然触发）
 
-### - [ ] H-07　tracking backflow 60s 超时：孤儿 Zotero 条目必现；重复注入限于 partial/崩溃路径
+### - [x] H-07　tracking backflow 60s 超时：孤儿 Zotero 条目必现；重复注入限于 partial/崩溃路径
 - **位置**：`src/core/pipeline/presets/research-task.ts:741-751` + `injectIncrementalEvidence.ts:112`
 - **证据**（裁定后收窄）：race 超时返回 `{injected:[], eventIds:[]}` → `markInjected`（:751，唯一调用点，位于 `injected.length>0` 守卫内）永不执行；后台 `injectIncrementalEvidence` 继续 `item.saveTx()` 写库 → **已建条目永不进 EvidenceStore（孤儿）+ 事件永不标 digested** 必现。重复注入被 `advanceThemeCursor`（result-builder.ts:514-518）+ `listUndigested` 的 `detected_at > since` 过滤（EventStore.ts:189）挡住——仅在 truncation/partial 路径（游标不推进）或 buildResult 未执行（崩溃）后的下一次运行发生。
 - **修复要点**：超时时等待或取消后台注入（传 AbortSignal）；markInjected 改为注入器内部逐事件标记。
 - **核实**：🔶（裁定修正）
 
-### - [ ] H-08　read-file/parse-csv/parse-json 任意绝对路径读取，零审批零白名单，默认 agent 全工具暴露
+### - [x] H-08　read-file/parse-csv/parse-json 任意绝对路径读取，零审批零白名单，默认 agent 全工具暴露
 - **位置**：`src/core/tool/builtin/atomic/read-file.ts:29-49` + `src/core/agent/toolExecutor.ts:142-145` + `src/core/agent/AgentExecutionLoop.ts:108-110`
 - **证据**：read-file 仅约束"绝对路径 + 拒绝 xlsx + ≤5MB"，无目录白名单；三个读工具均不在 WRITE_TOOL_IDS（审批只对 write 工具触发）；默认 agent（AgentRouter 种子 system agent 无 tools 字段）fallback `allowedTools: undefined` 拿到全部 215 工具。提示注入可让 agent 读 `~/.aws/credentials` 等敏感文件进对话并外发 LLM 供应商。
 - **修复要点**：读工具纳入审批（首次使用弹确认）或加目录白名单（profile/数据目录）；默认 agent 收窄工具面。
 - **核实**：✅
 
-### - [ ] H-09　execute-code 的 timeout 参数无上限 → 超时防护可被 LLM 单方面关闭
+### - [x] H-09　execute-code 的 timeout 参数无上限 → 超时防护可被 LLM 单方面关闭
 - **位置**：`src/core/tool/builtin/atomic/code-executor.ts:45-48` + `definitions/reader.ts:104-109`
 - **证据**：`const timeout = args.timeout || getPref(...) || 300000` 无 `Math.min` 封顶；schema 声明 number 无 min/max。LLM 传 20 亿 ms → guardTimer kill 对话框 23 天不弹；toolExecutor 的 5 分钟 race 只放弃等待不杀 `startHidden` 进程（`CodeExecutor.ts:511`）→ 任意时长静默进程 + 临时文件永不清理。
 - **修复要点**：`Math.min(args.timeout ?? pref, HARD_CAP如600_000)`；race 超时时主动 kill 进程。
@@ -191,7 +202,7 @@
 | - [ ] M-12 | 单窗口 unload 全局注销 reader sections 与 ReaderIntegration（模块级单例），多窗口下关一窗其余窗口功能连带消失 | windowLifecycle.ts:93,99 + readerSections.ts:172-181 | 引用计数或只在最后一个窗口注销 | 🔶 |
 | - [x] M-13 | switchSoul 无 payload 守卫：undefined soulId 在 SidebarBridge（无守卫展开）清掉字段、在 ChatWindowBridge（!==undefined 守卫）忽略——同一 handler 两宿主行为分叉 | sharedActions.ts:18-19 + SidebarBridge.ts:79-81 | 统一守卫 | 🔶 |
 | - [ ] M-14 | notify 无 destroyed/closed 守卫，窗口关闭后异步回调仍向死窗口 dispatch（对比 ChatWindowBridge.sendResponse 有 target.closed 检查） | BridgeTransport.ts:42-50 | dispatch 前判 destroyed | 🔶 |
-| - [ ] M-15 | `_pageLabels` 导航整段是**死代码**：`reader._internalReader._pageLabels` 属性不存在（Reader 实际存于 `_state.pageLabels`）→ 非数字 pageLabel 定位静默 no-op；且循环 i=1/i-1 按错误的 1 基假设写，即使属性修好也偏移一页。`useReaderTextSelection.ts:35` 同病 | sharedActions.ts:174-193 | 改用 `_state.pageLabels`（0 基） | 📚（Zotero reader 源码） |
+| - [x] M-15 | `_pageLabels` 导航整段是**死代码**：`reader._internalReader._pageLabels` 属性不存在（Reader 实际存于 `_state.pageLabels`）→ 非数字 pageLabel 定位静默 no-op；且循环 i=1/i-1 按错误的 1 基假设写，即使属性修好也偏移一页。`useReaderTextSelection.ts:35` 同病 | sharedActions.ts:174-193 | 改用 `_state.pageLabels`（0 基） | 📚（Zotero reader 源码） |
 | - [x] M-16 | CronScheduler runJob 与 tick 可并发同一 job（无 per-job 锁，见 H-11） | CronScheduler.ts:119-147 | per-job 锁 | 🔶 |
 | - [ ] M-17 | 18 处 handler 顶层无守卫解构 `const {id} = payload`，payload undefined 即 TypeError（iframe 路径回 success:false，sidebar 路径被 H-10 吞） | cronRpc.ts:74/101/116、feedsRpc.ts:46/74、sharedActions.ts:18/53/74、approval.ts:55/70、session.ts:19/95/131、sendMessage.ts:1082/1210、research.ts:16/124/213 | 统一 `payload || {}` + 字段校验 | 🔶 |
 | - [ ] M-18 | remoteDefaults 写裸 key 到全局 pref 分支（无 `extensions.zotero.leadero.` 前缀），全库无读取方——死写入 + 污染全局命名空间（功能无损：prefs.js:114-116 已有正确默认值 + 一致性测试互锁） | servicesInit.ts:800-808 | 删除该段或改带前缀 | 🔶（功能后果被反证，降格为清理项） |
@@ -203,7 +214,7 @@
 | - [ ] M-20 | 取消传播三处断裂：(a) execJava 签名无 signal，运行中 JVM 无法取消；(b) 用户取消抛 MinerUInfraError 被 backendSelector 判为 infra → 触发次级后端对同一 PDF 再解析一遍，/abort/i 同归 infra；(c) JsonAdapter aborted 返回"成功空结果"被下游转成 no-text 内容错误 | OpenDataLoaderPdfClient.ts:251,743 + MinerUApiClient.ts:143,197 + backendSelector.ts:188,210 + OpenDataLoaderJsonAdapter.ts:784-798 | AbortError 独立分类不触发回退；aborted 上抛 | 🔶 |
 | - [x] M-21 | removeCustomStyle 调不存在的 `Zotero.Styles.remove`（正确是 `Zotero.Styles.get(name).remove()` 实例方法）→ 守卫恒假，功能永久 no-op 静默返回 false | CiteManager.ts:550-551 | 改实例方法调用 | 📚（Zotero styles.js 源码） |
 | - [ ] M-22 | ONNX pipeline 懒加载无并发去重：并发 embed() 各自加载，后完成者覆盖 cachedPipeline，前者 InferenceSession 无人 dispose（WASM 堆滞留）；embedText 间未串行化（embedBatch 注释自认 NOT concurrency-safe 但只管批内） | LocalEmbeddingProvider.ts:81,105 + EmbeddingsManager.ts:47-69 | in-flight promise 去重 | 🔶 |
-| - [ ] M-23 | `odlMarkdown` 同键混存两种语义：50 页截断/24h（ContextBudgetManager:234、pdfStructure:26）与全文/7 天（AutoAnalyzer:468-472）；annotationsWorkflow:118 期望全文却可能命中截断版；AICache 更新路径还会把 7 天降格 24h；且 AutoAnalyzer:444 `if(existing) return` 使全文版永无机会覆盖 | AICache.ts:507 等 | 键加 scope 参数（full/50p）区分 | 🔶 |
+| - [x] M-23 | `odlMarkdown` 同键混存两种语义：50 页截断/24h（ContextBudgetManager:234、pdfStructure:26）与全文/7 天（AutoAnalyzer:468-472）；annotationsWorkflow:118 期望全文却可能命中截断版；AICache 更新路径还会把 7 天降格 24h；且 AutoAnalyzer:444 `if(existing) return` 使全文版永无机会覆盖 | AICache.ts:507 等 | 键加 scope 参数（full/50p）区分 | 🔶 |
 | - [ ] M-24 | 同一 PDF 并发解析无 in-flight 去重（对照 SectionTreeCache.ts:33 有标准做法）→ 并发双 JVM 打满信号量(2) | PdfTextProvider.ts:57-63 | pending map 去重 | 🔶 |
 | - [ ] M-25 | 错误分类子串匹配 `"java"`：`java.lang.NullPointerException` 堆栈被误诊 java-missing（infra）→ 触发回退 + 谎报"Java 不可用" | backendSelector.ts:220-221 | 匹配 "is not recognized"/"not found" 等启动期特征 | 🔶 |
 
@@ -301,7 +312,7 @@
 | ID | 问题 | 位置 |
 |---|---|---|
 | - [ ] L-42 | `result?.changes > 0` 对 DELETE 的 queryAsync 恒 false（返回 undefined）——同模式 5 处：CronStore.ts:86、AgentStore.ts:92、ProtocolStore.ts:224、PipelineStore.ts:167、BrainKnowledgeStore.ts:763（当前均无调用方消费，属埋雷） | 各 Store |
-| - [ ] L-43 | useReaderTextSelection.ts:35 `labels[pageIndex + 1]` 同样访问不存在的 _pageLabels 属性，恒走 fallback（并入 M-15 修复） | useReaderTextSelection.ts:35 |
+| - [x] L-43 | useReaderTextSelection.ts:35 `labels[pageIndex + 1]` 同样访问不存在的 _pageLabels 属性，恒走 fallback（并入 M-15 修复） | useReaderTextSelection.ts:35 |
 
 ---
 
