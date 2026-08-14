@@ -758,34 +758,3 @@
 }
 
 /* Error card */
-.leadero-root .profile-error-card {
-  padding: var(--space-5);
-  background: var(--accent-red-bg);
-  border: 1px solid var(--accent-red-ring);
-  border-radius: var(--card-radius);
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-}
-/* Confirm variant: same shell as profile-error-card, left-aligned for dialog actions */
-.leadero-root .profile-error-card.profile-confirm-card {
-  text-align: left;
-  align-items: stretch;
-}
-
-/* Feedback card (success toast) */
-.leadero-root .profile-feedback-card {
-  padding: var(--space-3) var(--space-4);
-  background: var(--accent-blue-bg);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  color: var(--accent-blue);
-  text-align: center;
-  transition: opacity var(--transition-normal);
-}
-.leadero-root .profile-error-text {
-  color: var(--accent-red);
-  font-size: var(--text-base);
-}

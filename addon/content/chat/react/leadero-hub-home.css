@@ -455,12 +455,6 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
-.leadero-root .hub-taskcontext-loading,
-.leadero-root .hub-taskcontext-empty {
-  font-size: var(--text-sm);
-  color: var(--fill-tertiary);
-  padding: var(--space-2) 0;
-}
 .leadero-root .hub-taskcontext-list {
   list-style: none;
   margin: 0;

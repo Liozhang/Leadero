@@ -315,6 +315,21 @@
   /* ── Usage heatmap (GitHub-style contribution graph) ── */
   --usage-heatmap-color: #1a5276;  /* heatmap cell base; opacity 0.25-1.0 encodes usage intensity */
 
+  /* ── Chart categorical palette (10-hue rotating, by-model/by-feature 分布图) ──
+     亮色取 600 档（浅底可辨），暗色块中提亮到 400 档。
+     取代 chartConstants.ts 曾硬编码的暗哑色板（暗色页底上不可见，见
+     docs/component-audit-2026-08-14.md V-H-1）。 */
+  --chart-c1: #2563eb;   /* blue-600 */
+  --chart-c2: #ea580c;   /* orange-600 */
+  --chart-c3: #059669;   /* emerald-600 */
+  --chart-c4: #7c3aed;   /* violet-600 */
+  --chart-c5: #e11d48;   /* rose-600 */
+  --chart-c6: #0891b2;   /* cyan-600 */
+  --chart-c7: #d97706;   /* amber-600 */
+  --chart-c8: #0d9488;   /* teal-600 */
+  --chart-c9: #c026d3;   /* fuchsia-600 */
+  --chart-c10: #65a30d;  /* lime-600 */
+
   /* ── Stroke / Border tokens ── */
   --stroke-secondary: var(--fill-quarternary);
 
@@ -618,10 +633,23 @@
     /* ── Usage palette dark overrides ──
       亮色 usage tokens 为浅底深色设计，暗色下需提亮以保证 AA 对比度。 */
     --usage-segment-input: #60a5fa;  /* blue-400 */
-    --usage-segment-output: #93c5fd; /* blue-200 */
+    --usage-segment-output: #93c1fd; /* blue-200 */
     --usage-segment-cache: #9ca3af;  /* gray-400 */
     --usage-reading-bar: #4ade80;    /* green-400 */
     --usage-heatmap-color: #60a5fa;  /* blue-400 */
+
+    /* ── Chart categorical palette dark overrides（600 → 400 档提亮）── */
+    --chart-c1: #60a5fa;   /* blue-400 */
+    --chart-c2: #fb923c;   /* orange-400 */
+    --chart-c3: #34d399;   /* emerald-400 */
+    --chart-c4: #a78bfa;   /* violet-400 */
+    --chart-c5: #fb7185;   /* rose-400 */
+    --chart-c6: #22d3ee;   /* cyan-400 */
+    --chart-c7: #fbbf24;   /* amber-400 */
+    --chart-c8: #2dd4bf;   /* teal-400 */
+    --chart-c9: #e879f9;   /* fuchsia-400 */
+    --chart-c10: #a3e635;  /* lime-400 */
+
 
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.24), 0 2px 4px rgba(0, 0, 0, 0.18);
     --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.28), 0 8px 20px rgba(0, 0, 0, 0.22);
