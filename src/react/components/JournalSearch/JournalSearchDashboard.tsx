@@ -63,11 +63,16 @@ export function JournalSearchDashboard(): React.ReactElement {
 
   const inputDisabled = isLibraryMode;
 
-  const onSearch = useCallback(async () => {
+  // nextSort: callers that change the sort (Select onChange) pass the new
+  // value explicitly — the useCallback closure below still holds the previous
+  // sortBy until React re-renders, so reading state there would fire the
+  // request with the stale sort (first change looks like a no-op).
+  const onSearch = useCallback(async (nextSort?: JournalSortBy) => {
     const trimmed = query.trim();
     // Library mode needs no query; the others do.
     if (!isLibraryMode && !trimmed) return;
 
+    const effectiveSort = nextSort ?? sortBy;
     const myId = ++requestId.current;
     setIsLoading(true);
     setError(null);
@@ -80,7 +85,8 @@ export function JournalSearchDashboard(): React.ReactElement {
           mode,
           query: isLibraryMode ? undefined : trimmed,
           limit: isDiscoverMode ? 25 : isLibraryMode ? 50 : undefined,
-          sortBy: isDiscoverMode ? sortBy : isLibraryMode ? sortBy : undefined,
+          sortBy:
+            isDiscoverMode || isLibraryMode ? effectiveSort : undefined,
         },
         60000,
       );
@@ -247,9 +253,13 @@ export function JournalSearchDashboard(): React.ReactElement {
               className="leadero-form-select semantic-sort-select"
               value={sortBy}
               onChange={(v) => {
-                setSortBy(v as JournalSortBy);
+                const next = v as JournalSortBy;
+                setSortBy(next);
                 // Re-query with new sort (cheap; local enrichment only).
-                void onSearch();
+                // Pass `next` directly — onSearch's closure captures the
+                // pre-update sortBy, so calling it bare would search with
+                // the old sort (issue: sort only applied on 2nd change).
+                void onSearch(next);
               }}
               ariaLabel={getString("journal-sort-label")}
               options={sortOptions.map((o) => ({

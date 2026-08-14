@@ -10,6 +10,8 @@ import { Spinner } from "@/components/ui/Spinner";
 
 interface RecommendCategoryProps {
   category: RecommendCategoryType;
+  /** Item whose recommendations are shown (passed through to items) */
+  sourceItemId?: number | null;
 }
 
 const CATEGORY_LABEL_KEYS: Record<string, string> = {
@@ -19,7 +21,10 @@ const CATEGORY_LABEL_KEYS: Record<string, string> = {
   in_library: "recommend-category-in-library",
 };
 
-export function RecommendCategory({ category }: RecommendCategoryProps) {
+export function RecommendCategory({
+  category,
+  sourceItemId,
+}: RecommendCategoryProps) {
   const [expanded, setExpanded] = useState(false);
   const label = getString(CATEGORY_LABEL_KEYS[category.key]) || category.key;
 
@@ -76,6 +81,7 @@ export function RecommendCategory({ category }: RecommendCategoryProps) {
               <RecommendItem
                 key={paper.itemId || `${paper.title}-${i}`}
                 paper={paper}
+                sourceItemId={sourceItemId}
               />
             ))}
         </div>

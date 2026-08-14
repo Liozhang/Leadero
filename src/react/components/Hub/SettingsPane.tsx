@@ -404,8 +404,10 @@ export interface SettingsPaneProps {
 export function SettingsPane({
   isActive,
 }: SettingsPaneProps): React.ReactElement {
+  // 默认落地「AI 模型」分区：导航设计将其定位为首次使用的起点
+  // （QuickStartWizard + 功能指派都在这，见上方 NAV_GROUPS 注释）。
   const [activeCategory, setActiveCategory] =
-    useState<SettingsCategoryId>("apikeys");
+    useState<SettingsCategoryId>("ai-models");
   // settings 搜索状态已上移到 HubShellV2 的 SettingsSearchProvider（跨 tab 持久）。
   const { setRawInput } = useSettingsSearchInput();
   const { isSearching, query } = useSettingsSearch();

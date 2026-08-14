@@ -1,17 +1,33 @@
 /**
  * RecommendItem — Single paper entry in the recommendation list.
+ *
+ * Styling: in-library papers render in primary text color (clickable, opens
+ * the PDF reader); external papers are dimmed (`.is-external`).
+ * Right-click opens a context menu:
+ *   - in-library → "Jump to Item" (select in the main items list)
+ *   - external with DOI → "Add to Collection" (import by DOI, filed under
+ *     the source item's collections)
  */
 
+import React, { useState } from "react";
 import type { RecommendedPaper } from "../../../core/crosslink/PaperRecommendService";
 import { sendToBackend } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import { Badge } from "@/components/ui/Badge";
+import { ContextMenu, type ContextMenuItem } from "@/components/ui/ContextMenu";
 
 interface RecommendItemProps {
   paper: RecommendedPaper;
+  /** Item whose recommendations are shown (files new imports into its collections) */
+  sourceItemId?: number | null;
 }
 
-export function RecommendItem({ paper }: RecommendItemProps) {
+export function RecommendItem({ paper, sourceItemId }: RecommendItemProps) {
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  // Menu items are captured at right-click time in a ref, so the rendered
+  // ContextMenu receives the latest items without extra render state.
+  const menuItemsRef = React.useRef<ContextMenuItem[]>([]);
+
   function handleClick() {
     if (paper.inLibrary && paper.itemId) {
       sendToBackend("navigateToPdf", { itemId: paper.itemId });
@@ -19,12 +35,41 @@ export function RecommendItem({ paper }: RecommendItemProps) {
     // External papers: no-op for now (can add openExternalUrl bridge handler later)
   }
 
+  function handleContextMenu(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const items: ContextMenuItem[] = [];
+    if (paper.inLibrary && paper.itemId) {
+      items.push({
+        label: getString("recommend-item-jump-to-item"),
+        onClick: () => sendToBackend("selectItem", { itemId: paper.itemId }),
+      });
+    } else if (paper.doi) {
+      items.push({
+        label: getString("recommend-item-add-to-collection"),
+        onClick: () =>
+          sendToBackend("addPaperToLibrary", {
+            doi: paper.doi,
+            title: paper.title,
+            sourceItemId,
+          }),
+      });
+    }
+    // External without DOI: nothing to offer — don't open a menu
+    if (items.length === 0) return;
+
+    menuItemsRef.current = items;
+    setMenu({ x: e.clientX, y: e.clientY });
+  }
+
   const isClickable = paper.inLibrary && !!paper.itemId;
 
   return (
     <div
-      className={`recommend-item ${isClickable ? "clickable" : ""}`}
+      className={`recommend-item ${isClickable ? "clickable" : "is-external"}`}
       onClick={isClickable ? handleClick : undefined}
+      onContextMenu={handleContextMenu}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
@@ -52,6 +97,14 @@ export function RecommendItem({ paper }: RecommendItemProps) {
           </span>
         )}
       </div>
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          items={menuItemsRef.current}
+          onClose={() => setMenu(null)}
+        />
+      )}
     </div>
   );
 }

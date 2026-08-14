@@ -387,6 +387,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
               variant="ghost"
               size="icon"
               className="sidebar-icon-btn"
+              disabled={!activeSessionId}
               onClick={() =>
                 sessionActions.handleExportSession(activeSessionId)
               }

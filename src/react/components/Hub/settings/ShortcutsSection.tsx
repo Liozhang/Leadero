@@ -149,9 +149,10 @@ export function ShortcutsSection(): React.ReactElement {
   );
 
   const handleResetAll = useCallback(async () => {
+    // 标题与正文此前用同一个 key（标题=正文），拆成专用 title + 说明后果的 message（修 UX-L12）
     const ok = await confirm({
-      title: getString("hub-settings-reset-to-default"),
-      message: getString("hub-settings-reset-to-default"),
+      title: getString("hub-settings-shortcuts-reset-title"),
+      message: getString("hub-settings-shortcuts-reset-message"),
       danger: true,
     });
     if (!ok) return;

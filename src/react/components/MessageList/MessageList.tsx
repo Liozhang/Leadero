@@ -268,19 +268,16 @@ export function MessageList({
               </div>
             );
           }
-          // System/error standalone
-          if (
-            run.userMessage &&
-            (run.userMessage.role === "system" ||
-              run.userMessage.role === "error")
-          ) {
+          // System standalone messages (compact summaries etc.) — errors are
+          // NOT intercepted here: they fall through to AgentRunView, which
+          // renders them via RunErrorDisplay (friendly message + retry).
+          if (run.userMessage && run.userMessage.role === "system") {
             const isCompactSummary =
-              run.userMessage.role === "system" &&
               run.userMessage.content.startsWith("[Conversation Summary]");
             return (
               <div
                 key={run.id}
-                className={`leadero-system-message py-[var(--space-1-5)] px-[var(--space-4)] text-xs italic text-[color:var(--fill-tertiary)] text-center${run.userMessage.role === "error" ? " leadero-system-error" : ""}${isCompactSummary ? " leadero-compact-boundary" : ""}`}
+                className={`leadero-system-message py-[var(--space-1-5)] px-[var(--space-4)] text-xs italic text-[color:var(--fill-tertiary)] text-center${isCompactSummary ? " leadero-compact-boundary" : ""}`}
               >
                 <MarkdownRenderer
                   content={run.userMessage.content}
@@ -301,6 +298,7 @@ export function MessageList({
                 assistantMessages={run.assistantMessages}
                 sessionId={sessionId}
                 isRunning={index === visibleRuns.length - 1 && isExecuting}
+                isLastRun={index === visibleRuns.length - 1}
                 compact={run.compact}
                 onAction={stableOnAction}
                 searchQuery={searchQuery}

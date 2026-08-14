@@ -164,7 +164,12 @@ export function NumberField({
   const commit = useCallback(() => {
     setEditing(false);
     const v = Number(draft);
-    if (Number.isNaN(v)) return; // 空串或非法输入，放弃提交（draft 保留待用户修正）
+    if (Number.isNaN(v)) {
+      // 空串或非法输入：回滚到当前 pref 值（保持 draft 与 pref 一致，
+      // 之前静默丢弃导致 draft 残留非法文本，修 UX-L14）
+      setDraft(String(prefValue ?? defaultValue));
+      return;
+    }
     let clamped = v;
     if (typeof min === "number") clamped = Math.max(min, clamped);
     if (typeof max === "number") clamped = Math.min(max, clamped);

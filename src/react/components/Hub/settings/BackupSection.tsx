@@ -188,7 +188,8 @@ export function BackupSection(): React.ReactElement {
         { groups: Array.from(selected) },
       );
       if (res?.success) {
-        toast.success(getString("hub-settings-saved"));
+        // 恢复成功用专用文案（之前误用"已保存"，修 UX-L11）
+        toast.success(getString("hub-settings-backup-restored"));
       } else {
         toast.error(res?.error || "Restore failed");
       }
@@ -214,7 +215,8 @@ export function BackupSection(): React.ReactElement {
         "backup.delete",
       );
       if (res?.success) {
-        toast.success(getString("hub-settings-saved"));
+        // 删除成功用专用文案（之前误用"已保存"，修 UX-L11）
+        toast.success(getString("hub-settings-backup-deleted"));
       } else {
         toast.error(res?.error || "Delete failed");
       }

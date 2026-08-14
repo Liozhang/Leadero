@@ -23,6 +23,7 @@ import * as React from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import { cn } from "@/lib/utils";
 import { useReuiPortal } from "@/components/ui/reui-portal";
+import { getString } from "@/utils/locale";
 
 export interface SearchableSelectProps {
   options: Array<{ id: number | string; label: string }>;
@@ -108,7 +109,7 @@ function SearchableSelect({
                 data-slot="combobox-empty"
                 className="cn-combobox-empty relative flex w-full select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm text-muted-foreground"
               >
-                <span>无匹配项</span>
+                <span>{getString("ui-combobox-no-match")}</span>
               </ComboboxPrimitive.Empty>
             </ComboboxPrimitive.Popup>
           </ComboboxPrimitive.Positioner>

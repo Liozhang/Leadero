@@ -15,9 +15,11 @@
  */
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
+import { toErrorMessage } from "../../../utils/error";
 import { Input } from "@/components/ui/input";
 import type { ApiKeyField } from "../../../../utils/apiKeySchema";
 import Button from "@/components/ui/button";
+import { useToast } from "@/components/ui/Toast";
 import {
   CopyIconSvg,
   CheckIconSvg,
@@ -77,6 +79,7 @@ export function ApiKeyInput({
   onCommit,
 }: ApiKeyInputProps): React.ReactElement {
   const isPassword = (type ?? field?.type ?? "password") === "password";
+  const toast = useToast();
 
   // 本地 draft：编辑时实时同步，blur 时 commit
   const [draft, setDraft] = useState(value);
@@ -122,6 +125,8 @@ export function ApiKeyInput({
       setSaveState("saved");
     } catch (e) {
       console.error("[ApiKeyInput] commit failed", e);
+      // 保存失败必须给用户可见反馈（之前只回滚 + console，修 UX-H6）
+      toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
       setDraft(value); // 回滚
       setSaveState("idle");
     }
@@ -175,7 +180,9 @@ export function ApiKeyInput({
               }
             }}
           >
-            <span className="hub-api-key-mask-value">{maskKey(value)}</span>
+            <span className="hub-api-key-mask-value font-mono">
+              {revealed ? value : maskKey(value)}
+            </span>
             <span className="hub-api-key-actions">
               <Button
                 variant="ghost"

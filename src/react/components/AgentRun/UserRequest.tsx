@@ -149,7 +149,7 @@ export function UserRequestActions({
 }: UserRequestActionsProps) {
   return (
     <div
-      className="leadero-user-request-actions flex items-center gap-[var(--space-0-5)] mt-[var(--space-1)] pr-[2px] opacity-0 transition-opacity"
+      className="leadero-user-request-actions flex items-center gap-[var(--space-0-5)] mt-[var(--space-1)] pr-[2px] opacity-0 transition-opacity focus-within:opacity-100"
       role="toolbar"
       aria-label="Message actions"
     >

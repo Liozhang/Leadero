@@ -117,6 +117,8 @@ export function ChatInput({
 
   // Clear all attachments on session switch
   const prevSessionRef = useRef(sessionId);
+  // Dedup: warn once per truncation episode, not on every keystroke at the limit.
+  const truncationWarnedRef = useRef(false);
   useEffect(() => {
     if (prevSessionRef.current !== sessionId) {
       attachments.setQuotes([]);
@@ -383,10 +385,27 @@ export function ChatInput({
             }
             value={text}
             onChange={(e) => {
-              const value =
-                e.target.value.length > MAX_INPUT_LENGTH
-                  ? e.target.value.slice(0, MAX_INPUT_LENGTH)
-                  : e.target.value;
+              const raw = e.target.value;
+              const truncated = raw.length > MAX_INPUT_LENGTH;
+              const value = truncated
+                ? raw.slice(0, MAX_INPUT_LENGTH)
+                : raw;
+              // Pasted input over MAX_INPUT_LENGTH is truncated; warn the
+              // user instead of silently dropping content (the character
+              // counter only appears at >= 80% of the limit).
+              if (truncated) {
+                if (!truncationWarnedRef.current) {
+                  truncationWarnedRef.current = true;
+                  addToast({
+                    message: getString("chat-input-truncated", {
+                      args: { limit: MAX_INPUT_LENGTH.toLocaleString() },
+                    }),
+                    severity: "warning",
+                  });
+                }
+              } else {
+                truncationWarnedRef.current = false;
+              }
               setText(value);
               slashMenu.handleChange(value, e.target.selectionStart ?? 0);
               if (value && !hasSeenSlashHint) dismissSlashHint();

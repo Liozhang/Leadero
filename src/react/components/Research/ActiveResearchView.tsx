@@ -58,8 +58,8 @@ interface ActiveResearchViewProps {
     directionDescription?: string;
   };
   warnings?: string[];
-  onCancel: () => void;
-  onResume: () => void;
+  onCancel: () => void | Promise<void>;
+  onResume: () => void | Promise<void>;
 }
 
 export function ActiveResearchView({
@@ -77,15 +77,27 @@ export function ActiveResearchView({
   // 右栏（DetailPanel + ConfigCard）默认折叠：让用户聚焦主区流程。
   // 元信息概念门槛较高，默认收起；点击 toggle 展开。
   const [asideCollapsed, setAsideCollapsed] = useState(true);
-  const handleCancel = () => {
+  // Handlers await the (async) parent action and always reset actionLoading in
+  // finally — previously it stayed true forever, permanently disabling the
+  // cancel/resume button. Failures are surfaced by the parent via the Hub
+  // notification Banner (see useResearchHub.notify), so no local toast here.
+  const handleCancel = async () => {
     if (actionLoading) return;
     setActionLoading(true);
-    onCancel();
+    try {
+      await onCancel();
+    } finally {
+      setActionLoading(false);
+    }
   };
-  const handleResume = () => {
+  const handleResume = async () => {
     if (actionLoading) return;
     setActionLoading(true);
-    onResume();
+    try {
+      await onResume();
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   // 执行已用时间(每秒更新)— session.createdAt 来自 ResearchSessionSummary。

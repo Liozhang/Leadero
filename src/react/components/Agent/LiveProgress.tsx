@@ -6,7 +6,6 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { ProgressStep } from "../../atoms/chat";
-import { escapeHtml } from "../../../utils/escapeHtml";
 import { getString } from "../../utils/locale";
 import { getToolInfo } from "../AgentRun/ToolCallDisplay/ToolIconMap";
 import { MarkdownRenderer } from "../Markdown/MarkdownRenderer";
@@ -288,14 +287,16 @@ export function LiveProgress({
                   </span>
                   <span className="lpv2-text flex-1 min-w-0 text-[color:var(--fill-secondary)] leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap">
                     <span className="lpv2-tool-name font-[var(--font-mono)] font-[var(--font-weight-medium)] text-[color:var(--fill-primary)]">
-                      {escapeHtml(label)}
+                      {/* M-26: JSX text children are auto-escaped — wrapping in
+                          escapeHtml() double-escaped, rendering `&amp;` etc. */}
+                      {label}
                     </span>
                     {description && (
                       <span
                         className="lpv2-tool-desc block text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] whitespace-nowrap overflow-hidden text-ellipsis mt-[var(--space-0-5)]"
                         title={description}
                       >
-                        {escapeHtml(description)}
+                        {description}
                       </span>
                     )}
                   </span>
@@ -328,7 +329,7 @@ export function LiveProgress({
                 &#x26A1;
               </span>
               <span className="lpv2-text flex-1 min-w-0 text-[color:var(--fill-secondary)] leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap">
-                {escapeHtml(step.content)}
+                {step.content}
               </span>
             </div>
           );

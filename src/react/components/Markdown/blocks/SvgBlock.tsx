@@ -233,6 +233,13 @@ function SvgBlockLegacy({ code }: { code: string }) {
       "iframe",
     ) as HTMLIFrameElement;
     iframe.className = "mermaid-iframe";
+    // H-15: sandbox WITHOUT allow-scripts. The blob URL inherits the creator
+    // document's principal — in the XUL main window that is chrome-privileged,
+    // so an unsandboxed frame let LLM-supplied <script>/<svg onload=…> run
+    // with full privileges. "allow-same-origin" (no "allow-scripts") keeps
+    // scripts dead while the zoom/height effects below can still reach
+    // contentDocument.
+    iframe.setAttribute("sandbox", "allow-same-origin");
     container.appendChild(iframe);
     iframeRef.current = iframe;
 
@@ -274,7 +281,10 @@ function SvgBlockLegacy({ code }: { code: string }) {
     if (!iframe) return;
 
     if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
-    const blob = new Blob([buildSvgHtml(code, zoomRef.current)], {
+    // H-15: sanitize before embedding (defense in depth with the sandbox
+    // attribute — strips event handlers and javascript: links from the
+    // LLM-supplied markup itself).
+    const blob = new Blob([buildSvgHtml(sanitizeSvgHtml(code), zoomRef.current)], {
       type: "text/html",
     });
     blobUrlRef.current = URL.createObjectURL(blob);

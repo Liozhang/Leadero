@@ -7,8 +7,15 @@ import {
   addToastAtom,
   activeSessionIdAtom,
   activeSoulIdAtom,
+  isExecutingAtom,
+  progressStepsAtom,
+  streamingContentAtom,
+  isStreamingAtom,
+  pendingAssistantAtom,
 } from "../../atoms/chat";
-import { sessionsAtom, sidebarChatSessionIdAtom } from "../../atoms/sidebar";
+import { executionStateAtom } from "../../atoms/agent";
+import { getStore } from "../../store";
+import { sessionsAtom, sidebarChatSessionIdAtom, selectedAgentIdAtom } from "../../atoms/sidebar";
 import type { ChatSession } from "../../../types/chat";
 import type { LeaderoAPI } from "../../../bridge/types";
 
@@ -48,6 +55,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
   const setSessions = useSetAtom(sessionsAtom);
   const setActiveSessionId = useSetAtom(activeSessionIdAtom);
   const setActiveSoulId = useSetAtom(activeSoulIdAtom);
+  const setSelectedAgentId = useSetAtom(selectedAgentIdAtom);
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
   const addToast = useSetAtom(addToastAtom);
 
@@ -64,6 +72,18 @@ export function useSessionActions(args: UseSessionActionsArgs) {
   onSelectSessionRef.current = onSelectSession;
 
   const handleSelectSession = useCallback((id: string) => {
+    // H-17: mirror the execution-state cleanup useSessionManager does when
+    // switching sessions. Without this, `execution_end` for the OLD session
+    // (skipped by useProgressEvents' isCurrentSession guard) left
+    // isExecutingAtom stuck true → permanent ghost spinner in the newly
+    // selected session.
+    const store = getStore();
+    store.set(isExecutingAtom, false);
+    store.set(executionStateAtom, "idle");
+    store.set(progressStepsAtom, []);
+    store.set(streamingContentAtom, "");
+    store.set(isStreamingAtom, false);
+    store.set(pendingAssistantAtom, null);
     setActiveSessionId(id);
     if (onSelectSessionRef.current) {
       onSelectSessionRef.current(id);
@@ -90,6 +110,16 @@ export function useSessionActions(args: UseSessionActionsArgs) {
         const remaining = cur.filter((s) => s.id !== id);
         if (remaining.length > 0) {
           setActiveSessionId(remaining[0].id);
+          // M-28: sidebarChatSessionIdAtom is what actually drives ChatPane's
+          // mount — without syncing it the pane stayed attached to the
+          // deleted session's id.
+          setSidebarChatSession(remaining[0].id);
+        } else {
+          // No sessions left — return to the session list view instead of
+          // leaving both atoms pointing at the deleted id. activeSessionIdAtom
+          // is atom<string>, so '' is its "no session" value.
+          setActiveSessionId("");
+          setSidebarChatSession(null);
         }
       }
     } catch {
@@ -192,13 +222,20 @@ export function useSessionActions(args: UseSessionActionsArgs) {
 
   async function handleAgentSelect(soulId: string) {
     const previousSoulId = activeSoulId;
+    // Set both atoms: activeSoulIdAtom drives UI highlight + prompt/history,
+    // selectedAgentIdAtom drives the agentId that sendMessage sends to the
+    // backend for routing (resolveAgentConfig → getAgent(agentId) → tools + soul).
+    // Without setSelectedAgentId, the agent's tool whitelist and permission
+    // matrix are silently dropped — the session runs with the full tool set.
     setActiveSoulId(soulId);
+    setSelectedAgentId(soulId);
     setSoulDropdownOpen(false);
     setSwitchingSoul(true);
     try {
       await sendToBackend("switchSoul", { soulId });
     } catch {
       setActiveSoulId(previousSoulId ?? "default");
+      setSelectedAgentId(undefined);
       addToast({
         message: getString("sidebar-error-switch-soul"),
         severity: "error",

@@ -206,7 +206,7 @@ export function ModelResponseActions({
 
   return (
     <div
-      className="leadero-model-response-actions flex items-center gap-[var(--space-0-5)] mt-[var(--space-1)] pl-[2px] opacity-0 transition-opacity"
+      className="leadero-model-response-actions flex items-center gap-[var(--space-0-5)] mt-[var(--space-1)] pl-[2px] opacity-0 transition-opacity focus-within:opacity-100"
       role="toolbar"
       aria-label="Response actions"
     >

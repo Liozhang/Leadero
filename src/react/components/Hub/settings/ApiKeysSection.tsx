@@ -112,6 +112,8 @@ export function ApiKeysSection(): React.ReactElement {
       } catch (e) {
         setValues((v) => ({ ...v, [field.prefKey]: prev }));
         console.error("[ApiKeysSection] commit failed", e);
+        // 失败 toast 由 ApiKeyInput 的 catch 统一弹出（本函数 rethrow 后
+        // ApiKeyInput 捕获并提示 hub-settings-save-failed，避免双重 toast）。
         throw e;
       }
     },

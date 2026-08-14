@@ -33,6 +33,8 @@ export interface AgentRunViewProps {
   assistantMessages: ChatMessage[];
   sessionId: string;
   isRunning?: boolean;
+  /** True when this is the last run in the view (retry affordance context) */
+  isLastRun?: boolean;
   compact?: boolean;
   onAction: (messageId: string, action: string) => void;
   /** In-conversation search query for highlighting matches */
@@ -56,23 +58,29 @@ export const AgentRunView = React.memo(function AgentRunView({
   assistantMessages,
   sessionId,
   isRunning,
+  isLastRun,
   compact,
   onAction,
   searchQuery,
 }: AgentRunViewProps) {
+  // Error runs carry no user bubble — the raw error must not render as if the
+  // user said it. RunErrorDisplay below shows the friendly message + retry.
+  const isErrorRun = userMessage.role === 'error';
   return (
     <div className={`leadero-agent-run min-w-0${compact ? ' pt-[var(--space-1)]' : ' pt-[var(--space-4)]'} pb-[var(--space-4)]`}>
       {/* User Request — right-aligned bubble */}
-      <div className="leadero-user-row flex flex-col items-end mb-[var(--space-2)] min-w-0">
-        <UserRequestView message={userMessage} searchQuery={searchQuery} />
-        <UserRequestActions message={userMessage} onAction={onAction} />
-      </div>
-      {/* Error display */}
-      {userMessage.role === 'error' && (
+      {!isErrorRun && (
+        <div className="leadero-user-row flex flex-col items-end mb-[var(--space-2)] min-w-0">
+          <UserRequestView message={userMessage} searchQuery={searchQuery} />
+          <UserRequestActions message={userMessage} onAction={onAction} />
+        </div>
+      )}
+      {/* Error display — retry regenerates the user message preceding the error */}
+      {isErrorRun && (
         <RunErrorDisplay
           messageId={userMessage.id}
           message={userMessage.content}
-          isLastRun={!!isRunning}
+          isLastRun={!!isLastRun || !!isRunning}
           onRetry={() => onAction(userMessage.id, 'regenerate')}
         />
       )}

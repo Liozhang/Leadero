@@ -10,7 +10,11 @@
 import React, { useEffect, useState, useRef } from "react";
 import type { RecommendationResult } from "../../../core/crosslink/PaperRecommendService";
 import { RecommendCategory } from "./RecommendCategory";
-import { sendToBackend, onBackendEvent } from "../../utils/bridge";
+import {
+  sendToBackend,
+  onBackendEvent,
+  bridgeRequest,
+} from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import Button from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
@@ -23,25 +27,31 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
   const [result, setResult] = useState<RecommendationResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Title of the Zotero item these recommendations are based on
+  const [sourceTitle, setSourceTitle] = useState<string | null>(null);
   // Track which itemId this panel is showing, to filter stale events
   const activeItemId = useRef<number | null>(null);
 
-  // Listen for recommendation data via progress events, filtered by itemId
+  // Listen for recommendation data via progress events.
+  //
+  // Staleness semantics: the backend cancels the previous poll stream before
+  // starting each new getRecommendations request, and every emit checks the
+  // cancel flag — so a "recommendations_loaded" event we receive is always
+  // the freshest request. Adopt it (latest wins) instead of freezing on the
+  // first-load itemId; only "recommendations_updated" ticks (the 2s poll
+  // loop) can still arrive from a just-cancelled stream and are filtered.
   useEffect(() => {
     const unsub1 = onBackendEvent("progress", (event: any) => {
       const data = event?.data;
       if (event?.type === "recommendations_loaded") {
         const itemId = data?.itemId;
         if (itemId == null) {
+          activeItemId.current = null;
           setResult(data);
           setLoading(false);
           return;
         }
-        // First load — capture itemId
-        if (activeItemId.current === null) {
-          activeItemId.current = itemId;
-        }
-        if (data.itemId !== activeItemId.current) return;
+        activeItemId.current = itemId;
         setResult(data);
         setLoading(false);
       } else if (event?.type === "recommendations_updated") {
@@ -50,6 +60,10 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
       } else if (event?.type === "recommendations_error") {
         setError(data?.error || "Unknown error");
         setLoading(false);
+      } else if (event?.type === "recommend_added") {
+        // A paper was imported via the context menu — refetch so it flips
+        // to "in library" (black text + badge)
+        sendToBackend("getRecommendations", {});
       }
     });
 
@@ -64,15 +78,53 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
     };
   }, []);
 
+  // Follow the Zotero selection while the panel is open. The backend
+  // computes recommendations for the currently selected item at request
+  // time and has no push event for selection changes, so poll the
+  // (cheap, local) selection and refetch when it moves.
+  useEffect(() => {
+    const POLL_MS = 2500;
+    const timer = window.setInterval(async () => {
+      try {
+        const items = await bridgeRequest<
+          Array<{ id: number; title: string }>
+        >("zotero.getSelectedItems");
+        const selected = items?.[0];
+        if (selected?.title) setSourceTitle(selected.title);
+        const selId = selected?.id ?? null;
+        // Skip while a fetch is in flight (its loaded event will set
+        // activeItemId) and when the selection hasn't moved.
+        if (loading || selId === null || selId === activeItemId.current)
+          return;
+        activeItemId.current = selId;
+        setResult(null);
+        setError(null);
+        setLoading(true);
+        sendToBackend("getRecommendations", {});
+      } catch {
+        // Selection polling is best-effort; the panel keeps showing the
+        // last known recommendations on failure.
+      }
+    }, POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [loading]);
+
   const visibleCategories =
     result?.categories.filter((c) => c.error !== "no_doi") || [];
 
   return (
     <div className="recommend-panel">
       <div className="recommend-panel-header">
-        <span className="recommend-panel-title">
-          {getString("recommend-panel-title")}
-        </span>
+        <div className="recommend-panel-heading">
+          <span className="recommend-panel-title">
+            {getString("recommend-panel-title")}
+          </span>
+          {sourceTitle && (
+            <div className="recommend-panel-source" title={sourceTitle}>
+              {sourceTitle}
+            </div>
+          )}
+        </div>
         <Button
           variant="ghost"
           size="icon"
@@ -119,7 +171,11 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
 
         {result &&
           visibleCategories.map((cat) => (
-            <RecommendCategory key={cat.key} category={cat} />
+            <RecommendCategory
+              key={cat.key}
+              category={cat}
+              sourceItemId={result.itemId ?? null}
+            />
           ))}
       </div>
     </div>

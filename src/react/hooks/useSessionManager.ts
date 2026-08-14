@@ -136,6 +136,14 @@ export function useSessionManager(
   const isExecuting = useAtomValue(isExecutingAtom);
   const activeSession = useAtomValue(activeSessionIdAtom);
   const activeSoul = useAtomValue(activeSoulIdAtom);
+  // H-16: refs for the mount-once backend-event subscription below. The old
+  // effect (deps []) froze activeSession/activeSoul at first render, so a
+  // compact event after switching sessions pulled/wrote the WRONG session
+  // (or the initial "" id).
+  const activeSessionRef = useRef(activeSession);
+  activeSessionRef.current = activeSession;
+  const activeSoulRef = useRef(activeSoul);
+  activeSoulRef.current = activeSoul;
   const chatMode = "agent" as const;
   const sidebarVisible = useAtomValue(sidebarVisibleAtom);
   const sessions = useAtomValue(sessionsAtom);
@@ -308,9 +316,17 @@ export function useSessionManager(
   // Status bar error from progress events + compact feedback
   useEffect(() => {
     const unsub = onBackendEvent("progress", (detail: any) => {
+      // H-16: compact events carry the backend sessionId — drop events for
+      // sessions other than the currently active one (refs keep this check
+      // fresh without re-subscribing).
+      const isForActiveSession =
+        !detail.sessionId || detail.sessionId === activeSessionRef.current;
       if (detail.type === "compact_too_short") {
-        handleSystemMessage(getString("chat-compact-too-short"));
+        if (isForActiveSession) {
+          handleSystemMessage(getString("chat-compact-too-short"));
+        }
       } else if (detail.type === "compact_done" && detail.count) {
+        if (!isForActiveSession) return;
         handleSystemMessage(
           getString("chat-compact-done")
             .replace("{ $count }", String(detail.count))
@@ -318,15 +334,17 @@ export function useSessionManager(
         );
         // Refresh messages to reflect compacted state (old messages removed)
         api?.chat
-          .getMessages(activeSession)
+          .getMessages(activeSessionRef.current)
           .then(setMessages)
           .catch(() => {});
       } else if (detail.type === "compact_failed") {
-        handleSystemMessage(
-          getString("chat-compact-failed")
-            .replace("{ $error }", detail.error || "")
-            .replace("{ $error}", detail.error || ""),
-        );
+        if (isForActiveSession) {
+          handleSystemMessage(
+            getString("chat-compact-failed")
+              .replace("{ $error }", detail.error || "")
+              .replace("{ $error}", detail.error || ""),
+          );
+        }
       } else if (detail.type === "grill_batch") {
         // Backend pushed a batch of grill questions — activate the overlay card.
         getStore().set(setGrillCardStateAtom, {
@@ -369,7 +387,12 @@ export function useSessionManager(
   const handleSystemMessage = (content: string) => {
     if (!api) return;
     api.chat
-      .addMessage(activeSession, activeSoul, "system", content)
+      .addMessage(
+        activeSessionRef.current,
+        activeSoulRef.current,
+        "system",
+        content,
+      )
       .then((msg) => {
         setMessages((prev) => [...prev, msg]);
       })

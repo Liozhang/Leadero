@@ -16,7 +16,7 @@
  *
  * @module react/components/Hub/settings/AiModelsSection
  */
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
@@ -142,6 +142,9 @@ function ModelDetailPage({
   const [draft, setDraft] = useState<ModelRow>(model);
   // 已保存反馈：{ field: 'saved' } 1.2s 后清
   const [savedField, setSavedField] = useState<string | null>(null);
+  // 最近一次成功提交的快照：数值字段校验失败（NaN/越界）时回滚到这里，
+  // 避免非法值静默写入（修 UX-M18）。
+  const committedRef = useRef<ModelRow>(model);
 
   useEffect(() => {
     if (savedField === null) return;
@@ -156,12 +159,49 @@ function ModelDetailPage({
     setDraft((d) => ({ ...d, [field]: value }));
     try {
       await onCommitField(model, field, value);
+      committedRef.current = { ...committedRef.current, [field]: value };
       setSavedField(field);
     } catch (e) {
       // 回滚到原值
       setDraft((d) => ({ ...d, [field]: prevValue }));
       throw e;
     }
+  };
+
+  // 数值字段提交：NaN / 越界时拒绝提交并回滚到最近提交值
+  // （错误 toast 由父级 commitModelField 统一弹出，这里 catch 防未处理 rejection）。
+  const commitTemperature = () => {
+    const v = Number(draft.temperature);
+    if (Number.isNaN(v) || v < 0 || v > 2) {
+      setDraft((d) => ({ ...d, temperature: committedRef.current.temperature }));
+      return;
+    }
+    commitField("temperature", v).catch(() => {});
+  };
+
+  const commitContextWindow = () => {
+    const v = Number(draft.contextWindow);
+    if (Number.isNaN(v) || !Number.isInteger(v) || v <= 0) {
+      setDraft((d) => ({
+        ...d,
+        contextWindow: committedRef.current.contextWindow,
+      }));
+      return;
+    }
+    commitField("contextWindow", v).catch(() => {});
+  };
+
+  const commitMaxOutputTokens = () => {
+    const v = draft.maxOutputTokens;
+    // null = auto（清空），允许提交
+    if (v != null && (Number.isNaN(v) || !Number.isInteger(v) || v <= 0)) {
+      setDraft((d) => ({
+        ...d,
+        maxOutputTokens: committedRef.current.maxOutputTokens,
+      }));
+      return;
+    }
+    commitField("maxOutputTokens", v).catch(() => {});
   };
 
   const toggleCap = async (feat: string, checked: boolean) => {
@@ -230,7 +270,7 @@ function ModelDetailPage({
               step={0.1}
               value={draft.temperature}
               onChange={(v) => setDraft((d) => ({ ...d, temperature: v ?? 0 }))}
-              onBlur={() => commitField("temperature", draft.temperature)}
+              onBlur={commitTemperature}
             />
             {savedField === "temperature" && <SaveMark />}
           </label>
@@ -250,7 +290,7 @@ function ModelDetailPage({
                   contextWindow: v ?? 0,
                 }))
               }
-              onBlur={() => commitField("contextWindow", draft.contextWindow)}
+              onBlur={commitContextWindow}
             />
             {savedField === "contextWindow" && <SaveMark />}
           </label>
@@ -271,9 +311,7 @@ function ModelDetailPage({
                   maxOutputTokens: v,
                 }));
               }}
-              onBlur={() =>
-                commitField("maxOutputTokens", draft.maxOutputTokens)
-              }
+              onBlur={commitMaxOutputTokens}
             />
             {savedField === "maxOutputTokens" && <SaveMark />}
           </label>
@@ -433,7 +471,10 @@ function ProviderDetailPage({
   const handleLogout = useCallback(async () => {
     const ok = await confirm({
       title: getString("hub-settings-section-providers"),
-      message: getString("hub-settings-delete-confirm", { name: provider.name }),
+      // OAuth 登出确认用专用文案（之前误用删除文案，修 UX-M19）
+      message: getString("hub-settings-oauth-logout-confirm", {
+        name: provider.name,
+      }),
       danger: true,
     });
     if (!ok) return;
@@ -558,8 +599,9 @@ function ProviderDetailPage({
                     </Button>
                   </>
                 ) : (
+                  // null = 状态未知/检测中：中性文案，不显示"未连接"（修 UX-M21）
                   <span className="hub-settings-hint">
-                    {getString("hub-settings-oauth-disconnected")}
+                    {getString("hub-settings-oauth-checking")}
                   </span>
                 )}
               </div>
@@ -1209,7 +1251,7 @@ export function AiModelsSection(): React.ReactElement {
                   // Local ONNX models (offline fallback, marked)
                   ...embeddingModels.map((mn) => ({
                     value: mn,
-                    label: `[Local] ${mn}`,
+                    label: `[${getString("hub-settings-model-local")}] ${mn}`,
                   })),
                 ];
               } else {
@@ -1217,7 +1259,7 @@ export function AiModelsSection(): React.ReactElement {
                 if (cap) {
                   const suffix = cap.verified
                     ? ""
-                    : `（${getString("hub-model-unverified")}）`;
+                    : getString("hub-settings-model-unverified-suffix");
                   options = cap.rows.map((r) => ({
                     value: r.id,
                     label: `${r.name} (${r.modelId})${suffix}`,
@@ -1274,7 +1316,9 @@ export function AiModelsSection(): React.ReactElement {
                   { value: "", label: "—" },
                   ...LOCAL_EMBEDDING_MODELS.map((mn) => ({
                     value: mn,
-                    label: embeddingModels.includes(mn) ? mn : `${mn} (未下载)`,
+                    label: embeddingModels.includes(mn)
+                      ? mn
+                      : `${mn} (${getString("hub-settings-model-not-downloaded")})`,
                   })),
                 ]}
               />

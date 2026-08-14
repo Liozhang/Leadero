@@ -4,9 +4,10 @@
  *
  * The verifiers (src/core/verification/*) annotate assistant content with
  * literal tags placed right after citations they flagged:
- *   [INVALID]          — cited item does not exist in the Zotero library
- *   [UNREAD_SOURCE]    — cited item was never retrieved in this session
- *   [UNVERIFIED_CLAIM] — claim could not be traced back to the source text
+ *   [INVALID]           — cited item does not exist in the Zotero library
+ *   [UNREAD_SOURCE]     — cited item was never retrieved in this session
+ *   [UNVERIFIED_CLAIM]  — claim could not be traced back to the source text
+ *   [POLARITY_MISMATCH] — claim uses same source but with inverted meaning
  *
  * This pass rewrites each literal tag into a
  * `<span class="verification-tag …" title="…">` chip so the React layer can
@@ -17,7 +18,7 @@
 
 import { getString } from "../../../utils/locale";
 
-const TAG_PATTERN = /\[(INVALID|UNREAD_SOURCE|UNVERIFIED_CLAIM)\]/g;
+const TAG_PATTERN = /\[(INVALID|UNREAD_SOURCE|UNVERIFIED_CLAIM|POLARITY_MISMATCH)\]/g;
 
 interface TagMeta {
   className: string;
@@ -40,6 +41,11 @@ const TAG_META: Record<string, TagMeta> = {
     className: "verification-tag-unverified",
     labelKey: "verification-tag-unverified",
     tooltipKey: "verification-tag-unverified-tooltip",
+  },
+  POLARITY_MISMATCH: {
+    className: "verification-tag-polarity",
+    labelKey: "verification-tag-polarity",
+    tooltipKey: "verification-tag-polarity-tooltip",
   },
 };
 

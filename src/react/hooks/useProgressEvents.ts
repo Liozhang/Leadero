@@ -244,6 +244,23 @@ export function useProgressEvents(sessionId: string) {
         // execution_end bypasses the session filter (isCritical).
         const snapSession = eventSessionId || sessionIdRef.current;
 
+        // Set pending placeholder regardless of session — it bridges the gap
+        // for when the user switches back to the session that just ended.
+        if (snapStreaming || snapSteps.length > 0) {
+          store.set(pendingAssistantAtom, {
+            content: snapStreaming,
+            timeline: snapSteps,
+            sessionId: snapSession,
+          });
+        }
+
+        // Only reset execution atoms for the CURRENT session.
+        // Without this guard, session B's execution_end would clear session A's
+        // spinner/progress — a cross-session UI override bug.
+        const isCurrentSession =
+          !eventSessionId || eventSessionId === currentSessionId;
+        if (!isCurrentSession) break;
+
         // Reset UI state IMMEDIATELY so the user never sees a stuck spinner,
         // even if reloadMessages fails (e.g. bridge destroyed mid-request).
         store.set(isExecutingAtom, false);
@@ -255,14 +272,6 @@ export function useProgressEvents(sessionId: string) {
         store.set(bypassModeActiveAtom, false);
         store.set(streamingContentAtom, "");
         store.set(isStreamingAtom, false);
-        // Set pending placeholder if we have content to bridge the gap
-        if (snapStreaming || snapSteps.length > 0) {
-          store.set(pendingAssistantAtom, {
-            content: snapStreaming,
-            timeline: snapSteps,
-            sessionId: snapSession,
-          });
-        }
         // execution_end fires after every agent step, so only clear when
         // research was actually in 'executing' phase (not during mid-step ends).
         const endResearch = store.get(researchStateAtom);
@@ -301,6 +310,19 @@ export function useProgressEvents(sessionId: string) {
         const errSteps = store.get(progressStepsAtom);
         const errSession = eventSessionId || sessionIdRef.current;
 
+        if (errStreaming || errSteps.length > 0) {
+          store.set(pendingAssistantAtom, {
+            content: errStreaming,
+            timeline: errSteps,
+            sessionId: errSession,
+          });
+        }
+
+        // Only reset execution atoms for the CURRENT session.
+        const isCurrentSession =
+          !eventSessionId || eventSessionId === currentSessionId;
+        if (!isCurrentSession) break;
+
         store.set(isExecutingAtom, false);
         store.set(executionStateAtom, "error");
         store.set(progressStepsAtom, []);
@@ -310,13 +332,6 @@ export function useProgressEvents(sessionId: string) {
         store.set(bypassModeActiveAtom, false);
         store.set(streamingContentAtom, "");
         store.set(isStreamingAtom, false);
-        if (errStreaming || errSteps.length > 0) {
-          store.set(pendingAssistantAtom, {
-            content: errStreaming,
-            timeline: errSteps,
-            sessionId: errSession,
-          });
-        }
         // For research mode: preserve progress, transition to paused for resume
         const errorResearch = store.get(researchStateAtom);
         if (errorResearch?.phase === "executing") {

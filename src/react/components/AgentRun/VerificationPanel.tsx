@@ -72,7 +72,16 @@ export function VerificationPanel({
   report,
   mismatches,
 }: VerificationPanelProps) {
-  const [open, setOpen] = useState(false);
+  // Default expanded when the report has issues (flagged citations/claims,
+  // metadata mismatches, or degradation) so errors aren't hidden behind the
+  // collapsed header; collapsed when everything is clean.
+  const [open, setOpen] = useState(() => {
+    const flaggedTotal =
+      (report?.citation?.flagged ?? 0) +
+      (report?.claim?.flagged ?? 0) +
+      (mismatches?.length ?? 0);
+    return flaggedTotal > 0 || (report?.degraded?.length ?? 0) > 0;
+  });
 
   // Nothing renderable: no report at all, or a report whose every layer is
   // absent (e.g. { ran: false }) with no mismatch details — a header-only
@@ -136,12 +145,20 @@ export function VerificationPanel({
     mismatchCount;
   const hasIssues = flaggedTotal > 0 || (report?.degraded?.length ?? 0) > 0;
   // "not run" beats "clean" when every layer was skipped / short-circuited.
-  const ranAny = rows.some((r) => r.status !== "skipped");
+  const ranCount = rows.filter((r) => r.status !== "skipped").length;
+  const ranAny = ranCount > 0;
+  // When some layers were skipped, show how many actually ran instead of
+  // misleadingly saying "all layers passed".
   const summaryText = !ranAny
     ? getString("verification-panel-notrun")
     : hasIssues
       ? getString("verification-panel-flagged", { count: flaggedTotal })
-      : getString("verification-panel-clean");
+      : ranCount < rows.length
+        ? getString("verification-panel-partial", {
+            ran: ranCount,
+            total: rows.length,
+          })
+        : getString("verification-panel-clean");
 
   return (
     <div className="leadero-verification-panel mt-[var(--space-1)] rounded-[var(--radius-md)] border border-[color:var(--fill-quinary)] bg-[color:var(--fill-senary)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] overflow-hidden">
@@ -150,6 +167,11 @@ export function VerificationPanel({
         className="flex w-full items-center justify-start gap-[var(--space-1)] rounded-none px-[var(--space-2)] py-[var(--space-1)] text-left text-[length:var(--text-2xs)] font-[var(--font-weight-normal)] hover:bg-[color:var(--fill-quinary)]"
         onClick={() => setOpen((v) => !v)}
         ariaLabel={getString("verification-panel-title")}
+        title={
+          ranAny && !hasIssues
+            ? getString("verification-panel-clean-tooltip")
+            : undefined
+        }
       >
         {open ? (
           <ChevronDownIconSvg size={ICON.xs} className="shrink-0 opacity-70" />
