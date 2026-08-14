@@ -386,13 +386,61 @@ export function getEngineConfig(): EngineConfig {
   };
 }
 
+/** In-memory LRU cache for translation results.
+ *  Eliminates repeat API calls for the same text + language + engine combo.
+ *  Session-scoped (not persisted) — translations are cheap to redo on restart. */
+const TRANSLATION_CACHE = new Map<string, string>();
+const TRANSLATION_CACHE_MAX = 500;
+
+/** Clear the translation cache (e.g. when engine settings change). */
+export function clearTranslationCache(): void {
+  TRANSLATION_CACHE.clear();
+}
+
 /**
  * Create a ParagraphTranslator based on the current prefs.
  *
  * For "ai" engine, delegates to the existing modelRouter path so all
  * formula-preserving prompts and model assignment remain intact.
+ *
+ * The returned translator is wrapped with an LRU cache so that repeated
+ * translations of the same text (e.g. retry, language toggle) return instantly
+ * without an additional API call.
  */
 export function createTranslator(
+  targetLanguage: string,
+  sourceLanguage?: string,
+): ParagraphTranslator {
+  const cfg = getEngineConfig();
+  const inner = createTranslatorUncached(targetLanguage, sourceLanguage);
+
+  return async (text: string, tgt: string, src?: string) => {
+    // Only cache texts under 5000 chars to avoid memory bloat from long PDFs.
+    if (text.length > 5000) return inner(text, tgt, src);
+
+    const key = `${cfg.engineType}:${tgt || targetLanguage}:${src || sourceLanguage || "auto"}:${text}`;
+    const cached = TRANSLATION_CACHE.get(key);
+    if (cached !== undefined) {
+      // LRU refresh: delete + re-insert moves entry to end (most recently used).
+      TRANSLATION_CACHE.delete(key);
+      TRANSLATION_CACHE.set(key, cached);
+      return cached;
+    }
+
+    const result = await inner(text, tgt, src);
+    if (result) {
+      // Evict oldest entry (first in Map iteration order) if at capacity.
+      if (TRANSLATION_CACHE.size >= TRANSLATION_CACHE_MAX) {
+        const oldest = TRANSLATION_CACHE.keys().next().value;
+        if (oldest !== undefined) TRANSLATION_CACHE.delete(oldest);
+      }
+      TRANSLATION_CACHE.set(key, result);
+    }
+    return result;
+  };
+}
+
+function createTranslatorUncached(
   targetLanguage: string,
   sourceLanguage?: string,
 ): ParagraphTranslator {

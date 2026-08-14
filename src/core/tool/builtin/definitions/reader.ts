@@ -104,8 +104,11 @@ const definitions: ToolConfig[] = [
           {
             name: "timeout",
             type: "number",
-            description: "Timeout in milliseconds (default: 300000 = 5min, configurable in preferences)",
+            description:
+              "Timeout in milliseconds (default: 300000 = 5min; capped at 600000 = 10min)",
             required: false,
+            minimum: 1000,
+            maximum: 600000,
           },
         ],
         handler: "executeCode",

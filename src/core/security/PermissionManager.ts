@@ -61,6 +61,12 @@ export class PermissionManager {
     /^forget-fact$/,
     /^delete-rule$/,
     /^clear-(session|all|soul|user-profile)$/,
+    // C-1: datasource bulk-clear operations are destructive table wipes —
+    // they must always confirm even if the user allowed another datasource
+    // write this session (per-tool cache would otherwise silence them).
+    /^(jcr|cass|warning)-clear$/,
+    /^bealls-(journals|publishers|metrics)-clear$/,
+    /^bealls-clear-all$/,
     /^merge-duplicate/,
     /^brain-forget-concept$/,
     /^reset-data$/,
@@ -424,6 +430,26 @@ export class PermissionManager {
           });
           parts.push(`Code:\n${truncated}`);
         }
+      }
+
+      // H-8: file reads — the path IS the security-relevant bit; without it
+      // the approval card is a blind box.
+      if (skillId === "read-file" || skillId === "parse-csv" || skillId === "parse-json") {
+        if (args.path) parts.push(`Path: ${args.path}`);
+      }
+      // C-1: datasource filters — show the structured filter so the user
+      // can see the blast radius of a clear/export.
+      if (
+        Array.isArray(args.filters) &&
+        args.filters.length > 0
+      ) {
+        const desc = args.filters
+          .slice(0, 5)
+          .map((f: any) => `${f.field} ${f.op} ${JSON.stringify(f.value)}`)
+          .join(
+            args.filterLogic === "or" ? " OR " : " AND ",
+          );
+        parts.push(`Filters: ${desc}${args.filters.length > 5 ? " …" : ""}`);
       }
 
       return parts.length > 0 ? parts.join("\n") : argsJson.slice(0, 200);

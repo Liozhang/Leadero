@@ -1,6 +1,6 @@
 export interface ClaimWarning {
   itemId: number;
-  type: "unverified_claim" | "unread_source";
+  type: "unverified_claim" | "unread_source" | "polarity_mismatch";
   similarity?: number;
 }
 
@@ -61,7 +61,7 @@ const GLOBAL_ITEM_ID = -1;
  * Threshold 0.5 means "at least half of the claim's distinctive tokens appear
  * in the cited source." This is a heuristic value; the codebase has no
  * calibration set, so treat it as a first-pass filter, not a hallucination
- * detector (see research-lifecycle-critique.md §2).
+ * detector (see archive/research-lifecycle-critique.md §2).
  */
 const SIMILARITY_THRESHOLD = 0.5;
 
@@ -70,6 +70,32 @@ const SIMILARITY_THRESHOLD = 0.5;
  * 0.55 captures semantic overlap that Jaccard misses (paraphrases, synonyms).
  */
 const EMBEDDING_SIMILARITY_THRESHOLD = 0.55;
+
+/**
+ * Directional word pairs for semantic polarity mismatch detection.
+ * If a claim uses words from side A and the cited source uses words from
+ * side B (or vice versa), the claim likely inverts the source's meaning —
+ * the most dangerous false-positive (high overlap, opposite conclusion).
+ *
+ * Only applied to Layer 1 (overlap) passes where claim and source share
+ * vocabulary. Not a full NLI classifier — catches the highest-impact cases.
+ */
+const DIRECTIONAL_PAIRS: readonly [Set<string>, Set<string>][] = [
+  [
+    new Set(["increase", "increased", "increasing", "higher", "enhance", "enhanced",
+      "promote", "upregulate", "upregulated", "rise", "rose", "accelerate",
+      "上升", "增加", "升高", "促进", "上调", "加速"]),
+    new Set(["decrease", "decreased", "decreasing", "lower", "reduce", "reduced",
+      "inhibit", "downregulate", "downregulated", "fall", "fell", "decelerate",
+      "下降", "减少", "降低", "抑制", "下调", "减速"]),
+  ],
+  [
+    new Set(["positive", "beneficial", "effective", "improve", "improved", "correlated",
+      "associated", "significant", "阳性", "正", "改善", "有益", "有效", "显著"]),
+    new Set(["negative", "harmful", "ineffective", "worsen", "worsened", "inversely",
+      "insignificant", "irrelevant", "阴性", "负", "恶化", "有害", "无效", "不显著"]),
+  ],
+];
 
 /**
  * A Jaccard-failed citation pending Layer 2 embedding recheck.
@@ -221,11 +247,13 @@ export class ClaimSourceVerifier {
       // compare against the source text of the item the citation points to.)
       const itemTexts = this.resultTexts.get(cit.itemId);
       let bestSimilarity = 0;
+      let bestSourceText = "";
       if (itemTexts) {
         for (const text of itemTexts) {
           const sim = this.overlapSimilarity(claimContext, text);
           if (sim > bestSimilarity) {
             bestSimilarity = sim;
+            bestSourceText = text;
           }
         }
       }
@@ -238,7 +266,24 @@ export class ClaimSourceVerifier {
           claimContext,
         });
       } else {
-        verifiedClaims++;
+        // Layer 1 passed — check for semantic polarity mismatch before
+        // counting as verified. Catches the most dangerous false-positive:
+        // same vocabulary but inverted meaning (e.g. "increases" vs "decreases").
+        if (
+          bestSourceText &&
+          this.detectNegationMismatch(claimContext, bestSourceText)
+        ) {
+          warnings.push({
+            itemId: cit.itemId,
+            type: "polarity_mismatch",
+          });
+          annotations.push({
+            index: cit.index + cit.length,
+            tag: `[POLARITY_MISMATCH]`,
+          });
+        } else {
+          verifiedClaims++;
+        }
       }
     }
 
@@ -310,14 +355,15 @@ export class ClaimSourceVerifier {
    * the right metric for "is this claim (short) contained in this source
    * text (long)?". The prior symmetric Jaccard |A∩B|/|A∪B| was mathematically
    * capped below its own threshold when comparing a ~600-char claim window
-   * against an ~8000-char source (2026-08 audit, see research-lifecycle-critique.md §2.1).
+   * against an ~8000-char source (2026-08 audit, see archive/research-lifecycle-critique.md §2.1).
    *
    * Tokenizes by splitting on non-alphanumeric/CJK, lowercasing, and
-   * filtering tokens shorter than 2 characters.
+   * filtering tokens shorter than 2 characters (1 for CJK to preserve
+   * negation words like 不/无/未).
    *
    * Known limitation: bag-of-words cannot detect semantic inversion
-   * (negation flips, quantifier swaps). This is a grounding check, not a
-   * hallucination detector.
+   * (negation flips, quantifier swaps). The {@link detectNegationMismatch}
+   * post-check catches directional polarity flips for Layer 1 passes.
    */
   /**
    * Minimum distinct-token count for the SOURCE side (setB). Below this, the
@@ -334,7 +380,7 @@ export class ClaimSourceVerifier {
       return new Set(
         text.toLowerCase()
           .split(/[^a-zA-Z0-9\u4e00-\u9fff]+/)
-          .filter(w => w.length >= 2),
+          .filter(w => /[\u4e00-\u9fff]/.test(w) ? w.length >= 1 : w.length >= 2),
       );
     };
     const setA = tokenize(a);
@@ -351,6 +397,49 @@ export class ClaimSourceVerifier {
       if (setB.has(w)) intersection++;
     }
     return intersection / Math.min(setA.size, setB.size);
+  }
+
+  /**
+   * Detect semantic polarity mismatch — the most dangerous false-positive:
+   * claim and source share vocabulary (high overlap → Layer 1 passed) but
+   * the directional meaning is inverted (e.g. "increases survival" vs
+   * "decreases survival").
+   *
+   * Checks for directional word-pair conflicts: if the claim uses words
+   * from one side of a pair (e.g. "increase") and the source uses words
+   * from the opposite side (e.g. "decrease"), the polarity is inverted.
+   *
+   * Not a full NLI classifier — catches the highest-impact cases where
+   * the same topic is discussed with opposite conclusions.
+   */
+  private detectNegationMismatch(claimText: string, sourceText: string): boolean {
+    const claimTokens = this.tokenizeForNegation(claimText);
+    const sourceTokens = this.tokenizeForNegation(sourceText);
+
+    for (const [setA, setB] of DIRECTIONAL_PAIRS) {
+      const claimInA = [...claimTokens].some((t) => setA.has(t));
+      const claimInB = [...claimTokens].some((t) => setB.has(t));
+      const sourceInA = [...sourceTokens].some((t) => setA.has(t));
+      const sourceInB = [...sourceTokens].some((t) => setB.has(t));
+
+      // Claim and source are on opposite sides of a directional pair
+      if ((claimInA && sourceInB) || (claimInB && sourceInA)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Tokenizer for negation/polarity checks — preserves CJK single characters. */
+  private tokenizeForNegation(text: string): Set<string> {
+    return new Set(
+      text
+        .toLowerCase()
+        .split(/[^a-zA-Z0-9\u4e00-\u9fff]+/)
+        .filter((w) =>
+          /[\u4e00-\u9fff]/.test(w) ? w.length >= 1 : w.length >= 2,
+        ),
+    );
   }
 
   /**

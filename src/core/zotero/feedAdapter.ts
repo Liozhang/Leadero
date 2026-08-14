@@ -209,10 +209,12 @@ class FeedAdapterClass {
     }
   }
 
-  async markFeedRead(feedKey: string): Promise<number> {
+  async markFeedRead(
+    feedKey: string,
+  ): Promise<{ ok: boolean; marked: number; reason?: "not-found" | "error" }> {
     await this.ensureReady();
     const feed = await (Zotero as AnyZotero).Feeds.getByKey(feedKey);
-    if (!feed) return 0;
+    if (!feed) return { ok: false, marked: 0, reason: "not-found" };
 
     try {
       const items = await feed.getItems();
@@ -220,10 +222,10 @@ class FeedAdapterClass {
       if (unreadIDs.length > 0) {
         await (Zotero as AnyZotero).FeedItems.toggleReadByID(unreadIDs, true);
       }
-      return unreadIDs.length;
+      return { ok: true, marked: unreadIDs.length };
     } catch (err: any) {
       Zotero.debug(`FeedAdapter.markFeedRead error: ${err.message}`);
-      return 0;
+      return { ok: false, marked: 0, reason: "error" };
     }
   }
 

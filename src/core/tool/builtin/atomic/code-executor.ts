@@ -42,10 +42,16 @@ export async function executeCodeSkill(
   const displayCommand = buildDisplayCommand(language, code);
 
   // 3. Execute (permission already checked by AgentEngine via inline approval card)
-  const timeout =
+  // H-9: clamp the LLM-supplied timeout to a hard 10-minute ceiling — the
+  // guard-timer kill dialog was previously delayable indefinitely (e.g.
+  // timeout: 2e9) while the hidden process kept running with full OS rights.
+  const HARD_TIMEOUT_CAP_MS = 600_000;
+  const timeout = Math.min(
     args.timeout ||
-    (getPref("security.codeExec.timeout") as number) ||
-    300000;
+      (getPref("security.codeExec.timeout") as number) ||
+      300000,
+    HARD_TIMEOUT_CAP_MS,
+  );
 
   const result = await CodeExecutor.execute({
     language,

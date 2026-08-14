@@ -89,7 +89,7 @@ export function generateRevisionPlan(
  * Keyword arrays per RevisionAction.
  *
  * BOTH English and Chinese keywords are matched. The peer-reviewer soul emits
- * findings in the user's UI language (docs/research-personas-and-needs.md §7),
+ * findings in the user's UI language (docs/archive/research-personas-and-needs.md §7),
  * and Leadero's primary market is Chinese researchers — so matching English
  * keywords alone would cause every Chinese finding to silently fall through to
  * 'general', defeating the classification entirely. English keywords are kept

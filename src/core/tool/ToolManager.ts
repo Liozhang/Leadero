@@ -417,6 +417,26 @@ export class ToolManager {
     "discover-add-relation",
     "discover-add-evidence",
     "discover-update-entity",
+    // ── Datasource bulk clears (C-1: previously zero-approval table wipes;
+    //     the preset's alwaysConfirm was dead config — this gate is what
+    //     actually routes them through checkToolApproval, and
+    //     PermissionManager.ALWAYS_CONFIRM_PATTERNS keeps every invocation
+    //     confirming, immune to the per-tool session cache) ──
+    "jcr-clear",
+    "cass-clear",
+    "warning-clear",
+    "bealls-journals-clear",
+    "bealls-publishers-clear",
+    "bealls-metrics-clear",
+    "bealls-clear-all",
+    // ── Arbitrary-path file reads (H-8: read-file/parse-csv/parse-json
+    //     accept ANY absolute path with no whitelist; a prompt-injected
+    //     agent could exfiltrate ~/.aws/credentials into the conversation.
+    //     First-use approval, session-cacheable — capability is preserved,
+    //     the user just gets a say before the first read.) ──
+    "read-file",
+    "parse-csv",
+    "parse-json",
   ]);
 
   /** Categories excluded from chat (read-only) mode to reduce tool definition overhead. */

@@ -157,7 +157,7 @@ const handlers = {
         const issue = item.getField("issue") || "";
         const pages = item.getField("pages") || "";
         const doi = item.getField("DOI") || "";
-        const itemType = item.getField("itemType") || "journalArticle";
+        const itemType = Zotero.ItemTypes.getName(item.itemTypeID) || "journalArticle";
 
         const firstAuthor = creators[0]?.lastName || "unknown";
         const citeKey = `${firstAuthor.toLowerCase()}${year}`.replace(/[^a-z0-9]/g, "");

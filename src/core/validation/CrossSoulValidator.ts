@@ -7,7 +7,7 @@
  *
  * Integration point: research-task.ts review phase onPhaseComplete.
  *
- * Silent-failure visibility (research-lifecycle-critique.md §4.2):
+ * Silent-failure visibility (archive/research-lifecycle-critique.md §4.2):
  * Every path that previously returned `[]` (empty warnings) now returns a
  * user-visible warning string, because a green checkmark on a report that
  * was never actually reviewed is a trust-killer. The only path that returns

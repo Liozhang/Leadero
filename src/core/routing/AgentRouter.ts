@@ -1,11 +1,12 @@
 /**
- * Agent Router - Context-based agent routing for Leadero
+ * Agent Router — agent registry with CRUD, seed defaults, and SQLite persistence.
  *
- * Routes messages to different agents/souls based on:
- * 1. Command keyword match (highest priority)
- * 2. IM channel match
- * 3. Zotero UI context match
- * 4. Default agent (fallback)
+ * Manages the lifecycle of agent configurations (tool whitelists, permission
+ * matrices, methodology bindings, temperature) for preset and user-defined agents.
+ *
+ * NOTE: Actual message routing (slash commands, reader-sidebar context, manual
+ * selection) lives in `src/bridge/handlers/sendMessage.ts` — this class does
+ * NOT route messages itself.
  */
 
 import type { AgentConfig } from "./types";
