@@ -712,9 +712,10 @@ export class UnifiedAIProvider implements IAIProvider {
       init?: RequestInit
     ) => Promise<Response>;
 
-    // Resolve embedding-specific provider first, then use current provider
+    // Resolve embedding-specific model + credentials from feature config.
     let embedApiKey = this.apiKey;
     let embedBaseUrl = this.baseUrl;
+    let embedApiModelId = 'text-embedding-3-small';
 
     try {
       const embedModelId = ConfigManager.getModelForFeature('embedding');
@@ -724,25 +725,23 @@ export class UnifiedAIProvider implements IAIProvider {
           embedApiKey = config.provider.apiKey || embedApiKey;
           embedBaseUrl = config.provider.baseUrl || embedBaseUrl;
         }
+        if (config?.model?.modelId) {
+          embedApiModelId = config.model.modelId;
+        }
       }
     } catch { /* keep current credentials */ }
 
-    // Create embedding model (OpenAI-compatible)
-    if (this.providerType !== 'openai' && !embedApiKey) {
-      throw new Error('Embedding requires an API key. Configure an embedding model in Settings.');
+    // Create embedding model (OpenAI-compatible — all providers use createOpenAI)
+    if (!embedApiKey) {
+      throw new Error('Embedding requires an API key. Configure an embedding model in Settings → AI Models.');
     }
-    const embeddingProvider = this.providerType === 'openai' ? createOpenAI({
-      apiKey: embedApiKey,
-      baseURL: embedBaseUrl || undefined,
-      fetch: fetchFn,
-    }) : createOpenAI({
-      // Non-OpenAI providers: use resolved embedding credentials from feature-based config
+    const embeddingProvider = createOpenAI({
       apiKey: embedApiKey,
       baseURL: embedBaseUrl || undefined,
       fetch: fetchFn,
     });
 
-    const embeddingModel = embeddingProvider('text-embedding-3-small');
+    const embeddingModel = embeddingProvider(embedApiModelId);
 
     const { embedding } = await embed({
       model: embeddingModel as any,
@@ -755,7 +754,7 @@ export class UnifiedAIProvider implements IAIProvider {
       const estimatedTokens = Math.ceil(text.length / 4);
       TokenUsageStore.record({
         feature: 'embedding',
-        modelId: 'text-embedding-3-small',
+        modelId: embedApiModelId,
         promptTokens: estimatedTokens,
         completionTokens: 0,
         totalTokens: estimatedTokens,

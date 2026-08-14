@@ -1,14 +1,13 @@
 /**
  * LocalEmbeddingProvider - on-device embedding via transformers.js.
  *
- * Loads MiniLM (or other configured model) from the local directory managed
- * by ModelDownloadManager and runs feature-extraction via transformers.js
- * + ONNX Runtime Web. Output is mean-pooled and L2-normalized to match
- * standard sentence-embedding conventions.
+ * Loads the configured local model (default: multilingual-e5-small) from the
+ * directory managed by ModelDownloadManager and runs feature-extraction via
+ * @huggingface/transformers + ONNX Runtime Web. Output is mean-pooled and
+ * L2-normalized. Uses WASM multi-threading when available.
  *
- * Optional peer dependency: @xenova/transformers. Not installed by default;
- * users opt-in via `npm install @xenova/transformers`. embed() surfaces a
- * clear error message if the module is missing.
+ * This is the offline fallback path; ApiEmbeddingProvider is the default.
+ * E5/BGE models automatically get "query: "/"passage: " prefixes.
  *
  * Zotero/XUL compatibility:
  * - Loaded via dynamic import (lazy, only when local mode is active)
@@ -19,8 +18,8 @@
  * @module core/embedding/LocalEmbeddingProvider
  */
 
-import type { EmbeddingProvider } from "./EmbeddingProvider";
-import { LOCAL_MODEL_DIMENSIONS, DEFAULT_LOCAL_MODEL } from "./EmbeddingProvider";
+import type { EmbeddingProvider, EmbedMode } from "./EmbeddingProvider";
+import { LOCAL_MODEL_DIMENSIONS, DEFAULT_LOCAL_MODEL, requiresE5Prefix } from "./EmbeddingProvider";
 import { getPrefDynamic } from "../../utils/prefs";
 import { toErrorMessage } from "../../utils/error";
 import ModelDownloadManager from "./ModelDownloadManager";
@@ -54,7 +53,13 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
     return this.cachedPipeline !== null && this.currentModelName === this.name;
   }
 
-  async embed(text: string): Promise<number[]> {
+  async embed(text: string, mode: EmbedMode = 'passage'): Promise<number[]> {
+    // E5-family models require "query: " / "passage: " prefixes for asymmetric
+    // retrieval quality. Symmetric models (MiniLM, mpnet) ignore the prefix.
+    const prefixedText = requiresE5Prefix(this.name)
+      ? `${mode === 'query' ? 'query: ' : 'passage: '}${text}`
+      : text;
+
     // Step 1: lazy-load transformers.js (optional peer dep)
     let pipelineFn: typeof import("@huggingface/transformers").pipeline;
     let env: typeof import("@huggingface/transformers").env;
@@ -81,12 +86,20 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
       // so cacheDir = {DataDir}/leadero/models
       const cacheDir = PathUtils.parent(modelDir);
 
-       
+
       (env as any).cacheDir = cacheDir;
-       
+
       (env as any).allowRemoteModels = false;
-       
+
       (env as any).allowLocalModels = true;
+
+      // WASM multi-threading: 2-3x speedup for CPU inference. Cap at 4 to
+      // avoid starving the main thread on low-core machines.
+      const hwThreads = (navigator as any).hardwareConcurrency ?? 4;
+      const numThreads = Math.max(1, Math.min(hwThreads, 4));
+      (env as any).backends ??= {};
+      (env as any).backends.onnx ??= {};
+      (env as any).backends.onnx.wasm = { numThreads };
 
       try {
         this.cachedPipeline = await pipelineFn("feature-extraction", modelName, {
@@ -106,7 +119,7 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
 
     // Step 3: run inference (mean pool + L2 normalize)
     try {
-      const output = await this.cachedPipeline(text, {
+      const output = await this.cachedPipeline(prefixedText, {
         pooling: "mean",
         normalize: true,
       });

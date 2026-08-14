@@ -7,7 +7,6 @@
  * Falls back gracefully to keyword-only results when no embedding provider is available.
  */
 
-import AIProviderRegistry from "../ai/AIProviderRegistry";
 import MemoryManager from "./MemoryManager";
 import ProfileManager from "./ProfileManager";
 import { showProgressNotification } from "../tracking/NotificationHelper";
@@ -66,8 +65,8 @@ class SemanticMemoryRetriever {
     const canEmbed = await this.checkEmbeddingSupport();
     if (!canEmbed) return keywordResults.slice(0, limit);
 
-    // Embed the query
-    const queryVector = await this.embed(query);
+    // Embed the query (query mode for E5 prefix)
+    const queryVector = await this.embed(query, 'query');
     if (!queryVector) return keywordResults.slice(0, limit);
 
     // Embed and re-rank all keyword results
@@ -225,14 +224,12 @@ class SemanticMemoryRetriever {
     }
 
     try {
-      const provider = AIProviderRegistry.getProviderForFeature("chat");
-      if (!provider || !provider.embedText) {
-        this.hasEmbeddingSupport = false;
-        this.embeddingSupportCheckedAt = Date.now();
-        return false;
-      }
-      // Test with a short string to verify the API key works
-      await provider.embedText("test");
+      // Route through EmbeddingsManager (handles both API and local modes).
+      // Previously used getProviderForFeature("chat") which bypassed embedding
+      // routing entirely — local-mode users got no semantic memory, and API
+      // mode required the chat feature to be configured.
+      const { default: EmbeddingsManager } = await import("../ai/EmbeddingsManager");
+      await EmbeddingsManager.embedQuery("test");
       this.hasEmbeddingSupport = true;
       this.embeddingSupportCheckedAt = Date.now();
     } catch {
@@ -248,22 +245,29 @@ class SemanticMemoryRetriever {
 
   /**
    * Embed text with LRU cache. Returns null on failure.
+   * mode: 'query' for search queries, 'passage' for documents (E5 prefix).
    */
-  private async embed(text: string): Promise<number[] | null> {
+  private async embed(text: string, mode: 'query' | 'passage' = 'passage'): Promise<number[] | null> {
     // Check cache (Map preserves insertion order; delete + set moves to end = LRU)
-    const cached = this.embeddingCache.get(text);
+    const cacheKey = `${mode}:${text}`;
+    const cached = this.embeddingCache.get(cacheKey);
     if (cached) {
       // Promote to most-recently-used
-      this.embeddingCache.delete(text);
-      this.embeddingCache.set(text, cached);
+      this.embeddingCache.delete(cacheKey);
+      this.embeddingCache.set(cacheKey, cached);
       return cached.vector;
     }
 
     try {
-      const provider = AIProviderRegistry.getProviderForFeature("chat");
-      if (!provider?.embedText) return null;
+      const { default: EmbeddingsManager } = await import("../ai/EmbeddingsManager");
+      const vector = await EmbeddingsManager.embedText(text, mode);
 
-      const vector = await provider.embedText(text);
+      // Add to cache, evict least-recently-used if over limit
+      this.embeddingCache.set(cacheKey, { text: cacheKey, vector });
+      if (this.embeddingCache.size > MAX_CACHE_SIZE) {
+        const oldest = this.embeddingCache.keys().next().value;
+        if (oldest !== undefined) this.embeddingCache.delete(oldest);
+      }
 
       // Add to cache, evict least-recently-used if over limit
       this.embeddingCache.set(text, { text, vector });

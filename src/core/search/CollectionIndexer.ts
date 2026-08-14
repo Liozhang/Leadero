@@ -34,17 +34,26 @@ class CollectionIndexer {
       throw new Error(`Collection not found: ${collectionId}`);
     }
 
-    // Early check: local embedding model must be downloaded
-    const modelName = EmbeddingsManager.getModelInfo().name;
-    try {
-      const { default: downloadMgr } = await import("../embedding/ModelDownloadManager");
-      const downloaded = await downloadMgr.isModelDownloaded(modelName);
-      if (!downloaded) {
-        throw new Error("Local embedding model not downloaded. Please download it in Preferences → Models → Embedding first.");
+    // Early check: embedding model must be available.
+    // API mode → verify feature config; local mode → verify download.
+    const { getPrefDynamic } = await import("../../utils/prefs");
+    const embMode = (getPrefDynamic("embedding.mode") as string) || "local";
+    if (embMode === "local") {
+      const modelName = EmbeddingsManager.getModelInfo().name;
+      try {
+        const { default: downloadMgr } = await import("../embedding/ModelDownloadManager");
+        const downloaded = await downloadMgr.isModelDownloaded(modelName);
+        if (!downloaded) {
+          throw new Error("Local embedding model not downloaded. Please download it in Settings → AI Models, or switch to an API embedding model.");
+        }
+      } catch (e: any) {
+        if ((e as Error).message?.includes("not downloaded")) throw e;
       }
-    } catch (e: any) {
-      if ((e as Error).message?.includes("not downloaded")) throw e;
-      // Best-effort: continue even if check fails
+    } else {
+      // API mode: getModelInfo() throws a localized, actionable error if no
+      // embedding model is assigned (the throw propagates to the caller's
+      // progress window / error handler).
+      EmbeddingsManager.getModelInfo();
     }
 
     const childItems = collection.getChildItems();
@@ -173,7 +182,7 @@ class CollectionIndexer {
     }
 
     const childItems = collection.getChildItems();
-    const queryEmbedding = await EmbeddingsManager.embedText(query);
+    const queryEmbedding = await EmbeddingsManager.embedQuery(query);
 
     const allEmbeddings: Array<{
       itemId: number;

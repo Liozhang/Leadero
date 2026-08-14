@@ -216,8 +216,8 @@ pref("backup.lastStatus", "");
 pref("backup.autoOnSync", false);
 pref("backup.selectedGroups", "");
 
-// Embedding (API by default, local ONNX as offline fallback)
-pref("embedding.mode", "api");
+// Embedding (local ONNX by default — zero-config; API is opt-in)
+pref("embedding.mode", "local");
 pref("embedding.local.model", "Xenova/multilingual-e5-small");
 
 // Item Metrics display

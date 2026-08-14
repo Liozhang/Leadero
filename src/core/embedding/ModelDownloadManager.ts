@@ -74,14 +74,27 @@ export type ProgressCallback = (progress: DownloadProgress) => void;
 const EMBEDDING_MODELS_SUBDIR = "leadero/models";
 
 /**
- * Available local embedding models.
- *
- * MiniLM-L6-v2 quantized: 384-dim, ~22MB on disk, English-optimized, good balance.
+ * Available local embedding models (the DEFAULT embedding path when embedding.mode="local").
+ * Default: multilingual-e5-small (384-dim, bilingual ZH+EN, ~120MB).
  */
 export const AVAILABLE_MODELS: ModelManifest[] = [
   {
+    name: "Xenova/multilingual-e5-small",
+    displayName: "E5 Small (384-dim, ~120MB quantized, multilingual ZH+EN) — recommended",
+    dimension: 384,
+    cpuFriendly: true,
+    files: [
+      { path: "config.json" },
+      { path: "tokenizer.json" },
+      { path: "tokenizer_config.json" },
+      { path: "special_tokens_map.json" },
+      { path: "sentencepiece.bpe.model", expectedSize: 5_320_000 },
+      { path: "onnx/model_quantized.onnx", expectedSize: 120_000_000 },
+    ],
+  },
+  {
     name: "Xenova/all-MiniLM-L6-v2",
-    displayName: "MiniLM L6 v2 (384-dim, ~22MB quantized, English)",
+    displayName: "MiniLM L6 v2 (384-dim, ~22MB quantized, English only)",
     dimension: 384,
     cpuFriendly: true,
     files: [

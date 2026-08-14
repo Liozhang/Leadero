@@ -33,8 +33,10 @@ export const DEFAULT_TRANSLATE_ENGINE_TYPE = "ai";
 /** Default PDF parser backend (primary engine; fallback chain handled at runtime). */
 export const DEFAULT_PDF_PARSER_BACKEND = "opendataloader";
 
-/** Default embedding mode ("api"; local ONNX is the offline fallback). */
-export const DEFAULT_EMBEDDING_MODE = "api";
+/** Default embedding mode ("local"; ONNX multilingual-e5-small is zero-config
+ *  out of the box — first use auto-downloads the model, mirroring the ODL
+ *  JRE download flow. API mode is opt-in for users who prefer their provider/key.) */
+export const DEFAULT_EMBEDDING_MODE = "local";
 
 /** Default web search provider (keyless fallback — works without API keys). */
 export const DEFAULT_SEARCH_PROVIDER = "duckduckgo";

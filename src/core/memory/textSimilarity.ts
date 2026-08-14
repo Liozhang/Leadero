@@ -9,8 +9,12 @@
  * Tokenize text into a set of lowercase word bigrams.
  * Falls back to unigrams for very short texts.
  * CJK characters are extracted as overlapping 2-char bigrams.
+ *
+ * Exported so citation-verification and other similarity scorers can reuse
+ * the same CJK-aware tokenizer instead of each rolling their own (broken)
+ * whitespace-only splitter.
  */
-function tokenize(text: string): Set<string> {
+export function tokenize(text: string): Set<string> {
   const tokens = new Set<string>();
 
   // Latin words: split by whitespace/punctuation

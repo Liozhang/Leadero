@@ -1,8 +1,10 @@
 /**
  * EmbeddingsManager - Vector embeddings for semantic search
  *
- * Manages text embeddings using local ONNX models via transformers.js.
- * All embedding computation runs on-device; no external API calls.
+ * Routes between API and local embedding providers based on `embedding.mode`:
+ *   "local" → LocalEmbeddingProvider (ONNX/transformers.js, DEFAULT — zero-config,
+ *             first use auto-downloads multilingual-e5-small)
+ *   "api"   → ApiEmbeddingProvider (OpenAI-compatible /v1/embeddings, opt-in)
  *
  * @module core/ai/EmbeddingsManager
  */
@@ -12,7 +14,9 @@ import EmbeddingStore from '../search/EmbeddingStore';
 
 import { cosineSimilarity } from '../../utils/cosineSimilarity';
 import { getPrefDynamic } from '../../utils/prefs';
+import { getString } from '../../utils/locale';
 import { LOCAL_MODEL_DIMENSIONS, DEFAULT_LOCAL_MODEL } from '../embedding/EmbeddingProvider';
+import type { EmbedMode } from '../embedding/EmbeddingProvider';
 
 export interface EmbeddingResult {
   embedding: number[];
@@ -27,36 +31,49 @@ export interface SimilarItem {
 
 /**
  * Embeddings Manager
- * Handles text vectorization and similarity-based search using local ONNX models.
+ * Handles text vectorization and similarity-based search via API or local providers.
  */
 export class EmbeddingsManager {
   private cache = AICache;
 
   /**
-   * Generate embedding for text
-   * Checks cache first before calling ONNX inference
+   * Generate embedding for text. Checks cache first before calling ONNX inference.
    *
    * @param text - The text to embed
+   * @param mode - 'query' for search queries, 'passage' for documents/indexing.
+   *               E5 models prepend different prefixes per mode. Default 'passage'.
    * @returns The embedding vector
    */
-  async embedText(text: string): Promise<number[]> {
-    const localProvider = (await import('../embedding/LocalEmbeddingProvider')).default;
-    // Cache local embeddings with a model-scoped key so different
-    // models don't collide, and identical texts aren't re-inferred
-    // (ONNX inference is ~50-200ms/call — skipping cached hits matters at scale).
-    const localKey = this.getCacheKey(text, localProvider.name);
-    const localCached = await this.cache.get<{ embedding?: number[] }>(localKey);
-    if (localCached?.embedding) {
-      return localCached.embedding;
+  async embedText(text: string, mode: EmbedMode = 'passage'): Promise<number[]> {
+    // Surface an unconfigured API embedding model with a localized, actionable
+    // error before any provider/cache work. Otherwise the failure either leaks
+    // out as a non-localized provider message or — for callers that only read
+    // getModelInfo() — silently operates on an empty model key (garbage).
+    this.requireEmbeddingModelId();
+    const provider = await this.resolveProvider();
+    // Cache with a model+mode-scoped key so different models (and query vs
+    // passage for E5) don't collide, and identical texts aren't re-inferred.
+    const cacheKey = this.getCacheKey(text, provider.name, mode);
+    const cached = await this.cache.get<{ embedding?: number[] }>(cacheKey);
+    if (cached?.embedding) {
+      return cached.embedding;
     }
-    const embedding = await localProvider.embed(text);
-    await this.cache.set(localKey, {
+    const embedding = await provider.embed(text, mode);
+    await this.cache.set(cacheKey, {
       embedding,
-      model: localProvider.name,
+      model: provider.name,
       dimension: embedding.length,
       timestamp: Date.now(),
     });
     return embedding;
+  }
+
+  /**
+   * Convenience wrapper for query-mode embedding (E5 "query: " prefix).
+   * Use for search queries / user questions; use embedText() for documents.
+   */
+  async embedQuery(text: string): Promise<number[]> {
+    return this.embedText(text, 'query');
   }
 
   /**
@@ -69,32 +86,15 @@ export class EmbeddingsManager {
    * @param texts - Array of texts to embed
    * @returns Array of embedding vectors, same order as input
    */
-  async embedBatch(texts: string[]): Promise<number[][]> {
+  async embedBatch(texts: string[], mode: EmbedMode = 'passage'): Promise<number[][]> {
     if (texts.length === 0) return [];
 
     const results: number[][] = new Array(texts.length);
     for (let i = 0; i < texts.length; i++) {
-      results[i] = await this.embedText(texts[i]);
+      results[i] = await this.embedText(texts[i], mode);
     }
 
     return results;
-  }
-
-  /**
-   * Calculate Euclidean distance between two embeddings
-   */
-  euclideanDistance(a: number[], b: number[]): number {
-    if (a.length !== b.length) {
-      throw new Error('Embedding dimensions must match');
-    }
-
-    let sum = 0;
-    for (let i = 0; i < a.length; i++) {
-      const diff = a[i] - b[i];
-      sum += diff * diff;
-    }
-
-    return Math.sqrt(sum);
   }
 
   /**
@@ -106,7 +106,7 @@ export class EmbeddingsManager {
     threshold = 0.75,
     topK = 5
   ): Promise<SimilarItem[]> {
-    const queryEmbedding = await this.embedText(query);
+    const queryEmbedding = await this.embedQuery(query);
     const modelInfo = this.getModelInfo();
 
     const allEmbeddings = await EmbeddingStore.getEmbeddingsForItems(itemIDs, modelInfo.name);
@@ -124,28 +124,12 @@ export class EmbeddingsManager {
       .slice(0, topK);
   }
 
-  /**
-   * Store embedding for an item in EmbeddingStore
-   */
-  async storeItemEmbedding(itemID: number, embedding: number[], searchText?: string): Promise<void> {
-    const modelInfo = this.getModelInfo();
-    await EmbeddingStore.storeEmbedding(itemID, embedding, modelInfo.name, searchText);
-  }
-
-  /**
-   * Get embedding for an item from EmbeddingStore
-   */
-  async getItemEmbedding(itemID: number): Promise<Float32Array | null> {
-    const modelInfo = this.getModelInfo();
-    return EmbeddingStore.getEmbedding(itemID, modelInfo.name);
-  }
-
-  private getCacheKey(text: string, modelName: string): string {
+  private getCacheKey(text: string, modelName: string, mode: EmbedMode = 'passage'): string {
     const utils = Zotero.Utilities as any;
     const hash = utils?.Internal?.md5
       ? utils.Internal.md5(text)
       : utils?.sha1?.(text) ?? String(text.length);
-    return `ai:embedding:text:${hash}:${modelName}`;
+    return `ai:embedding:text:${hash}:${modelName}:${mode}`;
   }
 
   async clearCache(): Promise<void> {
@@ -153,10 +137,72 @@ export class EmbeddingsManager {
     await EmbeddingStore.clearAll(modelInfo.name);
   }
 
+  /**
+   * Dynamically resolve the active embedding provider based on `embedding.mode`.
+   * Per-call resolution (CLAUDE.md: no provider ref caching) — mode can change
+   * at runtime without restart.
+   *   "local" → LocalEmbeddingProvider (ONNX/transformers.js, DEFAULT)
+   *   "api"   → ApiEmbeddingProvider (OpenAI-compatible /v1/embeddings, opt-in)
+   */
+  private async resolveProvider(): Promise<import('../embedding/EmbeddingProvider').EmbeddingProvider> {
+    const mode = (getPrefDynamic('embedding.mode') as string) || 'local';
+    if (mode === 'local') {
+      return (await import('../embedding/LocalEmbeddingProvider')).default;
+    }
+    return (await import('../embedding/ApiEmbeddingProvider')).default;
+  }
+
+  /**
+   * Resolve the configured embedding model id, or throw a localized,
+   * actionable error when API mode has no embedding model assigned.
+   *
+   * Local mode always resolves (DEFAULT_LOCAL_MODEL fallback), so this only
+   * throws for API mode — the exact condition that previously returned a silent
+   * `{ name: '', dimension: 0 }` and let semantic search run on garbage.
+   *
+   * Centralized so every entry point (getModelInfo, embedText/embedQuery/
+   * embedBatch via embedText, findSimilarItems) surfaces the SAME message.
+   */
+  private requireEmbeddingModelId(): string {
+    const mode = (getPrefDynamic('embedding.mode') as string) || 'local';
+    if (mode === 'local') {
+      return (getPrefDynamic('embedding.local.model') as string) || DEFAULT_LOCAL_MODEL;
+    }
+    let modelId: string | undefined;
+    try {
+      const ConfigManager = require('../../utils/config/ConfigManager').default;
+      modelId = ConfigManager.getModelForFeature('embedding') || undefined;
+    } catch {
+      /* ConfigManager unavailable → treat as unconfigured (throws below) */
+    }
+    if (!modelId) {
+      throw new Error(getString('embedding-not-configured-error'));
+    }
+    return modelId;
+  }
+
   getModelInfo(): { name: string; dimension: number } {
-    const localName = (getPrefDynamic('embedding.local.model') as string)
-      || DEFAULT_LOCAL_MODEL;
-    return { name: localName, dimension: LOCAL_MODEL_DIMENSIONS[localName] ?? 384 };
+    const mode = (getPrefDynamic('embedding.mode') as string) || 'local';
+    if (mode === 'local') {
+      const localName = (getPrefDynamic('embedding.local.model') as string)
+        || DEFAULT_LOCAL_MODEL;
+      return { name: localName, dimension: LOCAL_MODEL_DIMENSIONS[localName] ?? 384 };
+    }
+    // API mode: an embedding model MUST be assigned. Fail loudly with a
+    // localized, actionable error instead of returning { name: '', dimension: 0 }
+    // (which silently let search/index operate on empty model keys → garbage).
+    const modelId = this.requireEmbeddingModelId();
+    try {
+      const ConfigManager = require('../../utils/config/ConfigManager').default;
+      const config = ConfigManager.getModelFullConfig(modelId);
+      const apiModelId = config?.model?.modelId || modelId;
+      const { API_MODEL_DIMENSIONS } = require('../embedding/EmbeddingProvider');
+      return { name: modelId, dimension: API_MODEL_DIMENSIONS[apiModelId] ?? 0 };
+    } catch {
+      // Model is assigned but config/dimension lookup failed — dimension is
+      // best-effort (EmbeddingStore keys by name, not dimension).
+      return { name: modelId, dimension: 0 };
+    }
   }
 }
 
