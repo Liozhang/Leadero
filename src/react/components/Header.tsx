@@ -2,17 +2,15 @@
  * Header — Top bar with icon+text buttons.
  * Uses Button component (variant="ghost") for consistent styling.
  *
- * Left: close (window only), chat history, new session.
+ * Left: chat history, new session.
  * Right: search, export, settings.
  */
 
 import React, { useCallback, useEffect } from "react";
 import {
-  CloseIcon,
   ClockIcon,
   PlusIcon,
   SearchIcon,
-  ArrowLeftIcon,
   FileDownIcon,
   SettingsIcon,
 } from "../utils/icons";
@@ -25,22 +23,17 @@ import { useLeaderoAPI } from "../hooks/useLeaderoAPI";
 import { useAtomValue, useSetAtom } from "jotai";
 
 interface HeaderProps {
-  onClose?: () => void;
   onNewSession?: () => void;
   onToggleSearch?: () => void;
   onToggleHistory?: () => void;
-  /** Show back arrow instead of close X (for sidebar inline chat) */
-  backButton?: boolean;
   /** Whether a new session is currently being created */
   creating?: boolean;
 }
 
 const Header: React.FC<HeaderProps> = ({
-  onClose,
   onNewSession,
   onToggleSearch,
   onToggleHistory,
-  backButton,
   creating,
 }) => {
   const messages = useAtomValue(messagesAtom);
@@ -86,40 +79,18 @@ const Header: React.FC<HeaderProps> = ({
     <div className="leadero-header">
       {/* Left section */}
       <div className="leadero-header-left">
-        {onClose && (
-          <Button
-            variant="ghost"
-            className="header-btn"
-            icon={
-              backButton ? (
-                <ArrowLeftIcon size={ICON.lg} />
-              ) : (
-                <CloseIcon size={ICON.lg} />
-              )
-            }
-            ariaLabel={
-              backButton ? getString("btn-back") : getString("btn-close")
-            }
-            tooltip={
-              backButton ? getString("btn-back") : getString("btn-close")
-            }
-            onClick={onClose}
-          />
-        )}
-        {!backButton && (
-          <Button
-            variant="ghost"
-            className="header-btn"
-            icon={<ClockIcon size={ICON.lg} />}
-            tooltip={getString("header-chat-history")}
-            ariaLabel={getString("header-chat-history")}
-            onClick={onToggleHistory}
-          >
-            <span className="header-btn-label">
-              {getString("header-history")}
-            </span>
-          </Button>
-        )}
+        <Button
+          variant="ghost"
+          className="header-btn"
+          icon={<ClockIcon size={ICON.lg} />}
+          tooltip={getString("header-chat-history")}
+          ariaLabel={getString("header-chat-history")}
+          onClick={onToggleHistory}
+        >
+          <span className="header-btn-label">
+            {getString("header-history")}
+          </span>
+        </Button>
         <Button
           variant="ghost"
           className="header-btn"

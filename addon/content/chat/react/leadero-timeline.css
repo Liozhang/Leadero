@@ -128,9 +128,10 @@
 }
 
 /* .action-btn shared system — used by 15+ components. Base padding + active
-   state + the ::after tooltip pseudo-element (and the parallel [data-tooltip]
-   tooltip) are kept together here because migrating would require touching every
-   consumer and the tooltip cannot be expressed as utilities. */
+   state only. The legacy ::after / [data-tooltip] CSS tooltip was removed:
+   no consumer sets data-tooltip (Button renders tooltips via Base UI Tooltip
+   with the tooltip prop), so the pseudo-element rendered an empty dark box on
+   hover instead of a tooltip. */
 .leadero-root .action-btn {
   padding: var(--space-1-5) var(--space-2);
   position: relative;
@@ -138,31 +139,6 @@
 
 .leadero-root .action-btn.active {
   color: var(--accent-caramel);
-}
-
-/* Tooltip */
-.leadero-root .action-btn::after,
-.leadero-root [data-tooltip]::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  bottom: calc(100% + var(--space-1-5));
-  left: 50%;
-  transform: translateX(-50%);
-  padding: var(--space-0-75) var(--space-2);
-  font-size: var(--text-2xs);
-  line-height: var(--leading-tight);
-  white-space: nowrap;
-  color: var(--text-on-accent);
-  background: var(--tooltip-bg);
-  border-radius: var(--radius-sm);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--transition-fast);
-}
-
-.leadero-root .action-btn:hover::after,
-.leadero-root [data-tooltip]:hover::after {
-  opacity: 1;
 }
 
 /* UserRequestView actions — reveal on row hover.

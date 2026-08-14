@@ -22,7 +22,6 @@
   box-shadow: var(--shadow-md); animation: leadero-toast-in var(--transition-spring);
 }
 
-.leadero-root .toast-visible { /* class kept for component API compat */ }
 .leadero-root .toast-message { flex: 1; color: var(--fill-primary); }
 .leadero-root .toast-action { color: var(--accent-blue); cursor: pointer; font-weight: var(--font-weight-medium); white-space: nowrap; }
 .leadero-root .toast-close { padding: var(--space-0-5); cursor: pointer; color: var(--fill-tertiary); display: flex; align-items: center; border-radius: var(--radius-sm); }
@@ -50,11 +49,6 @@
   position: relative;
   z-index: var(--z-input);
 }
-/* Standalone window: unified with sidebar */
-.leadero-root .leadero-chat-root[data-window] .leadero-input-area {
-  /* uses base .leadero-input-area styles — no override needed */
-}
-
 /* ==================== Toolbar (integrated into input area) ==================== */
 .leadero-root .leadero-toolbar {
   display: inline-flex; align-items: center; gap: var(--space-0-5);

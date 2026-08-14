@@ -8,6 +8,7 @@
  *   - renderTokenFooter — token usage footer
  */
 
+import { useMemo } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import type {
   ChatMessage,
@@ -125,7 +126,12 @@ export function ModelResponseView({
   const showSourceId = useAtomValue(showSourceMessageIdAtom);
   const showSource = showSourceId === message.id;
 
-  const steps = normalizeSteps(message.metadata);
+  // C5: 三路历史 schema 判定（progressSteps/timeline/legacy）在每帧渲染重跑
+  // 是迁移债；metadata 引用稳定时用 useMemo 缓存归一化结果。
+  const steps = useMemo(
+    () => normalizeSteps(message.metadata),
+    [message.metadata],
+  );
   const hasContent = message.content.trim().length > 0;
   const hasSteps = steps.length > 0;
 
