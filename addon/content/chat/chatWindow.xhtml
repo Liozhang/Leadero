@@ -7,8 +7,8 @@
 <window
   id="leadero-chat-window"
   orient="vertical"
-  width="800"
-  height="600"
+  width="1080"
+  height="720"
   minwidth="600"
   data-l10n-id="leadero-chat-window"
   persist="screenX screenY width height"
@@ -17,6 +17,8 @@
   xmlns:html="http://www.w3.org/1999/xhtml">
 
   <linkset><html:link rel="localization" href="leadero-addon.ftl"/></linkset>
+  <!-- themeVars.js: injectThemeVars allowlist 单源（由 scripts/theme-vars.json 生成） -->
+  <script type="application/javascript" src="chrome://leadero/content/themeVars.js"/>
   <script type="application/javascript" src="chrome://leadero/content/chat/chatWindow.js"/>
 
   <!-- Iframe container: React runs inside an HTML iframe, isolated from XUL.

@@ -27,7 +27,6 @@ import { getStore } from "../../store";
 import { getString } from "../../utils/locale";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
 import Button from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 import Header from "../Header";
 import HomePage from "../HomePage";
@@ -46,6 +45,7 @@ import { BookIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { SelectionActionBar } from "./SelectionActionBar";
 import { AgentRail } from "./AgentRail";
+import { ActionPanel } from "./ActionPanel";
 import { BackgroundTasksSection } from "./BackgroundTasksSection";
 import { SessionOutputSection } from "./SessionOutputSection";
 
@@ -143,18 +143,20 @@ export function ChatPane({
       {/* 独立窗口：左侧角色列表（可折叠），让 8+ preset 角色可发现可切换 */}
       {isWindow && <AgentRail />}
       <div className="leadero-chat-main flex-col flex-1 min-w-0 display-flex">
-        {/* Header */}
-        <Header
-          onNewSession={sm.handleNewSession}
-          onToggleSearch={() => {
-            sm.setSidebarVisible(false);
-            sm.setShowSearch((v) => !v);
-          }}
-          onToggleHistory={() => {
-            sm.setShowSearch(false);
-            sm.setSidebarVisible(true);
-          }}
-        />
+        {/* Header — 窗口模式与正文同宽居中（布局 P2），侧栏模式全宽 */}
+        <div className="leadero-header-wrap">
+          <Header
+            onNewSession={sm.handleNewSession}
+            onToggleSearch={() => {
+              sm.setSidebarVisible(false);
+              sm.setShowSearch((v) => !v);
+            }}
+            onToggleHistory={() => {
+              sm.setShowSearch(false);
+              sm.setSidebarVisible(true);
+            }}
+          />
+        </div>
 
         {/* Selection action bar — reader 模式专属：选区到达时显示一键操作
           （解释/总结/翻译），缩短"选中→提问"路径。 */}
@@ -331,21 +333,13 @@ export function ChatPane({
         )}
       </div>
       {/* 独立窗口右侧操作面板：审批/续轮/文献导入卡片集中显示（不散在消息流里）。
-          dry-run diff 展示待后端 approval payload 扩展后补充。 */}
+          按需展开：有活跃卡片自动展开，空闲折叠为 44px 图标条（ActionPanel 内部逻辑）。 */}
       {isWindow && (
-        <aside
-          className={`leadero-action-panel${actionPanelIsDrawer ? " is-drawer" : ""}`}
-          aria-label={getString("action-panel-label")}
-        >
-          <div className="leadero-action-panel-header">
-            {getString("action-panel-title")}
-          </div>
-          <ScrollArea className="leadero-action-panel-body leadero-scroll">
-            <OverlayCards />
-            <SessionOutputSection sessionId={sm.activeSession} />
-            <BackgroundTasksSection />
-          </ScrollArea>
-        </aside>
+        <ActionPanel isDrawer={actionPanelIsDrawer}>
+          <OverlayCards />
+          <SessionOutputSection sessionId={sm.activeSession} />
+          <BackgroundTasksSection />
+        </ActionPanel>
       )}
     </div>
   );

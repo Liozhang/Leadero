@@ -114,6 +114,13 @@
   margin: 0 auto;
   width: 100%;
 }
+/* Header 与正文同宽居中（布局 P2）：窗口拉宽时 header 按钮不再贴边错位。
+   侧栏模式（无 data-window）保持全宽。 */
+.leadero-root .leadero-chat-root[data-window] .leadero-header-wrap {
+  max-width: var(--readable-max-width);
+  margin: 0 auto;
+  width: 100%;
+}
 
 .leadero-root .leadero-content {
   flex: 1;

@@ -629,6 +629,48 @@
   margin: 0;
 }
 
+/* ==================== ActionPanel 折叠态（布局 P3：按需展开）==================== */
+/* 折叠为 44px 图标条，释放水平空间给聊天区。与 AgentRail 折叠语义一致：
+   用户手动折叠优先，活跃卡片（approval/continuation/review/grill）自动展开。 */
+.leadero-root .leadero-action-panel.is-collapsed {
+  width: var(--agent-rail-collapsed-width, 44px);
+}
+.leadero-root .leadero-action-panel-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: var(--space-2);
+  border: none;
+  border-bottom: 1px solid var(--fill-quinary);
+  border-radius: 0;
+  background: transparent;
+  color: var(--fill-tertiary);
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+}
+.leadero-root .leadero-action-panel-toggle:hover {
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
+}
+.leadero-root .leadero-action-panel-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: var(--icon-md);
+  height: var(--icon-md);
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--accent-caramel);
+  color: var(--text-on-accent);
+  font-size: var(--text-2xs);
+  line-height: var(--icon-md);
+  text-align: center;
+  font-weight: var(--font-weight-semibold);
+  pointer-events: none;
+}
+
 /* ==================== ActionPanel 响应式：抽屉模式 ==================== */
 /* 窗口宽度 < 700px 时，ActionPanel 从右侧栏变为底部固定抽屉，
    释放水平空间给聊天区。此时 AgentRail 同步折叠至 44px。 */
