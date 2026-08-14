@@ -1099,7 +1099,6 @@ export class AgentExecutionLoop {
         sessionId: input.context?.sessionId,
       });
       agentEvents.emit("session:end", { sessionId: input.context?.sessionId });
-      this.engine.compactionPersistedSummary.clear();
       this.engine.claimVerifier = null;
 
       // Trigger post-session reflection (fire-and-forget)
@@ -1110,6 +1109,10 @@ export class AgentExecutionLoop {
           actions,
         );
       }
+      // L-9: clear AFTER the reflection trigger — its guard reads the set
+      // synchronously (before the IIFE's first await); clearing first made
+      // `!has(sessionId)` always true and the "already persisted" guard dead.
+      this.engine.compactionPersistedSummary.clear();
     }
   }
 }

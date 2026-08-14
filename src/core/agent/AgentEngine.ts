@@ -85,6 +85,9 @@ class AgentEngine {
 
   private cancelToken: { aborted: boolean } | null = null;
   private executionLock: Promise<void> | null = null;
+  /** Resolve function for executionLock — stored as a field so forceReset()
+   *  can release the lock when execute()'s finally block never runs. */
+  private executionLockReleaser: (() => void) | null = null;
   /** Reference to the provider currently being used for streaming, so cancelExecution()
    *  can abort the correct one even after execute() restores the previous provider. */
   private streamingProvider: IAIProvider | null = null;
@@ -244,9 +247,8 @@ class AgentEngine {
     while (this.executionLock) {
       await this.executionLock;
     }
-    let releaseLock!: () => void;
     this.executionLock = new Promise<void>((resolve) => {
-      releaseLock = resolve;
+      this.executionLockReleaser = resolve;
     });
 
     // Only preserve cancel state if explicitly requested (e.g. research orchestrator
@@ -439,9 +441,10 @@ class AgentEngine {
       permissionManager.clearAgentPermissions();
       // Always reset status to idle — if executeInternal throws after setting
       // "executing", the status would otherwise remain stuck, breaking the
-      // 3s safety net in handleCancelExecution and session switching.
+      // 200ms safety net in handleCancelExecution and session switching.
       this.stateMachine.reset();
-      releaseLock();
+      this.executionLockReleaser?.();
+      this.executionLockReleaser = null;
       this.executionLock = null;
     }
   }
@@ -464,6 +467,12 @@ class AgentEngine {
   forceReset(): void {
     this.cancelToken = { aborted: true };
     this.stateMachine.reset();
+    // Release executionLock so the next execute() doesn't deadlock.
+    // Without this, if execute() is stuck on an unresponsive await (e.g. a
+    // hung MCP tool), its finally block never runs and the lock is never freed.
+    this.executionLockReleaser?.();
+    this.executionLockReleaser = null;
+    this.executionLock = null;
   }
 
   /**
@@ -488,6 +497,11 @@ class AgentEngine {
     } catch (e) {
       /* best-effort */
     }
+    // Release executionLock — the disable→enable path reuses engine instances,
+    // so a stuck lock from before disable would block all post-enable execute().
+    this.executionLockReleaser?.();
+    this.executionLockReleaser = null;
+    this.executionLock = null;
   }
 
   private async executeInternal(

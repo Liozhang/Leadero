@@ -33,7 +33,7 @@ export interface PendingRefRow {
 
 // ── Store ───────────────────────────────────────────────────────
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const PREF_KEY = "leadero.pendingRefsSchemaVersion";
 
 class PendingRefStore {
@@ -70,6 +70,18 @@ class PendingRefStore {
         await Zotero.DB.queryAsync(`
           CREATE INDEX IF NOT EXISTS idx_pending_refs_source
           ON leadero_pending_refs(source_item_id)
+        `);
+
+        // Parse-attempt log (schema v2): records every item whose PDF was
+        // successfully citation-parsed, including zero-reference outcomes —
+        // those write neither relations nor pending rows, so without this
+        // marker the backfill would re-parse them every session.
+        await Zotero.DB.queryAsync(`
+          CREATE TABLE IF NOT EXISTS leadero_citation_attempts (
+            source_item_id INTEGER PRIMARY KEY,
+            attempted_at INTEGER NOT NULL DEFAULT (strftime('%s','now') * 1000),
+            ref_count INTEGER NOT NULL DEFAULT 0
+          )
         `);
       });
 
@@ -254,6 +266,8 @@ class PendingRefStore {
 
   /**
    * Delete all pending refs for a source item (on item delete).
+   * Also drops the citation parse-attempt marker — a re-added item
+   * (same DOI) should be parsed fresh.
    */
   async deleteBySourceItemId(sourceItemId: number): Promise<void> {
     if (!this.initialized) return;
@@ -262,8 +276,61 @@ class PendingRefStore {
         `DELETE FROM leadero_pending_refs WHERE source_item_id = ?`,
         [sourceItemId],
       );
+      await Zotero.DB.queryAsync(
+        `DELETE FROM leadero_citation_attempts WHERE source_item_id = ?`,
+        [sourceItemId],
+      );
     } catch (e) {
       Zotero.debug(`[Leadero] PendingRefStore.deleteBySourceItemId error: ${e}`);
+    }
+  }
+
+  // ── Citation parse-attempt log (backfill idempotency) ──────────
+
+  /**
+   * Mark an item's PDF as citation-parsed. Called after a non-throwing
+   * resolveFromPDF — infra failures throw and skip this mark so the
+   * backfill retries them next session.
+   */
+  async markAttempted(sourceItemId: number, refCount: number): Promise<void> {
+    if (!this.initialized) return;
+    try {
+      await Zotero.DB.queryAsync(
+        `INSERT OR REPLACE INTO leadero_citation_attempts
+          (source_item_id, attempted_at, ref_count)
+         VALUES (?, strftime('%s','now') * 1000, ?)`,
+        [sourceItemId, refCount],
+      );
+    } catch (e) {
+      Zotero.debug(`[Leadero] PendingRefStore.markAttempted error: ${e}`);
+    }
+  }
+
+  /** All item IDs whose PDF has been citation-parsed (any ref count). */
+  async getAttemptedIds(): Promise<Set<number>> {
+    if (!this.initialized) return new Set();
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT source_item_id FROM leadero_citation_attempts`,
+      );
+      return new Set((rows as any[]).map((r) => r.source_item_id as number));
+    } catch (e) {
+      Zotero.debug(`[Leadero] PendingRefStore.getAttemptedIds error: ${e}`);
+      return new Set();
+    }
+  }
+
+  /** All source item IDs that have pending refs (parse already ran). */
+  async getSourceItemIds(): Promise<Set<number>> {
+    if (!this.initialized) return new Set();
+    try {
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT DISTINCT source_item_id FROM leadero_pending_refs`,
+      );
+      return new Set((rows as any[]).map((r) => r.source_item_id as number));
+    } catch (e) {
+      Zotero.debug(`[Leadero] PendingRefStore.getSourceItemIds error: ${e}`);
+      return new Set();
     }
   }
 

@@ -12,7 +12,7 @@
  * @module core/brain/schema
  */
 
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 class BrainSchema {
   private initialized = false;
@@ -157,12 +157,16 @@ class BrainSchema {
         // === Paper Anatomy: three new tables (v7) ===
 
         // 1. Toulmin arguments (claim-level)
+        // H-5: source_item_id is NOT NULL DEFAULT 0 (0 = "no source item").
+        // The previous nullable column made UNIQUE(claim_id, source_item_id)
+        // a no-op for pipeline-written rows (SQLite NULLs are pairwise
+        // distinct → every UPSERT inserted a fresh duplicate).
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_arguments (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             claim_id TEXT NOT NULL,
             claim_text TEXT NOT NULL,
-            source_item_id INTEGER,
+            source_item_id INTEGER NOT NULL DEFAULT 0,
             datum TEXT,
             warrant TEXT,
             backing TEXT,
@@ -187,6 +191,62 @@ class BrainSchema {
         await Zotero.DB.queryAsync(
           "CREATE INDEX IF NOT EXISTS idx_arguments_modality ON leadero_arguments(modality)"
         );
+
+        // H-5 v8 migration: existing installs still have a nullable
+        // source_item_id (NULLs are pairwise distinct in SQLite → the UNIQUE
+        // constraint never fired for pipeline rows → duplicate accumulation).
+        // Detect via PRAGMA and rebuild with the NOT NULL DEFAULT 0 shape,
+        // deduplicating to the highest-confidence row per (claim_id, source).
+        const argCols = (await Zotero.DB.queryAsync(
+          "PRAGMA table_info(leadero_arguments)"
+        )) as any[];
+        const srcCol = argCols.find((c: any) => c.name === "source_item_id");
+        if (srcCol && srcCol.notnull === 0) {
+          await Zotero.DB.queryAsync(`
+            CREATE TABLE leadero_arguments_v8 (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              claim_id TEXT NOT NULL,
+              claim_text TEXT NOT NULL,
+              source_item_id INTEGER NOT NULL DEFAULT 0,
+              datum TEXT, warrant TEXT, backing TEXT, qualifier TEXT, rebuttal TEXT,
+              argument_type TEXT,
+              modality TEXT NOT NULL DEFAULT 'probable',
+              confidence REAL NOT NULL DEFAULT 0.5,
+              section TEXT, location_hint TEXT,
+              created_at INTEGER NOT NULL DEFAULT (strftime('%s','now') * 1000),
+              updated_at INTEGER NOT NULL DEFAULT (strftime('%s','now') * 1000),
+              UNIQUE(claim_id, source_item_id)
+            )
+          `);
+          // SQLite's bare-column rule: with MAX(confidence) in the GROUP BY
+          // select, the other columns come from the max-confidence row.
+          await Zotero.DB.queryAsync(`
+            INSERT INTO leadero_arguments_v8
+              (claim_id, claim_text, source_item_id, datum, warrant, backing,
+               qualifier, rebuttal, argument_type, modality, confidence,
+               section, location_hint, created_at, updated_at)
+            SELECT claim_id, claim_text, COALESCE(source_item_id, 0),
+                   datum, warrant, backing, qualifier, rebuttal, argument_type,
+                   modality, MAX(confidence), section, location_hint,
+                   MIN(created_at), MAX(updated_at)
+            FROM leadero_arguments
+            GROUP BY claim_id, COALESCE(source_item_id, 0)
+          `);
+          await Zotero.DB.queryAsync("DROP TABLE leadero_arguments");
+          await Zotero.DB.queryAsync(
+            "ALTER TABLE leadero_arguments_v8 RENAME TO leadero_arguments"
+          );
+          // Indexes above were attached to the dropped table — recreate.
+          await Zotero.DB.queryAsync(
+            "CREATE INDEX IF NOT EXISTS idx_arguments_claim ON leadero_arguments(claim_id)"
+          );
+          await Zotero.DB.queryAsync(
+            "CREATE INDEX IF NOT EXISTS idx_arguments_item ON leadero_arguments(source_item_id)"
+          );
+          await Zotero.DB.queryAsync(
+            "CREATE INDEX IF NOT EXISTS idx_arguments_modality ON leadero_arguments(modality)"
+          );
+        }
 
         // 2. Paper structures — PMR four-tuple (paper-level singleton)
         await Zotero.DB.queryAsync(`

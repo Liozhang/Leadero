@@ -73,7 +73,7 @@ class CiteManager {
     if (!item) return "";
 
     try {
-      const Styles = (Zotero as any).Styles;
+      const Styles = Zotero.Styles;
       if (!Styles) return this.formatCitationFallback(item, style);
 
       const zStyle = Styles.get(style);
@@ -108,7 +108,7 @@ class CiteManager {
     if (items.length === 0) return "";
 
     try {
-      const Styles = (Zotero as any).Styles;
+      const Styles = Zotero.Styles;
       if (!Styles) return this.concatenateFallback(items, style);
 
       const zStyle = Styles.get(style);
@@ -196,7 +196,7 @@ class CiteManager {
         return this.stylesCache;
       }
 
-      const Styles = (Zotero as any).Styles;
+      const Styles = Zotero.Styles;
       if (Styles && Styles.getVisible) {
         const styles = await Styles.getVisible();
 
@@ -235,7 +235,7 @@ class CiteManager {
    */
   async getStyleOutputFormats(styleID: string): Promise<string[]> {
     try {
-      const Styles = (Zotero as any).Styles;
+      const Styles = Zotero.Styles;
       if (Styles && Styles.get) {
         const style = Styles.get(styleID);
         if (style && style.format) {
@@ -356,7 +356,7 @@ class CiteManager {
     if (!item) return "";
 
     try {
-      const Styles = (Zotero as any).Styles;
+      const Styles = Zotero.Styles;
       if (!Styles) return this.formatCitationFallback(item, style);
 
       const zStyle = Styles.get(style);
@@ -391,7 +391,7 @@ class CiteManager {
     if (items.length === 0) return "";
 
     try {
-      const Styles = (Zotero as any).Styles;
+      const Styles = Zotero.Styles;
       if (!Styles) return this.concatenateFallback(items, style);
 
       const zStyle = Styles.get(style);
@@ -436,7 +436,7 @@ class CiteManager {
         return "";
       }
 
-      const Styles = (Zotero as any).Styles;
+      const Styles = Zotero.Styles;
       if (!Styles) return await this.makeBibliography(itemIDs, style);
 
       const zStyle = Styles.get(style);
@@ -516,7 +516,7 @@ class CiteManager {
    */
   async addCustomStyle(name: string, cslContent: string): Promise<boolean> {
     try {
-      const Styles = (Zotero as any).Styles;
+      const Styles = Zotero.Styles;
       if (Styles && Styles.install) {
         // Zotero 7+ uses object format: {string: cslContent}
         await Styles.install({ string: cslContent }, name, true);
@@ -546,9 +546,13 @@ class CiteManager {
    */
   async removeCustomStyle(name: string): Promise<boolean> {
     try {
-      const Styles = (Zotero as any).Styles;
-      if (Styles && Styles.remove) {
-        await Styles.remove(name);
+      // M-21: `Zotero.Styles.remove` does not exist (verified against Zotero 7
+      // styles.js) — deletion is an INSTANCE method: `Zotero.Styles.get(id).remove()`.
+      // The old guard was therefore always false and this silently no-oped.
+      const Styles = Zotero.Styles;
+      const style = Styles?.get?.(name);
+      if (Styles && style && typeof style.remove === "function") {
+        await style.remove();
 
         this.customStylesCache.delete(name);
 
@@ -557,8 +561,10 @@ class CiteManager {
         return true;
       }
 
+      Zotero.debug(`[Leadero] removeCustomStyle: style not found: ${name}`);
       return false;
     } catch (_e) {
+      Zotero.debug(`[Leadero] removeCustomStyle error: ${_e}`);
       return false;
     }
   }
@@ -841,7 +847,7 @@ class CiteManager {
 
     // Author-date: single CSL engine over all present items.
     try {
-      const Styles = (Zotero as any).Styles;
+      const Styles = Zotero.Styles;
       const zStyle = Styles?.get?.(style);
       if (Styles && zStyle) {
         const cslEngine = zStyle.getCiteProc(Zotero.locale || "en-US", "text", {

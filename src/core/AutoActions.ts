@@ -4,15 +4,20 @@
  * Parallel to AutoAnalyzer but performs NO LLM calls.
  * All operations use Zotero API or external APIs directly.
  *
- * Three auto-actions (all default OFF):
+ * Four auto-actions:
  * 1. Auto retraction check on new item with DOI → add "retracted" tag
  * 2. Auto annotation tag sync on new annotation → sync tags to parent
  * 3. Auto duplicate check on new item → read-only detection via Zotero.debug
+ * 4. Auto citation resolve on new item → local PDF reference extraction
+ *    (regex + DOI/title matching, local ODL backend only — never falls back
+ *    to remote MinerU and never touches the LLM agent; default ON, plus a
+ *    bounded per-session backfill for pre-existing items)
  */
 
 import RetractionAdapter from "./zotero/retractionAdapter";
 import DuplicateAdapter from "./zotero/duplicateAdapter";
 import { executeTool } from "./tool/builtin/registry";
+import { PdfParseError } from "./pdf/PdfParseError";
 import { getPref } from "../utils/prefs";
 import { toErrorMessage } from "../utils/error";
 
@@ -40,6 +45,18 @@ class AutoActions {
   private pendingSyncs: Set<number> = new Set();
   private pendingDupChecks: Set<number> = new Set();
   private pendingCitationResolves: Set<number> = new Set();
+
+  // Serial execution queue for citation resolves. ODL parsing spawns a
+  // heavyweight Java process per item; without serialization, a batch import
+  // (N timers firing ~simultaneously after the debounce delay) would launch
+  // N parallel ODL runs. New-item resolves and backfill share this chain.
+  private citationChain: Promise<void> = Promise.resolve();
+
+  // Circuit breaker: consecutive PdfParseError count. When the local ODL
+  // infra is unavailable (e.g. java-missing) every queued item fails
+  // identically — trip after 3 and skip the rest of the queue this session.
+  private consecutiveInfraFailures = 0;
+  private citationInfraTripped = false;
 
   // Failure tracking: per-action consecutive failure counts + last-log timestamps.
   // Auto-actions must never crash the plugin, but silent failures are still
@@ -94,6 +111,15 @@ class AutoActions {
     }
   }
 
+  /** PDF attachment arrived after its parent item (e.g. connector download).
+   *  The parent's initial resolve may have run before the PDF existed and
+   *  silently given up — re-schedule it (timer reset gives free dedup). */
+  onPdfAttachmentAdded(parentID: number): void {
+    if (this.config.citationResolveOnNew) {
+      this.scheduleCitationResolve(parentID);
+    }
+  }
+
   async onAnnotationAdded(parentID: number): Promise<void> {
     if (this.config.annotationTagSync) {
       this.scheduleAnnotationSync(parentID);
@@ -143,8 +169,18 @@ class AutoActions {
     this.pendingCitationResolves.add(itemID);
     // Citation resolve needs time for PDF attachment to be available
     this.timers.set(key, (globalThis as any).setTimeout(() => {
-      void this.executeCitationResolve(itemID);
+      this.enqueueCitationResolve(itemID);
     }, this.config.delay));
+  }
+
+  /** Append a citation resolve to the serial chain (see citationChain). */
+  private enqueueCitationResolve(itemID: number): void {
+    this.citationChain = this.citationChain
+      .then(() => this.executeCitationResolve(itemID))
+      .catch(() => {
+        // executeCitationResolve handles its own failures via recordFailure;
+        // this catch only keeps the chain alive for the next item.
+      });
   }
 
   // ---- Execution Helpers ----
@@ -246,6 +282,9 @@ class AutoActions {
     this.timers.delete(`citation-resolve-${itemID}`);
     this.clearFailureCount("citation-resolve");
 
+    // Circuit breaker tripped earlier this session — infra is down, skip.
+    if (this.citationInfraTripped) return;
+
     try {
       const item = await Zotero.Items.getAsync(itemID);
       if (!item || item.isNote() || item.isAttachment() || item.isAnnotation()) return;
@@ -254,8 +293,18 @@ class AutoActions {
       const attachmentIDs = item.getAttachments(false).filter((a: any) => a.contentType === "application/pdf");
       if (attachmentIDs.length === 0) return;
 
+      // localOnly: the auto chain must stay local — ODL (Java) with NO
+      // cross-backend fallback to MinerU (remote VLM service) and no LLM.
       const { default: resolver } = await import("./citation/CitationResolver");
-      const result = await resolver.resolveFromPDF(itemID, false);
+      const result = await resolver.resolveFromPDF(itemID, false, { localOnly: true });
+
+      // Record the attempt so backfill can skip this item on future sessions.
+      // A non-throwing return means the PDF was actually parsed (even when it
+      // yielded zero references) — infra failures throw PdfParseError and
+      // skip this mark, so they are retried next session.
+      const { default: pendingRefStore } = await import("./citation/PendingRefStore");
+      await pendingRefStore.markAttempted(itemID, result.totalReferences);
+      this.consecutiveInfraFailures = 0;
 
       if (result.resolvedLocal > 0 || result.storedPending > 0) {
         const title = item.getField("title") || `Item ${itemID}`;
@@ -265,6 +314,76 @@ class AutoActions {
       }
     } catch (e) {
       this.recordFailure("citation-resolve", e);
+      if (e instanceof PdfParseError) {
+        this.consecutiveInfraFailures++;
+        if (
+          this.consecutiveInfraFailures >= 3 &&
+          !this.citationInfraTripped
+        ) {
+          this.citationInfraTripped = true;
+          Zotero.debug(
+            `[Leadero AutoActions] citation resolve: local PDF infra unavailable (${toErrorMessage(e)}) — skipping remaining queue this session`
+          );
+        }
+      }
+    }
+  }
+
+  // ---- Citation Backfill ----
+
+  /**
+   * Enqueue a bounded backfill of pre-existing items that have a PDF but were
+   * never citation-parsed (they predate the auto-resolve being enabled).
+   *
+   * Idempotency: items are skipped when they already have a parse-attempt
+   * marker or pending refs (both written by resolveFromPDF). Items whose
+   * references all matched locally (relations, no pending) are cheaply
+   * rejected at execution time by resolveFromPDF's own guard.
+   *
+   * Converges across sessions: at most `limit` items per startup, most
+   * recently added first. Runs on the shared serial queue.
+   */
+  async runCitationBackfill(limit = 50): Promise<void> {
+    if (!this.config.citationResolveOnNew) return;
+
+    try {
+      const { default: pendingRefStore } = await import("./citation/PendingRefStore");
+      const [attempted, pendingSources] = await Promise.all([
+        pendingRefStore.getAttemptedIds(),
+        pendingRefStore.getSourceItemIds(),
+      ]);
+      const skip = new Set<number>([...attempted, ...pendingSources]);
+
+      // PDF parents, newest first. LIMIT is padded by |skip| so filtering
+      // in JS still yields up to `limit` candidates.
+      const rows = await Zotero.DB.queryAsync(
+        `SELECT DISTINCT ia.parentItemID AS itemID
+         FROM itemAttachments ia
+         JOIN items i ON i.itemID = ia.parentItemID
+         WHERE ia.contentType = 'application/pdf' AND ia.parentItemID IS NOT NULL
+         ORDER BY i.dateAdded DESC
+         LIMIT ?`,
+        [limit + skip.size],
+      );
+
+      let enqueued = 0;
+      for (const row of rows as any[]) {
+        const itemID = row.itemID as number;
+        if (skip.has(itemID)) continue;
+        if (enqueued >= limit) break;
+        this.enqueueCitationResolve(itemID);
+        enqueued++;
+      }
+
+      if (enqueued > 0) {
+        Zotero.debug(
+          `[Leadero AutoActions] citation backfill: enqueued ${enqueued} item(s) (skipped ${skip.size} already parsed)`
+        );
+      }
+    } catch (e) {
+      Zotero.debug(
+        "[Leadero AutoActions] citation backfill query error: " + toErrorMessage(e)
+      );
     }
   }
 

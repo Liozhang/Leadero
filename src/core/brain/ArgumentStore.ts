@@ -49,7 +49,11 @@ class ArgumentStore {
       if (!claimText) return 0;
 
       const claimId = hashClaim(claimText);
-      const sourceItemId = arg.sourceItemId ?? null;
+      // H-5: 0 = "no source item" sentinel. The column is NOT NULL since the
+      // v8 schema migration — the old `?? null` made UNIQUE(claim_id,
+      // source_item_id) inert (SQLite NULLs never conflict) and every call
+      // inserted a duplicate row.
+      const sourceItemId = arg.sourceItemId ?? 0;
       const modality = clampModality(arg.modality);
       const confidence = Math.min(1, Math.max(0, Number(arg.confidence) || 0.5));
       const argumentType = clampArgumentType(arg.argumentType);
@@ -92,7 +96,7 @@ class ArgumentStore {
         ],
       );
       const row = (await Zotero.DB.queryAsync(
-        "SELECT id FROM leadero_arguments WHERE claim_id = ? AND source_item_id IS ?",
+        "SELECT id FROM leadero_arguments WHERE claim_id = ? AND source_item_id = ?",
         [claimId, sourceItemId],
       )) as any[];
       return row[0]?.id ?? 0;
@@ -177,13 +181,42 @@ class ArgumentStore {
       )) as any[];
       if (!claimRow[0]?.claim_text) return [];
       const claimText = claimRow[0].claim_text as string;
-      // Search by LIKE on concept or description (first 80 chars of claim for precision)
-      const searchFragment = `%${claimText.slice(0, 80)}%`;
+
+      // Extract keywords from the claim text — the prior approach used a
+      // single 80-char prefix LIKE which almost never matched concept names
+      // (claims are sentences, concepts are short nouns). Now we extract
+      // individual keywords and OR-search them.
+      const STOP_WORDS = new Set([
+        "the", "and", "for", "are", "but", "not", "you", "all", "can", "had",
+        "her", "was", "one", "our", "out", "has", "have", "from", "this",
+        "that", "with", "they", "will", "each", "make", "like", "were",
+        "been", "more", "than", "very", "some", "them", "other", "into",
+        "would", "about", "there", "their", "what", "which", "when", "your",
+        "study", "result", "show", "shown", "found", "using", "based",
+        "的研究", "结果", "表明", "发现", "使用", "基于",
+      ]);
+      const keywords = claimText
+        .toLowerCase()
+        .split(/[^a-zA-Z0-9\u4e00-\u9fff]+/)
+        .filter((w) =>
+          /[\u4e00-\u9fff]/.test(w) ? w.length >= 2 : w.length >= 3,
+        )
+        .filter((w) => !STOP_WORDS.has(w))
+        .slice(0, 5); // limit to avoid over-matching
+
+      if (keywords.length === 0) return [];
+
+      // OR search: any keyword match against concept name or description
+      const conditions = keywords
+        .map(() => "(concept LIKE ? OR description LIKE ?)")
+        .join(" OR ");
+      const params = keywords.flatMap((k) => [`%${k}%`, `%${k}%`]);
+
       const rows = (await Zotero.DB.queryAsync(
         `SELECT DISTINCT id FROM leadero_academic_knowledge
-         WHERE concept LIKE ? OR description LIKE ?
+         WHERE ${conditions}
          ORDER BY confidence DESC LIMIT 10`,
-        [searchFragment, searchFragment],
+        params,
       )) as any[];
       return rows.map((r) => r.id as number);
     } catch (e) {
@@ -208,7 +241,9 @@ class ArgumentStore {
       id: row.id,
       claimId: row.claim_id,
       claimText: row.claim_text,
-      sourceItemId: row.source_item_id ?? null,
+      // H-5: map the 0 sentinel back to null for consumers (0 is never a
+      // real Zotero item id).
+      sourceItemId: Number(row.source_item_id) > 0 ? row.source_item_id : null,
       datum: row.datum,
       warrant: row.warrant,
       backing: row.backing,

@@ -158,7 +158,9 @@ export class AgentOrchestrator {
               iteration,
               toolUseCount: info.tools?.length ?? 0,
               tokenCount: 0,
-              startedAt: Date.now(),
+              // L-2: do NOT overwrite startedAt here — it is the task's
+              // launch timestamp (TaskState.ts); re-writing it per iteration
+              // corrupted the field for any future consumer computing duration.
               lastActivity: info.tools?.[info.tools.length - 1]?.name,
             },
           });
@@ -205,7 +207,7 @@ export class AgentOrchestrator {
         iteration: output.iterations,
         toolUseCount: 0,
         tokenCount: output.usage?.totalTokens ?? 0,
-        startedAt: Date.now(),
+        // L-2: startedAt = launch timestamp; not overwritten on completion.
       },
     });
 

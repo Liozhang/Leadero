@@ -150,8 +150,11 @@ class CitationResolver {
    * @throws PdfParseError when OpenDataLoader parsing fails (no attachment,
    *   Java missing, etc.) — extraction cannot proceed without parsed text.
    */
-  async extractReferencesFromPDF(itemId: number): Promise<{ references: ExtractedReference[]; fullText: string }> {
-    const analysis = await analyzePdf(itemId);
+  async extractReferencesFromPDF(
+    itemId: number,
+    opts?: { localOnly?: boolean },
+  ): Promise<{ references: ExtractedReference[]; fullText: string }> {
+    const analysis = await analyzePdf(itemId, { localOnly: opts?.localOnly });
     const fullText = analysis.filteredMarkdown || analysis.filteredText || "";
 
     if (fullText.length >= 100) {
@@ -164,8 +167,15 @@ class CitationResolver {
   /**
    * Resolve citations from PDF: extract references, match to local items,
    * create leadero:cites relations.
+   *
+   * @param opts.localOnly restrict parsing to the local OpenDataLoader
+   *   backend (no MinerU cross-fallback) — used by background auto-actions.
    */
-  async resolveFromPDF(itemId: number, force = false): Promise<ResolutionSummary> {
+  async resolveFromPDF(
+    itemId: number,
+    force = false,
+    opts?: { localOnly?: boolean },
+  ): Promise<ResolutionSummary> {
     try {
       // Skip if relations already exist (unless force re-resolve)
       if (!force) {
@@ -175,7 +185,7 @@ class CitationResolver {
         }
       }
 
-      const { references, fullText } = await this.extractReferencesFromPDF(itemId);
+      const { references, fullText } = await this.extractReferencesFromPDF(itemId, opts);
       if (references.length === 0 && !fullText) {
         return { totalReferences: 0, resolvedLocal: 0, resolvedRemote: 0, unresolved: 0, relationsCreated: 0, storedPending: 0 };
       }

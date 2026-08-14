@@ -90,6 +90,11 @@ class AICacheManager {
   private initialized = false;
   private periodicSaveTimer: number | null = null;
   private cacheFilePath = "";
+  /** Deduplicates concurrent saveToStorage calls — only one write is in flight at a time. */
+  private savePromise: Promise<void> | null = null;
+  /** Monotonic counter bumped by clear(); lets an in-flight save detect that its
+   *  data was invalidated mid-write and clean up the stale file. */
+  private writeGeneration = 0;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -150,15 +155,19 @@ class AICacheManager {
     // existing LRU node (touched below) instead of leaking a detached one.
     // Note: entry COUNT is unchanged on update, so the maxEntries check in
     // ensureCapacity is skipped (only maxSize/byte-budget matters here).
-    const existing = this.cache.get(key);
-    if (existing) {
-      const sizeDelta = size - existing.size;
-      if (sizeDelta > 0) {
-        while (this.stats.size + sizeDelta > this.config.maxSize && this.cache.size > 0) {
-          await this.evictOne();
+      const existing = this.cache.get(key);
+      if (existing) {
+        const sizeDelta = size - existing.size;
+        if (sizeDelta > 0) {
+          while (this.stats.size + sizeDelta > this.config.maxSize && this.cache.size > 0) {
+            await this.evictOne();
+          }
         }
-      }
-      existing.value = value;
+        // H-4: keep byte accounting in sync when overwriting an existing
+        // entry — without this, repeated set()s on the same key drift
+        // stats.size (under-count on growth → cache exceeds maxSize).
+        this.stats.size += sizeDelta;
+        existing.value = value;
       existing.size = size;
       existing.timestamp = Date.now();
       existing.ttl = ttl || this.config.defaultTTL;
@@ -232,6 +241,9 @@ class AICacheManager {
 
   clear(): void {
     this.stopPeriodicSave();
+    // Invalidate any in-flight save so it doesn't resurrect old data.
+    this.writeGeneration++;
+    this.savePromise = null;
     this.cache.clear();
     this.stats.size = 0;
     this.stats.count = 0;
@@ -250,6 +262,13 @@ class AICacheManager {
       Zotero.Prefs.clear("extensions.zotero.leadero.aiCache");
     } catch (_) {
       Zotero.debug('[Leadero] AICache: clear old pref data failed: ' + _);
+    }
+
+    // Restart periodic save so new entries are persisted.
+    // Without this, clear() permanently stopped the timer and all subsequent
+    // writes lived only in memory until shutdown.
+    if (this.initialized) {
+      this.startPeriodicSave();
     }
   }
 
@@ -398,6 +417,19 @@ class AICacheManager {
   }
 
   private async saveToStorage(): Promise<void> {
+    // Deduplicate: concurrent calls piggyback on the in-flight save.
+    // The periodic timer fires every 5 min, so at most one extra save is queued.
+    if (this.savePromise) return this.savePromise;
+    this.savePromise = this._persistCache();
+    try {
+      await this.savePromise;
+    } finally {
+      this.savePromise = null;
+    }
+  }
+
+  private async _persistCache(): Promise<void> {
+    const gen = ++this.writeGeneration;
     try {
       if (!this.cacheFilePath) return;
       // Strip the non-serializable LRU node pointers before persisting.
@@ -410,6 +442,11 @@ class AICacheManager {
       }
       const cacheJSON = JSON.stringify(cacheObj);
       await IOUtils.writeUTF8(this.cacheFilePath, cacheJSON);
+      // If clear() bumped the generation during the async write, the file we
+      // just wrote contains stale data — remove it to prevent "resurrection".
+      if (gen !== this.writeGeneration) {
+        try { await IOUtils.remove(this.cacheFilePath); } catch { /* ignore */ }
+      }
     } catch (e) {
       Zotero.debug("[Leadero] AICache save error: " + e);
     }
@@ -435,7 +472,10 @@ class AICacheManager {
    */
   async flushNow(): Promise<void> {
     this.stopPeriodicSave();
-    await this.saveToStorage();
+    // Wait for any in-flight periodic save, then do a fresh save to capture
+    // the latest state (the in-flight save may have serialized before recent writes).
+    if (this.savePromise) await this.savePromise;
+    await this._persistCache();
   }
 
   cleanExpired(): number {
