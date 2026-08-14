@@ -112,18 +112,9 @@
   flex-direction: column;
   overflow: hidden;
 }
-/* 非激活 slot 隐藏（keep-alive：DOM 保留但不可见）。
-   用 :not(.is-active) 而非 .hidden class——后者 specificity 低于 .hub-pane-slot 的
-   display:flex。与 BrainPane/FollowingPane 子 slot 的 .hidden 模式不同（那些是
-   纯 div 无 display 冲突），hub-pane-slot 自身有 display:flex 定义。 */
-.leadero-root .hub-pane-slot:not(.is-active) {
-  display: none;
-}
 
-/* 非激活 slot 隐藏（keep-alive：DOM 保留但不可见）。
-   .hub-pane-slot 自身有 display:flex（specificity 0,2,0），高于 .hidden（0,1,0），
-   故需显式声明 .hub-pane-slot.hidden 覆盖。与 BrainPane/FollowingPane 子 slot 的
-   .hidden 模式统一。 */
+/* .hub-pane-slot 自身 specificity 0,2,0，高于 .hidden 的 0,1,0，
+   故需显式声明 .hub-pane-slot.hidden 覆盖，否则 inactive slot 的 display:none 被覆盖。 */
 .leadero-root .hub-pane-slot.hidden {
   display: none;
 }
