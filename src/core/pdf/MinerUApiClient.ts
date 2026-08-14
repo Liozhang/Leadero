@@ -260,10 +260,19 @@ async function parseLocal(
   formData.append("table", "true");
 
   onProgress("本地 MinerU 正在解析…");
+  // L-27: the cloud path polls with a 5-minute ceiling and the health check
+  // times out in 5s — the local fetch was the only unbounded wait. A hung
+  // local service would leave the request pending forever. AbortSignal.any
+  // preserves the caller's cancellation signal.
+  const LOCAL_PARSE_TIMEOUT_MS = 5 * 60 * 1000;
+  const timeoutSignal = AbortSignal.timeout(LOCAL_PARSE_TIMEOUT_MS);
+  const combinedSignal = signal
+    ? AbortSignal.any([signal, timeoutSignal])
+    : timeoutSignal;
   const resp = await fetch(`${base}/file_parse`, {
     method: "POST",
     body: formData,
-    signal,
+    signal: combinedSignal,
   });
 
   if (!resp.ok) {
@@ -275,7 +284,7 @@ async function parseLocal(
 
   // Response is a ZIP blob.
   const zipBytes = new Uint8Array(await resp.arrayBuffer());
-  const zipResult = extractZipBytes(zipBytes);
+  const zipResult = await extractZipBytes(zipBytes);
 
   const pageCount = zipResult.layoutJson?.pdf_info?.length ?? 0;
   return {
@@ -397,14 +406,14 @@ async function downloadAndExtractZip(
     throw new MinerUInfraError(`下载解析结果失败 (HTTP ${resp.status})`);
   }
   const zipBytes = new Uint8Array(await resp.arrayBuffer());
-  return extractZipBytes(zipBytes);
+  return await extractZipBytes(zipBytes);
 }
 
 /**
  * Extract a ZIP byte array into MinerU result components.
  * Uses nsIZipReader (Mozilla XPCOM) — same pattern as WebDAVBackupManager.
  */
-function extractZipBytes(zipBytes: Uint8Array): ExtractedZip {
+async function extractZipBytes(zipBytes: Uint8Array): Promise<ExtractedZip> {
   const Cc = (globalThis as any).Cc;
   const Ci = (globalThis as any).Ci;
 
@@ -413,10 +422,17 @@ function extractZipBytes(zipBytes: Uint8Array): ExtractedZip {
     (Zotero as any).DataDirectory?.dir ?? OS.Constants.Path.tmpDir,
     "leadero-mineru",
   );
-  // Ensure dir exists
-  try { (IOUtils as any).mkdir(tmpDir); } catch { /* may already exist */ }
+  // H-2: IOUtils is a fully async API — mkdir/write MUST be awaited. The old
+  // fire-and-forget calls raced the synchronous zipReader.open() below, which
+  // intermittently opened a missing/half-written zip (NS_ERROR_FILE_NOT_FOUND,
+  // corrupt archive). The try/catch also only guards the sync rejection path.
+  try {
+    await (IOUtils as any).mkdir(tmpDir);
+  } catch {
+    /* may already exist — open()/write() will surface a real failure */
+  }
   const tmpZip = PathUtils.join(tmpDir, `result-${Date.now()}.zip`);
-  IOUtils.write(tmpZip, zipBytes);
+  await IOUtils.write(tmpZip, zipBytes);
 
   let layoutJson: any = null;
   let contentList: any[] = [];
@@ -490,7 +506,13 @@ function readZipEntry(zipReader: any, entryName: string): string {
   // For text files, read as UTF-8 string.
   const str = bis.readBytes(available);
   bis.close();
-  return str;
+  // H-3: nsIBinaryInputStream.readBytes returns a Latin-1 binary string (one
+  // char per byte) — it is NOT decoded text. MinerU's JSON/Markdown entries
+  // are UTF-8, so recover the raw bytes and decode; without this every CJK
+  // character comes back as two mojibake chars.
+  const bytes = new Uint8Array(available);
+  for (let i = 0; i < available; i++) bytes[i] = str.charCodeAt(i) & 0xff;
+  return new TextDecoder("utf-8").decode(bytes);
 }
 
 function readZipEntryBytes(zipReader: any, entryName: string): Uint8Array {

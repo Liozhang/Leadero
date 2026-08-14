@@ -8,7 +8,7 @@
  *
  * 所有 Zotero 访问均带守卫：单个不可解析的 item 永不拖垮整份报告。
  *
- * 参考：docs/little_analysis.md §10.7（Layer 1 / Layer 2 双层诊断）。
+ * 参考：docs/archive/little_analysis.md §10.7（Layer 1 / Layer 2 双层诊断）。
  *
  * @module core/research/BibliographyEnrichment
  */

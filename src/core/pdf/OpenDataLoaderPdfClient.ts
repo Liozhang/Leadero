@@ -12,6 +12,11 @@
 
 import { getPref } from "../../utils/prefs";
 import { getCachedManagedJavaExe } from "./JavaRuntimeManager";
+import { Semaphore } from "../../utils/Semaphore";
+
+/** Limits concurrent JVM processes to prevent OOM under parallel PDF parsing.
+ *  Each JVM consumes ~200-400MB RSS; 2 is a safe ceiling for typical machines. */
+const JVM_SEMAPHORE = new Semaphore(2);
 
 // ─── Types ────────────────────────────────────────────────────────────────
 
@@ -200,9 +205,11 @@ function resolveJavaExecutable(): string | null {
   const separator = isWindows ? ";" : ":";
 
   // 1. Absolute path fallback (common install locations)
+  // L-22: a developer-machine path ("D:\IGV_2.17.3\jdk-17\bin\java.exe") used
+  // to sit FIRST in this list and shadow PATH on any machine that happened to
+  // have it — removed; only standard install locations are probed.
   const absoluteCandidates = isWindows
     ? [
-        "D:\\IGV_2.17.3\\jdk-17\\bin\\java.exe",
         "C:\\Program Files\\Java\\jdk-17\\bin\\java.exe",
         "C:\\Program Files\\Eclipse Adoptium\\jdk-17\\bin\\java.exe",
         "C:\\Program Files\\Eclipse Adoptium\\jdk-11\\bin\\java.exe",
@@ -266,7 +273,12 @@ async function execJava(
     ...args,
   ];
 
-  return runProcess(javaExe, commandArgs, timeoutMs);
+  const release = await JVM_SEMAPHORE.acquire();
+  try {
+    return await runProcess(javaExe, commandArgs, timeoutMs);
+  } finally {
+    release();
+  }
 }
 
 async function getJarPath(): Promise<string> {
@@ -288,12 +300,13 @@ async function getJarPath(): Promise<string> {
 
   // Absolute fallbacks for development / test environments where the addon
   // directory API is unavailable or returns empty.
+  // L-22: the developer-machine path ("D:\github_code\leadero\...") was
+  // removed — only scaffold-relative fallbacks remain.
   const candidates: string[] = [];
   if (baseDir) {
     candidates.push(baseDir + "/" + relative.join("/"));
   }
   candidates.push(
-    "D:\\github_code\\leadero\\src\\core\\pdf\\lib\\opendataloader-pdf-cli.jar",
     ".scaffold/build/addon/core/pdf/lib/opendataloader-pdf-cli.jar",
     "core/pdf/lib/opendataloader-pdf-cli.jar",
   );
@@ -329,6 +342,15 @@ function runProcess(
   timeoutMs: number,
 ): Promise<ExecResult> {
   return new Promise((resolve) => {
+    // Lifted to outer scope so the timeout callback can kill the process,
+    // and the catch block can resolve safely.
+    let proc: any = null;
+    let settled = false;
+    const safeResolve = (result: ExecResult) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
     try {
       const Cc = (Components as any).classes;
       const Ci = (Components as any).interfaces;
@@ -358,8 +380,17 @@ function runProcess(
       const stderrPath = makeFile("err");
 
       let batPath: string | null = null;
+      // L-28: hard-timeout handle, cleared whenever the run settles early.
+      let hardTimeoutId: ReturnType<typeof setTimeout> | null = null;
+      const clearHardTimeout = () => {
+        if (hardTimeoutId !== null) {
+          clearTimeout(hardTimeoutId);
+          hardTimeoutId = null;
+        }
+      };
 
       const cleanup = () => {
+        clearHardTimeout();
         if (batPath) {
           try {
             const batFile = Cc["@mozilla.org/file/local;1"].createInstance(
@@ -385,10 +416,10 @@ function runProcess(
         }
       };
 
-      const finish = (timedOut: boolean) => {
+      const finish = (timedOut: boolean, exitValue = 0) => {
         if (timedOut) {
           cleanup();
-          resolve({
+          safeResolve({
             exitCode: -1,
             stdout: "",
             stderr: "Process timed out",
@@ -419,33 +450,23 @@ function runProcess(
         }
 
         cleanup();
-        resolve({ exitCode: 0, stdout, stderr, timedOut: false });
+        // H-1: propagate the REAL exit code. nsIProcess observers receive the
+        // process as `subject`; its `exitValue` reflects the actual exit status
+        // (on Windows, cmd /c forwards the batch child's exit code). Hard-coding
+        // 0 here previously masked JVM crashes (OOM, UnsupportedClassVersion…)
+        // as "success", deferring the failure to a misleading "no output found".
+        safeResolve({ exitCode: exitValue, stdout, stderr, timedOut: false });
       };
-
-      // Timeout guard
-      const timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
-      timer.initWithCallback(
-        {
-          notify: () => {
-            // We can't easily kill nsIProcess without a reference, so rely on
-            // the observer firing eventually or the process exiting on its own.
-            // The exec call will still resolve via the observer.
-          },
-        },
-        timeoutMs + 5000,
-        Ci.nsITimer.TYPE_ONE_SHOT,
-      );
 
       // Observer
       const observer = {
-        observe: (_subject: any, topic: string) => {
-          timer.cancel();
+        observe: (subject: any, topic: string) => {
           if (topic === "process-finished") {
-            finish(false);
+            finish(false, Number(subject?.exitValue ?? 0));
           } else {
             // process-failed
             cleanup();
-            resolve({
+            safeResolve({
               exitCode: -1,
               stdout: "",
               stderr: "Process failed to launch",
@@ -474,7 +495,7 @@ function runProcess(
           Ci.nsIFile,
         );
         batFile.initWithPath(batPath);
-        const proc = Cc["@mozilla.org/process/util;1"].createInstance(
+        proc = Cc["@mozilla.org/process/util;1"].createInstance(
           Ci.nsIProcess,
         );
         proc.init(batFile);
@@ -493,27 +514,36 @@ function runProcess(
           Ci.nsIFile,
         );
         shellFile.initWithPath(shPath);
-        const proc = Cc["@mozilla.org/process/util;1"].createInstance(
+        proc = Cc["@mozilla.org/process/util;1"].createInstance(
           Ci.nsIProcess,
         );
         proc.init(shellFile);
         proc.runwAsync(["-c", cmd], 2, observer);
       }
 
-      // Hard timeout fallback: resolve after timeoutMs even if process is still running.
-      // This is a safety net; the caller should treat timedOut=true as failure.
-      setTimeout(() => {
-        timer.cancel();
-        cleanup();
-        resolve({
-          exitCode: -1,
-          stdout: "",
-          stderr: "Process timed out",
-          timedOut: true,
-        });
+      // Hard timeout: kill the process and resolve after timeoutMs.
+      // Without proc.kill(), orphan JVMs accumulate when the process is
+      // stuck or killed externally (OOM), wasting hundreds of MB each.
+      // L-28: captured so finish()/failure paths can clearTimeout — a
+      // settled promise kept the callback (and its proc/file closures)
+      // alive until the full timeout elapsed.
+      hardTimeoutId = setTimeout(() => {
+        // M-19: await the tree-kill BEFORE resolving — the old fire-and-forget
+        // kill let execJava's finally release the JVM semaphore while the
+        // (orphaned) JVM was still alive, defeating the 2-slot limit.
+        void (async () => {
+          await killProcessTree(proc);
+          cleanup();
+          safeResolve({
+            exitCode: -1,
+            stdout: "",
+            stderr: "Process timed out",
+            timedOut: true,
+          });
+        })();
       }, timeoutMs);
     } catch (e: any) {
-      resolve({
+      safeResolve({
         exitCode: -1,
         stdout: "",
         stderr: e?.message || String(e),
@@ -542,7 +572,67 @@ function buildUnixCommand(
   stderrPath: string,
 ): string {
   const esc = (s: string) => "'" + s.replace(/'/g, "'\\''") + "'";
-  return `${esc(command)} ${args.map((a) => esc(a)).join(" ")} > ${esc(stdoutPath)} 2> ${esc(stderrPath)}`;
+  // M-19: `exec` makes sh REPLACE itself with the target process, so
+  // proc.pid is the JVM itself and proc.kill() cannot orphan it (previously
+  // kill only hit /bin/sh, leaving java.exe running with 200-400MB).
+  return `exec ${esc(command)} ${args.map((a) => esc(a)).join(" ")} > ${esc(stdoutPath)} 2> ${esc(stderrPath)}`;
+}
+
+/**
+ * M-19 (Windows half): nsIProcess.kill() only terminates the immediate child
+ * (cmd.exe running the .bat), orphaning the JVM. taskkill /T /F takes down
+ * the whole process tree. Best-effort — falls back to a plain kill().
+ */
+async function killProcessTree(proc: any): Promise<void> {
+  const Cc = (Components as any).classes;
+  const Ci = (Components as any).interfaces;
+  try {
+    if (!proc?.isRunning) return;
+    const pid: number | undefined = proc.pid;
+    const isWindows = Zotero.isWin;
+    if (isWindows && pid) {
+      const env = Cc["@mozilla.org/process/environment;1"]?.getService(
+        Ci.nsIEnvironment,
+      );
+      const sysRoot = env?.get("SystemRoot") || "C:\\Windows";
+      const taskkillPath = `${sysRoot}\\System32\\taskkill.exe`;
+      const tkFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+      tkFile.initWithPath(taskkillPath);
+      if (!tkFile.exists()) {
+        proc.kill();
+        return;
+      }
+      const tkProc = Cc["@mozilla.org/process/util;1"].createInstance(
+        Ci.nsIProcess,
+      );
+      tkProc.init(tkFile);
+      await new Promise<void>((resolve) => {
+        const obs = {
+          observe: () => resolve(),
+          QueryInterface: (iid: any) => {
+            if (iid.equals(Ci.nsIObserver) || iid.equals(Ci.nsISupports))
+              return obs;
+            throw Components.results.NS_NOINTERFACE;
+          },
+        };
+        try {
+          tkProc.runwAsync(["/T", "/F", "/PID", String(pid)], 4, obs);
+        } catch {
+          resolve();
+        }
+        // Never hang the timeout path on taskkill itself.
+        setTimeout(resolve, 10_000);
+      });
+      return;
+    }
+    proc.kill();
+  } catch {
+    try {
+      proc.kill();
+    } catch {
+      /* already dead */
+    }
+  }
 }
 
 function writeTempFile(content: string, ext: string): string {
@@ -724,9 +814,15 @@ async function runOpenDataLoader(
     if (options?.startPage != null || options?.endPage != null) {
       const start = options?.startPage ?? 1;
       const end = options?.endPage ?? start;
-      if (end >= start) {
-        args.push("--pages", `${start}-${end}`);
+      // L-26: an inverted range used to fall through silently and parse the
+      // WHOLE document while the caller believed it got a page slice.
+      if (end < start) {
+        return {
+          success: false,
+          error: `Invalid page range: start (${start}) > end (${end})`,
+        };
       }
+      args.push("--pages", `${start}-${end}`);
     }
 
     args.push(filePath);

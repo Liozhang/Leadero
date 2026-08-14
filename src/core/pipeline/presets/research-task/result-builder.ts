@@ -168,14 +168,10 @@ export async function buildResult(
 
   let confidence: number | null;
   if (usedFallback) {
-    // FIX (H7): capture the PRE-verification citation population so the
-    // denominator matches fallbackVerify's counts (computed against this
-    // content, not the post-cleaning version).
-    const fallbackRaw = effectiveContent;
+    // FIX (H7): verify against the PRE-cleaning content so the denominator
+    // matches fallbackVerify's counts, then adopt the cleaned content so the
+    // saved report and bibliography stay consistent with the confidence value.
     const fallbackVerify = await verifyCitations(effectiveContent, state);
-    // Re-verification strips invalid citations from effectiveContent; adopt
-    // the cleaned content so the saved report and bibliography are consistent
-    // with the confidence value.
     effectiveContent = fallbackVerify.content;
     confidence = calculateConfidence(
       fallbackVerify.totalCitations,
@@ -347,7 +343,7 @@ export async function buildResult(
   // Always present as the first warning so users understand the report's
   // verification scope before relying on it. Citation existence and metadata
   // integrity are checked; interpretation correctness, balance, and currency
-  // are NOT. See research-lifecycle-critique.md §7.
+  // are NOT. See archive/research-lifecycle-critique.md §7.
   const caveatWarning = getString('research-caveat-expert-review-required');
 
   // R7: HypothesisTree dead code removed — the tree was initialized and

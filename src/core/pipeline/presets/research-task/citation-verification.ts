@@ -166,10 +166,11 @@ export async function verifyCitations(content: string, state: RunState): Promise
   let lowSimCount = 0;
 
   // Build itemId → modality map from ArgumentStore for adaptive threshold.
-  // Speculative claims get a HIGHER strip threshold (0.15) — they need
+  // Speculative claims get a HIGHER strip threshold (0.25) — they need
   // stronger textual grounding to survive. Definitive claims get a LOWER
-  // threshold (0.05) — we're more lenient because the argument structure
-  // already vouches for them. Unknown/probable/possible → default 0.1.
+  // threshold (0.10) — we're more lenient because the argument structure
+  // already vouches for them. Unknown/probable/possible → default 0.15.
+  // (L-11: values updated to match the actual code below — see simThreshold.)
   const itemIdToModality = new Map<number, string>();
   try {
     const { default: argumentStore } = await import("../../../brain/ArgumentStore");

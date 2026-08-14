@@ -6,7 +6,7 @@
  * @huggingface/transformers + ONNX Runtime Web. Output is mean-pooled and
  * L2-normalized. Uses WASM multi-threading when available.
  *
- * This is the offline fallback path; ApiEmbeddingProvider is the default.
+ * This is the default embedding path (zero-config local ONNX). ApiEmbeddingProvider is opt-in.
  * E5/BGE models automatically get "query: "/"passage: " prefixes.
  *
  * Zotero/XUL compatibility:

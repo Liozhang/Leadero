@@ -198,4 +198,11 @@ export interface AnalyzeOptions {
   maxPages?: number;
   /** Abort signal for cancellation */
   signal?: AbortSignal;
+  /**
+   * Restrict parsing to the local OpenDataLoader backend and disable the
+   * cross-backend fallback to MinerU (a remote VLM service). Used by
+   * background auto-actions that must stay local / non-AI; infra failures
+   * throw PdfParseError instead of reaching for the network.
+   */
+  localOnly?: boolean;
 }

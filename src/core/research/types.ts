@@ -77,33 +77,6 @@ export interface DimensionCoverageSnapshot {
   sourceTiers?: { primary: number; secondary: number; tertiary: number };
 }
 
-/**
- * Serializable hypothesis node for ResearchReport.hypothesisTree.
- * Mirrors the runtime HypothesisNode (pipeline/HypothesisTree.ts) minus
- * phaseSnapshot (bulky, internal-only) — keeps only what helps the user
- * understand which hypotheses were explored and their evidence/confidence.
- *
- * Type lives here (not in pipeline/) to avoid a research → pipeline cycle.
- */
-export interface ReportHypothesisNode {
-  id: string;
-  parentId: string | null;
-  hypothesis: string;
-  status: 'active' | 'abandoned' | 'completed';
-  evidenceIds: number[];
-  confidence: number;
-  createdAtPhase: string;
-  createdAt: number;
-  children: string[];
-}
-
-/** Serializable hypothesis tree snapshot (rootId + nodes, no internal counters). */
-export interface ReportHypothesisTree {
-  rootId: string;
-  activeNodeId: string;
-  nodes: ReportHypothesisNode[];
-}
-
 /** Final research report */
 export interface ResearchReport {
   sessionId: string;
@@ -129,14 +102,6 @@ export interface ResearchReport {
    * Optional for backward compatibility with reports predating this field.
    */
   dimensionCoverage?: DimensionCoverageSnapshot;
-  /**
-   * Serializable hypothesis tree snapshot — preserves which hypotheses were
-   * explored (fork/abandon/complete), their evidence links, and confidence.
-   * Present when the research-task pipeline maintained a HypothesisTree with
-   * >1 node (forks explored). Without this, hypothesis evolution is lost when
-   * the pipeline session ends. Optional for backward compatibility.
-   */
-  hypothesisTree?: ReportHypothesisTree;
   /**
    * Paper Anatomy: count of Toulmin arguments extracted during the pipeline.
    * Present when the toulmin-args prompt block was processed. Optional.

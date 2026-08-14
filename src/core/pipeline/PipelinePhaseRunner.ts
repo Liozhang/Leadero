@@ -658,8 +658,9 @@ export class PipelinePhaseRunner {
         // to skip the optimization prematurely.
         state.mutable._resumeReExecCount = {};
       } catch (error) {
-        if (error instanceof Error && error.message === "cancelled")
-          throw error;
+        // L-12: both branches previously re-threw identically, making this
+        // catch a no-op. Kept the try/catch shape so a future need to
+        // differentiate cancellation here has an obvious place to land.
         throw error;
       }
     }

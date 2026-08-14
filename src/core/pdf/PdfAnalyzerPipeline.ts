@@ -30,6 +30,13 @@ export async function analyzePdf(
     signal: options?.signal,
   };
 
+  // localOnly (background auto-actions): force the local ODL backend and
+  // never cross-fall back to MinerU (remote VLM) — PdfParseError propagates
+  // so the caller can retry next session.
+  if (options?.localOnly) {
+    return analyzePdfFromOpenDataLoader(itemId, opts);
+  }
+
   if (backend === "mineru") {
     try {
       return await analyzePdfFromMinerU(itemId, opts);
