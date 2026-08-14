@@ -145,25 +145,30 @@
   background: var(--fill-senary);
   border-color: var(--fill-quinary);
 }
+.leadero-root .leadero-markdown .verification-tag-polarity {
+  color: var(--accent-yellow-text);
+  background: var(--accent-yellow-bg);
+  border-color: var(--accent-red-ring);
+}
 
 /* ── (Author, Year) click resolution (A1) ── */
 .leadero-root .leadero-markdown .citation-author-year { cursor: pointer; }
 .leadero-root .leadero-markdown .citation-resolving { opacity: 0.55; }
 
 /* Disambiguation picker for multi-match (Author, Year) clicks.
-   Appended to the iframe body (document-level overlay). */
-.leadero-root .citation-picker {
+   Appended to document body / root (document-level overlay). */
+.citation-picker {
   position: fixed;
   z-index: 2147483000;
   max-width: 420px;
   min-width: 220px;
-  background: var(--fill-primary, #fff);
+  background: var(--material-sidepane, #f5f5f5);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
   overflow: hidden;
 }
-.leadero-root .citation-picker-list {
+.citation-picker-list {
   max-height: 260px;
   overflow-y: auto;
   padding: var(--space-1);
@@ -171,7 +176,7 @@
   flex-direction: column;
   gap: 2px;
 }
-.leadero-root .citation-picker-item {
+.citation-picker-item {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -185,8 +190,8 @@
   font: inherit;
   color: inherit;
 }
-.leadero-root .citation-picker-item:hover { background: var(--fill-quinary); }
-.leadero-root .citation-picker-title {
+.citation-picker-item:hover { background: var(--fill-quinary); }
+.citation-picker-title {
   font-size: var(--text-xs, 12px);
   line-height: 1.35;
   display: -webkit-box;
@@ -194,7 +199,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.leadero-root .citation-picker-meta {
+.citation-picker-meta {
   font-size: var(--text-2xs, 10px);
   color: var(--fill-tertiary);
 }

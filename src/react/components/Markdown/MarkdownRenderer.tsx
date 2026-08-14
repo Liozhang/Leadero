@@ -144,7 +144,8 @@ function showAuthorYearPicker(
 ): void {
   dismissAuthorYearPicker();
   const doc = anchor.ownerDocument;
-  if (!doc?.body) return;
+  if (!doc) return;
+  const mountPoint = doc.body || doc.documentElement;
 
   const picker = doc.createElement("div");
   picker.className = "citation-picker";
@@ -180,7 +181,7 @@ function showAuthorYearPicker(
     list.appendChild(row);
   });
   picker.appendChild(list);
-  doc.body.appendChild(picker);
+  mountPoint.appendChild(picker);
 
   const state: ActivePickerState = {
     el: picker,
