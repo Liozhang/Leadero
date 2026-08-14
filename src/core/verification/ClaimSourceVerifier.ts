@@ -27,6 +27,13 @@ export interface ClaimVerificationResult {
  *  were also missing (`read-section`, `qa-paper-fulltext`, `get-note-sections`).
  *  Both bugs masked the max-over-all-sources attribution bug.
  */
+/** M-33: shared so the agent loop can gate registerReadItemId — any tool
+ * carrying an itemId (e.g. update-item-field) must NOT "launder" an item into
+ * the read set. */
+export function isReadingTool(toolName: string): boolean {
+  return READING_TOOLS.has(toolName);
+}
+
 const READING_TOOLS = new Set([
   "get-pdf-text",
   "get-pdf-body-text",

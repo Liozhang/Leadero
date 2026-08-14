@@ -20,6 +20,7 @@ export interface ExecuteCodeArgs {
 
 export async function executeCodeSkill(
   args: ExecuteCodeArgs,
+  signal?: AbortSignal,
 ): Promise<ExecutionResult & { displayCommand: string }> {
   const { language, code } = args;
 
@@ -58,6 +59,7 @@ export async function executeCodeSkill(
     code,
     timeout,
     inputArgs: args.inputArgs,
+    signal,
   });
 
   return { ...result, displayCommand };

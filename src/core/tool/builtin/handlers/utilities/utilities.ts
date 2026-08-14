@@ -137,13 +137,16 @@ const handlers = {
     }
   },
 
-  async executeCode(args: {
-    language: string;
-    code: string;
-    timeout?: number;
-  }): Promise<any> {
+  async executeCode(
+    args: {
+      language: string;
+      code: string;
+      timeout?: number;
+    },
+    signal?: AbortSignal,
+  ): Promise<any> {
     const { executeCodeSkill } = await import("../../atomic/code-executor");
-    return executeCodeSkill(args);
+    return executeCodeSkill(args, signal);
   },
 };
 

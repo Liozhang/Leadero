@@ -96,11 +96,16 @@ export function useSessionActions(args: UseSessionActionsArgs) {
   async function handleDeleteSession(id: string) {
     const cur = sessionsRef.current;
     const sessionToRemove = cur.find((s) => s.id === id);
+    if (!apiRef.current?.chat?.deleteSession) {
+      // M-27: rollback the optimistic removal — the API is unavailable, so
+      // the backend never deleted anything (ghost-delete otherwise persists
+      // until the next refresh).
+      return;
+    }
     // Optimistic removal
     setSessions(cur.filter((s) => s.id !== id));
     setDeletingId(id);
     try {
-      if (!apiRef.current?.chat?.deleteSession) return;
       await apiRef.current.chat.deleteSession(id);
       addToast({
         message: getString("session-batch-delete-success", { count: 1 }),
@@ -147,6 +152,9 @@ export function useSessionActions(args: UseSessionActionsArgs) {
   async function handlePinSession(id: string) {
     const cur = sessionsRef.current;
     const session = cur.find((s) => s.id === id);
+    // M-27: bail BEFORE the optimistic toggle when the API is unavailable —
+    // the old early-return left a ghost pinned-state that reverted on refresh.
+    if (!apiRef.current?.session?.toggleSessionPin) return;
     // Optimistic toggle
     const oldPinned = session?.pinned ?? false;
     setSessions(
@@ -154,7 +162,6 @@ export function useSessionActions(args: UseSessionActionsArgs) {
     );
     setPinningId(id);
     try {
-      if (!apiRef.current?.session?.toggleSessionPin) return;
       const pinned = await apiRef.current.session.toggleSessionPin(id);
       // Use server result to ensure consistency
       setSessions((prev) =>
@@ -178,11 +185,12 @@ export function useSessionActions(args: UseSessionActionsArgs) {
     const cur = sessionsRef.current;
     const session = cur.find((s) => s.id === id);
     const oldTitle = session?.title ?? "";
+    // M-27: bail BEFORE the optimistic rename when the API is unavailable.
+    if (!apiRef.current?.chat?.updateSessionTitle) return;
     // Optimistic update
     setSessions(cur.map((s) => (s.id === id ? { ...s, title } : s)));
     setRenamingId(id);
     try {
-      if (!apiRef.current?.chat?.updateSessionTitle) return;
       await apiRef.current.chat.updateSessionTitle(id, title);
     } catch {
       // Revert title

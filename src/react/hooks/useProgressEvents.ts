@@ -272,6 +272,12 @@ export function useProgressEvents(sessionId: string) {
         store.set(bypassModeActiveAtom, false);
         store.set(streamingContentAtom, "");
         store.set(isStreamingAtom, false);
+        // M-31: a stream that ended via error/abort never sends stream_end —
+        // stop the 150ms flush timer here too, not only in the stream handler.
+        if (flushTimerRef.current) {
+          clearInterval(flushTimerRef.current);
+          flushTimerRef.current = null;
+        }
         // execution_end fires after every agent step, so only clear when
         // research was actually in 'executing' phase (not during mid-step ends).
         const endResearch = store.get(researchStateAtom);
@@ -498,6 +504,14 @@ export function useProgressEvents(sessionId: string) {
         store.set(executionStateAtom, "idle");
         store.set(progressStepsAtom, []);
         store.set(pendingAssistantAtom, null);
+        // L-32: research_paused bypassed stream_end — clear the streaming
+        // leftovers (and timer) like session_changed/execution_end do.
+        store.set(streamingContentAtom, "");
+        store.set(isStreamingAtom, false);
+        if (flushTimerRef.current) {
+          clearInterval(flushTimerRef.current);
+          flushTimerRef.current = null;
+        }
         store.set(researchStateAtom, (prev: any) => ({
           phase: "paused" as const,
           question: prev?.question || "",

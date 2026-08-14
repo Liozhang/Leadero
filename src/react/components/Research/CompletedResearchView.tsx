@@ -25,6 +25,9 @@ import Button from "@/components/ui/button";
 import { TabBar } from "@/components/ui/tabs";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import { EvidenceMapTab, type EvidenceMapEntry } from "./EvidenceMapTab";
+
+/** UX-L19: 报告 warnings 默认最多展示条数，超出可展开。 */
+const MAX_VISIBLE_WARNINGS = 10;
 import {
   FileTextIconSvg,
   BookOpenIconSvg,
@@ -67,6 +70,8 @@ export function CompletedResearchView({
   onRetry,
 }: CompletedResearchViewProps): React.ReactElement {
   const [activeTab, setActiveTab] = useState<ReportTab>("report");
+  // UX-L19: 报告 warnings 默认只展示前 10 条，可展开看全部。
+  const [warningsExpanded, setWarningsExpanded] = useState(false);
   const [addToFollowingState, setAddToFollowingState] = useState<
     "idle" | "pending" | "success"
   >("idle");
@@ -142,7 +147,9 @@ export function CompletedResearchView({
 
   const TABS: {
     id: ReportTab;
-    label: string;
+    // UX-H14: anatomy tab renders a JSX badge next to the label — widened
+    // from `string` so both plain labels and badge labels typecheck.
+    label: string | React.ReactNode;
     icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   }[] = [
     {
@@ -160,12 +167,30 @@ export function CompletedResearchView({
       label: getString("research-report-tab-evidence-map"),
       icon: ShareNetworkIconSvg,
     },
-    // Paper Anatomy: anatomy tab shows PMR extraction summary
-    ...(report?.toulminArgCount || report?.uncertaintySignalCount
+    // Paper Anatomy: anatomy tab shows PMR extraction summary.
+    // UX-H14: also render when only evidenceErrors exist (PDF 解析失败、抓取错误
+    // 是唯一展示在 anatomy tab 的数据)——否则"只有证据失败、论证为 0"的研究
+    // 完全看不到部分失败上下文。
+    ...(report?.toulminArgCount ||
+    report?.uncertaintySignalCount ||
+    (report?.evidenceErrors?.length ?? 0) > 0
       ? [
           {
             id: "anatomy" as const,
-            label: getString("research-report-tab-anatomy"),
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                {getString("research-report-tab-anatomy")}
+                {/* UX-H14: 红色徽标计数 — 有证据收集失败时让用户一眼看到 */}
+                {(report?.evidenceErrors?.length ?? 0) > 0 && (
+                  <span
+                    className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive/15 px-1 text-[10px] font-semibold leading-none text-destructive"
+                    title={getString("research-anatomy-issues")}
+                  >
+                    {report!.evidenceErrors!.length}
+                  </span>
+                )}
+              </span>
+            ),
             icon: ShareNetworkIconSvg,
           },
         ]
@@ -238,7 +263,7 @@ export function CompletedResearchView({
         </div>
       </div>
 
-      {/* Warnings */}
+      {/* Warnings — UX-L19: 默认截 10 条，超出部分显示"还有 N 条"可展开 */}
       {report?.warnings && report.warnings.length > 0 && (
         <div className="research-dash-report-warnings">
           <div className="research-dash-report-warnings-header">
@@ -247,10 +272,25 @@ export function CompletedResearchView({
             })}
           </div>
           <ul className="research-dash-report-warnings-list">
-            {report.warnings.slice(0, 10).map((w, i) => (
+            {(warningsExpanded
+              ? report.warnings
+              : report.warnings.slice(0, MAX_VISIBLE_WARNINGS)
+            ).map((w, i) => (
               <li key={i}>{w}</li>
             ))}
           </ul>
+          {!warningsExpanded &&
+            report.warnings.length > MAX_VISIBLE_WARNINGS && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setWarningsExpanded(true)}
+              >
+                {getString("ux3-research-warnings-more", {
+                  count: report.warnings.length - MAX_VISIBLE_WARNINGS,
+                })}
+              </Button>
+            )}
         </div>
       )}
 
@@ -425,11 +465,22 @@ function BibliographyLink({
     );
   }
 
-  // Not a zotero link — render as-is
+  // Not a zotero link — render as-is (M-29: protocol whitelist — this raw
+  // <a> bypasses MarkdownRenderer's sanitizeSchema, and the link target comes
+  // from research-pipeline-assembled citations, i.e. external metadata)
   if (match) {
+    const href = match[2];
+    if (!/^https?:\/\//i.test(href)) {
+      // javascript:/data:/anything-else — render as plain text, not a link
+      return (
+        <span className="research-dash-bib-link research-dash-bib-plain">
+          {match[1]}
+        </span>
+      );
+    }
     return (
       <a
-        href={match[2]}
+        href={href}
         target="_blank"
         rel="noopener noreferrer"
         className="research-dash-bib-link"
@@ -525,7 +576,9 @@ function renderAnatomyTab(
   const uncertaintyCount = report?.uncertaintySignalCount ?? 0;
   const evidenceErrors = report?.evidenceErrors;
 
-  if (argCount === 0 && uncertaintyCount === 0) {
+  // UX-H14: 只有 evidenceErrors（无任何论证/不确定性数据）时也渲染本 tab
+  // 内容（错误清单），而不是吞成 EmptyState。
+  if (argCount === 0 && uncertaintyCount === 0 && !evidenceErrors?.length) {
     return (
       <EmptyState
         title={getString("research-anatomy-empty-title")}

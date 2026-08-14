@@ -364,11 +364,26 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({
 
   const processed = useMemo(() => {
     let source = streaming ? processPartialContent(content) : content;
+    // L-30: run the string-level preprocessors ONLY outside code spans/fences.
+    // They rewrite `[[itemId:…]]` / `[INVALID]` / search hits into raw HTML —
+    // applying them inside code blocks corrupted literal examples.
+    const codeSegments: string[] = [];
+    source = source.replace(
+      /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`)/g,
+      (m) => {
+        codeSegments.push(m);
+        return `\u0000CODE${codeSegments.length - 1}\u0000`;
+      },
+    );
     source = preprocessCitations(source, cslMap);
     source = preprocessVerificationTags(source);
     if (searchQuery) {
       source = highlightSearchInContent(source, searchQuery);
     }
+    source = source.replace(
+      /\u0000CODE(\d+)\u0000/g,
+      (_m, idx: string) => codeSegments[Number(idx)],
+    );
     return source;
   }, [content, streaming, searchQuery, cslMap]);
   const themeClass = useMarkdownTheme();

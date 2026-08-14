@@ -31,7 +31,7 @@ const definitions: ToolConfig[] = [
         id: "export-docx",
         name: "Export to DOCX",
         description:
-          "Convert markdown content to a Word document (.docx) and save to file. Use this when you need to share or submit notes and summaries in a format compatible with Microsoft Word or Google Docs. Supports standard markdown syntax including headings, lists, bold, italic, and code blocks. The output file is saved to Zotero's designated export directory. For PDF export, consider using the system print dialog instead.",
+          "Convert markdown content to a Word document (.docx) and save to file. Use this when you need to share or submit notes and summaries in a format compatible with Microsoft Word or Google Docs. Supports standard markdown syntax including headings, lists, bold, italic, and code blocks. A save-as dialog opens for the user to pick the output location. For PDF export, consider using the system print dialog instead.",
         category: "export",
         parameters: [
           {

@@ -557,10 +557,15 @@ export class PermissionManager {
 
     if (ruleLang !== language) return false;
 
-    // Use first line of code as command identifier for matching
-    const cmdId = command.split("\n")[0].trim();
-
-    return this.matchGlob(rulePattern, cmdId);
+    // M-34: EVERY non-empty line must match the rule. Matching only the first
+    // line let a payload like "Get-Date\nRemove-Item -Recurse C:\Users" pass
+    // a "Get-*" read-only whitelist — the continuation lines ran unreviewed.
+    const lines = command
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+    if (lines.length === 0) return false;
+    return lines.every((line) => this.matchGlob(rulePattern, line));
   }
 
   /**

@@ -937,6 +937,7 @@ export class ToolManager {
   async executeToolCall(
     toolCall: AIToolCall,
     sessionId?: string,
+    signal?: AbortSignal,
   ): Promise<ToolExecutionResult> {
     const toolName = toolCall.function.name;
     const toolArgs = toolCall.function.arguments;
@@ -948,13 +949,14 @@ export class ToolManager {
       if (cached) return cached;
     }
 
-    const result = await this.executeToolCallInternal(toolCall, sessionId);
+    const result = await this.executeToolCallInternal(toolCall, sessionId, signal);
     return result;
   }
 
   private async executeToolCallInternal(
     toolCall: AIToolCall,
     sessionId?: string,
+    signal?: AbortSignal,
   ): Promise<ToolExecutionResult> {
     const toolName = toolCall.function.name;
     const toolArgs = toolCall.function.arguments;
@@ -1060,7 +1062,7 @@ export class ToolManager {
 
           const result = await (this._resolveExecTool() as any)[
             tool.handler
-          ].call(this._resolveExecTool(), args);
+          ].call(this._resolveExecTool(), args, signal);
           // Detect error-shaped handler returns (some handlers return { success: false, error })
           const isErrorResult =
             result &&

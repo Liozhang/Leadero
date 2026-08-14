@@ -16,7 +16,10 @@ export const sanitizeSchema: Schema = {
     '*': [
       ...defaultSchema.attributes!['*'],
       'className',
-      'style',
+      // M-32: 'style' removed — hast-util-sanitize does not parse CSS, so an
+      // allowlisted style attribute let LLM-supplied raw HTML inject arbitrary
+      // inline styles (overlay phishing / UI spoofing via the rehype-raw
+      // channel). Our own components set styles via className, not inline.
       'dataItemId',
       'dataSessionId',
       'dataTimestamp',

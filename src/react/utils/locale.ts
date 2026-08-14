@@ -39,7 +39,10 @@ export async function initLocaleCache(): Promise<void> {
 function getFromCache(key: string, args?: Record<string, unknown>): string {
   if (!_localeCache) return key;
   let value = _localeCache.get(key);
-  if (value === undefined) return key;
+  if (value === undefined) {
+    logMissingKeyOnce(key);
+    return key;
+  }
 
   // Simple interpolation for {var} and Fluent { $var } placeholders
   // Supports both flat args: { count: 5 } and Zotero-style wrapped: { args: { count: 5 } }
@@ -49,13 +52,33 @@ function getFromCache(key: string, args?: Record<string, unknown>): string {
         ? (args as any).args
         : args;
     for (const [k, v] of Object.entries(flatArgs as Record<string, unknown>)) {
+      // L-31: function-form replacer — String.replace treats `$&`, `$'`, `$\``
+      // in a STRING replacement specially, so user-controlled values (e.g.
+      // verification-mismatch fields) corrupted the output.
       value = value.replace(
         new RegExp(`\\{\\s*\\$?\\s*${k}\\s*\\}`, "g"),
-        String(v),
+        () => String(v),
       );
     }
   }
   return value;
+}
+
+// M-37: rate-limited miss logging — the react tree's getString is weakly
+// typed (dynamic template keys make FluentMessageId impractical here), so a
+// missing FTL key silently renders the bare key. Logging makes the drift
+// visible in the console instead.
+const _missLogSeen = new Set<string>();
+function logMissingKeyOnce(key: string): void {
+  if (_missLogSeen.has(key)) return;
+  _missLogSeen.add(key);
+  try {
+    (globalThis as any).Zotero?.debug?.(
+      `[Leadero] react getString: locale key missing, rendering bare key: ${key}`,
+    );
+  } catch {
+    /* debug unavailable */
+  }
 }
 
 export function getString(key: string, args?: Record<string, unknown>): string {

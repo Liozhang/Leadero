@@ -30,6 +30,9 @@ export interface ExecutionOptions {
   args?: string[];
   /** Skill parameters passed by the AI — injected as __args__ variable or CLI arg */
   inputArgs?: Record<string, any>;
+  /** M-2: cancellation from the tool-executor race timeout (or engine cancel)
+   * — aborts the underlying process tree instead of letting it run on. */
+  signal?: AbortSignal;
 }
 
 // ── Language config ──────────────────────────────────────
@@ -73,7 +76,22 @@ export class CodeExecutor {
     const { language, inputArgs } = options;
 
     if (language === "javascript") {
-      return this.executeJavaScript(options.code, inputArgs, options.timeout);
+      // L-34: the early return used to skip the maxOutputLength truncation —
+      // JS results were returned unbounded (memory spike on huge strings).
+      const jsResult = await this.executeJavaScript(
+        options.code, inputArgs, options.timeout, options.signal,
+      );
+      const maxLen =
+        (getPref("security.codeExec.maxOutputLength") as number) ?? 100000;
+      if (jsResult.stdout.length > maxLen) {
+        jsResult.stdout =
+          jsResult.stdout.substring(0, maxLen) + "\n... [output truncated]";
+      }
+      if (jsResult.stderr.length > maxLen) {
+        jsResult.stderr =
+          jsResult.stderr.substring(0, maxLen) + "\n... [output truncated]";
+      }
+      return jsResult;
     }
 
     // Known languages get precise config (fallback commands, pre-args);
@@ -125,6 +143,7 @@ export class CodeExecutor {
             const result = await this.runProcess(
               wslExe, ["-e", config.commands[0], ...wslProcArgs],
               timeout, options.workingDir, stdoutPath, stderrPath, language,
+              options.signal,
             );
             if (result.stdout.length > maxLen) {
               result.stdout = result.stdout.substring(0, maxLen) + "\n... [output truncated]";
@@ -151,6 +170,7 @@ export class CodeExecutor {
         resolved, procArgs, timeout, options.workingDir,
         stdoutPath, stderrPath,
         language,
+        options.signal,
       );
 
       // Truncate oversized output
@@ -195,7 +215,7 @@ export class CodeExecutor {
    * Strategy: prefer Node.js subprocess (can be killed on timeout / infinite loop),
    * fall back to Cu.Sandbox with null principal (no file/network/XPCOM access).
    */
-  private async executeJavaScript(code: string, inputArgs?: Record<string, any>, timeout?: number): Promise<ExecutionResult> {
+  private async executeJavaScript(code: string, inputArgs?: Record<string, any>, timeout?: number, signal?: AbortSignal): Promise<ExecutionResult> {
     // H-9 layer 2: clamp here too — custom skills and programmatic callers
     // bypass the execute-code schema validation.
     const timeoutMs = Math.min(
@@ -203,8 +223,23 @@ export class CodeExecutor {
       HARD_TIMEOUT_CAP_MS,
     );
 
+    // M-35: without node, the Cu.Sandbox fallback runs user code on the MAIN
+    // thread — a synchronous infinite loop freezes all of Zotero with no
+    // escape (Promise.race can't preempt sync code). Refuse JS instead of
+    // risking a UI freeze; other languages are separate processes and safe.
+    if (!this.resolveExecutable("node")) {
+      return {
+        success: false,
+        stdout: "",
+        stderr: "JavaScript execution requires Node.js (killable subprocess). Install Node.js or use another language.",
+        exitCode: -1,
+        timedOut: false,
+        language: "javascript",
+      };
+    }
+
     // Try Node.js first — external process can be killed on timeout / infinite loop
-    const nodeResult = await this.executeJavaScriptViaNode(code, inputArgs, timeoutMs);
+    const nodeResult = await this.executeJavaScriptViaNode(code, inputArgs, timeoutMs, signal);
     if (nodeResult !== null) return nodeResult;
 
     // Fallback: sandbox execution (cannot interrupt infinite loops)
@@ -217,6 +252,7 @@ export class CodeExecutor {
    */
   private async executeJavaScriptViaNode(
     code: string, inputArgs: Record<string, any> | undefined, timeoutMs: number,
+    signal?: AbortSignal,
   ): Promise<ExecutionResult | null> {
     const nodeExe = this.resolveExecutable("node");
     if (!nodeExe) return null;
@@ -274,6 +310,7 @@ Promise.resolve(__result__).then(function(v) {
       const result = await this.runProcess(
         nodeExe, [tempPath], timeoutMs, undefined,
         stdoutPath, stderrPath, "javascript",
+        signal,
       );
       return result;
     } finally {
@@ -473,6 +510,7 @@ Promise.resolve(__result__).then(function(v) {
     stdoutPath: string,
     stderrPath: string,
     language: string,
+    signal?: AbortSignal,
   ): Promise<ExecutionResult> {
     return new Promise((resolve) => {
       try {
@@ -481,6 +519,28 @@ Promise.resolve(__result__).then(function(v) {
         const Services = (globalThis as any).Services;
 
         const isWindows = (Services.appinfo?.OS?.toUpperCase?.() || (navigator as any)?.platform || "").startsWith("WIN");
+
+        // M-2: external cancellation (tool race timeout / engine cancel) —
+        // kill the process tree and settle with an explicit abort marker so
+        // the result is never mistaken for a content error.
+        const onAbort = () => {
+          if (settled) return;
+          CodeExecutor.killProcessTree(proc).catch(() => {}).then(() => {
+            if (settled) return;
+            settled = true;
+            try { guardTimer.cancel(); } catch { /* ignore */ }
+            cleanup();
+            resolve({
+              success: false,
+              stdout: "",
+              stderr: "aborted",
+              exitCode: -1,
+              timedOut: false,
+              language,
+            });
+          });
+        };
+        signal?.addEventListener("abort", onAbort, { once: true });
 
         let proc: any;
         let launchArgs: string[];
@@ -664,6 +724,12 @@ Promise.resolve(__result__).then(function(v) {
 
         startGuardTimer();
 
+        // M-2: signal may already be aborted by the time we get here.
+        if (signal?.aborted) {
+          onAbort();
+          return;
+        }
+
         // Launch the process asynchronously
         proc.runwAsync(launchArgs, launchArgs.length, observer);
       } catch (e) {
@@ -787,7 +853,9 @@ Promise.resolve(__result__).then(function(v) {
         .get("TmpD", Ci.nsIFile);
 
     const file = tmpDir.clone();
-    file.append(`leadero-${label}-${Date.now()}.txt`);
+    // L-33: random suffix — same-millisecond concurrent calls used to
+    // overwrite each other's temp files.
+    file.append(`leadero-${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.txt`);
 
     // Touch the file so it exists for shell redirection
     const stream = Cc["@mozilla.org/network/file-output-stream;1"]
@@ -883,7 +951,9 @@ Promise.resolve(__result__).then(function(v) {
         .get("TmpD", Ci.nsIFile);
 
     const file = tmpDir.clone();
-    file.append(`leadero-exec-${Date.now()}.${ext}`);
+    // L-33: random suffix — same-millisecond concurrent calls used to
+    // overwrite each other's temp files.
+    file.append(`leadero-exec-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`);
 
     // Write using XPCOM stream API (works on all Zotero versions)
     const stream = Cc["@mozilla.org/network/file-output-stream;1"]

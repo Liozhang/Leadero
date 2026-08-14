@@ -30,7 +30,7 @@ const REVIEWER_TOOLS = [
   'qa-paper-fulltext',
   'search-library',
   'get-item',
-  'get-related-items',
+  // L-39: 'get-related-items' removed — no such tool id exists.
 ];
 
 /** Max wait time for the reviewer (5 minutes). */

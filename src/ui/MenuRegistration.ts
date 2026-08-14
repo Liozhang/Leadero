@@ -22,7 +22,7 @@ const MENU_ITEMS: CollectionMenuItemDef[] = [
     l10n: "menu-build-qa-index",
     action: async (collection) => {
       const { default: progressWindowManager } = await import("../core/progress/ProgressWindowManager");
-      const handle = progressWindowManager.showEmbeddingProgress({ title: "Leadero" });
+      const handle = progressWindowManager.showEmbeddingProgress({ title: getString("menuitem-leadero-label") });
       if (!handle) return;
 
       try {
@@ -72,17 +72,36 @@ export function registerCollectionMenu(win: Window): void {
     const menupopup = doc.createXULElement("menupopup");
     menupopup.id = MENU_POPUP_ID;
 
+    // Gray out menu items when no collection is selected (UX-H9)
+    menupopup.addEventListener("popupshowing", () => {
+      const hasCollection = !!Zotero.getActiveZoteroPane()?.getSelectedCollection?.();
+      // Pre-existing tsc error: zotero-types' XUL getElementsByTagName yields
+      // `unknown` items — annotate so remove/setAttribute type-check.
+      const menuItems = Array.from(
+        menupopup.getElementsByTagName("menuitem"),
+      ) as HTMLElement[];
+      for (const mi of menuItems) {
+        if (hasCollection) {
+          mi.removeAttribute("disabled");
+        } else {
+          mi.setAttribute("disabled", "true");
+        }
+      }
+    });
+
     for (const item of MENU_ITEMS) {
       const menuitem = doc.createXULElement("menuitem");
       menuitem.id = `leadero-ctx-collection-${item.id}`;
       menuitem.setAttribute("label", getString(item.l10n as any) || item.id);
       menuitem.addEventListener("command", () => {
         const collection = Zotero.getActiveZoteroPane()?.getSelectedCollection?.();
-        if (collection) {
-          item.action(collection).catch((e: any) => {
-            showNotification(`Error: ${e.message || e}`);
-          });
+        if (!collection) {
+          showNotification(getString("ux3-menu-select-collection-first" as any));
+          return;
         }
+        item.action(collection).catch((e: any) => {
+          showNotification(getString("ux3-menu-error" as any, { args: { message: e.message || String(e) } }));
+        });
       });
       menupopup.appendChild(menuitem);
     }
@@ -106,7 +125,7 @@ export function unregisterCollectionMenu(win: Window): void {
 function showNotification(message: string): void {
   try {
     const pw = new Zotero.ProgressWindow({ closeOnClick: true });
-    pw.changeHeadline("Leadero");
+    pw.changeHeadline(getString("menuitem-leadero-label"));
     pw.addDescription(message);
     pw.show();
     pw.startCloseTimer(4000);

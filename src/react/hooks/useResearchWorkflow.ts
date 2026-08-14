@@ -18,6 +18,9 @@ import { getStore } from '../store';
 import { getString } from '../utils/locale';
 import type { PausedSession } from '../components/Cards/ResearchResumeCard';
 
+// M-30: reader items whose "navigate to latest session" has already run once.
+const AUTO_NAV_DONE = new Set<number>();
+
 export interface UseResearchWorkflowReturn {
   researchState: ReturnType<typeof useAtomValue<typeof researchStateAtom>>;
   pausedSessions: PausedSession[];
@@ -52,6 +55,13 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
 
     const readerItemId = getStore().get(readerItemAtom);
     if (!readerItemId) return; // no PDF detected yet
+
+    // M-30: one-shot latch — auto-navigate only until the first navigation for
+    // this reader item. Without it, the effect re-ran on every activeSession
+    // change and yanked the user BACK to findLatestSessionByItemId's result
+    // after they deliberately switched to (or created) another session.
+    if (AUTO_NAV_DONE.has(readerItemId)) return;
+    AUTO_NAV_DONE.add(readerItemId);
 
     let cancelled = false;
     (async () => {

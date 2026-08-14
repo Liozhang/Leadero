@@ -80,7 +80,10 @@ export function preprocessCitations(
   result = result.replace(
     /\[\[chat:([^:\]]+):(\d+)\]\]/g,
     (_match, sessionId: string, ts: string) => {
-      return `<span class="citation-link citation-chat" data-session-id="${sessionId}" data-timestamp="${ts}">💬history</span>`;
+      // L-29: escape the captured sessionId before injecting it into an
+      // attribute (the capture group accepts quotes) — matches the other
+      // data-* attributes above which all go through escapeHtml.
+      return `<span class="citation-link citation-chat" data-session-id="${escapeHtml(sessionId)}" data-timestamp="${escapeHtml(ts)}">💬history</span>`;
     },
   );
 

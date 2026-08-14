@@ -174,14 +174,18 @@ const handlers = {
         };
         const bibType = typeMap[itemType] || "misc";
 
-        let entry = `@${bibType}{${citeKey},\n  title = {${title}},\n`;
-        if (authors) entry += `  author = {${authors}},\n`;
-        if (journal) entry += `  journal = {${journal}},\n`;
-        if (year) entry += `  year = {${year}},\n`;
-        if (volume) entry += `  volume = {${volume}},\n`;
-        if (issue) entry += `  number = {${issue}},\n`;
-        if (pages) entry += `  pages = {${pages}},\n`;
-        if (doi) entry += `  doi = {${doi}},\n`;
+        // L-35: escape BibTeX metacharacters — a `}` in a field value (titles
+        // come from external metadata) used to truncate the entry and inject
+        // arbitrary fields/macros that expand on the victim's LaTeX install.
+        const esc = (v: string) => v.replace(/([{}\\])/g, "\\$1");
+        let entry = `@${bibType}{${citeKey},\n  title = {${esc(title)}},\n`;
+        if (authors) entry += `  author = {${esc(authors)}},\n`;
+        if (journal) entry += `  journal = {${esc(journal)}},\n`;
+        if (year) entry += `  year = {${esc(year)}},\n`;
+        if (volume) entry += `  volume = {${esc(volume)}},\n`;
+        if (issue) entry += `  number = {${esc(issue)}},\n`;
+        if (pages) entry += `  pages = {${esc(pages)}},\n`;
+        if (doi) entry += `  doi = {${esc(doi)}},\n`;
         entry += "}";
         return entry;
       });
