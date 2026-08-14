@@ -84,7 +84,6 @@ const handlers = {
   // ── Extract Entities ───────────────────────────────────────
 
   async discoverExtractEntities(args: {
-    domainId: string;
     searchResults: Array<{ title: string; abstract: string; url: string; snippet: string }>;
   }): Promise<{
     success: boolean;
@@ -439,8 +438,9 @@ const handlers = {
     sampleQuery: string;
     subTypes?: string[];
     rationale?: string;
+    domainId?: string;
     _domainId?: string;
-  }): Promise<{ success: boolean; dimension?: any; error?: string }> {
+  }): Promise<{ success: boolean; dimension?: any; persisted?: boolean; error?: string }> {
     try {
       const { default: registry } = await import("../../../../pipeline/DimensionRegistry");
       const proposal = {
@@ -450,15 +450,18 @@ const handlers = {
         sampleQuery: args.sampleQuery,
         priority: 2 as const,
         subTypes: args.subTypes,
+        rationale: args.rationale,
         origin: 'ai-discovered' as const,
       };
-      // domainId comes from pipeline context via _domainId convention
-      const domainId = args._domainId || '';
+      // domainId: documented param, or injected by the research-project
+      // pipeline via the _domainId convention. Without a domain the proposal
+      // is returned but NOT persisted — reported honestly via `persisted`.
+      const domainId = args.domainId || args._domainId || '';
       if (domainId) {
         await registry.mergeAndSave(domainId, [proposal]);
       }
-      return { success: true, dimension: proposal };
-     
+      return { success: true, dimension: proposal, persisted: !!domainId };
+
     } catch (e: any) {
       return { success: false, error: toErrorMessage(e) };
     }

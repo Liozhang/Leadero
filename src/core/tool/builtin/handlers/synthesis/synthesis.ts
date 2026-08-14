@@ -9,7 +9,7 @@ import { showProgressNotification } from "../../../../tracking/NotificationHelpe
 const handlers = {
   async crossPaperQA(args: { question: string; collectionId?: number; topK?: number }): Promise<any> {
     if (!args.collectionId) {
-      return { error: "collectionId is required. Use list-collections first to obtain the collection ID." };
+      return { error: "collectionId is required. Use manage-collections (action=list) first to obtain the collection ID." };
     }
 
     const topK = args.topK ?? 10;
@@ -214,7 +214,7 @@ const handlers = {
    */
   async synthesizeNotes(args: { collectionId?: number; noteTitle?: string; includeComparison?: boolean }): Promise<any> {
     if (!args.collectionId) {
-      return { error: "collectionId is required. Use list-collections first to obtain the collection ID." };
+      return { error: "collectionId is required. Use manage-collections (action=list) first to obtain the collection ID." };
     }
 
     const collection = await Zotero.Collections.getAsync(args.collectionId);

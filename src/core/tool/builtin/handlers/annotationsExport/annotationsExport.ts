@@ -50,6 +50,13 @@ const handlers = {
         for (const ann of mapped) {
           if (ann.text) section += `> ${ann.text}\n`;
           if (ann.comment) section += `\n${ann.comment}\n`;
+          // includeMetadata adds a per-annotation line with page, color label,
+          // and annotation type (the flag was previously only adding the item
+          // title header — see the docs/audit fix batch 2026-08-15).
+          if (includeMetadata) {
+            const colorLabel = ANNOTATION_COLOR_LABEL[ann.color] || ann.color || "no-color";
+            section += `\n(p.${ann.pageLabel || "?"} · ${colorLabel} · ${ann.type})\n`;
+          }
           section += "\n";
         }
         sections.push(section);

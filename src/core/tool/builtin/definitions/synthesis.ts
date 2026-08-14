@@ -5,7 +5,7 @@ const definitions: ToolConfig[] = [
         id: "draft-review",
         name: "Draft Literature Review",
         description:
-          "Generate a literature review draft from papers in a collection. Returns structured data (papers, themes, timeline) that you should use to write a coherent review. Use draft-review when you need a comprehensive, multi-paper synthesis; for focused two-paper comparison, call get-item on both papers and compare manually. Best results with 10-30 papers in the collection. Use list-collections first to obtain the collectionId.",
+          "Generate a literature review draft from papers in a collection. Returns structured data (papers, themes, timeline) that you should use to write a coherent review. Use draft-review when you need a comprehensive, multi-paper synthesis; for focused two-paper comparison, call get-item on both papers and compare manually. Best results with 10-30 papers in the collection. Use manage-collections (action=list) first to obtain the collectionId.",
         category: "synthesis",
         parameters: [
           {
@@ -47,7 +47,7 @@ const definitions: ToolConfig[] = [
         id: "find-research-gaps",
         name: "Find Research Gaps",
         description:
-          "Identify under-explored areas, methodological gaps, and new research opportunities from papers in a collection. Requires AI and works best with a focused collection of 5-20 papers on a coherent topic. Complements analyze-domain-trends which shows publication patterns; this tool goes deeper into conceptual gaps. Use list-collections first to obtain the collectionId.",
+          "Identify under-explored areas and research opportunities from papers in a collection via deterministic tag-frequency analysis (no AI): tags shared by 3+ papers are marked well-covered; single-occurrence tags are marked under-explored. The tool returns the statistics plus an instruction — the AI generates the conceptual gap analysis from that data. Works best with a focused collection of 5-20 papers on a coherent topic. Complements analyze-domain-trends which shows publication patterns. Use manage-collections (action=list) first to obtain the collectionId.",
         category: "synthesis",
         parameters: [
           {
@@ -81,7 +81,7 @@ const definitions: ToolConfig[] = [
         id: "qa-cross-papers",
         name: "Cross-Paper Q&A",
         description:
-          "Answer a question by semantically searching across multiple papers in a collection. Returns relevant passages and a synthesized answer. Use qa-cross-papers when a question spans multiple papers; use qa-paper-fulltext for a single paper. Requires indexed full-text for best results. Use list-collections first to obtain the collectionId.",
+          "Retrieve passages relevant to a question from multiple papers in a collection. Returns ranked passages grouped by paper — it does NOT synthesize an answer itself; the AI composes the answer from the returned passages. Semantic mode scores items via metadata-level embeddings (title+abstract+authors+tags); keyword fallback matches title/abstract text. Use qa-cross-papers when a question spans multiple papers; use qa-paper-fulltext for single-paper full-text QA. Use manage-collections (action=list) first to obtain the collectionId.",
         category: "synthesis",
         parameters: [
           { name: "question", type: "string", description: "The question to answer", required: true },
@@ -113,13 +113,13 @@ const definitions: ToolConfig[] = [
         id: "cross-analyze-papers",
         name: "Cross-Analyze Papers",
         description:
-          "Analyze multiple papers (3-10) on specific dimensions. Supports three modes: abstracts-only (metadata + abstract), section-level (extract specific sections from each paper), and full-text (budgeted excerpts). Use cross-analyze-papers for structured multi-paper comparison; for focused two-paper comparison, call get-item on both papers and compare manually. Section-level mode provides the most targeted analysis by extracting comparable sections (e.g., Methods from all papers). At least one of itemIds or collectionId must be provided.",
+          "Analyze multiple papers (2-10) on specific dimensions. Supports three modes: abstracts-only (metadata + abstract), section-level (extract specific sections from each paper), and full-text (budgeted excerpts). Use cross-analyze-papers for structured multi-paper comparison; for focused two-paper comparison, call get-item on both papers and compare manually. Section-level mode provides the most targeted analysis by extracting comparable sections (e.g., Methods from all papers). At least one of itemIds or collectionId must be provided.",
         category: "synthesis",
         parameters: [
           {
             name: "itemIds",
             type: "array",
-            description: "Item IDs to analyze (3-10 items)",
+            description: "Item IDs to analyze (2-10 items)",
             required: false,
           },
           {
@@ -164,7 +164,7 @@ const definitions: ToolConfig[] = [
         id: "synthesize-notes",
         name: "Synthesize Notes from Annotations",
         description:
-          "Generate structured synthesis data from annotations in a collection. Returns clustered themes with annotations grouped by paper — this is NOT saved as a note automatically. The AI should use this structured data to generate a coherent HTML note, then save it via create-note or append-to-note. Use synthesize-notes after cluster-annotations to organize annotations into thematic groups ready for writing. Use list-collections first to obtain the collectionId.",
+          "Generate structured synthesis data from annotations in a collection. Returns clustered themes with annotations grouped by paper — this is NOT saved as a note automatically. The AI should use this structured data to generate a coherent HTML note, then save it via write-note (action=create for a new note, or action=append to add to an existing one). Use synthesize-notes after cluster-annotations to organize annotations into thematic groups ready for writing. Use manage-collections (action=list) first to obtain the collectionId.",
         category: "synthesis",
         parameters: [
           { name: "collectionId", type: "number", description: "Collection ID", required: false },

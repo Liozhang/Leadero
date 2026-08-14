@@ -129,6 +129,18 @@ const definitions: ToolConfig[] = [
         enum: ["user", "assistant", "system", "error"],
       },
       {
+        name: "startTime",
+        type: "number",
+        description: "Only messages at/after this Unix timestamp (ms)",
+        required: false,
+      },
+      {
+        name: "endTime",
+        type: "number",
+        description: "Only messages at/before this Unix timestamp (ms)",
+        required: false,
+      },
+      {
         name: "limit",
         type: "number",
         description: "Maximum messages to return (default: 20, max: 100)",

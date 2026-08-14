@@ -60,7 +60,10 @@ const handlers = {
             results.push({ annotationId: annId, success: false, error: "Not an annotation" });
             continue;
           }
-          await item.erase({ tx: false });
+          // Trash (reversible) instead of erase() — the tool description
+          // promises restorability and undo relies on un-trashing.
+          item.deleted = true;
+          await item.save({ tx: false });
           deleted++;
           results.push({ annotationId: annId, success: true });
         } catch (e: any) {

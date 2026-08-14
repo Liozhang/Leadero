@@ -10,7 +10,7 @@ export const translateAndSummarize = `---
 id: translate-and-summarize
 name: Translate & Summarize
 description: Translate a paper's content to a target language and generate a concise summary in that language.
-allowed-tools: [get-item, get-pdf-text, translate-text, create-note]
+allowed-tools: [get-item, read-document, translate-text, create-note]
 when_to_use: When the user wants to both translate and summarize a paper or item
 arguments:
   - name: itemKey
@@ -25,7 +25,7 @@ context: inline
 ## Steps
 
 1. Use \`get-item\` to retrieve the paper's metadata (title, abstract, authors).
-2. Use \`get-pdf-text\` to extract the full text content of the paper.
+2. Use \`read-document\` to extract the full text content of the paper.
 3. Use \`translate-text\` to translate the abstract and key sections to the target language.
 4. Based on the translated content, compose a concise summary (300-500 words) covering:
    - Research objective
@@ -38,7 +38,7 @@ export const deepLiteratureReview = `---
 id: deep-literature-review
 name: Deep Literature Review
 description: Conduct a comprehensive literature review on a topic by searching, reading, and synthesizing multiple papers.
-allowed-tools: [search-library, search-online-papers, get-item, get-pdf-text, extract-paper-keywords, summarize-paper, create-note]
+allowed-tools: [search-items, search-online-papers, get-item, read-document, extract-paper-keywords, summarize-paper, create-note]
 when_to_use: When the user asks for a literature review, survey, or comprehensive analysis of research on a topic
 arguments:
   - name: topic
@@ -52,7 +52,7 @@ context: inline
 
 ## Steps
 
-1. Use \`search-library\` to find relevant papers in the user's Zotero library related to the topic.
+1. Use \`search-items\` to find relevant papers in the user's Zotero library related to the topic.
 2. Use \`search-online-papers\` to find additional papers from academic databases if the library results are insufficient.
 3. For each relevant paper:
    a. Use \`get-item\` to retrieve metadata.
@@ -69,7 +69,7 @@ export const citationChainAnalysis = `---
 id: citation-chain-analysis
 name: Citation Chain Analysis
 description: Analyze the citation chain of a paper to understand its research context, influence, and connections.
-allowed-tools: [trace-citation-chain, get-item, get-pdf-text, search-annotations, create-note]
+allowed-tools: [trace-citation-chain, get-item, read-document, search-annotations, create-note]
 when_to_use: When the user wants to understand the citation context of a paper, trace its intellectual lineage, or find connected research
 arguments:
   - name: itemKey
@@ -101,7 +101,7 @@ export const batchAnnotate = `---
 id: batch-annotate
 name: Batch Annotate Papers
 description: Batch process multiple papers to extract keywords, score relevance, and update metadata fields.
-allowed-tools: [search-library, get-item, extract-paper-keywords, score-paper, update-item-field, batch-update-item-fields]
+allowed-tools: [search-items, get-item, extract-paper-keywords, score-paper, modify-items]
 when_to_use: When the user wants to process, annotate, or score multiple papers at once (e.g. all papers in a collection, search results)
 arguments:
   - name: query
@@ -115,24 +115,24 @@ context: inline
 
 ## Steps
 
-1. Use \`search-library\` to find papers matching the query.
+1. Use \`search-items\` to find papers matching the query.
 2. For each paper found:
    a. If "keywords" is in actions:
       - Use \`extract-paper-keywords\` to get keywords
-      - Use \`update-item-field\` to add keywords to the paper's extra field or tags
+      - Use \`modify-items\` (op: addTags) to apply the keywords as tags
    b. If "score" is in actions:
       - Use \`score-paper\` to calculate a relevance score
-      - Use \`update-item-field\` to store the score
+      - Use \`modify-items\` (op: normalizeMetadata) to clean the metadata after scoring
    c. If "tag" is in actions:
       - Use \`suggest-tags\` to get tag suggestions
-      - Use \`modify-tags\` to apply the suggested tags
+      - Use \`modify-items\` (op: addTags) to apply the suggested tags
 3. Report the results: how many papers were processed, any errors encountered.`;
 
 export const paperGapAnalysis = `---
 id: paper-gap-analysis
 name: Research Gap Analysis
 description: Analyze a set of papers to identify research gaps, contradictions, and opportunities for future work.
-allowed-tools: [search-library, get-item, get-pdf-text, find-research-gaps, create-note]
+allowed-tools: [search-items, get-item, read-document, find-research-gaps, create-note]
 when_to_use: When the user wants to identify research gaps, contradictions across papers, or opportunities for new research
 arguments:
   - name: topic
@@ -143,10 +143,10 @@ context: inline
 
 ## Steps
 
-1. Use \`search-library\` to find papers related to the topic in the user's library.
+1. Use \`search-items\` to find papers related to the topic in the user's library.
 2. For each relevant paper (up to 10):
    - Use \`get-item\` to retrieve metadata
-   - Use \`get-pdf-text\` to get full text if available
+   - Use \`read-document\` to get full text if available
 3. Use \`find-research-gaps\` on the collected papers to identify:
    - Underexplored research questions
    - Methodological limitations
@@ -162,7 +162,7 @@ export const autoTagging = `---
 id: auto-tagging
 name: Auto-Tagging
 description: Automatically generate and apply relevant tags to papers based on their content.
-allowed-tools: [search-library, get-item, suggest-tags, modify-tags, batch-update-item-fields]
+allowed-tools: [search-items, get-item, suggest-tags, modify-items]
 when_to_use: When the user wants to automatically tag papers, clean up tags, or apply consistent tagging to a set of items
 arguments:
   - name: query
@@ -173,11 +173,11 @@ context: inline
 
 ## Steps
 
-1. Use \`search-library\` to find papers to tag. If query is "all", use a broad search.
+1. Use \`search-items\` to find papers to tag. If query is "all", use a broad search.
 2. For each paper (up to 20 at a time to avoid overwhelming):
    a. Use \`get-item\` to retrieve the paper's metadata and current tags.
    b. Use \`suggest-tags\` to get tag suggestions based on the paper's content.
-   c. Use \`modify-tags\` to apply the suggested tags, merging with existing tags.
+   c. Use \`modify-items\` (op: addTags) to apply the suggested tags, merging with existing tags.
 3. After processing all papers, report:
    - Number of papers tagged
    - Most common new tags applied
@@ -187,7 +187,7 @@ export const draftPeerReview = `---
 id: draft-peer-review
 name: Draft Peer Review
 description: Generate a comprehensive peer review report for a paper, simulating the review process.
-allowed-tools: [get-item, get-pdf-text, analyze-paper-figures, create-note]
+allowed-tools: [get-item, read-document, analyze-paper-figures, create-note]
 when_to_use: When the user wants a peer review, critique, or critical analysis of a paper
 arguments:
   - name: itemKey
@@ -199,7 +199,7 @@ context: inline
 ## Steps
 
 1. Use \`get-item\` to retrieve the paper's metadata (title, authors, journal, year).
-2. Use \`get-pdf-text\` to extract the full text.
+2. Use \`read-document\` to extract the full text.
 3. Use \`analyze-paper-figures\` to evaluate the quality and clarity of figures and tables.
 4. Compose a structured peer review covering:
    - **Summary**: Brief overview of the paper's contribution
@@ -215,7 +215,7 @@ export const formatReview = `---
 id: format-review
 name: Format Review & Correction
 description: Review a paper against formatting specifications, generate a violation report, and export a format-corrected DOCX.
-allowed-tools: [list-format-templates, format-review, get-pdf-text, get-item, extract-paper-references, format-citation, generate-bibliography, export-formatted-docx, create-note]
+allowed-tools: [list-format-templates, format-review, read-document, get-item, extract-paper-references, export-citations, export-notes, create-note]
 when_to_use: When the user wants to check paper formatting against journal guidelines, fix format issues, or convert citation styles
 arguments:
   - name: itemKey
@@ -246,7 +246,7 @@ context: inline
    - Check section ordering matches the spec
 
 4. **Pass 2 — Section-by-section review**:
-   - For each body section, call \`get-pdf-text(itemId, startPage, endPage)\` to get section text
+   - For each body section, call \`read-document(itemId, startPage, endPage)\` to get section text
    - Check against spec:
      - Heading numbering style (e.g., I. vs 1. vs 一、)
      - Figure/table caption format and position (above/below)
@@ -258,7 +258,7 @@ context: inline
    - Call \`extract-paper-references(itemId)\` to get the reference list
    - Check in-text citation format (numeric [1] vs author-year (Smith, 2020) vs footnotes)
    - Check reference entry format against the spec
-   - If the spec has a CSL style ID (included in format-review result as \`cslStyleId\`), note that \`generate-bibliography\` can produce perfectly formatted references for Zotero library items
+   - If the spec has a CSL style ID (included in format-review result as \`cslStyleId\`), note that \`export-citations(action=bibliography)\` can produce perfectly formatted references for Zotero library items
 
 6. **Generate violation report**: Output a structured report with compliance score.
 
@@ -267,7 +267,7 @@ context: inline
 8. **Generate corrected version** (if confirmed):
    - For each section, output corrected markdown with formatting changes applied
    - CRITICAL: Only change FORMATTING, never change MEANING. Mark uncertain changes as [UNCERTAIN]
-   - For references: if items are in Zotero, use \`generate-bibliography(itemIds, cslStyleId)\`; otherwise manually reformat
-   - Call \`export-formatted-docx\` with formatSpec template ID to generate formatted DOCX
+   - For references: if items are in Zotero, use \`export-citations(action=bibliography, itemIds, style=cslStyleId)\`; otherwise manually reformat
+   - Call \`export-notes(action=formatted)\` with formatSpec template ID to generate formatted DOCX
 
 9. **Inform user of limitations**: Visual layout (double-column, custom page sizes) needs manual adjustment in Word.`;

@@ -92,31 +92,7 @@ const crud = {
     };
   },
 
-  async deleteItem(args: { itemIds: number[] }): Promise<any> {
-    const results: any[] = [];
-    for (const itemId of args.itemIds) {
-      try {
-        await Zotero.DB.executeTransaction(async () => {
-          const item = await Zotero.Items.getAsync(itemId);
-          if (!item) {
-            throw new Error("Item not found");
-          }
-          const title = item.getField("title") || `Item ${itemId}`;
-          item.deleted = true;
-          await item.save();
-          results.push({ itemId, title, success: true, deleted: true });
-        });
-      } catch (e: any) {
-        results.push({ itemId, success: false, error: e.message });
-      }
-    }
-    return {
-      total: args.itemIds.length,
-      succeeded: results.filter((r) => r.success).length,
-      failed: results.filter((r) => !r.success).length,
-      results,
-    };
-  },
+  // deleteItem merged into the `trash` tool (handlers/library/manageTrash.ts)
 
   async listMissingPdfs(args: {
     collectionId?: number;
@@ -176,7 +152,7 @@ const crud = {
     };
   },
 
-  async getItem(args: { itemId: number }): Promise<any> {
+  async getItem(args: { itemId: number; includeNotes?: boolean }): Promise<any> {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) {
       throw new Error(`Item ${args.itemId} not found`);
@@ -240,6 +216,11 @@ const crud = {
       .filter(Boolean);
     if (attachments.length > 0) {
       result.attachments = attachments;
+    }
+    // includeNotes=true embeds the item's notes directly (absorbs the former
+    // get-item-notes round-trip)
+    if (args.includeNotes) {
+      result.notes = await crud.getItemNotes({ itemId: args.itemId });
     }
     return result;
   },

@@ -22,6 +22,7 @@ const handlers = {
     collectionId?: number;
     skipProcessed?: boolean;
     forceReindex?: boolean;
+    maxItems?: number;
   }): Promise<{
     success: boolean;
     processedItems: number;
@@ -50,8 +51,12 @@ const handlers = {
       }
     }
 
-    // Deduplicate
+    // Deduplicate, then apply the optional maxItems cap (documented param —
+    // previously parsed but never applied, so large batches ran unbounded).
     itemIds = [...new Set(itemIds)];
+    if (args.maxItems !== undefined && args.maxItems > 0) {
+      itemIds = itemIds.slice(0, args.maxItems);
+    }
     if (itemIds.length === 0) {
       return { success: false, processedItems: 0, newConcepts: 0, newRelations: 0, tokensUsed: 0, errors: ["No item IDs provided"] };
     }
@@ -161,6 +166,10 @@ const handlers = {
 
   async brainSearchConcepts(args: {
     query: string;
+    level?: string;
+    knowledgeType?: string;
+    domain?: string;
+    limit?: number;
     filters?: {
       level?: string;
       knowledgeType?: string;
@@ -201,8 +210,14 @@ const handlers = {
       await academicBrainStore.initialize();
 
       const page = args.page || 1;
-      const pageSize = Math.min(args.pageSize ?? 20, 100);
-      const filters = args.filters || {};
+      const pageSize = Math.min(args.pageSize ?? args.limit ?? 20, 100);
+      // Top-level filter params (as documented in the tool definition) are
+      // merged into the filters object — they were previously silently
+      // ignored because the handler only read the nested `filters` arg.
+      const filters: Record<string, any> = { ...(args.filters || {}) };
+      if (args.level !== undefined) filters.level = args.level;
+      if (args.knowledgeType !== undefined) filters.knowledgeType = args.knowledgeType;
+      if (args.domain !== undefined) filters.domain = args.domain;
 
       const result = await academicBrainStore.searchKnowledge(
         args.query,
@@ -733,6 +748,8 @@ const handlers = {
     page?: number;
     pageSize?: number;
     graph?: any;
+    gaps?: any[];
+    instruction?: string;
     error?: string;
     disabled?: boolean;
   }> {
@@ -843,6 +860,25 @@ const handlers = {
         };
       }
 
+      // ── Reading Guide: gap-driven reading suggestions ──
+      if (digestType === "reading_guide") {
+        const gapsResult = await (handlers as any).brainFindGaps(
+          args?.domain ? { domain: args.domain } : undefined,
+        );
+        return {
+          success: true,
+          type: digestType,
+          stats: baseStats,
+          topDomains,
+          gaps: gapsResult?.gaps || [],
+          concepts: [],
+          total: 0,
+          page: 1,
+          pageSize,
+          instruction: "Turn these knowledge gaps into a prioritized reading plan: for each gap, recommend what to read or extract next.",
+        };
+      }
+
       // ── Fallback: return stats only ──
       return {
         success: true,
@@ -887,7 +923,16 @@ const handlers = {
 
   async brainExtractArguments(args: {
     itemIds: number[];
-  }): Promise<{ success: boolean; arguments?: number; signals?: number; pmr?: number; error?: string }> {
+  }): Promise<{
+    success: boolean;
+    arguments?: number;
+    signals?: number;
+    pmr?: number;
+    processedItems?: number;
+    skippedItems?: number;
+    note?: string;
+    error?: string;
+  }> {
     try {
       if (!isBrainEnabled()) {
         return { success: false, error: "Brain feature is not enabled" };
@@ -901,13 +946,26 @@ const handlers = {
       let totalArgs = 0;
       let totalSigs = 0;
       let pmrCount = 0;
-      for (const itemId of args.itemIds.slice(0, 10)) {
+      // Cap at 10 papers per call (long LLM-bound extraction) and report the
+      // cap honestly so the agent knows to issue follow-up calls.
+      const batch = args.itemIds.slice(0, 10);
+      for (const itemId of batch) {
         const result = await paperAnalyzer.extractFromPaper(itemId);
         totalArgs += result.arguments;
         totalSigs += result.signals;
         if (result.pmrStored) pmrCount++;
       }
-      return { success: true, arguments: totalArgs, signals: totalSigs, pmr: pmrCount };
+      const skipped = args.itemIds.length - batch.length;
+      return {
+        success: true,
+        arguments: totalArgs,
+        signals: totalSigs,
+        pmr: pmrCount,
+        processedItems: batch.length,
+        ...(skipped > 0
+          ? { skippedItems: skipped, note: `Processed the first ${batch.length} of ${args.itemIds.length} items — call again with the remaining itemIds.` }
+          : {}),
+      };
     } catch (e: any) {
       return { success: false, error: toErrorMessage(e) };
     }
@@ -946,7 +1004,7 @@ const handlers = {
       if (!structure) {
         return {
           success: false,
-          error: "No structure extracted for this item. Run brain-extract-concepts first to trigger extraction.",
+          error: "No structure extracted for this item. Run brain-extract-arguments on it first — structure (PMR) extraction happens there, not in brain-extract-concepts.",
         };
       }
       return { success: true, structure };
@@ -1091,14 +1149,14 @@ const handlers = {
   },
 
   async brainGetContradictions(args: {
-    conceptId?: number;
+    inquiryId?: number;
   }): Promise<{ success: boolean; contradictions?: any[]; error?: string }> {
     try {
       // Query contradictions from the Lens aggregator
       const { default: lensAggregator } = await import("../../../../brain/domainLens/LensAggregator");
       // getContradictions(inquiryId) returns that inquiry's + global ones.
       // For agent queries, use 0 (no specific inquiry) to get all global contradictions.
-      const contradictions = await lensAggregator.getContradictions(args.conceptId ?? 0);
+      const contradictions = await lensAggregator.getContradictions(args.inquiryId ?? 0);
 
       return {
         success: true,

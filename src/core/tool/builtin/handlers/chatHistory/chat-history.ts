@@ -160,6 +160,8 @@ const handlers = {
     soulId?: string;
     sessionId?: string;
     role?: "user" | "assistant" | "system" | "error";
+    startTime?: number;
+    endTime?: number;
     limit?: number;
   }): Promise<any> {
     try {
@@ -172,6 +174,8 @@ const handlers = {
         soulId: args.soulId,
         sessionId: args.sessionId,
         role: args.role,
+        startTime: args.startTime,
+        endTime: args.endTime,
         limit,
       });
 

@@ -14,7 +14,7 @@ const definitions: ToolConfig[] = [
     name: 'Track Item',
     description:
       'Track a Zotero Item\'s source page for changes. ' +
-      'Use rss-subscribe instead if you want to follow an RSS/Atom feed\'s new articles. ' +
+      'Use manage-feeds (action=subscribe) instead if you want to follow an RSS/Atom feed\'s new articles. ' +
       'Use track-item when you have a specific Item (e.g., a paper, a repo page) ' +
       'and want to be notified when its source page changes.',
     category: 'tracking',

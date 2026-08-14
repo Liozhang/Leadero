@@ -327,28 +327,24 @@ export class ToolManager {
 
   private static readonly WRITE_TOOL_IDS = new Set([
     // ── Note operations ──
-    "create-note",
-    "replace-note-content",
-    "delete-note",
-    "delete-item",
-    "append-to-note",
-    "replace-in-note",
-    "insert-at-heading",
-    "add-citation-to-note",
+    // write-note absorbs create-note / replace-note-content / append-to-note /
+    // replace-in-note / insert-at-heading / add-citation-to-note
+    "write-note",
     "synthesize-notes",
     "store-html",
-    // ── Tag operations ──
-    "modify-tags",
-    "merge-tags",
+    // ── Trash lifecycle (absorbed delete-item/delete-note/delete-collection) ──
+    // Tool-level write classification: list/restore also pass through approval,
+    // matching the session-cache semantics of the previous split tools.
+    "trash",
+    // ── Curation flagship (absorbs update-item-field, batch-update-item-fields,
+    //     batch-replace-field, batch-format-creators, batch-normalize-metadata,
+    //     set-reading-status, add/remove/move-to-collection, modify-tags) ──
+    "modify-items",
+    // ── Tag vocabulary lifecycle (absorbs merge-tags; analyze-tags was read-only) ──
+    "manage-tags",
     // ── Collection operations ──
-    "create-collection",
-    "delete-collection",
-    "add-to-collection",
-    "remove-from-collection",
-    "move-items-to-collection",
-    // ── Item field operations ──
-    "update-item-field",
-    "set-reading-status",
+    // manage-collections absorbs create-collection (delete-collection moved to trash)
+    "manage-collections",
     // ── Citation linking ──
     // resolve-references / link-extracted-references write leadero:cites and
     // dc:relation data (see builtin/handlers/items/citations/resolve.ts) —
@@ -358,10 +354,12 @@ export class ToolManager {
     "resolve-references",
     "link-extracted-references",
     // ── Import / download / attach ──
-    "import-article",
+    "create-item",
     "download-and-attach-pdf",
-    "download-pdf-from-url",
-    "attach-web-snapshot",
+    // manage-attachments absorbs download-pdf-from-url / attach-web-snapshot /
+    // batch-rename / batch-move / batch-deduplicate-pdfs; check is read-only
+    // but the tool is write-classified (session-cache semantics)
+    "manage-attachments",
     // ── Image generation ──
     "generate-image",
     "edit-image",
@@ -371,17 +369,11 @@ export class ToolManager {
     "delete-annotation",
     "batch-annotate-comments",
     "auto-annotate-sections",
-    // ── Duplicate merging ──
-    "merge-duplicates",
-    "merge-duplicate-sets",
+    // ── Duplicate merging (manage-duplicates absorbs the merge trio;
+    //     find-duplicates was read-only and lives in the same tool now) ──
+    "manage-duplicates",
     // ── Batch operations ──
-    "batch-update-item-fields",
-    "batch-replace-field",
-    "batch-format-creators",
-    "batch-normalize-metadata",
-    "batch-rename-attachments",
-    "batch-move-attachments",
-    "batch-merge-duplicates",
+    // (attachment batch tools merged into manage-attachments above)
     // ── Task management ──
     "task-create",
     "task-update",
@@ -400,15 +392,18 @@ export class ToolManager {
     "save-rule",
     "delete-rule",
     "record-knowledge",
-    // ── RSS writes ──
-    "rss-subscribe",
-    "rss-update-feed",
+    // ── RSS writes (manage-feeds absorbs rss-subscribe/rss-update-feed) ──
+    "manage-feeds",
     // ── Brain writes ──
     "brain-extract-concepts",
     "brain-extract-from-conversation",
     "brain-forget-concept",
     "brain-generate-digest",
     "brain-extract-arguments",
+    // ── Saved searches (create/rename/delete mutate; list/run read) ──
+    "manage-saved-searches",
+    // ── Generic related-items writes ──
+    "relate-items",
     // ── Destructive reset ──
     "reset-data",
     // ── Entity-graph mutations (M-Tool-1: were ungated, executable without
@@ -459,7 +454,7 @@ export class ToolManager {
    */
   private static readonly TOOLBAR_TOOL_IDS = new Set([
     // ── Search ──
-    "search-library",
+    "search-items",
     "search-online-papers",
     "search-web",
     "deep-search",
@@ -489,8 +484,8 @@ export class ToolManager {
     "summarize-section",
     "translate-text",
     // ── Write (select few) ──
-    "create-note",
-    "import-article",
+    "write-note",
+    "create-item",
     "download-and-attach-pdf",
     // ── Annotations (export/sync/user-friendly) ──
     "export-annotations-plain",
@@ -502,22 +497,15 @@ export class ToolManager {
     "auto-annotate-sections",
     // ── Export ──
     "export-notes",
-    "export-docx",
-    "export-bibtex",
-    "export-formatted-docx",
-    "format-citation",
-    "generate-bibliography",
     // ── Maintenance (user-facing) ──
-    "check-item-retraction",
-    "scan-library-retractions",
-    "find-duplicates",
-    "get-library-stats",
-    "library-health-report",
+    "check-retractions",
+    "manage-duplicates",
+    "inspect-library",
     // ── Read (select few) ──
     "extract-paper-keywords",
     "extract-paper-references",
     // ── Collections (select few) ──
-    "analyze-tags",
+    "manage-tags",
     // ── Builtin workflows ──
     "translate-and-summarize",
     "deep-literature-review",
@@ -789,10 +777,12 @@ export class ToolManager {
    * their descriptions are annotated with a fallback notice.
    */
   private static readonly EMBEDDING_ANNOTATED_TOOL_IDS = new Set([
-    "semantic-search-library",
+    // search-items absorbs semantic-search-library + rank-items-by-relevance;
+    // the annotation is generic ("keyword fallback") and harmless for its
+    // keyword/list shapes.
+    "search-items",
     "qa-cross-papers",
     "cluster-annotations",
-    "rank-items-by-relevance",
     "search-annotations",
     "rss-score-relevance",
     "find-inline-citations",
@@ -1034,7 +1024,16 @@ export class ToolManager {
       if (tool.handler && (this._resolveExecTool() as any)[tool.handler]) {
         // === Feature-based provider switching ===
         // Determine which AI feature this tool belongs to
-        const feature: AIFeature = this._resolveFeatureMap()[tool.id] || "chat";
+        let feature: AIFeature = this._resolveFeatureMap()[tool.id] || "chat";
+        // Mode-aware downgrade: search-items maps to "embedding" for its
+        // semantic/rank shapes, but keyword/list/missingPdfOnly calls must
+        // not switch away from the chat provider.
+        if (
+          tool.id === "search-items" &&
+          !(args?.mode === "semantic" || (Array.isArray(args?.itemIds) && args.itemIds.length > 0))
+        ) {
+          feature = "chat";
+        }
         const modelId = ConfigManager.getModelForFeature(feature);
         const registry = AIProviderRegistry;
         const previousProviderId = registry.getActiveId();

@@ -13,6 +13,72 @@ import { noteMarkdownToHtml } from "../../../../../utils/markdown";
 import { MathRenderer } from "../../../../utils/MathRenderer";
 
 const handlers = {
+  /**
+   * `write-note` handler — note writing in one action-dispatch tool.
+   * Absorbs create-note / replace-note-content / append-to-note /
+   * replace-in-note / insert-at-heading / add-citation-to-note. Pure
+   * delegation to the retained handlers (note versioning, citation rendering
+   * and HTML pipelines stay inside them); the signal/context arg is passed
+   * through unchanged.
+   */
+  async writeNote(args: {
+    action: "create" | "replace" | "append" | "replaceIn" | "insertAtHeading" | "cite";
+    content?: string;
+    parentItemId?: number;
+    noteId?: number;
+    search?: string;
+    replace?: string;
+    replaceFormat?: "text" | "html";
+    occurrence?: "first" | "all";
+    afterHeading?: string;
+    position?: string;
+    itemId?: number;
+    heading?: string;
+    locator?: string;
+    locatorLabel?: string;
+  }, context?: any): Promise<any> {
+    switch (args.action) {
+      case "create":
+        if (!args.content) throw new Error("content is required for action=create");
+        return handlers.createNote({ content: args.content, parentItemId: args.parentItemId });
+      case "replace":
+        if (!args.noteId) throw new Error("noteId is required for action=replace");
+        if (!args.content) throw new Error("content is required for action=replace");
+        return handlers.replaceNoteContent({ noteId: args.noteId, content: args.content }, context);
+      case "append":
+        if (!args.noteId) throw new Error("noteId is required for action=append");
+        if (!args.content) throw new Error("content is required for action=append");
+        return handlers.appendToNote({ noteId: args.noteId, content: args.content }, context);
+      case "replaceIn":
+        if (!args.noteId) throw new Error("noteId is required for action=replaceIn");
+        if (!args.search) throw new Error("search is required for action=replaceIn");
+        if (args.replace === undefined) throw new Error("replace is required for action=replaceIn");
+        return handlers.replaceInNote({
+          noteId: args.noteId, search: args.search, replace: args.replace,
+          replaceFormat: args.replaceFormat, occurrence: args.occurrence,
+        } as any, context);
+      case "insertAtHeading":
+        if (!args.noteId) throw new Error("noteId is required for action=insertAtHeading");
+        if (!args.afterHeading) throw new Error("afterHeading is required for action=insertAtHeading");
+        if (!args.content) throw new Error("content is required for action=insertAtHeading");
+        return handlers.insertAtHeading({
+          noteId: args.noteId, afterHeading: args.afterHeading, content: args.content,
+          position: args.position as any,
+        }, context);
+      case "cite":
+        if (!args.noteId) throw new Error("noteId is required for action=cite");
+        if (!args.itemId) throw new Error("itemId is required for action=cite");
+        return handlers.addCitationToNote({
+          noteId: args.noteId, itemId: args.itemId, position: args.position as any,
+          heading: args.heading, locator: args.locator, locatorLabel: args.locatorLabel,
+        } as any, context);
+      default:
+        throw new Error(
+          `Unknown action "${args.action}". Use one of: create, replace, append, replaceIn, insertAtHeading, cite.`,
+        );
+    }
+  },
+
 
   async createNote(
     args: { content: string; parentItemId?: number },
@@ -66,24 +132,7 @@ const handlers = {
     };
   },
 
-  async deleteNote(args: { noteId: number }): Promise<any> {
-    const note = await Zotero.Items.getAsync(args.noteId);
-    if (!note) {
-      throw new Error(`Note ${args.noteId} not found`);
-    }
-    if (!note.isNote()) {
-      throw new Error(`Item ${args.noteId} is not a note`);
-    }
-
-    note.deleted = true;
-    await note.saveTx();
-
-    return {
-      id: args.noteId,
-      success: true,
-      deleted: true,
-    };
-  },
+  // deleteNote merged into the `trash` tool (handlers/library/manageTrash.ts)
 
   async appendToNote(args: { noteId: number; content: string }, context?: any): Promise<any> {
     const note = await Zotero.Items.getAsync(args.noteId);

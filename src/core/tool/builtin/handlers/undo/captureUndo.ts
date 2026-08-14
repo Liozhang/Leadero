@@ -20,6 +20,7 @@ import { buildUndoBatch } from "./undoBatch";
 import { buildUndoScheduling } from "./undoScheduling";
 import { buildUndoMemory } from "./undoMemory";
 import { buildUndoMisc } from "./undoMisc";
+import { buildUndoLibrary } from "./undoLibrary";
 import type { UndoBuilder } from "./undoShared";
 
 const UNDO_BUILDERS: Record<string, UndoBuilder> = {
@@ -31,6 +32,7 @@ const UNDO_BUILDERS: Record<string, UndoBuilder> = {
   ...buildUndoScheduling(),
   ...buildUndoMemory(),
   ...buildUndoMisc(),
+  ...buildUndoLibrary(),
 };
 
 export async function captureUndo(

@@ -1,5 +1,11 @@
 /** collections skill handlers. */
 
+/**
+ * SQL fragment shared by list/search: exclude trashed collections.
+ * (Same trash-exclusion pattern as listAllItems in items/crud.ts.)
+ */
+const NOT_TRASHED_SQL = `NOT EXISTS (SELECT 1 FROM deletedCollections dc WHERE dc.collectionID = c.collectionID)`;
+
 const handlers = {
 
   async createCollection(args: { name: string; parentCollectionId?: number }): Promise<any> {
@@ -20,6 +26,118 @@ const handlers = {
       name: collection.name,
       success: true,
     };
+  },
+
+  /**
+   * `manage-collections` handler — collection-object lifecycle in one
+   * action-dispatch tool. Absorbs create-collection / list-collections and
+   * adds rename / reparent / name-search. Deletion is NOT here: it lives in
+   * the `trash` tool (targetType=collection) so the whole delete lifecycle
+   * (delete → list → restore → empty) stays in one place.
+   */
+  async manageCollections(args: {
+    action: "create" | "rename" | "move" | "list" | "search";
+    name?: string;
+    collectionId?: number;
+    parentCollectionId?: number | null;
+    query?: string;
+    includeItemCount?: boolean;
+    recursive?: boolean;
+  }): Promise<any> {
+    switch (args.action) {
+      case "create": {
+        if (!args.name) throw new Error("name is required for action=create");
+        return handlers.createCollection({
+          name: args.name,
+          parentCollectionId: args.parentCollectionId ?? undefined,
+        });
+      }
+      case "rename": {
+        if (!args.collectionId) throw new Error("collectionId is required for action=rename");
+        if (!args.name) throw new Error("name is required for action=rename");
+        const collection = await Zotero.Collections.getAsync(args.collectionId);
+        if (!collection) {
+          throw new Error(`Collection ${args.collectionId} not found`);
+        }
+        const oldName = collection.name;
+        collection.name = args.name;
+        await collection.saveTx();
+        return {
+          id: args.collectionId,
+          oldName,
+          newName: args.name,
+          success: true,
+        };
+      }
+      case "move": {
+        if (!args.collectionId) throw new Error("collectionId is required for action=move");
+        const collection = await Zotero.Collections.getAsync(args.collectionId);
+        if (!collection) {
+          throw new Error(`Collection ${args.collectionId} not found`);
+        }
+        const oldParentID = collection.parentID;
+        if (args.parentCollectionId == null) {
+          // Move to library root
+          (collection as any).parentID = false;
+        } else {
+          const parent = await Zotero.Collections.getAsync(args.parentCollectionId);
+          if (!parent) {
+            throw new Error(`Parent collection ${args.parentCollectionId} not found`);
+          }
+          // Guard against cycles: a collection cannot become its own descendant's child
+          const descendants = (collection as any).getDescendents?.(false, "collection", false) ?? [];
+          if (descendants.some((d: any) => d.id === args.parentCollectionId) ||
+              args.parentCollectionId === args.collectionId) {
+            throw new Error(
+              `Cannot move collection ${args.collectionId} under ${args.parentCollectionId}: that would create a cycle`,
+            );
+          }
+          (collection as any).parentID = parent.id;
+        }
+        await collection.saveTx();
+        return {
+          id: args.collectionId,
+          name: collection.name,
+          oldParentID: oldParentID || null,
+          newParentID: args.parentCollectionId ?? null,
+          success: true,
+        };
+      }
+      case "list": {
+        return handlers.getCollections({
+          includeItemCount: args.includeItemCount,
+          parentCollectionId: args.parentCollectionId ?? undefined,
+          recursive: args.recursive,
+        });
+      }
+      case "search": {
+        if (!args.query) throw new Error("query is required for action=search");
+        // SQLite LIKE is case-insensitive for ASCII by default; escape wildcards in the query
+        const escaped = args.query.replace(/([%_\\])/g, "\\$1");
+        const rows = (await Zotero.DB.queryAsync(
+          `SELECT c.collectionID FROM collections c
+           WHERE ${NOT_TRASHED_SQL} AND c.collectionName LIKE ? ESCAPE '\\'
+           ORDER BY c.collectionName`,
+          [`%${escaped}%`],
+        )) as Array<{ collectionID: number }>;
+
+        const collections = [];
+        for (const row of rows) {
+          const collection = await Zotero.Collections.getAsync(row.collectionID);
+          if (!collection) continue;
+          collections.push({
+            id: collection.id,
+            name: collection.name,
+            parentID: collection.parentID,
+          });
+        }
+        return { total: collections.length, query: args.query, collections };
+      }
+      default:
+        throw new Error(
+          `Unknown action "${args.action}". Use one of: create, rename, move, list, search.`,
+        );
+    }
   },
 
   async addToCollection(args: { itemIds: number[]; collectionId: number }): Promise<any> {
@@ -183,31 +301,7 @@ const handlers = {
     };
   },
 
-  async deleteCollection(args: { collectionId: number }): Promise<any> {
-    const collection = await Zotero.Collections.getAsync(args.collectionId);
-    if (!collection) {
-      throw new Error(`Collection ${args.collectionId} not found`);
-    }
-
-    const name = collection.name;
-    const childItems = collection.getChildItems();
-    // getDescendents returns all nested collections and items recursively
-    const descendents = collection.getDescendents(false, 'collection', false);
-    const subcollectionCount = descendents.length;
-    // Setting deleted=true triggers Zotero.Collection.trash() during saveTx(),
-    // which recursively moves all descendent subcollections to trash as well.
-    collection.deleted = true;
-    await collection.saveTx();
-
-    return {
-      id: args.collectionId,
-      name,
-      success: true,
-      note: "Collection and its subcollections moved to trash. Items inside are preserved in the library.",
-      affectedItemCount: childItems.length,
-      affectedSubcollectionCount: subcollectionCount,
-    };
-  },
+  // deleteCollection merged into the `trash` tool (handlers/library/manageTrash.ts)
 
 };
 

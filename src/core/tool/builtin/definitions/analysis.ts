@@ -5,12 +5,12 @@ const definitions: ToolConfig[] = [
       {
         id: "suggest-tags",
         name: "Suggest Tags",
-        description: "Suggest tags for a Zotero item using keyword extraction from its metadata or by finding tags already used on similar items. Zero-cost (no AI needed). Use before modify-tags to preview candidates. Keyword mode extracts terms from title/abstract; similar mode finds tags from related items in the library.",
+        description: "Suggest tags for a Zotero item using keyword extraction from its metadata or by finding tags already used on similar items. Zero-cost (no AI needed). Use before modify-items (addTags op) to preview candidates. Keyword mode extracts terms from title/abstract; similar mode finds tags from related items in the library.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Item ID to suggest tags for", required: true },
           { name: "maxTags", type: "number", description: "Maximum tags to suggest (default: 10)", required: false },
-          { name: "source", type: "string", description: "Tag source: keyword, similar (default: keyword)", required: false, enum: ["keyword", "similar"] },
+          { name: "source", type: "string", description: "Tag source: keyword (title/abstract extraction) or similar (tags from the 10 most similar items). Omit to combine both sources (default).", required: false, enum: ["keyword", "similar"] },
         ],
         handler: "suggestTags",
         isPreset: true,
@@ -34,7 +34,7 @@ const definitions: ToolConfig[] = [
       {
         id: "analyze-domain-trends",
         name: "Research Trends Analysis",
-        description: "Analyze publication patterns in a collection or library. Pure SQL aggregation, no AI needed. Returns year distribution, top authors, venues, and tags. Use this for bibliometric overviews or to understand a collection's composition. Not a substitute for find-research-gaps which identifies conceptual gaps via AI analysis.",
+        description: "Analyze publication patterns in a collection or library. Deterministic aggregation over Zotero items, no AI needed. Returns year distribution, top authors, item-type breakdown (publicationType = journalArticle/bookChapter/etc., NOT journal names), and top tags. Use this for bibliometric overviews or to understand a collection's composition. Complements find-research-gaps, which finds under-explored topics via tag-frequency analysis (also no AI).",
         category: "analysis",
         parameters: [
           { name: "collectionId", type: "number", description: "Collection ID (omit for entire library)", required: false },
@@ -48,7 +48,7 @@ const definitions: ToolConfig[] = [
       {
         id: "recommend-papers",
         name: "Recommend Papers",
-        description: "Find similar papers based on a SINGLE source item. Strategies: keyword (fast, free), fulltext (needs indexed PDFs), citation (needs Semantic Scholar), hybrid (combines all). No AI required. Use recommend-papers for discovering related work; use find-item-backlinks for known citation links. Each call requires exactly one itemId as the seed.",
+        description: "Find similar papers based on a SINGLE source item. Strategies: keyword (fast, free), fulltext (needs indexed PDFs), citation (reads locally-linked Zotero relations — only finds papers already related via dc:relation, no network calls), hybrid (combines all). No AI required. Use recommend-papers for discovering related work; use find-item-backlinks for known citation links. Each call requires exactly one itemId as the seed.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Source item ID", required: true },
@@ -63,7 +63,7 @@ const definitions: ToolConfig[] = [
       {
         id: "summarize-paper",
         name: "Summarize Paper",
-        description: "Generate a summary for an entire paper. Extractive mode (free) selects key sentences via TF-IDF. Abstractive mode (AI) generates a new summary. For section-level, use summarize-section. Use qa-paper-fulltext when you need to answer specific questions about a paper rather than getting a general summary.",
+        description: "Generate a summary from a paper's ABSTRACT. Extractive mode (free, no AI) selects key sentences from the abstract via TF-IDF scoring; items without an abstract return an error — use read-document first for full-text access. Abstractive mode asks the AI to rewrite the abstract into a fresh summary. For section-level summaries of the full document, use summarize-section (reader tool). Use qa-paper-fulltext when you need to answer specific questions about a paper rather than getting a general summary.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Item ID to summarize", required: true },
@@ -285,7 +285,7 @@ const definitions: ToolConfig[] = [
       {
         id: "recommend-reading-list",
         name: "Suggest Reading Order",
-        description: "AI-powered reading recommendations based on research topics, current reading progress, and relevance analysis. Ranks unread and in-progress papers by priority. Can generate a weekly reading plan. Requires AI for optimal ranking; falls back to recency-based ordering.",
+        description: "Reading recommendations based on current reading progress. Ranks unread and in-progress papers by priority/status (tracked reading lists only); without tracked progress data it returns unranked candidates in progress → unread → untracked order (first-N). Can generate a weekly reading plan instead of a flat list. No AI required.",
         category: "analysis",
         parameters: [
           { name: "count", type: "number", description: "Number of reading suggestions (default: 5)", required: false, minimum: 1, maximum: 20 },
@@ -299,7 +299,7 @@ const definitions: ToolConfig[] = [
       {
         id: "parse-paper-structure",
         name: "Parse Paper Structure",
-        description: "Parse a paper into structured sections (Abstract, Introduction, Methods, Results, Discussion, Conclusion, References) with page ranges and word counts. Uses markdown heading detection. The structured output enables section-level operations: targeted reading, annotation workflows, and cross-paper comparison. Requires a PDF attachment. OpenDataLoader PDF produces the best results; native markdown is the fallback.",
+        description: "Parse a paper into structured sections (Abstract, Introduction, Methods, Results, Discussion, Conclusion, References) with page ranges and word counts. Uses markdown heading detection over the configured PDF backend (local OpenDataLoader by default, MinerU cloud as fallback). The structured output enables section-level operations: targeted reading, annotation workflows, and cross-paper comparison. Requires a PDF attachment. If both backends fail, the parse errors — there is no plain-text fallback.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID", required: true },
@@ -314,9 +314,10 @@ const definitions: ToolConfig[] = [
         id: "analyze-pdf-structure",
         name: "Analyze PDF Layout",
         description:
-          "Analyze a PDF's layout structure using local pdf.js engine. Detects tables (with cell data), formulas, vector charts/diagrams, dual-column layouts, and filters headers/footers/page numbers. Pure local analysis, no cloud API needed. " +
+          "Analyze a PDF's layout structure. Detects tables (with cell data), formulas, vector charts/diagrams, dual-column layouts, and filters headers/footers/page numbers. " +
+          "Runs on the configured PDF backend — local OpenDataLoader (default) with automatic fallback to the MinerU cloud API on infrastructure errors (or the reverse order if MinerU is set as primary), so cloud processing can occur depending on backend availability. " +
           "Returns a summary of detected elements. Use includeMarkdown=true for the full structured Markdown output. " +
-          "For just the body text, use get-pdf-body-text. For plain text extraction, use get-pdf-text.",
+          "For just the body text, use get-pdf-body-text. For plain text extraction, use read-document.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID", required: true },
@@ -345,8 +346,8 @@ const definitions: ToolConfig[] = [
         id: "extract-pdf-tables",
         name: "Extract PDF Tables",
         description:
-          "Extract table structures from a PDF. Returns tables with row/column cell data, captions, and confidence scores. Uses local coordinate-based detection (y-clustering for rows, x-alignment for columns) validated by line segment analysis. " +
-          "No cloud API required. Works best on born-digital PDFs with regular grid layouts. Accuracy depends on table formatting quality.",
+          "Extract table structures from a PDF. Returns tables with row/column cell data, captions, and confidence scores. Table detection runs on the configured PDF backend — local OpenDataLoader (default) with automatic fallback to the MinerU cloud API on infrastructure errors (or the reverse if MinerU is primary). " +
+          "Works best on born-digital PDFs with regular grid layouts. Accuracy depends on table formatting quality.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID", required: true },
@@ -375,8 +376,8 @@ const definitions: ToolConfig[] = [
         id: "get-pdf-body-text",
         name: "Get PDF Body Text",
         description:
-          "Extract clean body text from a PDF with layout analysis. Unlike get-pdf-text (plain text from Zotero cache), this uses direct pdf.js analysis to correct dual-column reading order and filter out headers, footers, and page numbers. " +
-          "Returns structured Markdown preserving tables and formula placeholders. Use this when reading order matters (e.g., two-column papers) or when boilerplate needs removal. Slower than get-pdf-text but higher quality for complex layouts.",
+          "Extract clean body text from a PDF with layout analysis. Unlike read-document (plain text from Zotero cache), this runs the structured PDF backend pipeline (local OpenDataLoader by default, MinerU cloud fallback) to correct dual-column reading order and filter out headers, footers, and page numbers. " +
+          "Returns structured Markdown preserving tables and formula placeholders. Use this when reading order matters (e.g., two-column papers) or when boilerplate needs removal. Slower than read-document but higher quality for complex layouts.",
         category: "analysis",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID", required: true },

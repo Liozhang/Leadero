@@ -42,6 +42,7 @@ import htmlStorageHandlers from "./handlers/htmlStorage";
 import discoveryHandlers from "./handlers/discovery";
 import semanticHandlers from "./handlers/semantic";
 import readerAnnotationHandlers from "./handlers/reader";
+import libraryHandlers from "./handlers/library";
 
 // Citation / reading / deep-analysis / feeds / language / undo
 import citationHandlers from "./handlers/citation";
@@ -227,11 +228,12 @@ export const TOOL_FEATURE_MAP: Record<string, AIFeature> = {
   // Embedding: semantic search / similarity (use embedding-aware provider)
   "qa-cross-papers": "embedding",
   "cluster-annotations": "embedding",
-  "rank-items-by-relevance": "embedding",
+  // search-items: embedding only for semantic/rank shapes; ToolManager
+  // downgrades keyword/list/missingPdfOnly calls to "chat" (mode-aware routing)
+  "search-items": "embedding",
   "search-annotations": "embedding",
   "rss-score-relevance": "embedding",
   "find-inline-citations": "embedding",
-  "semantic-search-library": "embedding",
 
   // Brain: academic knowledge extraction (use strongest model)
   "brain-extract-concepts": "agent",
@@ -277,6 +279,7 @@ export const executeTool = {
   ...htmlStorageHandlers,
   ...discoveryHandlers,
   ...semanticHandlers,
+  ...libraryHandlers,
 
   // Citation / reading / deep-analysis / feeds / language
   ...citationHandlers,

@@ -70,9 +70,13 @@ const handlers = {
         }
 
         if (mode === "remove") {
+          // Strip annotation-originated tags: parent tags that also appear on
+          // at least one annotation. Manually-added tags are kept. (The old
+          // implementation removed the INVERSE set — every manual tag — which
+          // is the opposite of what the tool description promises.)
           const toRemove: string[] = [];
           for (const tag of parentTags) {
-            if (!allAnnotationTags.has(tag)) {
+            if (allAnnotationTags.has(tag)) {
               item.removeTag(tag);
               toRemove.push(tag);
             }

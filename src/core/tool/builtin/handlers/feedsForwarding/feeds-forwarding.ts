@@ -17,33 +17,132 @@
  */
 
 import feedTools from "../../feedTools";
+import FeedAdapter from "../../../../zotero/feedAdapter";
 import duplicateTools from "../../duplicateTools";
 import retractionTools from "../../retractionTools";
+import batchHandlers from "../batch";
 
 const handlers = {
-  async rssSubscribe(args: {
-    url: string;
-    name?: string;
+  /**
+   * `manage-duplicates` handler — duplicate lifecycle in one action-dispatch
+   * tool. Absorbs find-duplicates / merge-duplicates / merge-duplicate-sets /
+   * batch-merge-duplicates. Merges are irreversible and always confirm
+   * (PermissionManager.ALWAYS_CONFIRM_ACTIONS); find is read-only.
+   */
+  async manageDuplicates(args: {
+    action: "find" | "merge" | "mergeSet" | "autoMerge";
+    libraryID?: number;
+    limit?: number;
+    primaryItemID?: number;
+    secondaryItemID?: number;
+    secondaryItemIDs?: number[];
+    mergeAttachments?: boolean;
+    mergeNotes?: boolean;
+    mergeTags?: boolean;
+    dryRun?: boolean;
+  }): Promise<any> {
+    switch (args.action) {
+      case "find":
+        return handlers.duplicatesFind({ libraryID: args.libraryID, limit: args.limit });
+      case "merge": {
+        if (!args.primaryItemID) throw new Error("primaryItemID is required for action=merge");
+        if (!args.secondaryItemID) throw new Error("secondaryItemID is required for action=merge");
+        return handlers.duplicatesMerge({
+          primaryItemID: args.primaryItemID,
+          secondaryItemID: args.secondaryItemID,
+          mergeAttachments: args.mergeAttachments,
+          mergeNotes: args.mergeNotes,
+          mergeTags: args.mergeTags,
+        });
+      }
+      case "mergeSet": {
+        if (!args.primaryItemID) throw new Error("primaryItemID is required for action=mergeSet");
+        if (!args.secondaryItemIDs?.length)
+          throw new Error("secondaryItemIDs (non-empty) is required for action=mergeSet");
+        return handlers.duplicatesMergeSet({
+          primaryItemID: args.primaryItemID,
+          secondaryItemIDs: args.secondaryItemIDs,
+        });
+      }
+      case "autoMerge":
+        return (batchHandlers as any).mergeAllDuplicates({
+          libraryID: args.libraryID,
+          dryRun: args.dryRun,
+        });
+      default:
+        throw new Error(
+          `Unknown action "${args.action}". Use one of: find, merge, mergeSet, autoMerge.`,
+        );
+    }
+  },
+
+  /**
+   * `manage-feeds` handler — RSS feed lifecycle in one action-dispatch tool.
+   * Absorbs rss-subscribe / rss-list-feeds / rss-update-feed / rss-list-items
+   * and adds delete (FeedAdapter.deleteFeed existed with zero tool wiring).
+   */
+  async manageFeeds(args: {
+    action: "subscribe" | "list" | "update" | "read" | "delete";
+    url?: string;
+    feedName?: string;
     refreshHours?: number;
-  }): Promise<any> {
-    return feedTools["rss-subscribe"](args, null);
-  },
-
-  async rssListFeeds(_args: Record<string, never>): Promise<any> {
-    return feedTools["rss-list-feeds"]({}, null);
-  },
-
-  async rssUpdateFeed(args: { feedKey: string }): Promise<any> {
-    return feedTools["rss-update-feed"](args, null);
-  },
-
-  async rssListItems(args: {
-    feedKey: string;
-    maxItems?: number;
+    feedKey?: string;
     unreadOnly?: boolean;
+    limit?: number;
   }): Promise<any> {
-    return feedTools["rss-list-items"](args, null);
+    switch (args.action) {
+      case "subscribe": {
+        if (!args.url) throw new Error("url is required for action=subscribe");
+        return feedTools["rss-subscribe"](
+          { url: args.url, name: args.feedName, refreshHours: args.refreshHours },
+          null,
+        );
+      }
+      case "list":
+        return feedTools["rss-list-feeds"]({}, null);
+      case "update": {
+        if (!args.feedKey) throw new Error("feedKey is required for action=update");
+        return feedTools["rss-update-feed"]({ feedKey: args.feedKey }, null);
+      }
+      case "read":
+        return feedTools["rss-list-items"](
+          {
+            feedKey: args.feedKey,
+            unreadOnly: args.unreadOnly,
+            limit: args.limit,
+          },
+          null,
+        );
+      case "delete": {
+        if (!args.feedKey) throw new Error("feedKey is required for action=delete");
+        // Capture feed info first: deleteFeed removes it from Zotero, and the
+        // undo revert (undoLibrary.ts) needs url/name to re-subscribe.
+        const feeds = await FeedAdapter.getAllFeeds();
+        const feed = feeds.find((f) => f.key === args.feedKey);
+        const deleted = await FeedAdapter.deleteFeed(args.feedKey);
+        if (!deleted) {
+          return {
+            success: false,
+            error: `Failed to delete feed "${args.feedKey}" — check that the key exists (use action=list)`,
+          };
+        }
+        return {
+          success: true,
+          deletedFeedKey: args.feedKey,
+          name: feed?.name,
+          url: feed?.url,
+          note: "Feed subscription removed. Items already added to the library are kept.",
+        };
+      }
+      default:
+        throw new Error(
+          `Unknown action "${args.action}". Use one of: subscribe, list, update, read, delete.`,
+        );
+    }
   },
+
+  // rssSubscribe / rssListFeeds / rssUpdateFeed / rssListItems merged into
+  // the `manage-feeds` handler above (which forwards to feedTools directly).
 
   async rssDiscoverFromUrl(args: { url: string }): Promise<any> {
     return feedTools["discover-rss-feeds"](args, null);
@@ -59,6 +158,33 @@ const handlers = {
 
   async rssReadArticle(args: { url: string }): Promise<any> {
     return feedTools["rss-read-article"](args, null);
+  },
+
+  /**
+   * `check-retractions` handler — retraction checking in one tool.
+   * Absorbs check-item-retraction (action=item) / scan-library-retractions
+   * (action=library) / retractions-lookup (action=identifier, for checking
+   * a DOI/PMID before importing — no item needed).
+   */
+  async checkRetractions(args: {
+    action?: "item" | "library" | "identifier";
+    itemId?: number;
+    libraryID?: number;
+    collectionId?: number;
+    identifier?: string;
+  }): Promise<any> {
+    switch (args.action ?? "item") {
+      case "item":
+        if (!args.itemId) throw new Error("itemId is required for action=item");
+        return handlers.retractionsCheck({ itemId: args.itemId });
+      case "library":
+        return handlers.retractionsScanLibrary({ libraryID: args.libraryID, collectionId: args.collectionId });
+      case "identifier":
+        if (!args.identifier) throw new Error("identifier (DOI or PMID) is required for action=identifier");
+        return handlers.retractionsLookup({ identifier: args.identifier });
+      default:
+        throw new Error(`Unknown action "${args.action}". Use one of: item, library, identifier.`);
+    }
   },
 
   async duplicatesFind(args: { libraryID?: number; limit?: number }): Promise<any> {

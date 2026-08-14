@@ -2,6 +2,14 @@
 
 import { toErrorMessage } from "../../../../../utils/error";
 
+/** Accept number[] or comma-separated string for itemIds (generateBibliography legacy). */
+function normalizeIds(itemIds?: number[] | string): number[] {
+  if (!itemIds) return [];
+  return typeof itemIds === "string"
+    ? itemIds.split(",").map((s) => parseInt(s.trim())).filter((n): n is number => !isNaN(n))
+    : itemIds;
+}
+
 const handlers = {
 
   async exportDocx(args: { content: string; filename?: string }): Promise<any> {
@@ -51,36 +59,61 @@ const handlers = {
     }
   },
 
-  async exportNotes(args: { itemId?: number; format?: "markdown" | "json" }): Promise<any> {
-    // Dynamic import to get getNotes from items handler
-    const itemsHandlers = (await import("../items")).default;
-    const notes = await itemsHandlers.getItemNotes(args);
+  async exportNotes(args: {
+    action?: "notes" | "docx" | "formatted";
+    itemId?: number;
+    format?: "markdown" | "json";
+    content?: string;
+    filename?: string;
+    formatSpec?: string;
+  }): Promise<any> {
+    switch (args.action) {
+      // docx / formatted absorb the former export-docx / export-formatted-docx
+      case "docx":
+        if (!args.content) throw new Error("content (markdown) is required for action=docx");
+        return handlers.exportDocx({ content: args.content, filename: args.filename });
+      case "formatted":
+        if (!args.content) throw new Error("content (markdown) is required for action=formatted");
+        return handlers.exportFormattedDocx({
+          content: args.content,
+          formatSpec: args.formatSpec,
+          filename: args.filename,
+        });
+      default: {
+        // notes (default) — the former export-notes behavior
+        const itemsHandlers = (await import("../items")).default;
+        const notes = await itemsHandlers.getItemNotes({ itemId: args.itemId });
 
-    if (args.format === "json") {
-      return {
-        format: "json",
-        count: notes.length,
-        data: JSON.stringify(notes, null, 2),
-      };
-    } else if (args.format === "markdown") {
-      const md = notes
-        .map((note: any) => {
-          const date = new Date(note.dateAdded).toLocaleDateString();
-          return `# Note (${date})\n\n${note.note}\n\n---\n`;
-        })
-        .join("\n");
+        if (args.format === "json") {
+          return {
+            action: "notes",
+            format: "json",
+            count: notes.length,
+            data: JSON.stringify(notes, null, 2),
+          };
+        } else if (args.format === "markdown") {
+          const md = notes
+            .map((note: any) => {
+              const date = new Date(note.dateAdded).toLocaleDateString();
+              return `# Note (${date})\n\n${note.note}\n\n---\n`;
+            })
+            .join("\n");
 
-      return {
-        format: "markdown",
-        count: notes.length,
-        data: md,
-      };
-    } else {
-      return {
-        format: "text",
-        count: notes.length,
-        data: notes.map((n: any) => `[${n.dateAdded}] ${n.note}`).join("\n\n"),
-      };
+          return {
+            action: "notes",
+            format: "markdown",
+            count: notes.length,
+            data: md,
+          };
+        } else {
+          return {
+            action: "notes",
+            format: "text",
+            count: notes.length,
+            data: notes.map((n: any) => `[${n.dateAdded}] ${n.note}`).join("\n\n"),
+          };
+        }
+      }
     }
   },
 
@@ -108,15 +141,49 @@ const handlers = {
     }
   },
 
-  async exportCitations(args: { itemIds: number[]; style?: string; format?: "text" | "html" | "rtf" }): Promise<any> {
-    try {
-      const CiteManager = (await import("../../../../citation/CiteManager")).default;
-      if (args.itemIds.length === 0) return { success: false, error: "No valid item IDs" };
-      const citations = await CiteManager.exportCitations(args.itemIds, args.style || "apa", args.format || "text");
-      if (!citations) return { success: false, error: "Export produced empty result" };
-      return { success: true, citations, format: args.format || "text" };
-    } catch (e: any) {
-      return { success: false, error: toErrorMessage(e, "Citation export failed") };
+  /**
+   * export-citations — unified citation export. Absorbs format-citation
+   * (action=quick with a single item) / generate-bibliography / export-bibtex.
+   */
+  async exportCitations(args: {
+    action?: "quick" | "bibliography" | "bibtex";
+    itemId?: number;
+    itemIds?: number[] | string;
+    style?: string;
+    format?: "text" | "html" | "rtf";
+  }): Promise<any> {
+    const action = args.action ?? "quick";
+    switch (action) {
+      case "quick": {
+        // Single-item quick citation (former format-citation) when itemId is
+        // given; multi-item citation list (original behavior) for itemIds.
+        if (args.itemId) {
+          const r = await handlers.formatCitation({ itemId: args.itemId, style: args.style });
+          return r;
+        }
+        const ids = normalizeIds(args.itemIds);
+        if (!ids.length) {
+          throw new Error("Provide itemId (single quick citation) or itemIds (citation list)");
+        }
+        try {
+          const CiteManager = (await import("../../../../citation/CiteManager")).default;
+          const citations = await CiteManager.exportCitations(ids, args.style || "apa", args.format || "text");
+          if (!citations) return { success: false, error: "Export produced empty result" };
+          return { success: true, citations, format: args.format || "text" };
+        } catch (e: any) {
+          return { success: false, error: toErrorMessage(e, "Citation export failed") };
+        }
+      }
+      case "bibliography": {
+        const ids = normalizeIds(args.itemIds ?? (args.itemId !== undefined ? [args.itemId] : undefined));
+        return handlers.generateBibliography({ itemIds: ids as number[], style: args.style });
+      }
+      case "bibtex":
+        return handlers.exportBibtex({
+          itemIds: args.itemIds ?? (args.itemId !== undefined ? [args.itemId] : []),
+        });
+      default:
+        throw new Error(`Unknown action "${args.action}". Use one of: quick, bibliography, bibtex.`);
     }
   },
 

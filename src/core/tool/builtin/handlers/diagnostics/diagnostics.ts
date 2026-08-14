@@ -24,36 +24,37 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<TimeoutOutcome
 // Only tools that can produce a meaningful result with safe/default args are tested.
 const SKIP_TOOLS = new Set([
   // ── Write / destructive operations ──────────────────────────────
-  "import-article", "delete-item", "delete-note", "download-and-attach-pdf",
-  "generate-image", "rss-subscribe", "discover-rss-feeds",
-  "create-note", "replace-note-content", "download-pdf-from-url",
-  "attach-web-snapshot", "create-collection", "delete-collection",
-  "add-to-collection", "remove-from-collection", "move-items-to-collection",
-  "modify-tags", "execute-code", "merge-duplicates", "merge-duplicate-sets",
-  "export-docx", "append-to-note", "update-item-field",
+  "download-and-attach-pdf",
+  "create-item",
+  "generate-image", "discover-rss-feeds",
+  "write-note",
+  // merged stage tools need contextual args the smoke loop cannot supply
+  "manage-attachments", "manage-saved-searches", "relate-items", "inspect-library",
+  // Merged action-dispatch tools (trash / manage-collections / manage-feeds /
+  // modify-items / manage-tags / manage-duplicates): require contextual args
+  // (action + ids/keys) the smoke loop cannot supply
+  "trash", "manage-collections", "manage-feeds",
+  "modify-items", "manage-tags", "manage-duplicates",
+  "execute-code",
   "task-create", "task-update", "task-delete",
   // Memory writes
   "record-profile-dimension", "remember-fact", "forget-fact",
   "save-rule", "delete-rule",
   // Skill writes
   // Note writes (need real noteId)
-  "replace-in-note", "insert-at-heading",
   // Annotation writes (need real annotationId/attachmentId)
   "mark-pdf-text", "update-annotation", "delete-annotation",
   // Batch writes (need real itemIds, some rename/move files on disk)
-  "batch-update-item-fields", "batch-replace-field", "batch-format-creators",
-  "batch-normalize-metadata", "batch-rename-attachments", "batch-move-attachments",
-  "batch-merge-duplicates",
 
   // ── Require real item IDs ───────────────────────────────────────
   "find-item-backlinks", "recommend-papers", "score-paper",
   "suggest-tags", "summarize-paper", "extract-figures",
-  "trace-citation-chain", "parse-pdf-to-markdown",
+  "trace-citation-chain", "read-document",
   "get-item-notes", "get-item-details",
   "extract-images", "extract-key-terms", "extract-references",
-  "explain-text", "summarize-section", "format-citation",
-  "check-item-retraction",
-  "get-item", "get-annotations", "get-pdf-text",
+  "explain-text", "summarize-section",
+  "check-retractions",
+  "get-item", "get-annotations", "read-document",
   "extract-paper-images", "extract-paper-keywords", "extract-paper-references",
   "analyze-paper-figures", "draft-review", "find-research-gaps",
   "qa-cross-papers",
@@ -63,7 +64,6 @@ const SKIP_TOOLS = new Set([
   "export-annotations-plain", "export-annotations-grouped",
   "export-annotations-structured", "export-annotated-images",
   // Export (need real itemIds)
-  "generate-bibliography", "export-bibtex",
   // Read ops needing real IDs
   "get-note-sections",
   // Analysis needing paper context
@@ -77,11 +77,11 @@ const SKIP_TOOLS = new Set([
   "chat-get-session", "chat-get-messages",
 
   // ── Long-running / network intensive ────────────────────────────
-  "scan-library-retractions", "visit-webpage",
+  "visit-webpage",
   "search-online-papers", "search-web",
 
   // ── Require real identifier or external service ──────────────────
-  "retractions-lookup", "rank-items-by-relevance",
+  "check-retractions",
   // Broken `this` binding
   "search-annotations",
   // Zotero runtime edge cases
@@ -89,7 +89,7 @@ const SKIP_TOOLS = new Set([
   // Task DB not initialized in diagnostic context
   "task-stats", "task-list", "task-get",
   // Feeds needing real feedKey
-  "rss-update-feed", "rss-list-items", "rss-score-relevance",
+  "rss-score-relevance",
   // Clipboard / AI provider dependent
   "read-clipboard", "translate-text",
   // Self-referential
@@ -97,7 +97,9 @@ const SKIP_TOOLS = new Set([
   // Index building — very slow, should not run in diagnostic loop
   "build-index", "embedding-status",
   // Network-dependent search — may hang without API key
-  "search-papers", "search-library",
+  "search-papers",
+  // search-items needs a query/args shape the smoke loop cannot supply
+  "search-items",
   // Chat search — needs real sessionId
   "chat-search-exchange", "chat-search-messages",
 ]);

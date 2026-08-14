@@ -6,7 +6,7 @@ const handlers = {
   async suggestTags(args: {
     itemId: number;
     maxTags?: number;
-    source?: "keyword" | "fulltext" | "similar";
+    source?: "keyword" | "similar";
   }): Promise<any> {
     const maxTags = args.maxTags ?? 10;
     const item = await Zotero.Items.getAsync(args.itemId);
@@ -16,7 +16,8 @@ const handlers = {
     const suggestions = [];
 
     // Source 1: keyword extraction from title + abstract
-    if (!args.source || args.source === "keyword" || args.source === "similar") {
+    // (source unset = run BOTH keyword and similar extraction)
+    if (!args.source || args.source === "keyword") {
       const { extractPaperKeywords } = await import("../../atomic/keyword-extractor");
       const keywords = extractPaperKeywords(
         item.getField("title") || "",

@@ -211,6 +211,11 @@ const handlers = {
         "Provide a fit score (0-1), list strengths and concerns, and give a recommendation.",
     };
   },
+
+  // Previously module-local and unreachable from the registry — the
+  // get-journal-metrics tool definition dispatched here but the function was
+  // never exported, so every call failed with "No handler for tool".
+  getJournalMetrics,
 };
 
 export default handlers;

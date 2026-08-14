@@ -41,12 +41,6 @@ const definitions: ToolConfig[] = [
     category: "discovery",
     parameters: [
       {
-        name: "domainId",
-        type: "string",
-        description: "The domain ID to associate extracted entities with",
-        required: true,
-      },
-      {
         name: "searchResults",
         type: "array",
         description: "Array of search result objects with { title, abstract, url, snippet } fields",
@@ -285,7 +279,7 @@ const definitions: ToolConfig[] = [
     id: "discover-update-entity",
     name: "Update Entity",
     description:
-      "Update an existing entity's information. Can modify name, description, metadata, confidence, relevance score, and library association. Use this when new information is discovered about an entity (e.g., a researcher changed affiliation, a paper gained citations, or a tool released a new version).",
+      "Update an existing entity's information. Can modify description, metadata, confidence, relevance score, and library association (the entity name is immutable — to rename, delete and re-add). Use this when new information is discovered about an entity (e.g., a researcher changed affiliation, a paper gained citations, or a tool released a new version).",
     category: "discovery",
     parameters: [
       {
@@ -477,7 +471,7 @@ const definitions: ToolConfig[] = [
     id: "discover-propose-dimension",
     name: "Propose New Dimension",
     description:
-      "Propose a new research dimension for the current domain. Use when you discover an important aspect during exploration that doesn't fit any of the existing 7 base dimensions (People, Organizations, Venues, Works, Methods, Funding, Policy). The proposal will be persisted and investigated in Phase 2. Prefer this over using a generic 'custom' type.",
+      "Propose a new research dimension for the current domain. Use when you discover an important aspect during exploration that doesn't fit any of the existing 7 base dimensions (People, Organizations, Venues, Works, Methods, Funding, Policy). Pass domainId to persist the proposal for Phase 2 investigation (the research-project pipeline injects it automatically); without a domain the proposal is returned but not persisted — check the `persisted` flag in the result. Prefer this over using a generic 'custom' type.",
     category: "discovery",
     parameters: [
       {
@@ -511,7 +505,13 @@ const definitions: ToolConfig[] = [
       {
         name: "rationale",
         type: "string",
-        description: "Why this dimension is important for the research domain",
+        description: "Why this dimension is important for the research domain (stored with the proposal)",
+        required: false,
+      },
+      {
+        name: "domainId",
+        type: "string",
+        description: "Domain to persist the proposal under (from discover-get-domain-state); omit only when the pipeline injects it",
         required: false,
       },
     ],

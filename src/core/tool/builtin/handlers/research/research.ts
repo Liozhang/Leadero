@@ -439,7 +439,7 @@ const handlers = {
 
   async draftReview(args: { collectionId?: number; topic?: string; structure?: string; maxPapers?: number }): Promise<any> {
     if (!args.collectionId) {
-      return { error: "collectionId is required. Use list-collections first to obtain the collection ID." };
+      return { error: "collectionId is required. Use manage-collections (action=list) first to obtain the collection ID." };
     }
 
     const collection = await Zotero.Collections.getAsync(args.collectionId);
@@ -504,7 +504,7 @@ const handlers = {
 
   async findResearchGaps(args: { collectionId?: number; researchArea?: string; maxPapers?: number }): Promise<any> {
     if (!args.collectionId) {
-      return { error: "collectionId is required. Use list-collections first to obtain the collection ID." };
+      return { error: "collectionId is required. Use manage-collections (action=list) first to obtain the collection ID." };
     }
 
     const collection = await Zotero.Collections.getAsync(args.collectionId);

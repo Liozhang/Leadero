@@ -35,6 +35,15 @@ export function buildUndoAnnotations(): Record<string, (ctx: import("./undoShare
         revert: async () => {
           for (const state of deletedAnns) {
             try {
+              // delete-annotation trashes (does not erase), so restoring is
+              // just un-trashing the original item.
+              const ann = await Zotero.Items.getAsync(state.id);
+              if (ann && ann.deleted) {
+                ann.deleted = false;
+                await ann.saveTx();
+                continue;
+              }
+              // Fallback for legacy erases: rebuild from the JSON snapshot.
               const att = await Zotero.Items.getAsync(state.parentID);
               if (att && state.data && (Zotero as any).Annotations?.saveFromJSON) {
                 await (Zotero as any).Annotations.saveFromJSON(att, state.data);

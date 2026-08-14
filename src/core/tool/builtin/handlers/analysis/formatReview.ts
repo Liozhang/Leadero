@@ -88,7 +88,7 @@ const handlers = {
       const structure = await parsePaperStructureImpl({ itemId: args.itemId });
       sections = structure?.sections || [];
     } catch {
-      // Non-critical — AI can fall back to get-pdf-text
+      // Non-critical — AI can fall back to read-document
     }
 
     // Determine CSL style ID for citation reformatting
@@ -113,12 +113,12 @@ const handlers = {
       instruction:
         `Review this paper against the "${specSource}" formatting specification. ` +
         "Step 1: Check metadata (title case, abstract word count, required sections, section order). " +
-        "Step 2: For each body section, call get-pdf-text to get text. Check heading numbering style, figure/table captions. " +
+        "Step 2: For each body section, call read-document to get text. Check heading numbering style, figure/table captions. " +
         "Step 3: Call extract-paper-references to check citation style and reference format. " +
         "Step 4: Output a Format Violation Report as a markdown table (columns: # | Category | Location | Severity | Issue | Original | Suggested Fix). " +
         "Step 5: If user confirms, generate corrected markdown. " +
-        `Step 6: Call export-formatted-docx with formatSpec='${specSource}' to export.` +
-        (cslStyleId ? ` For references in Zotero, use generate-bibliography with style='${cslStyleId}'.` : "") +
+        `Step 6: Call export-notes (action=formatted) with formatSpec='${specSource}' to export.` +
+        (cslStyleId ? ` For references in Zotero, use export-citations (action=bibliography) with style='${cslStyleId}'.` : "") +
         " CRITICAL: Only change formatting, never change meaning. Mark uncertain changes as [UNCERTAIN].",
     };
   },

@@ -83,16 +83,6 @@ export function buildUndoMemory(): Record<string, (ctx: import("./undoShared").U
       };
     },
 
-    "rss-subscribe": (ctx) => {
-      const feedKey = ctx.result?.data?.feed?.key;
-      if (!feedKey) return null;
-      return {
-        description: `Subscribe to RSS feed "${ctx.args.url}"`,
-        revert: async () => {
-          const { default: FeedAdapter } = await import("../../../../zotero/feedAdapter");
-          await FeedAdapter.deleteFeed(feedKey);
-        },
-      };
-    },
+    // rss-subscribe merged into `manage-feeds` (undoLibrary.ts)
   };
 }

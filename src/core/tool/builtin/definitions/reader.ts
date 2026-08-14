@@ -47,7 +47,7 @@ const definitions: ToolConfig[] = [
       {
         id: "translate-text",
         name: "Translate Text",
-        description: "Translate text to a target language using AI. Supports independent model configuration via the translate.defaultModel preference, so you can use a different model than your main chat model. Use this for translating paper excerpts, annotations, or notes between languages. Auto-detects the source language if omitted. Supports standard language codes (zh-CN, en-US, ja-JP, ko-KR, etc.). For casual or single-sentence translations, the main chat can handle it — use this tool for dedicated, higher-quality translation of longer passages.",
+        description: "Translate text to a target language using AI. Uses the dedicated translation model configured in preferences (translate.custom.model), so it can differ from your main chat model. Use this for translating paper excerpts, annotations, or notes between languages. Auto-detects the source language if omitted. Supports standard language codes (zh-CN, en-US, ja-JP, ko-KR, etc.). For casual or single-sentence translations, the main chat can handle it — use this tool for dedicated, higher-quality translation of longer passages.",
         category: "utility",
         parameters: [
           {
@@ -67,12 +67,6 @@ const definitions: ToolConfig[] = [
             name: "sourceLanguage",
             type: "string",
             description: "Source language code (optional, auto-detect if omitted)",
-            required: false,
-          },
-          {
-            name: "model",
-            type: "string",
-            description: "Translation model name (optional, uses translate.defaultModel pref if not specified)",
             required: false,
           },
         ],

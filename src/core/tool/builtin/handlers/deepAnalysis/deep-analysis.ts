@@ -83,7 +83,7 @@ const handlers = {
         };
       }
 
-      const analysis = await analyzer.deepAnalysis(imageData);
+      const analysis = await analyzer.deepAnalysis(imageData, args.focusHint);
 
       return {
         success: true,

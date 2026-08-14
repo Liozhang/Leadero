@@ -5,7 +5,7 @@ const definitions: ToolConfig[] = [
     id: "brain-extract-concepts",
     name: "Extract Concepts",
     description:
-      "Extract key concepts from papers or a collection and add them to the brain knowledge base. Processes paper metadata, abstracts, and full-text to identify concepts, their relationships, and domain associations. Use this to build and enrich the brain's understanding of the user's research library. Incremental — already-indexed items are skipped unless forceReindex is set. For manually recording a single concept discussed in conversation, use record-knowledge instead. At least one of itemIds or collectionId must be provided.",
+      "Extract key concepts from papers or a collection and add them to the brain knowledge base. Processes paper metadata, abstracts, and full-text to identify concepts, their relationships, and domain associations. Use this to build and enrich the brain's understanding of the user's research library. Pass skipProcessed=true to make the run incremental (skip already-indexed items); without it every item is reprocessed unless forceReindex=true forces re-extraction anyway. Use maxItems to cap the batch size on large collections. For manually recording a single concept discussed in conversation, use record-knowledge instead. At least one of itemIds or collectionId must be provided.",
     category: "brain",
     parameters: [
       {
@@ -24,9 +24,15 @@ const definitions: ToolConfig[] = [
       {
         name: "maxItems",
         type: "number",
-        description: "Maximum items to process in one call (default: 10)",
+        description: "Maximum items to process in one call (omit for all)",
         required: false,
-        default: 10,
+      },
+      {
+        name: "skipProcessed",
+        type: "boolean",
+        description: "Skip items already indexed in the brain (incremental run; default false)",
+        required: false,
+        default: false,
       },
       {
         name: "forceReindex",
@@ -77,9 +83,9 @@ const definitions: ToolConfig[] = [
       {
         name: "limit",
         type: "number",
-        description: "Maximum results to return (default: 10)",
+        description: "Maximum results to return (default: 20)",
         required: false,
-        default: 10,
+        default: 20,
       },
     ],
     handler: "brainSearchConcepts",
@@ -150,7 +156,7 @@ const definitions: ToolConfig[] = [
     id: "brain-explain-concept",
     name: "Explain Concept with Brain",
     description:
-      "Explain a concept using knowledge stored in the brain, enriched with the user's own library context. Unlike a generic explanation, this draws on the user's papers, annotations, and previously extracted concepts to provide a personalized, literature-grounded explanation. Returns the concept definition, related concepts, source references, and a tailored explanation at the requested depth.",
+      "Retrieve a concept's stored brain record — definition, abstraction level, domain, confidence, keywords, and (at standard/comprehensive depth) related concepts with relation types — as grounding context for writing a personalized, literature-anchored explanation. The tool itself does NOT generate explanation text; synthesize the explanation from the returned record. Fails if the concept has not been extracted into the brain yet (run brain-extract-concepts first).",
     category: "brain",
     parameters: [
       {
@@ -226,12 +232,6 @@ const definitions: ToolConfig[] = [
         description: "Research domain to check for gaps (e.g., 'natural language processing', 'climate science')",
         required: false,
       },
-      {
-        name: "collectionId",
-        type: "number",
-        description: "Collection ID to scope the gap analysis to a specific set of papers",
-        required: false,
-      },
     ],
     handler: "brainFindGaps",
     isPreset: true,
@@ -256,7 +256,7 @@ const definitions: ToolConfig[] = [
       {
         name: "domain",
         type: "string",
-        description: "Domain to focus on (required for domain_overview and concept_map types)",
+        description: "Domain to focus on (used by weekly and reading_guide types to scope results; domain_overview treats it as an optional filter; concept_map always uses global top concepts)",
         required: false,
       },
       {
@@ -459,10 +459,10 @@ const definitions: ToolConfig[] = [
     id: "brain-get-contradictions",
     name: "Get Contradictions",
     description:
-      "Query detected contradictions in the brain. Returns contradiction records with type, severity, stance A/B, and related concept IDs. Use this to check if your claims conflict with existing knowledge before asserting them.",
+      "Query detected contradictions in the brain. Returns contradiction records with type, severity, stance A/B, status, and detection time. Use this to check if your claims conflict with existing knowledge before asserting them.",
     category: "brain",
     parameters: [
-      { name: "conceptId", type: "number", description: "Filter contradictions related to a specific concept", required: false },
+      { name: "inquiryId", type: "number", description: "Scope to one domain-lens inquiry's contradictions plus global ones (omit for all global contradictions)", required: false },
     ],
     handler: "brainGetContradictions",
     isPreset: true,
@@ -473,7 +473,7 @@ const definitions: ToolConfig[] = [
     id: "brain-check-source",
     name: "Check Source Quality",
     description:
-      "Classify a Zotero item's source tier (primary/secondary/tertiary) and check retraction status. Returns the source tier classification, production mechanism, and whether the item has been retracted. Use this before citing a source to assess its epistemic value.",
+      "Classify a Zotero item's source tier (primary/secondary/tertiary) and check retraction status. Returns the source tier, retracted flag, and retraction reason if retracted. Use this before citing a source to assess its epistemic value.",
     category: "brain",
     parameters: [
       { name: "itemId", type: "number", description: "Zotero item ID to check", required: true },

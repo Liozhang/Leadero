@@ -17,6 +17,8 @@ import annotationsDefs from "./definitions/annotations";
 import readerDefs from "./definitions/reader";
 import exportDefs from "./definitions/export";
 import maintenanceDefs from "./definitions/maintenance";
+import trashDefs from "./definitions/trash";
+import curationDefs from "./definitions/curation";
 import memoryDefs from "./definitions/memory";
 import tasksDefs from "./definitions/tasks";
 import feedsDefs from "./definitions/feeds";
@@ -44,6 +46,8 @@ export const builtinToolDefinitions: ToolConfig[] = [
   ...readerDefs,
   ...exportDefs,
   ...maintenanceDefs,
+  ...trashDefs,
+  ...curationDefs,
   ...memoryDefs,
   ...tasksDefs,
   ...feedsDefs,

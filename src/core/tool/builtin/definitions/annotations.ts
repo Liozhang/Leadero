@@ -67,7 +67,7 @@ const definitions: ToolConfig[] = [
       {
         id: "export-annotated-images",
         name: "Export Image Annotations to Notes",
-        description: "Export image annotations as child notes with embedded images. Each image annotation becomes a child note of the parent item with the page info and comment. Use this to preserve figures, diagrams, and screenshots from PDFs as standalone Zotero notes. The embedded images are stored as base64 data URIs inside the note HTML. A custom noteTitle can be provided; otherwise each note is auto-titled with the page number and annotation type. Only processes image-type annotations — text highlights and notes are unaffected.",
+        description: "Export image annotations as child notes with embedded images. Each image annotation becomes a child note of the parent item with the page info and comment in the note body. Use this to preserve figures, diagrams, and screenshots from PDFs as standalone Zotero notes. The embedded images are stored as base64 data URIs inside the note HTML. A custom noteTitle can be provided; otherwise notes are auto-titled 'Image Annotations - <parent item title>'. Only processes image-type annotations — text highlights and notes are unaffected.",
         category: "annotation",
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs", items: { type: "number" }, required: true },
@@ -95,7 +95,7 @@ const definitions: ToolConfig[] = [
         id: "auto-annotate-sections",
         name: "Auto-Annotate Sections",
         description:
-          "Automatically identify and annotate key sentences in specified paper sections. Uses heuristic scoring to find important claims, definitions, and findings. Set dryRun to true to preview proposals without creating annotations. Requires parse-paper-structure to identify section boundaries. Each annotation is created as a yellow highlight on the approximate text location.",
+          "Automatically identify and annotate key sentences in specified paper sections. Uses heuristic scoring to find important claims, definitions, and findings. Set dryRun to true to preview proposals without creating annotations. Self-contained: parses section structure from the cached backend markdown (or raw PDF text as fallback) — no prerequisite tool call needed. Each annotation is created as a yellow highlight on the approximate text location.",
         category: "write",
         parameters: [
           { name: "itemId", type: "number", description: "Zotero item ID", required: true },
@@ -114,7 +114,7 @@ const definitions: ToolConfig[] = [
         id: "summarize-annotations",
         name: "Summarize Annotations to Note",
         description:
-          "Collect annotations (highlights and comments) from one or more papers and generate a structured synthesis note. Groups annotations by strategy (section, color, chronological, topic) and creates a Zotero child note with the organized summary. Use after annotating papers to consolidate your reading into a review note. Requires AI to generate the synthesis text.",
+          "Collect highlights from one or more papers and group them into structured synthesis data (grouped by section, color, or chronological order). Does NOT create a note itself — returns the grouped data plus an instruction so the AI can write the synthesis and save it via write-note (action=create, parented on the first item). Use after annotating papers to consolidate your reading into a review note. No AI required for the grouping step.",
         category: "write",
         parameters: [
           { name: "itemIds", type: "array", description: "Item IDs to summarize", items: { type: "number" }, required: true },
