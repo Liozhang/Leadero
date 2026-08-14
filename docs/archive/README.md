@@ -1,0 +1,29 @@
+# Archive
+
+历史文档存档：已完成使命的过程产物（审计报告、一次性分析、实施计划、旧版设计稿）。
+
+- 这些文档反映**写作当时**的状态，不随代码演进更新。
+- 文件内部的相对链接可能已失效（文件移动所致），需要时用文件名在 git 历史中检索。
+- 当前有效的设计规格见 `docs/` 顶层的 spec 文档（`hub-design-spec.md`、`purposes-spec.md` 等）。
+
+## 归档记录
+
+| 文件 | 类型 | 归档原因 |
+|---|---|---|
+| chat-entry-design-spec.md | 设计稿 | 被 `chat-entry-purpose-spec.md` 取代 |
+| chat-improvement-plan.md | 实施计划 | 已实施完成 |
+| chat-visual-audit.md | 审计报告 | 视觉问题已修复 |
+| graph-performance-optimization-plan.md | 实施计划 | 已实施完成 |
+| plugin-dev-remediation-plan.md | 实施计划 | v0.9.0 评估整改，已完成 |
+| research-lifecycle-audit.md | 审计报告 | 事实核验，结论已落入 spec |
+| research-lifecycle-critique.md | 批判分析 | 2026-08-01，修复项已跟踪于 IMPROVEMENT_POINTS |
+| research-lifecycle-implementation-guide.md | 实施指南 | V1 蓝图，被 `purposes-spec.md` 取代 |
+| research-personas-and-needs.md | 需求调研 | 结论已并入 `hub-design-spec.md` |
+| unified-tracking-implementation-plan.md | 实施计划 | 已实现（见 `unified-tracking-design.md`） |
+| hub-visual-audit-report.md | 审计报告 | Hub 视觉审计（第一轮，2026-08-04） |
+| hub-frontend-cleanliness-audit.md | 审计报告 | Hub 前端审计（第二轮，2026-08-12） |
+| hub-settings-audit-report.md | 审计报告 | Hub 设置页审计（第三轮，2026-08-13），41 项问题已跟踪处理 |
+| IMPROVEMENT_POINTS.md | 改进跟踪 | 主体已修复（标 ✅），剩余项转入 ROADMAP |
+| cleanup-analysis.md | 一次性分析 | 2026-08-12 代码库清理分析，已执行 |
+| little_analysis.md | 一次性分析 | 引用/证据流断裂点分析，结论已落入 spec 与代码注释 |
+| d5-background-tasks-api.md | API 设计稿 | 已实现（`src/bridge/handlers/*Rpc.ts`） |
