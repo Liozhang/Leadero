@@ -782,13 +782,13 @@ pref-cron-poll-interval = Poll Interval (ms)
 pref-hooks-title = Hooks
 pref-hooks-desc = Configure event hooks. Each hook is a JSON object with event, action, and enabled fields.
 pref-hooks-config = Hook Configuration
-pref-hooks-placeholder = [{"event": "item.added", "action": "autoAnalyze", "enabled": true}]
+pref-hooks-placeholder = JSON array of hooks (event, action, enabled)
 
 # ========== Security Additions ==========
 pref-security-auto-approve-label = Auto-approve read-only operations
 pref-security-remote-exec-label = Enable remote execution
 pref-security-codeexec-whitelist-label = Code execution whitelist
-pref-security-codeexec-whitelist-placeholder = [{"pattern": "*.pdf"}, {"pattern": "*.txt"}]
+pref-security-codeexec-whitelist-placeholder = JSON array of patterns, e.g. *.pdf
 
 # === MCP Server (expose tools to external agents) ===
 pref-mcp-server-title = MCP Server

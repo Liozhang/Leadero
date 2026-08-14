@@ -782,13 +782,13 @@ pref-cron-poll-interval = 轮询间隔（毫秒）
 pref-hooks-title = Hooks
 pref-hooks-desc = 配置事件钩子。每个钩子是包含 event、action 和 enabled 字段的 JSON 对象。
 pref-hooks-config = Hook 配置
-pref-hooks-placeholder = [{"event": "item.added", "action": "autoAnalyze", "enabled": true}]
+pref-hooks-placeholder = Hook JSON 数组（event、action、enabled）
 
 # ========== 安全补充 ==========
 pref-security-auto-approve-label = 自动审批只读操作
 pref-security-remote-exec-label = 启用远程执行
 pref-security-codeexec-whitelist-label = 代码执行白名单
-pref-security-codeexec-whitelist-placeholder = [{"pattern": "*.pdf"}, {"pattern": "*.txt"}]
+pref-security-codeexec-whitelist-placeholder = 模式 JSON 数组，如 *.pdf
 
 # === MCP 服务器（向外部代理暴露工具） ===
 pref-mcp-server-title = MCP 服务器
