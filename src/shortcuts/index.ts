@@ -39,6 +39,9 @@ export async function handleShortcut(type: string): Promise<void> {
   const handler = shortcutHandlers[type];
   if (handler) {
     await handler(ctx);
+  } else {
+    // Unknown action types are ignored, but log them so menu/handler drift
+    // is detectable instead of a silent no-op (UX-L22).
+    Zotero.debug(`[Leadero] Unknown shortcut action ignored: ${type}`);
   }
-  // Unknown action types are silently ignored (matching original default behavior)
 }

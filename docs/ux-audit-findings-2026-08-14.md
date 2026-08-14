@@ -59,19 +59,22 @@
 - **修复要点**：非编辑态 revealed 时渲染明文（可加短暂自动隐藏）。
 - **核实**：🔶
 
-### - [ ] UX-H8　向导之后无处测试 Provider 连接；后台健康检查结果不回显
+### - [x] UX-H8　向导之后无处测试 Provider 连接；后台健康检查结果不回显
+  （部分修复 2026-08-14 三轮：ProviderDetailPage 加测试连接按钮+结果徽章（复用 provider.testConnection）；健康徽章未做——ProviderHealthChecker 与 AI Provider 无关、AIProviderHealthChecker 无 RPC 暴露）
 - **位置**：`src/react/components/Hub/settings/AiModelsSection.tsx:366-573`（无 test 按钮）、`ApiKeysSection.tsx:14`
 - **症状**：`provider.testConnection` 仅 QuickStartWizard 调用；完成后用户再无入口验证 key/endpoint，只能等聊天报错。ProviderHealthChecker 在跑但卡片 UI 无健康标记。
 - **修复要点**：ProviderDetailPage 加"测试连接"按钮 + 健康状态徽章（复用 healthChecker 结果）。
 - **核实**：🔶
 
-### - [ ] UX-H9　右键菜单项永远可点，空选区时静默失败
+### - [x] UX-H9　右键菜单项永远可点，空选区时静默失败
+  （已修 2026-08-14 三轮：共享 ensureSelection 守卫推广 17 处（含审计外同病）；菜单 popupshowing 动态 disabled，5 个不依赖选区的 action 豁免）
 - **位置**：`src/modules/menuManager.ts:78-85`、`src/shortcuts/batch.ts:9,35,59,78`、`copy.ts:8`、`analysis.ts:8,33,80,95,129`
 - **症状**：未选条目时菜单不灰显，点击后 `if (ids.length === 0) return;` 无任何提示，用户以为功能坏了。`MenuRegistration.ts:80-86` 集合菜单取不到选中集合也静默跳过。对照：`tracking.ts:15-17` 有"请先选择一条"守卫通知，是正确范式但未推广。
 - **修复要点**：菜单按选区动态 disabled；空选区统一走提示通知（推广 tracking 范式）。
 - **核实**：🔶
 
-### - [ ] UX-H10　右键菜单分析功能结果全部硬编码英文
+### - [x] UX-H10　右键菜单分析功能结果全部硬编码英文
+  （已修 2026-08-14 三轮：analysis.ts/MenuRegistration 全部 getString 化，27 个 ux3-menu-* key）
 - **位置**：`src/shortcuts/analysis.ts:28,54,62,86,89,190,200`、`src/ui/MenuRegistration.ts:83,109`
 - **症状**：标签建议/反链/趋势/智能推荐输出 "**Tag Suggestions**"、"**Research Trends**"、"Smart Recommend: No similar papers found." 等英文，绕过 i18n；进度窗 "Linking failed:"、"Error: …" 同样英文。
 - **修复要点**：全部走 `getString()`，补 FTL key。
@@ -84,7 +87,8 @@
 - **修复要点**：改 `getString()` + 三语言 FTL。
 - **核实**：🔶
 
-### - [ ] UX-H12　编辑消息用 window.prompt 原生弹窗，且不触发重新生成
+### - [x] UX-H12　编辑消息用 window.prompt 原生弹窗，且不触发重新生成
+  （已修 2026-08-14 三轮：行内编辑器替换 prompt——原位 textarea + 取消/保存/保存并重新生成，Esc/Ctrl+Enter；顺带修 iframe 模式 updateMessage 丢参 bug）
 - **位置**：`src/react/hooks/useSessionManager.ts:765-787`
 - **症状**：iframe 环境 prompt 可能被宿主禁用；长文编辑体验极差；只改文本不重新生成后续回复，编辑后上下文不一致。另外编辑失败被静默吞（:784）。
 - **修复要点**：改行内/对话框编辑器；编辑后提供"重新生成"选项。
@@ -97,7 +101,8 @@
 - **修复要点**：finally 复位 + 失败 toast + 重试。
 - **核实**：🔶
 
-### - [ ] UX-H14　证据收集失败在无论证时完全不可见
+### - [x] UX-H14　证据收集失败在无论证时完全不可见
+  （已修 2026-08-14 三轮：anatomy 条件加 evidenceErrors>0 + 红色徽标计数；空态不再吞掉仅有错误的情况）
 - **位置**：`src/react/components/Research/CompletedResearchView.tsx:163-172, 556-565`
 - **症状**：唯一展示 `evidenceErrors`（PDF 解析失败、抓取错误）的 "anatomy" 标签页仅在 `toulminArgCount || uncertaintySignalCount > 0` 时渲染；只有证据失败而论证提取为 0 的研究，部分失败上下文完全不可见。
 - **修复要点**：渲染条件加上 `evidenceErrors.length > 0`，并对该 tab 加错误徽标。
@@ -109,99 +114,152 @@
 
 ### 交互与状态
 
-- [ ] **UX-M1**　无语言标注且 ≤20 行的代码块没有复制按钮（模型常输出无标注代码块）——`Markdown/CodeBlock.tsx:61`。头部栏条件改为恒渲染复制按钮。
+- [x] **UX-M1**　无语言标注且 ≤20 行的代码块没有复制按钮（模型常输出无标注代码块）——`Markdown/CodeBlock.tsx:61`。头部栏条件改为恒渲染复制按钮。
+  （已修：头部栏恒渲染，复制按钮常驻）
 - [x] **UX-M2**　粘贴超 50,000 字符静默截断，无任何提示（字数计数器 80% 才出现）——`Input/ChatInput.tsx:386-389`。截断时 toast 提示。
   （已修 2026-08-14：toast `chat-input-truncated` + 去重 ref 防边界连弹）
-- [ ] **UX-M3**　切换会话时附件（图片/条目/文件/引文/集合）无条件清空且无警告，而输入文本却保留，行为不一致——`ChatInput.tsx:118-136`。清空前确认或提示。
-- [ ] **UX-M4**　任何消息无法删除单条（只能整个 undo 或清空会话）——`AgentRun/UserRequest.tsx:146`、`ModelResponse.tsx:199`。
-- [ ] **UX-M5**　"存为笔记" fire-and-forget 立即弹"保存成功"，后端失败也显示成功——`useSessionManager.ts:800-805`。
-- [ ] **UX-M6**　清空消息/新建会话失败静默吞错（注释自述"错误提示已被移除"）——`useSessionManager.ts:650-652, 694-696`。
-- [ ] **UX-M7**　会话重命名只能双击标题触发，悬停操作区无入口，不可发现——`Sidebar/SessionItem.tsx:58-62`。
-- [ ] **UX-M8**　会话列表无未读标记：后台完成的回复在其他会话项上无任何指示。
-- [ ] **UX-M9**　首页建议卡片发送 slash 命令的**描述文本**作为普通消息，未选条目时语义落空——`HomePage.tsx:84-90`。
-- [ ] **UX-M10**　模型长思考只显示静态"正在生成"，无耗时计时、无心跳差异，无法区分思考中/卡死——`AgentRun/RunStatusIndicator.tsx:43-55`。
-- [ ] **UX-M11**　reader 侧栏一打开就为每个 PDF 自动创建空会话（从不对话也留痕），会话列表被噪声填满——`Sidebar/ChatSidebar.tsx:99-137`。延迟到首条消息再建。
+- [x] **UX-M3**　切换会话时附件（图片/条目/文件/引文/集合）无条件清空且无警告，而输入文本却保留，行为不一致——`ChatInput.tsx:118-136`。清空前确认或提示。
+  （已修：附件改为与文本一致地跨会话保留；仅跨 PDF 的 quote 因 itemId 不匹配才丢弃）
+- [x] **UX-M4**　任何消息无法删除单条（只能整个 undo 或清空会话）——`AgentRun/UserRequest.tsx:146`、`ModelResponse.tsx:199`。
+  （已修：新增 deleteMessage bridge handler（chatHistoryStore.deleteMessage）+ 消息操作区删除按钮；乐观删+失败自动恢复，无 undo——后端无按原 id 重插 API）
+- [x] **UX-M5**　"存为笔记" fire-and-forget 立即弹"保存成功"，后端失败也显示成功——`useSessionManager.ts:800-805`。
+  （已修：await saveNote 按结果分别 toast）
+- [x] **UX-M6**　清空消息/新建会话失败静默吞错（注释自述"错误提示已被移除"）——`useSessionManager.ts:650-652, 694-696`。
+  （已修：清空/新建失败 toast）
+- [x] **UX-M7**　会话重命名只能双击标题触发，悬停操作区无入口，不可发现——`Sidebar/SessionItem.tsx:58-62`。
+  （已修：hover 操作区加重命名铅笔按钮，双击保留）
+- [x] **UX-M8**　会话列表无未读标记：后台完成的回复在其他会话项上无任何指示。
+  （已修：execution_end 带 sessionId——非当前会话完成即标未读圆点，打开清除）
+- [x] **UX-M9**　首页建议卡片发送 slash 命令的**描述文本**作为普通消息，未选条目时语义落空——`HomePage.tsx:84-90`。
+  （部分修复：改为发送前守卫——无选中条目 toast 提示且不发送；未改发 slash 命令：SLASH_COMMANDS 与后端均无 /summarize 解释器，发送命令字符串会更糟）
+- [x] **UX-M10**　模型长思考只显示静态"正在生成"，无耗时计时、无心跳差异，无法区分思考中/卡死——`AgentRun/RunStatusIndicator.tsx:43-55`。
+  （已修：思考态加 mm:ss 计时器，从挂载起算）
+- [x] **UX-M11**　reader 侧栏一打开就为每个 PDF 自动创建空会话（从不对话也留痕），会话列表被噪声填满——`Sidebar/ChatSidebar.tsx:99-137`。延迟到首条消息再建。
+  （已修：空会话不再 prepend 进会话列表——内存会话首条消息时才持久化，列表 DB 驱动自然过滤）
 
 ### 设置（Hub）
 
-- [ ] **UX-M12**　Provider 详情页 API Key `type="text"` 明文裸露（未复用 ApiKeyInput 掩码）——`AiModelsSection.tsx:512-521`。
-- [ ] **UX-M13**　button 嵌套 button 非法 DOM（Provider 卡片头内嵌 edit/delete），ApiKeyInput.tsx:159 注释明知故犯——`AiModelsSection.tsx:1046-1101`。外层改 div[role=button] 或用卡片布局。
+- [x] **UX-M12**　Provider 详情页 API Key `type="text"` 明文裸露（未复用 ApiKeyInput 掩码）——`AiModelsSection.tsx:512-521`。
+  （已修：详情页 apiKey 换 ApiKeyInput 组件，获得 mask/eye/复制/校验全套）
+- [x] **UX-M13**　button 嵌套 button 非法 DOM（Provider 卡片头内嵌 edit/delete），ApiKeyInput.tsx:159 注释明知故犯——`AiModelsSection.tsx:1046-1101`。外层改 div[role=button] 或用卡片布局。
+  （已修：外层改 div role=button + 键盘处理，内层按钮 stopPropagation）
 - [x] **UX-M14**　首次进入设置默认落在 "API Keys"（22 个密钥字段）而非设计注释声称的 QuickStartWizard——`SettingsPane.tsx:407-408`。
   （已修 2026-08-14：默认分区改 "ai-models"）
-- [ ] **UX-M15**　MCP / 自定义 PDF 源行删除无确认无撤销（与 Agent/Tracker 删除有 confirm 不一致）——`McpSection.tsx:140,200-218`、`CustomPdfSourcesSection.tsx:136-138,197-215`。
-- [ ] **UX-M16**　API Keys 表单仅挂载时读一次 pref，无 `prefChanged` 订阅（对照 SecuritySection.tsx:81-101 有），外部改 key 后本窗口永久陈旧——`ApiKeysSection.tsx:71-98`。
-- [ ] **UX-M17**　JSON 校验失败静默阻止保存且 `editing` 永不复位（外部 pref 变更不再同步），仅行内小红字且未 i18n——`PrefFields.tsx:334-342`。
+- [x] **UX-M15**　MCP / 自定义 PDF 源行删除无确认无撤销（与 Agent/Tracker 删除有 confirm 不一致）——`McpSection.tsx:140,200-218`、`CustomPdfSourcesSection.tsx:136-138,197-215`。
+  （已修：useConfirm + 成功 toast）
+- [x] **UX-M16**　API Keys 表单仅挂载时读一次 pref，无 `prefChanged` 订阅（对照 SecuritySection.tsx:81-101 有），外部改 key 后本窗口永久陈旧——`ApiKeysSection.tsx:71-98`。
+  （已修：leadero:prefChanged 订阅增量刷新）
+- [x] **UX-M17**　JSON 校验失败静默阻止保存且 `editing` 永不复位（外部 pref 变更不再同步），仅行内小红字且未 i18n——`PrefFields.tsx:334-342`。
+  （已修：editing 复位恢复外部同步，红字 FTL 化）
 - [x] **UX-M18**　ModelDetailPage 数字字段无 clamp，清空 blur 提交 `v ?? 0`，contextWindow/temperature 可静默写成 0——`AiModelsSection.tsx:232,246-253`。
   （已修 2026-08-14：committedRef 快照 + blur 校验回滚，temperature [0,2]、contextWindow/maxOutputTokens 正整数）
 - [x] **UX-M19**　OAuth 登出确认框复用 `hub-settings-delete-confirm`（"确定删除 {name} 吗?"），误导用户以为删整个 Provider——`AiModelsSection.tsx:434-437`。
   （已修 2026-08-14：新 key `hub-settings-oauth-logout-confirm`）
-- [ ] **UX-M20**　⌘K 命令面板仅 9 个导航命令，26 个设置分区一个搜不到——`hubCommands.ts:50-65`。把设置分区/常见操作注册进 palette。
+- [x] **UX-M20**　⌘K 命令面板仅 9 个导航命令，26 个设置分区一个搜不到——`hubCommands.ts:50-65`。把设置分区/常见操作注册进 palette。
+  （已修：26 个设置分区注册进 ⌘K 面板，深链 focusSettingsSection；修了 HubShellV2 面包屑覆盖坑）
 - [x] **UX-M21**　OAuth 状态未知（null）与 false 渲染相同"未连接"，误导——`AiModelsSection.tsx:560-564`。
   （已修 2026-08-14：null 显示 `hub-settings-oauth-checking`）
 
 ### 长时任务
 
-- [ ] **UX-M22**　取消数分钟的研究运行单击立即生效、无二次确认（对照删除按钮反而有 ConfirmButton）——`Research/ActiveResearchView.tsx:255-264`；聊天内 `Agent/ResearchProgressView.tsx:135-143` 同。
-- [ ] **UX-M23**　文献检索 60s 内只有无文字 spinner 空态，无逐源进度（"正在检索 Crossref…3/5"）——`LiteratureSearchDashboard.tsx:572-573`；期刊检索同——`JournalSearchDashboard.tsx:265-266`。
+- [x] **UX-M22**　取消数分钟的研究运行单击立即生效、无二次确认（对照删除按钮反而有 ConfirmButton）——`Research/ActiveResearchView.tsx:255-264`；聊天内 `Agent/ResearchProgressView.tsx:135-143` 同。
+  （已修：Cancel 走 useConfirm（danger），Resume 不确认；聊天内视图同步）
+- [x] **UX-M23**　文献检索 60s 内只有无文字 spinner 空态，无逐源进度（"正在检索 Crossref…3/5"）——`LiteratureSearchDashboard.tsx:572-573`；期刊检索同——`JournalSearchDashboard.tsx:265-266`。
+  （部分修复：检索态显示源数量+已耗时+不定进度条；逐源进度未做——后端检索循环零事件 emit，改后端一行 notify 即可升级）
 - [x] **UX-M24**　排序下拉 `setSortBy(v)` 后立即 `onSearch()`，闭包捕获旧值，需切换两次才生效（功能 bug）——`JournalSearchDashboard.tsx:249-253`。
   （已修 2026-08-14：onSearch 接受 nextSort 覆盖参数）
-- [ ] **UX-M25**　发起检索先 `setResults([])` 清空旧结果，新检索超时/失败后旧结果不可恢复——`LiteratureSearchDashboard.tsx:98`。失败时保留旧结果 + 横幅。
-- [ ] **UX-M26**　任务列表任一错误（含"取消任务失败"）整体替换渲染为错误横幅，运行中任务卡片全部消失——`Agent/TaskListPanel.tsx:255-258`。
-- [ ] **UX-M27**　终态任务 hover 即标记 notified，60s 后 fade-out 驱逐；鼠标扫过列表后已完成卡片阅读中途消失——`TaskListPanel.tsx:59,169,223-234`。
-- [ ] **UX-M28**　失败子 agent 任务无重试按钮、无产物查看入口，唯一出路是整体 regenerate——`Agent/TaskCard.tsx:156-160`。
+- [x] **UX-M25**　发起检索先 `setResults([])` 清空旧结果，新检索超时/失败后旧结果不可恢复——`LiteratureSearchDashboard.tsx:98`。失败时保留旧结果 + 横幅。
+  （已修：旧结果保留+置灰+检索中横条，仅新请求成功才替换；竞态守卫兼容）
+- [x] **UX-M26**　任务列表任一错误（含"取消任务失败"）整体替换渲染为错误横幅，运行中任务卡片全部消失——`Agent/TaskListPanel.tsx:255-258`。
+  （已修：错误横幅叠加在列表顶部，任务卡片不再消失）
+- [x] **UX-M27**　终态任务 hover 即标记 notified，60s 后 fade-out 驱逐；鼠标扫过列表后已完成卡片阅读中途消失——`TaskListPanel.tsx:59,169,223-234`。
+  （已修：驱逐 60s→10 分钟，hover 中卡片跳过驱逐）
+- [x] **UX-M28**　失败子 agent 任务无重试按钮、无产物查看入口，唯一出路是整体 regenerate——`Agent/TaskCard.tsx:156-160`。
+  （部分修复：失败卡片错误详情展开+复制；重试按钮未做——tasks RPC 仅 list/cancel/markNotified，dispatch 未暴露）
 - [x] **UX-M29**　校验面板默认折叠，即使 citation/claim 标红，具体错误引用默认不可见——`AgentRun/VerificationPanel.tsx:75`。有错误时自动展开或加徽标。
   （已修 2026-08-14：flagged/degraded > 0 时默认展开）
-- [ ] **UX-M30**　"矛盾"识别靠英文启发式（warning 须同时含 "supports"+"contradicts"），非英文 warning 时矛盾永远归零——`Research/EvidenceMapTab.tsx:57-60`。改结构化元数据。
-- [ ] **UX-M31**　全流程无总体进度百分比/ETA；最长的 exploration/deep-dive 阶段只有 spinner 点——`ActiveResearchView.tsx:142-157`、`active/StageCard.tsx:123-139`。
-- [ ] **UX-M32**　检索结果无导出/复制清单（只有导入 Zotero）、50 条硬截断无分页——`LiteratureSearchDashboard.tsx:580-803`。
+- [x] **UX-M30**　"矛盾"识别靠英文启发式（warning 须同时含 "supports"+"contradicts"），非英文 warning 时矛盾永远归零——`Research/EvidenceMapTab.tsx:57-60`。改结构化元数据。
+  （部分修复：启发式加 [beliefrevisor] 前缀直判+中文关键词成对匹配；根治需后端把 Conflict[] 结构化进 report（现仅 string[] warnings））
+- [x] **UX-M31**　全流程无总体进度百分比/ETA；最长的 exploration/deep-dive 阶段只有 spinner 点——`ActiveResearchView.tsx:142-157`、`active/StageCard.tsx:123-139`。
+  （已修：总览条 x/5 阶段+总耗时 mm:ss；聊天内视图同步；ETA 未做（无各阶段历史时长数据））
+- [x] **UX-M32**　检索结果无导出/复制清单（只有导入 Zotero）、50 条硬截断无分页——`LiteratureSearchDashboard.tsx:580-803`。
+  （部分修复：复制清单+CSV 导出（RFC4180+BOM）+上限提示；分页未做——后端 slice(0,maxResults) 截断，前端无全量数据）
 
 ### 入口与导航
 
-- [ ] **UX-M33**　两套 Toast 系统并行：jotai 版（无去重、无上限、顶部右侧）与 Base UI 版（limit=5、action、底部右侧）并存，视觉行为不一致——`atoms/chat.ts:50-57` vs `ui/Toast.tsx`。合并到 Base UI 版。
-- [ ] **UX-M34**　错误 toast 也 4 秒消失且悬停不暂停，长消息读不完——`Toast/ToastItem.tsx:23,35-41`。
-- [ ] **UX-M35**　推荐的外部（未入库）文献点击是 no-op，但仍渲染 `role="button" tabIndex=0`，Enter 毫无反应——`CrossLink/RecommendItem.tsx:31-36`。应打开 DOI/URL。
-- [ ] **UX-M36**　推荐无"为什么推荐"解释、无 dismiss/反馈通道；DOI 显示为常量文字 "DOI"（实际号码藏在 tooltip）——`RecommendItem.tsx:68-99`。
-- [ ] **UX-M37**　推荐分类默认全折叠，打开只见 "Citations 12 / Similar 8" 行；加载中仅 12px spinner 无骨架屏——`RecommendCategory.tsx:28`。
-- [ ] **UX-M38**　CrossLink 唯一入口是会话列表头部一个小按钮，ChatPane/Hub 均无入口；进入后侧栏整体替换，关闭只有 "×" 无返回语义——`SessionPane.tsx:255-261`、`ChatSidebar.tsx:205-212`。
-- [ ] **UX-M39**　12 个 preset 角色中 8+ 个仅在独立窗口 AgentRail 可达，library/reader 侧栏硬编码锁定 reader-copilot——`AgentRail.tsx:5-6`、`src/modules/sidebar.ts`。
-- [ ] **UX-M40**　`batch.ts:50` 把内部指令 "To merge, use: batch-merge-duplicates with dryRun=false" 直接泄漏给用户——`src/shortcuts/batch.ts:50`。
-- [ ] **UX-M41**　文献检索结果全量渲染无虚拟化（对照组 SessionList 已用 useVirtualizer、MessageList 已窗口化）——`LiteratureSearchDashboard.tsx:581`。
+- [x] **UX-M33**　两套 Toast 系统并行：jotai 版（无去重、无上限、顶部右侧）与 Base UI 版（limit=5、action、底部右侧）并存，视觉行为不一致——`atoms/chat.ts:50-57` vs `ui/Toast.tsx`。合并到 Base UI 版。
+  （部分修复：jotai Toast 加去重/上限 5/error 6s/hover 暂停，行为与 Base UI 版对齐；双系统合并为长期项（并入 L26））
+- [x] **UX-M34**　错误 toast 也 4 秒消失且悬停不暂停，长消息读不完——`Toast/ToastItem.tsx:23,35-41`。
+  （已修：并入 M33）
+- [x] **UX-M35**　推荐的外部（未入库）文献点击是 no-op，但仍渲染 `role="button" tabIndex=0`，Enter 毫无反应——`CrossLink/RecommendItem.tsx:31-36`。应打开 DOI/URL。
+  （已修：外部条目开 doi.org/url，失败复制+toast；无链接字段时移除 role=button）
+- [x] **UX-M36**　推荐无"为什么推荐"解释、无 dismiss/反馈通道；DOI 显示为常量文字 "DOI"（实际号码藏在 tooltip）——`RecommendItem.tsx:68-99`。
+  （部分修复：显示真实 DOI+confidence 百分比徽章+dismiss/撤销；文本化解释未做——数据无 reason 字段）
+- [x] **UX-M37**　推荐分类默认全折叠，打开只见 "Citations 12 / Similar 8" 行；加载中仅 12px spinner 无骨架屏——`RecommendCategory.tsx:28`。
+  （已修：首个分类自动展开+3 行 shimmer 骨架）
+- [x] **UX-M38**　CrossLink 唯一入口是会话列表头部一个小按钮，ChatPane/Hub 均无入口；进入后侧栏整体替换，关闭只有 "×" 无返回语义——`SessionPane.tsx:255-261`、`ChatSidebar.tsx:205-212`。
+  （已修：ChatPane 工具栏加入口；recommend 视图 Escape+sr-only 返回按钮）
+- [x] **UX-M39**　12 个 preset 角色中 8+ 个仅在独立窗口 AgentRail 可达，library/reader 侧栏硬编码锁定 reader-copilot——`AgentRail.tsx:5-6`、`src/modules/sidebar.ts`。
+  （部分修复：可发现性提示（首页 ux3-misc-sidebar-agents-hint）；不加第三个 soul 选择器——library SessionPane 已有下拉+Toolbar 已有入口，审计前提部分过期）
+- [x] **UX-M40**　`batch.ts:50` 把内部指令 "To merge, use: batch-merge-duplicates with dryRun=false" 直接泄漏给用户——`src/shortcuts/batch.ts:50`。
+  （已修：友好提示替代内部命令名）
+- [x] **UX-M41**　文献检索结果全量渲染无虚拟化（对照组 SessionList 已用 useVirtualizer、MessageList 已窗口化）——`LiteratureSearchDashboard.tsx:581`。
+  （已修：visibleCount 窗口化 30/批+加载更多）
 
 ---
 
 ## 🟡 LOW（26）
 
-- [ ] **UX-L1**　英文硬编码兜底/文案约 25 处未走 i18n（部分已修 2026-08-14：AiModelsSection 的 "(未下载)"/"[Local]"/"（未验证适用）" 三处已 FTL 化，其余待修）：`AiModelsSection.tsx:427,803,828,852,872,893,905`、`BackupSection.tsx:165,168,193,196,219,222`、`ShortcutsSection.tsx:119,132,163`、`AgentSection.tsx:307,330,351`、`ChatSection.tsx:32,49`、`PrefFields.tsx:378`、`ChatInputToolbar.tsx:26,62`、`LiteratureSearchDashboard.tsx:460,704`、`JournalSearchDashboard.tsx:92,143`、`TaskListPanel.tsx:97,144,218`、能力徽章原始枚举 `AiModelsSection.tsx:1162-1169`、图例 "papers · edges" `Brain/PaperGraph.tsx:364,379`、`Hub/GraphPane.tsx:91,97,103`、sr-only 英文 `ui/dialog.tsx:112`/`sheet.tsx:82`/`breadcrumb.tsx:109`/`sidebar.tsx:264`、aria-label `TaskListPanel.tsx:247`/`TaskCard.tsx:92,96`/`ModelResponse.tsx:211`/`UserRequest.tsx:154`。
-- [ ] **UX-L2**　`getString(key) || "英文兜底"` 模式永不生效（缺 key 返回 key 本身恒真值），缺翻译时用户看到裸 key——`ChatInput.tsx:244-246`、`HomePage.tsx:159`。
-- [ ] **UX-L3**　日期格式双轨制：`format.ts` 走 Zotero locale，但 `BrainConceptsTab.tsx:709`、`ChangeLogView.tsx:178`、`ChangeTimeline.tsx:158`、`ProfileDashboard.tsx:235`、`formatTime.ts:28`、`sessionHelpers.ts:15` 直接 `toLocaleDateString()` → 同屏两种风格。
+- [x] **UX-L1**　英文硬编码兜底/文案约 25 处未走 i18n（全部修复 2026-08-14：settings 区/检索区/任务区/能力徽章/图例/aria-label 均已 FTL 化；最后 4 处 sr-only（dialog/sheet "Close"、breadcrumb "More"、sidebar "Toggle Sidebar"）以 ux3-misc-sr-* 三语收尾）：`AiModelsSection.tsx:427,803,828,852,872,893,905`、`BackupSection.tsx:165,168,193,196,219,222`、`ShortcutsSection.tsx:119,132,163`、`AgentSection.tsx:307,330,351`、`ChatSection.tsx:32,49`、`PrefFields.tsx:378`、`ChatInputToolbar.tsx:26,62`、`LiteratureSearchDashboard.tsx:460,704`、`JournalSearchDashboard.tsx:92,143`、`TaskListPanel.tsx:97,144,218`、能力徽章原始枚举 `AiModelsSection.tsx:1162-1169`、图例 "papers · edges" `Brain/PaperGraph.tsx:364,379`、`Hub/GraphPane.tsx:91,97,103`、sr-only 英文 `ui/dialog.tsx:112`/`sheet.tsx:82`/`breadcrumb.tsx:109`/`sidebar.tsx:264`、aria-label `TaskListPanel.tsx:247`/`TaskCard.tsx:92,96`/`ModelResponse.tsx:211`/`UserRequest.tsx:154`。
+- [x] **UX-L2**　`getString(key) || "英文兜底"` 模式永不生效（缺 key 返回 key 本身恒真值），缺翻译时用户看到裸 key——`ChatInput.tsx:244-246`、`HomePage.tsx:159`。
+  （已修：死兜底删除）
+- [x] **UX-L3**　日期格式双轨制：`format.ts` 走 Zotero locale，但 `BrainConceptsTab.tsx:709`、`ChangeLogView.tsx:178`、`ChangeTimeline.tsx:158`、`ProfileDashboard.tsx:235`、`formatTime.ts:28`、`sessionHelpers.ts:15` 直接 `toLocaleDateString()` → 同屏两种风格。
+  （已修：全部走 format.ts 的 formatDate/formatDateTime；diff 模板 FTL 化）
 - [x] **UX-L4**　消息操作按钮 `opacity-0` 仅 hover 可见，键盘 Tab/触屏难发现——`ModelResponse.tsx:209`、`UserRequest.tsx:152`。
   （已修 2026-08-14：容器加 focus-within:opacity-100）
-- [ ] **UX-L5**　光标在开头按 ArrowUp 直接替换当前输入为历史记录，多行编辑误触丢内容——`Input/useInputKeyboard.ts:64-76`。
-- [ ] **UX-L6**　"加载更多"每次仅 50 run，无"加载全部"——`MessageList.tsx:230-254`。
-- [ ] **UX-L7**　`ThreadListView.tsx` 死代码（无引用），与 SessionPane 形成两套并存交互，应删。
-- [ ] **UX-L8**　"新内容"浮动条仅 `isExecuting` 时显示，落库间隙短暂空白——`MessageList.tsx:329-351`。
-- [ ] **UX-L9**　链接点击 `window.open` 失败无提示（iframe 宿主行为不定）——`Markdown/components.tsx:85-99`。
-- [ ] **UX-L10**　"Pick data file" 硬编码英文 fallback；曲别针与加号两个相邻按钮都用于附加，语义区分度低——`ChatInputToolbar.tsx:26,62-65`。
+- [x] **UX-L5**　光标在开头按 ArrowUp 直接替换当前输入为历史记录，多行编辑误触丢内容——`Input/useInputKeyboard.ts:64-76`。
+  （已修：多行内容时 ArrowUp 不进历史）
+- [x] **UX-L6**　"加载更多"每次仅 50 run，无"加载全部"——`MessageList.tsx:230-254`。
+  （已修：加载全部按钮）
+- [x] **UX-L7**　`ThreadListView.tsx` 死代码（无引用），与 SessionPane 形成两套并存交互，应删。
+  （已修：ThreadListView 已删除）
+- [x] **UX-L8**　"新内容"浮动条仅 `isExecuting` 时显示，落库间隙短暂空白——`MessageList.tsx:329-351`。
+  （已修：条件扩为 isExecuting || pending）
+- [x] **UX-L9**　链接点击 `window.open` 失败无提示（iframe 宿主行为不定）——`Markdown/components.tsx:85-99`。
+  （已修：openExternalLink 统一入口，失败复制地址+toast）
+- [x] **UX-L10**　"Pick data file" 硬编码英文 fallback；曲别针与加号两个相邻按钮都用于附加，语义区分度低——`ChatInputToolbar.tsx:26,62-65`。
+  （已修：死 fallback 删除；tooltip 语义区分 attach-zotero-item vs pick-data-file）
 - [x] **UX-L11**　备份恢复/删除成功 toast 复用 "已保存"，不知道执行了什么——`BackupSection.tsx:191,217`。
   （已修 2026-08-14：专用 key hub-settings-backup-restored/deleted）
 - [x] **UX-L12**　快捷键 Reset All 确认框标题=正文（同一 key），且不说明后果——`ShortcutsSection.tsx:151-156`。
   （已修 2026-08-14：标题/正文拆分 + 说明后果）
-- [ ] **UX-L13**　`saving` 状态从未渲染：无保存中指示、无防重复提交——`ApiKeyInput.tsx:86,119,279`。
+- [x] **UX-L13**　`saving` 状态从未渲染：无保存中指示、无防重复提交——`ApiKeyInput.tsx:86,119,279`。
+  （已修：saving 态渲染+防重复提交）
 - [x] **UX-L14**　数字输入 NaN 静默丢弃，draft 与 pref 不一致挂着——`PrefFields.tsx:167`。
   （已修 2026-08-14：NaN 时回滚 draft 到当前 pref 值）
-- [ ] **UX-L15**　Readiness 清单 RPC 失败时 `catch { setItems([]) }` 静默消失，新用户失去配置指引——`Hub/HomePane.tsx:150-163`。
-- [ ] **UX-L16**　向导 preset 列表加载失败时空 select：点"测试"提示"请填 key"（误导）、点"完成"无响应——`QuickStartWizard.tsx:183,207-209`。
-- [ ] **UX-L17**　自定义 PDF 源用原生裸控件，与全站 Toggle/NumberField 风格割裂；"×" 删除无 aria-label 未本地化——`CustomPdfSourcesSection.tsx:100-135`。
-- [ ] **UX-L18**　搜索态下分区内重复渲染"无结果"（与全局"N 个分区匹配"叠加）——`ApiKeysSection.tsx:136-142`。
-- [ ] **UX-L19**　报告 warnings 静默截断 10 条无 "+N more"——`CompletedResearchView.tsx:250`；子时间线截 50 条无展开——`Agent/LiveProgress.tsx:115-121`。
-- [ ] **UX-L20**　历史错误的重试入口缺失（Retry 仅展开态且 isLastRun）——`AgentRun/RunErrorDisplay.tsx:29,60-66`。
-- [ ] **UX-L21**　library 模式期刊检索输入框禁用无解释——`JournalSearchDashboard.tsx:64,209`；collections 加载失败静默吞、选择器直接消失——`NewResearchForm.tsx:60-62`；starting 5s 兜底复位存在双击窗口——`:86`；createdAt 缺失 fallback Date.now() 导致已用时间重挂载归零——`ActiveResearchView.tsx:94`；"已暂停"用绿色 success 通知——`useResearchHub.ts:203`。
-- [ ] **UX-L22**　菜单文案死键：en-US/addon.ftl:66-76,94-110 定义的 Summarize/Find related 等未注册进实际菜单；未知 action 被有意静默忽略（漂移时点了无反应）——`menuManager.ts:81-84`、`shortcuts/index.ts:38-44`。
+- [x] **UX-L15**　Readiness 清单 RPC 失败时 `catch { setItems([]) }` 静默消失，新用户失去配置指引——`Hub/HomePane.tsx:150-163`。
+  （已修：失败显示错误行）
+- [x] **UX-L16**　向导 preset 列表加载失败时空 select：点"测试"提示"请填 key"（误导）、点"完成"无响应——`QuickStartWizard.tsx:183,207-209`。
+  （已修：presetsFailed 提示+三按钮禁用）
+- [x] **UX-L17**　自定义 PDF 源用原生裸控件，与全站 Toggle/NumberField 风格割裂；"×" 删除无 aria-label 未本地化——`CustomPdfSourcesSection.tsx:100-135`。
+  （已修：Toggle+BaseNumberField+aria-label）
+- [x] **UX-L18**　搜索态下分区内重复渲染"无结果"（与全局"N 个分区匹配"叠加）——`ApiKeysSection.tsx:136-142`。
+  （已修：搜索态留白）
+- [x] **UX-L19**　报告 warnings 静默截断 10 条无 "+N more"——`CompletedResearchView.tsx:250`；子时间线截 50 条无展开——`Agent/LiveProgress.tsx:115-121`。
+  （已修：warnings +N 展开；LiveProgress 子时间线展开按钮）
+- [x] **UX-L20**　历史错误的重试入口缺失（Retry 仅展开态且 isLastRun）——`AgentRun/RunErrorDisplay.tsx:29,60-66`。
+  （已修：Retry 不再限 isLastRun）
+- [x] **UX-L21**　library 模式期刊检索输入框禁用无解释——`JournalSearchDashboard.tsx:64,209`；collections 加载失败静默吞、选择器直接消失——`NewResearchForm.tsx:60-62`；starting 5s 兜底复位存在双击窗口——`:86`；createdAt 缺失 fallback Date.now() 导致已用时间重挂载归零——`ActiveResearchView.tsx:94`；"已暂停"用绿色 success 通知——`useResearchHub.ts:203`。
+  （已修：collections 失败提示；starting 兜底 15s；createdAt 缺失显示—；暂停通知改 info 中性色）
+- [x] **UX-L22**　菜单文案死键：en-US/addon.ftl:66-76,94-110 定义的 Summarize/Find related 等未注册进实际菜单；未知 action 被有意静默忽略（漂移时点了无反应）——`menuManager.ts:81-84`、`shortcuts/index.ts:38-44`。
+  （已修：未知 action Zotero.debug；20 个死文案注册进菜单；menuitem-generate-notes/find-related 无 handler 不注册）
 - [x] **UX-L23**　空会话导出按钮无 disabled 态，点击 `sessionId: null` 无反馈；"附加条目"用旋转 180° 下载图标，语义反直觉——`SessionPane.tsx:386-409`。
   （已修 2026-08-14：disabled={!activeSessionId}）
-- [ ] **UX-L24**　Hub 侧栏 "Brain"/"Workspace"/"Following" 仅单词标签无描述 tooltip（tooltip 重复标签本身）——`hubCommands.ts:52-64`、`HubShellV2.tsx:243`；compact 图谱隐藏全部工具栏无 pan/zoom 提示——`Brain/PaperGraph.tsx:337-388`；force tick 全量重渲染无 canvas 降级（Hub 版有阈值）——`:233-234`；sidebar 切 recommend 视图卸载 ChatPane 丢滚动位置——`ChatSidebar.tsx:205-212`。
-- [ ] **UX-L25**　`--text-3xs: 9px` 与 SVG 图表 9px 标签在 150% 缩放下低于可读下限；字号锁定依赖注入成功（失败时整体放大 ~23%）——`leadero-tokens.css:66,536`、`leadero-research-dash.css:961`；`leadero-markdown.css:162` z-index 逃逸值 2147483000；`leadero-hub-palette.css:50` 无边框输入框无焦点替代；`github.css:543` 锚点 outline:none 无替换；发送按钮 2s 无限 glow 常驻耗电——`leadero-input.css:319,326`；`leadero-research-dash.css:294`、`leadero-brain-concept.css` 缺 reduced-motion 豁免；brain-concept 绕过 type token 写 8 处 rgba——`:695-726`。
-- [ ] **UX-L26**　三套 UI 体系并存（旧 hub.css 3,404 行残留 + shadcn cn-* + 内联超长 Tailwind class，`LiteratureSearchDashboard.tsx:593` 单行 400+ 字符）；三种 spinner 实现（le-spin / animate-spin / 自定义）。长期迁移收敛到 shadcn + token。
+- [x] **UX-L24**　Hub 侧栏 "Brain"/"Workspace"/"Following" 仅单词标签无描述 tooltip（tooltip 重复标签本身）——`hubCommands.ts:52-64`、`HubShellV2.tsx:243`；compact 图谱隐藏全部工具栏无 pan/zoom 提示——`Brain/PaperGraph.tsx:337-388`；force tick 全量重渲染无 canvas 降级（Hub 版有阈值）——`:233-234`；sidebar 切 recommend 视图卸载 ChatPane 丢滚动位置——`ChatSidebar.tsx:205-212`。
+  （已修：9 个 tab 描述 tooltip；GraphPane/PaperGraph 图例 FTL；compact mini 工具条+操作提示；tick 2 帧合并）
+- [x] **UX-L25**　`--text-3xs: 9px` 与 SVG 图表 9px 标签在 150% 缩放下低于可读下限；字号锁定依赖注入成功（失败时整体放大 ~23%）——`leadero-tokens.css:66,536`、`leadero-research-dash.css:961`；`leadero-markdown.css:162` z-index 逃逸值 2147483000；`leadero-hub-palette.css:50` 无边框输入框无焦点替代；`github.css:543` 锚点 outline:none 无替换；发送按钮 2s 无限 glow 常驻耗电——`leadero-input.css:319,326`；`leadero-research-dash.css:294`、`leadero-brain-concept.css` 缺 reduced-motion 豁免；brain-concept 绕过 type token 写 8 处 rgba——`:695-726`。
+  （部分修复：text-3xs/SVG 9→10px；research-dash reduced-motion；glow 3 次；modality 徽章换 token（possible 色相不匹配保留并注释）；审计中 brain-concept shimmer 为误报——该文件无 animation，keyframes 在 animations.css）
+- [ ] **UX-L26**　三套 UI 体系并存（旧 hub.css 3,404 行残留 + shadcn cn-* + 内联超长 Tailwind class，`LiteratureSearchDashboard.tsx:593` 单行 400+ 字符）；三种 spinner 实现（le-spin / animate-spin / 自定义）。长期迁移收敛到 shadcn + token。（**延后**：架构级多周迁移，非单批可完成；Toast 双系统合并（M33 遗留）一并纳入。2026-08-14 三轮已做行为对齐止血。）
 
 ---
 

@@ -7,6 +7,7 @@ import { XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { useReuiPortal } from "@/components/ui/reui-portal"
+import { getString } from "../../utils/locale";
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -79,7 +80,7 @@ function SheetContent({
             }
           >
             <XIcon className="size-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{getString("ux3-misc-sr-close")}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

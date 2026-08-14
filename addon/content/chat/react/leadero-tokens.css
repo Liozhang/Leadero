@@ -63,7 +63,7 @@
   --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
   --font-display: Georgia, "Times New Roman", "Songti SC", "Noto Serif CJK SC", serif;
   --font-body: var(--font-sans);  /* alias: body text font (used by semantic sort select) */
-  --text-3xs: 9px;    /* micro badges */
+  --text-3xs: 10px;   /* micro badges — 9px unreadable at 150% zoom (UX-L25) */
   --text-2xs: 11px;   /* timestamps, micro labels */
   --text-xs:  12px;   /* captions, metadata */
   --text-sm:  13px;  /* compact UI, secondary text */

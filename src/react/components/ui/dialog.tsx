@@ -30,6 +30,7 @@ import { XIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useReuiPortal } from "@/components/ui/reui-portal";
+import { getString } from "../../utils/locale";
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -109,7 +110,7 @@ function DialogContent({
             )}
           >
             <XIcon className="size-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{getString("ux3-misc-sr-close")}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>

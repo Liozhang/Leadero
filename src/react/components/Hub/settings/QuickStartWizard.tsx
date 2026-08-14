@@ -36,6 +36,8 @@ export function QuickStartWizard({
 }): React.ReactElement {
   const toast = useToast();
   const [presets, setPresets] = useState<PresetProvider[]>([]);
+  // preset 拉取已结束（成功或失败）。加载中不显示"加载失败"，避免闪错。
+  const [presetsLoaded, setPresetsLoaded] = useState(false);
   const [providerId, setProviderId] = useState<string>("");
   const [apiKey, setApiKey] = useState("");
   const [modelId, setModelId] = useState("");
@@ -47,19 +49,27 @@ export function QuickStartWizard({
     let cancelled = false;
     (async () => {
       try {
-        const list = await hubRequest<PresetProvider[]>("config.getPresetProviders");
+        const list = await hubRequest<PresetProvider[]>(
+          "config.getPresetProviders",
+        );
         if (!cancelled) {
           setPresets(list ?? []);
           if (list?.length) setProviderId(list[0].id);
         }
       } catch {
         /* empty preset list → custom path still usable */
+      } finally {
+        if (!cancelled) setPresetsLoaded(true);
       }
     })();
     return () => {
       cancelled = true;
     };
   }, []);
+
+  // preset 列表为空（RPC 失败或确实无预设）→ 测试/完成不可走 preset 路径，
+  // 之前静默（点"测试"误提示"请填 key"、点"完成"无响应）（修 UX-L16）。
+  const presetsFailed = presetsLoaded && presets.length === 0;
 
   const selected = useMemo(
     () => presets.find((p) => p.id === providerId) ?? null,
@@ -205,7 +215,11 @@ export function QuickStartWizard({
   }, [apiKey, ensureProvider, isOAuth, selected, toast]);
 
   const handleFinish = useCallback(async () => {
-    if (!selected) return;
+    if (!selected) {
+      // preset 未加载时之前静默 return（修 UX-L16）——现在给出明确提示
+      toast.error(getString("ux3-model-wizard-presets-failed"));
+      return;
+    }
     if (!modelId.trim()) {
       toast.error(getString("hub-wizard-model-required"));
       return;
@@ -248,7 +262,9 @@ export function QuickStartWizard({
       <p className="hub-wizard-sub">{getString("hub-wizard-sub")}</p>
 
       <label className="hub-wizard-field">
-        <span className="hub-wizard-label">{getString("hub-wizard-provider")}</span>
+        <span className="hub-wizard-label">
+          {getString("hub-wizard-provider")}
+        </span>
         <select
           value={providerId}
           onChange={(e) => {
@@ -264,6 +280,13 @@ export function QuickStartWizard({
         </select>
       </label>
 
+      {/* preset 加载失败提示（修 UX-L16）：之前空 select 误导用户 */}
+      {presetsFailed && (
+        <div className="hub-wizard-hint" role="alert">
+          {getString("ux3-model-wizard-presets-failed")}
+        </div>
+      )}
+
       {isOAuth ? (
         <div className="hub-wizard-actions">
           {oauthStatus === true ? (
@@ -274,7 +297,7 @@ export function QuickStartWizard({
             <Button
               variant="outline"
               size="sm"
-              disabled={busy !== null}
+              disabled={busy !== null || presetsFailed}
               onClick={handleLogin}
             >
               {getString("hub-wizard-oauth-login")}
@@ -287,7 +310,9 @@ export function QuickStartWizard({
       ) : (
         <>
           <label className="hub-wizard-field">
-            <span className="hub-wizard-label">{getString("hub-wizard-key")}</span>
+            <span className="hub-wizard-label">
+              {getString("hub-wizard-key")}
+            </span>
             <Input
               type="password"
               value={apiKey}
@@ -303,7 +328,7 @@ export function QuickStartWizard({
             <Button
               variant="outline"
               size="sm"
-              disabled={busy !== null}
+              disabled={busy !== null || presetsFailed}
               onClick={handleTest}
             >
               {busy === "test"
@@ -311,19 +336,20 @@ export function QuickStartWizard({
                 : getString("hub-wizard-test")}
             </Button>
             {tested && (
-              <span className="hub-wizard-tested">{getString("hub-wizard-test-ok")}</span>
+              <span className="hub-wizard-tested">
+                {getString("hub-wizard-test-ok")}
+              </span>
             )}
           </div>
         </>
       )}
 
       <label className="hub-wizard-field">
-        <span className="hub-wizard-label">{getString("hub-wizard-model")}</span>
+        <span className="hub-wizard-label">
+          {getString("hub-wizard-model")}
+        </span>
         {selected?.recommendedModels?.length ? (
-          <select
-            value={modelId}
-            onChange={(e) => setModelId(e.target.value)}
-          >
+          <select value={modelId} onChange={(e) => setModelId(e.target.value)}>
             <option value="">{getString("hub-wizard-model-select")}</option>
             {selected.recommendedModels.map((m) => (
               <option key={m} value={m}>
@@ -343,7 +369,7 @@ export function QuickStartWizard({
       <div className="hub-wizard-actions">
         <Button
           size="sm"
-          disabled={busy !== null}
+          disabled={busy !== null || presetsFailed}
           onClick={handleFinish}
         >
           {busy === "finish"

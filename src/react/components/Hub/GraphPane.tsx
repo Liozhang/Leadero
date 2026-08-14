@@ -55,7 +55,11 @@ import {
   domainToUnified,
   mergeLayers,
 } from "./graph/adapters";
-import { getEdgeColorVar, isEdgeDashed, prettifyEdgeType } from "./graph/nodeRender";
+import {
+  getEdgeColorVar,
+  isEdgeDashed,
+  prettifyEdgeType,
+} from "./graph/nodeRender";
 import type {
   GraphLayer,
   UnifiedGraphData,
@@ -73,8 +77,8 @@ interface LayerConfig {
   labelKey: string;
   /** CSS color variable for the chip dot — matches nodeRender palette */
   dotVar: string;
-  /** Tooltip explaining what the layer shows (native title attr on the chip). */
-  title: string;
+  /** Tooltip key explaining what the layer shows (native title attr on the chip). */
+  titleKey: string;
 }
 
 /**
@@ -88,19 +92,19 @@ const LAYERS: LayerConfig[] = [
     key: "concept",
     labelKey: "hub-graph-layer-concept",
     dotVar: "var(--type-theory)",
-    title: "Concept knowledge network — concepts extracted from your papers",
+    titleKey: "ux3-misc-hub-graph-layer-concept-tip",
   },
   {
     key: "paper",
     labelKey: "hub-graph-layer-paper",
     dotVar: "var(--graph-node-default)",
-    title: "Citation network — how your papers cite each other",
+    titleKey: "ux3-misc-hub-graph-layer-paper-tip",
   },
   {
     key: "cross",
     labelKey: "hub-graph-layer-cross",
     dotVar: "var(--discovery-researcher)",
-    title: "Cross-domain entities — researchers, institutions, technologies",
+    titleKey: "ux3-misc-hub-graph-layer-cross-tip",
   },
 ];
 
@@ -508,7 +512,9 @@ export function GraphPane({
               selected={active}
               disabled={disabled}
               title={
-                disabled ? getString("hub-graph-layer-keep-one") : cfg.title
+                disabled
+                  ? getString("hub-graph-layer-keep-one")
+                  : getString(cfg.titleKey)
               }
               onClick={() => toggleLayer(cfg.key)}
             >
@@ -696,86 +702,88 @@ export function GraphPane({
               canvas-wrap 已 position:relative，open 时 absolute 锚定画布右缘，
               避免中宽屏（1025–1400px）三栏挤压画布。 */}
           <DetailPanel
-          open={!!selectedNode}
-          onClose={() => setSelectedNodeId(null)}
-          className="hub-graph-detail"
-          actions={
-            selectedNode && (
-              <>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    void navigator.clipboard
-                      .writeText(selectedNode.label)
-                      .then(() => {
-                        toast.success(getString("research-copy-success"));
-                      })
-                      .catch(() => {
-                        toast.error(getString("hub-flow-failed"));
-                      });
-                  }}
-                >
-                  <Icon name="copy" size={14} />
-                  {getString("hub-flow-copy")}
-                </Button>
-                {selectedNode.layer === "concept" && (
+            open={!!selectedNode}
+            onClose={() => setSelectedNodeId(null)}
+            className="hub-graph-detail"
+            actions={
+              selectedNode && (
+                <>
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() =>
-                      setActiveLayers((prev) => new Set(prev).add("paper"))
-                    }
+                    onClick={() => {
+                      void navigator.clipboard
+                        .writeText(selectedNode.label)
+                        .then(() => {
+                          toast.success(getString("research-copy-success"));
+                        })
+                        .catch(() => {
+                          toast.error(getString("hub-flow-failed"));
+                        });
+                    }}
                   >
-                    <Icon name="fileText" size={14} />
-                    {getString("hub-flow-related-papers")}
+                    <Icon name="copy" size={14} />
+                    {getString("hub-flow-copy")}
                   </Button>
-                )}
-                <MenuDropdown
-                  trigger={
+                  {selectedNode.layer === "concept" && (
                     <Button
                       variant="secondary"
-                      size="icon"
-                      aria-label={getString("hub-flow-more")}
-                      tooltip={getString("hub-flow-more")}
+                      size="sm"
+                      onClick={() =>
+                        setActiveLayers((prev) => new Set(prev).add("paper"))
+                      }
                     >
-                      <Icon name="moreHorizontal" size={14} />
+                      <Icon name="fileText" size={14} />
+                      {getString("hub-flow-related-papers")}
                     </Button>
-                  }
-                  items={menuItems}
-                />
-              </>
-            )
-          }
-          empty={
-            <p className="hub-graph-detail-pending">
-              {getString("hub-graph-detail-pending")}
-            </p>
-          }
-        >
-          {selectedNode && (
-            <>
-              <div className="hub-graph-detail-header">
-                <span className="hub-graph-detail-label">
-                  {selectedNode.label}
-                </span>
-                <span className="hub-graph-detail-layer">
-                  {getString(
-                    "hub-graph-layer-" + (selectedNode.layer || "concept"),
                   )}
-                </span>
-              </div>
-              <div className="hub-graph-detail-meta">
-                {selectedNode.confidence != null && (
-                  <span>
-                    {getString("hub-graph-detail-confidence")}:{" "}
-                    {Math.round(selectedNode.confidence * 100)}%
+                  <MenuDropdown
+                    trigger={
+                      <Button
+                        variant="secondary"
+                        size="icon"
+                        aria-label={getString("hub-flow-more")}
+                        tooltip={getString("hub-flow-more")}
+                      >
+                        <Icon name="moreHorizontal" size={14} />
+                      </Button>
+                    }
+                    items={menuItems}
+                  />
+                </>
+              )
+            }
+            empty={
+              <p className="hub-graph-detail-pending">
+                {getString("hub-graph-detail-pending")}
+              </p>
+            }
+          >
+            {selectedNode && (
+              <>
+                <div className="hub-graph-detail-header">
+                  <span className="hub-graph-detail-label">
+                    {selectedNode.label}
                   </span>
-                )}
-                {selectedNode.year != null && <span>{selectedNode.year}</span>}
-              </div>
-            </>
-          )}
+                  <span className="hub-graph-detail-layer">
+                    {getString(
+                      "hub-graph-layer-" + (selectedNode.layer || "concept"),
+                    )}
+                  </span>
+                </div>
+                <div className="hub-graph-detail-meta">
+                  {selectedNode.confidence != null && (
+                    <span>
+                      {getString("hub-graph-detail-confidence")}:{" "}
+                      {Math.round(selectedNode.confidence * 100)}%
+                    </span>
+                  )}
+                  {selectedNode.year != null && (
+                    <span>{selectedNode.year}</span>
+                  )}
+                </div>
+              </>
+            )}
           </DetailPanel>
         </div>
       </div>

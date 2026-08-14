@@ -34,6 +34,7 @@ import type { HubFunc } from "./hubTypes";
 import { paletteCommands } from "./hubCommands";
 import type { HubCommand, HubCommandGroupKey } from "./hubCommands";
 import { getString } from "../../utils/locale";
+import { focusSettingsSection } from "./settingsNavigation";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
@@ -54,11 +55,13 @@ export function useCommandPalette(): PaletteApi {
   return api;
 }
 
-// ---- 分组标题本地化 key（无标题组=设置，不渲染标题） ----
+// ---- 分组标题本地化 key（无标题组=设置总入口，不渲染标题） ----
 const GROUP_LABEL: Record<HubCommandGroupKey, string> = {
   "hub-nav-mode-review": "hub-nav-mode-review",
   "hub-nav-mode-discover": "hub-nav-mode-discover",
   "hub-nav-mode-work": "hub-nav-mode-work",
+  // UX-M20：设置分区命令的分组标题，复用 hub-tab-settings
+  "hub-tab-settings": "hub-tab-settings",
 };
 
 /** 匹配：命令 label（已本地化）或分组标题（已本地化）含查询串。 */
@@ -105,9 +108,15 @@ export function CommandPaletteProvider({
   );
 
   const handleSelect = useCallback(
-    (func: HubFunc) => {
+    (func: HubFunc, settingsSectionId?: string) => {
       closePalette();
       onNavigateRef.current(func);
+      // UX-M20：设置分区命令——切到 settings 后深链激活对应分区。
+      // focusSettingsSection 与切换顺序无关（listener + pending 槽位双保险，
+      // 见 settingsNavigation 注释）。
+      if (func === "settings" && settingsSectionId) {
+        focusSettingsSection(settingsSectionId);
+      }
     },
     [closePalette],
   );
@@ -130,7 +139,7 @@ export function CommandPaletteProvider({
 interface CommandPaletteOverlayProps {
   query: string;
   onQueryChange: (q: string) => void;
-  onSelect: (func: HubFunc) => void;
+  onSelect: (func: HubFunc, settingsSectionId?: string) => void;
   onClose: () => void;
 }
 
@@ -217,7 +226,8 @@ function CommandPaletteOverlay({
           e.preventDefault();
           e.stopPropagation();
           if (items[focusedRef.current]) {
-            onSelectRef.current(items[focusedRef.current].cmd.func);
+            const cmd = items[focusedRef.current].cmd;
+            onSelectRef.current(cmd.func, cmd.settingsSectionId);
           }
           break;
       }
@@ -310,12 +320,14 @@ function CommandPaletteOverlay({
                   return (
                     <div
                       id={optionId}
-                      key={it.cmd.func}
+                      key={it.cmd.settingsSectionId ?? it.cmd.func}
                       className={`hub-palette-item${isFocused ? " is-focused" : ""}`}
                       data-focused={isFocused}
                       role="option"
                       aria-selected={isFocused}
-                      onClick={() => onSelect(it.cmd.func)}
+                      onClick={() =>
+                        onSelect(it.cmd.func, it.cmd.settingsSectionId)
+                      }
                       onMouseEnter={() => {
                         focusedRef.current = idx;
                         setFocusedIndex(idx);

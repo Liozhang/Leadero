@@ -8,7 +8,7 @@
  * - Cancel button
  */
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useAtomValue } from "jotai";
 import { researchProgressAtom } from "../../atoms/research";
 import { sendToBackend } from "../../utils/bridge";
@@ -22,9 +22,21 @@ import {
   PHASE_LABELS,
 } from "../Research/SubtaskList";
 import Button from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 
 export function ResearchProgressView() {
   const summary = useAtomValue(researchProgressAtom);
+  // UX-M22: 取消数分钟的研究是破坏性操作，复用全局 useConfirm 二次确认
+  // （本组件在 chat 树内，index.tsx mountDashboard 已包 ConfirmProvider）。
+  const confirm = useConfirm();
+  // UX-M31: 已耗时计时器。researchProgressAtom 不携带 session createdAt，
+  // 无法从研究真正起点计时——从本组件挂载起算，显示的是保守下界（组件通常
+  // 在研究开始时随首条进度事件挂载，误差有限）。
+  const [elapsedSec, setElapsedSec] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Extract phase info from compacted summary (bounded: max ~15 entries)
   const phaseState = useMemo(() => {
@@ -76,6 +88,17 @@ export function ResearchProgressView() {
             {getString("research-tool-calls", { count: summary.toolCallCount })}
           </span>
         )}
+        {/* UX-M31: 阶段 x/5 + 已耗时 一行总览 */}
+        <span className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
+          {getString("ux3-research-phase-progress", {
+            index: Math.min(
+              phaseState.latestPhase?.index ?? 1,
+              PHASE_ORDER.length,
+            ),
+            total: PHASE_ORDER.length,
+            elapsed: formatMMSS(elapsedSec),
+          })}
+        </span>
       </div>
 
       {/* 5-phase progress bar */}
@@ -131,18 +154,36 @@ export function ResearchProgressView() {
         />
       )}
 
-      {/* Cancel button */}
+      {/* Cancel button — UX-M22: destructive, confirm first */}
       <div className="flex flex-wrap justify-end gap-[var(--space-2)] mt-[var(--space-3)]">
         <Button
           variant="outline"
           size="default"
-          onClick={() => sendToBackend("researchCancel")}
+          onClick={async () => {
+            const ok = await confirm({
+              message: getString("ux3-research-cancel-confirm"),
+              confirmLabel: getString("research-cancel"),
+              cancelLabel: getString("btn-cancel"),
+              danger: true,
+            });
+            if (ok) sendToBackend("researchCancel");
+          }}
         >
           {getString("research-cancel")}
         </Button>
       </div>
     </div>
   );
+}
+
+/** UX-M31: mm:ss 格式（"04:15"；超 1h 显示 "1:02:33"）。 */
+function formatMMSS(totalSec: number): string {
+  const s = totalSec % 60;
+  const m = Math.floor(totalSec / 60) % 60;
+  const h = Math.floor(totalSec / 3600);
+  const mm = String(m).padStart(2, "0");
+  const ss = String(s).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
 /** Build human-readable detail text from phase + detail */

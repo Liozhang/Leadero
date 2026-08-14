@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { getString, friendlyErrorMessage } from "../../utils/locale";
+import { formatDateTime } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
 import { DIMENSION_LABELS } from "../../../types/memory";
 import type {
@@ -232,7 +233,7 @@ export function ProfileDashboard(): React.ReactElement {
                     sessions: String(model.sessionCount),
                     chunks: String(model.chunkCount),
                     date: model.extractedAt
-                      ? new Date(model.extractedAt).toLocaleString()
+                      ? formatDateTime(model.extractedAt)
                       : "",
                   },
                 })

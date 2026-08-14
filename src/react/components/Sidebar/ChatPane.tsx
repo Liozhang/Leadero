@@ -16,6 +16,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import { researchStateAtom } from "../../atoms/research";
 import { messagesAtom } from "../../atoms/chat";
+import { sidebarViewAtom } from "../../atoms/sidebar";
 import { useAtomValue } from "jotai";
 import { useProgressEvents } from "../../hooks/useProgressEvents";
 import { useSessionManager } from "../../hooks/useSessionManager";
@@ -41,6 +42,8 @@ import { ModelQuickSwitch } from "../Input/ModelQuickSwitch";
 import { ResearchResumeCard } from "../Cards/ResearchResumeCard";
 import { TaskListPanel } from "../Agent/TaskListPanel";
 import { GlobeSpinner } from "@/components/ui/GlobeSpinner";
+import { BookIcon } from "../../utils/icons";
+import { ICON } from "../../utils/iconSizes";
 import { SelectionActionBar } from "./SelectionActionBar";
 import { AgentRail } from "./AgentRail";
 import { BackgroundTasksSection } from "./BackgroundTasksSection";
@@ -276,6 +279,23 @@ export function ChatPane({
                 <div className="leadero-toolbar-row">
                   <Toolbar onSendMessage={sm.handleSend} />
                   <ModelQuickSwitch />
+                  {/* UX-M38: 相关文献（CrossLink 推荐）入口 — 原先只有会话列表
+                      头部一个小按钮，聊天界面内无入口。侧栏模式显示（独立窗口
+                      的 sidebarView 分支不生效，故隐藏）。 */}
+                  {!isWindow && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="flex-shrink-0"
+                      aria-label={getString("ux3-rec-open-panel")}
+                      title={getString("ux3-rec-open-panel")}
+                      onClick={() => {
+                        getStore().set(sidebarViewAtom, "recommend");
+                      }}
+                    >
+                      <BookIcon size={ICON.sm} />
+                    </Button>
+                  )}
                 </div>
                 <ChatInput
                   onSend={sm.handleSend}

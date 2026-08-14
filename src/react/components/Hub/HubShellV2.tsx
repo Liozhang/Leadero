@@ -57,6 +57,20 @@ const MOD_KEY_LABEL =
     ? "⌘K"
     : "Ctrl+K";
 
+// UX-L24: 侧栏折叠态的描述性 tooltip（标签 + 功能说明）。此前 tooltip 只是重复
+// 标签本身，单标签项（Brain/Workspace/Following 等）没有任何语义说明。
+const FUNC_DESC_KEY: Partial<Record<HubFunc, string>> = {
+  home: "ux3-misc-tab-desc-home",
+  stats: "ux3-misc-tab-desc-stats",
+  graph: "ux3-misc-tab-desc-graph",
+  brain: "ux3-misc-tab-desc-brain",
+  search: "ux3-misc-tab-desc-search",
+  research: "ux3-misc-tab-desc-research",
+  following: "ux3-misc-tab-desc-following",
+  workspace: "ux3-misc-tab-desc-workspace",
+  automation: "ux3-misc-tab-desc-automation",
+};
+
 export function HubShellV2({
   func,
   researchSeed,
@@ -237,10 +251,26 @@ function HubAppSidebar({
                   const Icon = item.icon;
                   const isActive = item.func === active;
                   const labelText = getString(item.labelKey);
+                  // UX-L24: 折叠态 tooltip 显示「标签 + 描述」两行，替代重复标签
+                  const descKey = FUNC_DESC_KEY[item.func];
+                  const tooltipProp = descKey
+                    ? {
+                        children: (
+                          <div className="grid gap-0.5">
+                            <span className="font-medium leading-tight">
+                              {labelText}
+                            </span>
+                            <span className="text-xs leading-snug opacity-75">
+                              {getString(descKey)}
+                            </span>
+                          </div>
+                        ),
+                      }
+                    : labelText;
                   return (
                     <SidebarMenuItem key={item.func}>
                       <SidebarMenuButton
-                        tooltip={labelText}
+                        tooltip={tooltipProp}
                         isActive={isActive}
                         onClick={() => onChange(item.func)}
                       >

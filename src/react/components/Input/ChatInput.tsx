@@ -18,7 +18,11 @@ import {
   addToastAtom,
 } from "../../atoms/chat";
 import { undoStateAtom, bypassModeActiveAtom } from "../../atoms/agent";
-import { selectedPromptIdAtom, promptTemplatesAtom } from "../../atoms/sidebar";
+import {
+  selectedPromptIdAtom,
+  promptTemplatesAtom,
+  sessionsAtom,
+} from "../../atoms/sidebar";
 import { useAutoResize } from "../../hooks/useAutoResize";
 import { useInputHistory } from "../../hooks/useInputHistory";
 import { CloseIcon, SparklesIcon, AlertCircleIconSvg } from "../../utils/icons";
@@ -115,24 +119,28 @@ export function ChatInput({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, isExecuting]);
 
-  // Clear all attachments on session switch
+  // On session switch, attachments are KEPT (consistent with the input text,
+  // which is also preserved across session switches). UX-M3: silently wiping
+  // user-curated attachments was inconsistent and lossy. The only filtered
+  // kind is PDF quotes: they are bound to a specific reader item, so when the
+  // new session belongs to a different item they would be stale context.
+  const sessions = useAtomValue(sessionsAtom);
   const prevSessionRef = useRef(sessionId);
   // Dedup: warn once per truncation episode, not on every keystroke at the limit.
   const truncationWarnedRef = useRef(false);
   useEffect(() => {
-    if (prevSessionRef.current !== sessionId) {
-      attachments.setQuotes([]);
+    if (prevSessionRef.current === sessionId) return;
+    prevSessionRef.current = sessionId;
+    const newItemId = sessionId
+      ? sessions.find((s) => s.id === sessionId)?.context?.itemId
+      : undefined;
+    if (newItemId != null) {
+      // Drop quotes that belong to a different PDF than the new session.
+      // Quotes without an itemId are kept — they carry no item binding.
+      attachments.setQuotes((prev) =>
+        prev.filter((q) => q.itemId == null || q.itemId === newItemId),
+      );
       attachments.setPendingQuotes([]);
-      attachments.setActiveCollection(null);
-      attachments.setZoteroItems([]);
-      attachments.setImages([]);
-      attachments.imageSlotsUsed.current = 0;
-      attachments.pendingImageCount.current = 0;
-      attachments.setImagesLoading(false);
-      attachments.setFiles([]);
-      attachments.dismissedItemIdsRef.current.clear();
-      attachments.zoteroSelBufferRef.current = [];
-      prevSessionRef.current = sessionId;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
@@ -243,9 +251,7 @@ export function ChatInput({
     const datasource = (window as any)?.leaderoAPI?.datasource;
     if (!datasource?.pickFile) {
       addToast({
-        message:
-          getString("chat-file-picker-unavailable") ||
-          "File picker is not available in this mode",
+        message: getString("chat-file-picker-unavailable"),
         severity: "warning",
       });
       return;
@@ -387,9 +393,7 @@ export function ChatInput({
             onChange={(e) => {
               const raw = e.target.value;
               const truncated = raw.length > MAX_INPUT_LENGTH;
-              const value = truncated
-                ? raw.slice(0, MAX_INPUT_LENGTH)
-                : raw;
+              const value = truncated ? raw.slice(0, MAX_INPUT_LENGTH) : raw;
               // Pasted input over MAX_INPUT_LENGTH is truncated; warn the
               // user instead of silently dropping content (the character
               // counter only appears at >= 80% of the limit).

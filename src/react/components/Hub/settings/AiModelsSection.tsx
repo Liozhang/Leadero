@@ -16,7 +16,13 @@
  *
  * @module react/components/Hub/settings/AiModelsSection
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { getString } from "../../../utils/locale";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
@@ -111,6 +117,18 @@ const FEATURE_LABEL_KEY: Record<Feature, string> = {
 };
 
 /**
+ * 能力徽章展示名映射（修 UX-L1 部分）：已知能力枚举走 FTL，
+ * 未知/自定义枚举原样显示（避免缺 key 时渲染裸 key）。
+ */
+const CAPABILITY_LABEL_KEY: Record<string, string> = { ...FEATURE_LABEL_KEY };
+
+/** 能力枚举 → 本地化显示名。 */
+function capabilityLabel(c: string): string {
+  const key = CAPABILITY_LABEL_KEY[c];
+  return key ? getString(key) : c;
+}
+
+/**
  * ModelDetailPage — Model 详情页（独立子组件）。
  *
  * 设计要点（修 Bug-2 / Bug-3 / Bug-6）：
@@ -173,7 +191,10 @@ function ModelDetailPage({
   const commitTemperature = () => {
     const v = Number(draft.temperature);
     if (Number.isNaN(v) || v < 0 || v > 2) {
-      setDraft((d) => ({ ...d, temperature: committedRef.current.temperature }));
+      setDraft((d) => ({
+        ...d,
+        temperature: committedRef.current.temperature,
+      }));
       return;
     }
     commitField("temperature", v).catch(() => {});
@@ -414,6 +435,12 @@ function ProviderDetailPage({
   const [savedField, setSavedField] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
   const [oauthStatus, setOAuthStatus] = useState<boolean | null>(null);
+  // 连接测试（修 UX-H8）：向导之外唯一的 provider 连接验证入口
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
   const toast = useToast();
   const confirm = useConfirm();
 
@@ -442,9 +469,12 @@ function ProviderDetailPage({
     let cancelled = false;
     (async () => {
       try {
-        const status = await hubRequest<{ loggedIn: boolean }>("auth.getOAuthStatus", {
-          providerId: provider.id,
-        });
+        const status = await hubRequest<{ loggedIn: boolean }>(
+          "auth.getOAuthStatus",
+          {
+            providerId: provider.id,
+          },
+        );
         if (!cancelled) setOAuthStatus(!!status?.loggedIn);
       } catch {
         if (!cancelled) setOAuthStatus(null);
@@ -486,6 +516,48 @@ function ProviderDetailPage({
       toast.error(toErrorMessage(e, "Logout failed"));
     }
   }, [confirm, provider.id, provider.name, toast]);
+
+  // ---- Test connection（修 UX-H8）----
+  // 与 QuickStartWizard 完全相同的 provider.testConnection RPC：
+  // 成功/失败就地回显（Badge），失败附错误详情；OAuth provider 由宿主返回
+  // { skipped: true, reason: "oauth" }，真正的门槛是登录态（与向导同判）。
+  const handleTestConnection = useCallback(async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const res = await hubRequest<{
+        success: boolean;
+        skipped?: boolean;
+        reason?: string;
+        error?: string;
+      }>("provider.testConnection", { providerId: provider.id });
+      if (res?.skipped && res?.reason === "oauth") {
+        setTestResult({
+          ok: oauthStatus === true,
+          message: getString("hub-wizard-oauth-hint"),
+        });
+      } else if (res?.success) {
+        setTestResult({
+          ok: true,
+          message: getString("hub-wizard-test-ok"),
+        });
+      } else {
+        setTestResult({
+          ok: false,
+          message: res?.error
+            ? getString("ux3-model-test-fail-detail", { error: res.error })
+            : getString("hub-wizard-test-fail"),
+        });
+      }
+    } catch (e) {
+      setTestResult({
+        ok: false,
+        message: toErrorMessage(e, getString("hub-wizard-test-fail")),
+      });
+    } finally {
+      setTesting(false);
+    }
+  }, [provider.id, oauthStatus]);
 
   return (
     <ErrorBoundary>
@@ -546,20 +618,22 @@ function ProviderDetailPage({
             />
             {savedField === "baseUrl" && <SaveMark />}
           </label>
-          <label className="hub-settings-form-field">
-            <span className="hub-settings-form-label">
-              {getString("hub-settings-provider-api-key")}
-            </span>
-            <Input
-              className="hub-settings-form-input"
-              type="text"
-              value={draft.apiKey}
-              spellCheck={false}
-              disabled={isOAuth}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, apiKey: e.target.value }))
+          {/* 复用 ApiKeyInput：mask/显隐/复制 + 行内保存反馈（修 UX-M12，
+              之前 type="text" 明文裸露）。保存路径仍走 commitField("apiKey") →
+              config.updateProvider，与 Provider 卡片列表行为一致。 */}
+          <div className="hub-settings-form-field">
+            <ApiKeyInput
+              labelText={getString("hub-settings-provider-api-key")}
+              value={draft.apiKey ?? ""}
+              badAscii={!!draft.apiKey && /[^\x20-\x7E]/.test(draft.apiKey)}
+              isSearching={false}
+              readOnly={isOAuth}
+              placeholderText={
+                isOAuth
+                  ? getString("hub-settings-copilot-oauth-hint")
+                  : undefined
               }
-              onBlur={(e) => commitField("apiKey", e.target.value)}
+              onCommit={(v) => commitField("apiKey", v)}
             />
             {isOAuth && (
               <div className="hub-settings-form-field hub-settings-oauth-row">
@@ -606,8 +680,32 @@ function ProviderDetailPage({
                 )}
               </div>
             )}
-            {savedField === "apiKey" && <SaveMark />}
-          </label>
+          </div>
+        </div>
+
+        {/* 连接测试（修 UX-H8）：成功/失败就地回显 */}
+        <div className="hub-settings-actions">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={testing}
+            onClick={handleTestConnection}
+          >
+            {testing ? <Spinner size={14} /> : null}
+            {testing
+              ? getString("hub-wizard-testing")
+              : getString("hub-wizard-test")}
+          </Button>
+          {testResult && (
+            <Badge
+              tone={testResult.ok ? "success" : "danger"}
+              title={testResult.message}
+            >
+              {testResult.ok
+                ? getString("hub-wizard-test-ok")
+                : testResult.message}
+            </Badge>
+          )}
         </div>
       </section>
     </ErrorBoundary>
@@ -636,12 +734,17 @@ export function AiModelsSection(): React.ReactElement {
   // 详情页：当前选中的 model id（null = 列表态）
   const [detailModelId, setDetailModelId] = useState<string | null>(null);
   // Provider 详情/编辑页（Phase 2）
-  const [editingProviderId, setEditingProviderId] = useState<string | null>(null);
+  const [editingProviderId, setEditingProviderId] = useState<string | null>(
+    null,
+  );
   // provider 卡片折叠态 — localStorage（视图状态，已迁出 ui.collapsedProviders pref）
-  const [collapsedProviders, toggleProviderCollapsed] = useCollapseState("providers");
+  const [collapsedProviders, toggleProviderCollapsed] =
+    useCollapseState("providers");
 
   // ---- Local embedding download/delete（迁移自原生 prefEmbedding.ts）----
-  const [embeddingBusy, setEmbeddingBusy] = useState<"download" | "delete" | null>(null);
+  const [embeddingBusy, setEmbeddingBusy] = useState<
+    "download" | "delete" | null
+  >(null);
   const [embeddingProgress, setEmbeddingProgress] = useState("");
   /** 当前下拉选中的本地模型名（Xenova/ 前缀 = 本地）。 */
   const embeddingTarget = featureModels.embedding?.startsWith("Xenova/")
@@ -660,14 +763,14 @@ export function AiModelsSection(): React.ReactElement {
       if (pr.totalBytes > 0 && pr.percent > 0) {
         setEmbeddingProgress(`${pr.file ?? ""} ${pr.percent}%`);
       } else if (pr.downloadedBytes > 0) {
-        setEmbeddingProgress(`${pr.file ?? ""} ${(pr.downloadedBytes / 1_000_000).toFixed(1)}MB`);
+        setEmbeddingProgress(
+          `${pr.file ?? ""} ${(pr.downloadedBytes / 1_000_000).toFixed(1)}MB`,
+        );
       } else {
         setEmbeddingProgress(`${pr.file ?? ""} …`);
       }
     });
   }, []);
-
-
 
   const [visionEnabled] = usePref<boolean>("vision.enabled", false);
 
@@ -715,15 +818,18 @@ export function AiModelsSection(): React.ReactElement {
         }),
         prefsGetDynamic("embedding.local.model"),
         prefsGetDynamic("embedding.mode"),
-        hubRequest<string>("config.getModelForFeature", { feature: "embedding" }),
+        hubRequest<string>("config.getModelForFeature", {
+          feature: "embedding",
+        }),
       ]);
       setProviders(p ?? []);
       setModels(m ?? []);
       setEmbeddingModels(downloadedEmb ?? []);
       // embedding current value: API mode reads feature config, local reads pref
-      const embCurrent = embMode === "local"
-        ? String(embLocalModel ?? "")
-        : String(fEmbedding ?? "");
+      const embCurrent =
+        embMode === "local"
+          ? String(embLocalModel ?? "")
+          : String(fEmbedding ?? "");
       setFeatureModels({
         translation: fTrans ?? "",
         chat: fChat ?? "",
@@ -888,7 +994,9 @@ export function AiModelsSection(): React.ReactElement {
           recommendedModels: provider.recommendedModels,
         });
         setProviders((prev) =>
-          prev.map((p) => (p.id === provider.id ? { ...p, [field]: value } : p)),
+          prev.map((p) =>
+            p.id === provider.id ? { ...p, [field]: value } : p,
+          ),
         );
       } catch (e) {
         toast.error(toErrorMessage(e, "Save failed"));
@@ -980,7 +1088,8 @@ export function AiModelsSection(): React.ReactElement {
   }
 
   // ============ Provider 详情/编辑页（Phase 2） ============
-  const editingProvider = providers.find((p) => p.id === editingProviderId) ?? null;
+  const editingProvider =
+    providers.find((p) => p.id === editingProviderId) ?? null;
   if (editingProvider) {
     return (
       <ProviderDetailPage
@@ -1085,12 +1194,21 @@ export function AiModelsSection(): React.ReactElement {
                   className={`hub-provider-card${isCollapsed ? " is-collapsed" : ""}`}
                   key={p.id}
                 >
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="hub-provider-card-head"
+                  {/* 外层用 div role=button（HTML 不允许 button 嵌套 button，
+                      修 UX-M13）；样式由 .hub-provider-card-head 类驱动，与
+                      ApiKeyInput 的 mask 行同构。键盘：Enter/Space 触发折叠。 */}
+                  <div
+                    role="button"
+                    tabIndex={0}
                     aria-expanded={!isCollapsed}
+                    className="hub-provider-card-head"
                     onClick={() => toggleProviderCollapsed(p.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        toggleProviderCollapsed(p.id);
+                      }
+                    }}
                   >
                     <span className="hub-provider-card-chevron">
                       {isCollapsed ? (
@@ -1117,6 +1235,8 @@ export function AiModelsSection(): React.ReactElement {
                         count: providerModels.length,
                       })}
                     </Badge>
+                    {/* 内层按钮：click 已 stopPropagation；keydown 也要阻断，
+                        否则 Enter/Space 会冒泡触发外层折叠 */}
                     <Button
                       variant="ghost"
                       size="icon"
@@ -1125,6 +1245,7 @@ export function AiModelsSection(): React.ReactElement {
                         e.stopPropagation();
                         setEditingProviderId(p.id);
                       }}
+                      onKeyDown={(e) => e.stopPropagation()}
                       tooltip={getString("common-edit")}
                     >
                       <PencilIconSvg size={14} />
@@ -1137,11 +1258,12 @@ export function AiModelsSection(): React.ReactElement {
                         e.stopPropagation();
                         void deleteProvider(p);
                       }}
+                      onKeyDown={(e) => e.stopPropagation()}
                       tooltip={getString("hub-settings-delete")}
                     >
                       <TrashIconSvg size={14} />
                     </Button>
-                  </Button>
+                  </div>
 
                   {!isCollapsed && (
                     <div className="hub-provider-card-body">
@@ -1206,7 +1328,7 @@ export function AiModelsSection(): React.ReactElement {
                                     .slice(0, 3)
                                     .map((c) => (
                                       <Badge key={c} tone="neutral">
-                                        {c}
+                                        {capabilityLabel(c)}
                                       </Badge>
                                     ))}
                                 </span>
@@ -1242,9 +1364,7 @@ export function AiModelsSection(): React.ReactElement {
                   // API models from OpenAI-compatible providers (any can do /v1/embeddings)
                   ...models
                     .filter((m) => {
-                      const prov = providers.find(
-                        (p) => p.id === m.providerId,
-                      );
+                      const prov = providers.find((p) => p.id === m.providerId);
                       return prov?.adapter === "openai";
                     })
                     .map((m) => ({ value: m.id, label: m.name })),
@@ -1306,9 +1426,11 @@ export function AiModelsSection(): React.ReactElement {
               </span>
               <Select
                 className="hub-settings-form-select"
-                value={featureModels.embedding?.startsWith("Xenova/")
-                  ? featureModels.embedding
-                  : ""}
+                value={
+                  featureModels.embedding?.startsWith("Xenova/")
+                    ? featureModels.embedding
+                    : ""
+                }
                 onChange={(v) => {
                   if (v) setFeatureModel("embedding", v);
                 }}

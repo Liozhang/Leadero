@@ -295,6 +295,13 @@
 }
 .leadero-root .research-phase-circle.pending { background: var(--fill-quarternary); color: var(--fill-tertiary); }
 
+/* reduced-motion：停掉 active 阶段圆圈的常驻 pulse（UX-L25） */
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .research-phase-circle.active {
+    animation: none;
+  }
+}
+
 .leadero-root .research-phase-label-sm { font-size: var(--text-2xs); color: var(--fill-secondary); text-align: center; max-width: 64px; line-height: var(--leading-tight); }
 /* connector 对齐圆圈中心：圆圈 36px，中心在 18px 处。connector 高 2px，
  * margin-top = 18 - 1 = 17px 让连接线穿过圆圈中线（而非 node 中线）。 */
@@ -958,7 +965,7 @@
   stroke-width: 1.5;
 }
 .leadero-root .research-dash-coverage-label {
-  font-size: 9px;
+  font-size: 10px;
   fill: var(--fill-secondary);
 }
 .leadero-root .research-dash-coverage-label.is-missed {

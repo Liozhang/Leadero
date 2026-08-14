@@ -6,33 +6,45 @@
  * - isWindow: Full chat UI in standalone window
  */
 
-import React, { useCallback, useEffect, useRef } from 'react';
-import { useAtomValue, useSetAtom } from 'jotai';
-import { useReaderTextSelection } from '../../hooks/useReaderTextSelection';
+import React, { useCallback, useEffect, useRef } from "react";
+import { useAtomValue, useSetAtom } from "jotai";
+import { useReaderTextSelection } from "../../hooks/useReaderTextSelection";
 import {
   sessionsAtom,
   sidebarChatSessionIdAtom,
   sidebarViewAtom,
-} from '../../atoms/sidebar';
-import { activeSessionIdAtom, activeSoulIdAtom } from '../../atoms/chat';
-import { readerPendingActionAtom, sidebarLocationAtom, readerItemAtom } from '../../atoms/reader';
-import { getStore } from '../../store';
-import { sendToBackend } from '../../utils/bridge';
-import { createSession } from '../../utils/sessionHelpers';
-import { ChatPane } from './ChatPane';
-import { SessionPane } from './SessionPane';
-import { PaperRecommendPanel } from '../CrossLink/PaperRecommendPanel';
-import { ToastContainer } from '../Toast/ToastContainer';
+} from "../../atoms/sidebar";
+import { activeSessionIdAtom, activeSoulIdAtom } from "../../atoms/chat";
+import {
+  readerPendingActionAtom,
+  sidebarLocationAtom,
+  readerItemAtom,
+} from "../../atoms/reader";
+import { getStore } from "../../store";
+import { sendToBackend } from "../../utils/bridge";
+import { getString } from "../../utils/locale";
+import { createSession } from "../../utils/sessionHelpers";
+import { ChatPane } from "./ChatPane";
+import { SessionPane } from "./SessionPane";
+import { PaperRecommendPanel } from "../CrossLink/PaperRecommendPanel";
+import { ToastContainer } from "../Toast/ToastContainer";
+import Button from "@/components/ui/button";
 
 export interface ChatSidebarProps {
-  location: 'library' | 'reader';
+  location: "library" | "reader";
   isWindow?: boolean;
   sessionId?: string;
   soulId?: string;
   workspaceMode?: boolean;
 }
 
-export function ChatSidebar({ location, isWindow, sessionId, soulId, workspaceMode }: ChatSidebarProps) {
+export function ChatSidebar({
+  location,
+  isWindow,
+  sessionId,
+  soulId,
+  workspaceMode,
+}: ChatSidebarProps) {
   const sidebarChatSessionId = useAtomValue(sidebarChatSessionIdAtom);
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
   const sidebarView = useAtomValue(sidebarViewAtom);
@@ -48,18 +60,21 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId, workspaceMo
   const startNewWorkspaceSession = useCallback(() => {
     const store = getStore();
     try {
-      const { id, session } = createSession(activeSoulId || 'default');
+      const { id, session } = createSession(activeSoulId || "default");
       store.set(sessionsAtom, [session, ...(store.get(sessionsAtom) || [])]);
       store.set(activeSessionIdAtom, id);
       store.set(sidebarChatSessionIdAtom, id);
-      sendToBackend('loadSession', { sessionId: id, soulId: activeSoulId || 'default' });
+      sendToBackend("loadSession", {
+        sessionId: id,
+        soulId: activeSoulId || "default",
+      });
     } catch {
       /* startNewWorkspaceSession failed */
     }
   }, [activeSoulId]);
 
   // Listen for PDF text selections (reader mode only)
-  useReaderTextSelection(location === 'reader');
+  useReaderTextSelection(location === "reader");
 
   // Set sidebar location atom on mount
   useEffect(() => {
@@ -68,7 +83,7 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId, workspaceMo
 
   // Track current PDF item ID when in reader mode
   useEffect(() => {
-    if (location !== 'reader') return;
+    if (location !== "reader") return;
     const store = getStore();
 
     function detectReaderItem() {
@@ -97,7 +112,7 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId, workspaceMo
 
   // Reader mode: auto-create a session and open chat view directly
   useEffect(() => {
-    if (location !== 'reader') return;
+    if (location !== "reader") return;
     if (sidebarChatSessionId) return; // already in chat view
     if (readerAutoInitDone.current) return;
     readerAutoInitDone.current = true;
@@ -111,21 +126,34 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId, workspaceMo
 
         // Try to find an existing session for this PDF
         if (api?.chat?.findLatestSessionByItemId && readerItemId) {
-          const session = await api.chat.findLatestSessionByItemId(readerItemId);
+          const session =
+            await api.chat.findLatestSessionByItemId(readerItemId);
           if (session) {
             store.set(activeSessionIdAtom, session.id);
             store.set(sidebarChatSessionIdAtom, session.id);
-            sendToBackend('loadSession', { sessionId: session.id, soulId: session.soulId || 'default' });
+            sendToBackend("loadSession", {
+              sessionId: session.id,
+              soulId: session.soulId || "default",
+            });
             return;
           }
         }
 
-        // No existing session — create a new one with PDF context
-        const { id, session } = createSession(activeSoulId || 'default', readerItemId ? { itemId: readerItemId } : undefined);
-        store.set(sessionsAtom, [session, ...(store.get(sessionsAtom) || [])]);
+        // No existing session — create a new one with PDF context.
+        // UX-M11: 只建内存会话（ChatPane 正常挂载），不写入 sessionsAtom —
+        // 会话列表来自 DB（SessionPane listSessionsPaged），空会话在首条消息
+        // 持久化（bridge ensureSessionPersisted）前不会出现在列表里，reader
+        // 打开即建会话不再产生"零消息"噪声条目。
+        const { id } = createSession(
+          activeSoulId || "default",
+          readerItemId ? { itemId: readerItemId } : undefined,
+        );
         store.set(activeSessionIdAtom, id);
         store.set(sidebarChatSessionIdAtom, id);
-        sendToBackend('loadSession', { sessionId: id, soulId: activeSoulId || 'default' });
+        sendToBackend("loadSession", {
+          sessionId: id,
+          soulId: activeSoulId || "default",
+        });
       } catch {
         /* initReaderSession failed */
       }
@@ -138,7 +166,7 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId, workspaceMo
 
   // Listen for reader action events (only in reader sidebar)
   useEffect(() => {
-    if (location !== 'reader') return;
+    if (location !== "reader") return;
 
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail;
@@ -148,10 +176,13 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId, workspaceMo
       const itemId = detail.itemId || store.get(readerItemAtom);
 
       // Create a new session for this action
-      const { id, session } = createSession(activeSoulId || 'default', itemId ? { itemId } : undefined);
+      const { id, session } = createSession(
+        activeSoulId || "default",
+        itemId ? { itemId } : undefined,
+      );
 
       // Switch back to chat view if currently showing recommendations
-      store.set(sidebarViewAtom, 'chat');
+      store.set(sidebarViewAtom, "chat");
 
       // Prepend session to list
       const current = store.get(sessionsAtom);
@@ -166,11 +197,14 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId, workspaceMo
         itemId,
       });
       // Sync bridge sessionId so progress events route correctly
-      sendToBackend('loadSession', { sessionId: id, soulId: activeSoulId || 'default' });
+      sendToBackend("loadSession", {
+        sessionId: id,
+        soulId: activeSoulId || "default",
+      });
     };
 
-    window.addEventListener('leadero:readerAction', handler);
-    return () => window.removeEventListener('leadero:readerAction', handler);
+    window.addEventListener("leadero:readerAction", handler);
+    return () => window.removeEventListener("leadero:readerAction", handler);
   }, [location, activeSoulId]);
 
   // Workspace mode: auto-create a session and open chat view directly (首次 mount)
@@ -182,6 +216,17 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId, workspaceMo
 
     startNewWorkspaceSession();
   }, [location, sidebarChatSessionId, workspaceMode, startNewWorkspaceSession]);
+
+  // UX-M38: 推荐视图的返回语义 — Escape 返回聊天（可见的"×"关闭按钮在
+  // PaperRecommendPanel 内部，其 aria-label 不在本文件清单内，无法改文案）。
+  useEffect(() => {
+    if (sidebarView !== "recommend") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSidebarView("chat");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sidebarView, setSidebarView]);
 
   function handleBackToList() {
     if (workspaceMode) {
@@ -202,10 +247,20 @@ export function ChatSidebar({ location, isWindow, sessionId, soulId, workspaceMo
   }
 
   // Recommendation panel view
-  if (sidebarView === 'recommend') {
+  if (sidebarView === "recommend") {
     return (
       <>
-        <PaperRecommendPanel onClose={() => setSidebarView('chat')} />
+        <PaperRecommendPanel onClose={() => setSidebarView("chat")} />
+        {/* UX-M38: 屏幕阅读器/键盘可达的"返回聊天"入口（鼠标用户用面板
+            头部的 ×，键盘用户用 Escape 或 Tab 到此按钮） */}
+        <Button
+          variant="ghost"
+          className="sr-only"
+          aria-label={getString("ux3-rec-back-to-chat")}
+          onClick={() => setSidebarView("chat")}
+        >
+          {getString("ux3-rec-back-to-chat")}
+        </Button>
         <ToastContainer />
       </>
     );

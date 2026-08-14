@@ -30,7 +30,10 @@ const getActiveBridge = (): any => {
   return b;
 };
 
-type Notification = { type: "success" | "error"; message: string } | null;
+type Notification = {
+  type: "success" | "error" | "info";
+  message: string;
+} | null;
 
 /* ── Helpers (copied from ResearchDashboard module scope) ── */
 
@@ -112,13 +115,19 @@ export function useResearchHub() {
     };
   }, []);
 
-  const notify = useCallback((type: "success" | "error", message: string) => {
-    setNotification({ type, message });
-    if (timerRef.current) clearTimeout(timerRef.current);
-    if (type === "success") {
-      timerRef.current = setTimeout(() => setNotification(null), 3000);
-    }
-  }, []);
+  // UX-L21: notify 支持 info（中性蓝色）——Banner (ui/alert.tsx BannerTone)
+  // 本就支持 success/error/info 三色。error 需用户手动关闭；success/info 3s
+  // 自动消失。
+  const notify = useCallback(
+    (type: "success" | "error" | "info", message: string) => {
+      setNotification({ type, message });
+      if (timerRef.current) clearTimeout(timerRef.current);
+      if (type !== "error") {
+        timerRef.current = setTimeout(() => setNotification(null), 3000);
+      }
+    },
+    [],
+  );
 
   const dismissNotification = useCallback(() => {
     setNotification(null);
@@ -200,7 +209,9 @@ export function useResearchHub() {
         if (cancelled) return;
         // I2 UI side: surface pause visibly. Previously only refreshed sessions
         // silently — user saw spinner and thought pipeline was still running.
-        notify("success", getString("research-paused"));
+        // UX-L21: 暂停是可恢复的中性状态，不是成功事件——原绿色 success 通知
+        // 语义误导，改 info（蓝色中性 Banner）。
+        notify("info", getString("research-paused"));
         if (payload?.sessionId) {
           setSelectedId(payload.sessionId);
           setView("active");

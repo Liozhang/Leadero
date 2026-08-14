@@ -51,6 +51,8 @@ import {
   DEFAULT_GRILL_CARD_STATE,
 } from "../atoms/grill";
 import { readerItemAtom } from "../atoms/reader";
+import { editingMessageIdAtom } from "../components/AgentRun/UserRequest";
+import { unreadSessionIdsAtom } from "../components/Sidebar/SessionItem";
 import { useLeaderoAPI } from "./useLeaderoAPI";
 import { useConfirm } from "../components/ui/ConfirmDialog";
 import { useClipboard } from "./useClipboard";
@@ -194,6 +196,14 @@ export function useSessionManager(
   useEffect(() => {
     resetMessageUIState();
     alignmentRef.current = null;
+    // UX-M8: opening a session clears its unread dot (central path — covers
+    // window/sidebar alike; SessionItem also clears on isActive for the list).
+    getStore().set(unreadSessionIdsAtom, (prev) => {
+      if (!prev.has(activeSession)) return prev;
+      const next = new Set(prev);
+      next.delete(activeSession);
+      return next;
+    });
   }, [activeSession, resetMessageUIState]);
 
   // Load messages when active session changes
@@ -221,7 +231,7 @@ export function useSessionManager(
     };
   }, [activeSession, api, setMessages]);
 
-  // Load sessions for sidebar/ThreadListView (initial mount — first page only)
+  // Load sessions for the sidebar session list (initial mount — first page only)
   useEffect(() => {
     if (!api) return;
     const load = async () => {
@@ -316,6 +326,28 @@ export function useSessionManager(
   // Status bar error from progress events + compact feedback
   useEffect(() => {
     const unsub = onBackendEvent("progress", (detail: any) => {
+      // UX-M8: completion in a non-active session → unread dot on its item.
+      if (detail.type === "execution_end" && detail.sessionId) {
+        if (detail.sessionId !== activeSessionRef.current) {
+          getStore().set(unreadSessionIdsAtom, (prev) => {
+            if (prev.has(detail.sessionId)) return prev;
+            const next = new Set(prev);
+            next.add(detail.sessionId);
+            return next;
+          });
+        }
+      } else if (detail.type === "message_delete_failed") {
+        // UX-M4: backend delete failed after optimistic removal — restore the
+        // view from the DB and surface the error.
+        getStore().set(addToastAtom, {
+          message: getString("ux3-chat-error-delete-message"),
+          severity: "error",
+        });
+        api?.chat
+          .getMessages(activeSessionRef.current)
+          .then(setMessages)
+          .catch(() => {});
+      }
       // H-16: compact events carry the backend sessionId — drop events for
       // sessions other than the currently active one (refs keep this check
       // fresh without re-subscribing).
@@ -671,7 +703,11 @@ export function useSessionManager(
       setMessages([]);
       handleSystemMessage(getString("chat-cleared"));
     } catch {
-      // Error previously surfaced via the removed errorMessage state.
+      // UX-M6: surface clear failures instead of silently swallowing them.
+      getStore().set(addToastAtom, {
+        message: getString("chat-error-clear-messages"),
+        severity: "error",
+      });
     }
   };
 
@@ -715,7 +751,11 @@ export function useSessionManager(
       // Sync bridge sessionId so progress events route correctly
       sendToBackend("loadSession", { sessionId: id });
     } catch {
-      // Error previously surfaced via the removed errorMessage state.
+      // UX-M6: surface new-session failures instead of silently swallowing them.
+      getStore().set(addToastAtom, {
+        message: getString("ux3-chat-new-session-failed"),
+        severity: "error",
+      });
     }
   };
 
@@ -785,28 +825,12 @@ export function useSessionManager(
     getStore().set(inputTextAtom, `> ${content}\n\n`);
   };
 
-  const handleEditMessage = async (messageId: string) => {
-    const msg = messages.find((m) => m.id === messageId);
-    if (!msg) return;
-    const newContent = window.prompt(
-      getString("chat-edit-prompt"),
-      msg.content,
-    );
-    if (newContent === null || newContent === undefined) return;
-    const trimmed = newContent.trim();
-    if (!trimmed || trimmed === msg.content) return;
-    try {
-      if (api.chat.updateMessage) {
-        await api.chat.updateMessage(messageId, trimmed);
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === messageId ? { ...m, content: trimmed } : m,
-          ),
-        );
-      }
-    } catch {
-      // Error previously surfaced via the removed errorMessage state.
-    }
+  const handleEditMessage = (messageId: string) => {
+    // UX-H12: open the inline bubble editor (textarea + save / save-and-
+    // regenerate) instead of window.prompt — iframe hosts may block prompt()
+    // and it can't offer regeneration. Failure feedback lives in the editor
+    // (toast on update failure), not here.
+    getStore().set(editingMessageIdAtom, messageId);
   };
 
   const handleRegenerateMessage = (messageId: string) => {
@@ -820,13 +844,15 @@ export function useSessionManager(
     // 独立窗口的会话通常无 itemId（刻意解耦），parentId 为 undefined → 顶层笔记。
     const session = sessions.find((s) => s.id === activeSession);
     const parentId = session?.context?.itemId;
+    // UX-M5: await the save and toast per outcome — the old fire-and-forget
+    // path showed "success" before (and regardless of) the backend result.
     try {
-      sendToBackend("saveAsNote", { content: msg.content, parentId });
+      await api.zotero.saveNote(msg.content, parentId);
       getStore().set(addToastAtom, {
         message: getString("save-note-success"),
         severity: "success",
       });
-    } catch (_e) {
+    } catch {
       getStore().set(addToastAtom, {
         message: getString("chat-error-save-note"),
         severity: "error",

@@ -48,6 +48,21 @@ export function JournalSearchDashboard(): React.ReactElement {
   /** True once at least one search has completed (drives empty-state copy). */
   const [hasSearched, setHasSearched] = useState(false);
 
+  // UX-M23: elapsed-seconds ticker for the loading state. The journal handler
+  // (JournalSearchService via HubLiteratureHandler) emits no progress events,
+  // so elapsed time + an indeterminate bar is the available feedback.
+  const [loadElapsed, setLoadElapsed] = useState(0);
+
+  useEffect(() => {
+    if (!isLoading) return;
+    const started = Date.now();
+    setLoadElapsed(0);
+    const timer = window.setInterval(() => {
+      setLoadElapsed(Math.floor((Date.now() - started) / 1000));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isLoading]);
+
   // Race guard: increment per request; ignore stale responses.
   const requestId = useRef(0);
 
@@ -67,55 +82,57 @@ export function JournalSearchDashboard(): React.ReactElement {
   // value explicitly — the useCallback closure below still holds the previous
   // sortBy until React re-renders, so reading state there would fire the
   // request with the stale sort (first change looks like a no-op).
-  const onSearch = useCallback(async (nextSort?: JournalSortBy) => {
-    const trimmed = query.trim();
-    // Library mode needs no query; the others do.
-    if (!isLibraryMode && !trimmed) return;
+  const onSearch = useCallback(
+    async (nextSort?: JournalSortBy) => {
+      const trimmed = query.trim();
+      // Library mode needs no query; the others do.
+      if (!isLibraryMode && !trimmed) return;
 
-    const effectiveSort = nextSort ?? sortBy;
-    const myId = ++requestId.current;
-    setIsLoading(true);
-    setError(null);
-    setHasSearched(false);
+      const effectiveSort = nextSort ?? sortBy;
+      const myId = ++requestId.current;
+      setIsLoading(true);
+      setError(null);
+      setHasSearched(false);
 
-    try {
-      const result = await semanticRequest<JournalSearchResult>(
-        "journal.search",
-        {
-          mode,
-          query: isLibraryMode ? undefined : trimmed,
-          limit: isDiscoverMode ? 25 : isLibraryMode ? 50 : undefined,
-          sortBy:
-            isDiscoverMode || isLibraryMode ? effectiveSort : undefined,
-        },
-        60000,
-      );
-      if (myId !== requestId.current) return;
-
-      if (!result) {
-        setError(
-          getString("journal-search-failed", {
-            args: { error: "no response" },
-          }),
+      try {
+        const result = await semanticRequest<JournalSearchResult>(
+          "journal.search",
+          {
+            mode,
+            query: isLibraryMode ? undefined : trimmed,
+            limit: isDiscoverMode ? 25 : isLibraryMode ? 50 : undefined,
+            sortBy: isDiscoverMode || isLibraryMode ? effectiveSort : undefined,
+          },
+          60000,
         );
-        return;
-      }
+        if (myId !== requestId.current) return;
 
-      setMetric(result.metric ?? null);
-      setList(result.list ?? []);
-      setTotal(result.total ?? null);
-      setHasSearched(true);
-    } catch (e: unknown) {
-      if (myId !== requestId.current) return;
-      setError(
-        handleUiError(e, { silent: true }) ||
-          getString("journal-search-failed", { args: { error: "" } }),
-      );
-    } finally {
-      if (myId === requestId.current) setIsLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, mode, sortBy, isLibraryMode]);
+        if (!result) {
+          setError(
+            getString("journal-search-failed", {
+              args: { error: getString("ux3-journal-no-response") },
+            }),
+          );
+          return;
+        }
+
+        setMetric(result.metric ?? null);
+        setList(result.list ?? []);
+        setTotal(result.total ?? null);
+        setHasSearched(true);
+      } catch (e: unknown) {
+        if (myId !== requestId.current) return;
+        setError(
+          handleUiError(e, { silent: true }) ||
+            getString("journal-search-failed", { args: { error: "" } }),
+        );
+      } finally {
+        if (myId === requestId.current) setIsLoading(false);
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    },
+    [query, mode, sortBy, isLibraryMode],
+  );
 
   /**
    * Run a metric-mode lookup for an explicit target (journal name or ISSN),
@@ -146,7 +163,7 @@ export function JournalSearchDashboard(): React.ReactElement {
       if (!result) {
         setError(
           getString("journal-search-failed", {
-            args: { error: "no response" },
+            args: { error: getString("ux3-journal-no-response") },
           }),
         );
         return;
@@ -232,6 +249,14 @@ export function JournalSearchDashboard(): React.ReactElement {
         </Button>
       </div>
 
+      {/* UX-L21: explain why the input is disabled in library mode — it scans
+          the local Zotero library automatically and needs no keywords. */}
+      {isLibraryMode && (
+        <div className="journal-library-hint text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] mt-[calc(var(--space-1)*-1)]">
+          {getString("ux3-journal-library-hint")}
+        </div>
+      )}
+
       {error && (
         <ErrorBanner
           message={error}
@@ -273,7 +298,22 @@ export function JournalSearchDashboard(): React.ReactElement {
 
       {/* Results body */}
       {isLoading ? (
-        <EmptyState icon={<Spinner size={16} />} busy />
+        <EmptyState
+          icon={<Spinner size={16} />}
+          busy
+          title={getString("ux3-journal-searching")}
+          desc={getString("progress-duration-seconds", {
+            args: { seconds: loadElapsed },
+          })}
+        >
+          {/* Indeterminate bar — the service reports no progress events. */}
+          <div
+            className="w-48 h-[3px] rounded-full bg-[var(--fill-quinary)] overflow-hidden"
+            aria-hidden="true"
+          >
+            <div className="h-full w-1/2 rounded-full bg-[var(--leadero-brand)] animate-pulse" />
+          </div>
+        </EmptyState>
       ) : isMetricMode ? (
         metric ? (
           <JournalMetricCard metric={metric} />

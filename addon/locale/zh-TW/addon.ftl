@@ -3039,3 +3039,6 @@ ux3-misc-graph-legend-cited-by = 被引（{ $count }）
 ux3-misc-graph-legend-similar = 相似（{ $count }）
 ux3-misc-graph-pan-zoom-hint = 滾輪縮放 · 拖曳平移
 ux3-misc-sidebar-agents-hint = 更多助手角色：透過輸入框旁的工具列切換，或在獨立聊天視窗中選擇
+ux3-misc-sr-close = 關閉
+ux3-misc-sr-more = 更多
+ux3-misc-sr-toggle-sidebar = 切換側欄

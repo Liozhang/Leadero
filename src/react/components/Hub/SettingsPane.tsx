@@ -314,13 +314,23 @@ const SECTION_RENDERERS: {
   { id: "about", Comp: AboutSection },
 ];
 
-import { useSettingsSearchInput, useSettingsSearch, matchesQuery } from "./settings/SettingsSearch";
-import { onSettingsSectionFocus, consumePendingSectionFocus } from "./settingsNavigation";
+import {
+  useSettingsSearchInput,
+  useSettingsSearch,
+  matchesQuery,
+} from "./settings/SettingsSearch";
+import {
+  onSettingsSectionFocus,
+  consumePendingSectionFocus,
+} from "./settingsNavigation";
 
 // ─── 搜索：跨全部 26 个 section 的匹配注册表 ──────────────────────────────
 
-/** 所有导航项的扁平查找表（用于搜索时按 id 取 labelKey）。 */
-const ALL_NAV_ITEMS: SettingsCategory[] = NAV_GROUPS.flatMap((g) => g.items);
+/** 所有导航项的扁平查找表（用于搜索时按 id 取 labelKey）。
+ *  导出供 hubCommands 把设置分区注册进 ⌘K 命令面板（修 UX-M20）。 */
+export const ALL_NAV_ITEMS: SettingsCategory[] = NAV_GROUPS.flatMap(
+  (g) => g.items,
+);
 
 /**
  * 每个 section 的额外搜索关键词（英文技术术语）。用户常按功能名搜索，
@@ -328,30 +338,99 @@ const ALL_NAV_ITEMS: SettingsCategory[] = NAV_GROUPS.flatMap((g) => g.items);
  * provider 名等。仅英文——中英文用户都能按技术术语搜到对应 section。
  */
 const SECTION_SEARCH_TERMS: Partial<Record<SettingsCategoryId, string[]>> = {
-  apikeys: ["api key", "secret", "token", "semantic scholar", "crossref", "unpaywall", "openalex", "core", "patent", "tdm"],
-  "ai-models": ["model", "provider", "temperature", "context window", "embedding", "vision", "thinking", "capabilities", "openai", "anthropic", "gemini", "ollama"],
-  chat: ["chat", "memory", "context", "export", "history", "conversation", "stream"],
+  apikeys: [
+    "api key",
+    "secret",
+    "token",
+    "semantic scholar",
+    "crossref",
+    "unpaywall",
+    "openalex",
+    "core",
+    "patent",
+    "tdm",
+  ],
+  "ai-models": [
+    "model",
+    "provider",
+    "temperature",
+    "context window",
+    "embedding",
+    "vision",
+    "thinking",
+    "capabilities",
+    "openai",
+    "anthropic",
+    "gemini",
+    "ollama",
+  ],
+  chat: [
+    "chat",
+    "memory",
+    "context",
+    "export",
+    "history",
+    "conversation",
+    "stream",
+  ],
   translation: ["translation", "translate", "language", "pair", "target"],
   research: ["research", "search", "literature", "provider", "result", "query"],
   agent: ["agent", "soul", "persona", "iteration", "concurrency"],
   "prompt-templates": ["prompt", "template", "directory", "custom prompt"],
   tools: ["tool", "enable", "disable", "builtin", "function calling"],
-  "auto-analysis": ["auto", "analysis", "extract", "metadata", "concept", "tag", "keyword"],
+  "auto-analysis": [
+    "auto",
+    "analysis",
+    "extract",
+    "metadata",
+    "concept",
+    "tag",
+    "keyword",
+  ],
   "auto-scan": ["auto", "scan", "monitor", "watch", "folder", "file"],
   "auto-actions": ["auto", "action", "trigger", "rule", "cron", "schedule"],
   discovery: ["discovery", "blacklist", "domain", "journal", "query rewrite"],
-  brain: ["brain", "knowledge", "abstraction", "trigger", "relation", "concept"],
+  brain: [
+    "brain",
+    "knowledge",
+    "abstraction",
+    "trigger",
+    "relation",
+    "concept",
+  ],
   hooks: ["hook", "event", "trigger", "callback", "lifecycle"],
-  security: ["security", "code execution", "sandbox", "bypass", "whitelist", "approval", "timeout"],
+  security: [
+    "security",
+    "code execution",
+    "sandbox",
+    "bypass",
+    "whitelist",
+    "approval",
+    "timeout",
+  ],
   backup: ["backup", "restore", "webdav", "cloud", "sync"],
   shortcuts: ["shortcut", "keyboard", "hotkey", "keybinding"],
   "opendataloader-pdf": ["opendataloader", "pdf", "java", "grobid", "parser"],
   "advanced-pdf": ["pdf", "extraction", "ocr", "parsing", "text"],
   "pdf-download": ["pdf", "download", "auto", "naming", "fetch", "rename"],
-  "custom-pdf-sources": ["pdf", "source", "download", "url", "custom", "rewrite"],
+  "custom-pdf-sources": [
+    "pdf",
+    "source",
+    "download",
+    "url",
+    "custom",
+    "rewrite",
+  ],
   scihub: ["scihub", "sci-hub", "mirror", "fulltext"],
   "item-columns": ["column", "metadata", "library", "field", "display"],
-  advanced: ["advanced", "debug", "log", "experimental", "developer", "verbose"],
+  advanced: [
+    "advanced",
+    "debug",
+    "log",
+    "experimental",
+    "developer",
+    "verbose",
+  ],
   mcp: ["mcp", "model context protocol", "server", "extension"],
   about: ["about", "version", "credit", "license"],
 };
@@ -441,7 +520,9 @@ export function SettingsPane({
   useEffect(() => {
     const pending = consumePendingSectionFocus();
     if (pending) {
-      const valid = SECTION_RENDERERS.some(({ id }) => id === (pending as SettingsCategoryId));
+      const valid = SECTION_RENDERERS.some(
+        ({ id }) => id === (pending as SettingsCategoryId),
+      );
       if (valid) handleSelectCategory(pending as SettingsCategoryId);
     }
     return onSettingsSectionFocus((sectionId) => {

@@ -21,6 +21,9 @@ import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/Toast";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { Toggle } from "@/components/ui/switch";
+import { NumberField as BaseNumberField } from "@/components/ui/number-field";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { createSerialPrefWriter } from "../../../utils/serialPrefWriter";
 
@@ -55,7 +58,10 @@ function parseSources(raw: string | undefined | null): {
       name: typeof s?.name === "string" ? s.name : "",
       urlTemplate: typeof s?.urlTemplate === "string" ? s.urlTemplate : "",
       enabled: s?.enabled !== false,
-      priority: typeof s?.priority === "number" && Number.isFinite(s.priority) ? s.priority : 0,
+      priority:
+        typeof s?.priority === "number" && Number.isFinite(s.priority)
+          ? s.priority
+          : 0,
     }));
     return { sources, parseError: null };
   } catch {
@@ -96,13 +102,13 @@ function SourceRowEditor({
 }): React.ReactElement {
   return (
     <div className="hub-source-row">
-      <label className="hub-mcp-server-enabled">
-        <input
-          type="checkbox"
+      <span className="hub-mcp-server-enabled">
+        <Toggle
           checked={row.enabled}
-          onChange={(e) => onChange({ enabled: e.target.checked })}
+          onChange={(v) => onChange({ enabled: v })}
+          ariaLabel={row.name.trim() || getString("ux3-settings-pdf-source")}
         />
-      </label>
+      </span>
       <div className="hub-mcp-server-field">
         <Input
           value={row.name}
@@ -125,15 +131,20 @@ function SourceRowEditor({
           <span className="hub-mcp-field-error">{errors.urlTemplate}</span>
         )}
       </div>
-      <input
+      <BaseNumberField
         className="hub-source-priority"
-        type="number"
         value={Number.isFinite(row.priority) ? row.priority : 0}
-        onChange={(e) =>
-          onChange({ priority: Number(e.target.value) })
-        }
+        min={0}
+        onChange={(v) => onChange({ priority: v ?? 0 })}
+        aria-label={getString("ux3-settings-priority")}
       />
-      <Button variant="ghost" size="sm" type="button" onClick={onRemove}>
+      <Button
+        variant="ghost"
+        size="sm"
+        type="button"
+        aria-label={getString("ux3-settings-remove-row")}
+        onClick={onRemove}
+      >
         ×
       </Button>
     </div>
@@ -142,6 +153,7 @@ function SourceRowEditor({
 
 export function CustomPdfSourcesSection(): React.ReactElement {
   const toast = useToast();
+  const confirm = useConfirm();
   const [sources, setSources] = useState<CustomPdfSourceRow[]>([]);
   const [errors, setErrors] = useState<Record<number, FieldErrors>>({});
   const [parseError, setParseError] = useState<string | null>(null);
@@ -163,7 +175,10 @@ export function CustomPdfSourcesSection(): React.ReactElement {
   }, []);
 
   const persist = useCallback(
-    async (next: CustomPdfSourceRow[], fieldErrors: Record<number, FieldErrors>) => {
+    async (
+      next: CustomPdfSourceRow[],
+      fieldErrors: Record<number, FieldErrors>,
+    ) => {
       // Refuse to persist invalid rows — errors stay inline until fixed.
       if (Object.values(fieldErrors).some((e) => e.name || e.urlTemplate))
         return false;
@@ -195,23 +210,30 @@ export function CustomPdfSourcesSection(): React.ReactElement {
   );
 
   const removeRow = useCallback(
-    (index: number) => {
-      setSources((prev) => {
-        const next = prev.filter((_, i) => i !== index);
-        setErrors((prevErr) => {
-          const nextErrs: Record<number, FieldErrors> = {};
-          for (const [k, v] of Object.entries(prevErr)) {
-            const idx = Number(k);
-            if (idx < index) nextErrs[idx] = v;
-            else if (idx > index) nextErrs[idx - 1] = v;
-          }
-          void persist(next, nextErrs);
-          return nextErrs;
-        });
-        return next;
+    async (index: number) => {
+      // UX-M15：删除是不可撤销的破坏性操作，先确认（对齐 Agent/Tracker 的范式）。
+      const row = sources[index];
+      const ok = await confirm({
+        title: getString("hub-settings-section-custom-pdf-sources"),
+        message: getString("hub-settings-delete-confirm", {
+          name: row?.name?.trim() || getString("ux3-settings-pdf-source"),
+        }),
+        danger: true,
       });
+      if (!ok) return;
+      const next = sources.filter((_, i) => i !== index);
+      const nextErrs: Record<number, FieldErrors> = {};
+      for (const [k, v] of Object.entries(errors)) {
+        const idx = Number(k);
+        if (idx < index) nextErrs[idx] = v;
+        else if (idx > index) nextErrs[idx - 1] = v;
+      }
+      setSources(next);
+      setErrors(nextErrs);
+      const persisted = await persist(next, nextErrs);
+      if (persisted) toast.success(getString("hub-settings-removed"));
     },
-    [persist],
+    [confirm, errors, persist, sources, toast],
   );
 
   const addRow = useCallback(() => {
@@ -269,7 +291,12 @@ export function CustomPdfSourcesSection(): React.ReactElement {
                   onRemove={() => removeRow(i)}
                 />
               ))}
-              <Button variant="outline" size="sm" type="button" onClick={addRow}>
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={addRow}
+              >
                 + {getString("hub-custom-pdf-add")}
               </Button>
             </div>

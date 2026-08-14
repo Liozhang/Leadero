@@ -14,9 +14,20 @@ import type {
   ChatMessageMetadata,
   ProgressStep,
 } from "../../../types/chat";
-import { CopyIcon, CodeIcon, RefreshIcon, NoteIcon } from "../../utils/icons";
+import {
+  CopyIcon,
+  CodeIcon,
+  RefreshIcon,
+  NoteIcon,
+  TrashIcon,
+} from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
-import { showSourceMessageIdAtom } from "../../atoms/chat";
+import {
+  showSourceMessageIdAtom,
+  messagesAtom,
+  addToastAtom,
+} from "../../atoms/chat";
+import { sendToBackend } from "../../utils/bridge";
 import { LiveProgress } from "../Agent/LiveProgress";
 import { MarkdownRenderer } from "../Markdown/MarkdownRenderer";
 import { VerificationPanel } from "./VerificationPanel";
@@ -202,13 +213,28 @@ export function ModelResponseActions({
 }: ModelResponseActionsProps) {
   const showSourceId = useAtomValue(showSourceMessageIdAtom);
   const setShowSourceId = useSetAtom(showSourceMessageIdAtom);
+  const setMessages = useSetAtom(messagesAtom);
+  const addToast = useSetAtom(addToastAtom);
   const isSourceMode = showSourceId === message.id;
+
+  /** UX-M4: optimistic delete — same recovery path as UserRequestActions. */
+  function handleDelete() {
+    setMessages((prev) => prev.filter((m) => m.id !== message.id));
+    sendToBackend("deleteMessage", {
+      messageId: message.id,
+      sessionId: message.sessionId,
+    });
+    addToast({
+      message: getString("ux3-chat-message-deleted"),
+      severity: "success",
+    });
+  }
 
   return (
     <div
       className="leadero-model-response-actions flex items-center gap-[var(--space-0-5)] mt-[var(--space-1)] pl-[2px] opacity-0 transition-opacity focus-within:opacity-100"
       role="toolbar"
-      aria-label="Response actions"
+      aria-label={getString("ux3-chat-response-actions")}
     >
       <Button
         variant="ghost"
@@ -241,6 +267,14 @@ export function ModelResponseActions({
         ariaLabel={getString("chat-action-save-as-note")}
         icon={<NoteIcon size={ICON.sm} />}
         onClick={() => onAction(message.id, "saveAsNote")}
+      />
+      <Button
+        variant="ghost"
+        className="action-btn"
+        tooltip={getString("ux3-chat-action-delete")}
+        ariaLabel={getString("ux3-chat-action-delete")}
+        icon={<TrashIcon size={ICON.sm} />}
+        onClick={handleDelete}
       />
     </div>
   );

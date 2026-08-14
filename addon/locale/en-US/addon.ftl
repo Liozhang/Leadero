@@ -3061,3 +3061,6 @@ ux3-misc-graph-legend-cited-by = cited-by ({ $count })
 ux3-misc-graph-legend-similar = similar ({ $count })
 ux3-misc-graph-pan-zoom-hint = Scroll to zoom · drag to pan
 ux3-misc-sidebar-agents-hint = More assistant roles: switch via the toolbar next to the input, or open the standalone chat window
+ux3-misc-sr-close = Close
+ux3-misc-sr-more = More
+ux3-misc-sr-toggle-sidebar = Toggle Sidebar

@@ -17,7 +17,13 @@
  *
  * @module react/components/Hub/settings/PrefFields
  */
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { getString } from "../../../utils/locale";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
@@ -332,21 +338,35 @@ export function TextAreaField({
   const [draft, setDraft] = useState<string>(value ?? defaultValue);
   // editing 守卫：防止外部 pref 变更在用户编辑中途覆盖 draft（修 #3）。
   const [editing, setEditing] = useState(false);
+  // UX-M17：JSON 校验失败阻止提交时要复位 editing（恢复外部同步），但保留
+  // 用户输入以维持行内红字提示。此 ref 让紧随其后的一次 draft 同步 effect
+  // 跳过（不立即覆盖非法 draft），之后的真实外部变更仍正常同步。
+  const skipNextDraftSyncRef = useRef(false);
   useEffect(() => {
-    if (!editing) setDraft(value ?? defaultValue);
+    if (!editing) {
+      if (skipNextDraftSyncRef.current) {
+        skipNextDraftSyncRef.current = false;
+        return;
+      }
+      setDraft(value ?? defaultValue);
+    }
   }, [value, defaultValue, editing]);
 
   const commit = useCallback(() => {
-    // JSON 校验失败时阻止提交，避免存储格式错误的 JSON
+    // JSON 校验失败时阻止提交，避免存储格式错误的 JSON。
+    // UX-M17：不再静默吞——保留 draft（行内红字持续提示非法 JSON）+
+    // 复位 editing（外部 pref 变更恢复同步，不再永久卡死编辑态）。
     if (jsonValidate && draft) {
       try {
         JSON.parse(draft);
       } catch {
+        skipNextDraftSyncRef.current = true;
+        setEditing(false);
         return;
       }
     }
     setEditing(false);
-    // 写入失败时回滚 draft 到当前 pref 值（修 #6/#22）。
+    // 写入失败时回滚 draft 到当前 pref 值（修 #6/#22：假保存）。
     write(prefKey, draft).then((ok) => {
       if (!ok) setDraft(value ?? defaultValue);
     });
@@ -380,7 +400,11 @@ export function TextAreaField({
         }}
         onBlur={commit}
       />
-      {badJson && <span className="hub-api-key-warn">Invalid JSON</span>}
+      {badJson && (
+        <span className="hub-api-key-warn">
+          {getString("ux3-settings-invalid-json")}
+        </span>
+      )}
     </label>
   );
 }

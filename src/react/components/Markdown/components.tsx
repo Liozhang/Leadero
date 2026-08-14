@@ -15,6 +15,9 @@
 
 import React from "react";
 import { runningInIframe } from "../../utils/bridge";
+import { getStore } from "../../store";
+import { addToastAtom } from "../../atoms/chat";
+import { getString } from "../../utils/locale";
 import { CodeBlock } from "./CodeBlock";
 import { MermaidBlock } from "./blocks/MermaidBlock";
 import { SvgBlock } from "./blocks/SvgBlock";
@@ -24,6 +27,27 @@ import { Input } from "@/components/ui/input";
 
 // Re-export for backward compatibility (external code may import these from here).
 export { MermaidErrorDisplay, mermaidToolbarLabel } from "./mermaidShared";
+
+/**
+ * UX-L9: window.open can return null (iframe host blocked popups, no opener
+ * available, etc.). Detect the failure, copy the address to the clipboard so
+ * the user can open it manually, and surface a toast.
+ */
+function openExternalLink(href: string): void {
+  const win = window.open(href, "_blank", "noopener");
+  if (win) return;
+  try {
+    navigator.clipboard?.writeText(href).catch(() => {
+      /* clipboard unavailable — the toast still shows the raw address */
+    });
+  } catch {
+    /* clipboard API unavailable */
+  }
+  getStore().set(addToastAtom, {
+    message: getString("ux3-input-link-open-failed", { args: { url: href } }),
+    severity: "warning",
+  });
+}
 
 /** Shared pre handler: detects mermaid/card language classes and renders accordingly */
 export function PreHandler({ children }: any): React.ReactElement {
@@ -104,7 +128,7 @@ export function getComponents(): Record<string, React.FC<any>> {
           onClick={(e) => {
             if (href) {
               e.preventDefault();
-              window.open(href, "_blank", "noopener");
+              openExternalLink(href);
             }
           }}
         >
@@ -135,7 +159,7 @@ export function getComponents(): Record<string, React.FC<any>> {
       <span
         className="citation-link"
         role="link"
-        onClick={() => href && window.open(href, "_blank", "noopener")}
+        onClick={() => href && openExternalLink(href)}
       >
         {children}
       </span>

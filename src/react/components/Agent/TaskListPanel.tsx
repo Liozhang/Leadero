@@ -15,17 +15,19 @@
  * 只渲染任务卡片（TaskCard），不显示消息文本。
  */
 
-import { useEffect, useRef, useState } from 'react';
-import { useLeaderoAPI } from '../../hooks/useLeaderoAPI';
-import { runningInIframe } from '../../utils/bridge';
-import { getString } from '../../utils/locale';
-import { TaskCard } from './TaskCard';
-import type { SubAgentTaskState } from '../../../core/agent/TaskState';
+import { useEffect, useRef, useState } from "react";
+import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
+import { runningInIframe } from "../../utils/bridge";
+import { getString } from "../../utils/locale";
+import { TaskCard } from "./TaskCard";
+import type { SubAgentTaskState } from "../../../core/agent/TaskState";
 
 // ── 可测纯函数（提取出来便于单元测试，不依赖 React） ──
 
 /** 按 createdAt 升序排序（最早创建的在前），返回新数组不修改输入 */
-export function sortTasksByCreatedAt(tasks: SubAgentTaskState[]): SubAgentTaskState[] {
+export function sortTasksByCreatedAt(
+  tasks: SubAgentTaskState[],
+): SubAgentTaskState[] {
   return [...tasks].sort((a, b) => a.createdAt - b.createdAt);
 }
 
@@ -54,9 +56,10 @@ const DEFAULT_MAX_TASKS = 50;
  *  此值作为兜底轮询周期保证 UI 最终一致；过低会浪费 RPC，过高延迟感差。 */
 const IFETCH_POLL_INTERVAL_MS = 2000;
 
-/** 终态任务自动 evict 延迟（参考 Claude Code STOPPED_DISPLAY_MS=3s，
- *  leadero 是常驻 GUI 应用，60s 更适合用户看完结果）。 */
-const EVICT_DELAY_MS = 60_000;
+/** 终态任务自动 evict 延迟。UX-M27: 原来 60s 太短 — 鼠标扫过列表即标记
+ *  notified 并开始倒计时，用户阅读中途卡片就 fade-out 消失。延长到 10 分钟，
+ *  并在 hover 期间暂停该卡片的 evict 计时（见 hoveredTaskIdRef）。 */
+const EVICT_DELAY_MS = 600_000;
 /** evict 扫描间隔（30s 一次足够，不需要每秒扫）。 */
 const EVICT_SCAN_INTERVAL_MS = 30_000;
 
@@ -74,6 +77,9 @@ export function TaskListPanel({
   const [evictingIds, setEvictingIds] = useState<Set<string>>(new Set());
   // evict 动画 setTimeout 句柄，cleanup 时需 clearTimeout 防止卸载后 setState
   const evictTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // UX-M27: 当前 hover 的任务 ID — evict 扫描跳过它（阅读中不驱逐）。
+  // 用 ref 而非 state：只影响定时器扫描，无需触发重渲染。
+  const hoveredTaskIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!api) return;
@@ -94,7 +100,8 @@ export function TaskListPanel({
           setTasks(Array.isArray(list) ? list : []);
           setError(null); // 无条件清错，避免闭包 stale error
         } catch (e: any) {
-          if (!cancelled) setError(e?.message ?? 'Failed to load tasks');
+          if (!cancelled)
+            setError(e?.message ?? getString("ux3-task-load-failed"));
         }
       };
 
@@ -108,11 +115,11 @@ export function TaskListPanel({
         const bridge = (window as any).__bridge as
           | { on?: (ch: string, cb: (e: any) => void) => () => void }
           | undefined;
-        if (bridge && typeof bridge.on === 'function') {
+        if (bridge && typeof bridge.on === "function") {
           // 推送模式：progress channel 可靠，无需轮询
-          unsubscribe = bridge.on('progress', (event: any) => {
+          unsubscribe = bridge.on("progress", (event: any) => {
             const detail = (event as any)?.detail ?? event;
-            if (detail?.type === 'tasks_update' && !cancelled) {
+            if (detail?.type === "tasks_update" && !cancelled) {
               void refresh();
             }
           });
@@ -141,7 +148,7 @@ export function TaskListPanel({
         }
       };
     } catch (e: any) {
-      setError(e?.message ?? 'subscribe failed');
+      setError(e?.message ?? getString("ux3-task-load-failed"));
       return () => {
         cancelled = true;
         if (pollTimer) clearInterval(pollTimer);
@@ -164,9 +171,18 @@ export function TaskListPanel({
       const toEvict: string[] = [];
       for (const t of tasks) {
         if (evictedIds.has(t.id)) continue;
-        const isTerminal = t.status === 'completed' || t.status === 'failed' || t.status === 'cancelled';
+        const isTerminal =
+          t.status === "completed" ||
+          t.status === "failed" ||
+          t.status === "cancelled";
         // 仅 notified===true 的终态任务才 evict（unread 任务保留给用户看）
-        if (isTerminal && t.notified === true && now - t.updatedAt > EVICT_DELAY_MS) {
+        if (
+          isTerminal &&
+          t.notified === true &&
+          now - t.updatedAt > EVICT_DELAY_MS
+        ) {
+          // UX-M27: hover 中的卡片暂停驱逐（用户正在阅读）
+          if (t.id === hoveredTaskIdRef.current) continue;
           toEvict.push(t.id);
         }
       }
@@ -215,7 +231,7 @@ export function TaskListPanel({
         setError(result.reason);
       }
     } catch (e: any) {
-      setError(e?.message ?? 'Failed to cancel task');
+      setError(e?.message ?? getString("ux3-task-cancel-failed"));
     }
   };
 
@@ -244,32 +260,57 @@ export function TaskListPanel({
   if (hideWhenEmpty && visible.length === 0 && !error) return null;
 
   return (
-    <div className="bg-[var(--material-sidepane)] rounded-[var(--radius-lg)] p-[var(--space-3)] mx-[var(--space-2)] mt-[var(--space-1-5)]" role="list" aria-label="Active tasks">
+    <div
+      className="bg-[var(--material-sidepane)] rounded-[var(--radius-lg)] p-[var(--space-3)] mx-[var(--space-2)] mt-[var(--space-1-5)]"
+      role="list"
+      aria-label={getString("multi-agent-task-list-title")}
+    >
       <div className="flex items-center justify-between mb-[var(--space-2)]">
-        <h3 className="m-0 text-[length:var(--text-base)] font-semibold text-[color:var(--fill-primary)]">{getString('multi-agent-task-list-title')}</h3>
+        <h3 className="m-0 text-[length:var(--text-base)] font-semibold text-[color:var(--fill-primary)]">
+          {getString("multi-agent-task-list-title")}
+        </h3>
         {visible.length > 0 && (
-          <span className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] px-[var(--space-1-5)] py-[var(--space-0-5)] bg-[var(--fill-quinary)] rounded-[var(--radius-sm)]">{visible.length}</span>
+          <span className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] px-[var(--space-1-5)] py-[var(--space-0-5)] bg-[var(--fill-quinary)] rounded-[var(--radius-sm)]">
+            {visible.length}
+          </span>
         )}
       </div>
 
-      {error ? (
-        <div className="text-[color:var(--accent-red)] text-sm p-[var(--space-2)] rounded-[var(--radius-sm)] bg-[var(--accent-red-bg)]" role="alert">
+      {/* UX-M26: 错误条与任务列表并存 — 任一 RPC 失败（如取消失败）只显示
+          顶部错误横幅，运行中/终态任务卡片照常渲染，不再整体替换列表。 */}
+      {error && (
+        <div
+          className="text-[color:var(--accent-red)] text-sm p-[var(--space-2)] rounded-[var(--radius-sm)] bg-[var(--accent-red-bg)] mb-[var(--space-2)]"
+          role="alert"
+        >
           {error}
         </div>
-      ) : visible.length === 0 ? (
+      )}
+
+      {visible.length === 0 && !error ? (
         <div className="text-sm text-[color:var(--fill-secondary)] p-[var(--space-3)] text-center">
-          {getString('multi-agent-task-list-empty')}
+          {getString("multi-agent-task-list-empty")}
         </div>
       ) : (
         <div className="flex flex-col">
           {visible.map((task) => (
-            <TaskCard
+            <div
               key={task.id}
-              task={task}
-              onCancelTask={handleCancelTask}
-              onMarkNotified={handleMarkNotified}
-              evicting={evictingIds.has(task.id)}
-            />
+              onMouseEnter={() => {
+                hoveredTaskIdRef.current = task.id;
+              }}
+              onMouseLeave={() => {
+                if (hoveredTaskIdRef.current === task.id)
+                  hoveredTaskIdRef.current = null;
+              }}
+            >
+              <TaskCard
+                task={task}
+                onCancelTask={handleCancelTask}
+                onMarkNotified={handleMarkNotified}
+                evicting={evictingIds.has(task.id)}
+              />
+            </div>
           ))}
         </div>
       )}

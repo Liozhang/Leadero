@@ -8,7 +8,9 @@ import { getString } from "../../utils/locale";
 import type { ResearchSessionSummary } from "../../atoms/researchWindow";
 import { researchRequest } from "./researchRequest";
 import { FlowCard, StageWall, ConfigCard, DetailPanel } from "./active";
+import { PHASE_ORDER } from "./SubtaskList";
 import Button from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { ChevronDownIconSvg, ChevronRightIconSvg } from "../../utils/icons";
 
 interface PhaseEventData {
@@ -81,8 +83,19 @@ export function ActiveResearchView({
   // finally — previously it stayed true forever, permanently disabling the
   // cancel/resume button. Failures are surfaced by the parent via the Hub
   // notification Banner (see useResearchHub.notify), so no local toast here.
+  // UX-M22: 取消数分钟的研究是破坏性操作（不可恢复），单击立即生效太危险 —
+  // 复用全局 useConfirm 弹确认框（ActiveResearchView 在 Hub 树内，已被
+  // ConfirmProvider 包裹）。Resume 无破坏性，不需要确认。
+  const confirm = useConfirm();
   const handleCancel = async () => {
     if (actionLoading) return;
+    const ok = await confirm({
+      message: getString("ux3-research-cancel-confirm"),
+      confirmLabel: getString("research-cancel"),
+      cancelLabel: getString("btn-cancel"),
+      danger: true,
+    });
+    if (!ok) return;
     setActionLoading(true);
     try {
       await onCancel();
@@ -102,14 +115,19 @@ export function ActiveResearchView({
 
   // 执行已用时间(每秒更新)— session.createdAt 来自 ResearchSessionSummary。
   // Hub keep-alive 下切走 pane 时 isActive=false，暂停 timer 避免 CPU 空转。
-  // createdAt 可能缺失（bridge 数据），防 NaN：fallback 到当前时间（elapsed=0）。
-  const createdAt = session.createdAt ?? Date.now();
-  const [elapsedMs, setElapsedMs] = useState(() => Date.now() - createdAt);
+  // UX-L21: createdAt 类型虽为 number，但 bridge 数据可能缺失。原实现 fallback
+  // Date.now() 会让每次重挂载计时归零、显示错误的递增计时；改为 null 并在
+  // 展示层显示 "—"（未知），不再伪造起点。
+  const createdAt = session.createdAt ?? null;
+  const [elapsedMs, setElapsedMs] = useState(() =>
+    createdAt != null ? Date.now() - createdAt : 0,
+  );
   useEffect(() => {
-    if (!isActive) return;
+    if (!isActive || createdAt == null) return;
     const timer = setInterval(() => setElapsedMs(Date.now() - createdAt), 1000);
     return () => clearInterval(timer);
   }, [createdAt, isActive]);
+  const elapsedLabel = createdAt != null ? formatElapsed(elapsedMs) : "—";
 
   const phaseState = useMemo(() => {
     const phaseEvents = progress.phaseEvents;
@@ -138,7 +156,7 @@ export function ActiveResearchView({
   return (
     <div className="research-dash-active">
       <div className="research-dash-active-main">
-        {/* 现有：question / subtitle / elapsed */}
+        {/* 现有：question / subtitle / 总览条 */}
         <div className="research-dash-active-question">
           {session.topicName || session.question}
         </div>
@@ -147,8 +165,16 @@ export function ActiveResearchView({
             {session.question}
           </div>
         )}
+        {/* UX-M31: 总览条 — 已完成阶段数/总阶段数 + 总已耗时（mm:ss，createdAt
+            起算，复用上方 elapsed 逻辑）。FlowCard 的百分比只覆盖阶段完成度，
+            此行给出"进行到哪 + 跑了多久"的一眼总览。 */}
         <div className="research-dash-elapsed" role="timer">
-          <span aria-hidden="true">{"⏱"}</span> {formatElapsed(elapsedMs)}
+          <span aria-hidden="true">{"⏱"}</span>{" "}
+          {getString("ux3-research-overall-progress", {
+            completed: phaseState.completedNames.size,
+            total: PHASE_ORDER.length,
+            elapsed: createdAt != null ? formatMMSS(elapsedMs) : "—",
+          })}
         </div>
 
         <FlowCard
@@ -292,11 +318,7 @@ export function ActiveResearchView({
         className={`research-dash-active-aside${
           asideCollapsed ? " is-collapsed" : ""
         }`}
-        style={
-          asideCollapsed
-            ? { flex: "0 0 auto", width: "auto" }
-            : undefined
-        }
+        style={asideCollapsed ? { flex: "0 0 auto", width: "auto" } : undefined}
       >
         <Button
           variant="ghost"
@@ -315,10 +337,7 @@ export function ActiveResearchView({
         </Button>
         {!asideCollapsed && (
           <>
-            <DetailPanel
-              session={session}
-              elapsedLabel={formatElapsed(elapsedMs)}
-            />
+            <DetailPanel session={session} elapsedLabel={elapsedLabel} />
             <ConfigCard session={session} />
           </>
         )}
@@ -433,4 +452,15 @@ function formatElapsed(ms: number): string {
   const h = Math.floor(m / 60);
   const rm = m % 60;
   return `${h}h ${rm}m`;
+}
+
+/** UX-M31: 总览条用的 mm:ss 格式（"04:15"；超 1h 显示 "1:02:33"）。 */
+function formatMMSS(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const s = totalSec % 60;
+  const m = Math.floor(totalSec / 60) % 60;
+  const h = Math.floor(totalSec / 3600);
+  const mm = String(m).padStart(2, "0");
+  const ss = String(s).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }

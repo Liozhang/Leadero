@@ -187,6 +187,10 @@ export default function PaperGraph({
 
   // tick drives re-render; bumped by the interaction hook on simulation/drag.
   const [tick, setTick] = useState(0);
+  // UX-L24: force tick 降频 —— hook 已做 RAF skip-if-pending（每帧最多一次），
+  // 这里再合并相邻帧（每 2 次调度才 setTick 一次，≈30fps），把全量 SVG
+  // reconcile 开销减半；拖拽（onDragTick）保持逐帧，手感不受影响。
+  const simTickGate = useRef(0);
 
   // Compact config
   const nodeR = compact ? COMPACT_MIN_NODE_R : MIN_NODE_R;
@@ -230,7 +234,10 @@ export default function PaperGraph({
     linksRef,
     minZoom: MIN_ZOOM,
     maxZoom: MAX_ZOOM,
-    onSimulationTick: () => setTick((t) => t + 1),
+    onSimulationTick: () => {
+      simTickGate.current = (simTickGate.current + 1) % 2;
+      if (simTickGate.current === 0) setTick((t) => t + 1);
+    },
     onDragTick: () => setTick((t) => t + 1),
     onNodeClick,
     onNodeDoubleClick,
@@ -361,7 +368,9 @@ export default function PaperGraph({
             1:1
           </Button>
           <span className="leadero-brain-force-info">
-            {nodes.length} papers &middot; {edges.length} edges
+            {getString("ux3-misc-paper-graph-stats", {
+              args: { papers: nodes.length, edges: edges.length },
+            })}
           </span>
           {/* Year legend */}
           <div className="leadero-brain-force-year-legend">
@@ -376,14 +385,49 @@ export default function PaperGraph({
           </div>
           {/* Edge legend */}
           <div className="leadero-brain-force-edge-legend">
-            <span style={{ color: accentBlue() }}>— cites ({citesEdges})</span>
+            <span style={{ color: accentBlue() }}>
+              {getString("ux3-misc-graph-legend-cites", {
+                args: { count: citesEdges },
+              })}
+            </span>
             <span style={{ color: accentRed() }}>
-              — cited-by ({citedByEdges})
+              {getString("ux3-misc-graph-legend-cited-by", {
+                args: { count: citedByEdges },
+              })}
             </span>
             <span style={{ color: edgeGray() }}>
-              - - similar ({similarEdges})
+              {getString("ux3-misc-graph-legend-similar", {
+                args: { count: similarEdges },
+              })}
             </span>
           </div>
+        </div>
+      )}
+
+      {/* UX-L24: compact 模式不再完全无工具 —— 常驻 mini zoom 按钮 + 操作提示 */}
+      {compact && (
+        <div className="leadero-brain-force-compact-bar">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="leadero-brain-force-btn"
+            aria-label={getString("mermaid-tooltip-zoom-in")}
+            onClick={() => zoomBy(1.3)}
+          >
+            +
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="leadero-brain-force-btn"
+            aria-label={getString("mermaid-tooltip-zoom-out")}
+            onClick={() => zoomBy(1 / 1.3)}
+          >
+            {"−"}
+          </Button>
+          <span className="leadero-brain-force-compact-hint">
+            {getString("ux3-misc-graph-pan-zoom-hint")}
+          </span>
         </div>
       )}
 

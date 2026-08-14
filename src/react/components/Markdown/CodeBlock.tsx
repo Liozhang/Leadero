@@ -58,46 +58,44 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
 
   return (
     <div className="relative my-[var(--space-4)]">
-      {(lang || isLong) && (
-        <div className="flex justify-between items-center py-[var(--space-1)] px-[var(--space-3)] bg-[var(--fill-quinary)] border-none rounded-t-[var(--radius-md)]">
-          {lang && (
-            <span className="font-[var(--font-mono)] text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] uppercase tracking-[var(--tracking-wider)]">
-              {lang}
-            </span>
-          )}
-          <div className="flex gap-[var(--space-1)]">
-            {isLong && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--fill-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--fill-primary)]"
-                onClick={() => setCollapsed(!collapsed)}
-              >
-                <ChevronDownIcon
-                  size={ICON.xs}
-                  className={`chevron-toggle${collapsed ? "" : " expanded"}`}
-                />
-                {collapsed
-                  ? getString("codeblock-show-all", { count: lines.length })
-                  : getString("codeblock-collapse")}
-              </Button>
-            )}
+      {/* Header always renders so the copy button is available even for
+          unlabeled short blocks (models frequently emit bare fences). */}
+      <div className="flex justify-between items-center py-[var(--space-1)] px-[var(--space-3)] bg-[var(--fill-quinary)] border-none rounded-t-[var(--radius-md)]">
+        <span className="font-[var(--font-mono)] text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] uppercase tracking-[var(--tracking-wider)]">
+          {lang || getString("ux3-input-codeblock-code")}
+        </span>
+        <div className="flex gap-[var(--space-1)]">
+          {isLong && (
             <Button
               variant="ghost"
               size="sm"
               className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--fill-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--fill-primary)]"
-              onClick={handleCopy}
+              onClick={() => setCollapsed(!collapsed)}
             >
-              {copied ? (
-                <CheckIcon size={ICON.xs} />
-              ) : (
-                <CopyIcon size={ICON.xs} />
-              )}
-              {copied ? getString("common-copied") : getString("btn-copy")}
+              <ChevronDownIcon
+                size={ICON.xs}
+                className={`chevron-toggle${collapsed ? "" : " expanded"}`}
+              />
+              {collapsed
+                ? getString("codeblock-show-all", { count: lines.length })
+                : getString("codeblock-collapse")}
             </Button>
-          </div>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--fill-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--fill-primary)]"
+            onClick={handleCopy}
+          >
+            {copied ? (
+              <CheckIcon size={ICON.xs} />
+            ) : (
+              <CopyIcon size={ICON.xs} />
+            )}
+            {copied ? getString("common-copied") : getString("btn-copy")}
+          </Button>
         </div>
-      )}
+      </div>
       <pre className="md-code-block-pre">
         <code>{visibleCode}</code>
         {collapsed && isLong && (

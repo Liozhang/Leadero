@@ -20,6 +20,7 @@ import { AlertCircleIconSvg } from "../../../utils/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/Toast";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { createSerialPrefWriter } from "../../../utils/serialPrefWriter";
 
@@ -137,7 +138,13 @@ function ServerRowEditor({
           <span className="hub-mcp-field-error">{errors.url}</span>
         )}
       </div>
-      <Button variant="ghost" size="sm" type="button" onClick={onRemove}>
+      <Button
+        variant="ghost"
+        size="sm"
+        type="button"
+        aria-label={getString("ux3-settings-remove-row")}
+        onClick={onRemove}
+      >
         ×
       </Button>
     </div>
@@ -146,6 +153,7 @@ function ServerRowEditor({
 
 export function McpSection(): React.ReactElement {
   const toast = useToast();
+  const confirm = useConfirm();
   const [servers, setServers] = useState<McpServerRow[]>([]);
   const [errors, setErrors] = useState<Record<number, FieldErrors>>({});
   const [parseError, setParseError] = useState<string | null>(null);
@@ -198,23 +206,30 @@ export function McpSection(): React.ReactElement {
   );
 
   const removeRow = useCallback(
-    (index: number) => {
-      setServers((prev) => {
-        const next = prev.filter((_, i) => i !== index);
-        setErrors((prevErr) => {
-          const nextErrs: Record<number, FieldErrors> = {};
-          for (const [k, v] of Object.entries(prevErr)) {
-            const idx = Number(k);
-            if (idx < index) nextErrs[idx] = v;
-            else if (idx > index) nextErrs[idx - 1] = v;
-          }
-          void persist(next, nextErrs);
-          return nextErrs;
-        });
-        return next;
+    async (index: number) => {
+      // UX-M15：删除是不可撤销的破坏性操作，先确认（对齐 Agent/Tracker 的范式）。
+      const row = servers[index];
+      const ok = await confirm({
+        title: getString("pref-mcp-client"),
+        message: getString("hub-settings-delete-confirm", {
+          name: row?.name?.trim() || getString("ux3-settings-mcp-server"),
+        }),
+        danger: true,
       });
+      if (!ok) return;
+      const next = servers.filter((_, i) => i !== index);
+      const nextErrs: Record<number, FieldErrors> = {};
+      for (const [k, v] of Object.entries(errors)) {
+        const idx = Number(k);
+        if (idx < index) nextErrs[idx] = v;
+        else if (idx > index) nextErrs[idx - 1] = v;
+      }
+      setServers(next);
+      setErrors(nextErrs);
+      const persisted = await persist(next, nextErrs);
+      if (persisted) toast.success(getString("hub-settings-removed"));
     },
-    [persist],
+    [confirm, errors, persist, servers, toast],
   );
 
   const addRow = useCallback(() => {

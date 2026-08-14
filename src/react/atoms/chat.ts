@@ -5,24 +5,24 @@
  * Shared via Zotero.__leaderoJotaiStore for cross-window consistency.
  */
 
-import { atom } from 'jotai';
-import type { ChatMessage, ProgressStep } from '../../types/chat';
+import { atom } from "jotai";
+import type { ChatMessage, ProgressStep } from "../../types/chat";
 
 /** Current session messages */
 export const messagesAtom = atom<ChatMessage[]>([]);
 
 /** Active session ID */
-export const activeSessionIdAtom = atom<string>('');
+export const activeSessionIdAtom = atom<string>("");
 
 /** Active soul ID */
-export const activeSoulIdAtom = atom<string>('default');
+export const activeSoulIdAtom = atom<string>("default");
 
 /** Input box text */
-export const inputTextAtom = atom<string>('');
+export const inputTextAtom = atom<string>("");
 
 // Expose on window for cross-bundle access (native ReaderIntegration → Jotai).
 // The atom reference is a stable JS object; store.set(atom, value) works across bundles.
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   (window as any).__leaderoInputTextAtom = inputTextAtom;
 }
 
@@ -30,7 +30,7 @@ if (typeof window !== 'undefined') {
 export const isExecutingAtom = atom<boolean>(false);
 
 /** Live progress steps during agent execution */
-export { type ProgressStep } from '../../types/chat';
+export { type ProgressStep } from "../../types/chat";
 export const progressStepsAtom = atom<ProgressStep[]>([]);
 
 /** Message ID currently showing raw source (markdown) */
@@ -40,24 +40,51 @@ export const showSourceMessageIdAtom = atom<string | null>(null);
 export interface ToastEntry {
   id: string;
   message: string;
-  severity: 'info' | 'success' | 'warning' | 'error';
+  severity: "info" | "success" | "warning" | "error";
   duration?: number;
   action?: { label: string; onClick: () => void };
+  /** UX-M33: 同文案去重时刷新的时间戳 — ToastItem 以此为 dep 重置倒计时 */
+  refreshedAt?: number;
 }
 export const toastsAtom = atom<ToastEntry[]>([]);
 
-/** Write-only: add a toast */
+/** UX-M33: 同屏最多显示条数（超出移除最老，与 Base UI Toast 的 limit=5 对齐） */
+export const TOAST_MAX_VISIBLE = 5;
+
+/** Write-only: add a toast
+ *  UX-M33: ① 同 message+severity 的 toast 去重 — 保留原条目并刷新 refreshedAt
+ *  （ToastItem 监听 refreshedAt 重启倒计时，不重挂载不闪烁）；② 上限 5 条。 */
 export const addToastAtom = atom(
   null,
-  (get, set, toast: Omit<ToastEntry, 'id'>) => {
+  (get, set, toast: Omit<ToastEntry, "id">) => {
+    const current = get(toastsAtom);
+    const existing = current.findIndex(
+      (t) => t.message === toast.message && t.severity === toast.severity,
+    );
+    if (existing >= 0) {
+      const next = current.map((t, i) =>
+        i === existing ? { ...t, ...toast, refreshedAt: Date.now() } : t,
+      );
+      set(toastsAtom, next);
+      return;
+    }
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    set(toastsAtom, [...get(toastsAtom), { ...toast, id }]);
+    const appended = [...current, { ...toast, id }];
+    set(
+      toastsAtom,
+      appended.length > TOAST_MAX_VISIBLE
+        ? appended.slice(appended.length - TOAST_MAX_VISIBLE)
+        : appended,
+    );
   },
 );
 
 /** Write-only: remove a toast by ID */
 export const removeToastAtom = atom(null, (get, set, id: string) => {
-  set(toastsAtom, get(toastsAtom).filter((t) => t.id !== id));
+  set(
+    toastsAtom,
+    get(toastsAtom).filter((t) => t.id !== id),
+  );
 });
 
 /** Auto-synced Zotero item selections from the main thread */
@@ -85,7 +112,7 @@ export const pendingAssistantAtom = atom<{
 } | null>(null);
 
 /** Streaming content (growing text, cleared when execution ends) */
-export const streamingContentAtom = atom<string>('');
+export const streamingContentAtom = atom<string>("");
 
 /** Whether streaming output is active */
 export const isStreamingAtom = atom<boolean>(false);
@@ -95,9 +122,12 @@ export const visibleMessageCountAtom = atom(50);
 
 /** Whether the first-use slash command hint has been shown (persisted in localStorage) */
 function safeReadLS(key: string): string | null {
-  try { return localStorage.getItem(key); } catch { return null; }
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 export const hasSeenSlashHintAtom = atom<boolean>(
-  safeReadLS('leadero-slash-hint-seen') === '1',
+  safeReadLS("leadero-slash-hint-seen") === "1",
 );
-

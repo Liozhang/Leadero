@@ -26,10 +26,10 @@ import {
   type ApiKeyFieldGroup,
 } from "../../../../utils/apiKeySchema";
 import { hubRequest } from "../../../utils/hubBridge";
+import { getBridge } from "../../../utils/bridge";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { useCollapseState } from "../../../hooks/useCollapseState";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import { ApiKeyInput } from "./ApiKeyInput";
@@ -60,7 +60,7 @@ function groupMatchesSearch(group: ApiKeyFieldGroup, query: string): boolean {
   );
 }
 
-export function ApiKeysSection(): React.ReactElement {
+export function ApiKeysSection(): React.ReactElement | null {
   const [values, setValues] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   // Collapse persistence moved out of prefs (ui.collapsedApiGroups) into
@@ -95,6 +95,33 @@ export function ApiKeysSection(): React.ReactElement {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // UX-M16：订阅跨窗口 pref 变更——原实现仅挂载时读一次，外部（原生偏好
+  // 面板 / 其他窗口）改 key 后本表单永久陈旧。写法参照 SecuritySection
+  // 的 prefChanged 订阅：命中本表单任一 prefKey 时重读该字段刷新 values。
+  useEffect(() => {
+    const bridge = getBridge();
+    if (!bridge) return;
+    const watched = new Set(
+      API_KEY_GROUPS.flatMap((g) => g.fields.map((f) => f.prefKey)),
+    );
+    const unsub = bridge.on(
+      "leadero:prefChanged",
+      (payload: { key?: string } | undefined) => {
+        const key = payload?.key;
+        if (!key || !watched.has(key)) return;
+        (async () => {
+          try {
+            const v = String((await prefsGetDynamic(key)) ?? "");
+            setValues((prev) => ({ ...prev, [key]: v }));
+          } catch {
+            /* 读取失败保持旧值 */
+          }
+        })();
+      },
+    );
+    return unsub;
   }, []);
 
   const commitField = useCallback(
@@ -135,12 +162,11 @@ export function ApiKeysSection(): React.ReactElement {
   );
   const totalFields = API_KEY_GROUPS.reduce((n, g) => n + g.fields.length, 0);
 
+  // UX-L18：搜索态下 SettingsPane 顶部已渲染全局「N 个分区匹配 / 无结果」
+  // 摘要，本分区内不再重复渲染自己的无结果 EmptyState（双重"无结果"叠加）。
+  // 本分区无命中 group 时留白即可（分区可见性由 SettingsPane 的 searchMatches 控制）。
   if (isSearching && visibleGroups.length === 0) {
-    return (
-      <EmptyState
-        title={getString("hub-settings-search-no-results", { query })}
-      />
-    );
+    return null;
   }
 
   return (

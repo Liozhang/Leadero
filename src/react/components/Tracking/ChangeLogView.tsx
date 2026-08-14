@@ -11,6 +11,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { getString } from "../../utils/locale";
+import { formatDateTime } from "../../utils/format";
 import { ClockIcon } from "../../utils/icons";
 import { toErrorMessage } from "../../utils/error";
 import { trackRequest } from "../../utils/trackingBridge";
@@ -167,16 +168,22 @@ export const ChangeLogView: React.FC<Props> = ({ onOpenTarget }) => {
                       {ev.fieldChanges && ev.fieldChanges.length > 0 && (
                         <div className="tracking-timeline-desc">
                           {ev.fieldChanges
-                            .map((fc) => `${fc.field}: ${fc.from} -> ${fc.to}`)
+                            .map((fc) =>
+                              getString("ux3-misc-tracking-field-change", {
+                                args: {
+                                  field: fc.field,
+                                  from: fc.from,
+                                  to: fc.to,
+                                },
+                              }),
+                            )
                             .join("; ")}
                         </div>
                       )}
 
                       <div className="tracking-timeline-footer">
                         <span className="tracking-timeline-time">
-                          {ev.detectedAt
-                            ? new Date(ev.detectedAt).toLocaleString()
-                            : ""}
+                          {ev.detectedAt ? formatDateTime(ev.detectedAt) : ""}
                         </span>
                         {!ev.read && (
                           <Button

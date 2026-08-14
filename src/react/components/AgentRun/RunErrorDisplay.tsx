@@ -57,7 +57,9 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
           <p className="run-error-message m-0 text-[length:var(--text-xs)] leading-[var(--leading-normal)] text-[color:var(--fill-secondary)] break-words">
             {friendlyErrorMessage(message)}
           </p>
-          {isLastRun && onRetry && (
+          {/* UX-L20: retry is available on any historical error run, not just
+              the last one — onAction(regenerate) accepts arbitrary message ids. */}
+          {onRetry && (
             <div className="run-error-actions mt-[var(--space-2)] flex justify-end">
               <Button variant="secondary" size="default" onClick={onRetry}>
                 {getString("btn-retry")}

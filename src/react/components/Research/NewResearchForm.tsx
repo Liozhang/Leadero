@@ -48,6 +48,9 @@ export function NewResearchForm({
     Array<{ id: number; name: string }>
   >([]);
   const [starting, setStarting] = useState(false);
+  // UX-L21: collections 加载失败不再静默——控制台留痕 + 表单内轻量提示行
+  //（否则选择器直接消失，用户不知道为什么、也不知道范围会退化为全库）。
+  const [collectionsFailed, setCollectionsFailed] = useState(false);
 
   // Load collections on mount
   useEffect(() => {
@@ -57,8 +60,12 @@ export function NewResearchForm({
           "research.getCollections",
         );
         if (Array.isArray(cols)) setCollections(cols);
-      } catch {
-        /* silent */
+      } catch (e) {
+        console.warn(
+          "[NewResearchForm] Failed to load collections for selector:",
+          e,
+        );
+        setCollectionsFailed(true);
       }
     })();
   }, []);
@@ -81,9 +88,12 @@ export function NewResearchForm({
       };
       await onStart(config);
       // onStart succeeded — parent should switch view (unmounting this form).
-      // Safety net: if parent doesn't unmount within 5s, reset to avoid
-      // permanently disabled button.
-      setTimeout(() => setStarting(false), 5000);
+      // UX-L21: 安全兜底。onStart（useResearchHub.handleStartResearch）内部
+      // catch 了所有错误并走 Banner 通知、从不 rethrow，本表单无法感知失败，
+      // 只能靠超时复位。原 5s 存在双击窗口（慢 RPC/大库 loadSessions 时
+      // 5s 内按钮仍 disabled 结束后可重复提交同一研究），放宽到 15s——
+      // 正常路径 parent 早已切换视图卸载本表单，兜底几乎不触发。
+      setTimeout(() => setStarting(false), 15000);
     } catch {
       setStarting(false);
     }
@@ -181,7 +191,7 @@ export function NewResearchForm({
         />
       </div>
 
-      {/* Collection */}
+      {/* Collection — UX-L21: 加载失败时显示轻量提示行（选择器隐藏，范围回退全库） */}
       {collections.length > 0 && (
         <div className="research-dash-form-group research-dash-form-group-spaced">
           <label className="leadero-form-label research-dash-form-label">
@@ -199,6 +209,14 @@ export function NewResearchForm({
               })),
             ]}
           />
+        </div>
+      )}
+      {collections.length === 0 && collectionsFailed && (
+        <div
+          className="research-dash-form-group research-dash-form-group-spaced text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]"
+          role="status"
+        >
+          {getString("ux3-research-form-collections-failed")}
         </div>
       )}
 

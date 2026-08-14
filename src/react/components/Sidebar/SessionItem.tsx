@@ -4,12 +4,18 @@
  */
 
 import React, { useState, useRef, useEffect } from "react";
+import { atom, useAtomValue, useSetAtom } from "jotai";
 import type { ChatSession } from "../../../types/chat";
-import { CloseIcon, PinIcon, CheckIcon } from "../../utils/icons";
+import { CloseIcon, PinIcon, CheckIcon, EditIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { formatRelativeTime, getString } from "../../utils/locale";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/input";
+
+/** Session IDs with completions the user hasn't seen yet (UX-M8).
+ *  Marked by useSessionManager when execution_end arrives for a non-active
+ *  session; cleared when the session is opened (isActive). */
+export const unreadSessionIdsAtom = atom<Set<string>>(new Set<string>());
 
 export interface SessionItemProps {
   session: ChatSession;
@@ -39,6 +45,21 @@ export function SessionItemImpl({
   const inputRef = useRef<HTMLInputElement>(null);
   const confirm = useConfirm();
 
+  // UX-M8: unread dot — reading the shared atom here re-renders only the rows
+  // whose dot state matters; opening the session (isActive) clears it.
+  const unreadIds = useAtomValue(unreadSessionIdsAtom);
+  const setUnreadIds = useSetAtom(unreadSessionIdsAtom);
+  const isUnread = !isActive && unreadIds.has(session.id);
+  useEffect(() => {
+    if (!isActive) return;
+    setUnreadIds((prev) => {
+      if (!prev.has(session.id)) return prev;
+      const next = new Set(prev);
+      next.delete(session.id);
+      return next;
+    });
+  }, [isActive, session.id, setUnreadIds]);
+
   useEffect(() => {
     if (isEditing && inputRef.current) {
       inputRef.current.focus();
@@ -53,6 +74,12 @@ export function SessionItemImpl({
     } else {
       onSelect(session.id);
     }
+  }
+
+  function startEditing(e: React.SyntheticEvent) {
+    e.stopPropagation();
+    setIsEditing(true);
+    setEditTitle(session.title);
   }
 
   function handleDoubleClick(e: React.MouseEvent) {
@@ -110,6 +137,22 @@ export function SessionItemImpl({
         </span>
       )}
 
+      {isUnread && (
+        <span
+          className="session-unread-dot"
+          title={getString("ux3-chat-unread-messages")}
+          aria-label={getString("ux3-chat-unread-messages")}
+          role="status"
+          style={{
+            width: 7,
+            height: 7,
+            borderRadius: 9999,
+            backgroundColor: "var(--accent-blue)",
+            flexShrink: 0,
+          }}
+        />
+      )}
+
       {isEditing ? (
         <Input
           ref={inputRef}
@@ -129,6 +172,23 @@ export function SessionItemImpl({
       </span>
 
       <div className="session-actions">
+        {/* UX-M7: hover rename entry — double-click stays as a shortcut */}
+        <span
+          className="session-action-btn rename-btn"
+          role="button"
+          tabIndex={0}
+          aria-label={getString("chat-sidebar-action-rename")}
+          title={getString("chat-sidebar-action-rename")}
+          onClick={startEditing}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              startEditing(e);
+            }
+          }}
+        >
+          <EditIcon size={ICON.sm} />
+        </span>
         <span
           className="session-action-btn delete-btn"
           role="button"

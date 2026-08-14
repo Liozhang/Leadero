@@ -19,6 +19,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
+import { getString } from "../../utils/locale";
 import {
   Tooltip,
   TooltipContent,
@@ -261,7 +262,7 @@ function SidebarTrigger({
       {...props}
     >
       <PanelLeftIcon className="cn-rtl-flip" />
-      <span className="sr-only">Toggle Sidebar</span>
+      <span className="sr-only">{getString("ux3-misc-sr-toggle-sidebar")}</span>
     </Button>
   )
 }

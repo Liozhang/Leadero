@@ -237,8 +237,7 @@ export function AgentSection(): React.ReactElement {
     if (!query) return souls;
     return souls.filter(
       (s) =>
-        matchesQuery(s.name, query) ||
-        matchesQuery(s.personality || "", query),
+        matchesQuery(s.name, query) || matchesQuery(s.personality || "", query),
     );
   }, [souls, query]);
 
@@ -304,7 +303,7 @@ export function AgentSection(): React.ReactElement {
           prev.map((a) => (a.id === agent.id ? { ...a, [field]: value } : a)),
         );
       } catch (e) {
-        toast.error(toErrorMessage(e, "Save failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
         throw e;
       }
     },
@@ -327,7 +326,7 @@ export function AgentSection(): React.ReactElement {
         setEditingAgentId(null);
         await refreshAgents();
       } catch (e) {
-        toast.error(toErrorMessage(e, "Delete failed"));
+        toast.error(toErrorMessage(e, getString("ux3-settings-delete-failed")));
       }
     },
     [confirm, toast, refreshAgents],
@@ -356,8 +355,7 @@ export function AgentSection(): React.ReactElement {
     if (!query) return agents;
     return agents.filter(
       (a) =>
-        matchesQuery(a.name, query) ||
-        matchesQuery(a.description || "", query),
+        matchesQuery(a.name, query) || matchesQuery(a.description || "", query),
     );
   }, [agents, query]);
 

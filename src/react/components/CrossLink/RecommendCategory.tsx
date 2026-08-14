@@ -1,12 +1,16 @@
 /**
  * RecommendCategory — Collapsible category group for recommendations.
+ *
+ * UX-M37: 第一个挂载的分类默认展开（模块级 claim 标记，见 firstCategoryClaimed）；
+ * loading 时渲染 shimmer 骨架行（leadero-shimmer-line）而非 12px 裸 spinner。
+ * UX-M36: 本地 dismiss 状态 — 隐藏的条目头部显示"已隐藏 N 条"+ 撤销按钮。
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { RecommendCategory as RecommendCategoryType } from "../../../core/crosslink/PaperRecommendService";
+import type { RecommendedPaper } from "../../../core/crosslink/PaperRecommendService";
 import { RecommendItem } from "./RecommendItem";
 import { getString } from "../../utils/locale";
-import { Spinner } from "@/components/ui/Spinner";
 
 interface RecommendCategoryProps {
   category: RecommendCategoryType;
@@ -21,17 +25,50 @@ const CATEGORY_LABEL_KEYS: Record<string, string> = {
   in_library: "recommend-category-in-library",
 };
 
+/** UX-M37: PaperRecommendPanel 按 map 顺序渲染分类，首个挂载者认领"默认展开"。
+ *  认领者卸载时释放标记，面板重开（或分类集合整体更换）后新的首个分类可再次认领。 */
+let firstCategoryClaimed = false;
+
+/** dismiss 去重 key（与 RecommendItem 列表 key 规则一致） */
+function paperKey(paper: RecommendedPaper, index: number): string {
+  return paper.itemId ? `item-${paper.itemId}` : `${paper.title}-${index}`;
+}
+
+/** loading 骨架行数（数量未知，2-3 行示意即可） */
+const SKELETON_ROWS = 3;
+
 export function RecommendCategory({
   category,
   sourceItemId,
 }: RecommendCategoryProps) {
-  const [expanded, setExpanded] = useState(false);
+  // UX-M37: 第一个分类默认展开（懒初始化认领，仅一次）
+  const [expanded, setExpanded] = useState(() => {
+    if (firstCategoryClaimed) return false;
+    firstCategoryClaimed = true;
+    return true;
+  });
+  // UX-M36: 本次会话内被 dismiss 的条目 key 集合
+  const [dismissedKeys, setDismissedKeys] = useState<Set<string>>(new Set());
+
+  // 认领者卸载时释放"首个"标记（面板关闭/重开场景）
+  const claimedRef = React.useRef(expanded);
+  useEffect(() => {
+    if (!claimedRef.current) return;
+    return () => {
+      firstCategoryClaimed = false;
+    };
+  }, []);
+
   const label = getString(CATEGORY_LABEL_KEYS[category.key]) || category.key;
 
-  const count = category.papers.length;
+  const visiblePapers = category.papers
+    .map((paper, index) => ({ paper, index }))
+    .filter(({ paper, index }) => !dismissedKeys.has(paperKey(paper, index)));
+  const count = visiblePapers.length;
   const isLoading = category.loading;
   const hasError = !!category.error;
-  const isEmpty = !isLoading && !hasError && count === 0;
+  const isEmpty =
+    !isLoading && !hasError && count === 0 && dismissedKeys.size === 0;
 
   // Hide categories with no DOI error
   if (category.error === "no_doi") return null;
@@ -57,13 +94,42 @@ export function RecommendCategory({
         <span className="recommend-category-count">
           {isLoading ? "..." : count}
         </span>
+        {/* UX-M36: dismiss 撤销入口 — 隐藏条目后仍可见可恢复 */}
+        {dismissedKeys.size > 0 && (
+          <span
+            role="button"
+            tabIndex={0}
+            className="flex-shrink-0 cursor-pointer text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] underline underline-offset-2"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDismissedKeys(new Set());
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.stopPropagation();
+                setDismissedKeys(new Set());
+              }
+            }}
+          >
+            {getString("ux3-rec-hidden-count", { count: dismissedKeys.size })}
+            {" · "}
+            {getString("ux3-rec-undo-dismiss")}
+          </span>
+        )}
       </div>
 
       {expanded && (
         <div className="recommend-category-content">
+          {/* UX-M37: 数量未知的加载态渲染 shimmer 骨架行，替代裸 spinner */}
           {isLoading && (
-            <div className="recommend-category-loading">
-              <Spinner size={12} />
+            <div className="recommend-category-loading flex flex-col gap-[var(--space-1)] py-[var(--space-1)]">
+              {Array.from({ length: SKELETON_ROWS }, (_, i) => (
+                <div
+                  key={i}
+                  className={`leadero-shimmer-line${i === 1 ? " w-70" : ""}${i === 2 ? " short" : ""}`}
+                />
+              ))}
             </div>
           )}
           {hasError && !isLoading && (
@@ -77,11 +143,16 @@ export function RecommendCategory({
             </div>
           )}
           {!isLoading &&
-            category.papers.map((paper, i) => (
+            visiblePapers.map(({ paper, index }) => (
               <RecommendItem
-                key={paper.itemId || `${paper.title}-${i}`}
+                key={paperKey(paper, index)}
                 paper={paper}
                 sourceItemId={sourceItemId}
+                onDismiss={() =>
+                  setDismissedKeys((prev) =>
+                    new Set(prev).add(paperKey(paper, index)),
+                  )
+                }
               />
             ))}
         </div>

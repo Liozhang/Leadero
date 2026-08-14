@@ -12,7 +12,13 @@
  *
  * 二次确认（破坏性）：restore / delete 都用 useConfirm（替代原生 Services.prompt.confirm）。
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { Spinner } from "@/components/ui/Spinner";
@@ -102,9 +108,7 @@ export function BackupSection(): React.ReactElement {
 
   const visibleGroups = useMemo(() => {
     if (!query) return groups;
-    return groups.filter((g) =>
-      matchesQuery(groupLabel(g.id), query),
-    );
+    return groups.filter((g) => matchesQuery(groupLabel(g.id), query));
   }, [groups, query]);
 
   // 订阅进度通知
@@ -162,10 +166,10 @@ export function BackupSection(): React.ReactElement {
           }),
         );
       } else {
-        toast.error(res?.error || "Backup failed");
+        toast.error(res?.error || getString("ux3-settings-backup-failed"));
       }
     } catch (e) {
-      toast.error(toErrorMessage(e, "Backup failed"));
+      toast.error(toErrorMessage(e, getString("ux3-settings-backup-failed")));
     } finally {
       setWorking(false);
       setProgress(null);
@@ -191,10 +195,10 @@ export function BackupSection(): React.ReactElement {
         // 恢复成功用专用文案（之前误用"已保存"，修 UX-L11）
         toast.success(getString("hub-settings-backup-restored"));
       } else {
-        toast.error(res?.error || "Restore failed");
+        toast.error(res?.error || getString("ux3-settings-restore-failed"));
       }
     } catch (e) {
-      toast.error(toErrorMessage(e, "Restore failed"));
+      toast.error(toErrorMessage(e, getString("ux3-settings-restore-failed")));
     } finally {
       setWorking(false);
       setProgress(null);
@@ -218,10 +222,10 @@ export function BackupSection(): React.ReactElement {
         // 删除成功用专用文案（之前误用"已保存"，修 UX-L11）
         toast.success(getString("hub-settings-backup-deleted"));
       } else {
-        toast.error(res?.error || "Delete failed");
+        toast.error(res?.error || getString("ux3-settings-delete-failed"));
       }
     } catch (e) {
-      toast.error(toErrorMessage(e, "Delete failed"));
+      toast.error(toErrorMessage(e, getString("ux3-settings-delete-failed")));
     } finally {
       setWorking(false);
     }

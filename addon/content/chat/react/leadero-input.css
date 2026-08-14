@@ -316,14 +316,15 @@
 
 /* Steering send button — uses accent color to distinguish from normal send */
 .leadero-root .send-btn.steer { background-color: var(--accent-orange); opacity: var(--opacity-loading); }
-.leadero-root .send-btn.steer.ready { opacity: 1; animation: leadero-send-glow-steer 2s ease-in-out infinite; }
+/* UX-L25: glow 由无限循环改为 3 次 —— 保持「可插话」视觉提示但不常驻耗电 */
+.leadero-root .send-btn.steer.ready { opacity: 1; animation: leadero-send-glow-steer 2s ease-in-out 3; }
 .leadero-root .send-btn.steer.disabled { opacity: var(--opacity-extreme-disabled); pointer-events: none; }
 
 
 /* Send button ready glow pulse */
 
 .leadero-root .send-btn.ready {
-  animation: leadero-send-glow 2s ease-in-out infinite;
+  animation: leadero-send-glow 2s ease-in-out 3;
 }
 
 /* ==================== AttachmentPreview ==================== */

@@ -118,6 +118,8 @@ export function ApiKeyInput({
 
   const handleCommit = async () => {
     setEditing(false);
+    // 防重复提交：上一次保存尚未完成时忽略再次 commit（UX-L13）
+    if (saveState === "saving") return;
     if (draft === value) return;
     setSaveState("saving");
     try {
@@ -290,6 +292,13 @@ export function ApiKeyInput({
               </span>
             )}
           </>
+        )}
+        {saveState === "saving" && (
+          // UX-L13：saving 态此前从未渲染——复用 saved 反馈的样式槽位，
+          // 在 input / mask 两种形态下都给出"保存中"可见指示。
+          <span className="hub-api-key-saved" role="status" aria-live="polite">
+            {getString("progress-saving")}
+          </span>
         )}
       </div>
 

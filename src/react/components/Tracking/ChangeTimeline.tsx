@@ -10,6 +10,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { getString } from "../../utils/locale";
+import { formatDateTime } from "../../utils/format";
 import { trackRequest } from "../../utils/trackingBridge";
 import Button from "@/components/ui/button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -144,7 +145,11 @@ export const ChangeTimeline: React.FC<Props> = ({
                 {ev.fieldChanges && ev.fieldChanges.length > 0 && (
                   <div className="tracking-timeline-desc">
                     {ev.fieldChanges
-                      .map((fc) => `${fc.field}: ${fc.from} -> ${fc.to}`)
+                      .map((fc) =>
+                        getString("ux3-misc-tracking-field-change", {
+                          args: { field: fc.field, from: fc.from, to: fc.to },
+                        }),
+                      )
                       .join("; ")}
                   </div>
                 )}
@@ -154,9 +159,7 @@ export const ChangeTimeline: React.FC<Props> = ({
                     {isUnread && (
                       <span className="tracking-unread-dot" aria-hidden />
                     )}
-                    {ev.detectedAt
-                      ? new Date(ev.detectedAt).toLocaleString()
-                      : ""}
+                    {ev.detectedAt ? formatDateTime(ev.detectedAt) : ""}
                   </span>
                   {!ev.read && (
                     <Button

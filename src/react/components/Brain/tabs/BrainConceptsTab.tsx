@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
+import { formatDate } from "../../../utils/format";
 import { toErrorMessage } from "../../../utils/error";
 import { useBrainDomains } from "../../../atoms/brain";
 import type { HubFunc } from "../../Hub/hubTypes";
@@ -706,7 +707,7 @@ export function BrainConceptsTab({
             {detailTarget.createdAt && (
               <div className="leadero-brain-detail-date">
                 {getString("brain-detail-created")}:{" "}
-                {new Date(detailTarget.createdAt).toLocaleDateString()}
+                {formatDate(detailTarget.createdAt)}
               </div>
             )}
             {detailLoading ? (

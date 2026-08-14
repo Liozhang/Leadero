@@ -2,9 +2,9 @@
  * ToastContainer — Fixed top-right toast notification stack.
  */
 
-import { useAtomValue, useSetAtom } from 'jotai';
-import { toastsAtom, removeToastAtom } from '../../atoms/chat';
-import { ToastItem } from './ToastItem';
+import { useAtomValue, useSetAtom } from "jotai";
+import { toastsAtom, removeToastAtom } from "../../atoms/chat";
+import { ToastItem } from "./ToastItem";
 
 export function ToastContainer() {
   const toasts = useAtomValue(toastsAtom);
@@ -22,6 +22,7 @@ export function ToastContainer() {
           severity={toast.severity}
           duration={toast.duration}
           action={toast.action}
+          refreshedAt={toast.refreshedAt}
           onDismiss={removeToast}
         />
       ))}

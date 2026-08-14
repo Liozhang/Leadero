@@ -89,8 +89,7 @@ export function ShortcutsSection(): React.ReactElement {
     if (!query) return shortcuts;
     return shortcuts.filter(
       (s) =>
-        matchesQuery(s.name, query) ||
-        matchesQuery(s.description || "", query),
+        matchesQuery(s.name, query) || matchesQuery(s.description || "", query),
     );
   }, [shortcuts, query]);
 
@@ -99,7 +98,7 @@ export function ShortcutsSection(): React.ReactElement {
       const list = await hubRequest<ShortcutRow[]>("shortcuts.list");
       setShortcuts(list ?? []);
     } catch (e) {
-      toast.error(toErrorMessage(e, "Load failed"));
+      toast.error(toErrorMessage(e, getString("ux3-settings-load-failed")));
     } finally {
       setLoading(false);
     }
@@ -116,7 +115,7 @@ export function ShortcutsSection(): React.ReactElement {
         await refresh();
         toast.success(getString("hub-settings-saved"));
       } catch (e) {
-        toast.error(toErrorMessage(e, "Save failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
       }
     },
     [refresh, toast],
@@ -129,7 +128,7 @@ export function ShortcutsSection(): React.ReactElement {
         await refresh();
         toast.success(getString("hub-settings-saved"));
       } catch (e) {
-        toast.error(toErrorMessage(e, "Reset failed"));
+        toast.error(toErrorMessage(e, getString("ux3-settings-reset-failed")));
       }
     },
     [refresh, toast],

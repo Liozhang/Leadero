@@ -226,7 +226,10 @@ export function MessageList({
   return (
     <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
       <MessageSearch />
-      <div ref={containerRef} className="flex-1 m-0 overflow-y-auto overflow-x-hidden pt-[var(--space-2)] px-[var(--space-3)] pb-[var(--space-4)] leadero-scroll">
+      <div
+        ref={containerRef}
+        className="flex-1 m-0 overflow-y-auto overflow-x-hidden pt-[var(--space-2)] px-[var(--space-3)] pb-[var(--space-4)] leadero-scroll"
+      >
         {runs.length > visibleCount && (
           <div
             className="flex items-center justify-center cursor-pointer select-none border-t border-[var(--fill-quarternary)] text-xs text-muted-foreground my-[var(--space-1)] py-[var(--space-1)] hover:text-[color:var(--accent-blue)] hover:bg-[var(--fill-quinary)] hover:rounded-[var(--radius-md)]"
@@ -253,6 +256,20 @@ export function MessageList({
             {getString("chat-load-more", { count: runs.length - visibleCount })}
           </div>
         )}
+        {/* UX-L6: jump straight to the full history instead of paging 50 at a time */}
+        {runs.length > visibleCount + 50 && (
+          <div
+            className="flex items-center justify-center cursor-pointer select-none text-xs text-muted-foreground my-[var(--space-1)] py-[var(--space-0-5)] hover:text-[color:var(--accent-blue)]"
+            role="button"
+            tabIndex={0}
+            onClick={() => setVisibleCount(runs.length)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.click();
+            }}
+          >
+            {getString("ux3-chat-load-all", { count: runs.length })}
+          </div>
+        )}
         {visibleRuns.map((run, index) => {
           // Standalone system/error message
           if (!run.userMessage && run.assistantMessages.length === 0)
@@ -260,7 +277,10 @@ export function MessageList({
           // Orphaned assistant message
           if (!run.userMessage && run.assistantMessages.length > 0) {
             return (
-              <div key={run.id} className="leadero-system-message py-[var(--space-1-5)] px-[var(--space-4)] text-xs italic text-[color:var(--fill-tertiary)] text-center">
+              <div
+                key={run.id}
+                className="leadero-system-message py-[var(--space-1-5)] px-[var(--space-4)] text-xs italic text-[color:var(--fill-tertiary)] text-center"
+              >
                 <MarkdownRenderer
                   content={run.assistantMessages[0].content}
                   searchQuery={searchQuery}
@@ -272,8 +292,9 @@ export function MessageList({
           // NOT intercepted here: they fall through to AgentRunView, which
           // renders them via RunErrorDisplay (friendly message + retry).
           if (run.userMessage && run.userMessage.role === "system") {
-            const isCompactSummary =
-              run.userMessage.content.startsWith("[Conversation Summary]");
+            const isCompactSummary = run.userMessage.content.startsWith(
+              "[Conversation Summary]",
+            );
             return (
               <div
                 key={run.id}
@@ -324,8 +345,10 @@ export function MessageList({
         </div>
       )}
 
-      {/* New content indicator — shown when user scrolled up during execution */}
-      {isExecuting && userScrolledUp && (
+      {/* New content indicator — shown when user scrolled up during execution
+          or during the execution_end → reloadMessages gap (UX-L8: `pending`
+          bridges that DB-persistence interval so the bar doesn't flicker off) */}
+      {(isExecuting || pending) && userScrolledUp && (
         <div
           className="absolute bottom-[calc(var(--space-3)+2.5rem)] left-1/2 -translate-x-1/2 z-[var(--z-layout)] flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-3)] rounded-[var(--radius-xl)] bg-background border border-[var(--fill-quarternary)] shadow-md cursor-pointer text-xs text-muted-foreground whitespace-nowrap max-w-[80%] overflow-hidden hover:bg-[var(--fill-quinary)] hover:text-foreground"
           role="button"

@@ -146,6 +146,8 @@ function ReadinessCard({
   onSwitchFunc?: (func: HubFunc) => void;
 }): React.ReactElement | null {
   const [items, setItems] = useState<ReadinessItem[] | null>(null);
+  // UX-L15：RPC 失败时不再静默吞掉整张清单——新用户将完全失去配置指引。
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -154,7 +156,10 @@ function ReadinessCard({
         const res = await hubRequest<ReadinessItem[]>("settings.readiness");
         if (!cancelled) setItems(res ?? []);
       } catch {
-        if (!cancelled) setItems([]);
+        if (!cancelled) {
+          setItems([]);
+          setLoadFailed(true);
+        }
       }
     })();
     return () => {
@@ -163,6 +168,19 @@ function ReadinessCard({
   }, []);
 
   if (!items) return null;
+  if (loadFailed) {
+    // 轻量错误行：清单加载失败可见，而非整块消失（UX-L15）
+    return (
+      <section className="hub-home-section hub-home-readiness">
+        <h2 className="hub-home-section-title">
+          {getString("hub-readiness-title")}
+        </h2>
+        <p className="hub-home-readiness-sub hub-home-readiness-error">
+          {getString("ux3-settings-readiness-load-failed")}
+        </p>
+      </section>
+    );
+  }
   const pending = items.filter((r) => !r.ready);
   if (pending.length === 0) return null;
 
@@ -171,9 +189,7 @@ function ReadinessCard({
       <h2 className="hub-home-section-title">
         {getString("hub-readiness-title")}
       </h2>
-      <p className="hub-home-readiness-sub">
-        {getString("hub-readiness-sub")}
-      </p>
+      <p className="hub-home-readiness-sub">{getString("hub-readiness-sub")}</p>
       <div className="hub-home-readiness-list">
         {pending.map((r) => {
           // 深链到第一个缺失步骤指向的分区（MissingStep.hubSection）。
@@ -184,7 +200,9 @@ function ReadinessCard({
                 <div className="hub-home-readiness-head">
                   <span className="hub-home-readiness-dot" aria-hidden="true" />
                   <span className="hub-home-readiness-label">
-                    {getString(READINESS_LABELS[r.feature] ?? "hub-readiness-title")}
+                    {getString(
+                      READINESS_LABELS[r.feature] ?? "hub-readiness-title",
+                    )}
                   </span>
                   <span className="hub-home-readiness-missing">
                     {getString("hub-readiness-missing-count", {

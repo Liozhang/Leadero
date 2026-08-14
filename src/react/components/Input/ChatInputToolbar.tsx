@@ -20,12 +20,6 @@ import { sendToBackend } from "../../utils/bridge";
  * assume the undo failed and surface a toast. */
 const UNDO_TIMEOUT_MS = 30000;
 
-/** i18n key for the pick-data-file button — registered in Task 14.
- *  Until then, getString() returns the raw key; detect that and fall back
- *  to an English literal so users don't see a bare key in the tooltip. */
-const PICK_DATA_FILE_KEY = "chat-input-pick-data-file";
-const PICK_DATA_FILE_FALLBACK = "Pick data file";
-
 interface ChatInputToolbarProps {
   /** Non-executing mode: whether send is allowed */
   canSend: boolean;
@@ -56,13 +50,6 @@ export function ChatInputToolbar({
   const sessionId = useAtomValue(activeSessionIdAtom);
   const undoState = useAtomValue(undoStateAtom);
   const [undoing, setUndoing] = useState(false);
-
-  // Resolve pick-data-file label: getString returns the raw key when the
-  // translation is missing (Task 14 adds it); fall back to a literal then.
-  const pickDataFileLabel = (() => {
-    const v = getString(PICK_DATA_FILE_KEY);
-    return v === PICK_DATA_FILE_KEY ? PICK_DATA_FILE_FALLBACK : v;
-  })();
 
   // Capture depth at the moment undo was triggered; reset spinner when depth
   // drops below that baseline (undo applied) or after a 30s timeout.
@@ -125,26 +112,26 @@ export function ChatInputToolbar({
           )}
         </Button>
       )}
+      {/* UX-L10: adjacent attach buttons need distinct semantics.
+          - FileUpIcon: attach Zotero items via ItemPicker
+          - PlusIcon: pick a data file (CSV/JSON/TXT) from disk */}
       <Button
         variant="ghost"
         size="icon"
         className="attachment-btn"
         onClick={onOpenItemPicker}
-        tooltip={getString("chat-input-attach-file")}
-        aria-label={getString("chat-input-attach-file")}
+        tooltip={getString("chat-input-attach-zotero-item")}
+        aria-label={getString("chat-input-attach-zotero-item")}
       >
         <FileUpIcon size={ICON.lg} />
       </Button>
-      {/* Pick data file via native file picker — attaches absolute path.
-           i18n key chat-input-pick-data-file is added in Task 14; until then
-           getString() would return the raw key, so we fallback to a literal. */}
       <Button
         variant="ghost"
         size="icon"
         className="attachment-btn"
         onClick={onOpenFilePathPicker}
-        tooltip={pickDataFileLabel}
-        aria-label={pickDataFileLabel}
+        tooltip={getString("chat-input-pick-data-file")}
+        aria-label={getString("chat-input-pick-data-file")}
       >
         <PlusIcon size={ICON.lg} />
       </Button>

@@ -99,6 +99,8 @@ const LiveToolCard = React.memo(function LiveToolCard({
   defaultAutoExpand?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  /** L19: 子时间线截断可展开 — 展开后显示全部步骤 */
+  const [subExpanded, setSubExpanded] = useState(false);
 
   useEffect(() => {
     if (autoExpand && defaultAutoExpand !== false) setExpanded(true);
@@ -111,13 +113,17 @@ const LiveToolCard = React.memo(function LiveToolCard({
   const subTimeline = Array.isArray(step.subTimeline)
     ? step.subTimeline
     : undefined;
+  // L19: 截 50 条保首屏可读，但 "+N more" 改为可展开按钮（subExpanded）
+  const SUBTIMELINE_LIMIT = 50;
+  const hiddenCount =
+    !subExpanded && subTimeline && subTimeline.length > SUBTIMELINE_LIMIT
+      ? subTimeline.length - SUBTIMELINE_LIMIT
+      : 0;
   const cappedSub = subTimeline
-    ? subTimeline.length > 50
-      ? subTimeline.slice(-50)
+    ? subTimeline.length > SUBTIMELINE_LIMIT && !subExpanded
+      ? subTimeline.slice(-SUBTIMELINE_LIMIT)
       : subTimeline
     : undefined;
-  const hiddenCount =
-    subTimeline && subTimeline.length > 50 ? subTimeline.length - 50 : 0;
 
   return (
     <div
@@ -166,10 +172,18 @@ const LiveToolCard = React.memo(function LiveToolCard({
                 showHeader={false}
                 defaultAutoExpand={false}
               />
-              {hiddenCount > 0 && (
-                <div className="inline-tool-call-subtimeline-more text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] py-[var(--space-0-5)] text-center">
-                  {getString("arg-badge-more", { count: hiddenCount })}
-                </div>
+              {(hiddenCount > 0 || subExpanded) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full bg-transparent border-none text-[color:var(--fill-tertiary)] text-[length:var(--text-2xs)] py-[var(--space-0-5)] cursor-pointer"
+                  aria-expanded={subExpanded}
+                  onClick={() => setSubExpanded((prev) => !prev)}
+                >
+                  {subExpanded
+                    ? getString("btn-show-less")
+                    : getString("arg-badge-more", { count: hiddenCount })}
+                </Button>
               )}
             </div>
           )}

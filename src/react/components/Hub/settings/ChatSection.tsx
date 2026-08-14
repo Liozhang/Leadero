@@ -29,7 +29,7 @@ export function ChatSection(): React.ReactElement {
       await hubRequest("chat.clearAllHistory");
       toast.success(getString("hub-settings-cleared"));
     } catch (e) {
-      toast.error(toErrorMessage(e, "Clear failed"));
+      toast.error(toErrorMessage(e, getString("ux3-settings-clear-failed")));
     }
   }, [confirm, toast]);
 
@@ -46,7 +46,7 @@ export function ChatSection(): React.ReactElement {
         toast.info(getString("hub-settings-export-cancelled"));
       }
     } catch (e) {
-      toast.error(toErrorMessage(e, "Export failed"));
+      toast.error(toErrorMessage(e, getString("ux3-settings-export-failed")));
     }
   }, [toast]);
 

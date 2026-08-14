@@ -54,9 +54,27 @@ interface EvidenceMapTabProps {
 // Heuristic: EvidenceChain.detectContradictions emits descriptions containing
 // the words "supports" and "contradicts". Used to split warnings from
 // contradictions without coupling this component to EvidenceChain internals.
+//
+// UX-M30: 后端 formatConflictReport（BeliefRevisor.ts）目前只生成英文 header
+// （"... evidence both supports and contradicts linked claims"），且结构化的
+// Conflict[] 只存于 pipeline 内部 state.mutable._beliefConflicts，未进入
+// ResearchReport —— 前端拿不到结构化字段（改动后端超出本次修复范围）。
+// 故在前端扩展启发式：
+//   1. 匹配 "[beliefrevisor]" 标记（后端冲突报告的稳定前缀）；
+//   2. 英文 "supports" + "contradicts" 同时出现；
+//   3. 中文关键词（支持/反对、矛盾/抵触）同时出现。
+// 局限：其他语言生成的 warning 文本仍无法识别；根治需后端把 conflicts
+// 结构化进 ResearchReport（届时可直接删掉本启发式）。
 function looksLikeContradiction(text: string): boolean {
   const lower = text.toLowerCase();
-  return lower.includes("supports") && lower.includes("contradicts");
+  // 后端 formatConflictReport 的稳定标记，命中即视为冲突报告
+  if (lower.includes("[beliefrevisor]")) return true;
+  // 英文启发式（后端当前输出）
+  if (lower.includes("supports") && lower.includes("contradicts")) return true;
+  // 中文启发式：需同时出现"支持类"与"反对/矛盾类"词，避免单关键词误报
+  const zhSupport = /支持|支撑/.test(text);
+  const zhContra = /反对|矛盾|抵触|牴觸|牾/.test(text);
+  return zhSupport && zhContra;
 }
 
 export function EvidenceMapTab({

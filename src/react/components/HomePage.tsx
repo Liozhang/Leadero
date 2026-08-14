@@ -11,6 +11,10 @@ import { GlobeSpinner } from "@/components/ui/GlobeSpinner";
 import { SearchIcon, NoteIcon, CodeIcon, BoltIcon } from "../utils/icons";
 import { ICON } from "../utils/iconSizes";
 import { getString } from "../utils/locale";
+import { getBridge, runningInIframe } from "../utils/bridge";
+import { getStore } from "../store";
+import { addToastAtom } from "../atoms/chat";
+import { readerItemAtom } from "../atoms/reader";
 import type { SendOptions } from "../../types/chat";
 
 interface HomePageProps {
@@ -22,27 +26,35 @@ interface HomePageProps {
   globeAnimated?: boolean;
 }
 
+/** Where a card's target context comes from — checked before sending so the
+ *  prompt doesn't silently miss its referent (UX-M9). */
+type SelectionGuard = "zotero-selection" | "reader-item";
+
 /** Available actions for the home page */
 
 const ACTION_CARDS: {
   icon: React.ReactNode;
   labelKey: string;
   promptKey: string;
+  guard: SelectionGuard;
 }[] = [
   {
     icon: <SearchIcon size={ICON.base} />,
     labelKey: "action-summarize",
     promptKey: "slash-summarize-desc",
+    guard: "zotero-selection",
   },
   {
     icon: <NoteIcon size={ICON.base} />,
     labelKey: "action-take-notes",
     promptKey: "slash-notes-desc",
+    guard: "zotero-selection",
   },
   {
     icon: <CodeIcon size={ICON.base} />,
     labelKey: "action-explain",
     promptKey: "slash-explain-desc",
+    guard: "zotero-selection",
   },
 ];
 
@@ -50,28 +62,61 @@ const READER_ACTION_CARDS: {
   icon: React.ReactNode;
   labelKey: string;
   promptKey: string;
+  guard: SelectionGuard;
 }[] = [
   {
     icon: <SearchIcon size={ICON.base} />,
     labelKey: "action-summarize-pdf",
     promptKey: "slash-summarize-pdf-desc",
+    guard: "reader-item",
   },
   {
     icon: <NoteIcon size={ICON.base} />,
     labelKey: "action-take-notes-pdf",
     promptKey: "slash-notes-pdf-desc",
+    guard: "reader-item",
   },
   {
     icon: <CodeIcon size={ICON.base} />,
     labelKey: "action-explain-pdf",
     promptKey: "slash-explain-pdf-desc",
+    guard: "reader-item",
   },
   {
     icon: <BoltIcon size={ICON.base} />,
     labelKey: "action-key-arguments",
     promptKey: "slash-key-arguments-desc",
+    guard: "reader-item",
   },
 ];
+
+/**
+ * UX-M9: suggestion cards used to fire their description text with no
+ * guarantee the referenced context exists. Guard before sending:
+ * - library cards act on the current Zotero selection (queried live from the
+ *   host — mirrors useInputAttachments' drop handler);
+ * - reader cards act on the current PDF (readerItemAtom).
+ * When the context is missing, warn instead of sending a prompt whose
+ * referent doesn't exist.
+ */
+async function hasSelectionContext(guard: SelectionGuard): Promise<boolean> {
+  if (guard === "reader-item") {
+    return getStore().get(readerItemAtom) != null;
+  }
+  try {
+    if (runningInIframe()) {
+      const bridge = getBridge();
+      if (!bridge) return false;
+      const res = await bridge.request("zotero.getSelectedItems");
+      return Array.isArray(res?.data) && res.data.length > 0;
+    }
+    const api = (window as any).leaderoAPI;
+    const items = api?.zotero?.getSelectedItems?.();
+    return Array.isArray(items) && items.length > 0;
+  } catch {
+    return false;
+  }
+}
 
 const HomePage: React.FC<HomePageProps> = ({
   onSendMessage,
@@ -81,13 +126,19 @@ const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const [openSlash, setOpenSlash] = useState(false);
 
-  function handleActionClick(prompt: string) {
-    onSendMessage(prompt);
-  }
-
-  function getPrompt(card: (typeof ACTION_CARDS)[number]): string {
-    if (card.promptKey) return getString(card.promptKey);
-    return "";
+  async function handleActionClick(card: {
+    promptKey: string;
+    guard: SelectionGuard;
+  }) {
+    const hasContext = await hasSelectionContext(card.guard);
+    if (!hasContext) {
+      getStore().set(addToastAtom, {
+        message: getString("common-no-selection"),
+        severity: "warning",
+      });
+      return;
+    }
+    onSendMessage(getString(card.promptKey));
   }
 
   return (
@@ -126,11 +177,11 @@ const HomePage: React.FC<HomePageProps> = ({
                 role="button"
                 tabIndex={0}
                 aria-label={getString(card.labelKey)}
-                onClick={() => handleActionClick(getPrompt(card))}
+                onClick={() => handleActionClick(card)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    handleActionClick(getPrompt(card));
+                    handleActionClick(card);
                   }
                 }}
               >
@@ -155,11 +206,28 @@ const HomePage: React.FC<HomePageProps> = ({
           }}
         >
           <SearchIcon size={ICON.sm} />
-          <span>
-            {getString("homepage-command-panel") || "View all commands"}
-          </span>
+          <span>{getString("homepage-command-panel")}</span>
           <kbd>/</kbd>
         </div>
+
+        {/* UX-M39: 侧栏（library/reader）不渲染 AgentRail，角色切换入口只在输入框
+            工具栏的下拉里，可发现性差 —— 加一行提示指向该入口。独立窗口有
+            AgentRail（location 为 undefined），不显示。 */}
+        {location && (
+          <div
+            className="leadero-tagline"
+            style={{ padding: "var(--space-1) 0 0" }}
+          >
+            <span
+              style={{
+                fontSize: "var(--text-xs)",
+                color: "var(--fill-tertiary)",
+              }}
+            >
+              {getString("ux3-misc-sidebar-agents-hint")}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Fixed bottom: Unified input area */}
