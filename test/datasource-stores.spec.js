@@ -4,10 +4,9 @@
  * Tests JCRStore first; CASSStore / WarningListStore follow identical pattern;
  * BeallsListStore has special three-table signature tested separately.
  *
- * Zotero 7 SQL safety: raw `LIKE 'foo%'` strings throw "Please enter a LIKE
- * clause with bindings". Tests that call store.clear / store.exportData with
- * a whereClause use `=` equality (multiple values joined by OR) instead of
- * LIKE, because the whereClause is interpolated raw into the SQL.
+ * C-1: clear / exportData use structured filters ({field, op, value}) which
+ * are compiled to bound parameters — the raw `whereClause` SQL contract (and
+ * the Zotero 7 raw-LIKE pitfalls that came with it) is gone.
  *
  * The DELETE-in-beforeEach helpers use bound LIKE params via direct
  * `Zotero.DB.queryAsync(sql, [params])`.
@@ -166,7 +165,7 @@ describe("datasource stores (Plan 1)", function () {
       const result = await store.exportData({
         year: 2024,
         format: "json",
-        whereClause: `journal_name = '${TEST_PREFIX} Exp A'`,
+        filters: [{ field: 'journal_name', op: 'eq', value: `${TEST_PREFIX} Exp A` }],
       });
       expect(result.format).to.equal("json");
       expect(result.year).to.equal(2024);
@@ -376,7 +375,7 @@ describe("datasource stores (Plan 1)", function () {
       const result = await store.exportData({
         year: 2025,
         format: "json",
-        whereClause: `journal_name = '${TEST_PREFIX} Exp A'`,
+        filters: [{ field: 'journal_name', op: 'eq', value: `${TEST_PREFIX} Exp A` }],
       });
       expect(result.format).to.equal("json");
       expect(result.year).to.equal(2025);
@@ -566,7 +565,7 @@ describe("datasource stores (Plan 1)", function () {
       const result = await store.exportData({
         year: 2025,
         format: "json",
-        whereClause: `journal_name = '${TEST_PREFIX} Exp A'`,
+        filters: [{ field: 'journal_name', op: 'eq', value: `${TEST_PREFIX} Exp A` }],
       });
       expect(result.format).to.equal("json");
       expect(result.year).to.equal(2025);
@@ -585,7 +584,7 @@ describe("datasource stores (Plan 1)", function () {
       });
       const result = await store.exportData({
         format: "csv",
-        whereClause: `journal_name = '${TEST_PREFIX} ExpCsv A'`,
+        filters: [{ field: 'journal_name', op: 'eq', value: `${TEST_PREFIX} ExpCsv A` }],
       });
       expect(result.format).to.equal("csv");
       expect(result.count).to.be.at.least(1);

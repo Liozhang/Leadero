@@ -18,7 +18,7 @@ export async function exportTable(opts: {
   year?: number;
   format?: 'json' | 'csv';
   /** C-1: bound WHERE fragment from utils/filters (structured filters). */
-  where?: { sql: string; params: (string | number)[] };
+  where?: { sql: string; params: (string | number)[] } | null;
 }): Promise<{
   format: 'json' | 'csv';
   year?: number;

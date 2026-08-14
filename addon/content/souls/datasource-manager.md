@@ -18,6 +18,9 @@ constraints: 任何写入前必须先 dry-run；批量 import 前必须 validate
 3. **不得绕过工具直接构造 SQL**——所有写入必须通过工具
 4. **不得使用 SELECT/INSERT/UPDATE/DELETE 之外的 SQL**——禁止 DROP / ALTER / TRUNCATE
 5. **任何写入必须配合 writeAuditLog + writeSnapshot**（事务内）
+6. **clear / export 的范围限定必须用结构化 `filters` 参数**（`[{field, op, value}]`，
+   op ∈ eq/ne/gt/lt/ge/le/like/in，多条件默认 AND、可用 `filterLogic: "or"`）——
+   工具不接受 SQL 字符串，field 必须是目标表的真实列名；非法字段/op 会被拒绝并报错
 
 ## 冲突处理（智能审批）
 

@@ -218,12 +218,10 @@ describe("datasource-manager agent integration", function () {
       [2024, "TestClr A", "0600-0600"],
     );
 
-    // whereClause goes through clearTable() which does NOT support bound
-    // params (raw string interpolation). Zotero 7 SQL safety rejects raw
-    // LIKE literals, so use `=` equality on the literal journal name — same
-    // convention as datasource-utils-crud.spec.js clearTable test.
+    // C-1: clear is scoped via structured filters (column-validated,
+    // bound parameters) — raw SQL strings are no longer accepted.
     const result = await jcrClear({
-      whereClause: `journal_name = 'TestClr A'`,
+      filters: [{ field: "journal_name", op: "eq", value: "TestClr A" }],
       agentId: "test-agent",
     });
     expect(result.success).to.equal(true);
@@ -279,10 +277,8 @@ describe("datasource-manager agent integration", function () {
 
   // Regression: jcrClear snapshots the table AFTER store.clear runs, so the
   // snapshot captures an empty table and restoreSnapshot cannot bring back the
-  // deleted rows. whereClause uses `journal_name = 'X' OR journal_name = 'Y'`
-  // (raw LIKE is rejected by Zotero 7 SQL safety without bound params, and
-  // store.clear does not accept bound params — same convention as the existing
-  // `clear always triggers snapshot + audit` test above).
+  // deleted rows. Scoping uses structured filters with OR logic (C-1,
+  // bound parameters).
   it("REGRESSION: jcrClear + restoreSnapshot recovers deleted rows", async function () {
     const { jcrClear, restoreSnapshot } =
       Zotero.Leadero.testAccess.getDatasourceWriteTools();
@@ -306,10 +302,13 @@ describe("datasource-manager agent integration", function () {
       );
       expect(seeded.length, "two rows seeded before clear").to.equal(2);
 
-      // Clear only the two test rows via whereClause.
+      // Clear only the two test rows via structured filters (OR logic).
       const clearResult = await jcrClear({
-        whereClause:
-          "journal_name = 'TestClrRegress A' OR journal_name = 'TestClrRegress B'",
+        filters: [
+          { field: "journal_name", op: "eq", value: "TestClrRegress A" },
+          { field: "journal_name", op: "eq", value: "TestClrRegress B" },
+        ],
+        filterLogic: "or",
         agentId: "test-regress",
       });
       expect(clearResult.success).to.equal(true);

@@ -483,12 +483,12 @@ describe("crud utils (Plan 1)", function () {
       );
 
       const { clearTable } = await Zotero.Leadero.testAccess.getCrudUtils();
-      // 注意：clearTable 真实清表很危险，这里只测条件清理（通过 WHERE 子句模拟单数据源表）
-      // 用 = 等值匹配（不用 LIKE，避免 Zotero 7 binding 限制）
-      const result = await clearTable(
-        "leadero_impact_factors",
-        "journal_name = 'Test Clr A' OR journal_name = 'Test Clr B'",
-      );
+      // 注意：clearTable 真实清表很危险，这里只测条件清理。
+      // C-1: clearTable 接受绑定参数的 BuiltWhere（由 utils/filters 构建）。
+      const result = await clearTable("leadero_impact_factors", {
+        sql: `"journal_name" = ? OR "journal_name" = ?`,
+        params: ["Test Clr A", "Test Clr B"],
+      });
       expect(result.deleted).to.equal(2);
 
       const rows = await Zotero.DB.queryAsync(

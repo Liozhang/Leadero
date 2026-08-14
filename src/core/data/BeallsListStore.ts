@@ -20,6 +20,11 @@ import {
   clearTable,
   type ConflictReport,
 } from "./utils/crud";
+import {
+  buildTableWhere,
+  type StructuredFilter,
+  type FilterLogic,
+} from "./utils/filters";
 import { normalizeJournalName, csvEscape } from "./utils/normalize";
 
 // --- Three-table config ---

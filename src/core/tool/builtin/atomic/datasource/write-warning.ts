@@ -28,6 +28,11 @@
 
 const TABLE = 'leadero_journal_warnings';
 
+import type {
+  StructuredFilter,
+  FilterLogic,
+} from '../../../../data/utils/filters';
+
 interface WriteContext {
   agentId?: string;
   sessionId?: string;
@@ -143,19 +148,26 @@ export async function warningDelete(
 /**
  * Clear warning rows. Captures the rows about to be deleted BEFORE calling
  * store.clear so restoreSnapshot can later undo the clear. Caller must scope
- * via whereClause; omitting it clears the whole table.
+ * via structured filters; omitting them clears the whole table.
  */
 export async function warningClear(
-  args: { whereClause?: string } & WriteContext,
+  args: {
+    filters?: StructuredFilter[];
+    filterLogic?: FilterLogic;
+  } & WriteContext,
 ): Promise<any> {
   try {
     const { default: store } = await import('../../../../data/WarningListStore');
-    const { queryPlain } = await import('../../../../data/queryPlain');
-    const where = args.whereClause ?? '1=1';
-    const snapshotRows = await queryPlain(
-      `SELECT * FROM ${TABLE} WHERE ${where}`,
+    const { buildTableWhere } = await import(
+      '../../../../data/utils/filters'
     );
-    const result = await store.clear(args.whereClause);
+    const { queryPlain } = await import('../../../../data/queryPlain');
+    // C-1: structured filters → column-validated, bound-parameter WHERE.
+    const where = await buildTableWhere(TABLE, args.filters, args.filterLogic);
+    const snapshotRows = where
+      ? await queryPlain(`SELECT * FROM ${TABLE} WHERE ${where.sql}`, where.params)
+      : await queryPlain(`SELECT * FROM ${TABLE}`);
+    const result = await store.clear(args.filters, args.filterLogic);
     const { writeAuditAndSnapshot } = await import(
       '../../../../data/utils/audit'
     );
@@ -163,7 +175,7 @@ export async function warningClear(
       ctx: args,
       tableName: TABLE,
       operation: 'clear',
-      recordKey: args.whereClause ?? null,
+      recordKey: args.filters ? JSON.stringify(args.filters) : null,
       affectedCount: result.deleted,
       fullTableSnapshot: true,
       snapshotReason: 'pre-clear',
@@ -185,7 +197,8 @@ export async function warningClear(
 export async function warningExport(args: {
   year?: number;
   format?: 'json' | 'csv';
-  whereClause?: string;
+  filters?: StructuredFilter[];
+  filterLogic?: FilterLogic;
 }): Promise<any> {
   try {
     const { default: store } = await import('../../../../data/WarningListStore');

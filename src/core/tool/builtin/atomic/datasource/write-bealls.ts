@@ -55,6 +55,11 @@ const TABLE_CONFIG: Record<
   },
 };
 
+import type {
+  StructuredFilter,
+  FilterLogic,
+} from '../../../../data/utils/filters';
+
 interface WriteContext {
   agentId?: string;
 }
@@ -188,21 +193,26 @@ async function beallsDelete(args: {
 /**
  * Clear rows from one table. Captures the rows about to be deleted BEFORE
  * calling store.clear so restoreSnapshot can later undo the clear. Caller
- * scopes via whereClause; omitting it clears the whole table.
+ * scopes via structured filters; omitting them clears the whole table.
  */
 async function beallsClear(args: {
   table: BeallsTable;
-  whereClause?: string;
+  filters?: StructuredFilter[];
+  filterLogic?: FilterLogic;
 } & WriteContext): Promise<any> {
   try {
     const { default: store } = await import('../../../../data/BeallsListStore');
+    const { buildTableWhere } = await import(
+      '../../../../data/utils/filters'
+    );
     const { queryPlain } = await import('../../../../data/queryPlain');
     const tableName = TABLE_CONFIG[args.table].name;
-    const where = args.whereClause ?? '1=1';
-    const snapshotRows = await queryPlain(
-      `SELECT * FROM ${tableName} WHERE ${where}`,
-    );
-    const result = await store.clear(args.table, args.whereClause);
+    // C-1: structured filters -> column-validated, bound-parameter WHERE.
+    const where = await buildTableWhere(tableName, args.filters, args.filterLogic);
+    const snapshotRows = where
+      ? await queryPlain(`SELECT * FROM ${tableName} WHERE ${where.sql}`, where.params)
+      : await queryPlain(`SELECT * FROM ${tableName}`);
+    const result = await store.clear(args.table, args.filters, args.filterLogic);
     const { writeAuditAndSnapshot } = await import(
       '../../../../data/utils/audit'
     );
@@ -210,7 +220,7 @@ async function beallsClear(args: {
       ctx: args,
       tableName,
       operation: 'clear',
-      recordKey: args.whereClause ?? null,
+      recordKey: args.filters ? JSON.stringify(args.filters) : null,
       affectedCount: result.deleted,
       fullTableSnapshot: true,
       snapshotReason: 'pre-clear',
@@ -241,7 +251,10 @@ export const beallsJournalsDelete = (
   args: { key: Record<string, unknown> } & WriteContext,
 ): Promise<any> => beallsDelete({ ...args, table: 'journals' });
 export const beallsJournalsClear = (
-  args: { whereClause?: string } & WriteContext,
+  args: {
+    filters?: StructuredFilter[];
+    filterLogic?: FilterLogic;
+  } & WriteContext,
 ): Promise<any> => beallsClear({ ...args, table: 'journals' });
 
 export const beallsPublishersInsert = (
@@ -257,7 +270,10 @@ export const beallsPublishersDelete = (
   args: { key: Record<string, unknown> } & WriteContext,
 ): Promise<any> => beallsDelete({ ...args, table: 'publishers' });
 export const beallsPublishersClear = (
-  args: { whereClause?: string } & WriteContext,
+  args: {
+    filters?: StructuredFilter[];
+    filterLogic?: FilterLogic;
+  } & WriteContext,
 ): Promise<any> => beallsClear({ ...args, table: 'publishers' });
 
 export const beallsMetricsInsert = (
@@ -273,50 +289,71 @@ export const beallsMetricsDelete = (
   args: { key: Record<string, unknown> } & WriteContext,
 ): Promise<any> => beallsDelete({ ...args, table: 'metrics' });
 export const beallsMetricsClear = (
-  args: { whereClause?: string } & WriteContext,
+  args: {
+    filters?: StructuredFilter[];
+    filterLogic?: FilterLogic;
+  } & WriteContext,
 ): Promise<any> => beallsClear({ ...args, table: 'metrics' });
 
 // --- cross-table ops (4 functions) ---------------------------------------
 
 /**
  * Clear all three Beall's tables. Each table can be scoped independently via
- * its own whereClause. Full-table snapshot per table, audit row per table
+ * its own structured filters. Full-table snapshot per table, audit row per table
  * (operation='clear' — there is no 'clear-all' enum value, consistent with
  * the audit schema).
  */
 export async function beallsClearAll(args: {
-  journalsWhere?: string;
-  publishersWhere?: string;
-  metricsWhere?: string;
+  journalsFilters?: StructuredFilter[];
+  publishersFilters?: StructuredFilter[];
+  metricsFilters?: StructuredFilter[];
+  filterLogic?: FilterLogic;
 } & WriteContext): Promise<any> {
   try {
     const { default: store } = await import('../../../../data/BeallsListStore');
+    const { buildTableWhere } = await import(
+      '../../../../data/utils/filters'
+    );
     const { queryPlain } = await import('../../../../data/queryPlain');
     const tables: BeallsTable[] = ['journals', 'publishers', 'metrics'];
     const snapshotIds: Record<string, number | null> = {};
-    const whereMap: Record<BeallsTable, string | undefined> = {
-      journals: args.journalsWhere,
-      publishers: args.publishersWhere,
-      metrics: args.metricsWhere,
+    const filtersMap: Record<BeallsTable, StructuredFilter[] | undefined> = {
+      journals: args.journalsFilters,
+      publishers: args.publishersFilters,
+      metrics: args.metricsFilters,
     };
 
     // Capture pre-clear rows for each table BEFORE any mutation runs.
     // clearAll wipes all three tables in one transaction; once it commits the
     // pre-clear state is gone, so we must read every table up front.
     const preClearRows: Record<BeallsTable, any[]> = {} as any;
+    const whereMap: Record<
+      BeallsTable,
+      { sql: string; params: (string | number)[] } | null
+    > = {} as any;
     for (const t of tables) {
       const tableName = TABLE_CONFIG[t].name;
-      const where = whereMap[t] ?? '1=1';
-      preClearRows[t] = await queryPlain(
-        `SELECT * FROM ${tableName} WHERE ${where}`,
+      // C-1: structured filters -> column-validated, bound-parameter WHERE.
+      const where = await buildTableWhere(
+        tableName,
+        filtersMap[t],
+        args.filterLogic,
       );
+      whereMap[t] = where;
+      preClearRows[t] = where
+        ? await queryPlain(
+            `SELECT * FROM ${tableName} WHERE ${where.sql}`,
+            where.params,
+          )
+        : await queryPlain(`SELECT * FROM ${tableName}`);
     }
 
     // Run the underlying clearAll once (single round of mutations).
     const result = await store.clearAll({
-      journalsWhere: args.journalsWhere,
-      publishersWhere: args.publishersWhere,
-      metricsWhere: args.metricsWhere,
+      journalsFilters: args.journalsFilters,
+      publishersFilters: args.publishersFilters,
+      metricsFilters: args.metricsFilters,
+      filterLogic: args.filterLogic,
     });
 
     // Then write snapshot + audit per table in separate follow-up transactions
@@ -329,7 +366,7 @@ export async function beallsClearAll(args: {
         ctx: args,
         tableName: TABLE_CONFIG[t].name,
         operation: 'clear',
-        recordKey: whereMap[t] ?? null,
+        recordKey: filtersMap[t] ? JSON.stringify(filtersMap[t]) : null,
         affectedCount: result[t],
         fullTableSnapshot: true,
         snapshotReason: 'pre-clear',
@@ -354,14 +391,16 @@ export async function beallsClearAll(args: {
 export async function beallsExport(args: {
   table?: BeallsTable;
   format?: 'json' | 'csv';
-  whereClause?: string;
+  filters?: StructuredFilter[];
+  filterLogic?: FilterLogic;
 }): Promise<any> {
   try {
     const { default: store } = await import('../../../../data/BeallsListStore');
     if (args.table) {
       const result = await store.exportData(args.table, {
         format: args.format,
-        whereClause: args.whereClause,
+        filters: args.filters,
+        filterLogic: args.filterLogic,
       });
       return { success: true, ...result };
     }
@@ -370,7 +409,8 @@ export async function beallsExport(args: {
     for (const t of ['journals', 'publishers', 'metrics'] as BeallsTable[]) {
       all[t] = await store.exportData(t, {
         format: args.format,
-        whereClause: args.whereClause,
+        filters: args.filters,
+        filterLogic: args.filterLogic,
       });
     }
     return { success: true, all };

@@ -28,6 +28,11 @@
 
 const TABLE = 'leadero_impact_factors';
 
+import type {
+  StructuredFilter,
+  FilterLogic,
+} from '../../../../data/utils/filters';
+
 interface WriteContext {
   agentId?: string;
   sessionId?: string;
@@ -143,23 +148,30 @@ export async function jcrDelete(
 /**
  * Clear JCR rows. Captures the rows about to be deleted BEFORE calling
  * store.clear so restoreSnapshot can later undo the clear. Caller must scope
- * via whereClause; omitting it clears the whole table.
+ * via structured filters; omitting them clears the whole table.
  */
 export async function jcrClear(
-  args: { whereClause?: string } & WriteContext,
+  args: {
+    filters?: StructuredFilter[];
+    filterLogic?: FilterLogic;
+  } & WriteContext,
 ): Promise<any> {
   try {
     const { default: store } = await import('../../../../data/JCRStore');
+    const { buildTableWhere } = await import(
+      '../../../../data/utils/filters'
+    );
     const { queryPlain } = await import('../../../../data/queryPlain');
     // Capture rows BEFORE clear — store.clear runs in its own transaction and
     // cannot be wrapped in an outer one, so we must read the pre-clear state
     // out-of-band. Only the rows matching whereClause are snapshotted so
     // restore re-inserts exactly what was removed.
-    const where = args.whereClause ?? '1=1';
-    const snapshotRows = await queryPlain(
-      `SELECT * FROM ${TABLE} WHERE ${where}`,
-    );
-    const result = await store.clear(args.whereClause);
+    // C-1: structured filters → column-validated, bound-parameter WHERE.
+    const where = await buildTableWhere(TABLE, args.filters, args.filterLogic);
+    const snapshotRows = where
+      ? await queryPlain(`SELECT * FROM ${TABLE} WHERE ${where.sql}`, where.params)
+      : await queryPlain(`SELECT * FROM ${TABLE}`);
+    const result = await store.clear(args.filters, args.filterLogic);
     const { writeAuditAndSnapshot } = await import(
       '../../../../data/utils/audit'
     );
@@ -167,7 +179,7 @@ export async function jcrClear(
       ctx: args,
       tableName: TABLE,
       operation: 'clear',
-      recordKey: args.whereClause ?? null,
+      recordKey: args.filters ? JSON.stringify(args.filters) : null,
       affectedCount: result.deleted,
       fullTableSnapshot: true,
       snapshotReason: 'pre-clear',
@@ -189,7 +201,8 @@ export async function jcrClear(
 export async function jcrExport(args: {
   year?: number;
   format?: 'json' | 'csv';
-  whereClause?: string;
+  filters?: StructuredFilter[];
+  filterLogic?: FilterLogic;
 }): Promise<any> {
   try {
     const { default: store } = await import('../../../../data/JCRStore');

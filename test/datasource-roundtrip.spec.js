@@ -2,9 +2,8 @@
  * Round-trip integration test: export → import → data identical.
  * Verifies exportData + importRows preserve all fields across all 4 stores.
  *
- * Zotero 7 SQL safety: raw `LIKE 'foo%'` throws. Use bound LIKE params for
- * direct DELETEs; use `=` equality in store.exportData whereClause (which is
- * interpolated raw into SQL).
+ * Direct DELETEs use bound LIKE params. store.exportData scoping uses
+ * structured filters (C-1, bound parameters).
  */
 const expect = window.expect;
 
@@ -51,10 +50,14 @@ describe("datasource round-trip (Plan 1)", function () {
         jif: 2.0,
       });
 
-      // 2. Export (whereClause 用 = OR = 避免 raw LIKE 错)
+      // 2. Export (structured filters, OR logic — bound parameters)
       const exported = await jcrStore.exportData({
         format: "json",
-        whereClause: `journal_name = 'TestRT-JCR A' OR journal_name = 'TestRT-JCR B'`,
+        filters: [
+          { field: "journal_name", op: "eq", value: "TestRT-JCR A" },
+          { field: "journal_name", op: "eq", value: "TestRT-JCR B" },
+        ],
+        filterLogic: "or",
       });
       expect(exported.count).to.equal(2);
 
@@ -103,7 +106,7 @@ describe("datasource round-trip (Plan 1)", function () {
 
       const exported = await warningStore.exportData({
         format: "csv",
-        whereClause: `journal_name = 'TestRT-Warn A'`,
+        filters: [{ field: "journal_name", op: "eq", value: "TestRT-Warn A" }],
       });
       expect(exported.format).to.equal("csv");
 

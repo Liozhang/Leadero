@@ -377,7 +377,7 @@ export async function importRows(opts: {
  */
 export async function clearTable(
   tableName: string,
-  where?: { sql: string; params: (string | number)[] },
+  where?: { sql: string; params: (string | number)[] } | null,
   tx?: any,
 ): Promise<{ deleted: number }> {
   const whereSql = where ? `WHERE ${where.sql}` : '';
