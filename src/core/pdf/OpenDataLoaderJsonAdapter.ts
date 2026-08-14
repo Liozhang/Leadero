@@ -10,9 +10,9 @@
  *     plus type-specific fields (font/fontSize/textColor/content for text,
  *     rows/cells for tables, etc.)
  *
- * This adapter converts that shape into Leadero's PdfIR types so the existing
- * PdfAnalyzerPipeline / tool handlers can consume OpenDataLoader as a drop-in
- * replacement for the pdf.js-based analysis path.
+ * This adapter converts that shape into Leadero's PdfIR types so the
+ * PdfAnalyzerPipeline / tool handlers can consume OpenDataLoader as the
+ * single PDF analysis backend.
  */
 
 import type {
@@ -34,6 +34,7 @@ import type {
 } from "./PdfIR";
 
 import { parseItemPdfToJson } from "../tool/builtin/atomic/opendataloader-pdf-parser";
+import { PdfParseError, classifyOdlError } from "./PdfParseError";
 
 // ---------------------------------------------------------------------------
 // OpenDataLoader JSON shapes (minimal view of schema.json we care about)
@@ -601,12 +602,10 @@ export function adaptOpenDataLoaderJson(
       textBlocks,
       regions,
       tables,
-      columns: null, // OpenDataLoader does not emit explicit column layout
       chartAreas,
       formulas,
       repeatedElements,
       citations: [],
-      isScanned: false,
     });
   }
 
@@ -650,7 +649,6 @@ export function adaptOpenDataLoaderJson(
     filteredText: filteredTextParts.join("\n\n"),
     filteredMarkdown: filteredMarkdownParts.join("\n\n"),
     confidence: 0.9,
-    hasRawItems: false,
     processingMs: 0,
   };
 }
@@ -770,9 +768,12 @@ function flattenTextBlock(
 /**
  * Analyze a Zotero item's PDF via OpenDataLoader JSON output.
  *
- * This is the drop-in replacement path for `analyzePdf()` when OpenDataLoader
- * is enabled. It resolves the PDF attachment, invokes `parseItemPdfToJson`,
- * and adapts the resulting JSON into PdfDocumentAnalysis.
+ * This is the only analysis path: it resolves the PDF attachment, invokes
+ * `parseItemPdfToJson`, and adapts the resulting JSON into PdfDocumentAnalysis.
+ *
+ * @throws PdfParseError when OpenDataLoader is disabled/unavailable or the
+ *   parse/adapt step fails. Abort (signal) still returns the empty analysis
+ *   so cooperative cancellation keeps its usual semantics.
  */
 export async function analyzePdfFromOpenDataLoader(
   itemId: number,
@@ -792,7 +793,6 @@ export async function analyzePdfFromOpenDataLoader(
       filteredText: "",
       filteredMarkdown: "OpenDataLoader analysis aborted",
       confidence: 0,
-      hasRawItems: false,
       processingMs: Date.now() - startTime,
     };
   }
@@ -800,42 +800,25 @@ export async function analyzePdfFromOpenDataLoader(
   const result = await parseItemPdfToJson(itemId, options);
 
   if (!result.success || !result.data) {
-    return {
-      source: "tier2-opendataloader-pdf",
-      totalPages: 0,
-      pages: [],
-      allTables: [],
-      allFormulas: [],
-      allChartAreas: [],
-      allCitations: [],
-      filteredText: "",
-      filteredMarkdown: result.error || "OpenDataLoader JSON parsing failed",
-      confidence: 0,
-      hasRawItems: false,
-      processingMs: Date.now() - startTime,
-    };
+    throw new PdfParseError(classifyOdlError(result.error || "OpenDataLoader JSON parsing failed"));
   }
 
+  let analysis: PdfDocumentAnalysis;
   try {
-    const analysis = adaptOpenDataLoaderJson(result.data);
-    return {
-      ...analysis,
-      processingMs: Date.now() - startTime,
-    };
+    analysis = adaptOpenDataLoaderJson(result.data);
   } catch (e: any) {
-    return {
-      source: "tier2-opendataloader-pdf",
-      totalPages: 0,
-      pages: [],
-      allTables: [],
-      allFormulas: [],
-      allChartAreas: [],
-      allCitations: [],
-      filteredText: "",
-      filteredMarkdown: `Failed to adapt OpenDataLoader JSON: ${e.message}`,
-      confidence: 0,
-      hasRawItems: false,
-      processingMs: Date.now() - startTime,
-    };
+    throw new PdfParseError(
+      "parse-failed",
+      `failed to adapt OpenDataLoader JSON: ${e?.message ?? e}`,
+    );
   }
+
+  if (analysis.pages.length === 0 && !analysis.filteredText.trim()) {
+    throw new PdfParseError("no-text");
+  }
+
+  return {
+    ...analysis,
+    processingMs: Date.now() - startTime,
+  };
 }

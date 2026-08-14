@@ -1,19 +1,16 @@
 /**
  * PDF Body Text Extractor Atomic Capability
  *
- * Extracts clean body text from PDFs with:
- * - Header/footer/page-number removal
- * - Dual-column reading order correction
+ * Extracts clean body text via the OpenDataLoader analysis pipeline:
+ * - Header/footer/page-number removal (handled inside OpenDataLoader)
+ * - Reading-order-corrected text
  * - Structured Markdown output preserving tables
- *
- * Uses the PdfAnalyzerPipeline internally.
  *
  * Architecture: Atomic Capability → Used by skill handlers
  */
 
 import { analyzePdf } from "../../../pdf/PdfAnalyzerPipeline";
-import type { AnalyzeOptions } from "../../../pdf/PdfIR";
-import { getPref } from "../../../../utils/prefs";
+import { toErrorMessage } from "../../../../utils/error";
 
 export interface BodyTextResult {
   success: boolean;
@@ -26,8 +23,6 @@ export interface BodyTextResult {
   markdown: string;
   /** Character count of the markdown output */
   charCount: number;
-  /** Pages with dual-column layout detected */
-  columnPages: number[];
   /** Elements that were filtered out (headers, footers, page numbers) */
   filteredElements: Array<{
     text: string;
@@ -41,9 +36,9 @@ export interface BodyTextResult {
 /**
  * Extract clean body text from a PDF.
  *
- * Unlike the plain text extractor (pdf-text-extractor.ts) which uses
- * Zotero's cached fulltext, this uses direct pdf.js analysis to produce
- * reading-order-corrected, header-filtered body text.
+ * Unlike the plain text extractor (pdf-text-extractor.ts) which returns
+ * cached per-item fulltext, this returns the full structured analysis output
+ * (body text + markdown + filtered header/footer elements).
  *
  * @param itemId - Zotero parent item ID
  * @param maxPages - Maximum pages to analyze (default: all)
@@ -53,29 +48,7 @@ export async function extractPdfBodyText(
   maxPages?: number,
 ): Promise<BodyTextResult> {
   try {
-    const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
-    const options: AnalyzeOptions = {
-      maxPages,
-      source: useOdl ? "opendataloader" : "pdfjs",
-    };
-
-    const analysis = await analyzePdf(itemId, options);
-
-    if (analysis.totalPages === 0) {
-      return {
-        success: false,
-        itemId,
-        totalPages: 0,
-        analyzedPages: 0,
-        text: "",
-        markdown: "",
-        charCount: 0,
-        columnPages: [],
-        filteredElements: [],
-        processingMs: analysis.processingMs,
-        error: analysis.filteredMarkdown || "No PDF attachment found",
-      };
-    }
+    const analysis = await analyzePdf(itemId, { maxPages });
 
     // Deduplicate filtered elements
     const seen = new Set<string>();
@@ -99,10 +72,6 @@ export async function extractPdfBodyText(
       }
     }
 
-    const columnPages = analysis.pages
-      .filter((p) => p.columns !== null)
-      .map((p) => p.pageNumber);
-
     return {
       success: true,
       itemId,
@@ -111,11 +80,10 @@ export async function extractPdfBodyText(
       text: analysis.filteredText,
       markdown: analysis.filteredMarkdown,
       charCount: analysis.filteredMarkdown.length,
-      columnPages,
       filteredElements,
       processingMs: analysis.processingMs,
     };
-  } catch (e: any) {
+  } catch (e) {
     return {
       success: false,
       itemId,
@@ -124,10 +92,9 @@ export async function extractPdfBodyText(
       text: "",
       markdown: "",
       charCount: 0,
-      columnPages: [],
       filteredElements: [],
       processingMs: 0,
-      error: `Body text extraction failed: ${e.message}`,
+      error: toErrorMessage(e, "Body text extraction failed"),
     };
   }
 }

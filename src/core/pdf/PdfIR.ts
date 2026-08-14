@@ -1,9 +1,9 @@
 /**
- * PdfIR — Intermediate Representation for advanced PDF analysis.
+ * PdfIR — Intermediate Representation for PDF analysis.
  *
- * Defines all types produced by the pdf.js-based analysis pipeline.
- * Each detector (Column, Table, Formula, etc.) outputs into this IR,
- * which is then rendered to structured Markdown for AI consumption.
+ * Defines all types produced by the OpenDataLoader analysis pipeline
+ * (OpenDataLoaderJsonAdapter maps the ODL JSON output into this IR),
+ * which is then consumed by AI features (translation, context, structure).
  */
 
 // ─── Core coordinate type ────────────────────────────────────────────
@@ -15,7 +15,7 @@ export interface BBox {
   height: number;
 }
 
-// ─── Text element from getTextContent() ──────────────────────────────
+// ─── Text element ─────────────────────────────────────────────────────
 
 export interface PdfTextBlock {
   text: string;
@@ -31,20 +31,6 @@ export interface PdfTextBlock {
    * paragraphs (not just table cells) can recover their original color.
    */
   textColor?: string;
-}
-
-/**
- * Raw text item from pdf.js getTextContent(), preserving full position info.
- * Only populated when analyzePdf({ preserveRawItems: true }).
- */
-export interface RawTextItem {
-  str: string;
-  dir: string;
-  transform: number[]; // [scaleX, skewY, skewX, scaleY, x, y]
-  width: number;
-  height: number;
-  fontName: string;
-  hasEOL: boolean;
 }
 
 // ─── Layout role classification ──────────────────────────────────────
@@ -105,16 +91,6 @@ export interface PdfTableCell {
   fontName?: string;
   /** Source text color string (parsed downstream). Optional. */
   textColor?: string;
-}
-
-// ─── Column layout ───────────────────────────────────────────────────
-
-export interface ColumnLayout {
-  pageNumber: number;
-  columns: BBox[];
-  /** Indices into columns[], ordered by reading sequence */
-  readingOrder: number[];
-  confidence: number;
 }
 
 // ─── Chart / vector graphic area ─────────────────────────────────────
@@ -187,21 +163,16 @@ export interface PdfPageAnalysis {
   textBlocks: PdfTextBlock[];
   regions: LayoutRegion[];
   tables: PdfTable[];
-  columns: ColumnLayout | null;
   chartAreas: PdfChartArea[];
   formulas: PdfFormula[];
   repeatedElements: RepeatedElement[];
   citations: PdfCitation[];
-  /** True if this page appears to be a scanned image */
-  isScanned: boolean;
-  /** Raw text items with full position info (only when preserveRawItems: true) */
-  rawItems?: RawTextItem[];
 }
 
 // ─── Document-level analysis result ──────────────────────────────────
 
 export interface PdfDocumentAnalysis {
-  source: "tier1-pdfjs" | "tier2-opendataloader-pdf";
+  source: "tier2-opendataloader-pdf" | "tier2-mineru-api";
   totalPages: number;
   pages: PdfPageAnalysis[];
 
@@ -218,9 +189,6 @@ export interface PdfDocumentAnalysis {
   /** Overall pipeline confidence (0–1) */
   confidence: number;
 
-  /** Whether rawItems are available on pages */
-  hasRawItems: boolean;
-
   processingMs: number;
 }
 
@@ -228,22 +196,6 @@ export interface PdfDocumentAnalysis {
 
 export interface AnalyzeOptions {
   maxPages?: number;
-  /** Enable column detection (default: true) */
-  columnDetection?: boolean;
-  /** Enable table detection (default: true) */
-  tableDetection?: boolean;
-  /** Enable formula detection (default: true) */
-  formulaDetection?: boolean;
-  /** Enable chart detection (default: true) */
-  chartDetection?: boolean;
-  /** Enable header/footer filtering (default: true) */
-  headerFooterFilter?: boolean;
-  /** Enable citation detection (default: true) */
-  citationDetection?: boolean;
-  /** Preserve raw TextItem[] per page for positional analysis (default: false) */
-  preserveRawItems?: boolean;
   /** Abort signal for cancellation */
   signal?: AbortSignal;
-  /** Choose the PDF analysis backend. Defaults to pdf.js. */
-  source?: "pdfjs" | "opendataloader";
 }

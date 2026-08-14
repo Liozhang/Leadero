@@ -1,16 +1,16 @@
 /**
  * PDF Structure Analysis Atomic Capability
  *
- * Wraps the PdfAnalyzerPipeline for AI agent consumption.
- * Provides full layout analysis: columns, tables, formulas, charts,
- * header/footer detection, and structured Markdown output.
+ * Wraps the OpenDataLoader analysis pipeline for AI agent consumption.
+ * Provides layout analysis: tables, formulas, charts, and structured
+ * Markdown output.
  *
  * Architecture: Atomic Capability → Used by skill handlers
  */
 
 import { analyzePdf } from "../../../pdf/PdfAnalyzerPipeline";
 import type { PdfDocumentAnalysis, AnalyzeOptions } from "../../../pdf/PdfIR";
-import { getPref } from "../../../../utils/prefs";
+import { toErrorMessage } from "../../../../utils/error";
 
 export interface StructureAnalysisResult {
   success: boolean;
@@ -37,8 +37,6 @@ export interface StructureAnalysisResult {
     hasLegend: boolean;
     confidence: number;
   }>;
-  columnPages: number[];
-  scannedPages: number[];
   confidence: number;
   processingMs: number;
   markdown?: string;
@@ -52,7 +50,7 @@ export interface StructureAnalysisResult {
  * optionally including the full structured Markdown.
  *
  * @param itemId - Zotero parent item ID (not attachment ID)
- * @param options - Analysis options
+ * @param options - Analysis options (page limit / abort signal)
  * @param includeMarkdown - Whether to include the full Markdown output
  */
 export async function analyzePdfStructure(
@@ -61,28 +59,7 @@ export async function analyzePdfStructure(
   includeMarkdown?: boolean,
 ): Promise<StructureAnalysisResult> {
   try {
-    const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
-    const analysis: PdfDocumentAnalysis = await analyzePdf(itemId, {
-      ...options,
-      source: options?.source ?? (useOdl ? "opendataloader" : "pdfjs"),
-    });
-
-    if (analysis.totalPages === 0) {
-      return {
-        success: false,
-        itemId,
-        totalPages: 0,
-        analyzedPages: 0,
-        tables: [],
-        formulas: [],
-        charts: [],
-        columnPages: [],
-        scannedPages: [],
-        confidence: 0,
-        processingMs: analysis.processingMs,
-        error: analysis.filteredMarkdown || "No PDF attachment found",
-      };
-    }
+    const analysis: PdfDocumentAnalysis = await analyzePdf(itemId, options);
 
     // Build summary
     const tables = analysis.allTables.map((t) => ({
@@ -108,14 +85,6 @@ export async function analyzePdfStructure(
       confidence: Math.round(c.confidence * 100) / 100,
     }));
 
-    const columnPages = analysis.pages
-      .filter((p) => p.columns !== null)
-      .map((p) => p.pageNumber);
-
-    const scannedPages = analysis.pages
-      .filter((p) => p.isScanned)
-      .map((p) => p.pageNumber);
-
     return {
       success: true,
       itemId,
@@ -124,13 +93,11 @@ export async function analyzePdfStructure(
       tables,
       formulas,
       charts,
-      columnPages,
-      scannedPages,
       confidence: Math.round(analysis.confidence * 100) / 100,
       processingMs: analysis.processingMs,
       markdown: includeMarkdown ? analysis.filteredMarkdown : undefined,
     };
-  } catch (e: any) {
+  } catch (e) {
     return {
       success: false,
       itemId,
@@ -139,11 +106,9 @@ export async function analyzePdfStructure(
       tables: [],
       formulas: [],
       charts: [],
-      columnPages: [],
-      scannedPages: [],
       confidence: 0,
       processingMs: 0,
-      error: `PDF structure analysis failed: ${e.message}`,
+      error: toErrorMessage(e, "PDF structure analysis failed"),
     };
   }
 }

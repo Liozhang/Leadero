@@ -73,12 +73,6 @@ const pdf = {
       const maxPages = Math.max(1, Math.min(50, args.maxPages ?? 20));
       const result = await getPdfFullText(att.id, maxPages);
 
-      if (!result || !result.text) {
-        return {
-          error: "Full-text content not available. Try re-indexing the PDF.",
-        };
-      }
-
       const rawText = result.text;
       const MAX_CHARS = 30000;
 
@@ -140,7 +134,7 @@ const pdf = {
     startPage?: number;
     endPage?: number;
   }): Promise<any> {
-    // Try OpenDataLoader PDF first (if enabled)
+    // OpenDataLoader is the single conversion backend
     const { parseItemPdfToMarkdown } =
       await import("../../atomic/opendataloader-pdf-parser");
     const odlResult = await parseItemPdfToMarkdown(args.itemId, {
@@ -157,51 +151,14 @@ const pdf = {
       };
     }
 
-    // Fallback to native PDF → Markdown converter
-    try {
-      const { getFirstPdfAttachment } =
-        await import("../../../../pdf/PdfTextProvider");
-      const { convertPdfToMarkdown } =
-        await import("../../../../pdf/PdfMarkdownConverter");
-      const { default: AICache, CacheKeys } =
-        await import("../../../../cache/AICache");
-
-      const attID = getFirstPdfAttachment(args.itemId);
-      if (!attID) {
-        return { error: "No PDF attachment found" };
-      }
-
-      const maxPages = args.endPage
-        ? args.endPage - (args.startPage || 1) + 1
-        : undefined;
-
-      const result = await convertPdfToMarkdown(attID, { maxPages });
-      if (result.success && result.markdown) {
-        // Slice to the requested page range if startPage > 1
-        // Native converter starts from page 1, so trim front pages.
-        let markdown = result.markdown;
-        if (args.startPage && args.startPage > 1) {
-          // Split by page markers: pages[0]=preamble, pages[1]=page1, pages[N]=pageN
-          const pages = markdown.split(/\n---\n### Page \d+\n/);
-          const startIdx = Math.min(args.startPage, pages.length);
-          const endIdx = args.endPage
-            ? Math.min(args.endPage + 1, pages.length)
-            : pages.length;
-          markdown = pages.slice(startIdx, endIdx).join("\n");
-        }
-        // Cache the result
-        await AICache.set(CacheKeys.nativeMarkdown(args.itemId), markdown);
-        return {
-          markdown: result.markdown,
-          source: "native",
-          stats: result.stats,
-        };
-      }
-
-      return { error: result.error || "Native conversion failed" };
-    } catch (e: any) {
-      return { error: toErrorMessage(e, "PDF to Markdown conversion failed") };
-    }
+    // Surface a structured, actionable error (no fallback converter)
+    const { PdfParseError, classifyOdlError } =
+      await import("../../../../pdf/PdfParseError");
+    const err = new PdfParseError(
+      classifyOdlError(odlResult.error || "OpenDataLoader conversion failed"),
+      odlResult.error,
+    );
+    return { error: err.message };
   },
 };
 

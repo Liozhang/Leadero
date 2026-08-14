@@ -39,8 +39,7 @@
  * @module core/pdf/translation/opendataloaderSplitAdapter
  */
 
-import { adaptOpenDataLoaderJson } from "../OpenDataLoaderJsonAdapter";
-import { checkHealth, parsePdfToJson } from "../OpenDataLoaderPdfClient";
+import { parsePdfWithFallback } from "../backendSelector";
 import { odlAnalysisToAssembly } from "./odlToAssembly";
 import {
   extractFormulaLatex,
@@ -196,51 +195,36 @@ export async function translateAndSplitWithOpenDataLoader(
   const { sourceItem, openSplitView: openSplitViewFn } = opts;
   const onProgress = opts.onProgress || (() => {});
 
-  // 0. Preflight: JVM + jar health. Fail fast with a friendly message rather
-  // than a cryptic nsIProcess exit code.
-  onProgress("正在检查 Java 运行环境…");
-  const health = await checkHealth();
-  if (!health.healthy) {
-    throw new Error(
-      "需要安装 Java 11+ 才能使用 OpenDataLoader 翻译。" +
-        (health.error ? `（${health.error}）` : "") +
-        " 请从 https://adoptium.net 下载安装后重试。",
-    );
-  }
-
-  // 1. Parse the source PDF via OpenDataLoader → structured PdfDocumentAnalysis.
-  //    Call parsePdfToJson DIRECTLY (not analyzePdfFromOpenDataLoader), because
-  //    the latter routes through parseItemPdfToJson which is gated on
-  //    pdfParser.opendataloader.enabled (the AI-analysis parser flag). The
-  //    translate feature is a separate concern and must not require the parser
-  //    to be enabled — only the jar + JVM, which checkHealth already verified.
-  //
-  //    imageOutput:"embedded" is forced so raster figures are recovered as
-  //    base64 data URIs and composited back onto the translated page by the
-  //    renderer — regardless of the parser's global returnImages pref.
-  onProgress("正在用 OpenDataLoader 解析版面…");
+  // 0-1. Parse the source PDF via the configured backend (with fallback).
+  //    The backend selector tries the primary engine first (OpenDataLoader or
+  //    MinerU), and on infrastructure errors automatically falls back to the
+  //    other. Both produce the same PdfDocumentAnalysis IR, so Steps 2-7 below
+  //    work identically regardless of which engine succeeded.
+  onProgress("正在解析 PDF 版面…");
   const inputPath = sourceItem.getFilePath?.();
   if (!inputPath) {
     throw new Error("无法获取原文 PDF 路径");
   }
-  const jsonResult = await parsePdfToJson(inputPath, {
+  const { analysis, backend, fellBack } = await parsePdfWithFallback(inputPath, {
     imageOutput: "embedded",
+    signal: opts.signal,
+    onProgress,
   });
-  if (!jsonResult.success || !jsonResult.data) {
-    throw new Error(
-      jsonResult.error
-        ? `OpenDataLoader 解析失败：${jsonResult.error}`
-        : "OpenDataLoader 解析未返回数据",
-    );
-  }
-  const analysis = adaptOpenDataLoaderJson(jsonResult.data);
   if (!analysis || !analysis.pages || analysis.pages.length === 0) {
     throw new Error(
       analysis?.filteredMarkdown
         ? `解析失败：${analysis.filteredMarkdown}`
-        : "OpenDataLoader 解析未返回任何页面（PDF 可能是空文件或扫描件）",
+        : "PDF 解析未返回任何页面（PDF 可能是空文件或扫描件）",
     );
   }
+  if (fellBack) {
+    onProgress(
+      `（已自动切换到 ${backend === "mineru" ? "OpenDataLoader" : "MinerU"}）`,
+    );
+  }
+  // MinerU already provides clean LaTeX for equations — skip the VLM formula
+  // extraction step (Step 3) that ODL needs.
+  const skipFormulaVLM = backend === "mineru";
 
   // 2. Adapt analysis → per-page AssemblyResult (ODL
   //    already sliced paragraphs with geometry in the right coordinate space).
@@ -260,8 +244,12 @@ export async function translateAndSplitWithOpenDataLoader(
   //    then splice the LaTeX back into the paragraph text (protected from
   //    translation by formulaPreservingPrompt). Without vision, degrade: the
   //    formulas stay inline and may translate imperfectly (a known limitation).
-  const visionOk = isFormulaVisionAvailable();
-  if (formulaBlocks.length > 0) {
+  //
+  //    Skip this step entirely when using MinerU: MinerU already extracts
+  //    equations as clean LaTeX in the layout.json, so no VLM re-extraction
+  //    is needed. The formula text is already correct in the assembly.
+  const visionOk = !skipFormulaVLM && isFormulaVisionAvailable();
+  if (!skipFormulaVLM && formulaBlocks.length > 0) {
     if (visionOk) {
       onProgress(
         `正在用视觉模型提取公式（${formulaBlocks.length} 段）…`,

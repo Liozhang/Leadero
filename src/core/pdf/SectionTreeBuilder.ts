@@ -14,7 +14,6 @@ import type { PdfTextBlock, PdfPageAnalysis } from "./PdfIR";
 import { computeGlobalBodyFontSize } from "./utils/fontSize";
 import { classifyBlock, type BlockRole } from "./layout/SectionDetector";
 import { analyzePdf } from "./PdfAnalyzerPipeline";
-import { getPref } from "../../utils/prefs";
 
 // ─── Types ────────────────────────────────────────────────────────
 
@@ -277,7 +276,7 @@ function buildHierarchy(flatSections: SectionNode[]): SectionNode[] {
 
 /**
  * Merge adjacent body blocks within each section into paragraphs.
- * Joins body text that was split into separate blocks by PdfPageAnalyzer.
+ * Joins body text that was split into separate blocks by the PDF backend.
  * This is a no-op if text is already continuous — it only cleans up
  * excessive newlines from block boundaries.
  */
@@ -339,11 +338,9 @@ function extractMetadata(itemId: number): Pick<SectionTree, "title" | "authors" 
 export async function buildSectionTree(itemId: number): Promise<SectionTree> {
   const startTime = Date.now();
 
-  // Run the full PDF analysis pipeline
-  const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
+  // Run the full PDF analysis pipeline (OpenDataLoader backend)
   const analysis = await analyzePdf(itemId, {
     maxPages: 100,
-    source: useOdl ? "opendataloader" : "pdfjs",
   });
 
   if (analysis.totalPages === 0 || analysis.pages.length === 0) {

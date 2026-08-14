@@ -1,19 +1,19 @@
 /**
- * PdfTextProvider — Unified PDF text extraction with three-layer fallback.
+ * PdfTextProvider — Full-text extraction via OpenDataLoader, with per-item cache.
  *
- * Layer 1: Zotero.PDFWorker.getFullText() — on-demand extraction via pdf.js worker
- *           Returns \f (form feed) delimited text with real page boundaries.
- * Layer 2: item.attachmentText — async getter, reads cache or triggers extraction
- * Layer 3: SQL fulltextItems — existing Zotero fulltext cache
+ * OpenDataLoader is the single extraction backend. Results are cached in AICache
+ * (per item, 24h TTL) so repeated calls (per-message page injection, search
+ * snippets) don't re-spawn the JVM. Cache is a read-through optimization of the
+ * same data source — NOT a fallback.
  *
- * Page boundaries:
- * - pdfworker source: real \f-delimited pages from Zotero's pdf-worker
- * - fallback sources: proportional splitting with estimated page counts
+ * Page boundaries come from the ODL JSON structure (one PdfPageAnalysis per page).
  *
- * Replaces scattered, broken API calls across the codebase.
- * Multiple files were calling non-existent methods like
- * Zotero.Fulltext.getFullText() and Zotero.Fulltext.getItemContent().
+ * Throws PdfParseError on failure — no silent degradation.
  */
+
+import { analyzePdf } from "./PdfAnalyzerPipeline";
+import { PdfParseError } from "./PdfParseError";
+import cache, { CacheKeys } from "../cache/AICache";
 
 export interface PageText {
   pageNumber: number;
@@ -23,170 +23,76 @@ export interface PageText {
 
 export interface PdfTextResult {
   text: string;
-  source: "pdfworker" | "attachmentText" | "fulltext-cache";
-  totalPages?: number;
-  extractedPages?: number;
-  /** Per-page text when page boundaries are available. Populated for pdfworker source. */
-  pages?: PageText[];
+  source: "opendataloader-pdf";
+  totalPages: number;
+  extractedPages: number;
+  pages: PageText[];
 }
 
-/** Split text on \f (form feed) delimiters into page structs. */
-function splitOnFormFeeds(text: string, totalPages?: number): PageText[] {
-  const parts = text.split("\f");
-  return parts
-    .map((part, idx) => ({
-      pageNumber: idx + 1,
-      text: part.replace(/^\n+/, "").replace(/\n+$/, ""),
-      charCount: part.length,
-      _idx: idx,
-    }))
-    .filter((p) => p.text.trim().length > 0 || (totalPages !== undefined && p._idx < totalPages))
-    .map(({ _idx, ...rest }) => rest);
-}
-
-/** Split text proportionally into estimated pages. */
-function splitProportional(text: string, totalPages: number): PageText[] {
-  const pages: PageText[] = [];
-  const charsPerPage = text.length / totalPages;
-  for (let i = 0; i < totalPages; i++) {
-    const start = Math.floor(i * charsPerPage);
-    const end = Math.min(Math.floor((i + 1) * charsPerPage), text.length);
-    const pageText = text.slice(start, end).trim();
-    pages.push({ pageNumber: i + 1, text: pageText, charCount: pageText.length });
-  }
-  return pages;
+interface CachedFulltext {
+  text: string;
+  totalPages: number;
+  pages: PageText[];
 }
 
 /**
- * Get full text of a PDF attachment with three-layer fallback.
- * @param attachmentId Zotero attachment item ID (not parent item ID)
- * @param maxPages Optional page limit (null = all pages)
+ * Get full text of a PDF attachment via OpenDataLoader (cached per item).
+ *
+ * @param attachmentId Zotero attachment item ID (not parent item ID); resolved
+ *   to the parent item for the ODL invocation
+ * @param maxPages Optional page limit (null = all pages); only truncates the
+ *   returned view — the full document is parsed and cached on first call.
+ * @throws PdfParseError
  */
 export async function getPdfFullText(
   attachmentId: number,
   maxPages?: number | null,
-): Promise<PdfTextResult | null> {
-  // Layer 1: Zotero.PDFWorker.getFullText()
-  try {
-    const PDFWorker = (Zotero as any).PDFWorker;
-    if (PDFWorker && typeof PDFWorker.getFullText === "function") {
-      const result = await PDFWorker.getFullText(
-        attachmentId,
-        maxPages ?? null,
-      );
-      if (result && result.text && result.text.trim().length > 0) {
-        // pdf-worker inserts \f between pages — parse into real page boundaries
-        const pages = splitOnFormFeeds(result.text, result.totalPages);
-        return {
-          text: result.text,
-          source: "pdfworker",
-          totalPages: result.totalPages,
-          extractedPages: result.extractedPages,
-          pages,
-        };
-      }
-    }
-  } catch {
-    // PDFWorker may fail, fall through
+): Promise<PdfTextResult> {
+  const att = Zotero.Items.get(attachmentId);
+  const parentId = att?.parentID;
+  if (!att || !parentId) {
+    throw new PdfParseError("no-attachment");
   }
 
-  // Layer 2: item.attachmentText (async getter, uses PDFWorker internally)
-  try {
-    const att = Zotero.Items.get(attachmentId);
-    if (att) {
-      const text = await (att as any).attachmentText;
-      if (text && text.trim().length > 0) {
-        // attachmentText may or may not contain \f — try parsing first
-        const hasFormFeeds = text.includes("\f");
-        const totalPages = hasFormFeeds
-          ? text.split("\f").length
-          : Math.ceil(text.length / 4000);
-        const pages = hasFormFeeds
-          ? splitOnFormFeeds(text, totalPages)
-          : splitProportional(text, totalPages);
-        return {
-          text,
-          source: "attachmentText",
-          totalPages,
-          extractedPages: Math.min(totalPages, maxPages ?? totalPages),
-          pages,
-        };
-      }
-    }
-  } catch {
-    // Fall through
-  }
+  const cached = await cache.get<CachedFulltext>(CacheKeys.fulltext(parentId));
+  let full: CachedFulltext;
 
-  // Layer 3: SQL fulltextItems cache
-  try {
-    const rows = (await Zotero.DB.queryAsync(
-      "SELECT content FROM fulltextItems WHERE itemID = ?",
-      [attachmentId],
-    )) as Array<{ content: string }>;
-
-    if (rows && rows.length > 0 && rows[0].content) {
-      const fullContent = rows[0].content;
-      // fulltextItems cache may contain \f if indexed by pdf-worker
-      const hasFormFeeds = fullContent.includes("\f");
-      const estimatedTotal = hasFormFeeds
-        ? fullContent.split("\f").length
-        : Math.ceil(fullContent.length / 4000);
-      let text: string;
-      if (maxPages && hasFormFeeds) {
-        const pages = fullContent.split("\f");
-        text = pages.slice(0, maxPages).join("\f");
-      } else if (maxPages && !hasFormFeeds) {
-        text = fullContent.slice(0, maxPages * 4000);
-      } else {
-        text = fullContent;
-      }
-      const pages = hasFormFeeds
-        ? splitOnFormFeeds(text, estimatedTotal)
-        : splitProportional(text, estimatedTotal);
+  if (cached && cached.text) {
+    full = cached;
+  } else {
+    const analysis = await analyzePdf(parentId);
+    const pages: PageText[] = analysis.pages.map((p) => {
+      const text = p.textBlocks.map((b) => b.text).join("\n");
       return {
-        text,
-        source: "fulltext-cache",
-        totalPages: estimatedTotal,
-        pages,
+        pageNumber: p.pageNumber,
+        text: text.trim(),
+        charCount: text.length,
       };
+    });
+    full = {
+      text: analysis.filteredText,
+      totalPages: analysis.totalPages,
+      pages,
+    };
+    if (full.text.trim().length > 0) {
+      await cache.set(CacheKeys.fulltext(parentId), full);
     }
-  } catch {
-    // Fall through
   }
 
-  return null;
-}
-
-/**
- * Get text for a specific page of a PDF attachment.
- * Uses parsed page boundaries when available (pdfworker source),
- * falls back to proportional splitting otherwise.
- */
-export async function getPdfPageText(
-  attachmentId: number,
-  pageNumber: number, // 1-indexed
-  maxChars: number = 4000,
-): Promise<string | null> {
-  const result = await getPdfFullText(attachmentId, null);
-  if (!result) return null;
-
-  // Use parsed pages when available
-  if (result.pages && result.pages.length > 0) {
-    const page = result.pages.find((p) => p.pageNumber === pageNumber);
-    return page ? page.text.slice(0, maxChars) || null : null;
+  if (!full.text || full.text.trim().length === 0) {
+    throw new PdfParseError("no-text");
   }
 
-  // Fallback: proportional split
-  const totalChars = result.text.length;
-  const totalPages = result.totalPages || Math.ceil(totalChars / 4000);
+  const limit = maxPages ?? null;
+  const pages = limit ? full.pages.filter((p) => p.pageNumber <= limit) : full.pages;
 
-  if (pageNumber < 1 || pageNumber > totalPages) return null;
-
-  const charsPerPage = totalChars / totalPages;
-  const start = Math.floor((pageNumber - 1) * charsPerPage);
-  const end = Math.min(Math.floor(pageNumber * charsPerPage), totalChars);
-
-  return result.text.slice(start, end).trim().slice(0, maxChars) || null;
+  return {
+    text: limit ? pages.map((p) => p.text).join("\n\n") : full.text,
+    source: "opendataloader-pdf",
+    totalPages: full.totalPages,
+    extractedPages: pages.length,
+    pages,
+  };
 }
 
 /**

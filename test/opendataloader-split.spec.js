@@ -89,6 +89,21 @@ describe("OpenDataLoader 端到端翻译+分屏", function () {
     }
     writeDiag("step4: JVM ok\n");
 
+    // 前置检查：翻译模型（ai.selection.translation）。无模型的测试 profile
+    // 按本 spec 头部声明的前置条件约定 SKIP，而非硬失败——与 fixture/JVM
+    // 缺失时的跳过哲学一致。
+    try {
+      const { getPrefDynamic } = await import("../src/utils/prefs.js");
+      const selection = getPrefDynamic("ai.selection.translation");
+      if (!selection) {
+        writeDiag("SKIP: no translation model configured (ai.selection.translation empty)\n");
+        return;
+      }
+      writeDiag(`step4b: translation model = ${selection}\n`);
+    } catch (e) {
+      writeDiag(`step4b: translation model check threw ${e} — continuing\n`);
+    }
+
     // 导入 fixture PDF 作为 attachment
     writeDiag("step5: importing fixture PDF\n");
     let sourceItem;

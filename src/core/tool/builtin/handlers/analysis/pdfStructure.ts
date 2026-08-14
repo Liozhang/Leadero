@@ -15,76 +15,23 @@ export async function parsePaperStructureImpl(args: {
   const cached = await AICache.get<any>(CacheKeys.paperStructure(args.itemId, "heading"));
   if (cached) return cached;
 
-  // Get markdown content (reuse ContextBudgetManager priority chain)
-  const { getPdfFullText, getFirstPdfAttachment } = await import("../../../../pdf/PdfTextProvider");
-  const attId = getFirstPdfAttachment(args.itemId);
-  if (!attId) throw new Error(`No PDF attachment found for item ${args.itemId}`);
-
-  // Try OpenDataLoader PDF cache → native markdown cache → plain text
-  const odlMd = await AICache.get<string>(CacheKeys.odlMarkdown(args.itemId));
-  const nativeMd = await AICache.get<string>(CacheKeys.nativeMarkdown(args.itemId));
-
-  let markdown: string | null = null;
+  // OpenDataLoader markdown, cache-aside (single source; throws PdfParseError on failure)
+  let markdown: string;
   let totalPages = 0;
-  let source = "plain";
-
+  const odlMd = await AICache.get<string>(CacheKeys.odlMarkdown(args.itemId));
   if (odlMd) {
     markdown = odlMd;
-    source = "opendataloader-pdf";
   } else {
-    // On-demand OpenDataLoader generation (fills ODL cache on miss)
-    try {
-      const { analyzePdf } = await import("../../../../pdf/PdfAnalyzerPipeline");
-      const odlAnalysis = await analyzePdf(args.itemId, { source: "opendataloader" });
-      if (odlAnalysis.filteredMarkdown && odlAnalysis.filteredMarkdown.length > 100) {
-        await AICache.set(CacheKeys.odlMarkdown(args.itemId), odlAnalysis.filteredMarkdown);
-        markdown = odlAnalysis.filteredMarkdown;
-        source = "opendataloader-pdf";
-        if (odlAnalysis.totalPages > 0) totalPages = odlAnalysis.totalPages;
-      }
-    } catch (e) {
-      Zotero.debug('[Leadero] pdf handler: opendataloader generation failed: ' + e);
-    }
+    const { convertPdfToMarkdown } = await import("../../../../pdf/PdfMarkdownConverter");
+    const result = await convertPdfToMarkdown(args.itemId, { maxPages: 50 });
+    markdown = result.markdown;
+    totalPages = result.stats.pageCount;
+    await AICache.set(CacheKeys.odlMarkdown(args.itemId), markdown);
   }
 
-  if (!markdown) {
-    if (nativeMd) {
-      markdown = nativeMd;
-      source = "native";
-    } else {
-      // On-demand native conversion
-      try {
-        const { isNativePdfParserEnabled, convertPdfToMarkdown } = await import("../../../../pdf/PdfMarkdownConverter");
-        if (isNativePdfParserEnabled()) {
-          const result = await convertPdfToMarkdown(attId, { maxPages: 50, itemId: args.itemId });
-          if (result.success && result.markdown) {
-            await AICache.set(CacheKeys.nativeMarkdown(args.itemId), result.markdown);
-            markdown = result.markdown;
-            source = "native";
-            if (result.stats) totalPages = result.stats.pageCount;
-          }
-        }
-      } catch (e) {
-        Zotero.debug('[Leadero] pdf handler: native conversion failed: ' + e);
-      }
-    }
-  }
-
-  // Plain text fallback
-  if (!markdown) {
-    const textResult = await getPdfFullText(attId);
-    if (textResult && textResult.text && textResult.text.length > 100) {
-      markdown = textResult.text;
-      source = "plain";
-    }
-  }
-
-  if (!markdown) throw new Error(`Failed to extract text from item ${args.itemId}`);
-
-  // Estimate total pages if not known
+  // Estimate total pages when serving from cache (page count not stored alongside)
   if (totalPages === 0) {
-    const textResult = await getPdfFullText(attId);
-    totalPages = textResult?.totalPages || Math.ceil(markdown.length / 3000);
+    totalPages = Math.ceil(markdown.length / 3000);
   }
 
   // Parse structure
@@ -99,7 +46,7 @@ export async function parsePaperStructureImpl(args: {
   // Cache result (24h)
   await AICache.set(CacheKeys.paperStructure(args.itemId, "heading"), structure, 24 * 60 * 60 * 1000);
 
-  return { ...structure, source };
+  return { ...structure, source: "opendataloader-pdf" };
 }
 
 export async function analyzePdfStructure(args: {
@@ -137,15 +84,12 @@ export async function extractPdfTables(args: {
   }
 
   const { analyzePdf } = await import("../../../../pdf/PdfAnalyzerPipeline");
-  const { getPref } = await import("../../../../../utils/prefs");
-  const useOdl = getPref("pdfParser.opendataloader.enabled") as boolean;
   // When pageNumber is specified, only analyze up to that page (optimization)
   // The actual filtering is done below by t.pageNumber === args.pageNumber
   // maxPages takes precedence; otherwise default to pageNumber as upper bound
   const effectiveMaxPages = args.maxPages || args.pageNumber || undefined;
   const analysis = await analyzePdf(args.itemId, {
     maxPages: effectiveMaxPages,
-    source: useOdl ? "opendataloader" : "pdfjs",
   });
 
   if (analysis.totalPages === 0) {
@@ -207,7 +151,6 @@ export async function getPdfBodyText(args: {
     totalPages: result.totalPages,
     analyzedPages: result.analyzedPages,
     charCount: result.charCount,
-    columnPages: result.columnPages,
     filteredElements: result.filteredElements,
     processingMs: result.processingMs,
     markdown: result.markdown,
