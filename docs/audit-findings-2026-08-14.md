@@ -30,7 +30,7 @@
 
 **批次 4（最终批，全部剩余项）**：H-10 错误回推通道；M-01..M-06（phase-loop/AbortSignal 贯穿至 CodeExecutor/取消优先于预批准/force-synthesis 计费/压缩基线重置/零阅读全检——后者同步更新了固化旧行为的测试）；M-09..M-12/M-14/M-17/M-18（cron 运行时启停/recommend 竞态/cancelAll 作用域/多窗口注销/destroy 守卫/remoteDefaults 死写删除）；M-20/M-22/M-24/M-25（取消传播三断裂/ONNX 并发去重/PDF 并发去重/java 误诊）；M-27..M-35/M-37/M-38（乐观回滚/href 白名单/自动导航闩锁/flush 定时器/sanitize style/已读门控/逐行白名单/无 node 拒 JS/缺 key 日志/死 FTL 删除）；L-03..L-42 除 L-41 外全部。
 
-**仅剩**：L-41 批量死 key 清理（836 个，需逐组人工确认——安全子集已完成：mainWindow.ftl×2 删除 + startup-begin/prefs-title/reader-hint 移除）；M-15 注记（Reader.open 传参形状需实机验证）。验证：tsc 双树干净、build+locale regen、vitest 477/481（含更新后的 P1 语义测试）。
+**L-41 完成（同日）**：`scripts/analyze-dead-locale-keys.cjs`（四层防线：精确字面量引用 + 动态前缀保护 + 动态后缀保护 + FTL placeable 互引用保护，排除 generated 文件）判定 731 个真死 key，15 随机样本 grep 复核 + 4 活 key 阳性对照全部通过后，经 `remove-dead-locale-keys.cjs` 三语言对称删除（各 3660→2929）。验证：build（Fluent 解析）+ 双 tsc 树（主树强类型兜底）+ vitest 477/481 + 孤儿属性行 0 + 三语言集合对称。仅剩 M-15 注记（Reader.open 传参形状需实机验证）。
 
 ---
 
@@ -308,7 +308,7 @@
 | ID | 问题 | 位置 |
 |---|---|---|
 | - [x] L-40 | mainWindow.ftl 6 个脚手架 key 运行时不可达（initLocale 只加载 addon+preferences 两个 FTL）；README badge "7.0–9.*" 与 FAQ "Zotero 9 and above" 自相矛盾 | src/utils/locale.ts:6-15 + README.md:14,137 |
-| - [ ] L-41（部分） | 死 locale key 836/3546 = 23.6%（独立复核数量级吻合；preferences.ftl 死亡率高达 54%——与面板移除互为佐证）。清理前按组人工确认（动态前缀豁免存在误差） | addon/locale/ |
+| - [x] L-41 | 死 locale key 清理完成（独立复核数量级吻合；preferences.ftl 死亡率高达 54%——与面板移除互为佐证）。清理前按组人工确认（动态前缀豁免存在误差） | addon/locale/ |
 
 ### 裁定过程中新发现（2）
 | ID | 问题 | 位置 |

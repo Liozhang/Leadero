@@ -9,7 +9,6 @@ btn-edit = Edit
 btn-copy = Copy
 btn-back = Back
 btn-refresh = Refresh
-btn-add = Add
 btn-retry = Retry
 btn-save = Save
 btn-show-more = Show more
@@ -52,7 +51,6 @@ common-today = Today
 common-search = Search
 common-search-placeholder = Search concepts...
 common-results = Results
-common-reanalyze = Re-analyze
 common-legend-less = Less
 common-legend-more = More
 progress-creating = Creating...
@@ -64,10 +62,7 @@ translate-action = Translate
 menuitem-leadero-label = Leadero
 menuitem-leadero-ask = Ask Leadero
 menuitem-summarize = Summarize this item
-menuitem-generate-notes = Generate notes
-menuitem-find-related = Find related items
 menuitem-copy-items = Copy Files
-menuitem-batch-operations = Batch Operations
 menuitem-batch-normalize = Normalize Metadata
 menuitem-batch-format-creators = Format Creators
 menuitem-batch-rename-attachments = Rename Attachments
@@ -90,7 +85,6 @@ deduplicate-pdfs-result-errors-header = Errors:
 deduplicate-pdfs-result-all-done = All operations completed successfully.
 deduplicate-pdfs-confirm-groups-overflow = ...(and { $total } items in total, { $hidden } hidden)
 deduplicate-pdfs-operation-failed = Operation failed: { $message }
-menuitem-analysis-operations = Analysis
 menuitem-suggest-tags = Suggest Tags
 menuitem-find-backlinks = Find Backlinks
 menuitem-research-trends = Research Trends
@@ -105,7 +99,6 @@ menuitem-format-citation = Format Citation
 menuitem-generate-bibliography = Generate Bibliography
 menuitem-export-notes = Export Notes
 menuitem-export-bibtex = Export BibTeX
-menuitem-annotation-operations = Annotations
 menuitem-sync-annotation-tags = Sync Annotation Tags
 menuitem-track-item = Track this item...
 menuitem-untrack-item = Untrack
@@ -117,8 +110,6 @@ item-section-reader-head-text =
     .label = Leadero Reader
 item-section-reader-sidenav-tooltip =
     .tooltiptext = Leadero Reader Assistant
-reader-send-selection = Send Selection to Chat
-reader-ask-about-paper = Ask about Paper
 error-boundary-message = Something went wrong
 error-sidebar-render = Sidebar failed to render
 error-brain-render = Brain failed to render
@@ -178,33 +169,22 @@ recommend-item-jump-to-item = Jump to Item
 recommend-item-add-to-collection = Add to Collection
 recommend-add-success = Added to library: { $title }
 recommend-add-failed = Failed to add: { $title }
-chat-sidebar-action-export = Export
 chat-sidebar-action-rename = Rename
-chat-sidebar-action-pin = Pin to top
-chat-sidebar-action-unpin = Unpin
 chat-sidebar-no-results = No matching conversations found
 chat-sidebar-empty = No conversations yet
-chat-sidebar-delete-confirm = Are you sure you want to delete this conversation? This cannot be undone.
 chat-sidebar-group-this-week = This Week
 chat-sidebar-group-this-month = This Month
 chat-sidebar-group-earlier = Earlier
 
 # Chat Message List
-chat-msg-role-user = You
-chat-msg-role-assistant = Leadero
-chat-msg-role-system = System
 chat-msg-role-error = Error
 
 # Chat Window - System Messages
-chat-agent-max-iterations = Maximum iterations reached. Send a next instruction to continue.
 chat-compact-starting = Compressing conversation history...
 chat-compact-too-short = Conversation is too short, no compression needed.
-chat-compact-summary-label = [Conversation Summary]
 chat-compact-done = Compressed { $count } messages into 1 summary.
 chat-compact-failed = Compression failed: { $error }
-chat-compact-auto = Context compression runs automatically during long conversations. No manual action needed.
 chat-compact-busy = Cannot compact while agent is running.
-context-warning-compact = Context nearly full — consider /compact to compress
 context-report-title = Context Report
 context-model = Model
 context-window = Context Window
@@ -221,14 +201,7 @@ context-error = Failed to get context info
 context-unknown = Unknown
 
 # Chat Window - Toolbar & Status
-chat-mode-chat = Normal Chat
-chat-mode-agent = Agent (Tool Use)
-chat-placeholder = Type a message...
-chat-custom-instructions-placeholder = Add custom instructions for this session (e.g., 'Reply in Chinese', 'Focus on methodology')...
-chat-prompt-toggle = Custom instructions
-chat-attach-item = Attach Zotero item
 chat-action-copy-markdown = Copy Markdown
-chat-action-quote = Quote this message
 chat-action-save-as-note = Save as Note
 chat-action-view-source = View Source
 chat-action-undo = Undo
@@ -243,28 +216,12 @@ chat-action-send-steering = Send steering
 chat-input-steer-placeholder = Type to steer the agent...
 bypass-mode-label = Bypass on
 bypass-mode-tooltip = Tool approval bypass is active — confirmations are being skipped for this run.
-chat-action-send = Send
-chat-status-ready = Ready
-chat-status-thinking = Thinking...
 chat-status-approving = Waiting for approval...
-chat-status-error = Error
-chat-status-executing = Executing...
-chat-quote-block = [Quote: { $role } { $time }]
-
 # Thinking & Tool Calls
-chat-thinking-label = Thinking
-chat-thinking-and-tools = Thinking & Tool Calls ({ $count })
-chat-tool-calls-label = Tool Calls ({ $count })
-chat-tool-calls-summary = Tool Calls ({ $count }, { $success } succeeded, { $failed } failed)
-chat-tool-args = Arguments
-chat-tool-result = Result
-
 # Chat Input
 chat-input-placeholder = Shift + Enter for new line
 chat-input-placeholder-reader = Shift + Enter for new line
-chat-input-attach-file = Attach file
 chat-input-attach-zotero-item = Attach Zotero item
-chat-input-clear = Clear
 chat-input-send = Send (Enter)
 chat-input-pick-data-file = Pick data file (CSV/JSON/TXT)
 attachment-quote = Quote
@@ -286,8 +243,6 @@ item-picker-selected-count = { $count } selected
 model-switch-label = Model: { $name }
 model-switch-success = Switched to { $name }
 model-switch-error = Failed to switch model
-model-switch-loading = Loading models...
-
 # Progress Bar
 progress-working = AI is working...
 progress-failed = Execution failed
@@ -296,26 +251,6 @@ progress-status-processing = Processing...
 
 # Export Dialog
 export-title = Export Chat
-export-select-session = Select Session
-export-all-sessions = All Sessions ({ $count })
-export-messages-count = { $count } messages
-export-no-sessions = No sessions available
-export-format = Export Format
-export-format-json = JSON (Full data with metadata)
-export-format-markdown = Markdown (Formatted text)
-export-format-txt = Plain Text
-export-format-html = HTML (Styled document)
-export-options = Options
-export-include-metadata = Include session metadata
-export-include-timestamps = Include timestamps
-export-preparing = Preparing export...
-export-complete = Export complete!
-export-exporting = Exporting...
-export-export-btn = Export
-export-no-sessions-error = No sessions to export
-export-load-failed = Failed to load sessions. Please try again.
-export-close-confirm = Export is in progress. Close anyway?
-
 # Agent & Progress
 agent-executing = Executing { $name }...
 agent-max-iterations-reached = Maximum iterations reached. The task may not be complete. Send a command to continue.
@@ -351,44 +286,16 @@ cron-preset-daily-note-review-name = Daily Note Review
 cron-preset-daily-note-review-desc = Review recent notes every morning to find knowledge connections
 
 # Context Pane
-context-pane-analysis-label = AI Analysis
-context-pane-analysis-tooltip = Show AI analysis
-context-pane-related-label = AI Related
-context-pane-related-tooltip = Show AI-suggested related items
-context-pane-chat-label = AI Chat
-context-pane-chat-tooltip = Open AI chat sidebar
-context-pane-chat-text = Chat with AI about this paper. Ask questions, explain text, or get summaries.
-context-pane-chat-open = Open Chat
 context-pane-no-summary = No summary available
-context-pane-summary-heading = AI Summary
-context-pane-keywords-heading = Keywords
-context-pane-copy-summary = Copy Summary
-context-pane-placeholder-text = Get AI-powered insights about this item
-context-pane-abstract-heading = Abstract Preview
-context-pane-analyze-btn = Analyze with AI
-context-pane-no-related = No related items found
-context-pane-find-related = Find Related with AI
-
 item-section-ai-pane-head-text =
     .label = AI Insights
 item-section-ai-pane-sidenav-tooltip =
     .tooltiptext = AI-generated content and actions
-ai-pane-no-note = No AI-generated note for this item yet.
-ai-pane-has-note = AI Summary
-ai-pane-summarize = Summarize
-ai-pane-open-chat = Open in Chat
-ai-pane-generate-note = Generate Note
-ai-pane-disabled-item = Select a regular item to see AI insights.
-context-pane-related-heading = { $count } Related Items
-context-pane-show-all = Show all { $count }
-
 # Item Tree
 itemtree-status-label = AI Status
 itemtree-keywords-label = AI Keywords
 itemtree-analyzing = AI analyzing...
 itemtree-analysis-failed = Analysis failed
-itemtree-view-details = View Details
-itemtree-show-all = Show All
 itemtree-status-analyzed = Analyzed
 itemtree-related-items = Related Items
 itemtree-items-count = { $count ->
@@ -401,11 +308,6 @@ itemtree-cass-quartile-label = CAS Quartile
 itemtree-citations-label = Citations
 itemtree-warning-label = Warning
 tools-open-chat = Open Leadero Chat
-tools-command-mode = Command Mode
-tools-open-prefs = Leadero Preferences
-reader-explain = Explain selection
-reader-translate = Translate selection
-tools-open-cron-manager = Cron Messages
 pipeline-category-experiment = Experiment
 pipeline-category-computational = Computational
 pipeline-category-analysis = Analysis
@@ -479,9 +381,6 @@ pipeline-detail-version-history = Version history
 pipeline-detail-no-versions = No history yet
 pipeline-param-value-aria = Value ({ $type })
 pipeline-param-key-aria = Parameter key
-tools-cron-enable = Enable Cron
-tools-cron-disable = Disable Cron
-
 # ── Cron Messages Dialog ──
 cron-dialog-title = Leadero — Cron Messages
 cron-btn-add = + New Task
@@ -536,29 +435,12 @@ cron-next-run-prefix = Next run:
 cron-error-prefix = Error:
 cron-alert-success-prefix = ✓
 cron-alert-error-prefix = ✗
-cron-reset = Reset to defaults
-tools-agent-router = Agent Router
-tools-agent-add = Add Agent
-tools-agent-remove = Remove Agent
-tools-agent-default = Set as Default agent
-tools-route-add = Add route
-tools-route-remove = Remove route
-tools-route-enable = Enable routing
-tools-route-disable = Disable routing
 menu-build-qa-index = Build Q&A Index
-menu-ask-collection = Ask About Collection
-menu-synthesize = Synthesize Annotations
-menu-compare-papers = Compare Papers
-menu-draft-review = Draft Literature Review
-menu-find-gaps = Find Research Gaps
-menu-generate-hypotheses = Generate Hypotheses
 reader-copilot-name = Reader Copilot
 synthesis-agent-name = Cross-Paper Analyst
 digest-agent-name = Annotation Synthesizer
 
 # Clipboard (P0-1)
-btn-clipboard = Paste from clipboard
-clipboard-read = Read Clipboard
 clipboard-read-desc = Read text from system clipboard
 clipboard-empty = Clipboard is empty or contains no text
 clipboard-permission-denied = Clipboard access denied. Please grant permission in your browser/Zotero settings.
@@ -567,7 +449,6 @@ clipboard-disabled = Clipboard access is disabled in Leadero security settings
 
 # Translation (P0-2)
 translate-text = Translate Text
-translate-complete = Translation complete
 translate-error = Translation failed
 translate-quota-error = AI API quota exceeded. Please check your API key or billing.
 translate-ai-not-configured = AI provider not configured. Please set up your API key in Preferences → AI.
@@ -584,8 +465,6 @@ translate-select-text = Select text in the PDF to translate
 translate-source-label = Source
 translate-refresh-selection = Refresh selection
 translate-target-lang-placeholder = Target language
-translate-enabled-label = Enable translation section in reader sidebar
-
 # Paper Graph panel
 paper-graph-build = Build Graph
 paper-graph-resolving = Resolving citations...
@@ -891,67 +770,23 @@ prompt-smart-annotation-desc = AI batch annotate key sentences, summarize highli
 # Preferences Script - i18n entries
 # ============================================================
 
-prefs-soul-not-found = Soul not found
 tool-no-provider = No AI provider configured
 tool-empty-response = AI returned empty response
 tool-exec-failed = Prompt tool execution failed: { $message }
-prefs-no-tools-loaded = No tools loaded
-prefs-no-prompts-loaded = No prompt templates loaded
-prefs-tool-tag-preset = [preset]
-prefs-tool-tag-builtin = [builtin]
-prefs-prompt-tag-builtin = [builtin]
-prefs-prompt-tag-custom = [custom]
-prefs-refresh-templates-failed = Failed to refresh templates: { $error }
 prefs-cannot-edit-builtin = Cannot edit: this is a built-in template or file path is unknown.
-prefs-copy-path-failed = Failed to copy to clipboard. Please open the file manually:\n\n{ $path }
-prefs-path-copied = Template file path copied to clipboard:\n\n{ $path }\n\nSteps:\n1. Paste the path in file manager or editor to open the file\n2. Edit and save the file\n3. Return here and click "Refresh List" to reload
-prefs-prompts-fields-required = Name and content are required.
-prefs-prompts-save-success = Template saved successfully.
-prefs-prompts-save-failed = Failed to save template: { $error }
 prefs-prompts-dir-required = Please set a custom templates directory first.
-prefs-soul-import-failed = Import failed: unable to parse Soul file format\n{ $error }
-prefs-apikey-required = Please configure an API key first.
-prefs-model-required = Please configure a model first.
-prefs-testing = Testing...
-prefs-connection-success = Connected! Model is available.
-prefs-connection-failed = Connection failed: { $error }
-prefs-select-soul-file = Select Soul File
-prefs-select-prompt-dir = Select Prompt Templates Directory
-prefs-shortcuts-reset-confirm = Reset all shortcuts to default values?
-prefs-shortcut-enter = Enter new key combination (e.g., 'control,shift,c'):
-prefs-shortcut-update-failed = Failed to update shortcut. Check if it's customizable.
-prefs-shortcut-select-required = Please select a shortcut first.
-
 # Reader Context Menu
 reader-action-explain = Explain with AI
-reader-action-explain-tooltip = Get AI explanation for selected text
 reader-action-translate = Translate with AI
-reader-action-translate-tooltip = Translate selected text using AI
 reader-action-summarize = Summarize with AI
-reader-action-summarize-tooltip = Get AI summary for selected text
-reader-action-ask = Ask AI About This
-reader-action-ask-tooltip = Ask a question about selected text
-reader-action-add-to-notes = Add to AI Notes
-reader-action-add-to-notes-tooltip = Add selected text to AI-generated notes
-reader-action-explain-annotation = Explain Annotation
-reader-action-explain-annotation-tooltip = Get AI explanation for this annotation
 reader-action-find-related = Find Related
-reader-action-find-related-tooltip = Find related items based on annotation
 reader-action-generate-citation = Generate Citation
-reader-action-generate-citation-tooltip = Generate citation for this section
-
 # Selection Action Bar (reader sidebar)
 reader-selection-bar-label = Selected text actions
 reader-selection-explain-prompt = Please explain this text in the context of this paper:\n\n{ $text }
 reader-selection-summarize-prompt = Please summarize this text concisely:\n\n{ $text }
 reader-selection-translate-prompt = Please translate this text and explain any key terms:\n\n{ $text }
-reader-group-actions = AI Actions
-reader-group-analysis = AI Analysis
-reader-notification-excerpt-added = Excerpt added to notes
-reader-notification-related-found = Found { $count } related items
 reader-notification-citation-copied = Citation copied to clipboard
-reader-ask-about-prompt = About this text: "{ $text }", please analyze:
-
 # Profile Memory System
 tool-record-profile-dimension-name = Update User Profile
 tool-record-profile-dimension-desc = Record an observation about the user's preferences, interests, emotional state, comprehension level, or research ideas.
@@ -1071,12 +906,7 @@ continuation-card-stop = Stop & Summarize
 
 
 # Font Scale
-chat-font-decrease = Decrease font size
-chat-font-increase = Increase font size
-
 # Agent Undo
-undo-toast-message = Write operation completed
-undo-action-label = Undo
 undo-success = Undo successful
 undo-failed = Undo failed
 undo-nothing = Nothing to undo
@@ -1086,19 +916,10 @@ chat-error-file-too-large = File is too large (max { $size })
 chat-error-drop-items = Failed to load Zotero items
 
 # Citation Jump Navigation
-citation-not-found = Could not find the referenced paper or PDF page
-
 # Query Rewrite
-search-query-rewrite-enabled = Enable query rewriting for search
 search-query-rewrite-desc = Rewrites vague questions into search-optimized keywords before retrieval
 
 # Send PDF Page
-chat-input-send-pdf-page = Send current PDF page
-chat-pdf-page-no-content = No text content found on the current PDF page
-chat-pdf-page-no-reader = No PDF reader is currently active
-chat-input-pdf-screenshot = Screenshot PDF region
-chat-pdf-screenshot-failed = Failed to capture screenshot
-
 # Review Card
 review-card-title = Search Results
 review-card-select-all = Select all
@@ -1111,8 +932,6 @@ review-card-import-failed = Import failed
 review-card-import-failed-items = { $count } items failed to import
 
 # Diff Preview
-diff-accept = Accept Changes
-diff-reject = Reject
 diff-before = Before
 diff-after = After
 diff-appended = Appended
@@ -1128,20 +947,7 @@ diff-annotation-updated = Annotation updated
 diff-no-changes = No field changes detected
 
 note-version-title = Note Versions
-note-version-empty = No saved versions
-note-version-restore = Restore
-note-version-restoring = Restoring...
-note-version-restored = Version restored
-note-version-restore-failed = Failed to restore version
-note-version-source-ai = AI Edit
-note-version-source-restore = Restored
-note-version-preview = Preview
-note-version-loading = Loading versions...
-
 # Quick Actions (LLM-free)
-menuitem-quick-actions = Quick Actions
-menuitem-check-retraction = Check Retraction
-
 
 # ── Item Pane: Paper Graph Section ──
 graph-section-header = Paper Graph
@@ -1208,11 +1014,7 @@ tracking-source-llm = LLM
 tracking-source-other = Source
 tracking-empty-title = No tracked pages yet
 tracking-empty-desc = Add a URL to start tracking content changes
-tracking-create-first = Add your first page
 tracking-targets-title = Tracked Targets
-tracking-no-targets = No tracked targets
-tracking-status-error = Error
-tracking-status-checking = Checking
 tracking-last-checked = Last checked
 tracking-never-checked = Never checked
 tracking-changes-count = Changes
@@ -1225,11 +1027,6 @@ tracking-delete-target-confirm = Click again to confirm
 tracking-delete-target-error = Failed to delete target
 tracking-delete-target-success = Target deleted
 tracking-add-title = Add tracked page
-tracking-creating = Adding…
-tracking-create-error = Failed to add target
-tracking-url-placeholder = https://example.com/page
-tracking-url-required = Please enter a valid http(s) URL
-tracking-name-placeholder = Optional friendly name
 tracking-frequency = Check frequency
 tracking-frequency-manual = Manual only
 tracking-frequency-hourly = Hourly
@@ -1240,18 +1037,11 @@ tracking-frequency-hourly-hint = Checks every hour
 tracking-frequency-daily-hint = Checks daily at 9:00
 tracking-frequency-weekly-hint = Checks every Monday at 9:00
 tracking-detail-title = Target detail
-tracking-changes = Changes
 tracking-pause-target = Pause tracking
 tracking-resume-target = Resume tracking
-tracking-url-open = Open URL
 tracking-target-error = Target not found
 tracking-no-changes = No changes detected yet
 tracking-recent-changes = Recent changes
-tracking-change-severity-major = Major change
-tracking-change-severity-minor = Minor change
-tracking-change-severity-trivial = Trivial change
-tracking-change-added = lines added
-tracking-change-removed = lines removed
 tracking-mark-read = Mark as read
 tracking-marked-read = Marked
 tracking-load-failed = Failed to load tracking data. Please try again.
@@ -1261,86 +1051,23 @@ tracking-view-all = View all
 
 
 discovery-domains-title = Research Domains
-discovery-no-domains = No domains
-discovery-create-first = Create your first domain
 discovery-status-draft = Draft
 discovery-status-mining = Mining
-discovery-status-active = Active
-discovery-status-paused = Paused
 discovery-status-archived = Archived
 
 discovery-create-title = Create Research Domain
 discovery-step1-name = Step 1: Name Your Domain
-discovery-step1-keywords = Keywords
-discovery-step1-scope = Research Scope
-discovery-step2-scoping = Step 2: Define Scope
-discovery-step3-mining = Step 3: Start Mining
 discovery-domain-name = Domain Name
-discovery-step-basic = Basic
-discovery-step-review = Review
-discovery-step-mining = Mining
-discovery-name-placeholder = e.g., RNA Modification, Quantum Computing
-discovery-seed-keywords = Seed Keywords
-discovery-keyword-placeholder = Type a keyword and press Enter
-discovery-scope = Scope Notes (optional)
-discovery-scope-placeholder = Describe the scope of this domain. What aspects are you interested in? Any specific constraints?
 discovery-review-title = Review & Confirm
-discovery-create-btn = Create
-discovery-next = Next
-
 discovery-group-academic = Academic
 discovery-group-industry = Industry
 discovery-group-resources = Resources
-discovery-entity-total = { $count } entities
-
-discovery-tab-researcher = Researchers
-discovery-tab-journal = Journals
-discovery-tab-technology = Technologies
-discovery-tab-lab = Labs
-discovery-tab-institution = Institutions
-discovery-tab-company = Companies
-discovery-tab-conference = Conferences
 discovery-tab-funding_agency = Funding Agencies
-discovery-tab-dataset = Datasets
 discovery-tab-opensource_project = Open Source Projects
 discovery-tab-key_paper = Key Papers
-discovery-tab-patent = Patents
-discovery-tab-standard = Standards
-discovery-tab-regulation = Regulations
-discovery-tab-grant = Grants
-
-discovery-confidence = Confidence
-discovery-in-library = In Library
-discovery-source-ai = AI Discovered
-discovery-source-manual = Manual
-discovery-entity-deep-research = Deep Research
-discovery-entity-deep-research-starting = Starting...
-discovery-action-failed = Failed
-
-discovery-add-entity = Add Entity
-discovery-edit-entity = Edit Entity
-discovery-entity-name-placeholder = Entity name
 discovery-entity-relations-title = Relations
 
-discovery-no-evidence = No evidence recorded yet.
-discovery-evidence-open-source = Open source
-discovery-evidence-confidence-high = High Confidence
-discovery-evidence-confidence-medium = Medium Confidence
-discovery-evidence-confidence-low = Low Confidence
-discovery-evidence-type-pdf-text = PDF Text
-discovery-evidence-type-webpage = Webpage
-discovery-evidence-type-academic-search = Academic Search
-discovery-evidence-type-imported = Imported
-discovery-evidence-type-ai-reasoning = AI Reasoning
-discovery-evidence-excerpt = Excerpt
-discovery-evidence-time = Time
-
 # Discovery Mining Mode + Follow Frequency
-discovery-mining-mode-label = Mining Mode
-discovery-mining-mode-quick = Quick Scan
-discovery-mining-mode-deep = Deep Mining
-discovery-mining-mode-quick-hint = Faster, broader coverage. Suitable for initial exploration.
-discovery-mining-mode-deep-hint = Reads full papers, verifies with multiple sources, archives evidence. Higher quality but takes longer.
 discovery-follow-frequency-label = Follow-up
 discovery-follow-manual = Manual
 discovery-follow-daily = Daily
@@ -1351,51 +1078,10 @@ discovery-follow-7days = 7 Days
 discovery-follow-monthly = Monthly
 discovery-follow-3months = 3 Months
 discovery-cron-config-title = Scheduled Mining
-discovery-manual-mine-btn = Mine Now
-discovery-mining-config = Mining Config
 discovery-mining-config-title = Mining Configuration
-discovery-entity-description = Description
-discovery-entity-desc-placeholder = Brief description of this entity
-discovery-entity-details = Additional Details
-discovery-description-required = Description is required
-discovery-save-error = Save Error
-
-discovery-start-mining = Start Mining
-discovery-cancel-mining = Cancel Mining
-discovery-mining-phase-scoping = Scoping
-discovery-mining-phase-search = Searching
-discovery-mining-phase-relations = Building Relations
-discovery-mining-phase-synthesis = Synthesis
-
-discovery-resume = Resume
-discovery-delete-domain = Delete Domain
-discovery-delete-confirm = Delete "{ $name }"?
-discovery-delete-domain-confirm = Delete research domain "{ $name }"? This action cannot be undone.
-discovery-delete-domain-confirm-again = Click again to confirm delete
-
-discovery-search-placeholder = Search entities...
-
-discovery-entities = Entities
-discovery-no-entities = No entities
-
-discovery-entity-graph = Entity Graph
-discovery-no-relations = No relations
-discovery-recent-activity = Recent Activity
-discovery-no-activity = No activity
-
 discovery-mining-title = Knowledge Mining
-discovery-mining-domain = Mining Domain: { $name }
-discovery-mining-wait = Mining in progress, please wait...
 discovery-mining-info-title = About Knowledge Mining
 discovery-mining-info-desc = AI will automatically search, identify, and link research entities in this domain, including researchers, institutions, technologies, etc.
-discovery-name-required = Domain name is required
-discovery-keywords-required = At least one keyword is required
-discovery-create-error = Creation failed
-
-discovery-updated = Updated
-discovery-stats-papers = Papers
-discovery-stats-entities = Entities
-discovery-stats-relations = Relations
 discovery-detail-title = Domain Detail
 
 # ── Token Usage Dashboard ──
@@ -1537,8 +1223,6 @@ arg-badge-fields = { $count } fields
 # Token Usage
 token-usage-format = { $input } in / { $output } out
 
-chat-tool-count = { $success }/{ $total } tools
-
 # Tool Labels
 tool-label-search-library = Search Library
 tool-label-missing-pdfs = Missing PDFs
@@ -1633,8 +1317,6 @@ header-chat-history = Chat History
 header-history = History
 header-new-session = New Session
 header-new = New
-header-agent-mode = Agent Mode
-header-chat-mode = Chat Mode
 header-export-chat = Export conversation
 header-settings = Settings
 export-success = Conversation exported successfully
@@ -1642,24 +1324,16 @@ export-error = Failed to export conversation
 export-filename = leadero-chat-{ $date }.md
 
 # Sidebar
-sidebar-soul-label = Agent:
 sidebar-export-chat = Export chat
-sidebar-import-history = Import history
 sidebar-attach-items = Attach items
 
 settings-default = Default
-settings-soul-personality = Personality
-settings-soul-values = Values
 sidebar-agent-label = Agent:
-settings-soul-constraints = Constraints
-
 # Action Suggestions
 action-summarize = Summarize
 action-take-notes = Take Notes
 action-explain = Explain
 action-explain-selection = Explain Selection
-action-improve-note = Improve Note
-
 # Drag & Drop
 drop-images = Drop images here
 drop-pdf = Drop PDF files here
@@ -1747,7 +1421,6 @@ session-output-generated-notes =
         [one] { $count } note
        *[other] { $count } notes
     }
-session-output-empty = No write operations yet
 session-output-tool-create-note = Created notes
 session-output-tool-append-to-note = Appended to notes
 session-output-tool-replace-in-note = Edited notes
@@ -1801,8 +1474,6 @@ chat-session-title-prefix = Chat
 slash-summarize-desc = Summarize the selected items
 slash-notes-desc = Take reading notes for the selected paper
 slash-explain-desc = Explain the key concepts in this paper
-action-improve-note-prompt = Improve and expand this note
-
 # Reader Sidebar Quick Actions
 action-summarize-pdf = Summarize PDF
 action-take-notes-pdf = Reading Notes
@@ -1830,8 +1501,6 @@ semantic-similar-anchor-hint = Uses the currently selected item as the query
 semantic-duplicate-anchor-hint = Scans the whole library for duplicate items
 semantic-placeholder = Enter search query...
 semantic-btn-clear = Clear
-semantic-threshold-label = Similarity Threshold:
-semantic-results-header-search = Search Results
 semantic-results-header-similar = Similar Items
 semantic-results-header-duplicates = Duplicate Detection
 semantic-empty-hint = Enter a query to search for semantically similar items
@@ -1840,7 +1509,6 @@ semantic-scan-btn = Scan Library for Duplicates
 semantic-scan-desc = Scanning will compare all items in your library for semantic similarity
 semantic-scanning = Scanning: { $current }/{ $total } ({ $percent }%)
 semantic-scan-failed = Scan failed: { $error }
-semantic-scope-metadata = Metadata
 semantic-scope-fulltext = Full Text
 semantic-section-any = Any Section
 semantic-section-method = Method
@@ -1856,7 +1524,6 @@ semantic-rebuild = Rebuild
 semantic-rebuild-confirm-label = Rebuild
 semantic-build-confirm-label = Build
 semantic-model-changed-warning = Embedding model changed — full-text index needs rebuild
-semantic-search-failed = Search failed: { $error }
 semantic-duplicate-groups = Duplicate Groups ({ $count })
 semantic-no-duplicates = No duplicates found!
 semantic-duplicate-item = { $title } + { $count } duplicates
@@ -1864,8 +1531,6 @@ semantic-results-count = Results ({ $count })
 semantic-merge-confirm-title = Confirm Merge
 semantic-merge-confirm-message = Merge "{ $secondary }" into "{ $primary }"? This will move attachments, notes, and tags, then delete the secondary item. This cannot be undone.
 semantic-no-active-pane = No active Zotero pane
-semantic-init-failed = Failed to initialize Semantic Search: { $error }
-semantic-limit-label = Results:
 semantic-onboarding-title = Build an index to get started
 semantic-onboarding-desc = Your library has not been indexed yet. Click "Build Full-Text Index" on the Search tab to enable semantic search, similar items, and duplicate detection.
 
@@ -1946,7 +1611,6 @@ profile-dim-language-style = Language Style
 # Toolbar
 toolbar-tools = Tools
 toolbar-templates = Templates
-toolbar-agent-running = Agent is running...
 toolbar-agents = Agents
 toolbar-agent-auto = Auto
 toolbar-agent-auto-desc = Automatically select agent based on current context
@@ -1964,8 +1628,6 @@ tool-result-item-id = Item #{ $id }
 # Missing keys (used in code but not in FTL)
 chat-cleared = Conversation cleared
 chat-help-text = Type / for commands. Select text in Zotero reader for context.
-chat-sidebar-group-pinned = Pinned
-
 # Session Batch Operations
 session-batch-select = Select
 session-batch-select-all = Select All
@@ -2081,10 +1743,6 @@ slash-export = Export
 slash-export-desc = Export conversation
 slash-context = Context
 slash-context-desc = Show context window usage
-slash-group-shortcuts = Shortcuts
-slash-group-commands = Commands
-slash-group-other = Other
-
 cmd-slash-hint = Type / to see more commands
 
 # ── Soul / Agent Names ──
@@ -2109,8 +1767,6 @@ grill-no-active-session = No active grill session.
 grill-no-tree = No question tree has been generated for this mode yet.
 grill-intro-plan = I'll stress-test this plan. Questions arrive in batches — answer them all in one card.
 grill-intro-agent = I'll interrogate the current agent/output for weak assumptions and risks. Questions arrive in batches — answer them all in one card.
-grill-question-placeholder = Q1 (placeholder): What is the single most important assumption in this plan that, if false, would invalidate the whole approach?
-grill-summary-placeholder = Grill session ended. Summary generation is not implemented in this skeleton.
 grill-card-title = Grill Session
 grill-card-cancel = End Session
 grill-card-skip = Skip
@@ -2224,19 +1880,12 @@ research-following-open-hint = Open in Domain Following
 research-merge-into-domain = Merge into { $name }
 research-merge-into-domain-pending = Merging...
 research-merge-into-domain-success = Merged
-discovery-start-research = Start Deep Research
-
 # ── Research Dashboard Tooltips ──
 research-dash-notification-close = Close notification
 
 # ── Brain Dashboard Tooltips ──
 
 # ── Discovery Dashboard Tooltips ──
-discovery-domain-menu = Domain actions
-discovery-error-close = Dismiss
-discovery-entity-menu = Entity actions
-discovery-entity-card-menu = Entity actions
-
 # ── Entity Tracking ──
 entity-check-updates = Check for updates
 entity-new-papers = Found { $count } new papers
@@ -2393,7 +2042,6 @@ brain-filter-time-30d = Last 30 days
 brain-filter-all = All Items
 brain-filter-item = Filter by Item
 brain-filter-collection = Filter by Collection
-searchable-select-no-match = No matching items
 brain-group-by-level = By Level
 brain-group-by-domain = By Domain
 
@@ -2403,10 +2051,6 @@ brain-detail-keywords = Keywords
 brain-detail-relations = Related Concepts
 brain-detail-created = Created
 brain-detail-no-relations = No related concepts found
-
-pdf-captcha-cancelled = Download cancelled: verification was not completed
-pdf-captcha-timeout = Download failed: verification timed out
-pdf-captcha-not-pdf = Downloaded content is not a valid PDF (possible bot protection)
 
 # Discovery entity types
 discovery-type-researcher = Researcher
@@ -2457,27 +2101,7 @@ discovery-field-amount = Amount
 discovery-field-program-code = Program Code
 
 # Discovery entity tracking fields
-discovery-field-orcid = ORCID iD
-discovery-field-orcid-placeholder = 0000-0001-XXXX-XXXX
-discovery-field-orcid-validating = Validating...
-discovery-field-orcid-not-found = ORCID not found
-discovery-field-orcid-invalid = Invalid ORCID format
-discovery-field-openalex-author = OpenAlex Author ID
-discovery-field-openalex-author-placeholder = A5023888390
-discovery-field-openalex-institution = OpenAlex Institution ID
-discovery-field-openalex-institution-placeholder = I40233095
-discovery-field-openalex-not-found = OpenAlex ID not found
-discovery-entity-tracking = External Data Source IDs
-
 # Discovery activity types
-discovery-activity-discovery = Discovery
-discovery-activity-milestone = Milestone
-discovery-activity-relation = Relation
-discovery-activity-insight = Insight
-discovery-activity-update = Update
-discovery-activity-error = Error
-discovery-activity-new-publication = New Publication
-
 # Discovery relation types
 discovery-relation-works_at = Works at
 discovery-relation-publishes_in = Publishes in
@@ -2488,12 +2112,6 @@ discovery-relation-funded_by = Funded by
 discovery-relation-developed_by = Developed by
 discovery-relation-presented_at = Presented at
 discovery-relation-affiliated_with = Affiliated with
-
-discovery-in-library-short = ✓ Lib
-
-discovery-mining-start-failed = Mining failed to start automatically. You can retry manually.
-discovery-entities-load-error = Failed to load entities
-discovery-delete-domain-error = Failed to delete domain
 
 research-copy-success = Copied to clipboard
 research-copy-failed = Failed to copy to clipboard
@@ -2507,7 +2125,6 @@ usage-calls-label = { $count ->
   [one] call
   *[other] calls
 }
-prefs-no-souls = -- No souls --
 paper-graph-citations = { $count ->
   [one] citation
   *[other] citations
@@ -2544,12 +2161,6 @@ embedding-progress-done = Completed: { $count } items in { $elapsed }s
 embedding-progress-eta = ETA { $eta }s
 
 # Embedding fallback notifications
-embedding-fallback-keyword = Embedding unavailable, fell back to keyword search
-embedding-fallback-semantic-memory = Semantic memory retrieval unavailable, fell back to keyword matching
-embedding-not-indexed = PDF content not indexed, semantic search unavailable
-embedding-index-init = Preparing collection index...
-embedding-index-done = Collection index complete: { $count } items
-
 # Multi-agent tasks
 multi-agent-task-list-title = Active Tasks
 multi-agent-task-list-empty = No active tasks
@@ -2560,24 +2171,16 @@ multi-agent-task-progress-iteration = Iteration { $current }
 multi-agent-task-progress-tools = { $count } tool calls
 multi-agent-task-progress-tokens = { $count } tokens
 multi-agent-task-queued = Queued
-multi-agent-task-done = done
 multi-agent-busy-in-session = Agent is busy in this session. Please wait for the current task to finish.
 multi-agent-task-cancel = Cancel task
 multi-agent-task-cancel-confirm = Cancel?
 multi-agent-task-cancel-yes = Yes
 multi-agent-task-cancel-no = No
 
-tracker-mode-active = Active monitoring
-tracker-mode-passive = Passive (manual only)
-tracker-change-type-metadata = Metadata changed
-tracker-change-type-content = Content changed
-tracker-change-type-release = New release
-tracker-state-up-to-date = Up to date
 tracker-state-n-unread = { $count ->
     [one] { $count } unread change
    *[other] { $count } unread changes
 }
-tracker-confirm-untrack = Stop tracking this item? Its change history will be deleted.
 tracker-shortcut-select-one = Select exactly one item to track
 tracker-shortcut-select-one-untrack = Select exactly one item to untrack
 tracker-shortcut-select-one-check = Select exactly one item to check
@@ -2653,10 +2256,6 @@ lit-source-pubmed = PubMed
 lit-citations = { $count } citations
 lit-tag-pdf = PDF
 lit-tag-oa = OA
-lit-quartile-jcr-q1 = Q1
-lit-quartile-jcr-q2 = Q2
-lit-quartile-jcr-q3 = Q3
-lit-quartile-jcr-q4 = Q4
 lit-quartile-cass-1 = CAS Q1
 lit-quartile-cass-2 = CAS Q2
 lit-quartile-cass-3 = CAS Q3
@@ -2671,8 +2270,6 @@ lit-importing = Importing...
 lit-imported = Imported
 lit-import-success = Imported: { $title }
 lit-import-no-doi = This entry has no DOI and cannot be imported
-lit-import-error = Import failed: { $error }
-
 # Batch import
 lit-batch-import-confirm = Import { $count } selected articles into Zotero?
 lit-batch-import-done = Batch import complete: { $count }/{ $total } succeeded
@@ -2875,51 +2472,16 @@ lens-contradiction-latent = Latent Conflict
 
 # CrossDomain Pane
 cd-title = Cross-Domain Discovery
-cd-new-session = New Session
-cd-no-sessions = No sessions yet
 cd-session-delete-confirm = Are you sure you want to delete this session?
-cd-you = You
-cd-compatible = Compatible
-cd-incompatible = Incompatible
-
 # ProblemInputView
 cd-problem-title = Describe Your Technical Problem
-cd-problem-hint = Describe the technical problem you're facing in natural language. AI will analyze its structural features and find isomorphic solutions from other domains.
-cd-problem-placeholder = e.g., I need to detect anomalous change points in time series data, but the data has high noise and varying change magnitudes...
-cd-domain-label = Domain (optional)
-cd-domain-placeholder = e.g., Bioinformatics, Financial Engineering...
-cd-constraints-label = Constraints (optional, one per line)
-cd-constraints-placeholder = e.g.,
 Requires real-time processing
 Data size under 100MB
 Accuracy over speed
-cd-goal-label = Goal (optional)
-cd-goal-placeholder = e.g., Find a solution 20% more accurate than existing methods
-cd-submit-btn = Start Analysis
-
 # AnalysisReportView
-cd-section-problem-structure = Problem Structure
-cd-section-candidates = Cross-Domain Candidates ({ $count })
-cd-section-reasoning-chain = Reasoning Chain
-cd-structure-type = Structure Type: { $type }
-cd-isomorphism-score = Isomorphism: { $score }
-cd-migration-score = Feasibility: { $score }/5
-cd-risks = Risks
-cd-references = References
-cd-save-entity = Save as Entity
-cd-saved = Saved
-
 # DiscussionView
 cd-discussion-title = Discussion
-cd-discussion-placeholder = Continue asking about the analysis results...
-cd-discussion-send = Send
-
 # Progress
-cd-progress-abstraction = Analyzing problem structure...
-cd-progress-matching = Searching cross-domain isomorphic solutions...
-cd-progress-assessment = Evaluating migration feasibility...
-cd-progress-report = Generating analysis report...
-
 leadero-hub-window =
     .title = Leadero Hub
 hub-title = Hub
@@ -2930,7 +2492,6 @@ hub-palette-placeholder = Search or jump to…
 hub-palette-empty = No matching command
 hub-palette-navigate = Navigate
 hub-palette-select = Select
-hub-palette-shortcut-hint = ⌘K
 hub-nav-mode-review = Review
 hub-nav-mode-discover = Discover
 hub-nav-mode-work = Work
@@ -2962,7 +2523,6 @@ hub-home-focus-title = Today's focus
 hub-home-focus-stale = Domains overdue for mining
 hub-home-focus-runs = Research runs in progress
 hub-home-focus-concepts = New concepts this week
-hub-home-load-error = Failed to load home stats.
 hub-tab-graph = Graph
 hub-tab-search = Search
 hub-tab-research = Research
@@ -2982,13 +2542,11 @@ dashboard-type-search-results = Search Results
 dashboard-type-paper-card = Paper Details
 dashboard-type-gap-list = Knowledge Gaps
 hub-following-domains = Domains
-hub-following-tracking = Item Tracking
 hub-following-toggle-on-done = Now following this domain
 hub-following-toggle-off-done = Stopped following this domain
 hub-following-empty = No domains being followed yet
 hub-following-empty-desc = Add a domain from a graph node, or via "Add to Following" on a completed research run
 hub-following-empty-cta = Go to Graph
-hub-following-section-relation = Followed domains will automatically track related papers and entities
 hub-following-last-mined = Last mined
 hub-following-run-ago = Last run { $days }d ago
 hub-following-stale = Overdue
@@ -2997,8 +2555,6 @@ hub-following-entities = entities
 hub-following-toggle-on = Start Following
 hub-following-toggle-off = Pause Following
 hub-following-toggle-error = Failed to toggle follow. Please retry.
-hub-following-load-error = Failed to load domains.
-hub-following-status-active = Following
 hub-following-status-inactive = Not Following
 hub-graph-info-related-nodes = Related Nodes
 hub-graph-info-recent-nodes = Recent Nodes
@@ -3010,14 +2566,9 @@ hub-tab-automation = Automation
 hub-tab-stats = Stats
 hub-tab-brain = Knowledge
 hub-tab-settings = Settings
-hub-sidebar-collapse = Collapse
-hub-sidebar-expand = Expand
 hub-search-mode-literature = Literature
 hub-search-mode-journal = Journal
-hub-placeholder-pending = { $name } — to be integrated in later phases
-hub-sidebar-topic = Topics
 hub-sidebar-task = Research Tasks
-hub-ctx-pill = Current object:
 hub-graph-scope-time = Time range
 hub-graph-scope-time-7d = 7d
 hub-graph-scope-time-30d = 30d
@@ -3025,18 +2576,13 @@ hub-graph-scope-time-90d = 90d
 hub-graph-scope-time-1y = 1y
 hub-graph-scope-time-all = All
 hub-graph-scope-maxnodes = Node limit
-hub-graph-scope-advanced = Advanced
-hub-graph-scope-reset = Reset
 hub-graph-scope-itemtypes = Item type
 hub-graph-scope-itemtype-journalArticle = Journal Article
 hub-graph-scope-itemtype-conferencePaper = Conference Paper
 hub-graph-scope-itemtype-preprint = Preprint
 hub-graph-scope-itemtype-thesis = Thesis
 hub-graph-scope-collections = Collections
-hub-graph-scope-collections-ph = Select collections…
 hub-graph-scope-tags = Tags
-hub-graph-scope-tags-ph = Select tags…
-hub-graph-scope-domains = Domains
 hub-graph-layer-concept = Concept
 hub-graph-layer-paper = Citation
 hub-graph-layer-cross = Cross-domain
@@ -3117,31 +2663,12 @@ hub-research-method-research-desc = Multi-phase deep investigation with semantic
 hub-research-method-scan-desc = Batch extract & relate papers
 hub-research-method-cite-desc = Trace citation chains from seeds
 hub-research-method-gap-desc = Identify research gaps via cross-analysis
-hub-research-method-p3b = (P3b)
-hub-research-method-coming-soon = Coming soon
 hub-research-method-upcoming = Upcoming
 error-hub-render = Failed to render Hub
 tools-open-hub = Open Hub
 
 # PaperGraph standalone window (PaperGraphWindow/DetailPanel/RelatedPanel)
-pg-building = Building citation graph...
-pg-detail-empty-hint = Click a graph node or left item to view details
-pg-detail-authors = Authors
-pg-detail-year = Year
-pg-detail-journal = Journal
-pg-detail-citations-label = Cited
-pg-detail-citations-value = { $count } times
-pg-detail-open-in-zotero = Open in Zotero
-pg-detail-link = Link
-pg-edge-cites = Cites
-pg-edge-cited-by = Cited by
-pg-edge-similar = Similar
 pg-related-title = Related Papers
-pg-related-count-selected = { $title } — { $count } related
-pg-related-count-overview = { $papers } papers · { $relations } relations
-pg-related-no-direct = No direct relations
-pg-related-item-meta = { $year } · { $count } citations
-
 # === Hub Settings (Phase 1) ===
 # Section titles in SettingsPane. Field-level labels reuse pref-* keys from preferences.ftl.
 hub-settings-section-apikeys = API Keys
@@ -3153,13 +2680,10 @@ hub-settings-section-features = Feature → Model Mapping
 hub-settings-tab-apikeys = API Keys
 hub-settings-tab-ai-models = AI Models
 hub-settings-copilot-oauth-hint = OAuth login requires the Zotero preferences panel (Phase 3 will bring it to Hub).
-hub-settings-no-models = No models configured yet. Add one in the Zotero preferences panel for now.
-hub-settings-no-providers = No providers configured.
 hub-settings-oauth-connected = OAuth connected
 hub-settings-oauth-disconnected = OAuth not connected
 hub-settings-oauth-login = Login with OAuth
 hub-settings-oauth-logout = Logout
-hub-settings-oauth-logging-in = Logging in...
 hub-settings-oauth-checking = Checking…
 hub-settings-oauth-logout-confirm = Sign out of { $name }?
 hub-settings-bad-ascii = Value contains non-ASCII characters which will cause HTTP errors.
@@ -3167,10 +2691,6 @@ hub-settings-delete-confirm = Delete { $name }? This cannot be undone.
 hub-settings-removed = Removed.
 
 # === Hub Settings redesign (R1+) ===
-hub-settings-nav-section-config = Configuration
-hub-settings-nav-assistant = Conversation & Assistant
-hub-settings-nav-tools = Tools & Extensions
-hub-settings-nav-security-backup = Security & Backup
 hub-settings-nav-interface = Interface & System
 hub-settings-desc-chat = Configure chat memory, context window, and conversation export.
 hub-settings-desc-translation = Set translation language pairs, models, and behavior.
@@ -3246,10 +2766,8 @@ hub-settings-section-custom-pdf-sources = Custom PDF Sources
 hub-settings-section-scihub = Sci-Hub
 hub-settings-section-pdf-download = PDF Download
 hub-settings-section-discovery = Discovery
-hub-settings-tab-chat = Chat
 hub-settings-tab-pdf = PDF Processing
 hub-settings-tab-pdf-download = PDF Download
-hub-settings-tab-system = System
 hub-settings-section-institutional = Institutional Access
 hub-settings-section-blacklist = Blacklist
 hub-settings-section-soul = Active Soul
@@ -3266,7 +2784,6 @@ hub-settings-section-auto-analysis = Auto Analysis
 hub-settings-section-auto-scan = Auto Scan
 hub-settings-section-auto-actions = Auto Actions
 hub-settings-section-brain = Brain
-hub-settings-section-cron = Cron
 hub-settings-section-custom-trackers = Custom Trackers
 custom-trackers-desc = Track changes on any webpage by URL. You only provide the URL, an optional CSS selector to scope the watched region, and a check frequency — no code. Changes are detected via content hashing.
 custom-trackers-field-name = Name
@@ -3278,7 +2795,6 @@ custom-trackers-add = Add Tracker
 custom-trackers-list-title = Tracked Sources
 custom-trackers-refresh = Refresh
 custom-trackers-loading = Loading…
-custom-trackers-empty = No custom trackers yet. Add one above.
 custom-trackers-delete = Delete tracker
 tracker-schedule-hourly = Hourly
 tracker-schedule-daily = Daily
@@ -3308,7 +2824,6 @@ hub-settings-section-hooks = Hooks
 hub-settings-section-prompt-templates = Prompt Templates
 hub-settings-section-tools = Tools
 hub-settings-tab-automation = Automation
-pref-prompt-dir = Select directory…
 pref-prompt-templates-title = Prompt Templates
 pref-tools-title = Tools
 
@@ -3321,10 +2836,6 @@ hub-settings-shortcut-edit = Edit
 hub-settings-shortcut-capture-prompt = Press a key combination…
 hub-settings-shortcut-capture-hint = Some combos (Ctrl+W, Ctrl+N) are intercepted by the browser and cannot be captured.
 hub-settings-shortcut-cancel = Cancel
-hub-settings-tab-security-shortcuts = Security & Shortcuts
-hub-settings-tab-security = Security
-hub-settings-tab-shortcuts-backup = Shortcuts & Backup
-
 # === Hub Settings B4 ===
 hub-settings-section-about = About
 
@@ -3433,7 +2944,6 @@ hub-custom-pdf-parse-error = The stored source list is malformed JSON and cannot
 pdf-find-diag-header = PDF lookup failed — sources attempted and why:
 pdf-find-diag-line = { $source }: { $reason }
 embedding-not-configured-error = Semantic index is not configured: assign a model under Settings → AI Models → Embedding (API mode), or switch to local mode.
-hub-model-unverified = Unverified for this feature
 hub-wizard-oauth-login = Sign in
 hub-wizard-oauth-logged-in = Signed in
 hub-wizard-oauth-hint = This provider uses OAuth device authorization — no API key needed.
@@ -3445,3 +2955,109 @@ chat-citation-nav-no-pdf = This item has no PDF attachment to open.
 chat-citation-nav-not-found = Item not found (the library may not be synced to this device yet).
 ui-combobox-no-match = No matches
 chat-input-truncated = Input truncated to { $limit } characters
+
+# ===== UX fixes round 3 (2026-08-14) =====
+ux3-menu-select-items-first = Please select one or more items first.
+ux3-menu-select-collection-first = Please select a collection first.
+ux3-menu-error = Error: { $message }
+ux3-menu-tag-suggestions = Tag Suggestions
+ux3-menu-no-suggestions = No suggestions
+ux3-menu-backlinks = Backlinks
+ux3-menu-backlinks-none = No backlinks found
+ux3-menu-backlinks-count = { $count } backlinks
+ux3-menu-research-trends = Research Trends
+ux3-menu-items-count = { $count } items
+ux3-menu-trend-years = Publication Years
+ux3-menu-trend-types = Item Types
+ux3-menu-trend-top-authors = Top Authors
+ux3-menu-trend-top-tags = Top Tags
+ux3-menu-smart-recommend = Smart Recommend
+ux3-menu-smart-recommend-none = No similar papers found.
+ux3-menu-recommended-papers = Recommended Papers
+ux3-menu-recommended-papers-for = for item { $id }
+ux3-menu-relationship-graph = Relationship Graph
+ux3-menu-graph-stats = { $nodes } nodes, { $edges } edges
+ux3-menu-refs-matched-count = { $count } matched
+ux3-menu-refs-no-match = No references matched in library.
+ux3-menu-refs-linking = Linking { $count } matched references...
+ux3-menu-refs-link-failed = Linking failed: { $message }
+ux3-menu-refs-summary = { $matched } matched, { $new } new links, { $existed } existed.
+ux3-menu-reset-tracking-done = Reset citation tracking: { $count } item(s)
+ux3-menu-duplicates-merge-hint = To merge these duplicates, ask Leadero in the chat.
+ux3-model-test-fail-detail = Connection failed: { $error }
+ux3-model-wizard-presets-failed = Provider presets failed to load. Please reopen settings and try again.
+ux3-settings-invalid-json = Invalid JSON
+ux3-settings-delete-failed = Delete failed
+ux3-settings-backup-failed = Backup failed
+ux3-settings-restore-failed = Restore failed
+ux3-settings-load-failed = Load failed
+ux3-settings-reset-failed = Reset failed
+ux3-settings-clear-failed = Clear failed
+ux3-settings-export-failed = Export failed
+ux3-settings-mcp-server = MCP server
+ux3-settings-pdf-source = custom PDF source
+ux3-settings-remove-row = Remove this row
+ux3-settings-priority = Priority
+ux3-settings-readiness-load-failed = Failed to load the setup checklist.
+ux3-chat-edit-save = Save
+ux3-chat-edit-save-regenerate = Save & Regenerate
+ux3-chat-action-delete = Delete message
+ux3-chat-message-deleted = Message deleted
+ux3-chat-error-delete-message = Failed to delete message
+ux3-chat-load-all = Load all ({ $count })
+ux3-chat-new-session-failed = Failed to create a new conversation
+ux3-chat-response-actions = Response actions
+ux3-chat-message-actions = Message actions
+ux3-chat-unread-messages = New replies
+ux3-input-codeblock-code = Code
+ux3-input-link-open-failed = Couldn't open the link — the address was copied to your clipboard: { $url }
+ux3-research-cancel-confirm = Cancel this research run? This stops the pipeline and the run cannot be resumed.
+ux3-research-overall-progress = { $completed }/{ $total } stages completed · { $elapsed } elapsed
+ux3-research-phase-progress = Stage { $index }/{ $total } · { $elapsed } elapsed
+ux3-research-warnings-more = Show { $count } more warning(s)
+ux3-research-form-collections-failed = Couldn't load collections — this research will cover your entire library.
+ux3-lit-year-range-example = e.g. 2022-2024
+ux3-lit-searching = Searching { $count } academic sources…
+ux3-lit-refreshing = Searching — showing previous results
+ux3-lit-results-capped = Display cap reached ({ $count }). Raise "Max Results" in filters for more.
+ux3-lit-copy-list = Copy List
+ux3-lit-export-csv = Export CSV
+ux3-lit-export-failed = Export failed
+ux3-lit-load-more-remaining = Load more ({ $count } remaining)
+ux3-journal-searching = Searching journal data…
+ux3-journal-no-response = no response from the search service
+ux3-journal-library-hint = Library mode scans your local Zotero library automatically — no keywords needed.
+ux3-task-load-failed = Failed to load tasks
+ux3-task-cancel-failed = Failed to cancel task
+ux3-task-unread = Unread
+ux3-task-error-show-more = Details
+ux3-task-error-show-less = Show less
+ux3-task-error-copy = Copy
+ux3-task-error-copied = Error copied to clipboard
+ux3-task-error-copy-failed = Failed to copy error
+ux3-rec-open-panel = Related papers
+ux3-rec-back-to-chat = Back to chat
+ux3-rec-open-link-failed = Cannot open the link — copied to clipboard instead: { $url }
+ux3-rec-match = Match confidence
+ux3-rec-dismiss = Hide this recommendation
+ux3-rec-hidden-count = { $count } hidden
+ux3-rec-undo-dismiss = Undo
+ux3-misc-tracking-field-change = { $field }: { $from } → { $to }
+ux3-misc-tab-desc-home = Overview of your library and quick actions
+ux3-misc-tab-desc-stats = Reading activity and usage statistics
+ux3-misc-tab-desc-graph = Visualize your knowledge network across concepts, papers, and entities
+ux3-misc-tab-desc-brain = Manage extracted concepts and knowledge types
+ux3-misc-tab-desc-search = Semantic search of your library plus external databases
+ux3-misc-tab-desc-research = Launch and monitor deep research runs
+ux3-misc-tab-desc-following = Tracked authors, papers, and pages with change alerts
+ux3-misc-tab-desc-workspace = Scratch workspace for writing and analysis
+ux3-misc-tab-desc-automation = Scheduled tasks and automation rules
+ux3-misc-hub-graph-layer-concept-tip = Concept knowledge network — concepts extracted from your papers
+ux3-misc-hub-graph-layer-paper-tip = Citation network — how your papers cite each other
+ux3-misc-hub-graph-layer-cross-tip = Cross-domain entities — researchers, institutions, technologies
+ux3-misc-paper-graph-stats = { $papers } papers · { $edges } edges
+ux3-misc-graph-legend-cites = cites ({ $count })
+ux3-misc-graph-legend-cited-by = cited-by ({ $count })
+ux3-misc-graph-legend-similar = similar ({ $count })
+ux3-misc-graph-pan-zoom-hint = Scroll to zoom · drag to pan
+ux3-misc-sidebar-agents-hint = More assistant roles: switch via the toolbar next to the input, or open the standalone chat window

@@ -9,7 +9,6 @@ btn-edit = 編輯
 btn-copy = 複製
 btn-back = 返回
 btn-refresh = 重新整理
-btn-add = 新增
 btn-retry = 重試
 btn-save = 儲存
 btn-show-more = 展開更多
@@ -52,7 +51,6 @@ common-today = 今天
 common-search = 搜尋
 common-search-placeholder = 搜尋概念...
 common-results = 結果
-common-reanalyze = 重新分析
 common-legend-less = 少
 common-legend-more = 多
 progress-creating = 建立中...
@@ -69,10 +67,7 @@ translate-action = 翻譯
 menuitem-leadero-label = Leadero
 menuitem-leadero-ask = 向 Leadero 提問
 menuitem-summarize = 總結此條目
-menuitem-generate-notes = 生成筆記
-menuitem-find-related = 查找相關條目
 menuitem-copy-items = 複製檔案
-menuitem-batch-operations = 批量操作
 menuitem-batch-normalize = 元數據規範化
 menuitem-batch-format-creators = 格式化作者
 menuitem-batch-rename-attachments = 重新命名附件
@@ -95,7 +90,6 @@ deduplicate-pdfs-result-errors-header = 錯誤:
 deduplicate-pdfs-result-all-done = 所有操作已完成。
 deduplicate-pdfs-confirm-groups-overflow = ...(等共 { $total } 個 item,省略 { $hidden } 個)
 deduplicate-pdfs-operation-failed = 操作失敗: { $message }
-menuitem-analysis-operations = 分析
 menuitem-suggest-tags = 推薦標籤
 menuitem-find-backlinks = 查找反向引用
 menuitem-research-trends = 研究趨勢
@@ -110,7 +104,6 @@ menuitem-format-citation = 格式化引用
 menuitem-generate-bibliography = 產生參考文獻列表
 menuitem-export-notes = 匯出筆記
 menuitem-export-bibtex = 匯出 BibTeX
-menuitem-annotation-operations = 標註
 menuitem-sync-annotation-tags = 同步標註標籤
 menuitem-track-item = 追蹤此條目...
 menuitem-untrack-item = 取消追蹤
@@ -122,8 +115,6 @@ item-section-reader-head-text =
     .label = Leadero 閱讀器
 item-section-reader-sidenav-tooltip =
     .tooltiptext = Leadero 閱讀器助手
-reader-send-selection = 發送選取文字到對話
-reader-ask-about-paper = 關於論文提問
 error-boundary-message = 發生錯誤
 error-sidebar-render = 側邊欄渲染失敗
 error-brain-render = Brain 渲染失敗
@@ -178,33 +169,22 @@ recommend-item-jump-to-item = 跳轉至條目
 recommend-item-add-to-collection = 加入集合
 recommend-add-success = 已加入文獻庫：{ $title }
 recommend-add-failed = 加入失敗：{ $title }
-chat-sidebar-action-export = 導出
 chat-sidebar-action-rename = 重命名
-chat-sidebar-action-pin = 置頂
-chat-sidebar-action-unpin = 取消置頂
 chat-sidebar-no-results = 沒有找到匹配的對話
 chat-sidebar-empty = 暫無對話記錄
-chat-sidebar-delete-confirm = 確定要刪除這個對話嗎？此操作無法撤銷。
 chat-sidebar-group-this-week = 本週
 chat-sidebar-group-this-month = 本月
 chat-sidebar-group-earlier = 更早
 
 # Chat Message List
-chat-msg-role-user = 你
-chat-msg-role-assistant = Leadero
-chat-msg-role-system = 系統
 chat-msg-role-error = 錯誤
 
 # Chat Window - System Messages
-chat-agent-max-iterations = 已達到最大迭代次數。如需繼續當前任務，請發送下一步指令。
 chat-compact-starting = 正在壓縮對話歷史...
 chat-compact-too-short = 對話歷史較短，無需壓縮。
-chat-compact-summary-label = [對話歷史摘要]
 chat-compact-done = 已壓縮 { $count } 條歷史消息爲 1 條摘要。
 chat-compact-failed = 壓縮失敗: { $error }
-chat-compact-auto = 上下文壓縮在長對話中自動運行，無需手動操作。
 chat-compact-busy = Agent 運行中，無法壓縮上下文。
-context-warning-compact = 上下文即將耗盡，建議使用 /compact 壓縮
 context-report-title = 上下文報告
 context-model = 模型
 context-window = 上下文視窗
@@ -221,14 +201,7 @@ context-error = 取得上下文資訊失敗
 context-unknown = 未知
 
 # Chat Window - Toolbar & Status
-chat-mode-chat = 普通對話
-chat-mode-agent = 工具調用
-chat-placeholder = 輸入消息...
-chat-custom-instructions-placeholder = 添加自定義指令（如"用中文回覆"、"關注方法論"）...
-chat-prompt-toggle = 自定義指令
-chat-attach-item = 附加 Zotero 條目
 chat-action-copy-markdown = 複製 Markdown
-chat-action-quote = 引用此消息
 chat-action-save-as-note = 保存爲筆記
 chat-action-view-source = 查看源碼
 chat-action-undo = 復原
@@ -238,33 +211,17 @@ chat-edit-prompt = Edit message
 chat-input-steer-placeholder = 輸入訊息引導 Agent...
 bypass-mode-label = 跳過確認
 bypass-mode-tooltip = 工具審批繞過已開啟：本次執行將跳過工具確認。
-chat-action-send = 發送
 chat-file-picker-unavailable = File picker is not available in this mode
 chat-switch-session-confirm-title = Switch Session
 chat-switch-session-confirm-message = A task is currently running. Switching sessions will cancel the current execution. Are you sure?
 chat-switch-session-confirm-ok = Switch
 chat-switch-session-confirm-cancel = Cancel
-chat-status-ready = 就緒
-chat-status-thinking = 思考中...
 chat-status-approving = 等待審批...
-chat-status-error = 錯誤
-chat-status-executing = 執行中...
-chat-quote-block = [引用: { $role } { $time }]
-
 # 思考過程與工具呼叫
-chat-thinking-label = 思考過程
-chat-thinking-and-tools = 思考過程 & 工具呼叫 ({ $count })
-chat-tool-calls-label = 工具呼叫 ({ $count })
-chat-tool-calls-summary = 工具呼叫 ({ $count } 次，{ $success } 成功，{ $failed } 失敗)
-chat-tool-args = 參數
-chat-tool-result = 結果
-
 # Chat Input
 chat-input-placeholder = Shift + Enter 換行
 chat-input-placeholder-reader = Shift + Enter 換行
-chat-input-attach-file = 附加文件
 chat-input-attach-zotero-item = 附加 Zotero 條目
-chat-input-clear = 清空
 chat-input-send = 發送 (Enter)
 chat-input-pick-data-file = 選擇資料檔案（CSV/JSON/TXT）
 attachment-quote = 引用
@@ -286,8 +243,6 @@ item-picker-selected-count = 已選 { $count } 個條目
 model-switch-label = 模型: { $name }
 model-switch-success = 已切換到 { $name }
 model-switch-error = 切換模型失敗
-model-switch-loading = 載入模型中...
-
 # Progress Bar
 progress-working = AI 正在工作...
 progress-failed = 執行失敗
@@ -296,26 +251,6 @@ progress-status-processing = 正在處理...
 
 # Export Dialog
 export-title = 導出聊天
-export-select-session = 選擇會話
-export-all-sessions = 全部會話 ({ $count })
-export-messages-count = { $count } 條消息
-export-no-sessions = 暫無會話
-export-format = 導出格式
-export-format-json = JSON（完整數據含元信息）
-export-format-markdown = Markdown（格式化文本）
-export-format-txt = 純文本
-export-format-html = HTML（帶樣式文檔）
-export-options = 選項
-export-include-metadata = 包含會話元信息
-export-include-timestamps = 包含時間戳
-export-preparing = 正在準備導出...
-export-complete = 導出完成！
-export-exporting = 導出中...
-export-export-btn = 導出
-export-no-sessions-error = 沒有可導出的會話
-export-load-failed = 加載會話失敗，請重試。
-export-close-confirm = 導出正在進行中，確定要關閉嗎？
-
 # Agent & Progress
 agent-executing = 正在執行 { $name }...
 agent-max-iterations-reached = 已達到最大迭代次數，任務可能尚未完成。如需繼續，請發送指令。
@@ -349,47 +284,17 @@ cron-preset-monthly-cleanup-name = 每月庫整理
 cron-preset-monthly-cleanup-desc = 每月1號檢查未分類文獻和空筆記
 cron-preset-daily-note-review-name = 每日筆記回顧
 cron-preset-daily-note-review-desc = 每天早上回顧最近的筆記，生成知識連接
-cron-reset = 恢復默認
-
 # Context Pane
-context-pane-analysis-label = AI 分析
-context-pane-analysis-tooltip = 顯示 AI 分析
-context-pane-related-label = AI 推薦
-context-pane-related-tooltip = 顯示 AI 推薦的相關條目
-context-pane-chat-label = AI 對話
-context-pane-chat-tooltip = 打開 AI 對話側邊欄
-context-pane-chat-text = 與 AI 對話討論此論文。可以提問、解釋文本或獲取摘要。
-context-pane-chat-open = 打開對話
 context-pane-no-summary = 暫無摘要
-context-pane-summary-heading = AI 摘要
-context-pane-keywords-heading = 關鍵詞
-context-pane-copy-summary = 複製摘要
-context-pane-placeholder-text = 獲取此條目的 AI 分析
-context-pane-abstract-heading = 摘要預覽
-context-pane-analyze-btn = AI 分析
-context-pane-no-related = 暫無相關條目
-context-pane-find-related = AI 查找相關
-
 item-section-ai-pane-head-text =
     .label = AI 洞察
 item-section-ai-pane-sidenav-tooltip =
     .tooltiptext = AI 生成的內容和操作
-ai-pane-no-note = 此條目尚無 AI 摘要筆記。
-ai-pane-has-note = AI 摘要
-ai-pane-summarize = 摘要
-ai-pane-open-chat = 開啟對話
-ai-pane-generate-note = 生成筆記
-ai-pane-disabled-item = 請選擇常規條目以查看 AI 洞察。
-context-pane-related-heading = { $count } 個相關條目
-context-pane-show-all = 顯示全部 { $count } 個
-
 # Item Tree
 itemtree-status-label = AI 狀態
 itemtree-keywords-label = AI 關鍵詞
 itemtree-analyzing = AI 分析中...
 itemtree-analysis-failed = 分析失敗
-itemtree-view-details = 查看詳情
-itemtree-show-all = 顯示全部
 itemtree-status-analyzed = 已分析
 itemtree-related-items = 相關條目
 itemtree-items-count = 個條目
@@ -401,11 +306,6 @@ itemtree-warning-label = 預警
 
 # Tools
 tools-open-chat = 打開 Leadero 聊天
-tools-command-mode = 命令模式
-tools-open-prefs = Leadero 偏好設置
-reader-explain = 解釋選中文本
-reader-translate = 翻譯選中文本
-tools-open-cron-manager = Cron 定時訊息
 pipeline-category-experiment = 實驗
 pipeline-category-computational = 計算
 pipeline-category-analysis = 分析
@@ -479,9 +379,6 @@ pipeline-detail-version-history = 版本歷史
 pipeline-detail-no-versions = 暫無歷史
 pipeline-param-value-aria = 參數值 ({ $type })
 pipeline-param-key-aria = 參數名
-tools-cron-enable = 啓用定時任務
-tools-cron-disable = 禁用定時任務
-
 # ── Cron 定時訊息 對話方塊 ──
 cron-dialog-title = Leadero — Cron 定時訊息
 cron-btn-add = + 新增任務
@@ -536,29 +433,13 @@ cron-next-run-prefix = 下次執行：
 cron-error-prefix = 錯誤：
 cron-alert-success-prefix = ✓
 cron-alert-error-prefix = ✗
-tools-agent-router = Agent 路由
-tools-agent-add = 添加 Agent
-tools-agent-remove = 移除 Agent
-tools-agent-default = 設爲默認 Agent
-tools-route-add = 添加路由
-tools-route-remove = 移除路由
-tools-route-enable = 啓用路由
-tools-route-disable = 禁用路由
 # Menu
 menu-build-qa-index = 建構 Q&A 索引
-menu-ask-collection = 關於收藏夾提問
-menu-synthesize = 綜合批註
-menu-compare-papers = 比較論文
-menu-draft-review = 撰寫文獻綜述
-menu-find-gaps = 發現研究空白
-menu-generate-hypotheses = 生成研究假設
 reader-copilot-name = 閱讀器助手
 synthesis-agent-name = 跨論文分析師
 digest-agent-name = 批註綜合器
 
 # Clipboard (P0-1)
-btn-clipboard = 從剪貼板粘貼
-clipboard-read = 讀取剪貼板
 clipboard-read-desc = 從系統剪貼板讀取文本
 clipboard-empty = 剪貼板爲空或不包含文本
 clipboard-permission-denied = 剪貼板訪問被拒絕。請在瀏覽器/Zotero 設置中授予權限。
@@ -567,7 +448,6 @@ clipboard-disabled = 剪貼板訪問已在 Leadero 安全設置中禁用
 
 # Translation (P0-2)
 translate-text = 翻譯文本
-translate-complete = 翻譯完成
 translate-error = 翻譯失敗
 translate-quota-error = AI API 配額已超限。請檢查你的 API 密鑰或賬單。
 translate-ai-not-configured = AI 服務未配置。請在偏好設置 → AI 中設置 API 密鑰。
@@ -584,8 +464,6 @@ translate-select-text = 在 PDF 中選擇要翻譯的文字
 translate-source-label = 原文
 translate-refresh-selection = 重新選取
 translate-target-lang-placeholder = 目標語言
-translate-enabled-label = 在閱讀器側邊欄啟用翻譯功能
-
 # Paper Graph panel
 paper-graph-build = 構建圖譜
 paper-graph-resolving = 正在解析引用...
@@ -986,72 +864,24 @@ prompt-format-review-desc = 對照期刊格式規範審查論文，生成違規�
 # Preferences Script - i18n entries
 # ============================================================
 
-prefs-soul-not-found = Soul 未找到
 tool-no-provider = 未設定 AI 提供者
 tool-empty-response = AI 回傳了空回應
 tool-exec-failed = Prompt 工具執行失敗：{ $message }
-prefs-no-tools-loaded = 暫無已加載的工具
-prefs-no-prompts-loaded = 暫無已加載的提示模板
-prefs-tool-tag-preset = [預設]
-prefs-tool-tag-builtin = [內置]
-prefs-prompt-tag-builtin = [內置]
-prefs-prompt-tag-custom = [自定義]
-prefs-refresh-templates-failed = 刷新模板失敗：{ $error }
 prefs-cannot-edit-builtin = 無法編輯：此模板爲內置模板，或文件路徑未知。
-prefs-copy-path-failed = 無法複製到剪貼板。請手動打開文件：\n\n{ $path }
-prefs-path-copied = 模板文件路徑已複製到剪貼板：\n\n{ $path }\n\n請按以下步驟操作：\n1. 在文件管理器或編輯器中粘貼路徑打開文件\n2. 編輯並保存文件\n3. 返回此窗口點擊"刷新列表"按鈕重新加載
-prefs-prompts-fields-required = 名稱和內容不能爲空
-prefs-prompts-save-success = 模板保存成功
-prefs-prompts-save-failed = 模板保存失敗：{ $error }
 prefs-prompts-dir-required = 請先設置自定義模板目錄
-prefs-soul-import-failed = 導入失敗：無法解析 Soul 文件格式\n{ $error }
-prefs-apikey-required = 請先配置 API 密鑰。
-prefs-model-required = 請先配置模型。
-prefs-testing = 測試中...
-prefs-connection-success = 連接成功！模型可用。
-prefs-connection-failed = 連接失敗: { $error }
-prefs-select-soul-file = 選擇 Soul 文件
-prefs-select-prompt-dir = 選擇提示模板目錄
-prefs-shortcuts-reset-confirm = 確定要將所有快捷鍵重置爲默認值嗎？
-prefs-shortcut-enter = 輸入新的組合鍵（例如 'control,shift,c'）：
-prefs-shortcut-update-failed = 更新快捷鍵失敗。請檢查是否可自定義。
-prefs-shortcut-select-required = 請先選擇一個快捷鍵。
-
 # Reader Context Menu
 reader-action-explain = AI 解釋
-reader-action-explain-tooltip = 獲取選中文本的 AI 解釋
 reader-action-translate = AI 翻譯
-reader-action-translate-tooltip = 使用 AI 翻譯選中文本
 reader-action-summarize = AI 摘要
-reader-action-summarize-tooltip = 獲取選中文本的 AI 摘要
-reader-action-ask = 向 AI 提問
-reader-action-ask-tooltip = 就選中文本向 AI 提問
-reader-action-add-to-notes = 添加到 AI 筆記
-reader-action-add-to-notes-tooltip = 將選中文本添加到 AI 生成的筆記
-reader-action-explain-annotation = 解釋批註
-reader-action-explain-annotation-tooltip = 獲取此批註的 AI 解釋
 reader-action-find-related = 查找相關
-reader-action-find-related-tooltip = 根據批註查找相關條目
 reader-action-generate-citation = 生成引用
-reader-action-generate-citation-tooltip = 爲此段落生成引用
 reader-selection-bar-label = 選取文字操作
 reader-selection-explain-prompt = 請結合本文語境解釋這段文字：\n\n{ $text }
 reader-selection-summarize-prompt = 請簡要總結這段文字：\n\n{ $text }
 reader-selection-translate-prompt = 請翻譯這段文字並解釋其中的關鍵術語：\n\n{ $text }
-reader-group-actions = AI 操作
-reader-group-analysis = AI 分析
-reader-notification-excerpt-added = 摘錄已添加到筆記
-reader-notification-related-found = 找到 { $count } 個相關條目
 reader-notification-citation-copied = 引用已複製到剪貼板
-reader-ask-about-prompt = 關於這段文字："{ $text }"，請幫我分析：
-
 # Font Scale
-chat-font-decrease = 減小字體
-chat-font-increase = 增大字體
-
 # Agent Undo
-undo-toast-message = 寫入操作已完成
-undo-action-label = 撤銷
 undo-success = 撤銷成功
 undo-failed = 撤銷失敗
 undo-nothing = 沒有可撤銷的操作
@@ -1061,19 +891,10 @@ chat-error-file-too-large = 檔案過大（上限 { $size }）
 chat-error-drop-items = 載入 Zotero 項目失敗
 
 # Citation Jump Navigation
-citation-not-found = 無法找到引用的論文或PDF頁面
-
 # Query Rewrite
-search-query-rewrite-enabled = 啟用查詢改寫
 search-query-rewrite-desc = 在檢索前將模糊問題改寫為最佳化搜尋關鍵字
 
 # Send PDF Page
-chat-input-send-pdf-page = 發送目前PDF頁面
-chat-pdf-page-no-content = 目前PDF頁面未找到文字內容
-chat-pdf-page-no-reader = 目前沒有開啟PDF閱讀器
-chat-input-pdf-screenshot = 截圖PDF區域
-chat-pdf-screenshot-failed = 截圖失敗
-
 # Review Card
 review-card-title = 搜尋結果
 review-card-select-all = 全選
@@ -1086,8 +907,6 @@ review-card-import-failed = 匯入失敗
 review-card-import-failed-items = { $count } 項匯入失敗
 
 # Diff Preview
-diff-accept = 接受修改
-diff-reject = 拒絕
 diff-before = 修改前
 diff-after = 修改後
 diff-appended = 已附加內容
@@ -1103,20 +922,7 @@ diff-annotation-updated = 標註已更新
 diff-no-changes = 未偵測到欄位變更
 
 note-version-title = 筆記版本
-note-version-empty = 沒有已儲存的版本
-note-version-restore = 還原
-note-version-restoring = 正在還原...
-note-version-restored = 版本已還原
-note-version-restore-failed = 還原版本失敗
-note-version-source-ai = AI 編輯
-note-version-source-restore = 已還原
-note-version-preview = 預覽
-note-version-loading = 正在載入版本...
-
 # Quick Actions (LLM-free)
-menuitem-quick-actions = 快捷操作
-menuitem-check-retraction = 檢查撤回
-
 
 # ── Item Pane: Paper Graph Section ──
 graph-section-header = 引文圖譜
@@ -1182,11 +988,7 @@ tracking-source-llm = LLM
 tracking-source-other = 來源
 tracking-empty-title = 還沒有監控的頁面
 tracking-empty-desc = 新增一個網址，開始追蹤頁面內容變化
-tracking-create-first = 新增第一個頁面
 tracking-targets-title = 監控目標
-tracking-no-targets = 暫無監控目標
-tracking-status-error = 出錯
-tracking-status-checking = 檢查中
 tracking-last-checked = 上次檢查
 tracking-never-checked = 從未檢查
 tracking-changes-count = 變更次數
@@ -1199,11 +1001,6 @@ tracking-delete-target-confirm = 再次點擊確認刪除
 tracking-delete-target-error = 刪除目標失敗
 tracking-delete-target-success = 已刪除目標
 tracking-add-title = 新增監控頁面
-tracking-creating = 新增中…
-tracking-create-error = 新增失敗
-tracking-url-placeholder = https://example.com/page
-tracking-url-required = 請輸入有效的 http(s) 網址
-tracking-name-placeholder = 選填，便於識別的名稱
 tracking-frequency = 檢查頻率
 tracking-frequency-manual = 僅手動
 tracking-frequency-hourly = 每小時
@@ -1214,18 +1011,11 @@ tracking-frequency-hourly-hint = 每小時檢查一次
 tracking-frequency-daily-hint = 每天 9:00 檢查
 tracking-frequency-weekly-hint = 每週一 9:00 檢查
 tracking-detail-title = 監控詳情
-tracking-changes = 變更
 tracking-pause-target = 暫停監控
 tracking-resume-target = 恢復監控
-tracking-url-open = 開啟網址
 tracking-target-error = 未找到該監控目標
 tracking-no-changes = 尚未偵測到變化
 tracking-recent-changes = 最近變更
-tracking-change-severity-major = 重大變更
-tracking-change-severity-minor = 一般變更
-tracking-change-severity-trivial = 微小變更
-tracking-change-added = 行新增
-tracking-change-removed = 行移除
 tracking-mark-read = 標記已讀
 tracking-marked-read = 已標記
 tracking-load-failed = 載入追蹤資料失敗，請重試。
@@ -1236,86 +1026,23 @@ tracking-view-all = 查看全部
 discovery-empty-desc = 建立你的第一個研究領域，開始追蹤研究實體和趨勢
 
 discovery-domains-title = 研究領域
-discovery-no-domains = 暫無研究領域
-discovery-create-first = 建立第一個領域
 discovery-status-draft = 草稿
 discovery-status-mining = 挖掘中
-discovery-status-active = 活躍
-discovery-status-paused = 已暫停
 discovery-status-archived = 已歸檔
 
 discovery-create-title = 建立研究領域
 discovery-step1-name = 第一步：命名領域
-discovery-step1-keywords = 關鍵詞
-discovery-step1-scope = 研究範圍
-discovery-step2-scoping = 第二步：確定範圍
-discovery-step3-mining = 第三步：開始挖掘
 discovery-domain-name = 領域名稱
-discovery-step-basic = 基本資訊
-discovery-step-review = 確認
-discovery-step-mining = 挖掘
-discovery-name-placeholder = 例如：RNA 修飾、量子運算
-discovery-seed-keywords = 種子關鍵詞
-discovery-keyword-placeholder = 輸入關鍵詞後按 Enter
-discovery-scope = 範圍說明（選填）
-discovery-scope-placeholder = 描述該領域的研究範圍。你對哪些方面感興趣？有什麼具體限制？
 discovery-review-title = 確認並提交
-discovery-create-btn = 建立
-discovery-next = 下一步
-
 discovery-group-academic = 學術
 discovery-group-industry = 產業
 discovery-group-resources = 資源
-discovery-entity-total = { $count } 個實體
-
-discovery-tab-researcher = 研究者
-discovery-tab-journal = 期刊
-discovery-tab-technology = 技術
-discovery-tab-lab = 實驗室
-discovery-tab-institution = 機構
-discovery-tab-company = 公司
-discovery-tab-conference = 會議
 discovery-tab-funding_agency = 資助機構
-discovery-tab-dataset = 資料集
 discovery-tab-opensource_project = 開源專案
 discovery-tab-key_paper = 關鍵論文
-discovery-tab-patent = 專利
-discovery-tab-standard = 標準
-discovery-tab-regulation = 法規
-discovery-tab-grant = 資助項目
-
-discovery-confidence = 置信度
-discovery-in-library = 已在文庫中
-discovery-source-ai = AI 發現
-discovery-source-manual = 手動新增
-discovery-entity-deep-research = 深度調查
-discovery-entity-deep-research-starting = 啟動中...
-discovery-action-failed = 操作失敗
-
-discovery-add-entity = 新增實體
-discovery-edit-entity = 編輯實體
-discovery-entity-name-placeholder = 實體名稱
 discovery-entity-relations-title = 關聯
 
-discovery-no-evidence = 暫無證據記錄
-discovery-evidence-open-source = 查看來源
-discovery-evidence-confidence-high = 高置信度
-discovery-evidence-confidence-medium = 中置信度
-discovery-evidence-confidence-low = 低置信度
-discovery-evidence-type-pdf-text = PDF 文本
-discovery-evidence-type-webpage = 網頁
-discovery-evidence-type-academic-search = 學術搜尋
-discovery-evidence-type-imported = 匯入
-discovery-evidence-type-ai-reasoning = AI 推理
-discovery-evidence-excerpt = 摘錄
-discovery-evidence-time = 時間
-
 # Discovery Mining Mode + Follow Frequency
-discovery-mining-mode-label = 挖掘模式
-discovery-mining-mode-quick = 快速掃描
-discovery-mining-mode-deep = 深度挖掘
-discovery-mining-mode-quick-hint = 更快、更廣的覆蓋。適合初步探索。
-discovery-mining-mode-deep-hint = 閱讀全文、多源驗證、歸檔證據。品質更高但耗時更長。
 discovery-follow-frequency-label = 跟進更新
 discovery-follow-manual = 手動
 discovery-follow-daily = 每天
@@ -1326,65 +1053,20 @@ discovery-follow-7days = 每7天
 discovery-follow-monthly = 每月
 discovery-follow-3months = 每3個月
 discovery-cron-config-title = 定時挖掘
-discovery-manual-mine-btn = 立即挖掘
-discovery-mining-config = 挖掘配置
 discovery-mining-config-title = 挖掘配置
-discovery-entity-description = 描述
-discovery-entity-desc-placeholder = 簡要描述此實體
-discovery-entity-details = 更多詳情
-discovery-description-required = 請輸入描述
-discovery-save-error = 儲存失敗
-
-discovery-start-mining = 開始挖掘
-discovery-cancel-mining = 取消挖掘
-discovery-mining-phase-scoping = 確定範圍
-discovery-mining-phase-search = 搜尋
-discovery-mining-phase-relations = 建立關係
-discovery-mining-phase-synthesis = 綜合分析
-
-discovery-resume = 恢復
-discovery-delete-domain = 刪除領域
-discovery-delete-confirm = 刪除"{ $name }"？
-discovery-delete-domain-confirm = 確定要刪除研究領域"{ $name }"嗎？此操作無法撤銷。
-discovery-delete-domain-confirm-again = 再次點擊確認刪除
-discovery-delete-domain-error = 刪除領域失敗
-discovery-entities-load-error = 載入實體失敗
-discovery-mining-start-failed = 知識挖掘未能自動啟動，可手動重試
-
 research-copy-success = 已複製到剪貼簿
 research-copy-failed = 複製到剪貼簿失敗
 reading-sessions-one = 次閱讀
 reading-sessions-other = 次閱讀
 usage-tokens-label = { $count } 個 token
 usage-calls-label = { $count } 次呼叫
-prefs-no-souls = -- 暫無 Soul --
 paper-graph-citations = { $count } 次引用
 brain-domain-general = 通用
 brain-dash-title = 學術腦
 
-discovery-search-placeholder = 搜尋實體...
-
-discovery-entities = 實體
-discovery-no-entities = 暫無實體
-
-discovery-entity-graph = 實體關係圖
-discovery-no-relations = 暫無關係
-discovery-recent-activity = 最近活動
-discovery-no-activity = 暫無活動
-
 discovery-mining-title = 知識挖掘
-discovery-mining-domain = 挖掘領域：{ $name }
-discovery-mining-wait = 挖掘進行中，請等待...
 discovery-mining-info-title = 關於知識挖掘
 discovery-mining-info-desc = AI 將自動搜尋、識別和關聯該領域的研究實體，包括研究者、機構、技術等。
-discovery-name-required = 請輸入領域名稱
-discovery-keywords-required = 請輸入至少一個關鍵詞
-discovery-create-error = 建立失敗
-
-discovery-updated = 已更新
-discovery-stats-papers = 文獻
-discovery-stats-entities = 實體
-discovery-stats-relations = 關係
 discovery-detail-title = 領域詳情
 
 # ── Token 用量統計 ──
@@ -1506,8 +1188,6 @@ arg-badge-fields = { $count } 個欄位
 # Token Usage
 token-usage-format = { $input } 入 / { $output } 出
 
-chat-tool-count = { $success }/{ $total } 個工具
-
 # Tool Labels
 tool-label-search-library = 搜尋文獻庫
 tool-label-missing-pdfs = 缺失 PDF
@@ -1602,8 +1282,6 @@ header-chat-history = 聊天記錄
 header-history = 記錄
 header-new-session = 新會話
 header-new = 新增
-header-agent-mode = 智慧體模式
-header-chat-mode = 聊天模式
 header-export-chat = 匯出對話
 header-settings = 設定
 export-success = 對話匯出成功
@@ -1611,24 +1289,16 @@ export-error = 匯出對話失敗
 export-filename = leadero-chat-{ $date }.md
 
 # Sidebar
-sidebar-soul-label = 智慧體：
 sidebar-export-chat = 匯出聊天
-sidebar-import-history = 匯入歷史
 sidebar-attach-items = 附加條目
 
 settings-default = 預設
-settings-soul-personality = 個性
-settings-soul-values = 價值觀
 sidebar-agent-label = 智慧體：
-settings-soul-constraints = 約束
-
 # Action Suggestions
 action-summarize = 摘要
 action-take-notes = 做筆記
 action-explain = 解釋
 action-explain-selection = 解釋選區
-action-improve-note = 改進筆記
-
 # Drag & Drop
 drop-images = 拖放圖片到此處
 drop-pdf = 拖放 PDF 到此處
@@ -1716,7 +1386,6 @@ session-output-generated-notes =
         [other] { $count } 篇筆記
        *[other] { $count } 篇筆記
     }
-session-output-empty = 暫無寫入操作
 session-output-tool-create-note = 新建筆記
 session-output-tool-append-to-note = 追加筆記
 session-output-tool-replace-in-note = 編輯筆記
@@ -1770,8 +1439,6 @@ chat-session-title-prefix = 對話
 slash-summarize-desc = 總結選中的條目
 slash-notes-desc = 為選中的論文做閱讀筆記
 slash-explain-desc = 解釋這篇論文的關鍵概念
-action-improve-note-prompt = 改進並擴展這條筆記
-
 # Reader Sidebar Quick Actions
 action-summarize-pdf = 總結 PDF
 action-take-notes-pdf = 閱讀筆記
@@ -1799,8 +1466,6 @@ semantic-similar-anchor-hint = 以當前選取的項目作為查詢
 semantic-duplicate-anchor-hint = 掃描全庫查找重複項目
 semantic-placeholder = 輸入搜尋查詢...
 semantic-btn-clear = 清除
-semantic-threshold-label = 相似度閾值：
-semantic-results-header-search = 搜尋結果
 semantic-results-header-similar = 相似項目
 semantic-results-header-duplicates = 重複偵測
 semantic-empty-hint = 輸入查詢以搜尋語義相似的項目
@@ -1809,7 +1474,6 @@ semantic-scan-btn = 掃描文庫中的重複項
 semantic-scan-desc = 掃描將比較文庫中所有項目的語義相似度
 semantic-scanning = 掃描中：{ $current }/{ $total } ({ $percent }%)
 semantic-scan-failed = 掃描失敗：{ $error }
-semantic-scope-metadata = 元資料
 semantic-scope-fulltext = 全文
 semantic-section-any = 全部章節
 semantic-section-method = 方法
@@ -1825,7 +1489,6 @@ semantic-rebuild = 重建
 semantic-rebuild-confirm-label = 確認重建
 semantic-build-confirm-label = 確認建立
 semantic-model-changed-warning = embedding 模型已變更，全文索引需重建
-semantic-search-failed = 搜尋失敗：{ $error }
 semantic-duplicate-groups = 重複組 ({ $count })
 semantic-no-duplicates = 未發現重複項！
 semantic-duplicate-item = { $title } + { $count } 個重複項
@@ -1833,8 +1496,6 @@ semantic-results-count = 結果 ({ $count })
 semantic-merge-confirm-title = 確認合併
 semantic-merge-confirm-message = 將「{ $secondary }」合併到「{ $primary }」？附件、筆記和標籤將被遷移，輔助條目將被刪除。此操作不可撤銷。
 semantic-no-active-pane = 沒有活躍的 Zotero 面板
-semantic-init-failed = 語義搜尋初始化失敗：{ $error }
-semantic-limit-label = 結果數：
 semantic-onboarding-title = 建立索引以開始使用
 semantic-onboarding-desc = 你的文庫尚未建立索引。點選「搜尋」分頁中的「建立全文索引」以啟用語義搜尋、相似文獻與重複偵測。
 
@@ -1898,7 +1559,6 @@ multi-agent-task-progress-iteration = 第 { $current } 輪迭代
 multi-agent-task-progress-tools = { $count } 次工具呼叫
 multi-agent-task-progress-tokens = { $count } tokens
 multi-agent-task-queued = 排隊中
-multi-agent-task-done = 完成
 multi-agent-busy-in-session = Agent 正在該工作階段中執行任務，請等待目前任務完成。
 multi-agent-task-cancel = 取消任務
 multi-agent-task-cancel-confirm = 確認取消？
@@ -1940,8 +1600,6 @@ tool-result-item-id = 條目 #{ $id }
 # Missing keys (used in code but not in FTL)
 chat-cleared = 對話已清空
 chat-help-text = 輸入 / 查看命令。在 Zotero 閱讀器中選取文字以提供上下文。
-chat-sidebar-group-pinned = 已置頂
-
 # 會話批量操作
 session-batch-select = 選擇
 session-batch-select-all = 全選
@@ -2035,7 +1693,6 @@ batch-result-success = 所有操作已成功完成。
 # Toolbar
 toolbar-tools = 工具
 toolbar-templates = 模板
-toolbar-agent-running = 智慧體執行中...
 toolbar-agents = 智慧體
 toolbar-agent-auto = 自動
 toolbar-agent-auto-desc = 根據當前上下文自動選擇智慧體
@@ -2089,9 +1746,6 @@ slash-export = 匯出
 slash-export-desc = 匯出對話
 slash-context = 上下文
 slash-context-desc = 顯示上下文視窗用量
-slash-group-shortcuts = 快捷操作
-slash-group-commands = 命令
-slash-group-other = 其他
 cmd-slash-hint = 輸入 / 查看更多命令
 
 # ── Soul / Agent 名稱 ──
@@ -2116,8 +1770,6 @@ grill-no-active-session = 目前沒有活躍的拷問作業。
 grill-no-tree = 目前模式尚未產生問題樹。
 grill-intro-plan = 我將分批提問來壓力測試這個計畫。
 grill-intro-agent = 我將分批提問來審查目前 Agent / 輸出的弱假設與風險。
-grill-question-placeholder = Q1（佔位）：這個計畫中最關鍵的假設是什麼？如果它不成立，整個方案會如何失效？
-grill-summary-placeholder = 拷問作業已結束。此骨架版本暫不生成摘要。
 grill-card-title = 拷問作業
 grill-card-cancel = 結束作業
 grill-card-skip = 跳過
@@ -2228,19 +1880,12 @@ research-following-open-hint = 在領域追蹤中查看
 research-merge-into-domain = 合併到 { $name }
 research-merge-into-domain-pending = 合併中...
 research-merge-into-domain-success = 已合併
-discovery-start-research = 啟動深度研究
-
 # ── Research Dashboard Tooltips ──
 research-dash-notification-close = 關閉通知
 
 # ── Brain Dashboard Tooltips ──
 
 # ── Discovery Dashboard Tooltips ──
-discovery-domain-menu = 領域操作
-discovery-error-close = 關閉
-discovery-entity-menu = 實體操作
-discovery-entity-card-menu = 實體操作
-
 # ── Entity Tracking ──
 entity-check-updates = 檢查更新
 entity-new-papers = 發現 { $count } 篇新論文
@@ -2397,7 +2042,6 @@ brain-filter-time-30d = 近30天
 brain-filter-all = 全部條目
 brain-filter-item = 按條目篩選
 brain-filter-collection = 按集合篩選
-searchable-select-no-match = 無匹配條目
 brain-group-by-level = 按層級
 brain-group-by-domain = 按領域
 
@@ -2407,10 +2051,6 @@ brain-detail-keywords = 關鍵詞
 brain-detail-relations = 關聯概念
 brain-detail-created = 建立時間
 brain-detail-no-relations = 暫無關聯概念
-
-pdf-captcha-cancelled = 下載已取消：驗證未完成
-pdf-captcha-timeout = 下載失敗：驗證逾時
-pdf-captcha-not-pdf = 下載的內容不是有效的 PDF（可能被防護攔截）
 
 # Discovery entity types
 discovery-type-researcher = 研究者
@@ -2461,27 +2101,7 @@ discovery-field-amount = 資助金額
 discovery-field-program-code = 項目編號
 
 # Discovery entity tracking fields
-discovery-field-orcid = ORCID iD
-discovery-field-orcid-placeholder = 0000-0001-XXXX-XXXX
-discovery-field-orcid-validating = 驗證中...
-discovery-field-orcid-not-found = ORCID 未找到
-discovery-field-orcid-invalid = ORCID 格式無效
-discovery-field-openalex-author = OpenAlex 作者 ID
-discovery-field-openalex-author-placeholder = A5023888390
-discovery-field-openalex-institution = OpenAlex 機構 ID
-discovery-field-openalex-institution-placeholder = I40233095
-discovery-field-openalex-not-found = OpenAlex ID 未找到
-discovery-entity-tracking = 外部數據源標識
-
 # Discovery activity types
-discovery-activity-discovery = 發現
-discovery-activity-milestone = 里程碑
-discovery-activity-relation = 關係
-discovery-activity-insight = 洞察
-discovery-activity-update = 更新
-discovery-activity-error = 錯誤
-discovery-activity-new-publication = 新發表
-
 # Discovery relation types
 discovery-relation-works_at = 任職於
 discovery-relation-publishes_in = 發表於
@@ -2492,8 +2112,6 @@ discovery-relation-funded_by = 資助方
 discovery-relation-developed_by = 開發者
 discovery-relation-presented_at = 發表在
 discovery-relation-affiliated_with = 隸屬於
-
-discovery-in-library-short = ✓ 已收藏
 
 # 閱讀時間統計
 usage-tab-tokens = Token 用量
@@ -2575,10 +2193,6 @@ lit-source-pubmed = PubMed
 lit-citations = 引用 { $count }
 lit-tag-pdf = PDF
 lit-tag-oa = OA
-lit-quartile-jcr-q1 = Q1
-lit-quartile-jcr-q2 = Q2
-lit-quartile-jcr-q3 = Q3
-lit-quartile-jcr-q4 = Q4
 lit-quartile-cass-1 = 一區
 lit-quartile-cass-2 = 二區
 lit-quartile-cass-3 = 三區
@@ -2593,8 +2207,6 @@ lit-importing = 匯入中...
 lit-imported = 已匯入
 lit-import-success = 已匯入: { $title }
 lit-import-no-doi = 該條目缺少 DOI，無法匯入
-lit-import-error = 匯入失敗: { $error }
-
 # Batch import
 lit-batch-import-confirm = 確定匯入選中的 { $count } 篇文獻到 Zotero？
 lit-batch-import-done = 批量匯入完成: { $count }/{ $total } 篇成功
@@ -2620,20 +2232,7 @@ embedding-progress-done = 嵌入完成：共 { $count } 篇，耗時 { $elapsed 
 embedding-progress-eta = 預估剩餘 { $eta }s
 
 # Embedding fallback notifications
-embedding-fallback-keyword = 嵌入模型不可用，已降級為關鍵詞搜尋
-embedding-fallback-semantic-memory = 語意記憶檢索不可用，已降級為關鍵詞匹配
-embedding-not-indexed = PDF 內容尚未建立索引，語意搜尋不可用
-embedding-index-init = 正在準備集合索引...
-embedding-index-done = 集合索引完成：共 { $count } 篇
-
-tracker-mode-active = 主動監控
-tracker-mode-passive = 被動（僅手動）
-tracker-change-type-metadata = 元資料已變化
-tracker-change-type-content = 內容已變化
-tracker-change-type-release = 新版本發布
-tracker-state-up-to-date = 已是最新
 tracker-state-n-unread = { $count } 條未讀變化
-tracker-confirm-untrack = 停止追蹤此條目？變化歷史將被刪除。
 tracker-shortcut-select-one = 請選擇一個條目進行追蹤
 tracker-shortcut-select-one-untrack = 請選擇一個條目取消追蹤
 tracker-shortcut-select-one-check = 請選擇一個條目進行檢查
@@ -2851,51 +2450,16 @@ lens-contradiction-latent = 潛在衝突
 
 # CrossDomain Pane
 cd-title = 跨領域發現
-cd-new-session = 新建工作階段
-cd-no-sessions = 暫無工作階段
 cd-session-delete-confirm = 確定要刪除這個工作階段嗎？
-cd-you = 你
-cd-compatible = 相容
-cd-incompatible = 不相容
-
 # ProblemInputView
 cd-problem-title = 描述你的技術問題
-cd-problem-hint = 用自然語言描述你遇到的技術問題。AI 將分析其結構特徵，並在其他領域尋找同構解法。
-cd-problem-placeholder = 例如：我需要偵測時序資料中的異常突變點，但資料雜訊大、突變幅度不一...
-cd-domain-label = 所屬領域（可選）
-cd-domain-placeholder = 如：生物資訊學、金融工程...
-cd-constraints-label = 限制條件（可選，每行一個）
-cd-constraints-placeholder = 如：
 Requires real-time processing
 Data size under 100MB
 Accuracy over speed
-cd-goal-label = 目標（可選）
-cd-goal-placeholder = 如：找到一個比現有方法精度高 20% 的方案
-cd-submit-btn = 開始分析
-
 # AnalysisReportView
-cd-section-problem-structure = 問題結構
-cd-section-candidates = 跨領域候選方法（{ $count } 個）
-cd-section-reasoning-chain = 推理鏈
-cd-structure-type = 結構類型: { $type }
-cd-isomorphism-score = 同構度: { $score }
-cd-migration-score = 可行性: { $score }/5
-cd-risks = 風險
-cd-references = 參考
-cd-save-entity = 儲存為實體
-cd-saved = 已儲存
-
 # DiscussionView
 cd-discussion-title = 討論
-cd-discussion-placeholder = 繼續追問分析結果...
-cd-discussion-send = 傳送
-
 # Progress
-cd-progress-abstraction = 正在分析問題結構...
-cd-progress-matching = 搜尋跨領域同構解法...
-cd-progress-assessment = 評估遷移可行性...
-cd-progress-report = 產生分析報告...
-
 leadero-hub-window =
     .title = Leadero 工作台
 hub-title = 工作台
@@ -2926,7 +2490,6 @@ hub-home-focus-title = 今日待辦
 hub-home-focus-stale = 需要重新挖掘的領域
 hub-home-focus-runs = 正在進行的研究
 hub-home-focus-concepts = 本週新增概念
-hub-home-load-error = 載入首頁統計失敗。
 hub-nav-mode-review = 回顧
 hub-nav-mode-discover = 探索
 hub-nav-mode-work = 行動
@@ -2937,7 +2500,6 @@ hub-palette-placeholder = 搜尋或跳轉至…
 hub-palette-empty = 沒有符合的指令
 hub-palette-navigate = 移動
 hub-palette-select = 選擇
-hub-palette-shortcut-hint = ⌘K
 hub-brand-sub = 工作台
 hub-tab-graph = 圖譜
 hub-tab-search = 搜尋
@@ -2958,13 +2520,11 @@ dashboard-type-search-results = 檢索結果
 dashboard-type-paper-card = 論文詳情
 dashboard-type-gap-list = 知識缺口
 hub-following-domains = 領域
-hub-following-tracking = 條目追蹤
 hub-following-toggle-on-done = 已開始關注此領域
 hub-following-toggle-off-done = 已停止關注此領域
 hub-following-empty = 尚未關注任何領域
 hub-following-empty-desc = 在圖譜節點上添加領域，或在已完成的研究結果中點「加入關注」
 hub-following-empty-cta = 前往圖譜
-hub-following-section-relation = 關注的領域將自動追蹤相關文獻和實體
 hub-following-last-mined = 上次挖掘
 hub-following-run-ago = 上次執行 { $days }天前
 hub-following-stale = 已逾期
@@ -2973,8 +2533,6 @@ hub-following-entities = 個實體
 hub-following-toggle-on = 開始關注
 hub-following-toggle-off = 暫停關注
 hub-following-toggle-error = 關注操作失敗，請重試
-hub-following-load-error = 領域列表載入失敗
-hub-following-status-active = 關注中
 hub-following-status-inactive = 未關注
 hub-graph-info-related-nodes = 關聯節點
 hub-graph-info-recent-nodes = 最近節點
@@ -2986,14 +2544,9 @@ hub-tab-stats = 統計
 hub-tab-brain = 知識庫
 hub-tab-automation = Automation
 hub-tab-settings = 設定
-hub-sidebar-collapse = 收合側邊欄
-hub-sidebar-expand = 展開側邊欄
 hub-search-mode-literature = 文獻搜尋
 hub-search-mode-journal = 期刊
-hub-placeholder-pending = { $name } — 待後續階段接入
-hub-sidebar-topic = 研究主題
 hub-sidebar-task = 研究任務
-hub-ctx-pill = 當前對象：
 hub-graph-scope-time = 時間範圍
 hub-graph-scope-time-7d = 7天
 hub-graph-scope-time-30d = 30天
@@ -3001,18 +2554,13 @@ hub-graph-scope-time-90d = 90天
 hub-graph-scope-time-1y = 1年
 hub-graph-scope-time-all = 全部
 hub-graph-scope-maxnodes = 節點上限
-hub-graph-scope-advanced = 進階篩選
-hub-graph-scope-reset = 重設
 hub-graph-scope-itemtypes = 文獻類型
 hub-graph-scope-itemtype-journalArticle = 期刊論文
 hub-graph-scope-itemtype-conferencePaper = 會議論文
 hub-graph-scope-itemtype-preprint = 預印本
 hub-graph-scope-itemtype-thesis = 學位論文
 hub-graph-scope-collections = 集合
-hub-graph-scope-collections-ph = 選擇集合…
 hub-graph-scope-tags = 標籤
-hub-graph-scope-tags-ph = 選擇標籤…
-hub-graph-scope-domains = 領域
 hub-graph-layer-concept = 概念層
 hub-graph-layer-paper = 引用層
 hub-graph-layer-cross = 跨域層
@@ -3093,31 +2641,12 @@ hub-research-method-research-desc = 多階段深度調查，帶語義進度
 hub-research-method-scan-desc = 批次擷取並關聯論文
 hub-research-method-cite-desc = 從種子文獻追蹤引文鏈
 hub-research-method-gap-desc = 透過交叉分析識別研究缺口
-hub-research-method-p3b = (P3b)
-hub-research-method-coming-soon = 即將推出
 hub-research-method-upcoming = 即將上線
 error-hub-render = Hub 渲染失敗
 tools-open-hub = 開啟 Hub
 
 # PaperGraph 獨立視窗（PaperGraphWindow/DetailPanel/RelatedPanel）
-pg-building = 正在構建引用圖譜...
-pg-detail-empty-hint = 點擊圖節點或左側條目查看文獻詳情
-pg-detail-authors = 作者
-pg-detail-year = 年份
-pg-detail-journal = 期刊
-pg-detail-citations-label = 引用
-pg-detail-citations-value = { $count } 次
-pg-detail-open-in-zotero = 在 Zotero 中開啟
-pg-detail-link = 連結
-pg-edge-cites = 引用
-pg-edge-cited-by = 被引用
-pg-edge-similar = 相似
 pg-related-title = 關聯文獻
-pg-related-count-selected = { $title } — { $count } 條關聯
-pg-related-count-overview = { $papers } 篇論文 · { $relations } 條關係
-pg-related-no-direct = 該節點無直接關聯
-pg-related-item-meta = { $year } · { $count } 次引用
-
 # === Hub 設定（Phase 1） ===
 # SettingsPane 的區段標題。欄位級標籤沿用 preferences.ftl 中的 pref-* 鍵。
 hub-settings-section-apikeys = API 金鑰
@@ -3129,13 +2658,10 @@ hub-settings-section-features = 功能 → 模型對應
 hub-settings-tab-apikeys = API 金鑰
 hub-settings-tab-ai-models = AI 模型
 hub-settings-copilot-oauth-hint = OAuth 登入需前往 Zotero 偏好面板（Phase 3 將遷入 Hub）。
-hub-settings-no-models = 尚無模型。請先在 Zotero 偏好面板中新增。
-hub-settings-no-providers = 尚無供應商。
 hub-settings-oauth-connected = OAuth 已連結
 hub-settings-oauth-disconnected = OAuth 未連結
 hub-settings-oauth-login = OAuth 登入
 hub-settings-oauth-logout = 登出
-hub-settings-oauth-logging-in = 登入中...
 hub-settings-oauth-checking = 檢測中…
 hub-settings-oauth-logout-confirm = 確定登出 { $name } 嗎？
 hub-settings-bad-ascii = 值含非 ASCII 字元，會導致 HTTP 錯誤。
@@ -3143,10 +2669,6 @@ hub-settings-delete-confirm = 刪除 { $name }？此操作無法復原。
 hub-settings-removed = 已刪除。
 
 # === Hub 設定重設計（R1+） ===
-hub-settings-nav-section-config = 設定
-hub-settings-nav-assistant = 對話與助手
-hub-settings-nav-tools = 工具與擴充
-hub-settings-nav-security-backup = 安全與備份
 hub-settings-nav-interface = 介面與系統
 hub-settings-desc-chat = 設定聊天記憶、上下文視窗和對話匯出。
 hub-settings-desc-translation = 設定翻譯語言對、模型和行為。
@@ -3222,10 +2744,8 @@ hub-settings-section-custom-pdf-sources = 自訂 PDF 來源
 hub-settings-section-scihub = Sci-Hub
 hub-settings-section-pdf-download = PDF 下載
 hub-settings-section-discovery = Discovery
-hub-settings-tab-chat = 聊天
 hub-settings-tab-pdf = PDF 處理
 hub-settings-tab-pdf-download = PDF 下載
-hub-settings-tab-system = 系統
 hub-settings-section-institutional = 機構存取
 hub-settings-section-blacklist = 黑名單
 hub-settings-section-soul = 當前人格
@@ -3242,7 +2762,6 @@ hub-settings-section-auto-analysis = 自動分析
 hub-settings-section-auto-scan = 自動掃描
 hub-settings-section-auto-actions = 自動動作
 hub-settings-section-brain = Brain
-hub-settings-section-cron = 定時任務
 hub-settings-section-custom-trackers = 自訂追蹤
 custom-trackers-desc = 透過 URL 追蹤任意網頁的變化。你只需提供網址、可選的 CSS 選擇器（限定監聽區域）和檢查頻率——無需寫程式。系統透過內容雜湊偵測變化。
 custom-trackers-field-name = 名稱
@@ -3254,7 +2773,6 @@ custom-trackers-add = 新增追蹤
 custom-trackers-list-title = 已追蹤來源
 custom-trackers-refresh = 重新整理
 custom-trackers-loading = 載入中…
-custom-trackers-empty = 尚無自訂追蹤器，在上方新增一個。
 custom-trackers-delete = 刪除追蹤器
 tracker-schedule-hourly = 每小時
 tracker-schedule-daily = 每天
@@ -3284,7 +2802,6 @@ hub-settings-section-hooks = Hooks
 hub-settings-section-prompt-templates = Prompt 模板
 hub-settings-section-tools = 工具
 hub-settings-tab-automation = 自動化
-pref-prompt-dir = 選擇目錄…
 pref-prompt-templates-title = Prompt 模板
 pref-tools-title = 工具
 
@@ -3297,10 +2814,6 @@ hub-settings-shortcut-edit = 編輯
 hub-settings-shortcut-capture-prompt = 請按組合鍵…
 hub-settings-shortcut-capture-hint = 部分組合鍵（Ctrl+W、Ctrl+N）會被瀏覽器攔截，無法捕獲。
 hub-settings-shortcut-cancel = 取消
-hub-settings-tab-security-shortcuts = 安全與快捷鍵
-hub-settings-tab-security = 安全
-hub-settings-tab-shortcuts-backup = 快捷鍵與備份
-
 # === Hub Settings B4 ===
 hub-settings-section-about = 關於
 
@@ -3409,7 +2922,6 @@ hub-custom-pdf-parse-error = 已儲存的來源列表是非法 JSON，無法編�
 pdf-find-diag-header = 查找 PDF 失敗——已嘗試的來源與原因：
 pdf-find-diag-line = { $source }: { $reason }
 embedding-not-configured-error = 語意索引未設定：請到 設定 → AI 模型 → 嵌入 指派模型（API 模式），或切換本地模式。
-hub-model-unverified = 未驗證適用
 hub-wizard-oauth-login = 登入授權
 hub-wizard-oauth-logged-in = 已登入
 hub-wizard-oauth-hint = 該服務商使用 OAuth 裝置授權流程，無需 API 金鑰。
@@ -3421,3 +2933,109 @@ chat-citation-nav-no-pdf = 該文獻未找到 PDF 附件，無法跳轉。
 chat-citation-nav-not-found = 未找到該文獻（可能文獻庫尚未同步至此裝置）。
 ui-combobox-no-match = 無符合項目
 chat-input-truncated = 輸入已截斷至 { $limit } 字元
+
+# ===== UX fixes round 3 (2026-08-14) =====
+ux3-menu-select-items-first = 請先選擇一個或多個條目。
+ux3-menu-select-collection-first = 請先選擇一個集合。
+ux3-menu-error = 錯誤：{ $message }
+ux3-menu-tag-suggestions = 標籤建議
+ux3-menu-no-suggestions = 暫無建議
+ux3-menu-backlinks = 反向連結
+ux3-menu-backlinks-none = 未找到反向連結
+ux3-menu-backlinks-count = { $count } 條反向連結
+ux3-menu-research-trends = 研究趨勢
+ux3-menu-items-count = { $count } 個條目
+ux3-menu-trend-years = 發表年份
+ux3-menu-trend-types = 條目類型
+ux3-menu-trend-top-authors = 高產作者
+ux3-menu-trend-top-tags = 熱門標籤
+ux3-menu-smart-recommend = 智慧推薦
+ux3-menu-smart-recommend-none = 未找到相似文獻。
+ux3-menu-recommended-papers = 推薦文獻
+ux3-menu-recommended-papers-for = 針對條目 { $id }
+ux3-menu-relationship-graph = 關係圖譜
+ux3-menu-graph-stats = { $nodes } 個節點，{ $edges } 條邊
+ux3-menu-refs-matched-count = 已匹配 { $count } 條
+ux3-menu-refs-no-match = 庫中未匹配到任何參考文獻。
+ux3-menu-refs-linking = 正在連結 { $count } 條已匹配的參考文獻…
+ux3-menu-refs-link-failed = 連結失敗：{ $message }
+ux3-menu-refs-summary = 已匹配 { $matched } 條，新建連結 { $new } 條，已存在 { $existed } 條。
+ux3-menu-reset-tracking-done = 已重置 { $count } 個條目的引用追蹤
+ux3-menu-duplicates-merge-hint = 如需合併這些重複條目，請在聊天中讓 Leadero 處理。
+ux3-model-test-fail-detail = 連線失敗：{ $error }
+ux3-model-wizard-presets-failed = 預設服務列表載入失敗，請重新開啟設定重試。
+ux3-settings-invalid-json = JSON 格式無效
+ux3-settings-delete-failed = 刪除失敗
+ux3-settings-backup-failed = 備份失敗
+ux3-settings-restore-failed = 還原失敗
+ux3-settings-load-failed = 載入失敗
+ux3-settings-reset-failed = 重設失敗
+ux3-settings-clear-failed = 清空失敗
+ux3-settings-export-failed = 匯出失敗
+ux3-settings-mcp-server = MCP 伺服器
+ux3-settings-pdf-source = 自訂 PDF 來源
+ux3-settings-remove-row = 移除此行
+ux3-settings-priority = 優先順序
+ux3-settings-readiness-load-failed = 設定清單載入失敗。
+ux3-chat-edit-save = 儲存
+ux3-chat-edit-save-regenerate = 儲存並重新生成
+ux3-chat-action-delete = 刪除訊息
+ux3-chat-message-deleted = 訊息已刪除
+ux3-chat-error-delete-message = 刪除訊息失敗
+ux3-chat-load-all = 載入全部（{ $count }）
+ux3-chat-new-session-failed = 建立新會話失敗
+ux3-chat-response-actions = 回覆操作
+ux3-chat-message-actions = 訊息操作
+ux3-chat-unread-messages = 有新回覆
+ux3-input-codeblock-code = 程式碼
+ux3-input-link-open-failed = 無法開啟連結，網址已複製到剪貼簿：{ $url }
+ux3-research-cancel-confirm = 取消這個研究任務？流水線將中止，且之後無法恢復繼續。
+ux3-research-overall-progress = 已完成階段 { $completed }/{ $total } · 已耗時 { $elapsed }
+ux3-research-phase-progress = 階段 { $index }/{ $total } · 已耗時 { $elapsed }
+ux3-research-warnings-more = 還有 { $count } 條警告，點擊展開
+ux3-research-form-collections-failed = 文獻集載入失敗——本次研究範圍將涵蓋整個文獻庫。
+ux3-lit-year-range-example = 例如 2022-2024
+ux3-lit-searching = 正在檢索 { $count } 個學術資料來源…
+ux3-lit-refreshing = 檢索中——目前顯示上次結果
+ux3-lit-results-capped = 已達顯示上限（{ $count } 條）。可在篩選器中調高「最大結果數」。
+ux3-lit-copy-list = 複製清單
+ux3-lit-export-csv = 匯出 CSV
+ux3-lit-export-failed = 匯出失敗
+ux3-lit-load-more-remaining = 載入更多（剩餘 { $count } 條）
+ux3-journal-searching = 正在檢索期刊資料…
+ux3-journal-no-response = 檢索服務無回應
+ux3-journal-library-hint = 文獻庫模式自動統計本地 Zotero 文獻庫中的期刊，無需輸入關鍵字。
+ux3-task-load-failed = 工作清單載入失敗
+ux3-task-cancel-failed = 取消工作失敗
+ux3-task-unread = 未讀
+ux3-task-error-show-more = 詳情
+ux3-task-error-show-less = 收合
+ux3-task-error-copy = 複製
+ux3-task-error-copied = 錯誤訊息已複製到剪貼簿
+ux3-task-error-copy-failed = 複製錯誤訊息失敗
+ux3-rec-open-panel = 相關文獻
+ux3-rec-back-to-chat = 返回聊天
+ux3-rec-open-link-failed = 無法開啟連結，已複製到剪貼簿：{ $url }
+ux3-rec-match = 推薦匹配度
+ux3-rec-dismiss = 隱藏此推薦
+ux3-rec-hidden-count = 已隱藏 { $count } 筆
+ux3-rec-undo-dismiss = 復原
+ux3-misc-tracking-field-change = { $field }：{ $from } → { $to }
+ux3-misc-tab-desc-home = 庫概覽與快捷操作
+ux3-misc-tab-desc-stats = 閱讀活動與使用統計
+ux3-misc-tab-desc-graph = 視覺化概念、文獻與實體的知識網絡
+ux3-misc-tab-desc-brain = 管理擷取的概念與知識類型
+ux3-misc-tab-desc-search = 本地庫語意檢索與外部資料庫檢索
+ux3-misc-tab-desc-research = 發起與追蹤深度研究任務
+ux3-misc-tab-desc-following = 追蹤的作者、文獻與頁面及變更提醒
+ux3-misc-tab-desc-workspace = 寫作與分析的草稿工作台
+ux3-misc-tab-desc-automation = 定時任務與自動化規則
+ux3-misc-hub-graph-layer-concept-tip = 概念知識網絡——從你的文獻中擷取的概念
+ux3-misc-hub-graph-layer-paper-tip = 引用網絡——文獻之間的相互引用關係
+ux3-misc-hub-graph-layer-cross-tip = 跨領域實體——研究者、機構、技術
+ux3-misc-paper-graph-stats = { $papers } 篇文獻 · { $edges } 條邊
+ux3-misc-graph-legend-cites = 引用（{ $count }）
+ux3-misc-graph-legend-cited-by = 被引（{ $count }）
+ux3-misc-graph-legend-similar = 相似（{ $count }）
+ux3-misc-graph-pan-zoom-hint = 滾輪縮放 · 拖曳平移
+ux3-misc-sidebar-agents-hint = 更多助手角色：透過輸入框旁的工具列切換，或在獨立聊天視窗中選擇
