@@ -2010,13 +2010,16 @@ chat-error-network = Network error. Please check your internet connection.
 chat-error-cancelled = Request was cancelled.
 chat-verification-failed = Content verification failed
 chat-execution-cancelled = Execution cancelled. Any generated content has not been saved.
+chat-error-no-provider = No AI model is configured for this feature yet. Open Leadero Settings → AI Models and assign a model to it (Chat and Agent each need their own assignment).
 chat-error-with-detail = Error: { $error }
 chat-verification-failed-detail = This output was not verified for citation accuracy, claim-source matching, or metadata integrity. Please review key claims and references carefully.
 chat-verification-not-run = ⚠️ Verification did not run for this reply (no tool calls, or verification was skipped). The output is unverified — review claims and references manually.
 chat-verification-status = Verification status:
 chat-verification-citation-issues = { $flagged } of { $total } citation(s) flagged as invalid or unverified.
 chat-verification-claim-issues = { $flagged } of { $total } claim(s) could not be matched to source text — they may be unsupported or misattributed.
-chat-verification-embedding-degraded = Semantic recheck unavailable (embedding model not installed) — claims were checked by word overlap only, which cannot detect meaning changes (e.g. negation, quantity errors).
+chat-verification-embedding-degraded = Semantic recheck unavailable (embedding model not configured) — claims were checked by word overlap only, which cannot detect meaning changes (e.g. negation, quantity errors).
+chat-verification-context-overflow = ⚠️ Context overflow: the final synthesis failed, so this response was assembled from raw intermediate messages. It may be incomplete or incoherent — review carefully.
+chat-verification-threw = ⚠️ Verification crashed unexpectedly. The output is unverified — review claims and references manually.
 chat-metadata-mismatch-banner = ⚠️ Metadata check flagged { $count } possible fabrication(s) — titles or years near citations that don't match your Zotero records. Details below.
 chat-export-success = Chat exported to clipboard
 chat-export-clipboard-failed = Export failed: clipboard unavailable
@@ -2795,6 +2798,11 @@ brain-gap-type-sparse = Sparse relations
 brain-gap-type-missing = Missing concept
 brain-gap-type-confidence = Low confidence
 brain-gap-type-other = Gap
+brain-level-L1 = L1
+brain-level-L2 = L2
+brain-level-L3 = L3
+brain-level-L4 = L4
+brain-level-L5 = L5
 brain-gap-sources = Source papers
 brain-gap-open-source = Open in Zotero
 brain-gaps-stat-knowledge = { $n } concepts
@@ -3156,8 +3164,31 @@ hub-settings-removed = Removed.
 
 # === Hub Settings redesign (R1+) ===
 hub-settings-nav-section-config = Configuration
+hub-settings-nav-assistant = Conversation & Assistant
+hub-settings-nav-tools = Tools & Extensions
+hub-settings-nav-security-backup = Security & Backup
+hub-settings-nav-interface = Interface & System
+hub-settings-desc-chat = Configure chat memory, context window, and conversation export.
+hub-settings-desc-translation = Set translation language pairs, models, and behavior.
+hub-settings-desc-research = Configure literature search providers and result limits.
+hub-settings-desc-advanced-pdf = Fine-tune PDF text extraction, OCR, and parsing.
+hub-settings-desc-advanced = Debug logging, experimental features, and low-level options.
+hub-settings-desc-item-columns = Choose which metadata columns appear in the library.
+hub-settings-desc-custom-pdf-sources = Define custom PDF download sources and URL rewrite rules.
+hub-settings-desc-scihub = Configure Sci-Hub mirror URLs for full-text PDF retrieval.
+hub-settings-desc-pdf-download = Control auto-download, naming rules, and fetch behavior.
+hub-settings-desc-discovery = Manage domain and journal blacklists and auto-discovery settings.
+hub-settings-desc-auto-analysis = Automatically extract metadata and concepts from imports.
+hub-settings-desc-brain = Configure knowledge brain triggers, sources, and abstraction levels.
+hub-settings-desc-tools = Enable, disable, and reload built-in tools.
+hub-settings-desc-shortcuts = View and rebind keyboard shortcuts for all commands.
+hub-settings-desc-security = Code execution sandbox, tool approval bypass, and whitelist.
+hub-settings-desc-backup = Cloud backup and restore via WebDAV.
+hub-settings-desc-mcp = Manage Model Context Protocol server connections.
+hub-settings-desc-about = Version, credits, and links.
 hub-settings-search-placeholder = Search settings…
 hub-settings-search-no-results = No settings match "{ $query }"
+hub-settings-search-count = { $count } section(s) matched
 hub-settings-group-configured = { $configured }/{ $total } configured
 hub-settings-saved = Saved
 hub-settings-save-failed = Save failed
@@ -3282,8 +3313,115 @@ hub-settings-shortcut-cancel = Cancel
 hub-settings-tab-security-shortcuts = Security & Shortcuts
 hub-settings-tab-security = Security
 hub-settings-tab-shortcuts-backup = Shortcuts & Backup
-hub-settings-tab-security = Security
-hub-settings-tab-shortcuts-backup = Shortcuts & Backup
 
 # === Hub Settings B4 ===
 hub-settings-section-about = About
+
+# === Verification chips (inline verifier markers, A2) ===
+verification-tag-invalid = Invalid citation
+verification-tag-invalid-tooltip = The cited item does not exist in your Zotero library.
+verification-tag-unread = Unread source
+verification-tag-unread-tooltip = This source was never retrieved in the session, so the claim was not checked against it.
+verification-tag-unverified = Unverified claim
+verification-tag-unverified-tooltip = This claim could not be traced back to the cited source text.
+
+# === Verification panel (A3) ===
+verification-panel-title = Verification
+verification-panel-clean = all layers passed
+verification-panel-flagged = { $count } flagged
+verification-panel-notrun = not run
+verification-layer-citation = Citations
+verification-layer-claim = Claims
+verification-layer-metadata = Metadata
+verification-status-skipped = not run
+verification-citation-stat = { $valid }/{ $total } citations valid
+verification-claim-stat = { $verified }/{ $total } claims verified
+verification-claim-semantic = semantic
+verification-metadata-clean = matches library records
+verification-metadata-flagged = { $count } mismatches
+verification-degraded-title = Degradations
+verification-mismatch-title = Metadata mismatches
+verification-mismatch-line = { $field }: AI said "{ $ai }" · Zotero has "{ $actual }"
+verification-mismatch-more = + { $count } more…
+
+# === (Author, Year) citation click (A1) ===
+citation-author-year-none = No matching item found in your library
+citation-author-year-error = Citation lookup failed
+
+hub-mcp-add = Add server
+hub-mcp-empty = No MCP servers configured. Leadero connects to external, already-running servers (HTTP/SSE).
+hub-mcp-name-placeholder = Display name
+hub-mcp-name-required = Name is required
+hub-mcp-url-required = URL is required
+hub-mcp-url-invalid = URL must be a valid http(s) address
+hub-mcp-parse-error = The stored server list is malformed JSON and cannot be edited — fix or clear it below after reviewing.
+
+hub-readiness-title = Finish setting up
+hub-readiness-sub = A few features need configuration before they can run. Each item links to the right settings page.
+hub-readiness-missing-count = { $count } step(s) missing
+hub-readiness-fix = Fix
+hub-readiness-feature-chat = Chat
+hub-readiness-feature-agent = Agent mode
+hub-readiness-feature-translation = Translation
+hub-readiness-feature-research = Deep Research
+hub-readiness-feature-brain = Academic Brain
+hub-readiness-feature-embedding = Semantic index (embedding)
+hub-readiness-feature-pdf-parse = PDF parsing backend
+
+hub-wizard-title = Quick start
+hub-wizard-sub = One provider, one key, one model — chat and agent mode are configured together.
+hub-wizard-provider = Provider
+hub-wizard-key = API key
+hub-wizard-test = Test connection
+hub-wizard-testing = Testing…
+hub-wizard-test-ok = Connection OK
+hub-wizard-test-fail = Connection failed
+hub-wizard-key-required = Paste your API key first
+hub-wizard-model = Model
+hub-wizard-model-select = Select a model…
+hub-wizard-model-required = Pick or type a model id
+hub-wizard-finish = Finish setup
+hub-wizard-finishing = Saving…
+hub-wizard-done = Ready — chat and agent are configured
+hub-wizard-hint = You can add more providers and models later below.
+
+readiness-reason-assign-model = No model assigned to this feature yet
+readiness-reason-stale-model = The assigned model no longer resolves (provider or model was removed)
+readiness-reason-provider-key = Provider API key is missing
+readiness-reason-engine-key = Translation engine API key is missing
+readiness-reason-engine-url = Custom translation endpoint URL is missing
+readiness-reason-brain-token = Token-cost warning not acknowledged yet
+readiness-reason-brain-enabled = Academic Brain is not enabled
+readiness-reason-mineru-token = MinerU cloud API token is missing
+
+hub-settings-nav-models = AI Models
+hub-settings-nav-features = Features
+hub-settings-nav-extensions = Extensions
+hub-settings-nav-data-security = Data & Security
+
+hub-api-used-by = Used by: 
+
+hub-tools-gate-codeExec = Needs code execution enabled (Security)
+hub-tools-gate-brain = Needs Academic Brain enabled
+hub-tools-gate-vision = Needs a vision model assigned
+hub-tools-gate-translation = Needs translation enabled + engine ready
+hub-tools-gate-reader = Reader context only (PDF open in reader)
+
+hub-custom-pdf-add = Add source
+hub-custom-pdf-empty = No custom PDF sources yet. Each source is a URL template containing a {doi} placeholder.
+hub-custom-pdf-name-placeholder = Source name
+hub-custom-pdf-name-required = Name is required
+hub-custom-pdf-template-placeholder = https://example.org/pdf/{doi}
+hub-custom-pdf-template-required = URL template is required
+hub-custom-pdf-template-invalid = Template must contain the {doi} placeholder and be a valid http(s) URL
+hub-custom-pdf-parse-error = The stored source list is malformed JSON and cannot be edited — fix or clear it after reviewing.
+pdf-find-diag-header = PDF lookup failed — sources attempted and why:
+pdf-find-diag-line = { $source }: { $reason }
+embedding-not-configured-error = Semantic index is not configured: assign a model under Settings → AI Models → Embedding (API mode), or switch to local mode.
+hub-model-unverified = Unverified for this feature
+hub-wizard-oauth-login = Sign in
+hub-wizard-oauth-logged-in = Signed in
+hub-wizard-oauth-hint = This provider uses OAuth device authorization — no API key needed.
+hub-translation-model = Translation model
+hub-translation-model-none = Not assigned — required for the AI engine
+hub-translation-model-hint = The AI engine translates through this model; manage all assignments on the AI Models page.

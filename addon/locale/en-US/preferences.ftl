@@ -29,6 +29,7 @@ pref-prompts-description = Configure a custom prompt templates directory. .md fi
 pref-prompts-custom-dir-label = Custom Templates Directory
 pref-prompts-custom-dir-placeholder =
     .placeholder = Leave empty to use built-in templates only
+pref-prompts-default-dir = (built-in)
 pref-prompts-browse = Browse...
 pref-prompts-refresh = Refresh List
 pref-prompts-add = + Add Template
@@ -169,7 +170,7 @@ pref-embedding-config-title = Embedding Configuration
 pref-embedding-local-model-label = Local model
 pref-embedding-option-local-downloaded = { $name } (Local, downloaded)
 pref-embedding-option-local-not-downloaded = { $name } (Local, not downloaded)
-pref-embedding-local-desc = Runs an ONNX model on your machine. Three tiers available: MiniLM (384-dim, ~22MB, English), MPNet (768-dim, ~280MB, multilingual), E5-large (1024-dim, ~560MB, multilingual). Multi-mirror fallback (HuggingFace + hf-mirror + ModelScope). Switching embedding model requires re-indexing the library (vectors are not cross-compatible).
+pref-embedding-local-desc = Runs an ONNX model on your machine. Four tiers available: E5 Small (384-dim, ~120MB, bilingual ZH+EN, default & recommended), MiniLM (384-dim, ~22MB, English), MPNet (768-dim, ~280MB, multilingual), E5-large (1024-dim, ~560MB, multilingual). Multi-mirror fallback (HuggingFace + hf-mirror + ModelScope). Switching embedding model requires re-indexing the library (vectors are not cross-compatible).
 pref-embedding-local-download = Download model
 pref-embedding-local-delete = Delete
 pref-embedding-local-delete-confirm = Delete the downloaded model? You can re-download anytime.
@@ -422,7 +423,7 @@ pref-ai-feature-vision-desc = Image analysis & OCR
 pref-ai-feature-metadata-label = Metadata
 pref-ai-feature-metadata-desc = Paper metadata extraction & structured analysis
 pref-ai-feature-embedding-label = Embedding
-pref-ai-feature-embedding-desc = Embedding uses local on-device models. Choose a model and download it to enable semantic search.
+pref-ai-feature-embedding-desc = Embedding model for semantic search. Assign any OpenAI-compatible model (API, vLLM, Ollama), or use a local ONNX model as offline fallback.
 
 
 # ========== Discovery & Recommendations ==========
@@ -560,27 +561,49 @@ prefs-column-temp = Temp
 prefs-column-context = Context
 
 # ========== Advanced PDF Analysis ==========
-prefs-pdf-analysis-title = PDF Layout Analysis
-prefs-pdf-analysis-desc = Built-in analysis engine that detects tables, multi-column layouts, formulas, and charts without external services.
-prefs-pdf-analysis-enable = Enable advanced analysis
-prefs-pdf-analysis-columns = Detect multi-column layouts
-prefs-pdf-analysis-tables = Detect table structures
-prefs-pdf-analysis-formulas = Detect mathematical formulas
-prefs-pdf-analysis-charts = Detect vector charts/diagrams
-prefs-pdf-analysis-header-footer = Filter headers, footers, page numbers
-prefs-pdf-analysis-citations = Detect citation markers
 
 # ========== OpenDataLoader PDF ==========
-prefs-opendataloader-pdf-enable = Enable OpenDataLoader PDF
+prefs-opendataloader-pdf-enable = Enable PDF parsing (OpenDataLoader)
 prefs-opendataloader-pdf-timeout = Timeout (seconds)
 prefs-opendataloader-pdf-table = Table Method
 prefs-opendataloader-pdf-table-default = Default
 prefs-opendataloader-pdf-table-cluster = Cluster (better detection)
 prefs-opendataloader-pdf-images = Extract Images
 prefs-opendataloader-pdf-desc =
-    OpenDataLoader parses PDFs into structured text via a local Java program, feeding Leadero's AI analysis and the "Translate & Split" feature.
-    In the PDF reader, right-click the page and choose "翻译并分屏 (OpenDataLoader, 需 Java + 翻译模型)" to translate the document side by side. The menu is available by default; on first use it checks that Java 11+ and a configured translation model are present, and guides setup if not.
+    Choose the primary PDF parsing engine. OpenDataLoader runs locally via Java; MinerU is a remote API (cloud or self-hosted) with superior formula/table detection. Automatic fallback to the other engine on infrastructure errors.
 prefs-opendataloader-pdf-test = Test OpenDataLoader PDF
+
+# ========== PDF Backend Selection ==========
+prefs-pdf-backend-desc =
+    Select the primary PDF parsing engine. When the primary engine is unavailable (Java missing, network timeout, quota exceeded), Leadero can automatically fall back to the other engine.
+prefs-pdf-backend-priority = Primary Engine
+prefs-pdf-backend-opendataloader = OpenDataLoader (local Java, no network)
+prefs-pdf-backend-mineru = MinerU (cloud API / local deployment)
+prefs-pdf-backend-fallback = Auto-fallback to the other engine on errors
+prefs-pdf-backend-fallback-desc = Only triggers on infrastructure errors (Java missing, network timeout, token invalid). Content errors (empty/scanned PDF) do not trigger fallback.
+prefs-pdf-section-opendataloader = OpenDataLoader Configuration
+prefs-pdf-section-mineru = MinerU Configuration
+
+# ========== MinerU PDF ==========
+prefs-mineru-mode = Deployment Mode
+prefs-mineru-mode-cloud = Cloud API (mineru.net)
+prefs-mineru-mode-local = Local Deployment
+prefs-mineru-api-token = API Token
+prefs-mineru-api-token-placeholder = sk-...
+prefs-mineru-server-url = Server URL
+prefs-mineru-model = Model
+prefs-mineru-model-vlm = VLM (high precision, slower)
+prefs-mineru-model-pipeline = Pipeline (faster, lighter)
+prefs-mineru-language = Document Language
+prefs-mineru-test = Test Connection
+prefs-mineru-testing = Testing…
+prefs-mineru-test-ok = MinerU connected successfully
+prefs-mineru-test-fail = MinerU connection failed
+prefs-mineru-quota = Today: { $used } pages used (1000 pages/day at highest priority; exceeding lowers speed)
+prefs-mineru-health-online = Online
+prefs-mineru-health-offline = Unreachable
+prefs-mineru-privacy-cloud = ℹ PDF files are uploaded to the MinerU cloud for processing.
+prefs-mineru-privacy-local = ℹ PDF files are processed locally — data never leaves your machine.
 
 pref-opendataloader-pdf-connected = Connected{ $version }
 pref-opendataloader-pdf-unhealthy = Service unhealthy
@@ -766,3 +789,11 @@ pref-security-auto-approve-label = Auto-approve read-only operations
 pref-security-remote-exec-label = Enable remote execution
 pref-security-codeexec-whitelist-label = Code execution whitelist
 pref-security-codeexec-whitelist-placeholder = [{"pattern": "*.pdf"}, {"pattern": "*.txt"}]
+
+# === MCP Server (expose tools to external agents) ===
+pref-mcp-server-title = MCP Server
+pref-mcp-server-enabled = Expose Leadero tools to external AI agents (Claude Code, Codex…) via localhost HTTP
+pref-mcp-server-port = Port
+pref-mcp-server-token = Access token (Bearer)
+pref-mcp-server-allow-write = Allow write tools over MCP (dangerous)
+pref-mcp-server-allow-write-warning = Read-only by default. Write tools modify your library without approval dialogs; execute-code and reset-data are always blocked. Restart Zotero after changing these settings.

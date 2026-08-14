@@ -33,9 +33,19 @@ describe("Leadero addon 全局状态", function () {
 describe("cacheSnapshot 完整性", function () {
   this.timeout(30000);
 
+  // cacheSnapshot 自懒加载改造后不再由 onStartup 预热（hooks.ts：eager preload
+  // 移到首次子窗口使用）。spec 主动触发一次解析以验证「懒构建 + 写回」链路，
+  // 然后断言写回结果——这正是生产环境首个 dashboard 打开时走的路径。
+  before(async function () {
+    const { resolveAllLocaleKeys } = await import(
+      "../src/bridge/localeBatch.js"
+    );
+    resolveAllLocaleKeys();
+  });
+
   it("cacheSnapshot 已预热", function () {
     const s = Zotero.Leadero?.data?.locale?.cacheSnapshot;
-    expect(s, "cacheSnapshot 应存在（hooks.onStartup 应已预热）").to.exist;
+    expect(s, "cacheSnapshot 应存在（懒构建 resolveAllLocaleKeys 应已写回）").to.exist;
   });
 
   it("cacheSnapshot 含 ≥2000 个 key", function () {

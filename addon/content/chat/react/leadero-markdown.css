@@ -113,6 +113,92 @@
   background-color: var(--fill-quinary);
 }
 
+/* ── Verification chips (inline verifier markers) ──
+   [INVALID] / [UNREAD_SOURCE] / [UNVERIFIED_CLAIM] rewritten by
+   preprocess/verificationTags.ts into .verification-tag spans. */
+.leadero-root .leadero-markdown .verification-tag {
+  display: inline-block;
+  font-size: 0.72em;
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 1.4;
+  margin-left: 0.2em;
+  padding: 0.05em 0.5em;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  vertical-align: baseline;
+  cursor: help;
+  user-select: none;
+  white-space: nowrap;
+}
+.leadero-root .leadero-markdown .verification-tag-invalid {
+  color: var(--accent-red-strong);
+  background: var(--accent-red-bg);
+  border-color: var(--accent-red-ring);
+}
+.leadero-root .leadero-markdown .verification-tag-unread {
+  color: var(--accent-yellow-text);
+  background: var(--accent-yellow-bg);
+  border-color: var(--accent-yellow-bg);
+}
+.leadero-root .leadero-markdown .verification-tag-unverified {
+  color: var(--fill-tertiary);
+  background: var(--fill-senary);
+  border-color: var(--fill-quinary);
+}
+
+/* ── (Author, Year) click resolution (A1) ── */
+.leadero-root .leadero-markdown .citation-author-year { cursor: pointer; }
+.leadero-root .leadero-markdown .citation-resolving { opacity: 0.55; }
+
+/* Disambiguation picker for multi-match (Author, Year) clicks.
+   Appended to the iframe body (document-level overlay). */
+.leadero-root .citation-picker {
+  position: fixed;
+  z-index: 2147483000;
+  max-width: 420px;
+  min-width: 220px;
+  background: var(--fill-primary, #fff);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+}
+.leadero-root .citation-picker-list {
+  max-height: 260px;
+  overflow-y: auto;
+  padding: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.leadero-root .citation-picker-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.leadero-root .citation-picker-item:hover { background: var(--fill-quinary); }
+.leadero-root .citation-picker-title {
+  font-size: var(--text-xs, 12px);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.leadero-root .citation-picker-meta {
+  font-size: var(--text-2xs, 10px);
+  color: var(--fill-tertiary);
+}
+
 /* ── Lists (GitHub: 2em padding, no extra margin) ── */
 .leadero-root .leadero-markdown ul,
 .leadero-root .leadero-markdown ol {

@@ -1984,13 +1984,16 @@ chat-error-network = 网络错误，请检查网络连接。
 chat-error-cancelled = 请求已取消。
 chat-verification-failed = 内容验证失败
 chat-execution-cancelled = 执行已取消，生成的内容未保存。
+chat-error-no-provider = 尚未为该功能配置 AI 模型。请打开 Leadero 设置 → AI 模型，为对应功能指派模型（聊天与智能体需分别指派）。
 chat-error-with-detail = 错误：{ $error }
 chat-verification-failed-detail = 此段输出未经过引用准确性、声明来源和元数据完整性验证。请仔细审查其中的关键声明和引用。
 chat-verification-not-run = ⚠️ 本次回复未执行验证（无工具调用，或验证被跳过）。输出未经核验——请手动核对声明与引用。
 chat-verification-status = 验证状态：
 chat-verification-citation-issues = { $total } 条引用中有 { $flagged } 条被标记为无效或未验证。
 chat-verification-claim-issues = { $total } 条声明中有 { $flagged } 条无法匹配到源文本——可能缺乏支撑或归因错误。
-chat-verification-embedding-degraded = 语义二次校验不可用（未安装 embedding 模型）——声明仅经词重叠检查，无法发现语义变化（如否定翻转、数值错误）。
+chat-verification-embedding-degraded = 语义二次校验不可用（未配置 embedding 模型）——声明仅经词重叠检查，无法发现语义变化（如否定翻转、数值错误）。
+chat-verification-context-overflow = ⚠️ 上下文溢出：最终合成失败，此回复由中间消息拼接而成。内容可能不完整或不连贯——请仔细检查。
+chat-verification-threw = ⚠️ 校验过程意外崩溃。输出未经校验——请手动检查声明和引用。
 chat-metadata-mismatch-banner = ⚠️ 元数据校验发现 { $count } 处疑似捏造——引用附近的标题或年份与 Zotero 记录不符。详情见下方。
 chat-export-success = 聊天已复制到剪贴板
 chat-export-clipboard-failed = 导出失败：剪贴板不可用
@@ -2775,6 +2778,11 @@ brain-gap-type-sparse = 关系稀疏
 brain-gap-type-missing = 概念缺失
 brain-gap-type-confidence = 置信度低
 brain-gap-type-other = 空白
+brain-level-L1 = L1
+brain-level-L2 = L2
+brain-level-L3 = L3
+brain-level-L4 = L4
+brain-level-L5 = L5
 brain-gap-sources = 来源论文
 brain-gap-open-source = 在 Zotero 中定位
 brain-gaps-stat-knowledge = { $n } 个概念
@@ -3136,8 +3144,31 @@ hub-settings-removed = 已删除。
 
 # === Hub 设置重设计（R1+） ===
 hub-settings-nav-section-config = 配置
+hub-settings-nav-assistant = 对话与助手
+hub-settings-nav-tools = 工具与扩展
+hub-settings-nav-security-backup = 安全与备份
+hub-settings-nav-interface = 界面与系统
+hub-settings-desc-chat = 配置聊天记忆、上下文窗口和对话导出。
+hub-settings-desc-translation = 设置翻译语言对、模型和行为。
+hub-settings-desc-research = 配置文献搜索提供商和结果数量限制。
+hub-settings-desc-advanced-pdf = 微调 PDF 文本提取、OCR 和解析行为。
+hub-settings-desc-advanced = 调试日志、实验性功能和底层选项。
+hub-settings-desc-item-columns = 选择在文库视图中显示哪些元数据列。
+hub-settings-desc-custom-pdf-sources = 定义自定义 PDF 下载源和 URL 重写规则。
+hub-settings-desc-scihub = 配置 Sci-Hub 镜像 URL 以获取全文 PDF。
+hub-settings-desc-pdf-download = 控制 PDF 自动下载、命名规则和抓取行为。
+hub-settings-desc-discovery = 管理域名/期刊黑名单和自动发现设置。
+hub-settings-desc-auto-analysis = 自动从导入项中提取元数据和概念。
+hub-settings-desc-brain = 配置知识大脑触发器、数据源和抽象层级。
+hub-settings-desc-tools = 启用、禁用和重载内置工具。
+hub-settings-desc-shortcuts = 查看和重新绑定所有命令的键盘快捷键。
+hub-settings-desc-security = 代码执行沙箱、工具审批绕过和白名单。
+hub-settings-desc-backup = 通过 WebDAV 进行云端备份和恢复。
+hub-settings-desc-mcp = 管理 Model Context Protocol 服务器连接。
+hub-settings-desc-about = 版本信息、致谢和链接。
 hub-settings-search-placeholder = 搜索设置…
 hub-settings-search-no-results = 没有匹配 "{ $query }" 的设置
+hub-settings-search-count = { $count } 个分类匹配
 hub-settings-group-configured = 已配置 { $configured }/{ $total }
 hub-settings-saved = 已保存
 hub-settings-save-failed = 保存失败
@@ -3262,8 +3293,115 @@ hub-settings-shortcut-cancel = 取消
 hub-settings-tab-security-shortcuts = 安全与快捷键
 hub-settings-tab-security = 安全
 hub-settings-tab-shortcuts-backup = 快捷键与备份
-hub-settings-tab-security = 安全
-hub-settings-tab-shortcuts-backup = 快捷键与备份
 
 # === Hub Settings B4 ===
 hub-settings-section-about = 关于
+
+# === 验证内联标记（A2） ===
+verification-tag-invalid = 无效引用
+verification-tag-invalid-tooltip = 所引条目不存在于你的 Zotero 文库中。
+verification-tag-unread = 未读来源
+verification-tag-unread-tooltip = 该来源未在本次会话中被读取，相关声明未经其原文核对。
+verification-tag-unverified = 未验证声明
+verification-tag-unverified-tooltip = 该声明无法溯源到所引来源的原文。
+
+# === 验证面板（A3） ===
+verification-panel-title = 验证
+verification-panel-clean = 全部通过
+verification-panel-flagged = { $count } 处存疑
+verification-panel-notrun = 未运行
+verification-layer-citation = 引用
+verification-layer-claim = 声明
+verification-layer-metadata = 元数据
+verification-status-skipped = 未运行
+verification-citation-stat = { $valid }/{ $total } 条引用有效
+verification-claim-stat = { $verified }/{ $total } 条声明已溯源
+verification-claim-semantic = 语义比对
+verification-metadata-clean = 与文库记录一致
+verification-metadata-flagged = { $count } 处不匹配
+verification-degraded-title = 降级原因
+verification-mismatch-title = 元数据不匹配
+verification-mismatch-line = { $field }：AI 写的是“{ $ai }”· Zotero 记录为“{ $actual }”
+verification-mismatch-more = 另有 { $count } 处…
+
+# === (作者, 年份) 引用点击（A1） ===
+citation-author-year-none = 文库中没有找到匹配的条目
+citation-author-year-error = 引用解析失败
+
+hub-mcp-add = 添加服务器
+hub-mcp-empty = 尚未配置 MCP 服务器。Leadero 只连接外部已运行的服务器（HTTP/SSE）。
+hub-mcp-name-placeholder = 显示名称
+hub-mcp-name-required = 名称必填
+hub-mcp-url-required = URL 必填
+hub-mcp-url-invalid = URL 必须是有效的 http(s) 地址
+hub-mcp-parse-error = 已存储的服务器列表是非法 JSON，无法编辑——请检查后修正或清空。
+
+hub-readiness-title = 完成初始配置
+hub-readiness-sub = 以下功能在可用前还需配置。每项都可直达对应的设置页。
+hub-readiness-missing-count = 缺 { $count } 步
+hub-readiness-fix = 去修复
+hub-readiness-feature-chat = 聊天
+hub-readiness-feature-agent = 智能体模式
+hub-readiness-feature-translation = 翻译
+hub-readiness-feature-research = 深度研究
+hub-readiness-feature-brain = 学术脑
+hub-readiness-feature-embedding = 语义索引（嵌入）
+hub-readiness-feature-pdf-parse = PDF 解析后端
+
+hub-wizard-title = 快速开始
+hub-wizard-sub = 一个服务商、一个密钥、一个模型——聊天与智能体模式将同时配置完成。
+hub-wizard-provider = 服务商
+hub-wizard-key = API 密钥
+hub-wizard-test = 测试连接
+hub-wizard-testing = 测试中…
+hub-wizard-test-ok = 连接正常
+hub-wizard-test-fail = 连接失败
+hub-wizard-key-required = 请先粘贴 API 密钥
+hub-wizard-model = 模型
+hub-wizard-model-select = 选择模型…
+hub-wizard-model-required = 请选择或输入模型 ID
+hub-wizard-finish = 完成配置
+hub-wizard-finishing = 保存中…
+hub-wizard-done = 已就绪——聊天与智能体均已配置
+hub-wizard-hint = 之后可在下方添加更多服务商和模型。
+
+readiness-reason-assign-model = 尚未为该功能指派模型
+readiness-reason-stale-model = 已指派的模型无法解析（服务商或模型已被删除）
+readiness-reason-provider-key = 服务商 API 密钥缺失
+readiness-reason-engine-key = 翻译引擎密钥缺失
+readiness-reason-engine-url = 自定义翻译地址缺失
+readiness-reason-brain-token = 尚未确认 token 消耗警告
+readiness-reason-brain-enabled = 学术脑未启用
+readiness-reason-mineru-token = MinerU 云端 API token 缺失
+
+hub-settings-nav-models = AI 模型
+hub-settings-nav-features = 功能
+hub-settings-nav-extensions = 扩展
+hub-settings-nav-data-security = 数据与安全
+
+hub-api-used-by = 用于：
+
+hub-tools-gate-codeExec = 需先启用代码执行（安全设置）
+hub-tools-gate-brain = 需先启用学术脑
+hub-tools-gate-vision = 需先指派视觉模型
+hub-tools-gate-translation = 需启用翻译且引擎就绪
+hub-tools-gate-reader = 仅阅读器上下文可用
+
+hub-custom-pdf-add = 添加源
+hub-custom-pdf-empty = 尚未配置自定义 PDF 源。每条源是一个含 {doi} 占位符的 URL 模板。
+hub-custom-pdf-name-placeholder = 源名称
+hub-custom-pdf-name-required = 名称必填
+hub-custom-pdf-template-placeholder = https://example.org/pdf/{doi}
+hub-custom-pdf-template-required = URL 模板必填
+hub-custom-pdf-template-invalid = 模板必须包含 {doi} 占位符且为合法 http(s) 地址
+hub-custom-pdf-parse-error = 已存储的源列表是非法 JSON，无法编辑——请检查后修正或清空。
+pdf-find-diag-header = 查找 PDF 失败——已尝试的来源与原因：
+pdf-find-diag-line = { $source }: { $reason }
+embedding-not-configured-error = 语义索引未配置：请到 设置 → AI 模型 → 嵌入 指派模型（API 模式），或切换本地模式。
+hub-model-unverified = 未验证适用
+hub-wizard-oauth-login = 登录授权
+hub-wizard-oauth-logged-in = 已登录
+hub-wizard-oauth-hint = 该服务商使用 OAuth 设备授权流程，无需 API 密钥。
+hub-translation-model = 翻译模型
+hub-translation-model-none = 未指派——AI 引擎需要
+hub-translation-model-hint = AI 引擎经此模型翻译；也可在 AI 模型页统一管理。

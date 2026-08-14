@@ -29,6 +29,7 @@ pref-prompts-description = 配置自定义提示词模板目录。目录中的 .
 pref-prompts-custom-dir-label = 自定义模板目录
 pref-prompts-custom-dir-placeholder =
     .placeholder = 留空只使用内置模板
+pref-prompts-default-dir = （内置）
 pref-prompts-browse = 浏览...
 pref-prompts-refresh = 刷新列表
 pref-prompts-add = + 新增模板
@@ -169,7 +170,7 @@ pref-embedding-config-title = Embedding 配置
 pref-embedding-local-model-label = 本地模型
 pref-embedding-option-local-downloaded = { $name } (本地，已下载)
 pref-embedding-option-local-not-downloaded = { $name } (本地，未下载)
-pref-embedding-local-desc = 在本机运行 ONNX 模型。提供三档可选：MiniLM（384 维，~22MB，英文）、MPNet（768 维，~280MB，多语言）、E5-large（1024 维，~560MB，多语言）。多镜像容错（HuggingFace + hf-mirror + ModelScope）。切换嵌入模型需要重建文库索引（向量不兼容）。
+pref-embedding-local-desc = 在本机运行 ONNX 模型。提供四档可选：E5 Small（384 维，~120MB，中英双语，默认推荐）、MiniLM（384 维，~22MB，英文）、MPNet（768 维，~280MB，多语言）、E5-large（1024 维，~560MB，多语言）。多镜像容错（HuggingFace + hf-mirror + ModelScope）。切换嵌入模型需要重建文库索引（向量不兼容）。
 pref-embedding-local-download = 下载模型
 pref-embedding-local-delete = 删除
 pref-embedding-local-delete-confirm = 删除已下载的模型？可随时重新下载。
@@ -422,7 +423,7 @@ pref-ai-feature-vision-desc = 图像分析与 OCR
 pref-ai-feature-metadata-label = 论文分析 (Metadata)
 pref-ai-feature-metadata-desc = 论文元数据提取与结构化分析
 pref-ai-feature-embedding-label = 嵌入 (Embedding)
-pref-ai-feature-embedding-desc = 嵌入使用本地设备端模型。选择模型并下载后即可启用语义搜索。
+pref-ai-feature-embedding-desc = 语义搜索的嵌入模型。可分配任何 OpenAI 兼容模型（API/vLLM/Ollama），或使用本地 ONNX 模型作为离线降级。
 
 
 # ========== 发现与推荐 ==========
@@ -560,27 +561,49 @@ prefs-column-temp = 温度
 prefs-column-context = 上下文
 
 # ========== PDF 布局分析 ==========
-prefs-pdf-analysis-title = PDF 布局分析
-prefs-pdf-analysis-desc = 内置分析引擎，无需外部服务即可检测表格、多栏排版、公式和图表。
-prefs-pdf-analysis-enable = 启用高级分析
-prefs-pdf-analysis-columns = 检测多栏布局
-prefs-pdf-analysis-tables = 检测表格结构
-prefs-pdf-analysis-formulas = 检测数学公式
-prefs-pdf-analysis-charts = 检测矢量图表
-prefs-pdf-analysis-header-footer = 过滤页眉/页脚/页码
-prefs-pdf-analysis-citations = 识别引用标记
 
 # ========== OpenDataLoader PDF ==========
-prefs-opendataloader-pdf-enable = 启用 OpenDataLoader PDF
+prefs-opendataloader-pdf-enable = 启用 PDF 解析（OpenDataLoader）
 prefs-opendataloader-pdf-timeout = 超时（秒）
 prefs-opendataloader-pdf-table = 表格方法
 prefs-opendataloader-pdf-table-default = 默认
 prefs-opendataloader-pdf-table-cluster = 聚类（更好的检测效果）
 prefs-opendataloader-pdf-images = 提取图片
 prefs-opendataloader-pdf-desc =
-    OpenDataLoader 通过本地 Java 程序把 PDF 解析为结构化文本，供 Leadero 的 AI 分析与「翻译并分屏」功能使用。
-    在 PDF 阅读器中右键页面，选择「翻译并分屏 (OpenDataLoader, 需 Java + 翻译模型)」即可对照翻译。该菜单默认可用；首次点击时会检查 Java 11+ 与已配置的翻译模型，若缺失会引导你完成安装。
+    选择主要的 PDF 解析引擎。OpenDataLoader 通过本地 Java 运行，无需网络；MinerU 是远端 API（云端或本地部署），公式和表格检测效果更好。基础设施错误时可自动切换到另一个引擎。
 prefs-opendataloader-pdf-test = 测试 OpenDataLoader PDF
+
+# ========== PDF 引擎选择 ==========
+prefs-pdf-backend-desc =
+    选择优先使用的 PDF 解析引擎。主引擎不可用时（Java 缺失、网络超时、额度耗尽），可自动切换到另一个引擎。
+prefs-pdf-backend-priority = 优先使用
+prefs-pdf-backend-opendataloader = OpenDataLoader（本地 Java，无需网络）
+prefs-pdf-backend-mineru = MinerU（云端 API / 本地部署）
+prefs-pdf-backend-fallback = 引擎不可用时自动切换到另一个
+prefs-pdf-backend-fallback-desc = 仅对基础设施错误生效（Java 缺失、网络超时、Token 无效）。内容错误（空文件/扫描件）不触发切换。
+prefs-pdf-section-opendataloader = OpenDataLoader 配置
+prefs-pdf-section-mineru = MinerU 配置
+
+# ========== MinerU PDF ==========
+prefs-mineru-mode = 部署模式
+prefs-mineru-mode-cloud = 云端 API（mineru.net）
+prefs-mineru-mode-local = 本地部署
+prefs-mineru-api-token = API Token
+prefs-mineru-api-token-placeholder = sk-...
+prefs-mineru-server-url = 服务地址
+prefs-mineru-model = 模型
+prefs-mineru-model-vlm = VLM（高精度，较慢）
+prefs-mineru-model-pipeline = Pipeline（快速，较轻量）
+prefs-mineru-language = 文档语言
+prefs-mineru-test = 测试连接
+prefs-mineru-testing = 正在测试…
+prefs-mineru-test-ok = MinerU 连接成功
+prefs-mineru-test-fail = MinerU 连接失败
+prefs-mineru-quota = 今日已用：{ $used } 页（每日 1000 页最高优先级，超出降速）
+prefs-mineru-health-online = 在线
+prefs-mineru-health-offline = 无法连接
+prefs-mineru-privacy-cloud = ℹ PDF 文件将上传到 MinerU 云端处理。
+prefs-mineru-privacy-local = ℹ PDF 文件在本地处理，数据不会离开本机。
 
 pref-opendataloader-pdf-connected = 已连接{ $version }
 pref-opendataloader-pdf-unhealthy = 服务异常
@@ -766,3 +789,11 @@ pref-security-auto-approve-label = 自动审批只读操作
 pref-security-remote-exec-label = 启用远程执行
 pref-security-codeexec-whitelist-label = 代码执行白名单
 pref-security-codeexec-whitelist-placeholder = [{"pattern": "*.pdf"}, {"pattern": "*.txt"}]
+
+# === MCP 服务器（向外部代理暴露工具） ===
+pref-mcp-server-title = MCP 服务器
+pref-mcp-server-enabled = 通过本机 HTTP 向外部 AI 代理（Claude Code、Codex…）暴露 Leadero 工具
+pref-mcp-server-port = 端口
+pref-mcp-server-token = 访问令牌（Bearer）
+pref-mcp-server-allow-write = 允许通过 MCP 执行写工具（危险）
+pref-mcp-server-allow-write-warning = 默认只读。开启后写工具将在无审批对话框的情况下修改你的文库；execute-code 与 reset-data 永远禁止。修改后需重启 Zotero 生效。

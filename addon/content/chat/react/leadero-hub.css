@@ -2081,6 +2081,17 @@
   display: none;
 }
 
+/* 搜索结果计数 / 无结果提示（内容区顶部） */
+.leadero-root .hub-settings-search-summary {
+  max-width: var(--readable-max-width);
+  margin: 0 auto var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--fill-tertiary);
+  border-radius: var(--radius-md);
+  background: var(--hub-bg-elev);
+}
+
 /* ---- View（一个分类的根容器） ---- */
 .leadero-root .hub-settings-view {
   display: flex;
@@ -3347,3 +3358,56 @@
 .leadero-root .hub-cron-action-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--fill-tertiary); cursor: pointer; }
 .leadero-root .hub-cron-action-btn:hover { background: var(--fill-quinary); color: var(--fill-primary); }
 .leadero-root .hub-cron-delete-btn:hover { color: var(--accent-red); }
+
+/* ============================================================
+   MCP structured server editor (McpSection)
+   Row: [enabled toggle] [name] [transport] [url] [remove]
+   Invalid rows block persistence; errors render inline under fields.
+   ============================================================ */
+
+.leadero-root .hub-mcp-servers { display: flex; flex-direction: column; gap: var(--space-2); margin-block: var(--space-2); }
+.leadero-root .hub-mcp-server-row { display: grid; grid-template-columns: auto minmax(120px, 1fr) 84px minmax(200px, 2fr) auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); }
+.leadero-root .hub-mcp-server-enabled { display: flex; align-items: center; height: 32px; }
+.leadero-root .hub-mcp-server-field { display: flex; flex-direction: column; gap: var(--space-0-5); min-width: 0; }
+.leadero-root .hub-mcp-transport { height: 32px; align-self: flex-start; border: 1px solid var(--fill-quarternary); border-radius: var(--radius-sm); background: var(--fill-quinary); color: var(--fill-primary); font-size: var(--text-xs); }
+.leadero-root .hub-mcp-field-error { font-size: var(--text-xs); color: var(--accent-red); }
+.leadero-root .hub-mcp-parse-error { padding: var(--space-1) var(--space-1-5); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent-red) 10%, transparent); }
+
+/* Home setup checklist (readiness card) */
+.leadero-root .hub-home-readiness-sub { margin: 0 0 var(--space-2); font-size: var(--text-sm); color: var(--fill-tertiary); }
+.leadero-root .hub-home-readiness-list { display: flex; flex-direction: column; gap: var(--space-1-5); }
+.leadero-root .hub-home-readiness-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1-5) var(--space-2); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); }
+.leadero-root .hub-home-readiness-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-yellow); flex: none; }
+.leadero-root .hub-home-readiness-label { font-weight: 500; flex: 1; }
+.leadero-root .hub-home-readiness-missing { font-size: var(--text-xs); color: var(--fill-tertiary); }
+
+/* Quick-start wizard (AiModelsSection first-run) */
+.leadero-root .hub-wizard { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg); background: var(--fill-quinary); }
+.leadero-root .hub-wizard-title { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.leadero-root .hub-wizard-sub { margin: 0 0 var(--space-1); font-size: var(--text-sm); color: var(--fill-tertiary); }
+.leadero-root .hub-wizard-field { display: flex; flex-direction: column; gap: var(--space-1); max-width: 420px; }
+.leadero-root .hub-wizard-label { font-size: var(--text-xs); font-weight: 500; color: var(--fill-secondary); }
+.leadero-root .hub-wizard-field select { height: 32px; border: 1px solid var(--fill-quarternary); border-radius: var(--radius-sm); background: var(--fill-primary); color: var(--fill-primary); }
+.leadero-root .hub-wizard-actions { display: flex; align-items: center; gap: var(--space-2); }
+.leadero-root .hub-wizard-tested { font-size: var(--text-xs); color: var(--accent-green, var(--fill-secondary)); }
+.leadero-root .hub-wizard-hint { font-size: var(--text-xs); color: var(--fill-tertiary); }
+
+/* Readiness card: reasons sub-list under each feature row */
+.leadero-root .hub-home-readiness-row { align-items: flex-start; }
+.leadero-root .hub-home-readiness-main { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.leadero-root .hub-home-readiness-head { display: flex; align-items: center; gap: var(--space-2); }
+.leadero-root .hub-home-readiness-reasons { margin: 0; padding-left: var(--space-4); display: flex; flex-direction: column; gap: 2px; }
+.leadero-root .hub-home-readiness-reasons li { font-size: var(--text-xs); color: var(--fill-tertiary); list-style: disc; }
+
+/* MCP server allow-write warning (McpSection) — accent-yellow per warning convention */
+.leadero-root .hub-mcp-server-warning {
+  color: var(--accent-yellow-text);
+}
+
+/* API key group reverse-annotation chips (consumedBy) */
+.leadero-root .hub-api-group-usedby { font-size: var(--text-xs); color: var(--fill-tertiary); margin-left: var(--space-1-5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.leadero-root .hub-api-group-header { gap: var(--space-1-5); }
+
+/* Structured source list editor (CustomPdfSourcesSection) — same row grammar as the MCP editor */
+.leadero-root .hub-source-row { display: grid; grid-template-columns: auto minmax(120px, 1fr) minmax(220px, 2fr) 90px auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); }
+.leadero-root .hub-source-priority { height: 32px; border: 1px solid var(--fill-quarternary); border-radius: var(--radius-sm); background: var(--fill-primary); color: var(--fill-primary); width: 100%; }
