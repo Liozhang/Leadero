@@ -25,6 +25,7 @@ import {
   replaceUndefined,
 } from "../../bridge/PostMessageBridge";
 import { buildHandlerMap } from "../../bridge/handlers/index";
+import { METHOD_HANDLERS } from "../../bridge/methodHandlers";
 import { subscribeTaskRegistryToBridge } from "../../bridge/handlers/tasks";
 import taskRegistry from "../../core/agent/TaskRegistry";
 import { getDefaultOrchestrator } from "../../core/agent/AgentOrchestrator";
@@ -328,7 +329,6 @@ export class ChatWindowBridge {
       }
       return;
     }
-
     // API query handlers (return data to iframe)
     const api = (this.win as any).leaderoAPI;
     if (!api) {
@@ -340,302 +340,23 @@ export class ChatWindowBridge {
       return;
     }
 
-    try {
-      let result: any;
-      switch (method) {
-        // chat.*
-        case "chat.listSessions":
-          result = await api.chat.listSessions(payload?.soulId);
-          break;
-        case "chat.listSessionsPaged":
-          result = await api.chat.listSessionsPaged(payload?.soulId, {
-            limit: payload?.limit,
-            offset: payload?.offset,
-          });
-          break;
-        case "chat.createSession":
-          result = await api.chat.createSession(
-            payload?.soulId || this.soulId,
-            payload?.context,
-          );
-          break;
-        case "chat.deleteSession":
-          await api.chat.deleteSession(payload?.id);
-          result = { success: true };
-          break;
-        case "chat.getMessages":
-          result = await api.chat.getMessages(payload?.sessionId);
-          break;
-        case "chat.searchSessions":
-          result = await api.chat.searchSessions(
-            payload?.query,
-            payload?.soulId,
-          );
-          break;
-        case "chat.updateSessionTitle":
-          await api.chat.updateSessionTitle(payload?.id, payload?.title);
-          result = { success: true };
-          break;
-        case "chat.addMessage":
-          result = await api.chat.addMessage(
-            payload?.sessionId,
-            payload?.soulId,
-            payload?.role,
-            payload?.content,
-            payload?.metadata,
-          );
-          break;
-        case "chat.clearSessionMessages":
-          await api.chat.clearSessionMessages(payload?.sessionId);
-          result = { success: true };
-          break;
-        case "chat.updateMessage":
-          result = await api.chat.updateMessage(
-            payload?.id,
-            payload?.newContent,
-          );
-          break;
-        case "chat.searchMessages":
-          result = await api.chat.searchMessages(
-            payload?.sessionId,
-            payload?.query,
-          );
-          break;
-        // soul.*
-        case "soul.list":
-          result = await api.soul.list();
-          break;
-        case "soul.getActive":
-          result = api.soul.getActive();
-          break;
-        case "soul.switchSoul":
-          result = api.soul.switchSoul(payload?.id);
-          break;
-        // agent.*
-        case "agent.listAgents":
-          result = await api.agent.listAgents();
-          break;
-        case "agent.updateAgent":
-          result = await api.agent.updateAgent(payload?.id, payload?.patch);
-          break;
-        // session.*
-        case "session.getSession":
-          result = await api.session.getSession(payload?.id);
-          break;
-        case "session.toggleSessionPin":
-          result = await api.session.toggleSessionPin(payload?.id);
-          break;
-        // config.*
-        case "config.getAllProviders":
-          result = await api.config.getAllProviders();
-          break;
-        case "config.getModelsByProvider":
-          result = await api.config.getModelsByProvider(payload?.providerId);
-          break;
-        case "config.getModelForFeature":
-          result = api.config.getModelForFeature(payload?.feature);
-          break;
-        case "config.setModelForFeature":
-          api.config.setModelForFeature(payload?.feature, payload?.modelId);
-          result = { success: true };
-          break;
-        case "config.testApiKey":
-          result = await api.config.testApiKey(
-            payload?.providerId,
-            payload?.apiKey,
-          );
-          break;
-        case "config.setApiKeyForProvider":
-          api.config.setApiKeyForProvider(payload?.providerId, payload?.apiKey);
-          result = { success: true };
-          break;
-        case "config.openPreferences":
-          api.config.openPreferences();
-          result = { success: true };
-          break;
-        // model.*
-        case "model.list":
-          result = await api.model.list();
-          break;
-        // tools.*
-        case "tools.list":
-          result = await api.tools.list();
-          break;
-        // prompt.*
-        case "prompts.list":
-          result = await api.prompts.list();
-          break;
-        // prefs.*
-        case "prefs.get":
-          result = api.prefs.get(payload?.key);
-          break;
-        case "prefs.getDynamic":
-          result = api.prefs.getDynamic(payload?.key);
-          break;
-        case "prefs.setDynamic":
-          api.prefs.setDynamic(payload?.key, payload?.value);
-          result = { success: true };
-          break;
-        // cost.*
-        case "cost.getTotal":
-          result = api.cost.getTotal(payload?.sessionId);
-          break;
-        // context.*
-        case "context.getInfo": {
-          const sid = payload?.sessionId || this.sessionId;
-          const { buildContextInfo } =
-            await import("../../core/agent/ContextInfo");
-          result = await buildContextInfo(sid, this.soulId);
-          break;
-        }
-        // image.*
-        case "image.saveToFile":
-          result = await api.image.saveToFile(
-            payload?.content,
-            payload?.filename,
-          );
-          break;
-        case "image.openInSystem":
-          await api.image.openInSystem(payload?.content, payload?.ext);
-          result = { success: true };
-          break;
-        // zotero.*
-        case "zotero.getSelectedItems":
-          result = api.zotero.getSelectedItems();
-          break;
-        case "zotero.saveNote":
-          result = await api.zotero.saveNote(
-            payload?.content,
-            payload?.parentId,
-          );
-          break;
-        case "zotero.searchLibrary":
-          result = await api.zotero.searchLibrary(
-            payload?.query,
-            payload?.maxResults,
-          );
-          break;
-        // research.*
-        case "research.listPausedSessions":
-          result = await api.research.listPausedSessions();
-          break;
-        // note.*
-        case "note.listVersions":
-          result = await api.note.listVersions(payload?.noteId, payload?.limit);
-          break;
-        case "note.getVersion":
-          result = await api.note.getVersion(payload?.versionId);
-          break;
-        case "note.restoreVersion":
-          result = await api.note.restoreVersion(payload?.versionId);
-          break;
-        // translate.*
-        case "translate.translateText":
-          result = await api.translate.translateText(payload);
-          break;
-        // translate.*
-        case "tasks.list":
-          result = await api.tasks.list();
-          break;
-        case "tasks.cancel": {
-          const orch = getDefaultOrchestrator(taskRegistry);
-          result = orch.cancel(payload.taskId);
-          break;
-        }
-        case "tasks.markNotified": {
-          taskRegistry.update(payload.taskId, { notified: true });
-          result = { marked: true };
-          break;
-        }
-        // Toast — forward to React iframe as a leadero-toast event
-        case "toast": {
-          // Forward the toast notification into the iframe via CustomEvent
-          if (this.iframeWin) {
-            try {
-              this.iframeWin.postMessage(
-                { type: "leadero-toast", payload: replaceUndefined(payload) },
-                "*",
-              );
-            } catch (e) {
-              Zotero.debug(
-                "[Leadero] ChatWindowBridge: forward toast to iframe failed: " +
-                  e,
-              );
-            }
-          }
-          result = { success: true };
-          break;
-        }
-        // datasource.*
-        case "datasource.pickFile": {
-          result = await api.datasource.pickFile(payload);
-          break;
-        }
-        // crossDomain.*
-        case "crossDomain.createSession": {
-          result = await api.crossDomain.createSession(
-            payload?.problem,
-            payload?.hints,
-          );
-          break;
-        }
-        case "crossDomain.startAnalysis": {
-          result = await api.crossDomain.startAnalysis(payload?.sessionId);
-          break;
-        }
-        case "crossDomain.sendMessage": {
-          result = await api.crossDomain.sendMessage(
-            payload?.sessionId,
-            payload?.content,
-          );
-          break;
-        }
-        case "crossDomain.getSessions": {
-          result = await api.crossDomain.getSessions();
-          break;
-        }
-        case "crossDomain.getSessionHistory": {
-          result = await api.crossDomain.getSessionHistory(payload?.sessionId);
-          break;
-        }
-        case "crossDomain.deleteSession": {
-          result = await api.crossDomain.deleteSession(payload?.sessionId);
-          break;
-        }
-        case "crossDomain.saveEntity": {
-          result = await api.crossDomain.saveEntity(
-            payload?.sessionId,
-            payload?.candidateId,
-          );
-          break;
-        }
-        // render.* — async citation rendering for the chat/report Markdown view
-        case "render.citations": {
-          result = await api.render.citations(payload?.itemIds, payload?.style);
-          break;
-        }
-        // (Author, Year) citation-click resolution → item(s) for navigation
-        case "citations.resolveAuthorYear": {
-          result = await api.citations.resolveAuthorYear(
-            payload?.author,
-            payload?.year,
-          );
-          break;
-        }
-        case "settings.getCitationStyles": {
-          result = await api.settings.getCitationStyles();
-          break;
-        }
-        default: {
-          this.sendResponse(
-            id,
-            { success: false, error: `Unknown method: ${method}` },
-            source,
-          );
-          return;
-        }
-      }
+    // 表驱动查询：57 个方法从 switch 平移至 src/bridge/methodHandlers.ts
+    const handler = METHOD_HANDLERS[method];
+    if (!handler) {
+      this.sendResponse(
+        id,
+        { success: false, error: "Unknown method: " + method },
+        source,
+      );
+      return;
+    }
 
+    try {
+      const result = await handler(payload, api, {
+        soulId: this.soulId,
+        sessionId: this.sessionId,
+        iframeWin: this.iframeWin,
+      });
       this.sendResponse(id, { success: true, data: result }, source);
     } catch (err: any) {
       this.sendResponse(id, { success: false, error: err.message }, source);
