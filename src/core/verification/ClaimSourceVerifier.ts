@@ -23,8 +23,8 @@ export interface ClaimVerificationResult {
  *  NOTE (2026-08 audit fix): the previous list had two DEAD ids
  *  (`convert-pdf-to-markdown`, `get-notes`) that matched no real tool, so
  *  text read via those tools was never cached. The real ids are
- *  `parse-pdf-to-markdown` and `get-item-notes`. Several real reading tools
- *  were also missing (`read-section`, `qa-paper-fulltext`, `get-note-sections`).
+ *  `read-document` and `get-item-notes`. Several real reading tools
+ *  were also missing (`read-document`, `qa-paper-fulltext`, `get-note-sections`).
  *  Both bugs masked the max-over-all-sources attribution bug.
  */
 /** M-33: shared so the agent loop can gate registerReadItemId — any tool
@@ -35,13 +35,13 @@ export function isReadingTool(toolName: string): boolean {
 }
 
 const READING_TOOLS = new Set([
-  "get-pdf-text",
+  "read-document",
   "get-pdf-body-text",
-  "parse-pdf-to-markdown",   // was "convert-pdf-to-markdown" (dead)
+  "read-document",   // was "convert-pdf-to-markdown" (dead)
   "get-annotations",
-  "get-item-notes",          // was "get-notes" (dead)
+  "get-item",          // was "get-notes" (dead)
   "get-note-sections",       // added — returns note body text
-  "read-section",            // added — primary structured reader
+  "read-document",            // added — primary structured reader
   "qa-paper-fulltext",       // added — Q&A over full text returns source excerpts
   "visit-webpage",
 ]);
@@ -155,7 +155,7 @@ export class ClaimSourceVerifier {
 
   /**
    * Cache a tool result's text content for later claim verification.
-   * Only caches results from reading tools (get-pdf-text, get-annotations, etc.).
+   * Only caches results from reading tools (read-document, get-annotations, etc.).
    *
    * @param key - Unique key for this result (e.g., "iteration_index"). Retained for call-site compat.
    * @param toolName - The skill/tool name that produced this result.

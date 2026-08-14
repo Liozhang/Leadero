@@ -119,16 +119,22 @@ export class ImageAnalyzer {
   /**
    * Deep six-dimensional visual cognition analysis.
    * Uses the specialized DEEP_ANALYSIS_PROMPT for coordinate-anchored semantic decoding.
+   * An optional focusHint steers the analysis toward a specific aspect
+   * (e.g. "the bar chart in the bottom-right quadrant").
    * Returns raw markdown analysis text.
    */
-  async deepAnalysis(imageData: string): Promise<string> {
+  async deepAnalysis(imageData: string, focusHint?: string): Promise<string> {
     const provider = await this.ensureProvider();
+
+    const prompt = focusHint
+      ? `${DEEP_ANALYSIS_PROMPT}\n\nFocus especially on: ${focusHint}`
+      : DEEP_ANALYSIS_PROMPT;
 
     const response = await provider.execute({
       messages: [
         {
           role: 'user',
-          content: DEEP_ANALYSIS_PROMPT,
+          content: prompt,
           images: [{ type: 'image_url', dataUrl: imageData }],
         },
       ],

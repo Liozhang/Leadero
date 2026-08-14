@@ -28,14 +28,7 @@ const MAX_MESSAGES = 500;
 const SAMPLE_MAX = 80;
 
 /** Tools that produce or modify notes — surfaced as a high-value sub-count. */
-const NOTE_TOOLS = new Set([
-  "create-note",
-  "append-to-note",
-  "replace-note-content",
-  "replace-in-note",
-  "insert-at-heading",
-  "save-image-as-note",
-]);
+const NOTE_TOOLS = new Set(["write-note"]);
 
 /**
  * Map a write tool id to a human-readable category for UI grouping.
@@ -51,9 +44,8 @@ function categoryOf(toolName: string): string {
     toolName === "batch-annotate-comments"
   )
     return "annotation";
-  if (toolName === "update-item-field" || toolName === "set-reading-status")
-    return "metadata";
-  if (toolName === "modify-tags" || toolName === "merge-tags") return "tags";
+  if (toolName === "modify-items") return "metadata";
+  if (toolName === "manage-tags") return "tags";
   if (
     toolName === "link-citations" ||
     toolName === "import-missing-references" ||
@@ -61,17 +53,13 @@ function categoryOf(toolName: string): string {
     toolName === "link-extracted-references"
   )
     return "citation";
-  if (
-    toolName === "download-and-attach-pdf" ||
-    toolName === "download-pdf-from-url" ||
-    toolName === "attach-web-snapshot"
-  )
+  if (toolName === "download-and-attach-pdf" || toolName === "manage-attachments")
     return "attachment";
   if (toolName === "score-paper" || toolName === "format-review")
     return "evaluation";
-  if (toolName === "export-citations" || toolName === "export-bibtex")
+  if (toolName === "export-citations" || toolName === "export-notes")
     return "export";
-  if (toolName === "delete-item") return "delete";
+  if (toolName === "trash") return "delete";
   return "other";
 }
 

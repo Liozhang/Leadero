@@ -23,12 +23,12 @@ import { toErrorMessage } from '../../utils/error';
 
 /** Read-only tool whitelist for the reviewer soul. No search/import — only reading. */
 const REVIEWER_TOOLS = [
-  'get-item-notes',
-  'get-pdf-text',
+  'get-item',
+  'read-document',
   'get-pdf-body-text',
   'get-annotations',
   'qa-paper-fulltext',
-  'search-library',
+  'search-items',
   'get-item',
   // L-39: 'get-related-items' removed — no such tool id exists.
 ];

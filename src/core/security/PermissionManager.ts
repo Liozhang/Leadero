@@ -67,11 +67,43 @@ export class PermissionManager {
     /^(jcr|cass|warning)-clear$/,
     /^bealls-(journals|publishers|metrics)-clear$/,
     /^bealls-clear-all$/,
-    /^merge-duplicate/,
     /^brain-forget-concept$/,
     /^reset-data$/,
-    /^merge-tags$/,
   ];
+
+  /**
+   * Action-aware always-confirm for MERGED action-dispatch tools. The tool id
+   * alone no longer tells whether a call is destructive: only specific actions
+   * are (e.g. manage-duplicates find is read-only, merge is irreversible).
+   * Replaces the former /^merge-duplicate/ and /^merge-tags$/ patterns, which
+   * would otherwise either over-confirm reads or under-confirm writes of the
+   * merged tools. Predicates receive the parsed tool-call arguments.
+   */
+  private static readonly ALWAYS_CONFIRM_ACTIONS: Record<
+    string,
+    (args: any) => boolean
+  > = {
+    // Batch-1 hole fix: emptying the trash is irreversible and must always confirm
+    "trash": (a) => a?.action === "empty",
+    "manage-tags": (a) =>
+      a?.action === "merge" || a?.action === "rename" || a?.action === "delete",
+    "manage-duplicates": (a) => !!a?.action && a.action !== "find",
+    // convert moves files on disk; deduplicate trashes PDFs when executed
+    "manage-attachments": (a) =>
+      a?.action === "convert" || (a?.action === "deduplicate" && a?.dryRun === false),
+  };
+
+  /** Evaluate ALWAYS_CONFIRM_ACTIONS for a tool call. Never throws. */
+  private static isAlwaysConfirmAction(skillId: string, argsJson: string): boolean {
+    const predicate = PermissionManager.ALWAYS_CONFIRM_ACTIONS[skillId];
+    if (!predicate) return false;
+    try {
+      return predicate(typeof argsJson === "string" ? JSON.parse(argsJson) : argsJson);
+    } catch {
+      // Malformed args → be safe and confirm
+      return true;
+    }
+  }
 
   static getInstance(): PermissionManager {
     if (!PermissionManager.instance) {
@@ -231,7 +263,9 @@ export class PermissionManager {
     const isAlwaysConfirm =
       PermissionManager.ALWAYS_CONFIRM_PATTERNS.some((re) =>
         re.test(skillId),
-      ) || this.agentAlwaysConfirm?.has(skillId) === true;
+      ) ||
+      PermissionManager.isAlwaysConfirmAction(skillId, argsJson) ||
+      this.agentAlwaysConfirm?.has(skillId) === true;
 
     // 2. Session cache (exact match) — skip if always-confirm
     if (!isAlwaysConfirm && this.getSessionCache().has(cacheKey)) {
@@ -337,24 +371,20 @@ export class PermissionManager {
    * Human-readable descriptions for write skills.
    */
   private static readonly TOOL_DESCRIPTIONS: Record<string, string> = {
-    "replace-note-content": "Replace a note",
-    "delete-note": "Delete a note",
-    "delete-item": "Delete a Zotero item",
-    "append-to-note": "Append content to a note",
-    "modify-tags": "Modify item tags",
-    "create-collection": "Create a new collection",
-    "delete-collection": "Delete a collection",
-    "add-to-collection": "Add items to a collection",
-    "remove-from-collection": "Remove items from a collection",
-    "move-items-to-collection": "Move items between collections",
-    "update-item-field": "Modify item metadata fields",
+    "write-note": "Write / edit a note",
+    "trash": "Delete / restore / empty trash",
+    "modify-items": "Batch-modify items (fields / tags / collections / reading status)",
+    "manage-tags": "Merge / rename / delete tags",
+    "manage-duplicates": "Merge duplicate items",
+    "manage-collections": "Create / rename / move collections",
     "export-notes": "Export notes",
-    "export-docx": "Export to Word document",
-    "import-article": "Import an article",
+    "create-item": "Create / import items",
     "download-and-attach-pdf": "Find and attach a PDF",
-    "download-pdf-from-url": "Download PDF from URL",
-    "attach-web-snapshot": "Attach a web snapshot",
+    "manage-attachments": "Rename / relink / convert / deduplicate attachments",
     "synthesize-notes": "Synthesize multiple notes",
+    "manage-feeds": "Subscribe / update / delete RSS feeds",
+    "manage-saved-searches": "Create / rename / delete saved searches",
+    "relate-items": "Link / unlink related items",
     "task-create": "Create a task",
     "task-update": "Update a task",
     "task-delete": "Delete a task",
@@ -374,10 +404,17 @@ export class PermissionManager {
       if (args.itemIds && Array.isArray(args.itemIds)) {
         parts.push(`${args.itemIds.length} item(s)`);
       }
+      // Action-dispatch tools (trash / manage-collections / manage-feeds):
+      // the action decides what happens, so surface it first.
+      if (args.action) parts.push(`Action: ${args.action}`);
+      if (args.ids && Array.isArray(args.ids)) {
+        parts.push(`${args.ids.length} object(s): ${args.ids.slice(0, 10).join(", ")}${args.ids.length > 10 ? "…" : ""}`);
+      }
       if (args.noteId) parts.push(`Note: ${args.noteId}`);
       if (args.collectionId) parts.push(`Collection: ${args.collectionId}`);
       if (args.collectionName)
         parts.push(`Collection: "${args.collectionName}"`);
+      if (args.feedKey) parts.push(`Feed: ${args.feedKey}`);
       if (args.tag) parts.push(`Tag: ${args.tag}`);
       if (args.tags && Array.isArray(args.tags)) {
         parts.push(`Tags: ${args.tags.join(", ")}`);
