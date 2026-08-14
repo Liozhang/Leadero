@@ -64,7 +64,7 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
-      className={cn("cn-dialog-overlay fixed inset-0 z-50", className)}
+      className={cn("cn-dialog-overlay fixed inset-0 z-modal", className)}
       {...props}
     />
   );
@@ -93,7 +93,7 @@ function DialogContent({
         // cn-dialog-content 提供背景/圆角/动画；补 fixed 居中 + 尺寸/边框/阴影/层级。
         // max-w-lg 与旧 baseui/Dialog.Content 保持一致（GraphFilterDialog 等依赖）。
         className={cn(
-          "cn-dialog-content fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 border border-border p-6 shadow-lg",
+          "cn-dialog-content fixed left-1/2 top-1/2 z-modal grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 border border-border p-6 shadow-lg",
           className,
         )}
         aria-label={ariaLabel}

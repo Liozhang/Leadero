@@ -20,30 +20,36 @@
  *   - components.tsx                 — react-markdown component overrides + helpers
  */
 
-import React, { useMemo, useRef, useEffect, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
-import rehypeRaw from 'rehype-raw';
-import rehypeSanitize from 'rehype-sanitize';
-import { sanitizeSchema } from './sanitizeSchema';
-import { runningInIframe, sendToBackend, bridgeRequest } from '../../utils/bridge';
-import { loadKatexStyles, hasMathContent } from '../../utils/loadKatexStyles';
-import { usePref } from '../../hooks/usePref';
+import React, { useMemo, useRef, useEffect, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import rehypeRaw from "rehype-raw";
+import rehypeSanitize from "rehype-sanitize";
+import { sanitizeSchema } from "./sanitizeSchema";
+import {
+  runningInIframe,
+  sendToBackend,
+  bridgeRequest,
+} from "../../utils/bridge";
+import { getString } from "../../utils/locale";
+import { loadKatexStyles, hasMathContent } from "../../utils/loadKatexStyles";
+import { usePref } from "../../hooks/usePref";
 
-import { preprocessCitations } from './preprocess/citations';
-import { processPartialContent } from './preprocess/partialContent';
-import { getComponents } from './components';
-import { CollapsibleBlock } from './blocks/CollapsibleBlock';
+import { preprocessCitations } from "./preprocess/citations";
+import { preprocessVerificationTags } from "./preprocess/verificationTags";
+import { processPartialContent } from "./preprocess/partialContent";
+import { getComponents } from "./components";
+import { CollapsibleBlock } from "./blocks/CollapsibleBlock";
 
 // Re-export public components so existing imports from this path keep working.
-export { MermaidBlock } from './blocks/MermaidBlock';
-export { SvgBlock } from './blocks/SvgBlock';
+export { MermaidBlock } from "./blocks/MermaidBlock";
+export { SvgBlock } from "./blocks/SvgBlock";
 
 /* ==================== Markdown Theme (GitHub fixed) ==================== */
 
-const GITHUB_CSS = 'chrome://leadero/content/css/themes/github.css';
+const GITHUB_CSS = "chrome://leadero/content/css/themes/github.css";
 
 let githubCssLoaded = false;
 
@@ -51,20 +57,23 @@ function useMarkdownTheme(): string {
   useEffect(() => {
     if (githubCssLoaded) return;
     // In iframe mode, github.css is already bundled and injected via index.tsx
-    if (runningInIframe()) { githubCssLoaded = true; return; }
+    if (runningInIframe()) {
+      githubCssLoaded = true;
+      return;
+    }
     // Legacy XUL mode: load via chrome:// <link>
     const doc = document;
     const head = doc.head;
     if (!head) return;
-    const link = doc.createElement('link');
-    link.setAttribute('rel', 'stylesheet');
-    link.setAttribute('type', 'text/css');
-    link.setAttribute('href', GITHUB_CSS);
-    link.setAttribute('data-markdown-theme', 'github');
+    const link = doc.createElement("link");
+    link.setAttribute("rel", "stylesheet");
+    link.setAttribute("type", "text/css");
+    link.setAttribute("href", GITHUB_CSS);
+    link.setAttribute("data-markdown-theme", "github");
     head.appendChild(link);
     githubCssLoaded = true;
   }, []);
-  return 'markdown-body';
+  return "markdown-body";
 }
 
 /* ==================== CSL in-text citation cache ==================== */
@@ -84,13 +93,162 @@ async function fetchCitations(
   style: string,
 ): Promise<Record<number, string>> {
   try {
-    const res = (await bridgeRequest('render.citations', {
+    const res = (await bridgeRequest("render.citations", {
       itemIds,
       style,
     })) as Record<number, string> | null;
     return res ?? {};
   } catch {
     return {};
+  }
+}
+
+/* ==================== (Author, Year) click resolution ==================== */
+
+interface AuthorYearMatch {
+  itemId: number;
+  title: string;
+  firstCreator: string;
+  year: string;
+}
+
+// Module-level picker singleton. Handles for the delayed listener hookup and
+// the listeners themselves are tracked alongside the DOM node so ANY dismiss
+// (replacement click, outside mousedown, Escape, component unmount) fully
+// tears down stale listeners — otherwise a replaced picker's stale listener
+// can dismiss the NEW picker on its first interaction.
+interface ActivePickerState {
+  el: HTMLDivElement;
+  doc: Document;
+  anchor: HTMLElement;
+  timer: ReturnType<typeof setTimeout> | null;
+  onDown: ((ev: MouseEvent) => void) | null;
+  onKey: ((ev: KeyboardEvent) => void) | null;
+}
+let activePicker: ActivePickerState | null = null;
+
+function dismissAuthorYearPicker(): void {
+  if (!activePicker) return;
+  const { el, doc, timer, onDown, onKey } = activePicker;
+  if (timer) clearTimeout(timer);
+  if (onDown) doc.removeEventListener("mousedown", onDown, true);
+  if (onKey) doc.removeEventListener("keydown", onKey, true);
+  el.remove();
+  activePicker = null;
+}
+
+/** Show a disambiguation picker anchored under (or flipped above) the span. */
+function showAuthorYearPicker(
+  anchor: HTMLElement,
+  matches: AuthorYearMatch[],
+): void {
+  dismissAuthorYearPicker();
+  const doc = anchor.ownerDocument;
+  if (!doc?.body) return;
+
+  const picker = doc.createElement("div");
+  picker.className = "citation-picker";
+  const rect = anchor.getBoundingClientRect();
+  picker.style.left = `${Math.max(8, rect.left)}px`;
+  // Flip above the anchor when the picker would overflow the viewport bottom.
+  const viewH = doc.defaultView?.innerHeight ?? 0;
+  const estHeight = Math.min(260, matches.length * 44) + 12;
+  const flip = viewH > 0 && rect.bottom + 6 + estHeight > viewH;
+  picker.style.top = `${flip ? Math.max(8, rect.top - estHeight - 6) : rect.bottom + 6}px`;
+
+  const list = doc.createElement("div");
+  list.className = "citation-picker-list";
+  matches.forEach((m) => {
+    const row = doc.createElement("button");
+    row.type = "button";
+    row.className = "citation-picker-item";
+    const title = doc.createElement("span");
+    title.className = "citation-picker-title";
+    title.textContent = m.title || `itemId:${m.itemId}`;
+    const meta = doc.createElement("span");
+    meta.className = "citation-picker-meta";
+    const metaText = [m.firstCreator, m.year].filter(Boolean).join(" · ");
+    meta.textContent = metaText;
+    row.appendChild(title);
+    if (metaText) row.appendChild(meta);
+    row.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      dismissAuthorYearPicker();
+      sendToBackend("navigateToPdf", { itemId: m.itemId });
+    });
+    list.appendChild(row);
+  });
+  picker.appendChild(list);
+  doc.body.appendChild(picker);
+
+  const state: ActivePickerState = {
+    el: picker,
+    doc,
+    anchor,
+    timer: null,
+    onDown: null,
+    onKey: null,
+  };
+  activePicker = state;
+
+  // Dismiss on outside mousedown / Escape (capture phase, self-removing).
+  state.timer = setTimeout(() => {
+    state.timer = null;
+    state.onDown = function onDown(ev: MouseEvent) {
+      if (picker.contains(ev.target as Node)) return;
+      dismissAuthorYearPicker();
+    };
+    state.onKey = function onKey(ev: KeyboardEvent) {
+      if (ev.key !== "Escape") return;
+      dismissAuthorYearPicker();
+    };
+    doc.addEventListener("mousedown", state.onDown, true);
+    doc.addEventListener("keydown", state.onKey, true);
+  }, 0);
+}
+
+/** Zotero.ProgressWindow toast — iframe-safe (same pattern as CompletedResearchView). */
+function showCitationToast(message: string): void {
+  try {
+    const pw = new (Zotero as any).ProgressWindow({ closeOnClick: true });
+    pw.changeHeadline(message);
+    pw.show();
+    pw.startCloseTimer(3500);
+  } catch {
+    // ProgressWindow unavailable — silent (click simply does nothing)
+  }
+}
+
+async function handleAuthorYearClick(
+  span: HTMLElement,
+  author: string,
+  year: string,
+): Promise<void> {
+  // Re-entry guard: a resolve is already in flight for this span.
+  if (span.classList.contains("citation-resolving")) return;
+  span.classList.add("citation-resolving");
+  try {
+    const res = (await bridgeRequest("citations.resolveAuthorYear", {
+      author,
+      year,
+    })) as {
+      matchType: "single" | "multi" | "none";
+      matches?: AuthorYearMatch[];
+    } | null;
+    if (res?.matchType === "single" && res.matches?.[0]) {
+      sendToBackend("navigateToPdf", { itemId: res.matches[0].itemId });
+      return;
+    }
+    if (res?.matchType === "multi" && res.matches?.length) {
+      showAuthorYearPicker(span, res.matches);
+      return;
+    }
+    showCitationToast(getString("citation-author-year-none"));
+  } catch {
+    showCitationToast(getString("citation-author-year-error"));
+  } finally {
+    span.classList.remove("citation-resolving");
   }
 }
 
@@ -107,12 +265,20 @@ interface MarkdownRendererProps {
 /** Wrap search matches in <mark> tags in the raw markdown content */
 function highlightSearchInContent(text: string, query: string): string {
   if (!query) return text;
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return text.replace(new RegExp(`(${escaped})`, 'gi'), '<mark class="leadero-search-highlight">$1</mark>');
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.replace(
+    new RegExp(`(${escaped})`, "gi"),
+    '<mark class="leadero-search-highlight">$1</mark>',
+  );
 }
 
-export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, className, streaming, searchQuery }: MarkdownRendererProps) {
-  const [citationStyle] = usePref<string>('research.citationStyle', 'apa');
+export const MarkdownRenderer = React.memo(function MarkdownRenderer({
+  content,
+  className,
+  streaming,
+  searchQuery,
+}: MarkdownRendererProps) {
+  const [citationStyle] = usePref<string>("research.citationStyle", "apa");
   const [cslMap, setCslMap] = useState<Record<number, string>>({});
 
   // Async-resolve [[itemId:N]] → real CSL in-text citations (§1-7 dynamic style switching).
@@ -166,6 +332,7 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, 
   const processed = useMemo(() => {
     let source = streaming ? processPartialContent(content) : content;
     source = preprocessCitations(source, cslMap);
+    source = preprocessVerificationTags(source);
     if (searchQuery) {
       source = highlightSearchInContent(source, searchQuery);
     }
@@ -189,33 +356,57 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, 
 
     const handleClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      const citationLink = target.closest('.citation-link') as HTMLElement | null;
+      const citationLink = target.closest(
+        ".citation-link",
+      ) as HTMLElement | null;
       if (!citationLink) return;
 
-      const itemId = citationLink.getAttribute('data-item-id');
+      const itemId = citationLink.getAttribute("data-item-id");
       if (itemId) {
         e.preventDefault();
         e.stopPropagation();
         const payload: any = { itemId: parseInt(itemId, 10) };
-        const pageLabel = citationLink.getAttribute('data-page-label');
-        const annotationKey = citationLink.getAttribute('data-annotation-key');
+        const pageLabel = citationLink.getAttribute("data-page-label");
+        const annotationKey = citationLink.getAttribute("data-annotation-key");
         if (pageLabel) payload.pageLabel = pageLabel;
         if (annotationKey) payload.annotationKey = annotationKey;
-        sendToBackend('navigateToPdf', payload);
+        sendToBackend("navigateToPdf", payload);
         return;
       }
 
-      const sessionId = citationLink.getAttribute('data-session-id');
-      const timestamp = citationLink.getAttribute('data-timestamp');
+      const sessionId = citationLink.getAttribute("data-session-id");
+      const timestamp = citationLink.getAttribute("data-timestamp");
       if (sessionId && timestamp) {
         e.preventDefault();
         e.stopPropagation();
-        sendToBackend('navigateToChat', { sessionId, timestamp: parseInt(timestamp, 10) });
+        sendToBackend("navigateToChat", {
+          sessionId,
+          timestamp: parseInt(timestamp, 10),
+        });
+        return;
+      }
+
+      // (Author, Year) spans — resolve against the library on click
+      const author = citationLink.getAttribute("data-author");
+      const year = citationLink.getAttribute("data-year");
+      if (author && year) {
+        e.preventDefault();
+        e.stopPropagation();
+        handleAuthorYearClick(citationLink, author, year);
       }
     };
 
-    container.addEventListener('click', handleClick);
-    return () => container.removeEventListener('click', handleClick);
+    container.addEventListener("click", handleClick);
+    return () => {
+      container.removeEventListener("click", handleClick);
+      // Session switch / message delete can unmount this renderer while its
+      // picker is open — tear it down instead of orphaning it on the body.
+      // Only dismiss when the picker's anchor lives in THIS container, so
+      // unmounting a sibling message doesn't close someone else's picker.
+      if (activePicker && container.contains(activePicker.anchor)) {
+        dismissAuthorYearPicker();
+      }
+    };
   }, []);
 
   const markdown = (
@@ -228,5 +419,14 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, 
     </ReactMarkdown>
   );
 
-  return <CollapsibleBlock streaming={streaming}><div ref={containerRef} className={`leadero-markdown ${themeClass} ${className || ''}`}>{markdown}</div></CollapsibleBlock>;
+  return (
+    <CollapsibleBlock streaming={streaming}>
+      <div
+        ref={containerRef}
+        className={`leadero-markdown ${themeClass} ${className || ""}`}
+      >
+        {markdown}
+      </div>
+    </CollapsibleBlock>
+  );
 });

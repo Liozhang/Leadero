@@ -57,7 +57,7 @@ import { useClipboard } from "./useClipboard";
 import { sendToBackend, onBackendEvent } from "../utils/bridge";
 import { createSession } from "../utils/sessionHelpers";
 import { getStore } from "../store";
-import { getString, friendlyErrorMessage } from "../utils/locale";
+import { getString } from "../utils/locale";
 import { toErrorMessage } from "../../utils/error";
 import { truncate } from "../../utils/truncate";
 import { RESEARCH_TREE } from "../../core/grill/questionTrees";
@@ -87,7 +87,6 @@ export interface UseSessionManagerReturn {
   sessions: ReturnType<typeof useAtomValue<typeof sessionsAtom>>;
   souls: ReturnType<typeof useAtomValue<typeof soulsAtom>>;
   noChatModel: boolean;
-  errorMessage: string;
   showSearch: boolean;
   loadingMessages: boolean;
   hasMessages: boolean;
@@ -98,7 +97,6 @@ export interface UseSessionManagerReturn {
   // Setters for local state
   setShowSearch: React.Dispatch<React.SetStateAction<boolean>>;
   setSidebarVisible: React.Dispatch<React.SetStateAction<boolean>>;
-  setErrorMessage: React.Dispatch<React.SetStateAction<string>>;
 
   // Handlers
   handleSend: (content: string, options?: SendOptions) => void;
@@ -157,7 +155,6 @@ export function useSessionManager(
 
   // Local state
   const [noChatModel, setNoChatModel] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
 
@@ -285,13 +282,19 @@ export function useSessionManager(
     load();
   }, [api]);
 
-  // Check whether a chat model is configured; if not, surface a lightweight banner.
+  // Check whether chat is usable; if not, surface a lightweight banner.
+  // Checks BOTH features: AgentEngine.execute hard-codes feature "agent"
+  // regardless of chat mode — checking only "chat" made the banner lie by
+  // omission (user configured chat, switched to agent mode, got a raw error).
   useEffect(() => {
     if (!api) return;
     const check = async () => {
       try {
-        const modelForChat = await api.config.getModelForFeature("chat");
-        if (!modelForChat) setNoChatModel(true);
+        const [modelForChat, modelForAgent] = await Promise.all([
+          api.config.getModelForFeature("chat"),
+          api.config.getModelForFeature("agent"),
+        ]);
+        if (!modelForChat || !modelForAgent) setNoChatModel(true);
       } catch (e) {
         Zotero.debug(
           "[Leadero] useSessionManager: check chat model config failed: " + e,
@@ -305,9 +308,7 @@ export function useSessionManager(
   // Status bar error from progress events + compact feedback
   useEffect(() => {
     const unsub = onBackendEvent("progress", (detail: any) => {
-      if (detail.type === "error" && detail.error) {
-        setErrorMessage(friendlyErrorMessage(detail.error));
-      } else if (detail.type === "compact_too_short") {
+      if (detail.type === "compact_too_short") {
         handleSystemMessage(getString("chat-compact-too-short"));
       } else if (detail.type === "compact_done" && detail.count) {
         handleSystemMessage(
@@ -336,8 +337,6 @@ export function useSessionManager(
         });
       } else if (detail.type === "grill_end") {
         getStore().set(setGrillCardStateAtom, DEFAULT_GRILL_CARD_STATE);
-      } else {
-        setErrorMessage("");
       }
     });
     return () => {
@@ -648,10 +647,8 @@ export function useSessionManager(
       await api.chat.clearSessionMessages(activeSession);
       setMessages([]);
       handleSystemMessage(getString("chat-cleared"));
-    } catch (e) {
-      setErrorMessage(
-        getString("chat-error-clear-messages") + ": " + (e as Error).message,
-      );
+    } catch {
+      // Error previously surfaced via the removed errorMessage state.
     }
   };
 
@@ -694,10 +691,8 @@ export function useSessionManager(
 
       // Sync bridge sessionId so progress events route correctly
       sendToBackend("loadSession", { sessionId: id });
-    } catch (e) {
-      setErrorMessage(
-        getString("chat-error-create-session") + ": " + (e as Error).message,
-      );
+    } catch {
+      // Error previously surfaced via the removed errorMessage state.
     }
   };
 
@@ -786,10 +781,8 @@ export function useSessionManager(
           ),
         );
       }
-    } catch (e) {
-      setErrorMessage(
-        getString("chat-error-edit-message") + ": " + (e as Error).message,
-      );
+    } catch {
+      // Error previously surfaced via the removed errorMessage state.
     }
   };
 
@@ -882,10 +875,8 @@ export function useSessionManager(
         message: getString("session-batch-delete-success", { count: 1 }),
         severity: "success",
       });
-    } catch (e) {
-      setErrorMessage(
-        getString("chat-error-delete-session") + ": " + (e as Error).message,
-      );
+    } catch {
+      // Error previously surfaced via the removed errorMessage state.
     }
   };
 
@@ -975,7 +966,6 @@ export function useSessionManager(
     sessions,
     souls,
     noChatModel,
-    errorMessage,
     showSearch,
     loadingMessages,
     hasMessages,
@@ -986,7 +976,6 @@ export function useSessionManager(
     // Setters for local state
     setShowSearch,
     setSidebarVisible,
-    setErrorMessage,
 
     // Handlers
     handleSend,

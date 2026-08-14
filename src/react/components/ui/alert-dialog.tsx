@@ -55,12 +55,12 @@ function AlertDialogContent({
     <AlertDialogPortal>
       <AlertDialogPrimitive.Backdrop
         data-slot="alert-dialog-overlay"
-        className="cn-alert-dialog-overlay fixed inset-0 z-50 bg-black/80"
+        className="cn-alert-dialog-overlay fixed inset-0 z-modal bg-black/80"
       />
       <AlertDialogPrimitive.Popup
         data-slot="alert-dialog-content"
         className={cn(
-          "cn-alert-dialog-content fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 border border-border bg-background p-6 shadow-lg rounded-lg",
+          "cn-alert-dialog-content fixed left-1/2 top-1/2 z-modal grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 border border-border bg-background p-6 shadow-lg rounded-lg",
           className,
         )}
         {...props}

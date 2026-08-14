@@ -56,7 +56,7 @@ function MenuDropdown({
           data-slot="dropdown-menu-positioner"
           align="start"
           sideOffset={4}
-          className="relative z-50"
+          className="relative z-dropdown"
         >
           <MenuPrimitive.Popup
             data-slot="dropdown-menu-content"

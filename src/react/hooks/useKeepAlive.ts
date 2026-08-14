@@ -12,7 +12,7 @@
  * @module react/hooks/useKeepAlive
  */
 
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 /**
  * @param activeKey 当前激活的 key（首次渲染即加入 mounted）
@@ -24,7 +24,10 @@ export function useKeepAlive<T>(activeKey: T): {
 } {
   const [mounted, setMounted] = useState<Set<T>>(() => new Set<T>([activeKey]));
 
-  useEffect(() => {
+  // useLayoutEffect（而非 useEffect）确保新 key 在浏览器 paint 前加入 mounted，
+  // 避免首次切换到未访问 Section 时出现一帧空白（修 #8）。useEffect 是 post-paint，
+  // 会导致 paint 时新 slot 尚未 mount、内容区空白一帧。
+  useLayoutEffect(() => {
     setMounted((prev) =>
       prev.has(activeKey) ? prev : new Set(prev).add(activeKey),
     );

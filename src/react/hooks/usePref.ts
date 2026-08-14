@@ -26,9 +26,15 @@ export function usePref<T>(
   // 读 + 订阅变化
   useEffect(() => {
     let cancelled = false;
+    // 序列号防止并发 refresh 竞态：短时间内多个 prefChanged 事件触发多个
+    // prefsGetDynamic，慢请求后完成时会用陈旧值覆盖快请求的新值。只有最新
+    // 一次 refresh 的结果才会被写入 state（修 #5）。
+    let seq = 0;
     const refresh = async () => {
+      const mySeq = ++seq;
       const v = await prefsGetDynamic(key);
-      if (!cancelled) setValue(v ?? defaultValue);
+      if (cancelled || mySeq !== seq) return; // 已被更新的 refresh 取代
+      setValue(v ?? defaultValue);
     };
     refresh();
 

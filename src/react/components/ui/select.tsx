@@ -96,7 +96,7 @@ function Select({
         <SelectPrimitive.Positioner
           data-slot="select-positioner"
           sideOffset={4}
-          className="relative z-50"
+          className="relative z-dropdown"
         >
           <SelectPrimitive.Popup
             data-slot="select-content"

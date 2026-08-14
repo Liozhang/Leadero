@@ -19,6 +19,7 @@ import { ICON } from "../../utils/iconSizes";
 import { showSourceMessageIdAtom } from "../../atoms/chat";
 import { LiveProgress } from "../Agent/LiveProgress";
 import { MarkdownRenderer } from "../Markdown/MarkdownRenderer";
+import { VerificationPanel } from "./VerificationPanel";
 import { getString } from "../../utils/locale";
 import { TokenUsageDisplay } from "./TokenUsageDisplay";
 import Button from "@/components/ui/button";
@@ -131,6 +132,10 @@ export function ModelResponseView({
           streamingText={hasContent ? message.content : ""}
           isStreaming={false}
         />
+        <VerificationPanel
+          report={message.metadata?.verificationReport}
+          mismatches={message.metadata?.metadataMismatches}
+        />
         {renderTokenFooter(message, sessionId)}
       </div>
     );
@@ -140,6 +145,10 @@ export function ModelResponseView({
   return (
     <div className="leadero-model-response max-w-full border-none rounded-none bg-transparent px-0 py-[var(--space-2)] overflow-hidden min-w-0">
       {renderContent(message, showSource, searchQuery)}
+      <VerificationPanel
+        report={message.metadata?.verificationReport}
+        mismatches={message.metadata?.metadataMismatches}
+      />
       {renderTokenFooter(message, sessionId)}
     </div>
   );

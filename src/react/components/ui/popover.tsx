@@ -33,7 +33,7 @@ function PopoverContent({
       <PopoverPrimitive.Positioner
         data-slot="popover-positioner"
         sideOffset={4}
-        className="relative z-50"
+        className="relative z-dropdown"
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"

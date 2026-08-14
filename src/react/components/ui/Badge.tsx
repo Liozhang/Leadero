@@ -63,7 +63,7 @@ function Badge({
       data-slot="badge"
       title={title}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-transparent font-medium transition-colors",
+        "inline-flex max-w-full items-center gap-1 overflow-hidden rounded-full border border-transparent font-medium transition-colors",
         TONE_CLASS[tone],
         size === "sm" ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-xs",
         pulse && "animate-pulse",
