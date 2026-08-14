@@ -97,7 +97,6 @@ async function onMainWindowUnload(win: Window): Promise<void> {
   unregisterMenus(win);
   unregisterCollectionMenu(win);
   ReaderIntegration.unregisterAll();
-  _globalThis.addon.data.dialog?.window?.close();
 
   // On the last main window closing, the application is quitting. The plugin's
   // shutdown() is skipped for APP_SHUTDOWN (bootstrap.js returns early), so
@@ -105,7 +104,12 @@ async function onMainWindowUnload(win: Window): Promise<void> {
   // avoid losing buffered data / orphaning the daemon. The OS reclaims the rest
   // (memory, listeners, handles) on process exit.
   try {
-    if (Zotero.getMainWindows().length === 0) {
+    // H-13: Gecko's nsWindowMediator unregisters a window only AFTER
+    // OnCloseWindow fires, so during this unload callback the closing window
+    // is STILL in getMainWindows() — the old `length === 0` check never held
+    // and the quit flush never ran. Exclude the closing window instead.
+    const otherMainWindows = Zotero.getMainWindows().filter((w: any) => w !== win);
+    if (otherMainWindows.length === 0) {
       await flushCriticalState();
     }
   } catch (e) { Zotero.debug("[Leadero] Critical flush on quit failed: " + e); }

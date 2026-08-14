@@ -106,6 +106,10 @@ export async function servicesInit(): Promise<void> {
   const _initialState = appStateManager.app.getState();
 
   // === Phase 1: Independent DB + store initialization (parallel) ===
+  // C-3: this array MUST stay index-aligned with the Promise.allSettled list
+  // below — a rejected entry is reported to appStateManager under
+  // phase1Names[i]. It previously drifted (30 names vs 32 promises, off-by-one
+  // from index 6), so failures marked the WRONG service as failed.
   const phase1Names = [
     "MemoryManager",
     "ChatHistoryStore",
@@ -113,6 +117,7 @@ export async function servicesInit(): Promise<void> {
     "TaskManager",
     "AICache",
     "EmbeddingStore",
+    "PdfChunkStore", // IIFE: PdfChunkStore.initialize + loadIndexFromDB
     "NoteTemplate",
     "BrainSchema",
     "AcademicBrainStore",
@@ -131,12 +136,13 @@ export async function servicesInit(): Promise<void> {
     "WarningListStore",
     "BeallsListSchema",
     "ProtocolSchema",
-    "AuditSchema",
-    "EntityTracker",
+    "OpenalexJournalCacheSchema",
+    "OpenalexJournalCacheStore",
     "TrackingSchema",
     "EntityStore",
     "EventStore",
     "ThemeStore",
+    "AuditSchema", // IIFE: AuditSchema + testAccess wiring
   ];
 
   // F1: Recover stale 'mining' domains left from a previous unclean shutdown.
@@ -221,7 +227,7 @@ export async function servicesInit(): Promise<void> {
     import("../core/tracking/EventStore"),
     import("../core/tracking/ThemeStore"),
   ]).then((modules) => modules.map((m) => m.default));
-  const phase1Results = await Promise.allSettled([
+  const phase1Promises: Promise<unknown>[] = [
     MemoryManager.initialize(),
     chatHistoryStore.initialize(),
     SoulManager.initialize(),
@@ -321,6 +327,10 @@ export async function servicesInit(): Promise<void> {
         import("../core/pdf/OpenDataLoaderPdfClient"),
         import("../core/tool/builtin/atomic/opendataloader-pdf-parser"),
       ]);
+      // TODO(#25): migrate testAccess to a dev-only channel (__env__ gate).
+      // Currently exposed untyped on the global Zotero.Leadero object — 8
+      // integration specs depend on it. Full migration requires a test-only
+      // bootstrap that doesn't pollute the production public API.
       (Zotero as any).Leadero.testAccess = {
         ...((Zotero as any).Leadero.testAccess ?? {}),
         getAuditSchema: () => auditSchema,
@@ -376,7 +386,14 @@ export async function servicesInit(): Promise<void> {
         getEnrichJournalMetrics: () => litSearchBridgeMod.enrichJournalMetrics,
       };
     })(),
-  ]);
+  ];
+  // C-3 guard: surface any future drift between the two lists immediately.
+  if (phase1Names.length !== phase1Promises.length) {
+    Zotero.debug(
+      `[Leadero] phase1 misaligned: ${phase1Names.length} names vs ${phase1Promises.length} promises — health reporting will mark wrong services`,
+    );
+  }
+  const phase1Results = await Promise.allSettled(phase1Promises);
   for (const [i, result] of phase1Results.entries()) {
     if (result.status === "rejected") {
       const svcName = phase1Names[i];
@@ -759,6 +776,20 @@ export async function servicesInit(): Promise<void> {
     Zotero.debug("[Leadero] AI enhancements config failed: " + e);
     appStateManager.setServiceStatus("AIEnhancements", "failed");
   }
+
+  // 6.5.1 Citation backfill — catch up pre-existing items the auto-resolve
+  // never covered (it only listens to item-add). Delayed 30s to stay out of
+  // the startup critical path; bounded to 50 items per session and fully
+  // idempotent (see AutoActions.runCitationBackfill).
+  (globalThis as any).setTimeout(() => {
+    try {
+      if (addon?.data.alive) {
+        void AutoActions.runCitationBackfill(50);
+      }
+    } catch (e) {
+      Zotero.debug("[Leadero] citation backfill scheduling failed: " + e);
+    }
+  }, 30_000);
 
   // 6.6 Initialize additional Zotero 8 APIs
   // (pdfRecognizer, readerStateManager, attachmentConverter initialized on demand)

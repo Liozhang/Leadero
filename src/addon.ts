@@ -16,10 +16,6 @@ class Addon {
        */
       cacheSnapshot?: Record<string, string>;
     };
-    /** Optional dialog reference (set at runtime) */
-    dialog?: {
-      window?: any;
-    };
     /** Preference window reference */
     prefs?: {
       window?: any;
@@ -83,8 +79,14 @@ class Addon {
     translateAndSplitWithOpenDataLoader: typeof import('./core/pdf/translation/opendataloaderSplitAdapter').translateAndSplitWithOpenDataLoader;
   };
 
-  /** Institutional login manager + helpers exposed for test/UI access. */
-  public institutionalLogin?: object;
+  /** Institutional login manager + helpers exposed for test/UI access.
+   *  TODO(#25): narrow this type once InstitutionalLoginManager is fully typed. */
+  public institutionalLogin?: typeof import('./core/metadata/PDFFinderInstitutional').institutionalManager & {
+    persistCookies: typeof import('./core/metadata/PDFFinderInstitutional').persistCookies;
+    loadPersistedCookies: typeof import('./core/metadata/PDFFinderInstitutional').loadPersistedCookies;
+    detectLoginSuccess: typeof import('./core/metadata/PDFFinderInstitutional').detectLoginSuccess;
+    buildLoginUrl: typeof import('./core/metadata/PDFFinderInstitutional').buildLoginUrl;
+  };
 
   /** OpenDataLoader PDF helpers exposed for runtime tests. */
   public opendataloaderPdf?: {

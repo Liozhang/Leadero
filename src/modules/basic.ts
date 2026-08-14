@@ -40,9 +40,19 @@ export function registerNotifier() {
               AutoAnalyzer.onAnnotationAdded(parentID);
               AutoActions.onAnnotationAdded(parentID);
             }
-          } else {
-            nonAnnotationItems.push(id);
+        } else {
+          nonAnnotationItems.push(id);
+          // PDF attachment arriving after its parent (connector download):
+          // re-schedule citation resolve for the parent so it doesn't miss
+          // the PDF that wasn't there during the parent's initial 3s window.
+          if (
+            item.isAttachment() &&
+            (item as any).attachmentContentType === "application/pdf" &&
+            item.parentID
+          ) {
+            AutoActions.onPdfAttachmentAdded(item.parentID);
           }
+        }
         }
         if (nonAnnotationItems.length > 0) {
           AutoAnalyzer.onItemAdded(nonAnnotationItems);

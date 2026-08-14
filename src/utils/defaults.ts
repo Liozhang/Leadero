@@ -234,7 +234,7 @@ export const DEFAULT_PREFS: Readonly<
   "autoActions.retractionCheck": false,
   "autoActions.annotationTagSync": false,
   "autoActions.duplicateCheck": false,
-  "autoActions.citationResolve": false,
+  "autoActions.citationResolve": true,
   "autoActions.delay": 3000,
   "autoActions.retractionTagName": "retracted",
   "apis.semanticScholar.apiKey": "",

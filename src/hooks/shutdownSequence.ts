@@ -29,8 +29,20 @@ async function onShutdown(): Promise<void> {
   }
 
   // Close all chat windows
-  chatWindowManager.closeAll();
-  shortcutManager.destroy();
+  // H-14: these four cleanups were the only unprotected calls in the whole
+  // sequence — one throw here would skip cronScheduler.destroy(),
+  // agentEngine.destroy(), notifier unregistration and `alive = false`,
+  // leaving zombies behind on disable/enable cycles.
+  try {
+    chatWindowManager.closeAll();
+  } catch (e) {
+    Zotero.debug("[Leadero] chatWindowManager.closeAll error: " + e);
+  }
+  try {
+    shortcutManager.destroy();
+  } catch (e) {
+    Zotero.debug("[Leadero] shortcutManager.destroy error: " + e);
+  }
 
   // Disconnect MCP servers
   try {
@@ -206,8 +218,16 @@ async function onShutdown(): Promise<void> {
     Zotero.debug("[Leadero] Shutdown cleanup error: " + e);
   }
 
-  readerStateManager.cleanup();
-  progressWindowManager.closeAll();
+  try {
+    readerStateManager.cleanup();
+  } catch (e) {
+    Zotero.debug("[Leadero] readerStateManager.cleanup error: " + e);
+  }
+  try {
+    progressWindowManager.closeAll();
+  } catch (e) {
+    Zotero.debug("[Leadero] progressWindowManager.closeAll error: " + e);
+  }
 
   try {
     AICache.stopPeriodicSave?.();
@@ -307,7 +327,6 @@ async function onShutdown(): Promise<void> {
     Zotero.debug("[Leadero] Shutdown cleanup error: " + e);
   }
 
-  _globalThis.addon.data.dialog?.window?.close();
   _globalThis.addon.data.alive = false;
   // @ts-expect-error - Plugin instance is not typed
   delete Zotero[_globalThis.addon.data.config.addonInstance];

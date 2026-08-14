@@ -3,7 +3,7 @@
  * the frontend "background tasks" view (D5).
  *
  * These are read-model DTOs aggregated from three independent subsystems
- * (cron / feeds / tracking). See docs/d5-background-tasks-api.md for design.
+ * (cron / feeds / tracking). See docs/archive/d5-background-tasks-api.md for design.
  */
 
 /** Cron task summary for the background-tasks overview. */
