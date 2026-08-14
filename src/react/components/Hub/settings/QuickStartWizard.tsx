@@ -17,6 +17,7 @@ import { getString } from "../../../utils/locale";
 import { hubRequest } from "../../../utils/hubBridge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/Toast";
 
 interface PresetProvider {
@@ -265,19 +266,16 @@ export function QuickStartWizard({
         <span className="hub-wizard-label">
           {getString("hub-wizard-provider")}
         </span>
-        <select
+        <Select
+          className="leadero-form-select"
+          ariaLabel={getString("hub-wizard-provider")}
           value={providerId}
-          onChange={(e) => {
-            setProviderId(e.target.value);
+          onChange={(v) => {
+            setProviderId(v);
             setTested(false);
           }}
-        >
-          {presets.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+          options={presets.map((p) => ({ value: p.id, label: p.name }))}
+        />
       </label>
 
       {/* preset 加载失败提示（修 UX-L16）：之前空 select 误导用户 */}
@@ -349,14 +347,20 @@ export function QuickStartWizard({
           {getString("hub-wizard-model")}
         </span>
         {selected?.recommendedModels?.length ? (
-          <select value={modelId} onChange={(e) => setModelId(e.target.value)}>
-            <option value="">{getString("hub-wizard-model-select")}</option>
-            {selected.recommendedModels.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
+          <Select
+            className="leadero-form-select"
+            ariaLabel={getString("hub-wizard-model")}
+            value={modelId}
+            onChange={setModelId}
+            placeholder={getString("hub-wizard-model-select")}
+            options={[
+              { value: "", label: getString("hub-wizard-model-select") },
+              ...selected.recommendedModels.map((m) => ({
+                value: m,
+                label: m,
+              })),
+            ]}
+          />
         ) : (
           <Input
             value={modelId}
