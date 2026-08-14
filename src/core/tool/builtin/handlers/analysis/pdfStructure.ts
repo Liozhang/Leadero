@@ -18,7 +18,11 @@ export async function parsePaperStructureImpl(args: {
   // OpenDataLoader markdown, cache-aside (single source; throws PdfParseError on failure)
   let markdown: string;
   let totalPages = 0;
-  const odlMd = await AICache.get<string>(CacheKeys.odlMarkdown(args.itemId));
+  // M-23: prefer the FULL-text variant (structure benefits from tail
+  // sections); fall back to the 50-page one before re-parsing.
+  const odlMd =
+    (await AICache.get<string>(CacheKeys.odlMarkdown(args.itemId, 'full'))) ??
+    (await AICache.get<string>(CacheKeys.odlMarkdown(args.itemId, '50p')));
   if (odlMd) {
     markdown = odlMd;
   } else {
@@ -26,7 +30,7 @@ export async function parsePaperStructureImpl(args: {
     const result = await convertPdfToMarkdown(args.itemId, { maxPages: 50 });
     markdown = result.markdown;
     totalPages = result.stats.pageCount;
-    await AICache.set(CacheKeys.odlMarkdown(args.itemId), markdown);
+    await AICache.set(CacheKeys.odlMarkdown(args.itemId, '50p'), markdown);
   }
 
   // Estimate total pages when serving from cache (page count not stored alongside)

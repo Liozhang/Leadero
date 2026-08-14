@@ -441,7 +441,9 @@ Respond in JSON format:
       const AICache = (await import("./cache/AICache")).default;
       const { CacheKeys } = await import("./cache/AICache");
 
-      const existing = await AICache.get<string>(CacheKeys.odlMarkdown(itemID));
+      // M-23: only the FULL-text variant counts as "already analyzed" — a
+      // cached 50-page truncation must not block producing the full version.
+      const existing = await AICache.get<string>(CacheKeys.odlMarkdown(itemID, 'full'));
       if (existing) return;
 
       const enabled = getPref("pdfParser.opendataloader.enabled") as boolean;
@@ -469,7 +471,7 @@ Respond in JSON format:
 
       if (result.success && result.markdown) {
         const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
-        await AICache.set(CacheKeys.odlMarkdown(itemID), result.markdown, SEVEN_DAYS);
+        await AICache.set(CacheKeys.odlMarkdown(itemID, 'full'), result.markdown, SEVEN_DAYS);
 
         // Create a visible Zotero note with the parsed Markdown
         if (!this.hasOdlNote(item)) {

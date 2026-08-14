@@ -232,7 +232,9 @@ class ContextBudgetManager {
     const { convertPdfToMarkdown } = await import("../pdf/PdfMarkdownConverter");
 
     const result = await convertPdfToMarkdown(itemId, { maxPages: 50 });
-    await AICache.set(CacheKeys.odlMarkdown(itemId), result.markdown);
+    // M-23: '50p' scope — output is truncated to 50 pages; full-text
+    // consumers (AutoAnalyzer/annotations) read the 'full' variant.
+    await AICache.set(CacheKeys.odlMarkdown(itemId, '50p'), result.markdown);
     return result.markdown;
   }
 
@@ -247,7 +249,9 @@ class ContextBudgetManager {
     const item = await Zotero.Items.getAsync(itemId);
     if (!item) return null;
 
-    const odlMd = await AICache.get<string>(CacheKeys.odlMarkdown(itemId));
+    // M-23: budget context is smartTruncate'd downstream — the 50-page
+    // variant suffices and is far cheaper on the LRU byte budget.
+    const odlMd = await AICache.get<string>(CacheKeys.odlMarkdown(itemId, '50p'));
     if (odlMd) return odlMd;
 
     return this.getOdlMarkdown(itemId);

@@ -182,37 +182,39 @@ export async function handleNavigateToPdf(
     } else if (pageIndex !== undefined) {
       location.pageIndex = pageIndex;
     } else if (pageLabel) {
-      const numeric = parseInt(pageLabel, 10);
-      if (!isNaN(numeric) && String(numeric) === pageLabel.trim()) {
-        location.pageIndex = numeric - 1;
-      } else {
-        // Non-numeric label (e.g. "iv"): open first, then lookup in _pageLabels
-        let reader: any = await (Zotero.Reader as any).open(pdfAttId);
-        // Reader.open() returns undefined when the tab is already open — find existing reader
-        if (!reader) {
-          reader = (Zotero.Reader as any)._readers?.find(
-            (r: any) => r.itemID === pdfAttId,
-          );
-        }
-        const labels = reader?._internalReader?._pageLabels;
-        if (labels) {
-          for (let i = 1; i < labels.length; i++) {
-            if (String(labels[i]) === pageLabel.trim()) {
-              location = { pageIndex: i - 1 };
-              break;
-            }
-          }
-        }
-        if (location.pageIndex !== undefined) {
-          try {
-            (reader as any)._internalReader._lastView.currentPageNumber =
-              location.pageIndex + 1;
-          } catch {
-            /* navigation failed, PDF is still open */
-          }
+      // M-15: unified label-based lookup. `reader._internalReader._pageLabels`
+      // does not exist (the data lives in `_state.pageLabels`, 0-based) — the
+      // old branch was dead code, and its `i=1 / i-1` indexing was off by one
+      // anyway. Numeric labels now ALSO resolve via the label table: a PDF
+      // with roman-numbered front matter maps label "5" to a different
+      // physical page than `numeric - 1`, and the label table is what the
+      // user sees in the reader's page box.
+      let reader: any = await (Zotero.Reader as any).open(pdfAttId);
+      // Reader.open() returns undefined when the tab is already open — find existing reader
+      if (!reader) {
+        reader = (Zotero.Reader as any)._readers?.find(
+          (r: any) => r.itemID === pdfAttId,
+        );
+      }
+      const labels = reader?._internalReader?._state?.pageLabels;
+      const wanted = pageLabel.trim();
+      let idx = -1;
+      if (Array.isArray(labels)) {
+        idx = labels.findIndex(
+          (l: any) => l != null && String(l).trim() === wanted,
+        );
+      }
+      if (idx >= 0) {
+        try {
+          reader._internalReader.navigate({ pageIndex: idx });
+        } catch {
+          /* navigation failed, PDF is still open */
         }
         return;
       }
+      // Labels not loaded yet (PDF still initializing) — hand the label to
+      // the reader's native resolver instead of guessing a physical index.
+      location.pageLabel = wanted;
     }
 
     if (Object.keys(location).length > 0) {

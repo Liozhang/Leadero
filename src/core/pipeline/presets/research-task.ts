@@ -737,13 +737,29 @@ export const researchTaskPreset: PipelinePreset = {
         const { injectIncrementalEvidence, markInjected } = await import(
           '../../tracking/injectIncrementalEvidence'
         );
+        // H-7: the old Promise.race abandoned the injection promise on
+        // timeout — it kept creating Zotero items in the background that
+        // never entered the EvidenceStore (orphans) and were never marked
+        // digested (re-injected by the next partial/crashed run). Now: abort
+        // → await the PARTIAL result → finalize it (archive + mark). The
+        // worst-case extra wait is a single in-flight saveTx.
         const BACKFLOW_TIMEOUT_MS = 60_000;
-        const result = await Promise.race([
-          injectIncrementalEvidence(themeId),
-          new Promise<{ injected: []; eventIds: [] }>((r) =>
-            setTimeout(() => r({ injected: [], eventIds: [] }), BACKFLOW_TIMEOUT_MS),
-          ),
-        ]);
+        const controller = new AbortController();
+        const injectPromise = injectIncrementalEvidence(themeId, {
+          signal: controller.signal,
+        });
+        let timeoutId: ReturnType<typeof setTimeout> | null = setTimeout(
+          () => controller.abort(),
+          BACKFLOW_TIMEOUT_MS,
+        );
+        const result = await injectPromise.catch(() => ({
+          injected: [],
+          eventIds: [],
+        }));
+        if (timeoutId !== null) {
+          clearTimeout(timeoutId);
+          timeoutId = null;
+        }
         if (result.injected.length > 0) {
           const store = adapter.getStore();
           if (store?.archiveTrackingEvidence) {

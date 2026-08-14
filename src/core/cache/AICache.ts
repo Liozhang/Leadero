@@ -170,7 +170,10 @@ class AICacheManager {
         existing.value = value;
       existing.size = size;
       existing.timestamp = Date.now();
-      existing.ttl = ttl || this.config.defaultTTL;
+      // M-23: an update without an explicit ttl must not SHORTEN the existing
+      // entry's ttl (a 24h-default refresh used to downgrade AutoAnalyzer's
+      // 7-day full-text cache). Passing an explicit ttl still applies.
+      existing.ttl = ttl ?? existing.ttl ?? this.config.defaultTTL;
       existing.lastAccess = Date.now();
       if (existing.lruNode) this.lruTouch(existing.lruNode);
       return;
@@ -508,7 +511,11 @@ export const CacheKeys = {
   search: (query: string) => `ai:search:${btoa(unescape(encodeURIComponent(query)))}`,
   related: (itemID: number, model: string) => `ai:related:${itemID}:${model}`,
   fulltext: (itemID: number) => `content:fulltext:${itemID}`,
-  odlMarkdown: (itemID: number) => `content:odl:${itemID}`,
+  // M-23: scope suffix — the same itemId previously shared ONE key between
+  // "first 50 pages" (context budget / structure tools, 24h) and "full text"
+  // (AutoAnalyzer, 7 days) writers, so readers got whichever semantics
+  // happened to land first (truncated results fed full-text consumers).
+  odlMarkdown: (itemID: number, scope: 'full' | '50p') => `content:odl:${itemID}:${scope}`,
   paperStructure: (itemID: number, mode: string) => `analysis:structure:${itemID}:${mode}`,
 };
 
@@ -556,7 +563,11 @@ export async function invalidateItem(itemID: number): Promise<void> {
   cache.delete(`ai:keywords:${itemID}`);
   cache.delete(`ai:related:${itemID}`);
   cache.delete(CacheKeys.fulltext(itemID));
-  cache.delete(CacheKeys.odlMarkdown(itemID));
+  // M-23: both scope variants, plus the legacy un-suffixed key until its
+  // entries TTL out.
+  cache.delete(CacheKeys.odlMarkdown(itemID, 'full'));
+  cache.delete(CacheKeys.odlMarkdown(itemID, '50p'));
+  cache.delete(`content:odl:${itemID}`);
   // Legacy key from the removed native converter — clean up old entries.
   cache.delete(`content:nativemd:${itemID}`);
   cache.delete(CacheKeys.paperStructure(itemID, "heading"));

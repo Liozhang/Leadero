@@ -31,11 +31,16 @@ function getItemTitle(itemId: number): string {
 
 function getPageLabel(reader: any, pageIndex: number): string {
   try {
-    const labels = reader._internalReader?._pageLabels;
-    if (labels && labels[pageIndex + 1]) return String(labels[pageIndex + 1]);
+    // M-15: page labels live at `_state.pageLabels` (0-based). The old
+    // `_pageLabels` + `+1` access never resolved and always fell through.
+    const labels = reader._internalReader?._state?.pageLabels;
+    if (Array.isArray(labels) && labels[pageIndex] != null) {
+      return String(labels[pageIndex]);
+    }
   } catch (e) {
     Zotero.debug("[Leadero] useReaderTextSelection: getPageLabel failed: " + e);
   }
+  // Fallback mirrors Zotero's own _getPageLabel: the physical page number.
   return String(pageIndex + 1);
 }
 

@@ -49,7 +49,10 @@ export interface InjectionResult {
  *
  * @returns items to inject + event ids to mark digested.
  */
-export async function injectIncrementalEvidence(themeId: string): Promise<InjectionResult> {
+export async function injectIncrementalEvidence(
+  themeId: string,
+  opts?: { signal?: AbortSignal },
+): Promise<InjectionResult> {
   const theme = await themeStore.get(themeId);
   const since = theme?.lastResearchAt ?? 0;
 
@@ -64,6 +67,10 @@ export async function injectIncrementalEvidence(themeId: string): Promise<Inject
   const eventIds: string[] = [];
 
   for (const evt of events) {
+    // H-7: honor cancellation between events — the caller aborts on its 60s
+    // timeout and then awaits the PARTIAL result (already-created items are
+    // finalized; unprocessed events stay undigested for the next run).
+    if (opts?.signal?.aborted) break;
     try {
       const itemId = await createItemForEvent(evt);
       if (itemId > 0) {

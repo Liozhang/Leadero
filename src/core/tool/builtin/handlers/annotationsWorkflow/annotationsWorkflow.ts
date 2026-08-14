@@ -115,7 +115,9 @@ const handlers = {
     let markdown: string | null = null;
     try {
       const { default: AICache, CacheKeys } = await import("../../../../cache/AICache");
-      markdown = await AICache.get<string>(CacheKeys.odlMarkdown(args.itemId));
+      // M-23: structure/auto-annotation needs the FULL text — the '50p'
+      // truncation silently drops tail sections (e.g. conclusion).
+      markdown = await AICache.get<string>(CacheKeys.odlMarkdown(args.itemId, 'full'));
     } catch {
       // Fall through to per-item fulltext
     }

@@ -27,6 +27,7 @@
 
 import type { RunState } from "./types";
 import { appendStructuredLearning } from "./shared-hooks";
+import { EvidenceChain } from "../research/EvidenceChain";
 
 /** Shape of an isolated bag — what each parallel sub-task writes into. */
 export interface ParallelMutableBag {
@@ -212,6 +213,26 @@ export function mergeBag(parentState: RunState, bag: ParallelMutableBag, _subInd
     "_currentDimensionIndex",
     "_evidence",
   ]);
+
+  // H-6: class-instance mutables need type-aware merging. The generic object
+  // branch below overwrites EvidenceChain's `links`/`claimIds` field-by-field,
+  // so when parallel sub-tasks each lazily created their OWN chain (exploration
+  // produced no anatomy links), only the LAST merged sub-task's claim-evidence
+  // links survived — silently starving contradiction detection and epistemic
+  // risk scanning of their input. deserialize() is a union-merge (links dedup
+  // by claimId/evidenceId/relation, stronger strength wins, claims union).
+  type CustomMerger = (state: RunState, localVal: any, parentVal: any) => void;
+  const CUSTOM_MERGERS: Record<string, CustomMerger> = {
+    _evidenceChain: (state, localVal, parentVal) => {
+      if (!(localVal instanceof EvidenceChain)) return;
+      if (parentVal instanceof EvidenceChain && parentVal !== localVal) {
+        parentVal.deserialize(localVal.serialize());
+      } else if (!(parentVal instanceof EvidenceChain)) {
+        (state.mutable as any)._evidenceChain = localVal;
+      }
+    },
+  };
+
   for (const key of Object.keys(bag.proxyState.mutable)) {
     if (REDIRECT_KEYS.has(key)) continue;
     const localVal = bag.proxyState.mutable[key];
@@ -221,6 +242,11 @@ export function mergeBag(parentState: RunState, bag: ParallelMutableBag, _subInd
     // other sub-tasks to shared fields like _discoveredDimensions (read-only).
     // We detect "changed" by reference inequality for objects/arrays.
     if (localVal !== parentVal && localVal !== undefined) {
+      const merger = CUSTOM_MERGERS[key];
+      if (merger) {
+        merger(parentState, localVal, parentVal);
+        continue;
+      }
       // For arrays keyed by subIndex (e.g. _iterationSummaries), merge by key
       // rather than wholesale replace, so each sub-task's entry survives.
       if (Array.isArray(localVal) && Array.isArray(parentVal)) {
