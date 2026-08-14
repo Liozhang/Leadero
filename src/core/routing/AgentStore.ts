@@ -85,11 +85,16 @@ export async function saveAgent(config: AgentConfig): Promise<void> {
 }
 
 export async function removeAgent(id: string): Promise<boolean> {
-  const result = await (Zotero.DB as any).queryAsync(
+  // L-42: Zotero.DB.queryAsync returns undefined for DELETE (no `changes`
+  // property), so `result?.changes > 0` was always false. Check existence
+  // first to return an honest boolean.
+  const existing = await getAgent(id);
+  if (!existing) return false;
+  await (Zotero.DB as any).queryAsync(
     `DELETE FROM ${AGENTS_TABLE} WHERE id = ?`,
     [id],
   );
-  return result?.changes > 0;
+  return true;
 }
 
 export async function getAgentCount(): Promise<number> {

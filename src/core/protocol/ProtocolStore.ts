@@ -217,11 +217,16 @@ class ProtocolStoreClass {
   }
 
   async softDelete(id: string): Promise<boolean> {
-    const result = await Zotero.DB.queryAsync(
+    // L-42: Zotero.DB.queryAsync returns undefined for UPDATE (no `changes`
+    // property), so `(result as any)?.changes > 0` was always false. Check
+    // existence first to return an honest boolean.
+    const existing = await this.get(id);
+    if (!existing) return false;
+    await Zotero.DB.queryAsync(
       `UPDATE leadero_protocols SET deleted = 1, updated_at = ? WHERE id = ? AND deleted = 0`,
       [Date.now(), id]
     );
-    return (result as any)?.changes > 0;
+    return true;
   }
 
   async searchByParameters(query: string): Promise<Protocol[]> {
