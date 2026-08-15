@@ -1,0 +1,1452 @@
+# Leadero 组件规格设计规范
+
+> **文档定位**: 所有 shadcn/ui Base UI 组件的像素级规格来源。组件实现、样式覆盖、
+> 消费点用法均必须回溯本规范。偏差需在 PR 中说明理由。
+>
+> **适用范围**: `src/react/components/ui/` 全部组件 + `src/react/components/Hub/`
+> 复合组件 + 聊天界面（MessageList / Markdown / Input / AgentRun / LiveProgress / Cards）。
+> 页面级 pane 遵循 §13 容器规格与 §1 令牌。
+>
+> **优先级约定**:
+> - `[MUST]` — 所有消费点必须遵守，偏离需 tech lead 审批
+> - `[SHOULD]` — 推荐遵守，存在合理场景可偏离
+> - `[MAY]` — 可选，按语境自选
+>
+> **状态**: 冻结于 v0.11 设计季（2026-08-15），随组件重构同步更新。
+
+---
+
+## 目录
+
+1. [通用设计令牌](#1-通用设计令牌)
+   1.1 [尺寸令牌](#11-尺寸令牌)
+   1.2 [颜色令牌](#12-颜色令牌)
+   1.3 [字号令牌](#13-字号令牌)
+   1.4 [阴影系统](#14-阴影系统)
+   1.5 [焦点环系统](#15-焦点环系统)
+   1.6 [过渡与动画](#16-过渡与动画)
+   1.7 [圆角用法矩阵](#17-圆角用法矩阵)
+   1.8 [层级体系](#18-层级体系)
+   1.9 [状态惯例](#19-状态惯例)
+   1.10 [图标尺寸](#110-图标尺寸)
+   1.11 [状态层与交互目标](#111-状态层与交互目标)
+2. [Button](#2-button)
+3. [Input / Textarea](#3-input--textarea)
+4. [Select / Combobox](#4-select--combobox)
+5. [Checkbox / Switch / RadioGroup](#5-checkbox--switch--radiogroup)
+6. [Dialog](#6-dialog)
+7. [Tabs](#7-tabs)
+8. [SidebarMenuButton](#8-sidbarmenubutton)
+9. [Badge / Chip](#9-badge--chip)
+10. [EmptyState / ErrorBanner / Spinner](#10-emptystate--errorbanner--spinner)
+11. [Tooltip / Toast / ConfirmDialog](#11-tooltip--toast--confirmdialog)
+12. [消费点检查清单](#12-消费点检查清单)
+13. [Container Specs](#13-container-specs)
+14. [补充 UI 组件](#14-补充-ui-组件)
+15. [Hub 复合组件](#15-hub-复合组件)
+16. [聊天界面规格](#16-聊天界面规格)
+17. [实现偏差与不一致登记](#17-实现偏差与不一致登记)
+
+---
+
+## 1. 通用设计令牌
+
+所有组件规格中的数值必须映射到以下令牌，禁止硬编码像素值（`leadero-tokens.css` 为单来源）。
+
+### 1.1 尺寸令牌
+
+| 令牌 | 值 | 用途 |
+|------|---|------|
+| `--space-0-5` | 2px | 紧凑间距 |
+| `--space-1` | 4px | 图标间距、列表 gap |
+| `--space-1-5` | 6px | 卡片内间距 |
+| `--space-2` | 8px | 标准间距 |
+| `--space-3` | 12px | 宽松间距 |
+| `--space-4` | 16px | 区块间距 |
+| `--radius-sm` | 4px | 小圆角 |
+| `--radius-md` | 6px | 标准圆角 |
+| `--radius-lg` | 8px | 大圆角 |
+
+### 1.2 颜色令牌（shadcn 语义桥接）
+
+| shadcn 变量 | leadero 令牌 | 含义 |
+|-------------|-------------|------|
+| `--color-primary` | `--accent-caramel` | 主色（#b45309） |
+| `--color-primary-foreground` | `--text-on-accent` | 主色上的文字（#ffffff） |
+| `--color-destructive` | `--accent-red` | 危险色 |
+| `--color-destructive-foreground` | `--text-on-accent` | 危险色上的文字 |
+| `--color-secondary` | `--fill-senary` | 次要背景 |
+| `--color-secondary-foreground` | `--fill-primary` | 次要背景上的文字 |
+| `--color-muted` | `--fill-senary` | 静音背景 |
+| `--color-muted-foreground` | `--fill-secondary` | 静音文字 |
+| `--color-accent` | `--fill-senary` | 悬浮背景 |
+| `--color-accent-foreground` | `--fill-primary` | 悬浮文字 |
+| `--color-background` | `--material-sidepane` | 默认背景 |
+| `--color-border` | `--fill-quinary` | 边框色 |
+| `--color-input` | `--fill-quinary` | 输入框边框 |
+| `--color-ring` | `--accent-blue` | 焦点环 |
+| `--color-sidebar` | `--material-sidepane` | 侧栏背景 |
+| `--color-sidebar-foreground` | `--fill-secondary` | 侧栏文字 |
+| `--color-sidebar-accent` | `--fill-senary` | 侧栏悬浮背景 |
+| `--color-sidebar-accent-foreground` | `--fill-primary` | 侧栏悬浮文字 |
+
+### 1.3 字号令牌
+
+| 令牌 | 值 | 用途 |
+|------|---|------|
+| `--text-2xs` | 10px | 分组标题、角标 |
+| `--text-xs` | 11px | 辅助信息 |
+| `--text-sm` | 13px | 正文、列表项 |
+| `--text-base` | 14px | 输入框默认 |
+| `--text-md` | 16px | 小标题 |
+| `--text-lg` | 18px | 标题 |
+| `--font-weight-medium` | 500 | 中等粗细 |
+| `--font-weight-semibold` | 600 | 半粗 |
+| `--font-weight-bold` | 700 | 粗体 |
+
+### 1.4 阴影系统（[MUST]）
+
+| 令牌 | 值 | 用途 |
+|------|---|------|
+| `--shadow-sm` | `0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.06)` | 输入框、下拉、卡片轻微浮起 |
+| `--shadow-md` | `0 4px 8px rgba(0,0,0,0.08), 0 8px 20px rgba(0,0,0,0.10)` | 下拉面板、Popover、浮层 |
+| `--shadow-lg` | `0 4px 12px rgba(0,0,0,0.10), 0 8px 24px rgba(0,0,0,0.12)` | Dialog、Toast、Sheet、主浮层 |
+| `--shadow-panel` | `-4px 0 32px rgba(0,0,0,0.08)` | 侧栏抽屉阴影（右侧） |
+| `--shadow-vignette` | `inset 0 0 80px 0 var(--fill-senary)` | 力导向图暗角（仅图谱画布） |
+
+> **[MUST]** 阴影必须使用上述令牌，不得硬编码 `rgba` 值。
+> **[SHOULD]** 同一浮层层级内的组件阴影保持一致（Dialog/Toast/Popover 同级用 `shadow-lg`）。
+
+### 1.5 焦点环系统（[MUST]）
+
+| 令牌 | 值 | 用途 |
+|------|---|------|
+| `--focus-ring` | `0 0 0 1.5px var(--accent-blue), 0 0 0 3px var(--accent-blue-bg)` | 主焦点指示（默认） |
+| `--focus-ring-subtle` | `0 0 0 2px var(--accent-blue-ring)` | 轻量焦点（侧栏、次要控件） |
+| `--focus-ring-brand` | `0 0 0 3px var(--leadero-brand-bg)` | 品牌焦点（主按钮激活态） |
+
+> **[MUST]** shadcn 组件使用 `focus-visible:ring-2 focus-visible:ring-ring`（映射到 `--focus-ring`）。
+> **[SHOULD]** 非 shadcn 原生元素（如自定义滚动条、canvas）使用 `--focus-ring-subtle`。
+> **[MAY]** 主 CTA 按钮使用 `--focus-ring-brand` 强化品牌感知。
+> **[SHOULD]** 焦点环与相邻背景对比 ≥3:1（WCAG 1.4.11）；新增焦点样式主环宽度不得低于 1.5px，
+> 新组件优先采用 `focus-visible:ring-2`（2px，WCAG 2.4.13 推荐值）。
+
+### 1.6 过渡与动画（[MUST]）
+
+#### 1.6.1 缓动曲线
+
+| 令牌 | 值 | 用途 |
+|------|---|------|
+| `--ease-decelerate` | `cubic-bezier(0.05, 0.7, 0.1, 1)` | 入场动画（快起软落） |
+| `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | 交互过渡（Material 式减速） |
+| `--ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | 微交互（轻微过冲） |
+
+#### 1.6.2 过渡时长
+
+| 令牌 | 值 | 用途 |
+|------|---|------|
+| `--transition-instant` | `0.05s var(--ease-standard)` | 即时反馈（按压、toggle） |
+| `--transition-fast` | `0.12s var(--ease-decelerate)` | 快速 hover（按钮、导航） |
+| `--transition-normal` | `0.2s var(--ease-decelerate)` | 标准过渡（侧栏折叠、面板滑入） |
+| `--transition-spring` | `0.35s var(--ease-spring)` | 弹性动画（ Dialog 入场、下拉展开） |
+
+#### 1.6.3 动画关键帧
+
+| 动画 | 用途 | 触发条件 |
+|------|------|---------|
+| `accordion-down` / `accordion-up` | 折叠面板高度动画 | Toolbar accordion 展开/收起 |
+| `scroll-fade-reveal-*` | 滚动边缘渐隐 | 长列表、时间线 |
+| `shimmer` / `tw-shimmer` | 加载占位 shimmer 文字 | RunStatusIndicator、RecommendCategory skeleton |
+| `animate-spin` | 旋转加载 | Spinner、loading 态 icon |
+| `animate-pulse` | 脉冲加载 | Badge pulse、Skeleton、Switch loading |
+| `le-breathe` | OrbitRings 呼吸 | GlobeSpinner 空闲态 |
+
+> **[MUST]** 所有动画必须配套 `motion-reduce:animate-none`，遵守 `prefers-reduced-motion`。
+> **[MUST]** 自定义动画（非 Tailwind 内置）必须定义在 `shadcn-utils.css` 或 `leadero-animations.css`。
+
+### 1.7 圆角用法矩阵（[MUST]）
+
+| 令牌 | 值 | 用途 |
+|------|---|------|
+| `--radius-xs` (3px) | 极小圆角 | Dialog 关闭按钮 (`rounded-xs`)、锐利工具提示 |
+| `--radius-sm` (4px) | 小圆角 | Checkbox/Radio 指示器、Chip、Badge pill 过渡 |
+| `--radius-md` (6px) | 标准圆角 | 按钮、卡片、输入框、侧栏导航项 |
+| `--radius-lg` (10px) | 大圆角 | 设置卡片、Dialog 内容、主要容器 |
+| `--radius-xl` (20px) | 超大圆角 | Hero 区域、大型空态插图 |
+| `--radius-pill` (999px) | 胶囊 | Badge、进度条、Switch 轨道 |
+
+> **[MUST]** 同一语义层级的圆角必须一致（如所有卡片用 `--radius-lg`，所有按钮用 `--radius-md`）。
+> **[SHOULD]** 容器圆角 ≥ 内部控件圆角（卡片 `lg` ≥ 按钮 `md` ≥ 输入框 `md`）。
+
+### 1.8 层级体系（Elevation）（[MUST]）
+
+层级通过 **背景色 + 阴影 + 边框** 三者组合表达，不得仅用阴影。
+
+| 层级 | 背景 | 阴影 | 边框 | 用途 |
+|------|------|------|------|------|
+| L0 页面 | `--hub-bg-page` / `--material-sidepane` | 无 | 无 | Hub 主背景、Settings 内容区 |
+| L1 浮起 | `--hub-bg-elev` | `--shadow-sm` | `--stroke-thin` | 设置卡片、侧栏悬浮项、统计卡 |
+| L2 浮层 | `--material-sidepane` | `--shadow-lg` | `--border-border` | Dialog、Toast、Sheet、Dropdown |
+| L3 模态 | `--material-sidepane` | `--shadow-lg` | 无 | Modal（全屏遮罩上） |
+
+> **[MUST]** L1 容器（设置卡片）必须同时带边框和阴影，不得只用其一。
+> **[MUST]** L2 浮层背景使用 `--material-sidepane` 而非 `--hub-bg-elev`，保证 portal 出来后视觉一致。
+
+### 1.9 状态惯例（[MUST]）
+
+#### 1.9.1 Hover
+
+| 组件 | Hover 样式 |
+|------|-----------|
+| Button (default/outline/secondary) | `hover:bg-primary/90` / `hover:bg-accent hover:text-accent-foreground` |
+| Button (ghost) | `hover:bg-accent hover:text-foreground` |
+| SidebarMenuButton | `hover:bg-sidebar-accent hover:text-sidebar-accent-foreground` |
+| SettingsNavItem | `background:var(--hub-bg-hover); color:var(--fill-primary)` |
+| 设置卡片 | 无 hover（静态容器） |
+| 输入框 | `focus-within:border-ring focus-within:ring-ring/50`（非 hover） |
+
+#### 1.9.2 Active / Pressed
+
+| 组件 | Active 样式 |
+|------|-----------|
+| Button (default) | `active:not-aria-[haspopup]:translate-y-px`（按压下沉 1px） |
+| Tabs (solid) | `data-[active]:bg-primary data-[active]:text-primary-foreground` |
+| Tabs (pill) | `data-[active]:bg-[var(--leadero-brand-bg)] data-[active]:shadow-sm` |
+| SidebarMenuButton | `data-active:bg-sidebar-accent data-active:font-medium` |
+| SidebarMenuButton (lean) | 同 default，但无圆角 |
+
+#### 1.9.3 Disabled
+
+| 组件 | Disabled 样式 |
+|------|--------------|
+| 通用 | `disabled:pointer-events-none disabled:opacity-50` |
+| Input / Textarea / Select | `disabled:bg-input/50 disabled:dark:bg-input/80` |
+| Checkbox / Switch / Radio | `disabled:opacity-50 disabled:cursor-not-allowed` |
+| Badge pulse | `disabled:animate-none` |
+
+#### 1.9.4 Loading
+
+| 模式 | 实现 | 用途 |
+|------|------|------|
+| Spinner | `animate-spin` + `border-2 border-t-transparent` | 内容区加载（EmptyState busy） |
+| Skeleton | `animate-pulse` + `bg-muted` | 列表/卡片占位 |
+| Shimmer 文字 | `shimmer-text` class | RunStatusIndicator 文本流光 |
+| Shimmer 骨架行 | `leadero-shimmer-line` class | RecommendCategory 数量未知加载态 |
+| Button loading | `loading` prop → `<Spinner>` + `disabled` | 表单提交、异步操作 |
+
+> **[MUST]** 所有加载动画必须配套 `motion-reduce:animate-none`。
+> **[SHOULD]** 同一视图内 loading 模式不超过 2 种（Spinner + Skeleton 为最常见组合）。
+
+### 1.10 图标尺寸（[MUST]）
+
+| 令牌 | 值 | 用途 |
+|------|---|------|
+| `--icon-xs` | 10px | 状态指示器、行内关闭 |
+| `--icon-sm` | 12px | 紧凑工具栏、tool call、搜索 |
+| `--icon-base` | 14px | 标准按钮、卡片、homepage |
+| `icon-md` | 16px | 中等进度步骤、内联时间线 |
+| `icon-lg` | 18px | 主操作、header |
+| `icon-xl` | 24px | 投放区、大图标按钮 |
+| `icon-2xl` | 48px | 空态插图 |
+
+> **[MUST]** 图标尺寸使用 `ICON.*` 常量传入 SVG `size` prop，或使用 Tailwind `size-*` 类，不得混用。
+> **[SHOULD]** 同一组件内的图标尺寸保持一致（如按钮内 icon 用 `ICON.base`，侧栏用 `size-4`）。
+
+### 1.11 状态层与交互目标（[MUST]）
+
+数值基准来自 Material 3 state layers（hover 8% / pressed 10–16%），详见
+`docs/design-systems-research-2026-08-15.md` §1.4。
+
+#### 1.11.1 状态层透明度
+
+自绘 hover/active 背景叠加（非语义令牌场景）必须落在以下区间：
+
+| 状态 | 透明度区间 | 叠加色 |
+|------|-----------|--------|
+| hover | 8%–12% | 组件内容色（前景色），不得用黑色遮罩 |
+| active / pressed | 10%–16% | 同上 |
+| selected / active 持续态 | 不用透明度 | 使用容器色（如 `--hub-bg-hover`、`bg-accent`） |
+
+> **[MUST]** 已有语义 hover 令牌（`--hub-bg-hover`、`hover:bg-accent`）的场景优先用令牌，
+> 本节数值仅约束「需要自绘叠加层」的新组件。
+> **[MUST]** 持续选中态不得用半透明叠加（与瞬时按压态不可区分）。
+
+#### 1.11.2 最小交互目标
+
+| 约束 | 值 |
+|------|---|
+| 可点击元素热区 | ≥ 24×24px（WCAG 2.5.8 AA，桌面基准） |
+| 图标视觉尺寸 | 可小于 24px（如 `--icon-xs` 10px），但热区必须通过 padding / 伪元素 / 父级点击区补足 |
+
+> **[MUST]** icon-only 交互元素（含 `leadero-cron-item-actions` 等 `ICON.xs` 按钮组）的
+> 实际点击热区 ≥ 24×24px；视觉 icon 小时用 padding 扩展，不改视觉尺寸。
+> **[MAY]** 触屏场景（无）不适用 44px 目标；leadero 仅桌面。
+
+---
+
+## 2. Button
+
+**文件**: `src/react/components/ui/button.tsx`
+**底层**: `@base-ui/react/button` + `class-variance-authority` + Tailwind v4
+**data-slot**: `button`
+
+### 2.1 尺寸规格（[MUST]）
+
+| size | 高度 | 水平内边距 | 垂直内边距 | 图标容器 | 宽度行为 |
+|------|------|-----------|-----------|---------|---------|
+| `default` | `36px` (`h-9`) | `16px` (`px-4`) | `8px` (`py-2`) | 内含 | 内容自适应 |
+| `sm` | `32px` (`h-8`) | `12px` (`px-3`) | `6px`（隐含） | 内含 | 内容自适应 |
+| `lg` | `40px` (`h-10`) | `32px` (`px-8`) | `8px` (`py-2`) | 内含 | 内容自适应 |
+| `icon` | `36px` (`h-9 w-9`) | — | — | 36×36 | 固定正方形 |
+
+> **[MUST]** 不得为任意 size 添加 `min-width`、`max-width`、`w-*` 约束。
+> `icon` size  MUST NOT 显示文字 children。
+
+### 2.2 变体规格（[MUST]）
+
+| variant | 背景 | 文字 | 边框 | 悬浮态 | 激活态 | 禁用态 |
+|---------|------|------|------|--------|--------|--------|
+| `default` | `bg-primary` | `text-primary-foreground` | `border-transparent` | `hover:bg-primary/90` | `active:translate-y-px` | `opacity-50 pointer-events-none` |
+| `destructive` | `bg-destructive` | `text-destructive-foreground` | `border-transparent` | `hover:bg-destructive/90` | — | 同 default |
+| `outline` | `bg-background` | `text-foreground` | `border border-input` | `hover:bg-accent hover:text-accent-foreground` | — | 同 default |
+| `secondary` | `bg-secondary` | `text-secondary-foreground` | `border-transparent` | `hover:bg-secondary/80` | — | 同 default |
+| `ghost` | `transparent` | `text-foreground` | `border-transparent` | `hover:bg-accent hover:text-foreground` | — | 同 default |
+| `link` | `transparent` | `text-primary underline` | `border-transparent` | `hover:underline` | — | 同 default |
+
+### 2.3 基线样式（[MUST]）
+
+```
+inline-flex items-center justify-center gap-2 whitespace-nowrap
+rounded-lg text-sm font-medium
+transition-colors
+focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
+disabled:pointer-events-none disabled:opacity-50
+active:not-aria-[haspopup]:translate-y-px
+```
+
+### 2.4 扩展 props（[MUST]）
+
+| prop | 类型 | 行为 |
+|------|------|------|
+| `icon` | `ReactElement` | 渲染为左侧图标，自动 `shrink-0` |
+| `loading` | `boolean` | 显示 `Spinner` 替代 icon，设置 `disabled` |
+| `loadingText` | `string` | loading 态时替换 children 显示 |
+| `tooltip` | `string` | 包装 `Tooltip > TooltipTrigger` |
+| `ariaLabel` | `string` | 映射到 `aria-label`（icon-only 按钮必须传） |
+| `render` | `ReactElement` | Base UI render-as-child 模式 |
+
+### 2.5 消费点规则（[MUST]）
+
+1. **优先使用 `size="sm"`** 于设置卡片、对话框操作栏、列表行内操作。
+2. **优先使用 `variant="outline"`** 于次要操作（导出、取消等）。
+3. **优先使用 `variant="destructive"`** 于不可逆破坏操作（删除、清空）。
+4. **`variant="ghost"`** 仅用于工具栏图标按钮和已明确定义的 ghost 场景。
+5. **不得在 Button 上写 `width`、`min-width`、`max-width`**；需要固定宽度时使用 `className` 配合 `min-w-[Npx]` 并在 spec 中登记。
+
+### 2.6 当前偏差登记
+
+| 位置 | 偏差 | 状态 |
+|------|------|------|
+| `leadero-brain-concept.css` ×6 | 使用 `--btn-padding-compact`（4px 8px）而非标准 size | `[~]` 老组件，待迁移 |
+| `hub-cron-confirm` | `background:var(--accent-blue)` 覆盖 variant default 色 | `[MAY]` 品牌蓝按钮，已登记 |
+
+---
+
+## 3. Input / Textarea
+
+**文件**: `src/react/components/ui/input.tsx`、`textarea.tsx`
+**底层**: `@base-ui/react` 对应原语
+**data-slot**: `input` / `textarea`
+
+### 3.1 Input 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 高度 | `32px` (`h-8`) |
+| 水平内边距 | `10px` (`px-2.5`) |
+| 垂直内边距 | `8px` (`py-1`) / `6px` (`py-1.5` variant) |
+| 字号 | `text-base` (14px)，md 断点 `md:text-sm` |
+| 圆角 | `rounded-lg` (`--radius-lg` = 8px) |
+| 边框 | `border border-input` (1px `--fill-quinary`) |
+| 背景 | `bg-transparent` |
+| 焦点 | `focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3` |
+| 禁用 | `disabled:bg-input/50 disabled:dark:bg-input/80` |
+| 文件上传 | `file:h-6 file:text-sm file:font-medium` |
+
+### 3.2 Textarea 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 最小高度 | `min-h-8`（与 Input 等高） |
+| 水平内边距 | `px-2.5` |
+| 垂直内边距 | `py-1.5` |
+| 字号 | `text-sm` (13px) |
+| 圆角 | `rounded-lg` |
+| 边框 | 同 Input |
+| resize | 原生（由消费点控制） |
+
+### 3.3 XUL 保护（[MUST]）
+
+`leadero-layout.css` 的 XUL reset 和 `appearance: auto` 恢复块已加 `:not([data-slot])`，
+shadcn Input/Textarea 不会被重置击穿。消费点不得移除该保护。
+
+---
+
+## 4. Select / Combobox
+
+**文件**: `src/react/components/ui/select.tsx`、`combobox.tsx`
+
+### 4.1 Native Select 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 高度 | `h-8`（与 Input 一致） |
+| 边框 | `border-input` |
+| 焦点 | `focus-visible:ring-ring/50` |
+| 内容 padding | `p-1`（`cn-select-content`） |
+| 选项最小宽度 | `min-w-[8rem]` |
+| 选项最大高度 | `max-h-96` |
+
+### 4.2 Combobox 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 触发器 | `flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm` |
+| 内容 | `max-h-96 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md` |
+
+---
+
+## 5. Checkbox / Switch / RadioGroup
+
+### 5.1 Checkbox 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 尺寸 | `size-4`（16×16） |
+| 边框 | `border border-input` |
+| 圆角 | `rounded-[var(--radius-sm)]`（4px） |
+| 选中态 | `bg-primary border-primary` |
+| 指示器 | `size-2.5 rounded-full bg-primary-foreground` |
+| 焦点 | `focus-visible:ring-ring/50 focus-visible:ring-3` |
+
+### 5.2 Switch 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 轨道尺寸 | `h-5 w-9`（20×36） |
+| 轨道背景 | `bg-input`（关）/ `bg-primary`（开） |
+| 圆角 | `rounded-full` |
+| 拇指尺寸 | `size-4`（16×16），白色 |
+| 阴影 | `shadow-[0_0_0_2px_var(--fill-primary)]`（模拟 Ring） |
+
+### 5.3 RadioGroup 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 指示器 | `size-2.5 rounded-full bg-primary-foreground`（同 Checkbox） |
+| 间距 | `gap-3`（`cn-radio-group`） |
+
+---
+
+## 6. Dialog
+
+**文件**: `src/react/components/ui/dialog.tsx`
+
+### 6.1 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 内容背景 | `bg-popover`（= `--material-sidepane`，Hub 中为 `--hub-bg-elev`） |
+| 内容圆角 | `rounded-lg` |
+| 内容阴影 | `shadow-xl` 或自定义 |
+| 内容最大宽度 | 消费点控制（推荐 `max-w-lg` = 512px） |
+| 内容 padding | 消费点控制（推荐 `p-0`，内部自行布局） |
+| Backdrop | `bg-black/50`（Base UI 默认） |
+| 关闭按钮 | `size="icon"` + `variant="ghost"`，右上角 |
+
+### 6.2 Hub 对话框约定（[SHOULD]）
+
+```
+<DialogContent className="discovery-form-dialog">
+  <div className="discovery-form-header">  ← 标题行
+    <span className="discovery-form-title">...</span>
+  </div>
+  <div className="discovery-form-body">    ← 表单区
+    ...
+  </div>
+  <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+    ← 操作栏（Cancel + Confirm）
+  </div>
+</DialogContent>
+```
+
+---
+
+## 7. Tabs
+
+**文件**: `src/react/components/ui/tabs.tsx`
+**底层**: `@base-ui/react/tabs`
+
+### 7.1 变体规格（[MUST]）
+
+| variant | 用途 | 激活态样式 |
+|---------|------|-----------|
+| `solid` | 顶层功能 tab | `bg-primary text-primary-foreground` |
+| `pill` | 分段控件 / layer chips | `bg-[var(--leadero-brand-bg)] text-[var(--leadero-brand)] font-semibold shadow-sm` |
+| `underline`（默认） | 子 tab | `border-b-2 border-primary` |
+
+### 7.2 基线样式（[MUST]）
+
+```
+inline-flex items-center gap-1.5
+border-b-2 border-transparent
+px-3 py-1.5 text-sm font-medium text-muted-foreground
+transition-colors hover:text-foreground
+data-[selected]:border-primary data-[selected]:text-foreground
+disabled:pointer-events-none disabled:opacity-50
+```
+
+---
+
+## 8. SidebarMenuButton
+
+**文件**: `src/react/components/ui/sidebar.tsx`
+**data-slot**: `sidebar-menu-button`
+
+### 8.1 尺寸规格（[MUST]）
+
+| size | 高度 | 字号 | 图标 |
+|------|------|------|------|
+| `default` | `h-8` | `text-sm` | `size-4` |
+| `sm` | `h-7` | `text-xs` | `size-3.5` |
+| `lg` | `h-12` | `text-sm` | 内含 |
+
+### 8.2 变体规格（[MUST]）
+
+| variant | 圆角 | 背景 | 悬浮态 | 激活态 |
+|---------|------|------|--------|--------|
+| `default` | `rounded-md` | 透明 | `hover:bg-sidebar-accent hover:text-sidebar-accent-foreground` | `data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:font-medium` |
+| `outline` | `rounded-md` | `bg-background` + `shadow-[0_0_0_1px_var(--sidebar-border)]` | `hover:shadow-[0_0_0_1px_var(--sidebar-accent)]` | 同 default |
+| `lean` | `rounded-none` | `transparent` | `hover:bg-sidebar-accent hover:text-sidebar-accent-foreground` | 同 default |
+
+> **[MUST]** `lean` 为 Hub 全局导航专用 variant，`px-3`（12px 水平内边距）。
+
+### 8.3 折叠态（[MUST]）
+
+```
+group-data-[collapsible=icon]:size-8!  ← 32×32 纯图标
+group-data-[collapsible=icon]:p-2!
+[&>span:last-child]:truncate           ← 文字截断
+```
+
+---
+
+## 9. Badge / Chip
+
+### 9.1 Badge 规格（[MUST]）
+
+| variant | 背景 | 文字 | 边框 |
+|---------|------|------|------|
+| `default` | `bg-primary` | `text-primary-foreground` | 无 |
+| `secondary` | `bg-secondary` | `text-secondary-foreground` | 无 |
+| `outline` | `bg-transparent` | `text-foreground` | `border border-input` |
+| `brand` | `bg-primary/10` | `text-primary` | 无 |
+
+| 属性 | 值 |
+|------|---|
+| 高度 | `h-5` |
+| 水平内边距 | `px-2` |
+| 圆角 | `rounded-4xl`（胶囊） |
+| 字号 | `text-xs` |
+| 字体粗细 | `font-medium` |
+| 过渡 | `transition-all` |
+
+### 9.2 Chip 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 布局 | `inline-flex items-center gap-1` |
+| 高度 | 与 Badge 一致或内容高度 |
+| 圆角 | `rounded-md` 或 `rounded-4xl`（按语境） |
+| 关闭按钮 | `size-3.5` icon button，`-mr-1` |
+
+---
+
+## 10. EmptyState / ErrorBanner / Spinner
+
+### 10.1 EmptyState 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 图标尺寸 | `size-12`（48px）或按传入 |
+| 标题 | `text-sm font-medium text-foreground` |
+| 描述 | `text-xs text-muted-foreground mt-1` |
+| 间距 | `gap-2`（图标 + 文字） |
+| 容器 | `flex flex-col items-center justify-center py-12` |
+
+### 10.2 ErrorBanner 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 背景 | `bg-destructive/10` |
+| 边框 | `border-destructive/40` |
+| 圆角 | `rounded-lg` |
+| 内边距 | `p-3` |
+| 文字 | `text-sm text-destructive` |
+| 重试按钮 | `variant="ghost" size="sm"`，右对齐 |
+
+### 10.3 Spinner 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 默认尺寸 | `size-4`（16px） |
+| 大尺寸 | `size-8`（32px） |
+| 颜色 | `text-primary` 或 `text-muted-foreground`（按语境） |
+| 动画 | `animate-spin`（Tailwind 内置，1s linear infinite） |
+
+---
+
+## 11. Tooltip / Toast / ConfirmDialog
+
+### 11.1 Tooltip 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 背景 | `bg-popover` |
+| 文字 | `text-popover-foreground` |
+| 圆角 | `rounded-md` |
+| 阴影 | `shadow-md` |
+| 内边距 | `px-3 py-1.5` |
+| 字号 | `text-xs` |
+| 最大宽度 | `max-w-72`（288px） |
+| 箭头 | `size-2`，背景同容器 |
+| 延迟 | `delay-0`（默认无延迟） |
+
+### 11.2 Toast 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 背景 | `bg-popover` |
+| 边框 | `border border-border` |
+| 圆角 | `rounded-lg` |
+| 阴影 | `shadow-lg` |
+| 内边距 | `px-4 py-3` |
+| 最大宽度 | `max-w-md`（448px） |
+| 图标 | `size-4`，成功绿 / 错误红 / 信息蓝 |
+| 关闭按钮 | `size-6` icon button，`-mr-1 -mt-1` |
+
+### 11.3 ConfirmDialog 规格（[MUST]）
+
+| 属性 | 值 |
+|------|---|
+| 标题 | `text-sm font-semibold` |
+| 描述 | `text-sm text-muted-foreground mt-1` |
+| 危险态 | `danger: true` → 确认按钮 `variant="destructive"` |
+| 操作栏 | `flex items-center justify-end gap-2 border-t border-border px-4 py-3` |
+| 按钮尺寸 | `size="sm"` |
+
+---
+
+## 12. 消费点检查清单
+
+每个组件消费点（使用该组件的 .tsx 文件）在 code review 时 MUST 检查以下项：
+
+- [ ] **variant** 是否匹配操作语义（primary / secondary / destructive / ghost）
+- [ ] **size** 是否匹配所在容器的密度（sm = 紧凑区，default = 标准区，lg = 独立操作）
+- [ ] **data-slot** 元素是否受到 XUL reset / appearance auto 的 `:not([data-slot])` 保护
+- [ ] **className** 是否覆盖了 variant 的关键属性（bg / border / text / p-*）
+- [ ] **aria-label** 是否在 icon-only 按钮上传入
+- [ ] **loading** 态是否配套 `loadingText`
+- [ ] **width / min-width / max-width** 是否在 spec 中登记
+
+---
+
+## 13. Container Specs
+
+容器规格定义页面级布局壳层和复合容器的结构、间距、响应式行为。
+所有 Hub 页面和 Settings 页面必须遵循以下容器结构。
+
+### 13.1 HubShell（Hub 窗口根布局）
+
+**文件**: `src/react/components/Hub/HubShellV2.tsx`
+**CSS**: `leadero-hub.css` + `leadero-baseui.css` + `shadcn-style.css` (sidebar)
+
+```
+ThemeScope (.leadero-root)
+  └─ SidebarProvider
+       ├─ Sidebar (collapsible="icon")
+       │    ├─ SidebarHeader   (logo)
+       │    ├─ SidebarContent  (nav groups)
+       │    └─ SidebarFooter   (settings button)
+       └─ SidebarInset
+            ├─ header (breadcrumb + search)
+            └─ div.hub-content
+                 ├─ HubSidebar (pane="task" only)   ← optional task sidebar
+                 └─ HubMainArea
+                      └─ hub-pane-slot[] (keep-alive panes)
+```
+
+| 属性 | 值 |
+|------|---|
+| 根容器 | `flex h-full w-full overflow-hidden` |
+| Sidebar 宽度 | `--sidebar-width: calc(var(--spacing) * 48)` (=192px) |
+| Header 高度 | `--header-height: calc(var(--spacing) * 12)` (=48px) |
+| 背景 | `bg-background` ( Hub warm-paper scope 内为 `--hub-bg-page`) |
+| 面包屑栏 | `flex h-(--header-height) shrink-0 items-center gap-2 border-b border-border bg-background px-4` |
+| 内容区 | `flex flex-1 min-h-0 overflow-hidden` |
+| HubSidebar (task) | `w-[var(--dash-nav-width)] shrink-0 flex flex-col min-h-0` |
+
+> **[MUST]** HubShell 内所有直接子容器必须带 `min-h-0` 或 `min-w-0`，防止 flex 子项溢出。
+> **[MUST]** SidebarProvider 的 `className="h-full"` 不可移除，否则 SidebarInset 高度塌陷。
+
+### 13.2 SettingsPane 布局（左导航 + 右内容）
+
+**文件**: `src/react/components/Hub/SettingsPane.tsx`
+**CSS**: `.hub-settings-layout` / `.hub-settings-nav` / `.hub-settings-content`
+
+```
+hub-settings-pane
+  └─ hub-settings-layout (grid)
+       ├─ nav.hub-settings-nav
+       │    └─ hub-settings-nav-group[]
+       │         ├─ hub-settings-nav-group-label
+       │         └─ hub-settings-nav-item[] (Button ghost sm)
+       └─ main.hub-settings-content
+            └─ hub-settings-view[]
+                 ├─ SettingsSectionHeader
+                 └─ hub-settings-card[]
+                      ├─ hub-settings-card-title (optional)
+                      └─ hub-settings-card-body
+```
+
+| 属性 | 值 |
+|------|---|
+| 布局 | `grid-template-columns: var(--hub-nav-width) 1fr` |
+| 导航宽度 | `var(--hub-nav-width)` (= `var(--spacing) * 36` = 144px) |
+| 导航背景 | `var(--hub-bg-elev)` |
+| 导航阴影 | `4px 0 12px -4px var(--fill-quinary)`（右侧） |
+| 导航滚动 | `overflow-y: auto; scrollbar-width: thin` |
+| 内容区 | `flex flex-col gap-[var(--space-4)]` |
+| 视图间距 | `gap: var(--space-4)`（section 之间） |
+
+> **[MUST]** nav 宽度使用 `var(--hub-nav-width)` 而非硬编码 px。
+> **[SHOULD]** 内容区 section 数量 > 5 时考虑滚动容器。
+
+### 13.3 Settings Card（设置卡片）
+
+**文件**: 所有 `src/react/components/Hub/settings/*.tsx`
+**CSS**: `.hub-settings-card` / `.hub-settings-card-title` / `.hub-settings-card-body`
+
+```
+hub-settings-card
+  ├─ hub-settings-card-title (optional, 带分割线)
+  └─ hub-settings-card-body
+       └─ (form fields / buttons / etc.)
+```
+
+| 属性 | 值 |
+|------|---|
+| 边框 | `1px solid var(--stroke-thin)` |
+| 圆角 | `var(--radius-lg)` (=8px) |
+| 背景 | `var(--hub-bg-elev)` |
+| 溢出 | `overflow: hidden`（圆角裁切） |
+| 标题 padding | `var(--space-2-5) var(--space-3)` |
+| 标题字号 | `var(--text-xs)` |
+| 标题字重 | `var(--font-weight-semibold)` |
+| 标题颜色 | `var(--fill-secondary)` |
+| 标题装饰 | `text-transform: uppercase; letter-spacing: var(--tracking-wider)` |
+| 标题背景 | `var(--hub-bg-page)`（与页面背景区分） |
+| 标题底边框 | `1px solid var(--stroke-thin)` |
+| 内容 padding | `var(--space-2-5) var(--space-3)` |
+| 操作区 | `hub-settings-actions` → `flex items-center justify-end gap-2` |
+
+> **[MUST]** card-title 和 card-body 的 padding 必须一致（`var(--space-2-5) var(--space-3)`）。
+> **[MUST]** 标题区用 `hub-settings-card-title`，内容区用 `hub-settings-card-body`，不得混用。
+> **[SHOULD]** 操作按钮组使用 `hub-settings-actions` 容器，右对齐、gap-2。
+
+### 13.4 Dialog 内容布局（表单对话框）
+
+**CSS**: `.discovery-form-dialog` / `.discovery-form-header` / `.discovery-form-body` / `.discovery-form-actions`
+
+```
+DialogContent.discovery-form-dialog
+  ├─ div.discovery-form-header
+  │    └─ span.discovery-form-title
+  ├─ div.discovery-form-body
+  │    └─ (Input / Select / etc.)
+  └─ div.discovery-form-actions (optional)
+       └─ (Cancel + Confirm buttons)
+```
+
+| 属性 | 值 |
+|------|---|
+| 容器 | `DialogContent`（Base UI Dialog） |
+| 标题 | `flex items-center justify-between px-4 py-3 border-b border-border` |
+| 标题字号 | `text-sm font-semibold` |
+| 内容区 | `px-4 py-3`（或 `p-0` 由消费点控制） |
+| 操作栏 | `flex items-center justify-end gap-2 border-t border-border px-4 py-3` |
+| 按钮尺寸 | `size="sm"` |
+| 最大宽度 | 推荐 `max-w-lg`（512px） |
+
+> **[MUST]** 操作栏必须放在 DialogContent 内部（不在 body 内），保证滚动时固定底部。
+> **[SHOULD]** 表单字段之间使用 `gap-2` 或 `space-y-2`，保持与 Settings card 一致的密度。
+
+### 13.5 Automation Pane（自动化页）
+
+**文件**: `src/react/components/Hub/AutomationPane.tsx`
+**CSS**: `.hub-automation-pane` / `.hub-automation-tabs` / `.hub-automation-content`
+
+```
+hub-automation-pane (flex column, flex:1)
+  ├─ div.hub-automation-tabs (flex-shrink:0)
+  │    └─ TabBar (variant="underline")
+  ├─ div.hub-automation-prefs (flex-shrink:0, hidden toggle)
+  └─ div.hub-automation-content (flex:1, min-height:0, overflow-y:auto)
+       └─ keep-alive slot[]
+            ├─ CronManagerPanel
+            └─ CustomTrackersSection
+```
+
+| 属性 | 值 |
+|------|---|
+| 根容器 | `flex:1; flex-direction:column; overflow:hidden` |
+| 标签栏 | `flex-shrink:0` |
+| 偏好区 | `flex-shrink:0`；非激活态 `display:none`（`.hidden`） |
+| 内容区 | `flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin` |
+| 子面板切换 | keep-alive slot + `.hidden` class 切换，不得条件卸载 |
+
+> **[MUST]** content 区必须 `min-height:0`，否则 flex 子项会撑破父容器。
+> **[MUST]** 子面板使用 `useKeepAlive` hook，切换不卸载，保留内部 state。
+
+### 13.6 Hub Pane Slot（通用 keep-alive 容器）
+
+**文件**: `src/react/components/Hub/HubMainArea.tsx`
+**CSS**: `.hub-pane-slot`
+
+```
+hub-pane-slot (flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden)
+  └─ ErrorBoundary
+       └─ (active pane component)
+```
+
+| 属性 | 值 |
+|------|---|
+| 布局 | `flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden` |
+| 非激活态 | `display:none`（`.hidden` class） |
+| 错误隔离 | 每个 slot 内独立 `ErrorBoundary` |
+
+> **[MUST]** 所有 Hub 功能页（Home/Graph/Search/Research/Stats/Following/Brain/Workspace/Automation/Settings）
+> 必须通过 `HubMainArea.slot()` 渲染，不得在 `HubShellV2` 内直接条件渲染。
+> **[MUST]** slot 的四类 flex 保护类（`flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden`）不得省略。
+
+### 13.7 响应式断点（[SHOULD]）
+
+| 断点 | 侧栏行为 | 导航行为 |
+|------|---------|---------|
+| >1024px | 完整侧栏（图标+文字） | Settings nav 完整显示 |
+| ≤1024px | Hub 侧栏折叠为图标栏（`collapsible="icon"`） | Settings nav 隐藏 label，仅图标 |
+| ≤768px | — | Settings nav 转为顶部横向滚动条 |
+
+---
+
+## 14. 补充 UI 组件
+
+本章覆盖 §2–11 之外的 `src/react/components/ui/` 组件。所有数值为**实际实现**记录。
+
+### 14.1 Alert / Banner（[MUST]）
+
+**文件**: `src/react/components/ui/alert.tsx`（`Banner.tsx` 为兼容 shim，新代码直接 import `ui/alert`）
+**底层**: 自绘（原生 `div`/`button` + 内部复用 `Button`）
+**data-slot**: `alert` / `alert-close`
+
+| 属性 | 值 |
+|---|---|
+| 布局 | `flex items-center gap-3` |
+| 圆角 | `rounded-lg` |
+| 边框 | `border` + `border-success/30` / `border-destructive/30` / `border-info/30`（按 tone） |
+| 背景/文字 | `bg-success/10 text-success` / `bg-destructive/10 text-destructive` / `bg-info/10 text-info` |
+| 内边距 | `px-3 py-2` |
+| 字号 | `text-sm` |
+| 关闭按钮 | `shrink-0 rounded-sm text-current/60 hover:text-current focus-visible:ring-2 ring-ring`，内容 `×` |
+| 语义 | error → `role="alert"` + `aria-live="assertive"`；其他 → `role="status"` + `aria-live="polite"` |
+
+**tone**（默认 `info`）：success / error / info。
+**props**: `message`（优先于 children）、`onDismiss`（渲染关闭按钮，根节点 `tabIndex={0}` + Enter/Space 关闭）、`onRetry`（ghost sm 重试按钮）。
+
+### 14.2 Avatar（[MUST]）
+
+**文件**: `src/react/components/ui/avatar.tsx` · **底层**: `@base-ui/react/avatar`
+
+| 属性 | 值 |
+|---|---|
+| 尺寸 | `size-8`（32px），`rounded-full` |
+| Image | `aspect-square size-full` |
+| Fallback | `bg-muted text-xs font-medium` 居中 |
+
+### 14.3 Breadcrumb（[MUST]）
+
+**文件**: `src/react/components/ui/breadcrumb.tsx` · **底层**: 原生 nav/ol/li + `use-render`
+
+| 属性 | 值 |
+|---|---|
+| List | `flex flex-wrap items-center wrap-break-word` |
+| Separator | `ChevronRightIcon`（`cn-rtl-flip`），`aria-hidden` |
+| Page | `aria-current="page"` |
+| 视觉 | 委托 `cn-breadcrumb-*` 类 |
+
+**props**: `BreadcrumbLink` 支持 Base UI `render` prop。
+
+### 14.4 Skeleton（[MUST]）
+
+**文件**: `src/react/components/ui/skeleton.tsx` · **底层**: 自绘 div
+
+| 属性 | 值 |
+|---|---|
+| 动画 | `animate-pulse`，`motion-reduce:animate-none` |
+| 视觉 | `cn-skeleton`（尺寸/圆角由 CSS 类承担） |
+
+### 14.5 Slider（[MUST]）
+
+**文件**: `src/react/components/ui/slider.tsx` · **底层**: `@base-ui/react/slider`
+
+| 属性 | 值 |
+|---|---|
+| 根 | `relative flex w-full touch-none select-none items-center` |
+| Track | `absolute h-1.5 w-full rounded-full bg-muted` |
+| Indicator | `absolute h-1.5 rounded-full bg-primary` |
+| Thumb | `h-4 w-4 rounded-full border border-primary bg-background shadow`；focus `ring-2 ring-ring`；disabled `opacity-50` |
+
+**props**: 受控单值 API（`value: number`，非数组）、`min`/`max` 必填、`ariaLabel` 强烈建议。
+**[MUST]** 未用 `cn-slider-*` 属有意偏差（结构与 shadcn Range 不同）。
+
+### 14.6 ScrollArea（[MUST]）
+
+**文件**: `src/react/components/ui/scroll-area.tsx` · **底层**: `@base-ui/react/scroll-area`
+
+| 属性 | 值 |
+|---|---|
+| Root | `relative overflow-hidden` |
+| Viewport | `size-full rounded-[inherit]` |
+| 滚动条 | vertical `w-2.5 border-l-transparent p-[1px]`；horizontal `h-2.5 flex-col` |
+| Thumb | `rounded-full bg-border` |
+
+> **[MUST]** 内容必须放在 Viewport 内部——它是唯一 `overflow:scroll` 元素，滚动条靠测量它定位。
+
+### 14.7 Sheet（[MUST]）
+
+**文件**: `src/react/components/ui/sheet.tsx` · **底层**: `@base-ui/react/dialog`，Portal 经 `useReuiPortal()`
+
+| 属性 | 值 |
+|---|---|
+| Overlay | `cn-sheet-overlay fixed inset-0 z-modal`，淡入淡出 |
+| Content | 按 side 平移 `2.5rem` + 淡入（`data-starting/ending-style`），`data-side` 标注方向 |
+| 关闭按钮 | `Button ghost icon` + `XIcon size-4` + sr-only |
+| Footer | `flex flex-col mt-auto` |
+
+**side**（默认 right）: top / right / bottom / left。**props**: `showCloseButton?`（默认 true）。
+> **[MUST]** Portal 必须经 `useReuiPortal()` 解 ref 后传 container（见 §14.23）。
+
+### 14.8 DropdownMenu（[MUST]）
+
+**文件**: `src/react/components/ui/dropdown-menu.tsx` · **底层**: `@base-ui/react/menu`
+
+| 属性 | 值 |
+|---|---|
+| Positioner | `z-dropdown`，`align="start"`、`sideOffset={4}` |
+| Popup | `cn-menubar-content min-w-[8rem] overflow-hidden border border-border p-1` |
+| Item | `rounded-md px-2 py-1.5 text-sm`；highlighted `bg-accent text-accent-foreground`；disabled `opacity-50`；danger `text-destructive` |
+
+**props**: 声明式 API——`trigger` + `items: {label, onClick, danger?, disabled?}[]`。
+> **[MUST]** 键盘导航/焦点陷阱/外点关闭由 Base UI 提供，不得自绘。
+
+### 14.9 NumberField（[MUST]）
+
+**文件**: `src/react/components/ui/number-field.tsx` · **底层**: `@base-ui/react/number-field`
+
+| 属性 | 值 |
+|---|---|
+| 高度 | `h-8`，圆角 `rounded-lg` |
+| 边框/背景 | `border border-input bg-background` |
+| 内边距/字号 | `px-3 py-1` / `text-sm` |
+| 焦点/禁用 | `ring-2 ring-ring` / `cursor-not-allowed opacity-50` |
+
+**props**: 受控 `value: number | null`（null=空）、`onChange(v | undefined)`（清空为 undefined）、`className` 透传到 Input（命中 `.leadero-form-input` 等消费端选择器）。
+
+### 14.10 Progress（[MUST]）
+
+**文件**: `src/react/components/ui/progress.tsx` · **底层**: `@base-ui/react/progress`
+
+| 属性 | 值 |
+|---|---|
+| 轨道 | `h-2 w-full rounded-full bg-muted overflow-hidden` |
+| Indicator | `bg-primary transition-all`，内联 width clamp 0–100% |
+
+### 14.11 Separator（[MUST]）
+
+**文件**: `src/react/components/ui/separator.tsx` · **底层**: `@base-ui/react/separator`
+
+`bg-border`；horizontal `h-px w-full`；vertical `w-px self-stretch`；`shrink-0`。`orientation` 默认 horizontal。
+
+### 14.12 ConfirmButton（[MUST]）
+
+**文件**: `src/react/components/ui/ConfirmButton.tsx` · **底层**: `Button` + `useConfirm()`
+
+| 属性 | 值 |
+|---|---|
+| 触发默认 | `variant="outline" size="md" tone="default"` |
+| success tone | `bg-success text-success-foreground hover:bg-success/90` |
+
+legacy → shadcn 映射：`solid→default`、`subtle→secondary`、`solid+danger→destructive`；size `compact→sm`、`md→default`、`base→lg`。
+> **[MUST]** 点击不直接执行——先弹 `danger: true` 确认弹窗；`confirmLabel` 必填。
+
+### 14.13 TintedIcon（[MUST]）
+
+**文件**: `src/react/components/ui/TintedIcon.tsx`
+
+`size`（px，默认 32）内联宽高；圆角方块 `leadero-tinted-icon`；配色由 `leadero-tinted-icon-${variant}` 页面 CSS 定义。
+> **[MUST]** 消费点必须在对应页面 CSS 定义 variant 的 background + color，否则无 tint。
+
+### 14.14 SidebarPane（[MUST]）
+
+**文件**: `src/react/components/ui/SidebarPane.tsx`
+
+| 属性 | 值 |
+|---|---|
+| 根 | `hub-sidebar leadero-sidebar-pane`（leadero-shared.css，自包含） |
+| 结构 | `.sb-head`（title/subtitle/actions）+ `.sb-list`（滚动列表体） |
+| 响应式 | ≤768px 隐藏（由 DetailPanel 浮动抽屉接管） |
+
+> **[MUST]** 空状态由调用方负责。
+
+### 14.15 ErrorBoundary（[MUST]）
+
+**文件**: `src/react/components/ui/ErrorBoundary.tsx`
+
+| 属性 | 值 |
+|---|---|
+| 容器 | `flex-1 flex flex-col items-center justify-center p-[var(--space-8)] text-center` |
+| 主消息 | `--text-lg` medium `--color-error` |
+| 详情 | `--text-xs` `--fill-tertiary` max-w-400px |
+| 重试 | `Button outline` + caramel 品牌色覆盖 |
+
+> **[MUST]** componentDidCatch 写 `Zotero.debug`（带 componentStack）；重试 = 重置 state 重渲子树。
+
+### 14.16 Donut（图形组件）
+
+**文件**: `src/react/components/ui/Donut.tsx`
+
+| 参数 | 值 |
+|---|---|
+| size / strokeWidth | 默认 120 / 16 |
+| 背景环 | `stroke="var(--fill-quinary)"` |
+| 分段 | `seg.color`（调用方传，建议 token/var()），`dashLen < 0.5` 跳过 |
+| 交互 | 每段 `<title>` 悬停详情；中央 `children` |
+
+`ariaLabel` 建议（`role="img"`）。
+
+### 14.17 TagInput（[MUST]）
+
+**文件**: `src/react/components/ui/TagInput.tsx`
+
+视觉全由 leadero-shared.css `leadero-tag-input*` 定义。**props**: 受控 `values` + `onAdd`/`onRemove`、`dedupe`（默认 case-insensitive）。
+> **[MUST]** Enter 添加（preventDefault）、空输入 Backspace 删末位、重复 tag 静默丢弃。
+
+### 14.18 SearchableSelect / Combobox（[MUST]）
+
+**文件**: `src/react/components/ui/SearchableSelect.tsx`（re-export `ui/combobox.tsx`）· **底层**: `@base-ui/react/combobox` inline 模式
+
+| 属性 | 值 |
+|---|---|
+| Input | `h-9 rounded-md border border-input px-3 py-2 text-sm shadow-sm`；focus `ring-2 ring-ring` |
+| 清除按钮 | `absolute right-2 h-4 w-4 text-muted-foreground`，`tabIndex={-1}`，onMouseDown preventDefault |
+| Popup | `max-h-96 min-w-[8rem] rounded-md border border-border bg-popover shadow-md` |
+| Item | `rounded-sm py-1.5 pl-8 pr-2 text-sm`；hover+highlighted `bg-accent`；selected `font-medium` |
+| 选中指示 | `CheckIcon size-4 absolute left-2` |
+| 空态 | `py-1.5 pl-8 text-sm text-muted-foreground`（`ui-combobox-no-match`） |
+
+> **[MUST]** 对外 API 用 `id`；清除按钮 onMouseDown 必须 preventDefault（防下拉先收起）。
+
+### 14.19 DetailPanel（[MUST]）
+
+**文件**: `src/react/components/ui/DetailPanel.tsx`
+
+| 属性 | 值 |
+|---|---|
+| 根 | `leadero-detail-panel`，open 时追加 `open` |
+| 宽度 | open = `width` prop 或 `--pg-right-width`；closed = 0 |
+| 响应式 | ≤1024px 变浮动抽屉 |
+
+> **[MUST]** 内容判空用 `React.Children.toArray`；Escape 关闭仅 `open && onClose` 时绑定。
+
+### 14.20 ContextMenu（[MUST]）
+
+**文件**: `src/react/components/ui/ContextMenu.tsx` · **底层**: 自绘（fixed 定位，**无 portal**）
+
+| 属性 | 值 |
+|---|---|
+| 定位 | `fixed z-dropdown` 内联 left/top，clamp 距视口 8px |
+| Content | `min-w-[10rem] border border-border p-1` |
+| Item | `rounded-md px-2 py-1.5 text-sm`；focus-visible `bg-accent`；danger `text-destructive` |
+
+> **[MUST]** 祖先无 transform（fixed 逃逸 overflow 裁剪前提）；关闭 = 外点/Escape/选中；
+> **无键盘上下导航（有意为之，菜单通常 1–2 项）**。
+
+### 14.21 GlobeSpinner / OrbitRings（图形组件）
+
+**文件**: `src/react/components/ui/GlobeSpinner.tsx`、`OrbitRings.tsx`
+
+| 参数 | GlobeSpinner | OrbitRings |
+|---|---|---|
+| size 默认 | 200px（球半径 ×0.35，倾角 23.5°） | 16px（= `--icon-sm`） |
+| 动画 | rAF 72 帧 ×5°，一圈 36s | 环1 r×1.2 弧 75° 6s 正转；环2 r×1.1 弧 50° 9s 反转 + `le-breathe 4s` |
+| 颜色 | `--fill-tertiary` stroke + `--material-sidepane` 球面 | `--fill-tertiary` |
+| reduced-motion | matchMedia 一次性快照（冻结静态帧） | state + 事件监听（运行时可响应） |
+| 内存 | 峰值 ~4MB 帧缓存，卸载释放 | — |
+
+Globe 外层需 `aria-busy="true"` + aria-label；OrbitRings `aria-hidden`。
+
+### 14.22 BackendEventToastBridge（基础设施）
+
+**文件**: `src/react/components/ui/BackendEventToastBridge.tsx`
+
+处理 `navigateToPdfFailed`（按 reason 区分文案 → warning）与 `progress` recommend_added/failed → success/warning；toast 时长统一 **4000ms**。
+> **[MUST]** 挂载在 `<ToastProvider>` 内部；卸载退订全部事件。
+
+### 14.23 PortalScope / useReuiPortal（基础设施，[MUST]）
+
+**文件**: `src/react/components/ui/portal-scope.tsx`、`reui-portal.tsx`
+
+所有 design token 挂在 `.leadero-root`，CSS 选择器强制以 `.leadero-root` 起始（check-css-scope.cjs）；
+Base UI 浮层默认 Portal 到 `document.body` 会脱离该子树。`PortalScopeRoot` 在每个 React 根渲染
+`<div class="leadero-root leadero-portal-layer" data-leadero-portal-layer aria-hidden>` 并经 Context 暴露 ref。
+
+> **[MUST]** 传 Base UI Portal container 时必须解 ref：`container={portalRef?.current ?? undefined}`——
+> 直接传 RefObject 会在 `ref.current === null`（首帧/ErrorBoundary 恢复期）导致 floating-ui 崩溃。
+> **[MUST]** PortalScope 是承重墙，不可删除。
+
+---
+
+## 15. Hub 复合组件
+
+### 15.1 SettingsSectionHeader（[MUST]）
+
+**文件**: `src/react/components/Hub/settings/SectionHeader.tsx`
+
+```
+fragment
+ ├─ header.hub-settings-view-header（flex gap-2）
+ │   ├─ h2.hub-settings-view-title（font-display --text-lg semibold）
+ │   └─ children（操作按钮/Badge）
+ └─ p.hub-settings-view-desc（兄弟节点，--text-sm --fill-tertiary）
+```
+
+> **[MUST]** 不得再手写 `hub-settings-view-header` markup——本组件是唯一来源。
+
+### 15.2 PrefFields 字段库（[MUST]）
+
+**文件**: `src/react/components/Hub/settings/PrefFields.tsx`
+
+通用约定：读 `usePref`（跨窗口同步）；写经 `usePrefWriter`（try/catch + toast.error + 回滚）；
+`writeCase` 默认 `"settings.setGlobalParam"`（需 host reload 副作用的字段必须显式传对应 case）；
+行布局 `.hub-settings-form-row`（flex space-between gap-3）；搜索高亮 `useSettingsSearch().highlight`。
+
+**提交语义**：
+
+| 字段 | 提交时机 | 特殊行为 |
+|---|---|---|
+| Toggle / Select | onChange 即时写 | — |
+| Number | onBlur/Enter | clamp [min,max] 回显；非法输入回滚 |
+| Text | onBlur/Enter | `password` 隐含 asciiCheck；非 ASCII → `.is-invalid` 红字 |
+| TextArea | onBlur/Enter | `jsonValidate` 失败阻止提交保留 draft |
+
+> **[MUST]** 单行字段用 `form-row`，多行（纵向）字段用 `form-field`——两类不可混用。
+
+### 15.3 TabBar（[MUST]）
+
+**文件**: `src/react/components/ui/tabs.tsx`（导出）
+
+| variant | 用途 | 激活态 |
+|---|---|---|
+| `underline`（默认） | 子 tab | `data-[active]:border-primary`（2px 下边框） |
+| `solid` | 顶层功能 tab | `data-[active]:bg-primary text-primary-foreground`（圆角顶） |
+| `pill` | 分段控件 | 容器 `rounded-lg bg-muted p-1`；激活 `--leadero-brand-bg` + semibold |
+
+键盘：manual activation（方向键移焦点，Enter/Space 切换）。
+> **[MUST]** 所有 tab 切换 UI 统一用 TabBar，不得手写 tablist；`activeId` 必须对应 `tabs[].id`。
+
+### 15.4 SettingsSearch（[MUST]）
+
+**文件**: `src/react/components/Hub/settings/SettingsSearch.tsx`
+
+`SettingsSearchProvider` 挂 HubShellV2 顶层（tab 切换不卸载 → keep-alive 下搜索词持久）；
+query 经 `useDeferredValue` 延迟计算（防 25 个 section 同步重渲）。
+> **[MUST]** 子 section 只消费 `useSettingsSearch()`（只读）；输入/清空用 `useSettingsSearchInput()`。
+
+### 15.5 ApiKeyInput（[MUST]）
+
+**文件**: `src/react/components/Hub/settings/ApiKeyInput.tsx`
+
+| 属性 | 值 |
+|---|---|
+| 容器 | `.hub-api-key` 纵向 gap-1，相邻字段 1px dashed 分隔 |
+| mask | `••••<last4>` font-mono（≤8 字符全 `••••`） |
+| saved 反馈 | 绿 ✓ 1.2s 消失，`role="status"` |
+| copied 反馈 | ✓ 1.5s 消失 |
+| 状态类 | `.is-configured` / `.is-invalid`（ASCII 校验失败） |
+
+> **[MUST]** 受控 `value` + `onCommit`（onBlur/Enter；抛错回滚 + toast）；saving 期忽略重复 commit；
+> 搜索态强制展开为 input；mask 形态 Enter/Space 进编辑；Escape 放弃回滚（仅此组件实现该键）。
+
+### 15.6 SectionLoading（[MUST]）
+
+**文件**: `src/react/components/Hub/settings/SectionLoading.tsx`
+
+`EmptyState busy` + `Spinner size=20`。
+> **[MUST]** 所有异步加载的 settings section 用本组件，不得自写 loading。
+
+### 15.7 QuickStartWizard（[SHOULD]）
+
+**文件**: `src/react/components/Hub/settings/QuickStartWizard.tsx`
+
+容器 `.hub-wizard`（gap-2 p-3、1px 边框、`--radius-lg`）；字段 max-width 420px；
+单一 `busy: "test"|"finish"|"signin"|null`，busy 期全按钮禁用。
+完成动作链：`updateProvider` → `addModel(capabilities ["chat","agent"])` → `setFeatureModel` **写两次**（chat + agent）。
+> **[MUST]** 不得只写 chat（AgentEngine 在 chat 模式下也解析 "agent"）。
+
+### 15.8 CommandPalette（[MUST]）
+
+**文件**: `src/react/components/Hub/CommandPalette.tsx` · **CSS**: `leadero-hub-palette.css`
+
+| 属性 | 值 |
+|---|---|
+| 面板 | fixed top 12vh 居中，`width: min(560px, 92vw)`，`max-height: 70vh`，`--radius-lg`，z `--z-modal` |
+| 输入行 | p-3/4 + 底部 1px 分隔；input 透明 `--text-md` |
+| 组标题 | `--text-3xs` uppercase bold `--fill-tertiary` |
+| 命令项 | flex gap-2.5 p-2/4 `--text-base`；hover/`.is-focused` bg `--hub-bg-hover` + 品牌色左侧细条 |
+| 图标 | `--icon-md` stroke-width 1.7 |
+| footer | kbd 键帽 min 18px、radius-sm、font-mono |
+
+交互：↑/↓（capture 阶段 window 监听）、Enter、Escape/backdrop 关闭、hover 同步焦点、query 变化重置焦点。
+
+### 15.9 MethodSelector（[SHOULD]）
+
+**文件**: `src/react/components/Hub/research/MethodSelector.tsx`
+
+启用方法大卡（padding 3/4、1px 边框、`--card-radius`、hover 加深、active 品牌色边/底）；
+禁用方法缩为 muted 单行（`text-xs text-muted-foreground`，`·` 分隔）。
+> **[MUST]** 禁用方法不得渲染大卡。
+
+### 15.10 CronManagerPanel（[SHOULD]）
+
+**文件**: `src/react/components/Hub/CronManagerPanel.tsx`
+
+列表项 `.hub-cron-item`（flex gap-1.5 p-1/2、1px 边框、radius-md、`.is-disabled` opacity .5）；
+行内 Checkbox 启停 + name/schedule(font-mono xs)/message/nextRun + run/edit/delete 三 icon 按钮。
+数据经 `useHubResource("cron.list", {transport:"bridge"})`；delay 类型创建即 `deleteAfterRun: true`。
+编辑 Dialog 复用 `discovery-form-dialog`（只支持 cron kind）。
+
+### 15.11 TaskContextPanel / DashboardPanel（[SHOULD]）
+
+**TaskContextPanel**（`Hub/TaskContextPanel.tsx`）：标题 + 28×28 加号 → 折叠创建行（Enter 提交 +
+scale `⚡/◯/⟳/◆` 四档 + 32×32 确认）→ 列表（scale 符号 + label + ×）。Spinner 16px。
+**DashboardPanel**（`Hub/DashboardPanel.tsx`）：`dashboardFocusAtom` 驱动；mode auto/pinned/hidden
+（`dashboardPanelModeAtom`）；展开 `flex: 1 1 60%`，收起 `flex: 0 0 48px` 整条 handle；内容按
+focus.type 分发（concept-graph/search-results/paper-card/gap-list，其余 EmptyState）。
+
+### 15.12 HubSidebar（[MUST]）
+
+**文件**: `src/react/components/Hub/HubSidebar.tsx`
+
+`aside.hub-sidebar.hub-sidebar-pane-task`，宽 `var(--dash-nav-width)`；pane==="task" 渲染 ResearchTaskList。
+> **[MUST]** 侧栏内容必须是自管理面板组件；容器只管宽度与 flex 约束。
+
+---
+
+## 16. 聊天界面规格
+
+本章覆盖消息区/Markdown/流式滚动/输入区/进度与 thinking/交互卡片。
+基准对照见 `docs/design-systems-research-2026-08-15.md` §3，差异登记见 §17。
+
+### 16.1 消息区布局（[MUST]）
+
+| 属性 | 值 |
+|---|---|
+| 滚动容器 | `overflow-y:auto overflow-x:hidden`，padding `8px 12px 16px` |
+| 分组 | 用户消息 + 后续助手消息 = 一个 run；间隔 ≥5 分钟（`TIMESTAMP_GAP_MS`）渲染 TimestampGap，<5 分钟 `compact`（run pt 16px→4px） |
+| 时间分隔条 | 居中 `--text-2xs` tertiary，pt-12 pb-4，相对时间 |
+| 分页 | 初始 50 run，「加载更多」+50 并经 `data-run-id` 锚定恢复视口；剩余 >50 显示「加载全部」 |
+| 用户消息 | 右对齐气泡：p-12px、圆角 `10px 10px 4px 10px`、`--user-bubble-bg`、14px/1.5、max-width `--bubble-max-width: 85%` |
+| 助手消息 | **无气泡**（`bg-transparent rounded-none px-0 py-8px`），左对齐全宽，14px/1.6 |
+| 消息操作栏 | 气泡下方占位（`opacity-0` → hover/`focus-within` 显示）；用户侧 copy/edit/delete，助手侧 copy/source/regenerate/save-as-note/delete |
+
+> **[MUST]** 助手消息永不使用气泡背景；时间戳仅间隔 ≥5 分钟渲染且首 run 不渲染；
+> 错误消息走 `RunErrorDisplay`（不渲染用户气泡，重试 = regenerate 前一条用户消息）。
+
+### 16.2 Markdown 渲染（[MUST]）
+
+**管线**: remark `[remarkGfm, remarkMath]` → rehype `[rehypeRaw, rehypeSanitize(sanitizeSchema), rehypeKatex]`；
+主题 `markdown-body` + github.css。
+
+**预处理顺序**: streaming→`processPartialContent` → 代码段 `\u0000CODE{n}\u0000` 哨兵隔离 →
+`preprocessCitations` → `preprocessVerificationTags` → 搜索高亮 → 还原代码段。
+
+| 元素 | 实际值 |
+|---|---|
+| 标题 | h1=1.5em / h2=1.25em（带下边框）/ h3=1em / h4–h6 递减；margin `24px 0 16px` |
+| 段落/列表 | p margin-bottom 12px；ul/ol padding-left 2em、margin-bottom 16px；li 间距 0.25em |
+| 表格 | th/td padding `6px 13px`、1px 边框、偶数行斑马纹、13px，容器 `overflow:auto` |
+| 引用块 | 背景 tint（fill-senary）+ p `4px 12px` + 圆角 4px，**无左边框（有意「边界消融」）** |
+| 代码块 | p-16、12px/1.45、圆角 6px；inline code 85% |
+| 代码块折叠 | >20 行（`COLLAPSE_THRESHOLD`）折叠 + 2em 渐变遮罩；header 恒渲染（复制可用）；复制反馈 2s |
+| 整体折叠 | `CollapsibleBlock`：非流式时 `scrollHeight > 400px` → maxHeight 400 + 「展开全文」 |
+| pre 分发 | `language-mermaid/svg/card` → 专用 Block，其余 → CodeBlock |
+
+> **[MUST]** 预处理器不得进入代码 span/fence 内部（NUL 哨兵隔离）。
+> **[MUST]** 流式渲染必须先经 `processPartialContent`：未闭合 fence 之后内容**整段截断**（不补全渲染）。
+
+### 16.3 Citation 交互（[MUST]）
+
+**格式**: `[[itemId:N]]`、`[[itemId:N:page=5]]`、`[[itemId:N:ann=K]]`、带 `|title=…|doi=…` meta、
+`[[chat:sid:ts]]`、`(Author, Year)` 启发式。
+**样式**: 0.8em、fill-senary 底、圆角 6px、accent-blue 字色。
+**hover** = 原生 `title`（title+DOI 拼接，仅 meta 齐全时）；**点击** = 事件委托 → navigateToPdf（带
+page/ann）/ navigateToChat / (Author,Year) 后端解析（单匹配直跳、多匹配消歧 picker、零匹配 toast）。
+
+> **[MUST]** citation hover 预览 = 原生 title，不引入异步悬浮卡片（性能约束，见 §17-C5）。
+
+### 16.4 流式与滚动（[MUST]）
+
+| 参数 | 值 | 来源 |
+|---|---|---|
+| 向上判定阈值 | 累计向上 **15px**（`CUMULATIVE_UP_THRESHOLD`）；向下即清零 | `useAutoScroll.ts` |
+| 滚动事件节流 | 单次位移 <10px 忽略 | 同上 |
+| 底部恢复区 | 距底 ≤ 视口 ×0.5 | 同上 |
+| 执行期跟随 | rAF 跟踪 scrollHeight，scrollTop 赋值节流 100ms | 同上 |
+| 响应定位 | debounce 400ms；结束将下一 run 顶到视口顶（底部半区直接到底） | 同上 |
+| 流式 buffer | token 入 `tokenBufferRef`，**150ms setInterval** flush 到 atom | `useProgressEvents.ts` |
+| 内容收缩 | scrollHeight 变小保位不跳 | `useAutoScroll.ts` |
+
+> **[MUST]** 执行中显示「新内容提示条」（spinner + 末 60 字符），空闲显示 ScrollToBottomButton（含未读角标）——两者互斥。
+> **[MUST]** 流式 token 必须经 150ms buffer 合并后才触发 markdown 重渲。
+
+### 16.5 输入区（[MUST]）
+
+| 属性 | 值 |
+|---|---|
+| textarea 高度 | min 88px / max 200px（`useAutoResize(200)`） |
+| padding | `12px 92px 12px 12px`（右侧 92px 浮动按钮保留区）；14px/1.5 无边框 |
+| 容器 | fill-senary 底、1px 边框、圆角 10px；`:focus-within` 焦点环（accent-blue 边 + 3px ring） |
+| Enter | 空闲 Enter 发送 / Shift+Enter 换行；SlashMenu 开启时让位；**执行中 Enter（无 Shift）且有文本 → steer 插话** |
+| 历史 | 输入空或（光标 0 且单行）时 ↑/↓ 进历史；进前保存草稿 |
+| 字数 | 上限 50,000；计数器仅 >80% 显示，达限变红 |
+| 附件 | chip 超 5 个显示 `+N`；附件区 max-height 100px 内滚 |
+| 发送按钮 | 圆形 `--icon-xl` caramel；ready glow 2s×3；steer 橙；stop 红 |
+
+### 16.6 进度与 Thinking（[MUST]）
+
+| 属性 | 值 |
+|---|---|
+| ThinkingBlock | 默认收起（CSS 层）；「显示更多/更少」手动切换；最后一步带 OrbitRings |
+| 空占位过滤 | 纯 `.`/`…` step 整体滤掉；全滤后渲染「🧠+OrbitRings」极简行 |
+| 步骤排序 | 有 `completedAt` 即按时间升序（并发工具按完成时间线） |
+| 工具卡片 | 完成 → 可展开卡片（最近完成 `autoExpand=true`，`agent` 工具例外）；运行中 → 单行 spinner+名+描述 |
+| 子时间线 | 嵌套 LiveProgress 默认收起，截 50 条 + 「+N more」 |
+| 结果路由 | `ResultDisplay` 按 toolName + result 结构分发 Diff/Image/Search/Note/Code/PdfExcerpt/KeyValue/Text/Metrics |
+| 图标映射 | `getToolInfo` 显式表 → `detectCategory` 前缀正则（兜底 read） |
+| RunStatus | 无步骤时 shimmer 行（OrbitRings + mm:ss 计时器，`aria-hidden`） |
+| Token 用量 | `输入 X · 输出 Y`，≥1000 显 `1.2k`，11px tertiary |
+| 步数上限 | progressSteps 累积截断 20 条 |
+
+> **[MUST]** thinking 完成后**不自动折叠**——由 CollapsibleBlock(400px) 兜底，展开由用户手动切换（与业界「自动折叠为一行」不同，见 §17-C7）。
+
+### 16.7 交互卡片（[MUST]）
+
+| 卡片 | 约定 |
+|---|---|
+| ApprovalCard | Block（destructive）/ Allow Once（default）/ Allow Session（success），size lg；**300s 超时自动 block**，倒计时 mm:ss 可见；提交期全禁用 |
+| GrillCard | 每题 textarea rows=3；新批次 50ms 后聚焦首题；Submit/Skip/End Session；无超时 |
+| 浮层定位 | overlay-zone `absolute bottom-0 pointer-events-none`（卡片自身 auto），**不挤压消息列表** |
+
+### 16.8 空态（HomePage，[MUST]）
+
+Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（库 3 张 / reader 4 张）→ 命令面板入口（`<kbd>/</kbd>`）。
+> **[MUST]** 建议卡片点击前做选择上下文守卫——无选中项 toast 警告而非直接发送。
+
+---
+
+## 17. 实现偏差与不一致登记
+
+规范与业界基准/自身约定的已知偏差。`[~]` = 已登记待整改，`[MAY]` = 有意为之不需整改。
+
+### 17-A UI 组件层
+
+| # | 偏差 | 状态 |
+|---|---|---|
+| A1 | 输入类高度不一致：NumberField `h-8 rounded-lg` vs SearchableSelect `h-9 rounded-md` | `[~]` 待统一 |
+| A2 | 菜单浮层 min-width 不一致：MenuDropdown 8rem / ContextMenu 10rem / Combobox 8rem | `[~]` |
+| A3 | 菜单项高亮选择器不一致：`data-[highlighted]` / `focus-visible` / 两者兼有 | `[~]` |
+| A4 | token 双轨：shadcn 语义色 vs Zotero `--fill-*`/`--accent-*` 体系并存（ErrorBoundary/Donut/GlobeSpinner 等用后者） | `[~]` 架构性，见 chat-window-analysis |
+| A5 | reduced-motion 三种粒度：Tailwind `motion-reduce:` / state+监听（OrbitRings）/ 一次性快照（GlobeSpinner） | `[MAY]` Globe 快照可接受 |
+| A6 | 关闭按钮字符不一：alert `×`(U+00D7) vs DetailPanel `✕`(U+2715) | `[~]` 待统一为 lucide XIcon |
+| A7 | 按钮尺寸 API 双轨：ConfirmButton legacy（icon/compact/md/base）vs shadcn（icon/sm/default/lg） | `[~]` legacy 收敛中 |
+| A8 | ContextMenu 无键盘导航、无 portal | `[MAY]` 菜单通常 1–2 项 |
+
+### 17-B Hub 层
+
+| # | 偏差 | 状态 |
+|---|---|---|
+| B1 | 校验红字复用 `.hub-api-key-warn`（语义越界到非 api-key 场景） | `[~]` 应抽 `.hub-form-warn` |
+| B2 | Spinner 尺寸：SectionLoading 20px vs TaskContextPanel 16px | `[~]` |
+| B3 | 数据层不统一：CronManagerPanel 用 `useHubResource`，TaskContextPanel 手写 loading | `[~]` |
+| B4 | Escape 取消编辑仅 ApiKeyInput 实现，PrefFields 无 | `[~]` 键盘约定应统一 |
+| B5 | delay cron 编辑即转 cron（创建支持 delay 编辑不支持） | `[~]` 能力不对称 |
+| B6 | 面板头加号按钮 28×28 手写样式（cron/taskcontext 两处重复），taskcontext-confirm 又 32×32 | `[~]` 应抽共享规格 |
+| B7 | QuickStartWizard 用 `leadero-form-select` 而非 `hub-settings-form-select` | `[~]` 命名空间混用 |
+
+### 17-C 聊天层（对照业界基准）
+
+| # | 业界基准 | leadero 实际 | 状态 |
+|---|---|---|---|
+| C1 | 消息流 max-width ≈720px 阅读列 | 仅用户气泡 85%；助手全宽 | `[MAY]` 窄侧栏场景全宽合理，独立窗口可考虑上限 |
+| C2 | 行高统一 1.6 | 用户 1.5 / 助手 1.6 | `[MAY]` 有意区分 |
+| C3 | 消息内标题降级渲染 | h1 按 1.5em 原生渲染 | `[~]` 建议增加 heading 降级（防 h1 过大） |
+| C4 | 自动滚动阈值 60px | 累计上滚 15px 即停跟随；恢复区 50% 视口 | `[MAY]` 更激进但配合提示条工作正常 |
+| C5 | citation hover 富预览 | 原生 title | `[MAY]` 性能约束下的有意取舍 |
+| C6 | fence 闭合后渲染半成品代码 | 未闭合整段截断（闭合瞬间整块出现） | `[MAY]` 避免闪烁 |
+| C7 | thinking 完成自动折叠 | 不自动折叠，400px CollapsibleBlock 兜底 | `[MAY]` 长思考可回看 |
+| C8 | 引用块左边框 | 背景 tint 无边框 | `[MAY]` 「边界消融」有意设计 |
+| C9 | 消息操作悬浮不占位 | 操作栏占位（opacity 0→1） | `[MAY]` 高度恒定防跳动 |
+| C10 | Cmd/Ctrl+Enter 发送备选 | 无；且行内编辑器 Ctrl+Enter 保存、Enter 换行（语义相反） | `[~]` 编辑/发送两态 Enter 语义易混 |
+
+### 17-D 令牌层（对照 design-systems-research G 清单）
+
+| # | 差距 | 状态 |
+|---|---|---|
+| D1 | 暗色边框未验证白色透明度惯例（G2）——需审计 `--fill-quinary`/`--stroke-thin` 暗色值 | `[~]` 待审计 |
+| D2 | 文字层级档数未验证 4 级（G3）——需审计 `--fill-*` 对比度 | `[~]` 待审计 |
+| D3 | 颜色令牌未迁 OKLCH（G6） | `[~]` 下次主题重构 |
+
+---
+
+## 附录 A: 组件规格覆盖率
+
+> 2026-08-15 v1.2 全量盘点后：**ui 基础组件 + Hub 复合组件 + 聊天界面全链路 100% 覆盖**。
+> 页面级 pane（HomePane/BrainPane/UsageDashboard 等约 30 个）遵循 §13 容器规格 + §1 令牌，
+> 不再单列组件规格；新增自绘组件时必须同步登记本章或对应章节。
+
+| 分组 | 组件 | 规格章节 |
+|------|------|---------|
+| ui | Button / Input / Textarea / Select / Checkbox / Switch / RadioGroup / Dialog / Tabs / Sidebar / Badge / Chip / EmptyState / ErrorBanner / Spinner / Tooltip / Toast / ConfirmDialog | §2–11 |
+| ui | Alert(Banner) / Avatar / Breadcrumb / Skeleton / Slider / ScrollArea / Sheet / DropdownMenu / NumberField / Progress / Separator / ConfirmButton / TintedIcon / SidebarPane / ErrorBoundary / Donut / TagInput / SearchableSelect(Combobox) / DetailPanel / ContextMenu / GlobeSpinner / OrbitRings / BackendEventToastBridge / PortalScope | §14 |
+| Hub 复合 | SettingsSectionHeader / PrefFields / TabBar / SettingsSearch / ApiKeyInput / SectionLoading / QuickStartWizard / CommandPalette / MethodSelector / CronManagerPanel / TaskContextPanel / DashboardPanel / HubSidebar | §15 |
+| 容器 | HubShell / SettingsPane / Settings Card / Dialog 布局 / AutomationPane / Hub Pane Slot / 响应式断点 | §13 |
+| 聊天 | 消息区 / Markdown / Citation / 流式滚动 / 输入区 / 进度与 Thinking / 交互卡片 / 空态 | §16 |
+| 图表/图谱 | UnifiedGraphCanvas / Heatmap / JournalMetricCard 等数据可视化 | §1 令牌 + `[~]` 待专项（消费 `--chart-*` 令牌） |
+---
+
+## 附录 B: 修订记录
+
+| 日期 | 版本 | 变更 |
+|------|------|------|
+| 2026-08-15 | v1.0 | 初版：Button / Input / Textarea / Select / Checkbox / Switch / RadioGroup / Dialog / Tabs / SidebarMenuButton / Badge / Chip / EmptyState / ErrorBanner / Spinner / Tooltip / Toast / ConfirmDialog |
+| 2026-08-15 | v1.2 | 全量覆盖：§14 补充 24 个 ui 组件；§15 新增 13 个 Hub 复合组件；§16 新增聊天界面全链路规格（消息/Markdown/citation/流式/输入/进度/卡片/空态）；§17 偏差登记（A/B/C/D 四层 28 项）；§1.11 新增状态层透明度与最小交互目标；焦点环增补 2px 推荐值。依据 `docs/design-systems-research-2026-08-15.md` |
