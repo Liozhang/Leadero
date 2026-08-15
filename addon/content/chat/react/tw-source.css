@@ -28,6 +28,10 @@
 @import "tailwindcss/utilities.css" source(none) layer(utilities);
 @import "tw-animate-css";
 
+/* 官方内容排版插件（prose 基座；学术数值经 leadero-markdown.css 的
+   --tw-prose-* 变量覆盖灌入）。MIT，构建链已验证支持 @plugin。 */
+@plugin "@tailwindcss/typography";
+
 /* shadcn Base UI 的 @utility + @custom-variant 定义 */
 @import "./shadcn-utils.css";
 
@@ -45,64 +49,68 @@
 @source inline("group-data-[side=right]:left-0");
 
 /*
- * Token 桥接：shadcn 语义变量 → leadero 真实 token。
+ * Token 桥接：shadcn 语义变量 → leadero 官方主题层（leadero-tokens.css 的
+ * "shadcn 官方主题变量"组，2026-08-15 换血为官方 Stone OKLCH 全套）。
  * inline 关键字让 @theme 引用的 var() 原样输出（不做静态求值），
  * 从而让暗色模式 / Zotero 主题注入的运行时覆盖生效。
  */
 @theme inline {
-  /* 基础表面 */
-  --color-background: var(--material-sidepane);
-  --color-foreground: var(--fill-primary);
-  --color-card: var(--material-sidepane);
-  --color-card-foreground: var(--fill-primary);
-  --color-popover: var(--material-sidepane);
-  --color-popover-foreground: var(--fill-primary);
+  /* 基础表面（官方 Stone） */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
 
-  /* 主色（leadero 的强调 caramel，主按钮用色） */
-  --color-primary: var(--accent-caramel);
-  --color-primary-foreground: var(--text-on-accent);
+  /* 主色（官方 amber-700 槽位 = 品牌 caramel） */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
 
-  /* 语义色（ReUI 额外要求的 success/warning/info） */
-  --color-destructive: var(--accent-red);
-  --color-destructive-foreground: var(--text-on-accent);
-  --color-success: var(--accent-green);
+  /* 语义色（destructive 官方；success/warning/info 为 ReUI 扩展，官方 600 档） */
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
   --color-success-foreground: var(--text-on-accent);
-  --color-warning: var(--accent-yellow);
+  --color-warning: var(--warning);
   --color-warning-foreground: var(--text-on-accent);
-  --color-info: var(--accent-blue);
+  --color-info: var(--info);
   --color-info-foreground: var(--text-on-accent);
 
-  /* 中性表面。
-   * 注意层级必须拉开：senary(≈背景 1.1:1) 只作 muted 微表面；
-   * secondary 用 quinary（可见的浅灰按钮面）；accent 用 Zotero 的
-   * --material-mix-quarternary 叠层（浅色=6% 黑 / 深色=6% 白，主题自适应
-   * 且无 color-mix 依赖），否则 ghost/outline hover、dropdown 高亮、
-   * 分段控件激活态全部不可感知。 */
-  --color-secondary: var(--fill-quinary);
-  --color-secondary-foreground: var(--fill-primary);
-  --color-muted: var(--fill-senary);
-  --color-muted-foreground: var(--fill-secondary);
-  --color-accent: var(--material-mix-quarternary);
-  --color-accent-foreground: var(--fill-primary);
+  /* 中性表面（官方 Stone：secondary/muted/accent 三槽统一 stone-100，
+     层级由 card/popover 与前景色拉开） */
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
 
-  /* 边框 / 输入 / 焦点环 */
-  --color-border: var(--fill-quinary);
-  --color-input: var(--fill-quinary);
-  --color-ring: var(--accent-blue);
+  /* 边框 / 输入 / 焦点环（官方 Stone；暗色自动切白透明惯例） */
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
   /* 反色（ReUI 独有） */
   --color-invert: var(--fill-primary);
   --color-invert-foreground: var(--material-sidepane);
 
-  /* Sidebar 专用语义色（shadcn sidebar 组件依赖） */
-  --color-sidebar: var(--material-sidepane);
-  --color-sidebar-foreground: var(--fill-secondary);
-  --color-sidebar-primary: var(--accent-caramel);
-  --color-sidebar-primary-foreground: var(--text-on-accent);
-  --color-sidebar-accent: var(--fill-quinary);
-  --color-sidebar-accent-foreground: var(--fill-primary);
-  --color-sidebar-border: var(--fill-quinary);
-  --color-sidebar-ring: var(--accent-blue);
+  /* Sidebar 专用语义色（官方 Stone sidebar 组） */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* 图表色（沿用 leadero 10 色 = Tailwind 官方 600/400 档） */
+  --color-chart-1: var(--chart-c1);
+  --color-chart-2: var(--chart-c2);
+  --color-chart-3: var(--chart-c3);
+  --color-chart-4: var(--chart-c4);
+  --color-chart-5: var(--chart-c5);
 
   /* 圆角阶梯（沿用 leadero 的 radius token） */
   --radius-sm: var(--radius-sm);

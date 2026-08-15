@@ -36,7 +36,46 @@
  *                --zotero-font-size
  * Leadero extends these with semantic aliases (Layer 2 below). These aliases
  * are leadero-owned and must NOT be added to zotero-vars.json.
+ *
+ * 2026-08-15 OFFICIAL THEME LAYER: the React UI's surfaces / text / borders /
+ * radius now resolve to the official shadcn Stone theme (oklch, see the
+ * "shadcn 官方主题变量" group). The Zotero fill & material names are
+ * SHADOWED inside .leadero-root with official Stone steps so 300+ legacy
+ * references adopt the mature palette with zero component changes. Zotero's
+ * own values remain authoritative at :root and on the XUL path.
  */
+
+/* ═══ Newsreader（学术正文衬线，OFL 自托管 latin 子集共 ~95KB）═══
+   来源 @fontsource/newsreader；用途见 docs/editorial-academic-ui-research-2026-08-15.md §5。
+   chrome:// 绝对 URL：chat/hub 两个 iframe 文档与 XUL <link> 路径均可解析。 */
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("chrome://leadero/content/chat/fonts/newsreader-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("chrome://leadero/content/chat/fonts/newsreader-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("chrome://leadero/content/chat/fonts/newsreader-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Newsreader";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("chrome://leadero/content/chat/fonts/newsreader-latin-400-italic.woff2") format("woff2");
+}
 
 .leadero-root {
   /* ═══════════════════════════════════════════════════════════════
@@ -61,7 +100,10 @@
   /* ── Typography: type scale (13px base, matches Zotero native) ── */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
-  --font-display: Georgia, "Times New Roman", "Songti SC", "Noto Serif CJK SC", serif;
+  /* 学术正文衬线：Newsreader（opsz 屏幕优化）→ Georgia → 中文宋体回退。
+     UI 控件一律 --font-sans（红线：衬线不进控件）。 */
+  --font-display: "Newsreader", Georgia, "Times New Roman", "Songti SC", "Noto Serif CJK SC", serif;
+  --font-serif: var(--font-display);  /* alias：prose 内容区用 */
   --font-body: var(--font-sans);  /* alias: body text font (used by semantic sort select) */
   --text-3xs: 10px;   /* micro badges — 9px unreadable at 150% zoom (UX-L25) */
   --text-2xs: 11px;   /* timestamps, micro labels */
@@ -74,12 +116,14 @@
   --text-2xl: 28px;   /* display numbers (StatCard large values) */
   --text-3xl: 40px;   /* hero numbers (Home insight hero value) */
 
-  /* ── Radius: unified scale ── */
-  --radius-xs: 3px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --radius-xl: 20px;
+  /* ── Radius: official shadcn derivation（单源 --radius 驱动，2026-08-15 换血）──
+     来源 ui.shadcn.com v4 @theme inline 公式；--radius 基准 0.625rem(10px)。 */
+  --radius: 0.625rem;
+  --radius-xs: 3px;                        /* 保留档：checkbox/radio 指示器（官方无此档） */
+  --radius-sm: calc(var(--radius) * 0.6);  /* 6px */
+  --radius-md: calc(var(--radius) * 0.8);  /* 8px */
+  --radius-lg: var(--radius);              /* 10px */
+  --radius-xl: calc(var(--radius) * 1.4);  /* 14px */
   --radius-pill: 999px;              /* pill 形状：chip/badge/进度轨胶囊 */
   /* Radius: semantic aliases for cards/chips */
 
@@ -223,8 +267,10 @@
      Used for pending status, warning labels, and semantic search model warnings. */
   --accent-yellow-text: #92400e;
 
-  /* ── Accent caramel (交互主色;主操作按钮/running 态) ── */
-  --accent-caramel: var(--color-caramel);
+  /* ── Accent caramel (交互主色;主操作按钮/running 态) ──
+     2026-08-15 换血：别名指向官方 primary（amber-700 oklch，与 #b45309 同值），
+     单一来源；官方主题槽位见下方 shadcn 组。 */
+  --accent-caramel: var(--primary);
   --accent-caramel-bg: rgba(180, 83, 9, 0.08);
   --accent-caramel-light: rgba(180, 83, 9, 0.12);
   --accent-caramel-ring: rgba(180, 83, 9, 0.20);
@@ -251,11 +297,9 @@
   --fill-primary-bg: var(--material-sidepane);
   --fill-secondary-bg: var(--fill-senary);
 
-  /* ── Fill-tertiary AA 覆盖（亮色）── */
-  /* Zotero 原生 --fill-tertiary (#999999) 在亮色 #fbfaf6 背景上仅 2.85:1，
-     不满足 WCAG AA 4.5:1（小号正文文字大量使用此色）。覆盖为 #6e6e6e（4.6:1）。
-     暗色下 Zotero 原值已足够亮，在 dark 块中还原。 */
-  --fill-tertiary: #6e6e6e;
+  /* ── Fill-tertiary AA 覆盖 ──
+     已并入下方「Zotero fill/material 表面遮蔽」组（stone-500，白底 ≈4.7:1 AA）。
+     历史注释：Zotero 原生 --fill-tertiary (#999999) 在亮色背景仅 2.85:1。 */
 
   /* ── Knowledge type colors (Brain + ForceGraph) ── */
   --type-method: #3b82f6;       --type-method-bg: rgba(59, 130, 246, 0.08);
@@ -333,21 +377,64 @@
   /* ── Stroke / Border tokens ── */
   --stroke-secondary: var(--fill-quarternary);
 
-  /* ── shadcn 原生变量（仅供 shadcn-style.css 的 oklch()/color-mix() 表达式消费）──
-     Tailwind 工具类（bg-primary / text-foreground / border-border 等）经
-     tw-source.css 的 @theme inline 直接解析到 leadero token，【不经过】这里的
-     原生变量。本组仅保留 shadcn-style.css 实际用 var() 引用的少数原生名；
-     其余 shadcn 约定名（--background/--card/--popover/--border/--ring/
-     --destructive/--accent/--input/--success/--warning/--info、所有 -*-foreground、
-     --sidebar/--sidebar-foreground/--sidebar-accent-foreground/--sidebar-ring）
-     经核实零引用，已删除。 */
-  --foreground:      var(--fill-primary);
-  --muted:           var(--fill-quinary);
-  --primary:         var(--accent-caramel);
-  --secondary:       var(--fill-senary);
-  --radius:          var(--radius-md);
-  --sidebar-accent:  var(--hub-bg-active);
-  --sidebar-border:  var(--fill-quarternary);
+  /* ── shadcn 官方主题变量（Stone OKLCH；来源 ui.shadcn.com/r/colors/stone.json）──
+     2026-08-15 设计换血：语义表面/文字/边框全部改用官方成熟值。tw-source.css
+     的 @theme inline 桥与 shadcn-style.css 均解析到本组；暗色值见下方 dark 块
+     （官方 .dark 类翻译为 prefers-color-scheme，保住 Zotero 明暗跟随）。
+     primary 槽位为品牌主色 amber-700（官方色阶，即原 caramel #b45309）。 */
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.147 0.004 49.25);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.147 0.004 49.25);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.147 0.004 49.25);
+  --primary: oklch(0.555 0.163 48.998);        /* amber-700（=原 --accent-caramel） */
+  --primary-foreground: oklch(0.985 0.001 106.423);
+  --secondary: oklch(0.97 0.001 106.424);
+  --secondary-foreground: oklch(0.216 0.006 56.043);
+  --muted: oklch(0.97 0.001 106.424);
+  --muted-foreground: oklch(0.553 0.013 58.071);
+  --accent: oklch(0.97 0.001 106.424);
+  --accent-foreground: oklch(0.216 0.006 56.043);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0.001 106.423);
+  --border: oklch(0.923 0.003 48.717);
+  --input: oklch(0.923 0.003 48.717);
+  --ring: oklch(0.709 0.01 56.259);
+  /* chart 槽位沿用 leadero 10 色（本就是 Tailwind 官方 600/400 档，见 Layer 2） */
+  --chart-1: var(--chart-c1);
+  --chart-2: var(--chart-c2);
+  --chart-3: var(--chart-c3);
+  --chart-4: var(--chart-c4);
+  --chart-5: var(--chart-c5);
+  --sidebar: oklch(0.985 0.001 106.423);
+  --sidebar-foreground: oklch(0.147 0.004 49.25);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.97 0.001 106.424);
+  --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
+  --sidebar-border: oklch(0.923 0.003 48.717);
+  --sidebar-ring: oklch(0.709 0.01 56.259);
+  /* ReUI 语义扩展（官方核心无此三色；取 Tailwind v4 官方色阶 600 档） */
+  --success: oklch(0.627 0.194 149.214);   /* green-600 */
+  --warning: oklch(0.666 0.179 58.318);    /* yellow-600 */
+  --info: oklch(0.546 0.245 262.881);      /* blue-600 */
+
+  /* ── Zotero fill/material 表面：React UI 内遮蔽为官方 Stone 阶 ──
+     「设计换血」决策（docs/editorial-academic-ui-research-2026-08-15.md §8）：
+     React UI 的表面/文字/边框改用官方 Stone 值，不再继承 Zotero 灰阶；
+     Zotero 原生变量仍在 :root（注入）与 XUL 路径生效（契约保留）。
+     本组声明在 .leadero-root 上，按级联遮蔽 iframe :root 的注入值。
+     300+ 遗留引用点（--fill-* 在 32 CSS + 83 TS）经此别名零改动换血。 */
+  --fill-primary: oklch(0.147 0.004 49.25);      /* 主文字 = stone-900（≈原 #1a1a1a） */
+  --fill-secondary: oklch(0.444 0.011 73.639);   /* 次级文字 = stone-600（白底 ≈7:1） */
+  --fill-tertiary: oklch(0.553 0.013 58.071);    /* 三级文字 = stone-500（白底 ≈4.7:1 AA） */
+  --fill-quarternary: oklch(0.869 0.005 56.366); /* 强边框 = stone-300 */
+  --fill-quinary: oklch(0.923 0.003 48.717);     /* 边框/次级底 = stone-200 */
+  --fill-senary: oklch(0.97 0.001 106.424);      /* 微表面 = stone-100 */
+  --material-sidepane: oklch(1 0 0);             /* L0/卡片表面 = 官方 card */
+  --material-background: oklch(1 0 0);           /* = 官方 background */
+  --material-mix-quarternary: rgba(0, 0, 0, 0.05);  /* hover 叠层（浅色 5% 黑） */
 
   /* ═══════════════════════════════════════════════════════════════
      LAYER 3: COMPONENT — Composed, ready for component CSS
@@ -518,12 +605,13 @@
      维持学术/书籍质感。原 fill-senary 为中性灰，与暖纸体系不协调。 */
   --hub-page-bg: var(--hub-bg-page);
 
-  /* ── Hub warm-paper surfaces (重设计 mockup 引入；暖纸色调维持学术质感) ── */
-  /* 仅 Hub 窗口内使用；不污染全局 --fill-* 体系。亮/暗双值见下方 dark 块。 */
-  --hub-bg-page: #f0e8d5;        /* 主页面暖纸背景（加深以区分卡片层次） */
-  --hub-bg-elev: #faf7f0;        /* 卡片 / 浮层 */
-  --hub-bg-hover: rgba(40, 35, 28, 0.08);   /* 列表/按钮 hover 叠层 */
-  --hub-bg-active: rgba(181, 52, 58, 0.10); /* 导航选中态叠层 */
+  /* ── Hub surfaces（2026-08-15 换血为官方 Stone 阶；纸感=暖灰而非米黄）──
+     页面底 = stone-100（官方 muted），卡片 = 白（官方 card）浮于其上。
+     仅 Hub 窗口内使用；亮/暗双值见下方 dark 块。 */
+  --hub-bg-page: oklch(0.97 0.001 106.424);       /* 主页面暖灰纸面 = stone-100 */
+  --hub-bg-elev: oklch(1 0 0);                    /* 卡片 / 浮层 = 官方 card */
+  --hub-bg-hover: rgba(0, 0, 0, 0.05);            /* 列表/按钮 hover 叠层 */
+  --hub-bg-active: rgba(181, 52, 58, 0.10);       /* 导航选中态叠层（品牌） */
 
   /* ── Hub gradients（克制使用：品牌标、头像、hero 光晕、外壳底色） ── */
   --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-bg) 0%, transparent 70%);
@@ -568,6 +656,55 @@
     --adapter-google-color: #64b5f6;
     --adapter-google-bg: rgba(100, 181, 246, 0.15);
 
+    /* ── 官方 Stone 暗色（.dark 译为 prefers-color-scheme，保 Zotero 明暗跟随）──
+       来源 ui.shadcn.com/r/colors/stone.json .dark 块；primary 保持 amber-700
+       （solid 按钮白字在暗底上对比不变）。 */
+    --background: oklch(0.147 0.004 49.25);
+    --foreground: oklch(0.985 0.001 106.423);
+    --card: oklch(0.216 0.006 56.043);
+    --card-foreground: oklch(0.985 0.001 106.423);
+    --popover: oklch(0.216 0.006 56.043);
+    --popover-foreground: oklch(0.985 0.001 106.423);
+    --primary-foreground: oklch(0.985 0.001 106.423);
+    --secondary: oklch(0.268 0.007 34.298);
+    --secondary-foreground: oklch(0.985 0.001 106.423);
+    --muted: oklch(0.268 0.007 34.298);
+    --muted-foreground: oklch(0.709 0.01 56.259);
+    --accent: oklch(0.268 0.007 34.298);
+    --accent-foreground: oklch(0.985 0.001 106.423);
+    --destructive: oklch(0.704 0.191 22.216);
+    --destructive-foreground: oklch(0.147 0.004 49.25);
+    /* 官方暗色边框惯例：白色透明度（暗背景上阴影不可见，边框承担层级） */
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.553 0.013 58.071);
+    --sidebar: oklch(0.216 0.006 56.043);
+    --sidebar-foreground: oklch(0.985 0.001 106.423);
+    --sidebar-accent: oklch(0.268 0.007 34.298);
+    --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.553 0.013 58.071);
+    --success: oklch(0.723 0.219 149.579);   /* green-400 */
+    --warning: oklch(0.828 0.189 84.429);    /* yellow-400 */
+    --info: oklch(0.707 0.165 254.624);      /* blue-400 */
+
+    /* ── fill/material 暗色遮蔽（官方 Stone 暗阶；海拔=亮度）── */
+    --fill-primary: oklch(0.985 0.001 106.423);   /* 主文字 stone-50 */
+    --fill-secondary: oklch(0.709 0.01 56.259);   /* 次级文字 stone-400 */
+    --fill-tertiary: oklch(0.553 0.013 58.071);   /* 三级文字 stone-500 */
+    --fill-quarternary: oklch(1 0 0 / 15%);       /* 强边框（白透明） */
+    --fill-quinary: oklch(1 0 0 / 10%);           /* 边框/次级底（白透明） */
+    --fill-senary: oklch(0.268 0.007 34.298);     /* 微表面 stone-700 */
+    --material-sidepane: oklch(0.216 0.006 56.043);  /* L0/卡片 = 官方 dark card */
+    --material-background: oklch(0.147 0.004 49.25); /* = 官方 dark background */
+    --material-mix-quarternary: rgba(255, 255, 255, 0.08);  /* hover 叠层 */
+
+    /* ── Hub surfaces dark（官方 Stone 暗阶）── */
+    --hub-bg-page: oklch(0.147 0.004 49.25);   /* 官方 dark background */
+    --hub-bg-elev: oklch(0.216 0.006 56.043);  /* 官方 dark card */
+    --hub-bg-hover: rgba(255, 255, 255, 0.08);
+    --hub-bg-active: rgba(181, 52, 58, 0.20);
+
     --edge-related: #cbd5e1;
     --edge-extends: #5cc4f0;
     --edge-contradicts: #f87171;
@@ -611,15 +748,7 @@
     --shadow-panel: -4px 0 20px rgba(0, 0, 0, 0.3);
     --doc-table-alt-bg: rgba(255, 255, 255, 0.03);
 
-    /* ── Hub surfaces (dark variants；中性暗底，暖色温只在亮色模式成立) ──
-       原 #1c1a17 暖棕会让白色文字泛黄、降低可读性。改用 Apple 式中性暗底
-        deepened for contrast against elevated surfaces. */
-    --hub-bg-page: #161618;
-    --hub-bg-elev: #222224;
-    --hub-bg-hover: rgba(255, 255, 255, 0.08);
-    --hub-bg-active: rgba(181, 52, 58, 0.20);
-    /* fill-tertiary 暗色值：在 #222224 上 #9a9a9a 约 6.5:1，AA 安全 */
-    --fill-tertiary: #9a9a9a;
+    /* Hub surfaces dark 与 fill-tertiary 暗色值已并入上方官方 Stone 暗色组。 */
     /* ── accent-yellow-text 暗色覆盖 ──
        亮色 #92400e 在暗色 #1c1c1e 背景上仅 2.3:1，远低于 AA 4.5:1。
        提亮到 amber-400 #fbbf24（与 --badge-yellow-fg 一致），暗色下约 7.2:1。 */
