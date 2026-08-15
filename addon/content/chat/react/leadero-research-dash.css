@@ -479,6 +479,11 @@
   cursor: pointer; color: var(--accent-blue-dark); text-decoration: none;
 }
 .leadero-root .research-dash-bib-link:hover { text-decoration: underline; }
+/* 非 http(s) 链接的纯文本回退：中和链接色/指针，避免"看似可点实则不可点" */
+.leadero-root .research-dash-bib-plain {
+  cursor: default; color: var(--fill-primary);
+}
+.leadero-root .research-dash-bib-plain:hover { text-decoration: none; }
 
 .leadero-root .research-dash-evidence-type-badge {
   font-size: var(--text-xs);

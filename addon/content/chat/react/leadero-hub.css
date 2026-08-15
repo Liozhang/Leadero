@@ -2117,6 +2117,12 @@
   color: var(--fill-secondary);
 }
 
+/* MCP 编辑器的字段标签（McpSection；语义同 hub-settings-form-label） */
+.leadero-root .hub-settings-field-label {
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+}
+
 /* 多列单元格：CustomTrackers 等一行多字段场景，用 <label class="hub-settings-form-cell">
  * 包裹字段（label 嵌 input 合法且可点击聚焦）。flex:1 等分宽，--wide 变体 flex:2
  * 给 url/selector 等长字段两倍宽。取代旧的内联 style={{ flex: 2 }}。 */
@@ -2635,6 +2641,36 @@
   color: var(--fill-tertiary);
 }
 
+/* Agent 列表（镜像 hub-soul-* 结构；AgentSection） */
+.leadero-root .hub-agent-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.leadero-root .hub-agent-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1-5);
+  border-radius: var(--radius-md);
+  transition: background var(--transition-fast);
+}
+
+.leadero-root .hub-agent-item:hover {
+  background: var(--hub-bg-hover);
+}
+
+.leadero-root .hub-agent-item-desc {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+}
+
 /* ============================================================
    Hub Settings Part B2: section 辅助样式（prompts/tools/brain 等）
    ============================================================ */
@@ -2960,6 +2996,17 @@
   color: var(--fill-tertiary);
 }
 
+/* chip 行内的编辑按钮：压缩到与 sm Badge 同高，避免撑高整行 */
+.leadero-root .hub-custom-trackers-item-edit {
+  height: 22px;
+  width: 22px;
+  color: var(--fill-tertiary);
+}
+.leadero-root .hub-custom-trackers-item-edit:hover {
+  background: var(--fill-quinary);
+  color: var(--fill-primary);
+}
+
 .leadero-root .hub-custom-trackers-item-url {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3174,6 +3221,15 @@
 }
 
 /* ── AutomationPane (cron + custom trackers) ── */
+/* ── Hub 暖色表面 scope ──
+   HubShellV2 挂载时给 iframe 内所有 .leadero-root（应用根 + .leadero-portal-layer
+   浮层层）加 hub-surface-scope。@theme inline 下工具类内联底层变量
+   （.bg-background → var(--material-sidepane)），因此必须重定义底层变量，
+   且 portal 层是应用子树的兄弟节点，只能靠类选择器双路覆盖。 */
+.leadero-root.hub-surface-scope {
+  --material-sidepane: var(--hub-bg-page);
+}
+
 .leadero-root .hub-automation-pane {
   flex: 1;
   min-width: 0;
@@ -3184,9 +3240,15 @@
 }
 .leadero-root .hub-automation-tabs {
   flex-shrink: 0;
+  /* 与下方 prefs 行/内容对齐到同一水平缩进（pane 级 padding 约定） */
+  padding: 0 var(--page-content-padding);
 }
 .leadero-root .hub-automation-prefs {
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--page-content-padding);
 }
 .leadero-root .hub-automation-prefs.hidden {
   display: none;
@@ -3196,6 +3258,8 @@
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
+  /* pane 级水平 padding 只能用 --page-content-padding（tokens 约定） */
+  padding: var(--space-3) var(--page-content-padding);
 }
 
 /* ── CronManagerPanel (in Settings) ── */
@@ -3216,6 +3280,8 @@
 .leadero-root .hub-cron-toggle { display: flex; align-items: center; gap: var(--space-1); flex: 1; cursor: pointer; }
 .leadero-root .hub-cron-item-name { font-size: var(--text-sm); color: var(--fill-primary); }
 .leadero-root .hub-cron-item-schedule { font-size: var(--text-xs); color: var(--fill-tertiary); font-family: var(--font-mono); }
+.leadero-root .hub-cron-item-message { flex: 1; min-width: 0; font-size: var(--text-xs); color: var(--fill-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.leadero-root .hub-cron-item-next { font-size: var(--text-xs); color: var(--fill-tertiary); white-space: nowrap; flex-shrink: 0; }
 .leadero-root .hub-cron-item-actions { display: flex; gap: var(--space-0-5); }
 .leadero-root .hub-cron-action-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--fill-tertiary); cursor: pointer; }
 .leadero-root .hub-cron-action-btn:hover { background: var(--fill-quinary); color: var(--fill-primary); }
@@ -3237,6 +3303,8 @@
 
 /* Home setup checklist (readiness card) */
 .leadero-root .hub-home-readiness-sub { margin: 0 0 var(--space-2); font-size: var(--text-sm); color: var(--fill-tertiary); }
+/* 加载失败变体（UX-L15 错误行） */
+.leadero-root .hub-home-readiness-error { color: var(--accent-red-strong); }
 .leadero-root .hub-home-readiness-list { display: flex; flex-direction: column; gap: var(--space-1-5); }
 .leadero-root .hub-home-readiness-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1-5) var(--space-2); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); }
 .leadero-root .hub-home-readiness-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-yellow); flex: none; }

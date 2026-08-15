@@ -587,6 +587,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 矛盾卡片的证据来源行（LensContradictionView） */
+.leadero-root .lens-contradiction-sources {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  margin-top: var(--space-1);
+}
+
+.leadero-root .lens-contradiction-sources-label {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  flex-shrink: 0;
+}
+
 .leadero-root .lens-load-error {
   padding: var(--space-4);
   text-align: center;

@@ -65,28 +65,11 @@
   gap: var(--space-2);
 }
 
-.leadero-root .usage-range-bar {
-  display: flex;
-  gap: var(--space-2);
-  margin-left: auto;
-}
-
 .leadero-root .usage-breakdown-toolbar {
   display: flex;
   align-items: center;
   gap: var(--space-4);
   flex-wrap: wrap;
-}
-
-/* Reuse leadero-btn system；重设计后激活态统一品牌红（与 Hub 其他视图一致） */
-.leadero-root .usage-options-bar .leadero-btn.active {
-  background: var(--leadero-brand);
-  color: var(--text-on-accent);
-}
-
-.leadero-root .usage-range-bar .leadero-btn.active {
-  background: var(--leadero-brand);
-  color: var(--text-on-accent);
 }
 
 /* ── Heatmap（卡片化：暖纸 elevated + 边框 + 阴影，浮于页面之上） ── */
@@ -504,25 +487,8 @@
 }
 
 /* ── Dashboard Tab Bar ── */
-.leadero-root .usage-dashboard-tabs {
-  display: flex;
-  gap: 0;
-  justify-content: flex-start;
-}
-
-/* Tab modifier on leadero-btn — override base border/background for background style */
-.leadero-root .usage-dashboard-tab {
-  padding: var(--space-3) var(--space-5) var(--space-4);
-  font-size: var(--text-base);
-  border: none;
-  background: transparent;
-}
-
-.leadero-root .usage-dashboard-tab.active {
-  background: var(--leadero-brand-bg);
-  color: var(--fill-primary);
-  font-weight: var(--font-weight-semibold);
-}
+/* TabBar（ui/tabs）自带 Tailwind 布局（inline-flex + gap + border-b），
+   此处不再覆盖——旧版无层 gap:0 会压掉 Tailwind 的 gap-1。 */
 
 /* ── Empty State Compact modifier (use with .leadero-empty) ── */
 .leadero-root .usage-empty-compact {
