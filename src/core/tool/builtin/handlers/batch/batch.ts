@@ -144,6 +144,8 @@ const handlers = {
         });
     } else {
       const s = new Zotero.Search();
+      // User library only — unscoped searches span all group libraries
+      (s as any).libraryID = (Zotero as any).Libraries.userLibraryID;
       s.addCondition("itemType", "isNot", "attachment");
       s.addCondition("itemType", "isNot", "note");
       itemIds = await s.search();
@@ -547,7 +549,10 @@ const handlers = {
               continue;
             }
             if (Attachments && Attachments.convertLinkedFileToStoredFile) {
-              await Attachments.convertLinkedFileToStoredFile(attId);
+              // Signature is (item, options) and immediately calls
+              // item.isLinkedFileAttachment() (attachments.js:3138) — pass
+              // the attachment ITEM, not its ID.
+              await Attachments.convertLinkedFileToStoredFile(att);
               results.push({ itemId, attachmentId: attId, success: true, mode: args.mode });
             } else {
               results.push({ itemId, attachmentId: attId, success: false, error: "convertLinkedFileToStoredFile not available" });
@@ -582,8 +587,13 @@ const handlers = {
                 contentType: att.attachmentContentType,
               });
               if (newAtt) {
-                // Migrate child notes/annotations
-                const childIds: number[] = [...att.getNotes(), ...att.getAnnotations().map((a: any) => typeof a === "number" ? a : a.id)];
+                // Migrate child notes/annotations. includeTrashed=true —
+                // trashed children are silently excluded otherwise and would
+                // be stranded on the erased old attachment.
+                const childIds: number[] = [
+                  ...att.getNotes(true),
+                  ...att.getAnnotations(true).map((a: any) => typeof a === "number" ? a : a.id),
+                ];
                 for (const childId of childIds) {
                   const child = Zotero.Items.get(childId);
                   if (child) {
