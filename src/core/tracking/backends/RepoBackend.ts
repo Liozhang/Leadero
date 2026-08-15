@@ -46,6 +46,11 @@ export class RepoBackend implements ResourceBackend {
         headers,
         timeout: 30000,
         responseType: 'json',
+        // Without successCodes, HTTP.request rejects on ANY non-2xx
+        // (http.js:461-477) — including the 304 ETag hit and the 403/404/401
+        // paths handled below, making them unreachable. Accept them here so
+        // the status-specific handling actually runs.
+        successCodes: [200, 304, 403, 404, 401],
       } as any);
 
       // 304 = no change. Reuse previously observed tags.

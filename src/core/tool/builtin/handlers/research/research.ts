@@ -76,15 +76,24 @@ const handlers = {
       // Search for paper first to get its ID
       try {
         const searchUrl = `https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(args.paperTitle)}&limit=1&fields=paperId,externalIds`;
-        const resp = await Zotero.HTTP.request("GET", searchUrl, {
+      // request() rejects on non-2xx — read status from the exception
+      let resp: any;
+      try {
+        resp = await Zotero.HTTP.request("GET", searchUrl, {
           headers: {
             Accept: "application/json",
             ...LEADERO_HTTP_HEADERS,
           },
+          // Fail fast on Semantic Scholar 429/5xx (default backoff is up to 1h)
+          errorDelayMax: 0,
         } as any);
-        if (resp.status >= 400) {
-          return { error: `Search failed: ${resp.status}` };
-        }
+      } catch (e: any) {
+        const status = (e as any)?.status ?? 0;
+        return { error: `Search failed: ${status || e.message}` };
+      }
+      if (resp.status >= 400) {
+        return { error: `Search failed: ${resp.status}` };
+      }
         const data = JSON.parse(resp.responseText ?? "");
         if (!data.data || data.data.length === 0) {
           return { error: "Paper not found on Semantic Scholar" };
@@ -108,6 +117,8 @@ const handlers = {
             Accept: "application/json",
             ...LEADERO_HTTP_HEADERS,
           },
+          // Fail fast on Semantic Scholar 429/5xx (default backoff is up to 1h)
+          errorDelayMax: 0,
         } as any);
         if (refResp.status < 400) {
           const refData = JSON.parse(refResp.responseText ?? "");
@@ -129,6 +140,8 @@ const handlers = {
             Accept: "application/json",
             ...LEADERO_HTTP_HEADERS,
           },
+          // Fail fast on Semantic Scholar 429/5xx (default backoff is up to 1h)
+          errorDelayMax: 0,
         } as any);
         if (citeResp.status < 400) {
           const citeData = JSON.parse(citeResp.responseText ?? "");
@@ -333,6 +346,8 @@ const handlers = {
     if (itemIds.length === 0) {
       // Search all library items with PDFs
       const s = new Zotero.Search();
+      // User library only — unscoped searches span all group libraries
+      (s as any).libraryID = (Zotero as any).Libraries.userLibraryID;
       s.addCondition("itemType", "is", "journalArticle");
       const ids = await s.search();
       itemIds = ids.slice(0, 100);

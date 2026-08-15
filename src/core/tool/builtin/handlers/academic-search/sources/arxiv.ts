@@ -16,18 +16,21 @@ export async function searchArxiv(args: { query: string; maxResults?: number; au
     const sortParam = args.sort === "submittedDate" ? "&sortBy=submittedDate&sortOrder=descending" : "&sortBy=relevance";
     const url = `https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(searchQuery)}&start=0&max_results=${maxResults}${sortParam}`;
 
-    const response = await Zotero.HTTP.request("GET", url, {
-      headers: {
-        Accept: "application/atom+xml",
-        ...LEADERO_HTTP_HEADERS,
-      },
-      responseType: "text",
-      timeout: 30000,
-      errorDelayMax: 0,
-    } as any);
-
-    if (response.status >= 400) {
-      return { error: `arXiv API error: ${response.status}`, total: 0, articles: [], source: "arxiv" };
+    // request() rejects on non-2xx — read status from the exception
+    let response: any;
+    try {
+      response = await Zotero.HTTP.request("GET", url, {
+        headers: {
+          Accept: "application/atom+xml",
+          ...LEADERO_HTTP_HEADERS,
+        },
+        responseType: "text",
+        timeout: 30000,
+        errorDelayMax: 0,
+      } as any);
+    } catch (e: any) {
+      const status = (e as any)?.status ?? 0;  // UnexpectedStatusException.status
+      return { error: `arXiv API error: ${status || e.message}`, total: 0, articles: [], source: "arxiv" };
     }
 
     const parser = new DOMParser();

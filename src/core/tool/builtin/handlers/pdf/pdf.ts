@@ -26,7 +26,7 @@ const handlers = {
     if (args.itemIds?.length) {
       itemIds = args.itemIds;
     } else if (args.collectionId) {
-      const collection = Zotero.Collections.get(args.collectionId);
+      const collection = await Zotero.Collections.getAsync(args.collectionId);
       if (collection) {
         itemIds = collection.getChildItems().map((i: any) => i.id);
       }
@@ -190,16 +190,23 @@ const handlers = {
 
     if (args.fullHtml) {
       // Fetch raw HTML directly and save as attachment (preserves full content)
-      const resp = await Zotero.HTTP.request("GET", args.url, {
-        headers: {
-          ...LEADERO_HTTP_HEADERS,
-        },
-        responseType: "text",
-        timeout: 30000,
-        errorDelayMax: 0,
-      } as any);
+      // request() rejects on non-2xx — read status from the exception
+      let resp: any;
+      try {
+        resp = await Zotero.HTTP.request("GET", args.url, {
+          headers: {
+            ...LEADERO_HTTP_HEADERS,
+          },
+          responseType: "text",
+          timeout: 30000,
+          errorDelayMax: 0,
+        } as any);
+      } catch (e: any) {
+        const status = (e as any)?.status ?? 0;
+        throw new Error(`HTTP ${status || e.message}: Failed to fetch ${args.url}`);
+      }
 
-      if (resp.status >= 400 || !resp.responseText) {
+      if (!resp.responseText) {
         throw new Error(`HTTP ${resp.status}: Failed to fetch ${args.url}`);
       }
 

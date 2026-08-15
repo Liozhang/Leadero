@@ -30,30 +30,12 @@ export async function searchCORE(args: { query: string; maxResults?: number }): 
         await new Promise(r => setTimeout(r, BASE_DELAY * attempt));
       }
 
+      // request() rejects on non-2xx — read status from the exception
       const response = await Zotero.HTTP.request("GET", url, {
         headers,
         timeout: 30000,
         errorDelayMax: 0,
       } as any);
-
-      if (response.status === 401 || response.status === 403) {
-        return {
-          error: "CORE API requires a free API key. Register at https://core.ac.uk/services/api to get one. Set it in preferences.",
-          total: 0,
-          articles: [],
-          source: "core",
-        };
-      }
-
-      // Retry on 5xx server errors (Elasticsearch overload)
-      if (response.status >= 500 && attempt < MAX_RETRIES) {
-        lastError = `HTTP ${response.status}`;
-        continue;
-      }
-
-      if (response.status >= 400) {
-        return { error: `CORE API error: ${response.status}`, total: 0, articles: [], source: "core" };
-      }
 
       const data = JSON.parse(response.responseText ?? "");
       const results = data.results || [];

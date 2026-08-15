@@ -47,35 +47,38 @@ export async function searchLens(
       ],
     });
 
-    const response = await Zotero.HTTP.request(
-      "POST",
-      "https://api.lens.org/patent/search",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-          ...LEADERO_HTTP_HEADERS,
-        },
-        body,
-        timeout: 30000,
-        errorDelayMax: 0,
-      } as any,
-    );
-
-    if (response.status === 401 || response.status === 403) {
-      return {
-        patents: [],
-        error: `Lens.org auth failed: ${response.status}. Check token.`,
-      };
-    }
-    if (response.status === 429) {
-      return {
-        patents: [],
-        error: "Lens.org rate limit reached (free tier: 10/min).",
-      };
-    }
-    if (response.status >= 400) {
-      return { patents: [], error: `Lens.org API error: ${response.status}` };
+    // request() rejects on non-2xx — read status from the exception
+    let response: any;
+    try {
+      response = await Zotero.HTTP.request(
+        "POST",
+        "https://api.lens.org/patent/search",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            ...LEADERO_HTTP_HEADERS,
+          },
+          body,
+          timeout: 30000,
+          errorDelayMax: 0,
+        } as any,
+      );
+    } catch (e: any) {
+      const status = (e as any)?.status ?? 0;
+      if (status === 401 || status === 403) {
+        return {
+          patents: [],
+          error: `Lens.org auth failed: ${status}. Check token.`,
+        };
+      }
+      if (status === 429) {
+        return {
+          patents: [],
+          error: "Lens.org rate limit reached (free tier: 10/min).",
+        };
+      }
+      return { patents: [], error: `Lens search failed: ${status || e.message}` };
     }
 
     const data = JSON.parse(response.responseText ?? "");

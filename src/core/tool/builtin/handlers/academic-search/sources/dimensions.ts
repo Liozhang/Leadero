@@ -21,19 +21,22 @@ export async function searchDimensions(args: { query: string; maxResults?: numbe
       search_documents: args.query,
     });
 
-    const resp = await Zotero.HTTP.request("POST", "https://api.dimensions.ai/dsl/v2", {
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`,
-        ...LEADERO_HTTP_HEADERS,
-      },
-      body: dsl,
-      timeout: 30000,
-      errorDelayMax: 0,
-    } as any);
-
-    if (resp.status >= 400) {
-      return { error: `Dimensions API error: ${resp.status}`, total: 0, articles: [], source: "dimensions" };
+    // request() rejects on non-2xx — read status from the exception
+    let resp: any;
+    try {
+      resp = await Zotero.HTTP.request("POST", "https://api.dimensions.ai/dsl/v2", {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`,
+          ...LEADERO_HTTP_HEADERS,
+        },
+        body: dsl,
+        timeout: 30000,
+        errorDelayMax: 0,
+      } as any);
+    } catch (e: any) {
+      const status = (e as any)?.status ?? 0;  // UnexpectedStatusException.status
+      return { error: `Dimensions API error: ${status || e.message}`, total: 0, articles: [], source: "dimensions" };
     }
 
     const data = JSON.parse(resp.responseText ?? "");

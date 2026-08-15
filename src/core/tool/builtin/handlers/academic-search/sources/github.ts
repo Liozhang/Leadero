@@ -25,16 +25,22 @@ export async function searchGithub(query: string, year?: string, limit?: number)
   if (token) headers["Authorization"] = `token ${token}`;
 
   try {
-    const response = await Zotero.HTTP.request("GET", url, {
-      headers,
-      timeout: 15000,
-    } as any);
-
-    if (response.status === 429 || response.status === 403) {
-      return { error: "GitHub rate limit reached", total: 0, source: "github", articles: [] };
-    }
-    if (response.status >= 400) {
-      return { error: `GitHub API error: ${response.status}`, total: 0, source: "github", articles: [] };
+    // request() rejects on non-2xx — read status from the exception
+    let response: any;
+    try {
+      response = await Zotero.HTTP.request("GET", url, {
+        headers,
+        timeout: 15000,
+      } as any);
+    } catch (e: any) {
+      const status = (e as any)?.status ?? 0;
+      if (status === 429 || status === 403) {
+        return { error: "GitHub rate limit reached", total: 0, source: "github", articles: [] };
+      }
+      if (status >= 400) {
+        return { error: `GitHub API error: ${status}`, total: 0, source: "github", articles: [] };
+      }
+      return { error: toErrorMessage(e, "GitHub search failed"), total: 0, source: "github", articles: [] };
     }
 
     const data = JSON.parse(response.responseText ?? "");

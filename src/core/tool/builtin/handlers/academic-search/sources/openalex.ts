@@ -230,18 +230,21 @@ export async function searchArxiv(args: { query: string; maxResults?: number; au
     const sortParam = args.sort === "submittedDate" ? "&sortBy=submittedDate&sortOrder=descending" : "&sortBy=relevance";
     const url = `https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(searchQuery)}&start=0&max_results=${maxResults}${sortParam}`;
 
-    const response = await Zotero.HTTP.request("GET", url, {
-      headers: {
-        Accept: "application/atom+xml",
-        ...LEADERO_HTTP_HEADERS,
-      },
-      responseType: "text",
-      timeout: 30000,
-      errorDelayMax: 0,
-    } as any);
-
-    if (response.status >= 400) {
-      return { error: `arXiv API error: ${response.status}`, total: 0, articles: [], source: "arxiv" };
+    // request() rejects on non-2xx — read status from the exception
+    let response: any;
+    try {
+      response = await Zotero.HTTP.request("GET", url, {
+        headers: {
+          Accept: "application/atom+xml",
+          ...LEADERO_HTTP_HEADERS,
+        },
+        responseType: "text",
+        timeout: 30000,
+        errorDelayMax: 0,
+      } as any);
+    } catch (e: any) {
+      const status = (e as any)?.status ?? 0;  // UnexpectedStatusException.status
+      return { error: `arXiv API error: ${status || e.message}`, total: 0, articles: [], source: "arxiv" };
     }
 
     const parser = new DOMParser();
@@ -398,25 +401,6 @@ export async function searchCORE(args: { query: string; maxResults?: number }): 
         errorDelayMax: 0,
       } as any);
 
-      if (response.status === 401 || response.status === 403) {
-        return {
-          error: "CORE API requires a free API key. Register at https://core.ac.uk/services/api to get one. Set it in preferences.",
-          total: 0,
-          articles: [],
-          source: "core",
-        };
-      }
-
-      // Retry on 5xx server errors (Elasticsearch overload)
-      if (response.status >= 500 && attempt < MAX_RETRIES) {
-        lastError = `HTTP ${response.status}`;
-        continue;
-      }
-
-      if (response.status >= 400) {
-        return { error: `CORE API error: ${response.status}`, total: 0, articles: [], source: "core" };
-      }
-
       const data = JSON.parse(response.responseText ?? "");
       const results = data.results || [];
 
@@ -546,19 +530,22 @@ export async function searchDimensions(args: { query: string; maxResults?: numbe
       search_documents: args.query,
     });
 
-    const resp = await Zotero.HTTP.request("POST", "https://api.dimensions.ai/dsl/v2", {
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`,
-        ...LEADERO_HTTP_HEADERS,
-      },
-      body: dsl,
-      timeout: 30000,
-      errorDelayMax: 0,
-    } as any);
-
-    if (resp.status >= 400) {
-      return { error: `Dimensions API error: ${resp.status}`, total: 0, articles: [], source: "dimensions" };
+    // request() rejects on non-2xx — read status from the exception
+    let resp: any;
+    try {
+      resp = await Zotero.HTTP.request("POST", "https://api.dimensions.ai/dsl/v2", {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`,
+          ...LEADERO_HTTP_HEADERS,
+        },
+        body: dsl,
+        timeout: 30000,
+        errorDelayMax: 0,
+      } as any);
+    } catch (e: any) {
+      const status = (e as any)?.status ?? 0;  // UnexpectedStatusException.status
+      return { error: `Dimensions API error: ${status || e.message}`, total: 0, articles: [], source: "dimensions" };
     }
 
     const data = JSON.parse(resp.responseText ?? "");
@@ -740,16 +727,22 @@ export async function searchGithub(query: string, year?: string, limit?: number)
   if (token) headers["Authorization"] = `token ${token}`;
 
   try {
-    const response = await Zotero.HTTP.request("GET", url, {
-      headers,
-      timeout: 15000,
-    } as any);
-
-    if (response.status === 429 || response.status === 403) {
-      return { error: "GitHub rate limit reached", total: 0, source: "github", articles: [] };
-    }
-    if (response.status >= 400) {
-      return { error: `GitHub API error: ${response.status}`, total: 0, source: "github", articles: [] };
+    // request() rejects on non-2xx — read status from the exception
+    let response: any;
+    try {
+      response = await Zotero.HTTP.request("GET", url, {
+        headers,
+        timeout: 15000,
+      } as any);
+    } catch (e: any) {
+      const status = (e as any)?.status ?? 0;
+      if (status === 429 || status === 403) {
+        return { error: "GitHub rate limit reached", total: 0, source: "github", articles: [] };
+      }
+      if (status >= 400) {
+        return { error: `GitHub API error: ${status}`, total: 0, source: "github", articles: [] };
+      }
+      return { error: toErrorMessage(e, "GitHub search failed"), total: 0, source: "github", articles: [] };
     }
 
     const data = JSON.parse(response.responseText ?? "");

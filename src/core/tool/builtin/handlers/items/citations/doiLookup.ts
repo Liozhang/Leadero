@@ -91,8 +91,6 @@ export async function s2TitleToDoi(title: string, year?: string): Promise<string
       errorDelayMax: 0,
     } as any);
 
-    if (resp.status === 429) return null;
-
     const data = JSON.parse(resp.responseText ?? "");
     const papers = data.data || [];
     if (papers.length > 0 && papers[0].externalIds?.DOI) {

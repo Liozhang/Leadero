@@ -147,7 +147,7 @@ async function visitWebpage(args: { url: string; goal?: string; maxLength?: numb
     } as any);
 
     const html = resp.responseText || "";
-    if (resp.status >= 400 || !html) {
+    if (!html) {
       return { url: args.url, error: `HTTP ${resp.status}: Failed to fetch page`, title: "", text: "", wordCount: 0, sections: [], pdfLinks: [] };
     }
 

@@ -236,15 +236,25 @@ export const feedTools = {
 
     try {
       // Fetch the webpage with Leadero identity headers
-      const response = await Zotero.HTTP.request("GET", url, {
-        headers: {
-          "User-Agent": `Mozilla/5.0 (compatible; leadero/${__buildVersion__})`,
-          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-          ...LEADERO_HTTP_HEADERS,
-        },
-        timeout: 30000,
-        responseType: "text",
-      } as any);
+      // request() rejects on non-2xx — read status from the exception
+      let response: any;
+      try {
+        response = await Zotero.HTTP.request("GET", url, {
+          headers: {
+            "User-Agent": `Mozilla/5.0 (compatible; leadero/${__buildVersion__})`,
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            ...LEADERO_HTTP_HEADERS,
+          },
+          timeout: 30000,
+          responseType: "text",
+        } as any);
+      } catch (e: any) {
+        const status = (e as any)?.status ?? 0;
+        return {
+          success: false,
+          error: `HTTP error ${status || e.message}: Failed to fetch ${url}`,
+        };
+      }
 
       // Check HTTP status
       if (response.status >= 400) {
@@ -358,11 +368,15 @@ export const feedTools = {
         const recentTitles: string[] = [];
         try {
           const search = new Zotero.Search();
+          search.libraryID = (Zotero as any).Libraries.userLibraryID; // user library only
           search.addCondition("itemType", "is", "journalArticle");
-          search.addCondition("dateAdded", "isAfter", "365 days ago");
+          // "isAfter" needs a parseable date — "365 days ago" parses to no
+          // year and silently yields zero rows. "isInTheLast" is the correct
+          // operator for relative ranges (search.js:1878).
+          search.addCondition("dateAdded", "isInTheLast", "365 days");
           const ids = await search.search();
           for (const id of ids.slice(0, 30)) {
-            const item = Zotero.Items.get(id);
+            const item = await Zotero.Items.getAsync(id);
             if (item) {
               recentTitles.push(item.getField("title") || "");
               for (const t of item.getTags()) {

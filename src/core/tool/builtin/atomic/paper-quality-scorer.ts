@@ -37,6 +37,10 @@ async function fetchPaperMetadata(doi: string): Promise<PaperMetaCache> {
         Accept: "application/json",
         ...LEADERO_HTTP_HEADERS,
       },
+      // Fail fast on 429/5xx instead of inheriting Zotero's default
+      // up-to-1h retry backoff (http.js:1528+) — S2 rate-limits
+      // aggressively and this is optional enrichment.
+      errorDelayMax: 0,
     } as any);
     if (s2Resp.status < 400) {
       const s2Data = JSON.parse(s2Resp.responseText ?? "");
@@ -60,6 +64,7 @@ async function fetchPaperMetadata(doi: string): Promise<PaperMetaCache> {
     const oaUrl = `https://api.openalex.org/works/doi:${encodeURIComponent(doi)}?select=primary_location.source.cited_by_count`;
     const oaResp = await Zotero.HTTP.request("GET", oaUrl, {
       headers: oaHeaders,
+      errorDelayMax: 0,
     } as any);
     if (oaResp.status < 400) {
       const oaData = JSON.parse(oaResp.responseText ?? "");
