@@ -183,7 +183,7 @@ export function UnifiedSearchPanel({
           </label>
           {s.useFullText && (
             <Select
-              className="leadero-form-select semantic-section-select w-auto min-w-[120px]"
+              className="leadero-form-select semantic-section-select w-auto! min-w-[120px]"
               value={s.sectionCategory ?? ""}
               onChange={(v) => s.setSectionCategory(v || undefined)}
               options={SECTION_OPTIONS.map((o) => ({
@@ -256,7 +256,7 @@ export function UnifiedSearchPanel({
           <span>{s.resultsHeader}</span>
           {s.searchResults.length > 1 && (
             <Select
-              className="leadero-form-select semantic-sort-select font-[var(--font-body)] text-[length:var(--text-xs)] font-[var(--font-weight-medium)] px-[var(--space-1-5)] py-[var(--space-0-5)] w-auto h-auto"
+              className="leadero-form-select semantic-sort-select font-[var(--font-body)] text-[length:var(--text-xs)] font-[var(--font-weight-medium)] px-[var(--space-1-5)] py-[var(--space-0-5)] w-auto! h-auto"
               value={sortBy}
               onChange={(v) => setSortBy(v as "relevance" | "date" | "title")}
               ariaLabel={getString("semantic-sort-label")}

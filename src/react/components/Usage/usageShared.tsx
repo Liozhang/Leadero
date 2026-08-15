@@ -169,8 +169,8 @@ export function SegmentedBar<T extends string>({
         <Button
           key={t.id}
           size="default"
-          variant="outline"
-          className={value === t.id ? "active" : ""}
+          variant={value === t.id ? "secondary" : "outline"}
+          aria-pressed={value === t.id}
           onClick={() => onChange(t.id)}
         >
           {getString(t.labelKey)}

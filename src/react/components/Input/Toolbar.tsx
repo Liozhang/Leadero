@@ -229,7 +229,7 @@ export function Toolbar(_props: ToolbarProps) {
             <ChevronDownIcon size={ICON.xs} />
           </div>
           {dropdownOpen && (
-            <div className="toolbar-select-dropdown dropdown-up">
+            <div className="toolbar-select-dropdown">
               {/* ===== Agents Section ===== */}
               <div
                 className={`toolbar-accordion-header${expandedSection.includes("agents") ? " expanded" : ""}`}
