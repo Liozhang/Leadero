@@ -1711,42 +1711,11 @@
   color: var(--text-secondary);
   cursor: pointer;
 }
-/* 单个 chip：与共享 .leadero-chip 参数对齐（font-size/padding/radius/border 统一） */
-.leadero-root .hub-graph-filter-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border: var(--stroke-thin) solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fill-secondary);
-  font-size: var(--text-base);
-  cursor: pointer;
-  transition: color var(--transition-fast), background var(--transition-fast),
-    border-color var(--transition-fast);
-}
-.leadero-root .hub-graph-filter-chip:hover {
-  background: var(--fill-quinary);
-  color: var(--fill-primary);
-}
-.leadero-root .hub-graph-filter-chip:active {
-  background: var(--fill-quarternary);
-}
-.leadero-root .hub-graph-filter-chip.active {
-  background: var(--card-bg);
-  color: var(--fill-primary);
-  border-color: transparent;
-  font-weight: var(--font-weight-semibold);
-}
 
 /* keyword 输入框：padding/border/border-radius/outline/focus 由 shadcn Input 内置 */
 .leadero-root .hub-graph-filter-keyword {
   width: 100%;
   box-sizing: border-box;
-  background: var(--card-bg);
-  color: var(--fill-primary);
-  font-size: var(--text-sm);
 }
 
 /* 出版年份：起止 NumberField 行 + 分隔符。替代旧双拇指原生 range slider。 */
@@ -1824,26 +1793,13 @@
   letter-spacing: var(--tracking-wider);
 }
 
+/* 皮肤/hover 由官方 Button ghost 变体提供；仅保留布局与 is-active 语义态 */
 .leadero-root .hub-settings-nav-item {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: none;
-  background: transparent;
-  border-radius: var(--radius-md);
-  font: inherit;
-  font-size: var(--text-sm);
-  color: var(--fill-secondary);
   text-align: left;
-  cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-.leadero-root .hub-settings-nav-item:hover {
-  background: var(--hub-bg-hover);
-  color: var(--fill-primary);
 }
 
 .leadero-root .hub-settings-nav-item.is-active {
@@ -2098,9 +2054,6 @@
 /* padding/border/border-radius/outline/focus/background 由 shadcn 组件内置 */
 .leadero-root .hub-settings-form-input,
 .leadero-root .hub-settings-form-select {
-  font: inherit;
-  font-size: var(--text-sm);
-  color: var(--fill-primary);
   box-sizing: border-box;
 }
 
@@ -2254,8 +2207,6 @@
 .leadero-root .hub-api-key-input {
   flex: 1;
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--fill-primary);
 }
 
 .leadero-root .hub-api-key.is-invalid .hub-api-key-input,
@@ -2502,8 +2453,6 @@
 .leadero-root .hub-settings-form-textarea {
   width: 100%;
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--fill-primary);
   box-sizing: border-box;
   resize: vertical;
 }
@@ -2976,8 +2925,7 @@
   display: flex;
   flex-direction: column;
 }
-.leadero-root .hub-workspace-left .leadero-chat-root,
-.leadero-root .hub-workspace-left .leadero-sidebar {
+.leadero-root .hub-workspace-left .leadero-chat-root {
   width: 100%;
   height: 100%;
   max-width: none;
@@ -3197,8 +3145,7 @@
 .leadero-root .hub-cron-title { font-size: var(--text-md); font-weight: var(--font-weight-bold); margin: 0; }
 .leadero-root .hub-cron-add { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; }
 .leadero-root .hub-cron-create { display: flex; flex-direction: column; gap: var(--space-1); }
-/* padding/border/border-radius/focus 由 shadcn Input 组件内置 */
-.leadero-root .hub-cron-input { font-size: var(--text-sm); background: var(--fill-secondary-bg); color: var(--fill-primary); }
+/* 视觉（字号/背景/颜色）由官方 Input 工具类提供；cron 表达式保留 mono */
 .leadero-root .hub-cron-schedule-input { font-family: var(--font-mono); }
 /* padding 由 shadcn Button 组件内置；保留品牌蓝背景（自定义色，非默认 variant） */
 .leadero-root .hub-cron-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
@@ -3222,7 +3169,7 @@
 .leadero-root .hub-mcp-server-row { display: grid; grid-template-columns: auto minmax(120px, 1fr) 84px minmax(200px, 2fr) auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); }
 .leadero-root .hub-mcp-server-enabled { display: flex; align-items: center; height: 32px; }
 .leadero-root .hub-mcp-server-field { display: flex; flex-direction: column; gap: var(--space-0-5); min-width: 0; }
-.leadero-root .hub-mcp-transport { height: 32px; align-self: flex-start; border: 1px solid var(--fill-quarternary); border-radius: var(--radius-sm); background: var(--fill-quinary); color: var(--fill-primary); font-size: var(--text-xs); }
+.leadero-root .hub-mcp-transport { height: 32px; align-self: flex-start; }
 .leadero-root .hub-mcp-field-error { font-size: var(--text-xs); color: var(--accent-red); }
 .leadero-root .hub-mcp-parse-error { padding: var(--space-1) var(--space-1-5); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent-red) 10%, transparent); }
 

@@ -137,33 +137,20 @@
   margin-bottom: var(--space-1);
 }
 
-/* 注：padding/border/border-radius/outline/focus/placeholder/disabled 由
-   shadcn Input/Textarea/Select 组件的 cn-input/cn-textarea/cn-select-trigger
-   内置处理，此处仅保留 width/font/color 等非间距属性。 */
+/* 注：视觉（背景/边框/焦点/字号）由官方 v4 Input/Textarea/Select 工具类
+   提供；此处仅保留布局属性。 */
 .leadero-root .leadero-form-input {
   width: 100%;
-  background: var(--input-bg);
-  color: var(--input-fg);
-  font-size: var(--text-base);
-  font-family: var(--font-sans);
   box-sizing: border-box;
 }
 
 .leadero-root .leadero-form-select {
   width: 100%;
-  background: var(--input-bg);
-  color: var(--input-fg);
-  font-size: var(--text-base);
-  font-family: var(--font-sans);
   box-sizing: border-box;
 }
 
 .leadero-root .leadero-form-textarea {
   width: 100%;
-  background: var(--input-bg);
-  color: var(--input-fg);
-  font-size: var(--text-base);
-  font-family: var(--font-sans);
   line-height: var(--leading-normal);
   resize: vertical;
   box-sizing: border-box;

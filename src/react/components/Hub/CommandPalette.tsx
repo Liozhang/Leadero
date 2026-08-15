@@ -270,7 +270,6 @@ function CommandPaletteOverlay({
     <Dialog open onOpenChange={handleOpenChange} modal>
       <DialogContent
         className="hub-command-palette"
-        overlayClassName="hub-palette-overlay"
         ariaLabel={getString("hub-palette-aria-label")}
       >
         <div className="hub-palette-input-row">

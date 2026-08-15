@@ -410,25 +410,6 @@
 }
 .leadero-root .hub-taskcontext-input {
   flex: 1;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  background: var(--fill-secondary-bg);
-  color: var(--fill-primary);
-}
-.leadero-root .hub-taskcontext-input:focus {
-  outline: none;
-  border-color: var(--accent-blue);
-  box-shadow: 0 0 0 2px var(--accent-blue-bg);
-}
-.leadero-root .hub-taskcontext-scale {
-  padding: var(--space-1);
-  border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-md);
-  font-size: var(--text-xs);
-  background: var(--fill-secondary-bg);
-  color: var(--fill-primary);
 }
 .leadero-root .hub-taskcontext-confirm {
   display: flex;
