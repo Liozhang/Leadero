@@ -666,6 +666,14 @@ group-data-[collapsible=icon]:p-2!
 
 ## 13. Container Specs
 
+> **期刊布局层（2026-08-15）**：`leadero-journal.css`（Edition/MIT 派生）叠加在
+> hub 与 session 样式之上、tw.css 之前（无层规则恒胜 utilities）。覆盖点：
+> Hub 报头双细线+衬线页名（.journal-masthead）、侧栏衬线字标（.journal-logotype）、
+> Home hero 去盒子+28px 衬线大标题、节标题 kicker 化（uppercase/字距/hairline）、
+> 设置卡片去盒子（顶 hairline 分节）、Following 单列目录式、次指标 hairline、
+> 会话列表目录式（衬线标题+hairline 行，hover/active 底色保留）、Usage 表格数字。
+> 只做 CSS 后代覆盖，DOM 与交互零改动。
+
 容器规格定义页面级布局壳层和复合容器的结构、间距、响应式行为。
 所有 Hub 页面和 Settings 页面必须遵循以下容器结构。
 
@@ -1477,4 +1485,5 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | 2026-08-15 | v1.0 | 初版：Button / Input / Textarea / Select / Checkbox / Switch / RadioGroup / Dialog / Tabs / SidebarMenuButton / Badge / Chip / EmptyState / ErrorBanner / Spinner / Tooltip / Toast / ConfirmDialog                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 2026-08-15 | v1.3 | 设计换血：语义色/圆角换为官方 shadcn Stone OKLCH 全套（primary=amber-700 保持品牌）；--fill-_/--material-_ 在 .leadero-root 内遮蔽为 Stone 阶；内容区 github.css 退役 → 官方 prose 基座 + 学术层（衬线 Newsreader 15px/1.75、标题降级、hairline hr、学术引文块）；mermaid 主题跟随明暗；修复 6a210a99 遗留的 10 处 CSS 语法损伤                                                                                                                                                                                                                                                                                                                  |
 | 2026-08-15 | v1.4 | UI 原语换装官方 v4.shadcn.com 形态（Base UI 底座不变，不引 Radix）：22 个 ui 组件 cva 类串逐字对齐官方注册表（Button 新增 xs/icon-xs/icon-sm/icon-lg 尺寸与 data-variant/data-size；Input/Textarea 官方 focus ring-[3px]/shadow-xs；Dialog/Sheet 官方表面+max-w-[calc(100%-2rem)]；Select/Combobox/Dropdown/ContextMenu bg-popover+shadow-md 官方弹层；Tabs pill=官方 default、underline=官方 line after: 指示条；Sidebar 官方纯工具类形态）；`shadcn-style.css`（1750 行 cn-_ 重复层）整体删除，tw-source/守卫脚本同步；残留消费者清理（Progress 指示器选择器改 data-slot、ContextMenu/Toast 去 cn-_、cn-rtl-flip 幽灵类移除）。新增偏差 A9-A12 |
+| 2026-08-15 | v1.5 | 新增期刊布局层 leadero-journal.css（Ghost Edition MIT 派生）：masthead 双细线报头/衬线字标/hero 去盒子/kicker 节标题/设置卡去盒子/Following 单列目录式/会话列表 feed 化/Usage 表格数字；纯 CSS 后代覆盖，DOM 零改动                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 2026-08-15 | v1.2 | 全量覆盖：§14 补充 24 个 ui 组件；§15 新增 13 个 Hub 复合组件；§16 新增聊天界面全链路规格（消息/Markdown/citation/流式/输入/进度/卡片/空态）；§17 偏差登记（A/B/C/D 四层 28 项）；§1.11 新增状态层透明度与最小交互目标；焦点环增补 2px 推荐值。依据 `docs/design-systems-research-2026-08-15.md`                                                                                                                                                                                                                                                                                                                                                 |
