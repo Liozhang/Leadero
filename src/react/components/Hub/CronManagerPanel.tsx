@@ -222,7 +222,7 @@ export function CronManagerPanel(): React.ReactElement {
             onChange={(e) => setNewMessage(e.target.value)}
           />
           <Button
-            variant="ghost"
+            variant="default"
             size="sm"
             className="hub-cron-confirm"
             onClick={handleCreate}

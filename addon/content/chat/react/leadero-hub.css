@@ -1548,17 +1548,6 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
-  color: var(--fill-secondary);
-  cursor: pointer;
-  transition: color var(--transition-fast), background var(--transition-fast);
-}
-.leadero-root .hub-graph-filter-btn:hover {
-  color: var(--fill-primary);
-  background: var(--fill-quinary);
-}
-.leadero-root .hub-graph-filter-btn:active {
-  background: var(--fill-quarternary);
 }
 /* 有过滤生效时高亮，给用户可见反馈 */
 .leadero-root .hub-graph-filter-btn.has-filter {
@@ -2004,36 +1993,16 @@
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  background: transparent;
-  color: var(--fill-secondary);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-  border-radius: var(--radius-sm);
 }
 
-.leadero-root .hub-settings-back:hover {
-  background: var(--hub-bg-hover);
-  color: var(--fill-primary);
-}
 
 /* padding/gap 由 shadcn Button 组件内置 */
 .leadero-root .hub-settings-delete-btn {
   display: inline-flex;
   align-items: center;
   margin-left: auto;
-  border: 1px solid var(--accent-red-ring);
-  background: transparent;
-  color: var(--accent-red-strong);
-  font: inherit;
-  font-size: var(--text-xs);
-  cursor: pointer;
-  border-radius: var(--radius-sm);
 }
 
-.leadero-root .hub-settings-delete-btn:hover {
-  background: var(--accent-red-bg);
-}
 
 /* ---- 卡片容器（Providers / Global / Feature 映射） ---- */
 .leadero-root .hub-settings-card {
@@ -2314,8 +2283,6 @@
   top: 50%;
   transform: translateY(-50%);
   z-index: var(--z-base);
-  background: var(--hub-bg-elev);
-  border-color: transparent;
 }
 /* saved 反馈：浮在 input 右下，避免推动布局 */
 .leadero-root .hub-api-key-saved {
@@ -2331,9 +2298,6 @@
   color: var(--accent-green-dark);
   background: var(--hub-bg-elev);
   padding: 0 var(--space-1);
-}
-.leadero-root .hub-api-key-toggle:hover {
-  background: var(--hub-bg-hover);
 }
 
 /* 已删除：旧版 hub-api-key-saved 规则（在新版 absolute 布局里已合并到 1850 行附近） */
@@ -2390,13 +2354,6 @@
   background: var(--hub-bg-hover);
 }
 
-.leadero-root .hub-provider-card-delete {
-  color: var(--fill-tertiary);
-}
-.leadero-root .hub-provider-card-delete:hover {
-  color: var(--accent-red);
-  background: var(--accent-red-bg);
-}
 
 .leadero-root .hub-provider-card-chevron {
   color: var(--fill-tertiary);
@@ -2987,11 +2944,6 @@
 .leadero-root .hub-custom-trackers-item-edit {
   height: 22px;
   width: 22px;
-  color: var(--fill-tertiary);
-}
-.leadero-root .hub-custom-trackers-item-edit:hover {
-  background: var(--fill-quinary);
-  color: var(--fill-primary);
 }
 
 .leadero-root .hub-custom-trackers-item-url {
@@ -3068,25 +3020,9 @@
   align-items: center;
 }
 .leadero-root .hub-dashboard-mode-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  color: var(--fill-tertiary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-.leadero-root .hub-dashboard-mode-btn:hover {
-  background: var(--fill-secondary-bg);
-  color: var(--fill-primary);
-}
-.leadero-root .hub-dashboard-mode-btn[data-pinned="true"] {
-  color: var(--accent-blue);
-}
-.leadero-root .hub-dashboard-mode-btn[data-pinned="true"]:hover {
-  background: var(--accent-blue-bg);
 }
 .leadero-root .hub-dashboard-header {
   display: flex;
@@ -3259,14 +3195,12 @@
 .leadero-root .hub-cron-manager { display: flex; flex-direction: column; gap: var(--space-2); }
 .leadero-root .hub-cron-header { display: flex; align-items: center; justify-content: space-between; }
 .leadero-root .hub-cron-title { font-size: var(--text-md); font-weight: var(--font-weight-bold); margin: 0; }
-.leadero-root .hub-cron-add { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); background: transparent; color: var(--fill-secondary); cursor: pointer; }
-.leadero-root .hub-cron-add:hover { background: var(--fill-secondary-bg); }
+.leadero-root .hub-cron-add { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; }
 .leadero-root .hub-cron-create { display: flex; flex-direction: column; gap: var(--space-1); }
 /* padding/border/border-radius/focus 由 shadcn Input 组件内置 */
 .leadero-root .hub-cron-input { font-size: var(--text-sm); background: var(--fill-secondary-bg); color: var(--fill-primary); }
 .leadero-root .hub-cron-schedule-input { font-family: var(--font-mono); }
 /* padding 由 shadcn Button 组件内置；保留品牌蓝背景（自定义色，非默认 variant） */
-.leadero-root .hub-cron-confirm { background: var(--accent-blue); color: var(--text-on-accent); font-size: var(--text-sm); cursor: pointer; }
 .leadero-root .hub-cron-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .leadero-root .hub-cron-item { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-2); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); background: var(--fill-secondary-bg); }
 .leadero-root .hub-cron-item.is-disabled { opacity: 0.5; }
@@ -3276,9 +3210,7 @@
 .leadero-root .hub-cron-item-message { flex: 1; min-width: 0; font-size: var(--text-xs); color: var(--fill-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .leadero-root .hub-cron-item-next { font-size: var(--text-xs); color: var(--fill-tertiary); white-space: nowrap; flex-shrink: 0; }
 .leadero-root .hub-cron-item-actions { display: flex; gap: var(--space-0-5); }
-.leadero-root .hub-cron-action-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--fill-tertiary); cursor: pointer; }
-.leadero-root .hub-cron-action-btn:hover { background: var(--fill-quinary); color: var(--fill-primary); }
-.leadero-root .hub-cron-delete-btn:hover { color: var(--accent-red); }
+.leadero-root .hub-cron-action-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; }
 
 /* ============================================================
    MCP structured server editor (McpSection)

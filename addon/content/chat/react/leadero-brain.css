@@ -59,17 +59,7 @@
   align-items: center;
   gap: var(--space-1-5);
   width: 100%;
-  padding: var(--space-2) var(--space-3);
-  background: var(--fill-secondary-bg);
-  border: none;
-  cursor: pointer;
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--fill-primary);
   text-align: left;
-}
-.leadero-root .leadero-brain-coverage-toggle:hover {
-  background: var(--fill-tertiary-bg);
 }
 .leadero-root .leadero-brain-coverage-summary {
   margin-left: auto;
@@ -314,25 +304,11 @@
   margin-left: var(--space-2);
 }
 .leadero-root .leadero-brain-view-toggle-btn {
-  padding: var(--space-1) var(--space-2);
-  border: none;
-  background: transparent;
-  color: var(--fill-secondary);
-  cursor: pointer;
   display: flex;
   align-items: center;
-  font-size: var(--text-base);
-  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 .leadero-root .leadero-brain-view-toggle-btn + .leadero-brain-view-toggle-btn {
-  /* border removed - spacing only */
-}
-.leadero-root .leadero-brain-view-toggle-btn.active {
-  background: var(--leadero-brand-bg);
-  color: var(--leadero-brand);
-}
-.leadero-root .leadero-brain-view-toggle-btn:hover:not(.active) {
-  background: var(--fill-senary);
+  /* border removed - spacing only */;
 }
 
 

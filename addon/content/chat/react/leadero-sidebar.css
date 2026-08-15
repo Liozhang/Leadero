@@ -509,16 +509,6 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: var(--space-1-5);
-  border: none;
-  background: transparent;
-  color: var(--fill-tertiary);
-  cursor: pointer;
-  border-bottom: 1px solid var(--fill-quinary);
-}
-.leadero-root .leadero-agent-rail-toggle:hover {
-  background: var(--fill-quinary);
-  color: var(--fill-primary);
 }
 
 /* 角色列表 */
@@ -621,19 +611,8 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: var(--space-2);
-  border: none;
-  border-bottom: 1px solid var(--fill-quinary);
-  border-radius: 0;
-  background: transparent;
-  color: var(--fill-tertiary);
-  cursor: pointer;
   position: relative;
   flex-shrink: 0;
-}
-.leadero-root .leadero-action-panel-toggle:hover {
-  background: var(--fill-quinary);
-  color: var(--fill-primary);
 }
 .leadero-root .leadero-action-panel-badge {
   position: absolute;
@@ -923,22 +902,6 @@
   justify-content: center;
   min-width: var(--space-7);
   min-height: var(--space-7);
-  padding: 0 var(--space-1);
-  border: 1px solid var(--fill-quinary);
-  background: var(--card-bg, var(--fill-senary));
-  color: var(--fill-secondary);
-  font-size: var(--text-2xs);
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-.leadero-root .leadero-bg-tasks-icon-btn:hover:not(:disabled) {
-  background: var(--fill-quinary);
-  color: var(--fill-primary);
-}
-.leadero-root .leadero-bg-tasks-icon-btn:disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
 }
 .leadero-root .leadero-bg-tasks-services {
   display: flex;
