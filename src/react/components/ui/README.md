@@ -87,7 +87,7 @@ shadcn 标准语义变量 (--color-primary / --color-background / --color-border
 
 ## 5. 局部主题覆盖:`<ThemeScope>`
 
-需要给某个子树换一套表面(如 Hub 暖色 vs 全局灰色)时,用 `<ThemeScope tokens={{...}}>` 在子树根重写 `--color-*`,子树内所有 shadcn 组件就地解析到新值,不必改组件、不破坏 token 契约。用法见 `ThemeScope.tsx`。Hub 外壳(`HubShellV2`)即用此模式注入 Hub 暖色。
+需要给某个子树换一套表面(如 Hub 暖色 vs 全局灰色)时,用 `<ThemeScope tokens={{...}}>` 在子树根重写 token。⚠️ **必须覆盖底层变量**(如 `--material-sidepane`),不能覆盖 `--color-*` 语义名——tw-source.css 的 `@theme inline` 让编译出的工具类直接内联底层变量(`.bg-background` → `var(--material-sidepane)`),覆盖 `--color-background` 是无效的。另注意浮层(Dialog/Select 等)portal 到 `.leadero-portal-layer`(子树的兄弟节点),子树覆盖到不了它们;需波及浮层时参考 `HubShellV2` 的 `hub-surface-scope` 类方案。详见 `ThemeScope.tsx` 文档。
 
 ---
 

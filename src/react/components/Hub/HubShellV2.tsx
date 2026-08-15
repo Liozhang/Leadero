@@ -84,18 +84,26 @@ export function HubShellV2({
 }): React.ReactElement {
   const palette = useCommandPalette();
   const cfg = HUB_FUNCS[func];
+
+  // Hub 使用暖色调表面体系（--hub-bg-page / --hub-bg-elev）。
+  // 注意两点（详见 leadero-hub.css 的 hub-surface-scope 规则）：
+  // 1. tw-source.css 的 @theme inline 让工具类直接内联底层变量
+  //    （.bg-background → var(--material-sidepane)），覆盖 --color-* 无效；
+  //    必须覆盖底层变量 --material-sidepane。
+  // 2. portal 层（.leadero-portal-layer）是本组件的兄弟节点，子树内联
+  //    style 到不了 Dialog/Select/DropdownMenu 等浮层。因此这里给 iframe
+  //    内所有 .leadero-root（应用根 + portal 层）挂 scope 类，由 CSS
+  //    统一重定义，浮层与应用同用暖色表面。
+  React.useEffect(() => {
+    const els = document.querySelectorAll(".leadero-root");
+    els.forEach((el: Element) => el.classList.add("hub-surface-scope"));
+    return () => {
+      els.forEach((el: Element) => el.classList.remove("hub-surface-scope"));
+    };
+  }, []);
+
   return (
-    <ThemeScope
-      className="leadero-root flex h-full w-full overflow-hidden bg-background"
-      // Hub 使用暖色调表面体系（--hub-bg-page / --hub-bg-elev），
-      // 覆盖 shadcn 默认 --color-background（=灰色 --material-sidepane），
-      // 让 Hub 内所有 bg-background / bg-card / bg-popover 组件统一解析到暖色 token。
-      tokens={{
-        "--color-background": "var(--hub-bg-page)",
-        "--color-card": "var(--hub-bg-elev)",
-        "--color-popover": "var(--hub-bg-elev)",
-      }}
-    >
+    <ThemeScope className="leadero-root flex h-full w-full overflow-hidden bg-background">
       <SettingsSearchProvider>
         <SidebarProvider
           className="h-full"

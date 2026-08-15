@@ -1,22 +1,21 @@
 /**
- * ThemeScope — 在子树根覆盖 shadcn 语义 token。
+ * ThemeScope — 在子树根覆盖设计 token。
  *
- * 背景:shadcn 组件统一消费 --color-* 语义变量(由 tw-source.css 的 @theme inline
- * 映射到 leadero token)。需要给某个子树换一套表面(例如 Hub 暖色体系 vs 全局灰色)
- * 时,只需在子树根重写这些变量——子树内所有 bg-background / bg-card / bg-popover
- * 组件会就地解析到新值,不必逐个改组件,也不破坏 shadcn token 契约。
+ * 背景:shadcn 组件消费的语义变量由 tw-source.css 的 @theme inline 映射到
+ * leadero 底层 token。⚠️ 重要:@theme inline 会让编译出的工具类直接内联
+ * 底层变量(如 .bg-background → var(--material-sidepane)),因此在子树根
+ * 覆盖 --color-* 语义名是 **无效的** ——必须覆盖底层变量:
  *
- * 设计:tokens 以 Record 形式传入(键为 CSS 变量名,值为 CSS 颜色/var()),沿用
- * CSS 自定义属性沿 DOM 树继承的原生能力,零运行时开销。
+ *   ✅ <ThemeScope tokens={{ '--material-sidepane': 'var(--hub-bg-page)' }} />
+ *   ❌ <ThemeScope tokens={{ '--color-background': 'var(--hub-bg-page)' }} />
  *
- * 用法:
- *   <ThemeScope className="leadero-root bg-background" tokens={{
- *     '--color-background': 'var(--hub-bg-page)',
- *     '--color-card': 'var(--hub-bg-elev)',
- *     '--color-popover': 'var(--hub-bg-elev)',
- *   }}>
- *     {children}
- *   </ThemeScope>
+ * 另一个限制:Base UI 浮层(Dialog/Select/DropdownMenu)portal 到
+ * .leadero-portal-layer,是本组件子树的 **兄弟节点**,子树内联覆盖到不了
+ * 它们。若覆盖需要波及浮层,参考 HubShellV2 的 hub-surface-scope 方案
+ * (挂类到所有 .leadero-root,由 CSS 重定义底层变量)。
+ *
+ * 设计:tokens 以 Record 形式传入(键为 CSS 变量名,值为颜色/var()),
+ * 沿用 CSS 自定义属性沿 DOM 树继承的原生能力,零运行时开销。
  *
  * @module react/components/ui/ThemeScope
  */
