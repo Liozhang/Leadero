@@ -34,6 +34,46 @@ export class DiagramRenderer {
   private renderLock: Promise<void> = Promise.resolve();
   /** Reference to the off-screen iframe element */
   private iframeElement: HTMLIFrameElement | null = null;
+  /** mermaid API handle (iframe window), for theme re-init on light/dark switch */
+  private mermaidApi: any = null;
+  /** Theme applied at last mermaid.initialize — "default" | "dark" */
+  private appliedTheme: string | null = null;
+
+  /**
+   * Current mermaid theme derived from the OS/Zotero color scheme.
+   * In chrome documents prefers-color-scheme follows Zotero's theme pref,
+   * matching the iframe UI (leadero-tokens.css dark block).
+   */
+  private currentMermaidTheme(): "default" | "dark" {
+    try {
+      return typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "default";
+    } catch {
+      return "default";
+    }
+  }
+
+  /**
+   * Re-initialize mermaid when the color scheme flipped since last init.
+   * Must be called under the render lock (shared element IDs).
+   */
+  private syncMermaidTheme(): void {
+    if (!this.mermaidApi || typeof this.mermaidApi.initialize !== "function") {
+      return;
+    }
+    const theme = this.currentMermaidTheme();
+    if (theme === this.appliedTheme) return;
+    this.mermaidApi.initialize({
+      startOnLoad: false,
+      theme,
+      securityLevel: "strict",
+    });
+    this.appliedTheme = theme;
+    // Cached SVGs embed theme colors — drop them so renders pick up the new theme
+    this.cache.clear();
+  }
 
   static getInstance(): DiagramRenderer {
     if (!DiagramRenderer.instance) {
@@ -144,11 +184,14 @@ export class DiagramRenderer {
         // Verify mermaid is available and initialize it
         const m = (win as any).mermaid;
         if (m && typeof m.initialize === "function") {
+          this.mermaidApi = m;
+          const theme = this.currentMermaidTheme();
           m.initialize({
             startOnLoad: false,
-            theme: "default",
+            theme,
             securityLevel: "strict",
           });
+          this.appliedTheme = theme;
           return; // Success
         }
       } catch {
@@ -188,6 +231,9 @@ export class DiagramRenderer {
       if (!mermaid) {
         return "__MERMAID_ERROR__:Mermaid not available — failed to load in iframe";
       }
+
+      // Follow light/dark switches between renders (clears theme-colored cache)
+      this.syncMermaidTheme();
 
       try {
         const id = `mermaid-${++this.idCounter}`;
