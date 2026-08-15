@@ -67,28 +67,30 @@
 | `--radius-md` | 6px | 标准圆角 |
 | `--radius-lg` | 8px | 大圆角 |
 
-### 1.2 颜色令牌（shadcn 语义桥接）
+### 1.2 颜色令牌（官方 Stone 主题层）
 
-| shadcn 变量 | leadero 令牌 | 含义 |
-|-------------|-------------|------|
-| `--color-primary` | `--accent-caramel` | 主色（#b45309） |
-| `--color-primary-foreground` | `--text-on-accent` | 主色上的文字（#ffffff） |
-| `--color-destructive` | `--accent-red` | 危险色 |
-| `--color-destructive-foreground` | `--text-on-accent` | 危险色上的文字 |
-| `--color-secondary` | `--fill-senary` | 次要背景 |
-| `--color-secondary-foreground` | `--fill-primary` | 次要背景上的文字 |
-| `--color-muted` | `--fill-senary` | 静音背景 |
-| `--color-muted-foreground` | `--fill-secondary` | 静音文字 |
-| `--color-accent` | `--fill-senary` | 悬浮背景 |
-| `--color-accent-foreground` | `--fill-primary` | 悬浮文字 |
-| `--color-background` | `--material-sidepane` | 默认背景 |
-| `--color-border` | `--fill-quinary` | 边框色 |
-| `--color-input` | `--fill-quinary` | 输入框边框 |
-| `--color-ring` | `--accent-blue` | 焦点环 |
-| `--color-sidebar` | `--material-sidepane` | 侧栏背景 |
-| `--color-sidebar-foreground` | `--fill-secondary` | 侧栏文字 |
-| `--color-sidebar-accent` | `--fill-senary` | 侧栏悬浮背景 |
-| `--color-sidebar-accent-foreground` | `--fill-primary` | 侧栏悬浮文字 |
+**2026-08-15 v1.3 换血**：shadcn 语义变量不再桥接 Zotero 灰阶，而是解析到
+`leadero-tokens.css` 的「shadcn 官方主题变量」组（官方 Stone OKLCH 全套，
+来源 ui.shadcn.com/r/colors/stone.json；暗色经 prefers-color-scheme 翻译，
+保住 Zotero 明暗跟随）。primary 槽位 = 官方 amber-700（= 原 caramel #b45309）。
+
+| shadcn 变量 | 解析目标 | 官方值（亮） |
+|-------------|---------|------------|
+| `--color-primary` | `--primary` | `oklch(0.555 0.163 48.998)` amber-700 |
+| `--color-primary-foreground` | `--primary-foreground` | stone-50 |
+| `--color-background` / `--card` / `--popover` | 同名官方变量 | `oklch(1 0 0)` / 暗色 stone 阶 |
+| `--color-secondary` / `--muted` / `--accent` | 同名官方变量 | `oklch(0.97 0.001 106.424)` stone-100 |
+| `--color-muted-foreground` | `--muted-foreground` | `oklch(0.553 0.013 58.071)` stone-500 |
+| `--color-destructive` | `--destructive` | `oklch(0.577 0.245 27.325)` |
+| `--color-border` / `--color-input` | `--border` / `--input` | stone-200；**暗色白透明 10%/15%** |
+| `--color-ring` | `--ring` | stone-400 |
+| `--color-sidebar*` | 官方 sidebar 组 | stone-50/100/200 |
+| `--color-success/warning/info` | 同名（Tailwind 官方 600 档扩展） | green/yellow/blue-600 |
+
+**遗留令牌遮蔽**：`--fill-*`/`--material-*` 在 `.leadero-root` 内被官方 Stone 阶
+遮蔽定义（fill-primary=stone-900 … fill-senary=stone-100），300+ 遗留引用点零改动
+换血；Zotero 原生值仍在 `:root` 与 XUL 路径生效（契约保留）。
+**圆角换血**：官方单源派生 `--radius: 0.625rem`（sm ×0.6 / md ×0.8 / lg ×1 / xl ×1.4）。
 
 ### 1.3 字号令牌
 
@@ -1285,21 +1287,26 @@ focus.type 分发（concept-graph/search-results/paper-card/gap-list，其余 Em
 ### 16.2 Markdown 渲染（[MUST]）
 
 **管线**: remark `[remarkGfm, remarkMath]` → rehype `[rehypeRaw, rehypeSanitize(sanitizeSchema), rehypeKatex]`；
-主题 `markdown-body` + github.css。
+**基座**：官方 `@tailwindcss/typography` `.prose`（2026-08-15 v1.3 起，github.css/markdown-body 退役）。
 
 **预处理顺序**: streaming→`processPartialContent` → 代码段 `\u0000CODE{n}\u0000` 哨兵隔离 →
 `preprocessCitations` → `preprocessVerificationTags` → 搜索高亮 → 还原代码段。
 
+**学术层**（`leadero-markdown.css`，容器 `.leadero-markdown.prose` 复合选择器抬特异性）：
+
 | 元素 | 实际值 |
 |---|---|
-| 标题 | h1=1.5em / h2=1.25em（带下边框）/ h3=1em / h4–h6 递减；margin `24px 0 16px` |
-| 段落/列表 | p margin-bottom 12px；ul/ol padding-left 2em、margin-bottom 16px；li 间距 0.25em |
-| 表格 | th/td padding `6px 13px`、1px 边框、偶数行斑马纹、13px，容器 `overflow:auto` |
-| 引用块 | 背景 tint（fill-senary）+ p `4px 12px` + 圆角 4px，**无左边框（有意「边界消融」）** |
-| 代码块 | p-16、12px/1.45、圆角 6px；inline code 85% |
-| 代码块折叠 | >20 行（`COLLAPSE_THRESHOLD`）折叠 + 2em 渐变遮罩；header 恒渲染（复制可用）；复制反馈 2s |
-| 整体折叠 | `CollapsibleBlock`：非流式时 `scrollHeight > 400px` → maxHeight 400 + 「展开全文」 |
+| 正文 | `--font-serif`（Newsreader→Georgia→宋体）、`--text-md`(15px)/1.75、oldstyle 数字、`text-wrap: pretty` |
+| 标题 | 衬线 600（不用 700）、行高 1.3、负字距 -0.1px；**降级**：h1=1.4em / h2=1.2em / h3=1.05em（无 GitHub 下划线） |
+| 段落/列表 | p margin-bottom 12px；ul/ol padding-left 2em；li 间距 0.25em |
+| 表格 | th/td padding `6px 13px`、1px hairline 边框、斑马纹、0.9em，容器 `overflow:auto` |
+| 引用块 | 学术式：斜体衬线 + 左缩进 1.5em + 2px hairline 左线 + cite 右对齐 small-caps（背景 tint 退役） |
+| 分隔线 | **1px hairline**（0.25em 色条退役） |
+| 代码块 | p-16、12px/1.45、圆角 6px；inline code 85%、fill-senary 底 |
+| 代码块折叠 | >20 行折叠 + 渐变遮罩；header 恒渲染；复制反馈 2s |
+| 整体折叠 | `CollapsibleBlock`：>400px → maxHeight 400 + 「展开全文」 |
 | pre 分发 | `language-mermaid/svg/card` → 专用 Block，其余 → CodeBlock |
+| 墨色 | `--tw-prose-*` 变量映射 leadero 令牌（body=stone-600 / headings=stone-900 / captions=stone-500），暗色自动翻转 |
 
 > **[MUST]** 预处理器不得进入代码 span/fence 内部（NUL 哨兵隔离）。
 > **[MUST]** 流式渲染必须先经 `processPartialContent`：未闭合 fence 之后内容**整段截断**（不补全渲染）。
@@ -1409,12 +1416,12 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 |---|---|---|---|
 | C1 | 消息流 max-width ≈720px 阅读列 | 仅用户气泡 85%；助手全宽 | `[MAY]` 窄侧栏场景全宽合理，独立窗口可考虑上限 |
 | C2 | 行高统一 1.6 | 用户 1.5 / 助手 1.6 | `[MAY]` 有意区分 |
-| C3 | 消息内标题降级渲染 | h1 按 1.5em 原生渲染 | `[~]` 建议增加 heading 降级（防 h1 过大） |
+| C3 | 消息内标题降级渲染 | ~~h1 按 1.5em 原生渲染~~ → v1.3 已降级为 1.4em（prose 学术层） | `[x]` 已修复（2026-08-15） |
 | C4 | 自动滚动阈值 60px | 累计上滚 15px 即停跟随；恢复区 50% 视口 | `[MAY]` 更激进但配合提示条工作正常 |
 | C5 | citation hover 富预览 | 原生 title | `[MAY]` 性能约束下的有意取舍 |
 | C6 | fence 闭合后渲染半成品代码 | 未闭合整段截断（闭合瞬间整块出现） | `[MAY]` 避免闪烁 |
 | C7 | thinking 完成自动折叠 | 不自动折叠，400px CollapsibleBlock 兜底 | `[MAY]` 长思考可回看 |
-| C8 | 引用块左边框 | 背景 tint 无边框 | `[MAY]` 「边界消融」有意设计 |
+| C8 | 引用块左边框 | ~~背景 tint 无边框~~ → v1.3 学术式：斜体+左缩进+hairline | `[x]` 已按学术风重做（2026-08-15） |
 | C9 | 消息操作悬浮不占位 | 操作栏占位（opacity 0→1） | `[MAY]` 高度恒定防跳动 |
 | C10 | Cmd/Ctrl+Enter 发送备选 | 无；且行内编辑器 Ctrl+Enter 保存、Enter 换行（语义相反） | `[~]` 编辑/发送两态 Enter 语义易混 |
 
@@ -1449,4 +1456,5 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | 日期 | 版本 | 变更 |
 |------|------|------|
 | 2026-08-15 | v1.0 | 初版：Button / Input / Textarea / Select / Checkbox / Switch / RadioGroup / Dialog / Tabs / SidebarMenuButton / Badge / Chip / EmptyState / ErrorBanner / Spinner / Tooltip / Toast / ConfirmDialog |
+| 2026-08-15 | v1.3 | 设计换血：语义色/圆角换为官方 shadcn Stone OKLCH 全套（primary=amber-700 保持品牌）；--fill-*/--material-* 在 .leadero-root 内遮蔽为 Stone 阶；内容区 github.css 退役 → 官方 prose 基座 + 学术层（衬线 Newsreader 15px/1.75、标题降级、hairline hr、学术引文块）；mermaid 主题跟随明暗；修复 6a210a99 遗留的 10 处 CSS 语法损伤 |
 | 2026-08-15 | v1.2 | 全量覆盖：§14 补充 24 个 ui 组件；§15 新增 13 个 Hub 复合组件；§16 新增聊天界面全链路规格（消息/Markdown/citation/流式/输入/进度/卡片/空态）；§17 偏差登记（A/B/C/D 四层 28 项）；§1.11 新增状态层透明度与最小交互目标；焦点环增补 2px 推荐值。依据 `docs/design-systems-research-2026-08-15.md` |
