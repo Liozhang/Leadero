@@ -218,8 +218,10 @@ export async function handleNavigateToPdf(
       location.pageLabel = wanted;
     }
 
+    // Zotero.Reader.open(itemID, location, options) — the location object is
+    // the 2nd param itself (reader.js:2872), not wrapped in a {location} bag.
     if (Object.keys(location).length > 0) {
-      await (Zotero.Reader as any).open(pdfAttId, { location });
+      await (Zotero.Reader as any).open(pdfAttId, location);
     } else {
       await (Zotero.Reader as any).open(pdfAttId);
     }

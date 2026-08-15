@@ -171,8 +171,12 @@ const handlers = {
         }
       }
 
+      // Zotero.Reader.open(itemID, location, options) — location is the 2nd
+      // param itself ({annotationID, pageIndex, pageLabel}; reader.js:2872),
+      // not wrapped in a {location} bag (the wrapper silently defeats
+      // navigation).
       if (Object.keys(location).length > 0) {
-        await (Zotero.Reader as any).open(pdfAttId, { location });
+        await (Zotero.Reader as any).open(pdfAttId, location);
       } else {
         await (Zotero.Reader as any).open(pdfAttId);
       }
