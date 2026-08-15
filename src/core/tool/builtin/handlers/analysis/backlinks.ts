@@ -16,7 +16,10 @@ const handlers = {
 
     const backlinks = [];
     for (const row of rows) {
-      const sourceItem = Zotero.Items.get(row.itemID);
+      // getAsync (not sync get): IDs from raw SQL can be registered-but-
+      // unloaded, where sync get() throws UnloadedDataException instead of
+      // returning false (dataObjects.js:120).
+      const sourceItem = await Zotero.Items.getAsync(row.itemID);
       if (!sourceItem || sourceItem.isNote() || sourceItem.isAttachment()) continue;
 
       // Find which predicate links to us
@@ -46,13 +49,13 @@ const handlers = {
         const currentId = queue.shift()!;
         if (visited.has(currentId)) continue;
         visited.add(currentId);
-        const currentItem = Zotero.Items.get(currentId);
+        const currentItem = await Zotero.Items.getAsync(currentId);
         if (!currentItem) continue;
         const currentURI = Zotero.URI.getItemURI(currentItem);
         const tRows = await Zotero.DB.queryAsync(sql, [currentURI]);
         for (const tRow of tRows) {
           if (visited.has(tRow.itemID)) continue;
-          const tItem = Zotero.Items.get(tRow.itemID);
+          const tItem = await Zotero.Items.getAsync(tRow.itemID);
           if (!tItem || tItem.isNote() || tItem.isAttachment()) continue;
           if (!backlinks.find(b => b.itemId === tItem.id)) {
             backlinks.push({

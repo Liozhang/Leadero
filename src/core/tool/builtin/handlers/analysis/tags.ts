@@ -37,7 +37,7 @@ const handlers = {
       const similar = await FulltextSearch.findSimilar(args.itemId, 10);
       const tagCounts = new Map();
       for (const s of similar) {
-        const simItem = Zotero.Items.get(s.itemID);
+        const simItem = await Zotero.Items.getAsync(s.itemID);
         if (!simItem) continue;
         for (const t of simItem.getTags()) {
           const tag = (t as any).tag || t;

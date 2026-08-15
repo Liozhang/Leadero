@@ -24,7 +24,9 @@ const handlers = {
           libraries: libraries.map((lib) => ({
             libraryID: lib.libraryID,
             name: lib.name,
-            type: (Zotero as any).Libraries.getType?.(lib.libraryID) ?? lib.libraryType,
+            // Library.prototype.libraryType — Libraries.getType() is
+            // deprecated and spams the debug log (libraries.js:192)
+            type: lib.libraryType,
             editable: lib.editable,
             filesEditable: lib.filesEditable,
           })),

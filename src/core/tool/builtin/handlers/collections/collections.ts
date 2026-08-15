@@ -160,12 +160,15 @@ const handlers = {
           const fresh = await Zotero.Collections.getAsync(args.collectionId);
           if (!fresh) break;
           try {
-            await Zotero.DB.executeTransaction(async () => { fresh.addItem(itemId); });
+            // addItem is async (requireTransaction + item.save inside,
+            // collection.js:412) — it MUST be awaited before the surrounding
+            // executeTransaction commits, or the save races the COMMIT.
+            await Zotero.DB.executeTransaction(async () => { await fresh.addItem(itemId); });
             added = true;
           } catch { /* retry */ }
         } else {
           try {
-            await Zotero.DB.executeTransaction(async () => { collection.addItem(itemId); });
+            await Zotero.DB.executeTransaction(async () => { await collection.addItem(itemId); });
             added = true;
           } catch {
             // Retry

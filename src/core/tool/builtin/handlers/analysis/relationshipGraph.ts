@@ -50,10 +50,19 @@ const handlers = {
             const rels = item.getRelations();
             for (const [_pred, objs] of Object.entries(rels)) {
               for (const obj of objs as string[]) {
-                const match = obj.match(/items\/([A-Z0-9]+)/);
-                if (match) {
+                // Resolve the URI's own libraryID — the object may live in a
+                // group library, and pinning to userLibraryID silently
+                // dropped those relations. Malformed URIs are skipped
+                // (getURIItemLibraryKey throws on those, uri.js:393).
+                let uriParts: { libraryID: number; key: string } | false = false;
+                try {
+                  uriParts = (Zotero as any).URI.getURIItemLibraryKey(obj);
+                } catch {
+                  continue;
+                }
+                if (uriParts) {
                   const relatedItem = await Zotero.Items.getByLibraryAndKeyAsync(
-                    Zotero.Libraries.userLibraryID, match[1]
+                    uriParts.libraryID, uriParts.key
                   );
                   if (relatedItem && !visitedItems.has(relatedItem.id)) {
                     visitedItems.add(relatedItem.id);
