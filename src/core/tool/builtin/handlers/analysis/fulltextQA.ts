@@ -20,6 +20,8 @@ const handlers = {
     } else {
       // Search all items (optionally scoped by collection)
       const s = new Zotero.Search();
+      // User library only — unscoped searches span all group libraries
+      (s as any).libraryID = (Zotero as any).Libraries.userLibraryID;
       s.addCondition("itemType", "is", "attachment");
       if (args.collectionId) {
         s.addCondition("collectionID", "is", String(args.collectionId));

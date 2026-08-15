@@ -11,6 +11,9 @@ const crud = {
   }): Promise<any> {
     const maxResults = args.maxResults ?? 10;
     const s = new Zotero.Search();
+    // Scope to the user's personal library — an unscoped Search spans the
+    // user library AND all group libraries (search.js:1333).
+    (s as any).libraryID = (Zotero as any).Libraries.userLibraryID;
     s.addCondition("quicksearch-titleCreatorYear", "contains", args.query);
     s.addCondition("itemType", "isNot", "attachment");
 
@@ -57,7 +60,9 @@ const crud = {
    * Use this when you need to enumerate items before a bulk operation like deleteItem.
    */
   async listAllItems(args: { libraryID?: number; itemType?: string }): Promise<any> {
-    const libraryID = args.libraryID ?? 0;
+    // 0 is not a valid Zotero library ID — "My Library" is
+    // Zotero.Libraries.userLibraryID (assigned by the DB, 1 in practice).
+    const libraryID = args.libraryID ?? (Zotero as any).Libraries.userLibraryID;
     const itemTypeFilter = args.itemType;
     const BATCH = 500;
     let offset = 0;
@@ -115,6 +120,9 @@ const crud = {
         });
     } else {
       const s = new Zotero.Search();
+      // Scope to the user's personal library — an unscoped Search spans the
+      // user library AND all group libraries (search.js:1333).
+      (s as any).libraryID = (Zotero as any).Libraries.userLibraryID;
       s.addCondition("itemType", "isNot", "attachment");
       s.addCondition("itemType", "isNot", "note");
       if (args.itemType) {
@@ -230,12 +238,17 @@ const crud = {
     if (args.itemId) {
       const item = await Zotero.Items.getAsync(args.itemId);
       if (!item) throw new Error(`Item ${args.itemId} not found`);
-      notes = Zotero.Items.get(item.getNotes());
+      // getAsync (array form): sync get() throws UnloadedDataException
+      // instead of returning false for registered-but-unloaded IDs
+      notes = (await Zotero.Items.getAsync(item.getNotes())) as Zotero.Item[];
     } else {
       const s = new Zotero.Search();
+      // Scope to the user's personal library — an unscoped Search spans the
+      // user library AND all group libraries (search.js:1333).
+      (s as any).libraryID = (Zotero as any).Libraries.userLibraryID;
       s.addCondition("itemType", "is", "note");
       const ids = await s.search();
-      notes = Zotero.Items.get(ids.slice(0, 50));
+      notes = (await Zotero.Items.getAsync(ids.slice(0, 50))) as Zotero.Item[];
     }
     return notes.filter(Boolean).map((note) => ({
       id: note.id,

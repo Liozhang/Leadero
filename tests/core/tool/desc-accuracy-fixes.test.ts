@@ -175,12 +175,14 @@ describe("delete-annotation reversibility", () => {
 /* ══════════════ P0-7: search-items keyword collectionId forwarding ══════════════ */
 
 describe("search-items keyword branch collection scoping", () => {
-  it("forwards collectionId as a collection condition in keyword mode", async () => {
+  it("forwards collectionId as a collectionID condition in keyword mode", async () => {
     const spy = vi.spyOn(itemsHandlers as any, "searchLibrary").mockResolvedValue({ items: [] });
     await searchItemsModule.searchItems({ query: "deep learning", collectionId: 7 });
     const call = spy.mock.calls[0][0];
+    // collectionID (numeric-ID condition), NOT `collection` (expects a key —
+    // a numeric value makes the whole search return zero results)
     expect(call.conditions).toContainEqual({
-      condition: "collection",
+      condition: "collectionID",
       operator: "is",
       value: "7",
     });

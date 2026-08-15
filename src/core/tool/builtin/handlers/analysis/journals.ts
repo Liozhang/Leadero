@@ -6,10 +6,14 @@ async function analyzeLibraryJournals(): Promise<Array<{ journal: string; count:
   const journalCount = new Map<string, number>();
   try {
     const search = new Zotero.Search();
+    // Scope to the user library — unscoped searches span all group
+    // libraries too (search.js:1333).
+    (search as any).libraryID = (Zotero as any).Libraries.userLibraryID;
     search.addCondition("itemType", "is", "journalArticle");
     const ids = await search.search();
     for (const id of ids) {
-      const item = Zotero.Items.get(id);
+      // getAsync: search IDs can be registered-but-unloaded (sync get throws)
+      const item = await Zotero.Items.getAsync(id);
       if (item) {
         const pub = item.getField("publicationTitle");
         if (pub) {
@@ -35,6 +39,9 @@ async function getJournalStats(
 
   try {
     const search = new Zotero.Search();
+    // Scope to the user library — unscoped searches span all group
+    // libraries too (search.js:1333).
+    (search as any).libraryID = (Zotero as any).Libraries.userLibraryID;
     search.addCondition("itemType", "is", "journalArticle");
     search.addCondition("publicationTitle", "is", journalName);
     const ids = await search.search();
@@ -42,7 +49,8 @@ async function getJournalStats(
 
     const tagCount = new Map<string, number>();
     for (const id of ids) {
-      const item = Zotero.Items.get(id);
+      // getAsync: search IDs can be registered-but-unloaded (sync get throws)
+      const item = await Zotero.Items.getAsync(id);
       if (item) {
         const dateStr = item.getField("date") || "";
         const year = parseInt(dateStr.match(/\d{4}/)?.[0] || "0", 10);

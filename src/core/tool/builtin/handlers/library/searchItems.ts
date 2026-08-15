@@ -95,10 +95,14 @@ const handlers = {
     }
     // collectionId scopes the keyword search too (it was previously forwarded
     // only by the semantic/missingPdfOnly paths and silently dropped here).
+    // Condition name must be `collectionID` (accepts the numeric ID and
+    // resolves it at addCondition time, search.js:378) — the `collection`
+    // condition expects a collection KEY, so a numeric ID makes the whole
+    // search return zero results.
     const conditions = [...(args.conditions || [])];
     if (args.collectionId !== undefined) {
       conditions.push({
-        condition: "collection",
+        condition: "collectionID",
         operator: "is",
         value: String(args.collectionId),
       });

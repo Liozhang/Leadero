@@ -5,7 +5,7 @@ const definitions: ToolConfig[] = [
         id: "search-items",
         name: "Search Library Items",
         description:
-          "Unified LOCAL Zotero library search — one tool, five query shapes. Do NOT use for discovering new papers online (use search-online-papers) or web content (use search-web). Shapes: (1) KEYWORD (default): query + optional conditions[] structured filters + limit (max 50). Conditions are {condition, operator, value} objects, AND-joined by default — add {condition:'joinMode', operator:'all', value:'all'} first to OR them. Valid operators: is, isNot, contains, doesNotContain, beginsWith, isBefore, isAfter, isInTheLast, isLessThan, isGreaterThan. Examples: [{condition:'year',operator:'is',value:'2024'}], [{condition:'tag',operator:'contains',value:'machine-learning'}], [{condition:'dateAdded',operator:'isInTheLast',value:'30 days'}]. (2) SEMANTIC: mode='semantic' + natural-language query — embedding similarity, not keywords. scope='metadata' (title+abstract, fast) or 'fulltext' (PDF body chunks — finds methodology the abstract omits; needs the full-text index built). Optional collectionId scope, threshold (default 0.7), sectionCategory filter for fulltext ('any'|'method'|'intro'|'results'|'discussion'|'conclusion'). (3) RE-RANK: itemIds[] + query — rank a GIVEN set of items by relevance to the query (embedding-based with keyword fallback), e.g. re-order search results for a specific question. (4) LIST: mode='list' (or no query) + optional libraryID/itemType — enumerate all item IDs (for bulk operations); excludes notes/attachments. (5) DIAGNOSTIC: missingPdfOnly=true — items WITHOUT a PDF attachment, scoped by collectionId/fromYear/toYear/itemType/limit (default 50); use before download-and-attach-pdf.",
+          "Unified LOCAL Zotero library search — one tool, five query shapes. Do NOT use for discovering new papers online (use search-online-papers) or web content (use search-web). Shapes: (1) KEYWORD (default): query + optional conditions[] structured filters + limit (max 50). Conditions are {condition, operator, value} objects, AND-joined by default — add {condition:'joinMode', operator:'any', value:'any'} FIRST to OR them instead (the join mode rides in the operator: 'any'=OR, 'all'=AND). Valid operators: is, isNot, contains, doesNotContain, beginsWith, isBefore, isAfter, isInTheLast, isLessThan, isGreaterThan. Examples: [{condition:'year',operator:'is',value:'2024'}], [{condition:'tag',operator:'contains',value:'machine-learning'}], [{condition:'dateAdded',operator:'isInTheLast',value:'30 days'}]. (2) SEMANTIC: mode='semantic' + natural-language query — embedding similarity, not keywords. scope='metadata' (title+abstract, fast) or 'fulltext' (PDF body chunks — finds methodology the abstract omits; needs the full-text index built). Optional collectionId scope, threshold (default 0.7), sectionCategory filter for fulltext ('any'|'method'|'intro'|'results'|'discussion'|'conclusion'). (3) RE-RANK: itemIds[] + query — rank a GIVEN set of items by relevance to the query (embedding-based with keyword fallback), e.g. re-order search results for a specific question. (4) LIST: mode='list' (or no query) + optional libraryID/itemType — enumerate all item IDs (for bulk operations); excludes notes/attachments. (5) DIAGNOSTIC: missingPdfOnly=true — items WITHOUT a PDF attachment, scoped by collectionId/fromYear/toYear/itemType/limit (default 50); use before download-and-attach-pdf.",
         category: "search",
         parameters: [
           {
@@ -68,9 +68,8 @@ const definitions: ToolConfig[] = [
           {
             name: "libraryID",
             type: "number",
-            description: "list shape: library ID (0 = personal, default 0)",
+            description: "list shape: library ID (default: your personal library)",
             required: false,
-            default: 0,
           },
           {
             name: "itemType",

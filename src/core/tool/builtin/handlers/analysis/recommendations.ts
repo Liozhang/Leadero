@@ -42,6 +42,8 @@ const handlers = {
       );
       const searchTerms = keywords.map(k => k.keyword).join(" ");
       const s = new Zotero.Search();
+      // User library only — unscoped searches span all group libraries
+      (s as any).libraryID = (Zotero as any).Libraries.userLibraryID;
       s.addCondition("quicksearch-titleCreatorYear", "contains", searchTerms);
       s.addCondition("itemType", "isNot", "attachment");
       s.addCondition("itemType", "isNot", "note");

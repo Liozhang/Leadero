@@ -131,24 +131,27 @@ async function fetchLensForwardCitations(
     ],
   });
 
-  const resp = await Zotero.HTTP.request(
-    "POST",
-    "https://api.lens.org/patent/search",
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        ...LEADERO_HTTP_HEADERS,
-      },
-      body,
-      timeout: 30000,
-      errorDelayMax: 0,
-    } as any,
-  );
-
-  if (resp.status >= 400) {
-    throw new Error(`Lens forward query HTTP ${resp.status}`);
+  let resp: any;
+  try {
+    resp = await Zotero.HTTP.request(
+      "POST",
+      "https://api.lens.org/patent/search",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          ...LEADERO_HTTP_HEADERS,
+        },
+        body,
+        timeout: 30000,
+        errorDelayMax: 0,
+      } as any,
+    );
+  } catch (e: any) {
+    const status = (e as any)?.status ?? 0;
+    throw new Error(`Lens forward query HTTP ${status || e.message}`);
   }
+
   const data = JSON.parse(resp.responseText ?? "");
   return (data.data || [])
     .map((p: any) => mapLensToPatentArticle(p))
@@ -168,24 +171,27 @@ async function fetchLensBackwardCitations(
     include: ["lens_id", "biblio.title", "citation.cited_patent"],
   });
 
-  const resp = await Zotero.HTTP.request(
-    "POST",
-    "https://api.lens.org/patent/search",
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        ...LEADERO_HTTP_HEADERS,
-      },
-      body,
-      timeout: 30000,
-      errorDelayMax: 0,
-    } as any,
-  );
-
-  if (resp.status >= 400) {
-    throw new Error(`Lens backward query HTTP ${resp.status}`);
+  let resp: any;
+  try {
+    resp = await Zotero.HTTP.request(
+      "POST",
+      "https://api.lens.org/patent/search",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          ...LEADERO_HTTP_HEADERS,
+        },
+        body,
+        timeout: 30000,
+        errorDelayMax: 0,
+      } as any,
+    );
+  } catch (e: any) {
+    const status = (e as any)?.status ?? 0;
+    throw new Error(`Lens backward query HTTP ${status || e.message}`);
   }
+
   const data = JSON.parse(resp.responseText ?? "");
   const patent = (data.data || [])[0];
   if (!patent) return [];
@@ -327,24 +333,28 @@ export async function patentToScholarly(
     include: ["lens_id", "biblio.title", "citation.scholarly"],
   });
 
-  const resp = await Zotero.HTTP.request(
-    "POST",
-    "https://api.lens.org/patent/search",
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        ...LEADERO_HTTP_HEADERS,
-      },
-      body,
-      timeout: 30000,
-      errorDelayMax: 0,
-    } as any,
-  );
-
-  if (resp.status >= 400) {
-    return { error: `Lens patent query failed: ${resp.status}` };
+  // request() rejects on non-2xx — read status from the exception
+  let resp: any;
+  try {
+    resp = await Zotero.HTTP.request(
+      "POST",
+      "https://api.lens.org/patent/search",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          ...LEADERO_HTTP_HEADERS,
+        },
+        body,
+        timeout: 30000,
+        errorDelayMax: 0,
+      } as any,
+    );
+  } catch (e: any) {
+    const status = (e as any)?.status ?? 0;
+    return { error: `Lens patent query failed: ${status || e.message}` };
   }
+
   const data = JSON.parse(resp.responseText ?? "");
   const patent = (data.data || [])[0];
   if (!patent) {
@@ -400,24 +410,28 @@ export async function paperToPatents(
     ],
   });
 
-  const resp = await Zotero.HTTP.request(
-    "POST",
-    "https://api.lens.org/patent/search",
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        ...LEADERO_HTTP_HEADERS,
-      },
-      body,
-      timeout: 30000,
-      errorDelayMax: 0,
-    } as any,
-  );
-
-  if (resp.status >= 400) {
-    return { error: `Lens patent query failed: ${resp.status}` };
+  // request() rejects on non-2xx — read status from the exception
+  let resp: any;
+  try {
+    resp = await Zotero.HTTP.request(
+      "POST",
+      "https://api.lens.org/patent/search",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          ...LEADERO_HTTP_HEADERS,
+        },
+        body,
+        timeout: 30000,
+        errorDelayMax: 0,
+      } as any,
+    );
+  } catch (e: any) {
+    const status = (e as any)?.status ?? 0;
+    return { error: `Lens patent query failed: ${status || e.message}` };
   }
+
   const data = JSON.parse(resp.responseText ?? "");
   const patents = (data.data || [])
     .map((p: any) => mapLensToPatentArticle(p))
@@ -442,6 +456,8 @@ export async function checkScholarlyInLibrary(
       const doi = c.doi || c.lens_id;
       if (!doi) continue;
       const s = new Zotero.Search();
+      // Deliberately NOT scoped to the user library — dedup should also
+      // flag papers already saved in group libraries.
       s.addCondition("DOI", "is", doi);
       s.addCondition("itemType", "isNot", "attachment");
       const ids = await s.search();
