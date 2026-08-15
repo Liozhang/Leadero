@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadeRo Hub — 布局重设计预览（v4 Stone / 2026-08-15）</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://unpkg.com/lucide@0.462.0/dist/umd/lucide.min.js"></script>
+<style type="text/tailwindcss">
+  @custom-variant dark (&:where(.dark, .dark *));
+
+  :root {
+    --radius: 0.625rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.147 0.004 49.25);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.147 0.004 49.25);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.147 0.004 49.25);
+    --primary: oklch(0.555 0.163 48.998);
+    --primary-foreground: oklch(0.985 0.001 106.423);
+    --secondary: oklch(0.97 0.001 106.424);
+    --secondary-foreground: oklch(0.216 0.006 56.043);
+    --muted: oklch(0.97 0.001 106.424);
+    --muted-foreground: oklch(0.553 0.013 58.071);
+    --accent: oklch(0.97 0.001 106.424);
+    --accent-foreground: oklch(0.216 0.006 56.043);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.923 0.003 48.717);
+    --input: oklch(0.923 0.003 48.717);
+    --ring: oklch(0.709 0.01 56.259);
+    --sidebar: oklch(0.985 0.001 106.423);
+    --sidebar-foreground: oklch(0.147 0.004 49.25);
+    --sidebar-accent: oklch(0.97 0.001 106.424);
+    --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
+    --sidebar-border: oklch(0.923 0.003 48.717);
+    --sidebar-ring: oklch(0.709 0.01 56.259);
+    --success: oklch(0.627 0.194 149.214);
+    --warning: oklch(0.666 0.179 58.318);
+    --info: oklch(0.546 0.245 262.881);
+  }
+  .dark {
+    --background: oklch(0.147 0.004 49.25);
+    --foreground: oklch(0.985 0.001 106.423);
+    --card: oklch(0.216 0.006 56.043);
+    --card-foreground: oklch(0.985 0.001 106.423);
+    --popover: oklch(0.216 0.006 56.043);
+    --popover-foreground: oklch(0.985 0.001 106.423);
+    --primary-foreground: oklch(0.985 0.001 106.423);
+    --secondary: oklch(0.268 0.007 34.298);
+    --secondary-foreground: oklch(0.985 0.001 106.423);
+    --muted: oklch(0.268 0.007 34.298);
+    --muted-foreground: oklch(0.709 0.01 56.259);
+    --accent: oklch(0.268 0.007 34.298);
+    --accent-foreground: oklch(0.985 0.001 106.423);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.553 0.013 58.071);
+    --sidebar: oklch(0.216 0.006 56.043);
+    --sidebar-foreground: oklch(0.985 0.001 106.423);
+    --sidebar-accent: oklch(0.268 0.007 34.298);
+    --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.553 0.013 58.071);
+    --success: oklch(0.723 0.219 149.579);
+    --warning: oklch(0.828 0.189 84.429);
+    --info: oklch(0.707 0.165 254.624);
+  }
+  @theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-info: var(--info);
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+  }
+
+  /* —— 布局层组件（重设计核心）—— */
+
+  /* 侧栏导航项：菜单形态（非按钮）——lean 变体语言 */
+  .nav-item {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%; padding: 6px 10px;
+    font-size: 13px; color: var(--sidebar-foreground);
+    opacity: .75; cursor: pointer; text-align: left;
+    transition: opacity .15s;
+  }
+  .nav-item:hover { opacity: 1; }
+  .nav-item.is-active { opacity: 1; color: var(--primary); font-weight: 500; }
+  .nav-item.is-active svg { color: var(--primary); }
+
+  /* 页面骨架节奏：页头 / 分节 / 卡片 三级 */
+  .page { padding: 24px; display: flex; flex-direction: column; gap: 32px; max-width: 1080px; }
+  .page-header h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--foreground); }
+  .page-header p { font-size: 13px; color: var(--muted-foreground); margin-top: 4px; }
+  .section-title { font-size: 14px; font-weight: 500; color: var(--foreground); }
+  .section-desc { font-size: 12px; color: var(--muted-foreground); margin-top: 2px; }
+
+  /* 输入控件（官方 v4 类串） */
+  .v-input {
+    display: flex; height: 36px; width: 100%; min-width: 0;
+    border-radius: var(--radius-md); border: 1px solid var(--input);
+    background: transparent; padding: 8px 12px; font-size: 13px;
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); outline: none;
+    transition: color .15s, box-shadow .15s, border-color .15s;
+  }
+  .v-input:focus { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }
+  .v-input::placeholder { color: var(--muted-foreground); }
+
+  /* 开关 */
+  .v-switch { width: 32px; height: 18px; border-radius: 999px; background: var(--input); position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+  .v-switch[data-on="true"] { background: var(--primary); }
+  .v-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 999px; background: oklch(1 0 0); transition: transform .2s; }
+  .v-switch[data-on="true"]::after { transform: translateX(14px); }
+
+  /* 菜单式下拉（静态演示态） */
+  .v-select { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; height: 36px; border-radius: var(--radius-md); border: 1px solid var(--input); background: transparent; padding: 8px 12px; font-size: 13px; cursor: pointer; box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); }
+
+  /* pill 分段 */
+  .v-seg { display: inline-flex; gap: 2px; border-radius: var(--radius-md); background: var(--muted); padding: 3px; }
+  .v-seg > button { height: 30px; padding: 0 12px; border-radius: calc(var(--radius-md) - 2px); font-size: 13px; color: var(--muted-foreground); }
+  .v-seg > button.on { background: var(--card); color: var(--foreground); box-shadow: 0 1px 2px 0 rgb(0 0 0 / .06); }
+
+  .kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--border); background: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; }
+</style>
+<style>
+  html { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif; }
+  .pane { display: none; }
+  .pane.on { display: flex; }
+  #sidebar { width: 208px; transition: width .2s ease; }
+  #sidebar.collapsed { width: 48px; }
+  #sidebar.collapsed .nav-label, #sidebar.collapsed .group-label, #sidebar.collapsed .brand-text { display: none; }
+  #dialog { display: none; }
+  #dialog.on { display: flex; }
+</style>
+</head>
+<body class="bg-background text-foreground h-screen overflow-hidden">
+
+<div class="flex h-full w-full">
+
+  <!-- ═══════════ 侧栏（菜单形态导航） ═══════════ -->
+  <aside id="sidebar" class="flex flex-col shrink-0 bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
+    <!-- 品牌 -->
+    <div class="flex items-center gap-2.5 h-14 px-3 border-b border-sidebar-border/60">
+      <div class="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground text-sm font-semibold shrink-0">L</div>
+      <div class="brand-text leading-tight">
+        <div class="text-sm font-semibold">LeadeRo</div>
+        <div class="text-[11px] text-muted-foreground">研究助手</div>
+      </div>
+    </div>
+    <!-- 导航 -->
+    <nav class="flex-1 overflow-y-auto p-2 flex flex-col gap-4">
+      <div>
+        <div class="group-label px-2.5 pb-1.5 text-[11px] font-medium text-muted-foreground/80">概览</div>
+        <div class="flex flex-col gap-0.5">
+          <button class="nav-item is-active" data-pane="home"><i data-lucide="home" class="size-4"></i><span class="nav-label">首页</span></button>
+          <button class="nav-item" data-pane="stats"><i data-lucide="bar-chart-3" class="size-4"></i><span class="nav-label">设置</span></button>
+        </div>
+      </div>
+      <div>
+        <div class="group-label px-2.5 pb-1.5 text-[11px] font-medium text-muted-foreground/80">知识</div>
+        <div class="flex flex-col gap-0.5">
+          <button class="nav-item" data-pane="graph"><i data-lucide="network" class="size-4"></i><span class="nav-label">图谱</span></button>
+          <button class="nav-item" data-pane="brain"><i data-lucide="brain" class="size-4"></i><span class="nav-label">大脑</span></button>
+          <button class="nav-item" data-pane="search"><i data-lucide="search" class="size-4"></i><span class="nav-label">检索</span></button>
+        </div>
+      </div>
+      <div>
+        <div class="group-label px-2.5 pb-1.5 text-[11px] font-medium text-muted-foreground/80">工作</div>
+        <div class="flex flex-col gap-0.5">
+          <button class="nav-item" data-pane="research"><i data-lucide="flask-conical" class="size-4"></i><span class="nav-label">研究</span></button>
+          <button class="nav-item" data-pane="following"><i data-lucide="rss" class="size-4"></i><span class="nav-label">关注</span></button>
+          <button class="nav-item" data-pane="automation"><i data-lucide="zap" class="size-4"></i><span class="nav-label">自动化</span></button>
+        </div>
+      </div>
+    </nav>
+    <!-- 底部：设置入口（与 stats 面板联动） -->
+    <div class="p-2 border-t border-sidebar-border/60">
+      <button class="nav-item" data-pane="stats"><i data-lucide="settings" class="size-4"></i><span class="nav-label">设置</span></button>
+    </div>
+  </aside>
+
+  <!-- ═══════════ 主区 ═══════════ -->
+  <div class="flex flex-1 flex-col min-w-0">
+
+    <!-- 顶栏 -->
+    <header class="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-4">
+      <button onclick="toggleSidebar()" class="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent transition-colors" title="折叠侧栏">
+        <i data-lucide="panel-left" class="size-4"></i>
+      </button>
+      <span class="text-sm text-muted-foreground ml-1">LeadeRo Hub</span>
+      <span class="text-sm text-muted-foreground/50">/</span>
+      <span id="crumb" class="text-sm font-medium">首页</span>
+      <div class="ml-auto flex items-center gap-2">
+        <button onclick="openDialog()" class="inline-flex h-8 items-center gap-2 rounded-md border border-input bg-background px-3 text-[13px] text-muted-foreground shadow-xs hover:bg-accent transition-colors">
+          <i data-lucide="search" class="size-4"></i>搜索<span class="kbd ml-1">Ctrl K</span>
+        </button>
+        <button onclick="toggleDark()" class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent transition-colors" title="切换明暗">
+          <i data-lucide="moon" class="size-4" id="theme-icon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 内容（页面底 = stone-100，卡片 = 白） -->
+    <main class="flex-1 overflow-y-auto bg-muted/40">
+
+      <!-- ─────────── 首页 ─────────── -->
+      <div class="pane on" data-pane-content="home"><div class="page">
+        <div class="page-header">
+          <h1>下午好 👋</h1>
+          <p>你的知识库本周新增 12 个概念，2 个研究正在运行。</p>
+        </div>
+
+        <!-- 统计卡：白卡 + 大数字 + 环比 -->
+        <section class="flex flex-col gap-4">
+          <div class="flex items-baseline justify-between">
+            <div><div class="section-title">概览</div><div class="section-desc">库内文献与知识资产</div></div>
+            <button class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] text-muted-foreground hover:bg-accent transition-colors">查看全部<i data-lucide="arrow-right" class="size-3.5"></i></button>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="rounded-lg border border-border bg-card p-4 shadow-xs">
+              <div class="flex items-center justify-between"><span class="text-[13px] text-muted-foreground">论文总数</span><i data-lucide="database" class="size-4 text-muted-foreground/60"></i></div>
+              <div class="mt-2 text-2xl font-semibold tracking-tight">1,248</div>
+              <div class="mt-1 text-xs text-muted-foreground">本周 <span class="text-success font-medium">+18</span></div>
+            </div>
+            <div class="rounded-lg border border-border bg-card p-4 shadow-xs">
+              <div class="flex items-center justify-between"><span class="text-[13px] text-muted-foreground">概念数</span><i data-lucide="brain" class="size-4 text-muted-foreground/60"></i></div>
+              <div class="mt-2 text-2xl font-semibold tracking-tight">356</div>
+              <div class="mt-1 text-xs text-muted-foreground">本周 <span class="text-success font-medium">+12</span></div>
+            </div>
+            <div class="rounded-lg border border-border bg-card p-4 shadow-xs">
+              <div class="flex items-center justify-between"><span class="text-[13px] text-muted-foreground">运行中研究</span><i data-lucide="flask-conical" class="size-4 text-muted-foreground/60"></i></div>
+              <div class="mt-2 text-2xl font-semibold tracking-tight">2</div>
+              <div class="mt-1 text-xs text-muted-foreground">平均时长 6 分钟</div>
+            </div>
+            <div class="rounded-lg border border-border bg-card p-4 shadow-xs">
+              <div class="flex items-center justify-between"><span class="text-[13px] text-muted-foreground">关注域</span><i data-lucide="rss" class="size-4 text-muted-foreground/60"></i></div>
+              <div class="mt-2 text-2xl font-semibold tracking-tight">7</div>
+              <div class="mt-1 text-xs text-warning">1 个域待更新</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 快捷操作：ghost 按钮排 -->
+        <section class="flex flex-col gap-4">
+          <div><div class="section-title">快捷操作</div></div>
+          <div class="flex flex-wrap gap-2">
+            <button class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] text-foreground hover:bg-accent transition-colors"><i data-lucide="search" class="size-4"></i>语义检索</button>
+            <button class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] text-foreground hover:bg-accent transition-colors"><i data-lucide="network" class="size-4"></i>打开图谱</button>
+            <button class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] text-foreground hover:bg-accent transition-colors"><i data-lucide="brain" class="size-4"></i>概念大脑</button>
+            <button onclick="openDialog()" class="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] text-foreground hover:bg-accent transition-colors"><i data-lucide="sparkles" class="size-4"></i>发起深度研究</button>
+          </div>
+        </section>
+
+        <!-- 就绪清单：单卡内列表行，不再多卡堆叠 -->
+        <section class="flex flex-col gap-4">
+          <div><div class="section-title">配置就绪</div><div class="section-desc">完成以下步骤以解锁全部能力</div></div>
+          <div class="rounded-lg border border-border bg-card shadow-xs divide-y divide-border">
+            <div class="flex items-center gap-3 px-4 h-12">
+              <div class="flex size-5 items-center justify-center rounded-[4px] bg-primary text-primary-foreground"><i data-lucide="check" class="size-3"></i></div>
+              <span class="text-[13px] flex-1">AI 提供商已连接</span>
+              <span class="text-xs text-muted-foreground">OpenAI · gpt-4o</span>
+            </div>
+            <div class="flex items-center gap-3 px-4 h-12">
+              <div class="flex size-5 items-center justify-center rounded-[4px] bg-primary text-primary-foreground"><i data-lucide="check" class="size-3"></i></div>
+              <span class="text-[13px] flex-1">本地嵌入模型已就绪</span>
+              <span class="text-xs text-muted-foreground">e5-small ONNX</span>
+            </div>
+            <div class="flex items-center gap-3 px-4 h-12">
+              <div class="size-5 rounded-[4px] border border-input"></div>
+              <span class="text-[13px] flex-1">PDF 解析后端</span>
+              <button class="inline-flex h-7 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors">去配置</button>
+            </div>
+          </div>
+        </section>
+      </div></div>
+
+      <!-- ─────────── 研究（空态 + 入口） ─────────── -->
+      <div class="pane" data-pane-content="research"><div class="page">
+        <div class="page-header">
+          <h1>研究</h1>
+          <p>发起多轮文献调研，自动检索、筛选、交叉验证并产出报告。</p>
+        </div>
+        <section class="flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <div><div class="section-title">历史研究</div></div>
+            <button onclick="openDialog()" class="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors shadow-xs"><i data-lucide="plus" class="size-4"></i>新研究</button>
+          </div>
+          <!-- 空态：图标 + 标题 + 描述 + 单主行动 -->
+          <div class="rounded-lg border border-dashed border-border bg-card/50 py-16 flex flex-col items-center gap-3">
+            <div class="flex size-12 items-center justify-center rounded-xl bg-muted"><i data-lucide="flask-conical" class="size-6 text-muted-foreground"></i></div>
+            <div class="text-sm font-medium">还没有研究任务</div>
+            <div class="text-[13px] text-muted-foreground -mt-1.5">输入一个研究问题，LeadeRo 会完成检索、筛选与综述</div>
+            <button onclick="openDialog()" class="mt-1 inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors">发起第一个研究</button>
+          </div>
+        </section>
+      </div></div>
+
+      <!-- ─────────── 关注（列表 + 分段器） ─────────── -->
+      <div class="pane" data-pane-content="following"><div class="page">
+        <div class="page-header">
+          <h1>关注</h1>
+          <p>追踪重要作者、期刊与研究域的新文献。</p>
+        </div>
+        <section class="flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-4">
+            <div class="v-seg">
+              <button class="on">全部</button><button>有更新</button><button>已暂停</button>
+            </div>
+            <input class="v-input !w-56" placeholder="筛选关注域…">
+          </div>
+          <div class="rounded-lg border border-border bg-card shadow-xs divide-y divide-border">
+            <div class="flex items-center gap-3 px-4 py-3">
+              <div class="flex size-8 items-center justify-center rounded-md bg-muted text-muted-foreground text-xs font-medium shrink-0">DS</div>
+              <div class="flex-1 min-w-0">
+                <div class="text-[13px] font-medium truncate">Deep Learning — Semantic Scholar</div>
+                <div class="text-xs text-muted-foreground mt-0.5">上次抓取 2 小时前 · 每日</div>
+              </div>
+              <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-primary/10 px-1.5 text-[11px] font-medium text-primary">+6</span>
+              <div class="flex items-center gap-0.5">
+                <button class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent transition-colors" title="立即刷新"><i data-lucide="refresh-cw" class="size-4"></i></button>
+                <button class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent transition-colors" title="更多"><i data-lucide="more-horizontal" class="size-4"></i></button>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 px-4 py-3">
+              <div class="flex size-8 items-center justify-center rounded-md bg-muted text-muted-foreground text-xs font-medium shrink-0">CS</div>
+              <div class="flex-1 min-w-0">
+                <div class="text-[13px] font-medium truncate">Claude Shannon — arXiv cs.IT</div>
+                <div class="text-xs text-muted-foreground mt-0.5">上次抓取 昨天 · 每周</div>
+              </div>
+              <div class="v-switch" onclick="this.dataset.on=this.dataset.on!=='true'"></div>
+              <div class="flex items-center gap-0.5">
+                <button class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent transition-colors"><i data-lucide="refresh-cw" class="size-4"></i></button>
+                <button class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent transition-colors"><i data-lucide="more-horizontal" class="size-4"></i></button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div></div>
+
+      <!-- ─────────── 设置（左导航 + 表单） ─────────── -->
+      <div class="pane" data-pane-content="stats"><div class="page !max-w-none">
+        <div class="page-header"><h1>设置 — AI 模型</h1><p>管理提供商、模型与 API 密钥。</p></div>
+        <div class="flex gap-8 items-start">
+          <!-- 左导航：菜单形态 -->
+          <nav class="w-44 shrink-0 flex flex-col gap-0.5 sticky top-6">
+            <button class="nav-item is-active">AI 模型</button>
+            <button class="nav-item">翻译</button>
+            <button class="nav-item">PDF 解析</button>
+            <button class="nav-item">自动化</button>
+            <button class="nav-item">快捷键</button>
+            <button class="nav-item !text-destructive opacity-80">危险区</button>
+          </nav>
+          <!-- 右表单 -->
+          <div class="flex-1 min-w-0 flex flex-col gap-8">
+            <section class="flex flex-col gap-4">
+              <div><div class="section-title">默认提供商</div><div class="section-desc">对话与研究使用的默认模型</div></div>
+              <div class="rounded-lg border border-border bg-card shadow-xs flex flex-col divide-y divide-border">
+                <div class="flex items-center gap-3 px-4 h-12">
+                  <span class="text-[13px] flex-1">提供商</span>
+                  <button class="v-select w-44">OpenAI<i data-lucide="chevron-down" class="size-4 text-muted-foreground"></i></button>
+                </div>
+                <div class="flex items-center gap-3 px-4 h-12">
+                  <span class="text-[13px] flex-1">模型</span>
+                  <button class="v-select w-44">gpt-4o<i data-lucide="chevron-down" class="size-4 text-muted-foreground"></i></button>
+                </div>
+                <div class="flex items-center gap-3 px-4 h-12">
+                  <span class="text-[13px] flex-1">API Key</span>
+                  <div class="relative w-64">
+                    <input class="v-input pr-16 font-mono !text-xs" type="password" value="sk-proj-9t2Kx8Qm" >
+                    <button class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"><i data-lucide="eye" class="size-3.5"></i></button>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section class="flex flex-col gap-4">
+              <div><div class="section-title">嵌入模型</div><div class="section-desc">语义检索与图谱构建使用</div></div>
+              <div class="rounded-lg border border-border bg-card shadow-xs flex flex-col divide-y divide-border">
+                <div class="flex items-center gap-3 px-4 h-12">
+                  <div class="flex-1"><div class="text-[13px]">本地 ONNX（推荐）</div><div class="text-xs text-muted-foreground mt-0.5">e5-small · 零配置 · 离线可用</div></div>
+                  <div class="v-switch" data-on="true" onclick="this.dataset.on=this.dataset.on!=='true'"></div>
+                </div>
+                <div class="flex items-center gap-3 px-4 h-12">
+                  <div class="flex-1"><div class="text-[13px]">并行请求数</div><div class="text-xs text-muted-foreground mt-0.5">批次翻译与嵌入的并发上限</div></div>
+                  <input class="v-input !w-24 text-center" value="4">
+                </div>
+              </div>
+            </section>
+            <section class="flex gap-3">
+              <button class="inline-flex h-9 items-center rounded-md bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 shadow-xs">保存更改</button>
+              <button class="inline-flex h-9 items-center rounded-md border border-input bg-background px-4 text-[13px] hover:bg-accent shadow-xs">重置</button>
+              <button class="inline-flex h-9 items-center rounded-md px-4 text-[13px] text-destructive hover:bg-destructive/10">清空缓存</button>
+            </section>
+          </div>
+        </div>
+      </div></div>
+
+      <!-- ─────────── 其余页占位（图谱/大脑/检索/自动化） ─────────── -->
+      <div class="pane" data-pane-content="graph"><div class="page">
+        <div class="page-header"><h1>图谱</h1><p>概念关系的可视化网络（本页样式沿用现有画布实现）。</p></div>
+        <div class="rounded-lg border border-dashed border-border bg-card/50 py-24 flex flex-col items-center gap-2 text-muted-foreground">
+          <i data-lucide="network" class="size-8"></i><span class="text-[13px]">画布区域 — 不在本次布局重设计范围</span>
+        </div>
+      </div></div>
+      <div class="pane" data-pane-content="brain"><div class="page">
+        <div class="page-header"><h1>大脑</h1><p>概念与论文的三层知识结构。</p></div>
+        <div class="rounded-lg border border-dashed border-border bg-card/50 py-24 flex flex-col items-center gap-2 text-muted-foreground">
+          <i data-lucide="brain" class="size-8"></i><span class="text-[13px]">占位 — 布局骨架与首页一致</span>
+        </div>
+      </div></div>
+      <div class="pane" data-pane-content="search"><div class="page">
+        <div class="page-header"><h1>检索</h1><p>跨库语义 + 关键词混合检索。</p></div>
+        <div class="flex gap-2"><input class="v-input" placeholder="输入研究问题或关键词…"><button class="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-[13px] font-medium text-primary-foreground shadow-xs">检索</button></div>
+      </div></div>
+      <div class="pane" data-pane-content="automation"><div class="page">
+        <div class="page-header"><h1>自动化</h1><p>定时任务与触发器。</p></div>
+        <div class="rounded-lg border border-dashed border-border bg-card/50 py-24 flex flex-col items-center gap-2 text-muted-foreground">
+          <i data-lucide="zap" class="size-8"></i><span class="text-[13px]">占位</span>
+        </div>
+      </div></div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ═══════════ 对话框（官方 overlay 形态） ═══════════ -->
+<div id="dialog" class="fixed inset-0 z-50">
+  <div class="absolute inset-0 bg-black/50" onclick="closeDialog()"></div>
+  <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[calc(100%-2rem)] sm:max-w-lg rounded-lg border border-border bg-background p-6 shadow-lg flex flex-col gap-4">
+    <div class="flex items-start justify-between">
+      <div>
+        <div class="text-base font-semibold">发起深度研究</div>
+        <div class="text-[13px] text-muted-foreground mt-1">LeadeRo 将自动检索、筛选并交叉验证文献</div>
+      </div>
+      <button onclick="closeDialog()" class="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"><i data-lucide="x" class="size-4"></i></button>
+    </div>
+    <div class="flex flex-col gap-2">
+      <label class="text-[13px] font-medium">研究问题</label>
+      <textarea class="v-input !h-auto min-h-20 py-2" placeholder="例：多智能体系统在文献综述中的应用近两年有哪些进展？"></textarea>
+    </div>
+    <div class="flex flex-col gap-2">
+      <label class="text-[13px] font-medium">深度</label>
+      <div class="v-seg self-start"><button class="on">快速</button><button>标准</button><button>深度</button></div>
+    </div>
+    <div class="flex justify-end gap-2 mt-1">
+      <button onclick="closeDialog()" class="inline-flex h-9 items-center rounded-md border border-input bg-background px-4 text-[13px] hover:bg-accent shadow-xs">取消</button>
+      <button onclick="closeDialog()" class="inline-flex h-9 items-center rounded-md bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 shadow-xs">开始研究</button>
+    </div>
+  </div>
+</div>
+
+<script>
+lucide.createIcons();
+// 面板切换
+const names = {home:'首页',stats:'设置',graph:'图谱',brain:'大脑',search:'检索',research:'研究',following:'关注',automation:'自动化'};
+document.querySelectorAll('[data-pane]').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('[data-pane]').forEach(b => b.classList.remove('is-active'));
+  btn.classList.add('is-active');
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.paneContent === btn.dataset.pane));
+  document.getElementById('crumb').textContent = names[btn.dataset.pane];
+  lucide.createIcons();
+}));
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
+function toggleDark() {
+  document.documentElement.classList.toggle('dark');
+  const dark = document.documentElement.classList.contains('dark');
+  document.getElementById('theme-icon').outerHTML = `<i data-lucide="${dark ? 'sun' : 'moon'}" class="size-4" id="theme-icon"></i>`;
+  lucide.createIcons();
+}
+function openDialog() { document.getElementById('dialog').classList.add('on'); }
+function closeDialog() { document.getElementById('dialog').classList.remove('on'); }
+</script>
+</body>
+</html>
