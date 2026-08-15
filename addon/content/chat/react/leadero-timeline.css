@@ -146,14 +146,13 @@
 }
 
 /* .leadero-user-request-content base migrated to utilities in UserRequest.tsx;
-   this block neutralizes GitHub markdown-body opaque backgrounds inside the
-   user bubble (multi-selector descendant), retained for specificity over
-   github.css. */
-.leadero-root .leadero-user-request-content .markdown-body,
-.leadero-root .leadero-user-request-content .markdown-body pre,
-.leadero-root .leadero-user-request-content .markdown-body code,
-.leadero-root .leadero-user-request-content .markdown-body table tr,
-.leadero-root .leadero-user-request-content .markdown-body table tr:nth-child(2n) {
+   this block neutralizes prose/markdown opaque backgrounds (pre/code/table)
+   inside the user bubble, retained for specificity over the prose base. */
+.leadero-root .leadero-user-request-content .leadero-markdown,
+.leadero-root .leadero-user-request-content .leadero-markdown pre,
+.leadero-root .leadero-user-request-content .leadero-markdown code,
+.leadero-root .leadero-user-request-content .leadero-markdown table tr,
+.leadero-root .leadero-user-request-content .leadero-markdown table tr:nth-child(2n) {
   background-color: transparent;
 }
 

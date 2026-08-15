@@ -29,7 +29,6 @@ import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import { sanitizeSchema } from "./sanitizeSchema";
 import {
-  runningInIframe,
   sendToBackend,
   bridgeRequest,
 } from "../../utils/bridge";
@@ -47,33 +46,16 @@ import { CollapsibleBlock } from "./blocks/CollapsibleBlock";
 export { MermaidBlock } from "./blocks/MermaidBlock";
 export { SvgBlock } from "./blocks/SvgBlock";
 
-/* ==================== Markdown Theme (GitHub fixed) ==================== */
+/* ==================== Markdown Theme (official prose) ==================== */
 
-const GITHUB_CSS = "chrome://leadero/content/css/themes/github.css";
-
-let githubCssLoaded = false;
-
+/**
+ * 2026-08-15 内容区换血：github.css/markdown-body 主题退役，改用官方
+ * @tailwindcss/typography 的 .prose 基座（tw.css 注入），学术数值与
+ * leadero 令牌经 leadero-markdown.css 的 --tw-prose-* 变量灌入。
+ * 旧 github.css 文件保留在 addon/content/css/themes/ 仅供回滚参考。
+ */
 function useMarkdownTheme(): string {
-  useEffect(() => {
-    if (githubCssLoaded) return;
-    // In iframe mode, github.css is already bundled and injected via index.tsx
-    if (runningInIframe()) {
-      githubCssLoaded = true;
-      return;
-    }
-    // Legacy XUL mode: load via chrome:// <link>
-    const doc = document;
-    const head = doc.head;
-    if (!head) return;
-    const link = doc.createElement("link");
-    link.setAttribute("rel", "stylesheet");
-    link.setAttribute("type", "text/css");
-    link.setAttribute("href", GITHUB_CSS);
-    link.setAttribute("data-markdown-theme", "github");
-    head.appendChild(link);
-    githubCssLoaded = true;
-  }, []);
-  return "markdown-body";
+  return "prose";
 }
 
 /* ==================== CSL in-text citation cache ==================== */

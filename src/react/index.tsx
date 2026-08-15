@@ -60,7 +60,9 @@ import leaderoHubPaletteCss from "../../addon/content/chat/react/leadero-hub-pal
 import leaderoBaseuiCss from "../../addon/content/chat/react/leadero-baseui.css";
 import twCss from "../../addon/content/chat/react/tw.css";
 import markdownCss from "../../addon/content/css/markdown.css";
-import githubCss from "../../addon/content/css/themes/github.css";
+// github.css (markdown-body 主题) 已于 2026-08-15 内容区换血时退役：
+// 官方 @tailwindcss/typography prose 基座 + leadero-markdown.css 学术层取代。
+// 文件保留在 addon/content/css/themes/ 仅供回滚参考。
 
 /**
  * Resolve a locale key, falling back to a literal when the key is unresolved.
@@ -115,7 +117,6 @@ try {
     literatureSearchCss,
     journalSearchCss,
     markdownCss,
-    githubCss,
     taskCardCss,
     leaderoHubCss,
     leaderoHubHomeCss,
