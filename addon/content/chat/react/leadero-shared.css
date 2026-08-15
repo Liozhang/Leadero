@@ -113,7 +113,7 @@
 
 /* 注：padding/border/border-radius/cursor/transition 由 shadcn Button 的
    variant/size 内置处理，此处仅保留 active 态的颜色覆盖。 */
-.leadero-root .leadero-pagination button.active {
+.leadero-root .leadero-pagination button.active:not([data-slot]) {
   background: var(--pagination-active-bg);
   color: var(--pagination-active-fg);
   font-weight: var(--font-weight-medium);
@@ -465,12 +465,12 @@
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
-.leadero-root .leadero-detail-panel-actions > button {
+.leadero-root .leadero-detail-panel-actions > button:not([data-slot]) {
   flex: 0 1 auto;
   min-width: fit-content;
 }
 /* icon-only buttons (size=icon) don't stretch — stay fixed width */
-.leadero-root .leadero-detail-panel-actions > button.btn-size-icon {
+.leadero-root .leadero-detail-panel-actions > button.btn-size-icon:not([data-slot]) {
   flex: 0 0 auto;
 }
 /* Responsive: ≤1024px → floating drawer overlay */

@@ -60,11 +60,11 @@
  * We intentionally do NOT use `all: revert` because it resets properties we want
  * to keep (e.g. display, position, cursor, transition from component CSS), and
  * its specificity 0,1,1 would silently override 0,1,0 class selectors. */
-.leadero-root button,
-.leadero-root textarea,
-.leadero-root input,
-.leadero-root select,
-.leadero-root option {
+.leadero-root button:not([data-slot]),
+.leadero-root textarea:not([data-slot]),
+.leadero-root input:not([data-slot]),
+.leadero-root select:not([data-slot]),
+.leadero-root option:not([data-slot]) {
   font-family: var(--font-sans);
   font-size: var(--text-base);
   color: var(--fill-primary);
@@ -79,14 +79,14 @@
 }
 
 /* Restore native appearance for text inputs, textareas, and selects */
-.leadero-root textarea,
-.leadero-root input[type="text"],
-.leadero-root input[type="search"],
-.leadero-root input[type="number"],
-.leadero-root input[type="email"],
-.leadero-root input[type="url"],
-.leadero-root input[type="password"],
-.leadero-root select {
+.leadero-root textarea:not([data-slot]),
+.leadero-root input[type="text"]:not([data-slot]),
+.leadero-root input[type="search"]:not([data-slot]),
+.leadero-root input[type="number"]:not([data-slot]),
+.leadero-root input[type="email"]:not([data-slot]),
+.leadero-root input[type="url"]:not([data-slot]),
+.leadero-root input[type="password"]:not([data-slot]),
+.leadero-root select:not([data-slot]) {
   appearance: auto;
   -webkit-appearance: auto;
 }

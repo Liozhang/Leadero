@@ -92,7 +92,10 @@
 }
 
 /* ==================== Focus Visible ==================== */
-.leadero-root :focus-visible {
+/* 仅对非 shadcn 原语生效（原语带 data-slot + 自带 focus-visible:ring）。
+   无层规则恒胜 @layer utilities，若不加 :not([data-slot]) 会与原语
+   自带的 ring 叠加产生双重焦点指示器（同 leadero-shared.css 的约定）。 */
+.leadero-root :focus-visible:not([data-slot]) {
   outline: 2px solid var(--accent-blue);
   outline-offset: 2px;
 }
@@ -102,7 +105,7 @@
 .leadero-root .chat-input:focus-visible {
   outline: none;
 }
-.leadero-root textarea:focus-visible,
-.leadero-root input:focus-visible {
+.leadero-root textarea:not([data-slot]):focus-visible,
+.leadero-root input:not([data-slot]):focus-visible {
   outline: none;
 }
