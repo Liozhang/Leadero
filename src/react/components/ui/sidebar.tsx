@@ -523,8 +523,10 @@ const sidebarMenuButtonVariants = cva(
         default: "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         outline:
           "bg-background shadow-[0_0_0_1px_var(--sidebar-border)] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_var(--sidebar-accent)]",
-        // leadero 扩展：无底色轻量项（HubShellV2 导航用）
-        lean: "rounded-none bg-transparent px-3 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+        // leadero 扩展：菜单项形态（HubShellV2 导航用）——不是"按钮"：
+        // 无 hover 盒底、无圆角盒子，激活 = 品牌色文字 + medium。
+        // tailwind-merge 让 lean 的覆盖项赢过 baseline 的同名状态类。
+        lean: "rounded-none bg-transparent px-3 hover:bg-transparent hover:text-sidebar-accent-foreground active:bg-transparent active:text-sidebar-accent-foreground aria-expanded:hover:bg-transparent data-open:hover:bg-transparent data-active:bg-transparent data-active:text-primary data-active:font-medium",
       },
       size: {
         default: "h-8 text-sm",

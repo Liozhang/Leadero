@@ -396,13 +396,6 @@
   color: var(--fill-primary);
   margin: 0;
 }
-.leadero-root .hub-taskcontext-add {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-}
 .leadero-root .hub-taskcontext-create {
   display: flex;
   gap: var(--space-1);
@@ -410,13 +403,6 @@
 }
 .leadero-root .hub-taskcontext-input {
   flex: 1;
-}
-.leadero-root .hub-taskcontext-confirm {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
 }
 .leadero-root .hub-taskcontext-list {
   list-style: none;

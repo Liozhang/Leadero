@@ -1802,8 +1802,13 @@
   text-align: left;
 }
 
+/* 菜单项形态（与侧栏 lean 变体一致）：hover/激活不用盒底，激活=品牌色文字 */
+.leadero-root .hub-settings-nav-item:hover {
+  background: transparent;
+  color: var(--fill-primary);
+}
 .leadero-root .hub-settings-nav-item.is-active {
-  background: var(--hub-bg-active);
+  background: transparent;
   color: var(--leadero-brand);
   font-weight: var(--font-weight-medium);
 }
@@ -3143,7 +3148,6 @@
 .leadero-root .hub-cron-manager { display: flex; flex-direction: column; gap: var(--space-2); }
 .leadero-root .hub-cron-header { display: flex; align-items: center; justify-content: space-between; }
 .leadero-root .hub-cron-title { font-size: var(--text-md); font-weight: var(--font-weight-bold); margin: 0; }
-.leadero-root .hub-cron-add { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; }
 .leadero-root .hub-cron-create { display: flex; flex-direction: column; gap: var(--space-1); }
 /* 视觉（字号/背景/颜色）由官方 Input 工具类提供；cron 表达式保留 mono */
 .leadero-root .hub-cron-schedule-input { font-family: var(--font-mono); }
@@ -3157,7 +3161,6 @@
 .leadero-root .hub-cron-item-message { flex: 1; min-width: 0; font-size: var(--text-xs); color: var(--fill-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .leadero-root .hub-cron-item-next { font-size: var(--text-xs); color: var(--fill-tertiary); white-space: nowrap; flex-shrink: 0; }
 .leadero-root .hub-cron-item-actions { display: flex; gap: var(--space-0-5); }
-.leadero-root .hub-cron-action-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; }
 
 /* ============================================================
    MCP structured server editor (McpSection)
