@@ -27,7 +27,7 @@
  * @module react/components/ui/portal-scope
  */
 
-import React, { createContext, useContext, useRef } from 'react';
+import React, { createContext, useContext, useRef } from "react";
 
 /**
  * Portal 容器 ref。
@@ -80,7 +80,9 @@ interface PortalScopeRootProps {
  *       只作为浮层的挂载点，不包裹应用内容。这样应用内容的 DOM 结构和
  *       事件冒泡不受影响。
  */
-export function PortalScopeRoot({ children }: PortalScopeRootProps): React.ReactElement {
+export function PortalScopeRoot({
+  children,
+}: PortalScopeRootProps): React.ReactElement {
   const containerRef = useRef<HTMLDivElement>(null);
 
   return (

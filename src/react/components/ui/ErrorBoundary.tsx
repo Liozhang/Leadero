@@ -7,9 +7,9 @@
  * @module react/components/ui/ErrorBoundary
  */
 
-import React from 'react';
-import { getString } from '../../utils/locale';
-import Button from './button';
+import React from "react";
+import { getString } from "../../utils/locale";
+import Button from "./button";
 
 interface Props {
   children: React.ReactNode;
@@ -38,7 +38,9 @@ export class ErrorBoundary extends React.Component<Props, State> {
     try {
       Zotero.debug(`[Leadero] ErrorBoundary caught: ${error.message}`);
       if (info?.componentStack) {
-        Zotero.debug(`[Leadero] ErrorBoundary componentStack: ${info.componentStack}`);
+        Zotero.debug(
+          `[Leadero] ErrorBoundary componentStack: ${info.componentStack}`,
+        );
       }
     } catch {
       // Zotero may be unavailable in test contexts — swallow.
@@ -51,10 +53,11 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      const message = this.props.fallbackMessage || getString('error-boundary-message');
+      const message =
+        this.props.fallbackMessage || getString("error-boundary-message");
       const detail = this.state.error?.message
         ? String(this.state.error.message)
-        : '';
+        : "";
       return (
         <div className="error-boundary flex-1 flex flex-col items-center justify-center p-[var(--space-8)] text-center text-[var(--fill-secondary)] font-[var(--font-sans)]">
           <div className="error-boundary-message text-[length:var(--text-lg)] font-[var(--font-weight-medium)] text-[var(--color-error)] mb-[var(--space-2)]">
@@ -65,8 +68,13 @@ export class ErrorBoundary extends React.Component<Props, State> {
               {detail}
             </div>
           )}
-          <Button variant="outline" size="default" className="error-boundary-retry rounded-[var(--radius-md)] border border-solid border-[var(--accent-caramel)] bg-[var(--accent-caramel)] text-[var(--text-on-accent)] cursor-pointer text-[length:var(--text-base)]" onClick={this.handleRetry}>
-            {getString('btn-retry')}
+          <Button
+            variant="outline"
+            size="default"
+            className="error-boundary-retry rounded-[var(--radius-md)] border border-solid border-[var(--accent-caramel)] bg-[var(--accent-caramel)] text-[var(--text-on-accent)] cursor-pointer text-[length:var(--text-base)]"
+            onClick={this.handleRetry}
+          >
+            {getString("btn-retry")}
           </Button>
         </div>
       );

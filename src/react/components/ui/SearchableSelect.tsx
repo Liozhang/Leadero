@@ -7,5 +7,5 @@
  * @module react/components/ui/SearchableSelect
  */
 
-export { SearchableSelect } from './combobox';
-export { SearchableSelect as default } from './combobox';
+export { SearchableSelect } from "./combobox";
+export { SearchableSelect as default } from "./combobox";

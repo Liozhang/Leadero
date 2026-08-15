@@ -15,10 +15,16 @@
  *   if (ok) doDelete();
  */
 
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import Button from './button';
-import { Dialog, DialogContent, DialogTitle } from './dialog';
-import { getString } from '../../utils/locale';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
+import Button from "./button";
+import { Dialog, DialogContent, DialogTitle } from "./dialog";
+import { getString } from "../../utils/locale";
 
 export interface ConfirmOptions {
   /** 弹窗标题（可选，无则不渲染 h3） */
@@ -43,7 +49,7 @@ const ConfirmContext = createContext<ConfirmFn | null>(null);
  */
 export function useConfirm(): ConfirmFn {
   const fn = useContext(ConfirmContext);
-  if (!fn) throw new Error('useConfirm must be used within <ConfirmProvider>');
+  if (!fn) throw new Error("useConfirm must be used within <ConfirmProvider>");
   return fn;
 }
 
@@ -136,14 +142,14 @@ export function ConfirmDialog({
         <p>{message}</p>
         <div className="flex gap-[var(--space-2)] justify-end">
           <Button variant="ghost" size="default" onClick={onCancel}>
-            {cancelLabel || getString('common-cancel')}
+            {cancelLabel || getString("common-cancel")}
           </Button>
           <Button
-            variant={danger ? 'destructive' : 'default'}
+            variant={danger ? "destructive" : "default"}
             size="default"
             onClick={onConfirm}
           >
-            {confirmLabel || getString('common-confirm')}
+            {confirmLabel || getString("common-confirm")}
           </Button>
         </div>
       </DialogContent>
