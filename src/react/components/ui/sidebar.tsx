@@ -167,6 +167,30 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+
+  // 内容驱动宽度（leadero 扩展，登记 spec §17 A11）：官方 v4 的
+  // --sidebar-width 是固定值；这里在绘制前测量容器的自然宽度
+  // （max-content，即最长菜单标签 + 图标 + padding），clamp 到
+  // [12rem, 22rem] 后写回 peer 根上的 --sidebar-width——gap 占位与
+  // fixed 容器都消费该变量，折叠动画（transition-[width]）与 offcanvas
+  // 负偏移不受影响。useLayoutEffect 在 paint 前完成测量/恢复，无闪烁；
+  // 不设依赖数组：locale 切换、菜单增删、折叠往返都会重新测量。
+  React.useLayoutEffect(() => {
+    if (isMobile || state === "collapsed") return;
+    const root = rootRef.current;
+    const container = containerRef.current;
+    if (!root || !container) return;
+    const prev = container.style.width;
+    container.style.width = "max-content";
+    const natural = container.offsetWidth;
+    container.style.width = prev;
+    const min = 12 * 16;
+    const max = 22 * 16;
+    const width = Math.min(max, Math.max(min, natural));
+    root.style.setProperty("--sidebar-width", `${width}px`);
+  });
 
   if (collapsible === "none") {
     return (
@@ -211,6 +235,7 @@ function Sidebar({
 
   return (
     <div
+      ref={rootRef}
       className="group peer block text-sidebar-foreground"
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
@@ -231,6 +256,7 @@ function Sidebar({
         )}
       />
       <div
+        ref={containerRef}
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
