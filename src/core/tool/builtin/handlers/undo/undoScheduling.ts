@@ -39,9 +39,9 @@ export function buildUndoScheduling(): Record<string, (ctx: import("./undoShared
         description: `Delete task "${oldTask.title || ctx.args.taskId}"`,
         revert: async () => {
           // Bypass TaskManager.create to preserve original id and status
-          const Zotero = (globalThis as any).Zotero;
-          const dbPath = PathUtils.join(Zotero.Profile.dir, "leadero_tasks.sqlite");
-          await Zotero.DB.queryAsync(
+          const { getExternalDb } = await import("../../../../task/externalDb");
+          const db = getExternalDb("leadero_tasks.sqlite");
+          await db.queryAsync(
             `INSERT OR IGNORE INTO tasks (id, title, description, status, priority, soul_id, session_id, parent_task_id, created_at, updated_at, completed_at, due_date, estimated_minutes, actual_minutes, metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               oldTask.id, oldTask.title, oldTask.description ?? null,
@@ -53,14 +53,12 @@ export function buildUndoScheduling(): Record<string, (ctx: import("./undoShared
               oldTask.actualMinutes ?? null,
               oldTask.metadata ? JSON.stringify(oldTask.metadata) : null,
             ],
-            { db: dbPath },
           );
           // Restore tags
           if (oldTask.tags?.length) {
-            await Zotero.DB.queryAsync(
+            await db.queryAsync(
               `INSERT OR IGNORE INTO task_tags (task_id, tag) VALUES ${oldTask.tags.map(() => "(?,?)").join(",")}`,
               oldTask.tags.flatMap((t: string) => [oldTask.id, t]),
-              { db: dbPath },
             );
           }
         },

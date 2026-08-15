@@ -15,6 +15,7 @@ import type {
   TaskCreateOptions,
   TaskUpdateOptions,
 } from "../../types/task";
+import { getExternalDb, migrateTableFromMainDb } from "./externalDb";
 
 // ============================================================================
 // ============================================================================
@@ -62,39 +63,36 @@ CREATE INDEX IF NOT EXISTS idx_tasks_created_at ON tasks(created_at);
 // ============================================================================
 
 class TaskStore {
-  private db: any;
   private initialized = false;
 
-  private getDbPath(): string {
-    const Zotero = (globalThis as any).Zotero;
-    return PathUtils.join(Zotero.Profile.dir, "leadero_tasks.sqlite");
+  /** Dedicated connection to leadero_tasks.sqlite — see externalDb.ts for why
+   * this must NOT go through Zotero.DB (the `{db:}` option never existed and
+   * silently targeted the main zotero.sqlite). */
+  private dbConn(): any {
+    return getExternalDb("leadero_tasks.sqlite");
   }
 
   async init(): Promise<void> {
     if (this.initialized) return;
 
     try {
-      const Zotero = (globalThis as any).Zotero;
-      const dbPath = this.getDbPath();
-
-      // Enable FK enforcement (SQLite disables it by default)
-      await Zotero.DB.queryAsync("PRAGMA foreign_keys = ON", [], { db: dbPath });
+      // Enable FK enforcement (external connections don't inherit the main
+      // DB's foreign_keys pragma, and SQLite disables it by default)
+      await this.dbConn().queryAsync("PRAGMA foreign_keys = ON", []);
 
       // Check if tasks table exists in the external database
-      const result = await Zotero.DB.queryAsync(
+      const result = await this.dbConn().queryAsync(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='tasks'",
-        [], { db: dbPath }
+        []
       ).catch((_e: any): any => null);
 
       // Create tables if not present
-      // Note: cannot use executeTransaction with { db: path } — transactions
-      // only work on the main Zotero database, not external SQLite files.
       if (!result || (Array.isArray(result) && result.length === 0)) {
         const statements = SCHEMA.split(";").filter(s => s.trim());
         for (const stmt of statements) {
           if (stmt.trim()) {
             try {
-              await Zotero.DB.queryAsync(stmt, [], { db: dbPath });
+              await this.dbConn().queryAsync(stmt, []);
             } catch (stmtErr: any) {
               // Log but don't fail — some statements (indexes) may fail silently
               if (stmtErr.message?.includes("no such table") === false) {
@@ -104,6 +102,11 @@ class TaskStore {
           }
         }
       }
+
+      // One-time migration: rows the old `{db:}` bug wrote into the user's
+      // main zotero.sqlite are copied here, then the stray tables dropped.
+      await migrateTableFromMainDb(this.dbConn(), "tasks");
+      await migrateTableFromMainDb(this.dbConn(), "task_tags");
 
       this.initialized = true;
     } catch (e: any) {
@@ -153,7 +156,6 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = this.getDbPath();
 
     const id = this.generateId();
     const now = Date.now();
@@ -165,7 +167,7 @@ class TaskStore {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
-    await Zotero.DB.queryAsync(
+    await this.dbConn().queryAsync(
       sql,
       [
         id,
@@ -181,8 +183,7 @@ class TaskStore {
         options.dueDate ?? null,
         options.estimatedMinutes ?? null,
         options.metadata ? JSON.stringify(options.metadata) : null,
-      ],
-      { db: dbPath }
+      ]
     );
 
     if (options.tags && options.tags.length > 0) {
@@ -190,19 +191,16 @@ class TaskStore {
         // Batch insert all tags in a single query for efficiency
         const placeholders = options.tags.map(() => "(?, ?)").join(", ");
         const flatValues = options.tags.flatMap(tag => [id, tag]);
-        await Zotero.DB.queryAsync(
+        await this.dbConn().queryAsync(
           `INSERT INTO task_tags (task_id, tag) VALUES ${placeholders}`,
-          flatValues,
-          { db: dbPath }
+          flatValues
         );
       } catch (tagErr) {
         // Rollback: delete the task if tag insertion fails
-        // (Zotero.DB.queryAsync with {db:path} doesn't support transactions on external SQLite)
         try {
-          await Zotero.DB.queryAsync(
+          await this.dbConn().queryAsync(
             "DELETE FROM tasks WHERE id = ?",
-            [id],
-            { db: dbPath }
+            [id]
           );
         } catch (rollbackErr) {
           Zotero.debug(`[TaskStore] Failed to rollback task ${id}: ${rollbackErr}`);
@@ -223,21 +221,18 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = this.getDbPath();
 
-    const rows = await Zotero.DB.queryAsync(
+    const rows = await this.dbConn().queryAsync(
       "SELECT * FROM tasks WHERE id = ?",
-      [id],
-      { db: dbPath }
+      [id]
     ).catch((_e: any): any => null);
 
     if (!rows || !Array.isArray(rows) || rows.length === 0) return null;
     const row = rows[0];
 
-    const tagRows = await Zotero.DB.queryAsync(
+    const tagRows = await this.dbConn().queryAsync(
       "SELECT tag FROM task_tags WHERE task_id = ?",
-      [id],
-      { db: dbPath }
+      [id]
     ).catch((_e: any): any => []);
     const tags = tagRows.map((r: any) => r.tag);
 
@@ -248,7 +243,6 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = this.getDbPath();
 
     const existing = await this.getById(id);
     if (!existing) return null;
@@ -300,27 +294,24 @@ class TaskStore {
     values.push(id);
 
     if (updates.length > 0) {
-      await Zotero.DB.queryAsync(
+      await this.dbConn().queryAsync(
         `UPDATE tasks SET ${updates.join(", ")} WHERE id = ?`,
-        values,
-        { db: dbPath }
+        values
       );
     }
 
     if (options.tags !== undefined) {
       // Delete old tags, then batch-insert new ones
-      await Zotero.DB.queryAsync(
+      await this.dbConn().queryAsync(
         "DELETE FROM task_tags WHERE task_id = ?",
-        [id],
-        { db: dbPath }
+        [id]
       );
       if (options.tags.length > 0) {
         const placeholders = options.tags.map(() => "(?, ?)").join(", ");
         const flatValues = options.tags.flatMap(tag => [id, tag]);
-        await Zotero.DB.queryAsync(
+        await this.dbConn().queryAsync(
           `INSERT INTO task_tags (task_id, tag) VALUES ${placeholders}`,
-          flatValues,
-          { db: dbPath }
+          flatValues
         );
       }
     }
@@ -332,21 +323,18 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = this.getDbPath();
 
-    await Zotero.DB.queryAsync("PRAGMA foreign_keys = ON", [], { db: dbPath });
-    // Check existence first — DELETE via Zotero.DB.queryAsync doesn't return row count
-    const existing = await Zotero.DB.queryAsync(
+    await this.dbConn().queryAsync("PRAGMA foreign_keys = ON", []);
+    // Check existence first — DELETE via this.dbConn().queryAsync doesn't return row count
+    const existing = await this.dbConn().queryAsync(
       "SELECT id FROM tasks WHERE id = ?",
-      [id],
-      { db: dbPath }
+      [id]
     );
     if (!(existing as any)?.length) return false;
 
-    await Zotero.DB.queryAsync(
+    await this.dbConn().queryAsync(
       "DELETE FROM tasks WHERE id = ?",
-      [id],
-      { db: dbPath }
+      [id]
     );
 
     return true;
@@ -356,7 +344,6 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = this.getDbPath();
 
     const conditions: string[] = [];
     const values: any[] = [];
@@ -426,14 +413,13 @@ class TaskStore {
 
     const sql = `SELECT * FROM tasks ${whereClause} ${orderBy} ${limitClause}`;
 
-    const rows = await Zotero.DB.queryAsync(sql, values, { db: dbPath }).catch((_e: any): any => []);
+    const rows = await this.dbConn().queryAsync(sql, values).catch((_e: any): any => []);
 
     const tasks: TaskData[] = [];
     for (const row of rows) {
-      const tagRows = await Zotero.DB.queryAsync(
+      const tagRows = await this.dbConn().queryAsync(
         "SELECT tag FROM task_tags WHERE task_id = ?",
-        [row.id],
-        { db: dbPath }
+        [row.id]
       ).catch((_e: any): any => []);
       const tags = tagRows.map((r: any) => r.tag);
       tasks.push(this.rowToTask(row, tags));
@@ -446,7 +432,6 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = this.getDbPath();
 
     // Build WHERE clause (same logic as list() but without ORDER BY / LIMIT)
     const conditions: string[] = [];
@@ -503,10 +488,9 @@ class TaskStore {
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-    const rows = await Zotero.DB.queryAsync(
+    const rows = await this.dbConn().queryAsync(
       `SELECT COUNT(*) as cnt FROM tasks ${whereClause}`,
-      values,
-      { db: dbPath }
+      values
     );
 
     return rows?.[0]?.cnt ?? 0;
@@ -516,7 +500,6 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = this.getDbPath();
 
     const now = Date.now();
     const todayEnd = new Date();
@@ -525,17 +508,15 @@ class TaskStore {
     todayStart.setHours(0, 0, 0, 0);
     const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
 
-    const totalResult = await Zotero.DB.queryAsync(
+    const totalResult = await this.dbConn().queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ?",
-      [soulId],
-      { db: dbPath }
+      [soulId]
     );
     const total = totalResult?.[0]?.count ?? 0;
 
-    const statusResult = await Zotero.DB.queryAsync(
+    const statusResult = await this.dbConn().queryAsync(
       "SELECT status, COUNT(*) as count FROM tasks WHERE soul_id = ? GROUP BY status",
-      [soulId],
-      { db: dbPath }
+      [soulId]
     );
     const byStatus: Record<TaskStatus, number> = {
       pending: 0,
@@ -548,10 +529,9 @@ class TaskStore {
       byStatus[row.status as TaskStatus] = row.count;
     }
 
-    const priorityResult = await Zotero.DB.queryAsync(
+    const priorityResult = await this.dbConn().queryAsync(
       "SELECT priority, COUNT(*) as count FROM tasks WHERE soul_id = ? GROUP BY priority",
-      [soulId],
-      { db: dbPath }
+      [soulId]
     );
     const byPriority: Record<TaskPriority, number> = {
       low: 0,
@@ -563,24 +543,21 @@ class TaskStore {
       byPriority[row.priority as TaskPriority] = row.count;
     }
 
-    const overdueResult = await Zotero.DB.queryAsync(
+    const overdueResult = await this.dbConn().queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ? AND due_date < ? AND status != 'completed'",
-      [soulId, now],
-      { db: dbPath }
+      [soulId, now]
     );
     const overdue = overdueResult?.[0]?.count ?? 0;
 
-    const dueTodayResult = await Zotero.DB.queryAsync(
+    const dueTodayResult = await this.dbConn().queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ? AND due_date >= ? AND due_date <= ? AND status != 'completed'",
-      [soulId, todayStart.getTime(), todayEnd.getTime()],
-      { db: dbPath }
+      [soulId, todayStart.getTime(), todayEnd.getTime()]
     );
     const dueToday = dueTodayResult?.[0]?.count ?? 0;
 
-    const completedRecentlyResult = await Zotero.DB.queryAsync(
+    const completedRecentlyResult = await this.dbConn().queryAsync(
       "SELECT COUNT(*) as count FROM tasks WHERE soul_id = ? AND status = 'completed' AND completed_at >= ?",
-      [soulId, weekAgo],
-      { db: dbPath }
+      [soulId, weekAgo]
     );
     const completedRecently = completedRecentlyResult?.[0]?.count ?? 0;
 
@@ -598,12 +575,10 @@ class TaskStore {
     await this.ensureInitialized();
 
     const Zotero = (globalThis as any).Zotero;
-    const dbPath = this.getDbPath();
 
-    await Zotero.DB.queryAsync(
+    await this.dbConn().queryAsync(
       "DELETE FROM tasks WHERE soul_id = ?",
-      [soulId],
-      { db: dbPath }
+      [soulId]
     );
   }
 }
