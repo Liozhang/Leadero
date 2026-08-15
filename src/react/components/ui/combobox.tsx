@@ -21,6 +21,7 @@
 
 import * as React from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
+import { CheckIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useReuiPortal } from "@/components/ui/reui-portal";
 import { getString } from "@/utils/locale";
@@ -99,9 +100,16 @@ function SearchableSelect({
                     key={String(item.value)}
                     value={item.value}
                     data-slot="combobox-item"
-                    className="cn-combobox-item cn-combobox-item-aria relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
+                    className="cn-combobox-item cn-combobox-item-aria relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[selected]:font-medium"
                   >
                     <span>{item.label}</span>
+                    {/* pl-8 一直为指示器留位；补上选中态 ✓（对齐 select.tsx） */}
+                    <ComboboxPrimitive.ItemIndicator
+                      data-slot="combobox-item-indicator"
+                      className="absolute left-2 flex size-4 items-center justify-center"
+                    >
+                      <CheckIcon className="size-4" />
+                    </ComboboxPrimitive.ItemIndicator>
                   </ComboboxPrimitive.Item>
                 )}
               </ComboboxPrimitive.List>

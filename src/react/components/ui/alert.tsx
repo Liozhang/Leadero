@@ -92,7 +92,8 @@ function Banner({
       {onDismiss && (
         <button
           type="button"
-          className="shrink-0 cursor-pointer text-current/60 transition-colors hover:text-current"
+          data-slot="alert-close"
+          className="shrink-0 cursor-pointer rounded-sm text-current/60 transition-colors hover:text-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={(e) => {
             e.stopPropagation();
             onDismiss();

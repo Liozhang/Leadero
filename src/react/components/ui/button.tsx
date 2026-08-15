@@ -53,7 +53,7 @@ const buttonVariants = cva(
         outline:
           "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          "bg-secondary text-secondary-foreground hover:bg-accent",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
@@ -99,6 +99,10 @@ const Button = React.memo(React.forwardRef<HTMLButtonElement, ButtonProps>(
       <BaseButton
         ref={ref}
         render={render}
+        // data-slot 必须设置：leadero-layout.css 的 XUL reset 以
+        // button:not([data-slot]) 剥掉 padding/border/background，且无层
+        // 规则恒胜 @layer utilities 中的变体类。
+        data-slot="button"
         className={cn(buttonVariants({ variant, size, className }))}
         disabled={disabled || loading}
         aria-label={ariaLabel}

@@ -78,8 +78,9 @@ function TabBar({
     console.warn(`[TabBar] activeId "${activeId}" does not match any tab id.`);
   }
 
-  // Tailwind class strings per variant. Base UI Tabs 自动在选中项上设置
-  // data-selected，因此不再需要手动的 active 类。
+  // Tailwind class strings per variant. Base UI Tabs（1.7.0）在选中项上设置
+  // data-active（不是 data-selected，后者仅用于 Select/Combobox），
+  // 因此激活态用 data-[active]: 变体，无需手动的 active 类。
   const listClass = {
     underline: "inline-flex items-center gap-1 border-b border-border",
     solid: "inline-flex items-center gap-1.5",
@@ -88,11 +89,11 @@ function TabBar({
 
   const tabClass = {
     underline:
-      "inline-flex items-center gap-1.5 border-b-2 border-transparent px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50 data-[selected]:border-primary data-[selected]:text-foreground",
+      "inline-flex items-center gap-1.5 border-b-2 border-transparent px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[active]:border-primary data-[active]:text-foreground",
     solid:
-      "inline-flex items-center gap-1.5 rounded-t-md px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary disabled:pointer-events-none disabled:opacity-50 data-[selected]:bg-primary data-[selected]:text-primary-foreground",
+      "inline-flex items-center gap-1.5 rounded-t-md px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-primary data-[active]:text-primary-foreground",
     pill:
-      "inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50 data-[selected]:bg-[var(--leadero-brand-bg)] data-[selected]:text-[var(--leadero-brand)] data-[selected]:font-semibold data-[selected]:shadow-sm",
+      "inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-[var(--leadero-brand-bg)] data-[active]:text-[var(--leadero-brand)] data-[active]:font-semibold data-[active]:shadow-sm",
   }[variant];
 
   return (
@@ -117,6 +118,7 @@ function TabBar({
               key={tab.id}
               value={tab.id}
               disabled={tab.disabled}
+              data-slot="tab"
               className={tabClass}
               aria-controls={tab.controlsId}
               id={tablistId ? `${tablistId}-${tab.id}` : undefined}

@@ -90,7 +90,7 @@ export function ContextMenu({
               onClose();
             }}
             className={cn(
-              "cn-menubar-item cn-menubar-item-aria relative flex cursor-default select-none items-center rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+              "cn-menubar-item cn-menubar-item-aria relative flex cursor-default select-none items-center rounded-md px-2 py-1.5 text-sm outline-none focus-visible:bg-accent focus-visible:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
               item.danger && "text-destructive",
             )}
             data-disabled={item.disabled ? "" : undefined}

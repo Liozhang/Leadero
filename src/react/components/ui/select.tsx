@@ -73,7 +73,7 @@ function Select({
       <SelectPrimitive.Trigger
         data-slot="select-trigger"
         className={cn(
-          "cn-select-trigger cn-select-trigger-icon flex w-full items-center justify-between border border-input bg-background text-sm shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-8 data-[size=sm]:h-7",
+          "cn-select-trigger cn-select-trigger-icon flex h-8 w-full items-center justify-between border border-input bg-background text-sm shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
         aria-label={ariaLabel}
