@@ -72,12 +72,17 @@
   --color-info: var(--accent-blue);
   --color-info-foreground: var(--text-on-accent);
 
-  /* 中性表面 */
-  --color-secondary: var(--fill-senary);
+  /* 中性表面。
+   * 注意层级必须拉开：senary(≈背景 1.1:1) 只作 muted 微表面；
+   * secondary 用 quinary（可见的浅灰按钮面）；accent 用 Zotero 的
+   * --material-mix-quarternary 叠层（浅色=6% 黑 / 深色=6% 白，主题自适应
+   * 且无 color-mix 依赖），否则 ghost/outline hover、dropdown 高亮、
+   * 分段控件激活态全部不可感知。 */
+  --color-secondary: var(--fill-quinary);
   --color-secondary-foreground: var(--fill-primary);
   --color-muted: var(--fill-senary);
   --color-muted-foreground: var(--fill-secondary);
-  --color-accent: var(--fill-senary);
+  --color-accent: var(--material-mix-quarternary);
   --color-accent-foreground: var(--fill-primary);
 
   /* 边框 / 输入 / 焦点环 */
@@ -94,7 +99,7 @@
   --color-sidebar-foreground: var(--fill-secondary);
   --color-sidebar-primary: var(--accent-caramel);
   --color-sidebar-primary-foreground: var(--text-on-accent);
-  --color-sidebar-accent: var(--fill-senary);
+  --color-sidebar-accent: var(--fill-quinary);
   --color-sidebar-accent-foreground: var(--fill-primary);
   --color-sidebar-border: var(--fill-quinary);
   --color-sidebar-ring: var(--accent-blue);
