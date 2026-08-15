@@ -121,7 +121,7 @@ export function BrainOverview({
             <span>L3+ {pct}%</span>
           </div>
           <Progress
-            className="leadero-brain-progress-bar h-[8px] rounded-[var(--radius-sm)] bg-[var(--fill-quinary)] [&_.cn-progress-indicator]:!rounded-[var(--radius-sm)] [&_.cn-progress-indicator]:!bg-[var(--leadero-brand)]"
+            className="leadero-brain-progress-bar h-[8px] rounded-[var(--radius-sm)] bg-[var(--fill-quinary)] [&_[data-slot=progress-indicator]]:!rounded-[var(--radius-sm)] [&_[data-slot=progress-indicator]]:!bg-[var(--leadero-brand)]"
             value={pct}
             aria-label={getString("brain-progress-label")}
           />

@@ -1,11 +1,9 @@
 /**
- * switch.tsx — Base UI Switch（保留 leadero Toggle API）。
+ * switch.tsx — shadcn/ui Switch（官方 v4 形态，Base UI 底座，leadero Toggle API）。
  *
- * 基于 @base-ui/react/switch，对外保持 leadero 原 Toggle API 不变
- * （checked/onChange/loading/disabled/ariaLabel），消费端零改动。
- *
- * 由原 Toggle.tsx 迁移而来（已在 Base UI Switch 之上，仅移动文件到小写
- * 命名 + cn-switch 类）。导出保留 Toggle 别名以兼容现有 import。
+ * 类串对齐 v4.shadcn.com 注册表；官方 data-[state=checked/unchecked] 翻译为
+ * Base UI 的 data-checked / data-unchecked。对外 Toggle API
+ * （checked/onChange/loading/disabled/ariaLabel）冻结不变。
  *
  * @module react/components/ui/switch
  */
@@ -41,8 +39,7 @@ function Toggle({
       onCheckedChange={onChange}
       disabled={disabled || loading}
       className={cn(
-        "cn-switch inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-        checked ? "bg-primary" : "bg-muted",
+        "peer group/switch inline-flex shrink-0 cursor-pointer items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-checked:h-[1.15rem] data-checked:w-8 data-unchecked:h-[1.15rem] data-unchecked:w-8 data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/80",
         loading && "animate-pulse motion-reduce:animate-none",
       )}
       aria-label={ariaLabel}
@@ -50,8 +47,7 @@ function Toggle({
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className={cn(
-          "cn-switch-thumb pointer-events-none block h-4 w-4 rounded-full bg-background shadow-lg ring-0 transition-transform",
-          checked ? "translate-x-4" : "translate-x-0",
+          "pointer-events-none block size-4 rounded-full bg-background ring-0 transition-transform data-checked:translate-x-[calc(100%-2px)] data-unchecked:translate-x-0 dark:data-checked:bg-primary-foreground dark:data-unchecked:bg-foreground",
         )}
       />
     </SwitchPrimitive.Root>

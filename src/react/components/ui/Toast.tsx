@@ -6,7 +6,7 @@
  * Toast.Provider + useToastManager + Viewport（portal 到 .leadero-root 内）。
  *
  * 由原 baseui/Toast.tsx 迁移而来：usePortalScope → useReuiPortal，
- * 视觉用 Tailwind 工具类 + cn-toast（圆角）。
+ * 视觉用 Tailwind 工具类（rounded-2xl，cn-toast 已退役）。
  *
  * 行为增强（Base UI 自带）：
  *   - aria-live region（priority=low → polite，high → assertive）
@@ -61,8 +61,7 @@ const ToastContext = createContext<ToastApi | null>(null);
 /** Get the toast API. Must be used within <ToastProvider>. */
 export function useToast(): ToastApi {
   const api = useContext(ToastContext);
-  if (!api)
-    throw new Error("useToast must be used within <ToastProvider>");
+  if (!api) throw new Error("useToast must be used within <ToastProvider>");
   return api;
 }
 
@@ -164,7 +163,7 @@ function ToastViewport({
             key={t.id}
             toast={t}
             className={cn(
-              "cn-toast pointer-events-auto flex w-full items-center justify-between gap-3 border border-border bg-background p-4 text-foreground shadow-lg",
+              "pointer-events-auto rounded-2xl flex w-full items-center justify-between gap-3 border border-border bg-background p-4 text-foreground shadow-lg",
               t.type === "success" && "border-l-4 border-l-success",
               t.type === "error" && "border-l-4 border-l-destructive",
               t.type === "warning" && "border-l-4 border-l-warning",

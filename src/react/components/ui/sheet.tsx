@@ -1,35 +1,46 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
-import { XIcon } from "lucide-react"
+/**
+ * sheet.tsx — shadcn/ui Sheet（官方 v4 形态，Base UI Dialog 底座）。
+ *
+ * 类串对齐 v4.shadcn.com 注册表；官方 slide-in/out 动画类（tw-animate-css）
+ * 翻译为 Base UI 的 data-starting/ending-style 位移过渡（2.5rem 滑入距离）。
+ * Portal 经 useReuiPortal 注入 `.leadero-root` 作用域。
+ *
+ * leadero 扩展：SheetContent 的 showCloseButton；sr-only 文案走 i18n。
+ *
+ * @module react/components/ui/sheet
+ */
 
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { useReuiPortal } from "@/components/ui/reui-portal"
+import * as React from "react";
+import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
+import { XIcon } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+import { useReuiPortal } from "@/components/ui/reui-portal";
 import { getString } from "../../utils/locale";
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />
+  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
 }
 
 function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {
-  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />
+  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
 }
 
 function SheetClose({ ...props }: SheetPrimitive.Close.Props) {
-  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />
+  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
 }
 
 function SheetPortal({ ...props }: SheetPrimitive.Portal.Props) {
-  const portalContainer = useReuiPortal()
+  const portalContainer = useReuiPortal();
   return (
     <SheetPrimitive.Portal
       data-slot="sheet-portal"
       container={portalContainer?.current ?? undefined}
       {...props}
     />
-  )
+  );
 }
 
 function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
@@ -37,12 +48,12 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
     <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-        "cn-sheet-overlay fixed inset-0 z-modal transition-opacity duration-[var(--transition-fast)] data-ending-style:opacity-0 data-starting-style:opacity-0",
-        className
+        "fixed inset-0 z-modal bg-black/50 transition-opacity duration-200 motion-reduce:transition-none data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 function SheetContent({
@@ -52,8 +63,8 @@ function SheetContent({
   showCloseButton = true,
   ...props
 }: SheetPrimitive.Popup.Props & {
-  side?: "top" | "right" | "bottom" | "left"
-  showCloseButton?: boolean
+  side?: "top" | "right" | "bottom" | "left";
+  showCloseButton?: boolean;
 }) {
   return (
     <SheetPortal>
@@ -62,8 +73,18 @@ function SheetContent({
         data-slot="sheet-content"
         data-side={side}
         className={cn(
-          "cn-sheet-content data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem]",
-          className
+          "fixed z-modal flex flex-col gap-4 bg-background shadow-lg outline-none",
+          "transition-[opacity,transform] duration-300 ease-in-out motion-reduce:transition-none",
+          "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
+          side === "right" &&
+            "inset-y-0 right-0 h-full w-3/4 border-l data-[ending-style]:translate-x-[2.5rem] data-[starting-style]:translate-x-[2.5rem] sm:max-w-sm",
+          side === "left" &&
+            "inset-y-0 left-0 h-full w-3/4 border-r data-[ending-style]:translate-x-[-2.5rem] data-[starting-style]:translate-x-[-2.5rem] sm:max-w-sm",
+          side === "top" &&
+            "inset-x-0 top-0 h-auto border-b data-[ending-style]:translate-y-[-2.5rem] data-[starting-style]:translate-y-[-2.5rem]",
+          side === "bottom" &&
+            "inset-x-0 bottom-0 h-auto border-t data-[ending-style]:translate-y-[2.5rem] data-[starting-style]:translate-y-[2.5rem]",
+          className,
         )}
         {...props}
       >
@@ -71,13 +92,7 @@ function SheetContent({
         {showCloseButton && (
           <SheetPrimitive.Close
             data-slot="sheet-close"
-            render={
-              <Button
-                variant="ghost"
-                className="cn-sheet-close"
-                size="icon"
-              />
-            }
+            className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none"
           >
             <XIcon className="size-4" />
             <span className="sr-only">{getString("ux3-misc-sr-close")}</span>
@@ -85,37 +100,37 @@ function SheetContent({
         )}
       </SheetPrimitive.Popup>
     </SheetPortal>
-  )
+  );
 }
 
 function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-header"
-      className={cn("cn-sheet-header flex flex-col", className)}
+      className={cn("flex flex-col gap-1.5 p-4", className)}
       {...props}
     />
-  )
+  );
 }
 
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-footer"
-      className={cn("cn-sheet-footer mt-auto flex flex-col", className)}
+      className={cn("mt-auto flex flex-col gap-2 p-4", className)}
       {...props}
     />
-  )
+  );
 }
 
 function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn("cn-sheet-title cn-font-heading", className)}
+      className={cn("font-semibold text-foreground", className)}
       {...props}
     />
-  )
+  );
 }
 
 function SheetDescription({
@@ -125,10 +140,10 @@ function SheetDescription({
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"
-      className={cn("cn-sheet-description", className)}
+      className={cn("text-sm text-muted-foreground", className)}
       {...props}
     />
-  )
+  );
 }
 
 export {
@@ -140,4 +155,4 @@ export {
   SheetFooter,
   SheetTitle,
   SheetDescription,
-}
+};

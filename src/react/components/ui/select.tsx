@@ -1,22 +1,15 @@
 /**
- * select.tsx — shadcn Base UI Select（保留 leadero options/value/onChange API）。
+ * select.tsx — shadcn/ui Select 官方形态（Base UI 底座，保留 leadero
+ * options/value/onChange 受控 API）。
  *
- * 基于 @base-ui/react/select，对外提供与旧 baseui/Select 完全一致的受控 API
- * （options/value/onChange(string)）——消费点迁移仅需改 import 路径，
- * 无需重构 JSX 结构。内部用 Base UI 复合结构（Root>Trigger+Value+Portal>
- * Positioner>Popup>List>Item）+ cn-select-* 类。
+ * 类串对齐 v4.shadcn.com 注册表（trigger bg-transparent/shadow-xs + focus
+ * ring-[3px]；content bg-popover/rounded-md/shadow-md；item rounded-sm +
+ * 绝对定位 right-2 勾选指示）。官方 data-[state]/focus: 状态翻译为 Base UI
+ * 的 data-[highlighted] 等。Portal 经 useReuiPortal 注入 `.leadero-root` 作用域。
  *
- * 旧 baseui/Select 用法：
- *   <Select options={[{value:"a",label:"A"}]} value={v} onChange={set}
- *     className="leadero-form-select" />
- * 本组件用法（相同）：
- *   <Select options={[{value:"a",label:"A"}]} value={v} onChange={set}
- *     className="leadero-form-select" />
- *
- * 与原生 <select> 的差异：
- *   - 值类型保持 string（与原生一致），onChange 仍是 (value: string) => void
- *   - portal 到 .leadero-root 内的 portal-layer（避免脱离 scope）
- *   - 完整 WAI-ARIA listbox 模式 + 键盘导航（Base UI 内置）
+ * leadero 偏离（登记 spec §17）：
+ *   - 保留受控 options/value/onChange(string) API（消费点冻结）
+ *   - trigger 默认 size="sm"（h-8，与原 h-8 行高一致）且 w-full（表单布局）
  *
  * @module react/components/ui/select
  */
@@ -72,23 +65,21 @@ function Select({
     >
       <SelectPrimitive.Trigger
         data-slot="select-trigger"
+        data-size="sm"
         className={cn(
-          "cn-select-trigger cn-select-trigger-icon flex h-8 w-full items-center justify-between border border-input bg-background text-sm shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+          "flex w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
           className,
         )}
         aria-label={ariaLabel}
       >
-        <SelectPrimitive.Value
-          data-slot="select-value"
-          className="cn-select-value cn-select-value-aria"
-        >
+        <SelectPrimitive.Value data-slot="select-value">
           {(val: string | null) => {
             if (val == null || val === "") return placeholder || "";
             const opt = options.find((o) => o.value === val);
             return opt?.label ?? val;
           }}
         </SelectPrimitive.Value>
-        <SelectPrimitive.Icon className="cn-select-trigger-icon text-muted-foreground">
+        <SelectPrimitive.Icon className="text-muted-foreground">
           <ChevronDownIcon className="size-4 opacity-50" />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
@@ -100,28 +91,27 @@ function Select({
         >
           <SelectPrimitive.Popup
             data-slot="select-content"
-            className="cn-select-content cn-select-content-logical max-h-96 min-w-[8rem] overflow-hidden border border-border p-1"
+            className="relative z-dropdown max-h-96 min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md outline-none"
           >
-            <SelectPrimitive.List className="cn-select-group">
+            <SelectPrimitive.List>
               {options.map((opt) => (
                 <SelectPrimitive.Item
                   key={opt.value}
                   value={opt.value}
                   data-slot="select-item"
-                  className="cn-select-item cn-select-item-aria relative flex w-full cursor-default select-none items-center rounded-md py-1.5 pr-8 pl-2 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
+                  className="relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2"
                 >
-                  <SelectPrimitive.ItemText
-                    data-slot="select-item-text"
-                    className="cn-select-item-text"
+                  <span
+                    data-slot="select-item-indicator"
+                    className="absolute right-2 flex size-3.5 items-center justify-center"
                   >
+                    <SelectPrimitive.ItemIndicator>
+                      <CheckIcon className="size-4" />
+                    </SelectPrimitive.ItemIndicator>
+                  </span>
+                  <SelectPrimitive.ItemText data-slot="select-item-text">
                     {opt.label}
                   </SelectPrimitive.ItemText>
-                  <SelectPrimitive.ItemIndicator
-                    data-slot="select-item-indicator"
-                    className="cn-select-item-indicator"
-                  >
-                    <CheckIcon className="size-4" />
-                  </SelectPrimitive.ItemIndicator>
                 </SelectPrimitive.Item>
               ))}
             </SelectPrimitive.List>

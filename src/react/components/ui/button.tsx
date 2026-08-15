@@ -1,30 +1,14 @@
 /**
- * button.tsx — shadcn/ui Button（Base UI 变体）+ leadero 扩展 props。
+ * button.tsx — shadcn/ui Button（官方 v4 形态，Base UI 底座）+ leadero 扩展 props。
  *
- * 全部消费点已迁移完成（54 处），文件名正式定为 button.tsx（shadcn 惯例）。
- * tooltip prop 现用 split API（Tooltip > TooltipTrigger + TooltipContent）。
+ * cva 类串逐字对齐 v4.shadcn.com 注册表（含 xs / icon-xs / icon-sm / icon-lg
+ * 官方尺寸与 data-variant / data-size 标记）。
  *
- * 设计原则：
- *   - 底层用 @base-ui/react/button（与 leadero 现有原语同源）
- *   - 变体用 cva + Tailwind 工具类（shadcn 标准）
- *   - 保留 leadero 高频扩展 props（icon/loading/loadingText/tooltip/ariaLabel），
- *     使消费点的迁移仅需改 import 路径 + variant/size 名，无需重构 icon/loading 逻辑
- *
- * 旧 → 新 API 映射（消费点迁移参考）：
- *   variant=solid                    → variant="default"
- *   variant=solid tone="danger"      → variant="destructive"
- *   variant=solid tone="success"     → variant="default" className="bg-success..."
- *   variant=outline                  → variant="outline"
- *   variant=subtle                   → variant="secondary"
- *   variant=ghost                    → variant="ghost"
- *   size=compact                     → size="sm"
- *   size=md                          → size="default"
- *   size=base                        → size="lg"
- *   size=icon                        → size="icon"
- *   icon / loading / loadingText     → 保留，直接传
- *   tooltip                          → 保留，外层包 Base UI Tooltip（split API）
- *   ariaLabel                        → 保留（映射到 aria-label）
- *   rightIcon / iconClassName / focusableWhenDisabled / role → 已废弃（0 使用）
+ * leadero 扩展（消费点 API 冻结，见 ui/README.md）：
+ *   - icon / loading / loadingText / tooltip / ariaLabel / render
+ *   - render ≈ 官方 asChild（Base UI 的多态模式）
+ *   - data-slot="button" 必须保留：leadero-layout.css 的 XUL reset 以
+ *     button:not([data-slot]) 剥掉 padding/border/background。
  *
  * @module react/components/ui/button
  */
@@ -34,34 +18,34 @@ import { Button as BaseButton } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Spinner } from "./Spinner";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "./tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { ICON } from "../../utils/iconSizes";
 
 const buttonVariants = cva(
-  // 基线类：inline-flex 居中、圆角、字体、焦点环、过渡、禁用态
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+          "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
         outline:
-          "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-accent",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        ghost:
+          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 px-3 text-xs",
-        lg: "h-10 px-8",
-        icon: "h-9 w-9",
+        default: "h-9 px-4 py-2 has-[>svg]:px-3",
+        xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
+        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
+        icon: "size-9",
+        "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm": "size-8",
+        "icon-lg": "size-10",
       },
     },
     defaultVariants: {
@@ -72,9 +56,10 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends Omit<React.ComponentPropsWithoutRef<typeof BaseButton>, "render">,
+  extends
+    Omit<React.ComponentPropsWithoutRef<typeof BaseButton>, "render">,
     VariantProps<typeof buttonVariants> {
-  /** 渲染为子元素（Base UI 的 render prop 模式，类似 Radix asChild）。 */
+  /** 渲染为子元素（Base UI 的 render prop 模式，类似官方 asChild）。 */
   render?: React.ReactElement;
   /** 自定义 className，与变体类合并（后者可被前者覆盖）。 */
   className?: string;
@@ -84,65 +69,80 @@ export interface ButtonProps
   loading?: boolean;
   /** 加载态文案（替换 children）。 */
   loadingText?: string;
-  /** 悬浮提示（Base UI Tooltip，进 a11y 树）。仅 2 个消费点使用。 */
+  /** 悬浮提示（Tooltip，进 a11y 树）。44 个消费点使用。 */
   tooltip?: string;
   /** 显式无障碍名（icon-only 按钮必需）。 */
   ariaLabel?: string;
 }
 
-const Button = React.memo(React.forwardRef<HTMLButtonElement, ButtonProps>(
-  (
-    { className, variant, size, render, icon, loading, loadingText, tooltip, ariaLabel, children, disabled, ...props },
-    ref,
-  ) => {
-    const button = React.useMemo(() => (
-      <BaseButton
-        ref={ref}
-        render={render}
-        // data-slot 必须设置：leadero-layout.css 的 XUL reset 以
-        // button:not([data-slot]) 剥掉 padding/border/background，且无层
-        // 规则恒胜 @layer utilities 中的变体类。
-        data-slot="button"
-        className={cn(buttonVariants({ variant, size, className }))}
-        disabled={disabled || loading}
-        aria-label={ariaLabel}
-        {...props}
-      >
-        {loading ? (
-          <Spinner size={ICON.base} className="shrink-0" />
-        ) : (
-          icon
-        )}
-        {loading && loadingText ? <span>{loadingText}</span> : children}
-      </BaseButton>
-    ), [
-      render,
-      variant,
-      size,
-      className,
-      disabled,
-      loading,
-      ariaLabel,
-      icon,
-      loadingText,
-      children,
+const Button = React.memo(
+  React.forwardRef<HTMLButtonElement, ButtonProps>(
+    (
+      {
+        className,
+        variant,
+        size,
+        render,
+        icon,
+        loading,
+        loadingText,
+        tooltip,
+        ariaLabel,
+        children,
+        disabled,
+        ...props
+      },
       ref,
-      // Explicitize the commonly-changing props inside ...props (e.g. onClick, type)
-      // instead of spreading the whole `props` object here, which changes identity
-      // every render and would invalidate this memo on every parent update.
-      ...(Object.keys(props) as Array<keyof typeof props>).map((k) => (props as Record<string, unknown>)[k]),
-    ]);
+    ) => {
+      const button = React.useMemo(
+        () => (
+          <BaseButton
+            ref={ref}
+            render={render}
+            data-slot="button"
+            data-variant={variant ?? "default"}
+            data-size={size ?? "default"}
+            className={cn(buttonVariants({ variant, size, className }))}
+            disabled={disabled || loading}
+            aria-label={ariaLabel}
+            {...props}
+          >
+            {loading ? <Spinner size={ICON.base} className="shrink-0" /> : icon}
+            {loading && loadingText ? <span>{loadingText}</span> : children}
+          </BaseButton>
+        ),
+        [
+          render,
+          variant,
+          size,
+          className,
+          disabled,
+          loading,
+          ariaLabel,
+          icon,
+          loadingText,
+          children,
+          ref,
+          // Explicitize the commonly-changing props inside ...props (e.g. onClick, type)
+          // instead of spreading the whole `props` object here, which changes identity
+          // every render and would invalidate this memo on every parent update.
+          ...(Object.keys(props) as Array<keyof typeof props>).map(
+            (k) => (props as Record<string, unknown>)[k],
+          ),
+        ],
+      );
 
-    if (!tooltip) return button;
+      if (!tooltip) return button;
 
-    return (
-      <Tooltip>
-        <TooltipTrigger render={button} />
-        <TooltipContent>{tooltip}</TooltipContent>
-      </Tooltip>
-    );
-  },
-));
+      return (
+        <Tooltip>
+          <TooltipTrigger render={button} />
+          <TooltipContent>{tooltip}</TooltipContent>
+        </Tooltip>
+      );
+    },
+  ),
+);
 Button.displayName = "Button.memo";
 export { Button, buttonVariants };
 export default Button;

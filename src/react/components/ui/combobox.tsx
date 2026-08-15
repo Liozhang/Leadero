@@ -1,11 +1,11 @@
 /**
- * combobox.tsx — Base UI Combobox（保留 leadero SearchableSelect API）。
+ * combobox.tsx — Base UI Combobox（保留 leadero SearchableSelect API，
+ * 表面类串对齐官方 v4 Select 形态）。
  *
  * 基于 @base-ui/react/combobox，对外保持 SearchableSelect 的 API
  * （options/value/onChange/placeholder/className），消费端零改动。
- *
- * 由原 baseui/Combobox.tsx 迁移而来：usePortalScope → useReuiPortal，
- * 视觉用 Tailwind 工具类 + cn-combobox-* 类。
+ * 视觉：官方 trigger/content/item 类串（bg-popover / shadow-md /
+ * data-[highlighted] 高亮），无 cn-* 依赖。
  *
  * Base UI Combobox 自带：过滤（contains）、键盘导航（Arrow/Enter/Escape）、
  * aria-activedescendant、失焦收起。无需手写。
@@ -66,7 +66,7 @@ function SearchableSelect({
         <div className="relative">
           <ComboboxPrimitive.Input
             data-slot="combobox-input"
-            className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
             placeholder={placeholder || ""}
           />
           {value != null && (
@@ -85,22 +85,24 @@ function SearchableSelect({
             </button>
           )}
         </div>
-        <ComboboxPrimitive.Portal container={portalContainer?.current ?? undefined}>
+        <ComboboxPrimitive.Portal
+          container={portalContainer?.current ?? undefined}
+        >
           <ComboboxPrimitive.Positioner
             data-slot="combobox-positioner"
             className="relative z-dropdown"
           >
             <ComboboxPrimitive.Popup
               data-slot="combobox-content"
-              className="cn-combobox-content cn-combobox-content-logical max-h-96 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md"
+              className="relative z-dropdown max-h-96 min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md outline-none"
             >
-              <ComboboxPrimitive.List className="cn-combobox-list">
+              <ComboboxPrimitive.List>
                 {(item: { value: number | string; label: string }) => (
                   <ComboboxPrimitive.Item
                     key={String(item.value)}
                     value={item.value}
                     data-slot="combobox-item"
-                    className="cn-combobox-item cn-combobox-item-aria relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[selected]:font-medium"
+                    className="relative flex w-full cursor-default select-none items-center gap-2 rounded-sm py-1.5 pl-8 pr-2 text-sm outline-hidden hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[selected]:font-medium"
                   >
                     <span>{item.label}</span>
                     {/* pl-8 一直为指示器留位；补上选中态 ✓（对齐 select.tsx） */}
@@ -115,7 +117,7 @@ function SearchableSelect({
               </ComboboxPrimitive.List>
               <ComboboxPrimitive.Empty
                 data-slot="combobox-empty"
-                className="cn-combobox-empty relative flex w-full select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm text-muted-foreground"
+                className="relative flex w-full select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm text-muted-foreground"
               >
                 <span>{getString("ui-combobox-no-match")}</span>
               </ComboboxPrimitive.Empty>

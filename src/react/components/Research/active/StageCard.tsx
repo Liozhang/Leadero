@@ -123,7 +123,7 @@ export function StageCard(p: StageCardProps): React.ReactElement {
               {isWriting && (
                 <>
                   <Progress
-                    className="research-stage-progress h-[3px] rounded-[2px] bg-[var(--fill-quarternary)] [&_.cn-progress-indicator]:!rounded-[2px] [&_.cn-progress-indicator]:!bg-[var(--leadero-brand)]"
+                    className="research-stage-progress h-[3px] rounded-[2px] bg-[var(--fill-quarternary)] [&_[data-slot=progress-indicator]]:!rounded-[2px] [&_[data-slot=progress-indicator]]:!bg-[var(--leadero-brand)]"
                     value={writingPercent}
                     aria-label={getString("research-writing-progress", {
                       done: writingDone,

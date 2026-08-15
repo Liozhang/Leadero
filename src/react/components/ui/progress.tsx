@@ -1,8 +1,9 @@
 /**
- * progress.tsx — shadcn Progress（Base UI Progress）。
+ * progress.tsx — shadcn/ui Progress（官方 v4 形态，Base UI 底座）。
  *
- * 基于 @base-ui/react/progress，用 cn-progress-* 类。
- * 受控 API：value (0-100)，自动渲染 track + indicator。
+ * Base UI 的 Root/Track/Indicator 三层结构保留；表面类串对齐官方 v4
+ * （track 透明、root 承载 bg-primary/20、indicator 按宽度百分比推进）。
+ * 受控 API：value (0-100)。
  *
  * @module react/components/ui/progress
  */
@@ -19,20 +20,22 @@ function Progress({
   /** 进度值 0-100 */
   value?: number;
 }) {
+  const clamped = Math.min(100, Math.max(0, value));
   return (
     <ProgressPrimitive.Root
       data-slot="progress"
-      value={value}
+      value={clamped}
       className={cn(
-        "cn-progress relative h-2 w-full overflow-hidden rounded-full bg-muted",
+        "relative h-2 w-full overflow-hidden rounded-full bg-primary/20",
         className,
       )}
       {...props}
     >
-      <ProgressPrimitive.Track className="cn-progress-track h-full w-full overflow-hidden rounded-full">
+      <ProgressPrimitive.Track className="h-full w-full overflow-hidden rounded-full">
         <ProgressPrimitive.Indicator
-          className="cn-progress-indicator h-full rounded-full bg-primary transition-all"
-          style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
+          data-slot="progress-indicator"
+          className="h-full rounded-full bg-primary transition-all"
+          style={{ width: `${clamped}%` }}
         />
       </ProgressPrimitive.Track>
     </ProgressPrimitive.Root>

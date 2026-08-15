@@ -379,7 +379,7 @@
 
   /* ── shadcn 官方主题变量（Stone OKLCH；来源 ui.shadcn.com/r/colors/stone.json）──
      2026-08-15 设计换血：语义表面/文字/边框全部改用官方成熟值。tw-source.css
-     的 @theme inline 桥与 shadcn-style.css 均解析到本组；暗色值见下方 dark 块
+     的 @theme inline 桥解析到本组；暗色值见下方 dark 块
      （官方 .dark 类翻译为 prefers-color-scheme，保住 Zotero 明暗跟随）。
      primary 槽位为品牌主色 amber-700（官方色阶，即原 caramel #b45309）。 */
   --background: oklch(1 0 0);

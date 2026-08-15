@@ -2,6 +2,13 @@
 
 Leadero 的 React UI 层基于 **shadcn Base UI**(headless 原语 `@base-ui/react` + Tailwind v4 + `cn()`)。本文件是该层的**架构规范与采用契约**,新增/修改组件前必读。
 
+> **2026-08-15 官方 v4 基线**:全部 ui 组件的外形与样式已对齐 v4.shadcn.com 注册表
+> (cva 类串逐字、data-slot、官方变体/尺寸集),底座仍为 `@base-ui/react`(不引 Radix)。
+> `shadcn-style.css` 的 cn-\* 重复样式层已整体删除——组件样式**唯一来源**是组件文件
+> 内的 Tailwind 工具类;新组件从官网抄源码时,把 Radix 接线换成 Base UI
+> (`asChild`→`render`、`data-[state=checked]`→`data-checked` 等裸属性),类串照抄。
+> leadero 扩展 API(Button icon/loading/tooltip 等)冻结,见 spec §17 A9-A12。
+
 ---
 
 ## 1. 分层架构(自底向上)
@@ -33,11 +40,11 @@ shadcn 标准语义变量 (--color-primary / --color-background / --color-border
 
 ## 2. 组件分层(命名即规范)
 
-| 层              | 命名                            | 职责                                                                      | 底层依赖                | 示例                                                                                                                                                   |
-| --------------- | ------------------------------- | ------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 层              | 命名                            | 职责                                                                      | 底层依赖                | 示例                                                                                                                                         |
+| --------------- | ------------------------------- | ------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | **A. 原语**     | lowercase(`button.tsx`)         | 交互原语,直接封装 `@base-ui/react`,无业务逻辑,对齐 shadcn registry 可升级 | `@base-ui/react/*`      | `button` `dialog` `select` `tabs` `slider` `number-field` `tooltip` `toast` `menu` `combobox` `scroll-area` `sheet` `sidebar` `breadcrumb` … |
-| **B. molecule** | PascalCase(`ConfirmDialog.tsx`) | 叠在原语上的复合组件,允许业务语义,必须用 `cn()` 合并 className            | 原语 + `cn()`           | `ConfirmDialog`(dialog+button) `ErrorBanner`(alert) `Badge` `EmptyState` `SidebarPane` `DetailPanel` `TagInput` `ConfirmButton` `ThemeScope`           |
-| **C. 视觉分子** | PascalCase                      | 纯展示/动画的 SVG+CSS 组件,功能性(非装饰),跨页复用                        | Tailwind + token,`cn()` | `Spinner` `GlobeSpinner` `OrbitRings` `Donut` `TintedIcon` `Chip`                                                                                      |
+| **B. molecule** | PascalCase(`ConfirmDialog.tsx`) | 叠在原语上的复合组件,允许业务语义,必须用 `cn()` 合并 className            | 原语 + `cn()`           | `ConfirmDialog`(dialog+button) `ErrorBanner`(alert) `Badge` `EmptyState` `SidebarPane` `DetailPanel` `TagInput` `ConfirmButton` `ThemeScope` |
+| **C. 视觉分子** | PascalCase                      | 纯展示/动画的 SVG+CSS 组件,功能性(非装饰),跨页复用                        | Tailwind + token,`cn()` | `Spinner` `GlobeSpinner` `OrbitRings` `Donut` `TintedIcon` `Chip`                                                                            |
 
 **新组件决策树:**
 

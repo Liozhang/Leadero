@@ -4,7 +4,7 @@
  * 项目里唯一现成的浮层菜单 MenuDropdown 是点击触发的 Base UI Menu，
  * 没有 contextmenu 变体；这里自包含实现：position: fixed 定位在光标处
  * （推荐面板祖先无 transform，fixed 可直接逃逸 overflow 裁剪，无需 portal），
- * 复用 cn-menubar-* 类与 MenuDropdown 保持视觉一致。
+ * 表面类串对齐官方 v4 dropdown 形态（与 dropdown-menu.tsx 一致）。
  *
  * 点击外部 / Escape / 选中项后关闭（不做键盘上下导航，菜单通常只有 1-2 项）。
  *
@@ -76,7 +76,7 @@ export function ContextMenu({
     >
       <div
         data-slot="context-menu-content"
-        className="cn-menubar-content cn-menubar-content-logical min-w-[10rem] overflow-hidden border border-border p-1"
+        className="z-dropdown min-w-[10rem] overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md outline-none"
       >
         {items.map((item, index) => (
           <div
@@ -90,8 +90,9 @@ export function ContextMenu({
               onClose();
             }}
             className={cn(
-              "cn-menubar-item cn-menubar-item-aria relative flex cursor-default select-none items-center rounded-md px-2 py-1.5 text-sm outline-none focus-visible:bg-accent focus-visible:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-              item.danger && "text-destructive",
+              "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden focus-visible:bg-accent focus-visible:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+              item.danger &&
+                "text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive",
             )}
             data-disabled={item.disabled ? "" : undefined}
             aria-disabled={item.disabled || undefined}

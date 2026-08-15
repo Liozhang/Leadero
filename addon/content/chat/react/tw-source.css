@@ -35,9 +35,6 @@
 /* shadcn Base UI 的 @utility + @custom-variant 定义 */
 @import "./shadcn-utils.css";
 
-/* shadcn Base UI 组件的 cn-* 样式定义（style-nova 变体） */
-@import "./shadcn-style.css";
-
 /* 扫描全部 React 源码（UI 原语 + 业务组件都用 Tailwind） */
 @source "../../../../src/react";
 

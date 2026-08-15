@@ -2,14 +2,15 @@
  * alert.tsx — 统一通知横幅（合并 Banner + ErrorBanner）。
  *
  * 合并 leadero 原 Banner（success/error/info 三态）与 ErrorBanner（error 单态）
- * 为单一组件，用 cn-alert 类 + Tailwind。两个旧组件保留为 re-export shim，
+ * 为单一组件（官方 v4 Alert 表面度量）。两个旧组件保留为 re-export shim，
  * 26 个消费端零改动。
  *
  * API：
  *   <Banner tone="success" onDismiss={...} onRetry={...}>消息</Banner>
  *   <ErrorBanner message="出错" onDismiss={...} onRetry={...} />
  *
- * 配色用 cn-alert-variant-default/destructive + tone 颜色映射。
+ * 表面度量对齐官方 v4 Alert（rounded-lg / px-4 py-3 / text-sm）；tone 三态
+ * 着色为 leadero 扩展（官方只有 default/destructive），API 冻结。
  * 保留 Banner 的 role/aria-live 语义 + ErrorBanner 的键盘 Enter/Space 关闭。
  *
  * @module react/components/ui/alert
@@ -59,7 +60,7 @@ function Banner({
       role={tone === "error" ? "alert" : "status"}
       aria-live={tone === "error" ? "assertive" : "polite"}
       className={cn(
-        "flex items-center gap-3 rounded-lg border px-3 py-2 text-sm",
+        "flex items-center gap-3 rounded-lg border px-4 py-3 text-sm",
         TONE_CLASS[tone],
         className,
       )}

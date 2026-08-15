@@ -1,8 +1,9 @@
 /**
- * scroll-area.tsx — shadcn Scroll Area（Base UI Scroll Area）。
+ * scroll-area.tsx — shadcn/ui ScrollArea（官方 v4 形态，Base UI 底座）。
  *
- * 基于 @base-ui/react/scroll-area，用 cn-scroll-area-* 类。
- * 自定义滚动条视觉（比原生 scrollbar 更精致），保留原生滚动行为。
+ * 类串对齐 v4.shadcn.com 注册表（viewport 焦点环 + thumb bg-border）；
+ * 保留 overflow-hidden（圆角裁剪）。内容必须放在 Viewport 内——它是唯一
+ * overflow:scroll 的元素，自定义 ScrollBar 靠测量它的滚动几何定位 thumb。
  *
  * @module react/components/ui/scroll-area
  */
@@ -22,9 +23,10 @@ function ScrollArea({
       className={cn("relative overflow-hidden", className)}
       {...props}
     >
-      {/* 内容必须放在 Viewport 内部——Viewport 是唯一 overflow:scroll 的元素，
-          自定义 ScrollBar 通过测量它的 scroll 几何来定位 thumb。 */}
-      <ScrollAreaPrimitive.Viewport className="size-full rounded-[inherit]">
+      <ScrollAreaPrimitive.Viewport
+        data-slot="scroll-area-viewport"
+        className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1"
+      >
         {children}
       </ScrollAreaPrimitive.Viewport>
       <ScrollBar />
@@ -43,16 +45,19 @@ function ScrollBar({
       data-slot="scroll-area-scrollbar"
       orientation={orientation}
       className={cn(
-        "cn-scroll-area-scrollbar flex touch-none select-none transition-colors",
+        "flex touch-none p-px transition-colors select-none",
         orientation === "vertical" &&
-          "h-full w-2.5 border-l border-l-transparent p-[1px]",
+          "h-full w-2.5 border-l border-l-transparent",
         orientation === "horizontal" &&
-          "h-2.5 flex-col border-t border-t-transparent p-[1px]",
+          "h-2.5 flex-col border-t border-t-transparent",
         className,
       )}
       {...props}
     >
-      <ScrollAreaPrimitive.Thumb className="cn-scroll-area-thumb relative flex-1 rounded-full bg-border" />
+      <ScrollAreaPrimitive.Thumb
+        data-slot="scroll-area-thumb"
+        className="relative flex-1 rounded-full bg-border"
+      />
     </ScrollAreaPrimitive.Scrollbar>
   );
 }

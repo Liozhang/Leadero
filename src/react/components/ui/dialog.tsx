@@ -1,22 +1,14 @@
 /**
- * dialog.tsx — shadcn Base UI Dialog（flat 子组件导出）。
+ * dialog.tsx — shadcn/ui Dialog（官方 v4 形态，Base UI 底座）。
  *
- * 基于 @base-ui/react/dialog，遵循 shadcn 模式：cn-* 类 + useReuiPortal 注入。
- * 与旧 baseui/Dialog 的 namespace API（Dialog.Content / Dialog.Close）不同，
- * 本组件采用 flat 导出（DialogContent / DialogClose），与 shadcn 标准命名一致。
+ * 基于 @base-ui/react/dialog，flat 子组件导出（DialogContent / DialogClose）。
+ * 类串对齐 v4.shadcn.com 注册表；官方 tw-animate-css 动画类翻译为 Base UI 的
+ * data-starting/ending-style 过渡。Portal 经 useReuiPortal 注入 `.leadero-root`
+ * 作用域（overlay 否则丢失令牌）。
  *
- * 旧 baseui/Dialog 的 namespace 写法：
- *   <Dialog open onOpenChange>
- *     <Dialog.Content className overlayClassName ariaLabel>...</Dialog.Content>
- *   </Dialog>
- *
- * 本组件等价写法（flat）：
- *   <Dialog open onOpenChange>
- *     <DialogContent className overlayClassName ariaLabel>...</DialogContent>
- *   </Dialog>
- *
- * 视觉：cn-dialog-content 提供背景/圆角/动画；居中定位由本组件补充
- * （cn-dialog-content 不含 fixed 居中，shadcn 原版 Dialog 也需手动补）。
+ * leadero 扩展（消费点 API 冻结）：
+ *   - DialogContent: overlayClassName / showCloseButton / ariaLabel
+ *   - DialogTitle 支持 Base UI render prop（ConfirmDialog 用 render={<h3/>}）
  *
  * Base UI 自带（modal=true）：focus trap + restore focus、scroll lock、
  * Escape 关闭、点击 Backdrop 关闭、完整 WAI-ARIA modal 模式。
@@ -65,7 +57,10 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
-      className={cn("cn-dialog-overlay fixed inset-0 z-modal", className)}
+      className={cn(
+        "fixed inset-0 z-modal bg-black/50 transition-opacity duration-200 motion-reduce:transition-none data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
+        className,
+      )}
       {...props}
     />
   );
@@ -91,12 +86,10 @@ function DialogContent({
       <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
-        // cn-dialog-content 提供背景/圆角/动画；补 fixed 居中 + 尺寸/边框/阴影/层级。
-        // max-w-lg 与旧 baseui/Dialog.Content 保持一致（GraphFilterDialog 等依赖）。
-        // 注意 ! 后缀：cn-dialog-content（无层规则）的 sm:max-w-sm(384px) 会压掉
-        // 普通的 max-w-lg 工具类（@layer utilities 恒输无层规则）。
         className={cn(
-          "cn-dialog-content fixed left-1/2 top-1/2 z-modal grid w-full max-w-lg! -translate-x-1/2 -translate-y-1/2 gap-4 border border-border p-6 shadow-lg",
+          "fixed top-[50%] left-[50%] z-modal grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none",
+          "transition-[opacity,transform] motion-reduce:transition-none data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0",
+          "sm:max-w-lg",
           className,
         )}
         aria-label={ariaLabel}
@@ -106,12 +99,9 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className={cn(
-              "cn-dialog-close rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none",
-              "absolute top-4 right-4",
-            )}
+            className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
-            <XIcon className="size-4" />
+            <XIcon />
             <span className="sr-only">{getString("ux3-misc-sr-close")}</span>
           </DialogPrimitive.Close>
         )}
@@ -124,7 +114,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("cn-dialog-header flex flex-col", className)}
+      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
       {...props}
     />
   );
@@ -135,7 +125,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        "cn-dialog-footer mt-auto flex flex-col gap-2 sm:flex-row sm:justify-end",
+        "mt-auto flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
         className,
       )}
       {...props}
@@ -147,7 +137,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("cn-dialog-title", className)}
+      className={cn("text-lg leading-none font-semibold", className)}
       {...props}
     />
   );
@@ -160,7 +150,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("cn-dialog-description text-muted-foreground text-sm", className)}
+      className={cn("text-sm text-muted-foreground", className)}
       {...props}
     />
   );

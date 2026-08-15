@@ -1,17 +1,12 @@
 /**
- * checkbox.tsx — shadcn Base UI Checkbox（保留 leadero 受控 API）。
+ * checkbox.tsx — shadcn/ui Checkbox（官方 v4 形态，Base UI 底座，leadero 受控 API）。
  *
- * 基于 @base-ui/react/checkbox，用 cn-checkbox 类（shadcn-style.css 已含）。
- * 对外提供受控 API（checked / onChange(boolean)），与旧 baseui/Checkbox 完全
- * 一致——消费点迁移仅需改 import 路径，无需重构调用代码。
- *
- * 旧 baseui/Checkbox 用法：
- *   <Checkbox checked={v} onChange={setV} />
- * 本组件用法（相同）：
- *   <Checkbox checked={v} onChange={setV} />
+ * 类串对齐 v4.shadcn.com 注册表；官方的 data-[state=checked]: 选择器翻译为
+ * Base UI 的 data-checked: 属性。对外受控 API（checked / onChange(boolean)）
+ * 冻结不变——消费点零改动。
  *
  * Base UI 自带：WAI-ARIA checkbox 模式（Space/Enter 切换、表单提交、
- * indeterminate 支持）。视觉由 cn-checkbox / cn-checkbox-indicator 提供。
+ * indeterminate 支持）。
  *
  * @module react/components/ui/checkbox
  */
@@ -29,7 +24,7 @@ export interface CheckboxProps {
   onChange: (checked: boolean) => void;
   /** 禁用（不可交互）。 */
   disabled?: boolean;
-  /** className 透传到 Root，与 cn-checkbox 合并。 */
+  /** className 透传到 Root，与官方类串合并。 */
   className?: string;
   /** 关联 label 的 id（设置隐藏 input 的 id）。 */
   id?: string;
@@ -57,11 +52,14 @@ function Checkbox({
       id={id}
       onClick={onClick}
       aria-label={ariaLabel}
-      className={cn("cn-checkbox peer shrink-0 cursor-pointer", className)}
+      className={cn(
+        "peer size-4 shrink-0 cursor-pointer rounded-[4px] border border-input shadow-xs transition-shadow outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:data-checked:bg-primary",
+        className,
+      )}
     >
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"
-        className="cn-checkbox-indicator text-current flex items-center justify-center"
+        className="grid place-content-center text-current transition-none"
       >
         <CheckIcon className="size-3.5" strokeWidth={3} />
       </CheckboxPrimitive.Indicator>

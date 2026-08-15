@@ -1,20 +1,19 @@
 /**
- * dropdown-menu.tsx — shadcn Base UI Menu（保留 leadero 声明式 MenuDropdown API）。
+ * dropdown-menu.tsx — shadcn/ui Dropdown Menu 官方形态（Base UI Menu 底座，
+ * 保留 leadero 声明式 MenuDropdown API）。
  *
- * 基于 @base-ui/react/menu，对外提供与旧 baseui/Menu 的 MenuDropdown 完全一致的
- * 声明式 API（trigger + items[]）——消费点迁移仅需改 import 路径。内部用
- * Base UI Menu 复合结构 + cn-menubar-* 类（Base UI Menu 与 Menubar 共享样式）。
+ * 表面类串对齐 v4.shadcn.com 注册表（bg-popover / rounded-md / p-1 / shadow-md；
+ * 官方 focus: 状态翻译为 Base UI 的 data-[highlighted]）。Portal 经 useReuiPortal
+ * 注入 `.leadero-root` 作用域。
  *
- * 旧 baseui/Menu MenuDropdown 用法：
+ * leadero 声明式 API（消费点冻结）：
  *   <MenuDropdown trigger={<Button>更多</Button>} items={[
  *     { label: "复制", onClick: copy },
  *     { label: "删除", onClick: del, danger: true },
  *   ]} />
- * 本组件用法（相同）：
- *   <MenuDropdown trigger={<Button>更多</Button>} items={[...]} />
  *
  * Base UI 自带：键盘导航（ArrowUp/Down/Enter/Escape）、focus trap、
- * 点击外部关闭、restore focus 到 trigger。无需手写。
+ * 点击外部关闭、restore focus 到 trigger。
  *
  * @module react/components/ui/dropdown-menu
  */
@@ -60,7 +59,7 @@ function MenuDropdown({
         >
           <MenuPrimitive.Popup
             data-slot="dropdown-menu-content"
-            className="cn-menubar-content cn-menubar-content-logical min-w-[8rem] overflow-hidden border border-border p-1"
+            className="z-dropdown min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md outline-none"
           >
             {items.map((item, index) => (
               <MenuPrimitive.Item
@@ -69,8 +68,9 @@ function MenuDropdown({
                 disabled={item.disabled}
                 data-slot="dropdown-menu-item"
                 className={cn(
-                  "cn-menubar-item cn-menubar-item-aria relative flex cursor-default select-none items-center rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-                  item.danger && "text-destructive",
+                  "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+                  item.danger &&
+                    "text-destructive data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive",
                 )}
               >
                 {item.label}

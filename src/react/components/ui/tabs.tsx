@@ -1,20 +1,14 @@
 /**
- * tabs.tsx — Base UI Tabs（保留 leadero TabBar 数组驱动 API）。
+ * tabs.tsx — shadcn/ui Tabs 官方形态（Base UI 底座，保留 leadero TabBar API）。
  *
- * 基于 @base-ui/react/tabs，对外保持 leadero 原 TabBar API 不变
- * （variant/activeId/onChange/tabs/trailing），消费端零改动。内部用
- * Base UI Tabs，自动获得 WAI-ARIA tabs 模式 + roving tabindex + 方向键导航。
+ * 基于 @base-ui/react/tabs，对外保持 leadero TabBar API 不变
+ * （variant/activeId/onChange/tabs/trailing），消费端零改动。内部自动获得
+ * WAI-ARIA tabs 模式 + roving tabindex + 方向键导航（manual activation：
+ * 方向键移动焦点，Enter/Space 激活）。
  *
- * 激活模式：Base UI TabsList 默认 activateOnFocus=false（manual activation）。
- * 方向键移动焦点但不激活，需 Enter/Space 才切换 tab。
- *
- * 由原 Tab.tsx 迁移而来（已在 Base UI Tabs 之上，仅移动文件到小写命名）。
- * 导出保留 TabBar/TabConfig 别名以兼容现有 import。
- *
- * Variants（视觉权重，降序）：
- *   - solid:   active tab = brand-red solid fill + white text（顶层功能 tab）
- *   - pill:    active tab = brand-bg rounded fill（layer chips，segment controls）
- *   - underline (default): active tab = brand bottom-border（子 tab）
+ * 视觉对齐官方 v4：pill = 官方 default 变体（bg-muted 列表 + active 白底
+ * 阴影），underline = 官方 line 变体（after: 底部指示条），solid = leadero
+ * 品牌实心（官方无对应，保留）。Base UI 在选中项上设置 data-active。
  *
  * @module react/components/ui/tabs
  */
@@ -57,8 +51,6 @@ interface TabBarProps {
 
 /**
  * TabBar — renders a role=tablist with full keyboard navigation.
- * 基于 Base UI Tabs，manual activation（方向键移动焦点，Enter/Space 激活）
- * + ArrowLeft/Right/Home/End 导航 + roving tabindex。
  */
 function TabBar({
   variant = "underline",
@@ -78,22 +70,35 @@ function TabBar({
     console.warn(`[TabBar] activeId "${activeId}" does not match any tab id.`);
   }
 
-  // Tailwind class strings per variant. Base UI Tabs（1.7.0）在选中项上设置
-  // data-active（不是 data-selected，后者仅用于 Select/Combobox），
-  // 因此激活态用 data-[active]: 变体，无需手动的 active 类。
+  // 官方 TabsList 形态：pill=官方 default（bg-muted 容器），underline=官方 line。
   const listClass = {
-    underline: "inline-flex items-center gap-1 border-b border-border",
+    underline:
+      "inline-flex w-fit items-center gap-1 rounded-none bg-transparent p-[3px] text-muted-foreground",
     solid: "inline-flex items-center gap-1.5",
-    pill: "inline-flex items-center gap-1 rounded-lg bg-muted p-1",
+    pill: "inline-flex w-fit items-center justify-center gap-1 rounded-lg bg-muted p-[3px] text-muted-foreground",
   }[variant];
 
+  // 官方 TabsTrigger 基线（data-[state=active] → Base UI data-[active]）：
+  // after: 指示条服务 underline；pill 的 active 白底阴影 = 官方 default。
+  const tabBase =
+    "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+
   const tabClass = {
-    underline:
-      "inline-flex items-center gap-1.5 border-b-2 border-transparent px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[active]:border-primary data-[active]:text-foreground",
-    solid:
-      "inline-flex items-center gap-1.5 rounded-t-md px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-primary data-[active]:text-primary-foreground",
-    pill:
-      "inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-[var(--leadero-brand-bg)] data-[active]:text-[var(--leadero-brand)] data-[active]:font-semibold data-[active]:shadow-sm",
+    underline: cn(
+      tabBase,
+      "after:absolute after:inset-x-0 after:bottom-[-5px] after:h-0.5 after:bg-foreground after:opacity-0 after:transition-opacity",
+      "data-[active]:bg-transparent data-[active]:text-foreground data-[active]:after:opacity-100",
+    ),
+    solid: cn(
+      tabBase,
+      "rounded-t-md px-4 py-1.5 hover:bg-primary/10 hover:text-primary",
+      "data-[active]:bg-primary data-[active]:text-primary-foreground",
+    ),
+    pill: cn(
+      tabBase,
+      "px-3 py-1",
+      "data-[active]:bg-background data-[active]:text-foreground data-[active]:shadow-sm dark:data-[active]:border-input dark:data-[active]:bg-input/30",
+    ),
   }[variant];
 
   return (
