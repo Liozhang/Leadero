@@ -19,28 +19,39 @@ const Zotero = (globalThis as any).Zotero;
 class RetractionAdapterClass {
   private initPromise: Promise<void> | null = null;
   private initialized = false;
+  private initError: string | null = null;
 
   async init(): Promise<void> {
     if (this.initialized) return;
 
     this.initPromise = (async () => {
       try {
-        // Check if already initialized
-        if ((Zotero as AnyZotero).Retractions?.initialized) {
-          this.initialized = true;
-          return;
+        const retractions = (Zotero as AnyZotero).Retractions;
+        if (!retractions) {
+          throw new Error("Zotero.Retractions module not available");
         }
 
-        // Call Zotero's init - this downloads the retraction list
-        await (Zotero as AnyZotero).Retractions.init();
+        // Zotero awaits Retractions.init() during its own startup
+        // (zotero.js); the readiness flag is the private _initialized.
+        // If the retractions.enabled pref is off, init() returns early
+        // without setting it — surface that instead of silently
+        // reporting every item as "not retracted".
+        if (!retractions._initialized) {
+          await retractions.init();
+        }
+
+        if (!retractions._initialized) {
+          throw new Error(
+            "Retraction Watch is disabled in Zotero settings (retractions.enabled)",
+          );
+        }
 
         this.initialized = true;
-
-        // Notify that retractions data is ready
-        Zotero.Notifier.trigger("retractions:updated");
       } catch (err: any) {
-        // Don't throw - allow plugin to continue without retraction data
+        // Don't throw - allow plugin to continue without retraction data,
+        // but record the reason so checks can report it.
         Zotero.debug(`RetractionAdapter: init failed: ${err.message}`);
+        this.initError = err.message;
         this.initialized = false;
       }
     })();
@@ -62,11 +73,11 @@ class RetractionAdapterClass {
   /**
    * Check if an item is retracted.
    *
-   * Matching order (Zotero's internal priority):
-   * 1. DOI (exact match)
-   * 2. PMID (PubMed ID)
-   * 3. URL (exact match)
-   * 4. Title fuzzy match (less reliable)
+   * Delegates to Zotero.Retractions.isRetracted(item) (retractions.js:118),
+   * which checks the item's ID against Zotero's cached Retraction Watch
+   * mapping. Zotero itself performs the DOI/PMID matching during its own
+   * item-change notifications — there is no on-demand identifier matching
+   * in this call.
    *
    * @param item - Zotero.Item or item ID
    * @returns RetractionStatus with isRetracted flag
@@ -74,13 +85,21 @@ class RetractionAdapterClass {
   async checkItem(item: Zotero.Item | number): Promise<RetractionStatus> {
     await this.ensureReady();
 
-    // If not initialized yet, conservatively return false
+    // If not initialized, report why instead of silently claiming
+    // "not retracted" — an item may well be retracted, we just can't check.
     if (!this.initialized) {
-      return { isRetracted: false, reason: null, source: null };
+      return {
+        isRetracted: false,
+        reason: null,
+        source: null,
+        error: this.initError || "Retraction data not initialized",
+      };
     }
 
     try {
-      const itemObj = typeof item === "number" ? await (Zotero as AnyZotero).Items.get(item) : item;
+      const itemObj = typeof item === "number"
+        ? await (Zotero as AnyZotero).Items.getAsync(item)
+        : item;
       if (!itemObj) {
         return { isRetracted: false, reason: null, source: null, error: "Item not found" };
       }
@@ -91,11 +110,15 @@ class RetractionAdapterClass {
         return { isRetracted: false };
       }
 
-      // Get details about the retraction
-      const reason = (Zotero as AnyZotero).Retractions.getRetractionReason?.(itemObj) || "Unknown reason";
-      const source = (Zotero as AnyZotero).Retractions.getRetractionSource?.(itemObj) || "Retraction Watch Database";
-
-      return { isRetracted: true, reason, source };
+      // Zotero exposes no per-item reason/source API on Zotero.Retractions
+      // (only isRetracted / shouldShowCitationWarning / hideRetraction /
+      // getRetractionsFromJSON — retractions.js:118-160). Report the source
+      // database truthfully and leave the reason to the caller's fallback.
+      return {
+        isRetracted: true,
+        reason: null,
+        source: "Retraction Watch Database",
+      };
     } catch (err: any) {
       Zotero.debug(`RetractionAdapter.checkItem error: ${err.message}`);
       return { isRetracted: false, error: err.message };
@@ -115,10 +138,14 @@ class RetractionAdapterClass {
     const results = new Map<number, RetractionStatus>();
 
     if (!this.initialized) {
-      // Not ready - return all as not retracted
+      // Not ready - return all unchecked with the init error, so callers
+      // can distinguish "checked, not retracted" from "couldn't check".
       Zotero.debug('[Leadero] Retraction check unavailable — returning default status');
       for (const id of itemIDs) {
-        results.set(id, { isRetracted: false, error: 'not initialized' });
+        results.set(id, {
+          isRetracted: false,
+          error: this.initError || 'not initialized',
+        });
       }
       return results;
     }
@@ -222,7 +249,11 @@ class RetractionAdapterClass {
 
   /**
    * Get retraction details for a specific item by its DOI/PMID.
-   * This is a low-level API that queries the retraction database directly.
+   *
+   * Uses Zotero's public getRetractionsFromJSON (retractions.js:162), which
+   * accepts CSL-like JSON ({DOI} or PMID in `extra`) and returns the indexes
+   * of retracted entries. It may contact the Retraction Watch server when the
+   * identifier's prefix is in the cached prefix list.
    *
    * @param identifier - DOI or PMID string
    * @returns RetractionStatus or null if not found
@@ -235,19 +266,24 @@ class RetractionAdapterClass {
     }
 
     try {
-      // Zotero.Retractions has internal lookup methods
-      // This is a simplified wrapper; exact API depends on Zotero version
       const retractions = (Zotero as AnyZotero).Retractions;
-      const isRetracted = retractions.isRetractedByIdentifier?.(identifier) ||
-        retractions.checkRetraction?.(identifier) ||
-        false;
+      // A DOI-looking identifier goes in json.DOI; anything else is tried as
+      // a PMID via the `extra` field, exactly how Zotero itself extracts it.
+      const json = /^\d{10}\.\d{4,9}\//.test(identifier) || /^10\./.test(identifier)
+        ? { DOI: identifier }
+        : { extra: `PMID: ${identifier}` };
+      const matches = await retractions.getRetractionsFromJSON([json]);
 
-      if (!isRetracted) {
+      if (!matches || matches.length === 0) {
         return null;
       }
 
-      // We can't get full reason from identifier alone
-      return { isRetracted: true, reason: "Retracted (source: Retraction Watch)", source: "Retraction Watch Database" };
+      // Zotero exposes no reason field for identifier-only lookups
+      return {
+        isRetracted: true,
+        reason: null,
+        source: "Retraction Watch Database",
+      };
     } catch (err: any) {
       Zotero.debug(`RetractionAdapter.lookupByIdentifier error: ${err.message}`);
       return null;

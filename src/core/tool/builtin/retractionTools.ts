@@ -92,7 +92,7 @@ export const retractionTools = {
     try {
       // If collectionId provided, scan only that collection's items
       if (collectionId) {
-        const collection = await Zotero.Collections.get(collectionId);
+        const collection = await Zotero.Collections.getAsync(collectionId);
         if (!collection) {
           return {
             success: false,
