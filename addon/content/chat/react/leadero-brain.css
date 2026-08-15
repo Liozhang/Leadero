@@ -555,8 +555,6 @@
   flex-shrink: 0;
 }
 
-}
-
 /* Lens content area (wraps the active lens sub-view below the aggregates bar) */
 .leadero-root .leadero-brain-lens-content {
   flex: 1;

@@ -476,8 +476,7 @@
   gap: var(--space-0-5);
   flex-wrap: wrap;
 }
-/* 紧凑按钮在操作条里收紧 padding，让三个动作 + 关闭按钮在一行 */
-}
+
 
 /* ==================== AgentRail（独立窗口角色列表，可折叠左栏）==================== */
 /* 根布局：has-agent-rail 让 chat-root 变横向 flex（AgentRail + 主内容列） */

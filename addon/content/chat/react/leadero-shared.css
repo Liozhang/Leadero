@@ -439,7 +439,6 @@
   flex: 0 1 auto;
   min-width: fit-content;
 }
-}
 /* Responsive: ≤1024px → floating drawer overlay */
 @media (max-width: 1024px) {
   .leadero-root .leadero-detail-panel.open {

@@ -638,6 +638,10 @@
 
 /* Detail dialog created date */
 .leadero-root .leadero-brain-detail-date {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  margin-bottom: var(--space-3);
+}
 
 /* New knowledge types: argument, result */
 .leadero-root .leadero-brain-concept-type.type-argument,

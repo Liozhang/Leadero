@@ -58,12 +58,4 @@
 
 /* ==================== Thread List View (History Panel Overlay) ==================== */
 
-/* ---- Thread Search Icon ---- */
 
-/* Retained: the icon occupies a different inset edge depending on whether the
-   `.cursor-pointer` modifier is present (left search icon vs. right clear
-   button). The base sets `left` while the modifier adds `right`; reproducing
-   this subtle left/right interplay per-element in utilities is brittle. */
-  color: var(--fill-primary);
-  background-color: var(--fill-quinary);
-}

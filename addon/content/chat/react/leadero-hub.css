@@ -946,9 +946,6 @@
   color: var(--fill-tertiary);
 }
 
-
-}
-
 /* Domain tab content：全宽滚动区（Phase 5 重构：从上下堆叠改为 sub-tab 全宽） */
 .leadero-root .hub-following-domain-content {
   flex: 1;
@@ -1055,7 +1052,6 @@
   flex-direction: column;
   overflow-y: auto; scrollbar-width: thin;
   padding: var(--space-4) var(--page-content-padding);
-}
 }
 .leadero-root .hub-search-slot.hidden {
   display: none;
@@ -1704,7 +1700,7 @@
   gap: var(--space-2);
 }
 
-.leadero-root .hub-graph-filter-slider input[type="range"],
+.leadero-root .hub-graph-filter-slider input[type="range"] {
   flex: 1;
   cursor: pointer;
 }
