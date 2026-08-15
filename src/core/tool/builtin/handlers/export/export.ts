@@ -196,14 +196,28 @@ const handlers = {
 
       const items = ids.map(id => Zotero.Items.get(id)).filter(Boolean) as Zotero.Item[];
 
-      // Try Zotero's built-in export translator
+      // Try Zotero's built-in BibTeX export translator — the same pattern
+      // Zotero's local API uses (server_localAPI.js:1820). (The former
+      // QuickCopy.getContentFromItems(items, "biblatex", "bib") call could
+      // never work: "biblatex" is not a parseable Quick Copy setting —
+      // unserializeSetting yields {} → "Invalid mode 'undefined'" — and
+      // export-mode results arrive via callback, never as an array.)
       try {
-        const QuickCopy = (Zotero as any).QuickCopy;
-        if (QuickCopy && QuickCopy.getContentFromItems) {
-          const result = await QuickCopy.getContentFromItems(items, "biblatex", "bib");
-          if (result && result.length > 0 && result[0][1]) {
-            return { success: true, bibtex: result.map((r: any) => r[1]).join("\n\n") };
+        const translation = await new Promise<string | null>((resolve) => {
+          try {
+            const t = new (Zotero as any).Translate.Export();
+            t.setItems(items.slice());
+            // BibTeX translator ID (server_localAPI.js:224)
+            t.setTranslator("9cb70025-a888-4a29-a210-93ec52da40d4");
+            t.setHandler("done", () => resolve(t.string || null));
+            t.setHandler("error", (_obj: any, _error: any) => resolve(null));
+            t.translate();
+          } catch {
+            resolve(null);
           }
+        });
+        if (translation && translation.trim()) {
+          return { success: true, bibtex: translation };
         }
       } catch {
         // Fall through to manual generation

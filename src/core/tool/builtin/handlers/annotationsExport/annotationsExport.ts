@@ -217,16 +217,23 @@ const handlers = {
             const ann = Zotero.Items.get(resolveAnnotationId(annId));
             if (!ann || getAnnotationTypeNumber(ann) !== 3) continue;
 
-            const hasImage = Zotero.Annotations?.hasCacheImage?.(ann);
+            // hasCacheImage is async (annotations.js:67) — an un-awaited
+            // Promise is always truthy and the filter never worked.
+            const hasImage = await Zotero.Annotations?.hasCacheImage?.(ann);
             if (!hasImage) continue;
 
             const imgPath = Zotero.Annotations?.getCacheImagePath?.(ann);
             if (!imgPath) continue;
 
-            const imgData = (Zotero as any).File.getBinaryContents(imgPath);
+            // getBinaryContents is sync, deprecated, and requires an nsIFile —
+            // a string path throws. getBinaryContentsAsync (file.js:313)
+            // accepts a string path and resolves a BINARY STRING (one char per
+            // byte); convert via charCodeAt, not `new Uint8Array(str)`.
+            const imgData = await (Zotero as any).File.getBinaryContentsAsync(imgPath);
             if (!imgData) continue;
 
-            const base64 = uint8ArrayToBase64(new Uint8Array(imgData));
+            const bytes = Uint8Array.from(imgData, (ch: string) => ch.charCodeAt(0) & 0xff);
+            const base64 = uint8ArrayToBase64(bytes);
 
             const note = new Zotero.Item("note");
             note.parentID = itemId;
@@ -259,11 +266,20 @@ const handlers = {
 
     if (!itemIds || itemIds.length === 0) {
       const s = new Zotero.Search();
+      // User library only — unscoped searches span all group libraries
+      (s as any).libraryID = (Zotero as any).Libraries.userLibraryID;
       s.addCondition("itemType", "isNot", "attachment");
       s.addCondition("itemType", "isNot", "note");
-      s.addCondition("sort", "dateModified", "desc");
+      // There is no 'sort' search condition in Zotero (searchConditions.js
+      // never registered one — addCondition would throw). Sort the returned
+      // IDs by dateModified descending instead, newest 50 first.
       const ids = await s.search();
-      itemIds = ids.slice(0, 50);
+      const sorted = await Zotero.Items.getAsync(ids) as any[];
+      itemIds = sorted
+        .filter(Boolean)
+        .sort((a, b) => b.dateModified.localeCompare(a.dateModified))
+        .map((item) => item.id)
+        .slice(0, 50);
     }
 
     const items: any[] = [];
