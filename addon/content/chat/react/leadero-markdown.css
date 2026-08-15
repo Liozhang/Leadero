@@ -401,8 +401,7 @@
   list-style: none;
   margin-left: -1.5em;
 }
-.leadero-root .leadero-markdown .task-list-item input[type="checkbox"],
-.leadero-root .leadero-markdown .task-list-item .leadero-checkbox {
+.leadero-root .leadero-markdown .task-list-item input[type="checkbox"]
   margin-right: 0.5em;
   vertical-align: middle;
 }

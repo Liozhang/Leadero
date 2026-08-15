@@ -20,6 +20,18 @@
  *   故本文件不带 mockup 中模拟 :root 的 --fill-* / @media dark :root 定义。
  *
  * 所有选择器以 .leadero-root 起始（check-css-scope.cjs 构建时强制要求）。
+ *
+ * ┌─────────────────────────────────────────────────────────────┐
+ * │ 容器规格索引（详细规格见 docs/component-spec.md §13）        │
+ * ├─────────────────────────────────────────────────────────────┤
+ * │ HubShell        → ThemeScope > SidebarProvider > SidebarInset │
+ * │                  TSX 内联 Tailwind，CSS 不承载 shell 结构      │
+ * │ Main Area       → .hub-main / .hub-content / .hub-pane-slot  │
+ * │ Settings Layout → .hub-settings-layout / .hub-settings-nav   │
+ * │ Settings Card   → .hub-settings-card / -title / -body        │
+ * │ Dialog Form     → .discovery-form-* (discovery-forms.css)    │
+ * │ Automation Pane → .hub-automation-pane / -tabs / -content    │
+ * └─────────────────────────────────────────────────────────────┘
  */
 
 /* ==================== Tab Component (shared base) ==================== */
@@ -934,21 +946,7 @@
   color: var(--fill-tertiary);
 }
 
-.leadero-root .hub-following-pane .tracking-dashboard {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-4) var(--page-content-padding);
-}
 
-/* 隐藏 tracking-header 的标题文案（tracking-header-title），保留操作按钮区
-   （tracking-header-actions：list 视图 refresh；detail 视图 back / check / pause / delete）。
-   不能整体 display:none（原 bug：detail 视图返回+操作按钮一并消失，用户卡死在详情页）。
-   只藏 title，header 加 space-between 让 actions 靠右对齐。Hub-scoped，不影响独立 Tracking 窗口。 */
-.leadero-root .hub-following-pane .tracking-header {
-  justify-content: flex-end;
-}
-.leadero-root .hub-following-pane .tracking-header-title {
-  display: none;
 }
 
 /* Domain tab content：全宽滚动区（Phase 5 重构：从上下堆叠改为 sub-tab 全宽） */
@@ -1058,12 +1056,6 @@
   overflow-y: auto; scrollbar-width: thin;
   padding: var(--space-4) var(--page-content-padding);
 }
-/* semantic-dashboard 自带 padding/overflow/height（为独立窗口设计），
-   在 Hub 里 slot 已提供 padding+滚动，清零避免双 padding（原 24+24=48px 水平缩进）。 */
-.leadero-root .hub-search-pane .semantic-dashboard {
-  padding: 0;
-  overflow: visible;
-  height: auto;
 }
 .leadero-root .hub-search-slot.hidden {
   display: none;
@@ -1713,7 +1705,6 @@
 }
 
 .leadero-root .hub-graph-filter-slider input[type="range"],
-.leadero-root .hub-graph-filter-slider .leadero-slider {
   flex: 1;
   cursor: pointer;
 }
@@ -3220,7 +3211,13 @@
   right: var(--space-3);
 }
 
-/* ── AutomationPane (cron + custom trackers) ── */
+/* ==================== Automation Pane（AutomationPane / CronManagerPanel / CustomTrackersSection） ====================
+   hub-automation-pane (flex column, flex:1)
+     ├─ hub-automation-tabs (flex-shrink:0)
+     ├─ hub-automation-prefs (flex-shrink:0, hidden toggle)
+     └─ hub-automation-content (flex:1, min-height:0, overflow-y:auto)
+          └─ keep-alive slot (cron / trackers)
+ */
 /* ── Hub 暖色表面 scope ──
    HubShellV2 挂载时给 iframe 内所有 .leadero-root（应用根 + .leadero-portal-layer
    浮层层）加 hub-surface-scope。@theme inline 下工具类内联底层变量

@@ -337,36 +337,6 @@
 }
 .leadero-root .leadero-stat-card.clickable { cursor: pointer; transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
 .leadero-root .leadero-stat-card.clickable:hover { border-color: var(--fill-quarternary); box-shadow: var(--shadow-md); }
-.leadero-root .leadero-stat-value {
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: var(--font-weight-bold);
-  line-height: 1.2;
-  color: var(--fill-primary);
-}
-.leadero-root .leadero-stat-brand .leadero-stat-value { color: var(--leadero-brand); }
-.leadero-root .leadero-stat-blue .leadero-stat-value { color: var(--accent-blue-dark); }
-.leadero-root .leadero-stat-green .leadero-stat-value { color: var(--accent-green-dark); }
-.leadero-root .leadero-stat-purple .leadero-stat-value { color: var(--accent-purple); }
-.leadero-root .leadero-stat-label {
-  font-size: var(--text-sm);
-  color: var(--fill-tertiary);
-}
-.leadero-root .leadero-stat-change {
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  margin-top: var(--space-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* change tone: default maps (up=green, down=red) + explicit overrides
- * (positive/negative/neutral) for cases where direction≠sentiment. */
-.leadero-root .leadero-stat-change.up,
-.leadero-root .leadero-stat-change.positive { color: var(--accent-green); }
-.leadero-root .leadero-stat-change.down,
-.leadero-root .leadero-stat-change.negative { color: var(--accent-red); }
-.leadero-root .leadero-stat-change.neutral { color: var(--fill-tertiary); }
 
 /* ── SidebarPane (self-contained: layout + sb-head + sb-list) ── */
 /* Defined here (not leadero-hub.css) so SidebarPane works in any window. */
@@ -469,9 +439,6 @@
   flex: 0 1 auto;
   min-width: fit-content;
 }
-/* icon-only buttons (size=icon) don't stretch — stay fixed width */
-.leadero-root .leadero-detail-panel-actions > button.btn-size-icon:not([data-slot]) {
-  flex: 0 0 auto;
 }
 /* Responsive: ≤1024px → floating drawer overlay */
 @media (max-width: 1024px) {

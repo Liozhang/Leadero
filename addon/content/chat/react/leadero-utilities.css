@@ -81,12 +81,6 @@
 }
 
 /* ==================== Panel Slide Animations ==================== */
-.leadero-root .settings-overlay-panel {
-  animation: le-slide-in-right 0.2s var(--ease-decelerate);
-}
-.leadero-root .thread-overlay-panel {
-  animation: le-slide-in-right 0.2s var(--ease-decelerate);
-}
 .leadero-root .leadero-search-overlay {
   animation: le-lit-fade-in 0.15s var(--ease-decelerate);
 }
@@ -98,9 +92,6 @@
 .leadero-root :focus-visible:not([data-slot]) {
   outline: 2px solid var(--accent-blue);
   outline-offset: 2px;
-}
-.leadero-root .leadero-thread-view:focus-visible {
-  outline: none;
 }
 .leadero-root .chat-input:focus-visible {
   outline: none;

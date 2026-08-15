@@ -354,13 +354,6 @@
   display: block; color: var(--accent-red); font-size: var(--text-base);
   margin-bottom: var(--space-2);
 }
-.leadero-root .translate-panel-retry {
-  display: inline-flex; align-items: center; gap: var(--space-1);
-  padding: var(--space-1-5) var(--space-3); border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fill-primary); font-size: var(--text-base); cursor: pointer;
-}
-.leadero-root .translate-panel-retry:hover { background: var(--fill-quinary); }
 
 .leadero-root .translate-panel-result-text {
   font-size: var(--text-base); line-height: var(--leading-loose);
@@ -369,13 +362,6 @@
 .leadero-root .translate-panel-actions {
   margin-top: var(--space-3);
 }
-.leadero-root .translate-panel-copy {
-  display: inline-flex; align-items: center; gap: var(--space-1);
-  padding: var(--space-1-5) var(--space-3); border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fill-secondary); font-size: var(--text-xs); cursor: pointer;
-}
-.leadero-root .translate-panel-copy:hover { background: var(--fill-quinary); }
 
 /* ── Paper Graph Section ── */
 .leadero-root .leadero-pg-section-root {
@@ -433,7 +419,6 @@
 .leadero-root .recommend-category-content { padding: 0 var(--space-3) var(--space-2) var(--space-3); }
 .leadero-root .recommend-category-loading { padding: var(--space-2) 0; display: flex; align-items: center; justify-content: center; }
 .leadero-root .recommend-category-error { padding: var(--space-1) 0; font-size: var(--text-2xs); color: var(--tag-red-primary); }
-.leadero-root .recommend-category-empty { padding: var(--space-1) 0; font-size: var(--text-2xs); color: var(--fill-tertiary); }
 
 /* ==================== Recommend Item ==================== */
 .leadero-root .recommend-item { padding: var(--space-1-5) 0; transition: background var(--transition-fast); border-radius: var(--radius-sm); }
@@ -492,9 +477,6 @@
   flex-wrap: wrap;
 }
 /* 紧凑按钮在操作条里收紧 padding，让三个动作 + 关闭按钮在一行 */
-.leadero-root .leadero-selection-bar-actions .variant-ghost {
-  font-size: var(--text-2xs);
-  padding: var(--space-0-5) var(--space-1-5);
 }
 
 /* ==================== AgentRail（独立窗口角色列表，可折叠左栏）==================== */

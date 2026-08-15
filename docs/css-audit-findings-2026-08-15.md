@@ -2,13 +2,19 @@
 
 三路并行审计（孤儿 TSX 类 / 死 CSS 规则 / ThemeScope·data-slot·级联冲突）+ Base UI 属性核对。
 **已修复项见 git log（data-slot 缺失、token 桥接挤压、focus 双指示器、portal token 失联、孤儿类补齐等）。**
-本文档只记录**未修复的遗留项**，供后续批次清理。
 
-## 1. 死 CSS 规则（~75 个类族，15 个文件）
+## 1. 死 CSS 规则（~75 个类族，15 个文件）— ✅ 已于同日清理
 
-已核实为 0 消费者（含动态类构造模板核对）。删除时注意：同文件内多规则共存，删整族勿删半族。
+全部删除（含 companion `:hover`/modifier 规则与专属注释），共 17 个文件、-586 行。
+复核记录：
+- 删除后对 src/ 全量 grep：0 残留消费者；
+- 多选择器规则仅摘除死选择器（`.lens-loading/.lens-placeholder` 存活、`.lens-empty` 摘除；
+  markdown 的 `input[type="checkbox"]` 存活、`.leadero-checkbox` 摘除）；
+- 纠正了执行 agent 的一处反向误删：`.font-color-red`（活，RunErrorDisplay 使用）被删、
+  `.font-color-primary`（死）被留——已对调；
+- `leadero-theme-fallback.css` 暗色块中 `leadero-brain-force-tooltip/-toolbar`（PaperGraph 使用）保留。
 
-| 文件 | 死类族 |
+| 文件 | 已删类族 |
 | --- | --- |
 | leadero-brain-concept.css | brain-seed-count/chip-row/digest-options、extraction-progress-fill、detail-no-relations |
 | leadero-brain-graph.css | brain-graph-toolbar、force-legend(-item/-dot)、seed-section/row/search-input |

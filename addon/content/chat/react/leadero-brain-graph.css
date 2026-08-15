@@ -5,13 +5,6 @@
  * All rules are scoped under `.leadero-root` for iframe/Legacy parity.
  */
 
-/* ── Network Graph ── */
-.leadero-root .leadero-brain-graph-toolbar {
-  display: flex;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
 /* ── Force Graph ── */
 .leadero-root .leadero-brain-force-container {
   position: relative;
@@ -68,38 +61,6 @@
   white-space: nowrap;
 }
 
-.leadero-root .leadero-brain-force-legend {
-  position: absolute;
-  right: var(--space-2);
-  bottom: var(--space-2);
-  z-index: var(--z-toolbar);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  padding: var(--space-1-5) var(--space-2);
-  background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  font-size: var(--text-2xs);
-  color: var(--fill-secondary);
-  max-width: calc(100% - var(--space-4));
-  pointer-events: none;
-}
-
-.leadero-root .leadero-brain-force-legend-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  white-space: nowrap;
-}
-
-.leadero-root .leadero-brain-force-legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
 
 .leadero-root .leadero-brain-force-svg {
   display: block;
@@ -193,21 +154,3 @@
   user-select: none;
 }
 
-/* Network graph seed section wrapper */
-.leadero-root .leadero-brain-seed-section {
-  margin-bottom: var(--space-3);
-}
-
-/* Network graph seed row (space-between header) */
-.leadero-root .leadero-brain-seed-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--space-2);
-}
-
-/* Seed search input (full width) */
-.leadero-root .leadero-brain-seed-search-input {
-  width: 100%;
-  margin-bottom: var(--space-2);
-}

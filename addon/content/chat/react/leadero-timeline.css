@@ -85,10 +85,6 @@
 /* System message modifiers — compound selectors that override the base
    utilities (unlayered CSS beats Tailwind's @layer utilities). Base visual
    styles migrated to utilities in MessageList.tsx. */
-.leadero-root .leadero-system-message.leadero-system-error {
-  color: var(--accent-red);
-  background: var(--accent-red-subtle);
-}
 
 /* Compact boundary — conversation summary divider */
 .leadero-root .leadero-system-message.leadero-compact-boundary {

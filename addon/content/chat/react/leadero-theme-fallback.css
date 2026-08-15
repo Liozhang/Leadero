@@ -78,19 +78,6 @@
     background: var(--material-sidepane);
   }
   /* Discovery force graph — dark mode overrides */
-  .leadero-root .discovery-force-tooltip {
-    background: var(--tooltip-bg-solid);
-  }
-  .leadero-root .discovery-force-toolbar {
-    background: var(--toolbar-float-bg);
-  }
-  .leadero-root .discovery-force-svg text {
-    fill: var(--fill-primary);
-  }
-  .leadero-root .discovery-force-node {
-    stroke: var(--fill-quinary);
-  }
-  .leadero-root .discovery-force-node.hov {
     stroke: var(--material-sidepane);
   }
 }

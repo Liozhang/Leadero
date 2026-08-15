@@ -208,27 +208,7 @@
   height: var(--icon-xs);
 }
 
-.leadero-root .leadero-brain-seed-count {
-  font-size: var(--text-xs);
-  color: var(--accent-blue-dark);
-  font-weight: var(--font-weight-semibold);
-}
-
-/* ── Chip Row (replaces inline flex styles) ── */
-.leadero-root .leadero-brain-chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-/* ── Digest View ── */
-.leadero-root .leadero-brain-digest-options {
-  display: flex;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-
-.leadero-root .leadero-brain-digest-content {
+.leadero-root .leadero-brain-seed-chip.selected svg {
   background: var(--hub-bg-elev);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--card-radius);
@@ -531,13 +511,6 @@
   overflow: hidden;
 }
 
-.leadero-root .leadero-brain-extraction-progress-fill {
-  height: 100%;
-  background: var(--leadero-brand);
-  border-radius: var(--radius-pill);
-  transition: width var(--transition-normal);
-}
-
 .leadero-root .leadero-brain-extraction-progress-text {
   margin-top: var(--space-1);
   font-size: var(--text-2xs);
@@ -665,18 +638,6 @@
 
 /* Detail dialog created date */
 .leadero-root .leadero-brain-detail-date {
-  font-size: var(--text-xs);
-  color: var(--fill-tertiary);
-  margin-bottom: var(--space-3);
-}
-
-/* Detail dialog no-relations message */
-.leadero-root .leadero-brain-detail-no-relations {
-  font-size: var(--text-xs);
-  color: var(--fill-tertiary);
-}
-
-/* ── Paper Anatomy: modality / evidence / uncertainty badges ──────── */
 
 /* New knowledge types: argument, result */
 .leadero-root .leadero-brain-concept-type.type-argument,

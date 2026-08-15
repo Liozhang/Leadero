@@ -64,41 +64,6 @@
    `.cursor-pointer` modifier is present (left search icon vs. right clear
    button). The base sets `left` while the modifier adds `right`; reproducing
    this subtle left/right interplay per-element in utilities is brittle. */
-.leadero-root .thread-search-icon {
-  position: absolute;
-  left: calc(var(--space-3) + var(--space-2));
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--fill-tertiary);
-  display: flex;
-  pointer-events: none;
-  flex-shrink: 0;
-}
-.leadero-root .thread-search-icon.cursor-pointer {
-  pointer-events: auto;
-  cursor: pointer;
-  right: calc(var(--space-3) + var(--space-3-5));
-}
-
-/* ---- Thread List Item Actions (hover reveal) ---- */
-
-/* Base .thread-list-item-actions migrated to utilities in ThreadListView.tsx
-   (hidden by default). The reveal-on-parent-hover rule + nested action span
-   styling rely on descendant combinators, so they stay here. */
-.leadero-root .thread-list-item:hover .thread-list-item-actions {
-  display: flex;
-}
-.leadero-root .thread-list-item-actions span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-1);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  color: var(--fill-tertiary);
-  transition: color var(--transition-fast), background var(--transition-fast);
-}
-.leadero-root .thread-list-item-actions span:hover {
   color: var(--fill-primary);
   background-color: var(--fill-quinary);
 }

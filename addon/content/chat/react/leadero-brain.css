@@ -192,13 +192,6 @@
   overflow: hidden;
 }
 
-.leadero-root .leadero-brain-progress-fill {
-  height: 100%;
-  border-radius: var(--radius-sm);
-  background: var(--leadero-brand);
-  transition: width var(--transition-normal);
-}
-
 /* ── Activity List ── */
 .leadero-root .leadero-brain-activity-section h3 {
   font-family: var(--font-display);
@@ -307,18 +300,6 @@
 
 /* ── Searchable Select (combo-box): see leadero-shared.css ── */
 
-/* ── CTA Button Area ── */
-.leadero-root .leadero-brain-cta-area {
-  margin-top: var(--space-6);
-}
-
-/* ── Section label (replaces inline style) ── */
-.leadero-root .leadero-brain-section-label {
-  font-size: var(--text-base);
-  color: var(--fill-secondary);
-  margin-bottom: var(--space-2);
-}
-
 /* ── Total count (replaces inline style) ── */
 .leadero-root .leadero-brain-total-count {
   font-size: var(--text-xs);
@@ -354,29 +335,6 @@
   background: var(--fill-senary);
 }
 
-/* ── Network List (ForceGraph 的并列可达视图,满足 chart 无障碍 D→A) ── */
-.leadero-root .leadero-brain-network-list {
-  list-style: none;
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  max-height: 420px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.leadero-root .leadero-brain-network-list-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--fill-senary);
-}
-.leadero-root .leadero-brain-network-list-label {
-  font-size: var(--text-sm);
-  color: var(--fill-primary);
-}
 
 
 
@@ -518,11 +476,6 @@
 }
 
 .leadero-root .lens-contradiction-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
   gap: var(--space-3);
 }
 
@@ -602,38 +555,6 @@
   flex-shrink: 0;
 }
 
-.leadero-root .lens-load-error {
-  padding: var(--space-4);
-  text-align: center;
-  color: var(--accent-red-strong);
-  font-size: var(--text-sm);
-}
-
-/* Action error banner (used inline in BrainConceptsTab when an action fails) */
-.leadero-root .leadero-brain-action-error {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  margin-top: var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--accent-red-bg);
-  color: var(--accent-red-strong);
-  font-size: var(--text-sm);
-}
-.leadero-root .leadero-brain-action-error-dismiss {
-  margin-left: auto;
-  background: none;
-  border: none;
-  color: var(--accent-red-strong);
-  cursor: pointer;
-  font-size: var(--text-base);
-  line-height: var(--leading-none);
-  padding: 0;
-  opacity: 0.7;
-}
-.leadero-root .leadero-brain-action-error-dismiss:hover {
-  opacity: 1;
 }
 
 /* Lens content area (wraps the active lens sub-view below the aggregates bar) */
