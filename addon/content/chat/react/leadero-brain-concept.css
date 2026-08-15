@@ -505,9 +505,9 @@
 }
 
 .leadero-root .leadero-brain-extraction-progress-bar {
-  height: var(--bar-height-sm);
-  background: var(--fill-quinary);
+  height: 4px;
   border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--primary) 20%, transparent);
   overflow: hidden;
 }
 

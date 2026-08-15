@@ -142,13 +142,14 @@
   justify-content: center;
   min-width: 18px;
   height: 18px;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--fill-quinary);
-  color: var(--fill-secondary);
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid var(--fill-quinary);
+  background: var(--fill-senary);
   font-family: var(--font-mono);
   font-size: var(--text-3xs);
   font-weight: var(--font-weight-semibold);
+  color: var(--fill-secondary);
 }
 
 /* 注：顶栏搜索触发器的 ⌘K 提示样式（.hub-topbar-search-kbd）已移入

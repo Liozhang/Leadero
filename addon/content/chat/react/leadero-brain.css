@@ -177,8 +177,8 @@
 
 .leadero-root .leadero-brain-progress-bar {
   height: 8px;
-  background: var(--fill-quinary);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--primary) 20%, transparent);
   overflow: hidden;
 }
 

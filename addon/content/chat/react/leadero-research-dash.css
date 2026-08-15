@@ -14,6 +14,7 @@
 
 /* ── Task Card ── */
 .leadero-root .research-dash-task {
+  border-radius: var(--radius-sm);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -24,9 +25,7 @@
   transition: background-color var(--transition-fast);
 }
 
-.leadero-root .research-dash-task:hover {
-  background: var(--hub-bg-hover);
-}
+.leadero-root .research-dash-task:hover { background-color: var(--fill-senary); }
 
 .leadero-root .research-dash-task.selected {
   background: var(--leadero-brand-bg);
@@ -40,24 +39,68 @@
 }
 
 .leadero-root .research-dash-task-status-running {
-  color: var(--leadero-brand);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  color: var(--primary);
 }
 
 .leadero-root .research-dash-task-status-paused {
-  color: var(--fill-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  background: color-mix(in oklab, var(--warning) 16%, transparent);
+  color: var(--warning);
 }
 
 .leadero-root .research-dash-task-status-completed {
-  color: var(--accent-green-dark);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  background: color-mix(in oklab, var(--success) 14%, transparent);
+  color: var(--success);
 }
 
 .leadero-root .research-dash-task-status-failed {
-  color: var(--accent-red-strong);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  background: color-mix(in oklab, var(--destructive) 12%, transparent);
+  color: var(--destructive);
 }
 
 .leadero-root .research-dash-task-status-cancelled {
-  color: var(--fill-tertiary);
-  opacity: 0.7;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  background: var(--fill-senary);
+  color: var(--fill-secondary);
 }
 
 .leadero-root .research-dash-task-question {
@@ -178,10 +221,10 @@
 }
 
 .leadero-root .research-dash-active-question {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--text-xl);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-tight);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
   color: var(--fill-primary);
   margin-bottom: var(--space-1);
   line-height: var(--leading-tight);
@@ -228,10 +271,10 @@
 .leadero-root .research-stage-card,
 .leadero-root .research-config-card,
 .leadero-root .research-detail-card {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: var(--card-radius);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  background: var(--hub-bg-elev);
+  box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
 .leadero-root .research-flow-header,
@@ -258,7 +301,7 @@
 .leadero-root .research-detail-label { font-size: var(--text-2xs); color: var(--fill-tertiary); }
 .leadero-root .research-detail-value { font-size: var(--text-sm); color: var(--fill-primary); }
 .leadero-root .research-detail-value-mono { font-family: var(--font-mono); font-size: var(--text-xs); }
-.leadero-root .research-flow-title { font-family: var(--font-display); font-size: var(--text-md); font-weight: var(--font-weight-bold); }
+.leadero-root .research-flow-title { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--font-weight-semibold); color: var(--fill-primary); }
 .leadero-root .research-flow-percent { font-family: var(--font-display); font-size: var(--text-md); font-weight: var(--font-weight-bold); color: var(--leadero-brand); }
 .leadero-root .research-flow-body {
   padding: var(--space-4);
@@ -317,9 +360,9 @@
 .leadero-root .research-stage-duration { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--fill-tertiary); }
 .leadero-root .research-stage-body { padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
 .leadero-root .research-stage-tags { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
-.leadero-root .research-stage-tag { font-size: var(--text-2xs); padding: var(--space-0-5) var(--space-1-5); border-radius: var(--radius-pill); background: var(--fill-quinary); color: var(--fill-secondary); }
-.leadero-root .research-stage-progress { height: 3px; border-radius: 2px; background: var(--fill-quarternary); overflow: hidden; }
-.leadero-root .research-stage-trail { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--fill-secondary); padding: var(--space-1) var(--space-2); background: var(--fill-quinary); border-radius: var(--radius-pill); }
+.leadero-root .research-stage-tag { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 6px; font-size: var(--text-2xs); font-weight: var(--font-weight-medium); background: var(--fill-senary); color: var(--fill-secondary); }
+.leadero-root .research-stage-progress { height: 4px; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary) 20%, transparent); overflow: hidden; }
+.leadero-root .research-stage-trail { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 6px; font-size: var(--text-2xs); font-weight: var(--font-weight-medium); background: var(--fill-senary); color: var(--fill-secondary); font-family: var(--font-mono); }
 
 /* ── Completed Report View ── */
 .leadero-root .research-dash-report {
@@ -331,9 +374,10 @@
 }
 
 .leadero-root .research-dash-report-question {
+  font-family: var(--font-sans);
   font-size: var(--text-xl);
-  font-weight: var(--font-weight-bold);
-  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
   color: var(--fill-primary);
   line-height: var(--leading-tight);
 }
@@ -360,16 +404,16 @@
 
 /* ── Report Content ── */
 .leadero-root .research-dash-report-content {
-  background: var(--hub-bg-elev);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
+  background: var(--hub-bg-elev);
+  box-shadow: var(--shadow-xs);
   /* 长篇研究报告内容：space-5 比 space-6 更紧凑，阅读时减少边缘留白、提升信息密度 */
   padding: var(--space-5);
   line-height: var(--leading-loose);
   font-size: var(--text-base);
   color: var(--fill-primary);
   min-height: 120px;
-  box-shadow: var(--shadow-sm);
 }
 
 .leadero-root .research-dash-report-content h1 {
@@ -582,14 +626,15 @@
    Accent color varies per direction so users can spot trouble at a glance. */
 
 .leadero-root .research-semantic {
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  background: var(--hub-bg-elev);
+  box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-1-5) var(--space-2);
   margin: var(--space-1-5) 0;
-  background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-sm);
 }
 
 .leadero-root .research-semantic-header {
@@ -600,16 +645,16 @@
 }
 
 .leadero-root .research-semantic-badge {
-  display: inline-block;
-  padding: var(--space-px) var(--space-1-5);
-  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
   font-size: var(--text-2xs);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-  color: var(--text-on-accent);
-  background: var(--fill-quarternary);
-  flex-shrink: 0;
+  font-weight: var(--font-weight-medium);
+  background: var(--fill-senary);
+  color: var(--fill-secondary);
 }
 
 .leadero-root .research-semantic-desc {
@@ -698,14 +743,14 @@
   flex-wrap: wrap;
 }
 .leadero-root .research-dash-evidence-map-stat {
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  background: var(--hub-bg-elev);
+  box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   padding: var(--space-3) var(--space-4);
-  background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
   min-width: var(--space-6);
 }
 .leadero-root .research-dash-evidence-map-stat-value {
@@ -728,10 +773,9 @@
   flex-direction: column;
 }
 .leadero-root .research-dash-evidence-map-section-title {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--text-md);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--tracking-tight);
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
   margin: 0 0 var(--space-2) 0;
   padding-left: var(--space-2);
@@ -748,8 +792,8 @@
   flex-direction: column;
 }
 .leadero-root .research-dash-evidence-map-item {
-  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--fill-quinary);
+  padding: var(--space-3) 0;
 }
 .leadero-root .research-dash-evidence-map-item:last-child {
   border-bottom: none;

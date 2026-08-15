@@ -606,17 +606,17 @@
 /* 方法卡：按钮式卡，hover/active/is-disabled 态。
    active 态用品牌红（--leadero-brand），与全 Hub 统一。 */
 .leadero-root .hub-research-method-card {
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  background: var(--hub-bg-elev);
+  box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--card-border);
-  border-radius: var(--card-radius);
-  background: var(--card-bg);
   cursor: pointer;
   text-align: left;
-  box-shadow: var(--shadow-sm);
   transition: border-color var(--transition-fast), background var(--transition-fast),
     box-shadow var(--transition-fast);
 }
@@ -782,12 +782,13 @@
   gap: var(--space-2);
 }
 .leadero-root .hub-tracking-events-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
 }
 .leadero-root .hub-tracking-events-list {
   list-style: none;
@@ -798,15 +799,16 @@
   gap: var(--space-1-5);
 }
 .leadero-root .hub-tracking-event-item {
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  background: var(--hub-bg-elev);
+  box-shadow: var(--shadow-xs);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-2);
   /* 与 tracked-entity-item 统一 padding（同一面板的两个列表，视觉语言一致）。 */
   padding: var(--space-2-5) var(--space-4);
-  background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-md);
   transition: border-color var(--transition-fast);
 }
 .leadero-root .hub-tracking-event-item.is-unread {
@@ -871,12 +873,13 @@
   gap: var(--space-2);
 }
 .leadero-root .hub-tracking-entities-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
 }
 .leadero-root .hub-tracking-entities-groups {
   display: flex;
@@ -912,14 +915,15 @@
   gap: var(--space-1-5);
 }
 .leadero-root .hub-tracking-entity-item {
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  background: var(--hub-bg-elev);
+  box-shadow: var(--shadow-xs);
   display: flex;
   align-items: center;
   gap: var(--space-2);
   /* 卡内含 name + 多 badge + 时间 + 按钮，左右给 16px 呼吸感（12px 偏挤）。 */
   padding: var(--space-2-5) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
 }
 .leadero-root .hub-tracking-entity-main {
   flex: 1;
@@ -963,11 +967,11 @@
 /* 卡片本身不可点击（仅内嵌 Toggle 是交互元素），故不施加 lift/press 这类
    "我是按钮"的虚假可点击暗示——保留克制的 border/shadow hover 即可。 */
 .leadero-root .hub-following-card {
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  background: var(--hub-bg-elev);
+  box-shadow: var(--shadow-xs);
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--card-radius);
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  box-shadow: var(--shadow-sm);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
@@ -1669,9 +1673,12 @@
   gap: var(--space-1-5);
 }
 .leadero-root .hub-graph-filter-section-title {
+  font-family: var(--font-sans);
   font-size: var(--text-2xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-tertiary);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-secondary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
   margin: 0;
 }
 
@@ -1935,11 +1942,12 @@
 }
 
 .leadero-root .hub-settings-view-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-family: var(--font-sans);
+  font-size: var(--text-xl);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
   color: var(--fill-primary);
+  margin: 0;
 }
 
 .leadero-root .hub-settings-view-desc {
@@ -1967,9 +1975,10 @@
 
 /* ---- 卡片容器（Providers / Global / Feature 映射） ---- */
 .leadero-root .hub-settings-card {
-  border: 1px solid var(--stroke-thin);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
+  box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
 
@@ -2282,9 +2291,10 @@
    ============================================================ */
 
 .leadero-root .hub-provider-card {
-  border: 1px solid var(--stroke-thin);
-  border-radius: var(--radius-md);
-  background: var(--hub-bg-page);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  background: var(--hub-bg-elev);
+  box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
 
@@ -2323,11 +2333,16 @@
 }
 
 .leadero-root .hub-provider-card-adapter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  padding: var(--space-0-5) var(--space-1-5);
-  background: var(--hub-bg-elev);
-  border-radius: var(--radius-pill);
+  font-weight: var(--font-weight-medium);
+  background: var(--fill-senary);
+  color: var(--fill-secondary);
 }
 
 .leadero-root .hub-provider-card-body {
@@ -2358,12 +2373,12 @@
 }
 
 .leadero-root .hub-model-list-row {
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   gap: var(--space-2);
   width: 100%;
   padding: var(--space-1-5) var(--space-2);
-  border: none;
   background: transparent;
   cursor: pointer;
   font: inherit;
@@ -2373,9 +2388,7 @@
   transition: background var(--transition-fast);
 }
 
-.leadero-root .hub-model-list-row:hover {
-  background: var(--hub-bg-hover);
-}
+.leadero-root .hub-model-list-row:hover { background-color: var(--fill-senary); }
 
 .leadero-root .hub-model-list-name {
   flex: 1;
@@ -2986,7 +2999,8 @@
   flex-shrink: 0;
 }
 .leadero-root .hub-dashboard-title {
-  font-size: var(--text-sm);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
   font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
 }
@@ -3030,8 +3044,9 @@
   gap: var(--space-2);
 }
 .leadero-root .hub-dashboard-paper-title {
+  font-family: var(--font-sans);
   font-size: var(--text-md);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
   margin: 0;
 }
@@ -3046,19 +3061,26 @@
   gap: var(--space-1);
 }
 .leadero-root .hub-dashboard-metric-chip {
-  font-size: var(--text-xs);
-  padding: var(--space-0-5) var(--space-1-5);
-  background: var(--fill-secondary-bg);
-  border-radius: var(--radius-sm);
-  color: var(--fill-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  background: var(--fill-senary);
+  color: var(--fill-secondary);
   font-variant-numeric: tabular-nums;
 }
 .leadero-root .hub-dashboard-gap-stats {
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  background: var(--hub-bg-elev);
+  box-shadow: var(--shadow-xs);
   font-size: var(--text-sm);
   color: var(--fill-secondary);
   padding: var(--space-2) var(--space-3);
-  background: var(--fill-secondary-bg);
-  border-radius: var(--radius-md);
   margin-bottom: var(--space-2);
 }
 .leadero-root .hub-dashboard-gap-list {
@@ -3070,12 +3092,14 @@
   gap: var(--space-1-5);
 }
 .leadero-root .hub-dashboard-gap-item {
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  background: var(--hub-bg-elev);
+  box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
   padding: var(--space-1-5) var(--space-2);
-  border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-md);
 }
 .leadero-root .hub-dashboard-gap-type {
   font-size: var(--text-2xs);
@@ -3147,13 +3171,13 @@
 /* ── CronManagerPanel (in Settings) ── */
 .leadero-root .hub-cron-manager { display: flex; flex-direction: column; gap: var(--space-2); }
 .leadero-root .hub-cron-header { display: flex; align-items: center; justify-content: space-between; }
-.leadero-root .hub-cron-title { font-size: var(--text-md); font-weight: var(--font-weight-bold); margin: 0; }
+.leadero-root .hub-cron-title { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--font-weight-semibold); color: var(--fill-primary); margin: 0; }
 .leadero-root .hub-cron-create { display: flex; flex-direction: column; gap: var(--space-1); }
 /* 视觉（字号/背景/颜色）由官方 Input 工具类提供；cron 表达式保留 mono */
 .leadero-root .hub-cron-schedule-input { font-family: var(--font-mono); }
 /* padding 由 shadcn Button 组件内置；保留品牌蓝背景（自定义色，非默认 variant） */
 .leadero-root .hub-cron-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.leadero-root .hub-cron-item { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-2); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); background: var(--fill-secondary-bg); }
+.leadero-root .hub-cron-item { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); box-shadow: var(--shadow-xs); display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-2); }
 .leadero-root .hub-cron-item.is-disabled { opacity: 0.5; }
 .leadero-root .hub-cron-toggle { display: flex; align-items: center; gap: var(--space-1); flex: 1; cursor: pointer; }
 .leadero-root .hub-cron-item-name { font-size: var(--text-sm); color: var(--fill-primary); }
@@ -3169,7 +3193,7 @@
    ============================================================ */
 
 .leadero-root .hub-mcp-servers { display: flex; flex-direction: column; gap: var(--space-2); margin-block: var(--space-2); }
-.leadero-root .hub-mcp-server-row { display: grid; grid-template-columns: auto minmax(120px, 1fr) 84px minmax(200px, 2fr) auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); }
+.leadero-root .hub-mcp-server-row { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); box-shadow: var(--shadow-xs); display: grid; grid-template-columns: auto minmax(120px, 1fr) 84px minmax(200px, 2fr) auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); }
 .leadero-root .hub-mcp-server-enabled { display: flex; align-items: center; height: 32px; }
 .leadero-root .hub-mcp-server-field { display: flex; flex-direction: column; gap: var(--space-0-5); min-width: 0; }
 .leadero-root .hub-mcp-transport { height: 32px; align-self: flex-start; }
@@ -3181,13 +3205,13 @@
 /* 加载失败变体（UX-L15 错误行） */
 .leadero-root .hub-home-readiness-error { color: var(--accent-red-strong); }
 .leadero-root .hub-home-readiness-list { display: flex; flex-direction: column; gap: var(--space-1-5); }
-.leadero-root .hub-home-readiness-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1-5) var(--space-2); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); }
+.leadero-root .hub-home-readiness-row { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); box-shadow: var(--shadow-xs); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1-5) var(--space-2); }
 .leadero-root .hub-home-readiness-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-yellow); flex: none; }
 .leadero-root .hub-home-readiness-label { font-weight: 500; flex: 1; }
 .leadero-root .hub-home-readiness-missing { font-size: var(--text-xs); color: var(--fill-tertiary); }
 
 /* Quick-start wizard (AiModelsSection first-run) */
-.leadero-root .hub-wizard { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg); background: var(--fill-quinary); }
+.leadero-root .hub-wizard { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); box-shadow: var(--shadow-xs); display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); }
 .leadero-root .hub-wizard-title { margin: 0; font-size: var(--text-lg); font-weight: 600; }
 .leadero-root .hub-wizard-sub { margin: 0 0 var(--space-1); font-size: var(--text-sm); color: var(--fill-tertiary); }
 .leadero-root .hub-wizard-field { display: flex; flex-direction: column; gap: var(--space-1); max-width: 420px; }
@@ -3200,7 +3224,7 @@
 .leadero-root .hub-wizard-hint { font-size: var(--text-xs); color: var(--fill-tertiary); }
 
 /* Readiness card: reasons sub-list under each feature row */
-.leadero-root .hub-home-readiness-row { align-items: flex-start; }
+.leadero-root .hub-home-readiness-row { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); box-shadow: var(--shadow-xs); align-items: flex-start; }
 .leadero-root .hub-home-readiness-main { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .leadero-root .hub-home-readiness-head { display: flex; align-items: center; gap: var(--space-2); }
 .leadero-root .hub-home-readiness-reasons { margin: 0; padding-left: var(--space-4); display: flex; flex-direction: column; gap: 2px; }
@@ -3216,5 +3240,5 @@
 .leadero-root .hub-api-group-header { gap: var(--space-1-5); }
 
 /* Structured source list editor (CustomPdfSourcesSection) — same row grammar as the MCP editor */
-.leadero-root .hub-source-row { display: grid; grid-template-columns: auto minmax(120px, 1fr) minmax(220px, 2fr) 90px auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md); }
+.leadero-root .hub-source-row { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); box-shadow: var(--shadow-xs); display: grid; grid-template-columns: auto minmax(120px, 1fr) minmax(220px, 2fr) 90px auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); }
 .leadero-root .hub-source-priority { height: 32px; border: 1px solid var(--fill-quarternary); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--input-fg); width: 100%; }
