@@ -277,11 +277,12 @@ function HubAppSidebar({
                     : labelText;
                   return (
                     <SidebarMenuItem key={item.func}>
-                      <SidebarMenuButton
-                        tooltip={tooltipProp}
-                        isActive={isActive}
-                        onClick={() => onChange(item.func)}
-                      >
+                    <SidebarMenuButton
+                      variant="lean"
+                      tooltip={tooltipProp}
+                      isActive={isActive}
+                      onClick={() => onChange(item.func)}
+                    >
                         {Icon && <Icon className="size-4" />}
                         <span>{labelText}</span>
                       </SidebarMenuButton>
@@ -297,6 +298,7 @@ function HubAppSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
+              variant="lean"
               tooltip={getString("hub-nav-settings")}
               isActive={active === "settings"}
               onClick={() => onChange("settings")}

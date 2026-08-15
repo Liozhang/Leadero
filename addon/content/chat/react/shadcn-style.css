@@ -1182,6 +1182,10 @@
     @apply bg-background hover:bg-sidebar-accent hover:text-sidebar-accent-foreground shadow-[0_0_0_1px_var(--sidebar-border)] hover:shadow-[0_0_0_1px_var(--sidebar-accent)];
   }
 
+  .cn-sidebar-menu-button-variant-lean {
+    @apply rounded-none px-3 bg-transparent hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:font-medium;
+  }
+
   .cn-sidebar-menu-button-size-default {
     @apply h-8 text-sm;
   }

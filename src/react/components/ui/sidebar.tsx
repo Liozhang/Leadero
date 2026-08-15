@@ -474,6 +474,7 @@ const sidebarMenuButtonVariants = cva(
       variant: {
         default: "cn-sidebar-menu-button-variant-default",
         outline: "cn-sidebar-menu-button-variant-outline",
+        lean: "cn-sidebar-menu-button-variant-lean",
       },
       size: {
         default: "cn-sidebar-menu-button-size-default",
@@ -485,7 +486,7 @@ const sidebarMenuButtonVariants = cva(
       variant: "default",
       size: "default",
     },
-  }
+  },
 )
 
 const SidebarMenuButton = React.memo(function SidebarMenuButton(
