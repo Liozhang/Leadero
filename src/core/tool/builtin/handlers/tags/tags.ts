@@ -1,6 +1,7 @@
 /** tags tool handlers. */
 
 import maintenanceHandlers from "../maintenance";
+import { getItemIdsByTagName } from "./tagItems";
 
 const handlers = {
 
@@ -125,20 +126,23 @@ const handlers = {
       }
       case "delete": {
         if (!args.tag) throw new Error("tag is required for action=delete");
-        const tagItems = await Zotero.Items.getByTag(args.tag);
+        // Zotero.Items.getByTag does not exist — resolve via
+        // Tags.getID + Tags.getTagItems across all libraries (tagItems.ts).
+        const tagItemIds = await getItemIdsByTagName(args.tag);
         if (args.dryRun !== false) {
           return {
             dryRun: true,
             tag: args.tag,
-            affectedItems: tagItems.map((it: any) => it.id),
+            affectedItems: tagItemIds,
             note: "Dry run — nothing deleted. Re-call with dryRun=false to remove the tag from all items.",
           };
         }
         const results: any[] = [];
-        for (let i = 0; i < tagItems.length; i += 50) {
-          const batch = tagItems.slice(i, i + 50);
+        for (let i = 0; i < tagItemIds.length; i += 50) {
+          const batch = (await Zotero.Items.getAsync(tagItemIds.slice(i, i + 50)))
+            .filter(Boolean) as any[];
           await Zotero.DB.executeTransaction(async () => {
-            for (const item of batch as any[]) {
+            for (const item of batch) {
               try {
                 item.removeTag(args.tag!);
                 await item.save();
@@ -151,7 +155,7 @@ const handlers = {
         }
         return {
           tag: args.tag,
-          total: tagItems.length,
+          total: tagItemIds.length,
           succeeded: results.filter((r) => r.success).length,
           failed: results.filter((r) => !r.success).length,
           results,

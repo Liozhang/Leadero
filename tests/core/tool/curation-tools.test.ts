@@ -15,17 +15,32 @@ const Z = vi.hoisted(() => {
     items: new Map<number, any>(),
     sqlLog: [] as string[],
     queryHandler: (_sql: string, _params?: any[]) => [] as any[],
-    byTagResult: [] as any[],
+    tagName: "" as string,
+    tagItemIds: [] as number[],
   };
 
   (globalThis as any).Zotero = {
     debug: () => {},
     Items: {
-      async getAsync(id: number) {
+      async getAsync(id: number | number[]) {
+        if (Array.isArray(id)) return id.map((i) => state.items.get(i) ?? false);
         return state.items.get(id) ?? false;
       },
-      async getByTag(_tag: string) {
-        return state.byTagResult ?? [];
+    },
+    // Tag resolution follows the real Zotero API (Tags.getID +
+    // Tags.getTagItems per library — see handlers/tags/tagItems.ts);
+    // Zotero.Items.getByTag never existed.
+    Tags: {
+      getID(name: string) {
+        return state.tagName === name ? 42 : false;
+      },
+      async getTagItems(_libraryID: number, tagID: number) {
+        return tagID === 42 ? [...state.tagItemIds] : [];
+      },
+    },
+    Libraries: {
+      getAll() {
+        return [{ libraryID: 1 }];
       },
     },
     Collections: {
@@ -109,7 +124,8 @@ beforeEach(() => {
   Z.items.clear();
   Z.sqlLog.length = 0;
   Z.queryHandler = () => [];
-  Z.byTagResult = [];
+  Z.tagName = "";
+  Z.tagItemIds = [];
   vi.clearAllMocks();
 });
 
@@ -241,7 +257,8 @@ describe("manage-tags", () => {
     const itemB = makeItem(2, { tags: ["tmp"] });
     Z.items.set(1, itemA);
     Z.items.set(2, itemB);
-    Z.byTagResult = [itemA, itemB];
+    Z.tagName = "tmp";
+    Z.tagItemIds = [1, 2];
 
     const preview = await manageTags({ action: "delete", tag: "tmp" });
     expect(preview.dryRun).toBe(true);

@@ -207,8 +207,11 @@ const handlers = {
               affectedItems: count,
             });
           } else {
-            // Use Zotero's native tag rename API — it handles all item associations atomically
-            // Determine libraryID from any item with this tag
+            // Use Zotero's native tag rename API — it handles all item
+            // associations atomically. Tags are PER-LIBRARY: the same name
+            // can exist in the user library and in group libraries, so
+            // rename in EVERY library holding the tag (a LIMIT 1 here used
+            // to silently skip the others).
             const libSql = `
               SELECT DISTINCT i.libraryID
               FROM itemTags it
@@ -216,10 +219,12 @@ const handlers = {
               JOIN tags t ON it.tagID = t.tagID
               WHERE t.name = ?
                 AND NOT EXISTS (SELECT 1 FROM deletedItems di WHERE di.itemID = i.itemID)
-              LIMIT 1
             `;
             const libRows = await Zotero.DB.queryAsync(libSql, [sourceTag]) as Array<{ libraryID: number }>;
-            const tagLibID = libRows[0]?.libraryID ?? 0;
+            const tagLibIDs = libRows.map((r) => r.libraryID);
+            if (tagLibIDs.length === 0) {
+              throw new Error(`Tag '${sourceTag}' not found`);
+            }
 
             // Count items before rename
             const countSql = `
@@ -233,7 +238,9 @@ const handlers = {
             const countRows = await Zotero.DB.queryAsync(countSql, [sourceTag]) as Array<{ count: number }>;
             const affectedItems = countRows[0]?.count ?? 0;
 
-            await Zotero.Tags.rename(tagLibID, sourceTag, args.targetTag);
+            for (const libID of tagLibIDs) {
+              await Zotero.Tags.rename(libID, sourceTag, args.targetTag);
+            }
 
             merged.push({
               sourceTag,

@@ -80,18 +80,17 @@ export async function capturePreState(toolName: string, args: any): Promise<any>
       }
       // ── manage-tags: snapshot item assignments before merge/rename/delete ──
       case "manage-tags": {
+        const { getItemIdsByTagName } = await import("../tags/tagItems");
         if (args.action === "merge" || args.action === "rename") {
           const tagStates: Array<{ sourceTag: string; itemIds: number[] }> = [];
           const sources = args.action === "rename" ? [args.tag] : (args.sourceTags || []);
           for (const sourceTag of sources) {
-            const tagItems = await Zotero.Items.getByTag(sourceTag);
-            tagStates.push({ sourceTag, itemIds: tagItems.map((it: any) => it.id) });
+            tagStates.push({ sourceTag, itemIds: await getItemIdsByTagName(sourceTag) });
           }
           return tagStates;
         }
         if (args.action === "delete") {
-          const tagItems = await Zotero.Items.getByTag(args.tag);
-          return [{ sourceTag: args.tag, itemIds: tagItems.map((it: any) => it.id) }];
+          return [{ sourceTag: args.tag, itemIds: await getItemIdsByTagName(args.tag) }];
         }
         return null;
       }
