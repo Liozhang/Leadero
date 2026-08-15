@@ -57,8 +57,6 @@ import taskCardCss from "../../addon/content/chat/react/leadero-task-card.css";
 import leaderoHubCss from "../../addon/content/chat/react/leadero-hub.css";
 import leaderoHubHomeCss from "../../addon/content/chat/react/leadero-hub-home.css";
 import leaderoHubPaletteCss from "../../addon/content/chat/react/leadero-hub-palette.css";
-// 报纸/学术期刊布局层（Edition 派生）：须在其余 leadero-*.css 之后、tw.css 之前
-import leaderoJournalCss from "../../addon/content/chat/react/leadero-journal.css";
 import leaderoBaseuiCss from "../../addon/content/chat/react/leadero-baseui.css";
 import twCss from "../../addon/content/chat/react/tw.css";
 import markdownCss from "../../addon/content/css/markdown.css";
@@ -123,7 +121,6 @@ try {
     leaderoHubCss,
     leaderoHubHomeCss,
     leaderoHubPaletteCss,
-    leaderoJournalCss,
     leaderoBaseuiCss,
     twCss,
   );

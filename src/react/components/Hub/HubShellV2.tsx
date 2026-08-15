@@ -116,7 +116,7 @@ export function HubShellV2({
         >
           <HubAppSidebar active={func} onChange={onSwitchFunc} />
           <SidebarInset>
-            <header className="journal-masthead flex h-(--header-height) shrink-0 items-center gap-2 border-b border-border bg-background px-4">
+            <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b border-border bg-background px-4">
               <SidebarTrigger className="-ml-1" />
               <Separator orientation="vertical" className="mx-2 h-4" />
               <Breadcrumb>
@@ -236,7 +236,7 @@ function HubAppSidebar({
                 L
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="journal-logotype truncate font-semibold">Leadero</span>
+                <span className="truncate font-semibold">Leadero</span>
                 <span className="truncate text-xs text-muted-foreground">
                   {getString("hub-brand-sub")}
                 </span>
