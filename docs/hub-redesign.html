@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadeRo Hub — 布局重设计（v4 Stone · 全页面 · 2026-08-16）</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://unpkg.com/lucide@0.462.0/dist/umd/lucide.min.js"></script>
+<style type="text/tailwindcss">
+  @custom-variant dark (&:where(.dark, .dark *));
+  :root {
+    --radius: 0.625rem;
+    --background: oklch(1 0 0); --foreground: oklch(0.147 0.004 49.25);
+    --card: oklch(1 0 0); --card-foreground: oklch(0.147 0.004 49.25);
+    --popover: oklch(1 0 0); --popover-foreground: oklch(0.147 0.004 49.25);
+    --primary: oklch(0.555 0.163 48.998); --primary-foreground: oklch(0.985 0.001 106.423);
+    --secondary: oklch(0.97 0.001 106.424); --secondary-foreground: oklch(0.216 0.006 56.043);
+    --muted: oklch(0.97 0.001 106.424); --muted-foreground: oklch(0.553 0.013 58.071);
+    --accent: oklch(0.97 0.001 106.424); --accent-foreground: oklch(0.216 0.006 56.043);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.923 0.003 48.717); --input: oklch(0.923 0.003 48.717); --ring: oklch(0.709 0.01 56.259);
+    --sidebar: oklch(0.985 0.001 106.423); --sidebar-foreground: oklch(0.147 0.004 49.25);
+    --sidebar-accent: oklch(0.97 0.001 106.424); --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
+    --sidebar-border: oklch(0.923 0.003 48.717); --sidebar-ring: oklch(0.709 0.01 56.259);
+    --success: oklch(0.627 0.194 149.214); --warning: oklch(0.666 0.179 58.318); --info: oklch(0.546 0.245 262.881);
+  }
+  .dark {
+    --background: oklch(0.147 0.004 49.25); --foreground: oklch(0.985 0.001 106.423);
+    --card: oklch(0.216 0.006 56.043); --card-foreground: oklch(0.985 0.001 106.423);
+    --popover: oklch(0.216 0.006 56.043); --popover-foreground: oklch(0.985 0.001 106.423);
+    --primary-foreground: oklch(0.985 0.001 106.423);
+    --secondary: oklch(0.268 0.007 34.298); --secondary-foreground: oklch(0.985 0.001 106.423);
+    --muted: oklch(0.268 0.007 34.298); --muted-foreground: oklch(0.709 0.01 56.259);
+    --accent: oklch(0.268 0.007 34.298); --accent-foreground: oklch(0.985 0.001 106.423);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%); --input: oklch(1 0 0 / 15%); --ring: oklch(0.553 0.013 58.071);
+    --sidebar: oklch(0.216 0.006 56.043); --sidebar-foreground: oklch(0.985 0.001 106.423);
+    --sidebar-accent: oklch(0.268 0.007 34.298); --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
+    --sidebar-border: oklch(1 0 0 / 10%); --sidebar-ring: oklch(0.553 0.013 58.071);
+    --success: oklch(0.723 0.219 149.579); --warning: oklch(0.828 0.189 84.429); --info: oklch(0.707 0.165 254.624);
+  }
+  @theme inline {
+    --color-background: var(--background); --color-foreground: var(--foreground);
+    --color-card: var(--card); --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
+    --color-sidebar: var(--sidebar); --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-accent: var(--sidebar-accent); --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border); --color-sidebar-ring: var(--sidebar-ring);
+    --color-success: var(--success); --color-warning: var(--warning); --color-info: var(--info);
+    --radius-sm: calc(var(--radius) - 4px); --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius); --radius-xl: calc(var(--radius) + 4px);
+  }
+
+  /* ═══ 布局层组件（重设计核心，全部映射仓库令牌）═══ */
+  .nav-item { display:flex; align-items:center; gap:8px; width:100%; padding:6px 10px; font-size:13px; color:var(--sidebar-foreground); opacity:.72; cursor:pointer; text-align:left; transition:opacity .15s; }
+  .nav-item:hover { opacity:1; }
+  .nav-item.is-active { opacity:1; color:var(--primary); font-weight:500; }
+
+  .page { padding:24px; display:flex; flex-direction:column; gap:32px; max-width:1200px; margin:0 auto; }
+  .page-header h1 { font-size:20px; font-weight:600; letter-spacing:-.01em; }
+  .page-header p { font-size:13px; color:var(--muted-foreground); margin-top:4px; }
+  .sec-title { font-size:14px; font-weight:600; }
+  .sec-desc { font-size:12px; color:var(--muted-foreground); margin-top:2px; }
+
+  /* 官方 v4 控件形态 */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:36px; padding:0 16px; border-radius:var(--radius-md); font-size:13px; font-weight:500; cursor:pointer; transition:all .15s; white-space:nowrap; }
+  .btn-primary { background:var(--primary); color:var(--primary-foreground); box-shadow:0 1px 2px rgb(0 0 0/.05); }
+  .btn-primary:hover { background:color-mix(in oklab,var(--primary) 90%,black); }
+  .btn-outline { border:1px solid var(--input); background:var(--card); box-shadow:0 1px 2px rgb(0 0 0/.05); }
+  .btn-outline:hover { background:var(--accent); }
+  .btn-ghost { color:var(--foreground); }
+  .btn-ghost:hover { background:var(--accent); }
+  .btn-sm { height:32px; padding:0 12px; font-size:12px; gap:6px; }
+  .btn-danger-ghost { color:var(--destructive); }
+  .btn-danger-ghost:hover { background:color-mix(in oklab,var(--destructive) 10%,transparent); }
+  .ibtn { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:var(--radius-md); color:var(--muted-foreground); cursor:pointer; transition:background .15s; }
+  .ibtn:hover { background:var(--accent); color:var(--foreground); }
+  .ibtn-sm { width:32px; height:32px; }
+
+  .input { display:flex; height:36px; width:100%; min-width:0; border-radius:var(--radius-md); border:1px solid var(--input); background:transparent; padding:8px 12px; font-size:13px; box-shadow:0 1px 2px rgb(0 0 0/.05); outline:none; transition:border-color .15s, box-shadow .15s; color:var(--foreground); }
+  .input:focus { border-color:var(--ring); box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 50%,transparent); }
+  .input::placeholder { color:var(--muted-foreground); }
+  .input-sm { height:32px; padding:6px 10px; font-size:12px; }
+  .select { display:inline-flex; align-items:center; justify-content:space-between; gap:8px; height:32px; border-radius:var(--radius-md); border:1px solid var(--input); background:transparent; padding:6px 10px; font-size:12px; cursor:pointer; box-shadow:0 1px 2px rgb(0 0 0/.05); color:var(--foreground); }
+
+  .switch { width:32px; height:18px; border-radius:999px; background:var(--input); position:relative; cursor:pointer; transition:background .2s; flex-shrink:0; }
+  .switch[data-on="true"] { background:var(--primary); }
+  .switch::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:999px; background:oklch(1 0 0); transition:transform .2s; }
+  .switch[data-on="true"]::after { transform:translateX(14px); }
+
+  .seg { display:inline-flex; gap:2px; border-radius:var(--radius-md); background:var(--muted); padding:3px; }
+  .seg>button { height:30px; padding:0 12px; border-radius:calc(var(--radius-md) - 2px); font-size:12px; color:var(--muted-foreground); cursor:pointer; transition:all .15s; }
+  .seg>button.on { background:var(--card); color:var(--foreground); box-shadow:0 1px 2px rgb(0 0 0/.08); }
+
+  .card { border-radius:var(--radius-lg); border:1px solid var(--border); background:var(--card); box-shadow:0 1px 2px rgb(0 0 0/.04); }
+  .row { display:flex; align-items:center; gap:12px; padding:0 16px; height:52px; }
+
+  .badge { display:inline-flex; align-items:center; gap:4px; height:20px; padding:0 7px; border-radius:6px; font-size:11px; font-weight:500; }
+  .b-primary { background:color-mix(in oklab,var(--primary) 10%,transparent); color:var(--primary); }
+  .b-muted { background:var(--muted); color:var(--muted-foreground); }
+  .b-success { background:color-mix(in oklab,var(--success) 12%,transparent); color:var(--success); }
+  .b-warning { background:color-mix(in oklab,var(--warning) 14%,transparent); color:color-mix(in oklab,var(--warning) 80%,black); }
+  .b-info { background:color-mix(in oklab,var(--info) 10%,transparent); color:var(--info); }
+  .b-outline { border:1px solid var(--border); color:var(--muted-foreground); }
+
+  .kbd { display:inline-flex; align-items:center; height:18px; padding:0 5px; border-radius:4px; border:1px solid var(--border); background:var(--muted); font-family:ui-monospace,monospace; font-size:11px; color:var(--muted-foreground); }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .avatar { display:flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:var(--radius-md); background:var(--muted); color:var(--muted-foreground); font-size:11px; font-weight:600; flex-shrink:0; }
+
+  .prog { height:8px; border-radius:999px; background:color-mix(in oklab,var(--primary) 20%,transparent); overflow:hidden; }
+  .prog>i { display:block; height:100%; border-radius:999px; background:var(--primary); }
+
+  .th { text-align:left; font-size:11px; font-weight:500; color:var(--muted-foreground); padding:10px 16px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  .td { padding:12px 16px; font-size:13px; border-bottom:1px solid var(--border); white-space:nowrap; }
+
+  .empty { border-radius:var(--radius-lg); border:1px dashed var(--border); background:color-mix(in oklab,var(--card) 50%,transparent); padding:64px 0; display:flex; flex-direction:column; align-items:center; gap:10px; }
+</style>
+<style>
+  html { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif; }
+  .pane { display:none; } .pane.on { display:flex; }
+  #sidebar { width:208px; transition:width .2s ease; }
+  #sidebar.collapsed { width:48px; }
+  #sidebar.collapsed .nv-label, #sidebar.collapsed .group-label, #sidebar.collapsed .brand-text { display:none; }
+  #dialog,#palette { display:none; } #dialog.on,#palette.on { display:flex; }
+  ::-webkit-scrollbar { width:8px; height:8px; } ::-webkit-scrollbar-thumb { background:rgba(120,113,108,.3); border-radius:4px; }
+</style>
+</head>
+<body class="bg-background text-foreground h-screen overflow-hidden">
+<div class="flex h-full w-full">
+
+  <!-- ═══════ 侧栏 ═══════ -->
+  <aside id="sidebar" class="flex flex-col shrink-0 bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
+    <div class="flex items-center gap-2.5 h-14 px-3 border-b border-sidebar-border/60 shrink-0">
+      <div class="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground text-sm font-semibold shrink-0">L</div>
+      <div class="brand-text leading-tight"><div class="text-sm font-semibold">LeadeRo</div><div class="text-[11px] text-muted-foreground">研究助手</div></div>
+    </div>
+    <nav class="flex-1 overflow-y-auto p-2 flex flex-col gap-4">
+      <div>
+        <div class="group-label px-2.5 pb-1.5 text-[11px] font-medium text-muted-foreground/80">概览</div>
+        <div class="flex flex-col gap-0.5">
+          <button class="nav-item is-active" data-pane="home"><i data-lucide="home" class="size-4"></i><span class="nv-label">首页</span></button>
+          <button class="nav-item" data-pane="usage"><i data-lucide="bar-chart-3" class="size-4"></i><span class="nv-label">用量数据</span></button>
+        </div>
+      </div>
+      <div>
+        <div class="group-label px-2.5 pb-1.5 text-[11px] font-medium text-muted-foreground/80">知识</div>
+        <div class="flex flex-col gap-0.5">
+          <button class="nav-item" data-pane="graph"><i data-lucide="network" class="size-4"></i><span class="nv-label">图谱</span></button>
+          <button class="nav-item" data-pane="brain"><i data-lucide="brain" class="size-4"></i><span class="nv-label">概念大脑</span></button>
+          <button class="nav-item" data-pane="search"><i data-lucide="search" class="size-4"></i><span class="nv-label">文献检索</span></button>
+        </div>
+      </div>
+      <div>
+        <div class="group-label px-2.5 pb-1.5 text-[11px] font-medium text-muted-foreground/80">工作</div>
+        <div class="flex flex-col gap-0.5">
+          <button class="nav-item" data-pane="research"><i data-lucide="flask-conical" class="size-4"></i><span class="nv-label">深度研究</span></button>
+          <button class="nav-item" data-pane="following"><i data-lucide="rss" class="size-4"></i><span class="nv-label">文献关注</span></button>
+          <button class="nav-item" data-pane="workspace"><i data-lucide="message-square" class="size-4"></i><span class="nv-label">工作区</span></button>
+          <button class="nav-item" data-pane="automation"><i data-lucide="zap" class="size-4"></i><span class="nv-label">自动化</span></button>
+        </div>
+      </div>
+    </nav>
+    <div class="p-2 border-t border-sidebar-border/60">
+      <button class="nav-item" data-pane="settings"><i data-lucide="settings" class="size-4"></i><span class="nv-label">设置</span></button>
+    </div>
+  </aside>
+
+  <!-- ═══════ 主区 ═══════ -->
+  <div class="flex flex-1 flex-col min-w-0">
+    <header class="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-4">
+      <button onclick="toggleSidebar()" class="ibtn !size-7"><i data-lucide="panel-left" class="size-4"></i></button>
+      <span class="text-sm text-muted-foreground ml-1">LeadeRo Hub</span><span class="text-sm text-muted-foreground/50">/</span>
+      <span id="crumb" class="text-sm font-medium">首页</span>
+      <div class="ml-auto flex items-center gap-2">
+        <button onclick="openOv('palette')" class="btn btn-outline btn-sm !text-muted-foreground"><i data-lucide="search" class="size-3.5"></i>搜索<span class="kbd ml-1">Ctrl K</span></button>
+        <button onclick="toggleDark()" class="ibtn ibtn-sm"><i data-lucide="moon" class="size-4" id="theme-icon"></i></button>
+      </div>
+    </header>
+    <main class="flex-1 overflow-y-auto bg-muted/40">
+
+      <!-- ══════════ 首页 ══════════ -->
+      <div class="pane on" data-pc="home"><div class="page">
+        <div class="page-header"><h1>下午好 👋</h1><p>本周新增 12 个概念、18 篇论文；2 个深度研究正在运行。</p></div>
+        <section class="flex flex-col gap-4">
+          <div class="flex items-baseline justify-between"><div><div class="sec-title">知识库概览</div><div class="sec-desc">文献、概念与运行状态</div></div><button class="btn btn-ghost btn-sm !text-muted-foreground">查看全部<i data-lucide="arrow-right" class="size-3.5"></i></button></div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="card p-4"><div class="flex items-center justify-between"><span class="text-[13px] text-muted-foreground">论文总数</span><i data-lucide="database" class="size-4 text-muted-foreground/50"></i></div><div class="mt-2 text-2xl font-semibold tracking-tight">1,248</div><div class="mt-1 text-xs text-muted-foreground">本周 <span class="text-success font-medium">+18</span></div></div>
+            <div class="card p-4"><div class="flex items-center justify-between"><span class="text-[13px] text-muted-foreground">概念数</span><i data-lucide="brain" class="size-4 text-muted-foreground/50"></i></div><div class="mt-2 text-2xl font-semibold tracking-tight">356</div><div class="mt-1 text-xs text-muted-foreground">本周 <span class="text-success font-medium">+12</span></div></div>
+            <div class="card p-4"><div class="flex items-center justify-between"><span class="text-[13px] text-muted-foreground">运行中研究</span><i data-lucide="flask-conical" class="size-4 text-muted-foreground/50"></i></div><div class="mt-2 text-2xl font-semibold tracking-tight">2</div><div class="mt-1 text-xs text-muted-foreground">预计 4 分钟后完成</div></div>
+            <div class="card p-4"><div class="flex items-center justify-between"><span class="text-[13px] text-muted-foreground">关注域</span><i data-lucide="rss" class="size-4 text-muted-foreground/50"></i></div><div class="mt-2 text-2xl font-semibold tracking-tight">7</div><div class="mt-1 text-xs text-warning">1 个域有 6 篇新文献</div></div>
+          </div>
+        </section>
+        <section class="flex flex-col gap-4">
+          <div><div class="sec-title">快捷操作</div></div>
+          <div class="flex flex-wrap gap-2">
+            <button class="btn btn-ghost btn-sm"><i data-lucide="search" class="size-4"></i>语义检索</button>
+            <button class="btn btn-ghost btn-sm"><i data-lucide="network" class="size-4"></i>打开图谱</button>
+            <button class="btn btn-ghost btn-sm"><i data-lucide="brain" class="size-4"></i>概念大脑</button>
+            <button class="btn btn-ghost btn-sm"><i data-lucide="languages" class="size-4"></i>批量翻译</button>
+            <button onclick="openOv('dialog')" class="btn btn-ghost btn-sm"><i data-lucide="sparkles" class="size-4"></i>发起深度研究</button>
+          </div>
+        </section>
+        <section class="grid lg:grid-cols-2 gap-8">
+          <div class="flex flex-col gap-4">
+            <div><div class="sec-title">需要关注</div><div class="sec-desc">过期域与知识缺口</div></div>
+            <div class="card divide-y divide-border">
+              <div class="row"><span class="badge b-warning">关注</span><span class="text-[13px] flex-1">Deep Learning 域 14 天未更新</span><button class="btn btn-outline btn-sm">刷新</button></div>
+              <div class="row"><span class="badge b-info">缺口</span><span class="text-[13px] flex-1">「多智能体」概念缺 3 篇核心引用</span><button class="btn btn-ghost btn-sm !text-muted-foreground">查看</button></div>
+              <div class="row"><span class="badge b-success">完成</span><span class="text-[13px] flex-1">每周文献综述已生成</span><button class="btn btn-ghost btn-sm !text-muted-foreground">阅读</button></div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-4">
+            <div><div class="sec-title">配置就绪</div><div class="sec-desc">完成以下步骤以解锁全部能力</div></div>
+            <div class="card divide-y divide-border">
+              <div class="row !h-12"><div class="flex size-5 items-center justify-center rounded-[4px] bg-primary text-primary-foreground"><i data-lucide="check" class="size-3"></i></div><span class="text-[13px] flex-1">AI 提供商已连接</span><span class="text-xs text-muted-foreground">OpenAI · gpt-4o</span></div>
+              <div class="row !h-12"><div class="flex size-5 items-center justify-center rounded-[4px] bg-primary text-primary-foreground"><i data-lucide="check" class="size-3"></i></div><span class="text-[13px] flex-1">本地嵌入模型已就绪</span><span class="text-xs text-muted-foreground">e5-small ONNX</span></div>
+              <div class="row !h-12"><div class="size-5 rounded-[4px] border border-input"></div><span class="text-[13px] flex-1">PDF 解析后端</span><button class="btn btn-primary btn-sm">去配置</button></div>
+            </div>
+          </div>
+        </section>
+        <section class="flex flex-col gap-4">
+          <div><div class="sec-title">最近动态</div></div>
+          <div class="card divide-y divide-border">
+            <div class="row !h-12"><i data-lucide="flask-conical" class="size-4 text-muted-foreground/60"></i><span class="text-[13px] flex-1 min-w-0 truncate">研究「多智能体综述」进入交叉验证阶段（第 4/5 轮）</span><span class="text-xs text-muted-foreground shrink-0">2 分钟前</span></div>
+            <div class="row !h-12"><i data-lucide="rss" class="size-4 text-muted-foreground/60"></i><span class="text-[13px] flex-1 min-w-0 truncate">关注域 arXiv cs.CL 抓取到 6 篇新文献</span><span class="text-xs text-muted-foreground shrink-0">1 小时前</span></div>
+            <div class="row !h-12"><i data-lucide="brain" class="size-4 text-muted-foreground/60"></i><span class="text-[13px] flex-1 min-w-0 truncate">新概念「检索增强生成」已建立 9 个关联</span><span class="text-xs text-muted-foreground shrink-0">3 小时前</span></div>
+            <div class="row !h-12"><i data-lucide="languages" class="size-4 text-muted-foreground/60"></i><span class="text-[13px] flex-1 min-w-0 truncate">批量翻译完成 12 篇摘要（中 → 英）</span><span class="text-xs text-muted-foreground shrink-0">昨天</span></div>
+          </div>
+        </section>
+      </div></div>
+
+      <!-- ══════════ 用量数据 ══════════ -->
+      <div class="pane" data-pc="usage"><div class="page">
+        <div class="page-header"><h1>用量数据</h1><p>模型调用、令牌消耗与阅读时间统计。</p></div>
+        <div class="v flex items-center justify-between gap-4 flex-wrap">
+          <div class="seg"><button class="on">本月</button><button>近 90 天</button><button>全部</button></div>
+          <button class="btn btn-outline btn-sm"><i data-lucide="download" class="size-3.5"></i>导出 CSV</button>
+        </div>
+        <section class="flex flex-col gap-4">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="card p-4"><div class="text-[13px] text-muted-foreground">总调用</div><div class="mt-2 text-2xl font-semibold tracking-tight">3,482</div><div class="mt-1 text-xs text-muted-foreground">环比 <span class="text-success font-medium">+12%</span></div></div>
+            <div class="card p-4"><div class="text-[13px] text-muted-foreground">输入令牌</div><div class="mt-2 text-2xl font-semibold tracking-tight">18.4M</div><div class="mt-1 text-xs text-muted-foreground">环比 +8%</div></div>
+            <div class="card p-4"><div class="text-[13px] text-muted-foreground">输出令牌</div><div class="mt-2 text-2xl font-semibold tracking-tight">2.1M</div><div class="mt-1 text-xs text-muted-foreground">环比 +21%</div></div>
+            <div class="card p-4"><div class="text-[13px] text-muted-foreground">预估费用</div><div class="mt-2 text-2xl font-semibold tracking-tight">$42.60</div><div class="mt-1 text-xs text-muted-foreground">日均值 $1.42</div></div>
+          </div>
+        </section>
+        <section class="flex flex-col gap-4">
+          <div><div class="sec-title">按模型分布</div></div>
+          <div class="card overflow-hidden">
+            <table class="w-full">
+              <thead><tr><th class="th">模型</th><th class="th">调用次数</th><th class="th">输入 / 输出令牌</th><th class="th !w-56">占比</th><th class="th text-right">费用</th></tr></thead>
+              <tbody>
+                <tr><td class="td font-medium">gpt-4o</td><td class="td text-muted-foreground">1,892</td><td class="td text-muted-foreground mono !text-xs">12.6M / 1.4M</td><td class="td"><div class="prog !h-1.5"><i style="width:54%"></i></div></td><td class="td text-right mono !text-xs">$28.10</td></tr>
+                <tr><td class="td font-medium">gpt-4o-mini</td><td class="td text-muted-foreground">1,204</td><td class="td text-muted-foreground mono !text-xs">4.2M / 0.5M</td><td class="td"><div class="prog !h-1.5"><i style="width:32%"></i></div></td><td class="td text-right mono !text-xs">$3.20</td></tr>
+                <tr><td class="td font-medium">claude-sonnet</td><td class="td text-muted-foreground">286</td><td class="td text-muted-foreground mono !text-xs">1.3M / 0.2M</td><td class="td"><div class="prog !h-1.5"><i style="width:10%"></i></div></td><td class="td text-right mono !text-xs">$9.80</td></tr>
+                <tr><td class="td font-medium">本地嵌入 e5</td><td class="td text-muted-foreground">100</td><td class="td text-muted-foreground mono !text-xs">0.3M / —</td><td class="td"><div class="prog !h-1.5"><i style="width:4%"></i></div></td><td class="td text-right mono !text-xs text-success">免费</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="grid lg:grid-cols-2 gap-8">
+          <div class="flex flex-col gap-4">
+            <div><div class="sec-title">每日消耗</div><div class="sec-desc">近 14 天输出令牌</div></div>
+            <div class="card p-4 flex items-end gap-1.5 h-40">
+              <div class="flex-1 rounded-sm bg-primary/20" style="height:32%"></div><div class="flex-1 rounded-sm bg-primary/20" style="height:48%"></div><div class="flex-1 rounded-sm bg-primary/20" style="height:40%"></div><div class="flex-1 rounded-sm bg-primary/20" style="height:65%"></div><div class="flex-1 rounded-sm bg-primary/20" style="height:58%"></div><div class="flex-1 rounded-sm bg-primary/30" style="height:80%"></div><div class="flex-1 rounded-sm bg-primary/20" style="height:44%"></div><div class="flex-1 rounded-sm bg-primary/20" style="height:52%"></div><div class="flex-1 rounded-sm bg-primary/20" style="height:38%"></div><div class="flex-1 rounded-sm bg-primary/25" style="height:70%"></div><div class="flex-1 rounded-sm bg-primary/20" style="height:60%"></div><div class="flex-1 rounded-sm bg-primary/20" style="height:47%"></div><div class="flex-1 rounded-sm bg-primary" style="height:88%"></div><div class="flex-1 rounded-sm bg-primary/20" style="height:56%"></div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-4">
+            <div><div class="sec-title">阅读活跃</div><div class="sec-desc">近 12 周每日阅读论文数</div></div>
+            <div class="card p-4">
+              <div class="grid grid-flow-col grid-rows-7 gap-1">
+                <div class="size-3 rounded-[3px] bg-primary/10"></div><div class="size-3 rounded-[3px] bg-primary/40"></div><div class="size-3 rounded-[3px] bg-primary/10"></div><div class="size-3 rounded-[3px] bg-primary/10"></div><div class="size-3 rounded-[3px] bg-primary/70"></div><div class="size-3 rounded-[3px] bg-primary/10"></div><div class="size-3 rounded-[3px] bg-primary/20"></div>
+                <div class="size-3 rounded-[3px] bg-primary/40"></div><div class="size-3 rounded-[3px] bg-primary/20"></div><div class="size-3 rounded-[3px] bg-primary/10"></div><div class="size-3 rounded-[3px] bg-primary/70"></div><div class="size-3 rounded-[3px] bg-primary/40"></div><div class="size-3 rounded-[3px] bg-primary/10"></div><div class="size-3 rounded-[3px] bg-primary/20"></div>
+                <div class="size-3 rounded-[3px] bg-primary/10"></div><div class="size-3 rounded-[3px] bg-primary/70"></div><div class="size-3 rounded-[3px] bg-primary/40"></div><div class="size-3 rounded-[3px] bg-primary/20"></div><div class="size-3 rounded-[3px] bg-primary/10"></div><div class="size-3 rounded-[3px] bg-primary/40"></div><div class="size-3 rounded-[3px] bg-primary/20"></div>
+                <div class="size-3 rounded-[3px] bg-primary/70"></div><div class="size-3 rounded-[3px] bg-primary/40"></div><div class="size-3 rounded-[3px] bg-primary/10"></div><div class="size-3 rounded-[3px] bg-primary/20"></div><div class="size-3 rounded-[3px] bg-primary"></div><div class="size-3 rounded-[3px] bg-primary/40"></div><div class="size-3 rounded-[3px] bg-primary/10"></div>
+                <div class="size-3 rounded-[3px] bg-primary/20"></div><div class="size-3 rounded-[3px] bg-primary/10"></div><div class="size-3 rounded-[3px] bg-primary/70"></div><div class="size-3 rounded-[3px] bg-primary/40"></div><div class="size-3 rounded-[3px] bg-primary/20"></div><div class="size-3 rounded-[3px] bg-primary/10"></div><div class="size-3 rounded-[3px] bg-primary/40"></div>
+                <div class="size-3 rounded-[3px] bg-primary/40"></div><div class="size-3 rounded-[3px] bg-primary/20"></div><div class="size-3 rounded-[3px] bg-primary/10"></div><div class="size-3 rounded-[3px] bg-primary/20"></div><div class="size-3 rounded-[3px] bg-primary/40"></div><div class="size-3 rounded-[3px] bg-primary/70"></div><div class="size-3 rounded-[3px] bg-primary/10"></div>
+              </div>
+              <div class="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground">少<div class="size-2.5 rounded-[2px] bg-primary/10"></div><div class="size-2.5 rounded-[2px] bg-primary/30"></div><div class="size-2.5 rounded-[2px] bg-primary/60"></div><div class="size-2.5 rounded-[2px] bg-primary"></div>多</div>
+            </div>
+          </div>
+        </section>
+      </div></div>
+
+      <!-- ══════════ 图谱 ══════════ -->
+      <div class="pane" data-pc="graph"><div class="page !max-w-none">
+        <div class="page-header"><h1>图谱</h1><p>概念与论文的关系网络。拖拽节点、滚轮缩放、点击查看详情。</p></div>
+        <div class="flex gap-4 items-start">
+          <div class="flex-1 min-w-0 flex flex-col gap-4">
+            <div class="card p-2 flex items-center gap-2 flex-wrap">
+              <div class="seg !p-0.5"><button class="on !h-7 !px-2.5 !text-[11px]">概念</button><button class="!h-7 !px-2.5 !text-[11px]">论文</button><button class="!h-7 !px-2.5 !text-[11px]">混合</button></div>
+              <div class="w-px h-5 bg-border"></div>
+              <button class="chip !h-7 rounded-md border border-border px-2.5 text-[11px] text-muted-foreground hover:bg-accent" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer"><i data-lucide="filter" class="size-3"></i>过滤<span class="size-1.5 rounded-full bg-primary"></span></button>
+              <button class="chip !h-7 rounded-md border border-border px-2.5 text-[11px] text-muted-foreground hover:bg-accent" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer"><i data-lucide="layout-grid" class="size-3"></i>层级 3/5</button>
+              <div class="ml-auto flex items-center gap-1">
+                <button class="ibtn ibtn-sm"><i data-lucide="zoom-in" class="size-4"></i></button>
+                <button class="ibtn ibtn-sm"><i data-lucide="zoom-out" class="size-4"></i></button>
+                <button class="ibtn ibtn-sm"><i data-lucide="maximize" class="size-4"></i></button>
+              </div>
+            </div>
+            <div class="card relative h-[480px] overflow-hidden bg-card">
+              <svg class="absolute inset-0 size-full" viewBox="0 0 800 480">
+                <line x1="120" y1="90" x2="330" y2="150" stroke="var(--border)" stroke-width="1.5"/><line x1="330" y1="150" x2="560" y2="110" stroke="var(--border)" stroke-width="1"/><line x1="330" y1="150" x2="420" y2="300" stroke="var(--border)" stroke-width="2"/><line x1="420" y1="300" x2="620" y2="260" stroke="var(--border)" stroke-width="1"/><line x1="420" y1="300" x2="250" y2="380" stroke="var(--border)" stroke-width="1.5"/><line x1="560" y1="110" x2="700" y2="200" stroke="var(--border)" stroke-width="1"/><line x1="620" y1="260" x2="700" y2="200" stroke="var(--border)" stroke-width="1"/><line x1="250" y1="380" x2="620" y2="400" stroke="var(--border)" stroke-width="1"/>
+                <circle cx="120" cy="90" r="14" fill="var(--info)" opacity=".25"/><circle cx="120" cy="90" r="5" fill="var(--info)"/>
+                <circle cx="330" cy="150" r="24" fill="var(--primary)" opacity=".2"/><circle cx="330" cy="150" r="9" fill="var(--primary)"/>
+                <circle cx="560" cy="110" r="16" fill="var(--warning)" opacity=".25"/><circle cx="560" cy="110" r="6" fill="var(--warning)"/>
+                <circle cx="420" cy="300" r="30" fill="var(--primary)" opacity=".22"/><circle cx="420" cy="300" r="11" fill="var(--primary)"/>
+                <circle cx="620" cy="260" r="13" fill="var(--success)" opacity=".25"/><circle cx="620" cy="260" r="5" fill="var(--success)"/>
+                <circle cx="250" cy="380" r="18" fill="var(--info)" opacity=".2"/><circle cx="250" cy="380" r="7" fill="var(--info)"/>
+                <circle cx="700" cy="200" r="11" fill="var(--muted-foreground)" opacity=".3"/><circle cx="700" cy="200" r="4" fill="var(--muted-foreground)"/>
+                <circle cx="620" cy="400" r="14" fill="var(--warning)" opacity=".2"/><circle cx="620" cy="400" r="5" fill="var(--warning)"/>
+                <text x="330" y="192" text-anchor="middle" font-size="12" fill="var(--foreground)" font-weight="500">多智能体系统</text>
+                <text x="420" y="348" text-anchor="middle" font-size="12" fill="var(--foreground)" font-weight="500">检索增强生成</text>
+                <text x="560" y="146" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">LLM 评测</text>
+                <text x="250" y="416" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">知识图谱</text>
+                <text x="620" y="436" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">引用分析</text>
+                <text x="120" y="126" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">Agent 安全</text>
+                <text x="700" y="228" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">工具调用</text>
+              </svg>
+              <div class="absolute bottom-3 left-3 card !shadow-md px-3 py-2 flex items-center gap-3 text-[11px] text-muted-foreground">
+                <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-primary"></span>核心概念</span>
+                <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-info"></span>方法</span>
+                <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-warning"></span>领域</span>
+                <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-success"></span>应用</span>
+              </div>
+            </div>
+          </div>
+          <!-- 右侧详情面板 -->
+          <div class="w-72 shrink-0 flex flex-col gap-4">
+            <div class="card p-4 flex flex-col gap-3">
+              <div class="flex items-start justify-between gap-2">
+                <div><div class="text-sm font-semibold">多智能体系统</div><div class="text-[11px] text-muted-foreground mt-0.5">核心概念 · 层级 L2</div></div>
+                <span class="badge b-primary">L2</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-md bg-muted py-2"><div class="text-sm font-semibold">24</div><div class="text-[10px] text-muted-foreground">关联论文</div></div>
+                <div class="rounded-md bg-muted py-2"><div class="text-sm font-semibold">8</div><div class="text-[10px] text-muted-foreground">子概念</div></div>
+                <div class="rounded-md bg-muted py-2"><div class="text-sm font-semibold">0.72</div><div class="text-[10px] text-muted-foreground">覆盖度</div></div>
+              </div>
+              <div class="prog"><i style="width:72%"></i></div>
+              <div class="flex gap-2"><button class="btn btn-outline btn-sm flex-1">展开邻域</button><button class="btn btn-ghost btn-sm !text-muted-foreground flex-1">在检索中查</button></div>
+            </div>
+            <div class="card divide-y divide-border">
+              <div class="px-4 py-2.5 text-[11px] font-medium text-muted-foreground">关联论文 Top 5</div>
+              <div class="px-4 py-2.5 text-[12px] leading-snug">Multi-agent collaboration sur…<div class="text-[11px] text-muted-foreground mt-0.5">2024 · 被引 128</div></div>
+              <div class="px-4 py-2.5 text-[12px] leading-snug">AgentVerse: Facilitating…<div class="text-[11px] text-muted-foreground mt-0.5">2023 · 被引 342</div></div>
+              <div class="px-4 py-2.5 text-[12px] leading-snug">AutoGen: Enabling Next-Gen…<div class="text-[11px] text-muted-foreground mt-0.5">2023 · 被引 890</div></div>
+              <div class="px-4 py-2.5 text-[12px] leading-snug">Malthusian LLM agents…<div class="text-[11px] text-muted-foreground mt-0.5">2024 · 被引 45</div></div>
+              <div class="px-4 py-2.5 text-[12px] leading-snug">Societies of LLM agents…<div class="text-[11px] text-muted-foreground mt-0.5">2024 · 被引 67</div></div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+
+      <!-- ══════════ 概念大脑 ══════════ -->
+      <div class="pane" data-pc="brain"><div class="page">
+        <div class="page-header"><h1>概念大脑</h1><p>从文献中抽取的概念层级、覆盖缺口与涌现洞察。</p></div>
+        <div class="seg"><button class="on">解剖视图</button><button>概念列表</button><button>知识缺口</button><button>洞察</button></div>
+        <section class="flex flex-col gap-4">
+          <div><div class="sec-title">核心域解剖</div><div class="sec-desc">按层级分组的健康度</div></div>
+          <div class="grid md:grid-cols-3 gap-4">
+            <div class="card p-4 flex flex-col gap-3">
+              <div class="flex items-center justify-between"><span class="text-[13px] font-medium">人工智能</span><span class="badge b-success">健康</span></div>
+              <div class="prog"><i style="width:86%"></i></div>
+              <div class="text-xs text-muted-foreground">86 概念 · 214 论文 · 覆盖 0.86</div>
+            </div>
+            <div class="card p-4 flex flex-col gap-3">
+              <div class="flex items-center justify-between"><span class="text-[13px] font-medium">认知科学</span><span class="badge b-warning">2 缺口</span></div>
+              <div class="prog"><i style="width:61%"></i></div>
+              <div class="text-xs text-muted-foreground">42 概念 · 96 论文 · 覆盖 0.61</div>
+            </div>
+            <div class="card p-4 flex flex-col gap-3">
+              <div class="flex items-center justify-between"><span class="text-[13px] font-medium">研究方法</span><span class="badge b-muted">新建</span></div>
+              <div class="prog"><i style="width:23%"></i></div>
+              <div class="text-xs text-muted-foreground">11 概念 · 18 论文 · 覆盖 0.23</div>
+            </div>
+          </div>
+        </section>
+        <section class="flex flex-col gap-4">
+          <div><div class="sec-title">涌现概念</div><div class="sec-desc">最近 7 天新抽取</div></div>
+          <div class="card divide-y divide-border">
+            <div class="row"><div class="avatar">RA</div><div class="flex-1 min-w-0"><div class="text-[13px] font-medium">检索增强生成</div><div class="text-xs text-muted-foreground mt-0.5">出现于 9 篇文献 · 关联「多智能体」「知识图谱」</div></div><span class="badge b-primary">L2</span><button class="ibtn ibtn-sm"><i data-lucide="chevron-right" class="size-4"></i></button></div>
+            <div class="row"><div class="avatar">SA</div><div class="flex-1 min-w-0"><div class="text-[13px] font-medium">智能体安全</div><div class="text-xs text-muted-foreground mt-0.5">出现于 5 篇文献 · 关联「工具调用」</div></div><span class="badge b-info">L3</span><button class="ibtn ibtn-sm"><i data-lucide="chevron-right" class="size-4"></i></button></div>
+            <div class="row"><div class="avatar">CS</div><div class="flex-1 min-w-0"><div class="text-[13px] font-medium">思维链蒸馏</div><div class="text-xs text-muted-foreground mt-0.5">出现于 3 篇文献 · 关联「LLM 评测」</div></div><span class="badge b-warning">L4</span><button class="ibtn ibtn-sm"><i data-lucide="chevron-right" class="size-4"></i></button></div>
+          </div>
+        </section>
+        <section class="flex flex-col gap-4">
+          <div class="flex items-center justify-between"><div><div class="sec-title">知识缺口</div><div class="sec-desc">高被引但库内缺失的文献</div></div><button class="btn btn-outline btn-sm"><i data-lucide="download" class="size-3.5"></i>一键补全</button></div>
+          <div class="card divide-y divide-border">
+            <div class="row"><span class="text-[13px] flex-1 min-w-0 truncate">Emergent autonomous behaviors in LLM agent teams</span><span class="text-xs text-muted-foreground mono shrink-0">2024 · 被引 214</span><button class="btn btn-outline btn-sm">检索</button></div>
+            <div class="row"><span class="text-[13px] flex-1 min-w-0 truncate">A survey on tool use in large language models</span><span class="text-xs text-muted-foreground mono shrink-0">2024 · 被引 156</span><button class="btn btn-outline btn-sm">检索</button></div>
+            <div class="row"><span class="text-[13px] flex-1 min-w-0 truncate">Cognitive biases in multi-agent debate</span><span class="text-xs text-muted-foreground mono shrink-0">2025 · 被引 89</span><button class="btn btn-outline btn-sm">检索</button></div>
+          </div>
+        </section>
+      </div></div>
+
+      <!-- ══════════ 文献检索 ══════════ -->
+      <div class="pane" data-pc="search"><div class="page">
+        <div class="page-header"><h1>文献检索</h1><p>语义、关键词与外部数据库混合检索。</p></div>
+        <div class="flex gap-2">
+          <input class="input" placeholder="输入研究问题、关键词或 DOI… 例：multi-agent literature review">
+          <div class="seg shrink-0"><button class="on">语义</button><button>关键词</button></div>
+          <button class="btn btn-primary shrink-0"><i data-lucide="search" class="size-4"></i>检索</button>
+        </div>
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <div class="seg"><button class="on">全部</button><button>库内</button><button>arXiv</button><button>Semantic Scholar</button><button>CrossRef</button></div>
+          <span class="text-xs text-muted-foreground">共 128 条 · 按相关度排序</span>
+        </div>
+        <section class="flex flex-col gap-3">
+          <div class="card p-4 flex gap-4">
+            <div class="avatar !rounded-md !size-10 shrink-0">PDF</div>
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="text-sm font-medium leading-snug">Multi-Agent Literature Review: A Survey of Coordination, Debate, and Verification</div>
+                <span class="badge b-muted shrink-0">arXiv</span>
+              </div>
+              <div class="text-xs text-muted-foreground">J. Chen, M. Patel, R. Gomez · 2025 · <span class="mono">arXiv:2503.01234</span></div>
+              <p class="text-[13px] text-muted-foreground leading-relaxed line-clamp-2">我们系统梳理了 2022–2025 年间多智能体文献综述中的协调机制、辩论协议与交叉验证策略，提出一个统一评估框架……</p>
+              <div class="flex items-center gap-2 mt-1">
+                <button class="btn btn-ghost btn-sm !text-muted-foreground"><i data-lucide="plus" class="size-3.5"></i>入库</button>
+                <button class="btn btn-ghost btn-sm !text-muted-foreground"><i data-lucide="external-link" class="size-3.5"></i>打开</button>
+                <button class="btn btn-ghost btn-sm !text-muted-foreground"><i data-lucide="quote" class="size-3.5"></i>引用</button>
+                <span class="ml-auto badge b-primary !bg-transparent">相关度 0.94</span>
+              </div>
+            </div>
+          </div>
+          <div class="card p-4 flex gap-4">
+            <div class="avatar !rounded-md !size-10 shrink-0">PDF</div>
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="text-sm font-medium leading-snug">AgentVerse: Facilitating Multi-Agent Collaboration via Role Playing</div>
+                <span class="badge b-success shrink-0">库内</span>
+              </div>
+              <div class="text-xs text-muted-foreground">C. Wu 等 · 2023 · ICLR 2024 · <span class="mono">被引 342</span></div>
+              <p class="text-[13px] text-muted-foreground leading-relaxed line-clamp-2">AgentVerse 框架通过动态角色分配与协作记忆实现多智能体任务求解，在软件工程与科学问答任务上超越单体基线……</p>
+              <div class="flex items-center gap-2 mt-1">
+                <button class="btn btn-ghost btn-sm !text-muted-foreground"><i data-lucide="file-text" class="size-3.5"></i>阅读</button>
+                <button class="btn btn-ghost btn-sm !text-muted-foreground"><i data-lucide="network" class="size-3.5"></i>图谱定位</button>
+                <button class="btn btn-ghost btn-sm !text-muted-foreground"><i data-lucide="quote" class="size-3.5"></i>引用</button>
+              </div>
+            </div>
+          </div>
+          <div class="card p-4 flex gap-4 opacity-70">
+            <div class="avatar !rounded-md !size-10 shrink-0">PDF</div>
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="text-sm font-medium leading-snug">Debate and Verify: Improving LLM Reliability via Multi-Agent Consensus</div>
+                <span class="badge b-muted shrink-0">CrossRef</span>
+              </div>
+              <div class="text-xs text-muted-foreground">A. Novak · 2024 · Nature MI</div>
+              <p class="text-[13px] text-muted-foreground leading-relaxed line-clamp-2">通过结构化辩论与外部验证器结合，将 LLM 事实一致性错误率降低 47%，并给出可复现的评估协议……</p>
+              <div class="flex items-center gap-2 mt-1"><button class="btn btn-outline btn-sm"><i data-lucide="plus" class="size-3.5"></i>入库</button></div>
+            </div>
+          </div>
+          <div class="flex justify-center pt-2"><button class="btn btn-outline">加载更多（125 条剩余）</button></div>
+        </section>
+      </div></div>
+
+      <!-- ══════════ 深度研究 ══════════ -->
+      <div class="pane" data-pc="research"><div class="page">
+        <div class="page-header"><h1>深度研究</h1><p>多轮检索、筛选、交叉验证，自动产出结构化综述报告。</p></div>
+        <section class="flex flex-col gap-4">
+          <div class="flex items-center justify-between"><div><div class="sec-title">运行中</div></div><button onclick="openOv('dialog')" class="btn btn-primary btn-sm"><i data-lucide="plus" class="size-3.5"></i>新研究</button></div>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="card p-4 flex flex-col gap-3">
+              <div class="flex items-start justify-between gap-2"><div class="text-sm font-medium leading-snug">多智能体系统在文献综述中的应用进展</div><span class="badge b-info">运行中</span></div>
+              <div class="prog"><i style="width:72%"></i></div>
+              <div class="text-xs text-muted-foreground">第 4/5 轮 · 交叉验证 32 篇候选 · 已用 6m 12s</div>
+              <div class="flex gap-2"><button class="btn btn-ghost btn-sm !text-muted-foreground"><i data-lucide="eye" class="size-3.5"></i>查看进度</button><button class="btn btn-danger-ghost btn-sm"><i data-lucide="square" class="size-3.5"></i>停止</button></div>
+            </div>
+            <div class="card p-4 flex flex-col gap-3">
+              <div class="flex items-start justify-between gap-2"><div class="text-sm font-medium leading-snug">检索增强生成的评测基准综述</div><span class="badge b-info">运行中</span></div>
+              <div class="prog"><i style="width:28%"></i></div>
+              <div class="text-xs text-muted-foreground">第 2/5 轮 · 广度检索 Semantic Scholar + arXiv · 已用 1m 45s</div>
+              <div class="flex gap-2"><button class="btn btn-ghost btn-sm !text-muted-foreground"><i data-lucide="eye" class="size-3.5"></i>查看进度</button><button class="btn btn-danger-ghost btn-sm"><i data-lucide="square" class="size-3.5"></i>停止</button></div>
+            </div>
+          </div>
+        </section>
+        <section class="flex flex-col gap-4">
+          <div><div class="sec-title">已完成</div></div>
+          <div class="card overflow-x-auto">
+            <table class="w-full min-w-[640px]">
+              <thead><tr><th class="th">研究问题</th><th class="th">状态</th><th class="th text-right">纳入文献</th><th class="th text-right">耗时</th><th class="th text-right">完成时间</th><th class="th"></th></tr></thead>
+              <tbody>
+                <tr><td class="td font-medium max-w-64 truncate">知识图谱构建的自动化方法比较</td><td class="td"><span class="badge b-success">完成</span></td><td class="td text-right text-muted-foreground">24</td><td class="td text-right text-muted-foreground mono !text-xs">8m 03s</td><td class="td text-right text-muted-foreground text-xs">昨天 14:32</td><td class="td text-right"><div class="flex justify-end gap-0.5"><button class="ibtn ibtn-sm"><i data-lucide="file-text" class="size-4"></i></button><button class="ibtn ibtn-sm"><i data-lucide="refresh-cw" class="size-4"></i></button><button class="ibtn ibtn-sm"><i data-lucide="trash-2" class="size-4"></i></button></div></td></tr>
+                <tr><td class="td font-medium max-w-64 truncate">LLM 长上下文 vs RAG 的成本权衡</td><td class="td"><span class="badge b-success">完成</span></td><td class="td text-right text-muted-foreground">18</td><td class="td text-right text-muted-foreground mono !text-xs">5m 47s</td><td class="td text-right text-muted-foreground text-xs">8-14 09:11</td><td class="td text-right"><div class="flex justify-end gap-0.5"><button class="ibtn ibtn-sm"><i data-lucide="file-text" class="size-4"></i></button><button class="ibtn ibtn-sm"><i data-lucide="refresh-cw" class="size-4"></i></button><button class="ibtn ibtn-sm"><i data-lucide="trash-2" class="size-4"></i></button></div></td></tr>
+                <tr><td class="td font-medium max-w-64 truncate">认知科学中的多智能体建模</td><td class="td"><span class="badge b-outline">已停止</span></td><td class="td text-right text-muted-foreground">6</td><td class="td text-right text-muted-foreground mono !text-xs">2m 10s</td><td class="td text-right text-muted-foreground text-xs">8-12 17:50</td><td class="td text-right"><div class="flex justify-end gap-0.5"><button class="ibtn ibtn-sm"><i data-lucide="file-text" class="size-4"></i></button><button class="ibtn ibtn-sm"><i data-lucide="refresh-cw" class="size-4"></i></button><button class="ibtn ibtn-sm"><i data-lucide="trash-2" class="size-4"></i></button></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div></div>
+
+      <!-- ══════════ 文献关注 ══════════ -->
+      <div class="pane" data-pc="following"><div class="page">
+        <div class="page-header"><h1>文献关注</h1><p>追踪作者、期刊与研究域的新文献，按计划自动抓取。</p></div>
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <div class="seg"><button class="on">全部 7</button><button>有更新 1</button><button>已暂停 2</button></div>
+          <div class="flex gap-2"><input class="input input-sm !w-48" placeholder="筛选关注域…"><button class="btn btn-primary btn-sm"><i data-lucide="plus" class="size-3.5"></i>新增关注</button></div>
+        </div>
+        <section class="flex flex-col gap-4">
+          <div class="card divide-y divide-border">
+            <div class="row !h-16">
+              <div class="avatar">DL</div>
+              <div class="flex-1 min-w-0"><div class="text-[13px] font-medium truncate">Deep Learning — Semantic Scholar</div><div class="text-xs text-muted-foreground mt-0.5">上次抓取 2 小时前 · 每日 09:00 · 命中 6 篇</div></div>
+              <span class="badge b-primary">+6 新文献</span>
+              <div class="flex items-center gap-0.5"><button class="ibtn ibtn-sm" title="立即刷新"><i data-lucide="refresh-cw" class="size-4"></i></button><button class="ibtn ibtn-sm"><i data-lucide="more-horizontal" class="size-4"></i></button></div>
+            </div>
+            <div class="row !h-16">
+              <div class="avatar">CS</div>
+              <div class="flex-1 min-w-0"><div class="text-[13px] font-medium truncate">arXiv cs.IT — 信息论新论文</div><div class="text-xs text-muted-foreground mt-0.5">上次抓取 昨天 · 每周一 08:00 · 命中 2 篇</div></div>
+              <span class="badge b-muted">无更新</span>
+              <div class="switch" data-on="true" onclick="this.dataset.on=this.dataset.on!=='true'"></div>
+              <div class="flex items-center gap-0.5"><button class="ibtn ibtn-sm"><i data-lucide="refresh-cw" class="size-4"></i></button><button class="ibtn ibtn-sm"><i data-lucide="more-horizontal" class="size-4"></i></button></div>
+            </div>
+            <div class="row !h-16 opacity-60">
+              <div class="avatar">NB</div>
+              <div class="flex-1 min-w-0"><div class="text-[13px] font-medium truncate">Nature Briefing — AI 子刊</div><div class="text-xs text-muted-foreground mt-0.5">已暂停 · 每日 18:00</div></div>
+              <span class="badge b-outline">已暂停</span>
+              <div class="switch" onclick="this.dataset.on=this.dataset.on!=='true'"></div>
+              <div class="flex items-center gap-0.5"><button class="ibtn ibtn-sm"><i data-lucide="refresh-cw" class="size-4"></i></button><button class="ibtn ibtn-sm"><i data-lucide="more-horizontal" class="size-4"></i></button></div>
+            </div>
+            <div class="row !h-16">
+              <div class="avatar">KR</div>
+              <div class="flex-1 min-w-0"><div class="text-[13px] font-medium truncate">作者：Kenneth Ward Church</div><div class="text-xs text-muted-foreground mt-0.5">上次抓取 3 天前 · 每周日 · 命中 1 篇</div></div>
+              <span class="badge b-muted">无更新</span>
+              <div class="switch" data-on="true" onclick="this.dataset.on=this.dataset.on!=='true'"></div>
+              <div class="flex items-center gap-0.5"><button class="ibtn ibtn-sm"><i data-lucide="refresh-cw" class="size-4"></i></button><button class="ibtn ibtn-sm"><i data-lucide="more-horizontal" class="size-4"></i></button></div>
+            </div>
+          </div>
+        </section>
+        <section class="flex flex-col gap-4">
+          <div><div class="sec-title">最近事件</div><div class="sec-desc">Deep Learning 域 · 近 24 小时</div></div>
+          <div class="card divide-y divide-border">
+            <div class="row !h-12"><i data-lucide="file-plus-2" class="size-4 text-muted-foreground/60"></i><span class="text-[13px] flex-1 min-w-0 truncate">Self-improving language agents via curriculum learning</span><span class="text-xs text-muted-foreground shrink-0">2 小时前</span><button class="btn btn-ghost btn-sm !text-muted-foreground shrink-0">入库</button></div>
+            <div class="row !h-12"><i data-lucide="file-plus-2" class="size-4 text-muted-foreground/60"></i><span class="text-[13px] flex-1 min-w-0 truncate">Neural scaling laws for sparse mixture routing</span><span class="text-xs text-muted-foreground shrink-0">2 小时前</span><button class="btn btn-ghost btn-sm !text-muted-foreground shrink-0">入库</button></div>
+            <div class="row !h-12"><i data-lucide="file-plus-2" class="size-4 text-muted-foreground/60"></i><span class="text-[13px] flex-1 min-w-0 truncate">Benchmark contamination: detection and mitigation</span><span class="text-xs text-muted-foreground shrink-0">2 小时前</span><button class="btn btn-ghost btn-sm !text-muted-foreground shrink-0">入库</button></div>
+          </div>
+        </section>
+      </div></div>
+
+      <!-- ══════════ 工作区 ══════════ -->
+      <div class="pane" data-pc="workspace"><div class="page !max-w-none">
+        <div class="page-header"><h1>工作区</h1><p>与文献对话的聊天台，支持会话上下文与后台任务面板。</p></div>
+        <div class="grid lg:grid-cols-[1fr_300px] gap-4 items-start">
+          <div class="card flex flex-col h-[560px] overflow-hidden">
+            <div class="flex items-center gap-2 px-4 h-12 border-b border-border shrink-0">
+              <span class="text-sm font-medium flex-1">会话：多智能体综述 · 第 3 轮</span>
+              <span class="badge b-muted">12 条消息</span>
+              <button class="ibtn ibtn-sm"><i data-lucide="plus" class="size-4"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+              <div class="flex gap-3"><div class="avatar !size-7 !rounded-full shrink-0">你</div><div class="rounded-lg bg-muted px-3 py-2 text-[13px] leading-relaxed max-w-[75%]">帮我把这 24 篇按"协调机制 / 辩论协议 / 验证策略"分成三组，并指出每组最核心的 3 篇。</div></div>
+              <div class="flex gap-3"><div class="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground text-[11px] font-semibold shrink-0">L</div><div class="flex flex-col gap-2 max-w-[85%]"><div class="rounded-lg border border-border bg-card px-3 py-2 text-[13px] leading-relaxed">已完成分组。核心文献如下：</div><div class="rounded-lg border border-border bg-card divide-y divide-border text-[13px]"><div class="px-3 py-2">协调机制：AgentVerse (ICLR'24)、AutoGen、MetaGPT</div><div class="px-3 py-2">辩论协议：Debate-and-Verify (NatMI'24)、MAD</div><div class="px-3 py-2">验证策略：Self-Consistency、Tool-Verifier</div></div><div class="rounded-lg border border-border bg-card px-3 py-2 text-[13px] leading-relaxed">需要我把三组对比写成综述表格吗？</div></div></div>
+              <div class="flex gap-3"><div class="avatar !size-7 !rounded-full shrink-0">你</div><div class="rounded-lg bg-muted px-3 py-2 text-[13px] leading-relaxed max-w-[75%]">好，另外把"辩论协议"那组的关键论点各用一句话概括。</div></div>
+            </div>
+            <div class="p-3 border-t border-border shrink-0">
+              <div class="rounded-lg border border-input bg-card focus-within:border-ring focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--ring)_50%,transparent)] p-2 flex items-end gap-2">
+                <textarea class="flex-1 resize-none bg-transparent outline-none text-[13px] leading-relaxed placeholder:text-muted-foreground max-h-24" rows="1" placeholder="询问文献、要求总结、生成综述…"></textarea>
+                <button class="ibtn ibtn-sm !bg-primary !text-primary-foreground hover:!opacity-90"><i data-lucide="arrow-up" class="size-4"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-4">
+            <div class="card">
+              <div class="px-4 py-2.5 text-[11px] font-medium text-muted-foreground border-b border-border">会话上下文</div>
+              <div class="divide-y divide-border">
+                <div class="flex items-center gap-2 px-4 py-2.5"><i data-lucide="file-text" class="size-3.5 text-muted-foreground/60"></i><span class="text-xs flex-1 truncate">AgentVerse (ICLR 2024)</span><button class="ibtn !size-5"><i data-lucide="x" class="size-3"></i></button></div>
+                <div class="flex items-center gap-2 px-4 py-2.5"><i data-lucide="file-text" class="size-3.5 text-muted-foreground/60"></i><span class="text-xs flex-1 truncate">AutoGen (2023)</span><button class="ibtn !size-5"><i data-lucide="x" class="size-3"></i></button></div>
+                <div class="flex items-center gap-2 px-4 py-2.5"><i data-lucide="network" class="size-3.5 text-muted-foreground/60"></i><span class="text-xs flex-1 truncate">概念：多智能体系统</span><button class="ibtn !size-5"><i data-lucide="x" class="size-3"></i></button></div>
+              </div>
+              <div class="p-2 border-t border-border"><button class="btn btn-outline btn-sm w-full"><i data-lucide="plus" class="size-3.5"></i>添加文献 / 概念</button></div>
+            </div>
+            <div class="card">
+              <div class="px-4 py-2.5 text-[11px] font-medium text-muted-foreground border-b border-border flex items-center justify-between">后台任务<span class="badge b-info">2</span></div>
+              <div class="divide-y divide-border">
+                <div class="px-4 py-3 flex flex-col gap-2"><div class="flex items-center gap-2 text-xs"><i data-lucide="loader" class="size-3.5 animate-spin text-muted-foreground"></i><span class="flex-1 truncate">批量翻译 12 篇摘要</span><span class="text-muted-foreground">8/12</span></div><div class="prog !h-1"><i style="width:66%"></i></div></div>
+                <div class="px-4 py-3 flex flex-col gap-2"><div class="flex items-center gap-2 text-xs"><i data-lucide="loader" class="size-3.5 animate-spin text-muted-foreground"></i><span class="flex-1 truncate">嵌入索引重建</span><span class="text-muted-foreground">41%</span></div><div class="prog !h-1"><i style="width:41%"></i></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+
+      <!-- ══════════ 自动化 ══════════ -->
+      <div class="pane" data-pc="automation"><div class="page">
+        <div class="page-header"><h1>自动化</h1><p>定时任务、触发器与执行历史。</p></div>
+        <section class="flex flex-col gap-4">
+          <div class="flex items-center justify-between"><div><div class="sec-title">定时规则</div></div><button class="btn btn-primary btn-sm"><i data-lucide="plus" class="size-3.5"></i>新建规则</button></div>
+          <div class="card divide-y divide-border">
+            <div class="row !h-14"><i data-lucide="rss" class="size-4 text-muted-foreground/60"></i><div class="flex-1 min-w-0"><div class="text-[13px] font-medium">关注域晨间抓取</div><div class="text-[11px] text-muted-foreground mono mt-0.5">0 9 * * *</div></div><span class="text-xs text-muted-foreground shrink-0">下次 明天 09:00</span><span class="badge b-success shrink-0">成功 ×14</span><div class="switch" data-on="true" onclick="this.dataset.on=this.dataset.on!=='true'"></div><button class="ibtn ibtn-sm"><i data-lucide="pencil" class="size-4"></i></button><button class="ibtn ibtn-sm"><i data-lucide="trash-2" class="size-4"></i></button></div>
+            <div class="row !h-14"><i data-lucide="file-text" class="size-4 text-muted-foreground/60"></i><div class="flex-1 min-w-0"><div class="text-[13px] font-medium">每周文献综述生成</div><div class="text-[11px] text-muted-foreground mono mt-0.5">0 18 * * 5</div></div><span class="text-xs text-muted-foreground shrink-0">下次 周五 18:00</span><span class="badge b-success shrink-0">成功 ×2</span><div class="switch" data-on="true" onclick="this.dataset.on=this.dataset.on!=='true'"></div><button class="ibtn ibtn-sm"><i data-lucide="pencil" class="size-4"></i></button><button class="ibtn ibtn-sm"><i data-lucide="trash-2" class="size-4"></i></button></div>
+            <div class="row !h-14 opacity-60"><i data-lucide="database" class="size-4 text-muted-foreground/60"></i><div class="flex-1 min-w-0"><div class="text-[13px] font-medium">嵌入索引夜间重建</div><div class="text-[11px] text-muted-foreground mono mt-0.5">0 2 * * 0</div></div><span class="text-xs text-muted-foreground shrink-0">已暂停</span><span class="badge b-outline">暂停</span><div class="switch" onclick="this.dataset.on=this.dataset.on!=='true'"></div><button class="ibtn ibtn-sm"><i data-lucide="pencil" class="size-4"></i></button><button class="ibtn ibtn-sm"><i data-lucide="trash-2" class="size-4"></i></button></div>
+          </div>
+        </section>
+        <section class="flex flex-col gap-4">
+          <div><div class="sec-title">执行历史</div></div>
+          <div class="card overflow-x-auto">
+            <table class="w-full min-w-[560px]">
+              <thead><tr><th class="th">任务</th><th class="th">触发</th><th class="th">结果</th><th class="th text-right">耗时</th><th class="th text-right">时间</th></tr></thead>
+              <tbody>
+                <tr><td class="td font-medium">关注域晨间抓取</td><td class="td text-muted-foreground">cron</td><td class="td"><span class="badge b-success">6 篇入库</span></td><td class="td text-right text-muted-foreground mono !text-xs">38s</td><td class="td text-right text-muted-foreground text-xs">今天 09:00</td></tr>
+                <tr><td class="td font-medium">每周文献综述</td><td class="td text-muted-foreground">cron</td><td class="td"><span class="badge b-success">报告已生成</span></td><td class="td text-right text-muted-foreground mono !text-xs">6m 21s</td><td class="td text-right text-muted-foreground text-xs">8-15 18:00</td></tr>
+                <tr><td class="td font-medium">批量翻译（手动）</td><td class="td text-muted-foreground">手动</td><td class="td"><span class="badge b-success">12/12</span></td><td class="td text-right text-muted-foreground mono !text-xs">2m 04s</td><td class="td text-right text-muted-foreground text-xs">8-15 16:40</td></tr>
+                <tr><td class="td font-medium">嵌入索引重建</td><td class="td text-muted-foreground">cron</td><td class="td"><span class="badge b-destructive" style="background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive)">失败：内存不足</span></td><td class="td text-right text-muted-foreground mono !text-xs">1m 12s</td><td class="td text-right text-muted-foreground text-xs">8-11 02:00</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div></div>
+
+      <!-- ══════════ 设置 ══════════ -->
+      <div class="pane" data-pc="settings"><div class="page !max-w-none">
+        <div class="page-header"><h1>设置</h1><p>提供商、模型、解析后端与工作流偏好。</p></div>
+        <div class="flex gap-8 items-start">
+          <nav class="w-44 shrink-0 flex flex-col gap-0.5 sticky top-6">
+            <button class="nav-item is-active">AI 模型</button>
+            <button class="nav-item">API 密钥</button>
+            <button class="nav-item">翻译</button>
+            <button class="nav-item">PDF 解析</button>
+            <button class="nav-item">嵌入与检索</button>
+            <button class="nav-item">自动化</button>
+            <button class="nav-item">快捷键</button>
+            <button class="nav-item">数据与备份</button>
+            <button class="nav-item !text-destructive" style="color:var(--destructive)">危险区</button>
+          </nav>
+          <div class="flex-1 min-w-0 max-w-2xl flex flex-col gap-8">
+            <section class="flex flex-col gap-4">
+              <div><div class="sec-title">默认提供商</div><div class="sec-desc">对话与研究使用的默认模型</div></div>
+              <div class="card divide-y divide-border">
+                <div class="row !h-12"><span class="text-[13px] flex-1">提供商</span><button class="select w-44">OpenAI<i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i></button></div>
+                <div class="row !h-12"><span class="text-[13px] flex-1">模型</span><button class="select w-44">gpt-4o<i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i></button></div>
+                <div class="row !h-12"><span class="text-[13px] flex-1">API Key</span><div class="relative w-64"><input class="input input-sm mono !text-xs pr-14" type="password" value="sk-proj-9t2Kx8Qm"><button class="absolute right-1.5 top-1/2 -translate-y-1/2 ibtn !size-6"><i data-lucide="eye" class="size-3.5"></i></button></div></div>
+                <div class="row !h-12"><span class="text-[13px] flex-1">流式输出</span><div class="switch" data-on="true" onclick="this.dataset.on=this.dataset.on!=='true'"></div></div>
+              </div>
+            </section>
+            <section class="flex flex-col gap-4">
+              <div><div class="sec-title">嵌入模型</div><div class="sec-desc">语义检索与图谱构建使用</div></div>
+              <div class="card divide-y divide-border">
+                <div class="row"><div class="flex-1"><div class="text-[13px]">本地 ONNX（推荐）</div><div class="text-xs text-muted-foreground mt-0.5">e5-small · 零配置 · 离线可用</div></div><div class="switch" data-on="true" onclick="this.dataset.on=this.dataset.on!=='true'"></div></div>
+                <div class="row"><div class="flex-1"><div class="text-[13px]">API 嵌入</div><div class="text-xs text-muted-foreground mt-0.5">text-embedding-3-small · 按量计费</div></div><div class="switch" onclick="this.dataset.on=this.dataset.on!=='true'"></div></div>
+                <div class="row !h-12"><span class="text-[13px] flex-1">并行请求数</span><input class="input input-sm !w-20 text-center" value="4"></div>
+              </div>
+            </section>
+            <section class="flex flex-col gap-4">
+              <div><div class="sec-title">PDF 解析</div><div class="sec-desc">文献转 Markdown 的后端与质量</div></div>
+              <div class="card divide-y divide-border">
+                <div class="row"><div class="flex-1"><div class="text-[13px]">OpenDataLoader（默认）</div><div class="text-xs text-muted-foreground mt-0.5">本地 Java · 公式与表格质量最佳</div></div><span class="badge b-success">已就绪</span></div>
+                <div class="row"><div class="flex-1"><div class="text-[13px]">MinerU 云端</div><div class="text-xs text-muted-foreground mt-0.5">高质量备用 · 每日 1000 页免费</div></div><button class="btn btn-outline btn-sm">启用</button></div>
+              </div>
+            </section>
+            <section class="flex gap-3">
+              <button class="btn btn-primary">保存更改</button>
+              <button class="btn btn-outline">重置</button>
+            </section>
+          </div>
+        </div>
+      </div></div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ═══════ 对话框 ═══════ -->
+<div id="dialog" class="fixed inset-0 z-50">
+  <div class="absolute inset-0 bg-black/50" onclick="closeOv('dialog')"></div>
+  <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[calc(100%-2rem)] sm:max-w-lg rounded-lg border border-border bg-background shadow-lg p-6 flex flex-col gap-4">
+    <div class="flex items-start justify-between">
+      <div><div class="text-base font-semibold">发起深度研究</div><div class="text-[13px] text-muted-foreground mt-1">自动检索、筛选并交叉验证文献，产出综述报告</div></div>
+      <button onclick="closeOv('dialog')" class="ibtn !size-7"><i data-lucide="x" class="size-4"></i></button>
+    </div>
+    <div class="flex flex-col gap-2"><label class="text-[13px] font-medium">研究问题</label><textarea class="input !h-auto min-h-20 py-2" placeholder="例：多智能体系统在文献综述中的应用近两年有哪些进展？"></textarea></div>
+    <div class="flex flex-col gap-2"><label class="text-[13px] font-medium">检索源</label><div class="flex gap-2 flex-wrap"><span class="badge b-primary">库内</span><span class="badge b-primary">arXiv</span><span class="badge b-primary">Semantic Scholar</span><button class="badge b-outline cursor-pointer">+ 添加</button></div></div>
+    <div class="flex flex-col gap-2"><label class="text-[13px] font-medium">深度</label><div class="seg self-start"><button class="on">快速</button><button>标准</button><button>深度</button></div></div>
+    <div class="flex justify-end gap-2 mt-1"><button onclick="closeOv('dialog')" class="btn btn-outline">取消</button><button onclick="closeOv('dialog')" class="btn btn-primary">开始研究</button></div>
+  </div>
+</div>
+
+<!-- ═══════ 命令面板 ═══════ -->
+<div id="palette" class="fixed inset-0 z-50">
+  <div class="absolute inset-0 bg-black/50" onclick="closeOv('palette')"></div>
+  <div class="absolute top-[12vh] left-1/2 -translate-x-1/2 w-full max-w-lg rounded-lg border border-border bg-popover shadow-lg overflow-hidden">
+    <div class="flex items-center gap-2 border-b border-border px-3"><i data-lucide="search" class="size-4 text-muted-foreground"></i><input class="flex-1 bg-transparent outline-none py-3 text-sm" placeholder="搜索页面、设置、文献、概念…"><span class="kbd">Esc</span></div>
+    <div class="max-h-72 overflow-y-auto py-1.5">
+      <div class="px-3 pt-1.5 pb-1 text-[11px] font-medium text-muted-foreground">页面</div>
+      <button class="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] hover:bg-accent"><i data-lucide="flask-conical" class="size-4 text-muted-foreground"></i>深度研究<span class="ml-auto text-[11px] text-muted-foreground">跳转</span></button>
+      <button class="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] hover:bg-accent"><i data-lucide="network" class="size-4 text-muted-foreground"></i>图谱：检索增强生成<span class="ml-auto text-[11px] text-muted-foreground">定位</span></button>
+      <div class="px-3 pt-1.5 pb-1 text-[11px] font-medium text-muted-foreground">设置</div>
+      <button class="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] hover:bg-accent"><i data-lucide="settings" class="size-4 text-muted-foreground"></i>设置 — AI 模型<span class="ml-auto text-[11px] text-muted-foreground">打开</span></button>
+      <button class="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] hover:bg-accent"><i data-lucide="key" class="size-4 text-muted-foreground"></i>更换 API Key<span class="ml-auto text-[11px] text-muted-foreground">操作</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+lucide.createIcons();
+const names = {home:'首页',usage:'用量数据',graph:'图谱',brain:'概念大脑',search:'文献检索',research:'深度研究',following:'文献关注',workspace:'工作区',automation:'自动化',settings:'设置'};
+document.querySelectorAll('[data-pane]').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('[data-pane]').forEach(b => b.classList.remove('is-active'));
+  btn.classList.add('is-active');
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.pc === btn.dataset.pane));
+  document.getElementById('crumb').textContent = names[btn.dataset.pane];
+}));
+function toggleSidebar(){ document.getElementById('sidebar').classList.toggle('collapsed'); }
+function toggleDark(){
+  document.documentElement.classList.toggle('dark');
+  const d = document.documentElement.classList.contains('dark');
+  document.getElementById('theme-icon').outerHTML = `<i data-lucide="${d?'sun':'moon'}" class="size-4" id="theme-icon"></i>`;
+  lucide.createIcons();
+}
+function openOv(id){ document.getElementById(id).classList.add('on'); }
+function closeOv(id){ document.getElementById(id).classList.remove('on'); }
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); openOv('palette'); }
+  if (e.key==='Escape'){ closeOv('palette'); closeOv('dialog'); }
+});
+</script>
+</body>
+</html>
