@@ -705,7 +705,8 @@
 }
 
 /* Hub 内 UsageDashboard 的 sub-tab 统一为分段器（TabBar pill variant，hub-redesign 预览）。
-   水平 padding 由 TabBar 内联 Tailwind 类（px-3）提供。 */
+   行配方的缩进/顶部间距由外层 .usage-dashboard 的 padding 提供（space-4 顶部 +
+   page-content-padding 水平），此处仅固定不收缩。pill 容器自身无水平 padding。 */
 .leadero-root .hub-stats-pane .usage-dashboard-tabs {
   flex-shrink: 0;
 }
@@ -738,10 +739,13 @@
   background: transparent;
 }
 
-/* Following sub-tabs (Domain/Item)：TabBar underline variant。
-   水平 padding 由 TabBar 内联 Tailwind 类（px-3）提供。 */
+/* Following sub-tabs (Domain/Entities/Events)：TabBar pill variant。
+   行配方 = space-4 顶部 + page-content-padding 水平（全 Hub tab 行统一，
+   与下方内容左缘对齐）。TabBar 的 pill 容器自身无水平 padding——
+   px-3 在 trigger 上，不能指望它提供缩进。 */
 .leadero-root .hub-following-tabs {
   flex-shrink: 0;
+  padding: var(--space-4) var(--page-content-padding) 0;
 }
 
 /* Tab content sections：both flex:1 to fill remaining space, display toggled via .hidden */
@@ -1044,10 +1048,13 @@
   overflow: hidden;
 }
 
-/* Search sub-tabs：TabBar underline variant。
-   水平 padding 由 TabBar 内联 Tailwind 类（px-3）提供。 */
+/* Search sub-tabs：TabBar pill variant。
+   行配方 = space-4 顶部 + page-content-padding 水平（全 Hub tab 行统一，
+   与 hub-search-slot 内容左缘对齐）。pill 容器自身无水平 padding（px-3
+   在 trigger 上）。 */
 .leadero-root .hub-search-tabs {
   flex-shrink: 0;
+  padding: var(--space-4) var(--page-content-padding) 0;
 }
 
 /* keep-alive slot：flex column 撑满，display:flex + .hidden 切换（FollowingPane 范式）。
@@ -1106,7 +1113,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 0 var(--page-content-padding);
+  /* 行配方 = space-4 顶部 + page-content-padding 水平（全 Hub tab 行统一） */
+  padding: var(--space-4) var(--page-content-padding) 0;
   flex-shrink: 0;
   min-width: 0;
 }
@@ -3150,8 +3158,9 @@
 }
 .leadero-root .hub-automation-tabs {
   flex-shrink: 0;
-  /* 与下方 prefs 行/内容对齐到同一水平缩进（pane 级 padding 约定） */
-  padding: 0 var(--page-content-padding);
+  /* 行配方 = space-4 顶部 + page-content-padding 水平（全 Hub tab 行统一），
+   与下方 prefs 行/内容对齐到同一水平缩进（pane 级 padding 约定） */
+  padding: var(--space-4) var(--page-content-padding) 0;
 }
 .leadero-root .hub-automation-prefs {
   flex-shrink: 0;
