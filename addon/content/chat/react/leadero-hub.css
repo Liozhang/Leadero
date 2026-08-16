@@ -756,6 +756,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  /* 补齐与 entities/events 一致的 content padding，避免 domain tab 紧贴边缘。 */
+  padding: var(--space-4) var(--page-content-padding);
 }
 .leadero-root .hub-following-domain-section.hidden {
   display: none;
@@ -1082,7 +1084,9 @@
    在 trigger 上）。 */
 .leadero-root .hub-search-seg {
   flex-shrink: 0;
-  padding: var(--space-4) var(--page-content-padding) 0;
+  /* 顶部间距由 hub-search-header 的 space-4 承接，此处清零避免双层留白；
+     与 Following/Brain/Automation 的 tab 行对齐（均无 header，仅一层 space-4）。 */
+  padding: 0 var(--page-content-padding) 0;
 }
 
 /* keep-alive slot：flex column 撑满，display:flex + .hidden 切换（FollowingPane 范式）。
