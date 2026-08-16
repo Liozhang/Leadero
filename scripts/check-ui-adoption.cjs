@@ -71,7 +71,7 @@ for (const file of files) {
     // Append \n so EOL tags (attributes on the next line) satisfy the lookahead.
     const m = (line + "\n").match(RAW_RE);
     if (m) {
-      const rel = path.relative(path.join(__dirname, ".."), file);
+      const rel = path.relative(path.join(__dirname, ".."), file).replace(/\\/g, "/");
       const key = `${rel}:${i + 1}`;
       if (ALLOWED_RAW.has(key)) continue;
       details.push(

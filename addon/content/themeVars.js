@@ -42,6 +42,7 @@ var LEADERO_THEME_VARS = [
   "--color-accent",
   "--leadero-brand",
   "--leadero-brand-bg",
+  "--method-icon-color",
   "--zotero-font-size",
   "--font-size-base"
 ];
