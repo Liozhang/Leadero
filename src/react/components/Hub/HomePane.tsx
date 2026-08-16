@@ -1,8 +1,8 @@
 /**
  * HomePane — Hub 落地仪表盘（hub-redesign.html 形态，2026-08-16 重设计）。
  *
- * 布局：透明页头 → 4 等分统计卡 → 快捷操作（无框 ghost 行）→ 需要关注 +
- * 配置就绪（双列单卡）→ 最近动态 → 任务面板 → 写作助手。
+ * 布局：透明页头 → 4 等分统计卡 → 需要关注 + 配置就绪（双列单卡）→ 最近动态 →
+ * 任务面板 → 写作助手。
  * 所有数字有后端字段支撑（hub.getHomeStats）；最近动态由
  * research.listSessions + unifiedTracking.getEvents 前端合并（零后端改动）。
  *
@@ -30,13 +30,10 @@ import { useHubResource } from "../../hooks/useHubResource";
 import { formatCount } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
 import {
-  SearchIconSvg,
   LayersIconSvg,
   QuoteIconSvg,
   PencilIconSvg,
-  SparklesIconSvg,
   HomeIconSvg,
-  NetworkIconSvg,
 } from "../../utils/icons";
 import type { FluentMessageId } from "../../../../typings/i10n";
 import { TaskContextPanel } from "./TaskContextPanel";
@@ -53,12 +50,6 @@ interface HomeStats {
   staleDomainsCount: number;
 }
 
-interface QuickAction {
-  func: HubFunc;
-  labelKey: FluentMessageId;
-  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-}
-
 interface FocusItem {
   key: string;
   show: boolean;
@@ -67,14 +58,6 @@ interface FocusItem {
   tone: "warning" | "info" | "success";
   onClick: () => void;
 }
-
-const QUICK_ACTIONS: QuickAction[] = [
-  { func: "workspace", labelKey: "hub-tab-workspace", icon: SparklesIconSvg },
-  { func: "graph", labelKey: "hub-tab-graph", icon: NetworkIconSvg },
-  { func: "search", labelKey: "hub-tab-search", icon: SearchIconSvg },
-  { func: "research", labelKey: "hub-tab-research", icon: FlaskConicalIcon },
-  { func: "following", labelKey: "hub-tab-following", icon: Rss },
-];
 
 /**
  * 写作与分析助手 — 把 Chat 里的 preset agent（C2/D2/D3）暴露为 Hub 行动入口。
@@ -111,11 +94,6 @@ const ASSISTANT_ACTIONS: AssistantAction[] = [
     promptKey: "hub-assistant-writing-prompt",
   },
 ];
-
-// lucide 直用（QUICK_ACTIONS 的 FlaskConical/Rss 需要与 SVGProps 兼容的组件类型）
-function FlaskConicalIcon(props: React.SVGProps<SVGSVGElement>) {
-  return <FlaskConical aria-hidden="true" {...props} />;
-}
 
 export interface HomePaneProps {
   isActive?: boolean;
@@ -494,32 +472,6 @@ export function HomePane({
           )}
         </section>
       )}
-
-      {/* 快捷操作：无框 ghost 行 */}
-      <section className="hub-home-section">
-        <h2 className="hub-home-section-title">
-          {getString("hub-home-quick-actions")}
-        </h2>
-        <div className="hub-home-quickactions">
-          {QUICK_ACTIONS.map((qa) => {
-            const Icon = qa.icon;
-            return (
-              <Button
-                key={qa.func}
-                variant="ghost"
-                size="sm"
-                className="hub-home-qa"
-                onClick={() => onSwitchFunc?.(qa.func)}
-              >
-                <Icon className="hub-home-action-icon" />
-                <span className="hub-home-action-label">
-                  {getString(qa.labelKey)}
-                </span>
-              </Button>
-            );
-          })}
-        </div>
-      </section>
 
       {error && <ErrorBanner message={error} />}
 
