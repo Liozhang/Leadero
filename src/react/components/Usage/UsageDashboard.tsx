@@ -17,7 +17,8 @@ import {
   useUsageHeatmapLabels,
   useUsageNames,
   useHeatmapColorPref,
-  useUsageDashboardData,
+  useUsageStats,
+  useUsageHeatmap,
   SegmentedBar,
   RangeBar,
   formatReadingTime,
@@ -186,50 +187,55 @@ export function UsageDashboard({
   const [breakdownView, setBreakdownView] = useState<BreakdownView>("model");
   const { dayLabels, monthLabels } = useUsageHeatmapLabels();
   const { heatmapColor, changeColor, colorObj } = useHeatmapColorPref();
-  const { stats, heatmap, loading, error, fetchData } = useUsageDashboardData<
-    UsageStats,
-    HeatmapDay
-  >({ stats: "usage.getStats", heatmap: "usage.getHeatmap" }, range);
-  // 阅读数据提升到父级（2026-08-17 合并活动日历）：同一 range 驱动，
-  // 供页顶双序列日历的 value2 + 阅读区卡片/分布共用，RPC 次数不变。
-  const reading = useUsageDashboardData<ReadingTimeStats, ReadingHeatmapDay>(
-    { stats: "usage.getReadingStats", heatmap: "usage.getReadingHeatmap" },
-    range,
-  );
-  const { itemNames, collectionNames } = useUsageNames(stats);
+  const token = useUsageStats<UsageStats>({ stats: "usage.getStats" }, range);
+  const tokenHeatmap = useUsageHeatmap<HeatmapDay>({ heatmap: "usage.getHeatmap" });
+  const reading = useUsageStats<ReadingTimeStats>({ stats: "usage.getReadingStats" }, range);
+  const readingHeatmap = useUsageHeatmap<ReadingHeatmapDay>({ heatmap: "usage.getReadingHeatmap" });
+
+  // Keep-alive refs：latest fetchData 缓存在 ref 中，isActive effect 仅依赖 [isActive]，
+  // 避免 range 变更时 heatmap hook 被连带重取。
+  const tokenFetchRef = useRef(token.fetchData);
+  const tokenHeatmapFetchRef = useRef(tokenHeatmap.fetchData);
+  const readingFetchRef = useRef(reading.fetchData);
+  const readingHeatmapFetchRef = useRef(readingHeatmap.fetchData);
+
+  useEffect(() => {
+    tokenFetchRef.current = token.fetchData;
+    tokenHeatmapFetchRef.current = tokenHeatmap.fetchData;
+    readingFetchRef.current = reading.fetchData;
+    readingHeatmapFetchRef.current = readingHeatmap.fetchData;
+  }, [token.fetchData, tokenHeatmap.fetchData, reading.fetchData, readingHeatmap.fetchData]);
+
+  const { itemNames, collectionNames } = useUsageNames(token.stats);
   // 阅读分布视图 + 阅读卡片依赖（streak / 条目名）——数据已在 reading hook
   const [readingView, setReadingView] = useState<ReadingBreakdownView>("item");
   const {
     itemNames: readingItemNames,
     collectionNames: readingCollectionNames,
   } = useUsageNames(reading.stats);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- reading.heatmap 为 state 引用
   const readingStreak = useMemo(
-    () => computeStreak(reading.heatmap),
-    [reading.heatmap],
+    () => computeStreak(readingHeatmap.heatmap),
+    [readingHeatmap.heatmap],
   );
   const heatmapData = useMemo<HeatmapDatum[]>(
     () => {
-      // 双序列：tokens 为主值，reading 分钟按日期并入 value2
-      // （两路热图都是后端固定 53 周窗口，与 range 无关——见日历 windowNote）。
       const readingMap = new Map(
-        reading.heatmap.map((d) => [d.date, d.totalMinutes]),
+        readingHeatmap.heatmap.map((d) => [d.date, d.totalMinutes]),
       );
-      return heatmap.map((d) => ({
+      return tokenHeatmap.heatmap.map((d) => ({
         date: d.date,
         value: d.totalTokens,
         count: d.count,
         value2: readingMap.get(d.date) ?? 0,
       }));
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reading.heatmap 为 state 引用
-    [heatmap, reading.heatmap],
+    [tokenHeatmap.heatmap, readingHeatmap.heatmap],
   );
 
   // Hub keep-alive：切回统计功能区时刷新（tokens + reading 双路）。
   // mountedRef 跳过首次 effect（mount 时上面的 effect 已 fetch），避免双重请求。
   // activeTick 自增驱动 profile remount（无 isActive prop，用 key 强制刷新）；
-  // tokens/reading 由两个 fetchData 直接刷新。
+  // tokens/reading 由 ref 缓存的最新 fetchData 直接刷新。
   const mountedRef = useRef(false);
   const [activeTick, setActiveTick] = useState(0);
   useEffect(() => {
@@ -238,25 +244,26 @@ export function UsageDashboard({
       return;
     }
     if (isActive) {
-      fetchData();
-      reading.fetchData();
+      tokenFetchRef.current();
+      tokenHeatmapFetchRef.current();
+      readingFetchRef.current();
+      readingHeatmapFetchRef.current();
       setActiveTick((t) => t + 1);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reading.fetchData 随 range 变化，isActive 切换时无需重跑
-  }, [isActive, fetchData]);
+  }, [isActive]);
 
   // ── Derived data for breakdown section (hooks must be at top level) ──
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const currentRows = stats
+  const currentRows = token.stats
     ? ((breakdownView === "model"
-        ? stats.byModel
+        ? token.stats.byModel
         : breakdownView === "feature"
-          ? stats.byFeature
+          ? token.stats.byFeature
           : breakdownView === "soul"
-            ? stats.bySoul
+            ? token.stats.bySoul
             : breakdownView === "item"
-              ? (stats.byItem ?? [])
-              : (stats.byCollection ?? [])) as BreakdownRow[] | undefined)
+              ? (token.stats.byItem ?? [])
+              : (token.stats.byCollection ?? [])) as BreakdownRow[] | undefined)
     : undefined;
 
   const isCostView =
@@ -324,7 +331,7 @@ export function UsageDashboard({
               后端 getHeatmap 两路都不接收 payload，windowNote 显式声明这一点。
               双序列斜切：左上三角 = token（可换色，选色器保留），
               右下三角 = 阅读时长（固定 accent-blue，位置+色相双重编码）。 */}
-          {loading || reading.loading ? (
+          {tokenHeatmap.loading || readingHeatmap.loading ? (
             <div className="usage-loading">
               <Spinner size={16} />
               <span>{getString("common-loading")}</span>
@@ -365,30 +372,30 @@ export function UsageDashboard({
               <h3 className="usage-section-title">
                 {getString("usage-section-tokens")}
               </h3>
-              {loading ? (
+              {token.loading ? (
                 <div className="usage-loading">
                   <Spinner size={16} />
                   <span>{getString("common-loading")}</span>
                 </div>
-              ) : error ? (
+              ) : token.error ? (
                 <EmptyState
                   icon={<AlertCircleIcon size={ICON.xl} />}
                   title={getString("usage-load-error")}
-                  desc={error}
+                  desc={token.error}
                 >
                   <Button
                     size="default"
                     variant="outline"
-                    disabled={loading}
-                    loading={loading}
+                    disabled={token.loading}
+                    loading={token.loading}
                     loadingText={getString("common-loading")}
-                    onClick={() => fetchData()}
+                    onClick={() => token.fetchData()}
                   >
                     {getString("btn-retry")}
                   </Button>
                 </EmptyState>
-              ) : stats != null ? (
-                <UsageStatsCards stats={stats} heatmap={heatmap} />
+              ) : token.stats != null ? (
+                <UsageStatsCards stats={token.stats} />
               ) : (
                 <EmptyState
                   className="usage-empty-compact"
@@ -439,7 +446,7 @@ export function UsageDashboard({
           </div>
 
           {/* ── 分布区（全宽）：数据就绪才渲染；分段器即节头 ── */}
-          {stats != null && (
+          {token.stats != null && (
             <>
               {/* Breakdown toolbar */}
               <div className="usage-breakdown-toolbar">
@@ -631,50 +638,11 @@ export function UsageDashboard({
 }
 
 /* ── Stats Cards ── */
-/** 取最近 N 天的 totalTokens 做迷你柱（对齐 mockup 的 spark） */
-function useSparkData(heatmap: HeatmapDay[], days = 7): number[] {
-  return useMemo(() => {
-    if (!heatmap || heatmap.length === 0) return [];
-    // heatmap 按 date 升序，取最后 N 天
-    const recent = heatmap.slice(-days);
-    return recent.map((d) => d.totalTokens || 0);
-  }, [heatmap, days]);
-}
-
-/** 迷你柱状图（spark bars），高度按 max 归一化 */
-function SparkBars({
-  data,
-  color,
-}: {
-  data: number[];
-  color: string;
-}): React.ReactElement | null {
-  if (data.length === 0) return null;
-  const max = Math.max(...data, 1);
-  return (
-    <div className="usage-spark" aria-hidden="true">
-      {data.map((v, i) => (
-        <span
-          key={i}
-          className="usage-spark-bar"
-          style={{
-            height: `${Math.max((v / max) * 100, 4)}%`,
-            background: color,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
 const UsageStatsCards = React.memo(function UsageStatsCards({
   stats,
-  heatmap,
 }: {
   stats: UsageStats;
-  heatmap: HeatmapDay[];
 }): React.ReactElement {
-  const spark = useSparkData(heatmap);
   return (
     <div className="usage-stats-grid">
       <div className="leadero-stat-card primary">
@@ -682,28 +650,24 @@ const UsageStatsCards = React.memo(function UsageStatsCards({
         <span className="stat-value">
           {formatTokens(stats.totalInputTokens)}
         </span>
-        <SparkBars data={spark} color="var(--leadero-brand)" />
       </div>
       <div className="leadero-stat-card">
         <span className="stat-label">{getString("usage-output-tokens")}</span>
         <span className="stat-value">
           {formatTokens(stats.totalOutputTokens)}
         </span>
-        <SparkBars data={spark} color="var(--accent-blue)" />
       </div>
       <div className="leadero-stat-card">
         <span className="stat-label">{getString("usage-cache-hit")}</span>
         <span className="stat-value">
           {formatTokens(stats.totalCacheReadTokens)}
         </span>
-        <SparkBars data={spark} color="var(--accent-green)" />
       </div>
       <div className="leadero-stat-card">
         <span className="stat-label">{getString("usage-total-calls")}</span>
         <span className="stat-value">
           {(stats.totalCalls ?? 0).toLocaleString()}
         </span>
-        <SparkBars data={spark} color="var(--accent-yellow-text)" />
       </div>
     </div>
   );

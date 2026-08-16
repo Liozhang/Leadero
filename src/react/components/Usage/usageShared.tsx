@@ -6,7 +6,8 @@
  *   - DAY/MONTH 键数组（原两份 ~50 行）→ chartConstants.ts + useUsageHeatmapLabels
  *   - 条目/合集名称解析 effect（原两份逐字相同）→ useUsageNames
  *   - heatmap 颜色 localStorage 读写 → useHeatmapColorPref
- *   - fetchIdRef 防抖 + range payload + Promise.all → useUsageDashboardData
+ *   - stats 与 heatmap 拆分独立 hook（useUsageStats / useUsageHeatmap），
+ *     heatmap 固定 53 周窗口不受 range 驱动，range 变更不再触发热图重算
  *   - usage-options-bar 分段按钮组 ×4 → SegmentedBar
  *
  * @module react/components/Usage/usageShared
@@ -109,22 +110,20 @@ export function useHeatmapColorPref(): {
 }
 
 /**
- * 仪表盘数据获取：fetchIdRef 防抖（快速切 range 丢弃过期响应）+
- * range→{from} payload + stats/heatmap 并行拉取。
- * methods 参数化两个 RPC 名（getStats/getHeatmap vs getReadingStats/getReadingHeatmap）。
+ * 统计聚合数据（受 range 驱动）：
+ *   - range 变更 → 重新请求后端 getStats 并带上 {from} payload
+ *   - 与 useUsageHeatmap 独立，range 切换不触发热图重算
  */
-export function useUsageDashboardData<Stats, HeatmapDay>(
-  methods: { stats: string; heatmap: string },
+export function useUsageStats<Stats>(
+  methods: { stats: string },
   range: UsageRange,
 ): {
   stats: Stats | null;
-  heatmap: HeatmapDay[];
   loading: boolean;
   error: string | null;
   fetchData: () => Promise<void>;
 } {
   const [stats, setStats] = useState<Stats | null>(null);
-  const [heatmap, setHeatmap] = useState<HeatmapDay[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const fetchIdRef = useRef(0);
@@ -133,7 +132,6 @@ export function useUsageDashboardData<Stats, HeatmapDay>(
     const thisId = ++fetchIdRef.current;
     setLoading(true);
     setStats(null);
-    setHeatmap([]);
     setError(null);
     try {
       let payload: { from?: number } | undefined = undefined;
@@ -141,25 +139,62 @@ export function useUsageDashboardData<Stats, HeatmapDay>(
       else if (range === "30d")
         payload = { from: Date.now() - 30 * 86400000 };
 
-      const [s, h] = await Promise.all([
-        usageRequest<Stats>(methods.stats, payload),
-        usageRequest<HeatmapDay[]>(methods.heatmap),
-      ]);
+      const s = await usageRequest<Stats>(methods.stats, payload);
       if (thisId !== fetchIdRef.current) return;
       if (s) setStats(s);
-      if (h) setHeatmap(h);
     } catch (e: unknown) {
       setError(friendlyErrorMessage(toErrorMessage(e)));
     }
     setLoading(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- methods 为字面量常量
-  }, [range]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- methods.stats 为字面量常量
+  }, [range, methods.stats]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  return { stats, heatmap, loading, error, fetchData };
+  return { stats, loading, error, fetchData };
+}
+
+/**
+ * 热图数据（固定 53 周窗口，与 range 无关）：
+ *   - 仅在 mount / 显式 fetchData 时请求后端 getHeatmap（不传 payload）
+ *   - range 变更不触发本 hook 重取
+ */
+export function useUsageHeatmap<HeatmapDay>(
+  methods: { heatmap: string },
+): {
+  heatmap: HeatmapDay[];
+  loading: boolean;
+  error: string | null;
+  fetchData: () => Promise<void>;
+} {
+  const [heatmap, setHeatmap] = useState<HeatmapDay[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const fetchIdRef = useRef(0);
+
+  const fetchData = useCallback(async () => {
+    const thisId = ++fetchIdRef.current;
+    setLoading(true);
+    setHeatmap([]);
+    setError(null);
+    try {
+      const h = await usageRequest<HeatmapDay[]>(methods.heatmap);
+      if (thisId !== fetchIdRef.current) return;
+      if (h) setHeatmap(h);
+    } catch (e: unknown) {
+      setError(friendlyErrorMessage(toErrorMessage(e)));
+    }
+    setLoading(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- methods.heatmap 为字面量常量
+  }, [methods.heatmap]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  return { heatmap, loading, error, fetchData };
 }
 
 /** usage 分段选择组（原 4 处局部实现统一）。2026-08-15 起形态并入
