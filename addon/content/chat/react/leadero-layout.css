@@ -84,6 +84,40 @@
   -webkit-appearance: auto;
 }
 
+/* ==================== UA Chrome Normalization (@layer base) ====================
+ * 2026-08-15 侧边栏呈现异常（菜单项灰底胶囊 + UA 边框、每行左侧圆点、40px 缩进）
+ * 的根因是两处 Reset 之间的空档：
+ *   1. tw-source.css 关闭了 Tailwind preflight（避免与上面的 XUL reset 冲突），
+ *      因此「ul 无圆点 / button 无边框底色」这些 preflight 默认承担的归一化不存在；
+ *   2. 上面的 XUL reset 用 :not([data-slot]) 排除了 shadcn 原语（修复 reset 压制
+ *      utilities 的旧 bug），于是 data-slot button/ul 全部落回浏览器 UA 默认样式：
+ *      按钮带系统灰底+边框，ul 带 disc 圆点 + padding-inline-start 缩进。
+ * 修复：把 UA 归一化放进 @layer base——层内规则恒输给无层业务 CSS 与
+ * utilities 层（tw.css 的 @layer utilities 注入在后、优先级更高），
+ * 因此覆盖含 data-slot 的元素也不会重演 reset 压制组件类的旧 bug。
+ * 注意：markdown 正文等需要圆点的场景由无层规则显式恢复
+ * （leadero-markdown.css .prose ul/ol 设 list-style-type: disc，恒胜本层）。 */
+@layer base {
+  .leadero-root button,
+  .leadero-root input,
+  .leadero-root select,
+  .leadero-root textarea {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    box-shadow: none;
+    margin: 0;
+  }
+  .leadero-root ul,
+  .leadero-root ol,
+  .leadero-root menu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+}
+
 /* ==================== Root Layout ==================== */
 .leadero-root .leadero-chat-root {
   display: flex;
