@@ -1204,7 +1204,10 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "backup.listGroups":
         case "backup.now":
         case "backup.restore":
-        case "backup.delete": {
+        case "backup.delete":
+        case "tasks.list":
+        case "tasks.cancel":
+        case "tasks.markNotified": {
           const api = buildLeaderoAPI();
           switch (method) {
             case "prefs.get":
@@ -1432,6 +1435,15 @@ export class HubWindowBridge extends BaseWindowBridge {
               break;
             case "soul.switchSoul":
               result = api.soul.switchSoul(payload?.id);
+              break;
+            case "tasks.list":
+              result = await api.tasks.list();
+              break;
+            case "tasks.cancel":
+              result = await api.tasks.cancel(payload?.taskId);
+              break;
+            case "tasks.markNotified":
+              result = await api.tasks.markNotified(payload?.taskId);
               break;
             case "institutional.isLoggedIn": {
               const { default: institutionalManager } =
