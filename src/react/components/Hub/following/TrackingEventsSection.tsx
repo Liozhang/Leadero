@@ -210,7 +210,7 @@ export const TrackingEventsSection: React.FC<{
           <div className="flex items-center justify-end gap-2 flex-wrap">
             <Select
               ariaLabel="Importance"
-              className="h-7 w-auto min-w-[7rem] text-xs"
+              className="w-auto min-w-[7rem]"
               value={importanceFilter}
               onChange={setImportanceFilter}
               options={[

@@ -274,7 +274,7 @@ export function ExtractionPanel({
       {(isRunning || status === "complete") && (
         <div className="leadero-brain-extraction-progress">
           <Progress
-            className="leadero-brain-extraction-progress-bar h-[var(--bar-height-sm)] rounded-[var(--radius-pill)] bg-[var(--fill-quinary)] [&_[data-slot=progress-indicator]]:!rounded-[var(--radius-pill)] [&_[data-slot=progress-indicator]]:!bg-[var(--leadero-brand)]"
+            className="leadero-brain-extraction-progress-bar"
             value={
               progress.total > 0 ? (progress.done / progress.total) * 100 : 0
             }

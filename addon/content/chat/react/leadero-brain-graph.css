@@ -36,7 +36,7 @@
 }
 
 .leadero-root .leadero-brain-force-btn {
-  min-width: 28px;
+  min-width: var(--space-7);
   padding: var(--space-0-5) var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);

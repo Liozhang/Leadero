@@ -198,8 +198,9 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* 修复：原块为误粘贴的卡片规则（给隐藏 svg 加背景/内距/阴影）— 选中态仅显示图标 */
 .leadero-root .leadero-brain-seed-chip.selected svg {
-  display: inline-block;
+  display: block;
 }
 
 .leadero-root .leadero-brain-seed-chip svg {
@@ -283,7 +284,7 @@
 }
 
 .leadero-root .leadero-brain-cm-header .cmh-check {
-  width: 20px;
+  width: var(--space-5);
 }
 
 .leadero-root .leadero-brain-cm-header .cmh-name {

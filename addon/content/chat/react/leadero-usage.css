@@ -298,7 +298,7 @@
 
 /* ── Breakdown: Summary Bar ── */
 .leadero-root .usage-summary-bar {
-  height: 10px;
+  height: 8px;
   border-radius: var(--radius-pill);
   background: var(--fill-quinary);
   overflow: hidden;
@@ -449,8 +449,8 @@
 
 .leadero-root .usage-bar-legend-swatch {
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
   border-radius: var(--radius-xs);
 }
 
@@ -676,7 +676,7 @@
 }
 .leadero-root .profile-score-bar {
   width: 80px;
-  height: 6px;
+  height: var(--bar-height-sm);
   background: var(--fill-quinary);
   border-radius: var(--radius-xs);
   overflow: hidden;

@@ -140,9 +140,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
   border-radius: 4px;
   border: 1px solid var(--fill-quinary);
   background: var(--fill-senary);

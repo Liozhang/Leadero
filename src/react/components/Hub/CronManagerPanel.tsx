@@ -229,7 +229,6 @@ export function CronManagerPanel(): React.ReactElement {
           />
           <Button
             variant="default"
-            size="sm"
             className="hub-cron-confirm"
             onClick={handleCreate}
             disabled={
