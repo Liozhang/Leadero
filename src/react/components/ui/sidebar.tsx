@@ -172,11 +172,12 @@ function Sidebar({
 
   // 内容驱动宽度（leadero 扩展，登记 spec §17 A11）：官方 v4 的
   // --sidebar-width 是固定值；这里在绘制前测量容器的自然宽度
-  // （max-content，即最长菜单标签 + 图标 + padding），clamp 到
-  // [12rem, 22rem] 后写回 peer 根上的 --sidebar-width——gap 占位与
-  // fixed 容器都消费该变量，折叠动画（transition-[width]）与 offcanvas
-  // 负偏移不受影响。useLayoutEffect 在 paint 前完成测量/恢复，无闪烁；
-  // 不设依赖数组：locale 切换、菜单增删、折叠往返都会重新测量。
+  // （max-content，即最长菜单标签 + 图标 + padding）后写回 peer 根上的
+  // --sidebar-width——gap 占位与 fixed 容器都消费该变量，折叠动画
+  // （transition-[width]）与 offcanvas 负偏移不受影响。useLayoutEffect
+  // 在 paint 前完成测量/恢复，无闪烁；不设依赖数组：locale 切换、菜单
+  // 增删、折叠往返都会重新测量。测量结果不做 clamp（无兜底原则）：
+  // 测量异常（如 0px）必须以可见断裂暴露，而不是静默归入区间。
   React.useLayoutEffect(() => {
     if (isMobile || state === "collapsed") return;
     const root = rootRef.current;
@@ -184,11 +185,8 @@ function Sidebar({
     if (!root || !container) return;
     const prev = container.style.width;
     container.style.width = "max-content";
-    const natural = container.offsetWidth;
+    const width = Math.ceil(container.offsetWidth);
     container.style.width = prev;
-    const min = 12.5 * 16;
-    const max = 15 * 16;
-    const width = Math.min(max, Math.max(min, natural));
     root.style.setProperty("--sidebar-width", `${width}px`);
   });
 

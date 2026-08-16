@@ -42,7 +42,9 @@ export function Donut({
   ariaLabel,
   className = "",
 }: DonutProps): React.ReactElement {
-  const total = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
+  // 无兜底原则：不做 Math.max(0,·) 清洗——负值是调用方 bug，
+  // 应以可见的断裂图形暴露，而不是静默当作 0 画一张"正常"的图。
+  const total = segments.reduce((sum, s) => sum + s.value, 0);
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   // viewBox 中心
@@ -72,7 +74,7 @@ export function Donut({
         />
         {total > 0 &&
           segments.map((seg, i) => {
-            const frac = Math.max(0, seg.value) / total;
+            const frac = seg.value / total;
             const dashLen = frac * circumference;
             const offset = accumulated;
             accumulated += dashLen;

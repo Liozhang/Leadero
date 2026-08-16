@@ -1230,7 +1230,7 @@
 }
 .leadero-root .leadero-brain-gap-source {
   font-size: var(--text-2xs);
-  font-family: var(--font-mono, inherit);
+  font-family: var(--font-mono);
   padding: 2px var(--space-1);
   border-radius: var(--radius-sm);
   border: 1px solid var(--fill-quinary);
@@ -3215,7 +3215,7 @@
    primitive (.leadero-form-select). The old rule also had a live bug:
    background and color both used --fill-primary (invisible text). */
 .leadero-root .hub-wizard-actions { display: flex; align-items: center; gap: var(--space-2); }
-.leadero-root .hub-wizard-tested { font-size: var(--text-xs); color: var(--accent-green, var(--fill-secondary)); }
+.leadero-root .hub-wizard-tested { font-size: var(--text-xs); color: var(--accent-green); }
 .leadero-root .hub-wizard-hint { font-size: var(--text-xs); color: var(--fill-tertiary); }
 
 /* Home readiness 样式已并入 leadero-hub-home.css（hub-home-ready-*） */

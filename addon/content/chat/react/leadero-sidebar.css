@@ -490,7 +490,7 @@
 
 .leadero-root .leadero-agent-rail {
   flex-shrink: 0;
-  width: var(--agent-rail-width, 160px);
+  width: var(--agent-rail-width);
   display: flex;
   flex-direction: column;
   background: var(--fill-senary);
@@ -500,7 +500,7 @@
   transition: width var(--transition-fast);
 }
 .leadero-root .leadero-agent-rail.is-collapsed {
-  width: var(--agent-rail-collapsed-width, 44px);
+  width: var(--agent-rail-collapsed-width);
 }
 
 /* 折叠按钮 */
@@ -564,7 +564,7 @@
    此处只定义面板外壳；卡片在面板内不再需要 absolute 浮层定位（改为静态流）。 */
 .leadero-root .leadero-action-panel {
   flex-shrink: 0;
-  width: var(--action-panel-width, 280px);
+  width: var(--action-panel-width);
   display: flex;
   flex-direction: column;
   background: var(--fill-senary);
@@ -604,7 +604,7 @@
 /* 折叠为 44px 图标条，释放水平空间给聊天区。与 AgentRail 折叠语义一致：
    用户手动折叠优先，活跃卡片（approval/continuation/review/grill）自动展开。 */
 .leadero-root .leadero-action-panel.is-collapsed {
-  width: var(--agent-rail-collapsed-width, 44px);
+  width: var(--agent-rail-collapsed-width);
 }
 .leadero-root .leadero-action-panel-toggle {
   display: flex;
@@ -637,7 +637,7 @@
 .leadero-root .leadero-action-panel.is-drawer {
   position: fixed;
   bottom: 0;
-  left: var(--agent-rail-collapsed-width, 44px);
+  left: var(--agent-rail-collapsed-width);
   right: 0;
   height: 40vh;
   min-height: 200px;
@@ -667,7 +667,7 @@
    特异性设计为低于 .is-collapsed 规则，使用户手动折叠优先；
    当用户未折叠但窗口过窄时，自动折叠生效。 */
 .leadero-root .leadero-chat-root.agent-rail-auto-collapsed .leadero-agent-rail {
-  width: var(--agent-rail-collapsed-width, 44px);
+  width: var(--agent-rail-collapsed-width);
 }
 .leadero-root .leadero-chat-root.agent-rail-auto-collapsed .leadero-agent-rail-item-label {
   opacity: 0;
