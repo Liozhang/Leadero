@@ -115,7 +115,7 @@ function groupByKind(entities: UnifiedEntity[]): {
 
 export const TrackedEntitiesSection: React.FC<{
   isActive?: boolean;
-  onFocusEvents?: (entityId: number | null) => void;
+  onFocusEvents?: (entityId: number | null, name?: string) => void;
 }> = ({ isActive = true, onFocusEvents }) => {
   const [entities, setEntities] = useState<UnifiedEntity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -157,8 +157,8 @@ export const TrackedEntitiesSection: React.FC<{
         toast.success(
           getString("tracking-entities-check-sent", { args: { name } }),
         );
-        // Check Now 后跳 events tab 看结果（旧代码 fire-and-forget 无反馈链路）
-        onFocusEvents?.(entityId);
+        // Check Now 后滚动到事件流节看结果（旧代码 fire-and-forget 无反馈链路）
+        onFocusEvents?.(entityId, name);
       } catch (e: unknown) {
         toast.error(toErrorMessage(e));
       }
@@ -216,7 +216,9 @@ export const TrackedEntitiesSection: React.FC<{
                         <button
                           className="hub-tracking-entity-main"
                           title={getString("tracking-tab-events")}
-                          onClick={() => onFocusEvents?.(entity.id)}
+                          onClick={() =>
+                            onFocusEvents?.(entity.id, entity.name)
+                          }
                         >
                           <div className="hub-tracking-entity-name">
                             {entity.name}

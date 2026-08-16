@@ -727,9 +727,9 @@
   display: none;
 }
 
-/* ==================== Following Pane（领域 / 追踪对象 / 事件流） ====================
- * 容器 flex-direction:column：FollowingPane 渲染 TabBar + 多个 section 兄弟
- * （domain/entities/events，display 切换 keep-alive），row flex 会水平并排。 */
+/* ==================== Following Pane（单页三节：领域 / 追踪对象 / 事件流） ====================
+ * 2026-08-17 三 tab 合并为单滚动页（stats/search 合并先例）：页头固定，
+ * hub-following-body 是唯一滚动容器，三节常驻纵向排列。 */
 .leadero-root .hub-following-pane {
   flex: 1;
   min-width: 0;
@@ -763,41 +763,41 @@
   max-width: 480px;
 }
 
-/* Following sub-tabs (Domain/Entities/Events)：TabBar pill variant。
-   行配方 = space-4 顶部 + page-content-padding 水平（全 Hub tab 行统一，
-   与下方内容左缘对齐）。TabBar 的 pill 容器自身无水平 padding——
-   px-3 在 trigger 上，不能指望它提供缩进。 */
-.leadero-root .hub-following-tabs {
-  flex-shrink: 0;
-  position: relative;
-  z-index: 1;
-  padding: var(--space-4) var(--page-content-padding) 0;
-}
-
-/* Tab content sections：both flex:1 to fill remaining space, display toggled via .hidden */
-.leadero-root .hub-following-domain-section {
+/* 单页滚动体（hub-search-slot 同配方 + 页面分节 gap space-8，§18 法定节奏）：
+ * 三节常驻，纵向排列，不再有 sub-tab。 */
+.leadero-root .hub-following-body {
   flex: 1;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  gap: var(--space-8);
+  overflow-y: auto; scrollbar-width: thin;
+  padding: var(--space-4) var(--page-content-padding);
 }
-.leadero-root .hub-following-domain-section.hidden {
-  display: none;
+
+/* 领域节：节头 + 三态内容（合并前由 tab 标签承担标题）。 */
+.leadero-root .hub-following-domain-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.leadero-root .hub-following-domain-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.leadero-root .hub-following-domain-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 /* ---- 统一追踪事件流（阶段 1:修复断裂 1） ---- */
-.leadero-root .hub-following-events-section {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--space-4) var(--page-content-padding);
-}
-.leadero-root .hub-following-events-section.hidden {
-  display: none;
-}
 .leadero-root .hub-tracking-events-section {
   display: flex;
   flex-direction: column;
@@ -871,16 +871,6 @@
 }
 
 /* ---- Tracked Entities section (E3 可见性) ---- */
-.leadero-root .hub-following-entities-section {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--space-4) var(--page-content-padding);
-}
-.leadero-root .hub-following-entities-section.hidden {
-  display: none;
-}
 .leadero-root .hub-tracking-entities-section {
   display: flex;
   flex-direction: column;
@@ -958,14 +948,6 @@
 .leadero-root .hub-tracking-entity-time {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
-}
-
-/* Domain tab content：全宽滚动区（Phase 5 重构：从上下堆叠改为 sub-tab 全宽） */
-.leadero-root .hub-following-domain-content {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto; scrollbar-width: thin;
-  padding: var(--space-4) var(--page-content-padding);
 }
 
 .leadero-root .hub-following-domain-list {

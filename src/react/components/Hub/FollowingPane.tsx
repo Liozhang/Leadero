@@ -1,18 +1,19 @@
 /**
- * FollowingPane — 关注功能区（领域 + 追踪对象 + 事件流三 tab）。
+ * FollowingPane — 关注功能区（单页三节：领域 + 追踪对象 + 事件流）。
  *
- * 顶部 sub-tab（pill）切换三个区：
- *   - Domain tab：全宽 domain 关注卡片列表（toggle 关注 + 点击跳图谱）
- *   - Entities tab：TrackedEntitiesSection（追踪对象按 kind 分组列表）
- *   - Events tab：TrackingEventsSection（统一追踪事件流，unifiedTracking.*）
+ * 2026-08-17 三 tab 合并为单滚动页（沿 stats/search 合并先例）：
+ *   - 领域节：domain 关注卡片列表（toggle 关注 + 点击跳图谱）
+ *   - 追踪对象节：TrackedEntitiesSection（追踪对象按 kind 分组列表）
+ *   - 事件流节：TrackingEventsSection（统一追踪事件流，unifiedTracking.*）
+ * 点追踪对象 / Check Now → 滚动到事件流节并按该实体过滤（带可清除的筛选提示条）。
  *
- * keep-alive：各 tab lazy mount + display 切换，保留各自状态。
- * 阶段 3 迁移：旧 TrackingDashboard 组件文件保留但前端不再暴露入口。
+ * 三节常驻（页级 lazy mount 由 HubMainArea 负责），不再有 sub-tab。
+ * 旧 TrackingDashboard 组件文件保留但前端不再暴露入口。
  *
  * @module react/components/Hub/FollowingPane
  */
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { getString } from "../../utils/locale";
 import { formatCount, formatDate } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
@@ -25,12 +26,10 @@ import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/button";
 import { Badge } from "@/components/ui/Badge";
 import { Toggle } from "@/components/ui/switch";
-import { TabBar, type TabConfig } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/Toast";
 import { freqToCronOrDefault } from "../../../core/discovery/frequencyConfig";
 import type { ResearchDomain, DomainConfig } from "../../../types/discovery";
 import type { HubFunc } from "./hubTypes";
-import { useKeepAlive } from "../../hooks/useKeepAlive";
 import { Spinner } from "@/components/ui/Spinner";
 
 // ── Helpers ─────────────────────────────────────────────
@@ -121,7 +120,18 @@ function DomainFollowingSection({
   );
 
   return (
-    <div className="hub-following-domain-content">
+    <div className="hub-following-domain-section">
+      {/* 节标题行（合并前由 tab 标签承担） */}
+      <div className="hub-following-domain-header">
+        <span className="hub-following-domain-title">
+          {getString("hub-following-domains")}
+          {domains.length > 0 && (
+            <Badge tone="neutral" size="sm">
+              {domains.length}
+            </Badge>
+          )}
+        </span>
+      </div>
       {error && <ErrorBanner message={error} onRetry={fetchDomains} />}
       {loading ? (
         <EmptyState busy icon={<Spinner size={20} />} />
@@ -236,8 +246,6 @@ function DomainFollowingSection({
 
 // ── Main FollowingPane ──────────────────────────────────
 
-type FollowingTab = "domain" | "entities" | "events";
-
 export function FollowingPane({
   isActive = true,
   onSwitchFunc,
@@ -245,23 +253,18 @@ export function FollowingPane({
   isActive?: boolean;
   onSwitchFunc?: (func: HubFunc) => void;
 }): React.ReactElement {
-  // 阶段 3 迁移:移除旧 targets/changes tab(旧 TrackingDashboard + tracking.* RPC)。
-  // 统一追踪事件流(events tab + unifiedTracking.* RPC)已完整覆盖其功能。
-  // 旧 TrackingDashboard 组件文件保留,但前端不再暴露入口。
-  const FOLLOWING_TABS: TabConfig[] = [
-    { id: "domain", label: getString("hub-following-domains") },
-    { id: "entities", label: getString("tracking-tab-entities") },
-    { id: "events", label: getString("tracking-tab-events") },
-  ];
-  const [activeTab, setActiveTab] = useState<FollowingTab>("domain");
-  // 实体→事件联动：点实体/Check Now 后切 events tab 并聚焦该实体事件
-  const [focusEntityId, setFocusEntityId] = useState<number | null>(null);
+  // 实体→事件联动：点实体/Check Now 后滚动到事件流节并按该实体过滤。
+  // name 供事件流节的筛选提示条展示；置 null = 清除过滤。
+  const [focusEntity, setFocusEntity] = useState<{
+    id: number;
+    name?: string;
+  } | null>(null);
+  const eventsRef = useRef<HTMLDivElement>(null);
 
-  const { mounted } = useKeepAlive<FollowingTab>(activeTab);
-
-  const focusEvents = (entityId: number | null) => {
-    setFocusEntityId(entityId);
-    setActiveTab("events");
+  const focusEvents = (entityId: number | null, name?: string) => {
+    setFocusEntity(entityId == null ? null : { id: entityId, name });
+    // 事件节常驻，滚动不依赖过滤态渲染完成，可同步触发
+    eventsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
@@ -274,45 +277,23 @@ export function FollowingPane({
         <p className="hub-following-sub">{getString("hub-following-page-sub")}</p>
       </section>
 
-      {/* 视图切换（控制面 pill） */}
-      <TabBar
-        variant="pill"
-        activeId={activeTab}
-        tabs={FOLLOWING_TABS}
-        onChange={(id) => setActiveTab(id as FollowingTab)}
-        className="hub-following-tabs"
-        ariaLabel={getString("tracking-tab-domain")}
-      />
-      {mounted.has("domain") && (
-        <div
-          className={`hub-following-domain-section${activeTab === "domain" ? "" : " hidden"}`}
-        >
-          <DomainFollowingSection
-            isActive={isActive && activeTab === "domain"}
-            onSwitchFunc={onSwitchFunc}
-          />
-        </div>
-      )}
-      {mounted.has("entities") && (
-        <div
-          className={`hub-following-entities-section${activeTab === "entities" ? "" : " hidden"}`}
-        >
-          <TrackedEntitiesSection
-            isActive={isActive && activeTab === "entities"}
-            onFocusEvents={focusEvents}
-          />
-        </div>
-      )}
-      {mounted.has("events") && (
-        <div
-          className={`hub-following-events-section${activeTab === "events" ? "" : " hidden"}`}
-        >
+      {/* 单页三节：领域 → 追踪对象 → 事件流（唯一滚动容器；
+          三节常驻，页级 lazy mount 由 HubMainArea 负责） */}
+      <div className="hub-following-body">
+        <DomainFollowingSection
+          isActive={isActive}
+          onSwitchFunc={onSwitchFunc}
+        />
+        <TrackedEntitiesSection isActive={isActive} onFocusEvents={focusEvents} />
+        <div ref={eventsRef} className="hub-following-events-anchor">
           <TrackingEventsSection
-            isActive={isActive && activeTab === "events"}
-            focusEntityId={focusEntityId}
+            isActive={isActive}
+            focusEntityId={focusEntity?.id ?? null}
+            focusEntityName={focusEntity?.name}
+            onClearFocus={() => setFocusEntity(null)}
           />
         </div>
-      )}
+      </div>
     </div>
   );
 }

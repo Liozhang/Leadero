@@ -54,15 +54,13 @@ const CONTRACT = [
   // ── Tab 行配方：space-4 顶 + page-content-padding 水平（0 底，内容自带 top padding）
   // （stats pane 例外：由 .hub-stats-pane .usage-dashboard 的 padding 提供同值配方）
   ["leadero-hub.css", ".leadero-root .hub-search-seg", "padding: 0 var(--page-content-padding) 0"],
-  ["leadero-hub.css", ".leadero-root .hub-following-tabs", "padding: var(--space-4) var(--page-content-padding) 0"],
   ["leadero-hub.css", ".leadero-root .hub-automation-tabs", "padding: var(--space-4) var(--page-content-padding) 0"],
   ["leadero-hub.css", ".leadero-root .leadero-brain-tabs-row", "padding: var(--space-4) var(--page-content-padding) 0"],
 
   // ── pane 滚动内容配方：space-4 顶 + page-content-padding 水平
   ["leadero-hub.css", ".leadero-root .hub-search-slot", "padding: var(--space-4) var(--page-content-padding)"],
-  ["leadero-hub.css", ".leadero-root .hub-following-domain-content", "padding: var(--space-4) var(--page-content-padding)"],
-  ["leadero-hub.css", ".leadero-root .hub-following-entities-section", "padding: var(--space-4) var(--page-content-padding)"],
-  ["leadero-hub.css", ".leadero-root .hub-following-events-section", "padding: var(--space-4) var(--page-content-padding)"],
+  // Following 单页滚动体（2026-08-17 三 tab 合并，三节共用一个滚动容器）
+  ["leadero-hub.css", ".leadero-root .hub-following-body", "padding: var(--space-4) var(--page-content-padding)"],
   ["leadero-hub.css", ".leadero-root .hub-automation-content", "padding: var(--space-4) var(--page-content-padding)"],
   ["leadero-hub.css", ".leadero-root .hub-settings-content", "padding: var(--space-4) var(--page-content-padding)"],
   ["leadero-hub.css", ".leadero-root .hub-stats-pane .usage-dashboard", "padding: var(--space-4) var(--page-content-padding)"],
@@ -73,6 +71,8 @@ const CONTRACT = [
   ["leadero-hub-home.css", ".leadero-root .hub-home-section", "gap: var(--space-4)"],
   ["leadero-hub-home.css", ".leadero-root .hub-home-pane", "gap: var(--space-8)"],
   ["leadero-hub.css", ".leadero-root .hub-settings-view", "gap: var(--space-8)"],
+  // Following 合并页分节：页面分节 gap-8（三节：领域/追踪对象/事件流）
+  ["leadero-hub.css", ".leadero-root .hub-following-body", "gap: var(--space-8)"],
   ["leadero-brain.css", ".leadero-root .leadero-brain-content-header", "margin-bottom: var(--space-8)"],
   // 统计合并页分节：容器 gap-6(24) + 标题 margin-2(8) = 32（§18 页面分节节奏）
   ["leadero-usage.css", ".leadero-root .usage-section-title.usage-section-gap", "margin-top: var(--space-2)"],

@@ -94,7 +94,11 @@ function formatEventDetail(detail: unknown): string | null {
 export const TrackingEventsSection: React.FC<{
   isActive?: boolean;
   focusEntityId?: number | null;
-}> = ({ isActive = true, focusEntityId = null }) => {
+  /** 筛选提示条展示的实体名（与 focusEntityId 配对，来自追踪对象节的点击）。 */
+  focusEntityName?: string;
+  /** 清除实体过滤（回到全量事件流）。 */
+  onClearFocus?: () => void;
+}> = ({ isActive = true, focusEntityId = null, focusEntityName, onClearFocus }) => {
   const [events, setEvents] = useState<UnifiedEvent[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -246,6 +250,21 @@ export const TrackingEventsSection: React.FC<{
           </div>
         )}
       </div>
+
+      {/* 实体筛选提示条：过滤态必须可见（尤其该实体 0 事件时，
+          否则用户不知道列表为何是空的）。与筛选控件行同用 utility 习语。 */}
+      {focusEntityId != null && (
+        <div className="flex items-center gap-2 flex-wrap">
+          <Badge tone="brand" size="sm">
+            {getString("tracking-events-filtered-by", {
+              args: { name: focusEntityName ?? String(focusEntityId) },
+            })}
+          </Badge>
+          <Button variant="outline" size="sm" onClick={onClearFocus}>
+            {getString("tracking-events-show-all")}
+          </Button>
+        </div>
+      )}
 
       {error && (
         <ErrorBanner message={error} onDismiss={() => setError(null)} />
