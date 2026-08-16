@@ -787,6 +787,7 @@ export function parseSections(
 export async function runPreSearch(
   config: PipelineConfig,
   state: RunState,
+  signal?: AbortSignal,
 ): Promise<string | undefined> {
   try {
     const { runSearchPipeline } = await import("../search/SearchPipeline");
@@ -803,6 +804,7 @@ export async function runPreSearch(
       aiWeight: DEFAULT_AI_WEIGHT,
       // Keep parity with research-task.ts afterInit: enable Phase A review search.
       includeReviewSearch: true,
+      abortSignal: signal,
     });
 
     const { papers, metadata } = result;

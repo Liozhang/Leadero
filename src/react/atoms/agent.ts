@@ -26,6 +26,7 @@ export interface ApprovalState {
   argsSummary: string;
   resolver: ((decision: ApprovalDecision) => void) | null;
   approvalId: string;
+  sessionId: string;
 }
 export const approvalStateAtom = atom<ApprovalState>({
   active: false,
@@ -33,6 +34,7 @@ export const approvalStateAtom = atom<ApprovalState>({
   argsSummary: "",
   resolver: null,
   approvalId: "",
+  sessionId: "",
 });
 
 /** Default approval state — used to reset after user decision */
@@ -42,6 +44,7 @@ export const DEFAULT_APPROVAL_STATE: ApprovalState = {
   argsSummary: "",
   resolver: null,
   approvalId: "",
+  sessionId: "",
 };
 
 /** Write-only: set approval state */

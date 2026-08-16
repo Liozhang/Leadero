@@ -39,6 +39,9 @@ const handlers = {
     domainId: string;
     query: string;
     maxResults?: number;
+    /** Passed through from toolExecutor; when the engine is cancelled this
+     *  signal fires so we can abort the search pipeline instead of hanging. */
+    signal?: AbortSignal;
   }): Promise<{
     success: boolean;
     results: Array<{ title: string; abstract: string; url: string; snippet: string }>;
@@ -56,7 +59,8 @@ const handlers = {
       const searchQuery = `${keywords.slice(0, 3).join(' ')} ${args.query}`.trim();
       const maxResults = args.maxResults || 15;
 
-      // Use existing search pipeline
+      // Use existing search pipeline — forward the engine's cancel signal so
+      // SearchPipeline.checkAbort() can terminate the run on user stop.
       const { runSearchPipeline } = await import("../../../../search/SearchPipeline");
       const result = await runSearchPipeline({
         query: searchQuery,
@@ -65,6 +69,7 @@ const handlers = {
         maxTotalResults: maxResults,
         scoreThreshold: 30,
         aiWeight: DEFAULT_AI_WEIGHT,
+        abortSignal: args.signal,
       });
 
       const formatted = (result.papers || []).map((r: any) => ({

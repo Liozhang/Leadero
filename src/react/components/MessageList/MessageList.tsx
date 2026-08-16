@@ -88,6 +88,7 @@ export function OverlayCards() {
             try {
               sendToBackend("approval", {
                 approvalId: approvalState.approvalId,
+                sessionId: approvalState.sessionId,
                 decision,
               });
               setApprovalState(DEFAULT_APPROVAL_STATE);
@@ -339,7 +340,7 @@ export function MessageList({
 
       {/* overlay-zone：侧边栏就地浮层；独立窗口（hideOverlay）改由右侧操作面板渲染 */}
       {!hideOverlay && (
-        <div className="absolute left-0 right-0 bottom-0 pointer-events-none z-[var(--z-toolbar)]">
+        <div className="leadero-overlay-zone absolute left-0 right-0 bottom-0 pointer-events-none z-[var(--z-toolbar)]">
           <OverlayCards />
           {extraOverlay}
         </div>

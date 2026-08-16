@@ -271,7 +271,31 @@ export async function streamChatCompletion(params: {
 
 		// --- XHR observer ---
 
+		// Abort handling: onprogress is the only place that checked signal.aborted.
+		// If the server stops sending data but keeps the connection open, onprogress
+		// stops firing and the Promise hangs forever. Keep a reference to the XHR
+		// and poll signal.aborted so abort is detected regardless of XHR activity.
+		let xhrRef: XMLHttpRequest | null = null;
+		let abortTimer: ReturnType<typeof setInterval> | null = null;
+		const clearAbortWatch = () => {
+			if (abortTimer) {
+				clearInterval(abortTimer);
+				abortTimer = null;
+			}
+		};
+		const startAbortWatch = (xhr: XMLHttpRequest) => {
+			xhrRef = xhr;
+			abortTimer = setInterval(() => {
+				if (signal?.aborted) {
+					xhrRef?.abort();
+					finish();
+					clearAbortWatch();
+				}
+			}, 100);
+		};
+
 		const requestObserver = (xhr: XMLHttpRequest) => {
+			startAbortWatch(xhr);
 			xhr.onprogress = () => {
 				if (signal?.aborted) {
 					xhr.abort();
@@ -296,13 +320,11 @@ export async function streamChatCompletion(params: {
 
 			xhr.onreadystatechange = () => {
 				if (xhr.readyState === 4) {
-					// Process any remaining buffered data
-					if (lineBuffer.length > 0 && !completed) {
+					// Process any remaining buffered data regardless of completed flag;
+					// an abort mid-stream can leave unprocessed data in the buffer.
+					if (lineBuffer.length > 0) {
 						processLine(lineBuffer);
 						lineBuffer = "";
-					}
-					if (!completed) {
-						completed = true;
 					}
 					if (!resolved) {
 						const status = xhr.status;

@@ -52,13 +52,16 @@ export async function handleApproval(
   ctx: BridgeContext,
   payload: any,
 ): Promise<void> {
-  const { approvalId, decision } = payload || {};
-  // Delegate to the per-session engine that owns the pending approval
-  const engine = agentEngineFactory.get(ctx.getState().sessionId);
+  const { approvalId, decision, sessionId } = payload || {};
+  // Delegate to the per-session engine that owns the pending approval.
+  // Prefer the sessionId carried in the payload so cross-session / sub-agent
+  // approvals resolve against the correct engine instance.
+  const targetSessionId = sessionId || ctx.getState().sessionId;
+  const engine = agentEngineFactory.get(targetSessionId);
   engine?.resolveApproval(approvalId, decision || "allow_once");
   ctx.notify("progress", {
     type: "approval_resolved",
-    sessionId: ctx.getState().sessionId,
+    sessionId: targetSessionId,
   });
 }
 

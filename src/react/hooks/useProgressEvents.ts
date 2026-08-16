@@ -373,13 +373,14 @@ export function useProgressEvents(sessionId: string) {
         break;
 
       case "approval_request": {
-        const { approvalId, skillId, argsSummary } = detail;
+        const { approvalId, skillId, argsSummary, sessionId } = detail;
         store.set(approvalStateAtom, {
           ...DEFAULT_APPROVAL_STATE,
           active: true,
           skillId: skillId || "",
           argsSummary: argsSummary || "",
           approvalId: approvalId || "",
+          sessionId: sessionId || "",
         });
         store.set(executionStateAtom, "approving");
         break;

@@ -675,11 +675,12 @@ const handlers = {
     maxResults?: number;
     sources?: string[];
     scoreThreshold?: number;
+    /** Engine abort signal forwarded from toolExecutor. When present,
+     *  SearchPipeline.checkAbort() can short-circuit on user cancel. */
+    signal?: AbortSignal;
   }): Promise<any> {
     const { runSearchPipeline } = await import("../../../../search/SearchPipeline");
 
-    // NOTE: No abortSignal passed here — handler has no access to session cancelToken.
-    // Cancellation is checked at the next iteration boundary by ResearchOrchestrator.
     const result = await runSearchPipeline({
       query: args.query,
       maxRounds: args.maxRounds ?? 3,
@@ -688,6 +689,7 @@ const handlers = {
       sources: args.sources,
       scoreThreshold: args.scoreThreshold ?? 50,
       aiWeight: DEFAULT_AI_WEIGHT,
+      abortSignal: args.signal,
     });
 
     // Return compact summaries to avoid context bloat
