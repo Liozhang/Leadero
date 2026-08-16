@@ -89,7 +89,6 @@
   --color-green-500:#22c55e;
   --color-amber-500:#f59e0b;
   --color-brand:    #b5343a;
-  --color-caramel:  #b45309;
   /* graph level primitives */
   --color-level-L1: #dc2626;
   --color-level-L2: #f59e0b;
@@ -188,7 +187,6 @@
   --z-search: 30;
   --z-search-dropdown: 40;
   --z-setup: 50;
-  --z-overlay: 99;        /* backdrop, visually behind dropdown */
   --z-dropdown: 100;      /* menus, popovers */
   --z-modal: 1000;        /* dialog overlays */
   --z-tooltip: 9999;      /* always on top */
@@ -248,7 +246,6 @@
   /* ── Accent red (base: #dc2626) ── */
   --accent-red-bg:     rgba(220, 38, 38, 0.10);
   --accent-red-ring:   rgba(220, 38, 38, 0.20);
-  --accent-red-subtle: rgba(220, 38, 38, 0.08);
   --accent-red: var(--color-red-600);
   /* Stronger red for solid backgrounds with white text — meets WCAG AA 4.5:1
      (--accent-red #dc2626 only reaches 4.4:1 on white). */
@@ -457,12 +454,6 @@
      style 注入 var(--type-*)/var(--level-*) 覆盖。声明默认值避免未注入时为空。 */
   --chip-dot: var(--fill-tertiary);
 
-  /* ── Form inputs ── */
-  /* input 组件样式已迁移至 shadcn Input；保留 --input-bg/--input-fg
-     （仍被部分表单样式引用）。 */
-  --input-bg: var(--material-sidepane);
-  --input-fg: var(--fill-primary);
-
   /* ── Cards ── */
   /* card-bg uses material-sidepane (lightest surface) so cards float above
      the page background (fill-senary / hub-page-bg). */
@@ -517,7 +508,6 @@
   /* ── Focus rings ── */
   --focus-ring: 0 0 0 1.5px var(--accent-blue), 0 0 0 3px var(--accent-blue-bg);
   --focus-ring-subtle: 0 0 0 2px var(--accent-blue-ring);
-  --focus-ring-brand: 0 0 0 3px var(--leadero-brand-bg);
 
   /* ── Message bubbles ── */
   --bubble-bg: color-mix(in srgb, var(--fill-senary) 40%, transparent);
@@ -529,9 +519,6 @@
   --text-on-accent: #ffffff;
   --text-on-accent-medium: rgba(255, 255, 255, 0.7);
   --text-on-accent-high: rgba(255, 255, 255, 0.9);
-
-  /* ── Tooltip ── */
-  --tooltip-bg: rgba(0, 0, 0, 0.75);
 
   /* ── Bubble / conversational layout ── */
   --bubble-max-width: 85%;
@@ -599,7 +586,6 @@
 
   /* ── Hub layout sizes ── */
   --hub-method-grid-max: 400px;       /* method selector grid max-width */
-  --hub-card-min-width: 320px;         /* responsive card grid min column */
   --hub-skeleton-row-height: 56px;     /* skeleton loading row height */
 
   /* ── Hub page background ── */
@@ -613,10 +599,8 @@
   --hub-bg-page: oklch(0.97 0.001 106.424);       /* 主页面暖灰纸面 = stone-100 */
   --hub-bg-elev: oklch(1 0 0);                    /* 卡片 / 浮层 = 官方 card */
   --hub-bg-hover: rgba(0, 0, 0, 0.05);            /* 列表/按钮 hover 叠层 */
-  --hub-bg-active: rgba(181, 52, 58, 0.10);       /* 导航选中态叠层（品牌） */
 
   /* ── Hub gradients（克制使用：品牌标、头像、hero 光晕、外壳底色） ── */
-  --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-bg) 0%, transparent 70%);
 
   /* ── Hub backdrop frost（仅顶栏毛玻璃，克制使用） ── */
 
@@ -651,13 +635,6 @@
    current theme and injects them as :root variables. */
 @media (prefers-color-scheme: dark) {
   .leadero-root {
-    --adapter-openai-color: #66bb6a;
-    --adapter-openai-bg: rgba(102, 187, 106, 0.15);
-    --adapter-anthropic-color: #ffa726;
-    --adapter-anthropic-bg: rgba(255, 167, 38, 0.15);
-    --adapter-google-color: #64b5f6;
-    --adapter-google-bg: rgba(100, 181, 246, 0.15);
-
     /* ── 官方 Stone 暗色（.dark 译为 prefers-color-scheme，保 Zotero 明暗跟随）──
        来源 ui.shadcn.com/r/colors/stone.json .dark 块；primary 保持 amber-700
        （solid 按钮白字在暗底上对比不变）。 */
@@ -705,7 +682,6 @@
     --hub-bg-page: oklch(0.147 0.004 49.25);   /* 官方 dark background */
     --hub-bg-elev: oklch(0.216 0.006 56.043);  /* 官方 dark card */
     --hub-bg-hover: rgba(255, 255, 255, 0.08);
-    --hub-bg-active: rgba(181, 52, 58, 0.20);
 
     --edge-related: #cbd5e1;
     --edge-extends: #5cc4f0;
@@ -758,8 +734,6 @@
        提亮到 amber-400 #fbbf24（与 --badge-yellow-fg 一致），暗色下约 7.2:1。 */
     --accent-yellow-text: #fbbf24;
     --accent-green-dark: #4ade80;
-    /* 渐变光晕：暗色下用更亮的 brand-light 保证可见性 */
-    --gradient-hero-glow: radial-gradient(circle at 100% 0%, var(--leadero-brand-light) 0%, transparent 70%);
 
     /* Badge foregrounds 的 dark 覆盖已随 light 定义一并移除（Badge 迁移至 shadcn）。 */
 
