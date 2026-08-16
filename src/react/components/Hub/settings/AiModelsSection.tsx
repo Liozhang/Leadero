@@ -755,9 +755,7 @@ export function AiModelsSection(): React.ReactElement {
   /** 当前下拉选中的本地模型名（Xenova/ 前缀 = 本地）。 */
   const embeddingTarget = featureModels.embedding?.startsWith("Xenova/")
     ? featureModels.embedding
-    : LOCAL_EMBEDDING_MODELS.includes(featureModels.embedding ?? "")
-      ? featureModels.embedding
-      : LOCAL_EMBEDDING_MODELS[0];
+    : null;
 
   // 下载进度：宿主 trackPagesUsed…（settings.embedding.progress notify）→ 百分比文本
   useEffect(() => {
@@ -963,7 +961,6 @@ export function AiModelsSection(): React.ReactElement {
 
   // Provider 删除（Phase 2 预留：provider 卡片尚未绑定删除按钮）。
   // 逻辑完整，待 UI 接入后即可启用，暂以 eslint-disable 避免 lint 阻断。
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const deleteProvider = useCallback(
     async (provider: ProviderRow) => {
       const ok = await confirm({
@@ -1113,16 +1110,18 @@ export function AiModelsSection(): React.ReactElement {
   }
 
   // ============ 列表态（Provider 卡片堆叠 + 全局参数 + feature 映射） ============
-  const visibleProviders = providers.filter(
-    (p) =>
-      !isSearching ||
+  const visibleProviders = providers.filter((p) => {
+    const hasModels = models.some((m) => m.providerId === p.id);
+    if (!isSearching) return hasModels;
+    return (
       matchesQuery(p.name, query) ||
       models.some(
         (m) =>
           m.providerId === p.id &&
           (matchesQuery(m.name, query) || matchesQuery(m.modelId, query)),
-      ),
-  );
+      )
+    );
+  });
 
   return (
     <ErrorBoundary>
@@ -1177,9 +1176,15 @@ export function AiModelsSection(): React.ReactElement {
             <QuickStartWizard onDone={refresh} />
           )}
           <div className="hub-settings-card-body">
-            {visibleProviders.map((p) => {
+            {visibleProviders.length === 0 ? (
+              <div className="hub-settings-empty-line">
+                {getString("hub-settings-search-no-results", { query })}
+              </div>
+            ) : (
+              visibleProviders.map((p) => {
               const isOAuth =
-                OAUTH_PROVIDER_IDS.has(p.id) || p.authMode === "oauth";
+                p.authMode === "oauth" ||
+                (OAUTH_PROVIDER_IDS.has(p.id) && p.authMode !== "api");
               const providerModels = models.filter(
                 (m) => m.providerId === p.id,
               );
@@ -1310,6 +1315,7 @@ export function AiModelsSection(): React.ReactElement {
                                 size="sm"
                                 key={m.id}
                                 className="hub-model-list-row"
+                                aria-label={m.name}
                                 onClick={() => setDetailModelId(m.id)}
                               >
                                 <span className="hub-model-list-name">
