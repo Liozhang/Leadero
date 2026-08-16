@@ -469,3 +469,21 @@
     scroll-behavior: auto !important;
   }
 }
+/* ── hub-card / hub-row：单卡 + divider 行通用容器（hub-redesign 形态） ── */
+.leadero-root .hub-card {
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  background: var(--hub-bg-elev);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+.leadero-root .hub-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-4);
+}
+.leadero-root .hub-row.has-divider {
+  border-top: 1px solid var(--fill-quinary);
+}

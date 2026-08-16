@@ -9,7 +9,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { bridgeRequest } from "../../utils/bridge";
 import { getString, formatRelativeTime } from "../../utils/locale";
-import { PlusIconSvg, PlayIconSvg, TrashIconSvg, PencilIconSvg } from "../../utils/icons";
+import {
+  PlusIconSvg,
+  PlayIconSvg,
+  TrashIconSvg,
+  PencilIconSvg,
+} from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { Checkbox } from "@/components/ui/checkbox";
 import Button from "@/components/ui/button";
@@ -65,7 +70,8 @@ export function CronManagerPanel(): React.ReactElement {
     const name = newName.trim();
     if (!name) return;
     if (scheduleKind === "cron" && !newSchedule.trim()) return;
-    if (scheduleKind === "delay" && (!delayMinutes || delayMinutes <= 0)) return;
+    if (scheduleKind === "delay" && (!delayMinutes || delayMinutes <= 0))
+      return;
     setCreating(true);
     try {
       const schedule =
@@ -245,7 +251,7 @@ export function CronManagerPanel(): React.ReactElement {
       ) : jobs.length === 0 ? (
         <EmptyState title={getString("cron-empty")} />
       ) : (
-        <ul className="hub-cron-list">
+        <ul className="hub-cron-list hub-card">
           {jobs.map((job) => (
             <li
               key={job.id}
@@ -354,7 +360,11 @@ export function CronManagerPanel(): React.ReactElement {
             />
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
-            <Button variant="outline" size="sm" onClick={() => setEditingJob(null)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEditingJob(null)}
+            >
               {getString("common-cancel")}
             </Button>
             <Button

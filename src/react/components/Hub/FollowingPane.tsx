@@ -128,13 +128,17 @@ function DomainFollowingSection({
           title={getString("hub-following-empty")}
           desc={getString("hub-following-empty-desc")}
         >
-          <Button variant="default" size="default" onClick={() => onSwitchFunc?.("graph")}>
+          <Button
+            variant="default"
+            size="default"
+            onClick={() => onSwitchFunc?.("graph")}
+          >
             {getString("hub-following-empty-cta")}
           </Button>
         </EmptyState>
       ) : (
-        <div className="hub-following-domain-list">
-          {domains.map((d) => {
+        <div className="hub-following-domain-list hub-card">
+          {domains.map((d, di) => {
             const cfg = parseConfig(d.config);
             const isFollowing = cfg.cronEnabled;
             // cron 健康判断：距上次运行天数 vs 频率对应天数。
@@ -150,71 +154,75 @@ function DomainFollowingSection({
             const isStale =
               daysSince != null && freqDays != null && daysSince > freqDays;
             return (
-              <div key={d.id} className="hub-following-card">
-                <div className="hub-following-card-header">
+              <div
+                key={d.id}
+                className={`hub-following-row${di > 0 ? " has-divider" : ""}`}
+              >
+                <span className="hub-following-avatar" aria-hidden="true">
+                  {(d.name || "?").slice(0, 2).toUpperCase()}
+                </span>
+                <div className="hub-following-main">
                   <span className="hub-following-card-name">
                     {d.name || getString("common-untitled")}
                   </span>
-                  <Toggle
-                    checked={isFollowing}
-                    loading={togglingId === d.id}
-                    ariaLabel={
-                      isFollowing
-                        ? getString("hub-following-toggle-off")
-                        : getString("hub-following-toggle-on")
-                    }
-                    onChange={() => toggleFollowing(d)}
-                  />
-                </div>
-                <div className="hub-following-card-meta">
-                  {cfg.followFrequency && (
-                    <span>
-                      {getString("discovery-follow-" + cfg.followFrequency)}
-                    </span>
-                  )}
-                  {d.last_mining_at && (
-                    <span>
-                      {getString("hub-following-last-mined")}:{" "}
-                      {formatDate(d.last_mining_at)}
-                    </span>
-                  )}
-                  {/* cron 健康指示：距上次运行的相对天数。超过频率周期时用警告色 + 超期标签。 */}
-                  {isFollowing && daysSince != null && freqDays != null && (
-                    <span
-                      className={
-                        isStale ? "hub-following-card-stale" : undefined
-                      }
-                      title={
-                        isStale ? getString("hub-following-stale") : undefined
-                      }
-                    >
-                      {getString("hub-following-run-ago", {
-                        args: { days: daysSince },
-                      })}
-                      {isStale && ` · ${getString("hub-following-stale")}`}
-                    </span>
-                  )}
-                  {d.entityCount != null && (
-                    <span>
-                      {formatCount(d.entityCount)}{" "}
-                      {getString("hub-following-entities")}
-                    </span>
-                  )}
+                  <div className="hub-following-card-meta">
+                    {cfg.followFrequency && (
+                      <span>
+                        {getString("discovery-follow-" + cfg.followFrequency)}
+                      </span>
+                    )}
+                    {d.last_mining_at && (
+                      <span>
+                        {getString("hub-following-last-mined")}:{" "}
+                        {formatDate(d.last_mining_at)}
+                      </span>
+                    )}
+                    {/* cron 健康指示：距上次运行的相对天数。超过频率周期时用警告色 + 超期标签。 */}
+                    {isFollowing && daysSince != null && freqDays != null && (
+                      <span
+                        className={
+                          isStale ? "hub-following-card-stale" : undefined
+                        }
+                        title={
+                          isStale ? getString("hub-following-stale") : undefined
+                        }
+                      >
+                        {getString("hub-following-run-ago", {
+                          args: { days: daysSince },
+                        })}
+                        {isStale && ` · ${getString("hub-following-stale")}`}
+                      </span>
+                    )}
+                    {d.entityCount != null && (
+                      <span>
+                        {formatCount(d.entityCount)}{" "}
+                        {getString("hub-following-entities")}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 {/* 健康状态 pill：关注中显示 healthy/overdue，未关注显示状态文案 */}
-                <div className="hub-following-card-foot">
-                  {isFollowing ? (
-                    <Badge tone={isStale ? "warning" : "success"}>
-                      {isStale
-                        ? `● ${getString("hub-following-stale")}`
-                        : `● ${getString("hub-following-health-ok")}`}
-                    </Badge>
-                  ) : (
-                    <Badge tone="neutral">
-                      {getString("hub-following-status-inactive")}
-                    </Badge>
-                  )}
-                </div>
+                {isFollowing ? (
+                  <Badge tone={isStale ? "warning" : "success"}>
+                    {isStale
+                      ? `● ${getString("hub-following-stale")}`
+                      : `● ${getString("hub-following-health-ok")}`}
+                  </Badge>
+                ) : (
+                  <Badge tone="neutral">
+                    {getString("hub-following-status-inactive")}
+                  </Badge>
+                )}
+                <Toggle
+                  checked={isFollowing}
+                  loading={togglingId === d.id}
+                  ariaLabel={
+                    isFollowing
+                      ? getString("hub-following-toggle-off")
+                      : getString("hub-following-toggle-on")
+                  }
+                  onChange={() => toggleFollowing(d)}
+                />
               </div>
             );
           })}
