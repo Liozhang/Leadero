@@ -23,6 +23,9 @@ export interface SemanticSearchResult {
   title?: string;
   type?: string;
   dateAdded?: string;
+  /** Item DOI (normalized as stored by Zotero) — used by the Hub merged
+   *  search to dedup external hits against library hits. */
+  doi?: string;
 }
 
 export interface FullTextSearchResult {
@@ -31,6 +34,7 @@ export interface FullTextSearchResult {
   title?: string;
   type?: string;
   dateAdded?: string;
+  doi?: string;
   sectionCategory?: string;
   sectionName?: string;
   /** First ~200 chars of the highest-scoring chunk for quick preview */
@@ -56,6 +60,21 @@ const THRESHOLD_QUERY = 0.75;       // Query-to-item: stricter to ensure relevan
 const THRESHOLD_FULLTEXT = 0.7;    // Fulltext chunk: slightly relaxed for broader recall
 const THRESHOLD_SIMILAR = 0.80;    // Similar items/find notes: high confidence
 const THRESHOLD_DUPLICATE = 0.90;  // Duplicate detection: very high to avoid false positives
+
+/**
+ * Read an item's DOI for search-result dedup. getField('DOI') is a standard
+ * field on regular items; guard against non-regular items / missing field
+ * (returns undefined instead of throwing).
+ */
+function getItemDOI(item?: Zotero.Item): string | undefined {
+  if (!item?.isRegularItem?.()) return undefined;
+  try {
+    const doi = item.getField('DOI');
+    return typeof doi === 'string' && doi.trim() ? doi.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Semantic Search Service
@@ -123,6 +142,7 @@ export class SemanticSearch {
             ? Zotero.ItemTypes.getName(zoteroItem.itemTypeID)
             : undefined,
           dateAdded: zoteroItem ? String(zoteroItem.dateAdded) : undefined,
+          doi: getItemDOI(zoteroItem),
         });
       }
 
@@ -238,6 +258,7 @@ export class SemanticSearch {
             ? Zotero.ItemTypes.getName(zoteroItem.itemTypeID)
             : undefined,
           dateAdded: zoteroItem ? String(zoteroItem.dateAdded) : undefined,
+          doi: getItemDOI(zoteroItem),
           sectionCategory: v.sectionCategory,
           sectionName: chunk?.sectionName,
           snippet: chunk?.chunkText.slice(0, 200),
@@ -316,6 +337,7 @@ export class SemanticSearch {
             ? Zotero.ItemTypes.getName(zoteroItem.itemTypeID)
             : undefined,
           dateAdded: zoteroItem ? String(zoteroItem.dateAdded) : undefined,
+          doi: getItemDOI(zoteroItem),
         });
       }
 

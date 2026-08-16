@@ -15,6 +15,9 @@ export interface SearchResult {
   type?: string;
   /** Zotero item dateAdded (ISO-ish string), for date sorting. */
   dateAdded?: string;
+  /** Item DOI — used by the Hub merged search to dedup external hits
+   *  against library hits (backend enrichment, see SemanticSearch). */
+  doi?: string;
   /** Full-text preview: first ~200 chars of the highest-scoring chunk.
    *  Only present for full-text (useFullText=true) searches. */
   snippet?: string;
