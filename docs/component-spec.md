@@ -1474,7 +1474,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | 页面分节 ↔ 分节 | `var(--space-8)` (32) | 预览 `.page gap-8`；主页 pane gap = 设置 view gap |
 | 分节内 标题→内容 | `var(--space-4)` (16) | 预览 `.section gap-4` |
 | PAGE 头→内容 | `var(--space-8)` (32) | 学术脑 header margin-bottom = 设置 view gap |
-| tab 行 | `padding: var(--space-4) var(--page-content-padding) 0` | 顶部 16 + 水平 24，底 0（内容自带 top） |
+| tab 行 | `padding: var(--space-4) var(--page-content-padding) 0` | 顶部 16 + 水平 24，底 0（内容自带 top）；`.hub-search-seg` 例外：上方有 page header 承接间距，故顶 0 |
 | pane 滚动内容 | `padding: var(--space-4) var(--page-content-padding)` | 全 Hub 唯一配方（stats 页由 `.hub-stats-pane .usage-dashboard` 提供同值） |
 | 卡片内部 | 标题行 `12/16`（space-3/space-4）、纯内容卡 `16` | 全卡族 |
 | 行阶梯 | 48（标准）/ 56（两行） | 见 §13 尺度章 |
@@ -1490,6 +1490,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 - `--space-8` 是刻度上限；hero 级一次性间距（60px）走白名单而非新增令牌
 - research-dash 的 `margin-top: 17px` 是 `18-1` 圆心几何补偿，不是间距决策
+- `.hub-search-seg` 顶 padding 为 0：搜索页有 `hub-search-header` 提供 `space-4` 顶部间距，seg 行不再双层留白，与 Following/Brain/Automation 对齐
 
 ---
 

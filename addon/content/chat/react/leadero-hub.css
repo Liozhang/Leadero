@@ -756,8 +756,6 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  /* 补齐与 entities/events 一致的 content padding，避免 domain tab 紧贴边缘。 */
-  padding: var(--space-4) var(--page-content-padding);
 }
 .leadero-root .hub-following-domain-section.hidden {
   display: none;
