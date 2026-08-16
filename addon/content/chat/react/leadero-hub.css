@@ -1925,7 +1925,7 @@
 .leadero-root .hub-settings-view {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-8);
 }
 
 /* 分类级样式钩子（hub-settings-apikeys / hub-settings-ai-models / 后续 section 根容器）。
@@ -1987,18 +1987,19 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-2-5) var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--stroke-thin);
-  font-size: var(--text-xs);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-secondary);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
-  background: var(--hub-bg-page);
+  color: var(--fill-primary);
+  text-transform: none;
+  letter-spacing: 0;
+  background: transparent;
 }
 
 .leadero-root .hub-settings-card-body {
-  padding: var(--space-2-5) var(--space-3);
+  padding: var(--space-3) var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
