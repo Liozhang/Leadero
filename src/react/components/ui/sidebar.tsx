@@ -186,8 +186,8 @@ function Sidebar({
     container.style.width = "max-content";
     const natural = container.offsetWidth;
     container.style.width = prev;
-    const min = 12 * 16;
-    const max = 22 * 16;
+    const min = 12.5 * 16;
+    const max = 15 * 16;
     const width = Math.min(max, Math.max(min, natural));
     root.style.setProperty("--sidebar-width", `${width}px`);
   });
@@ -526,7 +526,7 @@ const sidebarMenuButtonVariants = cva(
         // leadero 扩展：菜单项形态（HubShellV2 导航用）——不是"按钮"：
         // 无 hover 盒底、无圆角盒子，激活 = 品牌色文字 + medium。
         // tailwind-merge 让 lean 的覆盖项赢过 baseline 的同名状态类。
-        lean: "rounded-none bg-transparent px-3 hover:bg-transparent hover:text-sidebar-accent-foreground active:bg-transparent active:text-sidebar-accent-foreground aria-expanded:hover:bg-transparent data-open:hover:bg-transparent data-active:bg-transparent data-active:text-primary data-active:font-medium",
+        lean: "rounded-none bg-transparent px-2.5 opacity-75 hover:bg-transparent hover:text-sidebar-accent-foreground hover:opacity-100 active:bg-transparent active:text-sidebar-accent-foreground aria-expanded:hover:bg-transparent data-open:hover:bg-transparent data-active:bg-transparent data-active:text-primary data-active:font-medium data-active:opacity-100",
       },
       size: {
         default: "h-8 text-sm",

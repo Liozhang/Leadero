@@ -109,7 +109,7 @@ export function HubShellV2({
           className="h-full"
           style={
             {
-              "--sidebar-width": "calc(var(--spacing) * 48)",
+              "--sidebar-width": "calc(var(--spacing) * 52)",
               "--header-height": "calc(var(--spacing) * 12)",
             } as React.CSSProperties
           }
@@ -224,37 +224,30 @@ function HubAppSidebar({
 }): React.ReactElement {
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              className="font-semibold"
-              onClick={() => onChange("home")}
-            >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                L
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">Leadero</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {getString("hub-brand-sub")}
-                </span>
-              </div>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+      {/* 品牌区：静态块（hub-redesign 形态）——非按钮，h-14 + 底部分隔线 */}
+      <SidebarHeader className="gap-0 border-b border-sidebar-border/60 p-0">
+        <div className="flex h-14 items-center gap-2.5 px-3">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
+            L
+          </div>
+          <div className="grid leading-tight">
+            <span className="text-sm font-semibold">LeadeRo</span>
+            <span className="text-[11px] text-muted-foreground">
+              {getString("hub-brand-sub")}
+            </span>
+          </div>
+        </div>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="gap-4 p-2">
         {GROUPS.map((group, gi) => (
-          <SidebarGroup key={gi}>
+          <SidebarGroup key={gi} className="gap-0 p-0">
             {group.labelKey && (
-              <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
+              <SidebarGroupLabel className="h-auto px-2.5 pb-1.5 text-[11px] font-medium text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden">
                 {getString(group.labelKey)}
               </SidebarGroupLabel>
             )}
             <SidebarGroupContent>
-              <SidebarMenu>
+              <SidebarMenu className="gap-0.5">
                 {group.items.map((item: HubCommand) => {
                   const Icon = item.icon;
                   const isActive = item.func === active;
@@ -277,12 +270,12 @@ function HubAppSidebar({
                     : labelText;
                   return (
                     <SidebarMenuItem key={item.func}>
-                    <SidebarMenuButton
-                      variant="lean"
-                      tooltip={tooltipProp}
-                      isActive={isActive}
-                      onClick={() => onChange(item.func)}
-                    >
+                      <SidebarMenuButton
+                        variant="lean"
+                        tooltip={tooltipProp}
+                        isActive={isActive}
+                        onClick={() => onChange(item.func)}
+                      >
                         {Icon && <Icon className="size-4" />}
                         <span>{labelText}</span>
                       </SidebarMenuButton>
@@ -294,7 +287,7 @@ function HubAppSidebar({
           </SidebarGroup>
         ))}
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="gap-0 border-t border-sidebar-border/60 p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
