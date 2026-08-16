@@ -29,6 +29,7 @@ import { formatDate } from "../../../utils/format";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
+import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
 import {
   UserIconSvg,
@@ -186,9 +187,7 @@ export const TrackedEntitiesSection: React.FC<{
       )}
 
       {loading ? (
-        <div className="hub-settings-empty-line">
-          {getString("tracking-entities-loading")}
-        </div>
+        <EmptyState icon={<Spinner size={16} />} busy />
       ) : entities.length === 0 ? (
         <EmptyState
           title={getString("tracking-entities-empty-title")}
@@ -214,19 +213,10 @@ export const TrackedEntitiesSection: React.FC<{
                     );
                     return (
                       <li key={entity.id} className="hub-tracking-entity-item">
-                        <div
+                        <button
                           className="hub-tracking-entity-main"
-                          role="button"
-                          tabIndex={0}
-                          style={{ cursor: "pointer" }}
                           title={getString("tracking-tab-events")}
                           onClick={() => onFocusEvents?.(entity.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              onFocusEvents?.(entity.id);
-                            }
-                          }}
                         >
                           <div className="hub-tracking-entity-name">
                             {entity.name}

@@ -23,7 +23,7 @@ import { Select } from "@/components/ui/select";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { Spinner } from "@/components/ui/Spinner";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/Toast";
 import { toErrorMessage } from "../../utils/error";
 import { useHubResource } from "../../hooks/useHubResource";
@@ -358,7 +358,7 @@ export function CronManagerPanel(): React.ReactElement {
               onChange={(e) => setEditMessage(e.target.value)}
             />
           </div>
-          <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+          <DialogFooter className="border-t border-border px-4 py-3">
             <Button
               variant="outline"
               size="sm"
@@ -374,7 +374,7 @@ export function CronManagerPanel(): React.ReactElement {
             >
               {getString("common-save")}
             </Button>
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -25,6 +25,7 @@ import { formatDate } from "../../../utils/format";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
+import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
 import Button from "@/components/ui/button";
 import { TabBar } from "@/components/ui/tabs";
@@ -251,9 +252,7 @@ export const TrackingEventsSection: React.FC<{
       )}
 
       {loading ? (
-        <div className="hub-settings-empty-line">
-          {getString("tracking-events-loading")}
-        </div>
+        <EmptyState icon={<Spinner size={16} />} busy />
       ) : events.length === 0 ? (
         <EmptyState
           title={getString("tracking-events-empty-title")}
@@ -280,13 +279,7 @@ export const TrackingEventsSection: React.FC<{
                       {evt.summary}
                     </div>
                     {detailText && (
-                      <div
-                        className="hub-tracking-event-detail break-words"
-                        style={{
-                          fontSize: "var(--text-2xs)",
-                          color: "var(--fill-tertiary)",
-                        }}
-                      >
+                      <div className="hub-tracking-event-detail break-words">
                         {detailText}
                       </div>
                     )}
