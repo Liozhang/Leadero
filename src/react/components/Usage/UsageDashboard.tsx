@@ -1,11 +1,15 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { getString } from "../../utils/locale";
-import { ReadingTimeDashboard } from "./ReadingTimeDashboard";
+import {
+  ReadingStatsCards,
+  ReadingBreakdown,
+  computeStreak,
+  type ReadingBreakdownView,
+} from "./ReadingTimeDashboard";
 import { ProfileDashboard } from "./ProfileDashboard";
 import Button from "@/components/ui/button";
 import { TabBar } from "@/components/ui/tabs";
 import EmptyState from "@/components/ui/EmptyState";
-import { Donut } from "@/components/ui/Donut";
 import { SUMMARY_PALETTE } from "./chartConstants";
 import { Heatmap, HeatmapDatum } from "./Heatmap";
 import {
@@ -193,6 +197,17 @@ export function UsageDashboard({
     range,
   );
   const { itemNames, collectionNames } = useUsageNames(stats);
+  // 阅读分布视图 + 阅读卡片依赖（streak / 条目名）——数据已在 reading hook
+  const [readingView, setReadingView] = useState<ReadingBreakdownView>("item");
+  const {
+    itemNames: readingItemNames,
+    collectionNames: readingCollectionNames,
+  } = useUsageNames(reading.stats);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reading.heatmap 为 state 引用
+  const readingStreak = useMemo(
+    () => computeStreak(reading.heatmap),
+    [reading.heatmap],
+  );
   const heatmapData = useMemo<HeatmapDatum[]>(
     () => {
       // 双序列：tokens 为主值，reading 分钟按日期并入 value2
@@ -343,48 +358,89 @@ export function UsageDashboard({
               注意：只管下方聚合数字（卡片/环形图/分布），日历在上方固定窗口 */}
           <RangeBar value={range} onChange={setRange} />
 
-          <h3 className="usage-section-title">
-            {getString("usage-section-tokens")}
-          </h3>
-
-          {/* token 区自带 loading/error/空态三态——不能挡在页级，否则
-              token 无数据/失败会连带吞掉下方 reading 区（合并引入的
-              回归，2026-08-16 自查修复：节级门槛，reading 无条件渲染） */}
-          {loading ? (
-            <div className="usage-loading">
-              <Spinner size={16} />
-              <span>{getString("common-loading")}</span>
-            </div>
-          ) : error ? (
-            <EmptyState
-              icon={<AlertCircleIcon size={ICON.xl} />}
-              title={getString("usage-load-error")}
-              desc={error}
-            >
-              <Button
-                size="default"
-                variant="outline"
-                disabled={loading}
-                loading={loading}
-                loadingText={getString("common-loading")}
-                onClick={() => fetchData()}
-              >
-                {getString("btn-retry")}
-              </Button>
-            </EmptyState>
-          ) : stats != null ? (
-            <>
-              <UsageStatsCards stats={stats} heatmap={heatmap} />
-
-              {/* 按模型分布环形图（对齐 mockup 的 donut + legend）。
-              byModel 已含 modelId/tokens，无需新 RPC。仅当有多模型数据时显示。 */}
-              {stats.byModel && stats.byModel.length > 0 && (
-                <UsageModelDonut
-                  byModel={stats.byModel}
-                  totalTokens={stats.totalTokens}
+          {/* 双列卡片区（hub-redesign duo 节奏）：左 模型用量 / 右 阅读活跃。
+              各列自带三态门槛（节级自理，一列失败/无数据不吞另一列） */}
+          <div className="usage-cards-duo">
+            <section className="usage-cards-col">
+              <h3 className="usage-section-title">
+                {getString("usage-section-tokens")}
+              </h3>
+              {loading ? (
+                <div className="usage-loading">
+                  <Spinner size={16} />
+                  <span>{getString("common-loading")}</span>
+                </div>
+              ) : error ? (
+                <EmptyState
+                  icon={<AlertCircleIcon size={ICON.xl} />}
+                  title={getString("usage-load-error")}
+                  desc={error}
+                >
+                  <Button
+                    size="default"
+                    variant="outline"
+                    disabled={loading}
+                    loading={loading}
+                    loadingText={getString("common-loading")}
+                    onClick={() => fetchData()}
+                  >
+                    {getString("btn-retry")}
+                  </Button>
+                </EmptyState>
+              ) : stats != null ? (
+                <UsageStatsCards stats={stats} heatmap={heatmap} />
+              ) : (
+                <EmptyState
+                  className="usage-empty-compact"
+                  title={getString("usage-no-data")}
+                  desc={getString("usage-no-data-desc")}
                 />
               )}
+            </section>
+            <section className="usage-cards-col">
+              <h3 className="usage-section-title">
+                {getString("usage-section-reading")}
+              </h3>
+              {reading.loading ? (
+                <div className="usage-loading">
+                  <Spinner size={16} />
+                  <span>{getString("common-loading")}</span>
+                </div>
+              ) : reading.error ? (
+                <EmptyState
+                  icon={<AlertCircleIcon size={ICON.xl} />}
+                  title={getString("reading-load-error")}
+                  desc={reading.error}
+                >
+                  <Button
+                    size="default"
+                    variant="outline"
+                    disabled={reading.loading}
+                    loading={reading.loading}
+                    loadingText={getString("common-loading")}
+                    onClick={() => reading.fetchData()}
+                  >
+                    {getString("btn-retry")}
+                  </Button>
+                </EmptyState>
+              ) : reading.stats != null ? (
+                <ReadingStatsCards
+                  stats={reading.stats}
+                  streak={readingStreak}
+                />
+              ) : (
+                <EmptyState
+                  className="usage-empty-compact"
+                  title={getString("reading-no-data")}
+                  desc={getString("reading-no-data-desc")}
+                />
+              )}
+            </section>
+          </div>
 
+          {/* ── 分布区（全宽）：数据就绪才渲染；分段器即节头 ── */}
+          {stats != null && (
+            <>
               {/* Breakdown toolbar */}
               <div className="usage-breakdown-toolbar">
                 <SegmentedBar
@@ -553,53 +609,20 @@ export function UsageDashboard({
                 </>
               )}
             </>
-          ) : (
-            <EmptyState
-              className="usage-empty-compact"
-              title={getString("usage-no-data")}
-              desc={getString("usage-no-data-desc")}
-            />
           )}
 
-          {/* ── 阅读区（合并页第二节，hub-redesign 基线：token + 阅读同页分节）──
-              三态门槛节级自理（与 token 区对齐）：reading 无数据/失败不影响
-              也不受影响于 token 区；热图已并入页顶活动日历 */}
-          <h3 className="usage-section-title usage-section-gap">
-            {getString("usage-section-reading")}
-          </h3>
-          {reading.loading ? (
-            <div className="usage-loading">
-              <Spinner size={16} />
-              <span>{getString("common-loading")}</span>
+          {/* 阅读分布（全宽）：与 token 分布区间隔 = 容器 gap-6 + margin-2 = 32
+              （§18 分节节奏）；数据就绪才渲染 */}
+          {reading.stats != null && (
+            <div className="usage-section-gap">
+              <ReadingBreakdown
+                stats={reading.stats}
+                view={readingView}
+                onViewChange={setReadingView}
+                itemNames={readingItemNames}
+                collectionNames={readingCollectionNames}
+              />
             </div>
-          ) : reading.error ? (
-            <EmptyState
-              icon={<AlertCircleIcon size={ICON.xl} />}
-              title={getString("reading-load-error")}
-              desc={reading.error}
-            >
-              <Button
-                size="default"
-                variant="outline"
-                disabled={reading.loading}
-                loading={reading.loading}
-                loadingText={getString("common-loading")}
-                onClick={() => reading.fetchData()}
-              >
-                {getString("btn-retry")}
-              </Button>
-            </EmptyState>
-          ) : reading.stats != null ? (
-            <ReadingTimeDashboard
-              stats={reading.stats}
-              heatmap={reading.heatmap}
-            />
-          ) : (
-            <EmptyState
-              className="usage-empty-compact"
-              title={getString("reading-no-data")}
-              desc={getString("reading-no-data-desc")}
-            />
           )}
         </>
       )}
@@ -685,85 +708,3 @@ const UsageStatsCards = React.memo(function UsageStatsCards({
     </div>
   );
 });
-
-/**
- * 按模型分布的环形图 + 图例（对齐 mockup 的 donut + legend）。
- * 取 top 5 模型，其余聚合为 "Other"，避免过多段视觉噪点。
- */
-const USAGE_MODEL_COLORS = [
-  "var(--leadero-brand)",
-  "var(--accent-blue)",
-  "var(--accent-green)",
-  "var(--accent-purple)",
-  "var(--accent-yellow-text)",
-  "var(--fill-tertiary)", // Other
-];
-
-function UsageModelDonut({
-  byModel,
-  totalTokens,
-}: {
-  byModel: ModelEntry[];
-  totalTokens: number;
-}): React.ReactElement {
-  // 按 tokens 降序，top 5 + Other 聚合
-  const sorted = [...byModel].sort((a, b) => b.tokens - a.tokens);
-  const top = sorted.slice(0, 5);
-  const otherTokens = sorted.slice(5).reduce((sum, m) => sum + m.tokens, 0);
-  const segments = [
-    ...top.map((m, i) => ({
-      value: m.tokens,
-      color: USAGE_MODEL_COLORS[i % 5],
-      label: m.modelId,
-    })),
-    ...(otherTokens > 0
-      ? [
-          {
-            value: otherTokens,
-            color: USAGE_MODEL_COLORS[5],
-            label: getString("common-other"),
-          },
-        ]
-      : []),
-  ].filter((s) => s.value > 0);
-
-  return (
-    <div className="usage-model-donut-card">
-      <div className="usage-model-donut-title">
-        {getString("usage-by-model")}
-      </div>
-      <div className="usage-model-donut-body">
-        <Donut
-          segments={segments}
-          size={140}
-          strokeWidth={18}
-          ariaLabel={getString("usage-by-model")}
-        >
-          <span className="usage-model-donut-total">
-            {formatTokens(totalTokens)}
-          </span>
-          <span className="usage-model-donut-total-label">
-            {getString("usage-tokens-label")}
-          </span>
-        </Donut>
-        <div className="usage-model-donut-legend">
-          {segments.map((s, i) => (
-            <div key={i} className="usage-model-donut-legend-row">
-              <span
-                className="usage-model-donut-swatch"
-                style={{ background: s.color }}
-              />
-              <span className="usage-model-donut-legend-label">{s.label}</span>
-              <span className="usage-model-donut-legend-pct">
-                {totalTokens > 0
-                  ? ((s.value / totalTokens) * 100).toFixed(0)
-                  : 0}
-                %
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}

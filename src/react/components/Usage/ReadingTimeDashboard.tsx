@@ -7,13 +7,13 @@ import type {
   ReadingHeatmapDay,
 } from "../../../core/reading/ReadingTimeStore";
 
-type ReadingBreakdownView = "item" | "collection";
+export type ReadingBreakdownView = "item" | "collection";
 
 type ReadingBreakdownRow =
   | { itemId: number; minutes: number; sessions: number }
   | { collectionId: number; minutes: number; sessions: number };
 
-function computeStreak(heatmap: ReadingHeatmapDay[]): number {
+export function computeStreak(heatmap: ReadingHeatmapDay[]): number {
   if (!heatmap || heatmap.length === 0) return 0;
   const dayMap = new Map<string, number>();
   for (const d of heatmap) {
@@ -38,42 +38,9 @@ function computeStreak(heatmap: ReadingHeatmapDay[]): number {
   return streak;
 }
 
-/**
- * ReadingTimeDashboard — 阅读区展示组件（统计合并页的第二节）。
- *
- * 2026-08-17 重构：数据获取/热图/RangeBar 全部上提到 UsageDashboard——
- * 阅读热图已并入页顶「活动日历」（双序列斜切格），range 由父级共享；
- * loading/error/空态由父级节级门槛处理。本组件只渲染卡片 + 分布。
- */
-export function ReadingTimeDashboard({
-  stats,
-  heatmap,
-}: {
-  stats: ReadingTimeStats;
-  heatmap: ReadingHeatmapDay[];
-}): React.ReactElement {
-  const [breakdownView, setBreakdownView] =
-    useState<ReadingBreakdownView>("item");
-  const { itemNames, collectionNames } = useUsageNames(stats);
-  const streak = useMemo(() => computeStreak(heatmap), [heatmap]);
-
-  return (
-    <div className="usage-tab-panel">
-      <ReadingStatsCards stats={stats} streak={streak} />
-
-      <ReadingBreakdown
-        stats={stats}
-        view={breakdownView}
-        onViewChange={setBreakdownView}
-        itemNames={itemNames}
-        collectionNames={collectionNames}
-      />
-    </div>
-  );
-}
 
 /* ── Stats Cards ── */
-const ReadingStatsCards = React.memo(function ReadingStatsCards({
+export const ReadingStatsCards = React.memo(function ReadingStatsCards({
   stats,
   streak,
 }: {
@@ -111,7 +78,7 @@ const ReadingStatsCards = React.memo(function ReadingStatsCards({
 });
 
 /* ── Breakdown ── */
-const ReadingBreakdown = React.memo(function ReadingBreakdown({
+export const ReadingBreakdown = React.memo(function ReadingBreakdown({
   stats,
   view,
   onViewChange,

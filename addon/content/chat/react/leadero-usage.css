@@ -54,6 +54,28 @@
   gap: var(--space-4);
 }
 
+/* ── 双列卡片区（hub-redesign duo 节奏；§18 gap-8）── */
+.leadero-root .usage-cards-duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+  align-items: start;
+}
+/* 窄窗塌成单列（Hub iframe 最小 900 − 侧栏 − padding 后的保险） */
+@media (max-width: 640px) {
+  .leadero-root .usage-cards-duo { grid-template-columns: 1fr; }
+}
+.leadero-root .usage-cards-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4); /* 分节内 标题→内容（§18） */
+}
+/* 半宽列内卡片网格：固定 2×N（原 auto-fit minmax(180px) 在半宽会退化成单列） */
+.leadero-root .usage-cards-duo .usage-stats-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
 /* ── 活动日历（双序列合并热图）── */
 /* 窗口注记：后端固定 53 周、与 range 无关，显式声明避免"筛选器坏了"的误读 */
 .leadero-root .usage-heatmap-window-note {
@@ -105,71 +127,6 @@
 
 /* ── Heatmap（卡片化：暖纸 elevated + 边框 + 阴影，浮于页面之上） ── */
 /* ── 按模型分布环形图卡片（对齐 mockup 的 donut + legend）── */
-.leadero-root .usage-model-donut-card {
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-lg);
-  background: var(--hub-bg-elev);
-  box-shadow: var(--shadow-xs);
-  /* padding 与相邻 heatmap-section 一致（space-5 四周），原 16/20 不对称 */
-  padding: var(--space-5);
-}
-.leadero-root .usage-model-donut-title {
-  font-family: var(--font-sans);
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
-  margin-bottom: var(--space-3);
-}
-.leadero-root .usage-model-donut-body {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  flex-wrap: wrap;
-}
-.leadero-root .usage-model-donut-total {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: var(--font-weight-bold);
-  color: var(--fill-primary);
-  line-height: var(--leading-tight);
-}
-.leadero-root .usage-model-donut-total-label {
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
-}
-.leadero-root .usage-model-donut-legend {
-  flex: 1;
-  min-width: 180px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1-5);
-}
-.leadero-root .usage-model-donut-legend-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-xs);
-}
-.leadero-root .usage-model-donut-swatch {
-  width: var(--space-2-5);
-  height: var(--space-2-5);
-  border-radius: var(--radius-sm);
-  flex-shrink: 0;
-}
-.leadero-root .usage-model-donut-legend-label {
-  flex: 1;
-  color: var(--fill-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.leadero-root .usage-model-donut-legend-pct {
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
-}
-
 /* ── 统计卡 spark 迷你柱（对齐 mockup）── */
 .leadero-root .usage-spark {
   display: flex;
