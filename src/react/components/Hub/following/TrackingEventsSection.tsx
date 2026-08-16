@@ -27,6 +27,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import Button from "@/components/ui/button";
+import { TabBar } from "@/components/ui/tabs";
 import { Select } from "@/components/ui/select";
 
 const IMPORTANCE_TONE: Record<
@@ -224,29 +225,18 @@ export const TrackingEventsSection: React.FC<{
                 })),
               ]}
             />
-            <div
-              className="flex items-center gap-0.5"
-              role="group"
-              aria-label="Read state"
-            >
-              {(
-                [
-                  { value: "all", key: "tracking-events-filter-all" },
-                  { value: "unread", key: "tracking-events-filter-unread" },
-                  { value: "read", key: "tracking-events-filter-read" },
-                ] as const
-              ).map((opt) => (
-                <Button
-                  key={opt.value}
-                  variant={readFilter === opt.value ? "secondary" : "ghost"}
-                  size="sm"
-                  onClick={() => setReadFilter(opt.value)}
-                  aria-pressed={readFilter === opt.value}
-                >
-                  {getString(opt.key)}
-                </Button>
-              ))}
-            </div>
+            {/* 已读筛选：TabBar pill（原 ghost/secondary 按钮排，旧 SegmentedBar
+                习语的最后一处残留，2026-08-15 收编） */}
+            <TabBar
+              variant="pill"
+              activeId={readFilter}
+              onChange={(id) => setReadFilter(id as "all" | "unread" | "read")}
+              tabs={[
+                { id: "all", label: getString("tracking-events-filter-all") },
+                { id: "unread", label: getString("tracking-events-filter-unread") },
+                { id: "read", label: getString("tracking-events-filter-read") },
+              ]}
+            />
             {unreadCount > 0 && (
               <Button variant="outline" size="sm" onClick={handleMarkAllRead}>
                 {getString("tracking-events-mark-all-read")}

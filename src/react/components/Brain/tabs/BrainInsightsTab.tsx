@@ -3,6 +3,7 @@ import { getString } from "../../../utils/locale";
 import { useBrainDomains } from "../../../atoms/brain";
 import Button from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { TabBar } from "@/components/ui/tabs";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
 import {
   brainRequest,
@@ -203,35 +204,19 @@ export function BrainInsightsTab(): React.ReactElement {
             ]}
           />
         )}
-        <div className="leadero-brain-view-toggle">
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`leadero-brain-view-toggle-btn ${browserGroupBy === "level" ? "active" : ""}`}
-            onClick={() => setBrowserGroupBy("level")}
-            tooltip={getString("brain-group-by-level")}
-          >
-            {getString("brain-group-by-level")}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`leadero-brain-view-toggle-btn ${browserGroupBy === "type" ? "active" : ""}`}
-            onClick={() => setBrowserGroupBy("type")}
-            tooltip={getString("brain-group-by-type")}
-          >
-            {getString("brain-group-by-type")}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`leadero-brain-view-toggle-btn ${browserGroupBy === "domain" ? "active" : ""}`}
-            onClick={() => setBrowserGroupBy("domain")}
-            tooltip={getString("brain-group-by-domain")}
-          >
-            {getString("brain-group-by-domain")}
-          </Button>
-        </div>
+        {/* 分组维度切换：TabBar pill——Hub 全域分段器唯一形态
+            （原 ghost 按钮 + .active 自定义类，2026-08-15 收编；
+            原按钮 tooltip 与 label 同文，去掉零信息损失） */}
+        <TabBar
+          variant="pill"
+          activeId={browserGroupBy}
+          onChange={(id) => setBrowserGroupBy(id as "level" | "domain" | "type")}
+          tabs={[
+            { id: "level", label: getString("brain-group-by-level") },
+            { id: "type", label: getString("brain-group-by-type") },
+            { id: "domain", label: getString("brain-group-by-domain") },
+          ]}
+        />
       </div>
       <div className="leadero-brain-time-range-row">
         {TIME_RANGE_OPTIONS.map((opt) => (

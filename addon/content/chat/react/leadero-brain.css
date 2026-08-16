@@ -302,20 +302,6 @@
   color: var(--fill-tertiary);
 }
 
-/* ── View Toggle (Card / Table switch) ── */
-.leadero-root .leadero-brain-view-toggle {
-  display: inline-flex;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  margin-left: var(--space-2);
-}
-.leadero-root .leadero-brain-view-toggle-btn {
-  display: flex;
-  align-items: center;
-}
-.leadero-root .leadero-brain-view-toggle-btn + .leadero-brain-view-toggle-btn {
-  /* border removed - spacing only */;
-}
 
 
 
