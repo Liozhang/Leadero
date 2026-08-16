@@ -247,7 +247,7 @@ export const TrackedEntitiesSection: React.FC<{
                               </span>
                             )}
                           </div>
-                        </div>
+                        </button>
                         <Button
                           variant="outline"
                           size="sm"

@@ -705,7 +705,7 @@ export function BrainConceptsTab({
                 </div>
                 <div className="leadero-brain-relation-list">
                   {detailData.relations.map((r: any) => (
-                    <button
+                    <Button
                       key={r.id}
                       className="leadero-brain-relation-item"
                       onClick={() =>
@@ -732,7 +732,7 @@ export function BrainConceptsTab({
                           {LEVEL_NAMES(r.conceptLevel)}
                         </span>
                       )}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
