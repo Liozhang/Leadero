@@ -115,6 +115,7 @@ const FEATURE_KEYS: Record<string, string> = {
   research: "usage-feature-research",
   vision: "usage-feature-vision",
   translation: "usage-feature-translation",
+  subagent: "usage-feature-subagent",
   unknown: "usage-feature-unknown",
 };
 

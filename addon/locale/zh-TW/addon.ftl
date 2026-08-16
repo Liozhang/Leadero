@@ -1078,6 +1078,7 @@ usage-feature-profile = 檔案
 usage-feature-research = 研究
 usage-feature-vision = 視覺
 usage-feature-translation = 翻譯
+usage-feature-subagent = 子智慧體
 usage-feature-unknown = 未知
 usage-by-item = 按條目
 usage-by-collection = 按集合

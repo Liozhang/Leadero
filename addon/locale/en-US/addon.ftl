@@ -1089,6 +1089,7 @@ usage-feature-profile = Profile
 usage-feature-research = Research
 usage-feature-vision = Vision
 usage-feature-translation = Translation
+usage-feature-subagent = Sub-agent
 usage-feature-unknown = Unknown
 usage-by-item = By Item
 usage-by-collection = By Collection

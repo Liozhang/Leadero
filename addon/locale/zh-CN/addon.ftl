@@ -1083,6 +1083,7 @@ usage-feature-profile = 档案
 usage-feature-research = 研究
 usage-feature-vision = 视觉
 usage-feature-translation = 翻译
+usage-feature-subagent = 子智能体
 usage-feature-unknown = 未知
 usage-by-item = 按条目
 usage-by-collection = 按集合
