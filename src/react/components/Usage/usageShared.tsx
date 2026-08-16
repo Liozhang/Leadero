@@ -14,7 +14,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getString, friendlyErrorMessage } from "../../utils/locale";
 import { toErrorMessage } from "../../utils/error";
-import Button from "@/components/ui/button";
+import { TabBar } from "@/components/ui/tabs";
 import { HEATMAP_COLORS, DAY_KEYS, MONTH_KEYS } from "./chartConstants";
 import { usageRequest } from "./usageRequest";
 
@@ -151,7 +151,11 @@ export function useUsageDashboardData<Stats, HeatmapDay>(
   return { stats, heatmap, loading, error, fetchData };
 }
 
-/** usage-options-bar 分段按钮组（原 4 处局部实现统一）。 */
+/** usage 分段选择组（原 4 处局部实现统一）。2026-08-15 起形态并入
+ * TabBar pill——Hub 全域分段器唯一形态（顶层 tab / 语义 mode / 期刊 mode
+ * / usage range / breakdown / reading 视图全部同款）。语义仍是筛选器：
+ * 选项切换下方视图，Tabs 的 tablist 语义与方向键导航均适用。
+ * API 不变（options/value/onChange/ariaLabel），消费方零改动。 */
 export function SegmentedBar<T extends string>({
   options,
   value,
@@ -164,23 +168,17 @@ export function SegmentedBar<T extends string>({
   ariaLabel?: string;
 }): React.ReactElement {
   return (
-    <div className="usage-options-bar" role="group" aria-label={ariaLabel}>
-      {options.map((t) => (
-        <Button
-          key={t.id}
-          size="default"
-          variant={value === t.id ? "secondary" : "outline"}
-          aria-pressed={value === t.id}
-          onClick={() => onChange(t.id)}
-        >
-          {getString(t.labelKey)}
-        </Button>
-      ))}
-    </div>
+    <TabBar
+      variant="pill"
+      activeId={value}
+      onChange={(id) => onChange(id as T)}
+      tabs={options.map((t) => ({ id: t.id as string, label: getString(t.labelKey) }))}
+      ariaLabel={ariaLabel}
+    />
   );
 }
 
-/** 时间范围选择器（usage-global-range，7d/30d/all）。 */
+/** 时间范围选择器（7d/30d/all）。 */
 export function RangeBar({
   value,
   onChange,
@@ -189,16 +187,14 @@ export function RangeBar({
   onChange: (v: UsageRange) => void;
 }): React.ReactElement {
   return (
-    <div className="usage-global-range">
-      <SegmentedBar
-        options={[
-          { id: "7d" as const, labelKey: "usage-7d" },
-          { id: "30d" as const, labelKey: "usage-30d" },
-          { id: "all" as const, labelKey: "usage-all" },
-        ]}
-        value={value}
-        onChange={onChange}
-      />
-    </div>
+    <SegmentedBar
+      options={[
+        { id: "7d" as const, labelKey: "usage-7d" },
+        { id: "30d" as const, labelKey: "usage-30d" },
+        { id: "all" as const, labelKey: "usage-all" },
+      ]}
+      value={value}
+      onChange={onChange}
+    />
   );
 }

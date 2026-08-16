@@ -54,18 +54,9 @@
   gap: var(--space-4);
 }
 
-/* ── Global Range Selector (page top, outside breakdown) ── */
-.leadero-root .usage-global-range {
-  display: flex;
-  gap: var(--space-2);
-}
-
-/* ── Section Options Bar (breakdown tabs) ── */
-.leadero-root .usage-options-bar {
-  display: flex;
-  gap: var(--space-2);
-}
-
+/* ── Breakdown Toolbar（分段组外壳）──
+   range/options 分段器已并入 TabBar pill（usageShared SegmentedBar），
+   原 usage-global-range / usage-options-bar 两个裸按钮排类删除。 */
 .leadero-root .usage-breakdown-toolbar {
   display: flex;
   align-items: center;
