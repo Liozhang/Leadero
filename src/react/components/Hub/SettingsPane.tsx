@@ -82,7 +82,7 @@ export type SettingsCategoryId =
   | "scihub"
   | "pdf-download"
   | "discovery"
-  | "opendataloader-pdf"
+  | "pdf-parser"
   | "auto-analysis"
   | "auto-scan"
   | "auto-actions"
@@ -157,8 +157,8 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
     labelKey: "hub-settings-tab-pdf",
     items: [
       {
-        id: "opendataloader-pdf",
-        labelKey: "hub-settings-section-opendataloader-pdf",
+        id: "pdf-parser",
+        labelKey: "hub-settings-section-pdf-parser",
         icon: FileTextIconSvg,
       },
       {
@@ -299,7 +299,7 @@ const SECTION_RENDERERS: {
   { id: "discovery", Comp: DiscoverySection },
   { id: "item-columns", Comp: ItemColumnsSection },
   { id: "advanced", Comp: AdvancedSection },
-  { id: "opendataloader-pdf", Comp: OpenDataLoaderPdfSection },
+  { id: "pdf-parser", Comp: OpenDataLoaderPdfSection },
   { id: "auto-analysis", Comp: AutoAnalysisSection },
   { id: "auto-scan", Comp: AutoScanSection },
   { id: "auto-actions", Comp: AutoActionsSection },
@@ -410,7 +410,7 @@ const SECTION_SEARCH_TERMS: Partial<Record<SettingsCategoryId, string[]>> = {
   ],
   backup: ["backup", "restore", "webdav", "cloud", "sync"],
   shortcuts: ["shortcut", "keyboard", "hotkey", "keybinding"],
-  "opendataloader-pdf": ["opendataloader", "pdf", "java", "grobid", "parser"],
+  "pdf-parser": ["opendataloader", "pdf", "java", "grobid", "parser"],
   "advanced-pdf": ["pdf", "extraction", "ocr", "parsing", "text"],
   "pdf-download": ["pdf", "download", "auto", "naming", "fetch", "rename"],
   "custom-pdf-sources": [
@@ -441,7 +441,7 @@ const SECTION_SEARCH_TERMS: Partial<Record<SettingsCategoryId, string[]>> = {
  */
 const SECTION_DESC_KEYS: Partial<Record<SettingsCategoryId, string>> = {
   apikeys: "pref-api-keys-description",
-  "opendataloader-pdf": "prefs-opendataloader-pdf-desc",
+  "pdf-parser": "prefs-opendataloader-pdf-desc",
   "auto-scan": "pref-auto-scan-desc",
   "auto-actions": "pref-auto-actions-desc",
   hooks: "pref-hooks-desc",

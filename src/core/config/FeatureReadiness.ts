@@ -198,7 +198,7 @@ function checkPdfParse(ctx: ReadinessContext): MissingStep[] {
       {
         prefKey: "pdfParser.mineru.apiToken",
         reasonKey: "readiness-reason-mineru-token",
-        hubSection: "opendataloader-pdf",
+        hubSection: "pdf-parser",
       },
     ];
   }

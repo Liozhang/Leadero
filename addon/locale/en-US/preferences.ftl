@@ -163,6 +163,7 @@ pref-translate-engine-custom-url = Custom API URL
 pref-translate-engine-custom-key = Custom API Key
 pref-translate-engine-custom-model = Custom Model Name
 pref-translate-engine-zotero-pdf-translate = Zotero PDF Translate
+pref-translate-engine-zotero-pdf-translate-missing = Zotero PDF Translate (not installed)
 pref-translate-engine-zotero-pdf-translate-desc =
     Translation provided by zotero-pdf-translate plugin. Configure API keys and engines in its preferences.
 
@@ -178,7 +179,7 @@ pref-detail-features-desc = Check the features this model supports (used to filt
 # Provider / Model Management (retained for compatibility)
 pref-provider-desc = Manage AI provider connection settings
 pref-model-tab-embedding = Embedding
-pref-model-tab-opendataloader-pdf = OpenDataLoader PDF Parser
+pref-model-tab-pdf-parser = PDF Parser
 pref-model-temperature-label = Temperature
 pref-model-contextwindow-label = Context Limit
 pref-tool-concurrency-label = Tool Concurrency
@@ -312,7 +313,7 @@ prefs-pdf-backend-opendataloader = OpenDataLoader (local Java, no network)
 prefs-pdf-backend-mineru = MinerU (cloud API / local deployment)
 prefs-pdf-backend-fallback = Auto-fallback to the other engine on errors
 prefs-pdf-backend-fallback-desc = Only triggers on infrastructure errors (Java missing, network timeout, token invalid). Content errors (empty/scanned PDF) do not trigger fallback.
-prefs-pdf-section-opendataloader = OpenDataLoader Configuration
+prefs-pdf-section-pdf-parser = PDF Parser Configuration
 prefs-pdf-section-mineru = MinerU Configuration
 
 # ========== MinerU PDF ==========

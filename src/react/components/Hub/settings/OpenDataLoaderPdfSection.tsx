@@ -216,7 +216,7 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-opendataloader-pdf">
         <SettingsSectionHeader
-          title={getString("pref-model-tab-opendataloader-pdf")}
+          title={getString("pref-model-tab-pdf-parser")}
           desc={getString("prefs-pdf-backend-desc")}
         />
 
@@ -251,7 +251,7 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <h3 className="hub-settings-card-title">
-              {getString("prefs-pdf-section-opendataloader")}
+              {getString("prefs-pdf-section-pdf-parser")}
             </h3>
             <ToggleField
               prefKey="pdfParser.opendataloader.enabled"
@@ -313,7 +313,7 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
                   label: getString("prefs-mineru-mode-local"),
                 },
               ]}
-              disabled={!isMineru && backend !== "opendataloader"}
+              disabled={!isMineru}
             />
 
             {/* Cloud-specific fields */}

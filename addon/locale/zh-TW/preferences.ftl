@@ -149,7 +149,7 @@ pref-detail-features-desc = 勾選此模型支援的功能（用於功能分配�
 # ========== 供應商/模型管理（保留相容） ==========
 pref-provider-desc = 管理 AI 供應商連線設定
 pref-model-tab-embedding = Embedding
-pref-model-tab-opendataloader-pdf = OpenDataLoader PDF 解析器
+pref-model-tab-pdf-parser = PDF 解析器
 pref-model-temperature-label = 溫度
 pref-model-contextwindow-label = 上下文窗口
 pref-tool-concurrency-label = 工具並發數
@@ -283,7 +283,7 @@ prefs-pdf-backend-opendataloader = OpenDataLoader（本地 Java，無需網路�
 prefs-pdf-backend-mineru = MinerU（雲端 API / 本地部署）
 prefs-pdf-backend-fallback = 引擎不可用時自動切換到另一個
 prefs-pdf-backend-fallback-desc = 僅對基礎設施錯誤生效（Java 缺失、網路逾時、權杖無效）。內容錯誤（空檔案/掃描件）不觸發切換。
-prefs-pdf-section-opendataloader = OpenDataLoader 設定
+prefs-pdf-section-pdf-parser = PDF 解析器設定
 prefs-pdf-section-mineru = MinerU 設定
 
 # ========== MinerU PDF ==========
@@ -368,6 +368,7 @@ pref-translate-engine-custom-url = Custom API URL
 pref-translate-engine-custom-key = Custom API Key
 pref-translate-engine-custom-model = Custom Model Name
 pref-translate-engine-zotero-pdf-translate = Zotero PDF Translate
+pref-translate-engine-zotero-pdf-translate-missing = Zotero PDF Translate（未安裝）
 pref-translate-engine-zotero-pdf-translate-desc =
     Translation provided by zotero-pdf-translate plugin. Configure API keys and engines in its preferences.
 # ========== Agent 操作 ==========

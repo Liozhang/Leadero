@@ -164,6 +164,7 @@ pref-translate-engine-custom-url = 自定义 API 地址
 pref-translate-engine-custom-key = 自定义 API 密钥
 pref-translate-engine-custom-model = 自定义模型名称
 pref-translate-engine-zotero-pdf-translate = Zotero PDF Translate
+pref-translate-engine-zotero-pdf-translate-missing = Zotero PDF Translate（未安装）
 pref-translate-engine-zotero-pdf-translate-desc =
     翻译由 zotero-pdf-translate 插件提供，请在该插件的设置中配置 API Key 和引擎。
 
@@ -179,7 +180,7 @@ pref-detail-features-desc = 勾选此模型支持的功能（用于功能分配�
 # 供应商/模型管理（保留兼容）
 pref-provider-desc = 管理 AI 供应商连接配置
 pref-model-tab-embedding = Embedding
-pref-model-tab-opendataloader-pdf = OpenDataLoader PDF 解析器
+pref-model-tab-pdf-parser = PDF 解析器
 pref-model-temperature-label = 温度
 pref-model-contextwindow-label = 上下文窗口
 pref-tool-concurrency-label = 工具并发数
@@ -312,7 +313,7 @@ prefs-pdf-backend-opendataloader = OpenDataLoader（本地 Java，无需网络�
 prefs-pdf-backend-mineru = MinerU（云端 API / 本地部署）
 prefs-pdf-backend-fallback = 引擎不可用时自动切换到另一个
 prefs-pdf-backend-fallback-desc = 仅对基础设施错误生效（Java 缺失、网络超时、Token 无效）。内容错误（空文件/扫描件）不触发切换。
-prefs-pdf-section-opendataloader = OpenDataLoader 配置
+prefs-pdf-section-pdf-parser = PDF 解析器配置
 prefs-pdf-section-mineru = MinerU 配置
 
 # ========== MinerU PDF ==========
