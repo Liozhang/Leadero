@@ -967,7 +967,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 /* 卡片本身不可点击（仅内嵌 Toggle 是交互元素），故不施加 lift/press 这类
@@ -2345,7 +2345,7 @@
 .leadero-root .hub-provider-card-adapter {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-sm);
@@ -3073,7 +3073,7 @@
 .leadero-root .hub-dashboard-metric-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-sm);

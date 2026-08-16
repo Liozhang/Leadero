@@ -32,7 +32,8 @@
 }
 
 .leadero-root .leadero-brain-content-header {
-  margin-bottom: var(--space-6);
+  /* PAGE 头→内容 = 页面节奏 32px（预览 .page gap-8；与 settings view gap 一致） */
+  margin-bottom: var(--space-8);
 }
 
 .leadero-root .leadero-brain-content-header h2 {

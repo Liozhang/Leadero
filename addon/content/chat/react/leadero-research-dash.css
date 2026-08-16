@@ -41,7 +41,7 @@
 .leadero-root .research-dash-task-status-running {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-sm);
@@ -54,7 +54,7 @@
 .leadero-root .research-dash-task-status-paused {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-sm);
@@ -67,7 +67,7 @@
 .leadero-root .research-dash-task-status-completed {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-sm);
@@ -80,7 +80,7 @@
 .leadero-root .research-dash-task-status-failed {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-sm);
@@ -93,7 +93,7 @@
 .leadero-root .research-dash-task-status-cancelled {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-sm);
@@ -360,9 +360,9 @@
 .leadero-root .research-stage-duration { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--fill-tertiary); }
 .leadero-root .research-stage-body { padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
 .leadero-root .research-stage-tags { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
-.leadero-root .research-stage-tag { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: var(--radius-sm); font-size: var(--text-2xs); font-weight: var(--font-weight-medium); background: var(--fill-senary); color: var(--fill-secondary); }
+.leadero-root .research-stage-tag { display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; padding: 0 6px; border-radius: var(--radius-sm); font-size: var(--text-2xs); font-weight: var(--font-weight-medium); background: var(--fill-senary); color: var(--fill-secondary); }
 .leadero-root .research-stage-progress { height: 4px; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary) 20%, transparent); overflow: hidden; }
-.leadero-root .research-stage-trail { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: var(--radius-sm); font-size: var(--text-2xs); font-weight: var(--font-weight-medium); background: var(--fill-senary); color: var(--fill-secondary); font-family: var(--font-mono); }
+.leadero-root .research-stage-trail { display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; padding: 0 6px; border-radius: var(--radius-sm); font-size: var(--text-2xs); font-weight: var(--font-weight-medium); background: var(--fill-senary); color: var(--fill-secondary); font-family: var(--font-mono); }
 
 /* ── Completed Report View ── */
 .leadero-root .research-dash-report {
@@ -647,7 +647,7 @@
 .leadero-root .research-semantic-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-sm);
