@@ -2009,7 +2009,9 @@ brain-domain-general = 通用
 brain-dash-title = 学术脑
 
 # 阅读时间统计
-usage-tab-tokens = Token 用量
+usage-tab-stats = 统计
+usage-section-tokens = 模型用量
+usage-section-reading = 阅读活跃
 usage-tab-profile = 用户模型
 usage-tab-reading = 阅读时间
 reading-desc = 追踪你的阅读时长和阅读习惯

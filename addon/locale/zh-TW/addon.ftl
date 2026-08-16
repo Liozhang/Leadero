@@ -2027,7 +2027,9 @@ discovery-relation-presented_at = 發表在
 discovery-relation-affiliated_with = 隸屬於
 
 # 閱讀時間統計
-usage-tab-tokens = Token 用量
+usage-tab-stats = 統計
+usage-section-tokens = 模型用量
+usage-section-reading = 閱讀活躍
 usage-tab-profile = 用戶模型
 usage-tab-reading = 閱讀時間
 reading-desc = 追蹤你的閱讀時長和閱讀習慣

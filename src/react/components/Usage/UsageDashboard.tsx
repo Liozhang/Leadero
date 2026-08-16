@@ -19,7 +19,6 @@ import {
 } from "./usageShared";
 import {
   BarChartIconSvg,
-  BookOpenIconSvg,
   GlobeIconSvg,
   AlertCircleIcon,
 } from "../../utils/icons";
@@ -27,7 +26,7 @@ import type { HeatmapDay } from "../../../core/ai/TokenUsageStore";
 import { Spinner } from "@/components/ui/Spinner";
 import { ICON } from "../../utils/iconSizes";
 
-type DashboardTab = "tokens" | "reading" | "profile";
+type DashboardTab = "stats" | "profile";
 type BreakdownView = "model" | "feature" | "soul" | "item" | "collection";
 
 interface ModelEntry {
@@ -171,8 +170,8 @@ export function UsageDashboard({
 }): React.ReactElement {
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>(() => {
     if (initialTab === "profile") return "profile";
-    if (initialTab === "reading") return "reading";
-    return "tokens";
+    // "reading" 已并入 stats 合并页（2026-08-16），深链兼容归并
+    return "stats";
   });
   const [range, setRange] = useState<UsageRange>("30d");
   const [breakdownView, setBreakdownView] = useState<BreakdownView>("model");
@@ -259,23 +258,16 @@ export function UsageDashboard({
       className="usage-dashboard"
       style={{ "--usage-heatmap-color": colorObj.color } as React.CSSProperties}
     >
-      {/* Top-level tab bar */}
+      {/* 顶层 tab：统计（token + 阅读合并页，hub-redesign 基线形态）| 用户模型 */}
       <TabBar
         variant="pill"
         activeId={dashboardTab}
-        onChange={(id) =>
-          setDashboardTab(id as "tokens" | "reading" | "profile")
-        }
+        onChange={(id) => setDashboardTab(id as "stats" | "profile")}
         tabs={[
           {
-            id: "tokens",
-            label: getString("usage-tab-tokens"),
+            id: "stats",
+            label: getString("usage-tab-stats"),
             icon: BarChartIconSvg,
-          },
-          {
-            id: "reading",
-            label: getString("usage-tab-reading"),
-            icon: BookOpenIconSvg,
           },
           {
             id: "profile",
@@ -289,11 +281,9 @@ export function UsageDashboard({
 
       {dashboardTab === "profile" ? (
         // key 绑定 activeTick：Hub keep-alive 切回 stats func 时（isActive false→true）
-        // activeTick 自增 → 子组件 remount → 重新 fetch。这两个子仪表板无 isActive
+        // activeTick 自增 → 子组件 remount → 重新 fetch。子仪表板无 isActive
         // prop，用 key 强制刷新是最低侵入的方式（不改子组件签名）。
         <ProfileDashboard key={`profile-${activeTick}`} />
-      ) : dashboardTab === "reading" ? (
-        <ReadingTimeDashboard key={`reading-${activeTick}`} />
       ) : loading ? (
         <div className="usage-loading">
           <Spinner size={16} />
@@ -318,10 +308,13 @@ export function UsageDashboard({
         </EmptyState>
       ) : stats != null ? (
         <>
-          <div className="usage-content-header">
-            <h2>{getString("usage-title")}</h2>
-            <p>{getString("usage-desc")}</p>
-          </div>
+          {/* 共享时间窗（合并页核心收益）：一组 range 同时驱动 token 与
+              阅读两个区块——原三 tab 各持独立 range，切换页时时间窗静默漂移 */}
+          <RangeBar value={range} onChange={setRange} />
+
+          <h3 className="usage-section-title">
+            {getString("usage-section-tokens")}
+          </h3>
 
           <Heatmap
             data={heatmapData}
@@ -337,8 +330,6 @@ export function UsageDashboard({
               countLabelKey: "usage-calls-label",
             }}
           />
-
-          <RangeBar value={range} onChange={setRange} />
 
           <UsageStatsCards stats={stats} heatmap={heatmap} />
 
@@ -514,6 +505,14 @@ export function UsageDashboard({
               </div>
             </>
           )}
+
+          {/* ── 阅读区（合并页第二节，hub-redesign 基线：token + 阅读同页分节）──
+              受控 range：与 token 区共享同一时间窗；key 绑 activeTick 保留
+              keep-alive 切回刷新 */}
+          <h3 className="usage-section-title usage-section-gap">
+            {getString("usage-section-reading")}
+          </h3>
+          <ReadingTimeDashboard key={`reading-${activeTick}`} range={range} />
         </>
       ) : (
         <EmptyState

@@ -1096,7 +1096,9 @@ usage-by-collection = By Collection
 usage-empty-tab = No data for this breakdown
 
 # Reading Time Dashboard
-usage-tab-tokens = Token Usage
+usage-tab-stats = Statistics
+usage-section-tokens = Model Usage
+usage-section-reading = Reading Activity
 usage-tab-profile = User Model
 usage-tab-reading = Reading Time
 reading-desc = Track your reading time and habits

@@ -54,6 +54,20 @@
   gap: var(--space-4);
 }
 
+/* ── 合并统计页分节标题（kit SECTION 档：text-md semibold）── */
+.leadero-root .usage-section-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+  margin: 0;
+}
+/* 分节间距：容器 gap-6(24) + 此 margin-2(8) = 32（§18 页面分节节奏，
+   与 hub-home-pane gap-8 同值） */
+.leadero-root .usage-section-title.usage-section-gap {
+  margin-top: var(--space-2);
+}
+
 /* ── Breakdown Toolbar（分段组外壳）──
    range/options 分段器已并入 TabBar pill（usageShared SegmentedBar），
    原 usage-global-range / usage-options-bar 两个裸按钮排类删除。 */

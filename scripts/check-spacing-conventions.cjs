@@ -74,6 +74,8 @@ const CONTRACT = [
   ["leadero-hub-home.css", ".leadero-root .hub-home-pane", "gap: var(--space-8)"],
   ["leadero-hub.css", ".leadero-root .hub-settings-view", "gap: var(--space-8)"],
   ["leadero-brain.css", ".leadero-root .leadero-brain-content-header", "margin-bottom: var(--space-8)"],
+  // 统计合并页分节：容器 gap-6(24) + 标题 margin-2(8) = 32（§18 页面分节节奏）
+  ["leadero-usage.css", ".leadero-root .usage-section-title.usage-section-gap", "margin-top: var(--space-2)"],
 ];
 
 // ───────────────────────── helpers ─────────────────────────

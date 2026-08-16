@@ -61,8 +61,15 @@ function computeStreak(heatmap: ReadingHeatmapDay[]): number {
   return streak;
 }
 
-export function ReadingTimeDashboard(): React.ReactElement {
-  const [range, setRange] = useState<UsageRange>("30d");
+export function ReadingTimeDashboard({
+  range: rangeProp,
+}: {
+  /** 受控模式（Hub 统计合并页）：共享外层时间窗，不渲染自己的 RangeBar。
+   *  缺省 = 独立模式（自有 range 状态 + RangeBar），独立窗口场景不变。 */
+  range?: UsageRange;
+}): React.ReactElement {
+  const [ownRange, setOwnRange] = useState<UsageRange>("30d");
+  const range = rangeProp ?? ownRange;
   const [breakdownView, setBreakdownView] =
     useState<ReadingBreakdownView>("item");
   const { dayLabels, monthLabels } = useUsageHeatmapLabels();
@@ -130,7 +137,9 @@ export function ReadingTimeDashboard(): React.ReactElement {
             }}
           />
 
-          <RangeBar value={range} onChange={setRange} />
+          {rangeProp == null && (
+            <RangeBar value={ownRange} onChange={setOwnRange} />
+          )}
 
           <ReadingStatsCards stats={stats} streak={streak} />
 
