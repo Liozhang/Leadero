@@ -164,6 +164,12 @@ export function McpSection(): React.ReactElement {
   const [parseError, setParseError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
 
+  // refs tracking latest state to avoid stale closures / nested updater issues
+  const serversRef = useRef(servers);
+  serversRef.current = servers;
+  const errorsRef = useRef(errors);
+  errorsRef.current = errors;
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -196,16 +202,13 @@ export function McpSection(): React.ReactElement {
 
   const updateRow = useCallback(
     (index: number, patch: Partial<McpServerRow>) => {
-      setServers((prev) => {
-        const next = prev.map((r, i) => (i === index ? { ...r, ...patch } : r));
-        setErrors((prevErr) => {
-          const nextErrs = { ...prevErr };
-          nextErrs[index] = validateRow(next[index]);
-          void persist(next, nextErrs);
-          return nextErrs;
-        });
-        return next;
-      });
+      const prev = serversRef.current;
+      const next = prev.map((r, i) => (i === index ? { ...r, ...patch } : r));
+      const nextErrs = { ...errorsRef.current };
+      nextErrs[index] = validateRow(next[index]);
+      setServers(next);
+      setErrors(nextErrs);
+      void persist(next, nextErrs);
     },
     [persist],
   );
@@ -213,7 +216,7 @@ export function McpSection(): React.ReactElement {
   const removeRow = useCallback(
     async (index: number) => {
       // UX-M15：删除是不可撤销的破坏性操作，先确认（对齐 Agent/Tracker 的范式）。
-      const row = servers[index];
+      const row = serversRef.current[index];
       const ok = await confirm({
         title: getString("pref-mcp-client"),
         message: getString("hub-settings-delete-confirm", {
@@ -222,9 +225,10 @@ export function McpSection(): React.ReactElement {
         danger: true,
       });
       if (!ok) return;
-      const next = servers.filter((_, i) => i !== index);
+      const prevSources = serversRef.current;
+      const next = prevSources.filter((_, i) => i !== index);
       const nextErrs: Record<number, FieldErrors> = {};
-      for (const [k, v] of Object.entries(errors)) {
+      for (const [k, v] of Object.entries(errorsRef.current)) {
         const idx = Number(k);
         if (idx < index) nextErrs[idx] = v;
         else if (idx > index) nextErrs[idx - 1] = v;
@@ -234,7 +238,7 @@ export function McpSection(): React.ReactElement {
       const persisted = await persist(next, nextErrs);
       if (persisted) toast.success(getString("hub-settings-removed"));
     },
-    [confirm, errors, persist, servers, toast],
+    [confirm, persist, toast],
   );
 
   const addRow = useCallback(() => {

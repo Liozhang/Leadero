@@ -26,6 +26,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Toggle } from "@/components/ui/switch";
 import { ToggleField } from "./PrefFields";
 import { SectionLoading } from "./SectionLoading";
+import EmptyState from "@/components/ui/EmptyState";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -72,6 +73,7 @@ export function BackupSection(): React.ReactElement {
     new Set(ALL_GROUP_DEFAULTS),
   );
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [progress, setProgress] = useState<{
     stage: string;
     msg: string;
@@ -98,6 +100,9 @@ export function BackupSection(): React.ReactElement {
           .map((s) => s.trim())
           .filter(Boolean);
         setSelected(new Set(sel.length > 0 ? sel : ALL_GROUP_DEFAULTS));
+        setLoadError(null);
+      } catch (e) {
+        if (!cancelled) setLoadError(toErrorMessage(e, getString("hub-settings-load-failed")));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -159,7 +164,7 @@ export function BackupSection(): React.ReactElement {
         embSize?: number;
         tableCount?: number;
         error?: string;
-      }>("backup.now", { groups: Array.from(selected) });
+      }>("backup.now", { groups: Array.from(selectedRef.current) });
       if (res?.success) {
         toast.success(
           getString("hub-settings-backup-success", {
@@ -175,7 +180,7 @@ export function BackupSection(): React.ReactElement {
       setWorking(false);
       setProgress(null);
     }
-  }, [selected, toast]);
+  }, [toast]);
 
   const handleRestore = useCallback(async () => {
     const ok = await confirm({
@@ -190,7 +195,7 @@ export function BackupSection(): React.ReactElement {
     try {
       const res = await hubRequest<{ success: boolean; error?: string }>(
         "backup.restore",
-        { groups: Array.from(selected) },
+        { groups: Array.from(selectedRef.current) },
       );
       if (res?.success) {
         // 恢复成功用专用文案（之前误用"已保存"，修 UX-L11）
@@ -204,7 +209,7 @@ export function BackupSection(): React.ReactElement {
       setWorking(false);
       setProgress(null);
     }
-  }, [confirm, selected, toast]);
+  }, [confirm, toast]);
 
   const handleDelete = useCallback(async () => {
     const ok = await confirm({
@@ -257,7 +262,9 @@ export function BackupSection(): React.ReactElement {
             {getString("pref-webdav-backup-content-label")}
           </div>
           <div className="hub-settings-card-body">
-            {loading ? (
+            {loadError ? (
+              <EmptyState title={getString("hub-settings-load-failed")} desc={loadError} />
+            ) : loading ? (
               <SectionLoading />
             ) : (
               <div className="hub-backup-groups">
