@@ -484,7 +484,7 @@ export function ToggleGroupField({
     <label className={`hub-settings-form-row${disabled ? " is-disabled" : ""}`}>
       <span className="hub-settings-form-label">{highlight(label)}</span>
       <ToggleGroup
-        type="single"
+        multiple={false}
         value={currentValue ? [currentValue] : []}
         onValueChange={(v) => {
           if (v.length > 0) {
@@ -495,7 +495,12 @@ export function ToggleGroupField({
         className="hub-settings-toggle-group"
       >
         {options.map((opt) => (
-          <ToggleGroupItem key={opt.value} value={opt.value} ariaLabel={opt.label}>
+          <ToggleGroupItem
+            key={opt.value}
+            value={opt.value}
+            isSelected={opt.value === currentValue}
+            aria-label={opt.label}
+          >
             {opt.label}
           </ToggleGroupItem>
         ))}

@@ -122,7 +122,6 @@ function ServerRowEditor({
         value={row.transport}
         onValueChange={(v) => onChange({ transport: v as "http" | "sse" })}
         className="hub-mcp-transport hub-settings-radio-group"
-        ariaLabel={getString("hub-mcp-transport-aria")}
       >
         <label className="hub-settings-radio-option">
           <RadioGroupItem value="http" />
