@@ -2,9 +2,9 @@
  * GraphPane — 图谱功能区主区。
  *
  * 职责：
- * - 图层 toggle（concept/paper/cross），至少保留 1 层
- * - 按 activeLayers 拉取 3 套数据 → adapters 转换 → mergeLayers 合并
- * - 把合并后的 UnifiedGraphData 传给 UnifiedGraphCanvas
+ * - 视图模式单选（concept/paper/cross/relationship），每次仅激活一种视图
+ * - 按 viewMode 拉取 1 套数据 → adapter 转换 → 传入 UnifiedGraphCanvas
+ * - 把 UnifiedGraphData 传给 UnifiedGraphCanvas
  * - 选中节点详情面板（onNodeClick → selectedNodeId）：label/layer/confidence/year
  *   + 流转操作（复制 / 展开 concept 到 paper/cross 图层 / 切到 research 功能区）
  * - loading/empty 状态
@@ -54,6 +54,7 @@ import {
   brainToUnified,
   paperToUnified,
   domainToUnified,
+  relationshipToUnified,
   mergeLayers,
 } from "./graph/adapters";
 import {
@@ -84,12 +85,13 @@ interface LayerConfig {
 }
 
 /**
- * 三图层元信息。dotVar 取 nodeRender 中各 layer 的代表色 token：
+ * 四视图元信息。dotVar 取 nodeRender 中各 layer 的代表色 token：
  * - concept → --type-theory（concept 节点最鲜明的知识类型色）
  * - paper   → --graph-node-default（P2 paper 统一色）
  * - cross   → --discovery-researcher（cross 最常见实体色）
+ * - relationship → --graph-node-default（relationship 默认节点色）
  */
-const LAYERS: LayerConfig[] = [
+const VIEW_MODES: LayerConfig[] = [
   {
     key: "concept",
     labelKey: "hub-graph-layer-concept",
@@ -107,6 +109,12 @@ const LAYERS: LayerConfig[] = [
     labelKey: "hub-graph-layer-cross",
     dotVar: "var(--discovery-researcher)",
     titleKey: "ux3-misc-hub-graph-layer-cross-tip",
+  },
+  {
+    key: "relationship",
+    labelKey: "hub-graph-layer-relationship",
+    dotVar: "var(--discovery-researcher)",
+    titleKey: "ux3-misc-hub-graph-layer-relationship-tip",
   },
 ];
 
@@ -135,7 +143,24 @@ const LEGEND: Record<GraphLayer, LegendEntry[]> = {
     { type: "cited-by", layer: "paper", directed: true },
     { type: "similar", layer: "paper" },
   ],
-  cross: [{ type: "related", layer: "cross" }],
+  cross: [
+    { type: "works_at", layer: "cross" },
+    { type: "collaborates_with", layer: "cross" },
+    { type: "affiliated_with", layer: "cross" },
+    { type: "publishes_in", layer: "cross" },
+    { type: "presented_at", layer: "cross" },
+    { type: "funded_by", layer: "cross" },
+    { type: "uses_technology", layer: "cross" },
+    { type: "developed_by", layer: "cross" },
+    { type: "competes_with", layer: "cross" },
+  ],
+  relationship: [
+    { type: "relation", layer: "relationship" },
+    { type: "authored-by", layer: "relationship" },
+    { type: "has-tag", layer: "relationship" },
+    { type: "published-in", layer: "relationship" },
+    { type: "published-by", layer: "relationship" },
+  ],
 };
 
 // ── Raw payload types（与 adapters 输入对齐） ──────────────────────
@@ -189,6 +214,13 @@ interface EntityGraph {
   }>;
 }
 
+interface RelationshipGraphPayload {
+  totalNodes: number;
+  totalEdges: number;
+  nodes: Array<{ id: string; title: string; type?: string }>;
+  edges: Array<{ source: string; target: string; type: string; weight?: number }>;
+}
+
 const EMPTY_DATA: UnifiedGraphData = { nodes: [], edges: [] };
 
 // ── Component ──────────────────────────────────────────────────────
@@ -206,19 +238,20 @@ export function GraphPane({
   isActive = true,
 }: Props): React.ReactElement {
   const toast = useToast();
-  const [activeLayers, setActiveLayers] = useState<Set<GraphLayer>>(
-    () => new Set<GraphLayer>(["concept"]),
-  );
+  const [viewMode, setViewMode] = useState<GraphLayer>(() => "concept");
   const [data, setData] = useState<UnifiedGraphData>(EMPTY_DATA);
   const [loading, setLoading] = useState(false);
   // 图谱数据范围（Level 1 scope filter）：替代原硬编码 RECENT_DAYS=30
   const [scope, setScope] = useState<GraphScope>(DEFAULT_SCOPE);
-  // 图谱过滤（漏斗弹窗触发；切换图层时重置）
+  // 图谱过滤（漏斗弹窗触发；切换视图时重置）
   const [filter, setFilter] = useState<GraphFilterState>(DEFAULT_FILTER);
   const [filterDialogOpen, setFilterDialogOpen] = useState(false);
-  // 选中节点 id；切换图层/重拉数据后清空（旧 id 可能已不在新图里）。
+  // 选中节点 id；切换视图/重拉数据后清空（旧 id 可能已不在新图里）。
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [layerErrors, setLayerErrors] = useState<string[]>([]);
+
+  // 从 viewMode 派生 activeLayers（兼容现有 API）
+  const activeLayers = useMemo(() => new Set<GraphLayer>([viewMode]), [viewMode]);
 
   // Renderer 滞回（hysteresis）：避免节点数在阈值（300）附近波动时
   // Canvas/SVG renderer 反复 mount/unmount（每次切换丢失 pan/zoom + 选中节点）。
@@ -326,6 +359,35 @@ export function GraphPane({
         );
       }
 
+      if (activeLayers.has("relationship")) {
+        tasks.push(
+          hubRequest<RelationshipGraphPayload>(
+            "tool.buildRelationshipGraph",
+            {
+              seedItemIds: scope.seedItemIds ?? [],
+              depth: scope.depth ?? 1,
+              types: scope.relationTypes ?? [
+                "relation",
+                "authored-by",
+                "has-tag",
+                "published-in",
+                "published-by",
+              ],
+              maxNodes,
+            },
+          )
+            .then((r) =>
+              r
+                ? relationshipToUnified(r.nodes ?? [], r.edges ?? [])
+                : null,
+            )
+            .catch((_e: any) => {
+              setLayerErrors((prev) => [...prev, "relationship"]);
+              return null;
+            }),
+        );
+      }
+
       const results = await Promise.all(tasks);
       if (myId !== reqIdRef.current) return; // 我已过期，不 setData
       const parts = results.filter((r): r is UnifiedGraphData => r !== null);
@@ -410,7 +472,7 @@ export function GraphPane({
   // target 用占位值——getEdgeColorVar/isEdgeDashed 不读取它们。
   const legendEntries = useMemo(
     () =>
-      LAYERS.filter((cfg) => activeLayers.has(cfg.key)).flatMap((cfg) =>
+      VIEW_MODES.filter((cfg) => activeLayers.has(cfg.key)).flatMap((cfg) =>
         LEGEND[cfg.key].map((entry) => {
           const edge: UnifiedGraphEdge = {
             source: "",
@@ -439,7 +501,7 @@ export function GraphPane({
     if (selectedNode.layer === "concept") {
       items.push({
         label: getString("hub-flow-cross-entities"),
-        onClick: () => setActiveLayers((prev) => new Set(prev).add("cross")),
+        onClick: () => setViewMode("cross"),
       });
     }
     items.push(
@@ -476,19 +538,6 @@ export function GraphPane({
     return items;
   }, [selectedNode, onSwitchFunc, toast]);
 
-  const toggleLayer = useCallback((layer: GraphLayer) => {
-    setActiveLayers((prev) => {
-      // 至少保留 1 层：该层是激活态且是唯一激活层时，不允许关。
-      if (prev.has(layer) && prev.size === 1) return prev;
-      const next = new Set(prev);
-      if (next.has(layer)) next.delete(layer);
-      else next.add(layer);
-      return next;
-    });
-    // 切换图层时重置过滤（旧条件可能不适用于新图层的数据）
-    setFilter({ ...DEFAULT_FILTER });
-  }, []);
-
   // 空状态：无数据且非全部图层加载失败（全失败时显示 ErrorBanner 而非空状态 CTA，
   // 避免"加载失败"banner 与"前往 Brain 提取"CTA 语义冲突）。
   const isEmpty =
@@ -504,21 +553,15 @@ export function GraphPane({
         role="group"
         aria-label={getString("hub-graph-layers")}
       >
-        {LAYERS.map((cfg) => {
-          const active = activeLayers.has(cfg.key);
-          const disabled = active && activeLayers.size === 1;
+        {VIEW_MODES.map((cfg) => {
+          const active = viewMode === cfg.key;
           return (
             <Chip
               key={cfg.key}
               dotColor={cfg.dotVar}
               selected={active}
-              disabled={disabled}
-              title={
-                disabled
-                  ? getString("hub-graph-layer-keep-one")
-                  : getString(cfg.titleKey)
-              }
-              onClick={() => toggleLayer(cfg.key)}
+              title={getString(cfg.titleKey)}
+              onClick={() => setViewMode(cfg.key)}
             >
               {getString(cfg.labelKey)}
             </Chip>
@@ -606,7 +649,7 @@ export function GraphPane({
                   {n.layer && (
                     <span className="hub-graph-nav-item-type">
                       {getString(
-                        LAYERS.find((l) => l.key === n.layer)?.labelKey ??
+                        VIEW_MODES.find((l) => l.key === n.layer)?.labelKey ??
                           "hub-graph-layer-concept",
                       )}
                     </span>
@@ -727,9 +770,7 @@ export function GraphPane({
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() =>
-                        setActiveLayers((prev) => new Set(prev).add("paper"))
-                      }
+                      onClick={() => setViewMode("paper")}
                     >
                       <Icon name="fileText" size={ICON.base} />
                       {getString("hub-flow-related-papers")}

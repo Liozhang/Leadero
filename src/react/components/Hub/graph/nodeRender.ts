@@ -4,9 +4,10 @@
  * 数据→视觉编码（编码通道分配原则：各通道属不同视觉维度，不互相干扰）：
  *
  *   节点大小（size）
- *     • concept  → confidence 线性映射 [R_MIN, R_MAX]px
- *     • paper    → citationCount 对数映射 [R_MIN, R_MAX]px（log10）
- *     • cross    → confidence 线性映射 [R_MIN, R_MAX]px
+ *     • concept      → confidence 线性映射 [R_MIN, R_MAX]px
+ *     • paper        → citationCount 对数映射 [R_MIN, R_MAX]px（log10）
+ *     • cross        → confidence 线性映射 [R_MIN, R_MAX]px
+ *     • relationship → confidence 线性映射 [R_MIN, R_MAX]px
  *
  *   边粗细（strokeWidth）
  *     • strength [0, 1] 线性映射 [EDGE_STROKE_MIN, EDGE_STROKE_MAX]px
@@ -35,15 +36,20 @@ const PAPER_R_MAX = 18;
 const CROSS_R_MIN = 10;
 const CROSS_R_MAX = 18;
 
-/** 节点形状：concept=circle，paper=rect，cross=diamond */
+/** relationship 半径范围，confidence [0,1] 线性映射（与 cross 同范围） */
+const RELATIONSHIP_R_MIN = 10;
+const RELATIONSHIP_R_MAX = 18;
+
+/** 节点形状：concept=circle，paper=rect，cross=diamond，relationship=diamond */
 export type NodeShape = 'circle' | 'rect' | 'diamond';
 
 /** 按 layer 选节点形状 */
 export function getNodeShape(layer: GraphLayer): NodeShape {
   switch (layer) {
-    case 'concept': return 'circle';
-    case 'paper':   return 'rect';
-    case 'cross':   return 'diamond';
+    case 'concept':      return 'circle';
+    case 'paper':        return 'rect';
+    case 'cross':        return 'diamond';
+    case 'relationship': return 'diamond';
   }
 }
 
@@ -72,6 +78,10 @@ export function getNodeRadius(node: UnifiedGraphNode): number {
       const c = Math.max(0, Math.min(1, node.confidence ?? 0));
       return CROSS_R_MIN + c * (CROSS_R_MAX - CROSS_R_MIN);
     }
+    case 'relationship': {
+      const c = Math.max(0, Math.min(1, node.confidence ?? 0));
+      return RELATIONSHIP_R_MIN + c * (RELATIONSHIP_R_MAX - RELATIONSHIP_R_MIN);
+    }
   }
 }
 
@@ -86,6 +96,7 @@ export function getNodeColorVar(node: UnifiedGraphNode): string {
       // P2 简化：年份梯度 P2b 再做，先用结构默认色
       return 'var(--graph-node-default)';
     case 'cross':
+    case 'relationship':
       return entityTypeColorVar(node.entityType);
   }
 }
@@ -123,11 +134,13 @@ function levelColorVar(level?: string): string {
 }
 
 /**
- * Discovery entityType → --discovery-{kebab-case}。
- * 完整覆盖 constants.ts ENTITY_TYPES 的 15 种；unknown 走 --discovery-node-default。
+ * Discovery / Relationship entityType → --discovery-{kebab-case} 或 relationship 专用 token。
+ * 覆盖 discovery 15 种 + relationship 5 种（item/author/tag/journal/publisher）；
+ * unknown 走 --discovery-node-default。
  */
 function entityTypeColorVar(et?: string): string {
   switch (et) {
+    // discovery entityTypes
     case 'researcher':         return 'var(--discovery-researcher)';
     case 'journal':            return 'var(--discovery-journal)';
     case 'technology':         return 'var(--discovery-technology)';
@@ -143,6 +156,12 @@ function entityTypeColorVar(et?: string): string {
     case 'standard':           return 'var(--discovery-standard)';
     case 'regulation':         return 'var(--discovery-regulation)';
     case 'grant':              return 'var(--discovery-grant)';
+    // relationship entityTypes
+    case 'item':               return 'var(--graph-node-default)';
+    case 'author':             return 'var(--discovery-researcher)';
+    case 'tag':                return 'var(--type-tool)';
+    case 'journal':            return 'var(--discovery-journal)';
+    case 'publisher':          return 'var(--discovery-institution)';
     default:                   return 'var(--discovery-node-default)';
   }
 }
@@ -179,15 +198,34 @@ const EDGE_STROKE_MAX = 3.0;
  * 唯一来源（GraphPane 图例 + GraphFilterDialog 边类型 chip 共享），消除两处重复实现。
  */
 const EDGE_TYPE_LABEL_KEY: Record<string, string> = {
+  // concept
   extends: 'graph-edge-extends',
   uses: 'graph-edge-uses',
   contradicts: 'graph-edge-contradicts',
   prerequisite: 'graph-edge-prerequisite',
   alternative_to: 'graph-edge-alternative-to',
   related_to: 'graph-edge-related-to',
+  // paper
   cites: 'graph-edge-cites',
   'cited-by': 'graph-edge-cited-by',
   similar: 'graph-edge-similar',
+  // cross
+  works_at: 'graph-edge-works-at',
+  collaborates_with: 'graph-edge-collaborates-with',
+  affiliated_with: 'graph-edge-affiliated-with',
+  publishes_in: 'graph-edge-publishes-in',
+  presented_at: 'graph-edge-presented-at',
+  funded_by: 'graph-edge-funded-by',
+  uses_technology: 'graph-edge-uses-technology',
+  developed_by: 'graph-edge-developed-by',
+  competes_with: 'graph-edge-competes-with',
+  // relationship
+  relation: 'graph-edge-relation',
+  'authored-by': 'graph-edge-authored-by',
+  'has-tag': 'graph-edge-has-tag',
+  'published-in': 'graph-edge-published-in',
+  'published-by': 'graph-edge-published-by',
+  // fallback
   related: 'graph-edge-related',
 };
 
@@ -217,7 +255,29 @@ export function getEdgeColorVar(edge: UnifiedGraphEdge): string {
       default:         return 'var(--edge-related)';
     }
   }
-  // cross (relation_type) → default
+  if (edge.layer === 'cross') {
+    // cross: 3 色组（人员/机构 / 学术活动 / 技术竞争）
+    switch (edge.type) {
+      // 人员/机构关系 — 暖橙
+      case 'works_at':
+      case 'collaborates_with':
+      case 'affiliated_with':
+        return 'var(--edge-person-relation)';
+      // 学术活动 — 青绿
+      case 'publishes_in':
+      case 'presented_at':
+      case 'funded_by':
+        return 'var(--edge-academic)';
+      // 技术/竞争 — 紫色
+      case 'uses_technology':
+      case 'developed_by':
+      case 'competes_with':
+        return 'var(--edge-tech-competition)';
+      default:
+        return 'var(--edge-related)';
+    }
+  }
+  // relationship: 统一边色（节点 entityType 已做视觉区分，边保持单色降低视觉噪音）
   return 'var(--edge-related)';
 }
 

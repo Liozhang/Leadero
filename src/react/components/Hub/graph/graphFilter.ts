@@ -98,7 +98,7 @@ function nodeMatches(node: UnifiedGraphNode, filter: GraphFilterState): boolean 
       return false;
     }
   }
-  if (node.layer === 'cross') {
+  if (node.layer === 'cross' || node.layer === 'relationship') {
     if (
       filter.entityTypes.length > 0 &&
       !filter.entityTypes.includes(node.entityType ?? '')
@@ -196,9 +196,19 @@ export function getYearRange(data: UnifiedGraphData): [number, number] | null {
 
 /**
  * 收集激活层中实际出现的边类型（去重，保持出现顺序），供 Edge Type chip 显示。
- * 按层过滤：只返回 activeLayers 内的边类型，避免三层 type 混进同一组 chip
- *（cites 属 paper、extends 属 concept，不应并列出现）。
+ * 按层过滤：只返回 activeLayers 内的边类型，避免多层 type 混进同一组 chip。
+ * cross/relationship 层按预定义顺序排序，保证图例/过滤 chip 顺序稳定。
  */
+const CROSS_EDGE_TYPE_ORDER = [
+  'works_at', 'collaborates_with', 'affiliated_with',
+  'publishes_in', 'presented_at', 'funded_by',
+  'uses_technology', 'developed_by', 'competes_with',
+];
+
+const RELATIONSHIP_EDGE_TYPE_ORDER = [
+  'relation', 'authored-by', 'has-tag', 'published-in', 'published-by',
+];
+
 export function getActiveEdgeTypes(
   data: UnifiedGraphData,
   activeLayers: Set<GraphLayer>,
@@ -211,6 +221,20 @@ export function getActiveEdgeTypes(
       seen.add(edge.type);
       result.push(edge.type);
     }
+  }
+  // cross/relationship 层按预定义顺序排序，其余层保持数据出现顺序
+  if (activeLayers.has('cross')) {
+    const crossTypes = result.filter(t => !CROSS_EDGE_TYPE_ORDER.includes(t));
+    const ordered = CROSS_EDGE_TYPE_ORDER.filter(t => result.includes(t));
+    // 把未在排序表中的 cross 类型放在最后（保持原顺序）
+    const remaining = crossTypes.filter(t => !ordered.includes(t));
+    return [...ordered, ...remaining];
+  }
+  if (activeLayers.has('relationship')) {
+    const relTypes = result.filter(t => !RELATIONSHIP_EDGE_TYPE_ORDER.includes(t));
+    const ordered = RELATIONSHIP_EDGE_TYPE_ORDER.filter(t => result.includes(t));
+    const remaining = relTypes.filter(t => !ordered.includes(t));
+    return [...ordered, ...remaining];
   }
   return result;
 }
@@ -237,6 +261,12 @@ export interface GraphScope {
   domains: string[];
   /** 节点数上限（50-2048） */
   maxNodes: number;
+  /** relationship 视图专用：种子条目 ID 列表 */
+  seedItemIds: number[];
+  /** relationship 视图专用：BFS 展开深度 */
+  depth: number;
+  /** relationship 视图专用：展开的关系类型白名单 */
+  relationTypes: string[];
 }
 
 /** 默认数据范围：30 天、150 节点、无集合/类型/标签过滤 */
@@ -247,6 +277,15 @@ export const DEFAULT_SCOPE: GraphScope = {
   tags: [],
   domains: [],
   maxNodes: 150,
+  seedItemIds: [],
+  depth: 1,
+  relationTypes: [
+    "relation",
+    "authored-by",
+    "has-tag",
+    "published-in",
+    "published-by",
+  ],
 };
 
 /** 判断 scope 是否等价于默认（用于漏斗按钮高亮 + Reset 按钮禁用态） */
@@ -257,6 +296,9 @@ export function isDefaultScope(scope: GraphScope): boolean {
     scope.itemTypes.length === 0 &&
     scope.tags.length === 0 &&
     scope.domains.length === 0 &&
-    scope.maxNodes === DEFAULT_SCOPE.maxNodes
+    scope.maxNodes === DEFAULT_SCOPE.maxNodes &&
+    scope.seedItemIds.length === 0 &&
+    scope.depth === DEFAULT_SCOPE.depth &&
+    scope.relationTypes.length === 0
   );
 }

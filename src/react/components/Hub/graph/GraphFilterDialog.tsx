@@ -162,8 +162,19 @@ function clampYear(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(v)));
 }
 
-/** cross 层 entityType → CSS 颜色变量（下划线转 kebab，与 nodeRender/entityTypeColorVar 一致） */
+/** cross / relationship 层 entityType → CSS 颜色变量 */
 function entityTypeDot(et: string): string {
+  if (["item", "author", "tag", "journal", "publisher"].includes(et)) {
+    // relationship entityTypes
+    switch (et) {
+      case "item":       return "var(--graph-node-default)";
+      case "author":     return "var(--discovery-researcher)";
+      case "tag":        return "var(--type-tool)";
+      case "journal":    return "var(--discovery-journal)";
+      case "publisher":  return "var(--discovery-institution)";
+    }
+  }
+  // cross entityTypes（下划线转 kebab）
   return `var(--discovery-${et.replace(/_/g, "-")})`;
 }
 
@@ -254,11 +265,13 @@ export function GraphFilterDialog({
   // 注意：本 Dialog 内嵌 Select/Slider 等浮层控件，需关注 Base UI #5408
   //（嵌套弹层 outside-press 误关父 Dialog）——实测时重点验证。
 
-  // cross 层实际出现的 entityType（只显示数据里有的，避免一堆空 chip）
+  // cross / relationship 层实际出现的 entityType（只显示数据里有的，避免一堆空 chip）
   const presentEntityTypes = useMemo(() => {
     const set = new Set<string>();
     for (const n of data.nodes) {
-      if (n.layer === "cross" && n.entityType) set.add(n.entityType);
+      if ((n.layer === "cross" || n.layer === "relationship") && n.entityType) {
+        set.add(n.entityType);
+      }
     }
     return [...set];
   }, [data]);
@@ -363,6 +376,7 @@ export function GraphFilterDialog({
   const conceptActive = activeLayers.has("concept");
   const crossActive = activeLayers.has("cross");
   const paperActive = activeLayers.has("paper");
+  const relationshipActive = activeLayers.has("relationship");
 
   return (
     <Dialog
@@ -513,6 +527,72 @@ export function GraphFilterDialog({
                 </div>
               </section>
             )}
+
+            {/* relationship 视图专用：种子条目 + 展开深度 + 关系类型 */}
+            {relationshipActive && (
+              <>
+                <section className="hub-graph-filter-section">
+                  <h4 className="hub-graph-filter-section-title">
+                    {getString("hub-graph-scope-seed-items")}
+                  </h4>
+                  <Input
+                    type="text"
+                    className="hub-graph-filter-keyword"
+                    value={scope.seedItemIds.join(",")}
+                    onChange={(e) => {
+                      const ids = e.target.value
+                        .split(/[,\s]+/)
+                        .map((s) => parseInt(s, 10))
+                        .filter((n) => !isNaN(n) && n > 0);
+                      onScopeChange({ ...scope, seedItemIds: ids });
+                    }}
+                    placeholder={getString("hub-graph-scope-seed-items-placeholder")}
+                  />
+                </section>
+
+                <section className="hub-graph-filter-section">
+                  <h4 className="hub-graph-filter-section-title">
+                    {getString("hub-graph-scope-depth")}
+                  </h4>
+                  <div className="hub-graph-filter-slider">
+                    <Slider
+                      min={1}
+                      max={3}
+                      step={1}
+                      value={scope.depth}
+                      onChange={(v) => onScopeChange({ ...scope, depth: v })}
+                      disabled={loading}
+                      ariaLabel={getString("hub-graph-scope-depth")}
+                    />
+                    <span className="hub-graph-filter-slider-value">
+                      {scope.depth}
+                    </span>
+                  </div>
+                </section>
+
+                <section className="hub-graph-filter-section">
+                  <h4 className="hub-graph-filter-section-title">
+                    {getString("hub-graph-scope-relation-types")}
+                  </h4>
+                  <div className="hub-graph-filter-chips">
+                    {["relation", "authored-by", "has-tag", "published-in", "published-by"].map((rt) => (
+                      <Chip
+                        key={rt}
+                        selected={scope.relationTypes.includes(rt)}
+                        onClick={() => {
+                          const next = scope.relationTypes.includes(rt)
+                            ? scope.relationTypes.filter((x) => x !== rt)
+                            : [...scope.relationTypes, rt];
+                          onScopeChange({ ...scope, relationTypes: next });
+                        }}
+                      >
+                        {prettifyEdgeType(rt)}
+                      </Chip>
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
           </div>
 
           {/* ═══ 显示过滤（Level 2：即时生效，纯客户端 dim）═══ */}
@@ -559,7 +639,7 @@ export function GraphFilterDialog({
               </section>
             )}
 
-            {crossActive && presentEntityTypes.length > 0 && (
+            {(crossActive || relationshipActive) && presentEntityTypes.length > 0 && (
               <section className="hub-graph-filter-section">
                 <h4 className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-entity-type")}
@@ -570,7 +650,11 @@ export function GraphFilterDialog({
                       key={et}
                       active={filter.entityTypes.includes(et)}
                       dot={entityTypeDot(et)}
-                      label={getEntityTypeLabel(et)}
+                      label={
+                        ["item", "author", "tag", "journal", "publisher"].includes(et)
+                          ? et.charAt(0).toUpperCase() + et.slice(1)
+                          : getEntityTypeLabel(et)
+                      }
                       onClick={() => toggleField("entityTypes", et)}
                     />
                   ))}

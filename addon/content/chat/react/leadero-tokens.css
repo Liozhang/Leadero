@@ -315,6 +315,7 @@
   --edge-related: #94a3b8;      --edge-extends: #2ea8e5;
   --edge-contradicts: #dc2626;  --edge-uses: #16a34a;
   --edge-alternative: #f59e0b;  --edge-prerequisite: #7c3aed;
+  --edge-person-relation: #f97316;  --edge-academic: #0d9488;  --edge-tech-competition: #c026d3;
   --graph-node-default: #94a3b8;
 
   /* ── Brain-specific semantic aliases ── */
@@ -712,6 +713,7 @@
     --edge-uses: #4ade80;
     --edge-alternative: #fbbf24;
     --edge-prerequisite: #a78bfa;
+    --edge-person-relation: #fb923c;  --edge-academic: #2dd4bf;  --edge-tech-competition: #e879f9;
     --graph-node-default: #cbd5e1;
 
     /* ── Discovery entity main colors (brightened to -400 tier for AA on dark) ──

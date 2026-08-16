@@ -3,8 +3,8 @@
  * layer 用于图层 toggle 过滤 + 渲染策略选择。
  */
 
-/** 图层类型：concept=Brain 知识图谱，paper=PaperGraph 引用图谱，cross=CrossDomain/Discovery 实体图谱 */
-export type GraphLayer = 'concept' | 'paper' | 'cross';
+/** 图层类型：concept=Brain 知识图谱，paper=PaperGraph 引用图谱，cross=CrossDomain/Discovery 实体图谱，relationship=文献关系图(item/author/tag/journal/publisher) */
+export type GraphLayer = 'concept' | 'paper' | 'cross' | 'relationship';
 
 /** 统一节点（id 统一 string，number id 转换为 string） */
 export interface UnifiedGraphNode {

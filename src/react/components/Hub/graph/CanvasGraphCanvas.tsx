@@ -204,6 +204,8 @@ function tooltipSubtitle(node: UnifiedGraphNode): string {
         parts.push(`${Math.round(node.confidence * 100)}%`);
       return parts.join(" · ");
     }
+    default:
+      return "";
   }
 }
 
