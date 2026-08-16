@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Select } from "@/components/ui/select";
 import { ToggleField, NumberField, SelectField, TextField } from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
+import EmptyState from "@/components/ui/EmptyState";
 
 /** getAllModelsFull 返回的模型行子集（仅取翻译模型选择需要的字段）。 */
 interface ModelRow {
@@ -28,6 +29,7 @@ export function TranslationSection(): React.ReactElement {
   const toast = useToast();
   const [models, setModels] = useState<ModelRow[]>([]);
   const [transModelId, setTransModelId] = useState<string>("");
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // 翻译模型指派（ai.selection.translation）：仅在 AI 引擎下需要。
   useEffect(() => {
@@ -43,6 +45,8 @@ export function TranslationSection(): React.ReactElement {
       if (cancelled) return;
       setModels(m ?? []);
       setTransModelId(current ?? "");
+    }).catch((e) => {
+      if (!cancelled) setLoadError(toErrorMessage(e, getString("hub-settings-load-failed")));
     });
     return () => {
       cancelled = true;
@@ -80,6 +84,9 @@ export function TranslationSection(): React.ReactElement {
           title={getString("hub-settings-section-translation")}
           desc={getString("hub-settings-desc-translation")}
         />
+        {loadError && (
+          <EmptyState title={getString("hub-settings-load-failed")} desc={loadError} />
+        )}
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField
@@ -132,11 +139,10 @@ export function TranslationSection(): React.ReactElement {
                 {
                   value: "zotero-pdf-translate",
                   label: isZoteroPdfTranslateAvailable
-                    ? getString("pref-translate-engine-zotero-pdf-translate") ||
-                      "Zotero PDF Translate"
-                    : (getString(
-                        "pref-translate-engine-zotero-pdf-translate",
-                      ) || "Zotero PDF Translate") + " （未安装）",
+                    ? getString("pref-translate-engine-zotero-pdf-translate")
+                    : getString(
+                        "pref-translate-engine-zotero-pdf-translate-missing",
+                      ),
                 },
               ]}
             />

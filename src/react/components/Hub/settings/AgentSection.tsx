@@ -334,10 +334,16 @@ export function AgentSection(): React.ReactElement {
   const createAgent = useCallback(async () => {
     try {
       const id = `agent_${Date.now()}`;
+      // Use a stable sequential suffix so renamed/ deleted agents don't cause
+      // "New Agent 3" to reappear after "New Agent 3" was deleted.
+      const nextNum = agents.reduce((max, a) => {
+        const m = a.name.match(/(\d+)/);
+        return m ? Math.max(max, parseInt(m[1], 10)) : max;
+      }, 0) + 1;
       await hubRequest("agent.addAgent", {
         id,
         name: getString("hub-settings-agent-new-default-name", {
-          id: String(agents.length + 1),
+          id: String(nextNum),
         }),
         soulId: souls[0]?.id ?? "",
         level: "custom",
@@ -348,7 +354,7 @@ export function AgentSection(): React.ReactElement {
     } catch (e) {
       toast.error(toErrorMessage(e, "Save failed"));
     }
-  }, [souls, agents.length, toast, refreshAgents]);
+  }, [souls, agents, toast, refreshAgents]);
 
   const visibleAgents = useMemo(() => {
     if (!query) return agents;

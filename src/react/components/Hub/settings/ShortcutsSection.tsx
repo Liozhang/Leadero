@@ -199,7 +199,7 @@ export function ShortcutsSection(): React.ReactElement {
               <EmptyState busy icon={<Spinner size={20} />} />
             ) : shortcuts.length === 0 ? (
               <div className="hub-settings-empty-line">
-                {getString("hub-settings-no-tools")}
+                {getString("hub-settings-no-shortcuts")}
               </div>
             ) : grouped.length === 0 ? (
               <div className="hub-settings-empty-line">
