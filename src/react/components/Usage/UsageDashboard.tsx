@@ -177,11 +177,10 @@ export function UsageDashboard({
   const [breakdownView, setBreakdownView] = useState<BreakdownView>("model");
   const { dayLabels, monthLabels } = useUsageHeatmapLabels();
   const { heatmapColor, changeColor, colorObj } = useHeatmapColorPref();
-  const { stats, heatmap, loading, error, fetchData } =
-    useUsageDashboardData<UsageStats, HeatmapDay>(
-      { stats: "usage.getStats", heatmap: "usage.getHeatmap" },
-      range,
-    );
+  const { stats, heatmap, loading, error, fetchData } = useUsageDashboardData<
+    UsageStats,
+    HeatmapDay
+  >({ stats: "usage.getStats", heatmap: "usage.getHeatmap" }, range);
   const { itemNames, collectionNames } = useUsageNames(stats);
   const heatmapData = useMemo<HeatmapDatum[]>(
     () =>
@@ -209,7 +208,6 @@ export function UsageDashboard({
       setActiveTick((t) => t + 1);
     }
   }, [isActive, fetchData]);
-
 
   // ── Derived data for breakdown section (hooks must be at top level) ──
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -284,29 +282,7 @@ export function UsageDashboard({
         // activeTick 自增 → 子组件 remount → 重新 fetch。子仪表板无 isActive
         // prop，用 key 强制刷新是最低侵入的方式（不改子组件签名）。
         <ProfileDashboard key={`profile-${activeTick}`} />
-      ) : loading ? (
-        <div className="usage-loading">
-          <Spinner size={16} />
-          <span>{getString("common-loading")}</span>
-        </div>
-      ) : error ? (
-        <EmptyState
-          icon={<AlertCircleIcon size={ICON.xl} />}
-          title={getString("usage-load-error")}
-          desc={error}
-        >
-          <Button
-            size="default"
-            variant="outline"
-            disabled={loading}
-            loading={loading}
-            loadingText={getString("common-loading")}
-            onClick={() => fetchData()}
-          >
-            {getString("btn-retry")}
-          </Button>
-        </EmptyState>
-      ) : stats != null ? (
+      ) : (
         <>
           {/* 共享时间窗（合并页核心收益）：一组 range 同时驱动 token 与
               阅读两个区块——原三 tab 各持独立 range，切换页时时间窗静默漂移 */}
@@ -316,209 +292,243 @@ export function UsageDashboard({
             {getString("usage-section-tokens")}
           </h3>
 
-          <Heatmap
-            data={heatmapData}
-            formatValue={(v) => v.toLocaleString()}
-            color={colorObj.color}
-            onColorChange={changeColor}
-            activeColorId={heatmapColor}
-            dayLabels={dayLabels}
-            monthLabels={monthLabels}
-            labels={{
-              titleKey: "usage-heatmap-title",
-              unitLabelKey: "usage-tokens-label",
-              countLabelKey: "usage-calls-label",
-            }}
-          />
-
-          <UsageStatsCards stats={stats} heatmap={heatmap} />
-
-          {/* 按模型分布环形图（对齐 mockup 的 donut + legend）。
-              byModel 已含 modelId/tokens，无需新 RPC。仅当有多模型数据时显示。 */}
-          {stats.byModel && stats.byModel.length > 0 && (
-            <UsageModelDonut
-              byModel={stats.byModel}
-              totalTokens={stats.totalTokens}
-            />
-          )}
-
-          {/* Breakdown toolbar */}
-          <div className="usage-breakdown-toolbar">
-            <SegmentedBar
-              options={[
-                { id: "model" as BreakdownView, labelKey: "usage-by-model" },
-                {
-                  id: "feature" as BreakdownView,
-                  labelKey: "usage-by-feature",
-                },
-                { id: "soul" as BreakdownView, labelKey: "usage-by-soul" },
-                { id: "item" as BreakdownView, labelKey: "usage-by-item" },
-                {
-                  id: "collection" as BreakdownView,
-                  labelKey: "usage-by-collection",
-                },
-              ]}
-              value={breakdownView}
-              onChange={setBreakdownView}
-            />
-          </div>
-
-          {!currentRows || currentRows.length === 0 ? (
+          {/* token 区自带 loading/error/空态三态——不能挡在页级，否则
+              token 无数据/失败会连带吞掉下方 reading 区（合并引入的
+              回归，2026-08-16 自查修复：节级门槛，reading 无条件渲染） */}
+          {loading ? (
+            <div className="usage-loading">
+              <Spinner size={16} />
+              <span>{getString("common-loading")}</span>
+            </div>
+          ) : error ? (
             <EmptyState
-              className="usage-empty-compact"
-              desc={getString("usage-empty-tab")}
-            />
-          ) : (
+              icon={<AlertCircleIcon size={ICON.xl} />}
+              title={getString("usage-load-error")}
+              desc={error}
+            >
+              <Button
+                size="default"
+                variant="outline"
+                disabled={loading}
+                loading={loading}
+                loadingText={getString("common-loading")}
+                onClick={() => fetchData()}
+              >
+                {getString("btn-retry")}
+              </Button>
+            </EmptyState>
+          ) : stats != null ? (
             <>
-              {/* Summary proportion bar */}
-              <div className="usage-summary-bar">
-                {summaryData.map((d, i) => (
-                  <div
-                    key={i}
-                    className="usage-summary-segment"
-                    style={{
-                      width: `${Math.max(d.pct, 0.5)}%`,
-                      background: SUMMARY_PALETTE[i % SUMMARY_PALETTE.length],
-                    }}
-                    title={`${d.label}: ${d.pct.toFixed(1)}% (${getString("usage-tokens-label", { count: d.tokens })})`}
-                  />
-                ))}
-              </div>
+              <Heatmap
+                data={heatmapData}
+                formatValue={(v) => v.toLocaleString()}
+                color={colorObj.color}
+                onColorChange={changeColor}
+                activeColorId={heatmapColor}
+                dayLabels={dayLabels}
+                monthLabels={monthLabels}
+                labels={{
+                  titleKey: "usage-heatmap-title",
+                  unitLabelKey: "usage-tokens-label",
+                  countLabelKey: "usage-calls-label",
+                }}
+              />
 
-              {/* Individual rows — model 维度用表格(多维数值),其他 view 用条形图 */}
-              {breakdownView === "model" ? (
-                <div className="usage-model-table">
-                  <div className="usage-model-thead">
-                    <span>{getString("usage-by-model")}</span>
-                    <span>{getString("usage-col-calls")}</span>
-                    <span className="usage-num">
-                      {getString("usage-col-input")}
-                    </span>
-                    <span className="usage-num">
-                      {getString("usage-col-output")}
-                    </span>
-                    <span className="usage-num">
-                      {getString("usage-col-total")}
-                    </span>
-                  </div>
-                  {currentRows.map((row: any, i: number) => {
-                    const m = row as ModelEntry;
-                    const dotColor = [
-                      "var(--accent-blue)",
-                      "var(--accent-green)",
-                      "var(--accent-yellow-text)",
-                      "var(--accent-purple)",
-                      "var(--accent-red)",
-                    ][i % 5];
-                    return (
-                      <div key={i} className="usage-model-trow">
-                        <span className="usage-model-name">
-                          <span
-                            className="usage-model-dot"
-                            style={{ background: dotColor }}
-                          />
-                          {m.modelId}
-                        </span>
-                        <span className="usage-num">
-                          {(m.calls ?? 0).toLocaleString()}
-                        </span>
-                        <span className="usage-num">
-                          {formatTokens(m.inputTokens)}
-                        </span>
-                        <span className="usage-num">
-                          {formatTokens(m.outputTokens)}
-                        </span>
-                        <span className="usage-num usage-num-strong">
-                          {formatTokens(m.tokens)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="usage-bar-rows">
-                  {currentRows.map((row: any, i: number) => {
-                    const label = resolveRowLabel(
-                      row,
-                      breakdownView,
-                      itemNames,
-                      collectionNames,
-                    );
-                    const segments = getSegments(row, isCostView);
-                    const barWidthPct =
-                      maxRowTokens > 0
-                        ? ((row.tokens || 0) / maxRowTokens) * 100
-                        : 0;
-                    return (
-                      <div key={i} className="usage-bar-row">
-                        <div className="usage-bar-label-row">
-                          <span className="usage-bar-name">{label}</span>
-                          <span className="usage-bar-meta">
-                            {(row.calls ?? 0).toLocaleString()}
-                            {" · "}
-                            {formatTokens(row.tokens)}
-                          </span>
-                        </div>
-                        <div
-                          className="usage-bar-track"
-                          style={{ width: `${barWidthPct}%` }}
-                          role="progressbar"
-                          aria-valuenow={Math.round(barWidthPct)}
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                          aria-label={`${label}: ${getString("usage-tokens-label", { count: row.tokens || 0 })}`}
-                        >
-                          {segments.map((seg, si) => (
-                            <div
-                              key={si}
-                              className="usage-bar-segment"
-                              data-key={seg.key}
-                              style={{ width: `${seg.pct}%` }}
-                              title={`${getString(`usage-col-${seg.key}`)}: ${formatTokens(seg.value)} (${seg.pct.toFixed(1)}%)`}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+              <UsageStatsCards stats={stats} heatmap={heatmap} />
+
+              {/* 按模型分布环形图（对齐 mockup 的 donut + legend）。
+              byModel 已含 modelId/tokens，无需新 RPC。仅当有多模型数据时显示。 */}
+              {stats.byModel && stats.byModel.length > 0 && (
+                <UsageModelDonut
+                  byModel={stats.byModel}
+                  totalTokens={stats.totalTokens}
+                />
               )}
 
-              {/* Legend */}
-              <div className="usage-bar-legend">
-                <span className="usage-bar-legend-item">
-                  <span className="usage-bar-legend-swatch input" />
-                  {getString("usage-col-input")}
-                </span>
-                <span className="usage-bar-legend-item">
-                  <span className="usage-bar-legend-swatch output" />
-                  {getString("usage-col-output")}
-                </span>
-                {isCostView && (
-                  <>
-                    <span className="usage-bar-legend-item">
-                      <span className="usage-bar-legend-swatch cache" />
-                      {getString("usage-col-cache")}
-                    </span>
-                  </>
-                )}
+              {/* Breakdown toolbar */}
+              <div className="usage-breakdown-toolbar">
+                <SegmentedBar
+                  options={[
+                    {
+                      id: "model" as BreakdownView,
+                      labelKey: "usage-by-model",
+                    },
+                    {
+                      id: "feature" as BreakdownView,
+                      labelKey: "usage-by-feature",
+                    },
+                    { id: "soul" as BreakdownView, labelKey: "usage-by-soul" },
+                    { id: "item" as BreakdownView, labelKey: "usage-by-item" },
+                    {
+                      id: "collection" as BreakdownView,
+                      labelKey: "usage-by-collection",
+                    },
+                  ]}
+                  value={breakdownView}
+                  onChange={setBreakdownView}
+                />
               </div>
+
+              {!currentRows || currentRows.length === 0 ? (
+                <EmptyState
+                  className="usage-empty-compact"
+                  desc={getString("usage-empty-tab")}
+                />
+              ) : (
+                <>
+                  {/* Summary proportion bar */}
+                  <div className="usage-summary-bar">
+                    {summaryData.map((d, i) => (
+                      <div
+                        key={i}
+                        className="usage-summary-segment"
+                        style={{
+                          width: `${Math.max(d.pct, 0.5)}%`,
+                          background:
+                            SUMMARY_PALETTE[i % SUMMARY_PALETTE.length],
+                        }}
+                        title={`${d.label}: ${d.pct.toFixed(1)}% (${getString("usage-tokens-label", { count: d.tokens })})`}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Individual rows — model 维度用表格(多维数值),其他 view 用条形图 */}
+                  {breakdownView === "model" ? (
+                    <div className="usage-model-table">
+                      <div className="usage-model-thead">
+                        <span>{getString("usage-by-model")}</span>
+                        <span>{getString("usage-col-calls")}</span>
+                        <span className="usage-num">
+                          {getString("usage-col-input")}
+                        </span>
+                        <span className="usage-num">
+                          {getString("usage-col-output")}
+                        </span>
+                        <span className="usage-num">
+                          {getString("usage-col-total")}
+                        </span>
+                      </div>
+                      {currentRows.map((row: any, i: number) => {
+                        const m = row as ModelEntry;
+                        const dotColor = [
+                          "var(--accent-blue)",
+                          "var(--accent-green)",
+                          "var(--accent-yellow-text)",
+                          "var(--accent-purple)",
+                          "var(--accent-red)",
+                        ][i % 5];
+                        return (
+                          <div key={i} className="usage-model-trow">
+                            <span className="usage-model-name">
+                              <span
+                                className="usage-model-dot"
+                                style={{ background: dotColor }}
+                              />
+                              {m.modelId}
+                            </span>
+                            <span className="usage-num">
+                              {(m.calls ?? 0).toLocaleString()}
+                            </span>
+                            <span className="usage-num">
+                              {formatTokens(m.inputTokens)}
+                            </span>
+                            <span className="usage-num">
+                              {formatTokens(m.outputTokens)}
+                            </span>
+                            <span className="usage-num usage-num-strong">
+                              {formatTokens(m.tokens)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="usage-bar-rows">
+                      {currentRows.map((row: any, i: number) => {
+                        const label = resolveRowLabel(
+                          row,
+                          breakdownView,
+                          itemNames,
+                          collectionNames,
+                        );
+                        const segments = getSegments(row, isCostView);
+                        const barWidthPct =
+                          maxRowTokens > 0
+                            ? ((row.tokens || 0) / maxRowTokens) * 100
+                            : 0;
+                        return (
+                          <div key={i} className="usage-bar-row">
+                            <div className="usage-bar-label-row">
+                              <span className="usage-bar-name">{label}</span>
+                              <span className="usage-bar-meta">
+                                {(row.calls ?? 0).toLocaleString()}
+                                {" · "}
+                                {formatTokens(row.tokens)}
+                              </span>
+                            </div>
+                            <div
+                              className="usage-bar-track"
+                              style={{ width: `${barWidthPct}%` }}
+                              role="progressbar"
+                              aria-valuenow={Math.round(barWidthPct)}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-label={`${label}: ${getString("usage-tokens-label", { count: row.tokens || 0 })}`}
+                            >
+                              {segments.map((seg, si) => (
+                                <div
+                                  key={si}
+                                  className="usage-bar-segment"
+                                  data-key={seg.key}
+                                  style={{ width: `${seg.pct}%` }}
+                                  title={`${getString(`usage-col-${seg.key}`)}: ${formatTokens(seg.value)} (${seg.pct.toFixed(1)}%)`}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Legend */}
+                  <div className="usage-bar-legend">
+                    <span className="usage-bar-legend-item">
+                      <span className="usage-bar-legend-swatch input" />
+                      {getString("usage-col-input")}
+                    </span>
+                    <span className="usage-bar-legend-item">
+                      <span className="usage-bar-legend-swatch output" />
+                      {getString("usage-col-output")}
+                    </span>
+                    {isCostView && (
+                      <>
+                        <span className="usage-bar-legend-item">
+                          <span className="usage-bar-legend-swatch cache" />
+                          {getString("usage-col-cache")}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
             </>
+          ) : (
+            <EmptyState
+              className="usage-empty-compact"
+              title={getString("usage-no-data")}
+              desc={getString("usage-no-data-desc")}
+            />
           )}
 
           {/* ── 阅读区（合并页第二节，hub-redesign 基线：token + 阅读同页分节）──
               受控 range：与 token 区共享同一时间窗；key 绑 activeTick 保留
-              keep-alive 切回刷新 */}
+              keep-alive 切回刷新。无条件渲染：token 区的空态/失败与本区无关 */}
           <h3 className="usage-section-title usage-section-gap">
             {getString("usage-section-reading")}
           </h3>
           <ReadingTimeDashboard key={`reading-${activeTick}`} range={range} />
         </>
-      ) : (
-        <EmptyState
-          title={getString("usage-no-data")}
-          desc={getString("usage-no-data-desc")}
-        />
       )}
     </div>
   );
