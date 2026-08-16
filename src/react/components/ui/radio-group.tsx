@@ -17,11 +17,12 @@ import { cn } from "@/lib/utils";
 function RadioGroup({
   className,
   ...props
-}: React.ComponentProps<typeof RadioGroupPrimitive>) {
+}: React.ComponentProps<typeof RadioGroupPrimitive> & { ariaLabel?: string }) {
   return (
     <RadioGroupPrimitive
       data-slot="radio-group"
       className={cn("grid gap-3", className)}
+      aria-label={props.ariaLabel}
       {...props}
     />
   );
