@@ -724,11 +724,9 @@
   display: none;
 }
 
-/* ==================== Tracking Pane（P4b：整体复用 TrackingDashboard） ==================== */
-/* tracking-dashboard 已 height:100%（leadero-tracking.css:13），无需覆盖 height（与 P4a 不同）。
-   与 hub-stats-pane 的关键差异：TrackingDashboard 正常视图返回 Fragment（banner + view-tabs +
-   TargetList 多兄弟节点），UsageDashboard 返回单 div；故本容器须 flex-direction:column，否则
-   Fragment 兄弟节点在默认 row flex 下水平并排，布局错乱。 */
+/* ==================== Following Pane（领域 / 追踪对象 / 事件流） ====================
+ * 容器 flex-direction:column：FollowingPane 渲染 TabBar + 多个 section 兄弟
+ * （domain/entities/events，display 切换 keep-alive），row flex 会水平并排。 */
 .leadero-root .hub-following-pane {
   flex: 1;
   min-width: 0;
@@ -3177,8 +3175,8 @@
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  /* pane 级水平 padding 只能用 --page-content-padding（tokens 约定） */
-  padding: var(--space-3) var(--page-content-padding);
+  /* 行配方 = space-4 顶部 + page-content-padding 水平（全 Hub pane 滚动内容统一） */
+  padding: var(--space-4) var(--page-content-padding);
 }
 
 /* ── CronManagerPanel (in Settings) ── */

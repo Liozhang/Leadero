@@ -1,11 +1,13 @@
 /**
- * FollowingPane — 关注功能区（Phase 5 重写：sub-tab + 左栏右详情）。
+ * FollowingPane — 关注功能区（领域 + 追踪对象 + 事件流三 tab）。
  *
- * 顶部 sub-tab（Domain/Item）切换两个关注对象：
- *   - Domain tab：全宽 domain 关注卡片网格（toggle 关注 + 点击跳图谱）
- *   - Item tab：TrackingDashboard（自有列表 + diff 详情，复用整组件）
+ * 顶部 sub-tab（pill）切换三个区：
+ *   - Domain tab：全宽 domain 关注卡片列表（toggle 关注 + 点击跳图谱）
+ *   - Entities tab：TrackedEntitiesSection（追踪对象按 kind 分组列表）
+ *   - Events tab：TrackingEventsSection（统一追踪事件流，unifiedTracking.*）
  *
- * keep-alive：两个 tab 各 lazy mount + display 切换，保留各自状态。
+ * keep-alive：各 tab lazy mount + display 切换，保留各自状态。
+ * 阶段 3 迁移：旧 TrackingDashboard 组件文件保留但前端不再暴露入口。
  *
  * @module react/components/Hub/FollowingPane
  */

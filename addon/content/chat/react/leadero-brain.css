@@ -26,7 +26,9 @@
 .leadero-root .leadero-brain-content {
   flex: 1;
   overflow-y: auto;
-  padding: var(--page-content-padding);
+  /* 行配方 = space-4 顶部 + page-content-padding 水平（全 Hub pane 滚动内容统一，
+     tabs-row(0 bottom) 与内容间距 = space-4，与其他 pane 一致） */
+  padding: var(--space-4) var(--page-content-padding);
 }
 
 .leadero-root .leadero-brain-content-header {
@@ -34,16 +36,19 @@
 }
 
 .leadero-root .leadero-brain-content-header h2 {
+  /* 页头 PAGE 档（kit）：xl/semibold/sans——与 hub-home-title 同配方，
+     原 bold+display 是旧杂志风残留 */
   font-size: var(--text-xl);
-  font-weight: var(--font-weight-bold);
-  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  font-family: var(--font-sans);
   margin: 0 0 var(--space-1) 0;
   color: var(--fill-primary);
 }
 
 .leadero-root .leadero-brain-content-header p {
-  font-size: var(--text-base);
-  color: var(--fill-secondary);
+  /* 页头副行（kit）：sm/tertiary——与 hub-home-sub 同配方 */
+  font-size: var(--text-sm);
+  color: var(--fill-tertiary);
   margin: 0;
 }
 
