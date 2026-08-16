@@ -12,7 +12,7 @@
  * Consumption timing: class C (MCP connection lifecycle is not reversible at
  * runtime) — restart hint stays.
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";

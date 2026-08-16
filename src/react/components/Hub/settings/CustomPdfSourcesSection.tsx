@@ -15,7 +15,7 @@
  * Mirrors McpSection: parse-with-error → rows → validate-on-change →
  * persist-only-when-valid.
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
