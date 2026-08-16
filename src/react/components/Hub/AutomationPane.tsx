@@ -33,7 +33,7 @@ export function AutomationPane({
         {/* Sub-tabs */}
         <div className="hub-automation-tabs">
           <TabBar
-            variant="underline"
+            variant="pill"
             activeId={subTab}
             onChange={(id) => setSubTab(id as AutomationSubTab)}
             tabs={[

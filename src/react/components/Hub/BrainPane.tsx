@@ -89,7 +89,7 @@ export function BrainPane({
       <div className="leadero-brain-pane">
         <div className="leadero-brain-tabs-row">
           <TabBar
-            variant="underline"
+            variant="pill"
             activeId={view}
             onChange={(id) => setView(id as ViewType)}
             tabs={NAV_ITEMS.map((item) => ({

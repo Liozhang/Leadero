@@ -78,7 +78,7 @@ export function SearchPane({
     <ErrorBoundary>
       <div className="hub-search-pane">
         <TabBar
-          variant="underline"
+          variant="pill"
           activeId={activeTab}
           onChange={(id) => setActiveTab(id as SearchPaneTabId)}
           tabs={SEARCH_PANE_TABS.map((t) => ({

@@ -707,7 +707,7 @@
   padding: var(--space-4) var(--page-content-padding);
 }
 
-/* Hub 内 UsageDashboard 的 sub-tab 统一为下划线式（TabBar underline variant）。
+/* Hub 内 UsageDashboard 的 sub-tab 统一为分段器（TabBar pill variant，hub-redesign 预览）。
    水平 padding 由 TabBar 内联 Tailwind 类（px-3）提供。 */
 .leadero-root .hub-stats-pane .usage-dashboard-tabs {
   flex-shrink: 0;
@@ -1136,9 +1136,8 @@
   min-width: 0;
 }
 
-/* Brain sub-tabs：TabBar underline variant（padding 由 tabs-row 统一提供，此处清零） */
+/* Brain sub-tabs：TabBar pill variant（分段器形态，hub-redesign 预览） */
 .leadero-root .leadero-brain-tabs {
-  padding: 0;
   flex: 1;
   min-width: 0;
 }

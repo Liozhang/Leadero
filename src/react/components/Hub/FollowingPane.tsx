@@ -265,7 +265,7 @@ export function FollowingPane({
   return (
     <div className="hub-following-pane">
       <TabBar
-        variant="underline"
+        variant="pill"
         activeId={activeTab}
         tabs={FOLLOWING_TABS}
         onChange={(id) => setActiveTab(id as FollowingTab)}

@@ -260,7 +260,7 @@ export function UsageDashboard({
     >
       {/* Top-level tab bar */}
       <TabBar
-        variant="underline"
+        variant="pill"
         activeId={dashboardTab}
         onChange={(id) =>
           setDashboardTab(id as "tokens" | "reading" | "profile")
