@@ -16,7 +16,12 @@ import {
   useUsageDashboardData,
   SegmentedBar,
   RangeBar,
+  formatReadingTime,
 } from "./usageShared";
+import type {
+  ReadingTimeStats,
+  ReadingHeatmapDay,
+} from "../../../core/reading/ReadingTimeStore";
 import {
   BarChartIconSvg,
   GlobeIconSvg,
@@ -181,21 +186,35 @@ export function UsageDashboard({
     UsageStats,
     HeatmapDay
   >({ stats: "usage.getStats", heatmap: "usage.getHeatmap" }, range);
+  // 阅读数据提升到父级（2026-08-17 合并活动日历）：同一 range 驱动，
+  // 供页顶双序列日历的 value2 + 阅读区卡片/分布共用，RPC 次数不变。
+  const reading = useUsageDashboardData<ReadingTimeStats, ReadingHeatmapDay>(
+    { stats: "usage.getReadingStats", heatmap: "usage.getReadingHeatmap" },
+    range,
+  );
   const { itemNames, collectionNames } = useUsageNames(stats);
   const heatmapData = useMemo<HeatmapDatum[]>(
-    () =>
-      heatmap.map((d) => ({
+    () => {
+      // 双序列：tokens 为主值，reading 分钟按日期并入 value2
+      // （两路热图都是后端固定 53 周窗口，与 range 无关——见日历 windowNote）。
+      const readingMap = new Map(
+        reading.heatmap.map((d) => [d.date, d.totalMinutes]),
+      );
+      return heatmap.map((d) => ({
         date: d.date,
         value: d.totalTokens,
         count: d.count,
-      })),
-    [heatmap],
+        value2: readingMap.get(d.date) ?? 0,
+      }));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reading.heatmap 为 state 引用
+    [heatmap, reading.heatmap],
   );
 
-  // Hub keep-alive：切回统计功能区时刷新。
+  // Hub keep-alive：切回统计功能区时刷新（tokens + reading 双路）。
   // mountedRef 跳过首次 effect（mount 时上面的 effect 已 fetch），避免双重请求。
-  // activeTick 自增驱动 profile/reading 子仪表板 remount（它们无 isActive prop，
-  // 用 key 强制刷新）。tokens tab 由上面的 fetchData 直接刷新。
+  // activeTick 自增驱动 profile remount（无 isActive prop，用 key 强制刷新）；
+  // tokens/reading 由两个 fetchData 直接刷新。
   const mountedRef = useRef(false);
   const [activeTick, setActiveTick] = useState(0);
   useEffect(() => {
@@ -205,8 +224,10 @@ export function UsageDashboard({
     }
     if (isActive) {
       fetchData();
+      reading.fetchData();
       setActiveTick((t) => t + 1);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reading.fetchData 随 range 变化，isActive 切换时无需重跑
   }, [isActive, fetchData]);
 
   // ── Derived data for breakdown section (hooks must be at top level) ──
@@ -284,8 +305,42 @@ export function UsageDashboard({
         <ProfileDashboard key={`profile-${activeTick}`} />
       ) : (
         <>
+          {/* 活动日历（合并双热图）：固定 53 周窗口，与 range 筛选器无关——
+              后端 getHeatmap 两路都不接收 payload，windowNote 显式声明这一点。
+              双序列斜切：左上三角 = token（可换色，选色器保留），
+              右下三角 = 阅读时长（固定 accent-blue，位置+色相双重编码）。 */}
+          {loading || reading.loading ? (
+            <div className="usage-loading">
+              <Spinner size={16} />
+              <span>{getString("common-loading")}</span>
+            </div>
+          ) : (
+            <Heatmap
+              data={heatmapData}
+              formatValue={(v) => v.toLocaleString()}
+              color={colorObj.color}
+              onColorChange={changeColor}
+              activeColorId={heatmapColor}
+              dayLabels={dayLabels}
+              monthLabels={monthLabels}
+              labels={{
+                titleKey: "usage-activity-calendar-title",
+                unitLabelKey: "usage-tokens-label",
+                countLabelKey: "usage-calls-label",
+              }}
+              color2="var(--accent-blue)"
+              formatValue2={formatReadingTime}
+              seriesNames={[
+                getString("usage-section-tokens"),
+                getString("usage-section-reading"),
+              ]}
+              windowNote={getString("usage-activity-calendar-note")}
+            />
+          )}
+
           {/* 共享时间窗（合并页核心收益）：一组 range 同时驱动 token 与
-              阅读两个区块——原三 tab 各持独立 range，切换页时时间窗静默漂移 */}
+              阅读两个区块——原三 tab 各持独立 range，切换页时时间窗静默漂移。
+              注意：只管下方聚合数字（卡片/环形图/分布），日历在上方固定窗口 */}
           <RangeBar value={range} onChange={setRange} />
 
           <h3 className="usage-section-title">
@@ -319,21 +374,6 @@ export function UsageDashboard({
             </EmptyState>
           ) : stats != null ? (
             <>
-              <Heatmap
-                data={heatmapData}
-                formatValue={(v) => v.toLocaleString()}
-                color={colorObj.color}
-                onColorChange={changeColor}
-                activeColorId={heatmapColor}
-                dayLabels={dayLabels}
-                monthLabels={monthLabels}
-                labels={{
-                  titleKey: "usage-heatmap-title",
-                  unitLabelKey: "usage-tokens-label",
-                  countLabelKey: "usage-calls-label",
-                }}
-              />
-
               <UsageStatsCards stats={stats} heatmap={heatmap} />
 
               {/* 按模型分布环形图（对齐 mockup 的 donut + legend）。
@@ -522,12 +562,45 @@ export function UsageDashboard({
           )}
 
           {/* ── 阅读区（合并页第二节，hub-redesign 基线：token + 阅读同页分节）──
-              受控 range：与 token 区共享同一时间窗；key 绑 activeTick 保留
-              keep-alive 切回刷新。无条件渲染：token 区的空态/失败与本区无关 */}
+              三态门槛节级自理（与 token 区对齐）：reading 无数据/失败不影响
+              也不受影响于 token 区；热图已并入页顶活动日历 */}
           <h3 className="usage-section-title usage-section-gap">
             {getString("usage-section-reading")}
           </h3>
-          <ReadingTimeDashboard key={`reading-${activeTick}`} range={range} />
+          {reading.loading ? (
+            <div className="usage-loading">
+              <Spinner size={16} />
+              <span>{getString("common-loading")}</span>
+            </div>
+          ) : reading.error ? (
+            <EmptyState
+              icon={<AlertCircleIcon size={ICON.xl} />}
+              title={getString("reading-load-error")}
+              desc={reading.error}
+            >
+              <Button
+                size="default"
+                variant="outline"
+                disabled={reading.loading}
+                loading={reading.loading}
+                loadingText={getString("common-loading")}
+                onClick={() => reading.fetchData()}
+              >
+                {getString("btn-retry")}
+              </Button>
+            </EmptyState>
+          ) : reading.stats != null ? (
+            <ReadingTimeDashboard
+              stats={reading.stats}
+              heatmap={reading.heatmap}
+            />
+          ) : (
+            <EmptyState
+              className="usage-empty-compact"
+              title={getString("reading-no-data")}
+              desc={getString("reading-no-data-desc")}
+            />
+          )}
         </>
       )}
     </div>

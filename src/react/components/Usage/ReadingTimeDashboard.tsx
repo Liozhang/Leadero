@@ -1,40 +1,17 @@
 import React, { useState, useMemo } from "react";
 import { getString } from "../../utils/locale";
-import Button from "@/components/ui/button";
 import EmptyState from "@/components/ui/EmptyState";
-import { Heatmap, HeatmapDatum } from "./Heatmap";
-import {
-  type UsageRange,
-  useUsageHeatmapLabels,
-  useUsageNames,
-  useHeatmapColorPref,
-  useUsageDashboardData,
-  SegmentedBar,
-  RangeBar,
-} from "./usageShared";
-import { AlertCircleIcon } from "../../utils/icons";
+import { useUsageNames, SegmentedBar, formatReadingTime } from "./usageShared";
 import type {
   ReadingTimeStats,
   ReadingHeatmapDay,
 } from "../../../core/reading/ReadingTimeStore";
-import { Spinner } from "@/components/ui/Spinner";
-import { ICON } from "../../utils/iconSizes";
 
 type ReadingBreakdownView = "item" | "collection";
 
 type ReadingBreakdownRow =
   | { itemId: number; minutes: number; sessions: number }
   | { collectionId: number; minutes: number; sessions: number };
-
-function formatReadingTime(minutes: number): string {
-  if (!minutes || !Number.isFinite(minutes)) return "0m";
-  if (minutes >= 60) {
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    return m > 0 ? `${h}h ${m}m` : `${h}h`;
-  }
-  return `${Math.round(minutes)}m`;
-}
 
 function computeStreak(heatmap: ReadingHeatmapDay[]): number {
   if (!heatmap || heatmap.length === 0) return 0;
@@ -61,102 +38,36 @@ function computeStreak(heatmap: ReadingHeatmapDay[]): number {
   return streak;
 }
 
+/**
+ * ReadingTimeDashboard — 阅读区展示组件（统计合并页的第二节）。
+ *
+ * 2026-08-17 重构：数据获取/热图/RangeBar 全部上提到 UsageDashboard——
+ * 阅读热图已并入页顶「活动日历」（双序列斜切格），range 由父级共享；
+ * loading/error/空态由父级节级门槛处理。本组件只渲染卡片 + 分布。
+ */
 export function ReadingTimeDashboard({
-  range: rangeProp,
+  stats,
+  heatmap,
 }: {
-  /** 受控模式（Hub 统计合并页）：共享外层时间窗，不渲染自己的 RangeBar。
-   *  缺省 = 独立模式（自有 range 状态 + RangeBar），独立窗口场景不变。 */
-  range?: UsageRange;
+  stats: ReadingTimeStats;
+  heatmap: ReadingHeatmapDay[];
 }): React.ReactElement {
-  const [ownRange, setOwnRange] = useState<UsageRange>("30d");
-  const range = rangeProp ?? ownRange;
   const [breakdownView, setBreakdownView] =
     useState<ReadingBreakdownView>("item");
-  const { dayLabels, monthLabels } = useUsageHeatmapLabels();
-  const { heatmapColor, changeColor, colorObj } = useHeatmapColorPref();
-  const { stats, heatmap, loading, error, fetchData } =
-    useUsageDashboardData<ReadingTimeStats, ReadingHeatmapDay>(
-      { stats: "usage.getReadingStats", heatmap: "usage.getReadingHeatmap" },
-      range,
-    );
   const { itemNames, collectionNames } = useUsageNames(stats);
-  const heatmapData = useMemo<HeatmapDatum[]>(
-    () =>
-      heatmap.map((d) => ({
-        date: d.date,
-        value: d.totalMinutes,
-        count: d.sessions,
-      })),
-    [heatmap],
-  );
   const streak = useMemo(() => computeStreak(heatmap), [heatmap]);
 
   return (
-    <div
-      className="usage-tab-panel"
-      style={{ "--usage-heatmap-color": colorObj.color } as React.CSSProperties}
-    >
-      {loading ? (
-        <EmptyState icon={<Spinner size={ICON.md} />} busy />
-      ) : error ? (
-        <EmptyState
-          icon={<AlertCircleIcon size={ICON.xl} />}
-          title={getString("reading-load-error")}
-          desc={error}
-        >
-          <Button
-            size="default"
-            variant="outline"
-            disabled={!!error && loading}
-            loading={!!error && loading}
-            loadingText={getString("common-loading")}
-            onClick={() => fetchData()}
-          >
-            {getString("btn-retry")}
-          </Button>
-        </EmptyState>
-      ) : stats != null ? (
-        <>
-          <div className="usage-content-header">
-            <h2>{getString("usage-tab-reading")}</h2>
-            <p>{getString("reading-desc")}</p>
-          </div>
+    <div className="usage-tab-panel">
+      <ReadingStatsCards stats={stats} streak={streak} />
 
-          <Heatmap
-            data={heatmapData}
-            formatValue={formatReadingTime}
-            color={colorObj.color}
-            onColorChange={changeColor}
-            activeColorId={heatmapColor}
-            dayLabels={dayLabels}
-            monthLabels={monthLabels}
-            labels={{
-              titleKey: "reading-heatmap-title",
-              unitLabelKey: "",
-              countLabelKey: "reading-sessions-other",
-            }}
-          />
-
-          {rangeProp == null && (
-            <RangeBar value={ownRange} onChange={setOwnRange} />
-          )}
-
-          <ReadingStatsCards stats={stats} streak={streak} />
-
-          <ReadingBreakdown
-            stats={stats}
-            view={breakdownView}
-            onViewChange={setBreakdownView}
-            itemNames={itemNames}
-            collectionNames={collectionNames}
-          />
-        </>
-      ) : (
-        <EmptyState
-          title={getString("reading-no-data")}
-          desc={getString("reading-no-data-desc")}
-        />
-      )}
+      <ReadingBreakdown
+        stats={stats}
+        view={breakdownView}
+        onViewChange={setBreakdownView}
+        itemNames={itemNames}
+        collectionNames={collectionNames}
+      />
     </div>
   );
 }

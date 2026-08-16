@@ -54,6 +54,31 @@
   gap: var(--space-4);
 }
 
+/* ── 活动日历（双序列合并热图）── */
+/* 窗口注记：后端固定 53 周、与 range 无关，显式声明避免"筛选器坏了"的误读 */
+.leadero-root .usage-heatmap-window-note {
+  margin-left: var(--space-2);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--fill-tertiary);
+}
+/* 双序列图例：两组并排（各自系列名 + 色阶） */
+.leadero-root .usage-heatmap-legend-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+}
+.leadero-root .usage-heatmap-legend-group .usage-heatmap-legend {
+  margin-top: 0; /* 组容器接管顶部间距 */
+}
+.leadero-root .usage-heatmap-legend-name {
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-secondary);
+  margin-right: var(--space-0-5);
+}
+
 /* ── 合并统计页分节标题（kit SECTION 档：text-md semibold）── */
 .leadero-root .usage-section-title {
   font-family: var(--font-sans);

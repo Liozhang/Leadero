@@ -10,16 +10,20 @@ export interface HeatmapDatum {
   value: number;
   /** Secondary metric (calls or sessions). */
   count: number;
+  /** 双序列模式：第二指标（value=token，value2=阅读分钟）。 */
+  value2?: number;
 }
 
 /** i18n key configuration — lets each dashboard reuse the same component. */
 export interface HeatmapLabels {
-  /** Heatmap title (e.g. usage-heatmap-title / reading-heatmap-title). */
+  /** Heatmap title i18n key (e.g. usage-activity-calendar-title). */
   titleKey: string;
   /** Primary value unit label (e.g. usage-tokens-label). Empty string hides the unit. */
   unitLabelKey: string;
   /** Secondary count label (e.g. usage-calls-label / reading-sessions-other). */
   countLabelKey: string;
+  /** 双序列模式下第二序列的单位标签 key（缺省复用 unitLabelKey）。 */
+  unit2LabelKey?: string;
 }
 
 export interface HeatmapProps {
@@ -31,6 +35,15 @@ export interface HeatmapProps {
   dayLabels: string[];
   monthLabels: string[];
   labels: HeatmapLabels;
+  /** 双序列模式：第二序列颜色。传入即启用——每格 135° 对角分色，
+   *  左上三角 = 主序列（color），右下三角 = 第二序列（color2）。 */
+  color2?: string;
+  formatValue2?: (v: number) => string;
+  /** 双序列图例名称（已本地化）：[主序列名, 第二序列名]。 */
+  seriesNames?: [string, string];
+  /** 标题旁的窗口注释（如「近一年」）——后端热图窗口固定 53 周，
+   *  与页面 range 选择器无关，必须显式标注避免误导。 */
+  windowNote?: string;
 }
 
 const Heatmap = React.memo(function Heatmap({
@@ -42,7 +55,12 @@ const Heatmap = React.memo(function Heatmap({
   dayLabels,
   monthLabels,
   labels,
+  color2,
+  formatValue2,
+  seriesNames,
+  windowNote,
 }: HeatmapProps): React.ReactElement {
+  const dual = color2 != null;
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const todayDow = today.getDay();
@@ -50,19 +68,28 @@ const Heatmap = React.memo(function Heatmap({
   const startDate = new Date(endDate);
   startDate.setDate(startDate.getDate() - (52 * 7 + todayDow));
 
-  const dayMap = new Map<string, { value: number; count: number }>();
+  const dayMap = new Map<
+    string,
+    { value: number; count: number; value2: number }
+  >();
   for (const d of data) {
-    dayMap.set(d.date, { value: d.value, count: d.count });
+    dayMap.set(d.date, {
+      value: d.value,
+      count: d.count,
+      value2: d.value2 ?? 0,
+    });
   }
 
   let maxValue = 0;
+  let maxValue2 = 0;
   for (const d of data) {
     if (d.value > maxValue) maxValue = d.value;
+    if ((d.value2 ?? 0) > maxValue2) maxValue2 = d.value2 ?? 0;
   }
 
-  const getLevel = (value: number): number => {
-    if (value === 0 || maxValue === 0) return 0;
-    const ratio = value / maxValue;
+  const getLevel = (value: number, max: number): number => {
+    if (value === 0 || max === 0) return 0;
+    const ratio = value / max;
     if (ratio <= 0.25) return 1;
     if (ratio <= 0.5) return 2;
     if (ratio <= 0.75) return 3;
@@ -72,7 +99,9 @@ const Heatmap = React.memo(function Heatmap({
   const cells: Array<{
     date: string;
     level: number;
+    level2: number;
     value: number;
+    value2: number;
     count: number;
   }> = [];
   const current = new Date(startDate);
@@ -82,10 +111,13 @@ const Heatmap = React.memo(function Heatmap({
     const d = String(current.getDate()).padStart(2, "0");
     const dateStr = `${y}-${m}-${d}`;
     const entry = dayMap.get(dateStr);
+    const v2 = entry?.value2 ?? 0;
     cells.push({
       date: dateStr,
-      level: entry ? getLevel(entry.value) : 0,
+      level: entry ? getLevel(entry.value, maxValue) : 0,
+      level2: dual ? getLevel(v2, maxValue2) : 0,
       value: entry?.value ?? 0,
+      value2: v2,
       count: entry?.count ?? 0,
     });
     current.setDate(current.getDate() + 1);
@@ -152,7 +184,12 @@ const Heatmap = React.memo(function Heatmap({
   return (
     <div className="usage-heatmap-section">
       <div className="usage-heatmap-header">
-        <span>{titleText}</span>
+        <span>
+          {titleText}
+          {windowNote && (
+            <span className="usage-heatmap-window-note">{windowNote}</span>
+          )}
+        </span>
         <div
           className="usage-color-picker"
           role="radiogroup"
@@ -199,30 +236,75 @@ const Heatmap = React.memo(function Heatmap({
             role="img"
             aria-label={heatmapAriaLabel}
           >
-            {cells.map((cell, i) => (
-              <div
-                key={i}
-                className="usage-heatmap-cell"
-                data-level={cell.level}
-                title={`${cell.date}: ${formatValue(cell.value)}${unitText ? ` ${unitText}` : ""}${cell.count > 0 ? ` (${cell.count} ${countText})` : ""}`}
-              />
-            ))}
+            {cells.map((cell, i) => {
+              // 双序列：135° 渐变在对角线 50% 处切分——左上三角 = 主序列
+              // （tokens，可换色），右下三角 = 第二序列（reading，固定色）。
+              // 强度用 color-mix alpha（无层 CSS 的 data-level opacity 会把
+              // 两半一起压暗，且与 fill-quinary 基底冲突，故双序列格不设
+              // data-level，强度完全走 color-mix 百分比 = level*25%）。
+              const dualStyle: React.CSSProperties | undefined = dual
+                ? {
+                    backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${color} ${cell.level * 25}%, transparent) 0 50%, color-mix(in srgb, ${color2} ${cell.level2 * 25}%, transparent) 50% 100%)`,
+                  }
+                : undefined;
+              const tip = dual
+                ? `${cell.date}: ${seriesNames?.[0] ?? ""} ${formatValue(cell.value)} · ${seriesNames?.[1] ?? ""} ${(formatValue2 ?? formatValue)(cell.value2)}`
+                : `${cell.date}: ${formatValue(cell.value)}${unitText ? ` ${unitText}` : ""}${cell.count > 0 ? ` (${cell.count} ${countText})` : ""}`;
+              return (
+                <div
+                  key={i}
+                  className="usage-heatmap-cell"
+                  data-level={dual ? undefined : cell.level}
+                  title={tip}
+                  style={dualStyle}
+                />
+              );
+            })}
           </div>
         </div>
-        <div className="usage-heatmap-legend">
-          <span>{getString("common-legend-less")}</span>
-          {[0, 1, 2, 3, 4].map((level) => (
-            <div
-              key={level}
-              className="usage-heatmap-legend-cell"
-              style={{
-                background: level === 0 ? "var(--fill-quinary)" : color,
-                opacity: level === 0 ? 1 : level * 0.25 || 0.25,
-              }}
-            />
-          ))}
-          <span>{getString("common-legend-more")}</span>
-        </div>
+        {/* 图例：双序列 = 两组并排（系列名 + 各自色阶）；单序列 = 原样 */}
+        {dual ? (
+          <div className="usage-heatmap-legend-group">
+            {(
+              [
+                { name: seriesNames?.[0] ?? "", c: color },
+                { name: seriesNames?.[1] ?? "", c: color2 ?? "" },
+              ] as const
+            ).map((series, si) => (
+              <div className="usage-heatmap-legend" key={si}>
+                <span className="usage-heatmap-legend-name">{series.name}</span>
+                <span>{getString("common-legend-less")}</span>
+                {[0, 1, 2, 3, 4].map((level) => (
+                  <div
+                    key={level}
+                    className="usage-heatmap-legend-cell"
+                    style={{
+                      background:
+                        level === 0 ? "var(--fill-quinary)" : series.c,
+                      opacity: level === 0 ? 1 : level * 0.25 || 0.25,
+                    }}
+                  />
+                ))}
+                <span>{getString("common-legend-more")}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="usage-heatmap-legend">
+            <span>{getString("common-legend-less")}</span>
+            {[0, 1, 2, 3, 4].map((level) => (
+              <div
+                key={level}
+                className="usage-heatmap-legend-cell"
+                style={{
+                  background: level === 0 ? "var(--fill-quinary)" : color,
+                  opacity: level === 0 ? 1 : level * 0.25 || 0.25,
+                }}
+              />
+            ))}
+            <span>{getString("common-legend-more")}</span>
+          </div>
+        )}
       </div>
     </div>
   );

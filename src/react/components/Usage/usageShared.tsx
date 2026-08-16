@@ -21,6 +21,17 @@ import { usageRequest } from "./usageRequest";
 /** 范围类型（7 天 / 30 天 / 全部）。 */
 export type UsageRange = "7d" | "30d" | "all";
 
+/** 阅读分钟 → "1h 23m" 短格式（合并活动日历 tooltip / 阅读卡片共用）。 */
+export function formatReadingTime(minutes: number): string {
+  if (!minutes || !Number.isFinite(minutes)) return "0m";
+  if (minutes >= 60) {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  }
+  return `${Math.round(minutes)}m`;
+}
+
 /** Heatmap 周/月标签（getString 解析一次）。 */
 export function useUsageHeatmapLabels(): {
   dayLabels: string[];

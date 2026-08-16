@@ -1029,7 +1029,6 @@ usage-thinking = 思考
 usage-load-error = 載入用量資料失敗
 
 # Usage Dashboard — Heatmap
-usage-heatmap-title = Token 用量
 
 # Usage Dashboard — Table Headers
 usage-col-calls = 呼叫
@@ -2028,6 +2027,8 @@ discovery-relation-affiliated_with = 隸屬於
 
 # 閱讀時間統計
 usage-tab-stats = 統計
+usage-activity-calendar-title = 活動日曆
+usage-activity-calendar-note = 近 12 個月 · 不受時間篩選影響
 usage-section-tokens = 模型用量
 usage-section-reading = 閱讀活躍
 usage-tab-profile = 用戶模型
@@ -2039,7 +2040,6 @@ reading-total-sessions = 閱讀次數
 reading-streak = 連續閱讀
 reading-by-item = 按文獻
 reading-by-collection = 按文集
-reading-heatmap-title = 閱讀活動
 reading-minutes = 分鐘
 reading-no-data = 暫無閱讀資料
 reading-no-data-desc = 在 Zotero PDF 閱讀器中閱讀文獻後，閱讀時間將顯示在此處。

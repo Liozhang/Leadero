@@ -1040,7 +1040,6 @@ usage-thinking = Thinking
 usage-load-error = Failed to load usage data
 
 # Usage Dashboard — Heatmap
-usage-heatmap-title = Token Usage
 
 # Usage Dashboard — Table Headers
 usage-col-calls = Calls
@@ -1097,6 +1096,8 @@ usage-empty-tab = No data for this breakdown
 
 # Reading Time Dashboard
 usage-tab-stats = Statistics
+usage-activity-calendar-title = Activity Calendar
+usage-activity-calendar-note = Last 12 months · independent of the range filter
 usage-section-tokens = Model Usage
 usage-section-reading = Reading Activity
 usage-tab-profile = User Model
@@ -1108,7 +1109,6 @@ reading-total-sessions = Sessions
 reading-streak = Streak
 reading-by-item = By Paper
 reading-by-collection = By Collection
-reading-heatmap-title = Reading Activity
 reading-minutes = Minutes
 reading-no-data = No reading data yet
 reading-no-data-desc = Reading time will appear here when you read papers in Zotero's PDF reader.

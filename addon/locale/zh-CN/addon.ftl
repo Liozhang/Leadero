@@ -1034,7 +1034,6 @@ usage-thinking = 思考
 usage-load-error = 加载用量数据失败
 
 # Usage Dashboard — Heatmap
-usage-heatmap-title = Token 用量
 
 # Usage Dashboard — Table Headers
 usage-col-calls = 调用
@@ -2010,6 +2009,8 @@ brain-dash-title = 学术脑
 
 # 阅读时间统计
 usage-tab-stats = 统计
+usage-activity-calendar-title = 活动日历
+usage-activity-calendar-note = 近 12 个月 · 不受时间筛选影响
 usage-section-tokens = 模型用量
 usage-section-reading = 阅读活跃
 usage-tab-profile = 用户模型
@@ -2021,7 +2022,6 @@ reading-total-sessions = 阅读次数
 reading-streak = 连续阅读
 reading-by-item = 按文献
 reading-by-collection = 按文集
-reading-heatmap-title = 阅读活动
 reading-minutes = 分钟
 reading-no-data = 暂无阅读数据
 reading-no-data-desc = 在 Zotero PDF 阅读器中阅读文献后，阅读时间将显示在此处。
