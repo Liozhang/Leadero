@@ -186,7 +186,7 @@ export function registerItemTreeColumns(): void {
         staticWidth: true,
         dataProvider: (item: Zotero.Item, _dataKey: string) => {
           const metrics = _metricsProvider?.get(item.id);
-          return metrics?.jif != null ? metrics.jif.toFixed(3) : "";
+          return metrics?.jif != null ? metrics.jif.toFixed(1) : "";
         },
         renderCell: (_index: number, data: string, column: { dataKey: string; className: string }, _isFirstColumn: boolean | null, doc: Document): HTMLElement => {
           const span = doc.createElement("span");

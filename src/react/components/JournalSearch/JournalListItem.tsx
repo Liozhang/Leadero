@@ -62,7 +62,7 @@ export function JournalListItemView({ item, countKind, onClick }: JournalListIte
       </div>
       <div className="journal-list-item-meta">
         {item.issn && <span className="journal-list-item-issn">ISSN: {item.issn}</span>}
-        {item.jif != null && <span>{getString('journal-jif-label')} {item.jif.toFixed(2)}</span>}
+        {item.jif != null && <span>{getString('journal-jif-label')} {item.jif.toFixed(1)}</span>}
         {count != null && (
           <span>{countLabel} {count.toLocaleString()}</span>
         )}

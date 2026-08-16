@@ -107,10 +107,10 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
       {hasJcr && (
         <MetricSection title={getString('journal-jcr-section')}>
           {metric.jif != null && (
-            <MetricRow label={getString('journal-jif-label')} value={metric.jif.toFixed(2)} />
+            <MetricRow label={getString('journal-jif-label')} value={metric.jif.toFixed(1)} />
           )}
           {metric.fiveYearJif != null && (
-            <MetricRow label={getString('journal-five-year-jif-label')} value={metric.fiveYearJif.toFixed(2)} />
+            <MetricRow label={getString('journal-five-year-jif-label')} value={metric.fiveYearJif.toFixed(1)} />
           )}
           {metric.jci != null && (
             <MetricRow label={getString('journal-jci-label')} value={metric.jci.toFixed(2)} />

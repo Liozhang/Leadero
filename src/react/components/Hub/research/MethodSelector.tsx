@@ -22,7 +22,6 @@ import {
   ShareNetworkIconSvg,
   BrainIconSvg,
 } from "../../../utils/icons";
-import Button from "@/components/ui/button";
 
 type MethodIcon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
 
@@ -86,16 +85,14 @@ export function MethodSelector({
         {enabledMethods.map((m) => {
           const EnabledIcon = m.icon;
           return (
-            <Button
-              variant="ghost"
-              size="sm"
+            <button
               key={m.id}
               className={`hub-research-method-card${method === m.id ? " active" : ""}`}
               onClick={() => setMethod(m.id)}
             >
               <span
                 className="hub-research-method-icon"
-                style={{ background: m.iconColor }}
+                style={{ '--method-icon-color': m.iconColor } as React.CSSProperties }
               >
                 <EnabledIcon />
               </span>
@@ -105,7 +102,7 @@ export function MethodSelector({
               <span className="hub-research-method-desc">
                 {getString(m.descKey)}
               </span>
-            </Button>
+            </button>
           );
         })}
       </div>
