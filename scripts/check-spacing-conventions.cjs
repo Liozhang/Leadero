@@ -53,7 +53,7 @@ const PX_WHITELIST = new Map([
 const CONTRACT = [
   // ── Tab 行配方：space-4 顶 + page-content-padding 水平（0 底，内容自带 top padding）
   // （stats pane 例外：由 .hub-stats-pane .usage-dashboard 的 padding 提供同值配方）
-  ["leadero-hub.css", ".leadero-root .hub-search-tabs", "padding: var(--space-4) var(--page-content-padding) 0"],
+  ["leadero-hub.css", ".leadero-root .hub-search-seg", "padding: var(--space-4) var(--page-content-padding) 0"],
   ["leadero-hub.css", ".leadero-root .hub-following-tabs", "padding: var(--space-4) var(--page-content-padding) 0"],
   ["leadero-hub.css", ".leadero-root .hub-automation-tabs", "padding: var(--space-4) var(--page-content-padding) 0"],
   ["leadero-hub.css", ".leadero-root .leadero-brain-tabs-row", "padding: var(--space-4) var(--page-content-padding) 0"],

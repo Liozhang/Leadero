@@ -220,7 +220,7 @@ export function JournalSearchDashboard(): React.ReactElement {
           id: opt.id,
           label: getString(opt.labelKey),
         }))}
-        ariaLabel={getString("hub-search-mode-journal")}
+        ariaLabel={getString("hub-search-seg-journal")}
         className="semantic-mode-segmented journal-mode-segmented"
       />
 

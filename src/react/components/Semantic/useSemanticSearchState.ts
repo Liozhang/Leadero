@@ -64,7 +64,7 @@ export interface SemanticSearchState {
   indexStatus: { metadataCount: number; chunkCount: number } | null;
 
   // --- Handlers ---
-  handleSearch: () => Promise<void>;
+  handleSearch: (queryOverride?: string) => Promise<void>;
   /** Cancel an in-flight semantic.search. Client-side only (no backend RPC):
    *  bumps the requestId race guard so the pending response is dropped, and
    *  clears the loading flag. Keeps existing query/results intact. */
@@ -220,8 +220,14 @@ export function useSemanticSearchState(isActive = true): SemanticSearchState {
     refreshIndexStatus();
   }, [refreshModelInfo, refreshIndexStatus]);
 
-  const handleSearch = useCallback(async () => {
-    const trimmed = searchQuery.trim();
+  // queryOverride lets callers fire a search with an explicit query (the Hub
+  // merged page shares one input box with the literature engine) without
+  // waiting a React render for setSearchQuery to flush into this closure.
+  // Non-string args (e.g. a stray onClick event) fall back to state.
+  const handleSearch = useCallback(async (queryOverride?: string) => {
+    const trimmed = (
+      typeof queryOverride === 'string' ? queryOverride : searchQuery
+    ).trim();
     if (!trimmed) return;
 
     const myId = ++searchRequestId.current;

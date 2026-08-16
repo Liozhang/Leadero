@@ -3,7 +3,7 @@
  * Styles for the Literature Search & Import Dashboard.
  *
  * Migrated to Tailwind utilities (in src/react/components/LiteratureSearch/
- * LiteratureSearchDashboard.tsx):
+ * LiteratureResultCard.tsx + Hub/search/LiteratureSearchPage.tsx):
  *   .literature-search-dashboard, .lit-search-row, .lit-search-input,
  *   .lit-advanced-toggle, .lit-advanced-filters, .lit-filter-group,
  *   .lit-filter-row (+ .lit-filter-group flex override), .lit-source-chips,

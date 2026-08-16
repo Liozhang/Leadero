@@ -20,10 +20,13 @@
 import type { SearchResult } from "../../Semantic/types";
 import type { ArticleResult } from "../../LiteratureSearch/types";
 
-/** One entry of the merged result list. */
+/** One entry of the merged result list. `sourceIndex` (articles only) is the
+ *  item's index in the original literature response — callers must derive
+ *  per-article state keys with it (getArticleKey(article, sourceIndex)) so
+ *  selection / import maps stay consistent with useLiteratureSearch. */
 export type MixedResult =
   | { kind: "library"; result: SearchResult }
-  | { kind: "article"; article: ArticleResult };
+  | { kind: "article"; article: ArticleResult; sourceIndex: number };
 
 /** Display sort modes for the merged list. */
 export type MixedSortBy = "relevance" | "date" | "title";
@@ -57,11 +60,11 @@ export function mergeResults(
     result,
   }));
 
-  for (const article of articles) {
+  articles.forEach((article, sourceIndex) => {
     const doi = normalizeDoi(article.doi);
-    if (doi && libraryDois.has(doi)) continue; // already in library — drop
-    merged.push({ kind: "article", article });
-  }
+    if (doi && libraryDois.has(doi)) return; // already in library — drop
+    merged.push({ kind: "article", article, sourceIndex });
+  });
 
   return merged;
 }

@@ -654,6 +654,7 @@
   place-items: center;
   color: var(--text-on-accent);
   flex-shrink: 0;
+  background: var(--method-icon-color);
   /* 不加 margin-bottom：由 method-card 的统一 gap（space-1）管 icon→name 间距，
      原 margin-bottom 6 + gap 4 = 10px 让 icon 与 name 间距是 name→desc 的 2.5 倍。 */
 }
@@ -833,6 +834,10 @@
   gap: var(--space-2);
 }
 .leadero-root .hub-tracking-event-time {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+.leadero-root .hub-tracking-event-detail {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
 }
@@ -1033,9 +1038,9 @@
   border-top: 1px solid var(--fill-quinary);
 }
 
-/* ==================== Search Pane（4 平级 tab：语义搜索/文献搜索/查找相似/重复检测） ==================== */
+/* ==================== Search Pane（单页双视图：文献=全域并联 / 期刊） ==================== */
 /* hub-search-pane: non-scrolling flex column shell (Research/Stats pattern).
- * Each sub-tab slot (hub-search-slot) manages its own scroll + padding. */
+ * 页头 + 视图 seg 固定在上，每个视图 slot (hub-search-slot) 自管 scroll + padding。 */
 .leadero-root .hub-search-pane {
   flex: 1;
   min-width: 0;
@@ -1046,18 +1051,40 @@
   overflow: hidden;
 }
 
-/* Search sub-tabs：TabBar pill variant。
+/* 页头（透明 page-header，无卡片 —— hub-home-header 同配方）。 */
+.leadero-root .hub-search-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding: var(--space-4) var(--page-content-padding) 0;
+}
+.leadero-root .hub-search-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
+  color: var(--fill-primary);
+  margin: 0;
+  line-height: var(--leading-tight);
+}
+.leadero-root .hub-search-sub {
+  margin: 0;
+  color: var(--fill-tertiary);
+  font-size: var(--text-sm);
+  max-width: 480px;
+}
+
+/* 视图切换 seg：TabBar pill variant。
    行配方 = space-4 顶部 + page-content-padding 水平（全 Hub tab 行统一，
    与 hub-search-slot 内容左缘对齐）。pill 容器自身无水平 padding（px-3
    在 trigger 上）。 */
-.leadero-root .hub-search-tabs {
+.leadero-root .hub-search-seg {
   flex-shrink: 0;
   padding: var(--space-4) var(--page-content-padding) 0;
 }
 
 /* keep-alive slot：flex column 撑满，display:flex + .hidden 切换（FollowingPane 范式）。
- * default overflow-y:auto + padding for semantic tabs (plain content).
- * literature tab has its own scroll skeleton → Hub-scoped override below. */
+ * 两视图均自带 scroll 骨架 → 一律 is-self-scroll（slot 只管显隐与高度传播）。 */
 .leadero-root .hub-search-slot {
   flex: 1;
   min-height: 0;
@@ -1070,15 +1097,15 @@
   display: none;
 }
 
-/* Literature tab：自带完整 scroll 骨架（height:100% + overflow:hidden + lit-results-list overflow-y:auto），
- * 需清零 slot 的 padding/overflow 让它自己管理，否则 padding 双倍 + height:100% 失效。
- * slot 加 .is-self-scroll 修饰类标记（Fx 115 ESR 不支持 :has()，用 class 代替）。 */
-.leadero-root .hub-search-pane .literature-search-dashboard {
-  padding: var(--space-4) var(--page-content-padding);
+/* 文献页（hub-lit-page）：自带完整 scroll 骨架（h-full + overflow:hidden +
+ * 结果列表区 flex-1 滚动），slot 清零 padding/overflow 让它自管。 */
+.leadero-root .hub-lit-page {
+  flex: 1;
+  min-height: 0;
 }
-/* Journal tab：同样自带 scroll 骨架，走 is-self-scroll，需和 literature 一样
-   补偿 page-content-padding + 建立 flex 高度传播 + 自身滚动。
-   此前遗漏 flex/overflow，导致长列表静默溢出、底部永久不可达（slot overflow:hidden）。 */
+
+/* Journal 视图：同样自带 scroll 骨架，需补偿 flex 高度传播 + 自身滚动。
+   此前遗漏 flex/overflow 会导致长列表静默溢出、底部永久不可达。 */
 .leadero-root .hub-search-pane .journal-search-dashboard {
   flex: 1;
   min-height: 0;
@@ -1088,6 +1115,14 @@
 .leadero-root .hub-search-slot.is-self-scroll {
   overflow: hidden;
   padding: 0;
+}
+
+/* ---- 引擎状态条（库内/外部逐路结算 pill） ---- */
+.leadero-root .hub-search-engine-strip {
+  flex-shrink: 0;
+}
+.leadero-root .hub-search-engine-pill {
+  background: var(--hub-bg-elev);
 }
 
 /* ==================== Brain Pane ==================== */
@@ -2817,6 +2852,32 @@
   gap: var(--space-1-5);
   font-size: var(--text-sm);
   cursor: pointer;
+}
+
+/* RadioField / ToggleGroupField 水平布局 */
+.leadero-root .hub-settings-radio-group {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.leadero-root .hub-settings-radio-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.leadero-root .hub-settings-toggle-group {
+  display: inline-flex;
+  flex-direction: row;
+  border-radius: var(--radius-md);
+}
+
+.leadero-root .hub-settings-toggle-group[data-orientation="horizontal"] {
+  gap: 0;
 }
 
 .leadero-root .hub-bypass-whitelist {

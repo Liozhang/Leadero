@@ -1,46 +1,39 @@
 /**
- * SearchPane — Hub 搜索功能区，2 个平级 tab。
+ * SearchPane — Hub 搜索功能区，单页双视图（hub-redesign 基线形态）。
  *
- * Tabs: 语义检索（UnifiedSearchPanel，内含 search/similar/duplicates 三种
- * mode 的切换）/ 文献搜索（LiteratureSearchDashboard）。
+ * 页头（文献检索 + 副标题）之下一个 pill seg 切换两个 keep-alive 视图：
  *
- * Onboarding card 与 error banner 仍在此处根据 hook 状态统一渲染，
- * UnifiedSearchPanel 仅负责检索交互本身。
+ *   - 文献（默认）: LiteratureSearchPage —— 一个输入框全域并联（库内语义
+ *     + 外部数据库并行，DOI 去重后混合列表），引擎状态条逐路结算；
+ *   - 期刊: JournalSearchDashboard —— 期刊对象域（指标/发现/我的库），
+ *     自持输入行与三模式，不并入文献混合流。
+ *
+ * keep-alive（lazy mount + display 切换）保留两视图各自的检索结果/勾选/
+ * 导入进度等本地 state（useKeepAlive 统一提供 mounted Set + effect）。
  */
 import React, { useState } from "react";
 import { getString } from "../../utils/locale";
-import ErrorBanner from "@/components/ui/ErrorBanner";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
-import EmptyState from "@/components/ui/EmptyState";
 import { TabBar } from "@/components/ui/tabs";
-import { UnifiedSearchPanel } from "../Semantic/UnifiedSearchPanel";
-import { useSemanticSearchState } from "../Semantic/useSemanticSearchState";
-import { LiteratureSearchDashboard } from "../LiteratureSearch/LiteratureSearchDashboard";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
+import { LiteratureSearchPage } from "./search/LiteratureSearchPage";
 import { JournalSearchDashboard } from "../JournalSearch/JournalSearchDashboard";
-import Button from "@/components/ui/button";
 import {
   SearchIconSvg,
-  FileTextIconSvg,
   NewspaperIconSvg,
 } from "../../utils/icons";
 
-type SearchPaneTabId = "semantic" | "literature" | "journal";
+type SearchPaneViewId = "literature" | "journal";
 
-const SEARCH_PANE_TABS: {
-  id: SearchPaneTabId;
+const SEARCH_PANE_VIEWS: {
+  id: SearchPaneViewId;
   labelKey: string;
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
 }[] = [
-  { id: "semantic", labelKey: "semantic-tab-search", icon: SearchIconSvg },
-  {
-    id: "literature",
-    labelKey: "hub-search-mode-literature",
-    icon: FileTextIconSvg,
-  },
+  { id: "literature", labelKey: "hub-search-seg-literature", icon: SearchIconSvg },
   {
     id: "journal",
-    labelKey: "hub-search-mode-journal",
+    labelKey: "hub-search-seg-journal",
     icon: NewspaperIconSvg,
   },
 ];
@@ -50,25 +43,17 @@ export function SearchPane({
 }: {
   isActive?: boolean;
 }): React.ReactElement {
-  const [activeTab, setActiveTab] = useState<SearchPaneTabId>("semantic");
-  const s = useSemanticSearchState(isActive);
+  const [activeView, setActiveView] = useState<SearchPaneViewId>("literature");
 
-  // keep-alive：子 tab lazy mount + display 切换，避免切换 tab 丢失状态
-  // （尤其 LiteratureSearchDashboard 的搜索结果/选中项/导入进度等本地 state）
-  // mounted Set + effect 由 useKeepAlive hook 统一提供。
-  const { mounted } = useKeepAlive<SearchPaneTabId>(activeTab);
+  // keep-alive：子视图 lazy mount + display 切换，避免切换视图丢失状态
+  // （文献页的混合结果/勾选/导入进度与期刊页的指标卡/列表均本地持有）。
+  const { mounted } = useKeepAlive<SearchPaneViewId>(activeView);
 
-  const isSemanticTab = activeTab === "semantic";
-
-  // slot: keep-alive wrapper. selfScroll=true for sub-tabs that manage their own
-  // scroll skeleton (literature) — clears the default slot padding/overflow.
-  const slot = (
-    active: boolean,
-    children: React.ReactNode,
-    selfScroll = false,
-  ) => (
+  // slot: keep-alive wrapper. selfScroll=true —— 两视图均自带完整 scroll
+  // 骨架（页级 flex column + 结果列表区滚动），slot 只负责显隐切换。
+  const slot = (active: boolean, children: React.ReactNode) => (
     <div
-      className={`hub-search-slot${selfScroll ? " is-self-scroll" : ""}${active ? "" : " hidden"}`}
+      className={`hub-search-slot is-self-scroll${active ? "" : " hidden"}`}
     >
       {children}
     </div>
@@ -77,49 +62,36 @@ export function SearchPane({
   return (
     <ErrorBoundary>
       <div className="hub-search-pane">
+        {/* 页头（基线：每页 h1 + 副标题；透明无卡片） */}
+        <section className="hub-search-header">
+          <h1 className="hub-search-title">
+            {getString("hub-search-page-title")}
+          </h1>
+          <p className="hub-search-sub">{getString("hub-search-page-sub")}</p>
+        </section>
+
+        {/* 视图切换（控制面 pill） */}
         <TabBar
           variant="pill"
-          activeId={activeTab}
-          onChange={(id) => setActiveTab(id as SearchPaneTabId)}
-          tabs={SEARCH_PANE_TABS.map((t) => ({
-            id: t.id,
-            label: getString(t.labelKey),
-            icon: t.icon,
+          activeId={activeView}
+          onChange={(id) => setActiveView(id as SearchPaneViewId)}
+          tabs={SEARCH_PANE_VIEWS.map((v) => ({
+            id: v.id,
+            label: getString(v.labelKey),
+            icon: v.icon,
           }))}
-          className="hub-search-tabs"
-          ariaLabel={getString("semantic-tab-search")}
+          className="hub-search-seg"
+          ariaLabel={getString("hub-search-page-title")}
         />
 
-        {/* Error banner — only for the semantic tab */}
-        {isSemanticTab && s.error && (
-          <ErrorBanner message={s.error} onDismiss={() => s.setError(null)} />
-        )}
-
-        {/* Onboarding card — only for the semantic tab when index is empty */}
-        {isSemanticTab &&
-          s.indexStatus &&
-          s.indexStatus.metadataCount === 0 &&
-          s.indexStatus.chunkCount === 0 &&
-          !s.isBuilding &&
-          !s.isScanning && (
-            <EmptyState
-              className="m-4"
-              title={getString("semantic-onboarding-title")}
-              desc={getString("semantic-onboarding-desc")}
-            >
-              <Button variant="default" size="default" onClick={() => { s.handleBuildIndex(); }}>
-                {getString("semantic-build-index")}
-              </Button>
-            </EmptyState>
-          )}
-
-        {/* Tab content — keep-alive（lazy mount + display 切换）保留各 tab 状态 */}
-        {mounted.has("semantic") &&
-          slot(activeTab === "semantic", <UnifiedSearchPanel state={s} />)}
+        {/* View content — keep-alive（lazy mount + display 切换）保留各视图状态 */}
         {mounted.has("literature") &&
-          slot(activeTab === "literature", <LiteratureSearchDashboard />, true)}
+          slot(
+            activeView === "literature",
+            <LiteratureSearchPage isActive={isActive} />,
+          )}
         {mounted.has("journal") &&
-          slot(activeTab === "journal", <JournalSearchDashboard />, true)}
+          slot(activeView === "journal", <JournalSearchDashboard />)}
       </div>
     </ErrorBoundary>
   );
