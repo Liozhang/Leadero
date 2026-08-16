@@ -73,7 +73,7 @@ const SETTINGS_SECTION_COMMANDS: HubCommand[] = ALL_NAV_ITEMS.map((item) => ({
 
 /** 全量命令注册表（顺序 = 分组内顺序）。 */
 export const HUB_COMMANDS: HubCommand[] = [
-  // 回顾模式：3 秒扫视全局
+  // 概览组：全局扫视（主页 + 统计）
   {
     func: "home",
     labelKey: "hub-tab-home",
@@ -86,7 +86,7 @@ export const HUB_COMMANDS: HubCommand[] = [
     icon: BarChartIconSvg,
     groupKey: "hub-nav-mode-review",
   },
-  // 探索模式：可视化知识网络
+  // 知识组：知识资产与检索（图谱 / 学术脑 / 搜索）
   {
     func: "graph",
     labelKey: "hub-tab-graph",
@@ -105,7 +105,7 @@ export const HUB_COMMANDS: HubCommand[] = [
     icon: SearchIconSvg,
     groupKey: "hub-nav-mode-discover",
   },
-  // 行动模式：产出与追踪
+  // 工作组：产出与追踪（深度研究 / 关注 / 工作区 / 自动化）
   {
     func: "research",
     labelKey: "hub-tab-research",
