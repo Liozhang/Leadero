@@ -7,6 +7,7 @@
 
 import React, { useState } from "react";
 import { ChatInput } from "./Input/ChatInput";
+import { Toolbar } from "./Input/Toolbar";
 import { GlobeSpinner } from "@/components/ui/GlobeSpinner";
 import { SearchIcon, NoteIcon, CodeIcon, BoltIcon } from "../utils/icons";
 import { ICON } from "../utils/iconSizes";
@@ -232,6 +233,9 @@ const HomePage: React.FC<HomePageProps> = ({
 
       {/* Fixed bottom: Unified input area */}
       <div className="leadero-input-area">
+        <div className="leadero-toolbar-row">
+          <Toolbar onSendMessage={onSendMessage} />
+        </div>
         <ChatInput
           onSend={onSendMessage}
           onCancel={onCancel ?? (() => {})}
