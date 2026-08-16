@@ -185,7 +185,12 @@ function Sidebar({
     if (!root || !container) return;
     const prev = container.style.width;
     container.style.width = "max-content";
-    const width = Math.ceil(container.offsetWidth);
+    // 宽度模型（裁决 2026-08-15）：width = max(208px 设计下限, 实测内容宽)。
+    // zh 标签裸内容宽仅 ~118px，节奏过挤；预览基线（hub-redesign.html）的
+    // 208px 是设计下限。同时保留"不固定宽"：英文 locale / 长标签可撑开。
+    // 下限是设计参数而非兜底——测量值本身不做任何静默修正（无兜底原则）。
+    const MIN_WIDTH = 13 * 16; // 208px = 预览 --sidebar-width（spacing*52）
+    const width = Math.max(MIN_WIDTH, Math.ceil(container.offsetWidth));
     container.style.width = prev;
     root.style.setProperty("--sidebar-width", `${width}px`);
   });
@@ -524,7 +529,9 @@ const sidebarMenuButtonVariants = cva(
         // leadero 扩展：菜单项形态（HubShellV2 导航用）——不是"按钮"：
         // 无 hover 盒底、无圆角盒子，激活 = 品牌色文字 + medium。
         // tailwind-merge 让 lean 的覆盖项赢过 baseline 的同名状态类。
-        lean: "rounded-none bg-transparent px-2.5 opacity-75 hover:bg-transparent hover:text-sidebar-accent-foreground hover:opacity-100 active:bg-transparent active:text-sidebar-accent-foreground aria-expanded:hover:bg-transparent data-open:hover:bg-transparent data-active:bg-transparent data-active:text-primary data-active:font-medium data-active:opacity-100",
+        // hover 语义 = 预览形态：颜色不变（sidebar-foreground），只把
+        // 不透明度 .72→1（纯提亮，不做 accent 色偏——那会反向降低对比）。
+        lean: "rounded-none bg-transparent px-2.5 opacity-75 hover:bg-transparent hover:text-sidebar-foreground hover:opacity-100 active:bg-transparent active:text-sidebar-foreground aria-expanded:hover:bg-transparent aria-expanded:hover:text-sidebar-foreground data-open:hover:bg-transparent data-open:hover:text-sidebar-foreground data-active:bg-transparent data-active:text-primary data-active:font-medium data-active:opacity-100",
       },
       size: {
         default: "h-8 text-sm",

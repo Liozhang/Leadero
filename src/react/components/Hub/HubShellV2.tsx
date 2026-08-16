@@ -107,12 +107,13 @@ export function HubShellV2({
       <SettingsSearchProvider>
         <SidebarProvider
           className="h-full"
-          style={
-            {
-              "--sidebar-width": "calc(var(--spacing) * 52)",
-              "--header-height": "calc(var(--spacing) * 12)",
-            } as React.CSSProperties
-          }
+              style={
+                {
+                  "--sidebar-width": "calc(var(--spacing) * 52)",
+                  // h-14(56px)：与品牌块同高——两条 border-b 在同一水平线（预览形态）
+                  "--header-height": "calc(var(--spacing) * 14)",
+                } as React.CSSProperties
+              }
         >
           <HubAppSidebar active={func} onChange={onSwitchFunc} />
           <SidebarInset>
@@ -224,13 +225,15 @@ function HubAppSidebar({
 }): React.ReactElement {
   return (
     <Sidebar collapsible="icon">
-      {/* 品牌区：静态块（hub-redesign 形态）——非按钮，h-14 + 底部分隔线 */}
+      {/* 品牌区：静态块（hub-redesign 形态）——非按钮，h-14 + 底部分隔线。
+          折叠态（icon 模式）：文字隐藏（预览 .brand-text{display:none}），
+          logo 在 48px 轨道内居中（与下方 size-8 菜单图标同轴线）。 */}
       <SidebarHeader className="gap-0 border-b border-sidebar-border/60 p-0">
-        <div className="flex h-14 items-center gap-2.5 px-3">
+        <div className="flex h-14 items-center gap-2.5 px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
           <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
             L
           </div>
-          <div className="grid leading-tight">
+          <div className="grid leading-tight group-data-[collapsible=icon]:hidden">
             <span className="text-sm font-semibold">LeadeRo</span>
             <span className="text-[11px] text-muted-foreground">
               {getString("hub-brand-sub")}
@@ -242,7 +245,7 @@ function HubAppSidebar({
         {GROUPS.map((group, gi) => (
           <SidebarGroup key={gi} className="gap-0 p-0">
             {group.labelKey && (
-              <SidebarGroupLabel className="h-auto px-2.5 pb-1.5 text-[11px] font-medium text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden">
+              <SidebarGroupLabel className="h-auto px-2.5 pb-1.5 text-[11px] font-medium text-muted-foreground/80 group-data-[collapsible=icon]:hidden">
                 {getString(group.labelKey)}
               </SidebarGroupLabel>
             )}
