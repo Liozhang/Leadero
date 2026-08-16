@@ -134,7 +134,7 @@ export function LiteratureSearchPage({
     includeLibrary || extStatus.tone !== "idle" || lit.searchPerformed;
 
   return (
-    <div className="hub-lit-page flex flex-col h-full p-[var(--page-content-padding)] gap-[var(--space-3)] overflow-hidden">
+    <div className="hub-lit-page flex flex-col h-full py-[var(--space-4)] px-[var(--page-content-padding)] gap-[var(--space-3)] overflow-hidden">
       {/* ── Input row ─────────────────────────────────────────────────── */}
       <div className="lit-search-row flex gap-[var(--space-2)] items-center">
         <Input

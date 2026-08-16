@@ -2473,6 +2473,7 @@ hub-following-toggle-on = Start Following
 hub-following-toggle-off = Pause Following
 hub-following-toggle-error = Failed to toggle follow. Please retry.
 hub-following-status-inactive = Not Following
+hub-following-page-sub = Track authors, journals, and research domains for new literature
 hub-graph-info-related-nodes = Related Nodes
 hub-graph-info-recent-nodes = Recent Nodes
 hub-graph-info-no-related = No related nodes

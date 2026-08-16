@@ -96,7 +96,7 @@ function TabBar({
     ),
     pill: cn(
       tabBase,
-      "px-3 py-1",
+      "h-full px-3 py-1",
       "data-[active]:bg-background data-[active]:text-foreground data-[active]:shadow-sm dark:data-[active]:border-input dark:data-[active]:bg-input/30",
     ),
   }[variant];

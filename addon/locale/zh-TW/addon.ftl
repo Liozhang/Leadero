@@ -2451,6 +2451,7 @@ hub-following-toggle-on = 開始關注
 hub-following-toggle-off = 暫停關注
 hub-following-toggle-error = 關注操作失敗，請重試
 hub-following-status-inactive = 未關注
+hub-following-page-sub = 追蹤作者、期刊與研究域的新文獻，按計劃自動抓取
 hub-graph-info-related-nodes = 關聯節點
 hub-graph-info-recent-nodes = 最近節點
 hub-graph-info-no-related = 暫無關聯節點

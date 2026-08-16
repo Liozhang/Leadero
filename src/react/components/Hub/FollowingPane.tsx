@@ -266,6 +266,15 @@ export function FollowingPane({
 
   return (
     <div className="hub-following-pane">
+      {/* 页头（透明 page-header，无卡片） */}
+      <section className="hub-following-header">
+        <h1 className="hub-following-title">
+          {getString("hub-tab-following")}
+        </h1>
+        <p className="hub-following-sub">{getString("hub-following-page-sub")}</p>
+      </section>
+
+      {/* 视图切换（控制面 pill） */}
       <TabBar
         variant="pill"
         activeId={activeTab}

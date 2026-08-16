@@ -740,18 +740,44 @@
   background: transparent;
 }
 
+/* 页头（透明 page-header，无卡片 —— hub-search-header 同配方）。 */
+.leadero-root .hub-following-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding: var(--space-4) var(--page-content-padding) 0;
+}
+.leadero-root .hub-following-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
+  color: var(--fill-primary);
+  margin: 0;
+  line-height: var(--leading-tight);
+}
+.leadero-root .hub-following-sub {
+  margin: 0;
+  color: var(--fill-tertiary);
+  font-size: var(--text-sm);
+  max-width: 480px;
+}
+
 /* Following sub-tabs (Domain/Entities/Events)：TabBar pill variant。
    行配方 = space-4 顶部 + page-content-padding 水平（全 Hub tab 行统一，
    与下方内容左缘对齐）。TabBar 的 pill 容器自身无水平 padding——
    px-3 在 trigger 上，不能指望它提供缩进。 */
 .leadero-root .hub-following-tabs {
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
   padding: var(--space-4) var(--page-content-padding) 0;
 }
 
 /* Tab content sections：both flex:1 to fill remaining space, display toggled via .hidden */
 .leadero-root .hub-following-domain-section {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -1082,6 +1108,8 @@
    在 trigger 上）。 */
 .leadero-root .hub-search-seg {
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
   /* 顶部间距由 hub-search-header 的 space-4 承接，此处清零避免双层留白；
      与 Following/Brain/Automation 的 tab 行对齐（均无 header，仅一层 space-4）。 */
   padding: 0 var(--page-content-padding) 0;

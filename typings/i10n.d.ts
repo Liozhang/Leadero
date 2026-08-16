@@ -784,6 +784,7 @@ export type FluentMessageId =
   | 'hub-following-entities'
   | 'hub-following-health-ok'
   | 'hub-following-last-mined'
+  | 'hub-following-page-sub'
   | 'hub-following-run-ago'
   | 'hub-following-stale'
   | 'hub-following-status-inactive'
