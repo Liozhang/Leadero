@@ -51,6 +51,14 @@ function collectTsx(dir, acc) {
   return acc;
 }
 
+// Known intentional native <button> elements (semantic / CSS-driven cards).
+// Keys are `path.relative(__dirname, file):line` (1-based).
+const ALLOWED_RAW = new Set([
+  "src/react/components/Brain/tabs/BrainConceptsTab.tsx:708",
+  "src/react/components/Hub/following/TrackedEntitiesSection.tsx:216",
+  "src/react/components/Hub/research/MethodSelector.tsx:88",
+]);
+
 const files = collectTsx(ROOT, []);
 let violations = 0;
 const details = [];
@@ -64,6 +72,8 @@ for (const file of files) {
     const m = (line + "\n").match(RAW_RE);
     if (m) {
       const rel = path.relative(path.join(__dirname, ".."), file);
+      const key = `${rel}:${i + 1}`;
+      if (ALLOWED_RAW.has(key)) continue;
       details.push(
         `  ${rel}:${i + 1}: raw <${m[1]}> — use @/components/ui/${m[1]}`,
       );
