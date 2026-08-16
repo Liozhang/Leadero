@@ -144,7 +144,7 @@
 .leadero-root .usage-spark {
   display: flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--space-0-5);
   height: 24px;
   /* margin-top 与 stat-card 内部 gap（space-1）一致，原 space-2 是双倍间距 */
   margin-top: var(--space-1);

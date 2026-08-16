@@ -277,7 +277,7 @@
 /* Arrow separator */
 .leadero-root .diff-arrow {
   color: var(--fill-tertiary);
-  margin: 0 4px;
+  margin: 0 var(--space-1);
   font-size: var(--text-2xs);
 }
 
@@ -561,7 +561,7 @@
   color: var(--accent-blue);
 }
 .leadero-root .tool-result-paper-images-caption {
-  padding: 0 8px 6px;
+  padding: 0 var(--space-2) var(--space-1-5);
   font-size: var(--text-2xs);
   color: var(--fill-secondary);
   line-height: var(--leading-tight);

@@ -205,7 +205,7 @@
 .leadero-root .leadero-homepage-commands kbd {
   font-family: var(--font-sans);
   font-size: var(--text-2xs);
-  padding: 1px 6px;
+  padding: 1px var(--space-1-5);
   border-radius: var(--radius-sm);
   background: var(--fill-quinary);
   border: 1px solid var(--fill-quarternary);

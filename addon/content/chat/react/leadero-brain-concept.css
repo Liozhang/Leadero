@@ -663,7 +663,7 @@
 }
 .leadero-root .leadero-modality-badge.leadero-modality-sm {
   font-size: var(--text-2xs);
-  padding: 1px 6px;
+  padding: 1px var(--space-1-5);
 }
 /* UX-L25: 徽章底/字色改用 type token（definitive→fact 绿、probable→method 蓝、
  * speculative→problem 红）；possible 为 yellow-500/600 色系，现有调色板无语义

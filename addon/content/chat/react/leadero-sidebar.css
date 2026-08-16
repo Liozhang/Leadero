@@ -620,7 +620,7 @@
   right: 6px;
   min-width: var(--icon-md);
   height: var(--icon-md);
-  padding: 0 3px;
+  padding: 0 var(--space-0-75);
   border-radius: 999px;
   background: var(--accent-caramel);
   color: var(--text-on-accent);
@@ -656,7 +656,7 @@
   display: block;
   width: 32px;
   height: 4px;
-  margin: 6px auto;
+  margin: var(--space-1-5) auto;
   border-radius: var(--radius-sm);
   background: var(--fill-tertiary);
   opacity: 0.4;
@@ -710,13 +710,13 @@
 .leadero-root .leadero-session-output-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 .leadero-root .leadero-session-output-row {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 2px 0;
+  padding: var(--space-0-5) 0;
   font-size: var(--text-xs);
   color: var(--fill-secondary);
 }

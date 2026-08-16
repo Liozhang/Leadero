@@ -254,7 +254,7 @@
 .leadero-root .attachment-btn.disabled { opacity: var(--opacity-disabled); pointer-events: none; }
 .leadero-root .undo-badge {
   position: absolute; top: -3px; right: -3px; min-width: var(--icon-base); height: var(--icon-base);
-  padding: 0 3px; border-radius: 7px; background: var(--accent-caramel);
+  padding: 0 var(--space-0-75); border-radius: 7px; background: var(--accent-caramel);
   color: var(--text-on-accent); font-size: var(--text-2xs); line-height: 14px; text-align: center;
   font-weight: var(--font-weight-semibold); pointer-events: none;
 }
@@ -603,7 +603,7 @@
   z-index: var(--z-base);
   max-width: 480px;
   width: 90%;
-  margin: 60px auto var(--space-8);
+  margin: 60px auto var(--space-8); /* 60px: 欢迎卡 hero 顶部留白，刻度外一次性值（guard 白名单） */
   background-color: var(--material-sidepane);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);

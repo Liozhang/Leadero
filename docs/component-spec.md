@@ -1461,6 +1461,37 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 ---
 
+## 18. 间距契约（Spacing Contract）
+
+> v1.7（2026-08-15 间距审计后立约）。**法定执行点：`scripts/check-spacing-conventions.cjs`**（构建链第五道守卫，
+> 挂在 check-tokens 之后）。改配方必须同 commit 改三处：本表 + CSS + 守卫契约表。
+> 原则：令牌只保证「值在刻度上」，本契约保证「同一关系用同一档」——既有守卫验证叶子（令牌存在），本契约验证关系（该用哪档）。
+
+### 18.1 关系表（每条关系唯一令牌）
+
+| 关系 | 唯一值 | 语义 |
+| --- | --- | --- |
+| 页面分节 ↔ 分节 | `var(--space-8)` (32) | 预览 `.page gap-8`；主页 pane gap = 设置 view gap |
+| 分节内 标题→内容 | `var(--space-4)` (16) | 预览 `.section gap-4` |
+| PAGE 头→内容 | `var(--space-8)` (32) | 学术脑 header margin-bottom = 设置 view gap |
+| tab 行 | `padding: var(--space-4) var(--page-content-padding) 0` | 顶部 16 + 水平 24，底 0（内容自带 top） |
+| pane 滚动内容 | `padding: var(--space-4) var(--page-content-padding)` | 全 Hub 唯一配方（stats 页由 `.hub-stats-pane .usage-dashboard` 提供同值） |
+| 卡片内部 | 标题行 `12/16`（space-3/space-4）、纯内容卡 `16` | 全卡族 |
+| 行阶梯 | 48（标准）/ 56（两行） | 见 §13 尺度章 |
+
+### 18.2 裸 px 禁令与白名单
+
+`margin/padding/gap`（含逻辑属性）禁止裸 px，必须走 `--space-*` 刻度（注意 `--space-0-75: 3px` 存在）。
+白名单仅限：`0px`、`1px`（发丝线）、`17px`（stepper 连接线几何补偿）、`60px`（chat 欢迎卡 hero，刻度上限外一次性值）、
+`64px`（api-key 输入右侧按钮留位）。新增例外 = 编辑守卫脚本 `PX_WHITELIST` 并写明理由。
+
+### 18.3 已知例外登记
+
+- `--space-8` 是刻度上限；hero 级一次性间距（60px）走白名单而非新增令牌
+- research-dash 的 `margin-top: 17px` 是 `18-1` 圆心几何补偿，不是间距决策
+
+---
+
 ## 附录 A: 组件规格覆盖率
 
 > 2026-08-15 v1.2 全量盘点后：**ui 基础组件 + Hub 复合组件 + 聊天界面全链路 100% 覆盖**。
@@ -1487,4 +1518,5 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | 2026-08-15 | v1.4 | UI 原语换装官方 v4.shadcn.com 形态（Base UI 底座不变，不引 Radix）：22 个 ui 组件 cva 类串逐字对齐官方注册表（Button 新增 xs/icon-xs/icon-sm/icon-lg 尺寸与 data-variant/data-size；Input/Textarea 官方 focus ring-[3px]/shadow-xs；Dialog/Sheet 官方表面+max-w-[calc(100%-2rem)]；Select/Combobox/Dropdown/ContextMenu bg-popover+shadow-md 官方弹层；Tabs pill=官方 default、underline=官方 line after: 指示条；Sidebar 官方纯工具类形态）；`shadcn-style.css`（1750 行 cn-_ 重复层）整体删除，tw-source/守卫脚本同步；残留消费者清理（Progress 指示器选择器改 data-slot、ContextMenu/Toast 去 cn-_、cn-rtl-flip 幽灵类移除）。新增偏差 A9-A12 |
 | 2026-08-15 | v1.5 | 新增期刊布局层 leadero-journal.css（Ghost Edition MIT 派生）：masthead 双细线报头/衬线字标/hero 去盒子/kicker 节标题/设置卡去盒子/Following 单列目录式/会话列表 feed 化/Usage 表格数字；纯 CSS 后代覆盖，DOM 零改动                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 2026-08-16 | v1.6 | 按 docs/hub-redesign.html 逐页迁移 Hub：P1 首页重设计（透明页头/4 统计卡/ghost 行/双列单卡/最近动态合并流，a9c78298）；P2 设置卡标题去条+节奏 32px（c41a96f5）；P8 关注与 P9 自动化改单卡 divider 行，新增通用 .hub-card/.hub-row（270456d1）；P3-P7 经统一批验证对齐。配套：组件配方统一（fef588d9：卡片 12→1/标题 7→3 档/徽章淡底法/进度官方轨道）                                                                                                                                                                                                                                                                                             |
+| 2026-08-16 | v1.7 | 间距契约（§18）+ 第五道守卫 check-spacing-conventions.cjs：关系表（分节 gap-8/分节内 gap-4/PAGE 头 gap-8/tab 行/pane 滚动内容/卡片内部/行阶梯）入法；margin/padding/gap 裸 px 禁令 + 5 项白名单；全 CSS 31 处裸值令牌化（含 --space-0-75 精确归位）|
 | 2026-08-15 | v1.2 | 全量覆盖：§14 补充 24 个 ui 组件；§15 新增 13 个 Hub 复合组件；§16 新增聊天界面全链路规格（消息/Markdown/citation/流式/输入/进度/卡片/空态）；§17 偏差登记（A/B/C/D 四层 28 项）；§1.11 新增状态层透明度与最小交互目标；焦点环增补 2px 推荐值。依据 `docs/design-systems-research-2026-08-15.md`                                                                                                                                                                                                                                                                                                                                                 |

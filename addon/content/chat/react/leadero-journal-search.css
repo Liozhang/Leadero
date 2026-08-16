@@ -175,7 +175,7 @@
 .leadero-root .journal-risk-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px var(--space-1-5);
+  padding: var(--space-0-5) var(--space-1-5);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
@@ -213,7 +213,7 @@
 .leadero-root .journal-source-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px var(--space-1-5);
+  padding: var(--space-0-5) var(--space-1-5);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   font-weight: var(--font-weight-medium);

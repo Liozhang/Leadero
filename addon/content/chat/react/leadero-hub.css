@@ -1237,7 +1237,7 @@
 .leadero-root .leadero-brain-gap-source {
   font-size: var(--text-2xs);
   font-family: var(--font-mono);
-  padding: 2px var(--space-1);
+  padding: var(--space-0-5) var(--space-1);
   border-radius: var(--radius-sm);
   border: 1px solid var(--fill-quinary);
   background: var(--fill-senary);
@@ -2347,7 +2347,7 @@
   align-items: center;
   gap: var(--space-1);
   height: 20px;
-  padding: 0 6px;
+  padding: 0 var(--space-1-5);
   border-radius: var(--radius-sm);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-medium);
@@ -3075,7 +3075,7 @@
   align-items: center;
   gap: var(--space-1);
   height: 20px;
-  padding: 0 6px;
+  padding: 0 var(--space-1-5);
   border-radius: var(--radius-sm);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-medium);
