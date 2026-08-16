@@ -219,16 +219,15 @@ export function BrainInsightsTab(): React.ReactElement {
         />
       </div>
       <div className="leadero-brain-time-range-row">
-        {TIME_RANGE_OPTIONS.map((opt) => (
-          <Button
-            key={opt.id}
-            variant={browserTimeRange === opt.id ? "default" : "outline"}
-            className="leadero-brain-action-btn"
-            onClick={() => setBrowserTimeRange(opt.id)}
-          >
-            {getString(opt.labelKey)}
-          </Button>
-        ))}
+        <TabBar
+          variant="pill"
+          activeId={browserTimeRange}
+          onChange={(id) => setBrowserTimeRange(id as "all" | "7d" | "30d")}
+          tabs={TIME_RANGE_OPTIONS.map((opt) => ({
+            id: opt.id,
+            label: getString(opt.labelKey),
+          }))}
+        />
         <Button
           size="default"
           variant="default"
@@ -247,9 +246,7 @@ export function BrainInsightsTab(): React.ReactElement {
         />
       )}
       {digestLoading ? (
-        <div className="leadero-brain-digest-loading">
-          <Spinner size={16} />
-        </div>
+        <EmptyState icon={<Spinner size={16} />} busy />
       ) : content ? (
         <>
           <MarkdownRenderer
@@ -259,18 +256,18 @@ export function BrainInsightsTab(): React.ReactElement {
           {totalDigestPages > 1 && (
             <div className="leadero-pagination">
               <Button
-                size="default"
+                size="sm"
                 variant="outline"
                 disabled={currentPage <= 1}
                 onClick={() => generateDigest(currentPage - 1)}
               >
                 {getString("brain-prev-page")}
               </Button>
-              <span>
+              <span className="leadero-pagination-info">
                 {currentPage} / {totalDigestPages}
               </span>
               <Button
-                size="default"
+                size="sm"
                 variant="outline"
                 disabled={currentPage >= totalDigestPages}
                 onClick={() => generateDigest(currentPage + 1)}
