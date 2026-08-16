@@ -20,7 +20,7 @@ import { ToggleField, TextField, NumberField } from "./PrefFields";
 import { AlertCircleIconSvg } from "../../../utils/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Toggle } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -118,13 +118,21 @@ function ServerRowEditor({
           <span className="hub-mcp-field-error">{errors.name}</span>
         )}
       </div>
-      <Select
-        className="hub-mcp-transport"
-        options={TRANSPORTS.map((t) => ({ value: t, label: t.toUpperCase() }))}
+      <RadioGroup
         value={row.transport}
+        onValueChange={(v) => onChange({ transport: v as "http" | "sse" })}
+        className="hub-mcp-transport hub-settings-radio-group"
         ariaLabel={getString("hub-mcp-transport-aria")}
-        onChange={(v) => onChange({ transport: v as "http" | "sse" })}
-      />
+      >
+        <label className="hub-settings-radio-option">
+          <RadioGroupItem value="http" />
+          <span>HTTP</span>
+        </label>
+        <label className="hub-settings-radio-option">
+          <RadioGroupItem value="sse" />
+          <span>SSE</span>
+        </label>
+      </RadioGroup>
       <div className="hub-mcp-server-field hub-mcp-url-field">
         <Input
           value={row.url}

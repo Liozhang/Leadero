@@ -34,6 +34,8 @@ import { Select } from "@/components/ui/select";
 import { NumberField as BaseNumberField } from "@/components/ui/number-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useSettingsSearch } from "./SettingsSearch";
 
 /** 可用的写入 case（对应 HubPrefWriter 的不同副作用路径）。 */
@@ -409,7 +411,98 @@ export function TextAreaField({
   );
 }
 
-// ==================== SelectField（menulist）====================
+// ==================== RadioField（少量互斥选项，用 RadioGroup 替代 Select）====================
+
+export interface RadioFieldProps {
+  prefKey: string;
+  labelKey: string;
+  defaultValue?: string;
+  options: SelectOption[];
+  disabled?: boolean;
+  writeCase?: PrefWriteCase;
+}
+
+export function RadioField({
+  prefKey,
+  labelKey,
+  defaultValue = "",
+  options,
+  disabled = false,
+  writeCase,
+}: RadioFieldProps): React.ReactElement {
+  const [value] = usePref<string>(prefKey, defaultValue);
+  const write = usePrefWriter(writeCase);
+  const { highlight } = useSettingsSearch();
+  const label = safeText(labelKey) || prefKey;
+
+  return (
+    <label className={`hub-settings-form-row${disabled ? " is-disabled" : ""}`}>
+      <span className="hub-settings-form-label">{highlight(label)}</span>
+      <RadioGroup
+        value={value ?? defaultValue}
+        onValueChange={(v) => write(prefKey, v)}
+        disabled={disabled}
+        className="hub-settings-radio-group"
+      >
+        {options.map((opt) => (
+          <label key={opt.value} className="hub-settings-radio-option">
+            <RadioGroupItem value={opt.value} />
+            <span>{opt.label}</span>
+          </label>
+        ))}
+      </RadioGroup>
+    </label>
+  );
+}
+
+// ==================== ToggleGroupField（2-3 选项的按压式切换）====================
+
+export interface ToggleGroupFieldProps {
+  prefKey: string;
+  labelKey: string;
+  defaultValue?: string;
+  options: SelectOption[];
+  disabled?: boolean;
+  writeCase?: PrefWriteCase;
+}
+
+export function ToggleGroupField({
+  prefKey,
+  labelKey,
+  defaultValue = "",
+  options,
+  disabled = false,
+  writeCase,
+}: ToggleGroupFieldProps): React.ReactElement {
+  const [value] = usePref<string>(prefKey, defaultValue);
+  const write = usePrefWriter(writeCase);
+  const { highlight } = useSettingsSearch();
+  const label = safeText(labelKey) || prefKey;
+  const currentValue = value ?? defaultValue;
+
+  return (
+    <label className={`hub-settings-form-row${disabled ? " is-disabled" : ""}`}>
+      <span className="hub-settings-form-label">{highlight(label)}</span>
+      <ToggleGroup
+        type="single"
+        value={currentValue ? [currentValue] : []}
+        onValueChange={(v) => {
+          if (v.length > 0) {
+            write(prefKey, v[0]);
+          }
+        }}
+        disabled={disabled}
+        className="hub-settings-toggle-group"
+      >
+        {options.map((opt) => (
+          <ToggleGroupItem key={opt.value} value={opt.value} ariaLabel={opt.label}>
+            {opt.label}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </label>
+  );
+}
 
 export interface SelectOption {
   value: string;

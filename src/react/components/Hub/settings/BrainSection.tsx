@@ -19,7 +19,7 @@ import { SettingsSectionHeader } from "./SectionHeader";
 import {
   ToggleField,
   NumberField,
-  SelectField,
+  RadioField,
   TextAreaField,
 } from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
@@ -208,7 +208,7 @@ export function BrainSection(): React.ReactElement {
               writeCase={writeCase}
               disabled={subDisabled}
             />
-            <SelectField
+            <RadioField
               prefKey="brain.abstractionLevel"
               labelKey="pref-brain-abstraction"
               defaultValue="L2"

@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
-import { ToggleField, NumberField, SelectField, TextField } from "./PrefFields";
+import { ToggleField, NumberField, ToggleGroupField, SelectField, TextField } from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
@@ -223,7 +223,7 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
         {/* ── Backend priority + fallback ── */}
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
-            <SelectField
+            <ToggleGroupField
               prefKey="pdfParser.backend"
               labelKey="prefs-pdf-backend-priority"
               defaultValue="opendataloader"
@@ -267,7 +267,7 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
               step={10}
               disabled={isMineru}
             />
-            <SelectField
+            <ToggleGroupField
               prefKey="pdfParser.opendataloader.tableEnable"
               labelKey="prefs-opendataloader-pdf-table"
               defaultValue="default"
@@ -299,7 +299,7 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
             </h3>
 
             {/* Mode: cloud vs local */}
-            <SelectField
+            <ToggleGroupField
               prefKey="pdfParser.mineru.mode"
               labelKey="prefs-mineru-mode"
               defaultValue="cloud"
@@ -338,7 +338,7 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
             )}
 
             {/* Shared fields */}
-            <SelectField
+            <ToggleGroupField
               prefKey="pdfParser.mineru.model"
               labelKey="prefs-mineru-model"
               defaultValue="vlm"
