@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import Button from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
+import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PlayFillIconSvg, StopCircleIconSvg } from "../../../utils/icons";
@@ -168,61 +169,47 @@ export function ExtractionPanel({
         <h3>{getString("brain-extraction-title")}</h3>
       </div>
 
-      <div className="leadero-brain-extraction-modes">
-        <label
-          className={`leadero-brain-extraction-mode ${mode === "all" ? "active" : ""}`}
-        >
-          <Input
-            type="radio"
-            name="extraction-mode"
-            value="all"
-            checked={mode === "all"}
-            onChange={() => setMode("all")}
-            disabled={isRunning}
-          />
-          <span className="leadero-brain-radio-label">
-            {getString("brain-extraction-mode-all")}
-            <span className="leadero-brain-extraction-count">
-              {stats.processedItems}/{stats.totalLibraryItems}
+      <RadioGroupPrimitive
+        value={mode}
+        onValueChange={(v) => setMode(v as ExtractionMode)}
+        name="extraction-mode"
+        disabled={isRunning}
+        className="leadero-brain-extraction-modes"
+      >
+        {[
+          {
+            value: "all",
+            label: getString("brain-extraction-mode-all"),
+            count: `${stats.processedItems}/${stats.totalLibraryItems}`,
+          },
+          {
+            value: "unprocessed",
+            label: getString("brain-extraction-mode-unprocessed"),
+            count: String(unprocessedCount),
+          },
+          {
+            value: "collections",
+            label: getString("brain-extraction-mode-collection"),
+          },
+        ].map(({ value, label, count }) => (
+          <label
+            key={value}
+            className={`leadero-brain-extraction-mode ${mode === value ? "active" : ""}`}
+          >
+            <RadioPrimitive.Root
+              value={value}
+              disabled={isRunning}
+              className="leadero-brain-radio-input"
+            />
+            <span className="leadero-brain-radio-label">
+              {label}
+              {count !== undefined && (
+                <span className="leadero-brain-extraction-count">{count}</span>
+              )}
             </span>
-          </span>
-        </label>
-
-        <label
-          className={`leadero-brain-extraction-mode ${mode === "unprocessed" ? "active" : ""}`}
-        >
-          <Input
-            type="radio"
-            name="extraction-mode"
-            value="unprocessed"
-            checked={mode === "unprocessed"}
-            onChange={() => setMode("unprocessed")}
-            disabled={isRunning}
-          />
-          <span className="leadero-brain-radio-label">
-            {getString("brain-extraction-mode-unprocessed")}
-            <span className="leadero-brain-extraction-count">
-              {unprocessedCount}
-            </span>
-          </span>
-        </label>
-
-        <label
-          className={`leadero-brain-extraction-mode ${mode === "collections" ? "active" : ""}`}
-        >
-          <Input
-            type="radio"
-            name="extraction-mode"
-            value="collections"
-            checked={mode === "collections"}
-            onChange={() => setMode("collections")}
-            disabled={isRunning}
-          />
-          <span className="leadero-brain-radio-label">
-            {getString("brain-extraction-mode-collection")}
-          </span>
-        </label>
-      </div>
+          </label>
+        ))}
+      </RadioGroupPrimitive>
 
       {mode === "collections" && (
         <div className="leadero-brain-extraction-collections">

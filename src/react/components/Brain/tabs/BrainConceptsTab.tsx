@@ -433,14 +433,6 @@ export function BrainConceptsTab({
               <div
                 className="leadero-brain-insights-close"
                 onClick={(e) => e.stopPropagation()}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    e.currentTarget.click();
-                  }
-                }}
               >
                 <Checkbox
                   checked={selected.has(c.id)}
@@ -496,14 +488,6 @@ export function BrainConceptsTab({
               <div
                 className="leadero-brain-concept-actions"
                 onClick={(e) => e.stopPropagation()}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    e.currentTarget.click();
-                  }
-                }}
               >
                 <Button
                   size="default"
@@ -721,11 +705,9 @@ export function BrainConceptsTab({
                 </div>
                 <div className="leadero-brain-relation-list">
                   {detailData.relations.map((r: any) => (
-                    <div
+                    <button
                       key={r.id}
                       className="leadero-brain-relation-item"
-                      role="button"
-                      tabIndex={0}
                       onClick={() =>
                         openDetail({
                           id:
@@ -736,19 +718,6 @@ export function BrainConceptsTab({
                           level: r.conceptLevel,
                         })
                       }
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          openDetail({
-                            id:
-                              r.sourceId === detailTarget.id
-                                ? r.targetId
-                                : r.sourceId,
-                            concept: r.conceptName,
-                            level: r.conceptLevel,
-                          });
-                        }
-                      }}
                     >
                       <span className="leadero-brain-relation-type">
                         {r.relationType?.replace(/_/g, " ")}
@@ -763,7 +732,7 @@ export function BrainConceptsTab({
                           {LEVEL_NAMES(r.conceptLevel)}
                         </span>
                       )}
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>

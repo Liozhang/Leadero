@@ -410,13 +410,21 @@
   color: var(--leadero-brand);
 }
 
-.leadero-root .leadero-brain-extraction-mode input[type="radio"] {
-  accent-color: var(--leadero-brand);
-  margin: 0;
+.leadero-root .leadero-brain-extraction-mode .leadero-brain-radio-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-.leadero-root .leadero-brain-extraction-mode input:disabled {
+.leadero-root .leadero-brain-extraction-mode.disabled {
   opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .leadero-root .leadero-brain-radio-label {
