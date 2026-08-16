@@ -11,7 +11,13 @@
  * @module react/components/Hub/following/TrackingEventsSection
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { getString } from "../../../utils/locale";
 import { unifiedTrack, type UnifiedEvent } from "../../../utils/trackingBridge";
 import { toErrorMessage } from "../../../utils/error";
@@ -86,10 +92,7 @@ function formatEventDetail(detail: unknown): string | null {
 export const TrackingEventsSection: React.FC<{
   isActive?: boolean;
   focusEntityId?: number | null;
-}> = ({
-  isActive = true,
-  focusEntityId = null,
-}) => {
+}> = ({ isActive = true, focusEntityId = null }) => {
   const [events, setEvents] = useState<UnifiedEvent[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -267,7 +270,7 @@ export const TrackingEventsSection: React.FC<{
           desc={getString("tracking-events-empty-desc")}
         />
       ) : (
-        <ul className="hub-tracking-events-list">
+        <ul className="hub-tracking-events-list hub-card">
           {filteredEvents.map((evt) => {
             const detailText = formatEventDetail(evt.detail);
             return (

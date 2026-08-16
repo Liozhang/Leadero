@@ -171,7 +171,7 @@ export function TaskContextPanel(): React.ReactElement {
       ) : contexts.length === 0 ? (
         <EmptyState title={getString("taskcontext-empty")} className="p-3" />
       ) : (
-        <ul className="hub-taskcontext-list">
+        <ul className="hub-taskcontext-list hub-card">
           {contexts.map((ctx) => (
             <li key={ctx.id} className="hub-taskcontext-item">
               <span className="hub-taskcontext-item-scale" title={ctx.scale}>

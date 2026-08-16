@@ -1,7 +1,8 @@
 /**
  * EmptyState.tsx — Tailwind 化的空/加载状态组件。
  *
- * 由原 leadero-empty-* CSS 类迁移为 Tailwind 工具类。对外 API 完全不变
+ * 由原 leadero-empty-* CSS 类迁移为 Tailwind 工具类（hub-redesign 形态：虚线框卡）。
+ * 对外 API 完全不变
  * （icon/title/desc/className/children/busy），30 个消费端零改动。
  *
  * 语义区分（WAI-ARIA）：默认 = "无数据"（role=status，无 aria-busy）；
@@ -40,7 +41,7 @@ function EmptyState({
     <div
       data-slot="empty-state"
       className={cn(
-        "flex flex-col items-center justify-center gap-3 p-8 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-card/50 p-8 text-center",
         className,
       )}
       role="status"

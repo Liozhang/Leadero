@@ -115,10 +115,7 @@ function groupByKind(entities: UnifiedEntity[]): {
 export const TrackedEntitiesSection: React.FC<{
   isActive?: boolean;
   onFocusEvents?: (entityId: number | null) => void;
-}> = ({
-  isActive = true,
-  onFocusEvents,
-}) => {
+}> = ({ isActive = true, onFocusEvents }) => {
   const [entities, setEntities] = useState<UnifiedEntity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -210,7 +207,7 @@ export const TrackedEntitiesSection: React.FC<{
                     {group.items.length}
                   </Badge>
                 </div>
-                <ul className="hub-tracking-entity-list">
+                <ul className="hub-tracking-entity-list hub-card">
                   {group.items.map((entity) => {
                     const enabledStrategies = (entity.strategies ?? []).filter(
                       (s: any) => s.enabled,

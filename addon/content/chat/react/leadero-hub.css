@@ -229,17 +229,14 @@
   color: var(--fill-tertiary);
 }
 
+/* 菜单项形态（与侧栏 lean / 设置导航一致）：hover 无盒底，激活=品牌色文字 */
 .leadero-root .hub-graph-nav-item:hover {
-  background: var(--fill-quinary);
+  background: transparent;
   color: var(--fill-primary);
 }
 
-.leadero-root .hub-graph-nav-item:active {
-  background: var(--fill-quarternary);
-}
-
 .leadero-root .hub-graph-nav-item.active {
-  background: var(--leadero-brand-bg);
+  background: transparent;
   color: var(--leadero-brand);
   font-weight: var(--font-weight-semibold);
 }
@@ -798,22 +795,9 @@
   flex-direction: column;
   gap: var(--space-1-5);
 }
-.leadero-root .hub-tracking-event-item {
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-lg);
-  background: var(--hub-bg-elev);
-  box-shadow: var(--shadow-xs);
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
-  /* 与 tracked-entity-item 统一 padding（同一面板的两个列表，视觉语言一致）。 */
-  padding: var(--space-2-5) var(--space-4);
-  transition: border-color var(--transition-fast);
-}
-.leadero-root .hub-tracking-event-item.is-unread {
-  border-color: var(--leadero-brand-light);
-}
+.leadero-root .hub-tracking-event-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); min-height: 48px; }
+.leadero-root .hub-tracking-event-item + .hub-tracking-event-item { border-top: 1px solid var(--fill-quinary); }
+.leadero-root .hub-tracking-event-item.is-unread { border-left: 2px solid var(--leadero-brand); padding-left: calc(var(--space-4) - 2px); }
 .leadero-root .hub-tracking-event-main {
   display: flex;
   align-items: flex-start;
@@ -914,17 +898,8 @@
   flex-direction: column;
   gap: var(--space-1-5);
 }
-.leadero-root .hub-tracking-entity-item {
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-lg);
-  background: var(--hub-bg-elev);
-  box-shadow: var(--shadow-xs);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  /* 卡内含 name + 多 badge + 时间 + 按钮，左右给 16px 呼吸感（12px 偏挤）。 */
-  padding: var(--space-2-5) var(--space-4);
-}
+.leadero-root .hub-tracking-entity-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); min-height: 48px; }
+.leadero-root .hub-tracking-entity-item + .hub-tracking-entity-item { border-top: 1px solid var(--fill-quinary); }
 .leadero-root .hub-tracking-entity-main {
   flex: 1;
   min-width: 0;
