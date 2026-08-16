@@ -3200,16 +3200,6 @@
 .leadero-root .hub-mcp-field-error { font-size: var(--text-xs); color: var(--accent-red); }
 .leadero-root .hub-mcp-parse-error { padding: var(--space-1) var(--space-1-5); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent-red) 10%, transparent); }
 
-/* Home setup checklist (readiness card) */
-.leadero-root .hub-home-readiness-sub { margin: 0 0 var(--space-2); font-size: var(--text-sm); color: var(--fill-tertiary); }
-/* 加载失败变体（UX-L15 错误行） */
-.leadero-root .hub-home-readiness-error { color: var(--accent-red-strong); }
-.leadero-root .hub-home-readiness-list { display: flex; flex-direction: column; gap: var(--space-1-5); }
-.leadero-root .hub-home-readiness-row { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); box-shadow: var(--shadow-xs); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1-5) var(--space-2); }
-.leadero-root .hub-home-readiness-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-yellow); flex: none; }
-.leadero-root .hub-home-readiness-label { font-weight: 500; flex: 1; }
-.leadero-root .hub-home-readiness-missing { font-size: var(--text-xs); color: var(--fill-tertiary); }
-
 /* Quick-start wizard (AiModelsSection first-run) */
 .leadero-root .hub-wizard { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); box-shadow: var(--shadow-xs); display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); }
 .leadero-root .hub-wizard-title { margin: 0; font-size: var(--text-lg); font-weight: 600; }
@@ -3223,12 +3213,7 @@
 .leadero-root .hub-wizard-tested { font-size: var(--text-xs); color: var(--accent-green, var(--fill-secondary)); }
 .leadero-root .hub-wizard-hint { font-size: var(--text-xs); color: var(--fill-tertiary); }
 
-/* Readiness card: reasons sub-list under each feature row */
-.leadero-root .hub-home-readiness-row { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); box-shadow: var(--shadow-xs); align-items: flex-start; }
-.leadero-root .hub-home-readiness-main { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.leadero-root .hub-home-readiness-head { display: flex; align-items: center; gap: var(--space-2); }
-.leadero-root .hub-home-readiness-reasons { margin: 0; padding-left: var(--space-4); display: flex; flex-direction: column; gap: 2px; }
-.leadero-root .hub-home-readiness-reasons li { font-size: var(--text-xs); color: var(--fill-tertiary); list-style: disc; }
+/* Home readiness 样式已并入 leadero-hub-home.css（hub-home-ready-*） */
 
 /* MCP server allow-write warning (McpSection) — accent-yellow per warning convention */
 .leadero-root .hub-mcp-server-warning {

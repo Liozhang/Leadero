@@ -1,32 +1,36 @@
 /**
- * HomePane — Hub 落地仪表盘。
+ * HomePane — Hub 落地仪表盘（hub-redesign.html 形态，2026-08-16 重设计）。
  *
- * 接 hub.getHomeStats RPC 返回的真实聚合数据。所有显示的数字都有
- * 后端字段支撑（totalLibraryItems/totalKnowledge/recentNew/
- * processedThisWeek/activeResearchRuns/trackedDomainsCount/staleDomainsCount）。
- *
- * Today's focus 只放有数据支撑的项：逾期域、活跃运行、本周新概念。
- * 不显示 token 卡（usage.getStats({from}) 的按周聚合行为未确认，不造假）。
- * 不显示活动 feed / 阅读进度（Q1/Q2 数据缺失）。
+ * 布局：透明页头 → 4 等分统计卡 → 快捷操作（无框 ghost 行）→ 需要关注 +
+ * 配置就绪（双列单卡）→ 最近动态 → 任务面板 → 写作助手。
+ * 所有数字有后端字段支撑（hub.getHomeStats）；最近动态由
+ * research.listSessions + unifiedTracking.getEvents 前端合并（零后端改动）。
  *
  * @module react/components/Hub/HomePane
  */
 
 import React, { useEffect, useMemo, useState } from "react";
+import {
+  Database,
+  Brain,
+  FlaskConical,
+  Rss,
+  ChevronRight,
+  FileText,
+} from "lucide-react";
 import type { HubFunc } from "./hubTypes";
-import { getString } from "../../utils/locale";
+import { getString, formatRelativeTime } from "../../utils/locale";
 import { hubRequest } from "../../utils/hubBridge";
 import { useToast } from "@/components/ui/Toast";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/button";
+import Badge from "@/components/ui/Badge";
 import { useHubResource } from "../../hooks/useHubResource";
 import { formatCount } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
 import {
   SearchIconSvg,
-  FlaskIconSvg,
-  RssIconSvg,
   LayersIconSvg,
   QuoteIconSvg,
   PencilIconSvg,
@@ -68,13 +72,12 @@ const QUICK_ACTIONS: QuickAction[] = [
   { func: "workspace", labelKey: "hub-tab-workspace", icon: SparklesIconSvg },
   { func: "graph", labelKey: "hub-tab-graph", icon: NetworkIconSvg },
   { func: "search", labelKey: "hub-tab-search", icon: SearchIconSvg },
-  { func: "research", labelKey: "hub-tab-research", icon: FlaskIconSvg },
-  { func: "following", labelKey: "hub-tab-following", icon: RssIconSvg },
+  { func: "research", labelKey: "hub-tab-research", icon: FlaskConicalIcon },
+  { func: "following", labelKey: "hub-tab-following", icon: Rss },
 ];
 
 /**
  * 写作与分析助手 — 把 Chat 里的 preset agent（C2/D2/D3）暴露为 Hub 行动入口。
- * 这些能力此前只在 Chat 对话里可达，Hub 无入口，用户不知道它们存在。
  * 点击后带预填 prompt + soulId 打开 Chat，直达对应专家。
  */
 interface AssistantAction {
@@ -87,7 +90,6 @@ interface AssistantAction {
 
 const ASSISTANT_ACTIONS: AssistantAction[] = [
   {
-    // C2 发现跨论文联系
     soulId: "synthesis-agent",
     labelKey: "hub-assistant-synthesis",
     descKey: "hub-assistant-synthesis-desc",
@@ -95,7 +97,6 @@ const ASSISTANT_ACTIONS: AssistantAction[] = [
     promptKey: "hub-assistant-synthesis-prompt",
   },
   {
-    // D2 回应审稿人
     soulId: "rebuttal-strategist",
     labelKey: "hub-assistant-rebuttal",
     descKey: "hub-assistant-rebuttal-desc",
@@ -103,7 +104,6 @@ const ASSISTANT_ACTIONS: AssistantAction[] = [
     promptKey: "hub-assistant-rebuttal-prompt",
   },
   {
-    // D3 起草学术文本
     soulId: "writing-coach",
     labelKey: "hub-assistant-writing",
     descKey: "hub-assistant-writing-desc",
@@ -111,6 +111,11 @@ const ASSISTANT_ACTIONS: AssistantAction[] = [
     promptKey: "hub-assistant-writing-prompt",
   },
 ];
+
+// lucide 直用（QUICK_ACTIONS 的 FlaskConical/Rss 需要与 SVGProps 兼容的组件类型）
+function FlaskConicalIcon(props: React.SVGProps<SVGSVGElement>) {
+  return <FlaskConical aria-hidden="true" {...props} />;
+}
 
 export interface HomePaneProps {
   isActive?: boolean;
@@ -135,10 +140,8 @@ interface ReadinessItem {
 }
 
 /**
- * Setup checklist — per-feature readiness from FeatureReadiness
- * (settings.readiness RPC). Every not-ready row carries a "fix" exit into
- * Settings; the card hides itself entirely when everything is green so it
- * never becomes wallpaper.
+ * Setup checklist — 单卡 + divider 行（hub-redesign 形态）。只列未就绪项，
+ * 全绿自动隐藏；每行携带"去配置"深链（focusSettingsSection）。
  */
 function ReadinessCard({
   onSwitchFunc,
@@ -169,13 +172,12 @@ function ReadinessCard({
 
   if (!items) return null;
   if (loadFailed) {
-    // 轻量错误行：清单加载失败可见，而非整块消失（UX-L15）
     return (
-      <section className="hub-home-section hub-home-readiness">
+      <section className="hub-home-section">
         <h2 className="hub-home-section-title">
           {getString("hub-readiness-title")}
         </h2>
-        <p className="hub-home-readiness-sub hub-home-readiness-error">
+        <p className="hub-home-section-desc hub-home-readiness-error">
           {getString("ux3-settings-readiness-load-failed")}
         </p>
       </section>
@@ -185,43 +187,36 @@ function ReadinessCard({
   if (pending.length === 0) return null;
 
   return (
-    <section className="hub-home-section hub-home-readiness">
+    <section className="hub-home-section">
       <h2 className="hub-home-section-title">
         {getString("hub-readiness-title")}
       </h2>
-      <p className="hub-home-readiness-sub">{getString("hub-readiness-sub")}</p>
-      <div className="hub-home-readiness-list">
-        {pending.map((r) => {
+      <p className="hub-home-section-desc">{getString("hub-readiness-sub")}</p>
+      <div className="hub-home-card">
+        {pending.map((r, idx) => {
           // 深链到第一个缺失步骤指向的分区（MissingStep.hubSection）。
           const target = r.missing?.[0]?.hubSection ?? "ai-models";
+          const firstReason = r.missing?.[0]?.reasonKey;
           return (
-            <div key={r.feature} className="hub-home-readiness-row">
-              <div className="hub-home-readiness-main">
-                <div className="hub-home-readiness-head">
-                  <span className="hub-home-readiness-dot" aria-hidden="true" />
-                  <span className="hub-home-readiness-label">
-                    {getString(
-                      READINESS_LABELS[r.feature] ?? "hub-readiness-title",
-                    )}
+            <div
+              key={r.feature}
+              className={`hub-home-ready-row${idx > 0 ? " has-divider" : ""}`}
+            >
+              <div className="hub-home-ready-square" aria-hidden="true" />
+              <div className="hub-home-ready-main">
+                <span className="hub-home-ready-label">
+                  {getString(
+                    READINESS_LABELS[r.feature] ?? "hub-readiness-title",
+                  )}
+                </span>
+                {firstReason && (
+                  <span className="hub-home-ready-reason">
+                    {getString(firstReason)}
                   </span>
-                  <span className="hub-home-readiness-missing">
-                    {getString("hub-readiness-missing-count", {
-                      count: String(r.missing?.length ?? 1),
-                    })}
-                  </span>
-                </div>
-                {r.missing && r.missing.length > 0 && (
-                  <ul className="hub-home-readiness-reasons">
-                    {r.missing.slice(0, 3).map((m, i) => (
-                      <li key={`${m.prefKey}-${i}`}>
-                        {getString(m.reasonKey)}
-                      </li>
-                    ))}
-                  </ul>
                 )}
               </div>
               <Button
-                variant="outline"
+                variant="default"
                 size="sm"
                 onClick={() => {
                   onSwitchFunc?.("settings");
@@ -238,13 +233,114 @@ function ReadinessCard({
   );
 }
 
+/** 最近动态行（前端合并 research 会话 + 关注事件，按时间倒序取前 5） */
+interface ActivityItem {
+  key: string;
+  ts: number;
+  icon: React.ReactNode;
+  text: string;
+}
+
+interface ResearchSessionLite {
+  id?: string;
+  status?: string;
+  topicName?: string;
+  createdAt?: number;
+  updatedAt?: number;
+}
+
+const RESEARCH_STATUS_LABEL: Record<string, FluentMessageId> = {
+  running: "research-status-running",
+  executing: "research-status-running",
+  planning: "research-status-running",
+  responding: "research-status-running",
+  completed: "research-status-completed",
+  failed: "research-status-failed",
+  cancelled: "research-status-cancelled",
+  paused: "research-status-running",
+};
+
+function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
+  const { data: sessions } = useHubResource<ResearchSessionLite[]>(
+    "research.listSessions",
+    { isActive, timeoutMs: 6000 },
+  );
+  const { data: events } = useHubResource<{
+    items: Array<{
+      id: string;
+      summary: string;
+      detectedAt: number;
+    }>;
+  }>("unifiedTracking.getEvents", {
+    payload: { limit: 3 },
+    isActive,
+    timeoutMs: 6000,
+  });
+
+  const items = useMemo<ActivityItem[]>(() => {
+    const list: ActivityItem[] = [];
+    (sessions ?? []).slice(0, 3).forEach((s, i) => {
+      const topic = s.topicName?.trim();
+      const statusKey = RESEARCH_STATUS_LABEL[s.status ?? ""];
+      list.push({
+        key: `research-${s.id ?? i}`,
+        ts: s.updatedAt ?? s.createdAt ?? 0,
+        icon: (
+          <FlaskConical aria-hidden="true" className="hub-home-activity-icon" />
+        ),
+        text: topic
+          ? `${topic} · ${getString(statusKey ?? "hub-tab-research")}`
+          : getString("hub-tab-research"),
+      });
+    });
+    (events?.items ?? []).slice(0, 3).forEach((e) => {
+      if (!e.summary) return;
+      list.push({
+        key: `event-${e.id}`,
+        ts: e.detectedAt,
+        icon: (
+          <FileText aria-hidden="true" className="hub-home-activity-icon" />
+        ),
+        text: e.summary,
+      });
+    });
+    return list
+      .filter((x) => x.ts > 0)
+      .sort((a, b) => b.ts - a.ts)
+      .slice(0, 5);
+  }, [sessions, events]);
+
+  if (items.length === 0) {
+    return (
+      <p className="hub-home-activity-empty">
+        {getString("hub-home-activity-empty")}
+      </p>
+    );
+  }
+  return (
+    <div className="hub-home-card">
+      {items.map((it, idx) => (
+        <div
+          key={it.key}
+          className={`hub-home-activity-row${idx > 0 ? " has-divider" : ""}`}
+        >
+          {it.icon}
+          <span className="hub-home-activity-text">{it.text}</span>
+          <span className="hub-home-activity-time">
+            {formatRelativeTime(it.ts)}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function HomePane({
   isActive = true,
   onSwitchFunc,
 }: HomePaneProps): React.ReactElement {
   const toast = useToast();
   // useHubResource: 统一的 fetch/loading/error/stale-guard/refresh-on-activate。
-  // 替代原来手写的 reqIdRef + 双 effect + mountedRef（与其他 4 个面板复制同一模式）。
   const {
     data: stats,
     loading,
@@ -304,7 +400,6 @@ export function HomePane({
 
   // 全零判断：库为空 / 无概念 / 无运行 / 无关注域时，用 EmptyState 引导新用户，
   // 而非渲染 4 张值为 0 的统计卡（视觉信息密度为零、无引导价值）。
-  // stats===null（RPC 失败）由上方 ErrorBanner 承载，此处只处理"加载成功但全 0"。
   const isEmpty =
     !loading &&
     !error &&
@@ -316,13 +411,91 @@ export function HomePane({
 
   return (
     <div className="hub-home-pane">
-      <section className="hub-home-hero">
-        <div className="hub-home-hero-glow" aria-hidden="true" />
+      {/* 页头：透明 page-header（无卡片） */}
+      <section className="hub-home-header">
         <h1 className="hub-home-title">{getString("hub-home-welcome")}</h1>
         <p className="hub-home-sub">{getString("hub-home-welcome-sub")}</p>
       </section>
 
-      {/* 快捷操作 — 前置：对新用户友好，落地即可直达功能区 */}
+      {/* 统计卡：4 等分网格，副行带环比/警示 */}
+      {isEmpty ? (
+        <section className="hub-home-section">
+          <EmptyState
+            icon={<HomeIconSvg size={ICON.xl} />}
+            title={getString("hub-home-empty-title")}
+            desc={getString("hub-home-empty-desc")}
+          />
+        </section>
+      ) : (
+        <section className="hub-home-section">
+          <h2 className="hub-home-section-title">
+            {getString("hub-home-stats-title")}
+          </h2>
+          <p className="hub-home-section-desc">
+            {getString("hub-home-stats-desc")}
+          </p>
+          {loading ? (
+            <div className="hub-home-stats">
+              <StatCardSkeleton />
+              <StatCardSkeleton />
+              <StatCardSkeleton />
+              <StatCardSkeleton />
+            </div>
+          ) : (
+            <div className="hub-home-stats">
+              <StatCard
+                icon={<Database aria-hidden="true" />}
+                label={getString("hub-home-stat-papers")}
+                value={stats?.totalPapers ?? 0}
+                sub={
+                  stats && stats.processedThisWeek > 0
+                    ? getString("hub-home-week-plus", {
+                        count: String(stats.processedThisWeek),
+                      })
+                    : undefined
+                }
+                subTone="success"
+              />
+              <StatCard
+                icon={<Brain aria-hidden="true" />}
+                label={getString("hub-home-stat-concepts")}
+                value={stats?.totalConcepts ?? 0}
+                sub={
+                  stats && stats.recentNewConcepts > 0
+                    ? getString("hub-home-week-plus", {
+                        count: String(stats.recentNewConcepts),
+                      })
+                    : undefined
+                }
+                subTone="success"
+              />
+              <StatCard
+                icon={<FlaskConical aria-hidden="true" />}
+                label={getString("hub-home-stat-runs")}
+                value={stats?.activeResearchRuns ?? 0}
+                sub={getString("hub-home-stat-runs-sub")}
+              />
+              <StatCard
+                icon={<Rss aria-hidden="true" />}
+                label={getString("hub-home-stat-domains")}
+                value={stats?.trackedDomainsCount ?? 0}
+                sub={
+                  stats && stats.staleDomainsCount > 0
+                    ? getString("hub-home-stat-domains-stale", {
+                        count: String(stats.staleDomainsCount),
+                      })
+                    : getString("hub-home-stat-domains-fresh")
+                }
+                subTone={
+                  stats && stats.staleDomainsCount > 0 ? "warning" : undefined
+                }
+              />
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 快捷操作：无框 ghost 行 */}
       <section className="hub-home-section">
         <h2 className="hub-home-section-title">
           {getString("hub-home-quick-actions")}
@@ -338,10 +511,8 @@ export function HomePane({
                 className="hub-home-qa"
                 onClick={() => onSwitchFunc?.(qa.func)}
               >
-                <span className="hub-home-qa-icon">
-                  <Icon className="hub-home-qa-icon-svg" />
-                </span>
-                <span className="hub-home-qa-label">
+                <Icon className="hub-home-action-icon" />
+                <span className="hub-home-action-label">
                   {getString(qa.labelKey)}
                 </span>
               </Button>
@@ -350,115 +521,58 @@ export function HomePane({
         </div>
       </section>
 
-      {/* 配置就绪清单 — 有未完成配置项时才出现（全绿自动隐藏） */}
-      <ReadinessCard onSwitchFunc={onSwitchFunc} />
-
       {error && <ErrorBanner message={error} />}
 
-      {/* 统计卡：4 个有真实数据支撑的指标。
-          全 0（新用户/空库）时降级为 EmptyState 引导，而非渲染 4 张 0 卡。 */}
-      {isEmpty ? (
-        <section className="hub-home-section">
-          <EmptyState
-            icon={<HomeIconSvg size={ICON.xl} />}
-            title={getString("hub-home-empty-title")}
-            desc={getString("hub-home-empty-desc")}
-          />
-        </section>
-      ) : (
-        <section className="hub-home-section">
-          <h2 className="hub-home-section-title">
-            {getString("hub-home-stats-title")}
-          </h2>
-          {loading ? (
-            <div className="hub-home-stats">
-              <StatCardSkeleton />
-              <StatCardSkeleton />
-              <StatCardSkeleton />
-              <StatCardSkeleton />
+      {/* 需要关注 + 配置就绪：双列单卡（两块内部各自判空，全空时容器无高度） */}
+      <div className="hub-home-duo">
+        {!loading && focusItems.length > 0 && (
+          <section className="hub-home-section">
+            <h2 className="hub-home-section-title">
+              {getString("hub-home-focus-title")}
+            </h2>
+            <div className="hub-home-card">
+              {focusItems.map((it, idx) => (
+                <Button
+                  key={it.key}
+                  variant="ghost"
+                  className={`hub-home-focus-row${idx > 0 ? " has-divider" : ""}`}
+                  onClick={it.onClick}
+                >
+                  <Badge tone={it.tone}>{formatCount(it.count)}</Badge>
+                  <span className="hub-home-focus-label">
+                    {getString(it.labelKey)}
+                  </span>
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="hub-home-focus-chevron"
+                  />
+                </Button>
+              ))}
             </div>
-          ) : (
-            <div className="hub-home-insight-layout">
-              {/* 大洞察卡：本周新概念（变化信号，符合"被告知什么变了"的设计意图）。
-                  有新概念时突出展示 + CTA；无新概念时 fallback 到论文总数（知识库规模）。 */}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="hub-home-insight-hero"
-                onClick={() => onSwitchFunc?.("brain")}
-              >
-                <div className="hub-home-insight-hero-value">
-                  {formatCount(
-                    stats && stats.recentNewConcepts > 0
-                      ? stats.recentNewConcepts
-                      : (stats?.totalPapers ?? 0),
-                  )}
-                </div>
-                <div className="hub-home-insight-hero-label">
-                  {stats && stats.recentNewConcepts > 0
-                    ? getString("hub-home-insight-new-concepts")
-                    : getString("hub-home-stat-papers")}
-                </div>
-              </Button>
-              {/* 3 个次要指标行：横向小卡 */}
-              <div className="hub-home-insight-minor">
-                <MiniStat
-                  label={getString("hub-home-stat-concepts")}
-                  value={stats?.totalConcepts ?? 0}
-                />
-                <MiniStat
-                  label={getString("hub-home-stat-runs")}
-                  value={stats?.activeResearchRuns ?? 0}
-                />
-                <MiniStat
-                  label={getString("hub-home-stat-domains")}
-                  value={stats?.trackedDomainsCount ?? 0}
-                />
-              </div>
-            </div>
-          )}
-        </section>
-      )}
+          </section>
+        )}
+        <ReadinessCard onSwitchFunc={onSwitchFunc} />
+      </div>
 
-      {/* Today's focus：只显示有内容且数据真实支撑的关注项 */}
-      {!loading && focusItems.length > 0 && (
-        <section className="hub-home-section">
-          <h2 className="hub-home-section-title">
-            {getString("hub-home-focus-title")}
-          </h2>
-          <div className="hub-home-focus-list">
-            {focusItems.map((it) => (
-              <Button
-                key={it.key}
-                variant="ghost"
-                size="sm"
-                className={`hub-home-focus-item tone-${it.tone}`}
-                onClick={it.onClick}
-              >
-                <span className="hub-home-focus-count">
-                  {formatCount(it.count)}
-                </span>
-                <span className="hub-home-focus-label">
-                  {getString(it.labelKey)}
-                </span>
-              </Button>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* 最近动态：research 会话 + 关注事件合并 */}
+      <section className="hub-home-section">
+        <h2 className="hub-home-section-title">
+          {getString("hub-home-activity")}
+        </h2>
+        <HomeActivity isActive={isActive} />
+      </section>
 
-      {/* Research contexts (X3) — lightweight task bundles。
-          概念门槛较高，下移至 stats / focus 之后，避免对新用户造成认知负担。 */}
+      {/* Research contexts (X3) — lightweight task bundles */}
       <section className="hub-home-section">
         <TaskContextPanel />
       </section>
 
-      {/* 写作与分析助手（C2/D2/D3）— Chat preset agent 的 Hub 行动入口 */}
+      {/* 写作与分析助手（C2/D2/D3）— 无框 ghost 行 */}
       <section className="hub-home-section">
         <h2 className="hub-home-section-title">
           {getString("hub-home-assistants")}
         </h2>
-        <div className="hub-home-assistants">
+        <div className="hub-home-quickactions">
           {ASSISTANT_ACTIONS.map((aa) => {
             const Icon = aa.icon;
             return (
@@ -466,14 +580,12 @@ export function HomePane({
                 key={aa.soulId}
                 variant="ghost"
                 size="sm"
-                className="hub-home-assistant"
+                className="hub-home-qa"
                 onClick={() => launchAssistant(aa)}
                 tooltip={getString(aa.descKey)}
               >
-                <span className="hub-home-assistant-icon">
-                  <Icon className="hub-home-assistant-icon-svg" />
-                </span>
-                <span className="hub-home-assistant-label">
+                <Icon className="hub-home-action-icon" />
+                <span className="hub-home-action-label">
                   {getString(aa.labelKey)}
                 </span>
               </Button>
@@ -485,28 +597,42 @@ export function HomePane({
   );
 }
 
+/** 统计卡：标签 + 右上图标 + 大数值 + 副行（环比/警示） */
+function StatCard({
+  icon,
+  label,
+  value,
+  sub,
+  subTone,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: number;
+  sub?: string;
+  subTone?: "success" | "warning";
+}): React.ReactElement {
+  return (
+    <div className="hub-home-stat">
+      <div className="hub-home-stat-top">
+        <span className="hub-home-stat-label">{label}</span>
+        <span className="hub-home-stat-icon">{icon}</span>
+      </div>
+      <div className="hub-home-stat-value">{formatCount(value)}</div>
+      {sub && (
+        <div className={`hub-home-stat-sub${subTone ? ` is-${subTone}` : ""}`}>
+          {sub}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** 统计卡骨架（加载态） */
 function StatCardSkeleton(): React.ReactElement {
   return (
     <div className="hub-home-stat is-loading">
       <div className="hub-home-stat-label">{"\u00A0"}</div>
       <div className="hub-home-stat-value hub-home-skeleton-bar" />
-    </div>
-  );
-}
-
-/** 次要指标小卡（大洞察旁的 3 个小指标） */
-function MiniStat({
-  label,
-  value,
-}: {
-  label: string;
-  value: number;
-}): React.ReactElement {
-  return (
-    <div className="hub-home-mini-stat">
-      <span className="hub-home-mini-stat-value">{formatCount(value)}</span>
-      <span className="hub-home-mini-stat-label">{label}</span>
     </div>
   );
 }
