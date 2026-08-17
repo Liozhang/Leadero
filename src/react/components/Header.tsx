@@ -86,6 +86,7 @@ const Header: React.FC<HeaderProps> = ({
           tooltip={getString("header-chat-history")}
           ariaLabel={getString("header-chat-history")}
           onClick={onToggleHistory}
+          data-dismiss-ignore=""
         >
           <span className="header-btn-label">
             {getString("header-history")}

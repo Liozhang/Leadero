@@ -75,6 +75,10 @@ export function Toolbar(_props: ToolbarProps) {
   ]);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const portalContainer = useReuiPortal();
+  // Set when an option selection requests a close+refocus; consumed by the
+  // MenuPopup finalFocus callback below (Base UI restores focus to the menu
+  // trigger on close by default — we redirect it to the chat textarea).
+  const refocusChatInputRef = useRef(false);
 
   // Load tools on mount (with cleanup guard)
   useEffect(() => {
@@ -134,20 +138,41 @@ export function Toolbar(_props: ToolbarProps) {
     };
   }, []);
 
+  // Close the dropdown and return focus to the chat textarea (pre-migration
+  // behavior). Options are plain divs (accordion rows), so Base UI's
+  // Menu.Item closeOnClick never fires — closing is manual here. Focus is
+  // moved via MenuPopup's finalFocus because Base UI's FloatingFocusManager
+  // would otherwise restore focus to the menu trigger after unmount.
+  function closeAndRefocus() {
+    refocusChatInputRef.current = true;
+    setDropdownOpen(false);
+  }
+
+  function findChatTextarea(): HTMLTextAreaElement | null {
+    const root = dropdownRef.current?.closest(".leadero-root");
+    return (
+      (root?.querySelector(".chat-input") as HTMLTextAreaElement | null) ||
+      (document.querySelector(".chat-input") as HTMLTextAreaElement | null)
+    );
+  }
+
   function handleAgentSelect(agent: AgentInfo | null) {
     // null = auto-route (clear selection)
     setSelectedAgentId(agent?.id);
     // Keep activeSoulIdAtom in sync so AgentRail highlight stays consistent.
     // For preset/system agents agent.soulId === agent.id.
     setActiveSoul(agent?.soulId || agent?.id || "default");
+    closeAndRefocus();
   }
 
   function handleToolSelect(tool: ToolInfo) {
     if (tool.enabled === false) return;
+    closeAndRefocus();
     getStore().set(inputTextAtom, `/tool ${tool.id} `);
   }
 
   function handlePromptSelect(template: PromptTemplate) {
+    closeAndRefocus();
     // Toggle: clicking selected template deselects it
     setSelectedPromptId(
       selectedPromptId === template.id ? undefined : template.id,
@@ -208,7 +233,17 @@ export function Toolbar(_props: ToolbarProps) {
                 align="start"
                 sideOffset={4}
               >
-                <MenuPrimitive.Popup className="toolbar-select-dropdown">
+                <MenuPrimitive.Popup
+                  className="toolbar-select-dropdown"
+                  finalFocus={() => {
+                    // Redirect the close-time focus restore to the chat
+                    // textarea when the close came from an option selection;
+                    // otherwise keep Base UI's default (trigger) behavior.
+                    if (!refocusChatInputRef.current) return true;
+                    refocusChatInputRef.current = false;
+                    return findChatTextarea() ?? false;
+                  }}
+                >
                   {/* ===== Agents Section ===== */}
                   <div
                     className={`toolbar-accordion-header${expandedSection.includes("agents") ? " expanded" : ""}`}

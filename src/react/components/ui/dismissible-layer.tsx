@@ -38,6 +38,12 @@ function DismissibleLayer({
   React.useEffect(() => {
     if (!closeOnOutsideClick) return;
     const onMouseDown = (e: MouseEvent) => {
+      // Elements opted out via [data-dismiss-ignore] (e.g. the toggle button
+      // that opens this layer) must not trigger outside-dismiss — otherwise
+      // mousedown dismisses and the button's own click handler re-toggles the
+      // layer open, making it impossible to close via that button.
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.("[data-dismiss-ignore]")) return;
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
         onDismiss();
       }
