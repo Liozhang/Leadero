@@ -2,12 +2,14 @@
  * slashCommands — single-source-of-truth contract test
  *
  * SLASH_COMMANDS (src/react/components/Input/slashCommands.ts) and the switch
- * in useSessionManager.handleSend are two sources that must stay in sync: if a
- * command appears in the menu, handleSend must recognize it (and vice versa).
+ * in sessionManagerCommands.runSlashCommand are two sources that must stay in
+ * sync: if a command appears in the menu, the handler must recognize it (and
+ * vice versa). useSessionManager.handleSend delegates to runSlashCommand.
  *
- * This test reads useSessionManager.ts source and extracts every `case "/xxx":`
- * label, then asserts the set matches SLASH_COMMANDS. Catches the original bug
- * where SlashMenu showed 5 commands but handleSend recognized 9.
+ * This test reads sessionManagerCommands.ts source and extracts every
+ * `case "/xxx":` label, then asserts the set matches SLASH_COMMANDS. Catches
+ * the original bug where SlashMenu showed 5 commands but the handler
+ * recognized 9.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -18,15 +20,15 @@ import {
   getMenuCommands,
 } from "../../../../src/react/components/Input/slashCommands";
 
-const SESSION_MANAGER_PATH = join(
+const COMMANDS_PATH = join(
   process.cwd(),
   "src",
   "react",
   "hooks",
-  "useSessionManager.ts",
+  "sessionManagerCommands.ts",
 );
 
-/** Extract `case "/xxx":` labels from useSessionManager source. */
+/** Extract `case "/xxx":` labels from sessionManagerCommands source. */
 function extractHandlerCases(source: string): Set<string> {
   const cases = new Set<string>();
   // Match `case "/token":` or `case "/token":` (single/double quotes, optional whitespace)
@@ -62,7 +64,7 @@ describe("SLASH_COMMANDS contract", () => {
   });
 
   it("SLASH_COMMANDS matches handleSend switch cases (single source of truth)", () => {
-    const source = readFileSync(SESSION_MANAGER_PATH, "utf-8");
+    const source = readFileSync(COMMANDS_PATH, "utf-8");
     const handlerCases = extractHandlerCases(source);
     const commandSet = new Set(SLASH_COMMANDS.map((c) => c.command));
 

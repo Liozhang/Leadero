@@ -181,7 +181,11 @@ export class PatentBackend implements UnifiedBackend {
     } catch {
       prev = new Set();
     }
-    const fresh = dated.filter(p => !prev.has(p.patentNumber));
+    // Fresh filter must run on the SAME window the cursor was built from
+    // (top PATENT_WINDOW). Filtering the full result set compares ranks
+    // 11..N against a 10-number cursor, so stable old patents outside the
+    // window were re-reported as new on every check.
+    const fresh = window.filter(p => !prev.has(p.patentNumber));
     if (!fresh.length) {
       return { changed: false, changeType: 'new_publication', summary: '', newCursor: cursorJson };
     }

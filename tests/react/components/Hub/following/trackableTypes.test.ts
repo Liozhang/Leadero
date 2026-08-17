@@ -5,6 +5,8 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { parseGithubRepo } from "../../../../../src/core/tracking/registry/resolvers/parseGithubRepo";
 import {
   TRACKABLE_TYPES,
@@ -225,5 +227,56 @@ describe("parseNctId", () => {
     const res = await def.resolveInput({ identifier: "https://clinicaltrials.gov/study/NCT04179526" });
     expect(res.name).toBe("NCT04179526");
     expect(res.strategies[0]).toMatchObject({ source: "clinicaltrials", identifier: "NCT04179526" });
+  });
+});
+
+// ── track-entity tool description ↔ registry contract ────────────────
+//
+// The agent decides which `type` values it may pass to track-entity by
+// reading the tool description (core/tool/builtin/definitions/tracking.ts).
+// That file cannot import TRACKABLE_TYPES (layering: definitions are static
+// data), so its enum is a hand-mirrored list. This contract test reads the
+// definitions source (same readFileSync approach as slashCommands.test.ts)
+// and fails when the mirror drifts from the registry.
+
+const TRACKING_DEFINITIONS_PATH = join(
+  process.cwd(),
+  "src",
+  "core",
+  "tool",
+  "builtin",
+  "definitions",
+  "tracking.ts",
+);
+
+describe("track-entity tool definition ↔ TRACKABLE_TYPES contract", () => {
+  const source = readFileSync(TRACKING_DEFINITIONS_PATH, "utf-8");
+
+  it("type enum lists exactly the registry types (no missing, no extra)", () => {
+    const enumMatch = source.match(/Tracker type:\s*([a-z|]+)/);
+    expect(
+      enumMatch,
+      "track-entity 'type' parameter enum description not found in definitions/tracking.ts",
+    ).not.toBeNull();
+    const enumTypes = enumMatch![1].split("|");
+    expect(new Set(enumTypes).size).toBe(enumTypes.length); // no duplicates
+    expect([...enumTypes].sort()).toEqual(
+      [...TRACKABLE_TYPES.map((t) => t.type)].sort(),
+    );
+  });
+
+  it("tool description mentions every trackable type", () => {
+    const descMatch = source.match(/'Start tracking an external entity[^']*'/);
+    expect(
+      descMatch,
+      "track-entity tool description not found in definitions/tracking.ts",
+    ).not.toBeNull();
+    const description = descMatch![0];
+    for (const def of TRACKABLE_TYPES) {
+      expect(
+        description.includes(def.type),
+        `track-entity description is missing the '${def.type}' type`,
+      ).toBe(true);
+    }
   });
 });

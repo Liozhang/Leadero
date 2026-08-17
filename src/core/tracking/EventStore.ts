@@ -248,14 +248,41 @@ class EventStore {
     );
   }
 
-  /** Delete events older than `before` ms ago (retention cleanup, phase 3). */
-  async deleteOlderThan(beforeMs: number, limit = 500): Promise<number> {
-    const cutoff = Date.now() - beforeMs;
-    const result = await Zotero.DB.queryAsync(
-      `DELETE FROM leadero_tracking_events WHERE detected_at < ? LIMIT ?`,
+  /**
+   * Delete events whose detected_at is older than an absolute cutoff
+   * (epoch ms). `cutoff` is NOT a duration — the caller computes
+   * `Date.now() - retentionMs` and passes the resulting timestamp directly
+   * (see TrackingScheduler's daily retention loop, the only caller).
+   * Returns the number of rows actually deleted.
+   *
+   * Deletes at most `limit` rows per call (keep ≤ 999: SQLite's default
+   * host-parameter bound) so callers can loop until a short batch without
+   * an unbounded transaction.
+   *
+   * (2026-08 fix, two bugs): the cutoff was previously treated as a
+   * duration and subtracted from Date.now() again, so the scheduler's
+   * already-absolute timestamp produced a cutoff near 1970 and nothing was
+   * ever deleted; and `DELETE ... LIMIT ?` requires
+   * SQLITE_ENABLE_UPDATE_DELETE_LIMIT, which mozStorage's SQLite build does
+   * not enable — the statement failed outright and the scheduler logged it
+   * as a debug line. Now a SELECT ids + DELETE ... IN () pair (the repo's
+   * standard bulk-delete shape), which is plain SQL everywhere.
+   */
+  async deleteOlderThan(cutoff: number, limit = 500): Promise<number> {
+    const rows = await queryPlain(
+      `SELECT id FROM leadero_tracking_events WHERE detected_at < ? LIMIT ?`,
       [cutoff, limit],
     );
-    return (result as any)?.rowsAffected ?? 0;
+    if (rows.length === 0) return 0;
+    const ids = rows.map(r => r.id as string);
+    await Zotero.DB.queryAsync(
+      `DELETE FROM leadero_tracking_events WHERE id IN (${ids.map(() => '?').join(',')})`,
+      ids,
+    );
+    // The ids were just selected under the same cutoff and are deleted by
+    // primary key, so this is the real count (queryAsync's return shape for
+    // DELETE is not relied upon).
+    return ids.length;
   }
 }
 

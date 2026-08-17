@@ -35,12 +35,10 @@ export function TranslationSection(): React.ReactElement {
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      hubRequest<ModelRow[]>("config.getAllModelsFull").catch(
-        () => [] as ModelRow[],
-      ),
+      hubRequest<ModelRow[]>("config.getAllModelsFull"),
       hubRequest<string>("config.getModelForFeature", {
         feature: "translation",
-      }).catch(() => ""),
+      }),
     ]).then(([m, current]) => {
       if (cancelled) return;
       setModels(m ?? []);

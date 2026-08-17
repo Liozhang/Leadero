@@ -96,10 +96,11 @@ export async function collectResearchFocusInput(): Promise<ResearchFocusInput> {
        FROM collections c
        JOIN collectionItems ci ON ci.collectionID = c.collectionID
        JOIN items i ON i.itemID = ci.itemID
-       WHERE i.itemTypeID NOT IN (1, 14) AND ${NOT_DELETED_ITEM}
+       WHERE c.libraryID = ? AND i.itemTypeID NOT IN (1, 14) AND ${NOT_DELETED_ITEM}
          AND NOT EXISTS (SELECT 1 FROM deletedCollections dc WHERE dc.collectionID = c.collectionID)
        GROUP BY c.collectionID
        ORDER BY items DESC LIMIT 20`,
+      [libId],
     )) as unknown as Array<Record<string, unknown>>;
     for (const r of rows) {
       input.collectionSizes.push({ name: String(r.name), items: Number(r.items) || 0 });

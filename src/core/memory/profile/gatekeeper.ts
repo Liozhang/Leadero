@@ -18,7 +18,7 @@ import type {
 } from "../../../types/memory";
 
 const MAX_OBSERVATION_CHARS = 300;
-const MAX_OBSERVATIONS = 5;
+export const MAX_OBSERVATIONS = 5;
 const MAX_FACTS = 20;
 
 /** Collapse whitespace, trim, truncate; null when nothing usable remains. */

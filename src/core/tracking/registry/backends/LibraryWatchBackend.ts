@@ -104,15 +104,35 @@ async function checkRetractions(oldCursor: string): Promise<CheckResult> {
 
 // ── Group library digest ────────────────────────────────────────────
 
+/**
+ * Normalize a cursor timestamp to Zotero's item.dateAdded format so both
+ * sides of the comparison share one lexicographic ordering.
+ *
+ * The cursor is written with toISOString() ("2026-08-17T04:00:00.123Z"),
+ * while item.dateAdded is "2026-08-17 04:00:00" (UTC, space separator, no
+ * ms/Z). Comparing them raw made ' ' (0x20) < 'T' (0x54), so every item
+ * added on the same UTC date as the cursor sorted "older" and was silently
+ * dropped — up to 24h of increments lost per check.
+ *
+ * Truncating the cursor's milliseconds is conservative for the strict '>'
+ * comparison: Zotero timestamps have second precision, so an item within
+ * the dropped sub-second range compares equal-to (not greater-than) the
+ * truncated cursor and is correctly excluded. Idempotent for values that
+ * are already in Zotero format.
+ */
+function toZoteroDateAddedFormat(iso: string): string {
+  return iso.replace('T', ' ').replace(/\.\d+Z$/, '');
+}
+
 async function checkGroupDigest(oldCursor: string): Promise<CheckResult> {
-  const since = oldCursor || '';
-  // First check = baseline at "now minus a day" so historic items never flood.
-  const nowIso = new Date().toISOString();
+  // Cursor semantics: strictly later than the previous cursor counts as new.
+  // First run (empty cursor) is a baseline seed — no events, cursor = now.
+  const since = oldCursor ? toZoteroDateAddedFormat(oldCursor) : '';
 
   const libraries: any[] = (Zotero as any).Libraries.getAll() ?? [];
   const groups = libraries.filter(l => l.libraryType === 'group');
   if (!groups.length) {
-    return { changed: false, changeType: 'new_publication', summary: '', newCursor: nowIso };
+    return { changed: false, changeType: 'new_publication', summary: '', newCursor: new Date().toISOString() };
   }
 
   const papers: { title: string }[] = [];
@@ -158,11 +178,15 @@ async function checkGroupDigest(oldCursor: string): Promise<CheckResult> {
     }
   }
 
+  // Stamp the cursor AFTER the scan: an item added mid-scan has dateAdded ≤
+  // this value, so it is reported this check and excluded by the next —
+  // a start-of-scan cursor would re-report it (double event).
+  const newCursor = new Date().toISOString();
   if (!since) {
-    return { changed: false, changeType: 'new_publication', summary: '', newCursor: nowIso };
+    return { changed: false, changeType: 'new_publication', summary: '', newCursor };
   }
   if (totalNew === 0) {
-    return { changed: false, changeType: 'new_publication', summary: '', newCursor: nowIso };
+    return { changed: false, changeType: 'new_publication', summary: '', newCursor };
   }
 
   return {
@@ -170,6 +194,6 @@ async function checkGroupDigest(oldCursor: string): Promise<CheckResult> {
     changeType: 'new_publication',
     summary: `${totalNew} new item${totalNew > 1 ? 's' : ''} in group libraries (${perLibrary.join('; ')})`,
     detail: papers.length ? ({ papers } as any) : undefined,
-    newCursor: nowIso,
+    newCursor,
   };
 }

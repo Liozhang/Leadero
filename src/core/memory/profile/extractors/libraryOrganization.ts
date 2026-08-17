@@ -118,7 +118,8 @@ export async function collectLibraryOrganizationInput(): Promise<LibraryOrganiza
     const rows = (await Zotero.DB.queryAsync(
       `SELECT c.collectionID AS id, c.parentCollectionID AS parentId
        FROM collections c
-       WHERE NOT EXISTS (SELECT 1 FROM deletedCollections dc WHERE dc.collectionID = c.collectionID)`,
+       WHERE c.libraryID = ? AND NOT EXISTS (SELECT 1 FROM deletedCollections dc WHERE dc.collectionID = c.collectionID)`,
+      [libId],
     )) as unknown as Array<Record<string, unknown>>;
     for (const r of rows) {
       input.collections.push({

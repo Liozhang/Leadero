@@ -140,10 +140,12 @@ class TrackingScheduler {
         const days = Number(getPrefDynamic('tracking.retentionDays') ?? 180);
         if (days > 0) {
           const { default: eventStore } = await import('./EventStore');
-          const before = Date.now() - days * 24 * 60 * 60 * 1000;
+          // Absolute epoch-ms cutoff — deleteOlderThan compares it against
+          // detected_at directly (no internal re-subtraction).
+          const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
           let removed = 0;
           for (let i = 0; i < 50; i++) {
-            const n = await eventStore.deleteOlderThan(before, 500);
+            const n = await eventStore.deleteOlderThan(cutoff, 500);
             removed += n;
             if (n < 500) break;
           }

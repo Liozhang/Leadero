@@ -2647,14 +2647,6 @@
   gap: var(--space-0-5);
 }
 
-/* ---- Model 详情页 ---- */
-.leadero-root .hub-settings-model-detail {
-  /* 原 720px 是孤儿值（与 section-slot 的 780 不一致），统一到标准档。
-     从 model 列表(780) 进详情(原720) 时内容宽度不再跳变。 */
-  max-width: var(--readable-max-width);
-  margin: 0 auto;
-}
-
 /* ============================================================
    Hub Settings Part B1: section 辅助样式
    - .hub-settings-restart-hint / .hub-settings-hint：信息提示行

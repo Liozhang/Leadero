@@ -82,6 +82,8 @@ export function HubMainArea({
             func === "brain",
             <BrainPane isActive={func === "brain"} onSwitchFunc={onSwitchFunc} />,
           )}
+        {mounted.has("workspace") &&
+          slot(func === "workspace", <Workspace />)}
         {mounted.has("settings") &&
           slot(
             func === "settings",

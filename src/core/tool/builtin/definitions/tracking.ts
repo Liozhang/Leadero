@@ -13,10 +13,15 @@ const definitions: ToolConfig[] = [
     id: 'track-entity',
     name: 'Track Entity',
     description:
-      'Start tracking an external entity via the trackableTypes registry. Types: person (scholar name), venue (journal name), organization (institution name), work (paper title or DOI), topic (search query), custom (URL to watch), rss (feed URL), github (repo URL). For name-based types the resolver disambiguates automatically. Returns the added entity and its tracking sources.',
+      'Start tracking an external entity via the trackableTypes registry. Types: person (scholar name), venue (journal name), organization (institution name), work (paper title or DOI), topic (search query), custom (URL to watch), rss (feed URL), github (repo URL), retractions (no input — watches the local library against the retraction database), group (no input — digest of new items in group libraries), version (PyPI package or HuggingFace repo URL), clinical (NCT id or ClinicalTrials.gov URL), patent (patent search query). For name-based types the resolver disambiguates automatically. Returns the added entity and its tracking sources.',
     category: 'tracking',
     parameters: [
-      { name: 'type', type: 'string', required: true, description: 'Tracker type: person|venue|organization|work|topic|custom|rss|github' },
+      // Keep this enum in sync with TRACKABLE_TYPES
+      // (src/core/tracking/registry/trackableTypes.ts). core must not import
+      // the registry into tool definitions (layering: definitions stay
+      // static data), so this is a mirrored list guarded by the contract
+      // test in tests/react/components/Hub/following/trackableTypes.test.ts.
+      { name: 'type', type: 'string', required: true, description: 'Tracker type: person|venue|organization|work|topic|custom|rss|github|retractions|group|version|clinical|patent' },
       { name: 'identifier', type: 'string', required: true, description: 'Name, DOI, URL, or search query depending on type' },
       { name: 'name', type: 'string', required: false, description: 'Optional display label' },
       { name: 'schedule', type: 'string', required: false, enum: ['hourly', 'daily', 'weekly', 'monthly'], default: 'weekly', description: 'Check frequency' },

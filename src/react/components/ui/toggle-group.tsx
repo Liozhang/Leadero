@@ -4,14 +4,17 @@
  * ToggleGroup 来自 @base-ui/react/toggle-group。受控 API：value 为 string[]
  * （multiple=false 时长度为 0 或 1），onValueChange 接收数组。
  *
- * ToggleGroupItem 是无状态样式组件：由消费者通过 `value === currentValue`
- * 决定选中态，不依赖 Base UI context（useToggleGroupContext 未导出）。
+ * ToggleGroupItem 以 @base-ui/react/toggle 的 Toggle 为根：点击经
+ * ToggleGroupContext.setGroupValue 上报，onValueChange 由此触发；aria-pressed
+ * 与 group disabled 由 context 自动下发（context 从
+ * @base-ui/react/toggle-group/ToggleGroupContext 子路径导出）。
  *
  * @module react/components/ui/toggle-group
  */
 
 import * as React from "react";
 import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
+import { Toggle } from "@base-ui/react/toggle";
 import { cn } from "@/lib/utils";
 
 const ToggleGroup = React.forwardRef<
@@ -30,19 +33,23 @@ const ToggleGroup = React.forwardRef<
 ));
 ToggleGroup.displayName = "ToggleGroup";
 
-interface ToggleGroupItemProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+interface ToggleGroupItemProps
+  extends Omit<
+    React.ComponentProps<typeof Toggle>,
+    "value" | "onPressedChange" | "onClick"
+  > {
   value: string;
+  /** 仅用于选中态样式的提示；真正的选中状态来自 group value 经 context 下发。 */
   isSelected?: boolean;
 }
 
 const ToggleGroupItem = React.forwardRef<HTMLButtonElement, ToggleGroupItemProps>(
   ({ value, children, className, disabled, isSelected, ...props }, ref) => {
     return (
-      <button
+      <Toggle
         ref={ref}
-        type="button"
+        value={value}
         data-slot="toggle-group-item"
-        aria-pressed={isSelected}
         disabled={disabled}
         className={cn(
           "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1 text-sm font-medium transition-all",
@@ -53,13 +60,10 @@ const ToggleGroupItem = React.forwardRef<HTMLButtonElement, ToggleGroupItemProps
             : "hover:bg-muted hover:text-foreground",
           className,
         )}
-        onClick={(e) => {
-          props.onClick?.(e);
-        }}
         {...props}
       >
         {children}
-      </button>
+      </Toggle>
     );
   },
 );

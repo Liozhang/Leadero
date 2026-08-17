@@ -26,6 +26,7 @@ import {
   gateAgentModel,
   sanitizeObservation,
   hasAgentContent,
+  MAX_OBSERVATIONS,
 } from "./profile/gatekeeper";
 import {
   collectReadingBehaviorInput,
@@ -381,8 +382,12 @@ class ProfileManager {
 
   /**
    * Add a single observation to a dimension (incremental update).
-   * Does not change the score — only appends to observations array.
-   * The observation is sanitized and deduplicated by code before entering.
+   * Does not change the score — only updates the observations array.
+   * New observations are prepended (newest first) and the list is capped at
+   * MAX_OBSERVATIONS from the gatekeeper, evicting the oldest entry.
+   * normalizeUserModel keeps the FIRST cap items when truncating on save,
+   * so ordering newest-first is what makes a fresh observation survive
+   * once the dimension is full (appending would let it be cut).
    */
   async addObservation(
     dimension: ProfileDimension,
@@ -398,9 +403,9 @@ class ProfileManager {
     // Deduplicate post-normalization ("A  B" matches "A B")
     if (dim.observations.some(o => o === clean)) return;
 
-    dim.observations.push(clean);
-    if (dim.observations.length > 10) {
-      dim.observations = dim.observations.slice(-10);
+    dim.observations.unshift(clean);
+    if (dim.observations.length > MAX_OBSERVATIONS) {
+      dim.observations = dim.observations.slice(0, MAX_OBSERVATIONS);
     }
 
     dimensions[dimension] = dim;
