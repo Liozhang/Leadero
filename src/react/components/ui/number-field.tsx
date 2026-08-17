@@ -20,6 +20,7 @@
 
 import * as React from "react";
 import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field";
+import { Field } from "@base-ui/react/field";
 import { cn } from "@/lib/utils";
 
 export interface NumberFieldProps {
@@ -64,30 +65,34 @@ function NumberField({
   "aria-label": ariaLabel,
 }: NumberFieldProps): React.ReactElement {
   return (
-    <NumberFieldPrimitive.Root
-      data-slot="number-field"
-      value={value}
-      onValueChange={(next) => onChange(next ?? undefined)}
-      min={min}
-      max={max}
-      step={step}
-      disabled={disabled}
-    >
-      <NumberFieldPrimitive.Input
-        data-slot="number-field-input"
-        className={cn(
-          "h-8 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30",
-          "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-          "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
-          className,
-        )}
-        placeholder={placeholder}
-        id={id}
-        onBlur={onBlur}
-        onKeyDown={onKeyDown}
-        aria-label={ariaLabel}
-      />
-    </NumberFieldPrimitive.Root>
+    <Field.Root>
+      <Field.Control>
+        <NumberFieldPrimitive.Root
+          data-slot="number-field"
+          value={value}
+          onValueChange={(next) => onChange(next ?? undefined)}
+          min={min}
+          max={max}
+          step={step}
+          disabled={disabled}
+        >
+          <NumberFieldPrimitive.Input
+            data-slot="number-field-input"
+            className={cn(
+              "h-8 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30",
+              "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
+              className,
+            )}
+            placeholder={placeholder}
+            id={id}
+            onBlur={onBlur}
+            onKeyDown={onKeyDown}
+            aria-label={ariaLabel}
+          />
+        </NumberFieldPrimitive.Root>
+      </Field.Control>
+    </Field.Root>
   );
 }
 
