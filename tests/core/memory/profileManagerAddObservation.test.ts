@@ -83,8 +83,8 @@ describe("ProfileManager.addObservation", () => {
     const obs = (await readBack()).dimensions.research_domain.observations;
     expect(obs).toHaveLength(MAX_OBSERVATIONS); // still capped, not 6
     expect(obs[0]).toBe("obs-new"); // newest first — survived the save-time cap
-    expect(obs).not.toContain("obs-1"); // oldest entry evicted
-    expect(obs.slice(1)).toEqual(full.slice(1)); // remaining order preserved
+    expect(obs).not.toContain("obs-5"); // oldest entry (list tail) evicted
+    expect(obs.slice(1)).toEqual(full.slice(0, MAX_OBSERVATIONS - 1));
   });
 
   it("fills a non-full dimension without evicting anything", async () => {
