@@ -21,8 +21,13 @@
 
 import { httpJsonGet } from '../../../tool/builtin/handlers/_shared/http';
 import { getPrefDynamic } from '../../../../utils/prefs';
-import type { SourceResolver, ResolvedId, ResolveHints } from './SourceResolver';
-import { AUTO_TRACK_THRESHOLD } from './SourceResolver';
+import type {
+  SourceResolver,
+  ResolvedId,
+  ResolveHints,
+  TrackerCandidate,
+} from './SourceResolver';
+import { nameOverlap, normalizeName } from './SourceResolver';
 
 const OPENALEX_AUTHORS_ENDPOINT = 'https://api.openalex.org/authors';
 
@@ -49,48 +54,15 @@ interface OpenAlexAuthor {
   last_known_institutions?: Array<{ display_name: string; id: string }>;
 }
 
-function normalizeName(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
-}
-
-/** Token-overlap ratio between query name and candidate (Jaccard-ish). */
-function nameOverlap(query: string, candidate: string): number {
-  const q = new Set(normalizeName(query).split(' ').filter(w => w.length > 1));
-  const c = new Set(normalizeName(candidate).split(' ').filter(w => w.length > 1));
-  if (q.size === 0 || c.size === 0) return 0;
-  let common = 0;
-  for (const w of q) if (c.has(w)) common++;
-  return common / Math.max(q.size, c.size);
-}
-
 class OpenAlexAuthorResolver implements SourceResolver {
   readonly source = 'openalex_author' as const;
   readonly supportedKinds = ['person'] as const;
   readonly authority = 0.9;
 
   async resolve(name: string, hints?: ResolveHints): Promise<ResolvedId | null> {
-    if (!name?.trim()) return null;
-
-    const url = this.buildUrl(name);
-    let data: any;
-    try {
-      const result = await httpJsonGet(url);
-      if (!result.ok) return null;
-      data = JSON.parse(result.body);
-    } catch {
-      return null;
-    }
-
-    const results: OpenAlexAuthor[] = data?.results ?? [];
-    if (results.length === 0) return null;
-
-    // Score each candidate and pick the best.
-    let best: { author: OpenAlexAuthor; score: number } | null = null;
-    for (const author of results.slice(0, 10)) {
-      const score = this.scoreCandidate(name, author, hints);
-      if (!best || score > best.score) best = { author, score };
-    }
-    if (!best) return null;
+    const scored = await this.fetchScored(name, hints);
+    if (!scored.length) return null;
+    const best = scored[0];
 
     const identifier = best.author.id.replace('https://openalex.org/', '');
     const resolved: ResolvedId = {
@@ -105,6 +77,50 @@ class OpenAlexAuthorResolver implements SourceResolver {
     }
 
     return resolved;
+  }
+
+  /** Interactive picker mode: ranked candidates with display context. */
+  async search(name: string, hints?: ResolveHints): Promise<TrackerCandidate[]> {
+    const scored = await this.fetchScored(name, hints);
+    return scored.slice(0, 8).map(({ author, score }) => ({
+      identifier: author.id.replace('https://openalex.org/', ''),
+      name: author.display_name,
+      subtitle: [
+        author.last_known_institutions?.[0]?.display_name,
+        author.works_count ? `${author.works_count} works` : undefined,
+      ].filter(Boolean).join(' · '),
+      confidence: Math.min(1, score),
+      source: 'openalex_author' as const,
+      meta: author.orcid
+        ? { orcid: author.orcid.replace('https://orcid.org/', '') }
+        : undefined,
+    }));
+  }
+
+  /** Fetch top results and score each. Ordered best-first; empty on failure. */
+  private async fetchScored(
+    name: string,
+    hints?: ResolveHints,
+  ): Promise<{ author: OpenAlexAuthor; score: number }[]> {
+    if (!name?.trim()) return [];
+
+    const url = this.buildUrl(name);
+    let data: any;
+    try {
+      const result = await httpJsonGet(url);
+      if (!result.ok) return [];
+      data = JSON.parse(result.body);
+    } catch {
+      return [];
+    }
+
+    const results: OpenAlexAuthor[] = data?.results ?? [];
+    const scored: { author: OpenAlexAuthor; score: number }[] = [];
+    for (const author of results.slice(0, 10)) {
+      scored.push({ author, score: this.scoreCandidate(name, author, hints) });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    return scored;
   }
 
   private buildUrl(name: string): string {

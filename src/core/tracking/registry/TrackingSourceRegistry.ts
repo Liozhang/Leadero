@@ -20,8 +20,9 @@ import {
   getFallbackBackend,
 } from '../backends/selectBackend';
 import { BackendError } from '../backends/ResourceBackend';
-import { OpenAlexAuthorBackend, OpenAlexInstitutionBackend, OrcidBackend } from './backends/AcademicIncrementalBackends';
+import { OpenAlexAuthorBackend, OpenAlexInstitutionBackend, OpenAlexVenueBackend, OrcidBackend } from './backends/AcademicIncrementalBackends';
 import { ArxivBackend, SemanticScholarBackend, PatentBackend, RssBackend } from './backends/ExternalBackends';
+import { GithubReleaseBackend } from './backends/GithubReleaseBackend';
 import { CustomBackend, LlmBackend } from './backends/CustomLlmBackends';
 import { CitationBackend } from './backends/CitationBackend';
 import type {
@@ -46,6 +47,8 @@ export interface CheckResult {
   newCursor: string;
   /** Optional content snapshot (≤10k, for re-diff next time). */
   snapshotContent?: string;
+  /** Optional event importance override (e.g. LLM judgment). */
+  importance?: 'high' | 'medium' | 'low';
 }
 
 /**
@@ -158,7 +161,10 @@ class TrackingSourceRegistry {
   /** Incremental academic backends (T6). */
   private readonly openalexAuthorBackend = new OpenAlexAuthorBackend();
   private readonly openalexInstitutionBackend = new OpenAlexInstitutionBackend();
+  private readonly openalexVenueBackend = new OpenAlexVenueBackend();
   private readonly orcidBackend = new OrcidBackend();
+  /** Standalone repo-release backend for item-less github entities. */
+  private readonly githubReleaseBackend = new GithubReleaseBackend();
   /** External backends (T14). */
   private readonly arxivBackend = new ArxivBackend();
   private readonly semanticScholarBackend = new SemanticScholarBackend();
@@ -172,16 +178,26 @@ class TrackingSourceRegistry {
 
   /**
    * Resolve a strategy to its unified backend. All sources now implemented.
+   *
+   * `entity` is optional context for sources whose backend depends on the
+   * entity shape: 'github' routes to the item-bound SnapshotBackendAdapter when
+   * the entity carries a zoteroItemId (legacy path), and to the standalone
+   * GithubReleaseBackend for free repos added via the Add dialog.
    */
-  resolve(strategy: TrackingStrategy): UnifiedBackend | null {
+  resolve(strategy: TrackingStrategy, entity?: TrackedEntity): UnifiedBackend | null {
     switch (strategy.source) {
       case 'url':
-      case 'github':
         return this.urlBackend;
+      case 'github':
+        return typeof entity?.metadata?.zoteroItemId === 'number'
+          ? this.urlBackend
+          : this.githubReleaseBackend;
       case 'openalex_author':
         return this.openalexAuthorBackend;
       case 'openalex_institution':
         return this.openalexInstitutionBackend;
+      case 'openalex_venue':
+        return this.openalexVenueBackend;
       case 'orcid':
         return this.orcidBackend;
       case 'arxiv':

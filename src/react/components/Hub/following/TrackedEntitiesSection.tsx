@@ -31,6 +31,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
   UserIconSvg,
   BookIconSvg,
@@ -38,8 +39,13 @@ import {
   FileTextIconSvg,
   TagIconSvg,
   RssIconSvg,
+  PlusIconSvg,
+  PauseIconSvg,
+  PlayIconSvg,
+  TrashIconSvg,
 } from "../../../utils/icons";
 import Button from "@/components/ui/button";
+import { AddTrackerDialog } from "./AddTrackerDialog";
 
 /** kind → 图标 + 本地化标签 key 映射。 */
 const KIND_META: Record<
@@ -51,6 +57,7 @@ const KIND_META: Record<
   venue: { icon: BookIconSvg, labelKey: "tracking-kind-venue" },
   work: { icon: FileTextIconSvg, labelKey: "tracking-kind-work" },
   item: { icon: FileTextIconSvg, labelKey: "tracking-kind-item" },
+  topic: { icon: TagIconSvg, labelKey: "tracking-kind-topic" },
   custom: { icon: TagIconSvg, labelKey: "tracking-kind-custom" },
   method: { icon: TagIconSvg, labelKey: "tracking-kind-method" },
 };
@@ -64,6 +71,7 @@ const SOURCE_LABEL: Record<string, string> = {
   orcid: "tracking-source-orcid",
   openalex_author: "tracking-source-openalex-author",
   openalex_institution: "tracking-source-openalex-institution",
+  openalex_venue: "tracking-source-openalex-venue",
   arxiv: "tracking-source-arxiv",
   semantic_scholar: "tracking-source-semantic-scholar",
   semantic_scholar_citations: "tracking-source-citations",
@@ -120,7 +128,9 @@ export const TrackedEntitiesSection: React.FC<{
   const [entities, setEntities] = useState<UnifiedEntity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
   const toast = useToast();
+  const confirm = useConfirm();
 
   // Only show the loading spinner on the very first mount. Keep-alive
   // re-activations silently refresh in the background when data already exists.
@@ -166,6 +176,67 @@ export const TrackedEntitiesSection: React.FC<{
     [toast, onFocusEvents],
   );
 
+  const handleTogglePause = useCallback(
+    async (entity: UnifiedEntity) => {
+      const paused = entity.status === "paused";
+      try {
+        await unifiedTrack.setEntityStatus(
+          entity.id,
+          paused ? "active" : "paused",
+        );
+        toast.success(
+          getString(
+            paused ? "tracker-resumed" : "tracker-paused",
+            { args: { name: entity.name } },
+          ),
+        );
+        await refresh();
+      } catch (e: unknown) {
+        toast.error(toErrorMessage(e));
+      }
+    },
+    [toast, refresh],
+  );
+
+  const handleDelete = useCallback(
+    async (entity: UnifiedEntity) => {
+      const ok = await confirm({
+        title: getString("tracker-confirm-delete", {
+          args: { name: entity.name },
+        }),
+        message: getString("tracker-confirm-delete-message"),
+        danger: true,
+      });
+      if (!ok) return;
+      try {
+        await unifiedTrack.deleteTracker(entity.id);
+        toast.success(
+          getString("tracker-deleted", { args: { name: entity.name } }),
+        );
+        await refresh();
+      } catch (e: unknown) {
+        toast.error(toErrorMessage(e, getString("tracker-delete-failed")));
+      }
+    },
+    [confirm, toast, refresh],
+  );
+
+  /** 卸载单条策略（≥2 条时可用；最后一条走删除，避免实体变成不可见孤儿）。 */
+  const handleUntrackSource = useCallback(
+    async (entity: UnifiedEntity, strategyId: string, sourceLabel: string) => {
+      try {
+        await unifiedTrack.untrackEntity(entity.id, strategyId);
+        toast.success(
+          getString("tracker-source-removed", { args: { source: sourceLabel } }),
+        );
+        await refresh();
+      } catch (e: unknown) {
+        toast.error(toErrorMessage(e));
+      }
+    },
+    [toast, refresh],
+  );
+
   const groups = useMemo(() => groupByKind(entities), [entities]);
   const totalCount = entities.length;
 
@@ -180,7 +251,20 @@ export const TrackedEntitiesSection: React.FC<{
             </Badge>
           )}
         </span>
+        <Button
+          variant="default"
+          size="sm"
+          onClick={() => setAddOpen(true)}
+        >
+          <PlusIconSvg aria-hidden="true" />
+          {getString("tracker-add-title")}
+        </Button>
       </div>
+      <AddTrackerDialog
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        onAdded={() => void refresh()}
+      />
 
       {error && (
         <ErrorBanner message={error} onDismiss={() => setError(null)} />
@@ -211,53 +295,131 @@ export const TrackedEntitiesSection: React.FC<{
                     const enabledStrategies = (entity.strategies ?? []).filter(
                       (s: any) => s.enabled,
                     );
+                    const isPaused = entity.status === "paused";
                     return (
                       <li key={entity.id} className="hub-tracking-entity-item">
-                        <button
-                          className="hub-tracking-entity-main"
-                          title={getString("tracking-tab-events")}
-                          onClick={() =>
-                            onFocusEvents?.(entity.id, entity.name)
-                          }
-                        >
-                          <div className="hub-tracking-entity-name">
-                            {entity.name}
-                          </div>
+                        {/* 信息列：名字按钮（点=看事件）+ 策略徽章行（点=卸载）。
+                            拆开避免 button 嵌 button 的非法结构。 */}
+                        <div className="hub-tracking-entity-info">
+                          <button
+                            className="hub-tracking-entity-main"
+                            title={getString("tracking-tab-events")}
+                            onClick={() =>
+                              onFocusEvents?.(entity.id, entity.name)
+                            }
+                          >
+                            <div className="hub-tracking-entity-name">
+                              {entity.name}
+                            </div>
+                            <div className="hub-tracking-entity-time-row">
+                              {isPaused && (
+                                <Badge tone="warning" size="sm">
+                                  {getString("tracker-state-paused")}
+                                </Badge>
+                              )}
+                              {entity.lastActiveAt && (
+                                <span className="hub-tracking-entity-time">
+                                  {formatDate(entity.lastActiveAt)}
+                                </span>
+                              )}
+                            </div>
+                          </button>
                           <div className="hub-tracking-entity-meta">
                             {enabledStrategies.map((s: any, i: number) => {
                               const srcKey =
                                 SOURCE_LABEL[s.source] ??
                                 "tracking-source-other";
+                              const sourceLabel = getString(srcKey);
+                              const canUntrack =
+                                enabledStrategies.length > 1;
                               return (
-                                <Badge
+                                <Button
                                   key={`${s.source}-${i}`}
-                                  tone={
-                                    s.source === "semantic_scholar_citations"
-                                      ? "brand"
-                                      : "neutral"
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  className="hub-tracking-source-badge"
+                                  disabled={!canUntrack}
+                                  tooltip={
+                                    canUntrack
+                                      ? getString("tracker-untrack-source", {
+                                          args: { source: sourceLabel },
+                                        })
+                                      : undefined
                                   }
-                                  size="sm"
-                                  title={s.identifier}
+                                  ariaLabel={
+                                    canUntrack
+                                      ? getString("tracker-untrack-source", {
+                                          args: { source: sourceLabel },
+                                        })
+                                      : sourceLabel
+                                  }
+                                  onClick={() =>
+                                    canUntrack &&
+                                    handleUntrackSource(
+                                      entity,
+                                      s.id,
+                                      sourceLabel,
+                                    )
+                                  }
                                 >
-                                  {getString(srcKey)}
-                                </Badge>
+                                  <Badge
+                                    tone={
+                                      s.source === "semantic_scholar_citations"
+                                        ? "brand"
+                                        : "neutral"
+                                    }
+                                    size="sm"
+                                    title={s.identifier}
+                                  >
+                                    {sourceLabel}
+                                  </Badge>
+                                </Button>
                               );
                             })}
-                            {entity.lastActiveAt && (
-                              <span className="hub-tracking-entity-time">
-                                {formatDate(entity.lastActiveAt)}
-                              </span>
-                            )}
                           </div>
-                        </button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleCheckNow(entity.id, entity.name)}
-                          tooltip={getString("tracking-entities-check-now")}
-                        >
-                          {getString("tracking-entities-check-now")}
-                        </Button>
+                        </div>
+                        <div className="hub-tracking-entity-actions">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              handleCheckNow(entity.id, entity.name)
+                            }
+                            tooltip={getString("tracking-entities-check-now")}
+                          >
+                            {getString("tracking-entities-check-now")}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="icon-sm"
+                            ariaLabel={
+                              isPaused
+                                ? getString("tracker-resume")
+                                : getString("tracker-pause")
+                            }
+                            tooltip={
+                              isPaused
+                                ? getString("tracker-resume")
+                                : getString("tracker-pause")
+                            }
+                            onClick={() => handleTogglePause(entity)}
+                          >
+                            {isPaused ? (
+                              <PlayIconSvg aria-hidden="true" />
+                            ) : (
+                              <PauseIconSvg aria-hidden="true" />
+                            )}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="icon-sm"
+                            ariaLabel={getString("tracker-delete")}
+                            tooltip={getString("tracker-delete")}
+                            onClick={() => handleDelete(entity)}
+                          >
+                            <TrashIconSvg aria-hidden="true" />
+                          </Button>
+                        </div>
                       </li>
                     );
                   })}

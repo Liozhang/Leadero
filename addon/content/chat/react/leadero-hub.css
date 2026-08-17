@@ -950,6 +950,127 @@
   color: var(--fill-tertiary);
 }
 
+/* 实体行：信息列（名字按钮 + 策略徽章行）与操作列分离，
+   避免 button 嵌套 button 的非法结构（2026-08-17 追踪扩展）。 */
+.leadero-root .hub-tracking-entity-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.leadero-root .hub-tracking-entity-time-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+.leadero-root .hub-tracking-entity-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex-shrink: 0;
+}
+/* 策略徽章按钮：纯包裹（无底色边框），仅承载点击卸载语义 */
+.leadero-root .hub-tracking-source-badge {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+}
+.leadero-root .hub-tracking-source-badge:disabled {
+  cursor: default;
+}
+
+/* 事件批量论文列表（detail.papers） */
+.leadero-root .hub-tracking-event-papers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+}
+.leadero-root .hub-tracking-event-paper {
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+  line-height: var(--leading-normal);
+}
+.leadero-root a.hub-tracking-event-paper:hover {
+  color: var(--leadero-brand);
+  text-decoration: underline;
+}
+
+/* ── 添加追踪对话框（AddTrackerDialog；discovery-form-dialog 骨架之上的增量） ── */
+.leadero-root .hub-tracker-type-pills {
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+  row-gap: var(--space-1-5);
+}
+.leadero-root .hub-tracker-type-desc {
+  margin: 0;
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+.leadero-root .hub-tracker-search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.leadero-root .hub-tracker-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+}
+.leadero-root .hub-tracker-candidates {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+.leadero-root .hub-tracker-candidate {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  background: var(--hub-bg-elev);
+  cursor: pointer;
+  transition: border-color var(--transition-fast);
+}
+.leadero-root .hub-tracker-candidate:hover {
+  border-color: var(--leadero-brand-light);
+}
+.leadero-root .hub-tracker-candidate.is-selected {
+  border-color: var(--leadero-brand);
+  box-shadow: var(--shadow-xs);
+}
+.leadero-root .hub-tracker-candidate-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--fill-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leadero-root .hub-tracker-candidate-sub {
+  flex-shrink: 1;
+  max-width: 45%;
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .leadero-root .hub-following-domain-list {
   display: flex;
   flex-direction: column;

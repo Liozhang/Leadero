@@ -588,7 +588,9 @@ export class HubWindowBridge extends BaseWindowBridge {
             }
           };
           try {
-            result = await ProfileManager.buildFromAllSessions(
+            // extract(): code-computed features always land; agent pipeline
+            // (the slow, abortable part) runs as an enhancement afterwards.
+            result = await ProfileManager.extract(
               signal as any,
               onProgress,
             );
@@ -744,6 +746,89 @@ export class HubWindowBridge extends BaseWindowBridge {
         // === Unified Tracking (phase 1-3) — new entity/event model ===
         // These RPCs back the new unified tracking system. Legacy tracking.*
         // RPCs above remain for the old item-based tracker until full migration.
+        case "unifiedTracking.getTrackableTypes": {
+          const { TRACKABLE_TYPES } = await import(
+            "../../core/tracking/registry/trackableTypes"
+          );
+          // Declarative meta only — the React tree never imports the registry
+          // itself (suggest/resolve stay host-side).
+          result = {
+            types: TRACKABLE_TYPES.map(t => ({
+              type: t.type,
+              kind: t.kind,
+              labelKey: t.labelKey,
+              descKey: t.descKey,
+              inputMode: t.inputMode,
+              defaultSchedule: t.defaultSchedule,
+            })),
+          };
+          break;
+        }
+        case "unifiedTracking.suggestTrackers": {
+          const type = String(payload?.type || "");
+          const query = String(payload?.query || "");
+          const { suggestTrackers } = await import(
+            "../../core/tracking/registry/trackableTypes"
+          );
+          result = { candidates: await suggestTrackers(type, query) };
+          break;
+        }
+        case "unifiedTracking.addTracker": {
+          const type = String(payload?.type || "");
+          const { getTrackableType } = await import(
+            "../../core/tracking/registry/trackableTypes"
+          );
+          const def = getTrackableType(type);
+          if (!def) {
+            error = `addTracker: unknown type ${type}`;
+            break;
+          }
+          const resolved = await def.resolveInput({
+            name: payload?.name,
+            identifier: payload?.identifier,
+            candidate: payload?.candidate,
+            selector: payload?.selector,
+            detector: payload?.detector,
+            detectorPrompt: payload?.detectorPrompt,
+            schedule: payload?.schedule,
+          });
+          const { default: entityStore } = await import(
+            "../../core/tracking/EntityStore"
+          );
+          const { default: scheduler } = await import(
+            "../../core/tracking/TrackingScheduler"
+          );
+          const entity = await entityStore.upsert({
+            kind: def.kind,
+            name: resolved.name,
+            metadata: resolved.metadata,
+            source: "manual",
+          });
+          // track() = addStrategy (dedupes by source+identifier) + activate +
+          // baseline seed, so adding an existing tracker is idempotent.
+          for (const strat of resolved.strategies) {
+            await scheduler.track(entity.id, strat);
+          }
+          result = { entityId: entity.id, added: resolved.strategies.length };
+          break;
+        }
+        case "unifiedTracking.setEntityStatus": {
+          const entityId = Number(payload?.entityId);
+          const status = String(payload?.status || "");
+          if (
+            !entityId ||
+            !["active", "paused", "idle", "error"].includes(status)
+          ) {
+            error = "setEntityStatus: invalid entityId or status";
+            break;
+          }
+          const { default: entityStore } = await import(
+            "../../core/tracking/EntityStore"
+          );
+          await entityStore.setStatus(entityId, status as any);
+          result = { updated: true };
+          break;
+        }
         case "unifiedTracking.getEntities": {
           const { default: entityStore } =
             await import("../../core/tracking/EntityStore");

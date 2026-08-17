@@ -48,7 +48,63 @@ export interface UnifiedRollupGroup {
   latestAt: number;
 }
 
+/** Picker candidate returned by unifiedTracking.suggestTrackers. */
+export interface TrackerCandidate {
+  identifier: string;
+  name: string;
+  subtitle?: string;
+  confidence: number;
+  source: string;
+  meta?: Record<string, any>;
+}
+
 export const unifiedTrack = {
+  /** Declarative meta of all trackable types (drives the Add dialog pills). */
+  getTrackableTypes: () =>
+    bridgeRequest<{
+      types: {
+        type: string;
+        kind: string;
+        labelKey: string;
+        descKey: string;
+        inputMode: 'search' | 'url' | 'query' | 'form';
+        defaultSchedule: 'hourly' | 'daily' | 'weekly' | 'monthly';
+      }[];
+    }>('unifiedTracking.getTrackableTypes', undefined, 8000),
+
+  /** Search candidates for a type (search-mode types only). */
+  suggestTrackers: (type: string, query: string) =>
+    bridgeRequest<{ candidates: TrackerCandidate[] }>(
+      'unifiedTracking.suggestTrackers',
+      { type, query },
+      15000,
+    ),
+
+  /** Generic add entry (registry-driven; validates + seeds baseline). */
+  addTracker: (payload: {
+    type: string;
+    name?: string;
+    identifier?: string;
+    candidate?: TrackerCandidate;
+    selector?: string;
+    detector?: 'content_hash' | 'llm';
+    detectorPrompt?: string;
+    schedule?: 'hourly' | 'daily' | 'weekly' | 'monthly';
+  }) =>
+    bridgeRequest<{ entityId: number; added: number }>(
+      'unifiedTracking.addTracker',
+      payload,
+      20000,
+    ),
+
+  /** Pause / resume a tracker entity. */
+  setEntityStatus: (entityId: number, status: 'active' | 'paused') =>
+    bridgeRequest('unifiedTracking.setEntityStatus', { entityId, status }, 8000),
+
+  /** Hard-delete a tracker entity (cascades its events). */
+  deleteTracker: (entityId: number) =>
+    bridgeRequest('unifiedTracking.deleteTracker', { entityId }, 8000),
+
   /** List all trackable unified entities (those with ≥1 enabled strategy). */
   getEntities: () => bridgeRequest<{ items: UnifiedEntity[] }>('unifiedTracking.getEntities', undefined, 8000),
 

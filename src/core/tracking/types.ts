@@ -23,6 +23,7 @@ export type EntityKind =
   | 'venue'          // publication venue (journal/conference)
   | 'work'           // dataset / software / patent / specific work
   | 'method'         // methodology (typically NOT trackable — no external ID)
+  | 'topic'          // saved search query, watched for new matches
   | 'custom';        // user-defined
 
 export type EntityStatus = 'idle' | 'active' | 'error' | 'paused';
@@ -52,6 +53,7 @@ export type TrackingSource =
   | 'orcid'                      // researcher publications (ORCID API)
   | 'openalex_author'            // researcher publications (OpenAlex)
   | 'openalex_institution'       // institution publications (OpenAlex)
+  | 'openalex_venue'             // journal/conference new articles (OpenAlex works by source)
   | 'arxiv'                      // preprint feed (phase 2)
   | 'semantic_scholar'           // paper search feed (phase 2)
   | 'semantic_scholar_citations' // citation count monitoring (phase 2 E3)
@@ -96,6 +98,7 @@ export type ChangeType =
   | 'content'                    // webpage content hash changed
   | 'metadata'                   // metadata field changed
   | 'release'                    // GitHub new release
+  | 'new_citations'              // new citations to a monitored paper
   | 'semantic'                   // llm-detected meaningful change
   | 'custom'                     // user-defined detector
   | 'rate_limited';              // backend hit API rate limit (e.g. S2 429)
@@ -128,6 +131,16 @@ export interface TrackingEvent {
       url?: string;
       publicationDate?: string;
     };
+    /** Batch payloads (new publications / new citing papers) — UI renders a list. */
+    papers?: {
+      title: string;
+      doi?: string;
+      year?: number;
+      journalName?: string;
+      citationCount?: number;
+      url?: string;
+      publicationDate?: string;
+    }[];
     sources?: string[];          // which sources reported (multi-source dedup)
     conflict?: boolean;          // multi-source disagreement
   };

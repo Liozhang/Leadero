@@ -20,8 +20,11 @@ import { ORCIDClient } from '../../../entityTracking/ORCIDClient';
 /**
  * Shared helper: convert a list of new papers into a CheckResult.
  * The cursor is the max publicationDate among them (ISO "YYYY-MM-DD"), so the
- * next check only sees papers published after that date.
+ * next check only sees papers published after that date. The event carries the
+ * full (bounded) paper list — the UI renders a list, not just the first hit.
  */
+const PAPERS_IN_DETAIL = 5;
+
 function papersToResult(
   papers: Array<{ title: string; doi?: string; year?: number; journalName?: string; publicationDate?: string; url?: string; citationCount?: number }>,
   entityName: string,
@@ -34,19 +37,20 @@ function papersToResult(
     .filter(Boolean)
     .sort()
     .reverse()[0] ?? '';
+  const visible = papers.slice(0, PAPERS_IN_DETAIL);
   return {
     changed: true,
     changeType: 'new_publication',
     summary: `${entityName}: ${papers.length} new publication${papers.length > 1 ? 's' : ''}`,
     detail: {
-      paper: {
-        title: papers[0].title,
-        doi: papers[0].doi,
-        year: papers[0].year,
-        journalName: papers[0].journalName,
-        url: papers[0].url,
-        publicationDate: papers[0].publicationDate,
-      },
+      papers: visible.map(p => ({
+        title: p.title,
+        doi: p.doi,
+        year: p.year,
+        journalName: p.journalName,
+        url: p.url,
+        publicationDate: p.publicationDate,
+      })),
     } as any,
     newCursor: maxDate,
   };
@@ -84,6 +88,25 @@ export class OpenAlexInstitutionBackend implements UnifiedBackend {
     const since = oldCursor ? new Date(oldCursor) : undefined;
     try {
       const papers = await this.client.fetchWorksByInstitution(strategy.identifier, since);
+      return papersToResult(papers, entity.name);
+    } catch {
+      return null;
+    }
+  }
+}
+
+/** OpenAlex venue-works backend (incremental): new articles of a journal/proceedings. */
+export class OpenAlexVenueBackend implements UnifiedBackend {
+  private client = new OpenAlexAuthorClient();
+
+  async check(
+    strategy: TrackingStrategy,
+    entity: TrackedEntity,
+    oldCursor: string,
+  ): Promise<CheckResult | null> {
+    const since = oldCursor ? new Date(oldCursor) : undefined;
+    try {
+      const papers = await this.client.fetchWorksBySource(strategy.identifier, since);
       return papersToResult(papers, entity.name);
     } catch {
       return null;

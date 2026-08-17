@@ -28,6 +28,16 @@ export interface ChangeResult {
   changeType: ChangeType;
   fieldChanges?: FieldChange[];
   releaseTags?: string[];
+  /** Batch paper payloads (new publications / new citing papers). */
+  papers?: {
+    title: string;
+    doi?: string;
+    year?: number;
+    journalName?: string;
+    citationCount?: number;
+    url?: string;
+    publicationDate?: string;
+  }[];
 }
 
 export interface ResourceBackend {

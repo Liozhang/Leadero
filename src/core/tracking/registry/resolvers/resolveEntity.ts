@@ -14,6 +14,8 @@
 import type { TrackedEntity, TrackingStrategy } from '../../types';
 import openAlexAuthorResolver from './OpenAlexAuthorResolver';
 import paperResolver from './PaperResolver';
+import openAlexInstitutionResolver from './OpenAlexInstitutionResolver';
+import openAlexVenueResolver from './OpenAlexVenueResolver';
 import type { SourceResolver, ResolveHints } from './SourceResolver';
 import { AUTO_TRACK_THRESHOLD } from './SourceResolver';
 
@@ -21,7 +23,8 @@ import { AUTO_TRACK_THRESHOLD } from './SourceResolver';
 const RESOLVERS: SourceResolver[] = [
   openAlexAuthorResolver,
   paperResolver,
-  // Phase 2 future: OpenAlexInstitutionResolver, GithubResolver, ...
+  openAlexInstitutionResolver,
+  openAlexVenueResolver,
 ];
 
 export interface ResolveResult {

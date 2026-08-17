@@ -236,9 +236,11 @@ class EntityStore {
   /** Entities that have at least one enabled strategy (candidates for checking). */
   async listTrackable(): Promise<TrackedEntity[]> {
     // JSON column can't be queried structurally in SQLite without functions;
-    // fetch active+idle and filter in JS (tracking population is small).
+    // fetch active+idle+paused and filter in JS (tracking population is small).
+    // 'paused' is included so the UI can list (and resume) paused trackers —
+    // excluding them made pause a one-way trap.
     const rows = await queryPlain(
-      `SELECT * FROM leadero_entities WHERE status IN ('active', 'idle') ORDER BY updated_at DESC`,
+      `SELECT * FROM leadero_entities WHERE status IN ('active', 'idle', 'paused') ORDER BY updated_at DESC`,
     );
     return rows
       .map(r => this.toEntity(r))

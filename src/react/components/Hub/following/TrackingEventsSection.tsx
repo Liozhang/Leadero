@@ -302,6 +302,33 @@ export const TrackingEventsSection: React.FC<{
                         {detailText}
                       </div>
                     )}
+                    {/* 批量论文载荷：新发文 / 新引用（detail.papers，最多 5 条） */}
+                    {Array.isArray(evt.detail?.papers) &&
+                      (evt.detail.papers as any[]).length > 0 && (
+                        <ul className="hub-tracking-event-papers">
+                          {(evt.detail.papers as any[]).map((p, i) => {
+                            const label = `${p.title}${p.year ? ` (${p.year})` : ""}`;
+                            return (
+                              <li key={i}>
+                                {typeof p.url === "string" && /^https?:\/\//.test(p.url) ? (
+                                  <a
+                                    href={p.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="hub-tracking-event-paper"
+                                  >
+                                    {label}
+                                  </a>
+                                ) : (
+                                  <span className="hub-tracking-event-paper">
+                                    {label}
+                                  </span>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
                     <div className="hub-tracking-event-meta">
                       <Badge
                         tone={IMPORTANCE_TONE[evt.importance] ?? "neutral"}

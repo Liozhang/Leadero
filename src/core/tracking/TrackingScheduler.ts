@@ -188,7 +188,7 @@ class TrackingScheduler {
         .map((strategy, idx) => ({ strategy, idx }))
         .filter(({ strategy }) => strategy.enabled)
         .map(({ strategy, idx }) => {
-          const backend = trackingSourceRegistry.resolve(strategy);
+          const backend = trackingSourceRegistry.resolve(strategy, entity);
           if (!backend) return null;
           const oldCursor = strategy.lastSync?.cursor ?? '';
           // Concurrent check per strategy; null result = source unavailable.
@@ -298,8 +298,11 @@ class TrackingScheduler {
     } catch {
       return;
     }
-    const due = entities.filter((e) =>
-      (e.strategies ?? []).some((s) => s.enabled && s.schedule === frequency),
+    const due = entities.filter(
+      (e) =>
+        // Paused trackers are listed (for resume) but never auto-checked.
+        e.status !== 'paused' &&
+        (e.strategies ?? []).some((s) => s.enabled && s.schedule === frequency),
     );
     if (due.length === 0) return;
     await Promise.all(

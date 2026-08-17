@@ -11,9 +11,9 @@ function slugify(text: string): string {
 
 // ── Unified tracking integration (T15) ─────────────────────────────
 // Domain Discovery produces entities with its own EntityType taxonomy; unified
-// tracking uses a narrower EntityKind. Only person/organization kinds are
-// resolvable to external IDs (ORCID/OpenAlex) — methods/theories/venues have no
-// stable per-entity external id, so they are NOT auto-resolved.
+// tracking uses a narrower EntityKind. Resolvable kinds: person (ORCID/OpenAlex),
+// organization (OpenAlex institutions), venue (OpenAlex sources). Methods and
+// theories have no stable per-entity external id, so they are NOT auto-resolved.
 
 /** Domain EntityType values that map to a trackable unified EntityKind. */
 const TRACKABLE_PERSON_TYPES = new Set([
@@ -22,13 +22,24 @@ const TRACKABLE_PERSON_TYPES = new Set([
 const TRACKABLE_ORG_TYPES = new Set([
   'institution', 'organization', 'lab', 'company', 'funding_agency',
 ]);
+const TRACKABLE_VENUE_TYPES = new Set([
+  'venue', 'journal', 'conference',
+]);
 
 function isTrackableKind(entityType: EntityType): boolean {
-  return TRACKABLE_PERSON_TYPES.has(entityType) || TRACKABLE_ORG_TYPES.has(entityType);
+  return (
+    TRACKABLE_PERSON_TYPES.has(entityType) ||
+    TRACKABLE_ORG_TYPES.has(entityType) ||
+    TRACKABLE_VENUE_TYPES.has(entityType)
+  );
 }
 
-function mapEntityTypeToKind(entityType: EntityType): 'person' | 'organization' {
-  return TRACKABLE_ORG_TYPES.has(entityType) ? 'organization' : 'person';
+function mapEntityTypeToKind(
+  entityType: EntityType,
+): 'person' | 'organization' | 'venue' {
+  if (TRACKABLE_ORG_TYPES.has(entityType)) return 'organization';
+  if (TRACKABLE_VENUE_TYPES.has(entityType)) return 'venue';
+  return 'person';
 }
 
 const handlers = {

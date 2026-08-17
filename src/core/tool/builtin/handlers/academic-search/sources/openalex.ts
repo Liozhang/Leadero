@@ -197,6 +197,86 @@ export async function searchOpenAlexWorksByInstitution(args: {
   }
 }
 
+// ─── OpenAlex: Institution Search (name → candidates) ────────────────
+
+/** Minimal institution shape for tracking resolvers (small select). */
+export interface OpenAlexInstitutionCandidate {
+  id: string;                 // "I123..." (URL prefix stripped)
+  displayName: string;
+  countryCode?: string;
+  worksCount?: number;
+}
+
+export async function searchOpenAlexInstitutions(args: {
+  search: string;
+  maxResults?: number;
+}): Promise<{ institutions: OpenAlexInstitutionCandidate[]; error?: string }> {
+  const maxResults = Math.min(args.maxResults ?? 10, 25);
+  if (!args.search?.trim()) return { institutions: [] };
+  try {
+    let url =
+      `https://api.openalex.org/institutions?search=${encodeURIComponent(args.search)}` +
+      `&per_page=${maxResults}&select=id,display_name,country_code,works_count`;
+
+    const openalexKey = getPrefDynamic("apis.openalex.apiKey") as string;
+    if (openalexKey) url += `&mailto=${encodeURIComponent(openalexKey)}`;
+
+    const result = await httpJsonGet(url);
+    if (!result.ok) {
+      return { institutions: [], error: `http_${result.status ?? "error"}` };
+    }
+    const data = JSON.parse(result.body);
+    const rows: any[] = data?.results ?? [];
+    return {
+      institutions: rows.map((r) => ({
+        id: String(r.id ?? "").replace("https://openalex.org/", ""),
+        displayName: String(r.display_name ?? ""),
+        countryCode: r.country_code,
+        worksCount: r.works_count,
+      })),
+    };
+  } catch (e: any) {
+    return { institutions: [], error: `exception_${e?.message?.slice(0, 40) ?? "unknown"}` };
+  }
+}
+
+// ─── OpenAlex: Venue Works (new articles of a journal/source) ─────────
+
+export async function searchOpenAlexWorksBySource(args: {
+  sourceId: string;           // OpenAlex source id, e.g. "S137030680"
+  since?: Date;
+  maxResults?: number;
+}): Promise<{ articles: any[]; total: number; source: string; error?: string }> {
+  const maxResults = Math.min(args.maxResults ?? 25, 25);
+  try {
+    const filterParts: string[] = [`primary_location.source.id:${args.sourceId}`];
+    if (args.since) {
+      filterParts.push(`from_publication_date:${args.since.toISOString().slice(0, 10)}`);
+    }
+
+    let url = `https://api.openalex.org/works?filter=${filterParts.join(',')}&per_page=${maxResults}&select=id,doi,title,authorships,publication_year,abstract_inverted_index,primary_location,cited_by_count,open_access,biblio,type`;
+
+    const openalexKey = getPrefDynamic("apis.openalex.apiKey") as string;
+    if (openalexKey) url += `&mailto=${encodeURIComponent(openalexKey)}`;
+
+    const result = await httpJsonGet(url);
+    if (!result.ok) {
+      return { articles: [], total: 0, source: "openalex", error: `http_${result.status ?? "error"}` };
+    }
+
+    const data = JSON.parse(result.body);
+    const results = data.results || [];
+    return {
+      articles: results.map((work: any) => mapOpenAlexWork(work)),
+      total: data.meta?.count || results.length,
+      source: "openalex",
+    };
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  } catch (e: any) {
+    return { articles: [], total: 0, source: "openalex", error: `exception_${e?.message?.slice(0, 40) ?? "unknown"}` };
+  }
+}
+
 // ─── OpenAlex: Single Work by DOI ─────────────────────────────────────
 
 export async function searchOpenAlexByDoi(args: {

@@ -10,6 +10,7 @@
 import {
   searchOpenAlexByAuthor,
   searchOpenAlexWorksByInstitution,
+  searchOpenAlexWorksBySource,
   searchOpenAlexByDoi,
 } from '../tool/builtin/handlers/academic-search/sources';
 
@@ -52,6 +53,18 @@ export class OpenAlexAuthorClient {
     const result = await searchOpenAlexWorksByInstitution({ institutionId, since });
     if ((result as any).error) {
       throw new Error(`OpenAlex institution fetch failed: ${(result as any).error}`);
+    }
+    return result.articles.map((a: any) => this.toEnrichedPaper(a));
+  }
+
+  /**
+   * Fetch works by OpenAlex source (journal/proceedings) ID — the venue
+   * tracking leg ("new articles in this journal").
+   */
+  async fetchWorksBySource(sourceId: string, since?: Date): Promise<EnrichedPaper[]> {
+    const result = await searchOpenAlexWorksBySource({ sourceId, since });
+    if ((result as any).error) {
+      throw new Error(`OpenAlex source fetch failed: ${(result as any).error}`);
     }
     return result.articles.map((a: any) => this.toEnrichedPaper(a));
   }
