@@ -35,7 +35,7 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
   return (
     <div className="journal-metric-card">
       <div className="journal-metric-header">
-        <span className="journal-metric-title">{metric.name}</span>
+        <span className="journal-metric-title" title={metric.name}>{metric.name}</span>
         <span className={`journal-source-badge${isLocal ? ' is-local' : ' is-openalex'}`}>
           {getString(isLocal ? 'journal-source-local' : 'journal-source-openalex')}
         </span>
