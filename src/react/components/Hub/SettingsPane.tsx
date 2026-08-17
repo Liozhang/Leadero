@@ -1,16 +1,14 @@
 /**
- * SettingsPane — Hub 设置功能区（Phase 1 起迁移自 Zotero 原生偏好面板）。
+ * SettingsPane — Hub 设置功能区（Phase 1 起迁移自 Zotero 原生偏好面板)。
  *
- * ============ 重新设计（R1+） ============
- * 主布局：左侧分类导航 + 右侧内容区（VS Code / Discord / Linear 模式），
+ * ============ 重新设计（R1+) ============
+ * 主布局：左侧分类导航 + 右侧内容区（VS Code / Discord / Linear 模式)，
  * 取代原顶部 tab。原因：Phase 2+ 会加 Brain/Discovery/Automation/Security/
  * Shortcuts 至少 5 个分类，顶部 tab 会撑爆；左导航可平滑扩展。
  *
- * 顶部全局搜索（VS Code 风格）：实时过滤字段、高亮匹配、自动展开匹配分组。
- *
  * Phase 1 范围：
- *  - API Keys（完整迁移，22 字段 × 4 分组；新设计含 mask/show-hide/复制/计数）
- *  - AI Models 子集（全局参数 + Provider 卡片堆叠 + model 详情页 + feature 映射）
+ *  - API Keys（完整迁移，22 字段 × 4 分组；新设计含 mask/show-hide/复制/计数)
+ *  - AI Models 子集（全局参数 + Provider 卡片堆叠 + model 详情页 + feature 映射)
  *
  * 反馈体系：useToast / useConfirm / Badge / Toggle / EmptyState 全套接入，
  * 与 FollowingPane / BrainPane 等成熟 pane 保持一致。
@@ -64,8 +62,6 @@ import {
   BrainIconSvg,
   ShieldCheckIconSvg,
   LinkIconSvg,
-  SearchIconSvg,
-  XIconSvg,
 } from "../../utils/icons";
 
 /** 当前生效的分类。完整 26 个 section。 */
@@ -108,14 +104,14 @@ interface SettingsCategory {
  * 分类注册表（任务中心制 IA）。
  *
  * 分组原则（settings 重设计）：按用户目标而非内部架构组织——
- *  - 「AI 模型」置顶：首次使用的起点（QuickStartWizard + 功能指派都在这）
- *  - 「功能」：模型就绪后用户想做的事（聊天/翻译/研究/学术脑）
+ *  - 「AI 模型」置顶：首次使用的起点（QuickStartWizard + 功能指派都在这)
+ *  - 「功能」：模型就绪后用户想做的事（聊天/翻译/研究/学术脑)
  *  - 「PDF 处理」「自动化」：按文献工作流阶段聚合
- *  - 「扩展」：智能体/工具/MCP/提示词等能力扩展（进阶用户）
+ *  - 「扩展」：智能体/工具/MCP/提示词等能力扩展（进阶用户)
  *  - 「数据与安全」：密钥/备份/安全等资产管理；密钥的就近发现由
  *    ApiKeysSection 的 consumedBy 反向标注 + 功能页 chips 补足
  *  - 「界面与系统」：杂项
- * 分区 id 保持不变（FeatureReadiness 深链 / 搜索注册表零破坏）。
+ * 分区 id 保持不变（FeatureReadiness 深链 / 搜索注册表零破坏)。
  */
 const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
   {
@@ -308,208 +304,14 @@ const SECTION_RENDERERS: {
   { id: "about", Comp: AboutSection },
 ];
 
-import {
-  useSettingsSearchInput,
-  useSettingsSearch,
-  matchesQuery,
-} from "./settings/SettingsSearch";
-import {
-  onSettingsSectionFocus,
-  consumePendingSectionFocus,
-} from "./settingsNavigation";
-
-// ─── Settings 搜索框（导航顶部，替代原 Hub 全局 header 搜索框） ───────────────
-//
-// 原 HubSettingsSearchBox 位于 HubShellV2 全局 header，仅 func==="settings" 时渲染。
-// 改动后下沉到本处，紧贴 hub-settings-nav 顶部，视觉关联更强。
-// 状态仍由顶层 SettingsSearchProvider（HubShellV2）持有，保证 keep-alive 下
-// 切走 settings 再切回仍保留搜索词。
-
-function SettingsSearchBox(): React.ReactElement {
-  const { rawInput, setRawInput } = useSettingsSearchInput();
-  return (
-    <div className="relative mb-2">
-      <SearchIconSvg className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input
-        type="text"
-        className="h-8 pl-8 pr-7"
-        placeholder={getString("hub-settings-search-placeholder")}
-        value={rawInput}
-        onChange={(e) => setRawInput(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && rawInput) {
-            e.preventDefault();
-            setRawInput("");
-          }
-        }}
-        spellCheck={false}
-        aria-label={getString("hub-settings-search-placeholder")}
-      />
-      {rawInput && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="absolute right-1 top-1/2 size-6 -translate-y-1/2 text-muted-foreground hover:bg-muted hover:text-foreground"
-          onClick={() => setRawInput("")}
-          aria-label={getString("hub-settings-key-clear")}
-        >
-          <XIconSvg className="size-3.5" />
-        </Button>
-      )}
-    </div>
-  );
-}
-
-// ─── 搜索：跨全部 26 个 section 的匹配注册表 ──────────────────────────────
-
-/** 所有导航项的扁平查找表（用于搜索时按 id 取 labelKey）。
- *  导出供 hubCommands 把设置分区注册进 ⌘K 命令面板（修 UX-M20）。 */
+/** 所有导航项的扁平查找表（用于 ⌘K 命令面板注册设置分区)。 */
 export const ALL_NAV_ITEMS: SettingsCategory[] = NAV_GROUPS.flatMap(
   (g) => g.items,
 );
 
-/**
- * 每个 section 的额外搜索关键词（英文技术术语）。用户常按功能名搜索，
- * 而本地化 label/desc 可能不含这些术语。关键词覆盖常见功能名、pref 名、
- * provider 名等。仅英文——中英文用户都能按技术术语搜到对应 section。
- */
-const SECTION_SEARCH_TERMS: Partial<Record<SettingsCategoryId, string[]>> = {
-  apikeys: [
-    "api key",
-    "secret",
-    "token",
-    "semantic scholar",
-    "crossref",
-    "unpaywall",
-    "openalex",
-    "core",
-    "patent",
-    "tdm",
-  ],
-  "ai-models": [
-    "model",
-    "provider",
-    "temperature",
-    "context window",
-    "embedding",
-    "vision",
-    "thinking",
-    "capabilities",
-    "openai",
-    "anthropic",
-    "gemini",
-    "ollama",
-  ],
-  chat: [
-    "chat",
-    "memory",
-    "context",
-    "export",
-    "history",
-    "conversation",
-    "stream",
-  ],
-  translation: ["translation", "translate", "language", "pair", "target"],
-  research: ["research", "search", "literature", "provider", "result", "query"],
-  agent: ["agent", "soul", "persona", "iteration", "concurrency"],
-  "prompt-templates": ["prompt", "template", "directory", "custom prompt"],
-  tools: ["tool", "enable", "disable", "builtin", "function calling"],
-  "auto-analysis": [
-    "auto",
-    "analysis",
-    "extract",
-    "metadata",
-    "concept",
-    "tag",
-    "keyword",
-  ],
-  "auto-scan": ["auto", "scan", "monitor", "watch", "folder", "file"],
-  "auto-actions": ["auto", "action", "trigger", "rule", "cron", "schedule"],
-  discovery: ["discovery", "blacklist", "domain", "journal", "query rewrite"],
-  brain: [
-    "brain",
-    "knowledge",
-    "abstraction",
-    "trigger",
-    "relation",
-    "concept",
-  ],
-  hooks: ["hook", "event", "trigger", "callback", "lifecycle"],
-  security: [
-    "security",
-    "code execution",
-    "sandbox",
-    "bypass",
-    "whitelist",
-    "approval",
-    "timeout",
-  ],
-  backup: ["backup", "restore", "webdav", "cloud", "sync"],
-  shortcuts: ["shortcut", "keyboard", "hotkey", "keybinding"],
-  "pdf-parser": ["opendataloader", "pdf", "java", "grobid", "parser"],
-  "pdf-download": ["pdf", "download", "auto", "naming", "fetch", "rename"],
-  "custom-pdf-sources": [
-    "pdf",
-    "source",
-    "download",
-    "url",
-    "custom",
-    "rewrite",
-  ],
-  scihub: ["scihub", "sci-hub", "mirror", "fulltext"],
-  "item-columns": ["column", "metadata", "library", "field", "display"],
-  advanced: [
-    "advanced",
-    "debug",
-    "log",
-    "experimental",
-    "developer",
-    "verbose",
-  ],
-  mcp: ["mcp", "model context protocol", "server", "extension"],
-  about: ["about", "version", "credit", "license"],
-};
-
-/**
- * 部分 section 使用 legacy 描述 key（非 hub-settings-desc-{id} 模式）。
- * 搜索时需查这些 key 以覆盖全部 26 个 section 的描述文本。
- */
-const SECTION_DESC_KEYS: Partial<Record<SettingsCategoryId, string>> = {
-  apikeys: "pref-api-keys-description",
-  "pdf-parser": "prefs-opendataloader-pdf-desc",
-  "auto-scan": "pref-auto-scan-desc",
-  "auto-actions": "pref-auto-actions-desc",
-  hooks: "pref-hooks-desc",
-};
-
-/**
- * 判断某 section 是否匹配搜索词。三层匹配：
- *  1. 本地化分类名（nav labelKey）——中英文用户输入分类名时命中
- *  2. 本地化描述——先查 SECTION_DESC_KEYS（legacy），再查 hub-settings-desc-{id}
- *  3. 静态关键词——搜索技术术语时命中
- */
-function sectionMatchesSearch(
-  id: SettingsCategoryId,
-  labelKey: string,
-  query: string,
-): boolean {
-  if (matchesQuery(getString(labelKey), query)) return true;
-  // 描述层：先查 legacy key，再查标准 key
-  const legacyKey = SECTION_DESC_KEYS[id];
-  if (legacyKey) {
-    const desc = getString(legacyKey);
-    if (desc !== legacyKey && matchesQuery(desc, query)) return true;
-  }
-  const stdKey = `hub-settings-desc-${id}`;
-  const stdDesc = getString(stdKey);
-  if (stdDesc !== stdKey && matchesQuery(stdDesc, query)) return true;
-  const terms = SECTION_SEARCH_TERMS[id];
-  if (terms && terms.some((t) => matchesQuery(t, query))) return true;
-  return false;
-}
 import { useKeepAlive } from "../../hooks/useKeepAlive";
+import { onSettingsSectionFocus, consumePendingSectionFocus } from "./settingsNavigation";
 import Button from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ICON } from "../../utils/iconSizes";
 
 export interface SettingsPaneProps {
@@ -524,30 +326,12 @@ export function SettingsPane({
   // （QuickStartWizard + 功能指派都在这，见上方 NAV_GROUPS 注释）。
   const [activeCategory, setActiveCategory] =
     useState<SettingsCategoryId>("ai-models");
-  // settings 搜索状态已上移到 HubShellV2 的 SettingsSearchProvider（跨 tab 持久）。
-  const { setRawInput } = useSettingsSearchInput();
-  const { isSearching, query } = useSettingsSearch();
 
   // lazy mount：首次切到某分类才挂载对应 section，之后用 display 切换保留 state。
   const { mounted } = useKeepAlive<SettingsCategoryId>(activeCategory);
 
-  // 搜索态：计算哪些 section 匹配当前 query。跨全部 26 个 section 搜索，
-  // 不再只依赖各 section 自身的 matchesQuery（仅 8/26 有）。
-  const searchMatches = useMemo<Set<SettingsCategoryId> | null>(() => {
-    if (!isSearching) return null;
-    const matches = new Set<SettingsCategoryId>();
-    for (const { id } of SECTION_RENDERERS) {
-      const item = ALL_NAV_ITEMS.find((i) => i.id === id);
-      if (item && sectionMatchesSearch(id, item.labelKey, query)) {
-        matches.add(id);
-      }
-    }
-    return matches;
-  }, [isSearching, query]);
-
-  // 切换分类时清空搜索（避免上一个分类的 query 残留）
+  // 切换分类时清空搜索（避免上一个分类的 query 残留)
   const handleSelectCategory = (id: SettingsCategoryId) => {
-    setRawInput("");
     setActiveCategory(id);
   };
 
@@ -579,24 +363,13 @@ export function SettingsPane({
           className="hub-settings-nav"
           aria-label={getString("hub-tab-settings")}
         >
-          {/* 搜索框：位于导航顶部，过滤全部 26 个 section。
-              窄屏（≤1024px）时 nav 收为 44px 图标条，搜索框隐藏；
-              用户可改用 ⌘K 命令面板搜索设置项。 */}
-          <div className="hub-settings-search-wrapper">
-            <SettingsSearchBox />
-          </div>
           {NAV_GROUPS.map((group) => {
-            // 搜索态过滤：只显示匹配的导航项，空组自动隐藏。
-            const items = searchMatches
-              ? group.items.filter((item) => searchMatches.has(item.id))
-              : group.items;
-            if (items.length === 0) return null;
             return (
               <div className="hub-settings-nav-group" key={group.labelKey}>
                 <div className="hub-settings-nav-group-label">
                   {getString(group.labelKey)}
                 </div>
-                {items.map((item) => {
+                {group.items.map((item) => {
                   const active = item.id === activeCategory;
                   const Icon = item.icon;
                   return (
@@ -627,24 +400,10 @@ export function SettingsPane({
         */}
         <ErrorBoundary>
           <main className="hub-settings-content">
-            {/* 搜索结果计数 / 无结果提示 */}
-            {isSearching && (
-              <div className="hub-settings-search-summary">
-                {searchMatches && searchMatches.size > 0
-                  ? getString("hub-settings-search-count", {
-                      count: String(searchMatches.size),
-                    })
-                  : getString("hub-settings-search-no-results", { query })}
-              </div>
-            )}
-            {/* lazy mount + keep-alive + 搜索态多 section 堆叠：
-                  - 正常态：仅 activeCategory 可见，其余 mounted 的 slot hidden 保留 state
-                  - 搜索态：所有匹配 section 可见（未 mount 的直接渲染），
-                    不匹配的 mounted slot hidden */}
+            {/* lazy mount + keep-alive：
+                  - 仅 activeCategory 可见，其余 mounted 的 slot hidden 保留 state */}
             {SECTION_RENDERERS.map(({ id, Comp }) => {
-              const isVisible = isSearching
-                ? (searchMatches?.has(id) ?? false)
-                : activeCategory === id;
+              const isVisible = activeCategory === id;
               const isKeptAlive = mounted.has(id);
               if (isVisible) {
                 return (

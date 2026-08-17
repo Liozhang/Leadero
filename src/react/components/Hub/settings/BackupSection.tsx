@@ -2,15 +2,15 @@
  * BackupSection — WebDAV Cloud Backup。
  *
  * 字段/操作：
- *  - 12 个 group checkbox（backup.selectedGroups，存逗号分隔字符串）
+ *  - 12 个 group checkbox（backup.selectedGroups，存逗号分隔字符串)
  *  - backup.autoOnSync toggle
  *  - 3 个 action 按钮：Backup now / Restore / Delete remote backup
  *  - 进度反馈通过 bridge notify 推送 'backup.progress' 事件
  *
- * 消费时机：A 类（backup.autoOnSync / selectedGroups 每次操作时读 pref）。
- * selectedGroups 存逗号分隔字符串（与原生 prefBackup.ts:20 一致）。
+ * 消费时机：A 类（backup.autoOnSync / selectedGroups 每次操作时读 pref)。
+ * selectedGroups 存逗号分隔字符串（与原生 prefBackup.ts:20 一致)。
  *
- * 二次确认（破坏性）：restore / delete 都用 useConfirm（替代原生 Services.prompt.confirm）。
+ * 二次确认（破坏性)：restore / delete 都用 useConfirm（替代原生 Services.prompt.confirm)。
  */
 import React, {
   useCallback,
@@ -34,7 +34,6 @@ import { useToast } from "@/components/ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { getBridge } from "../../../utils/bridge";
 import Button from "@/components/ui/button";
-import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 
 interface GroupItem {
   id: string;
@@ -82,7 +81,6 @@ export function BackupSection(): React.ReactElement {
   const [working, setWorking] = useState(false);
   const confirm = useConfirm();
   const toast = useToast();
-  const { query, highlight } = useSettingsSearch();
 
   // 拉组列表 + 当前 selectedGroups
   useEffect(() => {
@@ -102,9 +100,10 @@ export function BackupSection(): React.ReactElement {
         setSelected(new Set(sel.length > 0 ? sel : ALL_GROUP_DEFAULTS));
         setLoadError(null);
       } catch (e) {
-        if (!cancelled) setLoadError(toErrorMessage(e, getString("hub-settings-load-failed")));
+        if (!toast) return;
+        setLoadError(toErrorMessage(e, getString("hub-settings-load-failed")));
       } finally {
-        if (!cancelled) setLoading(false);
+        setLoading(false);
       }
     })();
     return () => {
@@ -113,9 +112,8 @@ export function BackupSection(): React.ReactElement {
   }, []);
 
   const visibleGroups = useMemo(() => {
-    if (!query) return groups;
-    return groups.filter((g) => matchesQuery(groupLabel(g.id), query));
-  }, [groups, query]);
+    return groups;
+  }, [groups]);
 
   // 订阅进度通知
   useEffect(() => {
@@ -127,7 +125,7 @@ export function BackupSection(): React.ReactElement {
     return unsub;
   }, []);
 
-  // ref 跟踪最新 selected set，消除闭包快照导致的并发覆盖（修 #4）。
+  // ref 跟踪最新 selected set，消除闭包快照导致的并发覆盖（修 #4)。
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
   const toggleGroup = useCallback(
@@ -145,7 +143,7 @@ export function BackupSection(): React.ReactElement {
           value: Array.from(next).join(","),
         });
       } catch (e) {
-        // 写入失败：回滚到 prev（原代码无 try/catch，reject 变成未处理 Promise rejection）（修 #7）。
+        // 写入失败：回滚到 prev（原代码无 try/catch，reject 变成未处理 Promise rejection)（修 #7)。
         selectedRef.current = prev;
         setSelected(prev);
         toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
@@ -198,7 +196,7 @@ export function BackupSection(): React.ReactElement {
         { groups: Array.from(selectedRef.current) },
       );
       if (res?.success) {
-        // 恢复成功用专用文案（之前误用"已保存"，修 UX-L11）
+        // 恢复成功用专用文案（之前误用"已保存"，修 UX-L11)
         toast.success(getString("hub-settings-backup-restored"));
       } else {
         toast.error(res?.error || getString("ux3-settings-restore-failed"));
@@ -225,7 +223,7 @@ export function BackupSection(): React.ReactElement {
         "backup.delete",
       );
       if (res?.success) {
-        // 删除成功用专用文案（之前误用"已保存"，修 UX-L11）
+        // 删除成功用专用文案（之前误用"已保存"，修 UX-L11)
         toast.success(getString("hub-settings-backup-deleted"));
       } else {
         toast.error(res?.error || getString("ux3-settings-delete-failed"));
@@ -275,7 +273,7 @@ export function BackupSection(): React.ReactElement {
                       onChange={(v) => toggleGroup(g.id, v)}
                       ariaLabel={groupLabel(g.id)}
                     />
-                    <span>{highlight(groupLabel(g.id))}</span>
+                    <span>{groupLabel(g.id)}</span>
                   </label>
                 ))}
               </div>

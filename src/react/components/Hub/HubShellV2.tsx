@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/sidebar";
 import { SettingsIconSvg, SearchIconSvg } from "../../utils/icons";
 import { ThemeScope } from "@/components/ui/ThemeScope";
-import { SettingsSearchProvider } from "./settings/SettingsSearch";
 
 const GROUPS = navGroups();
 // UX-L24: 侧栏折叠态的描述性 tooltip（标签 + 功能说明）。此前 tooltip 只是重复标签
@@ -75,29 +74,27 @@ export function HubShellV2({
 
   return (
     <ThemeScope className="leadero-root flex h-full w-full overflow-hidden bg-background">
-      <SettingsSearchProvider>
-        <SidebarProvider
-          className="h-full"
-          style={
-            {
-              "--sidebar-width": "calc(var(--spacing) * 52)",
-            } as React.CSSProperties
-          }
-        >
-          <HubAppSidebar active={func} onChange={onSwitchFunc} />
-          <SidebarInset>
-            <div className="flex flex-1 min-h-0 overflow-hidden">
-              <HubSidebar pane={cfg.sidebar} />
-              <HubMainArea
-                func={func}
-                onSwitchFunc={onSwitchFunc}
-                researchSeed={func === "research" ? researchSeed : null}
-                onConsumeSeed={onConsumeSeed}
-              />
-            </div>
-          </SidebarInset>
-        </SidebarProvider>
-      </SettingsSearchProvider>
+      <SidebarProvider
+        className="h-full"
+        style={
+          {
+            "--sidebar-width": "calc(var(--spacing) * 52)",
+          } as React.CSSProperties
+        }
+      >
+        <HubAppSidebar active={func} onChange={onSwitchFunc} />
+        <SidebarInset>
+          <div className="flex flex-1 min-h-0 overflow-hidden">
+            <HubSidebar pane={cfg.sidebar} />
+            <HubMainArea
+              func={func}
+              onSwitchFunc={onSwitchFunc}
+              researchSeed={func === "research" ? researchSeed : null}
+              onConsumeSeed={onConsumeSeed}
+            />
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
     </ThemeScope>
   );
 }

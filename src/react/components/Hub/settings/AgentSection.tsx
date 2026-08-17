@@ -1,11 +1,11 @@
 /**
  * AgentSection — agent.subAgentMaxConcurrent + soul 选择器。
- * 消费时机：A 类（constants.ts:23 getSubAgentMaxConcurrent 每次读；soul 切换实时）。
+ * 消费时机：A 类（constants.ts:23 getSubAgentMaxConcurrent 每次读；soul 切换实时)。
  *
- * Soul 列表从 SoulManager.listVisibleSouls() 拉（通过 soul.list bridge case），
+ * Soul 列表从 SoulManager.listVisibleSouls() 拉（通过 soul.list bridge case)，
  * 切换走 soul.switchSoul。SoulManager 的实现会即时更新活跃 soul。
  *
- * 注：完整的 Agent CRUD UI（agent 列表 + 详情 modal）属 Phase 后续工作，
+ * 注：完整的 Agent CRUD UI（agent 列表 + 详情 modal) 属 Phase 后续工作，
  * 这里只迁全局参数 + soul 选择这两个轻量字段。
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -24,7 +24,6 @@ import { Textarea } from "@/components/ui/textarea";
 import Button from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Toggle } from "@/components/ui/switch";
-import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
   ArrowLeftIconSvg,
@@ -37,8 +36,8 @@ import { ICON } from "../../../utils/iconSizes";
 interface SoulConfig {
   id: string;
   name: string;
-  // SoulConfig 真实字段是 personality（必填），无 description。
-  // UI 展示用 personality 作为副文本（SoulManager.listVisibleSouls 返回完整字段）。
+  // SoulConfig 真实字段是 personality（必填)，无 description。
+  // UI 展示用 personality 作为副文本（SoulManager.listVisibleSouls 返回完整字段)。
   personality?: string;
 }
 
@@ -51,7 +50,7 @@ interface AgentRow {
   tools?: string[];
 }
 
-/** 行内 "已保存" 反馈（绿色 ✓ Saved）。 */
+/** 行内 "已保存" 反馈（绿色 ✓ Saved)。 */
 function SaveMark(): React.ReactElement {
   return (
     <span className="hub-api-key-saved" role="status">
@@ -62,7 +61,7 @@ function SaveMark(): React.ReactElement {
 }
 
 /**
- * AgentDetailPage — Agent 详情/编辑页（Phase 2）。
+ * AgentDetailPage — Agent 详情/编辑页（Phase 2)。
  */
 interface AgentDetailPageProps {
   agent: AgentRow;
@@ -70,7 +69,6 @@ interface AgentDetailPageProps {
   onBack: () => void;
   onDelete: () => void;
   onCommitField: (agent: AgentRow, field: string, value: any) => Promise<void>;
-  highlight: (text: string) => React.ReactNode;
 }
 
 function AgentDetailPage({
@@ -79,7 +77,6 @@ function AgentDetailPage({
   onBack,
   onDelete,
   onCommitField,
-  highlight,
 }: AgentDetailPageProps): React.ReactElement {
   const [draft, setDraft] = useState<AgentRow>(agent);
   const [savedField, setSavedField] = useState<string | null>(null);
@@ -119,7 +116,7 @@ function AgentDetailPage({
           <ArrowLeftIconSvg size={ICON.base} />
           {getString("hub-settings-model-detail-back")}
         </Button>
-        <SettingsSectionHeader title={highlight(draft.name)}>
+        <SettingsSectionHeader title={draft.name}>
           <Button
             variant="ghost"
             size="sm"
@@ -230,15 +227,10 @@ export function AgentSection(): React.ReactElement {
   const [editingAgentId, setEditingAgentId] = useState<string | null>(null);
   const toast = useToast();
   const confirm = useConfirm();
-  const { query, highlight } = useSettingsSearch();
 
   const visibleSouls = useMemo(() => {
-    if (!query) return souls;
-    return souls.filter(
-      (s) =>
-        matchesQuery(s.name, query) || matchesQuery(s.personality || "", query),
-    );
-  }, [souls, query]);
+    return souls;
+  }, [souls]);
 
   useEffect(() => {
     let cancelled = false;
@@ -252,15 +244,17 @@ export function AgentSection(): React.ReactElement {
         setSouls(list ?? []);
         setActiveSoul(active ?? "");
       } catch (e) {
-        if (!cancelled) toast.error(toErrorMessage(e, "Load failed"));
+        if (!toast) return;
+        toast.error(toErrorMessage(e, "Load failed"));
       } finally {
-        if (!cancelled) setLoading(false);
+        setLoading(false);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [toast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const switchSoul = useCallback(
     async (id: string) => {
@@ -357,12 +351,8 @@ export function AgentSection(): React.ReactElement {
   }, [souls, agents, toast, refreshAgents]);
 
   const visibleAgents = useMemo(() => {
-    if (!query) return agents;
-    return agents.filter(
-      (a) =>
-        matchesQuery(a.name, query) || matchesQuery(a.description || "", query),
-    );
-  }, [agents, query]);
+    return agents;
+  }, [agents]);
 
   const editingAgent = agents.find((a) => a.id === editingAgentId) ?? null;
 
@@ -399,9 +389,7 @@ export function AgentSection(): React.ReactElement {
               <EmptyState busy icon={<Spinner size={20} />} />
             ) : visibleSouls.length === 0 ? (
               <div className="hub-settings-empty-line">
-                {getString("hub-settings-search-no-results", {
-                  query,
-                })}
+                {getString("hub-settings-no-souls")}
               </div>
             ) : (
               <div className="hub-soul-list">
@@ -416,11 +404,11 @@ export function AgentSection(): React.ReactElement {
                       onClick={() => switchSoul(soul.id)}
                     >
                       <span className="hub-soul-item-name">
-                        {highlight(soul.name)}
+                        {soul.name}
                       </span>
                       {soul.personality && (
                         <span className="hub-soul-item-desc">
-                          {highlight(soul.personality)}
+                          {soul.personality}
                         </span>
                       )}
                       {isActive && (
@@ -450,7 +438,6 @@ export function AgentSection(): React.ReactElement {
                 onBack={() => setEditingAgentId(null)}
                 onDelete={() => deleteAgent(editingAgent)}
                 onCommitField={commitAgentField}
-                highlight={highlight}
               />
             ) : agents.length === 0 ? (
               <div className="hub-settings-empty-line">
@@ -466,11 +453,11 @@ export function AgentSection(): React.ReactElement {
                       className="hub-agent-item-name"
                       onClick={() => setEditingAgentId(a.id)}
                     >
-                      {highlight(a.name)}
+                      {a.name}
                     </Button>
                     {a.description && (
                       <span className="hub-agent-item-desc">
-                        {highlight(a.description)}
+                        {a.description}
                       </span>
                     )}
                     <Button

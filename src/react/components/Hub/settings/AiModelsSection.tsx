@@ -1,17 +1,16 @@
 /**
- * AiModelsSection — Hub 设置页的 AI Models 分类（重新设计版）。
+ * AiModelsSection — Hub 设置页的 AI Models 分类（重新设计版)。
  *
- * 改进（vs 旧版）：
+ * 改进（vs 旧版)：
  *  - 顶部用 sticky header 显示分类标题
- *  - Global Parameters 用独立卡片，vision.enabled 用 Toggle（vs 裸 checkbox）
- *  - Provider 用堆叠卡片（每张卡片含 Provider 信息 + apiKey 编辑 + 该 provider 的 models 列表）
- *  - Model 列表行：点击整行进入详情页（vs 旧版的行内 5 input 挤一行）
- *  - Model 详情页：完整参数表单（temperature/contextWindow/maxOutput/thinking/capabilities），
- *    顶部"返回"按钮，全程在同一右侧内容区切换（非弹窗/抽屉）
- *  - 全局搜索态：自动展开所有 Provider 卡片，过滤掉不匹配的 model
+ *  - Global Parameters 用独立卡片，vision.enabled 用 Toggle（vs 裸 checkbox)
+ *  - Provider 用堆叠卡片（每张卡片含 Provider 信息 + apiKey 编辑 + 该 provider 的 models 列表)
+ *  - Model 列表行：点击整行进入详情页（vs 旧版的行内 5 input 挤一行)
+ *  - Model 详情页：完整参数表单（temperature/contextWindow/maxOutput/thinking/capabilities)，
+ *    顶部"返回"按钮，全程在同一右侧内容区切换（非弹窗/抽屉)
  *  - 反馈：删除用 useConfirm 替代 confirm()；OAuth 用 Badge 替代纯文字；保存用 Badge "已保存"
  *
- * Phase 1 范围（不变）：全局参数 + provider/model 只读 + apiKey/参数编辑 +
+ * Phase 1 范围（不变)：全局参数 + provider/model 只读 + apiKey/参数编辑 +
  * feature→model 映射 + 删除；不含 OAuth 登录/连接测试/新建。
  *
  * @module react/components/Hub/settings/AiModelsSection
@@ -42,7 +41,6 @@ import { useToast } from "@/components/ui/Toast";
 import { NumberField } from "./PrefFields";
 import { QuickStartWizard } from "./QuickStartWizard";
 import { NumberField as BaseNumberField } from "@/components/ui/number-field";
-import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import {
   ArrowLeftIconSvg,
   TrashIconSvg,
@@ -102,7 +100,7 @@ const FEATURES = [
 type Feature = (typeof FEATURES)[number];
 const OAUTH_PROVIDER_IDS = new Set(["copilot", "codex"]);
 
-/** 本地 ONNX 嵌入模型清单（与 ModelDownloadManager.AVAILABLE_MODELS 对齐）。 */
+/** 本地 ONNX 嵌入模型清单（与 ModelDownloadManager.AVAILABLE_MODELS 对齐)。 */
 const LOCAL_EMBEDDING_MODELS = [
   "Xenova/multilingual-e5-small",
   "Xenova/all-MiniLM-L6-v2",
@@ -119,8 +117,8 @@ const FEATURE_LABEL_KEY: Record<Feature, string> = {
 };
 
 /**
- * 能力徽章展示名映射（修 UX-L1 部分）：已知能力枚举走 FTL，
- * 未知/自定义枚举原样显示（避免缺 key 时渲染裸 key）。
+ * 能力徽章展示名映射（修 UX-L1 部分)：已知能力枚举走 FTL，
+ * 未知/自定义枚举原样显示（避免缺 key 时渲染裸 key)。
  */
 const CAPABILITY_LABEL_KEY: Record<string, string> = { ...FEATURE_LABEL_KEY };
 
@@ -131,13 +129,13 @@ function capabilityLabel(c: string): string {
 }
 
 /**
- * ModelDetailPage — Model 详情页（独立子组件）。
+ * ModelDetailPage — Model 详情页（独立子组件)。
  *
- * 设计要点（修 Bug-2 / Bug-3 / Bug-6）：
- *  - 受控 input（value 而非 defaultValue）+ 本地 draft state
- *  - commit 失败时回滚 draft（之前 commit 失败后 input 显示新值不回滚）
- *  - 补齐字段：name / thinkingModel / supportsVision（之前缺编辑入口）
- *  - 删除按钮文案改为专用 hub-settings-delete（之前误用 hub-settings-key-clear）
+ * 设计要点（修 Bug-2 / Bug-3 / Bug-6)：
+ *  - 受控 input（value 而非 defaultValue) + 本地 draft state
+ *  - commit 失败时回滚 draft（之前 commit 失败后 input 显示新值不回滚)
+ *  - 补齐字段：name / thinkingModel / supportsVision（之前缺编辑入口)
+ *  - 删除按钮文案改为专用 hub-settings-delete（之前误用 hub-settings-key-clear)
  *
  * 每次 model 切换通过 key={model.id} 强制重挂载，draft 重新从 model 初始化。
  */
@@ -147,7 +145,6 @@ interface ModelDetailPageProps {
   onBack: () => void;
   onDelete: () => void;
   onCommitField: (model: ModelRow, field: string, value: any) => Promise<void>;
-  highlight: (text: string) => React.ReactNode;
 }
 
 function ModelDetailPage({
@@ -156,14 +153,13 @@ function ModelDetailPage({
   onBack,
   onDelete,
   onCommitField,
-  highlight,
 }: ModelDetailPageProps): React.ReactElement {
   // 受控 draft：从 model 初始化，commit 失败回滚
   const [draft, setDraft] = useState<ModelRow>(model);
   // 已保存反馈：{ field: 'saved' } 1.2s 后清
   const [savedField, setSavedField] = useState<string | null>(null);
-  // 最近一次成功提交的快照：数值字段校验失败（NaN/越界）时回滚到这里，
-  // 避免非法值静默写入（修 UX-M18）。
+  // 最近一次成功提交的快照：数值字段校验失败（NaN/越界) 时回滚到这里，
+  // 避免非法值静默写入（修 UX-M18)。
   const committedRef = useRef<ModelRow>(model);
 
   useEffect(() => {
@@ -189,7 +185,7 @@ function ModelDetailPage({
   };
 
   // 数值字段提交：NaN / 越界时拒绝提交并回滚到最近提交值
-  // （错误 toast 由父级 commitModelField 统一弹出，这里 catch 防未处理 rejection）。
+  // （错误 toast 由父级 commitModelField 统一弹出，这里 catch 防未处理 rejection)。
   const commitTemperature = () => {
     const v = Number(draft.temperature);
     if (Number.isNaN(v) || v < 0 || v > 2) {
@@ -216,7 +212,7 @@ function ModelDetailPage({
 
   const commitMaxOutputTokens = () => {
     const v = draft.maxOutputTokens;
-    // null = auto（清空），允许提交
+    // null = auto（清空)，允许提交
     if (v != null && (Number.isNaN(v) || !Number.isInteger(v) || v <= 0)) {
       setDraft((d) => ({
         ...d,
@@ -232,7 +228,7 @@ function ModelDetailPage({
     const nextCaps = checked
       ? Array.from(new Set([...prevCaps, feat]))
       : prevCaps.filter((c) => c !== feat);
-    // 复用 commitField 走 capabilities 一致路径（含回滚）
+    // 复用 commitField 走 capabilities 一致路径（含回滚)
     await commitField("capabilities", nextCaps);
   };
 
@@ -249,7 +245,7 @@ function ModelDetailPage({
           {getString("hub-settings-model-detail-back")}
         </Button>
         <SettingsSectionHeader
-          title={highlight(draft.name)}
+          title={draft.name}
           desc={
             <>
               {draft.modelId}
@@ -399,7 +395,7 @@ function ModelDetailPage({
   );
 }
 
-/** 行内 "已保存" 反馈（绿色 ✓ Saved）。 */
+/** 行内 "已保存" 反馈（绿色 ✓ Saved)。 */
 function SaveMark(): React.ReactElement {
   return (
     <span className="hub-api-key-saved" role="status">
@@ -410,9 +406,9 @@ function SaveMark(): React.ReactElement {
 }
 
 /**
- * ProviderDetailPage — Provider 详情/编辑页（Phase 2）。
+ * ProviderDetailPage — Provider 详情/编辑页（Phase 2)。
  *
- * 编辑字段：name / baseUrl / apiKey（OAuth 只读）。
+ * 编辑字段：name / baseUrl / apiKey（OAuth 只读)。
  * 删除走父组件传入的 onDelete。
  */
 interface ProviderDetailPageProps {
@@ -424,7 +420,6 @@ interface ProviderDetailPageProps {
     field: string,
     value: any,
   ) => Promise<void>;
-  highlight: (text: string) => React.ReactNode;
 }
 
 function ProviderDetailPage({
@@ -432,7 +427,6 @@ function ProviderDetailPage({
   onBack,
   onDelete,
   onCommitField,
-  highlight,
 }: ProviderDetailPageProps): React.ReactElement {
   const isOAuth =
     OAUTH_PROVIDER_IDS.has(provider.id) || provider.authMode === "oauth";
@@ -440,7 +434,7 @@ function ProviderDetailPage({
   const [savedField, setSavedField] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
   const [oauthStatus, setOAuthStatus] = useState<boolean | null>(null);
-  // 连接测试（修 UX-H8）：向导之外唯一的 provider 连接验证入口
+  // 连接测试（修 UX-H8)：向导之外唯一的 provider 连接验证入口
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{
     ok: boolean;
@@ -480,9 +474,10 @@ function ProviderDetailPage({
             providerId: provider.id,
           },
         );
-        if (!cancelled) setOAuthStatus(!!status?.loggedIn);
+        if (cancelled) return;
+        setOAuthStatus(!!status?.loggedIn);
       } catch {
-        if (!cancelled) setOAuthStatus(null);
+        setOAuthStatus(null);
       }
     })();
     return () => {
@@ -506,7 +501,7 @@ function ProviderDetailPage({
   const handleLogout = useCallback(async () => {
     const ok = await confirm({
       title: getString("hub-settings-section-providers"),
-      // OAuth 登出确认用专用文案（之前误用删除文案，修 UX-M19）
+      // OAuth 登出确认用专用文案（之前误用删除文案，修 UX-M19)
       message: getString("hub-settings-oauth-logout-confirm", {
         name: provider.name,
       }),
@@ -520,12 +515,12 @@ function ProviderDetailPage({
     } catch (e) {
       toast.error(toErrorMessage(e, "Logout failed"));
     }
-  }, [confirm, provider.id, provider.name, toast]);
+  }, [confirm, toast, provider.name, provider.id]);
 
-  // ---- Test connection（修 UX-H8）----
+  // ---- Test connection（修 UX-H8) ----
   // 与 QuickStartWizard 完全相同的 provider.testConnection RPC：
-  // 成功/失败就地回显（Badge），失败附错误详情；OAuth provider 由宿主返回
-  // { skipped: true, reason: "oauth" }，真正的门槛是登录态（与向导同判）。
+  // 成功/失败就地回传（Badge)，失败附错误详情；OAuth provider 由宿主返回
+  // { skipped: true, reason: "oauth" }，真正的门槛是登录态（与向导同判)。
   const handleTestConnection = useCallback(async () => {
     setTesting(true);
     setTestResult(null);
@@ -577,7 +572,7 @@ function ProviderDetailPage({
           {getString("hub-settings-model-detail-back")}
         </Button>
         <SettingsSectionHeader
-          title={highlight(draft.name)}
+          title={draft.name}
           desc={draft.adapter}
         >
           <Button
@@ -625,7 +620,7 @@ function ProviderDetailPage({
             {savedField === "baseUrl" && <SaveMark />}
           </label>
           {/* 复用 ApiKeyInput：mask/显隐/复制 + 行内保存反馈（修 UX-M12，
-              之前 type="text" 明文裸露）。保存路径仍走 commitField("apiKey") →
+              之前 type="text" 明文裸露)。保存路径仍走 commitField("apiKey") →
               config.updateProvider，与 Provider 卡片列表行为一致。 */}
           <div className="hub-settings-form-field">
             <ApiKeyInput
@@ -679,7 +674,7 @@ function ProviderDetailPage({
                     </Button>
                   </>
                 ) : (
-                  // null = 状态未知/检测中：中性文案，不显示"未连接"（修 UX-M21）
+                  // null = 状态未知/检测中：中性文案，不显示"未连接"（修 UX-M21)
                   <span className="hub-settings-hint">
                     {getString("hub-settings-oauth-checking")}
                   </span>
@@ -689,7 +684,7 @@ function ProviderDetailPage({
           </div>
         </div>
 
-        {/* 连接测试（修 UX-H8）：成功/失败就地回显 */}
+        {/* 连接测试（修 UX-H8)：成功/失败就地回传 */}
         <div className="hub-settings-actions">
           <Button
             variant="outline"
@@ -737,27 +732,27 @@ export function AiModelsSection(): React.ReactElement {
     vision: "",
     embedding: "",
   });
-  // 详情页：当前选中的 model id（null = 列表态）
+  // 详情页：当前选中的 model id（null = 列表态)
   const [detailModelId, setDetailModelId] = useState<string | null>(null);
-  // Provider 详情/编辑页（Phase 2）
+  // Provider 详情/编辑页（Phase 2)
   const [editingProviderId, setEditingProviderId] = useState<string | null>(
     null,
   );
-  // provider 卡片折叠态 — localStorage（视图状态，已迁出 ui.collapsedProviders pref）
+  // provider 卡片折叠态 — localStorage（视图状态，已迁出 ui.collapsedProviders pref)
   const [collapsedProviders, toggleProviderCollapsed] =
     useCollapseState("providers");
 
-  // ---- Local embedding download/delete（迁移自原生 prefEmbedding.ts）----
+  // ---- Local embedding download/delete（迁移自原生 prefEmbedding.ts)----
   const [embeddingBusy, setEmbeddingBusy] = useState<
     "download" | "delete" | null
   >(null);
   const [embeddingProgress, setEmbeddingProgress] = useState("");
-  /** 当前下拉选中的本地模型名（Xenova/ 前缀 = 本地）。 */
+  /** 当前下拉选中的本地模型名（Xenova/ 前缀 = 本地)。 */
   const embeddingTarget = featureModels.embedding?.startsWith("Xenova/")
     ? featureModels.embedding
     : null;
 
-  // 下载进度：宿主 trackPagesUsed…（settings.embedding.progress notify）→ 百分比文本
+  // 下载进度：宿主 trackPagesUsed…（settings.embedding.progress notify) → 百分比文本
   useEffect(() => {
     const bridge = getBridge();
     if (!bridge?.on) return;
@@ -777,13 +772,11 @@ export function AiModelsSection(): React.ReactElement {
   }, []);
 
   const [visionEnabled] = usePref<boolean>("vision.enabled", false);
-
-  const { isSearching, query, highlight } = useSettingsSearch();
   const confirm = useConfirm();
   const toast = useToast();
 
-  // 全局参数写入走 hubPrefWriter（触发跨窗口广播 + 未来可能的副作用），
-  // 不能直接用 usePref 的 setter（只写 pref 不广播，违反 usePref.ts 头注释约定）。
+  // 全局参数写入走 hubPrefWriter（触发跨窗口广播 + 未来可能的副作用)，
+  // 不能直接用 usePref 的 setter（只写 pref 不广播，违反 usePref.ts 头注释约定)。
   const setGlobalParam = useCallback(
     async (key: string, value: any) => {
       try {
@@ -798,7 +791,7 @@ export function AiModelsSection(): React.ReactElement {
   const refresh = useCallback(async () => {
     try {
       // embedding 特殊：从 embedding.local.model 读（原生 prefProviderFeatureConfig
-      // 切换 embedding 时显式清空 ai.selection.embedding，所以不能从后者读当前值）。
+      // 切换 embedding 时显式清空 ai.selection.embedding，所以不能从后者读当前值)。
       const [
         p,
         m,
@@ -959,7 +952,7 @@ export function AiModelsSection(): React.ReactElement {
     [toast],
   );
 
-  // Provider 删除（Phase 2 预留：provider 卡片尚未绑定删除按钮）。
+  // Provider 删除（Phase 2 预留：provider 卡片尚未绑定删除按钮)。
   // 逻辑完整，待 UI 接入后即可启用，暂以 eslint-disable 避免 lint 阻断。
   const deleteProvider = useCallback(
     async (provider: ProviderRow) => {
@@ -982,7 +975,7 @@ export function AiModelsSection(): React.ReactElement {
     [confirm, toast, refresh],
   );
 
-  // Provider 字段编辑（详情页用）
+  // Provider 字段编辑（详情页用)
   const commitProviderField = useCallback(
     async (provider: ProviderRow, field: string, value: any) => {
       try {
@@ -1009,7 +1002,7 @@ export function AiModelsSection(): React.ReactElement {
     [toast],
   );
 
-  // ---- Model 参数编辑（详情页用） ----
+  // ---- Model 参数编辑（详情页用)  ----
   const commitModelField = useCallback(
     async (model: ModelRow, field: string, value: any) => {
       try {
@@ -1085,12 +1078,11 @@ export function AiModelsSection(): React.ReactElement {
         onBack={() => setDetailModelId(null)}
         onDelete={() => deleteModel(detailModel)}
         onCommitField={commitModelField}
-        highlight={highlight}
       />
     );
   }
 
-  // ============ Provider 详情/编辑页（Phase 2） ============
+  // ============ Provider 详情/编辑页（Phase 2) ============
   const editingProvider =
     providers.find((p) => p.id === editingProviderId) ?? null;
   if (editingProvider) {
@@ -1104,23 +1096,14 @@ export function AiModelsSection(): React.ReactElement {
           setEditingProviderId(null);
         }}
         onCommitField={commitProviderField}
-        highlight={highlight}
       />
     );
   }
 
-  // ============ 列表态（Provider 卡片堆叠 + 全局参数 + feature 映射） ============
+  // ============ 列表态（Provider 卡片堆叠 + 全局参数 + feature 映射) ============
   const visibleProviders = providers.filter((p) => {
     const hasModels = models.some((m) => m.providerId === p.id);
-    if (!isSearching) return hasModels;
-    return (
-      matchesQuery(p.name, query) ||
-      models.some(
-        (m) =>
-          m.providerId === p.id &&
-          (matchesQuery(m.name, query) || matchesQuery(m.modelId, query)),
-      )
-    );
+    return hasModels;
   });
 
   return (
@@ -1172,13 +1155,13 @@ export function AiModelsSection(): React.ReactElement {
           </div>
           {providers.length === 0 && (
             /* 首次使用：向导取代空态文案 — 一屏完成 provider/key/model/
-               chat+agent 指派（对标竞品"贴一个 key 即用"的基线）。 */
+               chat+agent 指派（对标竞品"贴一个 key 即用"的基线)。 */
             <QuickStartWizard onDone={refresh} />
           )}
           <div className="hub-settings-card-body">
             {visibleProviders.length === 0 && (
               <div className="hub-settings-empty-line">
-                {getString("hub-settings-search-no-results", { query })}
+                {getString("hub-settings-no-providers")}
               </div>
             )}
             {visibleProviders.length > 0 &&
@@ -1189,23 +1172,15 @@ export function AiModelsSection(): React.ReactElement {
               const providerModels = models.filter(
                 (m) => m.providerId === p.id,
               );
-              const isCollapsed = isSearching
-                ? false
-                : !!collapsedProviders[p.id];
-              const visibleModels = isSearching
-                ? providerModels.filter(
-                    (m) =>
-                      matchesQuery(m.name, query) ||
-                      matchesQuery(m.modelId, query),
-                  )
-                : providerModels;
+              const isCollapsed = !!collapsedProviders[p.id];
+              const visibleModels = providerModels;
               return (
                 <div
                   className={`hub-provider-card${isCollapsed ? " is-collapsed" : ""}`}
                   key={p.id}
                 >
                   {/* 外层用 div role=button（HTML 不允许 button 嵌套 button，
-                      修 UX-M13）；样式由 .hub-provider-card-head 类驱动，与
+                      修 UX-M13)；样式由 .hub-provider-card-head 类驱动，与
                       ApiKeyInput 的 mask 行同构。键盘：Enter/Space 触发折叠。 */}
                   <div
                     aria-expanded={!isCollapsed}
@@ -1220,7 +1195,7 @@ export function AiModelsSection(): React.ReactElement {
                       )}
                     </span>
                     <span className="hub-provider-card-name">
-                      {highlight(p.name)}
+                      {p.name}
                     </span>
                     <span className="hub-provider-card-adapter">
                       {p.adapter}
@@ -1271,14 +1246,14 @@ export function AiModelsSection(): React.ReactElement {
 
                   {!isCollapsed && (
                     <div className="hub-provider-card-body">
-                      {/* apiKey 输入（复用 ApiKeyInput：含 mask/show-hide/复制/ASCII 校验）。
+                      {/* apiKey 输入（复用 ApiKeyInput：含 mask/show-hide/复制/ASCII 校验)。
                           OAuth provider 只读 + 提示去 Zotero 偏好。*/}
                       <div className="hub-provider-apikey-row">
                         <ApiKeyInput
                           labelText={getString("hub-settings-provider-api-key")}
                           value={p.apiKey ?? ""}
                           badAscii={!!p.apiKey && /[^\x20-\x7E]/.test(p.apiKey)}
-                          isSearching={isSearching}
+                          isSearching={false}
                           readOnly={isOAuth}
                           placeholderText={
                             isOAuth
@@ -1289,15 +1264,11 @@ export function AiModelsSection(): React.ReactElement {
                         />
                       </div>
 
-                      {/* Models 列表（行可点击进详情） */}
+                      {/* Models 列表（行可点击进详情) */}
                       {visibleModels.length === 0 ? (
-                        isSearching && (
-                          <div className="hub-settings-empty-line">
-                            {getString("hub-settings-search-no-results", {
-                              query,
-                            })}
-                          </div>
-                        )
+                        <div className="hub-settings-empty-line">
+                          {getString("hub-settings-no-models")}
+                        </div>
                       ) : (
                         <div className="hub-model-list">
                           {visibleModels.map((m) => {
@@ -1312,7 +1283,7 @@ export function AiModelsSection(): React.ReactElement {
                                 onClick={() => setDetailModelId(m.id)}
                               >
                                 <span className="hub-model-list-name">
-                                  {highlight(m.name)}
+                                  {m.name}
                                   {isChatDefault && (
                                     <span
                                       className="hub-model-list-star"
@@ -1416,7 +1387,7 @@ export function AiModelsSection(): React.ReactElement {
           </div>
         </div>
 
-        {/* ---- Local embedding models（下载/删除 — 迁移自原生面板） ---- */}
+        {/* ---- Local embedding models（下载/删除 — 迁移自原生面板) ---- */}
         <div className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("pref-model-tab-embedding")}

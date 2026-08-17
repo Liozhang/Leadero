@@ -1,17 +1,16 @@
 /**
- * ApiKeysSection — Hub 设置页的 API Keys 分类（重新设计版）。
+ * ApiKeysSection — Hub 设置页的 API Keys 分类（重新设计版)。
  *
- * 改进（vs 旧版）：
+ * 改进（vs 旧版)：
  *  - 顶部用 sticky header 显示分类标题 + 总配置计数 Badge
- *  - 每个分组卡片：标题 + 配置计数 Badge（已配置用 brand tone，未配置用 neutral）
- *  - 字段使用新的 ApiKeyInput（mask / show-hide / 复制 / 行内保存反馈）
- *  - 全局搜索态：自动展开所有分组、过滤掉不匹配字段、高亮匹配 label
- *  - 加载态用 EmptyState busy（取代纯文字 div）
+ *  - 每个分组卡片：标题 + 配置计数 Badge（已配置用 brand tone，未配置用 neutral)
+ *  - 字段使用新的 ApiKeyInput（mask / show-hide / 复制 / 行内保存反馈)
+ *  - 加载态用 EmptyState busy（取代纯文字 div)
  *
- * 行为契约（不变，由 HubPrefWriter 实现）：
- *  - 写入时机：onBlur（失焦/回车），不实时写
+ * 行为契约（不变，由 HubPrefWriter 实现)：
+ *  - 写入时机：onBlur（失焦/回车)，不实时写
  *  - academic / tdm 任一字段变更 → 清 PDF 缓存
- *  - 任一 key 变更 → 触发 ProviderHealthChecker + AIProviderHealthChecker（debounce 500ms）
+ *  - 任一 key 变更 → 触发 ProviderHealthChecker + AIProviderHealthChecker（debounce 500ms)
  *  - ASCII 校验：password 字段值含非 ASCII 时给红色提示
  *
  * 折叠状态持久化到 pref：ui.collapsedApiGroups。
@@ -32,7 +31,6 @@ import { useCollapseState } from "../../../hooks/useCollapseState";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
 import { Badge } from "@/components/ui/Badge";
-import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import { ApiKeyInput } from "./ApiKeyInput";
 import { SectionLoading } from "./SectionLoading";
 import { ChevronDownIconSvg, ChevronUpIconSvg } from "./icons";
@@ -51,24 +49,12 @@ function countConfigured(
   );
 }
 
-/** 计算一个 group 的 label 是否命中搜索（字段 label 或 prefKey 任一命中即算）。 */
-function groupMatchesSearch(group: ApiKeyFieldGroup, query: string): boolean {
-  if (!query) return true;
-  if (getString(group.labelKey).toLowerCase().includes(query)) return true;
-  return group.fields.some(
-    (f) =>
-      matchesQuery(getString(f.labelKey), query) ||
-      matchesQuery(f.prefKey, query),
-  );
-}
-
 export function ApiKeysSection(): React.ReactElement | null {
   const [values, setValues] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   // Collapse persistence moved out of prefs (ui.collapsedApiGroups) into
   // localStorage — view state, not configuration.
   const [collapsed, toggleGroup] = useCollapseState("apiGroups");
-  const { query, isSearching, highlight } = useSettingsSearch();
 
   useEffect(() => {
     let cancelled = false;
@@ -142,7 +128,7 @@ export function ApiKeysSection(): React.ReactElement | null {
         setValues((v) => ({ ...v, [field.prefKey]: prev }));
         console.error("[ApiKeysSection] commit failed", e);
         // 失败 toast 由 ApiKeyInput 的 catch 统一弹出（本函数 rethrow 后
-        // ApiKeyInput 捕获并提示 hub-settings-save-failed，避免双重 toast）。
+        // ApiKeyInput 捕获并提示 hub-settings-save-failed，避免双重 toast)。
         throw e;
       }
     },
@@ -153,23 +139,13 @@ export function ApiKeysSection(): React.ReactElement | null {
     return <SectionLoading title={getString("common-loading")} />;
   }
 
-  // 搜索态下：仅显示命中搜索的 group；展开所有 group；过滤掉不命中字段
-  const visibleGroups = isSearching
-    ? API_KEY_GROUPS.filter((g) => groupMatchesSearch(g, query))
-    : API_KEY_GROUPS;
+  const visibleGroups = API_KEY_GROUPS;
 
   const totalConfigured = API_KEY_GROUPS.reduce(
     (n, g) => n + countConfigured(values, g.fields),
     0,
   );
   const totalFields = API_KEY_GROUPS.reduce((n, g) => n + g.fields.length, 0);
-
-  // UX-L18：搜索态下 SettingsPane 顶部已渲染全局「N 个分区匹配 / 无结果」
-  // 摘要，本分区内不再重复渲染自己的无结果 EmptyState（双重"无结果"叠加）。
-  // 本分区无命中 group 时留白即可（分区可见性由 SettingsPane 的 searchMatches 控制）。
-  if (isSearching && visibleGroups.length === 0) {
-    return null;
-  }
 
   return (
     <ErrorBoundary>
@@ -188,19 +164,10 @@ export function ApiKeysSection(): React.ReactElement | null {
 
         <div className="hub-api-groups">
           {visibleGroups.map((group) => {
-            const isCollapsed = isSearching
-              ? false
-              : !!collapsed[group.groupId];
+            const isCollapsed = !!collapsed[group.groupId];
             const configured = countConfigured(values, group.fields);
             const total = group.fields.length;
-            // 搜索态下过滤字段
-            const fields = isSearching
-              ? group.fields.filter(
-                  (f) =>
-                    matchesQuery(getString(f.labelKey), query) ||
-                    matchesQuery(f.prefKey, query),
-                )
-              : group.fields;
+            const fields = group.fields;
             if (fields.length === 0) return null;
             return (
               <div
@@ -223,7 +190,7 @@ export function ApiKeysSection(): React.ReactElement | null {
                     )}
                   </span>
                   <span className="hub-api-group-label">
-                    {highlight(getString(group.labelKey))}
+                    {getString(group.labelKey)}
                   </span>
                   {group.consumedBy && group.consumedBy.length > 0 && (
                     <span className="hub-api-group-usedby">
@@ -248,8 +215,7 @@ export function ApiKeysSection(): React.ReactElement | null {
                           field={field}
                           value={val}
                           badAscii={badAscii}
-                          isSearching={isSearching}
-                          renderLabel={isSearching ? highlight : undefined}
+                          isSearching={false}
                           onCommit={(v) => commitField(group, field, v)}
                         />
                       );

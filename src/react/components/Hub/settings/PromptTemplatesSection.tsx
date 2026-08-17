@@ -1,10 +1,10 @@
 /**
  * PromptTemplatesSection — prompts.customDir + 浏览目录按钮 + 已加载模板列表。
  *
- * 消费时机：B 类（PromptTemplateManager 启动时读 customDir 加载 templates）。
- * 改 dir 后必须走 setPromptDir（host 侧 promptTemplateManager.reload）。
+ * 消费时机：B 类（PromptTemplateManager 启动时读 customDir 加载 templates)。
+ * 改 dir 后必须走 setPromptDir（host 侧 promptTemplateManager.reload)。
  *
- * 浏览按钮走 prompts.browseDir bridge（host 侧 selectFolder，弹原生目录选择器）。
+ * 浏览按钮走 prompts.browseDir bridge（host 侧 selectFolder，弹原生目录选择器)。
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
@@ -19,7 +19,6 @@ import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/input";
 import { SectionLoading } from "./SectionLoading";
 import { FolderIconSvg, RefreshIconSvg } from "../../../utils/icons";
-import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import Button from "@/components/ui/button";
 import { ICON } from "../../../utils/iconSizes";
 
@@ -35,14 +34,13 @@ export function PromptTemplatesSection(): React.ReactElement {
   const [templates, setTemplates] = useState<PromptTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const toast = useToast();
-  const { query, highlight } = useSettingsSearch();
 
   const refreshTemplates = useCallback(async () => {
     try {
       const list = await hubRequest<PromptTemplate[]>("prompts.list");
       setTemplates(list ?? []);
     } catch {
-      // prompts.list 失败（如 PromptTemplateManager 未就绪）静默处理
+      // prompts.list 失败（如 PromptTemplateManager 未就绪) 静默处理
     } finally {
       setLoading(false);
     }
@@ -53,14 +51,8 @@ export function PromptTemplatesSection(): React.ReactElement {
   }, [refreshTemplates]);
 
   const visibleTemplates = useMemo(() => {
-    if (!query) return templates;
-    return templates.filter(
-      (t) =>
-        matchesQuery(t.name, query) ||
-        matchesQuery(t.category || "", query) ||
-        matchesQuery(t.description || "", query),
-    );
-  }, [templates, query]);
+    return templates;
+  }, [templates]);
 
   const handleBrowse = useCallback(async () => {
     try {
@@ -68,7 +60,7 @@ export function PromptTemplatesSection(): React.ReactElement {
         title: getString("pref-prompts-custom-dir-label"),
       });
       if (dir) {
-        // 走 setPromptDir（host 侧 promptTemplateManager.reload），不能直接 usePref setter
+        // 走 setPromptDir（host 侧 promptTemplateManager.reload)，不能直接 usePref setter
         await hubRequest("settings.setPromptDir", { path: dir });
         setCustomDir(dir);
         await refreshTemplates();
@@ -92,9 +84,9 @@ export function PromptTemplatesSection(): React.ReactElement {
           <div className="hub-settings-card-body">
             <div className="hub-prompt-dir-row">
               {/*
-                路径用只读 display（非 TextField），原因：直接编辑路径会走 setGlobalParam
+                路径用只读 display（非 TextField)，原因：直接编辑路径会走 setGlobalParam
                 但不触发 promptTemplateManager.reload，导致模板列表与 dir 脱节。
-                路径只能通过 Browse 按钮（走完整 setPromptDir + reload）改。
+                路径只能通过 Browse 按钮（走完整 setPromptDir + reload) 改。
               */}
               <label className="hub-settings-form-row">
                 <span className="hub-settings-form-label">
@@ -148,14 +140,14 @@ export function PromptTemplatesSection(): React.ReactElement {
                 {visibleTemplates.map((tpl) => (
                   <div className="hub-prompt-item" key={tpl.id}>
                     <span className="hub-prompt-item-name">
-                      {highlight(tpl.name)}
+                      {tpl.name}
                     </span>
                     {tpl.category && (
                       <Badge tone="neutral">{tpl.category}</Badge>
                     )}
                     {tpl.description && (
                       <span className="hub-prompt-item-desc">
-                        {highlight(tpl.description)}
+                        {tpl.description}
                       </span>
                     )}
                   </div>

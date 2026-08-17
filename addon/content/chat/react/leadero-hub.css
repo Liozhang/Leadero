@@ -2060,10 +2060,6 @@
     justify-content: center;
     padding: var(--space-2) var(--space-1);
   }
-  /* 搜索框在 44px 图标条中不可用，改用 ⌘K 命令面板 */
-  .leadero-root .hub-settings-search-wrapper {
-    display: none;
-  }
 }
 
 @media (max-width: 768px) {
@@ -2121,17 +2117,6 @@
 }
 .leadero-root .hub-settings-section-slot.hidden {
   display: none;
-}
-
-/* 搜索结果计数 / 无结果提示（内容区顶部） */
-.leadero-root .hub-settings-search-summary {
-  max-width: var(--readable-max-width);
-  margin: 0 auto var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--fill-tertiary);
-  border-radius: var(--radius-md);
-  background: var(--hub-bg-elev);
 }
 
 /* ---- View（一个分类的根容器） ---- */
@@ -2490,14 +2475,6 @@
 .leadero-root .hub-api-key-warn {
   font-size: var(--text-2xs);
   color: var(--accent-red-strong);
-}
-
-/* ---- 搜索高亮 ---- */
-.leadero-root .hub-settings-highlight {
-  background: var(--accent-yellow-bg);
-  color: var(--accent-yellow-text);
-  border-radius: 2px;
-  padding: 0 var(--space-0-5);
 }
 
 /* ============================================================

@@ -8,10 +8,10 @@
  *    解析 modifier + key → 拼成 "control,shift,c" 格式 → 调 shortcuts.updateKey
  *  - [Reset] 单独重置；[Reset all] 重置全部
  *
- * 必须走 shortcuts.updateKey/resetOne/resetAll bridge（不能裸 setPrefDynamic），
+ * 必须走 shortcuts.updateKey/resetOne/resetAll bridge（不能裸 setPrefDynamic)，
  * 因为键盘 handler 读的是 ShortcutManager 单例内存，pref 直接写不生效。
  *
- * 注：某些组合键被浏览器拦截（如 Ctrl+W 关标签页、Ctrl+N 新窗口），用户按这些
+ * 注：某些组合键被浏览器拦截（如 Ctrl+W 关标签页、Ctrl+N 新窗口)，用户按这些
  * 组合时 capture 收不到 keydown——这是浏览器限制，UI 上标注提示。
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -27,7 +27,6 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import Button from "@/components/ui/button";
-import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 
 interface ShortcutRow {
   id: string;
@@ -62,12 +61,12 @@ function formatKey(combo: string): string {
     .join("+");
 }
 
-/** 把 KeyboardEvent 解析为 "control,shift,c" 格式（ShortcutManager 兼容）。 */
+/** 把 KeyboardEvent 解析为 "control,shift,c" 格式（ShortcutManager 兼容)。 */
 function eventToCombo(e: KeyboardEvent): string | null {
   // 单纯 modifier 不算
   const modifierKeys = ["Control", "Shift", "Alt", "Meta"];
   if (modifierKeys.includes(e.key)) return null;
-  // Escape 取消（外层处理）
+  // Escape 取消（外层处理)
   if (e.key === "Escape") return null;
   const parts: string[] = [];
   if (e.ctrlKey) parts.push("control");
@@ -84,15 +83,10 @@ export function ShortcutsSection(): React.ReactElement {
   const [editing, setEditing] = useState<ShortcutRow | null>(null);
   const toast = useToast();
   const confirm = useConfirm();
-  const { query, highlight } = useSettingsSearch();
 
   const visibleShortcuts = useMemo(() => {
-    if (!query) return shortcuts;
-    return shortcuts.filter(
-      (s) =>
-        matchesQuery(s.name, query) || matchesQuery(s.description || "", query),
-    );
-  }, [shortcuts, query]);
+    return shortcuts;
+  }, [shortcuts]);
 
   const refresh = useCallback(async () => {
     try {
@@ -135,9 +129,9 @@ export function ShortcutsSection(): React.ReactElement {
     [refresh, toast],
   );
 
-  // 稳定 callback（避免 modal 每次 effect 重订阅 window keydown）。
+  // 稳定 callback（避免 modal 每次 effect 重订阅 window keydown)。
   // 注意：editing 在闭包内引用，所以 deps 必须含 editing —— editing 变时 modal 会重新打开，
-  // 反而需要重新订阅；这正是想要的（modal 重开 → 新 shortcut context → 新订阅）。
+  // 反而需要重新订阅；这正是想要的（modal 重开 → 新 shortcut context → 新订阅)。
   const handleCloseEdit = useCallback(() => setEditing(null), []);
   const handleSaveFromModal = useCallback(
     (newKey: string) => {
@@ -149,7 +143,7 @@ export function ShortcutsSection(): React.ReactElement {
   );
 
   const handleResetAll = useCallback(async () => {
-    // 标题与正文此前用同一个 key（标题=正文），拆成专用 title + 说明后果的 message（修 UX-L12）
+    // 标题与正文此前用同一个 key（标题=正文)，拆成专用 title + 说明后果的 message（修 UX-L12)
     const ok = await confirm({
       title: getString("hub-settings-shortcuts-reset-title"),
       message: getString("hub-settings-shortcuts-reset-message"),
@@ -203,9 +197,7 @@ export function ShortcutsSection(): React.ReactElement {
               </div>
             ) : grouped.length === 0 ? (
               <div className="hub-settings-empty-line">
-                {getString("hub-settings-search-no-results", {
-                  query,
-                })}
+                {getString("hub-settings-no-shortcuts")}
               </div>
             ) : (
               grouped.map(([category, items]) => (
@@ -217,11 +209,11 @@ export function ShortcutsSection(): React.ReactElement {
                       <div className="hub-shortcut-row" key={s.id}>
                         <div className="hub-shortcut-info">
                           <span className="hub-shortcut-name">
-                            {highlight(s.name)}
+                            {s.name}
                           </span>
                           {s.description && (
                             <span className="hub-shortcut-desc">
-                              {highlight(s.description)}
+                              {s.description}
                             </span>
                           )}
                         </div>
@@ -270,7 +262,7 @@ export function ShortcutsSection(): React.ReactElement {
 /**
  * ShortcutCaptureModal — 全屏 modal，按下任意组合键即捕获。
  * 用 div role="dialog" + auto-focus，监听 keydown，解析 modifier+key。
- * Escape 取消；Enter 保留当前；其它任意键即捕获（含 modifier 单击则等待主键）。
+ * Escape 取消；Enter 保留当前；其它任意键即捕获（含 modifier 单击则等待主键)。
  */
 function ShortcutCaptureModal({
   shortcut,

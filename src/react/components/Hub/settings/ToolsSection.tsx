@@ -1,9 +1,9 @@
 /**
  * ToolsSection — tools.disabled 列表 + Enable/Disable all + Refresh。
  *
- * 消费时机：B 类（listTools 是动态从 ToolManager 拉）；改 disabled 数组是 A 类
- * （ToolManager.isToolEnabled 实时读 pref）。因此 disabled 改动走通用 setToolsDisabled
- * （JSON 数组写入 + 广播）；Refresh 按钮单独走 tools.reload bridge（重扫 builtin）。
+ * 消费时机：B 类（listTools 是动态从 ToolManager 拉)；改 disabled 数组是 A 类
+ * （ToolManager.isToolEnabled 实时读 pref)。因此 disabled 改动走通用 setToolsDisabled
+ * （JSON 数组写入 + 广播)；Refresh 按钮单独走 tools.reload bridge（重扫 builtin)。
  *
  * UI：按 category 分组的 checkbox 列表，工具名 + source 标签。
  */
@@ -21,7 +21,6 @@ import { useToast } from "@/components/ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { RefreshIconSvg } from "../../../utils/icons";
 import Button from "@/components/ui/button";
-import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import { ICON } from "../../../utils/iconSizes";
 
 interface ToolRow {
@@ -38,14 +37,13 @@ export function ToolsSection(): React.ReactElement {
   const [disabled, setDisabled] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const toast = useToast();
-  const { query, highlight } = useSettingsSearch();
 
   const refresh = useCallback(async () => {
     try {
       const [list, disabledRaw, gates] = await Promise.all([
         hubRequest<ToolRow[]>("tools.list"),
         prefsGetDynamic("tools.disabled"),
-        // 功能门控报告（translate-text/brain/vision/code-exec/reader）：
+        // 功能门控报告（translate-text/brain/vision/code-exec/reader)：
         // 门控未满足的工具在列表里显示"需先…"提示，而非静默失效。
         hubRequest<Record<string, { gate: string; active: boolean }>>("tools.gates").catch(() => null),
       ]);
@@ -69,7 +67,7 @@ export function ToolsSection(): React.ReactElement {
     refresh();
   }, [refresh]);
 
-  // ref 跟踪最新 disabled set，消除闭包快照导致的并发覆盖（修 #4）。
+  // ref 跟踪最新 disabled set，消除闭包快照导致的并发覆盖（修 #4)。
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;
   const commitDisabled = useCallback(
@@ -82,7 +80,7 @@ export function ToolsSection(): React.ReactElement {
           disabledIds: Array.from(next),
         });
       } catch (e) {
-        // 写入失败：回滚到 prev，保证 UI 与 pref 一致（修 #7）。
+        // 写入失败：回滚到 prev，保证 UI 与 pref 一致（修 #7)。
         disabledRef.current = prev;
         setDisabled(prev);
         toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
@@ -93,7 +91,7 @@ export function ToolsSection(): React.ReactElement {
 
   const toggleTool = useCallback(
     (id: string, checked: boolean) => {
-      // 从 ref 读最新值，避免闭包快照在快速连续点击时覆盖前序操作（修 #4）。
+      // 从 ref 读最新值，避免闭包快照在快速连续点击时覆盖前序操作（修 #4)。
       const next = new Set(disabledRef.current);
       if (checked) next.delete(id);
       else next.add(id);
@@ -126,15 +124,7 @@ export function ToolsSection(): React.ReactElement {
   }, [refresh, toast]);
 
   const filteredGrouped = useMemo(() => {
-    const source = query
-      ? tools.filter(
-          (t) =>
-            matchesQuery(t.name, query) ||
-            matchesQuery(t.source || "", query) ||
-            matchesQuery(t.description || "", query) ||
-            matchesQuery(t.category || "", query),
-        )
-      : tools;
+    const source = tools;
     const map = new Map<string, ToolRow[]>();
     for (const t of source) {
       const cat = t.category || "other";
@@ -142,7 +132,7 @@ export function ToolsSection(): React.ReactElement {
       map.get(cat)!.push(t);
     }
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [tools, query]);
+  }, [tools]);
 
   return (
     <ErrorBoundary>
@@ -197,9 +187,7 @@ export function ToolsSection(): React.ReactElement {
               </div>
             ) : filteredGrouped.length === 0 ? (
               <div className="hub-settings-empty-line">
-                {getString("hub-settings-search-no-results", {
-                  query,
-                })}
+                {getString("hub-settings-no-tools")}
               </div>
             ) : (
               filteredGrouped.map(([category, items]) => (
@@ -208,7 +196,7 @@ export function ToolsSection(): React.ReactElement {
                   {items.map((t) => {
                     const enabled = !disabled.has(t.id);
                     // 功能门控未满足：用户开关打开也不会生效——显式提示
-                    // 需要先满足的前置（如"需先指派翻译模型"），而非静默失效。
+                    // 需要先满足的前置（如"需先指派翻译模型")，而非静默失效。
                     const gate = gates[t.id];
                     const gateInactive = gate && !gate.active;
                     const gateKey =
@@ -223,17 +211,17 @@ export function ToolsSection(): React.ReactElement {
                           ariaLabel={t.name}
                         />
                         <span className="hub-tools-item-name">
-                          {highlight(t.name)}
+                          {t.name}
                         </span>
                         {t.source && (
-                          <Badge tone="neutral">{highlight(t.source)}</Badge>
+                          <Badge tone="neutral">{t.source}</Badge>
                         )}
                         {gateKey && (
                           <Badge tone="warning">{getString(gateKey)}</Badge>
                         )}
                         {t.description && (
                           <span className="hub-tools-item-desc">
-                            {highlight(t.description)}
+                            {t.description}
                           </span>
                         )}
                       </div>

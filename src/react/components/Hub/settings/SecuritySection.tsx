@@ -2,14 +2,14 @@
  * SecuritySection — security.codeExec.* + security.bypass* (mode + whitelist)。
  *
  * 消费时机：A 类（PermissionManager.checkToolApproval 每次读 bypass 三项；
- * CodeExecutor 每次 execute 读 codeExec.*）。
+ * CodeExecutor 每次 execute 读 codeExec.*)。
  *
- * bypass mode 联动（对齐原生 prefToolApproval.ts:43-93）：
- *  - bypassMode 总开关 off → options（mode radio + whitelist 编辑器）置灰禁用
+ * bypass mode 联动（对齐原生 prefToolApproval.ts:43-93)：
+ *  - bypassMode 总开关 off → options（mode radio + whitelist 编辑器) 置灰禁用
  *  - bypassMode on → 默认选 whitelist mode；切到 all 时清空 whitelist
- *  - 启用 bypassMode 是破坏性操作（绕过工具审批），需 useConfirm 二次确认
+ *  - 启用 bypassMode 是破坏性操作（绕过工具审批)，需 useConfirm 二次确认
  *
- * whitelist 列表与 ToolsSection 共用 tools.list bridge（按 category 分组 checkbox）。
+ * whitelist 列表与 ToolsSection 共用 tools.list bridge（按 category 分组 checkbox)。
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
@@ -27,7 +27,6 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { getBridge } from "../../../utils/bridge";
-import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 
 interface ToolRow {
   id: string;
@@ -47,7 +46,6 @@ export function SecuritySection(): React.ReactElement {
   const [loadingTools, setLoadingTools] = useState(true);
   const toast = useToast();
   const confirm = useConfirm();
-  const { query, highlight } = useSettingsSearch();
 
   // 拉工具列表 + 当前 whitelist
   useEffect(() => {
@@ -68,7 +66,7 @@ export function SecuritySection(): React.ReactElement {
         setTools(list ?? []);
         setWhitelist(new Set(Array.isArray(arr) ? arr : []));
       } finally {
-        if (!cancelled) setLoadingTools(false);
+        setLoadingTools(false);
       }
     })();
     return () => {
@@ -77,7 +75,7 @@ export function SecuritySection(): React.ReactElement {
   }, []);
 
   // 订阅跨窗口 whitelist 变更（修 #2：原仅 mount 时读一次，多窗口并发时
-  // React 状态永久陈旧）。其他窗口改 security.bypassWhitelist 后，
+  // React 状态永久陈旧)。其他窗口改 security.bypassWhitelist 后，
   // 本窗口需重读以保持一致。
   useEffect(() => {
     const bridge = getBridge();
@@ -101,7 +99,7 @@ export function SecuritySection(): React.ReactElement {
     return unsub;
   }, []);
 
-  // 开启 bypassMode（破坏性操作，二次确认）。
+  // 开启 bypassMode（破坏性操作，二次确认)。
   // 走 hubRequest('settings.setGlobalParam') 触发 broadcastPrefChanged，让 Chat / Hub 跨窗口同步。
   // 涉及"绕过工具审批"这一高危设置，任一写入失败必须 toast 提示——不能让用户以为已生效。
   const toggleBypassMode = useCallback(
@@ -113,8 +111,8 @@ export function SecuritySection(): React.ReactElement {
           danger: true,
         });
         if (!ok) return;
-        // 首次开启默认 whitelist + 清空白名单（对齐 prefToolApproval.ts:55-58）。
-        // 批量原子写入（settings.setGlobalParams 在 host 端任一失败逆序回滚），
+        // 首次开启默认 whitelist + 清空白名单（对齐 prefToolApproval.ts:55-58)。
+        // 批量原子写入（settings.setGlobalParams 在 host 端任一失败逆序回滚)，
         // 避免"bypassMode=true 但 modeKind 未设"的半成品状态——那是安全敏感的：
         // 若旧 modeKind 恰为 'all'，会变成"绕过所有审批"。
         // 顺序上仍把 bypassMode 放最后作为纵深防御：即使回滚机制失效，
@@ -144,9 +142,9 @@ export function SecuritySection(): React.ReactElement {
     [bypassMode, confirm, toast],
   );
 
-  // 切换 bypass mode kind（whitelist / all）。切到 all 时清空 whitelist。
-  // 批量原子写入（settings.setGlobalParams 在 host 端任一失败逆序回滚），
-  // 避免"bypassModeKind=all 但 bypassWhitelist 未清空"的半成品状态（修 #1）。
+  // 切换 bypass mode kind（whitelist / all)。切到 all 时清空 whitelist。
+  // 批量原子写入（settings.setGlobalParams 在 host 端任一失败逆序回滚)，
+  // 避免"bypassModeKind=all 但 bypassWhitelist 未清空"的半成品状态（修 #1)。
   const setModeKind = useCallback(
     async (kind: "whitelist" | "all") => {
       const entries: { key: string; value: unknown }[] = [
@@ -166,8 +164,8 @@ export function SecuritySection(): React.ReactElement {
   );
 
   // toggle whitelist item。使用 ref 跟踪最新 whitelist，消除闭包快照导致的
-  // 并发覆盖与回滚错误（修 #4/#21）：每次 toggle 从 ref 读最新值计算 next，
-  // 乐观更新 ref + state，失败时精确回滚该次 toggle（而非恢复任意快照）。
+  // 并发覆盖与回滚错误（修 #4/#21)：每次 toggle 从 ref 读最新值计算 next，
+  // 乐观更新 ref + state，失败时精确回滚该次 toggle（而非恢复任意快照)。
   const whitelistRef = useRef(whitelist);
   whitelistRef.current = whitelist;
   const toggleWhitelistTool = useCallback(
@@ -185,7 +183,7 @@ export function SecuritySection(): React.ReactElement {
         });
       } catch (e) {
         // 精确回滚该次 toggle：从当前 ref 反向操作（而非恢复 prev 快照，
-        // 因为并发 toggle 可能让 prev 已过时）。
+        // 因为并发 toggle 可能让 prev 已过时)。
         whitelistRef.current = prev;
         setWhitelist(prev);
         toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
@@ -195,14 +193,7 @@ export function SecuritySection(): React.ReactElement {
   );
 
   const filteredGrouped = useMemo(() => {
-    const source = query
-      ? tools.filter(
-          (t) =>
-            matchesQuery(t.name, query) ||
-            matchesQuery(t.category || "", query) ||
-            matchesQuery(t.description || "", query),
-        )
-      : tools;
+    const source = tools;
     const map = new Map<string, ToolRow[]>();
     for (const t of source) {
       const cat = t.category || "other";
@@ -210,7 +201,7 @@ export function SecuritySection(): React.ReactElement {
       map.get(cat)!.push(t);
     }
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [tools, query]);
+  }, [tools]);
 
   return (
     <ErrorBoundary>
@@ -289,7 +280,7 @@ export function SecuritySection(): React.ReactElement {
             <div
               className={`hub-bypass-options${!bypassMode ? " is-disabled" : ""}`}
             >
-              {/* mode 选择：whitelist / all（两选一 radio） */}
+              {/* mode 选择：whitelist / all（两选一 radio) */}
               <RadioGroup
                 value={bypassModeKind}
                 onValueChange={(v) => setModeKind(v as "whitelist" | "all")}
@@ -306,16 +297,14 @@ export function SecuritySection(): React.ReactElement {
                 </label>
               </RadioGroup>
 
-              {/* whitelist 工具列表（仅 whitelist mode 显示） */}
+              {/* whitelist 工具列表（仅 whitelist mode 显示) */}
               {bypassMode && bypassModeKind !== "all" && (
                 <div className="hub-bypass-whitelist">
                   {loadingTools ? (
                     <EmptyState busy icon={<Spinner size={20} />} />
                   ) : filteredGrouped.length === 0 ? (
                     <div className="hub-settings-empty-line">
-                      {getString("hub-settings-search-no-results", {
-                        query,
-                      })}
+                      {getString("hub-settings-no-tools")}
                     </div>
                   ) : (
                     filteredGrouped.map(([category, items]) => (
@@ -329,7 +318,7 @@ export function SecuritySection(): React.ReactElement {
                               ariaLabel={t.name}
                             />
                             <span className="hub-tools-item-name">
-                              {highlight(t.name)}
+                              {t.name}
                             </span>
                           </div>
                         ))}
