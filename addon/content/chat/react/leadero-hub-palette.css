@@ -18,9 +18,13 @@
   bottom: auto;
   left: 50%;
   margin: 0;
-  /* 强制覆盖 Base UI DialogPrimitive.Popup 的 translate-y-[-50%]（垂直居中），
-     否则 palette 会在 top:12vh 基础上再上移自身高度 50%，导致顶部溢出 iframe。 */
-  transform: translateX(-50%) !important;
+  /* 强制覆盖 dialog.tsx DialogContent 基类的 translate-x/y-[-50%] 居中。
+     Tailwind v4 把这两个 utility 编译为独立 `translate` 属性（tw.css：
+     `.translate-x-\[-50\%\]{--tw-translate-x:-50%;translate:var(--tw-translate-x) var(--tw-translate-y)}`），
+     不是 `transform`——旧 `transform: translateX(-50%)` 压不掉它（两属性叠加，
+     垂直 -50% 仍在，顶部溢出 iframe）。必须覆盖 `translate` 本身：
+     保留水平 -50% 居中，清除垂直分量。 */
+  translate: -50% 0 !important;
   width: min(560px, 92vw);
   max-height: 70vh;
   display: flex;
@@ -34,9 +38,12 @@
   animation: hub-palette-enter var(--transition-normal) var(--ease-decelerate);
 }
 
+/* 入场滑动只做 Y 位移：水平居中由上面的 `translate` 属性承担，
+   keyframes 里再写 translateX(-50%) 会与 `translate` 叠加成 -100%，
+   导致入场动画期间面板偏左半宽、动画结束才跳回居中。 */
 @keyframes hub-palette-enter {
-  from { opacity: 0; transform: translateX(-50%) translateY(-8px); }
-  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* ---- 输入行 ---- */
