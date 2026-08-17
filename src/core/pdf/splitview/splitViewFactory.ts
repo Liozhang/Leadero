@@ -811,7 +811,23 @@ export function registerOpenDataLoaderMenu(): void {
             const existing = findLatestTranslation(parentItemID, sourceItemID);
             if (existing) {
               const win = (Zotero as any).getMainWindow?.() || null;
-              await openSplitView(win, sourceItem, existing);
+              try {
+                await openSplitView(win, sourceItem, existing);
+              } catch (e) {
+                // b755af8d 后 openSplitView 带超时，复用译文路径同样可能抛错
+                // ——按本文件惯例（~513 行）debug + nsIPromptService 提示。
+                Zotero.debug(
+                  "[Leadero splitView] reuse-translation open failed: " + e,
+                );
+                try {
+                  Components.classes["@mozilla.org/prompt-service;1"]
+                    .getService(Components.interfaces.nsIPromptService)
+                    .alert(null, "Split View", "无法打开分屏: " + String(e));
+                } catch {
+                  /* best-effort */
+                }
+                return;
+              }
               try {
                 const p = new (Zotero as any).ProgressWindow();
                 p.changeHeadline("Leadero");
