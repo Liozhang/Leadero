@@ -289,12 +289,15 @@
   border-radius: var(--radius-pill);
   background: var(--fill-quinary);
   overflow: hidden;
+  display: flex;
 }
 
 .leadero-root .usage-summary-segment {
   height: 100%;
   cursor: default;
   transition: opacity var(--transition-fast);
+  flex: 1;
+  min-width: 0;
 }
 
 .leadero-root .usage-summary-segment:hover {
@@ -392,7 +395,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 70%;
+  flex: 1;
+  min-width: 0;
 }
 
 .leadero-root .usage-bar-meta {
@@ -400,6 +404,9 @@
   color: var(--fill-tertiary);
   white-space: nowrap;
   margin-left: var(--space-2);
+  max-width: 30%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .leadero-root .usage-bar-track {

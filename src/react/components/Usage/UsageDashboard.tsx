@@ -486,7 +486,7 @@ export function UsageDashboard({
                         key={i}
                         className="usage-summary-segment"
                         style={{
-                          width: `${Math.max(d.pct, 0.5)}%`,
+                          flex: Math.max(d.pct, 0.5),
                           background:
                             SUMMARY_PALETTE[i % SUMMARY_PALETTE.length],
                         }}
