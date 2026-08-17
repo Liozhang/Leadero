@@ -160,7 +160,7 @@ export function DiscoverySection(): React.ReactElement {
                 </label>
                 <div className="hub-settings-hint">
                   <AlertCircleIconSvg size={ICON.sm} />
-                  One item per line.
+                  {getString("hub-settings-hint-one-per-line")}
                 </div>
               </>
             )}

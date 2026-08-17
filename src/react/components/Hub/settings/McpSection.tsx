@@ -135,7 +135,7 @@ function ServerRowEditor({
       <div className="hub-mcp-server-field hub-mcp-url-field">
         <Input
           value={row.url}
-          placeholder="https://example.com/mcp"
+          placeholder={getString("hub-mcp-url-placeholder")}
           onChange={(e) => onChange({ url: e.target.value })}
           aria-invalid={!!errors.url}
         />

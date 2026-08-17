@@ -314,7 +314,7 @@ export function QuickStartWizard({
             <Input
               type="password"
               value={apiKey}
-              placeholder="sk-..."
+              placeholder={getString("hub-wizard-key-placeholder")}
               onChange={(e) => {
                 setApiKey(e.target.value);
                 setTested(false);
@@ -364,7 +364,7 @@ export function QuickStartWizard({
         ) : (
           <Input
             value={modelId}
-            placeholder="model-id"
+            placeholder={getString("hub-wizard-model-placeholder")}
             onChange={(e) => setModelId(e.target.value)}
           />
         )}

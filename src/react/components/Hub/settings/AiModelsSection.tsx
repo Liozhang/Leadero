@@ -330,7 +330,7 @@ function ModelDetailPage({
               max={1000000}
               step={1}
               value={draft.maxOutputTokens ?? null}
-              placeholder="auto"
+              placeholder={getString("pref-model-maxoutput-placeholder")}
               onChange={(v) => {
                 setDraft((d) => ({
                   ...d,
@@ -349,7 +349,7 @@ function ModelDetailPage({
               className="hub-settings-form-input"
               type="text"
               value={draft.thinkingModel}
-              placeholder="e.g. thinking"
+              placeholder={getString("pref-model-thinking-model-placeholder")}
               onChange={(e) =>
                 setDraft((d) => ({ ...d, thinkingModel: e.target.value }))
               }
@@ -1176,11 +1176,12 @@ export function AiModelsSection(): React.ReactElement {
             <QuickStartWizard onDone={refresh} />
           )}
           <div className="hub-settings-card-body">
-            {visibleProviders.length === 0 ? (
+            {visibleProviders.length === 0 && (
               <div className="hub-settings-empty-line">
                 {getString("hub-settings-search-no-results", { query })}
               </div>
-            ) : (
+            )}
+            {visibleProviders.length > 0 &&
               visibleProviders.map((p) => {
               const isOAuth =
                 p.authMode === "oauth" ||
