@@ -20,6 +20,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
+import { CloseIcon } from "../../../utils/icons";
+import { ICON } from "../../../utils/iconSizes";
 import { Dialog, DialogContent, DialogClose } from "@/components/ui/dialog";
 import { hubRequest } from "../../../utils/hubBridge";
 import Button from "@/components/ui/button";
@@ -398,7 +400,12 @@ export function GraphFilterDialog({
           <span className="discovery-form-title">
             {getString("hub-graph-filter-title")}
           </span>
-          <DialogClose className="discovery-form-close" aria-label={getString("hub-graph-info-close")} />
+          <DialogClose
+            className="discovery-form-close"
+            aria-label={getString("hub-graph-info-close")}
+          >
+            <CloseIcon size={ICON.md} />
+          </DialogClose>
         </Toolbar.Root>
 
         {/* Body */}
