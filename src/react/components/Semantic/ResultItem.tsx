@@ -43,7 +43,15 @@ export function ResultItem({
   return (
     <div
       className="semantic-result-item flex flex-row items-start gap-[var(--space-3)] px-[var(--space-3)] py-[var(--space-2-5)] border border-[var(--fill-quinary)] rounded-[var(--radius-md)] cursor-pointer bg-[var(--hub-bg-elev)] transition-[background-color,box-shadow,transform] duration-[var(--transition-fast)] hover:bg-[var(--hub-bg-hover)] hover:shadow-[var(--shadow-sm)] hover:-translate-y-px"
+      role="button"
+      tabIndex={0}
       onClick={open}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open();
+        }
+      }}
     >
       {/* 论文图标缩略图（对齐 mockup 的 result-thumb） */}
       <span

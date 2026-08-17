@@ -124,7 +124,18 @@ export function ReviewCard({
           <div
             key={index}
             className="review-card-row"
-            onClick={() => toggleSelect(index)}
+            onClick={(e) => {
+              // 行内 review-checkbox（role=checkbox，tabIndex=0，Enter/Space 可
+              // toggle）已提供与行点击等价的键盘路径，行本身不抢 role=button。
+              // 仅忽略来自内层交互控件冒泡的点击，防止误触。
+              if (
+                (e.target as HTMLElement).closest(
+                  "button,input,[role='menuitem'],a,select,textarea",
+                )
+              )
+                return;
+              toggleSelect(index);
+            }}
           >
             <div
               className="review-checkbox"

@@ -11,7 +11,8 @@ import type { RecommendCategory as RecommendCategoryType } from "../../../core/c
 import type { RecommendedPaper } from "../../../core/crosslink/PaperRecommendService";
 import { RecommendItem } from "./RecommendItem";
 import { getString } from "../../utils/locale";
-import Button from "@/components/ui/button";
+import Button, { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface RecommendCategoryProps {
   category: RecommendCategoryType;
@@ -76,10 +77,36 @@ export function RecommendCategory({
 
   return (
     <div className="recommend-category">
-      <Button
-        variant="ghost"
-        className="recommend-category-header w-full justify-between"
-        onClick={() => setExpanded(!expanded)}
+      {/* HTML 不允许 button 嵌套 button（内层 undo 是真 Button），外层用
+          div role=button：样式经 buttonVariants 与原 Button 完全一致。 */}
+      <div
+        role="button"
+        tabIndex={0}
+        className={cn(
+          buttonVariants({
+            variant: "ghost",
+            className: "recommend-category-header w-full justify-between",
+          }),
+        )}
+        onClick={(e) => {
+          // 内层 undo 按钮动作不同且已自行 stopPropagation；
+          // 再按选择器忽略内层交互控件冒泡的点击，防止误触折叠。
+          if (
+            (e.target as HTMLElement).closest(
+              "button,input,[role='menuitem'],a,select,textarea",
+            )
+          )
+            return;
+          setExpanded(!expanded);
+        }}
+        onKeyDown={(e) => {
+          // 焦点在内层 undo 按钮时，Enter/Space 归内层处理
+          if (e.target !== e.currentTarget) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setExpanded(!expanded);
+          }
+        }}
       >
         <span className="recommend-category-arrow">
           {expanded ? "\u25BC" : "\u25B6"}
@@ -104,7 +131,7 @@ export function RecommendCategory({
             {getString("ux3-rec-undo-dismiss")}
           </Button>
         )}
-      </Button>
+      </div>
 
       {expanded && (
         <div className="recommend-category-content">

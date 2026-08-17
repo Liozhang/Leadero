@@ -79,7 +79,27 @@ export function TaskCard({
   return (
     <div
       className={`research-dash-task${isSelected ? " selected" : ""}`}
-      onClick={onClick}
+      role="button"
+      tabIndex={0}
+      onClick={(e) => {
+        // 内层 ConfirmButton（删除）动作不同且已自行 stopPropagation；
+        // 再按选择器忽略内层交互控件冒泡的点击，防误触选中。
+        if (
+          (e.target as HTMLElement).closest(
+            "button,input,[role='menuitem'],a,select,textarea",
+          )
+        )
+          return;
+        onClick();
+      }}
+      onKeyDown={(e) => {
+        // 焦点在内层控件（如删除按钮）时，Enter/Space 归内层处理
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick();
+        }
+      }}
     >
       <ConfirmButton
         variant="ghost"

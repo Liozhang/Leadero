@@ -109,7 +109,27 @@ export function SessionItemImpl({
   return (
     <div
       className={`session-item${isActive ? " active" : ""}${session.pinned ? " pinned" : ""}${selected ? " batch-selected" : ""}`}
-      onClick={handleClick}
+      role="button"
+      tabIndex={0}
+      onClick={(e) => {
+        // 内层 rename/delete 按钮（含编辑态 Input）动作不同且已自行
+        // stopPropagation；再按选择器忽略内层交互控件冒泡的点击，防误触。
+        if (
+          (e.target as HTMLElement).closest(
+            "button,input,[role='menuitem'],a,select,textarea",
+          )
+        )
+          return;
+        handleClick();
+      }}
+      onKeyDown={(e) => {
+        // 焦点在内层控件（如重命名/删除按钮）时，Enter/Space 归内层处理
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.currentTarget.click();
+        }
+      }}
       onDoubleClick={batchMode ? undefined : handleDoubleClick}
     >
       {batchMode && (

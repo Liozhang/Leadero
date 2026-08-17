@@ -166,11 +166,30 @@ export function ApiKeyInput({
           // 外层用 div role=button（HTML 不允许 button 嵌套 button），内层 eye/copy
           // 仍是 button。键盘：Enter/Space 在 mask 上 = 进入编辑（与外层 click 等价）。
           <div
+            role="button"
+            tabIndex={0}
             className="hub-api-key-mask"
             title={getString("hub-settings-key-show")}
-            onClick={() => {
+            onClick={(e) => {
+              // 内层 eye/copy 按钮动作不同且已自行 stopPropagation；
+              // 再按选择器忽略内层交互控件冒泡的点击，防误触进编辑。
+              if (
+                (e.target as HTMLElement).closest(
+                  "button,input,[role='menuitem'],a,select,textarea",
+                )
+              )
+                return;
               setEditing(true);
               setRevealed(true);
+            }}
+            onKeyDown={(e) => {
+              // 焦点在内层按钮（eye/copy）时，Enter/Space 归内层处理
+              if (e.target !== e.currentTarget) return;
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setEditing(true);
+                setRevealed(true);
+              }
             }}
           >
             <span className="hub-api-key-mask-value font-mono">
