@@ -186,6 +186,7 @@ pref-tool-concurrency-label = Tool Concurrency
 pref-max-iterations-label = Max Iterations
 pref-model-thinking-enabled = Enable Deep Thinking
 pref-model-thinking-model-label = Thinking Model
+pref-model-thinking-model-placeholder = e.g. thinking
 
 # ========== Multi-Provider Feature Assignment ==========
 pref-ai-feature-chat-label = Chat
@@ -270,8 +271,14 @@ pref-category-system-desc = Keyboard shortcuts, display columns, backup, data ma
 
 # Search Provider API Keys
 pref-api-key-serpapi = SerpAPI Key
+pref-api-key-serpapi-placeholder =
+    .placeholder = https://serpapi.com
 pref-api-key-brave = Brave Search Key
+pref-api-key-brave-placeholder =
+    .placeholder = https://brave.com/search/api
 pref-api-key-tavily = Tavily Key
+pref-api-key-tavily-placeholder =
+    .placeholder = https://tavily.com
 pref-api-key-google = Google API Key
 pref-api-key-google-placeholder =
     .placeholder = Google Cloud API Key
@@ -281,12 +288,20 @@ pref-api-key-google-cx-placeholder =
 pref-api-key-serper = Serper.dev Key
 pref-api-key-perplexity = Perplexity Key
 pref-api-key-exa = Exa.ai Key
+pref-api-key-exa-placeholder =
+    .placeholder = https://exa.ai
 pref-api-key-bing = Bing Search Key
+pref-api-key-bing-placeholder =
+    .placeholder = https://www.microsoft.com/en-us/bing/apis
 pref-api-key-searxng = SearXNG Instance URL
+pref-api-key-searxng-placeholder =
+    .placeholder = https://searx.space
 pref-api-key-core = CORE API Key (optional)
 pref-api-key-semanticscholar = Semantic Scholar API Key (optional)
 pref-api-key-openalex = OpenAlex Email (optional)
 pref-api-key-dimensions = Dimensions API Key (optional)
+pref-api-key-dimensions-placeholder =
+    .placeholder = https://www.dimensions.ai
 pref-api-key-pubmed = PubMed API Key (optional)
 pref-api-key-github = GitHub Token (optional)
 
@@ -372,6 +387,7 @@ pref-tool-approval-enable-confirm = Enabling Bypass Mode will allow AI to execut
 pref-agent-desc = Configure agents: bind Soul personality, select available tools, set parameters. Switch between agents in the Chat window toolbar.
 # ========== Misc Model Fields ==========
 pref-model-maxoutput-label = Max Output Context
+pref-model-maxoutput-placeholder = auto
 # ========== MCP Checkbox Labels ==========
 pref-mcp-client-enabled = Enable MCP Client
 

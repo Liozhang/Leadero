@@ -187,6 +187,7 @@ pref-tool-concurrency-label = 工具并发数
 pref-max-iterations-label = 最大迭代次数
 pref-model-thinking-enabled = 启用深度思考
 pref-model-thinking-model-label = 思考模型
+pref-model-thinking-model-placeholder = 例如：thinking
 # ========== 多供应商功能分配 ==========
 pref-ai-feature-chat-label = 聊天 (Chat)
 pref-ai-feature-chat-desc = 对话与通用文本任务：解释、总结、结构化提取
@@ -270,8 +271,14 @@ pref-category-system-desc = 快捷键、显示列、备份、数据管理和高�
 
 # 搜索服务商 API 密钥
 pref-api-key-serpapi = SerpAPI Key
+pref-api-key-serpapi-placeholder =
+    .placeholder = https://serpapi.com
 pref-api-key-brave = Brave Search Key
+pref-api-key-brave-placeholder =
+    .placeholder = https://brave.com/search/api
 pref-api-key-tavily = Tavily Key
+pref-api-key-tavily-placeholder =
+    .placeholder = https://tavily.com
 pref-api-key-google = Google API Key
 pref-api-key-google-placeholder =
     .placeholder = Google Cloud API 密钥
@@ -281,12 +288,20 @@ pref-api-key-google-cx-placeholder =
 pref-api-key-serper = Serper.dev Key
 pref-api-key-perplexity = Perplexity Key
 pref-api-key-exa = Exa.ai Key
+pref-api-key-exa-placeholder =
+    .placeholder = https://exa.ai
 pref-api-key-bing = Bing Search Key
+pref-api-key-bing-placeholder =
+    .placeholder = https://www.microsoft.com/en-us/bing/apis
 pref-api-key-searxng = SearXNG 实例地址
+pref-api-key-searxng-placeholder =
+    .placeholder = https://searx.space
 pref-api-key-core = CORE API Key（可选）
 pref-api-key-semanticscholar = Semantic Scholar API Key（可选）
 pref-api-key-openalex = OpenAlex Email（可选）
 pref-api-key-dimensions = Dimensions API Key（可选）
+pref-api-key-dimensions-placeholder =
+    .placeholder = https://www.dimensions.ai
 pref-api-key-pubmed = PubMed API Key（可选）
 pref-api-key-github = GitHub Token（可选）
 
@@ -372,6 +387,7 @@ pref-tool-approval-enable-confirm = 启用跳过模式后，AI 将无需确认�
 pref-agent-desc = 配置智能体：绑定 Soul 人格、选择可用工具、设置参数。Agent 可在聊天窗口 Toolbar 中切换。
 # ========== 模型杂项字段 ==========
 pref-model-maxoutput-label = 最大输出上下文
+pref-model-maxoutput-placeholder = auto
 # ========== MCP 复选框 ==========
 pref-mcp-client-enabled = 启用 MCP 客户端
 

@@ -156,6 +156,7 @@ pref-tool-concurrency-label = 工具並發數
 pref-max-iterations-label = 最大迭代次數
 pref-model-thinking-enabled = 啟用深度思考
 pref-model-thinking-model-label = 思考模型
+pref-model-thinking-model-placeholder = 例如：thinking
 
 # ========== 多供應商功能分配 (新增) ==========
 pref-ai-feature-chat-label = 聊天 (Chat)
@@ -240,8 +241,14 @@ pref-category-system-desc = 快捷鍵、顯示欄、備份、資料管理和進�
 
 # 搜尋服務商 API 金鑰
 pref-api-key-serpapi = SerpAPI Key
+pref-api-key-serpapi-placeholder =
+    .placeholder = https://serpapi.com
 pref-api-key-brave = Brave Search Key
+pref-api-key-brave-placeholder =
+    .placeholder = https://brave.com/search/api
 pref-api-key-tavily = Tavily Key
+pref-api-key-tavily-placeholder =
+    .placeholder = https://tavily.com
 pref-api-key-google = Google API Key
 pref-api-key-google-placeholder =
     .placeholder = Google Cloud API 金鑰
@@ -251,12 +258,20 @@ pref-api-key-google-cx-placeholder =
 pref-api-key-serper = Serper.dev Key
 pref-api-key-perplexity = Perplexity Key
 pref-api-key-exa = Exa.ai Key
+pref-api-key-exa-placeholder =
+    .placeholder = https://exa.ai
 pref-api-key-bing = Bing Search Key
+pref-api-key-bing-placeholder =
+    .placeholder = https://www.microsoft.com/en-us/bing/apis
 pref-api-key-searxng = SearXNG 執行個體位址
+pref-api-key-searxng-placeholder =
+    .placeholder = https://searx.space
 pref-api-key-core = CORE API Key（選填）
 pref-api-key-semanticscholar = Semantic Scholar API Key（選填）
 pref-api-key-openalex = OpenAlex Email（選填）
 pref-api-key-dimensions = Dimensions API Key（選填）
+pref-api-key-dimensions-placeholder =
+    .placeholder = https://www.dimensions.ai
 pref-api-key-pubmed = PubMed API Key（選填）
 pref-api-key-github = GitHub Token（選填）
 
@@ -342,6 +357,7 @@ pref-tool-approval-enable-confirm = 啟用跳過模式後，AI 將無需確認�
 pref-agent-desc = 配置智慧體：綁定 Soul 人格、選擇可用工具、設定參數。Agent 可在聊天視窗 Toolbar 中切換。
 # ========== 模型雜項欄位 ==========
 pref-model-maxoutput-label = 最大輸出上下文
+pref-model-maxoutput-placeholder = auto
 # ========== MCP 核取方塊 ==========
 pref-mcp-client-enabled = 啟用 MCP 客戶端
 
