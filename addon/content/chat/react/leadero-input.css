@@ -461,7 +461,7 @@
   border-left: 2px solid transparent;
 }
 .leadero-root .slash-menu-item:hover,
-.leadero-root .slash-menu-item[data-highlighted] {
+.leadero-root .slash-menu-item.focused {
   background-color: var(--fill-senary);
   color: var(--fill-primary);
   border-left-color: var(--accent-caramel);
