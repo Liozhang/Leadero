@@ -10,6 +10,7 @@ import { CloseIcon, QuoteIcon } from '../../utils/icons';
 import { ICON } from '../../utils/iconSizes';
 import { getString } from '../../utils/locale';
 import type { QuoteData } from '../../types/quote';
+import Button from '@/components/ui/button';
 
 export interface QuoteChipProps {
   quote: QuoteData;
@@ -22,7 +23,7 @@ export interface QuoteChipProps {
 }
 
 export function QuoteChip({ quote, isNew, onRemove, onNavigate }: QuoteChipProps) {
-  const chipRef = useRef<HTMLDivElement>(null);
+  const chipRef = useRef<HTMLButtonElement>(null);
   const pageLabel = getString('quote-page-label', { page: quote.page });
   const titleSuffix = quote.title ? `\u2014 ${quote.title}, ${pageLabel}` : pageLabel;
 
@@ -50,24 +51,24 @@ export function QuoteChip({ quote, isNew, onRemove, onNavigate }: QuoteChipProps
 
   if (onNavigate) {
     return (
-      <div
-        ref={chipRef}
+      <Button
+        variant="ghost"
         className={`attachment-chip quote-chip clickable${isNew ? ' quote-arrived' : ''}`}
         title={`${quote.text}\n${titleSuffix}\n(Click to navigate)`}
-        onClick={() => onNavigate(quote)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+        onClick={() => onNavigate(quote)}
       >
         {chipContent}
-      </div>
+      </Button>
     );
   }
 
   return (
-    <div
-      ref={chipRef}
+    <Button
+      variant="ghost"
       className={`attachment-chip quote-chip${isNew ? ' quote-arrived' : ''}`}
       title={`${quote.text}\n${titleSuffix}`}
     >
       {chipContent}
-    </div>
+    </Button>
   );
 }

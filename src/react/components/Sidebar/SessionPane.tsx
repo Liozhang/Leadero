@@ -27,6 +27,7 @@ import {
   sidebarViewAtom,
 } from "../../atoms/sidebar";
 import { activeSessionIdAtom, activeSoulIdAtom } from "../../atoms/chat";
+import type { SessionGroupBy } from "../../../types/chat";
 import { getString, getSoulName } from "../../utils/locale";
 import { getSoulTags } from "../../utils/soulTags";
 import {
@@ -40,6 +41,7 @@ import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
 import { getStore } from "../../store";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   createSession,
   loadSessionsFirstPage,
@@ -279,7 +281,8 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
           AgentRail 承担，历史浮层内再放选择器是重复入口（布局 P4）。 */}
       {!onSelectSession && agents.length > 0 && (
         <div className="sidebar-soul-selector" ref={soulSelectorRef}>
-          <div
+          <Button
+            variant="ghost"
             className="soul-select-trigger"
             style={
               switchingSoul
@@ -287,14 +290,6 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
                 : undefined
             }
             onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                e.currentTarget.click();
-              }
-            }}
           >
             <span className="soul-select-label">
               {getString("sidebar-agent-label")}
@@ -304,22 +299,15 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
               size={ICON.sm}
               className={`soul-select-arrow ${soulDropdownOpen ? "open" : ""}`}
             />
-          </div>
+          </Button>
           {soulDropdownOpen && (
             <div className="soul-select-dropdown">
               {agents.map((agent) => (
-                <div
+                <Button
                   key={agent.id}
+                  variant="ghost"
                   className={`soul-select-option ${agent.soulId === activeSoulId ? "selected" : ""}`}
                   onClick={() => sessionActions.handleAgentSelect(agent.soulId)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      e.currentTarget.click();
-                    }
-                  }}
                 >
                   <span className="soul-option-name">
                     {getSoulName(agent.soulId || agent.id, agent.name)}
@@ -341,8 +329,8 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
                       {agent.description}
                     </span>
                   )}
-                </div>
-              ))}
+              </Button>
+            ))}
             </div>
           )}
         </div>
@@ -352,34 +340,21 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
 
       <div className="sidebar-actions">
         <div className="sidebar-actions-row">
-          <div
-            className="group-select"
-            onClick={() => {
-              const next =
-                groupBy === "date"
-                  ? "soul"
-                  : groupBy === "soul"
-                    ? "none"
-                    : "date";
-              setGroupBy(next);
-            }}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                e.currentTarget.click();
-              }
-            }}
+          <ToggleGroup
+            value={[groupBy]}
+            onValueChange={(vals) => setGroupBy(vals[0] as SessionGroupBy)}
+            className="h-auto"
           >
-            <span>
-              {groupBy === "date"
-                ? getString("chat-sidebar-group-date")
-                : groupBy === "soul"
-                  ? getString("chat-sidebar-group-soul")
-                  : getString("common-all")}
-            </span>
-          </div>
+            <ToggleGroupItem value="date" isSelected={groupBy === "date"}>
+              {getString("chat-sidebar-group-date")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="soul" isSelected={groupBy === "soul"}>
+              {getString("chat-sidebar-group-soul")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="none" isSelected={groupBy === "none"}>
+              {getString("common-all")}
+            </ToggleGroupItem>
+          </ToggleGroup>
           <div className="sidebar-action-btns">
             {!batchMode && (
               <Button
@@ -524,17 +499,10 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
 
       {/* Soul footer — 当前 soul 身份持续可见（窗口模式隐藏，AgentRail 已承担） */}
       {!onSelectSession && activeAgentInfo && (
-        <div
+        <Button
+          variant="ghost"
           className="sidebar-soul-footer"
           onClick={() => setSoulDropdownOpen(!soulDropdownOpen)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              e.currentTarget.click();
-            }
-          }}
         >
           <Avatar className="size-7">
             <AvatarFallback className="sidebar-soul-footer-avatar bg-[var(--leadero-brand)] text-[color:var(--text-on-accent)]">
@@ -553,7 +521,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
             size={ICON.sm}
             className={`sidebar-soul-footer-arrow ${soulDropdownOpen ? "open" : ""}`}
           />
-        </div>
+        </Button>
       )}
     </div>
   );

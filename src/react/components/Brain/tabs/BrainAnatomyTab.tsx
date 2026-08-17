@@ -362,19 +362,12 @@ function CollapsibleSection({
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="leadero-brain-anatomy-section">
-      <h4
+      <Button
+        variant="ghost"
         className="leadero-brain-anatomy-section-title"
         style={{ cursor: "pointer" }}
         onClick={() => setOpen((v) => !v)}
-        role="button"
         aria-expanded={open}
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            setOpen((v) => !v);
-          }
-        }}
       >
         {open ? (
           <ChevronDownIconSvg size={ICON.xs} />
@@ -383,7 +376,7 @@ function CollapsibleSection({
         )}
         <span>{title}</span>
         {badge}
-      </h4>
+      </Button>
       {open && children}
     </div>
   );

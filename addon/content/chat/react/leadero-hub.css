@@ -1078,8 +1078,8 @@
 .leadero-root .hub-following-row {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-height: 56px;
+  gap: var(--space-2);
+  min-height: 48px;
   padding: var(--space-2) var(--space-4);
 }
 .leadero-root .hub-following-row.has-divider {
@@ -1167,6 +1167,26 @@
      原 meta 8 + foot 8 = 16 让分隔线悬浮孤立 */
   padding-top: var(--space-1);
   border-top: 1px solid var(--fill-quinary);
+}
+
+/* ── Cron section (merged from AutomationPane) ── */
+.leadero-root .hub-following-cron-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.leadero-root .hub-following-cron-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+  margin: 0;
+}
+.leadero-root .hub-following-cron-prefs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-2);
 }
 
 /* ==================== Search Pane（单页双视图：文献=全域并联 / 期刊） ==================== */
@@ -3389,7 +3409,7 @@
 /* ── CronManagerPanel (in Settings) ── */
 .leadero-root .hub-cron-manager { display: flex; flex-direction: column; gap: var(--space-2); }
 .leadero-root .hub-cron-header { display: flex; align-items: center; justify-content: space-between; }
-.leadero-root .hub-cron-title { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--font-weight-semibold); color: var(--fill-primary); margin: 0; }
+.leadero-root .hub-cron-title { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--font-weight-semibold); color: var(--fill-primary); display: flex; align-items: center; gap: var(--space-2); margin: 0; }
 .leadero-root .hub-cron-create { display: flex; flex-direction: column; gap: var(--space-1); }
 /* 视觉（字号/背景/颜色）由官方 Input 工具类提供；cron 表达式保留 mono */
 .leadero-root .hub-cron-schedule-input { font-family: var(--font-mono); }

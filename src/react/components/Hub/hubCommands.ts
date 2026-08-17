@@ -26,7 +26,6 @@ import {
   BarChartIconSvg,
   SettingsIconSvg,
   SparklesIconSvg,
-  BoltIconSvg,
 } from "../../utils/icons";
 
 type IconType = React.ComponentType<React.SVGProps<SVGSVGElement>>;
@@ -122,12 +121,6 @@ export const HUB_COMMANDS: HubCommand[] = [
     func: "workspace",
     labelKey: "hub-tab-workspace",
     icon: SparklesIconSvg,
-    groupKey: "hub-nav-mode-work",
-  },
-  {
-    func: "automation",
-    labelKey: "hub-tab-automation",
-    icon: BoltIconSvg,
     groupKey: "hub-nav-mode-work",
   },
   // 设置：总入口（palette 中归入「设置」分组，排在各分区深链命令之前）

@@ -10,6 +10,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { CloseIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { getString } from "../../utils/locale";
+import Button from "@/components/ui/button";
 
 export interface ToastItemProps {
   id: string;
@@ -77,36 +78,24 @@ export function ToastItem({
     >
       <span className="toast-message">{message}</span>
       {action && (
-        <span
+        <Button
+          variant="ghost"
+          size="sm"
           className="toast-action"
-          role="button"
-          tabIndex={0}
           onClick={action.onClick}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              action.onClick();
-            }
-          }}
         >
           {action.label}
-        </span>
+        </Button>
       )}
-      <span
+      <Button
+        variant="ghost"
+        size="icon"
         className="toast-close"
-        role="button"
-        tabIndex={0}
-        aria-label={getString("btn-close")}
+        ariaLabel={getString("btn-close")}
         onClick={() => onDismiss(id)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onDismiss(id);
-          }
-        }}
       >
         <CloseIcon size={ICON.sm} />
-      </span>
+      </Button>
     </div>
   );
 }

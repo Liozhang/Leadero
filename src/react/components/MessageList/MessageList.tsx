@@ -39,6 +39,7 @@ import { GrillCard } from "../Cards/GrillCard";
 import { sendToBackend } from "../../utils/bridge";
 import { ScrollToBottomButton } from "./ScrollToBottomButton";
 import { MessageSearch } from "./MessageSearch";
+import Button from "@/components/ui/button";
 import { useAutoScroll } from "../../hooks/useAutoScroll";
 import { groupMessagesIntoRuns } from "../../utils/messageGrouping";
 import { ArrowDownIcon } from "../../utils/icons";
@@ -232,10 +233,9 @@ export function MessageList({
         className="flex-1 m-0 overflow-y-auto overflow-x-hidden pt-[var(--space-2)] px-[var(--space-3)] pb-[var(--space-4)] leadero-scroll"
       >
         {runs.length > visibleCount && (
-          <div
-            className="flex items-center justify-center cursor-pointer select-none border-t border-[var(--fill-quarternary)] text-xs text-muted-foreground my-[var(--space-1)] py-[var(--space-1)] hover:text-[color:var(--accent-blue)] hover:bg-[var(--fill-quinary)] hover:rounded-[var(--radius-md)]"
-            role="button"
-            tabIndex={0}
+          <Button
+            variant="ghost"
+            className="w-full flex items-center justify-center gap-[var(--space-1)] py-[var(--space-1)] text-xs text-muted-foreground border-t border-[var(--fill-quarternary)] my-[var(--space-1)] hover:text-[color:var(--accent-blue)] hover:bg-[var(--fill-quinary)]"
             onClick={() => {
               const container = containerRef.current;
               const topRun = container?.querySelector("[data-run-id]");
@@ -250,26 +250,19 @@ export function MessageList({
                 }
               });
             }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.click();
-            }}
           >
             {getString("chat-load-more", { count: runs.length - visibleCount })}
-          </div>
+          </Button>
         )}
         {/* UX-L6: jump straight to the full history instead of paging 50 at a time */}
         {runs.length > visibleCount + 50 && (
-          <div
-            className="flex items-center justify-center cursor-pointer select-none text-xs text-muted-foreground my-[var(--space-1)] py-[var(--space-0-5)] hover:text-[color:var(--accent-blue)]"
-            role="button"
-            tabIndex={0}
+          <Button
+            variant="ghost"
+            className="w-full flex items-center justify-center gap-[var(--space-1)] py-[var(--space-0-5)] text-xs text-muted-foreground hover:text-[color:var(--accent-blue)]"
             onClick={() => setVisibleCount(runs.length)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.click();
-            }}
           >
             {getString("ux3-chat-load-all", { count: runs.length })}
-          </div>
+          </Button>
         )}
         {visibleRuns.map((run, index) => {
           // Standalone system/error message

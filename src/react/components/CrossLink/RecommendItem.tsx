@@ -24,6 +24,7 @@ import { getString } from "../../utils/locale";
 import { openExternalLink as sharedOpenExternalLink } from "../../utils/openExternalLink";
 import { Badge } from "@/components/ui/Badge";
 import { ContextMenu, type ContextMenuItem } from "@/components/ui/ContextMenu";
+import Button from "@/components/ui/button";
 
 interface RecommendItemProps {
   paper: RecommendedPaper;
@@ -162,26 +163,19 @@ export function RecommendItem({
           </span>
         )}
         {onDismiss && (
-          <span
-            role="button"
-            tabIndex={0}
-            aria-label={getString("ux3-rec-dismiss")}
-            className="ml-auto flex-shrink-0 cursor-pointer px-[var(--space-0-5)] text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] hover:text-[color:var(--fill-primary)]"
+          <Button
+            variant="ghost"
+            size="icon"
+            ariaLabel={getString("ux3-rec-dismiss")}
             title={getString("ux3-rec-dismiss")}
+            className="ml-auto flex-shrink-0 cursor-pointer px-[var(--space-0-5)] text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] hover:text-[color:var(--fill-primary)]"
             onClick={(e) => {
               e.stopPropagation();
               onDismiss();
             }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                e.stopPropagation();
-                onDismiss();
-              }
-            }}
           >
             {"\u00D7"}
-          </span>
+          </Button>
         )}
       </div>
       {menu && (

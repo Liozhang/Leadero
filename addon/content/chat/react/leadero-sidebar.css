@@ -60,9 +60,9 @@
 
 /* ==================== SessionSearch ==================== */
 .leadero-root .sidebar-search { position: relative; padding: 0 var(--space-3) var(--space-2); flex-shrink: 0; }
-.leadero-root .sidebar-search-icon { position: absolute; left: calc(var(--space-3) + var(--space-2)); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); display: flex; pointer-events: none; }
+.leadero-root .sidebar-search-icon { position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); display: flex; pointer-events: none; }
 .leadero-root .sidebar-search-input {
-  width: 100%; padding: var(--space-1-5) calc(var(--space-3) + var(--space-3-5)) var(--space-1-5) calc(var(--space-3) + var(--space-4)); border: 1px solid var(--fill-quarternary);
+  width: 100%; padding: var(--space-1-5) calc(var(--space-3) + var(--space-3-5)) var(--space-1-5) var(--space-8); border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md); background: var(--material-sidepane); color: var(--fill-primary);
   font-size: var(--text-base); outline: none; box-sizing: border-box;
 }

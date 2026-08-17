@@ -9,6 +9,7 @@ import React, { useState } from "react";
 import { ChatInput } from "./Input/ChatInput";
 import { Toolbar } from "./Input/Toolbar";
 import { GlobeSpinner } from "@/components/ui/GlobeSpinner";
+import Button from "@/components/ui/button";
 import { SearchIcon, NoteIcon, CodeIcon, BoltIcon } from "../utils/icons";
 import { ICON } from "../utils/iconSizes";
 import { getString } from "../utils/locale";
@@ -172,44 +173,29 @@ const HomePage: React.FC<HomePageProps> = ({
         >
           {(location === "reader" ? READER_ACTION_CARDS : ACTION_CARDS).map(
             (card) => (
-              <div
+              <Button
                 key={card.labelKey}
+                variant="ghost"
                 className="leadero-action-card"
-                role="button"
-                tabIndex={0}
-                aria-label={getString(card.labelKey)}
                 onClick={() => handleActionClick(card)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleActionClick(card);
-                  }
-                }}
               >
                 {card.icon}
                 <span>{getString(card.labelKey)}</span>
-              </div>
+              </Button>
             ),
           )}
         </div>
 
         {/* Command palette trigger — exposes all slash commands */}
-        <div
+        <Button
+          variant="ghost"
           className="leadero-homepage-commands"
-          role="button"
-          tabIndex={0}
           onClick={() => setOpenSlash(true)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              setOpenSlash(true);
-            }
-          }}
         >
           <SearchIcon size={ICON.sm} />
           <span>{getString("homepage-command-panel")}</span>
           <kbd>/</kbd>
-        </div>
+        </Button>
 
         {/* UX-M39: 侧栏（library/reader）不渲染 AgentRail，角色切换入口只在输入框
             工具栏的下拉里，可发现性差 —— 加一行提示指向该入口。独立窗口有

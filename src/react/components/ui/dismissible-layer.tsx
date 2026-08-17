@@ -1,18 +1,56 @@
 "use client";
 
 /**
- * dismissible-layer.tsx — Base UI DismissibleLayer 封装。
+ * dismissible-layer.tsx — 非模态浮层关闭行为封装。
  *
- * 提供"点击外部关闭 / Escape 关闭"的非模态浮层语义，不强制 focus trap。
- * 用于 SessionPane 等可切换面板的轻量关闭行为。
+ * Base UI v1.7.0 未提供 DismissibleLayer，此处手写 click-outside + Escape
+ * 语义，保持与项目现有 Base UI 封装（dialog/sheet）一致的 data-slot 约定。
  *
  * @module react/components/ui/dismissible-layer
  */
 
-import { DismissibleLayer as BaseDismissibleLayer } from "@base-ui/react/dismissible-layer";
+import * as React from "react";
 
-function DismissibleLayer(props: BaseDismissibleLayer.Root.Props) {
-  return <BaseDismissibleLayer.Root data-slot="dismissible-layer" {...props} />;
+function DismissibleLayer({
+  onDismiss,
+  closeOnOutsideClick = true,
+  closeOnEscapeKey = true,
+  children,
+}: {
+  onDismiss: () => void;
+  closeOnOutsideClick?: boolean;
+  closeOnEscapeKey?: boolean;
+  children: React.ReactNode;
+}) {
+  const rootRef = React.useRef<HTMLDivElement>(null);
+
+  // Escape key
+  React.useEffect(() => {
+    if (!closeOnEscapeKey) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onDismiss();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [closeOnEscapeKey, onDismiss]);
+
+  // Click outside (mousedown 先于 React onClick，响应更快)
+  React.useEffect(() => {
+    if (!closeOnOutsideClick) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        onDismiss();
+      }
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    return () => document.removeEventListener("mousedown", onMouseDown);
+  }, [closeOnOutsideClick, onDismiss]);
+
+  return (
+    <div ref={rootRef} data-slot="dismissible-layer">
+      {children}
+    </div>
+  );
 }
 
 export { DismissibleLayer };

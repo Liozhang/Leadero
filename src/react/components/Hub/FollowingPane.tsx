@@ -20,6 +20,8 @@ import { toErrorMessage } from "../../utils/error";
 import { hubRequest } from "../../utils/hubBridge";
 import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import { TrackedEntitiesSection } from "./following/TrackedEntitiesSection";
+import { CronManagerPanel } from "./CronManagerPanel";
+import { ToggleField, NumberField } from "./settings/PrefFields";
 import { useHubResource } from "../../hooks/useHubResource";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
@@ -285,6 +287,20 @@ export function FollowingPane({
           onSwitchFunc={onSwitchFunc}
         />
         <TrackedEntitiesSection isActive={isActive} onFocusEvents={focusEvents} />
+        <section className="hub-following-cron-section">
+          <div className="hub-following-cron-prefs">
+            <ToggleField prefKey="cron.enabled" labelKey="pref-cron-enabled" />
+            <NumberField
+              prefKey="cron.pollInterval"
+              labelKey="pref-cron-poll-interval"
+              defaultValue={60000}
+              min={1000}
+              max={3600000}
+              step={1000}
+            />
+          </div>
+          <CronManagerPanel />
+        </section>
         <div ref={eventsRef} className="hub-following-events-anchor">
           <TrackingEventsSection
             isActive={isActive}

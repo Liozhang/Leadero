@@ -11,6 +11,7 @@ import type { RecommendCategory as RecommendCategoryType } from "../../../core/c
 import type { RecommendedPaper } from "../../../core/crosslink/PaperRecommendService";
 import { RecommendItem } from "./RecommendItem";
 import { getString } from "../../utils/locale";
+import Button from "@/components/ui/button";
 
 interface RecommendCategoryProps {
   category: RecommendCategoryType;
@@ -75,17 +76,10 @@ export function RecommendCategory({
 
   return (
     <div className="recommend-category">
-      <div
-        className="recommend-category-header"
+      <Button
+        variant="ghost"
+        className="recommend-category-header w-full justify-between"
         onClick={() => setExpanded(!expanded)}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            e.currentTarget.click();
-          }
-        }}
       >
         <span className="recommend-category-arrow">
           {expanded ? "\u25BC" : "\u25B6"}
@@ -96,28 +90,21 @@ export function RecommendCategory({
         </span>
         {/* UX-M36: dismiss 撤销入口 — 隐藏条目后仍可见可恢复 */}
         {dismissedKeys.size > 0 && (
-          <span
-            role="button"
-            tabIndex={0}
-            className="flex-shrink-0 cursor-pointer text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] underline underline-offset-2"
+          <Button
+            variant="ghost"
+            size="sm"
+            className="flex-shrink-0 text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] underline underline-offset-2"
             onClick={(e) => {
               e.stopPropagation();
               setDismissedKeys(new Set());
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                e.stopPropagation();
-                setDismissedKeys(new Set());
-              }
             }}
           >
             {getString("ux3-rec-hidden-count", { count: dismissedKeys.size })}
             {" · "}
             {getString("ux3-rec-undo-dismiss")}
-          </span>
+          </Button>
         )}
-      </div>
+      </Button>
 
       {expanded && (
         <div className="recommend-category-content">

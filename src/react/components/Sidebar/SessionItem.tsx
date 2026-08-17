@@ -11,6 +11,7 @@ import { ICON } from "../../utils/iconSizes";
 import { formatRelativeTime, getString } from "../../utils/locale";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/input";
+import Button from "@/components/ui/button";
 
 /** Session IDs with completions the user hasn't seen yet (UX-M8).
  *  Marked by useSessionManager when execution_end arrives for a non-active
@@ -173,27 +174,25 @@ export function SessionItemImpl({
 
       <div className="session-actions">
         {/* UX-M7: hover rename entry — double-click stays as a shortcut */}
-        <span
+        <Button
+          variant="ghost"
+          size="icon"
           className="session-action-btn rename-btn"
-          role="button"
-          tabIndex={0}
-          aria-label={getString("chat-sidebar-action-rename")}
-          title={getString("chat-sidebar-action-rename")}
-          onClick={startEditing}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              startEditing(e);
-            }
+          ariaLabel={getString("chat-sidebar-action-rename")}
+          tooltip={getString("chat-sidebar-action-rename")}
+          onClick={(e) => {
+            e.stopPropagation();
+            startEditing(e);
           }}
         >
           <EditIcon size={ICON.sm} />
-        </span>
-        <span
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
           className="session-action-btn delete-btn"
-          role="button"
-          tabIndex={0}
-          aria-label={getString("btn-delete")}
+          ariaLabel={getString("btn-delete")}
+          tooltip={getString("btn-delete")}
           onClick={(e) => {
             e.stopPropagation();
             // Fire-and-forget the modal promise — onClick handlers should not
@@ -205,23 +204,9 @@ export function SessionItemImpl({
               if (ok) onDelete(session.id);
             });
           }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              e.stopPropagation();
-              // Same pattern as onClick — sync handler, async confirm via .then.
-              confirm({
-                message: getString("cd-session-delete-confirm"),
-                danger: true,
-              }).then((ok) => {
-                if (ok) onDelete(session.id);
-              });
-            }
-          }}
-          title={getString("btn-delete")}
         >
           <CloseIcon size={ICON.sm} />
-        </span>
+        </Button>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+const MARKER_INDEX = "MARKER_INDEX_TEST";
 // gcsGuard 必须在所有其他 import 之前执行——它 patch window.getComputedStyle
 // 来防止 Base UI / floating-ui 的 getComputedStyle(null) 崩溃。
 import "./utils/gcsGuard";
@@ -425,3 +426,4 @@ if (
     window.addEventListener("message", onInit);
   }
 }
+// MARKER: index entry test Mon Aug 17 15:31:42     2026

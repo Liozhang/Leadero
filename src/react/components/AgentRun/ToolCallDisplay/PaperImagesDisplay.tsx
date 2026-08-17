@@ -115,18 +115,11 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({
 
       <div className="tool-result-paper-images-grid">
         {images.map((img, idx) => (
-          <div
+          <Button
             key={idx}
+            variant="ghost"
             className={`tool-result-paper-images-card ${expandedIdx === idx ? "expanded" : ""}`}
             onClick={() => setExpandedIdx(expandedIdx === idx ? null : idx)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                e.currentTarget.click();
-              }
-            }}
           >
             <div className="tool-result-paper-images-thumb">
               <img
@@ -165,14 +158,6 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({
               <div
                 className="tool-result-paper-images-actions"
                 onClick={(e) => e.stopPropagation()}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    e.currentTarget.click();
-                  }
-                }}
               >
                 <Button
                   variant="ghost"
@@ -192,22 +177,15 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({
                 </Button>
               </div>
             )}
-          </div>
+          </Button>
         ))}
       </div>
 
       {expandedIdx !== null && (
-        <div
+        <Button
+          variant="ghost"
           className="tool-result-paper-images-fullview"
           onClick={() => setExpandedIdx(null)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              e.currentTarget.click();
-            }
-          }}
         >
           <img
             src={images[expandedIdx].dataUrl}
@@ -217,14 +195,6 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({
           <div
             className="tool-result-paper-images-fullview-actions"
             onClick={(e) => e.stopPropagation()}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                e.currentTarget.click();
-              }
-            }}
           >
             <Button
               variant="ghost"
@@ -251,7 +221,7 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({
               {getString("btn-close")}
             </Button>
           </div>
-        </div>
+        </Button>
       )}
     </div>
   );

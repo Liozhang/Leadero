@@ -35,7 +35,7 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
   if (results.length === 0) return null;
 
   return (
-    <div className="flex-1 overflow-y-auto flex flex-col">
+    <div className="flex-1 overflow-hidden flex flex-col">
       <div className="flex items-center justify-between py-[var(--space-2)] px-[var(--space-3)] text-[length:var(--text-xs)] font-semibold text-[color:var(--fill-secondary)] shrink-0">
         <span>
           {matchIndex >= 0
@@ -54,18 +54,12 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
       </div>
       <div className="flex-1 overflow-y-auto py-[var(--space-1)]">
         {results.map((r, i) => (
-          <div
+          <Button
             key={`${r.sessionId}-${r.messageId}`}
-            className={`search-result-item${i === matchIndex ? " active" : ""}`}
-            role="button"
-            tabIndex={0}
+            variant="ghost"
+            data-active={i === matchIndex}
+            className="w-full justify-start gap-[var(--space-2)] px-[var(--space-3)] py-[var(--space-2)] text-left rounded-none border-b border-[var(--fill-senary)] hover:bg-[var(--fill-quinary)] data-[active]:bg-[var(--fill-quinary)]"
             onClick={() => onNavigate(r.messageId)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                onNavigate(r.messageId);
-              }
-            }}
           >
             <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] leading-[var(--leading-tight)]">
               {r.matchSnippet}
@@ -81,7 +75,7 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
                 {formatRelativeTime(r.matchTimestamp)}
               </span>
             </div>
-          </div>
+          </Button>
         ))}
       </div>
     </div>

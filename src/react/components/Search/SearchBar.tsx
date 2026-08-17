@@ -85,15 +85,11 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
           <ArrowLeftIcon size={ICON.lg} />
         </Button>
       )}
-      <form onSubmit={handleSubmit}>
-        <SearchIcon
-          size={ICON.base}
-          className="absolute left-[calc(var(--space-3)+var(--space-2))] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] flex pointer-events-none"
-        />
+      <form onSubmit={handleSubmit} className="relative">
         <Input
           ref={inputRef}
           type="text"
-          className="search-bar-input"
+          className="search-bar-input !pl-[var(--space-8)]"
           value={query}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
@@ -101,6 +97,10 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
             if (!query) setShowHistory(true);
           }}
           placeholder={getString("search-placeholder")}
+        />
+        <SearchIcon
+          size={ICON.base}
+          className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] flex pointer-events-none"
         />
         {query && (
           <Button
@@ -133,21 +133,14 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
             </Button>
           </div>
           {history.map((entry) => (
-            <div
+            <Button
               key={entry.query}
-              className="search-history-item"
-              role="button"
-              tabIndex={0}
+              variant="ghost"
+              className="w-full justify-start gap-[var(--space-2)] px-[var(--space-3)] py-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--fill-primary)] rounded-none hover:bg-[var(--fill-quinary)]"
               onClick={() => handleHistorySelect(entry.query)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  handleHistorySelect(entry.query);
-                }
-              }}
             >
               <SearchIcon size={ICON.sm} />
-              <span>{entry.query}</span>
+              <span className="flex-1 text-left">{entry.query}</span>
               <Button
                 variant="ghost"
                 size="icon"
@@ -160,7 +153,7 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
               >
                 <CloseIcon size={ICON.xs} />
               </Button>
-            </div>
+            </Button>
           ))}
         </div>
       )}
