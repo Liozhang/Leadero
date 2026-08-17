@@ -132,6 +132,28 @@ class TrackingScheduler {
       } catch (e) {
         Zotero.debug(`[Leadero] TrackingScheduler decay error: ${e}`);
       }
+      // Event retention (daily piggyback on the decay anchor): purge events
+      // older than tracking.retentionDays (0 = keep forever). Loop until the
+      // batch comes back short so large backlogs drain without blocking.
+      try {
+        const { getPrefDynamic } = await import('../../utils/prefs');
+        const days = Number(getPrefDynamic('tracking.retentionDays') ?? 180);
+        if (days > 0) {
+          const { default: eventStore } = await import('./EventStore');
+          const before = Date.now() - days * 24 * 60 * 60 * 1000;
+          let removed = 0;
+          for (let i = 0; i < 50; i++) {
+            const n = await eventStore.deleteOlderThan(before, 500);
+            removed += n;
+            if (n < 500) break;
+          }
+          if (removed > 0) {
+            Zotero.debug(`[Leadero] TrackingScheduler retention: ${removed} events older than ${days}d removed`);
+          }
+        }
+      } catch (e) {
+        Zotero.debug(`[Leadero] TrackingScheduler retention error: ${e}`);
+      }
     }
   }
 

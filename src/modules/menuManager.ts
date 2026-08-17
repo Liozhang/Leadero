@@ -209,6 +209,13 @@ const MENU_ITEMS: MenuItemDef[] = [
   { id: "sep-export", type: "separator" },
   // ── Item Tracker ──
   {
+    // Unified tracking: paper citations + authors + journal via resolvers.
+    id: "track-item-unified",
+    l10n: "menuitem-track-item-unified",
+    action: "trackItemUnified",
+    group: "tracking",
+  },
+  {
     id: "track-item",
     l10n: "menuitem-track-item",
     action: "trackItem",

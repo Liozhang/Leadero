@@ -67,7 +67,7 @@ export const unifiedTrack = {
         kind: string;
         labelKey: string;
         descKey: string;
-        inputMode: 'search' | 'url' | 'query' | 'form';
+        inputMode: 'search' | 'url' | 'query' | 'form' | 'none';
         defaultSchedule: 'hourly' | 'daily' | 'weekly' | 'monthly';
       }[];
     }>('unifiedTracking.getTrackableTypes', undefined, 8000),

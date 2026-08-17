@@ -49,7 +49,7 @@ interface TrackableTypeMeta {
   kind: string;
   labelKey: string;
   descKey: string;
-  inputMode: "search" | "url" | "query" | "form";
+  inputMode: "search" | "url" | "query" | "form" | "none";
   defaultSchedule: Frequency;
 }
 
@@ -58,7 +58,9 @@ export const AddTrackerDialog: React.FC<{
   onClose: () => void;
   /** 成功添加后回调（列表刷新 + 可选联动）。 */
   onAdded?: (name: string) => void;
-}> = ({ open, onClose, onAdded }) => {
+  /** 打开时预选的类型（如 Automation 入口预选 custom）。 */
+  initialType?: string;
+}> = ({ open, onClose, onAdded, initialType }) => {
   const toast = useToast();
 
   // ── 注册表元数据（类型 pill 行） ──
@@ -95,8 +97,11 @@ export const AddTrackerDialog: React.FC<{
         if (cancelled) return;
         const list = res?.types ?? [];
         setTypes(list);
-        if (list.length && !list.some(t => t.type === activeType)) {
-          switchType(list[0].type, list[0].defaultSchedule);
+        const preferred =
+          (initialType && list.find(t => t.type === initialType)?.type) ||
+          list[0]?.type;
+        if (preferred && !list.some(t => t.type === activeType)) {
+          switchType(preferred, list.find(t => t.type === preferred)?.defaultSchedule);
         }
       })
       .catch(() => {
@@ -158,6 +163,8 @@ export const AddTrackerDialog: React.FC<{
   const canAdd = (() => {
     if (!activeDef || adding) return false;
     switch (activeDef.inputMode) {
+      case "none":
+        return true;
       case "search":
         return !!selected;
       case "url":
@@ -177,9 +184,14 @@ export const AddTrackerDialog: React.FC<{
     if (!activeDef || !canAdd) return;
     setAdding(true);
     try {
+      // none 模式（库级守望）没有输入，名称回退到类型标签的本地化文案
+      const fallbackName =
+        activeDef.inputMode === "none"
+          ? getString(activeDef.labelKey)
+          : undefined;
       const res = await unifiedTrack.addTracker({
         type: activeDef.type,
-        name: name.trim() || undefined,
+        name: name.trim() || fallbackName,
         identifier: identifier.trim() || undefined,
         candidate: selected ?? undefined,
         selector: selector.trim() || undefined,
@@ -374,6 +386,19 @@ export const AddTrackerDialog: React.FC<{
                 />
               </label>
             </>
+          )}
+
+          {/* ── none 模式（库级守望：撤稿 / 群组文库） ── */}
+          {mode === "none" && (
+            <label className="hub-tracker-field">
+              <span>{getString("tracker-add-name")}</span>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={activeDef ? getString(activeDef.labelKey) : ""}
+                aria-label={getString("tracker-add-name")}
+              />
+            </label>
           )}
 
           {/* ── form 模式（自定义网页） ── */}

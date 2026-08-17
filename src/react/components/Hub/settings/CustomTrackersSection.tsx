@@ -35,6 +35,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Toggle } from "@/components/ui/switch";
 import { useSettingsSearch, matchesQuery } from "./SettingsSearch";
 import { ICON } from "../../../utils/iconSizes";
+import { AddTrackerDialog } from "../following/AddTrackerDialog";
 
 interface CustomTrackerRow {
   entityId: number;
@@ -64,12 +65,8 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
   const confirm = useConfirm();
   const { query, highlight } = useSettingsSearch();
 
-  // Creation form state.
-  const [name, setName] = useState("");
-  const [url, setUrl] = useState("");
-  const [selector, setSelector] = useState("");
-  const [schedule, setSchedule] = useState("daily");
-  const [creating, setCreating] = useState(false);
+  // 添加走共享 AddTrackerDialog（2026-08-17 收编：表单退役，全类型可用）
+  const [addOpen, setAddOpen] = useState(false);
   // 编辑 Dialog state（针对单个 tracker + entity name）
   const [editingTracker, setEditingTracker] = useState<{
     entityId: number;
@@ -114,41 +111,6 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
     );
   }, [items, query]);
 
-  const handleCreate = useCallback(async () => {
-    const trimmedName = name.trim();
-    const trimmedUrl = url.trim();
-    if (!trimmedName || !trimmedUrl) {
-      toast.error(getString("tracker-create-validation"));
-      return;
-    }
-    if (!/^https?:\/\//i.test(trimmedUrl)) {
-      toast.error(getString("tracker-create-url-invalid"));
-      return;
-    }
-    setCreating(true);
-    try {
-      await hubRequest(
-        "unifiedTracking.createCustomTracker",
-        {
-          name: trimmedName,
-          url: trimmedUrl,
-          selector: selector.trim() || undefined,
-          schedule,
-        },
-        10000,
-      );
-      setName("");
-      setUrl("");
-      setSelector("");
-      setSchedule("daily");
-      toast.success(getString("tracker-create-success"));
-      await refresh();
-    } catch (e: unknown) {
-      toast.error(toErrorMessage(e, getString("tracker-create-failed")));
-    } finally {
-      setCreating(false);
-    }
-  }, [name, url, selector, schedule, toast, refresh]);
 
   const handleDelete = useCallback(
     async (entityId: number, trackerName: string) => {
@@ -245,62 +207,22 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
           desc={getString("custom-trackers-desc")}
         />
 
-        {/* Creation form */}
+        {/* Add（共享 AddTrackerDialog，预选网页类型；全类型均可选） */}
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
-            <div className="hub-settings-form-row">
-              <label className="hub-settings-form-cell">
-                {getString("custom-trackers-field-name")}
-                <Input
-                  className="hub-settings-form-input"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={getString("custom-trackers-field-name-ph")}
-                />
-              </label>
-              <label className="hub-settings-form-cell hub-settings-form-cell--wide">
-                {getString("custom-trackers-field-url")}
-                <Input
-                  className="hub-settings-form-input"
-                  value={url}
-                  onChange={(e) => setUrl(e.target.value)}
-                  placeholder="https://example.com/page"
-                />
-              </label>
-            </div>
-            <div className="hub-settings-form-row">
-              <label className="hub-settings-form-cell hub-settings-form-cell--wide">
-                {getString("custom-trackers-field-selector")}
-                <Input
-                  className="hub-settings-form-input"
-                  value={selector}
-                  onChange={(e) => setSelector(e.target.value)}
-                  placeholder=".main-content"
-                />
-              </label>
-              <label className="hub-settings-form-cell">
-                {getString("custom-trackers-field-schedule")}
-                <Select
-                  className="hub-settings-form-select"
-                  value={schedule}
-                  onChange={setSchedule}
-                  options={SCHEDULE_OPTIONS.map((opt) => ({
-                    value: opt.value,
-                    label: getString(opt.labelKey),
-                  }))}
-                />
-              </label>
-            </div>
-            <div className="hub-settings-card-actions">
-              <Button
-                variant="default"
-                icon={<PlusIconSvg size={ICON.md} />}
-                loading={creating}
-                onClick={handleCreate}
-              >
-                {getString("custom-trackers-add")}
-              </Button>
-            </div>
+            <Button
+              variant="default"
+              icon={<PlusIconSvg size={ICON.md} />}
+              onClick={() => setAddOpen(true)}
+            >
+              {getString("custom-trackers-add")}
+            </Button>
+            <AddTrackerDialog
+              open={addOpen}
+              onClose={() => setAddOpen(false)}
+              onAdded={() => void refresh()}
+              initialType="custom"
+            />
           </div>
         </div>
 
@@ -450,7 +372,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                 className="hub-settings-form-input"
                 value={editUrl}
                 onChange={(e) => setEditUrl(e.target.value)}
-                placeholder="https://example.com/page"
+                placeholder={getString("custom-trackers-field-url-ph")}
               />
             </label>
             <label className="hub-settings-form-cell hub-settings-form-cell--wide">
@@ -459,7 +381,7 @@ export const CustomTrackersSection: React.FC<{ isActive?: boolean }> = () => {
                 className="hub-settings-form-input"
                 value={editSelector}
                 onChange={(e) => setEditSelector(e.target.value)}
-                placeholder=".main-content"
+                placeholder={getString("custom-trackers-field-selector-ph")}
               />
             </label>
             <label className="hub-settings-form-cell">

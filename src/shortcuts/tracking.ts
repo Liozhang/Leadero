@@ -3,6 +3,36 @@ import { showProgressNotification } from "../core/tracking/NotificationHelper";
 import { getString } from "../utils/locale";
 
 export const trackingShortcuts: Record<string, ShortcutHandler> = {
+  /**
+   * Unified "track this item": paper citations (DOI) + authors (OpenAlex,
+   * confidence-gated) + journal — via TrackFromItemService/trackableTypes.
+   */
+  trackItemUnified: async (ctx: ShortcutContext) => {
+    const ids = ctx.getSelectedItemIds();
+    if (ids.length !== 1) {
+      showProgressNotification(getString('tracker-shortcut-title'), getString('tracker-shortcut-select-one'));
+      return;
+    }
+    const { trackFromItem } = await import("../core/tracking/TrackFromItemService");
+    let summary: string;
+    try {
+      const res = await trackFromItem(ids[0]);
+      const parts: string[] = [];
+      if (res.added.length) {
+        parts.push(getString('tracker-from-item-added', { args: { count: res.added.length } }));
+      }
+      if (res.skipped.length) {
+        parts.push(getString('tracker-from-item-skipped', { args: { count: res.skipped.length } }));
+      }
+      summary = parts.length
+        ? parts.join(' · ') + (res.added.length ? ` — ${res.added.map(a => a.name).slice(0, 3).join(', ')}` : '')
+        : getString('tracker-from-item-nothing');
+    } catch (e: any) {
+      summary = e?.message || getString('tracker-shortcut-failed');
+    }
+    showProgressNotification(getString('tracker-shortcut-title'), summary);
+  },
+
   trackItem: async (ctx: ShortcutContext) => {
     const ids = ctx.getSelectedItemIds();
     if (ids.length !== 1) {

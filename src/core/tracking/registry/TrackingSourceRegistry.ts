@@ -23,6 +23,7 @@ import { BackendError } from '../backends/ResourceBackend';
 import { OpenAlexAuthorBackend, OpenAlexInstitutionBackend, OpenAlexVenueBackend, OrcidBackend } from './backends/AcademicIncrementalBackends';
 import { ArxivBackend, SemanticScholarBackend, PatentBackend, RssBackend } from './backends/ExternalBackends';
 import { GithubReleaseBackend } from './backends/GithubReleaseBackend';
+import { LibraryWatchBackend } from './backends/LibraryWatchBackend';
 import { CustomBackend, LlmBackend } from './backends/CustomLlmBackends';
 import { CitationBackend } from './backends/CitationBackend';
 import type {
@@ -165,6 +166,8 @@ class TrackingSourceRegistry {
   private readonly orcidBackend = new OrcidBackend();
   /** Standalone repo-release backend for item-less github entities. */
   private readonly githubReleaseBackend = new GithubReleaseBackend();
+  /** Local-library watchers (retractions / group digest). */
+  private readonly libraryWatchBackend = new LibraryWatchBackend();
   /** External backends (T14). */
   private readonly arxivBackend = new ArxivBackend();
   private readonly semanticScholarBackend = new SemanticScholarBackend();
@@ -210,6 +213,8 @@ class TrackingSourceRegistry {
         return this.patentBackend;
       case 'rss':
         return this.rssBackend;
+      case 'library_watch':
+        return this.libraryWatchBackend;
       case 'custom':
         return this.customBackend;
       case 'llm':  // 'llm' is a detector mode, but usable as a standalone source too

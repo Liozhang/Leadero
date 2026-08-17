@@ -31,7 +31,7 @@ import { looksLikeDoi } from './resolvers/PaperResolver';
 
 // ── Public shapes ───────────────────────────────────────────────────
 
-export type TrackerInputMode = 'search' | 'url' | 'query' | 'form';
+export type TrackerInputMode = 'search' | 'url' | 'query' | 'form' | 'none';
 
 /** What the dialog (or menu/tool) hands to resolveInput(). */
 export interface AddTrackerInput {
@@ -287,6 +287,42 @@ export const TRACKABLE_TYPES: TrackableTypeDef[] = [
         strategies: [
           strategy('semantic_scholar', query, schedule),
           strategy('arxiv', query, schedule, { priority: 1 }),
+        ],
+      };
+    },
+  },
+  {
+    // Local-library watchers: zero-config (inputMode 'none'), managed like any
+    // other tracker — pausable, deletable, event-visible in the feed.
+    type: 'retractions',
+    kind: 'custom',
+    labelKey: 'tracker-type-retractions',
+    descKey: 'tracker-type-retractions-desc',
+    inputMode: 'none',
+    defaultSchedule: 'weekly',
+    async resolveInput(input) {
+      return {
+        name: (input.name ?? '').trim() || 'Library Retraction Watch',
+        metadata: { watchType: 'retractions' },
+        strategies: [
+          strategy('library_watch', 'retractions', input.schedule ?? 'weekly', customFlag()),
+        ],
+      };
+    },
+  },
+  {
+    type: 'group',
+    kind: 'custom',
+    labelKey: 'tracker-type-group',
+    descKey: 'tracker-type-group-desc',
+    inputMode: 'none',
+    defaultSchedule: 'weekly',
+    async resolveInput(input) {
+      return {
+        name: (input.name ?? '').trim() || 'Group Library Digest',
+        metadata: { watchType: 'group-digest' },
+        strategies: [
+          strategy('library_watch', 'group-digest', input.schedule ?? 'weekly', customFlag()),
         ],
       };
     },

@@ -103,6 +103,7 @@ pref("translate.custom.model", "");
 
 // Cron settings
 pref("cron.enabled", false);
+pref("tracking.retentionDays", 180);
 pref("cron.pollInterval", 60000);
 
 // Code Execution Security

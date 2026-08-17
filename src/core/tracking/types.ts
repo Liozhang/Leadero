@@ -59,6 +59,7 @@ export type TrackingSource =
   | 'semantic_scholar_citations' // citation count monitoring (phase 2 E3)
   | 'patent'                     // patent registry (phase 2)
   | 'rss'                        // generic RSS/Atom feed (phase 2)
+  | 'library_watch'              // local-library watchers (retractions / group digest)
   // user-defined
   | 'custom'                     // parameterized (url + selector + detector)
   | 'llm';                       // declarative semantic detection (phase 3)
@@ -99,6 +100,7 @@ export type ChangeType =
   | 'metadata'                   // metadata field changed
   | 'release'                    // GitHub new release
   | 'new_citations'              // new citations to a monitored paper
+  | 'retraction'                 // a library paper was retracted
   | 'semantic'                   // llm-detected meaningful change
   | 'custom'                     // user-defined detector
   | 'rate_limited';              // backend hit API rate limit (e.g. S2 429)

@@ -10,6 +10,49 @@ const now = Date.now();
 
 const definitions: ToolConfig[] = [
   {
+    id: 'track-entity',
+    name: 'Track Entity',
+    description:
+      'Start tracking an external entity via the trackableTypes registry. Types: person (scholar name), venue (journal name), organization (institution name), work (paper title or DOI), topic (search query), custom (URL to watch), rss (feed URL), github (repo URL). For name-based types the resolver disambiguates automatically. Returns the added entity and its tracking sources.',
+    category: 'tracking',
+    parameters: [
+      { name: 'type', type: 'string', required: true, description: 'Tracker type: person|venue|organization|work|topic|custom|rss|github' },
+      { name: 'identifier', type: 'string', required: true, description: 'Name, DOI, URL, or search query depending on type' },
+      { name: 'name', type: 'string', required: false, description: 'Optional display label' },
+      { name: 'schedule', type: 'string', required: false, enum: ['hourly', 'daily', 'weekly', 'monthly'], default: 'weekly', description: 'Check frequency' },
+    ],
+    handler: 'trackEntity',
+    isPreset: true,
+    createdAt: now,
+    updatedAt: now,
+  },
+  {
+    id: 'list-trackers',
+    name: 'List Trackers',
+    description:
+      'List all active unified trackers (entities with at least one enabled strategy), with kind, status, and tracking sources. Use this before untracking or when the user asks what is being tracked.',
+    category: 'tracking',
+    parameters: [],
+    handler: 'listTrackers',
+    isPreset: true,
+    createdAt: now,
+    updatedAt: now,
+  },
+  {
+    id: 'untrack-entity',
+    name: 'Untrack Entity',
+    description:
+      'Stop tracking an entity (hard delete: removes the entity and its event history). Find the entityId via list-trackers.',
+    category: 'tracking',
+    parameters: [
+      { name: 'entityId', type: 'integer', required: true, description: 'Entity id from list-trackers' },
+    ],
+    handler: 'untrackEntityTool',
+    isPreset: true,
+    createdAt: now,
+    updatedAt: now,
+  },
+  {
     id: 'track-item',
     name: 'Track Item',
     description:
