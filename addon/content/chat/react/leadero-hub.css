@@ -2224,6 +2224,7 @@
 }
 
 .leadero-root .hub-settings-form-field {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -2544,6 +2545,20 @@
   font-weight: var(--font-weight-medium);
   background: var(--fill-senary);
   color: var(--fill-secondary);
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Badges inside provider card head: shrink before adapter/name overflow */
+.leadero-root .hub-provider-card-head [data-slot="badge"] {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .leadero-root .hub-provider-card-body {
