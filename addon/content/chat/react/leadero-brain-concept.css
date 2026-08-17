@@ -87,6 +87,31 @@
   white-space: nowrap;
   min-width: 0;
 }
+.leadero-root .leadero-brain-concept-name-btn {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--fill-primary);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  padding: 0;
+  height: auto;
+  justify-content: flex-start;
+}
+.leadero-root .leadero-brain-concept-name-btn:hover {
+  color: var(--accent-blue);
+}
+.leadero-root .cm-name-btn {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-normal);
+  letter-spacing: normal;
+}
 
 .leadero-root .leadero-brain-concept-level {
   font-size: var(--text-2xs);

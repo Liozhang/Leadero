@@ -34,6 +34,8 @@ import { getString, getSoulName } from "../../utils/locale";
 import { getSoulTags } from "../../utils/soulTags";
 import { getStore } from "../../store";
 import type { ToolInfo, PromptTemplate, AgentInfo } from "../../atoms/sidebar";
+import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import { useReuiPortal } from "@/components/ui/reui-portal";
 
 /** Group items by their `category` field (defaults to 'General') */
 function groupByCategory<T extends { category?: string }>(
@@ -72,6 +74,7 @@ export function Toolbar(_props: ToolbarProps) {
     "agents",
   ]);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const portalContainer = useReuiPortal();
 
   // Load tools on mount (with cleanup guard)
   useEffect(() => {
@@ -131,47 +134,20 @@ export function Toolbar(_props: ToolbarProps) {
     };
   }, []);
 
-  // Close dropdown on outside click
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
-      ) {
-        setDropdownOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
-
-  function closeAndRefocus() {
-    setDropdownOpen(false);
-    // Return focus to textarea after toolbar interaction
-    const root = dropdownRef.current?.closest(".leadero-root");
-    const textarea =
-      (root?.querySelector(".chat-input") as HTMLTextAreaElement | null) ||
-      (document.querySelector(".chat-input") as HTMLTextAreaElement | null);
-    textarea?.focus();
-  }
-
   function handleAgentSelect(agent: AgentInfo | null) {
     // null = auto-route (clear selection)
     setSelectedAgentId(agent?.id);
     // Keep activeSoulIdAtom in sync so AgentRail highlight stays consistent.
     // For preset/system agents agent.soulId === agent.id.
     setActiveSoul(agent?.soulId || agent?.id || "default");
-    closeAndRefocus();
   }
 
   function handleToolSelect(tool: ToolInfo) {
     if (tool.enabled === false) return;
-    closeAndRefocus();
     getStore().set(inputTextAtom, `/tool ${tool.id} `);
   }
 
   function handlePromptSelect(template: PromptTemplate) {
-    closeAndRefocus();
     // Toggle: clicking selected template deselects it
     setSelectedPromptId(
       selectedPromptId === template.id ? undefined : template.id,
@@ -204,111 +180,39 @@ export function Toolbar(_props: ToolbarProps) {
   const hasTools = tools.length > 0;
   const hasTemplates = promptTemplates.length > 0;
 
+  const triggerElement = (
+    <div
+      className={`toolbar-select-trigger${selectedAgentId ? " agent-selected" : ""}`}
+      title={getString("toolbar-agent-trigger-desc", { name: triggerLabel })}
+    >
+      <SettingsIcon size={ICON.sm} />
+      <span className="toolbar-agent-name">{triggerLabel}</span>
+      <ChevronDownIcon size={ICON.xs} />
+    </div>
+  );
+
   return (
     <>
       <div className="leadero-toolbar">
         <div className="toolbar-select" ref={dropdownRef}>
-          <div
-            className={`toolbar-select-trigger${selectedAgentId ? " agent-selected" : ""}`}
-            title={getString("toolbar-agent-trigger-desc", { name: triggerLabel })}
-            onClick={(e) => {
-              e.stopPropagation();
-              setDropdownOpen(!dropdownOpen);
-            }}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                e.currentTarget.click();
-              }
-            }}
+          <MenuPrimitive.Root
+            open={dropdownOpen}
+            onOpenChange={setDropdownOpen}
           >
-            <SettingsIcon size={ICON.sm} />
-            <span className="toolbar-agent-name">{triggerLabel}</span>
-            <ChevronDownIcon size={ICON.xs} />
-          </div>
-          {dropdownOpen && (
-            <div className="toolbar-select-dropdown">
-              {/* ===== Agents Section ===== */}
-              <div
-                className={`toolbar-accordion-header${expandedSection.includes("agents") ? " expanded" : ""}`}
-                onClick={() => toggleSection("agents")}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    e.currentTarget.click();
-                  }
-                }}
+            <MenuPrimitive.Trigger render={triggerElement} />
+            <MenuPrimitive.Portal
+              container={portalContainer?.current ?? undefined}
+            >
+              <MenuPrimitive.Positioner
+                side="top"
+                align="start"
+                sideOffset={4}
               >
-                <span className="toolbar-accordion-chevron">
-                  {expandedSection.includes("agents") ? (
-                    <ChevronDownIcon size={ICON.xs} />
-                  ) : (
-                    <ChevronRightIcon size={ICON.xs} />
-                  )}
-                </span>
-                <span className="toolbar-accordion-title">
-                  {getString("toolbar-agents")}
-                </span>
-              </div>
-              {expandedSection.includes("agents") && (
-                <div className="toolbar-accordion-body">
-                  {/* Auto-route option */}
+                <MenuPrimitive.Popup className="toolbar-select-dropdown">
+                  {/* ===== Agents Section ===== */}
                   <div
-                    className={`toolbar-option${!selectedAgentId ? " active" : ""}`}
-                    onClick={() => handleAgentSelect(null)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        e.currentTarget.click();
-                      }
-                    }}
-                    title={getString("toolbar-agent-auto-desc")}
-                  >
-                    {getString("toolbar-agent-auto")}
-                  </div>
-                  {agents.map((agent) => (
-                    <div
-                      key={agent.id}
-                      className={`toolbar-option${selectedAgentId === agent.id ? " active" : ""}`}
-                      onClick={() => handleAgentSelect(agent)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          e.currentTarget.click();
-                        }
-                      }}
-                      title={[
-                        agent.description || agent.id,
-                        agent.tools?.length ? `(${agent.tools.length})` : "",
-                        getSoulTags(agent.id),
-                      ]
-                        .filter(Boolean)
-                        .join(" ")}
-                    >
-                      {getSoulName(agent.soulId || agent.id, agent.name)}
-                      {agent.default
-                        ? ` (${getString("toolbar-agent-default")})`
-                        : ""}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* ===== Tools Section (hidden when empty) ===== */}
-              {hasTools && (
-                <>
-                  <div className="toolbar-divider" />
-                  <div
-                    className={`toolbar-accordion-header${expandedSection.includes("tools") ? " expanded" : ""}`}
-                    onClick={() => toggleSection("tools")}
+                    className={`toolbar-accordion-header${expandedSection.includes("agents") ? " expanded" : ""}`}
+                    onClick={() => toggleSection("agents")}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
@@ -319,121 +223,209 @@ export function Toolbar(_props: ToolbarProps) {
                     }}
                   >
                     <span className="toolbar-accordion-chevron">
-                      {expandedSection.includes("tools") ? (
+                      {expandedSection.includes("agents") ? (
                         <ChevronDownIcon size={ICON.xs} />
                       ) : (
                         <ChevronRightIcon size={ICON.xs} />
                       )}
                     </span>
                     <span className="toolbar-accordion-title">
-                      {getString("toolbar-tools")}
+                      {getString("toolbar-agents")}
                     </span>
                   </div>
-                  {expandedSection.includes("tools") && (
+                  {expandedSection.includes("agents") && (
                     <div className="toolbar-accordion-body">
-                      {Array.from(toolsByCategory.entries()).map(
-                        ([category, catTools]) => (
-                          <React.Fragment key={category}>
-                            <div className="toolbar-option-subgroup">
-                              {category}
-                            </div>
-                            {catTools.map((tool) => (
-                              <div
-                                key={tool.id}
-                                className={`toolbar-option${tool.enabled === false ? " disabled" : ""}`}
-                                onClick={() => handleToolSelect(tool)}
-                                role="button"
-                                tabIndex={0}
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter" || e.key === " ") {
-                                    e.preventDefault();
-                                    e.currentTarget.click();
-                                  }
-                                }}
-                                title={
-                                  tool.enabled === false
-                                    ? `${tool.description} (${getString("toolbar-tool-disabled")})`
-                                    : tool.description
-                                }
-                              >
-                                {tool.name}
-                                {tool.enabled === false && (
-                                  <span className="toolbar-option-disabled-tag">
-                                    {getString("toolbar-tool-disabled")}
-                                  </span>
-                                )}
-                              </div>
-                            ))}
-                          </React.Fragment>
-                        ),
-                      )}
+                      {/* Auto-route option */}
+                      <div
+                        className={`toolbar-option${!selectedAgentId ? " active" : ""}`}
+                        onClick={() => handleAgentSelect(null)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            e.currentTarget.click();
+                          }
+                        }}
+                        title={getString("toolbar-agent-auto-desc")}
+                      >
+                        {getString("toolbar-agent-auto")}
+                      </div>
+                      {agents.map((agent) => (
+                        <div
+                          key={agent.id}
+                          className={`toolbar-option${selectedAgentId === agent.id ? " active" : ""}`}
+                          onClick={() => handleAgentSelect(agent)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              e.currentTarget.click();
+                            }
+                          }}
+                          title={[
+                            agent.description || agent.id,
+                            agent.tools?.length
+                              ? `(${agent.tools.length})`
+                              : "",
+                            getSoulTags(agent.id),
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
+                        >
+                          {getSoulName(
+                            agent.soulId || agent.id,
+                            agent.name,
+                          )}
+                          {agent.default
+                            ? ` (${getString("toolbar-agent-default")})`
+                            : ""}
+                        </div>
+                      ))}
                     </div>
                   )}
-                </>
-              )}
 
-              {/* ===== Templates Section (hidden when empty) ===== */}
-              {hasTemplates && (
-                <>
-                  <div className="toolbar-divider" />
-                  <div
-                    className={`toolbar-accordion-header${expandedSection.includes("templates") ? " expanded" : ""}`}
-                    onClick={() => toggleSection("templates")}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        e.currentTarget.click();
-                      }
-                    }}
-                  >
-                    <span className="toolbar-accordion-chevron">
-                      {expandedSection.includes("templates") ? (
-                        <ChevronDownIcon size={ICON.xs} />
-                      ) : (
-                        <ChevronRightIcon size={ICON.xs} />
+                  {/* ===== Tools Section (hidden when empty) ===== */}
+                  {hasTools && (
+                    <>
+                      <div className="toolbar-divider" />
+                      <div
+                        className={`toolbar-accordion-header${expandedSection.includes("tools") ? " expanded" : ""}`}
+                        onClick={() => toggleSection("tools")}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            e.currentTarget.click();
+                          }
+                        }}
+                      >
+                        <span className="toolbar-accordion-chevron">
+                          {expandedSection.includes("tools") ? (
+                            <ChevronDownIcon size={ICON.xs} />
+                          ) : (
+                            <ChevronRightIcon size={ICON.xs} />
+                          )}
+                        </span>
+                        <span className="toolbar-accordion-title">
+                          {getString("toolbar-tools")}
+                        </span>
+                      </div>
+                      {expandedSection.includes("tools") && (
+                        <div className="toolbar-accordion-body">
+                          {Array.from(toolsByCategory.entries()).map(
+                            ([category, catTools]) => (
+                              <React.Fragment key={category}>
+                                <div className="toolbar-option-subgroup">
+                                  {category}
+                                </div>
+                                {catTools.map((tool) => (
+                                  <div
+                                    key={tool.id}
+                                    className={`toolbar-option${tool.enabled === false ? " disabled" : ""}`}
+                                    onClick={() => handleToolSelect(tool)}
+                                    role="button"
+                                    tabIndex={0}
+                                    onKeyDown={(e) => {
+                                      if (
+                                        e.key === "Enter" ||
+                                        e.key === " "
+                                      ) {
+                                        e.preventDefault();
+                                        e.currentTarget.click();
+                                      }
+                                    }}
+                                    title={
+                                      tool.enabled === false
+                                        ? `${tool.description} (${getString("toolbar-tool-disabled")})`
+                                        : tool.description
+                                    }
+                                  >
+                                    {tool.name}
+                                    {tool.enabled === false && (
+                                      <span className="toolbar-option-disabled-tag">
+                                        {getString("toolbar-tool-disabled")}
+                                      </span>
+                                    )}
+                                  </div>
+                                ))}
+                              </React.Fragment>
+                            ),
+                          )}
+                        </div>
                       )}
-                    </span>
-                    <span className="toolbar-accordion-title">
-                      {getString("toolbar-templates")}
-                    </span>
-                  </div>
-                  {expandedSection.includes("templates") && (
-                    <div className="toolbar-accordion-body">
-                      {Array.from(promptsByCategory.entries()).map(
-                        ([category, catTemplates]) => (
-                          <React.Fragment key={category}>
-                            <div className="toolbar-option-subgroup">
-                              {category}
-                            </div>
-                            {catTemplates.map((tpl) => (
-                              <div
-                                key={tpl.id}
-                                className={`toolbar-option${selectedPromptId === tpl.id ? " active" : ""}`}
-                                onClick={() => handlePromptSelect(tpl)}
-                                role="button"
-                                tabIndex={0}
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter" || e.key === " ") {
-                                    e.preventDefault();
-                                    e.currentTarget.click();
-                                  }
-                                }}
-                                title={tpl.description}
-                              >
-                                {tpl.name}
-                              </div>
-                            ))}
-                          </React.Fragment>
-                        ),
-                      )}
-                    </div>
+                    </>
                   )}
-                </>
-              )}
-            </div>
-          )}
+
+                  {/* ===== Templates Section (hidden when empty) ===== */}
+                  {hasTemplates && (
+                    <>
+                      <div className="toolbar-divider" />
+                      <div
+                        className={`toolbar-accordion-header${expandedSection.includes("templates") ? " expanded" : ""}`}
+                        onClick={() => toggleSection("templates")}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            e.currentTarget.click();
+                          }
+                        }}
+                      >
+                        <span className="toolbar-accordion-chevron">
+                          {expandedSection.includes("templates") ? (
+                            <ChevronDownIcon size={ICON.xs} />
+                          ) : (
+                            <ChevronRightIcon size={ICON.xs} />
+                          )}
+                        </span>
+                        <span className="toolbar-accordion-title">
+                          {getString("toolbar-templates")}
+                        </span>
+                      </div>
+                      {expandedSection.includes("templates") && (
+                        <div className="toolbar-accordion-body">
+                          {Array.from(promptsByCategory.entries()).map(
+                            ([category, catTemplates]) => (
+                              <React.Fragment key={category}>
+                                <div className="toolbar-option-subgroup">
+                                  {category}
+                                </div>
+                                {catTemplates.map((tpl) => (
+                                  <div
+                                    key={tpl.id}
+                                    className={`toolbar-option${selectedPromptId === tpl.id ? " active" : ""}`}
+                                    onClick={() => handlePromptSelect(tpl)}
+                                    role="button"
+                                    tabIndex={0}
+                                    onKeyDown={(e) => {
+                                      if (
+                                        e.key === "Enter" ||
+                                        e.key === " "
+                                      ) {
+                                        e.preventDefault();
+                                        e.currentTarget.click();
+                                      }
+                                    }}
+                                    title={tpl.description}
+                                  >
+                                    {tpl.name}
+                                  </div>
+                                ))}
+                              </React.Fragment>
+                            ),
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </MenuPrimitive.Popup>
+              </MenuPrimitive.Positioner>
+            </MenuPrimitive.Portal>
+          </MenuPrimitive.Root>
         </div>
       </div>
     </>

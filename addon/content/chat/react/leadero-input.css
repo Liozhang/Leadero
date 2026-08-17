@@ -64,10 +64,14 @@
 }
 .leadero-root .toolbar-select-trigger:hover { border-color: var(--accent-blue); color: var(--fill-primary); background-color: var(--fill-senary); }
 .leadero-root .toolbar-select-dropdown {
-  position: absolute; bottom: 100%; left: 0; z-index: var(--z-dropdown); min-width: 200px;
-  background: var(--material-sidepane); border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); max-height: var(--dropdown-max-height); overflow-y: auto;
-  margin-bottom: var(--space-1); padding: var(--space-1);
+  min-width: 200px;
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  max-height: var(--dropdown-max-height);
+  overflow-y: auto;
+  padding: var(--space-1);
   animation: leadero-fade-in 0.12s var(--ease-decelerate);
 }
 /* toolbar-option-group: dead (0 consumers) — removed. */
@@ -457,7 +461,7 @@
   border-left: 2px solid transparent;
 }
 .leadero-root .slash-menu-item:hover,
-.leadero-root .slash-menu-item.focused {
+.leadero-root .slash-menu-item[data-highlighted] {
   background-color: var(--fill-senary);
   color: var(--fill-primary);
   border-left-color: var(--accent-caramel);

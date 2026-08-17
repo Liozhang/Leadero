@@ -1,14 +1,16 @@
 /**
  * SlashMenu — Popup command menu triggered by "/" in textarea.
  * - i18n-aware fuzzy search (matches label + description)
- * - Keyboard navigation (up/down/enter/esc)
+ * - Keyboard navigation (up/down/enter/esc) via Base UI Menu
+ * - Positioning: absolute relative to .chat-input-body (no Portal, no Trigger)
  */
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useMemo } from "react";
 import { getString } from "../../utils/locale";
 import { Icon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { getMenuCommands, type SlashCommandDef } from "./slashCommands";
+import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 
 interface SlashMenuProps {
   isOpen: boolean;
@@ -52,99 +54,45 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
   onSelect,
   onDismiss,
 }) => {
-  const [focusedIndex, setFocusedIndex] = useState(0);
-  const focusedRef = useRef(0);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  const flatItemsRef = useRef<ReturnType<typeof getCommands>>([]);
-  const onSelectRef = useRef(onSelect);
-  const onDismissRef = useRef(onDismiss);
-  onSelectRef.current = onSelect;
-  onDismissRef.current = onDismiss;
-
   const flatItems = useMemo(() => {
     const all = getCommands();
     return query ? all.filter((cmd) => commandMatches(cmd, query)) : all;
   }, [query]);
 
-  flatItemsRef.current = flatItems;
-
-  useEffect(() => {
-    focusedRef.current = 0;
-    setFocusedIndex(0);
-  }, [query]);
-
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (!isOpen) return;
-      const items = flatItemsRef.current;
-      switch (e.key) {
-        case "ArrowDown":
-          e.preventDefault();
-          e.stopPropagation();
-          focusedRef.current = Math.min(
-            focusedRef.current + 1,
-            items.length - 1,
-          );
-          setFocusedIndex(focusedRef.current);
-          break;
-        case "ArrowUp":
-          e.preventDefault();
-          e.stopPropagation();
-          focusedRef.current = Math.max(focusedRef.current - 1, 0);
-          setFocusedIndex(focusedRef.current);
-          break;
-        case "Enter":
-          e.preventDefault();
-          e.stopPropagation();
-          if (items[focusedRef.current]) {
-            onSelectRef.current(items[focusedRef.current].command);
-          }
-          break;
-        case "Escape":
-          e.preventDefault();
-          e.stopPropagation();
-          onDismissRef.current();
-          break;
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [isOpen]);
-
-  useEffect(() => {
-    const el = menuRef.current?.querySelector('[data-focused="true"]');
-    el?.scrollIntoView({ block: "nearest" });
-  }, [focusedIndex]);
-
   if (!isOpen || flatItems.length === 0) return null;
 
   return (
-    <div
-      className="slash-menu"
-      ref={menuRef}
-      style={{ bottom: position.bottom, left: position.left }}
+    <MenuPrimitive.Root
+      onOpenChange={(open) => {
+        if (!open) onDismiss();
+      }}
     >
-      {flatItems.map((cmd, i) => (
-        <div
-          key={cmd.command}
-          className={`slash-menu-item${i === focusedIndex ? " focused" : ""}`}
-          data-focused={i === focusedIndex}
-          onClick={() => onSelect(cmd.command)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
-          onMouseEnter={() => {
-            focusedRef.current = i;
-            setFocusedIndex(i);
-          }}
-        >
-          <span className="slash-menu-item-icon">
-            <Icon name={cmd.icon ?? "message"} size={ICON.base} />
-          </span>
-          <span className="slash-menu-item-label">{cmd.label}</span>
-          {cmd.description && (
-            <span className="slash-menu-item-desc">{cmd.description}</span>
-          )}
-        </div>
-      ))}
-    </div>
+      <MenuPrimitive.Popup
+        style={{
+          position: "absolute",
+          top: "auto",
+          right: "auto",
+          bottom: position.bottom,
+          left: position.left,
+        }}
+        className="slash-menu"
+      >
+        {flatItems.map((cmd) => (
+          <MenuPrimitive.Item
+            key={cmd.command}
+            className="slash-menu-item"
+            onClick={() => onSelect(cmd.command)}
+          >
+            <span className="slash-menu-item-icon">
+              <Icon name={cmd.icon ?? "message"} size={ICON.base} />
+            </span>
+            <span className="slash-menu-item-label">{cmd.label}</span>
+            {cmd.description && (
+              <span className="slash-menu-item-desc">{cmd.description}</span>
+            )}
+          </MenuPrimitive.Item>
+        ))}
+      </MenuPrimitive.Popup>
+    </MenuPrimitive.Root>
   );
 };

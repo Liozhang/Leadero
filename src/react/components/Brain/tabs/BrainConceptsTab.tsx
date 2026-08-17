@@ -420,15 +420,6 @@ export function BrainConceptsTab({
             <div
               key={c.id}
               className={`leadero-brain-concept-card ${c.isHidden ? "leadero-brain-concept-hidden" : ""}`}
-              role="button"
-              tabIndex={0}
-              onClick={() => openDetail(c)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  openDetail(c);
-                }
-              }}
             >
               <div
                 className="leadero-brain-insights-close"
@@ -440,7 +431,13 @@ export function BrainConceptsTab({
                 />
               </div>
               <div className="leadero-brain-concept-header">
-                <span className="leadero-brain-concept-name" title={c.concept}>{c.concept}</span>
+                <Button
+                  variant="ghost"
+                  className="leadero-brain-concept-name-btn"
+                  onClick={() => openDetail(c)}
+                >
+                  {c.concept}
+                </Button>
                 {c.confidence != null && (
                   <span
                     className="leadero-brain-concept-weight"
@@ -522,22 +519,19 @@ export function BrainConceptsTab({
               <div
                 key={c.id}
                 className={`leadero-brain-cm-row ${selected.has(c.id) ? "selected" : ""} ${c.isHidden ? "leadero-brain-concept-hidden" : ""}`}
-                role="button"
-                tabIndex={0}
-                onClick={() => openDetail(c)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    openDetail(c);
-                  }
-                }}
               >
                 <Checkbox
                   checked={selected.has(c.id)}
                   onChange={() => toggleSelect(c.id)}
                   onClick={(e) => e.stopPropagation()}
                 />
-                <span className="cm-name">{c.concept}</span>
+                <Button
+                  variant="ghost"
+                  className="leadero-brain-concept-name-btn cm-name-btn"
+                  onClick={() => openDetail(c)}
+                >
+                  {c.concept}
+                </Button>
                 <span className="cm-domain">{c.domain || "—"}</span>
                 <span
                   className="cm-level"
