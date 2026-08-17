@@ -150,6 +150,12 @@ export async function servicesInit(): Promise<void> {
   // but the recovery itself must run after Phase 1 completes to guarantee the
   // schema exists. Performed as a sequential post-Phase-1 step.
   const recoverMiningState = async (): Promise<void> => {
+    // queryAsync 对写语句的返回形态有两种（纯数字 = 受影响行数，或带
+    // rowsAffected 的对象）；两种都取真实值，否则恢复日志恒报 0。
+    const affected = (r: unknown): number =>
+      typeof r === "number"
+        ? r
+        : ((r as { rowsAffected?: number } | null)?.rowsAffected ?? 0);
     try {
       // Domains stuck in 'mining' → revert to 'active' so UI is usable.
       const domainResult = await Zotero.DB.queryAsync(
@@ -157,7 +163,7 @@ export async function servicesInit(): Promise<void> {
          WHERE status = 'mining'`,
         [Date.now()],
       );
-      const domainCount = (domainResult as any)?.rowsAffected ?? 0;
+      const domainCount = affected(domainResult);
 
       // Mining runs stuck in 'running' → mark 'interrupted' with completion time.
       const runResult = await Zotero.DB.queryAsync(
@@ -166,7 +172,7 @@ export async function servicesInit(): Promise<void> {
          WHERE status = 'running'`,
         [Date.now()],
       );
-      const runCount = (runResult as any)?.rowsAffected ?? 0;
+      const runCount = affected(runResult);
 
       if (domainCount > 0 || runCount > 0) {
         Zotero.debug(

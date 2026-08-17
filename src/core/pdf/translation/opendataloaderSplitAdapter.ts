@@ -425,14 +425,18 @@ export async function translateAndSplitWithOpenDataLoader(
   // 7. Open split view: LEFT = original, RIGHT = translated.
   onProgress("正在打开分屏…");
   const win = (Zotero as any).getMainWindow?.() || null;
-  const splitTabID = await openSplitViewFn!(win, sourceItem, translatedAtt);
-
-  if (splitTabID) {
+  let splitTabID: string | null = null;
+  try {
+    splitTabID = await openSplitViewFn!(win, sourceItem, translatedAtt);
     onProgress(
       `完成：${totalPages} 页，${totalParagraphs} 段` +
         (failedTranslations > 0 ? `，${failedTranslations} 段翻译失败已保留原文` : ""),
     );
-  } else {
+  } catch (e) {
+    // 译文已生成并入库——失败仅发生在分屏容器打开（openSplitView 超时抛错，
+    // 不再返回 null）。不能让用户以为翻译白做：结果里 translatedAttachmentId
+    // 依然有效，进度条文案明确说明译文已保存。
+    Zotero.debug(`[Leadero split] open split view failed after translation: ${e}`);
     onProgress(
       `完成：${totalPages} 页，${totalParagraphs} 段（译文已生成，但分屏打开失败）` +
         (failedTranslations > 0 ? `，${failedTranslations} 段翻译失败已保留原文` : ""),

@@ -48,6 +48,14 @@ export function SessionSearch({
         value={localValue}
         onChange={handleChange}
         placeholder={resolvedPlaceholder}
+        onKeyDown={(e) => {
+          // Escape 先清空搜索词；仅当已为空时才放行给 DismissibleLayer 关闭面板。
+          // stopPropagation 可拦住 document 级监听（React 根容器在 document 之内）。
+          if (e.key === "Escape" && localValue) {
+            e.stopPropagation();
+            handleClear();
+          }
+        }}
       />
       {localValue && (
         <Button

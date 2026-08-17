@@ -218,8 +218,8 @@ export function McpSection(): React.ReactElement {
         danger: true,
       });
       if (!ok) return;
-      const prevSources = serversRef.current;
-      const next = prevSources.filter((_, i) => i !== index);
+      const prevServers = serversRef.current;
+      const next = prevServers.filter((_, i) => i !== index);
       const nextErrs: Record<number, FieldErrors> = {};
       for (const [k, v] of Object.entries(errorsRef.current)) {
         const idx = Number(k);

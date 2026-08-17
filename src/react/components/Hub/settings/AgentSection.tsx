@@ -329,10 +329,19 @@ export function AgentSection(): React.ReactElement {
     try {
       const id = `agent_${Date.now()}`;
       // Use a stable sequential suffix so renamed/ deleted agents don't cause
-      // "New Agent 3" to reappear after "New Agent 3" was deleted.
+      // "New Agent 3" to reappear after "New Agent 3" was deleted. Only names
+      // that exactly reconstruct the localized default name count — a user
+      // rename like "Claude 3.7 分析" or "年报 2024" must not inflate the suffix.
       const nextNum = agents.reduce((max, a) => {
-        const m = a.name.match(/(\d+)/);
-        return m ? Math.max(max, parseInt(m[1], 10)) : max;
+        const m = a.name.match(/(\d+)\s*$/);
+        if (
+          m &&
+          a.name ===
+            getString("hub-settings-agent-new-default-name", { id: m[1] })
+        ) {
+          return Math.max(max, parseInt(m[1], 10));
+        }
+        return max;
       }, 0) + 1;
       await hubRequest("agent.addAgent", {
         id,

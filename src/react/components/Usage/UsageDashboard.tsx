@@ -556,7 +556,10 @@ export function UsageDashboard({
                           <div key={i} className="usage-bar-row">
                             <div className="usage-bar-label-row">
                               <span className="usage-bar-name" title={label}>{label}</span>
-                              <span className="usage-bar-meta">
+                              <span
+                                className="usage-bar-meta"
+                                title={`${(row.calls ?? 0).toLocaleString()} · ${formatTokens(row.tokens)}`}
+                              >
                                 {(row.calls ?? 0).toLocaleString()}
                                 {" · "}
                                 {formatTokens(row.tokens)}

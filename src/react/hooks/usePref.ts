@@ -25,6 +25,9 @@ export function usePref<T>(
 
   // 读 + 订阅变化
   useEffect(() => {
+    // 受控模式（如 ToggleGroupField 不传 prefKey）以空 key 调用本 hook：
+    // 跳过 bridge 读与订阅，值恒为 defaultValue。
+    if (!key) return;
     let cancelled = false;
     // 序列号防止并发 refresh 竞态：短时间内多个 prefChanged 事件触发多个
     // prefsGetDynamic，慢请求后完成时会用陈旧值覆盖快请求的新值。只有最新
@@ -53,6 +56,7 @@ export function usePref<T>(
 
   const set = async (v: T) => {
     setValue(v);
+    if (!key) return;
     await prefsSetDynamic(key, v);
   };
 
