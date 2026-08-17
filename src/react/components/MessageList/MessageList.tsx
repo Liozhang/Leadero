@@ -343,15 +343,11 @@ export function MessageList({
           or during the execution_end → reloadMessages gap (UX-L8: `pending`
           bridges that DB-persistence interval so the bar doesn't flicker off) */}
       {(isExecuting || pending) && userScrolledUp && (
-        <div
-          className="absolute bottom-[calc(var(--space-3)+2.5rem)] left-1/2 -translate-x-1/2 z-[var(--z-layout)] flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-3)] rounded-[var(--radius-xl)] bg-background border border-[var(--fill-quarternary)] shadow-md cursor-pointer text-xs text-muted-foreground whitespace-nowrap max-w-[80%] overflow-hidden hover:bg-[var(--fill-quinary)] hover:text-foreground"
-          role="button"
-          tabIndex={0}
-          onClick={scrollToBottom}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") scrollToBottom();
-          }}
-        >
+          <Button
+            variant="ghost"
+            className="absolute bottom-[calc(var(--space-3)+2.5rem)] left-1/2 -translate-x-1/2 z-[var(--z-layout)] flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-3)] rounded-[var(--radius-xl)] bg-background border border-[var(--fill-quarternary)] shadow-md cursor-pointer text-xs text-muted-foreground whitespace-nowrap max-w-[80%] overflow-hidden hover:bg-[var(--fill-quinary)] hover:text-foreground"
+            onClick={scrollToBottom}
+          >
           <span className="leadero-new-content-bar-spinner" />
           <span className="truncate">
             {streamingContent.length > 0
@@ -362,7 +358,7 @@ export function MessageList({
                 : getString("chat-status-generating")}
           </span>
           <ArrowDownIcon size={ICON.xs} />
-        </div>
+        </Button>
       )}
 
       <ScrollToBottomButton

@@ -2060,6 +2060,10 @@
     justify-content: center;
     padding: var(--space-2) var(--space-1);
   }
+  /* 搜索框在 44px 图标条中不可用，改用 ⌘K 命令面板 */
+  .leadero-root .hub-settings-search-wrapper {
+    display: none;
+  }
 }
 
 @media (max-width: 768px) {

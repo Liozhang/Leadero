@@ -83,8 +83,6 @@
 .leadero-root .session-item:active { background-color: var(--fill-senary); }
 .leadero-root .session-item.active { background-color: var(--fill-quarternary); }
 .leadero-root .session-item.pinned { background-color: var(--accent-yellow-bg); }
-.leadero-root .session-item:focus { outline: none; background-color: var(--accent-blue-bg); }
-.leadero-root .session-item:focus .session-actions { display: flex; }
 .leadero-root .session-pin-icon { color: var(--accent-yellow); font-size: var(--text-2xs); flex-shrink: 0; margin-right: var(--space-1); }
 .leadero-root .session-title { font-size: var(--text-base); color: var(--fill-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .leadero-root .session-title-input {

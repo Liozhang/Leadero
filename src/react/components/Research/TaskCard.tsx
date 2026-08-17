@@ -79,15 +79,7 @@ export function TaskCard({
   return (
     <div
       className={`research-dash-task${isSelected ? " selected" : ""}`}
-      role="button"
-      tabIndex={0}
       onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onClick();
-        }
-      }}
     >
       <ConfirmButton
         variant="ghost"

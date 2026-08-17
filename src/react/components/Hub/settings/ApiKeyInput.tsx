@@ -166,20 +166,11 @@ export function ApiKeyInput({
           // 外层用 div role=button（HTML 不允许 button 嵌套 button），内层 eye/copy
           // 仍是 button。键盘：Enter/Space 在 mask 上 = 进入编辑（与外层 click 等价）。
           <div
-            role="button"
-            tabIndex={0}
             className="hub-api-key-mask"
             title={getString("hub-settings-key-show")}
             onClick={() => {
               setEditing(true);
               setRevealed(true);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setEditing(true);
-                setRevealed(true);
-              }
             }}
           >
             <span className="hub-api-key-mask-value font-mono">

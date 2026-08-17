@@ -564,17 +564,11 @@ function ArgumentItem({
   return (
     <div className="leadero-brain-anatomy-argument">
       {/* Claim header */}
-      <div
+      <Button
+        variant="ghost"
         className="leadero-brain-anatomy-argument-header"
+        aria-expanded={expanded}
         onClick={toggleExpand}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            toggleExpand();
-          }
-        }}
       >
         {expanded ? (
           <ChevronDownIconSvg size={ICON.xs} />
@@ -597,7 +591,7 @@ function ArgumentItem({
             </span>
           )}
         </div>
-      </div>
+      </Button>
 
       {/* Toulmin six-tuple fields */}
       <div className="leadero-brain-anatomy-argument-body">

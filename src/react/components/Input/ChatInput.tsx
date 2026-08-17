@@ -452,22 +452,15 @@ export function ChatInput({
       </div>
       {/* First-use slash hint — shows once, auto-dismisses */}
       {showSlashHint && (
-        <div
+        <Button
+          variant="ghost"
           className="cmd-slash-hint"
           onClick={dismissSlashHint}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              e.currentTarget.click();
-            }
-          }}
         >
           <span className="cmd-slash-hint-text">
             {getString("cmd-slash-hint")}
           </span>
-        </div>
+        </Button>
       )}
       <ItemPicker
         open={showItemPicker}

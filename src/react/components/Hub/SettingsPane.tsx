@@ -64,6 +64,8 @@ import {
   BrainIconSvg,
   ShieldCheckIconSvg,
   LinkIconSvg,
+  SearchIconSvg,
+  XIconSvg,
 } from "../../utils/icons";
 
 /** 当前生效的分类。完整 26 个 section。 */
@@ -316,6 +318,48 @@ import {
   consumePendingSectionFocus,
 } from "./settingsNavigation";
 
+// ─── Settings 搜索框（导航顶部，替代原 Hub 全局 header 搜索框） ───────────────
+//
+// 原 HubSettingsSearchBox 位于 HubShellV2 全局 header，仅 func==="settings" 时渲染。
+// 改动后下沉到本处，紧贴 hub-settings-nav 顶部，视觉关联更强。
+// 状态仍由顶层 SettingsSearchProvider（HubShellV2）持有，保证 keep-alive 下
+// 切走 settings 再切回仍保留搜索词。
+
+function SettingsSearchBox(): React.ReactElement {
+  const { rawInput, setRawInput } = useSettingsSearchInput();
+  return (
+    <div className="relative mb-2">
+      <SearchIconSvg className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        type="text"
+        className="h-8 pl-8 pr-7"
+        placeholder={getString("hub-settings-search-placeholder")}
+        value={rawInput}
+        onChange={(e) => setRawInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && rawInput) {
+            e.preventDefault();
+            setRawInput("");
+          }
+        }}
+        spellCheck={false}
+        aria-label={getString("hub-settings-search-placeholder")}
+      />
+      {rawInput && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute right-1 top-1/2 size-6 -translate-y-1/2 text-muted-foreground hover:bg-muted hover:text-foreground"
+          onClick={() => setRawInput("")}
+          aria-label={getString("hub-settings-key-clear")}
+        >
+          <XIconSvg className="size-3.5" />
+        </Button>
+      )}
+    </div>
+  );
+}
+
 // ─── 搜索：跨全部 26 个 section 的匹配注册表 ──────────────────────────────
 
 /** 所有导航项的扁平查找表（用于搜索时按 id 取 labelKey）。
@@ -465,6 +509,7 @@ function sectionMatchesSearch(
 }
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 import Button from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ICON } from "../../utils/iconSizes";
 
 export interface SettingsPaneProps {
@@ -534,6 +579,12 @@ export function SettingsPane({
           className="hub-settings-nav"
           aria-label={getString("hub-tab-settings")}
         >
+          {/* 搜索框：位于导航顶部，过滤全部 26 个 section。
+              窄屏（≤1024px）时 nav 收为 44px 图标条，搜索框隐藏；
+              用户可改用 ⌘K 命令面板搜索设置项。 */}
+          <div className="hub-settings-search-wrapper">
+            <SettingsSearchBox />
+          </div>
           {NAV_GROUPS.map((group) => {
             // 搜索态过滤：只显示匹配的导航项，空组自动隐藏。
             const items = searchMatches

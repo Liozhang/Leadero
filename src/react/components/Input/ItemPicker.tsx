@@ -155,14 +155,6 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
       <div
         className="item-picker-backdrop"
         onClick={onClose}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            e.currentTarget.click();
-          }
-        }}
       />
       <div className="item-picker-panel" onKeyDown={handleKeyDown}>
         {/* Header */}
@@ -211,19 +203,11 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
               const isSelected = selected.has(item.id);
               const isFocused = i === focusedIndex;
               return (
-                <div
-                  key={item.id}
+                <Button
+                  variant="ghost"
                   className={`item-picker-item${isSelected ? " selected" : ""}${isFocused ? " focused" : ""}`}
                   data-picker-focused={isFocused}
                   onClick={() => toggleItem(item.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      e.currentTarget.click();
-                    }
-                  }}
                   onMouseEnter={() => setFocusedIndex(i)}
                 >
                   <span
@@ -245,7 +229,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
                       {item.date}
                     </span>
                   </div>
-                </div>
+                </Button>
               );
             })}
         </div>

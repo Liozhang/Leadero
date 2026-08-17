@@ -125,14 +125,6 @@ export function ReviewCard({
             key={index}
             className="review-card-row"
             onClick={() => toggleSelect(index)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                e.currentTarget.click();
-              }
-            }}
           >
             <div
               className="review-checkbox"

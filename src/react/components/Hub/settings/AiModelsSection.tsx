@@ -1208,17 +1208,9 @@ export function AiModelsSection(): React.ReactElement {
                       修 UX-M13）；样式由 .hub-provider-card-head 类驱动，与
                       ApiKeyInput 的 mask 行同构。键盘：Enter/Space 触发折叠。 */}
                   <div
-                    role="button"
-                    tabIndex={0}
                     aria-expanded={!isCollapsed}
                     className="hub-provider-card-head"
                     onClick={() => toggleProviderCollapsed(p.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        toggleProviderCollapsed(p.id);
-                      }
-                    }}
                   >
                     <span className="hub-provider-card-chevron">
                       {isCollapsed ? (
