@@ -2,13 +2,12 @@
  * SettingsSearch — Shared search context / hook for Hub Settings.
  *
  * Extracted from SettingsPane.tsx to break circular imports:
- *   SettingsPane.tsx → AdvancedPdfSection.tsx → PrefFields.tsx → SettingsPane.tsx
  *   SettingsPane.tsx → AiModelsSection.tsx → SettingsPane.tsx
  *   SettingsPane.tsx → ApiKeysSection.tsx → SettingsPane.tsx
  *
- * Settings sections (AdvancedPdfSection, AiModelsSection, ApiKeysSection,
- * PrefFields, etc.) should import `useSettingsSearch` and `matchesQuery` from
- * this file so SettingsPane.tsx stays dependency-free from its children.
+ * Settings sections (AiModelsSection, ApiKeysSection, PrefFields, etc.)
+ * should import `useSettingsSearch` and `matchesQuery` from this file so
+ * SettingsPane.tsx stays dependency-free from its children.
  */
 
 import React, {

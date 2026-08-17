@@ -28,7 +28,6 @@ import { ChatSection } from "./settings/ChatSection";
 import { TranslationSection } from "./settings/TranslationSection";
 import { ResearchSection } from "./settings/ResearchSection";
 import { AgentSection } from "./settings/AgentSection";
-import { AdvancedPdfSection } from "./settings/AdvancedPdfSection";
 import { AdvancedSection } from "./settings/AdvancedSection";
 import { ItemColumnsSection } from "./settings/ItemColumnsSection";
 import { CustomPdfSourcesSection } from "./settings/CustomPdfSourcesSection";
@@ -75,7 +74,6 @@ export type SettingsCategoryId =
   | "translation"
   | "research"
   | "agent"
-  | "advanced-pdf"
   | "advanced"
   | "item-columns"
   | "custom-pdf-sources"
@@ -160,11 +158,6 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
         id: "pdf-parser",
         labelKey: "hub-settings-section-pdf-parser",
         icon: FileTextIconSvg,
-      },
-      {
-        id: "advanced-pdf",
-        labelKey: "hub-settings-section-advanced-pdf",
-        icon: TerminalIconSvg,
       },
       {
         id: "pdf-download",
@@ -292,7 +285,6 @@ const SECTION_RENDERERS: {
   { id: "translation", Comp: TranslationSection },
   { id: "research", Comp: ResearchSection },
   { id: "agent", Comp: AgentSection },
-  { id: "advanced-pdf", Comp: AdvancedPdfSection },
   { id: "pdf-download", Comp: PdfDownloadSection },
   { id: "custom-pdf-sources", Comp: CustomPdfSourcesSection },
   { id: "scihub", Comp: ScihubSection },
@@ -411,7 +403,6 @@ const SECTION_SEARCH_TERMS: Partial<Record<SettingsCategoryId, string[]>> = {
   backup: ["backup", "restore", "webdav", "cloud", "sync"],
   shortcuts: ["shortcut", "keyboard", "hotkey", "keybinding"],
   "pdf-parser": ["opendataloader", "pdf", "java", "grobid", "parser"],
-  "advanced-pdf": ["pdf", "extraction", "ocr", "parsing", "text"],
   "pdf-download": ["pdf", "download", "auto", "naming", "fetch", "rename"],
   "custom-pdf-sources": [
     "pdf",
