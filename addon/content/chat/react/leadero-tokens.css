@@ -550,6 +550,8 @@
   --cm-domain-col-width: 80px;
   --cm-level-col-width: 60px;
   --cm-type-col-width: 70px;
+  --hub-graph-year-field-width: 6.5rem;
+  --hub-graph-chip-max-width: 16rem;
   --list-max-height-sm: 200px;
   --dialog-detail-max-width: 520px;
 

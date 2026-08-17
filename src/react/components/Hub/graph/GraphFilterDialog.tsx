@@ -20,15 +20,13 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogClose } from "@/components/ui/dialog";
 import { hubRequest } from "../../../utils/hubBridge";
 import Button from "@/components/ui/button";
 import { Chip } from "@/components/ui/Chip";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
 import { NumberField } from "@/components/ui/number-field";
-import { XIconSvg } from "../../../utils/icons";
 import { getEntityTypeLabel } from "../../Discovery/constants";
 import type { GraphLayer, UnifiedGraphData } from "./unifiedGraphTypes";
 import {
@@ -43,7 +41,12 @@ import {
   type GraphScope,
 } from "./graphFilter";
 import { prettifyEdgeType } from "./nodeRender";
-import { ICON } from "../../../utils/iconSizes";
+import { Field } from "@base-ui/react/field";
+import { Separator } from "@base-ui/react/separator";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Toolbar } from "@base-ui/react/toolbar";
+import { Toggle as Switch } from "@/components/ui/switch";
 
 interface Props {
   open: boolean;
@@ -125,12 +128,12 @@ const LEVEL_CHIPS = [
 // ── 数据范围常量（从 ScopeSelector.tsx 迁入）──────────────────────
 
 /** 时间范围预设（scope.sinceDays） */
-const TIME_PRESETS: Array<{ value: number | null; key: string }> = [
-  { value: 7, key: "hub-graph-scope-time-7d" },
-  { value: 30, key: "hub-graph-scope-time-30d" },
-  { value: 90, key: "hub-graph-scope-time-90d" },
-  { value: 365, key: "hub-graph-scope-time-1y" },
-  { value: null, key: "hub-graph-scope-time-all" },
+const TIME_PRESETS: ReadonlyArray<{ value: string; key: string; days: number | null }> = [
+  { value: "7", key: "hub-graph-scope-time-7d", days: 7 },
+  { value: "30", key: "hub-graph-scope-time-30d", days: 30 },
+  { value: "90", key: "hub-graph-scope-time-90d", days: 90 },
+  { value: "365", key: "hub-graph-scope-time-1y", days: 365 },
+  { value: "all", key: "hub-graph-scope-time-all", days: null },
 ];
 
 /** 文献类型选项（scope.itemTypes） */
@@ -389,25 +392,19 @@ export function GraphFilterDialog({
       <DialogContent
         className="discovery-form-dialog hub-graph-filter-dialog"
         ariaLabel={getString("hub-graph-filter-title")}
+        showCloseButton={false}
       >
         {/* Header */}
-        <div className="discovery-form-header">
+        <Toolbar className="discovery-form-header">
           <span className="discovery-form-title">
             {getString("hub-graph-filter-title")}
           </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="discovery-form-close"
-            onClick={onClose}
-            aria-label={getString("hub-graph-info-close")}
-          >
-            <XIconSvg size={ICON.md} />
-          </Button>
-        </div>
+          <DialogClose className="discovery-form-close" aria-label={getString("hub-graph-info-close")} />
+        </Toolbar>
 
         {/* Body */}
-        <div className="discovery-form-body">
+        <ScrollArea className="hub-graph-filter-body">
+          <div className="hub-graph-filter-body-content">
           {/* ═══ 数据范围（Level 1：修改后重新加载）═══ */}
           <div className="hub-graph-filter-group">
             <div className="hub-graph-filter-group-label">
@@ -416,42 +413,51 @@ export function GraphFilterDialog({
 
             {/* 时间范围 */}
             <section className="hub-graph-filter-section">
-              <h4 className="hub-graph-filter-section-title">
+              <Field.Label className="hub-graph-filter-section-title">
                 {getString("hub-graph-scope-time")}
-              </h4>
-              <div className="hub-graph-filter-time-presets">
+              </Field.Label>
+              <ToggleGroup
+                type="single"
+                value={scope.sinceDays != null ? String(scope.sinceDays) : "all"}
+                onValueChange={(v) => {
+                  if (v.length > 0) {
+                    const days = v[0] === "all" ? null : Number(v[0]);
+                    updateTime(days);
+                  }
+                }}
+                disabled={loading}
+                className="hub-graph-filter-time-presets"
+              >
                 {TIME_PRESETS.map((preset) => (
-                  <Button
-                    key={preset.key}
-                    variant="ghost"
-                    size="sm"
-                    className={`hub-graph-filter-time-preset${
-                      scope.sinceDays === preset.value ? " is-active" : ""
-                    }`}
-                    onClick={() => updateTime(preset.value)}
-                    disabled={loading}
+                  <ToggleGroupItem
+                    key={preset.value}
+                    value={preset.value}
+                    isSelected={scope.sinceDays === preset.days}
+                    aria-label={getString(preset.key)}
                   >
                     {getString(preset.key)}
-                  </Button>
+                  </ToggleGroupItem>
                 ))}
-              </div>
+              </ToggleGroup>
             </section>
 
             {/* 节点数上限 */}
             <section className="hub-graph-filter-section">
-              <h4 className="hub-graph-filter-section-title">
+              <Field.Label className="hub-graph-filter-section-title">
                 {getString("hub-graph-scope-maxnodes")}
-              </h4>
+              </Field.Label>
               <div className="hub-graph-filter-slider">
-                <Slider
-                  min={50}
-                  max={2048}
-                  step={50}
-                  value={scope.maxNodes}
-                  onChange={(v) => updateMaxNodes(v)}
-                  disabled={loading}
-                  ariaLabel={getString("hub-graph-scope-maxnodes")}
-                />
+                <div className="flex-1 min-w-0">
+                  <Slider
+                    min={50}
+                    max={2048}
+                    step={50}
+                    value={scope.maxNodes}
+                    onChange={(v) => updateMaxNodes(v)}
+                    disabled={loading}
+                    ariaLabel={getString("hub-graph-scope-maxnodes")}
+                  />
+                </div>
                 <span className="hub-graph-filter-slider-value">
                   {scope.maxNodes}
                 </span>
@@ -460,9 +466,9 @@ export function GraphFilterDialog({
 
             {/* 文献类型 */}
             <section className="hub-graph-filter-section">
-              <h4 className="hub-graph-filter-section-title">
+              <Field.Label className="hub-graph-filter-section-title">
                 {getString("hub-graph-scope-itemtypes")}
-              </h4>
+              </Field.Label>
               <div className="hub-graph-filter-chips">
                 {ITEM_TYPE_OPTIONS.map((it) => (
                   <Chip
@@ -479,9 +485,9 @@ export function GraphFilterDialog({
             {/* 集合（异步加载） */}
             {collectionOptions.length > 0 && (
               <section className="hub-graph-filter-section">
-                <h4 className="hub-graph-filter-section-title">
+                <Field.Label className="hub-graph-filter-section-title">
                   {getString("hub-graph-scope-collections")}
-                </h4>
+                </Field.Label>
                 <div className="hub-graph-filter-chips">
                   {collectionOptions.map((c) => (
                     <Chip
@@ -505,9 +511,9 @@ export function GraphFilterDialog({
             {/* 标签（异步加载） */}
             {tagOptions.length > 0 && (
               <section className="hub-graph-filter-section">
-                <h4 className="hub-graph-filter-section-title">
+                <Field.Label className="hub-graph-filter-section-title">
                   {getString("hub-graph-scope-tags")}
-                </h4>
+                </Field.Label>
                 <div className="hub-graph-filter-chips">
                   {tagOptions.map((t) => (
                     <Chip
@@ -532,9 +538,9 @@ export function GraphFilterDialog({
             {relationshipActive && (
               <>
                 <section className="hub-graph-filter-section">
-                  <h4 className="hub-graph-filter-section-title">
+                  <Field.Label className="hub-graph-filter-section-title">
                     {getString("hub-graph-scope-seed-items")}
-                  </h4>
+                  </Field.Label>
                   <Input
                     type="text"
                     className="hub-graph-filter-keyword"
@@ -551,19 +557,21 @@ export function GraphFilterDialog({
                 </section>
 
                 <section className="hub-graph-filter-section">
-                  <h4 className="hub-graph-filter-section-title">
+                  <Field.Label className="hub-graph-filter-section-title">
                     {getString("hub-graph-scope-depth")}
-                  </h4>
+                  </Field.Label>
                   <div className="hub-graph-filter-slider">
-                    <Slider
-                      min={1}
-                      max={3}
-                      step={1}
-                      value={scope.depth}
-                      onChange={(v) => onScopeChange({ ...scope, depth: v })}
-                      disabled={loading}
-                      ariaLabel={getString("hub-graph-scope-depth")}
-                    />
+                    <div className="flex-1 min-w-0">
+                      <Slider
+                        min={1}
+                        max={3}
+                        step={1}
+                        value={scope.depth}
+                        onChange={(v) => onScopeChange({ ...scope, depth: v })}
+                        disabled={loading}
+                        ariaLabel={getString("hub-graph-scope-depth")}
+                      />
+                    </div>
                     <span className="hub-graph-filter-slider-value">
                       {scope.depth}
                     </span>
@@ -571,9 +579,9 @@ export function GraphFilterDialog({
                 </section>
 
                 <section className="hub-graph-filter-section">
-                  <h4 className="hub-graph-filter-section-title">
+                  <Field.Label className="hub-graph-filter-section-title">
                     {getString("hub-graph-scope-relation-types")}
-                  </h4>
+                  </Field.Label>
                   <div className="hub-graph-filter-chips">
                     {["relation", "authored-by", "has-tag", "published-in", "published-by"].map((rt) => (
                       <Chip
@@ -595,6 +603,8 @@ export function GraphFilterDialog({
             )}
           </div>
 
+          <Separator className="hub-graph-filter-divider" />
+
           {/* ═══ 显示过滤（Level 2：即时生效，纯客户端 dim）═══ */}
           <div className="hub-graph-filter-group">
             <div className="hub-graph-filter-group-label">
@@ -603,9 +613,9 @@ export function GraphFilterDialog({
 
             {conceptActive && (
               <section className="hub-graph-filter-section">
-                <h4 className="hub-graph-filter-section-title">
+                <Field.Label className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-knowledge-type")}
-                </h4>
+                </Field.Label>
                 <div className="hub-graph-filter-chips">
                   {KT_CHIPS.map((c) => (
                     <FilterChip
@@ -622,9 +632,9 @@ export function GraphFilterDialog({
 
             {conceptActive && (
               <section className="hub-graph-filter-section">
-                <h4 className="hub-graph-filter-section-title">
+                <Field.Label className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-level")}
-                </h4>
+                </Field.Label>
                 <div className="hub-graph-filter-chips">
                   {LEVEL_CHIPS.map((c) => (
                     <FilterChip
@@ -641,9 +651,9 @@ export function GraphFilterDialog({
 
             {(crossActive || relationshipActive) && presentEntityTypes.length > 0 && (
               <section className="hub-graph-filter-section">
-                <h4 className="hub-graph-filter-section-title">
+                <Field.Label className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-entity-type")}
-                </h4>
+                </Field.Label>
                 <div className="hub-graph-filter-chips">
                   {presentEntityTypes.map((et) => (
                     <FilterChip
@@ -664,9 +674,9 @@ export function GraphFilterDialog({
 
             {paperActive && fullRange && range && (
               <section className="hub-graph-filter-section">
-                <h4 className="hub-graph-filter-section-title">
+                <Field.Label className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-publication-year")}
-                </h4>
+                </Field.Label>
                 {/* 起止年份：两个 NumberField（min/max 绑定数据范围），离散整数语义，
                   替代旧双拇指原生 range slider（精度差、键盘不可达）。 */}
                 <div className="hub-graph-filter-year-row">
@@ -706,9 +716,9 @@ export function GraphFilterDialog({
             )}
 
             <section className="hub-graph-filter-section">
-              <h4 className="hub-graph-filter-section-title">
+              <Field.Label className="hub-graph-filter-section-title">
                 {getString("hub-graph-filter-keyword")}
-              </h4>
+              </Field.Label>
               <Input
                 type="text"
                 className="hub-graph-filter-keyword"
@@ -720,9 +730,9 @@ export function GraphFilterDialog({
 
             {edgeTypes.length > 0 && (
               <section className="hub-graph-filter-section">
-                <h4 className="hub-graph-filter-section-title">
+                <Field.Label className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-edge-type")}
-                </h4>
+                </Field.Label>
                 <div className="hub-graph-filter-chips">
                   {edgeTypes.map((t) => (
                     <FilterChip
@@ -739,9 +749,9 @@ export function GraphFilterDialog({
             {/* 领域（concept/cross 层 domain 白名单） */}
             {domainOptions.length > 0 && (
               <section className="hub-graph-filter-section">
-                <h4 className="hub-graph-filter-section-title">
+                <Field.Label className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-domains")}
-                </h4>
+                </Field.Label>
                 <div className="hub-graph-filter-chips">
                   {domainOptions.map((d) => (
                     <FilterChip
@@ -757,27 +767,29 @@ export function GraphFilterDialog({
 
             {/* 最低置信度 */}
             <section className="hub-graph-filter-section">
-              <h4 className="hub-graph-filter-section-title">
+              <Field.Label className="hub-graph-filter-section-title">
                 {getString("hub-graph-filter-min-confidence")}
-              </h4>
+              </Field.Label>
               <div className="hub-graph-filter-slider">
-                <Slider
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={
-                    filter.minConfidence != null
-                      ? Math.round(filter.minConfidence * 100)
-                      : 0
-                  }
-                  onChange={(v) => {
-                    onFilterChange({
-                      ...filter,
-                      minConfidence: v > 0 ? v / 100 : null,
-                    });
-                  }}
-                  ariaLabel={getString("hub-graph-filter-min-confidence")}
-                />
+                <div className="flex-1 min-w-0">
+                  <Slider
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={
+                      filter.minConfidence != null
+                        ? Math.round(filter.minConfidence * 100)
+                        : 0
+                    }
+                    onChange={(v) => {
+                      onFilterChange({
+                        ...filter,
+                        minConfidence: v > 0 ? v / 100 : null,
+                      });
+                    }}
+                    ariaLabel={getString("hub-graph-filter-min-confidence")}
+                  />
+                </div>
                 <span className="hub-graph-filter-slider-value">
                   {filter.minConfidence != null
                     ? `${Math.round(filter.minConfidence * 100)}%`
@@ -789,9 +801,9 @@ export function GraphFilterDialog({
             {/* 阅读状态（仅 paper 层有数据时显示） */}
             {hasPaperNodes && (
               <section className="hub-graph-filter-section">
-                <h4 className="hub-graph-filter-section-title">
+                <Field.Label className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-read-status")}
-                </h4>
+                </Field.Label>
                 <div className="hub-graph-filter-chips">
                   {(["unread", "reading", "read"] as const).map((rs) => (
                     <FilterChip
@@ -812,11 +824,8 @@ export function GraphFilterDialog({
             {/* 标注状态（仅 paper 层有数据时显示） */}
             {hasPaperNodes && (
               <section className="hub-graph-filter-section">
-                <h4 className="hub-graph-filter-section-title">
-                  {getString("hub-graph-filter-annotations")}
-                </h4>
-                <label className="hub-graph-filter-checkbox">
-                  <Checkbox
+                <Field.Root className="hub-graph-filter-switch">
+                  <Switch
                     checked={filter.hasAnnotations === true}
                     onChange={(v) =>
                       onFilterChange({
@@ -824,17 +833,19 @@ export function GraphFilterDialog({
                         hasAnnotations: v || null,
                       })
                     }
+                    ariaLabel={getString("hub-graph-filter-annotations-only")}
                   />
-                  {getString("hub-graph-filter-annotations-only")}
-                </label>
+                  <Field.Label>{getString("hub-graph-filter-annotations-only")}</Field.Label>
+                </Field.Root>
               </section>
             )}
           </div>
         </div>
+        </ScrollArea>
 
         {/* Footer */}
-        <div className="hub-graph-filter-footer">
-          <div className="flex gap-2">
+        <Toolbar className="hub-graph-filter-footer">
+          <Toolbar.Group>
             <Button
               type="button"
               variant="secondary"
@@ -858,14 +869,14 @@ export function GraphFilterDialog({
             >
               {getString("hub-graph-filter-reset")}
             </Button>
-          </div>
+          </Toolbar.Group>
           <span className="hub-graph-filter-count">
             {getString("hub-graph-filter-count", {
               shown: shownCount,
               total: data.nodes.length,
             })}
           </span>
-        </div>
+        </Toolbar>
       </DialogContent>
     </Dialog>
   );
