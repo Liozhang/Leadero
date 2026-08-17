@@ -486,6 +486,7 @@
 .leadero-root .leadero-chat-main {
   min-width: 0;
   min-height: 0;
+  position: relative;
 }
 
 .leadero-root .leadero-agent-rail {
@@ -921,6 +922,19 @@
   text-align: center;
 }
 
-
+/* ==================== SessionPane Overlay（P0：脱离 flex 流）==================== */
+/* 会话列表面板以 absolute 浮层形式覆盖聊天区，不再与 leadero-content 抢高度。
+   背景色跟随 chat-root：侧栏模式 = sidepane，独立窗口 = background。 */
+.leadero-root .leadero-chat-root .session-pane-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-layout);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--material-sidepane);
+}
+.leadero-root .leadero-chat-root[data-window] .session-pane-overlay {
+  background-color: var(--material-background);
+}
 
 

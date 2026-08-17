@@ -27,6 +27,7 @@ import { getStore } from "../../store";
 import { getString } from "../../utils/locale";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
 import Button from "@/components/ui/button";
+import { DismissibleLayer } from "@/components/ui/dismissible-layer";
 
 import Header from "../Header";
 import HomePage from "../HomePage";
@@ -313,12 +314,20 @@ export function ChatPane({
 
         {/* Session list overlay — SessionPane with search, grouping, agent selector */}
         {sm.sidebarVisible ? (
-          <SessionPane
-            onSelectSession={(id) => {
-              sm.handleSelectSession(id);
-              sm.setSidebarVisible(false);
-            }}
-          />
+          <DismissibleLayer
+            onDismiss={() => sm.setSidebarVisible(false)}
+            closeOnOutsideClick={true}
+            closeOnEscapeKey={true}
+          >
+            <div className="session-pane-overlay">
+              <SessionPane
+                onSelectSession={(id) => {
+                  sm.handleSelectSession(id);
+                  sm.setSidebarVisible(false);
+                }}
+              />
+            </div>
+          </DismissibleLayer>
         ) : null}
 
         {/* Search overlay */}
