@@ -59,6 +59,9 @@ export type TrackingSource =
   | 'semantic_scholar_citations' // citation count monitoring (phase 2 E3)
   | 'patent'                     // patent registry (phase 2)
   | 'rss'                        // generic RSS/Atom feed (phase 2)
+  | 'pypi'                       // PyPI package releases
+  | 'huggingface'                // HuggingFace model/dataset updates
+  | 'clinicaltrials'             // ClinicalTrials.gov status changes
   | 'library_watch'              // local-library watchers (retractions / group digest)
   // user-defined
   | 'custom'                     // parameterized (url + selector + detector)

@@ -28,6 +28,7 @@ import openAlexVenueResolver from './resolvers/OpenAlexVenueResolver';
 import paperResolver from './resolvers/PaperResolver';
 import { parseGithubRepo } from './resolvers/parseGithubRepo';
 import { looksLikeDoi } from './resolvers/PaperResolver';
+import { parseVersionTarget, parseNctId } from './resolvers/parseVersionTargets';
 
 // ── Public shapes ───────────────────────────────────────────────────
 
@@ -324,6 +325,63 @@ export const TRACKABLE_TYPES: TrackableTypeDef[] = [
         strategies: [
           strategy('library_watch', 'group-digest', input.schedule ?? 'weekly', customFlag()),
         ],
+      };
+    },
+  },
+  {
+    // Software versions: one URL type covering PyPI packages and HuggingFace
+    // repos (parseVersionTarget routes to the right source).
+    type: 'version',
+    kind: 'work',
+    labelKey: 'tracker-type-version',
+    descKey: 'tracker-type-version-desc',
+    inputMode: 'url',
+    defaultSchedule: 'daily',
+    async resolveInput(input) {
+      const target = parseVersionTarget(input.identifier ?? '');
+      if (!target) throw new Error('Not a PyPI package or HuggingFace repo URL');
+      const name =
+        (input.name ?? '').trim() ||
+        (target.kind === 'pypi' ? target.package : `${target.org}/${target.name}`);
+      const source = (target.kind === 'pypi' ? 'pypi' : 'huggingface') as TrackingSource;
+      return {
+        name,
+        metadata: {},
+        strategies: [strategy(source, target.identifier, input.schedule ?? 'daily')],
+      };
+    },
+  },
+  {
+    type: 'clinical',
+    kind: 'topic',
+    labelKey: 'tracker-type-clinical',
+    descKey: 'tracker-type-clinical-desc',
+    inputMode: 'url',
+    defaultSchedule: 'weekly',
+    async resolveInput(input) {
+      const nctId = parseNctId(input.identifier ?? '');
+      if (!nctId) throw new Error('Not an NCT trial id or ClinicalTrials.gov URL');
+      return {
+        name: (input.name ?? '').trim() || nctId,
+        metadata: { nctId },
+        strategies: [strategy('clinicaltrials', nctId, input.schedule ?? 'weekly')],
+      };
+    },
+  },
+  {
+    type: 'patent',
+    kind: 'topic',
+    labelKey: 'tracker-type-patent',
+    descKey: 'tracker-type-patent-desc',
+    inputMode: 'query',
+    defaultSchedule: 'weekly',
+    async resolveInput(input) {
+      const query = (input.identifier ?? '').trim();
+      if (query.length < 2) throw new Error('query is required');
+      return {
+        name: (input.name ?? '').trim() || query,
+        metadata: { query },
+        strategies: [strategy('patent', query, input.schedule ?? 'weekly')],
       };
     },
   },

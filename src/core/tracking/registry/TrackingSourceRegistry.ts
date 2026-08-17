@@ -24,6 +24,11 @@ import { OpenAlexAuthorBackend, OpenAlexInstitutionBackend, OpenAlexVenueBackend
 import { ArxivBackend, SemanticScholarBackend, PatentBackend, RssBackend } from './backends/ExternalBackends';
 import { GithubReleaseBackend } from './backends/GithubReleaseBackend';
 import { LibraryWatchBackend } from './backends/LibraryWatchBackend';
+import {
+  PyPIBackend,
+  HuggingFaceBackend,
+  ClinicalTrialsBackend,
+} from './backends/VersionVerticalBackends';
 import { CustomBackend, LlmBackend } from './backends/CustomLlmBackends';
 import { CitationBackend } from './backends/CitationBackend';
 import type {
@@ -168,6 +173,10 @@ class TrackingSourceRegistry {
   private readonly githubReleaseBackend = new GithubReleaseBackend();
   /** Local-library watchers (retractions / group digest). */
   private readonly libraryWatchBackend = new LibraryWatchBackend();
+  /** Version + vertical sources (PyPI / HuggingFace / ClinicalTrials.gov). */
+  private readonly pypiBackend = new PyPIBackend();
+  private readonly huggingfaceBackend = new HuggingFaceBackend();
+  private readonly clinicalTrialsBackend = new ClinicalTrialsBackend();
   /** External backends (T14). */
   private readonly arxivBackend = new ArxivBackend();
   private readonly semanticScholarBackend = new SemanticScholarBackend();
@@ -215,6 +224,12 @@ class TrackingSourceRegistry {
         return this.rssBackend;
       case 'library_watch':
         return this.libraryWatchBackend;
+      case 'pypi':
+        return this.pypiBackend;
+      case 'huggingface':
+        return this.huggingfaceBackend;
+      case 'clinicaltrials':
+        return this.clinicalTrialsBackend;
       case 'custom':
         return this.customBackend;
       case 'llm':  // 'llm' is a detector mode, but usable as a standalone source too

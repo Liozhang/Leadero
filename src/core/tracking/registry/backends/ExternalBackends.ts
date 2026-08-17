@@ -125,24 +125,82 @@ export class SemanticScholarBackend implements UnifiedBackend {
 // ── Patent (Google Patents query) ──────────────────────────────────
 
 /**
- * Patent backend. strategy.identifier is a patent search query. Uses the
- * Google Patents public search (via the lens.org/SerpAPI-free proxy is not
- * available; we use a simple Google Scholar Patents RSS-style query).
+ * Patent backend (2026-08-17: stub → real). strategy.identifier is a patent
+ * search query. Reuses the patent-search tool clients, picking the first
+ * configured provider: Lens.org (apis.lens.token) → USPTO ODP
+ * (apis.uspto.apiKey). With no key configured it returns null (transient) so
+ * the scheduler's failure counter surfaces the misconfiguration instead of
+ * silently swallowing it like the old stub did.
  *
- * NOTE: there is no existing patent search client in the repo. This is a
- * minimal implementation using Zotero.HTTP directly. A production version
- * should use a proper patent API (EPO OPS, USPTO PatentsView, or lens.org).
+ * Cursor = JSON array of the 10 newest patent numbers for the query; a check
+ * reports patents whose numbers are absent from the previous window.
  */
+const PATENT_WINDOW = 10;
+const PATENTS_IN_DETAIL = 5;
+
 export class PatentBackend implements UnifiedBackend {
   async check(
     strategy: TrackingStrategy,
     entity: TrackedEntity,
-    _oldCursor: string,
+    oldCursor: string,
   ): Promise<CheckResult | null> {
-    // Minimal stub: patent APIs require keys; left as a configurable extension
-    // point. Returns no-change rather than failing, so an unconfigured patent
-    // strategy degrades gracefully.
-    return { changed: false, changeType: 'custom', summary: '', newCursor: _oldCursor };
+    const query = strategy.identifier?.trim();
+    if (!query) return null;
+
+    const { getPrefDynamic } = await import('../../../../utils/prefs');
+    const lensToken = getPrefDynamic('apis.lens.token') as string;
+    const usptoKey = getPrefDynamic('apis.uspto.apiKey') as string;
+    if (!lensToken && !usptoKey) return null;
+
+    const { searchLens } = await import(
+      '../../../tool/builtin/handlers/patent-search/sources/lens'
+    );
+    const { searchUspto } = await import(
+      '../../../tool/builtin/handlers/patent-search/sources/uspto'
+    );
+    const result = lensToken
+      ? await searchLens({ query, maxResults: 50 })
+      : await searchUspto({ query, maxResults: 50 });
+    if (result.error || !result.patents?.length) return null;
+
+    // Newest-first by publicationDate (fallback: filingDate/priorityDate).
+    const dated = [...result.patents].sort((a, b) => {
+      const da = a.publicationDate ?? a.filingDate ?? a.priorityDate ?? '';
+      const db = b.publicationDate ?? b.filingDate ?? b.priorityDate ?? '';
+      return da < db ? 1 : da > db ? -1 : 0;
+    });
+    const window = dated.slice(0, PATENT_WINDOW);
+    const cursorJson = JSON.stringify(window.map(p => p.patentNumber).sort());
+
+    if (!oldCursor) {
+      return { changed: false, changeType: 'new_publication', summary: '', newCursor: cursorJson };
+    }
+    let prev: Set<string>;
+    try {
+      prev = new Set(JSON.parse(oldCursor) as string[]);
+    } catch {
+      prev = new Set();
+    }
+    const fresh = dated.filter(p => !prev.has(p.patentNumber));
+    if (!fresh.length) {
+      return { changed: false, changeType: 'new_publication', summary: '', newCursor: cursorJson };
+    }
+    return {
+      changed: true,
+      changeType: 'new_publication',
+      summary: `${entity.name}: ${fresh.length} new patent${fresh.length > 1 ? 's' : ''} — ${fresh
+        .slice(0, 3)
+        .map(p => p.title.slice(0, 60))
+        .join('; ')}`,
+      detail: {
+        papers: fresh.slice(0, PATENTS_IN_DETAIL).map(p => ({
+          title: p.title,
+          year: p.year ? Number(p.year) : undefined,
+          url: p.url,
+        })),
+      } as any,
+      newCursor: cursorJson,
+    };
   }
 }
 

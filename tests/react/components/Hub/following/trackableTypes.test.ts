@@ -11,6 +11,10 @@ import {
   getTrackableType,
 } from "../../../../../src/core/tracking/registry/trackableTypes";
 import { looksLikeDoi } from "../../../../../src/core/tracking/registry/resolvers/PaperResolver";
+import {
+  parseVersionTarget,
+  parseNctId,
+} from "../../../../../src/core/tracking/registry/resolvers/parseVersionTargets";
 
 describe("parseGithubRepo", () => {
   it.each([
@@ -171,5 +175,55 @@ describe("TRACKABLE_TYPES registry", () => {
       openalexId: "A123",
       orcid: "0000-0002-1825-0097",
     });
+  });
+});
+
+describe("parseVersionTarget", () => {
+  it("parses PyPI URLs, bare package names, and HuggingFace URLs", () => {
+    expect(parseVersionTarget("https://pypi.org/project/torch/")).toEqual({
+      kind: "pypi", package: "torch", identifier: "pypi:torch",
+    });
+    expect(parseVersionTarget("torch")).toEqual({
+      kind: "pypi", package: "torch", identifier: "pypi:torch",
+    });
+    expect(parseVersionTarget("https://huggingface.co/meta-llama/Llama-3.2-1B")).toEqual({
+      kind: "huggingface", repoType: "model", org: "meta-llama",
+      name: "Llama-3.2-1B", identifier: "model:meta-llama/Llama-3.2-1B",
+    });
+    expect(parseVersionTarget("https://huggingface.co/datasets/wikitext/wikitext-2-raw-v1")).toEqual({
+      kind: "huggingface", repoType: "dataset", org: "wikitext",
+      name: "wikitext-2-raw-v1", identifier: "dataset:wikitext/wikitext-2-raw-v1",
+    });
+  });
+
+  it("rejects foreign URLs and org/name shorthands", () => {
+    expect(parseVersionTarget("https://npmjs.com/package/react")).toBeNull();
+    expect(parseVersionTarget("meta-llama/Llama-3.2-1B")).toBeNull();
+    expect(parseVersionTarget("")).toBeNull();
+  });
+
+  it("builds a pypi strategy from a bare name via the version type", async () => {
+    const def = getTrackableType("version")!;
+    const res = await def.resolveInput({ identifier: "torch" });
+    expect(res.strategies[0]).toMatchObject({ source: "pypi", identifier: "pypi:torch" });
+  });
+});
+
+describe("parseNctId", () => {
+  it("extracts ids from bare and URL forms", () => {
+    expect(parseNctId("NCT04179526")).toBe("NCT04179526");
+    expect(parseNctId("https://clinicaltrials.gov/study/NCT04179526")).toBe("NCT04179526");
+    expect(parseNctId("nct04179526")).toBe("NCT04179526");
+  });
+  it("rejects malformed ids", () => {
+    expect(parseNctId("NCT123")).toBeNull();
+    expect(parseNctId("https://clinicaltrials.gov/")).toBeNull();
+  });
+
+  it("builds a clinicaltrials strategy via the clinical type", async () => {
+    const def = getTrackableType("clinical")!;
+    const res = await def.resolveInput({ identifier: "https://clinicaltrials.gov/study/NCT04179526" });
+    expect(res.name).toBe("NCT04179526");
+    expect(res.strategies[0]).toMatchObject({ source: "clinicaltrials", identifier: "NCT04179526" });
   });
 });

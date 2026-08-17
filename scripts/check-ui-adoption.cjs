@@ -55,7 +55,7 @@ function collectTsx(dir, acc) {
 // Keys are `path.relative(__dirname, file):line` (1-based).
 const ALLOWED_RAW = new Set([
   "src/react/components/Brain/tabs/BrainConceptsTab.tsx:708",
-  "src/react/components/Hub/following/TrackedEntitiesSection.tsx:304",
+  "src/react/components/Hub/following/TrackedEntitiesSection.tsx:308",
   "src/react/components/Hub/research/MethodSelector.tsx:88",
 ]);
 

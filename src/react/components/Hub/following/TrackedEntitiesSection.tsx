@@ -77,6 +77,10 @@ const SOURCE_LABEL: Record<string, string> = {
   semantic_scholar_citations: "tracking-source-citations",
   patent: "tracking-source-patent",
   rss: "tracking-source-rss",
+  pypi: "tracking-source-pypi",
+  huggingface: "tracking-source-huggingface",
+  clinicaltrials: "tracking-source-clinicaltrials",
+  library_watch: "tracking-source-library-watch",
   custom: "tracking-source-custom",
   llm: "tracking-source-llm",
 };
