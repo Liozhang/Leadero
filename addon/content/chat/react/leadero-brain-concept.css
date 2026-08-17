@@ -75,18 +75,6 @@
   gap: var(--space-1);
 }
 
-.leadero-root .leadero-brain-concept-name {
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-bold);
-  color: var(--fill-primary);
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
 .leadero-root .leadero-brain-concept-name-btn {
   font-family: var(--font-display);
   font-size: var(--text-md);
@@ -356,14 +344,6 @@
 
 .leadero-root .leadero-brain-cm-row.selected {
   background: var(--leadero-brand-bg);
-}
-
-.leadero-root .leadero-brain-cm-row .cm-name {
-  flex: 1;
-  font-weight: var(--font-weight-medium);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .leadero-root .leadero-brain-cm-row .cm-domain,

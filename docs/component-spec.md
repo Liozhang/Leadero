@@ -802,34 +802,7 @@ DialogContent.discovery-form-dialog
 > **[MUST]** 操作栏必须放在 DialogContent 内部（不在 body 内），保证滚动时固定底部。
 > **[SHOULD]** 表单字段之间使用 `gap-2` 或 `space-y-2`，保持与 Settings card 一致的密度。
 
-### 13.5 Automation Pane（自动化页）
-
-**文件**: `src/react/components/Hub/AutomationPane.tsx`
-**CSS**: `.hub-automation-pane` / `.hub-automation-tabs` / `.hub-automation-content`
-
-```
-hub-automation-pane (flex column, flex:1)
-  ├─ div.hub-automation-tabs (flex-shrink:0)
-  │    └─ TabBar (variant="underline")
-  ├─ div.hub-automation-prefs (flex-shrink:0, hidden toggle)
-  └─ div.hub-automation-content (flex:1, min-height:0, overflow-y:auto)
-       └─ keep-alive slot[]
-            ├─ CronManagerPanel
-            └─ CustomTrackersSection
-```
-
-| 属性       | 值                                                            |
-| ---------- | ------------------------------------------------------------- |
-| 根容器     | `flex:1; flex-direction:column; overflow:hidden`              |
-| 标签栏     | `flex-shrink:0`                                               |
-| 偏好区     | `flex-shrink:0`；非激活态 `display:none`（`.hidden`）         |
-| 内容区     | `flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin` |
-| 子面板切换 | keep-alive slot + `.hidden` class 切换，不得条件卸载          |
-
-> **[MUST]** content 区必须 `min-height:0`，否则 flex 子项会撑破父容器。
-> **[MUST]** 子面板使用 `useKeepAlive` hook，切换不卸载，保留内部 state。
-
-### 13.6 Hub Pane Slot（通用 keep-alive 容器）
+### 13.5 Hub Pane Slot（通用 keep-alive 容器）
 
 **文件**: `src/react/components/Hub/HubMainArea.tsx`
 **CSS**: `.hub-pane-slot`
@@ -850,7 +823,7 @@ hub-pane-slot (flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden)
 > 必须通过 `HubMainArea.slot()` 渲染，不得在 `HubShellV2` 内直接条件渲染。
 > **[MUST]** slot 的四类 flex 保护类（`flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden`）不得省略。
 
-### 13.7 响应式断点（[SHOULD]）
+### 13.6 响应式断点（[SHOULD]）
 
 | 断点    | 侧栏行为                                     | 导航行为                        |
 | ------- | -------------------------------------------- | ------------------------------- |
@@ -1490,7 +1463,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 - `--space-8` 是刻度上限；hero 级一次性间距（60px）走白名单而非新增令牌
 - research-dash 的 `margin-top: 17px` 是 `18-1` 圆心几何补偿，不是间距决策
-- `.hub-search-seg` 顶 padding 为 0：搜索页有 `hub-search-header` 提供 `space-4` 顶部间距，seg 行不再双层留白，与 Brain/Automation 对齐（Following 2026-08-17 合并单页后无 tab 行）
+- `.hub-search-seg` 顶 padding 为 0：搜索页有 `hub-search-header` 提供 `space-4` 顶部间距，seg 行不再双层留白，与 Brain 对齐（Automation 页已删除；Following 2026-08-17 合并单页后无 tab 行）
 
 ---
 
@@ -1515,7 +1488,8 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 | 日期       | 版本 | 变更                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-08-17 | v1.14 | 追踪系统全量扩展（三相位）：trackableTypes 单一注册表驱动添加对话框/右键菜单/agent 工具（12 类型：学者/期刊/机构/论文/网页/RSS/GitHub/主题/撤稿/群组文库/版本/临床试验/专利）；AddTrackerDialog 四输入模式（search/url/query/form/none）；新解析器机构/期刊/GitHub+Paper DOI 直连；新后端 Venue/GithubRelease/LibraryWatch（撤稿+群组摘要）/PyPI/HF/ClinicalTrials+PatentBackend 空壳换真（lens/uspto 按 key）；实体行加添加/暂停/删除/卸策略（listTrackable 含 paused+checkGroup 跳过）；CitationBackend 带"谁引用了"论文列表（new_citations）；事件 detail.papers 批量渲染；保留策略 tracking.retentionDays 接入 decay tick；Automation 添加表单收编共享对话框 |
+| 2026-08-18 | v1.15 | 审计修复批：ToggleGroupItem 改以 Base UI Toggle 为根（onValueChange 恢复触发）；SlashMenu 回退 window 捕获键盘实现（Menu.Popup 硬依赖 Positioner）；retention 绝对 cutoff 语义统一 + DELETE-LIMIT 改 SELECT+IN；PatentBackend 游标窗口对齐；LibraryWatch 游标归一 Zotero 格式；addObservation newest-first；Automation 页残留清理（§13.5 删除、§18 契约与守卫同步、hub-automation-* CSS 与 custom-trackers/tracker-create 死键移除）；fcc15cf3 裸删的键盘可达性恢复（6 处，内层交互控件带卫兵）；孤儿 CSS（.search-result-item/.search-history-item/.cm-name 等）清理 |
+| 2026-08-17 | v1.14 | 追踪系统全量扩展（三相位）：trackableTypes 单一注册表驱动添加对话框/右键菜单/agent 工具（13 类型：学者/期刊/机构/论文/网页/RSS/GitHub/主题/撤稿/群组文库/版本/临床试验/专利）；AddTrackerDialog 四输入模式（search/url/query/form/none）；新解析器机构/期刊/GitHub+Paper DOI 直连；新后端 Venue/GithubRelease/LibraryWatch（撤稿+群组摘要）/PyPI/HF/ClinicalTrials+PatentBackend 空壳换真（lens/uspto 按 key）；实体行加添加/暂停/删除/卸策略（listTrackable 含 paused+checkGroup 跳过）；CitationBackend 带"谁引用了"论文列表（new_citations）；事件 detail.papers 批量渲染；保留策略 tracking.retentionDays 接入 decay tick；Automation 添加表单收编共享对话框 |
 | 2026-08-17 | v1.13 | 关注页 3 tab → 单页三节（领域/追踪对象/事件流，stats/search 合并先例）：TabBar/keep-alive 分节容器删除，hub-following-body 唯一滚动容器（pane 滚动配方 + 分节 gap-8 入 §18 守卫契约，替换原 4 条 following 条目）；领域节补节头（hub-following-domains 复用为标题）；实体→事件联动改 scrollIntoView + 焦点筛选提示条（tracking-events-filtered-by/show-all 新键 2×2 locale，tracking-tab-domain/entities 死键移除） |
 | 2026-08-17 | v1.12 | 搜索页 3 tab → 单页双视图（文献\|期刊，全域并联形态）：页头+seg 固定，文献页一输入框并行库内语义+外部文献（useMixedSearch 编排、mergeResults DOI 去重纯函数+单测、引擎状态条逐路结算、单引擎失败不吞页）；找相似/查重降级为工具按钮（结果区视图切换）；UnifiedSearchPanel/LiteratureSearchDashboard 解体（逻辑入 useLiteratureSearch/useSemanticSearchState）；tab 行配方类名 hub-search-tabs→hub-search-seg（配方值不变，守卫同步）；语义后端结果补 doi 字段 |
 | 2026-08-15 | v1.0 | 初版：Button / Input / Textarea / Select / Checkbox / Switch / RadioGroup / Dialog / Tabs / SidebarMenuButton / Badge / Chip / EmptyState / ErrorBanner / Spinner / Tooltip / Toast / ConfirmDialog                                                                                                                                                                                                                                                                                                                                                                                                                                              |

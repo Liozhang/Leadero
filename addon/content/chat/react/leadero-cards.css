@@ -18,10 +18,6 @@
 .leadero-root .search-bar-clear:hover { background-color: var(--fill-quinary); }
 .leadero-root .search-results-close { cursor: pointer; color: var(--fill-tertiary); padding: var(--space-0-5); border-radius: var(--radius-sm); display: flex; }
 .leadero-root .search-results-close:hover { background-color: var(--fill-quinary); }
-/* search-result-item keeps :hover/.active/:active state. */
-.leadero-root .search-result-item { padding: var(--space-2) var(--space-3); cursor: pointer; border-bottom: 1px solid var(--fill-senary); }
-.leadero-root .search-result-item:hover, .leadero-root .search-result-item.active { background-color: var(--fill-quinary); }
-.leadero-root .search-result-item:active { background-color: var(--fill-senary); }
 
 /* ==================== ApprovalCard ==================== */
 /* Children migrated. approval-card base keeps fade-in animation. */

@@ -54,14 +54,12 @@ const CONTRACT = [
   // ── Tab 行配方：space-4 顶 + page-content-padding 水平（0 底，内容自带 top padding）
   // （stats pane 例外：由 .hub-stats-pane .usage-dashboard 的 padding 提供同值配方）
   ["leadero-hub.css", ".leadero-root .hub-search-seg", "padding: 0 var(--page-content-padding) 0"],
-  ["leadero-hub.css", ".leadero-root .hub-automation-tabs", "padding: var(--space-4) var(--page-content-padding) 0"],
   ["leadero-hub.css", ".leadero-root .leadero-brain-tabs-row", "padding: var(--space-4) var(--page-content-padding) 0"],
 
   // ── pane 滚动内容配方：space-4 顶 + page-content-padding 水平
   ["leadero-hub.css", ".leadero-root .hub-search-slot", "padding: var(--space-4) var(--page-content-padding)"],
   // Following 单页滚动体（2026-08-17 三 tab 合并，三节共用一个滚动容器）
   ["leadero-hub.css", ".leadero-root .hub-following-body", "padding: var(--space-4) var(--page-content-padding)"],
-  ["leadero-hub.css", ".leadero-root .hub-automation-content", "padding: var(--space-4) var(--page-content-padding)"],
   ["leadero-hub.css", ".leadero-root .hub-settings-content", "padding: var(--space-4) var(--page-content-padding)"],
   ["leadero-hub.css", ".leadero-root .hub-stats-pane .usage-dashboard", "padding: var(--space-4) var(--page-content-padding)"],
   ["leadero-hub-home.css", ".leadero-root .hub-home-pane", "padding: var(--space-4) var(--page-content-padding)"],

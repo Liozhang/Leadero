@@ -30,7 +30,6 @@
  * │ Settings Layout → .hub-settings-layout / .hub-settings-nav   │
  * │ Settings Card   → .hub-settings-card / -title / -body        │
  * │ Dialog Form     → .discovery-form-* (discovery-forms.css)    │
- * │ Automation Pane → .hub-automation-pane / -tabs / -content    │
  * └─────────────────────────────────────────────────────────────┘
  */
 
@@ -1823,10 +1822,6 @@
 .leadero-root .hub-graph-filter-dialog {
   width: var(--form-dialog-width);
 }
-.leadero-root .hub-graph-filter-dialog .discovery-form-body {
-  gap: var(--space-3-5);
-  overflow-y: visible;
-}
 .leadero-root .hub-graph-filter-body {
   flex: 1;
   min-height: 0;
@@ -2522,6 +2517,8 @@
   justify-content: flex-start;
   font: inherit;
   color: inherit;
+  /* Tailwind preflight 将 button 置为 cursor:default，这里需恢复手型 */
+  cursor: pointer;
 }
 
 .leadero-root .hub-provider-card-actions {
@@ -3382,13 +3379,6 @@
   right: var(--space-3);
 }
 
-/* ==================== Automation Pane（AutomationPane / CronManagerPanel / CustomTrackersSection） ====================
-   hub-automation-pane (flex column, flex:1)
-     ├─ hub-automation-tabs (flex-shrink:0)
-     ├─ hub-automation-prefs (flex-shrink:0, hidden toggle)
-     └─ hub-automation-content (flex:1, min-height:0, overflow-y:auto)
-          └─ keep-alive slot (cron / trackers)
- */
 /* ── Hub 暖色表面 scope ──
    HubShellV2 挂载时给 iframe 内所有 .leadero-root（应用根 + .leadero-portal-layer
    浮层层）加 hub-surface-scope。@theme inline 下工具类内联底层变量
@@ -3396,39 +3386,6 @@
    且 portal 层是应用子树的兄弟节点，只能靠类选择器双路覆盖。 */
 .leadero-root.hub-surface-scope {
   --material-sidepane: var(--hub-bg-page);
-}
-
-.leadero-root .hub-automation-pane {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.leadero-root .hub-automation-tabs {
-  flex-shrink: 0;
-  /* 行配方 = space-4 顶部 + page-content-padding 水平（全 Hub tab 行统一），
-   与下方 prefs 行/内容对齐到同一水平缩进（pane 级 padding 约定） */
-  padding: var(--space-4) var(--page-content-padding) 0;
-}
-.leadero-root .hub-automation-prefs {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--page-content-padding);
-}
-.leadero-root .hub-automation-prefs.hidden {
-  display: none;
-}
-.leadero-root .hub-automation-content {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  /* 行配方 = space-4 顶部 + page-content-padding 水平（全 Hub pane 滚动内容统一） */
-  padding: var(--space-4) var(--page-content-padding);
 }
 
 /* ── CronManagerPanel (in Settings) ── */

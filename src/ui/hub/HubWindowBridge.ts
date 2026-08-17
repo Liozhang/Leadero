@@ -925,66 +925,6 @@ export class HubWindowBridge extends BaseWindowBridge {
           result = { untracked: true };
           break;
         }
-        case "unifiedTracking.createCustomTracker": {
-          // Create a 'custom' kind entity + attach a custom strategy + seed.
-          const name = String(payload?.name || "").trim();
-          const url = String(payload?.url || "").trim();
-          if (!name || !url) {
-            error = "createCustomTracker: missing name or url";
-            break;
-          }
-          const selector = payload?.selector
-            ? String(payload.selector).trim()
-            : undefined;
-          const schedule = payload?.schedule || "daily";
-          const { default: entityStore } =
-            await import("../../core/tracking/EntityStore");
-          const { default: scheduler } =
-            await import("../../core/tracking/TrackingScheduler");
-          const entity = await entityStore.upsert({
-            kind: "custom",
-            name,
-            metadata: {},
-            source: "manual",
-          });
-          await scheduler.track(entity.id, {
-            id: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            source: "custom",
-            identifier: url,
-            selector,
-            detector: "content_hash",
-            schedule,
-            priority: 0,
-            enabled: true,
-            isCustom: true,
-          });
-          result = { created: true, entityId: entity.id };
-          break;
-        }
-        case "unifiedTracking.listCustomTrackers": {
-          // Return entities that have at least one isCustom strategy.
-          const { default: entityStore } =
-            await import("../../core/tracking/EntityStore");
-          const trackable = await entityStore.listTrackable();
-          const custom = trackable
-            .filter((e) => (e.strategies ?? []).some((s) => s.isCustom))
-            .map((e) => ({
-              entityId: e.id,
-              name: e.name,
-              status: e.status,
-              trackers: (e.strategies ?? [])
-                .filter((s) => s.isCustom)
-                .map((s) => ({
-                  id: s.id,
-                  url: s.identifier,
-                  selector: s.selector,
-                  schedule: s.schedule,
-                  enabled: s.enabled,
-                })),
-            }));
-          result = { items: custom };
-          break;
-        }
         case "unifiedTracking.deleteTracker": {
           // Delete the entity entirely (CASCADE removes events + strategies).
           const entityId = Number(payload?.entityId);
