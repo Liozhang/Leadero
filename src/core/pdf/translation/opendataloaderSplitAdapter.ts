@@ -427,10 +427,17 @@ export async function translateAndSplitWithOpenDataLoader(
   const win = (Zotero as any).getMainWindow?.() || null;
   const splitTabID = await openSplitViewFn!(win, sourceItem, translatedAtt);
 
-  onProgress(
-    `完成：${totalPages} 页，${totalParagraphs} 段` +
-      (failedTranslations > 0 ? `，${failedTranslations} 段翻译失败已保留原文` : ""),
-  );
+  if (splitTabID) {
+    onProgress(
+      `完成：${totalPages} 页，${totalParagraphs} 段` +
+        (failedTranslations > 0 ? `，${failedTranslations} 段翻译失败已保留原文` : ""),
+    );
+  } else {
+    onProgress(
+      `完成：${totalPages} 页，${totalParagraphs} 段（译文已生成，但分屏打开失败）` +
+        (failedTranslations > 0 ? `，${failedTranslations} 段翻译失败已保留原文` : ""),
+    );
+  }
 
   return {
     translatedAttachmentId: translatedAtt.id,

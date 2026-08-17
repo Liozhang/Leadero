@@ -26,7 +26,7 @@ import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "@/components/ui/Toast";
-import { AlertCircleIconSvg } from "../../../utils/icons";
+import { RestartHint } from "./RestartHint";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 
@@ -116,10 +116,7 @@ export function BrainSection(): React.ReactElement {
         />
 
         {/* Token warning 文案 */}
-        <div className="hub-settings-restart-hint">
-          <AlertCircleIconSvg size={ICON.base} />
-          {getString("pref-brain-token-warning")}
-        </div>
+        <RestartHint>{getString("pref-brain-token-warning")}</RestartHint>
 
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
@@ -263,7 +260,6 @@ export function BrainSection(): React.ReactElement {
  * 用于 brain.enabled 这种"写之前要校验 token"的场景。
  */
 import { Toggle } from "@/components/ui/switch";
-import { ICON } from "../../../utils/iconSizes";
 function ToggleFromHub({
   prefKey,
   onChange,

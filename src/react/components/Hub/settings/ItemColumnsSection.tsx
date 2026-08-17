@@ -7,8 +7,7 @@ import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
 import { ToggleField } from "./PrefFields";
-import { AlertCircleIconSvg } from "../../../utils/icons";
-import { ICON } from "../../../utils/iconSizes";
+import { RestartHint } from "./RestartHint";
 
 export function ItemColumnsSection(): React.ReactElement {
   return (
@@ -18,10 +17,7 @@ export function ItemColumnsSection(): React.ReactElement {
           title={getString("hub-settings-section-item-columns")}
           desc={getString("hub-settings-desc-item-columns")}
         />
-        <div className="hub-settings-restart-hint">
-          <AlertCircleIconSvg size={ICON.base} />
-          {getString("hub-settings-need-restart")}
-        </div>
+        <RestartHint>{getString("hub-settings-need-restart")}</RestartHint>
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField

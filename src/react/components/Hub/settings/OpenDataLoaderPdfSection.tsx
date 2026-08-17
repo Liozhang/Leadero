@@ -176,7 +176,7 @@ function MinerUHealthCheck(): React.ReactElement {
             : getString("prefs-mineru-test")}
         </Button>
         {status && (
-          <span className="hub-settings-form-desc" style={{ marginLeft: "0.5rem" }}>
+          <span className="hub-settings-form-desc hub-settings-form-desc--inline">
             {status.healthy
               ? (mode === "cloud"
                   ? `✓ ${getString("prefs-mineru-health-online")}`
@@ -249,10 +249,10 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
 
         {/* ── OpenDataLoader config ── */}
         <div className="hub-settings-card">
+          <div className="hub-settings-card-title">
+            {getString("prefs-pdf-section-pdf-parser")}
+          </div>
           <div className="hub-settings-card-body">
-            <h3 className="hub-settings-card-title">
-              {getString("prefs-pdf-section-pdf-parser")}
-            </h3>
             <ToggleField
               prefKey="pdfParser.opendataloader.enabled"
               labelKey="prefs-opendataloader-pdf-enable"
@@ -293,12 +293,10 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
 
         {/* ── MinerU config ── */}
         <div className="hub-settings-card">
+          <div className="hub-settings-card-title">
+            {getString("prefs-pdf-section-mineru")}
+          </div>
           <div className="hub-settings-card-body">
-            <h3 className="hub-settings-card-title">
-              {getString("prefs-pdf-section-mineru")}
-            </h3>
-
-            {/* Mode: cloud vs local */}
             <ToggleGroupField
               prefKey="pdfParser.mineru.mode"
               labelKey="prefs-mineru-mode"

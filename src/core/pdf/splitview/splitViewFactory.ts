@@ -270,15 +270,14 @@ export async function openSplitView(
     data: { itemID: leftItem.id, isSplitView: true },
     select: true,
   });
-  // Wait for Zotero to create the container DOM node.
-  await (Zotero as any).Promise.delay(50);
-  const ok = await buildSplitPanes(tabID, win, leftItem, rightItem);
-  return ok ? tabID : null;
+  await buildSplitPanes(tabID, win, leftItem, rightItem);
+  return tabID;
 }
 
 /**
  * Build the split-view DOM inside the tab container and start both readers.
  * Returns true on success (container found + both panes attached).
+ * Throws when the container never appears (Zotero tab creation lag).
  */
 async function buildSplitPanes(
   tabID: string,
@@ -287,9 +286,34 @@ async function buildSplitPanes(
   rightItem: any,
 ): Promise<boolean> {
   const doc = win.document;
-  const container = doc.getElementById(tabID);
-  if (!container) return false;
+  // Poll up to 2s for Zotero to create the tab container DOM node. A fixed
+  // short delay (previously 50ms) fails on slower machines / large libraries,
+  // silently returning false and leaving the user with no split view and no
+  // error feedback.
+  const start = Date.now();
+  while (Date.now() - start < 2000) {
+    const container = doc.getElementById(tabID);
+    if (container) {
+      await populateSplitPanes(container, win, leftItem, rightItem, tabID);
+      return true;
+    }
+    await (Zotero as any).Promise.delay(50);
+  }
+  throw new Error(`分屏容器（${tabID}）在 2s 内未出现在 DOM 中`);
+}
 
+/**
+ * Populate an already-present tab container with the split-view DOM (two
+ * reader browsers + resizer) and start both reader instances. Extracted from
+ * buildSplitPanes so the poll loop can call it once the container appears.
+ */
+async function populateSplitPanes(
+  container: any,
+  win: any,
+  leftItem: any,
+  rightItem: any,
+  tabID: string,
+): Promise<void> {
   // Clone to strip prior reader listeners, then re-attach shims Zotero's
   // contextPane machinery expects (cloneNode(false) drops custom methods).
   const newContainer = container.cloneNode(false);
@@ -316,7 +340,7 @@ async function buildSplitPanes(
   newContainer.style.height = "100%";
   newContainer.style.overflow = "hidden";
 
-  const mainHbox = doc.createXULElement("hbox");
+  const mainHbox = win.document.createXULElement("hbox");
   mainHbox.style.cssText =
     "display:flex;flex-direction:row;flex:1 1 100%;width:100%;height:100%;overflow:hidden;";
 
@@ -324,7 +348,7 @@ async function buildSplitPanes(
   const rightBrowser = createReaderBrowser(win);
 
   // Resizer (splitView.ts:582-585): 5px fixed flex item between the browsers.
-  const resizer = doc.createXULElement("box");
+  const resizer = win.document.createXULElement("box");
   resizer.className = "leadero-split-resizer";
   resizer.style.cssText =
     "width:5px;min-width:5px;max-width:5px;flex:0 0 5px;cursor:ew-resize;" +
@@ -399,8 +423,6 @@ async function buildSplitPanes(
 
   // Wire resizer (sets syncPaused while dragging).
   installResizer(state);
-
-  return true;
 }
 
 // ─── Resizer (splitView.ts:670-707) ───────────────────────────────────
@@ -480,7 +502,11 @@ export function registerSplitViewMenu(): void {
         label: "分屏对照（不翻译）",
         onCommand: async () => {
           try {
-            await handleSplitFromReader(reader);
+            const currentItemID = getCurrentReaderItemID(reader);
+            if (!currentItemID) {
+              throw new Error("reader has no itemID");
+            }
+            await handleSplitFromReader({ itemID: currentItemID });
           } catch (e) {
             Zotero.debug("[Leadero splitView] open failed: " + e);
             try {
@@ -540,9 +566,10 @@ function findLatestTranslation(
  * Resolve the current reader's attachment + a sibling PDF attachment, then
  * openSplitView. LEFT = current reader's PDF; RIGHT = another PDF under the
  * same parent item (prefers previous translations, then newest by dateAdded).
+ * Falls back to the same PDF on both sides when no sibling exists.
  */
-async function handleSplitFromReader(reader: any): Promise<void> {
-  const leftItemID: number = reader?.itemID;
+async function handleSplitFromReader(opts: { itemID: number }): Promise<void> {
+  const leftItemID: number = opts.itemID;
   if (!leftItemID) throw new Error("reader has no itemID");
   const leftItem = (Zotero as any).Items.get(leftItemID);
   if (!leftItem) throw new Error("left attachment not found");
@@ -553,13 +580,46 @@ async function handleSplitFromReader(reader: any): Promise<void> {
     rightItem = findLatestTranslation(parentItemID, leftItemID);
   }
   if (!rightItem) {
-    throw new Error(
-      "未找到可分屏的第二个 PDF 附件（需同一文献下有两个 PDF）。自动翻译生成译文的功能尚未接入。",
-    );
+    rightItem = leftItem;
   }
 
   const win = (Zotero as any).getMainWindow();
-  await openSplitView(win, leftItem, rightItem);
+  const tabID = await openSplitView(win, leftItem, rightItem);
+  if (!tabID) {
+    throw new Error("分屏标签页创建失败（容器未就绪）");
+  }
+}
+
+/**
+ * Resolve the current reader's attachment itemID from the main window.
+ *
+ * Uses the codebase-standard pattern (PageExtractor / ReaderState /
+ * CurrentContextResolver / ReadingTimeTracker / useReaderTextSelection):
+ *   `Reader.getByTabID(Zotero_Tabs.selectedID).itemID`
+ *
+ * Falls back to the captured reader object only when the window API is
+ * genuinely unavailable (e.g. the call is made before Zotero_Tabs is exposed
+ * to the chrome realm). The stale-reader symptom (context-menu handler
+ * captures a reader whose `.itemID` is undefined) is fixed by reading the
+ * *current* tab's reader instance rather than the possibly-stale closure
+ * reference.
+ */
+function getCurrentReaderItemID(reader: any): number | undefined {
+  try {
+    const win = (Zotero as any).getMainWindow();
+    const Zotero_Tabs = win.Zotero_Tabs || (Zotero as any).Tabs;
+    const tabID = Zotero_Tabs?.selectedID;
+    if (tabID) {
+      const currentReader = (Zotero as any).Reader?.getByTabID?.(tabID);
+      if (currentReader?.itemID) return currentReader.itemID;
+    }
+  } catch (e) {
+    Zotero.debug("[Leadero splitView] getCurrentReaderItemID failed: " + e);
+  }
+  // Last resort: the reader object passed by the context-menu handler may
+  // still carry the right itemID in cases where the window API is
+  // unavailable (e.g. certain overlay / dialog contexts).
+  return reader?.itemID;
 }
 
 /** Revoke the split-view reader context-menu listener (plugin shutdown / disable). Best-effort. */
@@ -736,8 +796,11 @@ export function registerOpenDataLoaderMenu(): void {
       append({
         label: "翻译并分屏",
         onCommand: async () => {
-          const sourceItemID: number = reader?.itemID;
-          if (!sourceItemID) return;
+          const sourceItemID: number | undefined = getCurrentReaderItemID(reader);
+          if (!sourceItemID) {
+            Zotero.debug("[Leadero splitView] cannot resolve source itemID from reader");
+            return;
+          }
           const sourceItem = (Zotero as any).Items.get(sourceItemID);
           if (!sourceItem) return;
 

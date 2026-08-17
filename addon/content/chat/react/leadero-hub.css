@@ -2133,6 +2133,12 @@
   /* 当前与父 .hub-settings-view 一致；保留 className 作为未来分类专属样式的钩子 */
 }
 
+.leadero-root .hub-settings-view-header-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .leadero-root .hub-settings-view-header {
   display: flex;
   align-items: center;
@@ -2521,6 +2527,10 @@
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .leadero-root .hub-provider-card-adapter {
@@ -2588,6 +2598,10 @@
   gap: var(--space-1-5);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .leadero-root .hub-model-list-star {
@@ -2656,6 +2670,11 @@
   color: var(--fill-tertiary);
   margin-top: var(--space-0-5);
   line-height: var(--leading-tight);
+}
+
+/* Inline variant: status text adjacent to action buttons on the same row */
+.leadero-root .hub-settings-form-desc--inline {
+  margin-left: var(--space-2);
 }
 
 /* padding/border/border-radius/focus/background 由 shadcn Textarea 内置 */

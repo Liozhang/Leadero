@@ -28,7 +28,7 @@ export function SettingsSectionHeader({
   className?: string;
 }): React.ReactElement {
   return (
-    <>
+    <div className="hub-settings-view-header-wrapper">
       <header className={cn("hub-settings-view-header", className)}>
         <h2 className="hub-settings-view-title">{title}</h2>
         {children}
@@ -36,6 +36,6 @@ export function SettingsSectionHeader({
       {desc !== undefined && desc !== null && (
         <p className="hub-settings-view-desc">{desc}</p>
       )}
-    </>
+    </div>
   );
 }

@@ -17,7 +17,7 @@ import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
 import { ToggleField, TextField, NumberField } from "./PrefFields";
-import { AlertCircleIconSvg } from "../../../utils/icons";
+import { RestartHint } from "./RestartHint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -26,7 +26,6 @@ import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { createSerialPrefWriter } from "../../../utils/serialPrefWriter";
-import { ICON } from "../../../utils/iconSizes";
 
 /** FIFO 序列化 pref 写入：快速连续编辑时保证写入顺序（压测 H3 修复）。 */
 const writePref = createSerialPrefWriter();
@@ -270,10 +269,7 @@ export function McpSection(): React.ReactElement {
           title={getString("pref-mcp-client")}
           desc={getString("hub-settings-desc-mcp")}
         />
-        <div className="hub-settings-restart-hint">
-          <AlertCircleIconSvg size={ICON.base} />
-          {getString("hub-settings-need-restart")}
-        </div>
+        <RestartHint>{getString("hub-settings-need-restart")}</RestartHint>
         <div className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField

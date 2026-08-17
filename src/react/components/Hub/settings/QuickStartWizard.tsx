@@ -267,7 +267,6 @@ export function QuickStartWizard({
           {getString("hub-wizard-provider")}
         </span>
         <Select
-          className="leadero-form-select"
           ariaLabel={getString("hub-wizard-provider")}
           value={providerId}
           onChange={(v) => {
@@ -348,7 +347,6 @@ export function QuickStartWizard({
         </span>
         {selected?.recommendedModels?.length ? (
           <Select
-            className="leadero-form-select"
             ariaLabel={getString("hub-wizard-model")}
             value={modelId}
             onChange={setModelId}
