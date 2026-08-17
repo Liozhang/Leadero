@@ -19,7 +19,6 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { getString } from "../../../utils/locale";
@@ -48,7 +47,7 @@ import {
   ChevronUpIconSvg,
   StarIconSvgIfPresent,
   CheckIconSvg,
-  PencilIconSvg,
+  PlusIconSvg,
   LogInIconSvg,
   LogOutIconSvg,
 } from "./icons";
@@ -57,6 +56,7 @@ import { SectionLoading } from "./SectionLoading";
 import { Select } from "@/components/ui/select";
 import Button from "@/components/ui/button";
 import { ICON } from "../../../utils/iconSizes";
+import { ModelDialog } from "./ModelDialog";
 
 interface ProviderRow {
   id: string;
@@ -71,16 +71,19 @@ interface ProviderRow {
 
 interface ModelRow {
   id: string;
+  providerId: string;
   name: string;
   modelId: string;
-  providerId: string;
+  adapter: string;
+  baseUrl: string;
+  apiKey: string;
   temperature: number;
   contextWindow: number;
+  maxOutputTokens?: number;
   thinkingEnabled: boolean;
   thinkingModel: string;
-  maxOutputTokens?: number;
-  supportsVision?: boolean;
-  capabilities?: string[];
+  supportsVision: boolean;
+  capabilities: string[];
 }
 
 /** Lean capability rows from config.getModelsByCapabilityFlagged RPC. */
@@ -128,591 +131,6 @@ function capabilityLabel(c: string): string {
   return key ? getString(key) : c;
 }
 
-/**
- * ModelDetailPage — Model 详情页（独立子组件)。
- *
- * 设计要点（修 Bug-2 / Bug-3 / Bug-6)：
- *  - 受控 input（value 而非 defaultValue) + 本地 draft state
- *  - commit 失败时回滚 draft（之前 commit 失败后 input 显示新值不回滚)
- *  - 补齐字段：name / thinkingModel / supportsVision（之前缺编辑入口)
- *  - 删除按钮文案改为专用 hub-settings-delete（之前误用 hub-settings-key-clear)
- *
- * 每次 model 切换通过 key={model.id} 强制重挂载，draft 重新从 model 初始化。
- */
-interface ModelDetailPageProps {
-  model: ModelRow;
-  providerName?: string;
-  onBack: () => void;
-  onDelete: () => void;
-  onCommitField: (model: ModelRow, field: string, value: any) => Promise<void>;
-}
-
-function ModelDetailPage({
-  model,
-  providerName,
-  onBack,
-  onDelete,
-  onCommitField,
-}: ModelDetailPageProps): React.ReactElement {
-  // 受控 draft：从 model 初始化，commit 失败回滚
-  const [draft, setDraft] = useState<ModelRow>(model);
-  // 已保存反馈：{ field: 'saved' } 1.2s 后清
-  const [savedField, setSavedField] = useState<string | null>(null);
-  // 最近一次成功提交的快照：数值字段校验失败（NaN/越界) 时回滚到这里，
-  // 避免非法值静默写入（修 UX-M18)。
-  const committedRef = useRef<ModelRow>(model);
-
-  useEffect(() => {
-    if (savedField === null) return;
-    const t = setTimeout(() => setSavedField(null), 1200);
-    return () => clearTimeout(t);
-  }, [savedField]);
-
-  const commitField = async (field: string, value: any) => {
-    const prevValue = (draft as any)[field];
-    if (prevValue === value) return;
-    // 乐观更新
-    setDraft((d) => ({ ...d, [field]: value }));
-    try {
-      await onCommitField(model, field, value);
-      committedRef.current = { ...committedRef.current, [field]: value };
-      setSavedField(field);
-    } catch (e) {
-      // 回滚到原值
-      setDraft((d) => ({ ...d, [field]: prevValue }));
-      throw e;
-    }
-  };
-
-  // 数值字段提交：NaN / 越界时拒绝提交并回滚到最近提交值
-  // （错误 toast 由父级 commitModelField 统一弹出，这里 catch 防未处理 rejection)。
-  const commitTemperature = () => {
-    const v = Number(draft.temperature);
-    if (Number.isNaN(v) || v < 0 || v > 2) {
-      setDraft((d) => ({
-        ...d,
-        temperature: committedRef.current.temperature,
-      }));
-      return;
-    }
-    commitField("temperature", v).catch(() => {});
-  };
-
-  const commitContextWindow = () => {
-    const v = Number(draft.contextWindow);
-    if (Number.isNaN(v) || !Number.isInteger(v) || v <= 0) {
-      setDraft((d) => ({
-        ...d,
-        contextWindow: committedRef.current.contextWindow,
-      }));
-      return;
-    }
-    commitField("contextWindow", v).catch(() => {});
-  };
-
-  const commitMaxOutputTokens = () => {
-    const v = draft.maxOutputTokens;
-    // null = auto（清空)，允许提交
-    if (v != null && (Number.isNaN(v) || !Number.isInteger(v) || v <= 0)) {
-      setDraft((d) => ({
-        ...d,
-        maxOutputTokens: committedRef.current.maxOutputTokens,
-      }));
-      return;
-    }
-    commitField("maxOutputTokens", v).catch(() => {});
-  };
-
-  const toggleCap = async (feat: string, checked: boolean) => {
-    const prevCaps = draft.capabilities ?? [];
-    const nextCaps = checked
-      ? Array.from(new Set([...prevCaps, feat]))
-      : prevCaps.filter((c) => c !== feat);
-    // 复用 commitField 走 capabilities 一致路径（含回滚)
-    await commitField("capabilities", nextCaps);
-  };
-
-  return (
-    <ErrorBoundary>
-      <section className="hub-settings-view hub-settings-model-detail">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="hub-settings-back"
-          onClick={onBack}
-        >
-          <ArrowLeftIconSvg size={ICON.base} />
-          {getString("hub-settings-model-detail-back")}
-        </Button>
-        <SettingsSectionHeader
-          title={draft.name}
-          desc={
-            <>
-              {draft.modelId}
-              {providerName && ` · ${providerName}`}
-            </>
-          }
-        >
-          <Button
-            variant="ghost"
-            size="sm"
-            className="hub-settings-delete-btn"
-            onClick={onDelete}
-          >
-            <TrashIconSvg size={ICON.base} />
-            {getString("hub-settings-delete")}
-          </Button>
-        </SettingsSectionHeader>
-
-        <div className="hub-settings-form">
-          <label className="hub-settings-form-field">
-            <span className="hub-settings-form-label">
-              {getString("pref-model-display-name-label")}
-            </span>
-            <Input
-              className="hub-settings-form-input"
-              type="text"
-              value={draft.name}
-              spellCheck={false}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, name: e.target.value }))
-              }
-              onBlur={(e) => commitField("name", e.target.value)}
-            />
-            {savedField === "name" && <SaveMark />}
-          </label>
-          <label className="hub-settings-form-field">
-            <span className="hub-settings-form-label">
-              {getString("pref-model-temperature-label")}
-            </span>
-            <BaseNumberField
-              className="hub-settings-form-input"
-              min={0}
-              max={2}
-              step={0.1}
-              value={draft.temperature}
-              onChange={(v) => setDraft((d) => ({ ...d, temperature: v ?? 0 }))}
-              onBlur={commitTemperature}
-            />
-            {savedField === "temperature" && <SaveMark />}
-          </label>
-          <label className="hub-settings-form-field">
-            <span className="hub-settings-form-label">
-              {getString("pref-model-contextwindow-label")}
-            </span>
-            <BaseNumberField
-              className="hub-settings-form-input"
-              min={1024}
-              max={2000000}
-              step={1024}
-              value={draft.contextWindow}
-              onChange={(v) =>
-                setDraft((d) => ({
-                  ...d,
-                  contextWindow: v ?? 0,
-                }))
-              }
-              onBlur={commitContextWindow}
-            />
-            {savedField === "contextWindow" && <SaveMark />}
-          </label>
-          <label className="hub-settings-form-field">
-            <span className="hub-settings-form-label">
-              {getString("pref-model-maxoutput-label")}
-            </span>
-            <BaseNumberField
-              className="hub-settings-form-input"
-              min={1}
-              max={1000000}
-              step={1}
-              value={draft.maxOutputTokens ?? null}
-              placeholder={getString("pref-model-maxoutput-placeholder")}
-              onChange={(v) => {
-                setDraft((d) => ({
-                  ...d,
-                  maxOutputTokens: v,
-                }));
-              }}
-              onBlur={commitMaxOutputTokens}
-            />
-            {savedField === "maxOutputTokens" && <SaveMark />}
-          </label>
-          <label className="hub-settings-form-field">
-            <span className="hub-settings-form-label">
-              {getString("pref-model-thinking-model-label")}
-            </span>
-            <Input
-              className="hub-settings-form-input"
-              type="text"
-              value={draft.thinkingModel}
-              placeholder={getString("pref-model-thinking-model-placeholder")}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, thinkingModel: e.target.value }))
-              }
-              onBlur={(e) => commitField("thinkingModel", e.target.value)}
-            />
-            {savedField === "thinkingModel" && <SaveMark />}
-          </label>
-          <label className="hub-settings-form-field hub-settings-form-toggle">
-            <Toggle
-              checked={!!draft.thinkingEnabled}
-              onChange={(v) => commitField("thinkingEnabled", v)}
-              ariaLabel={getString("pref-model-thinking-enabled")}
-            />
-            <span>{getString("pref-model-thinking-enabled")}</span>
-          </label>
-          <label className="hub-settings-form-field hub-settings-form-toggle">
-            <Toggle
-              checked={!!draft.supportsVision}
-              onChange={(v) => commitField("supportsVision", v)}
-              ariaLabel={getString("pref-model-supports-vision-label")}
-            />
-            <span>{getString("pref-model-supports-vision-label")}</span>
-          </label>
-        </div>
-
-        <div className="hub-settings-caps">
-          <div className="hub-settings-caps-title">
-            {getString("hub-settings-section-features")}
-          </div>
-          <div className="hub-settings-caps-grid">
-            {(["translation", "chat", "agent", "vision"] as const).map(
-              (feat) => (
-                <label key={feat} className="hub-settings-cap">
-                  <Toggle
-                    checked={(draft.capabilities ?? []).includes(feat)}
-                    onChange={(v) => toggleCap(feat, v)}
-                    ariaLabel={getString(FEATURE_LABEL_KEY[feat])}
-                  />
-                  <span>{getString(FEATURE_LABEL_KEY[feat])}</span>
-                </label>
-              ),
-            )}
-          </div>
-        </div>
-      </section>
-    </ErrorBoundary>
-  );
-}
-
-/** 行内 "已保存" 反馈（绿色 ✓ Saved)。 */
-function SaveMark(): React.ReactElement {
-  return (
-    <span className="hub-api-key-saved" role="status">
-      <CheckIconSvg size={ICON.sm} />
-      {getString("hub-settings-saved")}
-    </span>
-  );
-}
-
-/**
- * ProviderDetailPage — Provider 详情/编辑页（Phase 2)。
- *
- * 编辑字段：name / baseUrl / apiKey（OAuth 只读)。
- * 删除走父组件传入的 onDelete。
- */
-interface ProviderDetailPageProps {
-  provider: ProviderRow;
-  onBack: () => void;
-  onDelete: () => void;
-  onCommitField: (
-    provider: ProviderRow,
-    field: string,
-    value: any,
-  ) => Promise<void>;
-}
-
-function ProviderDetailPage({
-  provider,
-  onBack,
-  onDelete,
-  onCommitField,
-}: ProviderDetailPageProps): React.ReactElement {
-  const isOAuth =
-    OAUTH_PROVIDER_IDS.has(provider.id) || provider.authMode === "oauth";
-  const [draft, setDraft] = useState<ProviderRow>(provider);
-  const [savedField, setSavedField] = useState<string | null>(null);
-  const [loggingIn, setLoggingIn] = useState(false);
-  const [oauthStatus, setOAuthStatus] = useState<boolean | null>(null);
-  // 连接测试（修 UX-H8)：向导之外唯一的 provider 连接验证入口
-  const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState<{
-    ok: boolean;
-    message: string;
-  } | null>(null);
-  const toast = useToast();
-  const confirm = useConfirm();
-
-  useEffect(() => {
-    if (savedField === null) return;
-    const t = setTimeout(() => setSavedField(null), 1200);
-    return () => clearTimeout(t);
-  }, [savedField]);
-
-  const commitField = async (field: string, value: any) => {
-    const prevValue = (draft as any)[field];
-    if (prevValue === value) return;
-    setDraft((d) => ({ ...d, [field]: value }));
-    try {
-      await onCommitField(provider, field, value);
-      setSavedField(field);
-    } catch (e) {
-      setDraft((d) => ({ ...d, [field]: prevValue }));
-      throw e;
-    }
-  };
-
-  // ---- OAuth status / login / logout ----
-  useEffect(() => {
-    if (!isOAuth) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const status = await hubRequest<{ loggedIn: boolean }>(
-          "auth.getOAuthStatus",
-          {
-            providerId: provider.id,
-          },
-        );
-        if (cancelled) return;
-        setOAuthStatus(!!status?.loggedIn);
-      } catch {
-        setOAuthStatus(null);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [isOAuth, provider.id]);
-
-  const handleLogin = useCallback(async () => {
-    setLoggingIn(true);
-    try {
-      await hubRequest("auth.loginOAuth", { providerId: provider.id });
-      toast.success(getString("hub-settings-saved"));
-      setOAuthStatus(true);
-    } catch (e) {
-      toast.error(toErrorMessage(e, "Login failed"));
-    } finally {
-      setLoggingIn(false);
-    }
-  }, [provider.id, toast]);
-
-  const handleLogout = useCallback(async () => {
-    const ok = await confirm({
-      title: getString("hub-settings-section-providers"),
-      // OAuth 登出确认用专用文案（之前误用删除文案，修 UX-M19)
-      message: getString("hub-settings-oauth-logout-confirm", {
-        name: provider.name,
-      }),
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      await hubRequest("auth.logoutOAuth", { providerId: provider.id });
-      toast.success(getString("hub-settings-removed"));
-      setOAuthStatus(false);
-    } catch (e) {
-      toast.error(toErrorMessage(e, "Logout failed"));
-    }
-  }, [confirm, toast, provider.name, provider.id]);
-
-  // ---- Test connection（修 UX-H8) ----
-  // 与 QuickStartWizard 完全相同的 provider.testConnection RPC：
-  // 成功/失败就地回传（Badge)，失败附错误详情；OAuth provider 由宿主返回
-  // { skipped: true, reason: "oauth" }，真正的门槛是登录态（与向导同判)。
-  const handleTestConnection = useCallback(async () => {
-    setTesting(true);
-    setTestResult(null);
-    try {
-      const res = await hubRequest<{
-        success: boolean;
-        skipped?: boolean;
-        reason?: string;
-        error?: string;
-      }>("provider.testConnection", { providerId: provider.id });
-      if (res?.skipped && res?.reason === "oauth") {
-        setTestResult({
-          ok: oauthStatus === true,
-          message: getString("hub-wizard-oauth-hint"),
-        });
-      } else if (res?.success) {
-        setTestResult({
-          ok: true,
-          message: getString("hub-wizard-test-ok"),
-        });
-      } else {
-        setTestResult({
-          ok: false,
-          message: res?.error
-            ? getString("ux3-model-test-fail-detail", { error: res.error })
-            : getString("hub-wizard-test-fail"),
-        });
-      }
-    } catch (e) {
-      setTestResult({
-        ok: false,
-        message: toErrorMessage(e, getString("hub-wizard-test-fail")),
-      });
-    } finally {
-      setTesting(false);
-    }
-  }, [provider.id, oauthStatus]);
-
-  return (
-    <ErrorBoundary>
-      <section className="hub-settings-view hub-settings-provider-detail">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="hub-settings-back"
-          onClick={onBack}
-        >
-          <ArrowLeftIconSvg size={ICON.base} />
-          {getString("hub-settings-model-detail-back")}
-        </Button>
-        <SettingsSectionHeader
-          title={draft.name}
-          desc={draft.adapter}
-        >
-          <Button
-            variant="ghost"
-            size="sm"
-            className="hub-settings-delete-btn"
-            onClick={onDelete}
-          >
-            <TrashIconSvg size={ICON.base} />
-            {getString("hub-settings-delete")}
-          </Button>
-        </SettingsSectionHeader>
-
-        <div className="hub-settings-form">
-          <label className="hub-settings-form-field">
-            <span className="hub-settings-form-label">
-              {getString("pref-model-display-name-label")}
-            </span>
-            <Input
-              className="hub-settings-form-input"
-              type="text"
-              value={draft.name}
-              spellCheck={false}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, name: e.target.value }))
-              }
-              onBlur={(e) => commitField("name", e.target.value)}
-            />
-            {savedField === "name" && <SaveMark />}
-          </label>
-          <label className="hub-settings-form-field">
-            <span className="hub-settings-form-label">
-              {getString("hub-settings-provider-base-url")}
-            </span>
-            <Input
-              className="hub-settings-form-input"
-              type="text"
-              value={draft.baseUrl}
-              spellCheck={false}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, baseUrl: e.target.value }))
-              }
-              onBlur={(e) => commitField("baseUrl", e.target.value)}
-            />
-            {savedField === "baseUrl" && <SaveMark />}
-          </label>
-          {/* 复用 ApiKeyInput：mask/显隐/复制 + 行内保存反馈（修 UX-M12，
-              之前 type="text" 明文裸露)。保存路径仍走 commitField("apiKey") →
-              config.updateProvider，与 Provider 卡片列表行为一致。 */}
-          <div className="hub-settings-form-field">
-            <ApiKeyInput
-              labelText={getString("hub-settings-provider-api-key")}
-              value={draft.apiKey ?? ""}
-              badAscii={!!draft.apiKey && /[^\x20-\x7E]/.test(draft.apiKey)}
-              isSearching={false}
-              readOnly={isOAuth}
-              placeholderText={
-                isOAuth
-                  ? getString("hub-settings-copilot-oauth-hint")
-                  : undefined
-              }
-              onCommit={(v) => commitField("apiKey", v)}
-            />
-            {isOAuth && (
-              <div className="hub-settings-form-field hub-settings-oauth-row">
-                {oauthStatus === true ? (
-                  <>
-                    <span className="hub-settings-hint">
-                      {getString("hub-settings-oauth-connected")}
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="hub-settings-oauth-btn"
-                      onClick={handleLogout}
-                    >
-                      <LogOutIconSvg size={ICON.base} />
-                      {getString("hub-settings-oauth-logout")}
-                    </Button>
-                  </>
-                ) : oauthStatus === false ? (
-                  <>
-                    <span className="hub-settings-hint">
-                      {getString("hub-settings-oauth-disconnected")}
-                    </span>
-                    <Button
-                      variant="default"
-                      size="sm"
-                      className="hub-settings-oauth-btn"
-                      onClick={handleLogin}
-                      disabled={loggingIn}
-                    >
-                      {loggingIn ? (
-                        <Spinner size={14} />
-                      ) : (
-                        <LogInIconSvg size={ICON.base} />
-                      )}
-                      {getString("hub-settings-oauth-login")}
-                    </Button>
-                  </>
-                ) : (
-                  // null = 状态未知/检测中：中性文案，不显示"未连接"（修 UX-M21)
-                  <span className="hub-settings-hint">
-                    {getString("hub-settings-oauth-checking")}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* 连接测试（修 UX-H8)：成功/失败就地回传 */}
-        <div className="hub-settings-actions">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={testing}
-            onClick={handleTestConnection}
-          >
-            {testing ? <Spinner size={14} /> : null}
-            {testing
-              ? getString("hub-wizard-testing")
-              : getString("hub-wizard-test")}
-          </Button>
-          {testResult && (
-            <Badge
-              tone={testResult.ok ? "success" : "danger"}
-              title={testResult.message}
-            >
-              {testResult.ok
-                ? getString("hub-wizard-test-ok")
-                : testResult.message}
-            </Badge>
-          )}
-        </div>
-      </section>
-    </ErrorBoundary>
-  );
-}
-
 export function AiModelsSection(): React.ReactElement {
   const [providers, setProviders] = useState<ProviderRow[]>([]);
   const [models, setModels] = useState<ModelRow[]>([]);
@@ -732,12 +150,10 @@ export function AiModelsSection(): React.ReactElement {
     vision: "",
     embedding: "",
   });
-  // 详情页：当前选中的 model id（null = 列表态)
-  const [detailModelId, setDetailModelId] = useState<string | null>(null);
-  // Provider 详情/编辑页（Phase 2)
-  const [editingProviderId, setEditingProviderId] = useState<string | null>(
-    null,
-  );
+  // 弹窗：当前编辑的 model（null = 无弹窗)
+  const [editingModel, setEditingModel] = useState<ModelRow | null>(null);
+  // 是否正在"添加 model"弹窗
+  const [isAddingModel, setIsAddingModel] = useState(false);
   // provider 卡片折叠态 — localStorage（视图状态，已迁出 ui.collapsedProviders pref)
   const [collapsedProviders, toggleProviderCollapsed] =
     useCollapseState("providers");
@@ -1022,6 +438,38 @@ export function AiModelsSection(): React.ReactElement {
     [toast],
   );
 
+  const handleAddModel = useCallback(
+    async (payload: {
+      providerId: string;
+      modelId: string;
+      name: string;
+      capabilities: string[];
+    }) => {
+      try {
+        const added = await hubRequest<{ success: boolean; id: string }>(
+          "config.addModel",
+          payload,
+        );
+        if (added?.id) {
+          toast.success(getString("hub-settings-saved"));
+          await refresh();
+          return { success: true, id: added.id };
+        } else {
+          toast.error(toErrorMessage(new Error("model-create-failed")));
+          return { success: false, id: "", error: "model-create-failed" };
+        }
+      } catch (e) {
+        toast.error(toErrorMessage(e, "Failed to add model"));
+        return {
+          success: false,
+          id: "",
+          error: toErrorMessage(e, "Failed to add model"),
+        };
+      }
+    },
+    [toast, refresh],
+  );
+
   const deleteModel = useCallback(
     async (model: ModelRow) => {
       const ok = await confirm({
@@ -1033,7 +481,7 @@ export function AiModelsSection(): React.ReactElement {
       try {
         await hubRequest("config.removeModel", { modelId: model.id });
         toast.success(getString("hub-settings-removed"));
-        setDetailModelId(null);
+        setEditingModel(null);
         await refresh();
       } catch (e) {
         toast.error(toErrorMessage(e, "Delete failed"));
@@ -1054,50 +502,11 @@ export function AiModelsSection(): React.ReactElement {
     [toast],
   );
 
-  const detailModel = useMemo(
-    () => models.find((m) => m.id === detailModelId) ?? null,
-    [models, detailModelId],
-  );
-
   if (loading) {
     return <SectionLoading title={getString("common-loading")} />;
   }
   if (loadError) {
     return <EmptyState title={loadError} />;
-  }
-
-  // ============ Model 详情页 ============
-  if (detailModel) {
-    return (
-      <ModelDetailPage
-        key={detailModel.id}
-        model={detailModel}
-        providerName={
-          providers.find((p) => p.id === detailModel.providerId)?.name
-        }
-        onBack={() => setDetailModelId(null)}
-        onDelete={() => deleteModel(detailModel)}
-        onCommitField={commitModelField}
-      />
-    );
-  }
-
-  // ============ Provider 详情/编辑页（Phase 2) ============
-  const editingProvider =
-    providers.find((p) => p.id === editingProviderId) ?? null;
-  if (editingProvider) {
-    return (
-      <ProviderDetailPage
-        key={editingProvider.id}
-        provider={editingProvider}
-        onBack={() => setEditingProviderId(null)}
-        onDelete={async () => {
-          await deleteProvider(editingProvider);
-          setEditingProviderId(null);
-        }}
-        onCommitField={commitProviderField}
-      />
-    );
   }
 
   // ============ 列表态（Provider 卡片堆叠 + 全局参数 + feature 映射) ============
@@ -1152,6 +561,18 @@ export function AiModelsSection(): React.ReactElement {
         <div className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("hub-settings-section-providers")}
+            <Button
+              variant="default"
+              size="sm"
+              disabled={providers.length === 0}
+              onClick={() => {
+                setEditingModel(null);
+                setIsAddingModel(true);
+              }}
+            >
+              <PlusIconSvg size={ICON.sm} />
+              {getString("hub-settings-model-add-title")}
+            </Button>
           </div>
           {providers.length === 0 && (
             /* 首次使用：向导取代空态文案 — 一屏完成 provider/key/model/
@@ -1179,69 +600,56 @@ export function AiModelsSection(): React.ReactElement {
                   className={`hub-provider-card${isCollapsed ? " is-collapsed" : ""}`}
                   key={p.id}
                 >
-                  {/* 外层用 div role=button（HTML 不允许 button 嵌套 button，
-                      修 UX-M13)；样式由 .hub-provider-card-head 类驱动，与
-                      ApiKeyInput 的 mask 行同构。键盘：Enter/Space 触发折叠。 */}
-                  <div
-                    aria-expanded={!isCollapsed}
-                    className="hub-provider-card-head"
-                    onClick={() => toggleProviderCollapsed(p.id)}
-                  >
-                    <span className="hub-provider-card-chevron">
-                      {isCollapsed ? (
-                        <ChevronDownIconSvg size={ICON.base} />
-                      ) : (
-                        <ChevronUpIconSvg size={ICON.base} />
+                  <div className="hub-provider-card-head">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="hub-provider-card-collapse"
+                      onClick={() => toggleProviderCollapsed(p.id)}
+                      aria-expanded={!isCollapsed}
+                    >
+                      <span className="hub-provider-card-chevron">
+                        {isCollapsed ? (
+                          <ChevronDownIconSvg size={ICON.base} />
+                        ) : (
+                          <ChevronUpIconSvg size={ICON.base} />
+                        )}
+                      </span>
+                      <span className="hub-provider-card-name">
+                        {p.name}
+                      </span>
+                      <span className="hub-provider-card-adapter">
+                        {p.adapter}
+                      </span>
+                      {isOAuth && (
+                        <Badge tone={p.apiKey ? "success" : "neutral"}>
+                          {p.apiKey
+                            ? getString("hub-settings-oauth-connected")
+                            : getString("hub-settings-oauth-disconnected")}
+                        </Badge>
                       )}
-                    </span>
-                    <span className="hub-provider-card-name">
-                      {p.name}
-                    </span>
-                    <span className="hub-provider-card-adapter">
-                      {p.adapter}
-                    </span>
-                    {isOAuth && (
-                      <Badge tone={p.apiKey ? "success" : "neutral"}>
-                        {p.apiKey
-                          ? getString("hub-settings-oauth-connected")
-                          : getString("hub-settings-oauth-disconnected")}
+                      <Badge tone="neutral">
+                        {getString("hub-settings-provider-models-count", {
+                          count: providerModels.length,
+                        })}
                       </Badge>
-                    )}
-                    <Badge tone="neutral">
-                      {getString("hub-settings-provider-models-count", {
-                        count: providerModels.length,
-                      })}
-                    </Badge>
-                    {/* 内层按钮：click 已 stopPropagation；keydown 也要阻断，
-                        否则 Enter/Space 会冒泡触发外层折叠 */}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="hub-provider-card-edit"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingProviderId(p.id);
-                      }}
-                      onKeyDown={(e) => e.stopPropagation()}
-                      tooltip={getString("common-edit")}
-                      aria-label={getString("common-edit")}
-                    >
-                      <PencilIconSvg size={ICON.base} />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="hub-provider-card-delete"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void deleteProvider(p);
-                      }}
-                      onKeyDown={(e) => e.stopPropagation()}
-                      tooltip={getString("hub-settings-delete")}
-                      aria-label={getString("hub-settings-delete")}
-                    >
-                      <TrashIconSvg size={ICON.base} />
-                    </Button>
+                    <div className="hub-provider-card-actions">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="hub-provider-card-delete"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void deleteProvider(p);
+                        }}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        tooltip={getString("hub-settings-delete")}
+                        aria-label={getString("hub-settings-delete")}
+                      >
+                        <TrashIconSvg size={ICON.base} />
+                      </Button>
+                    </div>
                   </div>
 
                   {!isCollapsed && (
@@ -1280,7 +688,7 @@ export function AiModelsSection(): React.ReactElement {
                                 key={m.id}
                                 className="hub-model-list-row"
                                 aria-label={m.name}
-                                onClick={() => setDetailModelId(m.id)}
+                                onClick={() => setEditingModel(m)}
                               >
                                 <span className="hub-model-list-name">
                                   {m.name}
@@ -1443,6 +851,28 @@ export function AiModelsSection(): React.ReactElement {
             </div>
           </div>
         </div>
+
+        {/* ---- Model Dialog (add/edit) ---- */}
+        {(editingModel !== null || isAddingModel) && (
+          <ModelDialog
+            mode={isAddingModel ? "add" : "edit"}
+            model={editingModel}
+            providers={providers}
+            onClose={() => {
+              setEditingModel(null);
+              setIsAddingModel(false);
+            }}
+            onCommitField={commitModelField}
+            onAddModel={handleAddModel}
+            onDelete={
+              editingModel
+                ? async () => {
+                    await deleteModel(editingModel);
+                  }
+                : undefined
+            }
+          />
+        )}
       </section>
     </ErrorBoundary>
   );
