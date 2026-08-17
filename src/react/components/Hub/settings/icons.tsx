@@ -20,6 +20,7 @@ export {
   ShieldIconSvg,
   BotIconSvg,
   PencilIconSvg,
+  PlusIconSvg,
 } from "../../../utils/icons";
 
 // Aliases（保持 ApiKeyInput.tsx 里现有的命名）

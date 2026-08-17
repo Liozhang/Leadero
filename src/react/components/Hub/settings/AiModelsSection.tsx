@@ -1179,69 +1179,68 @@ export function AiModelsSection(): React.ReactElement {
                   className={`hub-provider-card${isCollapsed ? " is-collapsed" : ""}`}
                   key={p.id}
                 >
-                  {/* 外层用 div role=button（HTML 不允许 button 嵌套 button，
-                      修 UX-M13)；样式由 .hub-provider-card-head 类驱动，与
-                      ApiKeyInput 的 mask 行同构。键盘：Enter/Space 触发折叠。 */}
-                  <div
-                    aria-expanded={!isCollapsed}
-                    className="hub-provider-card-head"
-                    onClick={() => toggleProviderCollapsed(p.id)}
-                  >
-                    <span className="hub-provider-card-chevron">
-                      {isCollapsed ? (
-                        <ChevronDownIconSvg size={ICON.base} />
-                      ) : (
-                        <ChevronUpIconSvg size={ICON.base} />
+                  <div className="hub-provider-card-head">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="hub-provider-card-collapse"
+                      onClick={() => toggleProviderCollapsed(p.id)}
+                      aria-expanded={!isCollapsed}
+                    >
+                      <span className="hub-provider-card-chevron">
+                        {isCollapsed ? (
+                          <ChevronDownIconSvg size={ICON.base} />
+                        ) : (
+                          <ChevronUpIconSvg size={ICON.base} />
+                        )}
+                      </span>
+                      <span className="hub-provider-card-name">
+                        {p.name}
+                      </span>
+                      <span className="hub-provider-card-adapter">
+                        {p.adapter}
+                      </span>
+                      {isOAuth && (
+                        <Badge tone={p.apiKey ? "success" : "neutral"}>
+                          {p.apiKey
+                            ? getString("hub-settings-oauth-connected")
+                            : getString("hub-settings-oauth-disconnected")}
+                        </Badge>
                       )}
-                    </span>
-                    <span className="hub-provider-card-name">
-                      {p.name}
-                    </span>
-                    <span className="hub-provider-card-adapter">
-                      {p.adapter}
-                    </span>
-                    {isOAuth && (
-                      <Badge tone={p.apiKey ? "success" : "neutral"}>
-                        {p.apiKey
-                          ? getString("hub-settings-oauth-connected")
-                          : getString("hub-settings-oauth-disconnected")}
+                      <Badge tone="neutral">
+                        {getString("hub-settings-provider-models-count", {
+                          count: providerModels.length,
+                        })}
                       </Badge>
-                    )}
-                    <Badge tone="neutral">
-                      {getString("hub-settings-provider-models-count", {
-                        count: providerModels.length,
-                      })}
-                    </Badge>
-                    {/* 内层按钮：click 已 stopPropagation；keydown 也要阻断，
-                        否则 Enter/Space 会冒泡触发外层折叠 */}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="hub-provider-card-edit"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingProviderId(p.id);
-                      }}
-                      onKeyDown={(e) => e.stopPropagation()}
-                      tooltip={getString("common-edit")}
-                      aria-label={getString("common-edit")}
-                    >
-                      <PencilIconSvg size={ICON.base} />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="hub-provider-card-delete"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void deleteProvider(p);
-                      }}
-                      onKeyDown={(e) => e.stopPropagation()}
-                      tooltip={getString("hub-settings-delete")}
-                      aria-label={getString("hub-settings-delete")}
-                    >
-                      <TrashIconSvg size={ICON.base} />
-                    </Button>
+                    <div className="hub-provider-card-actions">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="hub-provider-card-edit"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingProviderId(p.id);
+                        }}
+                        tooltip={getString("common-edit")}
+                        aria-label={getString("common-edit")}
+                      >
+                        <PencilIconSvg size={ICON.base} />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="hub-provider-card-delete"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void deleteProvider(p);
+                        }}
+                        tooltip={getString("hub-settings-delete")}
+                        aria-label={getString("hub-settings-delete")}
+                      >
+                        <TrashIconSvg size={ICON.base} />
+                      </Button>
+                    </div>
                   </div>
 
                   {!isCollapsed && (

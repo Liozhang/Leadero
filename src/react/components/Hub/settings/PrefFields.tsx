@@ -451,8 +451,8 @@ export function RadioField({
 // ==================== ToggleGroupField（2-3 选项的按压式切换)====================
 
 export interface ToggleGroupFieldProps {
-  prefKey: string;
-  labelKey: string;
+  prefKey?: string;
+  labelKey?: string;
   defaultValue?: string;
   options: SelectOption[];
   disabled?: boolean;
@@ -467,8 +467,8 @@ export interface ToggleGroupFieldProps {
 }
 
 export function ToggleGroupField({
-  prefKey,
-  labelKey,
+  prefKey = "",
+  labelKey = "",
   defaultValue = "",
   options,
   disabled = false,

@@ -2510,17 +2510,24 @@
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  padding: var(--space-2) var(--space-2-5);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-  color: var(--fill-primary);
+  padding: var(--space-1) var(--space-1-5);
 }
 
 .leadero-root .hub-provider-card-head:hover {
   background: var(--hub-bg-hover);
+}
+
+.leadero-root .hub-provider-card-collapse {
+  flex: 1;
+  justify-content: flex-start;
+  font: inherit;
+  color: inherit;
+}
+
+.leadero-root .hub-provider-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
 }
 
 
