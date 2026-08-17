@@ -732,12 +732,10 @@ export function AiModelsSection(): React.ReactElement {
     vision: "",
     embedding: "",
   });
-  // 详情页：当前选中的 model id（null = 列表态)
-  const [detailModelId, setDetailModelId] = useState<string | null>(null);
-  // Provider 详情/编辑页（Phase 2)
-  const [editingProviderId, setEditingProviderId] = useState<string | null>(
-    null,
-  );
+  // 详情页：当前选中的 model（null = 列表态)
+  const [editingModel, setEditingModel] = useState<ModelRow | null>(null);
+  // 是否正在"添加 model"弹窗
+  const [isAddingModel, setIsAddingModel] = useState(false);
   // provider 卡片折叠态 — localStorage（视图状态，已迁出 ui.collapsedProviders pref)
   const [collapsedProviders, toggleProviderCollapsed] =
     useCollapseState("providers");
@@ -1033,7 +1031,7 @@ export function AiModelsSection(): React.ReactElement {
       try {
         await hubRequest("config.removeModel", { modelId: model.id });
         toast.success(getString("hub-settings-removed"));
-        setDetailModelId(null);
+        setEditingModel(null);
         await refresh();
       } catch (e) {
         toast.error(toErrorMessage(e, "Delete failed"));
@@ -1054,10 +1052,10 @@ export function AiModelsSection(): React.ReactElement {
     [toast],
   );
 
-  const detailModel = useMemo(
-    () => models.find((m) => m.id === detailModelId) ?? null,
-    [models, detailModelId],
-  );
+  // Model 编辑/新增弹窗（覆盖在列表之上）
+  const editingModelRow = editingModel
+    ? models.find((m) => m.id === editingModel.id) ?? null
+    : null;
 
   if (loading) {
     return <SectionLoading title={getString("common-loading")} />;
@@ -1066,45 +1064,15 @@ export function AiModelsSection(): React.ReactElement {
     return <EmptyState title={loadError} />;
   }
 
-  // ============ Model 详情页 ============
-  if (detailModel) {
-    return (
-      <ModelDetailPage
-        key={detailModel.id}
-        model={detailModel}
-        providerName={
-          providers.find((p) => p.id === detailModel.providerId)?.name
-        }
-        onBack={() => setDetailModelId(null)}
-        onDelete={() => deleteModel(detailModel)}
-        onCommitField={commitModelField}
-      />
-    );
-  }
-
-  // ============ Provider 详情/编辑页（Phase 2) ============
-  const editingProvider =
-    providers.find((p) => p.id === editingProviderId) ?? null;
-  if (editingProvider) {
-    return (
-      <ProviderDetailPage
-        key={editingProvider.id}
-        provider={editingProvider}
-        onBack={() => setEditingProviderId(null)}
-        onDelete={async () => {
-          await deleteProvider(editingProvider);
-          setEditingProviderId(null);
-        }}
-        onCommitField={commitProviderField}
-      />
-    );
-  }
-
-  // ============ 列表态（Provider 卡片堆叠 + 全局参数 + feature 映射) ============
   const visibleProviders = providers.filter((p) => {
     const hasModels = models.some((m) => m.providerId === p.id);
     return hasModels;
   });
+
+  // Model 编辑/新增弹窗（覆盖在列表之上）
+  const editingModelRow = editingModel
+    ? models.find((m) => m.id === editingModel.id) ?? null
+    : null;
 
   return (
     <ErrorBoundary>
@@ -1152,6 +1120,19 @@ export function AiModelsSection(): React.ReactElement {
         <div className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("hub-settings-section-providers")}
+            <Button
+              variant="default"
+              size="sm"
+              className="hub-settings-card-actions"
+              disabled={providers.length === 0}
+              onClick={() => {
+                setIsAddingModel(true);
+                setEditingModel(null);
+              }}
+            >
+              <PlusIconSvg size={ICON.base} />
+              {getString("hub-settings-model-add-title")}
+            </Button>
           </div>
           {providers.length === 0 && (
             /* 首次使用：向导取代空态文案 — 一屏完成 provider/key/model/
@@ -1214,19 +1195,7 @@ export function AiModelsSection(): React.ReactElement {
                       </Badge>
                     </Button>
                     <div className="hub-provider-card-actions">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="hub-provider-card-edit"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingProviderId(p.id);
-                        }}
-                        tooltip={getString("common-edit")}
-                        aria-label={getString("common-edit")}
-                      >
-                        <PencilIconSvg size={ICON.base} />
-                      </Button>
+                      {/* Provider 编辑入口 Phase 2：暂不实现，保留铅笔按钮位 */}
                       <Button
                         variant="ghost"
                         size="icon"
@@ -1279,7 +1248,7 @@ export function AiModelsSection(): React.ReactElement {
                                 key={m.id}
                                 className="hub-model-list-row"
                                 aria-label={m.name}
-                                onClick={() => setDetailModelId(m.id)}
+                                onClick={() => setEditingModel(m)}
                               >
                                 <span className="hub-model-list-name">
                                   {m.name}
@@ -1443,6 +1412,31 @@ export function AiModelsSection(): React.ReactElement {
           </div>
         </div>
       </section>
+
+      {/* Model 编辑/新增弹窗 */}
+      {(editingModelRow || isAddingModel) && (
+        <ModelDialog
+          mode={editingModelRow ? "edit" : "add"}
+          model={editingModelRow}
+          providers={providers}
+          defaultProviderId={
+            isAddingModel
+              ? undefined
+              : editingModelRow?.providerId
+          }
+          onClose={() => {
+            setEditingModel(null);
+            setIsAddingModel(false);
+          }}
+          onCommitField={commitModelField}
+          onAddModel={handleAddModel}
+          onDelete={
+            editingModelRow
+              ? () => deleteModel(editingModelRow)
+              : undefined
+          }
+        />
+      )}
     </ErrorBoundary>
   );
 }
