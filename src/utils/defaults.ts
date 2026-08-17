@@ -143,6 +143,7 @@ export const DEFAULT_PREFS: Readonly<
 
   // Cron
   "cron.enabled": false,
+  "tracking.retentionDays": 180,
   "cron.pollInterval": 60000,
 
   // Code Execution Security
