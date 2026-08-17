@@ -41,7 +41,6 @@ import {
   type GraphScope,
 } from "./graphFilter";
 import { prettifyEdgeType } from "./nodeRender";
-import { Field } from "@base-ui/react/field";
 import { Separator } from "@base-ui/react/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -824,7 +823,7 @@ export function GraphFilterDialog({
             {/* 标注状态（仅 paper 层有数据时显示） */}
             {hasPaperNodes && (
               <section className="hub-graph-filter-section">
-                <Field.Root className="hub-graph-filter-switch">
+                <div className="hub-graph-filter-switch">
                   <Switch
                     checked={filter.hasAnnotations === true}
                     onChange={(v) =>
@@ -835,8 +834,8 @@ export function GraphFilterDialog({
                     }
                     ariaLabel={getString("hub-graph-filter-annotations-only")}
                   />
-                  <Field.Label>{getString("hub-graph-filter-annotations-only")}</Field.Label>
-                </Field.Root>
+                  <div>{getString("hub-graph-filter-annotations-only")}</div>
+                </div>
               </section>
             )}
           </div>
