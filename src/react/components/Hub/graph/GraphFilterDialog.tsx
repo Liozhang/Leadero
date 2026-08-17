@@ -417,7 +417,7 @@ export function GraphFilterDialog({
                 {getString("hub-graph-scope-time")}
               </Field.Label>
               <ToggleGroup
-                type="single"
+                multiple={false}
                 value={scope.sinceDays != null ? [String(scope.sinceDays)] : ["all"]}
                 onValueChange={(v) => {
                   if (v.length > 0) {
