@@ -483,10 +483,13 @@ export function registerSplitViewMenu(): void {
             await handleSplitFromReader(reader);
           } catch (e) {
             Zotero.debug("[Leadero splitView] open failed: " + e);
-            (Zotero as any).alert?.(
-              "Split View",
-              "无法打开分屏: " + String(e),
-            );
+            try {
+              Components.classes["@mozilla.org/prompt-service;1"]
+                .getService(Components.interfaces.nsIPromptService)
+                .alert(null, "Split View", "无法打开分屏: " + String(e));
+            } catch {
+              /* best-effort */
+            }
           }
         },
       });
@@ -827,10 +830,13 @@ export function registerOpenDataLoaderMenu(): void {
             } catch {
               /* ignore */
             }
-            (Zotero as any).alert?.(
-              "翻译并分屏 (OpenDataLoader)",
-              friendly,
-            );
+            try {
+              Components.classes["@mozilla.org/prompt-service;1"]
+                .getService(Components.interfaces.nsIPromptService)
+                .alert(null, "翻译并分屏 (OpenDataLoader)", friendly);
+            } catch {
+              /* progress window already shows the error; this dialog is best-effort */
+            }
           } finally {
             activeTranslationController = null;
           }

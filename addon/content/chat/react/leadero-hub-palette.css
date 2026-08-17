@@ -18,7 +18,9 @@
   bottom: auto;
   left: 50%;
   margin: 0;
-  transform: translateX(-50%);
+  /* 强制覆盖 Base UI DialogPrimitive.Popup 的 translate-y-[-50%]（垂直居中），
+     否则 palette 会在 top:12vh 基础上再上移自身高度 50%，导致顶部溢出 iframe。 */
+  transform: translateX(-50%) !important;
   width: min(560px, 92vw);
   max-height: 70vh;
   display: flex;

@@ -9,6 +9,7 @@ import { getString } from "../../utils/locale";
 import { navGroups, HUB_COMMANDS, type HubCommand } from "./hubCommands";
 import { HubSidebar } from "./HubSidebar";
 import { HubMainArea } from "./HubMainArea";
+import { useCommandPalette } from "./CommandPalette";
 import {
   Sidebar,
   SidebarContent,
@@ -114,17 +115,19 @@ function HubAppSidebar({
     <Sidebar collapsible="icon">
       {/* 品牌区 + 折叠 trigger：折叠态文字隐藏，logo 居中于 48px 轨道。 */}
       <SidebarHeader className="gap-0 border-b border-sidebar-border/60 p-0">
-        <div className="flex h-14 items-center gap-2 px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+        <div className="flex h-14 items-center justify-between px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <div className="flex items-center gap-2 group-data-[collapsible=icon]:hidden">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
+              L
+            </div>
+            <div className="grid leading-tight">
+              <span className="text-sm font-semibold">LeadeRo</span>
+              <span className="text-[11px] text-muted-foreground">
+                {getString("hub-brand-sub")}
+              </span>
+            </div>
+          </div>
           <SidebarTrigger className="size-7 -mr-1" />
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
-            L
-          </div>
-          <div className="grid leading-tight group-data-[collapsible=icon]:hidden">
-            <span className="text-sm font-semibold">LeadeRo</span>
-            <span className="text-[11px] text-muted-foreground">
-              {getString("hub-brand-sub")}
-            </span>
-          </div>
         </div>
       </SidebarHeader>
       <SidebarContent className="gap-4 p-2">
