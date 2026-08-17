@@ -395,12 +395,12 @@ export function GraphFilterDialog({
         showCloseButton={false}
       >
         {/* Header */}
-        <Toolbar className="discovery-form-header">
+        <Toolbar.Root className="discovery-form-header">
           <span className="discovery-form-title">
             {getString("hub-graph-filter-title")}
           </span>
           <DialogClose className="discovery-form-close" aria-label={getString("hub-graph-info-close")} />
-        </Toolbar>
+        </Toolbar.Root>
 
         {/* Body */}
         <ScrollArea className="hub-graph-filter-body">
@@ -418,7 +418,7 @@ export function GraphFilterDialog({
               </Field.Label>
               <ToggleGroup
                 type="single"
-                value={scope.sinceDays != null ? String(scope.sinceDays) : "all"}
+                value={scope.sinceDays != null ? [String(scope.sinceDays)] : ["all"]}
                 onValueChange={(v) => {
                   if (v.length > 0) {
                     const days = v[0] === "all" ? null : Number(v[0]);
@@ -844,7 +844,7 @@ export function GraphFilterDialog({
         </ScrollArea>
 
         {/* Footer */}
-        <Toolbar className="hub-graph-filter-footer">
+        <Toolbar.Root className="hub-graph-filter-footer">
           <Toolbar.Group>
             <Button
               type="button"
@@ -876,7 +876,7 @@ export function GraphFilterDialog({
               total: data.nodes.length,
             })}
           </span>
-        </Toolbar>
+        </Toolbar.Root>
       </DialogContent>
     </Dialog>
   );
