@@ -16,11 +16,10 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
-import { ToggleField, TextField, NumberField } from "./PrefFields";
+import { ToggleField, TextField, NumberField, ToggleGroupField } from "./PrefFields";
 import { RestartHint } from "./RestartHint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Toggle } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -117,20 +116,15 @@ function ServerRowEditor({
           <span className="hub-mcp-field-error">{errors.name}</span>
         )}
       </div>
-      <RadioGroup
+      <ToggleGroupField
         value={row.transport}
         onValueChange={(v) => onChange({ transport: v as "http" | "sse" })}
-        className="hub-mcp-transport hub-settings-radio-group"
-      >
-        <label className="hub-settings-radio-option">
-          <RadioGroupItem value="http" />
-          <span>HTTP</span>
-        </label>
-        <label className="hub-settings-radio-option">
-          <RadioGroupItem value="sse" />
-          <span>SSE</span>
-        </label>
-      </RadioGroup>
+        options={[
+          { value: "http", label: "HTTP" },
+          { value: "sse", label: "SSE" },
+        ]}
+        hideLabel
+      />
       <div className="hub-mcp-server-field hub-mcp-url-field">
         <Input
           value={row.url}

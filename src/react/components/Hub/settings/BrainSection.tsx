@@ -19,7 +19,7 @@ import { SettingsSectionHeader } from "./SectionHeader";
 import {
   ToggleField,
   NumberField,
-  RadioField,
+  ToggleGroupField,
   TextAreaField,
 } from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
@@ -205,13 +205,14 @@ export function BrainSection(): React.ReactElement {
               writeCase={writeCase}
               disabled={subDisabled}
             />
-            <RadioField
+            <ToggleGroupField
               prefKey="brain.abstractionLevel"
               labelKey="pref-brain-abstraction"
               defaultValue="L2"
               options={ABSTRACTION_OPTIONS}
               writeCase={writeCase}
               disabled={subDisabled}
+              size="sm"
             />
 
             {/* 排除标签（textarea，逗号分隔） */}

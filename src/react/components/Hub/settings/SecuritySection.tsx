@@ -18,8 +18,7 @@ import { SettingsSectionHeader } from "./SectionHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
 import { Toggle } from "@/components/ui/switch";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { NumberField, ToggleField, TextAreaField } from "./PrefFields";
+import { NumberField, ToggleField, TextAreaField, ToggleGroupField } from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
@@ -280,22 +279,17 @@ export function SecuritySection(): React.ReactElement {
             <div
               className={`hub-bypass-options${!bypassMode ? " is-disabled" : ""}`}
             >
-              {/* mode 选择：whitelist / all（两选一 radio) */}
-              <RadioGroup
+              {/* mode 选择：whitelist / all（两选一 toggle group) */}
+              <ToggleGroupField
                 value={bypassModeKind}
                 onValueChange={(v) => setModeKind(v as "whitelist" | "all")}
                 disabled={!bypassMode}
-                className="hub-bypass-mode-row flex flex-row gap-4"
-              >
-                <label className="hub-bypass-radio flex items-center gap-2">
-                  <RadioGroupItem value="whitelist" />
-                  <span>{getString("pref-tool-approval-mode-whitelist")}</span>
-                </label>
-                <label className="hub-bypass-radio flex items-center gap-2">
-                  <RadioGroupItem value="all" />
-                  <span>{getString("pref-tool-approval-mode-all")}</span>
-                </label>
-              </RadioGroup>
+                options={[
+                  { value: "whitelist", label: getString("pref-tool-approval-mode-whitelist") },
+                  { value: "all", label: getString("pref-tool-approval-mode-all") },
+                ]}
+                hideLabel
+              />
 
               {/* whitelist 工具列表（仅 whitelist mode 显示) */}
               {bypassMode && bypassModeKind !== "all" && (

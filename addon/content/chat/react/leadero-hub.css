@@ -2237,9 +2237,9 @@
 }
 
 .leadero-root .hub-settings-form-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) minmax(0, 420px);
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
   min-height: 32px;
 }
@@ -2247,6 +2247,9 @@
 .leadero-root .hub-settings-form-label {
   font-size: var(--text-sm);
   color: var(--fill-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* MCP 编辑器的字段标签（McpSection；语义同 hub-settings-form-label） */
@@ -2275,6 +2278,7 @@
 .leadero-root .hub-settings-form-input,
 .leadero-root .hub-settings-form-select {
   box-sizing: border-box;
+  max-width: 420px;
 }
 
 .leadero-root .hub-settings-form-input--sm {
@@ -2426,6 +2430,7 @@
 
 .leadero-root .hub-api-key-input {
   flex: 1;
+  box-sizing: border-box;
   font-family: var(--font-mono);
 }
 

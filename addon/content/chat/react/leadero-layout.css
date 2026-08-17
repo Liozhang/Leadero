@@ -98,10 +98,10 @@
  * 注意：markdown 正文等需要圆点的场景由无层规则显式恢复
  * （leadero-markdown.css .prose ul/ol 设 list-style-type: disc，恒胜本层）。 */
 @layer base {
-  .leadero-root button,
-  .leadero-root input,
-  .leadero-root select,
-  .leadero-root textarea {
+  .leadero-root button:not([data-slot]),
+  .leadero-root input:not([data-slot]),
+  .leadero-root select:not([data-slot]),
+  .leadero-root textarea:not([data-slot]) {
     font: inherit;
     color: inherit;
     background: none;

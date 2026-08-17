@@ -457,6 +457,13 @@ export interface ToggleGroupFieldProps {
   options: SelectOption[];
   disabled?: boolean;
   writeCase?: PrefWriteCase;
+  /** Compact segmented buttons for 4-5 options (e.g. L1–L5). */
+  size?: "default" | "sm";
+  /** Controlled mode: provide value/onValueChange to bypass usePref. */
+  value?: string;
+  onValueChange?: (v: string) => void;
+  /** Hide the outer label/form-row wrapper (for inline use inside table rows etc.). */
+  hideLabel?: boolean;
 }
 
 export function ToggleGroupField({
@@ -466,37 +473,61 @@ export function ToggleGroupField({
   options,
   disabled = false,
   writeCase,
+  size = "default",
+  value: controlledValue,
+  onValueChange: controlledOnChange,
+  hideLabel = false,
 }: ToggleGroupFieldProps): React.ReactElement {
-  const [value] = usePref<string>(prefKey, defaultValue);
+  const [prefValue] = usePref<string>(prefKey, defaultValue);
   const write = usePrefWriter(writeCase);
+
+  const isControlled = controlledValue !== undefined;
+  const currentValue = isControlled ? controlledValue : prefValue ?? defaultValue;
+
+  const handleChange = (v: string[]) => {
+    if (v.length === 0) return;
+    const next = v[0];
+    if (isControlled) {
+      controlledOnChange?.(next);
+    } else {
+      write(prefKey, next);
+    }
+  };
+
   const label = safeText(labelKey) || prefKey;
-  const currentValue = value ?? defaultValue;
+  const itemSizeClass =
+    size === "sm" ? "text-xs px-2 py-0.5" : "text-sm px-3 py-1";
+
+  const content = (
+    <ToggleGroup
+      multiple={false}
+      value={currentValue ? [currentValue] : []}
+      onValueChange={handleChange}
+      disabled={disabled}
+      className="hub-settings-toggle-group"
+    >
+      {options.map((opt) => (
+        <ToggleGroupItem
+          key={opt.value}
+          value={opt.value}
+          isSelected={opt.value === currentValue}
+          aria-label={opt.label}
+          className={itemSizeClass}
+        >
+          {opt.label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  );
+
+  if (hideLabel) {
+    return <>{content}</>;
+  }
 
   return (
     <label className={`hub-settings-form-row${disabled ? " is-disabled" : ""}`}>
       <span className="hub-settings-form-label">{label}</span>
-      <ToggleGroup
-        multiple={false}
-        value={currentValue ? [currentValue] : []}
-        onValueChange={(v) => {
-          if (v.length > 0) {
-            write(prefKey, v[0]);
-          }
-        }}
-        disabled={disabled}
-        className="hub-settings-toggle-group"
-      >
-        {options.map((opt) => (
-          <ToggleGroupItem
-            key={opt.value}
-            value={opt.value}
-            isSelected={opt.value === currentValue}
-            aria-label={opt.label}
-          >
-            {opt.label}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      {content}
     </label>
   );
 }
