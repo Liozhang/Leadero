@@ -27,6 +27,8 @@ const handlers = {
   async extractUserProfile(_args: unknown, _context?: any): Promise<{
     success: boolean;
     dimensions?: Record<string, { score: number; summary: string; observations: string[] }>;
+    features?: import("../../../../../types/memory").FeatureSet;
+    source?: import("../../../../../types/memory").UserModelSource;
     facts?: Array<{ key: string; value: string }>;
     overallSummary?: string;
     sessionCount?: number;
@@ -34,10 +36,14 @@ const handlers = {
   }> {
     try {
       const ProfileManager = (await import("../../../../memory/ProfileManager")).default;
-      const result = await ProfileManager.buildFromAllSessions();
+      // extract() = pure-code features first, agent pipeline as enhancement.
+      // Works with zero LLM configured.
+      const result = await ProfileManager.extract();
       return {
         success: true,
         dimensions: result.dimensions,
+        features: result.features,
+        source: result.source,
         facts: result.facts,
         overallSummary: result.overall_summary,
         sessionCount: result.sessionCount,

@@ -37,7 +37,11 @@ const EMPTY_DIMS: Record<string, DimensionData> = Object.fromEntries(
 
 type ProfilePhase = "loading" | "idle" | "extracting" | "error";
 
-export function ProfileDashboard(): React.ReactElement {
+export function ProfileDashboard({
+  isActive,
+}: {
+  isActive: boolean;
+}): React.ReactElement {
   const [phase, setPhase] = useState<ProfilePhase>("loading");
   const [model, setModel] = useState<UserModelResult | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
@@ -45,8 +49,11 @@ export function ProfileDashboard(): React.ReactElement {
   const confirm = useConfirm();
   const toast = useToast();
   const extractingRef = useRef(false);
+  const prevActiveRef = useRef(isActive);
 
-  useEffect(() => {
+  const fetchModel = useCallback(() => {
+    setPhase("loading");
+    setErrorMsg("");
     usageRequest<UserModelResult>("profile.getModel")
       .then((m) => {
         if (m) {
@@ -61,6 +68,17 @@ export function ProfileDashboard(): React.ReactElement {
         setPhase("error");
       });
   }, []);
+
+  useEffect(() => {
+    fetchModel();
+  }, [fetchModel]);
+
+  useEffect(() => {
+    if (isActive && !prevActiveRef.current) {
+      fetchModel();
+    }
+    prevActiveRef.current = isActive;
+  }, [isActive, fetchModel]);
 
   useEffect(() => {
     const handler = (e: MessageEvent) => {
@@ -237,8 +255,139 @@ export function ProfileDashboard(): React.ReactElement {
           )}
         </ProfileSection>
       </div>
+
+      {/* Row 3: quantified features (code-computed, full width) */}
+      {hasData && <FeaturesPanel model={model} />}
     </div>
   );
+}
+
+/* ── Quantified Features Panel ── */
+
+const FEATURE_GROUP_ORDER = [
+  "readingBehavior",
+  "conversationPatterns",
+  "libraryOrganization",
+  "toolUsage",
+  "researchFocus",
+  "languagePreference",
+] as const;
+
+function formatPercent(value: number): string {
+  return `${Math.round(value * 100)}%`;
+}
+
+const FeaturesPanel = React.memo(function FeaturesPanel({
+  model,
+}: {
+  model: UserModelResult;
+}) {
+  const groups = FEATURE_GROUP_ORDER
+    .map((key) => ({
+      key,
+      data: (model.features as Record<string, unknown> | undefined)?.[key],
+    }))
+    .filter((g): g is { key: (typeof FEATURE_GROUP_ORDER)[number]; data: unknown } => g.data != null);
+  if (groups.length === 0) return null;
+
+  return (
+    <div className="profile-details-fullwidth">
+      <ProfileSection title={getString("profile-section-features")}>
+        <div className="profile-features-grid">
+          {groups.map(({ key, data }) => (
+            <div key={key} className="profile-feature">
+              <div className="profile-feature-name">
+                {getString(`profile-feature-${key}`)}
+              </div>
+              <div className="profile-feature-value">{renderFeatureValue(key, data)}</div>
+            </div>
+          ))}
+        </div>
+        <div className="profile-features-note">
+          {getString("profile-features-note")}
+        </div>
+      </ProfileSection>
+    </div>
+  );
+});
+
+function renderFeatureValue(
+  key: (typeof FEATURE_GROUP_ORDER)[number],
+  data: unknown,
+): string {
+  switch (key) {
+    case "readingBehavior": {
+      const f = data as import("../../../types/memory").ReadingBehaviorFeatures;
+      if (f.sampleSize === 0 && f.totalReadingMinutes === 0) return getString("profile-features-no-data");
+      return getString("profile-features-reading", {
+        args: {
+          tracked: String(f.sampleSize),
+          completed: String(Math.round(f.completionRate * 100)),
+          hours: String(Math.round(f.totalReadingMinutes / 60)),
+          streak: String(f.currentStreak),
+        },
+      });
+    }
+    case "conversationPatterns": {
+      const f = data as import("../../../types/memory").ConversationPatternFeatures;
+      if (f.sampleSize === 0) return getString("profile-features-no-data");
+      return getString("profile-features-conversation", {
+        args: {
+          sessions: String(f.sampleSize),
+          perWeek: String(f.sessionsPerWeek),
+          avgMsgs: String(f.avgMessagesPerSession),
+        },
+      });
+    }
+    case "libraryOrganization": {
+      const f = data as import("../../../types/memory").LibraryOrganizationFeatures;
+      if (f.sampleSize === 0) return getString("profile-features-no-data");
+      return getString("profile-features-library", {
+        args: {
+          items: String(f.sampleSize),
+          collections: String(f.collectionCount),
+          depth: String(f.maxCollectionDepth),
+          tags: String(f.distinctTags),
+        },
+      });
+    }
+    case "toolUsage": {
+      const f = data as import("../../../types/memory").ToolUsageFeatures;
+      if (f.totalToolCalls === 0 && f.aiCallCount === 0) return getString("profile-features-no-data");
+      const topTool = f.topTools[0]?.name ?? "—";
+      return getString("profile-features-tools", {
+        args: {
+          calls: String(f.totalToolCalls),
+          topTool,
+          aiCalls: String(f.aiCallCount),
+        },
+      });
+    }
+    case "researchFocus": {
+      const f = data as import("../../../types/memory").ResearchFocusFeatures;
+      if (f.sampleSize === 0) return getString("profile-features-no-data");
+      const topCollection = f.topCollections[0]
+        ? `${f.topCollections[0].name} (${f.topCollections[0].items})`
+        : "—";
+      const topTag = f.topTags[0] ? `${f.topTags[0].name} (${f.topTags[0].count})` : "—";
+      return getString("profile-features-focus", {
+        args: { topCollection, topTag },
+      });
+    }
+    case "languagePreference": {
+      const f = data as import("../../../types/memory").LanguagePreferenceFeatures;
+      if (f.sampleSize === 0) return getString("profile-features-no-data");
+      const scriptLabel = f.primaryScript
+        ? getString(`profile-feature-script-${f.primaryScript}`)
+        : getString("profile-feature-script-mixed");
+      const share = f.primaryScript
+        ? formatPercent(f.scriptShares[f.primaryScript])
+        : "";
+      return getString("profile-features-language", {
+        args: { messages: String(f.sampleSize), script: scriptLabel, share },
+      });
+    }
+  }
 }
 
 /* ── Radar Chart (React SVG) ── */

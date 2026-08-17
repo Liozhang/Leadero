@@ -59,6 +59,7 @@ declare namespace _ZoteroTypes {
       "translate.custom.apiKey": string;
       "translate.custom.model": string;
       "cron.enabled": boolean;
+      "tracking.retentionDays": number;
       "cron.pollInterval": number;
       "security.codeExec.enabled": boolean;
       "security.codeExec.timeout": number;

@@ -28,13 +28,131 @@ export interface DimensionData {
   observations: string[];
 }
 
+/**
+ * Persisted-shape version of UserModelResult JSON.
+ * v1 (legacy): LLM-only extraction, no `features`/`schemaVersion` — still
+ * readable via normalizeUserModel() shape sniffing.
+ */
+export const USER_MODEL_SCHEMA_VERSION = 2;
+
+/** How the persisted model was last (re)built. */
+export type UserModelSource = "code" | "agent" | "hybrid";
+
+/**
+ * Quantified reading behavior — pure-code computation over
+ * leadero_reading_progress + leadero_reading_time.
+ */
+export interface ReadingBehaviorFeatures {
+  /** Tracked items behind these numbers; 0 = reading tracking never used. */
+  sampleSize: number;
+  statusCounts: { unread: number; reading: number; read: number; skimmed: number };
+  completionRate: number;
+  avgProgress: number;
+  totalReadingMinutes: number;
+  activeDays: number;
+  currentStreak: number;
+  avgMinutesPerActiveDay: number;
+}
+
+/**
+ * Quantified conversation patterns — pure-code computation over
+ * leadero_chat_sessions + leadero_chat_messages.
+ */
+export interface ConversationPatternFeatures {
+  /** Chat sessions analyzed; 0 = chat never used. */
+  sampleSize: number;
+  sessionsPerWeek: number;
+  avgMessagesPerSession: number;
+  avgUserMessageChars: number;
+  userAssistantRatio: number;
+  /** Session origins in whole percents; mutually exclusive, sums to 100. */
+  contextMix: { item: number; collection: number; freeform: number };
+  distinctSouls: number;
+}
+
+/**
+ * Code-computed quantitative layer of the user model. Groups are optional:
+ * an absent group means its extractor has not run; a present group with
+ * sampleSize 0 means it ran but found no data.
+ */
+/**
+ * Quantified library organization — pure-code computation over Zotero
+ * items / collections / tags / itemTypes / itemRelations.
+ */
+export interface LibraryOrganizationFeatures {
+  /** Top-level items (notes/attachments excluded) in the user library. */
+  sampleSize: number;
+  collectionCount: number;
+  maxCollectionDepth: number;
+  /** Share of items belonging to at least one collection (0-1). */
+  collectionCoverage: number;
+  /** Shannon entropy (natural log) over tag frequencies. */
+  tagEntropy: number;
+  distinctTags: number;
+  itemTypeTop: Array<{ type: string; count: number }>;
+  relationEdges: number;
+}
+
+/**
+ * Quantified tool usage — pure-code computation over chat message
+ * metadata.toolCalls and leadero_token_usage.
+ */
+export interface ToolUsageFeatures {
+  /** Assistant messages scanned for tool calls. */
+  sampleSize: number;
+  totalToolCalls: number;
+  topTools: Array<{ name: string; calls: number; successRate: number }>;
+  aiCallCount: number;
+  byFeature: Array<{ feature: string; calls: number }>;
+  topModels: Array<{ model: string; calls: number }>;
+}
+
+/**
+ * Quantified research focus — pure-code computation over collections,
+ * tags and leadero_item_metrics. quartileMix is null when the JCR sample
+ * is below the coverage threshold (sparse metrics must not imply taste).
+ */
+export interface ResearchFocusFeatures {
+  sampleSize: number;
+  topCollections: Array<{ name: string; items: number }>;
+  topTags: Array<{ name: string; count: number }>;
+  /** leadero_item_metrics rows / sampleSize (0-1). */
+  metricsCoverage: number;
+  quartileMix: { q1: number; q2: number; q3: number; q4: number } | null;
+}
+
+/**
+ * Quantified language preference — script shares over sampled user
+ * messages plus the UI locale.
+ */
+export interface LanguagePreferenceFeatures {
+  /** User messages scanned. */
+  sampleSize: number;
+  scriptShares: { cjk: number; latin: number; other: number };
+  primaryScript: "cjk" | "latin" | "other" | null;
+  uiLocale: string | null;
+}
+
+export interface FeatureSet {
+  readingBehavior?: ReadingBehaviorFeatures;
+  conversationPatterns?: ConversationPatternFeatures;
+  libraryOrganization?: LibraryOrganizationFeatures;
+  toolUsage?: ToolUsageFeatures;
+  researchFocus?: ResearchFocusFeatures;
+  languagePreference?: LanguagePreferenceFeatures;
+}
+
 export interface UserModelResult {
   dimensions: Record<string, DimensionData>;
+  /** Code-computed quantitative layer (schemaVersion ≥ 2). */
+  features?: FeatureSet;
   facts: Array<{ key: string; value: string }>;
   overall_summary: string;
   extractedAt: number;
   sessionCount: number;
   chunkCount: number;
+  schemaVersion?: number;
+  source?: UserModelSource;
 }
 
 export type ProfileExtractResult = UserModelResult | { aborted: true };

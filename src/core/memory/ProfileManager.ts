@@ -2,10 +2,15 @@
  * ProfileManager — Unified user model management.
  *
  * Single entry point for user profile operations:
- * - buildFromAllSessions(): Full extraction from conversation history (chunked)
- * - getModel(): Load cached user model
- * - addObservation(): Incremental observation addition
- * - buildProfileSummary(): Generate system prompt injection text
+ * - extract(): Orchestrator — code extractors first, then the agent pipeline;
+ *   the code result always persists, so extraction works with zero LLM.
+ * - buildFromExtractors(): Pure-code quantitative features from Zotero DB,
+ *   tracking tables and chat history (no LLM involved).
+ * - buildFromAllSessions(): Agent extraction from conversation history
+ *   (chunked). Its output is gated by code before persisting.
+ * - getModel(): Load cached user model (shape-normalized to current schema)
+ * - addObservation(): Incremental observation addition (code-gated)
+ * - onSessionEnd(): Lightweight session summary on session close
  * - clearProfile(): Remove all profile data
  */
 
@@ -13,10 +18,39 @@ import AIProviderRegistry from "../ai/AIProviderRegistry";
 import MemoryStore from "./MemoryStore";
 import MemoryManager from "./MemoryManager";
 import chatHistoryStore from "./ChatHistoryStore";
-import { sanitizeForXml } from "./MemoryManager";
 import { SessionSummarizer } from "./SessionSummarizer";
 import { PROFILE_DIMENSIONS } from "../../types/memory";
-import type { ProfileDimension, DimensionData, UserModelResult } from "../../types/memory";
+import type { ProfileDimension, UserModelResult } from "../../types/memory";
+import {
+  normalizeUserModel,
+  gateAgentModel,
+  sanitizeObservation,
+  hasAgentContent,
+} from "./profile/gatekeeper";
+import {
+  collectReadingBehaviorInput,
+  computeReadingBehavior,
+} from "./profile/extractors/readingBehavior";
+import {
+  collectConversationPatternInput,
+  computeConversationPatterns,
+} from "./profile/extractors/conversationPatterns";
+import {
+  collectLibraryOrganizationInput,
+  computeLibraryOrganization,
+} from "./profile/extractors/libraryOrganization";
+import {
+  collectToolUsageInput,
+  computeToolUsage,
+} from "./profile/extractors/toolUsage";
+import {
+  collectResearchFocusInput,
+  computeResearchFocus,
+} from "./profile/extractors/researchFocus";
+import {
+  collectLanguagePreferenceInput,
+  computeLanguagePreference,
+} from "./profile/extractors/languagePreference";
 import { z } from "zod";
 import { GLOBAL_SOUL_ID } from "../../utils/constants";
 import { toErrorMessage } from "../../utils/error";
@@ -86,8 +120,75 @@ Rules:
 class ProfileManager {
 
   /**
-   * Build user model from all conversation history (chunked extraction).
-   * Persists result to MemoryStore and returns it.
+   * Canonical extraction entry point.
+   *
+   * 1. Runs the pure-code extractors — always succeeds (empty data yields
+   *    sampleSize-0 features, not an error) and persists immediately.
+   * 2. Runs the agent pipeline as an enhancement. If it fails for a lack of
+   *    provider/conversations or an LLM error, the code-computed model stands.
+   *    Only aborts propagate so the UI can render { aborted: true }.
+   */
+  async extract(signal?: AbortSignal, onProgress?: (phase: string) => void): Promise<UserModelResult> {
+    const codeModel = await this.buildFromExtractors(onProgress);
+    try {
+      return await this.buildFromAllSessions(signal, onProgress);
+    } catch (e) {
+      if ((e as any)?.name === "AbortError") throw e;
+      // Agent channel failed; the code-computed model is already persisted.
+      Zotero.debug(`[Leadero] profile agent extraction skipped: ${toErrorMessage(e)}`);
+      return codeModel;
+    }
+  }
+
+  /**
+   * Build the quantitative features layer purely from databases —
+   * leadero_reading_progress / leadero_reading_time / leadero_chat_sessions /
+   * leadero_chat_messages / leadero_token_usage / leadero_item_metrics and
+   * the Zotero user library. Zero LLM involvement by construction.
+   */
+  async buildFromExtractors(onProgress?: (phase: string) => void): Promise<UserModelResult> {
+    onProgress?.("scanning");
+    const [
+      readingInput,
+      convoInput,
+      libraryInput,
+      toolInput,
+      focusInput,
+      languageInput,
+    ] = await Promise.all([
+      collectReadingBehaviorInput(),
+      collectConversationPatternInput(),
+      collectLibraryOrganizationInput(),
+      collectToolUsageInput(),
+      collectResearchFocusInput(),
+      collectLanguagePreferenceInput(),
+    ]);
+
+    onProgress?.("analyzing");
+    // normalizeUserModel is idempotent — safe on null (never extracted).
+    const model = normalizeUserModel(await this.getModel());
+    model.features = {
+      ...model.features,
+      readingBehavior: computeReadingBehavior(readingInput),
+      conversationPatterns: computeConversationPatterns(convoInput),
+      libraryOrganization: computeLibraryOrganization(libraryInput),
+      toolUsage: computeToolUsage(toolInput),
+      researchFocus: computeResearchFocus(focusInput),
+      languagePreference: computeLanguagePreference(languageInput),
+    };
+    model.extractedAt = Date.now();
+    model.sessionCount = model.features.conversationPatterns?.sampleSize ?? 0;
+    model.source = hasAgentContent(model.dimensions) ? "hybrid" : "code";
+
+    onProgress?.("generating");
+    await this.saveModel(model);
+    return model;
+  }
+
+  /**
+   * Agent extraction from all conversation history (chunked).
+   * Output passes the code gatekeeper before persisting; the code-computed
+   * features layer from any previous run is preserved.
    */
   async buildFromAllSessions(signal?: AbortSignal, onProgress?: (phase: string) => void): Promise<UserModelResult> {
     const provider = AIProviderRegistry.getProviderForFeature("chat");
@@ -249,14 +350,20 @@ class ProfileManager {
       };
     }
 
-    // 6. Persist (upsert)
-    await this.saveModel(finalResult);
+    // 6. Gate agent output through code, preserve code-computed features,
+    //    then persist (upsert).
+    const gated = gateAgentModel(finalResult);
+    const existing = await this.getModel();
+    if (existing?.features) gated.features = existing.features;
+    gated.source = gated.features ? "hybrid" : "agent";
+    await this.saveModel(gated);
 
-    return finalResult;
+    return normalizeUserModel(gated);
   }
 
   /**
-   * Load cached user model from storage.
+   * Load cached user model from storage. Null when never extracted; any
+   * stored content (legacy v1 included) is shape-normalized to current schema.
    */
   async getModel(): Promise<UserModelResult | null> {
     try {
@@ -266,7 +373,7 @@ class ProfileManager {
         key: "user_model",
       });
       if (entries.length === 0) return null;
-      return JSON.parse(entries[0].content) as UserModelResult;
+      return normalizeUserModel(JSON.parse(entries[0].content));
     } catch {
       return null;
     }
@@ -275,34 +382,29 @@ class ProfileManager {
   /**
    * Add a single observation to a dimension (incremental update).
    * Does not change the score — only appends to observations array.
+   * The observation is sanitized and deduplicated by code before entering.
    */
   async addObservation(
     dimension: ProfileDimension,
     observation: string,
   ): Promise<void> {
-    if (!observation || observation.trim().length === 0) return;
+    const clean = sanitizeObservation(observation);
+    if (!clean) return;
 
-    const model = await this.getModel();
-    const dimensions = model?.dimensions || this.emptyDimensions();
+    const model = normalizeUserModel(await this.getModel());
+    const dimensions = { ...model.dimensions };
     const dim = dimensions[dimension] || { score: 3, summary: "", observations: [] };
 
-    // Deduplicate by similarity (simple prefix check)
-    if (dim.observations.some(o => o === observation)) return;
+    // Deduplicate post-normalization ("A  B" matches "A B")
+    if (dim.observations.some(o => o === clean)) return;
 
-    dim.observations.push(observation);
+    dim.observations.push(clean);
     if (dim.observations.length > 10) {
       dim.observations = dim.observations.slice(-10);
     }
 
     dimensions[dimension] = dim;
-    await this.saveModel({
-      dimensions,
-      facts: model?.facts || [],
-      overall_summary: model?.overall_summary || "",
-      extractedAt: model?.extractedAt || Date.now(),
-      sessionCount: model?.sessionCount ?? 0,
-      chunkCount: model?.chunkCount ?? 0,
-    });
+    await this.saveModel({ ...model, dimensions });
   }
 
   /**
@@ -360,39 +462,6 @@ class ProfileManager {
   }
 
   /**
-   * Build a profile summary string for injection into AI system prompts.
-   */
-  async buildProfileSummary(): Promise<string> {
-    const model = await this.getModel();
-    if (!model) return "";
-
-    // English labels for system prompt injection (locale-independent)
-    const enLabels: Record<string, string> = {
-      research_domain: "Research Domain",
-      reading_style: "Reading Style",
-      interaction_style: "Interaction Style",
-      output_preference: "Output Preference",
-      tool_preference: "Tool Preference",
-      language_style: "Language Style",
-    };
-
-    const parts: string[] = [];
-    for (const dim of PROFILE_DIMENSIONS) {
-      const data = model.dimensions[dim];
-      if (!data || (!data.summary && data.observations.length === 0)) continue;
-      const label = enLabels[dim] || dim;
-      const summary = sanitizeForXml(data.summary || data.observations[0] || "");
-      if (summary) {
-        parts.push(`- ${label} (${data.score}/5): ${summary}`);
-      }
-    }
-
-    if (parts.length === 0) return "";
-
-    return `\n\n<user-profile-summary>\nKey observations about the user (use memory tools for details):\n${parts.join("\n")}\n</user-profile-summary>`;
-  }
-
-  /**
    * Clear all profile data, including legacy 5-dimension entries.
    */
   async clearProfile(): Promise<void> {
@@ -411,10 +480,14 @@ class ProfileManager {
   // ── Private helpers ─────────────────────────────────────────
 
   private async saveModel(model: UserModelResult): Promise<void> {
+    // Normalize every write: stamps the schema version and guards the undo
+    // path, which snapshots models of any age and writes them back verbatim.
+    const normalized = normalizeUserModel(model);
+    const content = JSON.stringify(normalized);
     const existing = await MemoryStore.get("user_model");
     if (existing) {
       await MemoryStore.update("user_model", {
-        content: JSON.stringify(model),
+        content,
       });
     } else {
       await MemoryStore.create({
@@ -422,18 +495,10 @@ class ProfileManager {
         soulId: GLOBAL_SOUL_ID,
         tier: "profile",
         key: "user_model",
-        content: JSON.stringify(model),
+        content,
         timestamp: Date.now(),
       });
     }
-  }
-
-  private emptyDimensions(): Record<string, DimensionData> {
-    const dims: Record<string, DimensionData> = {};
-    for (const d of PROFILE_DIMENSIONS) {
-      dims[d] = { score: 3, summary: "", observations: [] };
-    }
-    return dims;
   }
 }
 

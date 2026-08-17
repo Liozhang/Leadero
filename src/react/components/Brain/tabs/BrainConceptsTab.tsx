@@ -440,7 +440,7 @@ export function BrainConceptsTab({
                 />
               </div>
               <div className="leadero-brain-concept-header">
-                <span className="leadero-brain-concept-name">{c.concept}</span>
+                <span className="leadero-brain-concept-name" title={c.concept}>{c.concept}</span>
                 {c.confidence != null && (
                   <span
                     className="leadero-brain-concept-weight"

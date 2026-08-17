@@ -153,7 +153,7 @@ export function ChatPane({
             }}
             onToggleHistory={() => {
               sm.setShowSearch(false);
-              sm.setSidebarVisible(true);
+              sm.setSidebarVisible((v) => !v);
             }}
           />
         </div>

@@ -235,7 +235,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
           >
             {/* Header */}
             <div className="leadero-brain-row-between">
-              <h3 className="leadero-brain-flex-1 leadero-brain-anatomy-dialog-title">
+              <h3 className="leadero-brain-flex-1 leadero-brain-anatomy-dialog-title" title={detailTarget.title}>
                 {detailTarget.title}
               </h3>
               <Button

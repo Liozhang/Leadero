@@ -82,6 +82,10 @@
   color: var(--fill-primary);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .leadero-root .leadero-brain-concept-level {

@@ -232,12 +232,9 @@ export function UsageDashboard({
     [tokenHeatmap.heatmap, readingHeatmap.heatmap],
   );
 
-  // Hub keep-alive：切回统计功能区时刷新（tokens + reading 双路）。
+  // Hub keep-alive：切回统计功能区时刷新（tokens + reading 双路 + profile）。
   // mountedRef 跳过首次 effect（mount 时上面的 effect 已 fetch），避免双重请求。
-  // activeTick 自增驱动 profile remount（无 isActive prop，用 key 强制刷新）；
-  // tokens/reading 由 ref 缓存的最新 fetchData 直接刷新。
   const mountedRef = useRef(false);
-  const [activeTick, setActiveTick] = useState(0);
   useEffect(() => {
     if (!mountedRef.current) {
       mountedRef.current = true;
@@ -248,7 +245,6 @@ export function UsageDashboard({
       tokenHeatmapFetchRef.current();
       readingFetchRef.current();
       readingHeatmapFetchRef.current();
-      setActiveTick((t) => t + 1);
     }
   }, [isActive]);
 
@@ -321,10 +317,7 @@ export function UsageDashboard({
       />
 
       {dashboardTab === "profile" ? (
-        // key 绑定 activeTick：Hub keep-alive 切回 stats func 时（isActive false→true）
-        // activeTick 自增 → 子组件 remount → 重新 fetch。子仪表板无 isActive
-        // prop，用 key 强制刷新是最低侵入的方式（不改子组件签名）。
-        <ProfileDashboard key={`profile-${activeTick}`} />
+        <ProfileDashboard isActive={isActive} />
       ) : (
         <>
           {/* 活动日历（合并双热图）：固定 53 周窗口，与 range 筛选器无关——
@@ -522,7 +515,7 @@ export function UsageDashboard({
                         ][i % 5];
                         return (
                           <div key={i} className="usage-model-trow">
-                            <span className="usage-model-name">
+                            <span className="usage-model-name" title={m.modelId}>
                               <span
                                 className="usage-model-dot"
                                 style={{ background: dotColor }}
@@ -562,7 +555,7 @@ export function UsageDashboard({
                         return (
                           <div key={i} className="usage-bar-row">
                             <div className="usage-bar-label-row">
-                              <span className="usage-bar-name">{label}</span>
+                              <span className="usage-bar-name" title={label}>{label}</span>
                               <span className="usage-bar-meta">
                                 {(row.calls ?? 0).toLocaleString()}
                                 {" · "}

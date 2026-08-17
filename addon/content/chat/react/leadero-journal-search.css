@@ -29,11 +29,10 @@
 }
 
 .leadero-root .journal-metric-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto;
   gap: var(--space-2);
-  flex-wrap: wrap;
+  align-items: baseline;
 }
 
 .leadero-root .journal-metric-title {
@@ -41,6 +40,10 @@
   font-size: var(--text-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .leadero-root .journal-metric-ids {
@@ -75,22 +78,25 @@
 }
 
 .leadero-root .journal-metric-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto 1fr;
   gap: var(--space-2);
+  align-items: center;
   font-size: var(--text-sm);
 }
 
 .leadero-root .journal-metric-label {
   color: var(--fill-secondary);
-  flex-shrink: 0;
 }
 
 .leadero-root .journal-metric-value {
   color: var(--fill-primary);
   font-weight: var(--font-weight-medium);
   text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .leadero-root .journal-quartile-badge {

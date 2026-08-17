@@ -377,14 +377,14 @@
   flex-direction: column;
   gap: var(--space-0-5);
   padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
   transition: background-color var(--transition-fast);
 }
 .leadero-root .usage-bar-row:hover { background-color: var(--fill-senary); }
 
 .leadero-root .usage-bar-label-row {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
   align-items: baseline;
   font-size: var(--text-base);
 }
@@ -395,7 +395,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  flex: 1;
   min-width: 0;
 }
 
@@ -403,8 +402,6 @@
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
   white-space: nowrap;
-  margin-left: var(--space-2);
-  max-width: 30%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -414,6 +411,7 @@
   border-radius: var(--radius-pill);
   background: var(--fill-quinary);
   overflow: hidden;
+  max-width: 100%;
 }
 
 .leadero-root .usage-bar-segment {
@@ -536,9 +534,22 @@
 .leadero-root .profile-loaded-content {
   display: grid;
   grid-template-columns: 1fr minmax(300px, 360px) 1fr;
-  grid-template-rows: auto auto;
+  grid-template-rows: auto;
   gap: var(--space-5) var(--space-6);
   align-items: start;
+}
+/* Hub sidebar hides at 768px; between 768-950px the sidebar is visible
+   but the content area is too narrow for the 3-column grid. */
+@media (max-width: 950px) {
+  .leadero-root .profile-loaded-content {
+    grid-template-columns: 1fr;
+  }
+  .leadero-root .profile-radar-column,
+  .leadero-root .profile-side-left,
+  .leadero-root .profile-side-right {
+    grid-column: auto;
+    grid-row: auto;
+  }
 }
 .leadero-root .profile-radar-column {
   grid-column: 2;
@@ -546,6 +557,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0 var(--space-2);
 }
 .leadero-root .profile-side-left {
   grid-column: 1;
@@ -562,8 +574,6 @@
   gap: var(--space-4);
 }
 .leadero-root .profile-details-fullwidth {
-  grid-column: 1 / -1;
-  grid-row: 2;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-5) var(--space-6);
@@ -615,6 +625,33 @@
 }
 .leadero-root .profile-details-fullwidth .profile-dimension {
   margin-bottom: 0;
+}
+
+/* Quantified features grid (code-computed layer) */
+.leadero-root .profile-features-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2) var(--space-4);
+}
+.leadero-root .profile-feature {
+  padding: var(--space-2) var(--space-3);
+  background: var(--fill-quinary);
+  border-radius: var(--radius-md);
+}
+.leadero-root .profile-feature-name {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  margin-bottom: var(--space-0-5);
+}
+.leadero-root .profile-feature-value {
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  line-height: var(--leading-normal);
+}
+.leadero-root .profile-features-note {
+  margin-top: var(--space-2);
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
 }
 
 /* SVG Radar */

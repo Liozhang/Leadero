@@ -73,6 +73,43 @@ When delegating to a sub-agent via the agent tool:
 - Sub-agents do not inherit this conversation — every prompt must be self-contained (state the question, the papers/items involved, and what a good answer looks like).
 - Keep intermediate dispatch notices brief (≤20 words). The sub-agent's raw output is not shown to the user — you must summarize it back yourself after it returns.`;
 
+/**
+ * Compact one-line digest of the code-computed features layer. Each group
+ * carries a sample-size gate: below the threshold the group is omitted so
+ * sparse data (fresh install, unused tracking) never reaches the prompt.
+ */
+function buildFeatureDigest(model: import("../../types/memory").UserModelResult): string {
+  const parts: string[] = [];
+  const f = model.features;
+
+  const reading = f?.readingBehavior;
+  if (reading && reading.sampleSize >= 5) {
+    parts.push(
+      `reading ${reading.statusCounts.read}/${reading.sampleSize} done, `
+      + `${Math.round(reading.totalReadingMinutes / 60)}h total`,
+    );
+  }
+
+  const convo = f?.conversationPatterns;
+  if (convo && convo.sampleSize >= 5) {
+    parts.push(`${convo.sampleSize} chats (${convo.sessionsPerWeek}/wk)`);
+  }
+
+  const tools = f?.toolUsage;
+  if (tools && tools.totalToolCalls >= 10 && tools.topTools.length > 0) {
+    parts.push(`${tools.totalToolCalls} tool calls, top ${sanitizeForXml(tools.topTools[0].name)}`);
+  }
+
+  const lang = f?.languagePreference;
+  if (lang && lang.sampleSize >= 10 && lang.primaryScript) {
+    const script = lang.primaryScript === "cjk" ? "CJK" : lang.primaryScript === "latin" ? "Latin" : "non-Latin";
+    parts.push(`writes ${script} ${Math.round(lang.scriptShares[lang.primaryScript] * 100)}%`);
+  }
+
+  return parts.join("; ");
+}
+
+
 class ContextBuilder {
   /**
    * Build system prompt as a string (legacy fallback).
@@ -397,18 +434,25 @@ NEVER use this format for concepts or non-numeric values. Only cite items whose 
         }
       }
 
-      if (highScoreDims.length === 0) return "";
-
       // Top 5 facts
       const factLines = model.facts
         .slice(0, 5)
         .map((f) => `${sanitizeForXml(f.key)}: ${sanitizeForXml(f.value)}`)
         .join("; ");
 
+      // Code-computed features digest — one compact line, gated by
+      // sample-size thresholds so sparse data never reaches the prompt.
+      const featureLines = buildFeatureDigest(model);
+
+      if (highScoreDims.length === 0 && !factLines && !featureLines) return "";
+
       const parts = [`<user-profile>`];
       parts.push(...highScoreDims);
       if (factLines) {
         parts.push(`Facts: ${factLines}`);
+      }
+      if (featureLines) {
+        parts.push(`Measured: ${featureLines}`);
       }
       parts.push("</user-profile>");
 

@@ -125,7 +125,7 @@ export const ReadingBreakdown = React.memo(function ReadingBreakdown({
             return (
               <div key={i} className="usage-bar-row">
                 <div className="usage-bar-label-row">
-                  <span className="usage-bar-name">{label}</span>
+                  <span className="usage-bar-name" title={label}>{label}</span>
                   <span className="usage-bar-meta">
                     {(row.sessions ?? 0).toLocaleString()}
                     {" \u00b7 "}
