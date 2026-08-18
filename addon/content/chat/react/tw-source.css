@@ -115,6 +115,15 @@
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);
 
+  /* 阴影桥接（同 radius 的自引用模式）：Tailwind shadow-* 工具类此前用
+     内置字面量（如 shadow-md = 0 4px 6px -1px ...），与 leadero 的
+     --shadow-* token 双轨脱节——token 改了工具类不动。桥接后 .shadow-md
+     输出 var(--shadow-md)，运行时解析 leadero-tokens.css 的扁平值。 */
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+
   /* 字号阶梯（沿用 leadero 的 text token，让 Tailwind text-* 与 leadero CSS 统一） */
   --text-xs: var(--text-xs);
   --text-sm: var(--text-sm);

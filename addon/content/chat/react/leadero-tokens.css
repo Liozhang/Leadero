@@ -159,12 +159,14 @@
   --opacity-loading: 0.5;
   --opacity-extreme-disabled: 0.2;
 
-  /* ── Shadows: dual-layer (crisp edge + soft spread = modern SaaS depth) ── */
+  /* ── Shadows: flat single-layer（设计红线 2026-08-18：反多层立体）──
+     法则：静态内容卡片零投影（border-only）；阴影只属于浮层（下拉 md /
+     dialog·modal lg）；sm 及以下供微浮层。全部单层、小扩散。 */
   --shadow-xs: 0 1px 2px rgba(0,0,0,0.05);
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.06);
-  --shadow-md: 0 4px 8px rgba(0,0,0,0.08), 0 8px 20px rgba(0,0,0,0.10);
-  --shadow-lg: 0 4px 12px rgba(0,0,0,0.10), 0 8px 24px rgba(0,0,0,0.12);
-  --shadow-panel: -4px 0 32px rgba(0, 0, 0, 0.08);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 2px 6px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
+  --shadow-panel: -4px 0 16px rgba(0, 0, 0, 0.06);
   --shadow-vignette: inset 0 0 80px 0 var(--fill-senary); /* academia edge-fade on force-graph canvases */
 
   /* ── Easing curves ── */
@@ -323,7 +325,6 @@
   --brain-level-L2-bg: var(--accent-blue-subtle);    --brain-level-L2-text: var(--accent-blue-vivid);
   --brain-level-L3-bg: var(--accent-blue-medium);    --brain-level-L3-text: var(--accent-blue-intense);
   --brain-level-L4-bg: var(--accent-blue-soft);       --brain-level-L4-text: var(--accent-blue-dark);
-  --brain-extract-count-bg: var(--accent-blue-light);
   --brain-type-method: var(--type-method);     --brain-type-method-bg: var(--type-method-bg);
   --brain-type-theory: var(--type-theory);     --brain-type-theory-bg: var(--type-theory-bg);
   --brain-type-fact: var(--type-fact);         --brain-type-fact-bg: var(--type-fact-bg);
@@ -461,8 +462,6 @@
   --card-border: var(--fill-quarternary);
   --card-radius: var(--radius-lg);
   --card-padding: var(--space-4);
-  --card-hover-border: var(--fill-tertiary);
-  --card-hover-shadow: var(--shadow-md);
 
   /* ── Hub tabs ── */
   /* hub-tab-height 已移除（Hub tabs 迁移至 shadcn Tabs）。 */
@@ -591,14 +590,15 @@
   --hub-skeleton-row-height: 56px;     /* skeleton loading row height */
 
   /* ── Hub page background ── */
-  /* 重设计后改用暖纸色（--hub-bg-page），让卡片（--hub-bg-elev）浮于暖纸之上，
-     维持学术/书籍质感。原 fill-senary 为中性灰，与暖纸体系不协调。 */
+  /* 方案 A（2026-08-18 扁平化裁决）：页面底 = 纯白，与卡片同底，卡片靠
+     1px 边框划区（单一分离机制，Linear/Primer 式）。暖色温保留在 Stone
+     色相里（背景/边框/文字仍带暖灰），撤的只是"灰纸托白卡"的层次堆叠。 */
   --hub-page-bg: var(--hub-bg-page);
 
-  /* ── Hub surfaces（2026-08-15 换血为官方 Stone 阶；纸感=暖灰而非米黄）──
-     页面底 = stone-100（官方 muted），卡片 = 白（官方 card）浮于其上。
+  /* ── Hub surfaces ──
+     页面底 = 白（方案 A），卡片 = 白 + 1px fill-quinary 边框。
      仅 Hub 窗口内使用；亮/暗双值见下方 dark 块。 */
-  --hub-bg-page: oklch(0.97 0.001 106.424);       /* 主页面暖灰纸面 = stone-100 */
+  --hub-bg-page: oklch(1 0 0);                    /* 主页面底 = 白（边框制） */
   --hub-bg-elev: oklch(1 0 0);                    /* 卡片 / 浮层 = 官方 card */
   --hub-bg-hover: rgba(0, 0, 0, 0.05);            /* 列表/按钮 hover 叠层 */
 
@@ -723,11 +723,10 @@
     --color-level-L5: #2dd4bf;   /* teal-400   (was #0d9488) */
     /* Preserved: L2 #f59e0b, L3 #2ea8e5 (already ≥4.5:1) */
 
+    /* 阴影暗色：单层扁平（与浅色同法则；暗色下阴影弱可见，层级由
+       白透明边框承担，阴影仅给浮层辅助）。sm/md/lg 见文件末尾重声明。 */
     --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
-    --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.25);
-    --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.3);
-    --shadow-panel: -4px 0 20px rgba(0, 0, 0, 0.3);
+    --shadow-panel: -4px 0 16px rgba(0, 0, 0, 0.28);
     --doc-table-alt-bg: rgba(255, 255, 255, 0.03);
 
     /* Hub surfaces dark 与 fill-tertiary 暗色值已并入上方官方 Stone 暗色组。 */
@@ -759,9 +758,9 @@
     --chart-c9: #e879f9;   /* fuchsia-400 */
     --chart-c10: #a3e635;  /* lime-400 */
 
-
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.24), 0 2px 4px rgba(0, 0, 0, 0.18);
-    --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.28), 0 8px 20px rgba(0, 0, 0, 0.22);
-    --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.32), 0 8px 24px rgba(0, 0, 0, 0.28);
+    /* 阴影暗色重声明（单层扁平，对齐浅色阶梯） */
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
+    --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.28);
+    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.36);
   }
 }
