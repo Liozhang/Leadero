@@ -488,6 +488,24 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 文档去重 | ✅ 完成 | "Scheme B 翻默认联动清单"段落重复两份，删其一 |
 
 
+### 补 G — 第六批落地（2026-08-18 批次：!important 二批 + Workspace 分隔 + 核实打勾）
+
+| 验证项 | 结果 |
+|---|---|
+| 四道 CSS 守卫 | 全过（scope / orphans / tokens / spacing 14 契约） |
+| webpack 生产构建 | 通过（3 个既有体积警告） |
+
+本批落地项：
+
+| 条目 | 状态 | 说明 |
+|---|---|---|
+| §五 #7 Toast 圆角 | ✅ 核实已修 | 前批已改 `rounded-lg`，本批打勾 |
+| §五 #9 citation 阴影 | ✅ 核实已修 | `leadero-markdown.css:195` 已令牌化，本批打勾 |
+| §六 #17 !important 第二批 | ✅ 完成 | `leadero-hub-palette.css` `translate !important` 拆除——级联分析确认无层 author CSS 恒胜 tw.css `@layer utilities`（同特异性 (0,2,0)），原注释的"战败"记录实为 transform/translate 属性混淆；hub.css ToggleGroup 注释同步更新。剩余 18 处逐条登记为正当（reduced-motion / XUL 窗口 / 抗第三方插件与内联样式） |
+| §五 #11 Workspace 分隔 | ✅ 完成 | gap 露底技巧 → 显式 border-right；Scheme B 联动清单唯一结构性风险项消除 |
+| §五 #13 DialogFooter | ✅ 核实无需动作 | 两处均已消费 ui/dialog 原语 |
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
@@ -500,13 +518,13 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 4 | ~~分屏 resizer 样式全内联硬编码~~ **✅ 已修复**（补 F） | 抽离到 `addon/content/css/leadero-splitview.css`，见 §六 #18 |
 | 5 | ~~死代码~~ **✅ 已修复** | `addon/content/zoteroPane.css` `.makeItRed`、`leadero-semantic.css` 22 行注释、`github.css` 1248 行退役、`number-field.tsx.bak` 已全部删除 |
 | 6 | 命名混淆 | `Search/` 域（Chat 浮层）与 Hub SearchPane 无共享易混淆；`ui/DetailPanel` 与 `Research/active/DetailPanel` 同名不同物 |
-| 7 | Toast `rounded-2xl`=16px 越出令牌阶梯 | `ui/Toast.tsx:166` |
+| 7 | ~~Toast `rounded-2xl`=16px 越出令牌阶梯~~ **✅ 已修复**（前批，补 G 核实） | `ui/Toast.tsx:166` 现为 `rounded-lg`（token 10px） |
 | 8 | ~~侧栏阴影字面量，暗色不自适应~~ **✅ 已修复** | `leadero-sidebar.css:650` `rgba(0,0,0,0.08)` → `var(--shadow-sm)` |
-| 9 | citation picker 硬编码阴影 | `addon/content/css/markdown.css:195` |
+| 9 | ~~citation picker 硬编码阴影~~ **✅ 已修复**（前批，补 G 核实） | 实际位置 `leadero-markdown.css:195`，现为 `var(--shadow-md)` |
 | 10 | ~~页头 h1/h2 层级不统一~~ **✅ 已修复** | `ui/page-header.tsx` 统一 Home/Search/Following 三处为 h1 + 同一组件；Stats/Graph/Brain/Research/Workspace/Settings 无 page-level header，不存在混用问题 |
-| 11 | Workspace 栏间分隔用"1px gap 露底"技巧——甲态完美（单一信号），**乙态（灰页）下 gap 露出灰底、分隔对比度下降**，且 `.hub-workspace-left` 又叠 border-left（混合机制） | `leadero-hub.css:3171` |
+| 11 | ~~Workspace 栏间分隔"1px gap 露底"~~ **✅ 已修复**（补 G） | 改为 `.hub-workspace-left` 显式 `border-right: 1px solid var(--fill-quinary)`，容器 gap/背景技巧删除，双表面策略一致 |
 | 12 | ~~lit 结果卡选中/已导入态用 `border-l-[3px]`，超出 §19 圆角尺寸映射立法的"左条 2px"档~~ **✅ 已修复** | `LiteratureSearch/LiteratureResultCard.tsx:61` → `border-l-[2px]` |
-| 13 | `DialogFooter` 残留（8-16 审计 P3 遗留项） | `Hub/CronManagerPanel.tsx`、`Hub/settings/ModelDialog.tsx` |
+| 13 | ~~`DialogFooter` 残留~~ **✅ 已核实无需动作**（补 G） | 两处均已消费 `ui/dialog` 的 DialogFooter 原语，无裸 footer；Cron 的 border-t/padding 是合理局部变体 |
 | 14 | Brain Profile 标签页 4 行结构布局粗糙（旧审计记 medium×2/low×3 未处理） | `Usage/ProfileDashboard.tsx` |
 | 15 | Search 页搜索框图标不统一（8-18 审计 P3，等用户拍板方向） | `Hub/search/LiteratureSearchPage.tsx` 一带 |
 
@@ -557,7 +575,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 
 | # | 事项 | 说明 |
 |---|------|------|
-| 17 | **终结 `!important` 战争（原第三批 #13）** ✅ 第一批 | 将 hand-written CSS 中需要覆盖 Base UI 的部分通过提高 selector specificity 取代 `!important`。第一批已拆除 2 处 ToggleGroup/canvas 覆盖（`leadero-hub.css:1805-1813, 3238-3240`），剩余 22 处待后续批次处理。 |
+| 17 | **终结 `!important` 战争（原第三批 #13）** ✅ 第二批 | 第一批拆除 hub.css ToggleGroup 整块 8 处；第二批（补 G）拆除 hub-palette `translate !important`（无层 CSS 恒胜 tw.css @layer utilities，原注释记录的 transform 战败是属性错误非级联失败）。剩余登记为正当：shared.css reduced-motion 4、tokens XUL 窗口 1、leadero-markdown 抗 typography 插件 6、md-code-block 抗 syntax-highlighter 内联 6 |
 | 18 | **分屏 resizer 令牌化** ✅ | 内联 cssText 全部抽到新 `addon/content/css/leadero-splitview.css`（`registerStyleSheet` 注入主窗口），工厂只挂 class；补 hover 加深扁平反馈；全仓库绕开令牌体系的视觉代码清零 |
 | 19 | **跨窗口表面统一调研** | 评估将 Chat 的 `bg-sidepane` 与 Hub 的 `--hub-bg-page` 统一到同一 token 体系，消除跨窗口跳变 |
 | 20 | **暗色模式 token 验证管线** | 建立完整的 dark token 检查（类似 light 的 `check-tokens.cjs`） |
@@ -568,7 +586,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 
 表面开关（d7ee2ed3）默认仍是甲。用户经 Hub devtools `localStorage.setItem("leadero-hub-surface","gray")` 预览满意后，翻默认只需改 `leadero-tokens.css` 覆盖块位置的一行；**翻默认当天必须同批走查**：
 
-1. **Workspace 栏间分隔**（§五 #11）：1px gap 露底技巧在灰页下对比度下降 + 混合 border-left——改为显式 border，唯一结构性风险项
+1. ~~**Workspace 栏间分隔**（§五 #11）~~：已于补 G 改显式 border-right，结构性风险项消除
 2. **三个刻意 page 底元素**：`hub-soul-item` / `hub-api-key-mask` / `hub-shortcut-capture-prompt` 乙态下变"凹槽"，语义方向正确，肉眼确认即可
 3. **Research 次级侧栏**：`--card-bg` → material-sidepane → 乙态 = 白色（同 mockup 白侧栏），预期内
 4. **Graph 筛选 chips**（quarternary 底）在灰页上的层次
@@ -594,9 +612,9 @@ leadero 的设计系统已过"有没有规矩"的阶段，进入"规矩执行到
 剩下的集中在：
 - **P0**（0 项剩余）：cn-input 覆盖已核实为已退役问题（v4 adoption 时 `cn-input` 重复层已清除）；EmptyState 灰页适配已完成——**两项均已落地**
 - **P1**（1 项剩余）：多选器统一（15 处）——导航三态归一与 MethodSelector 收编已于补 F 落地
-- **P2**（2 项剩余）：!important 战争剩余 22 处、TabBar 变体防回归检查
+- **P2**（1 项剩余）：TabBar 变体防回归检查——!important 战争已终结（补 G：违规全拆，剩余 18 处登记为正当）
 - **P3**（3 项）：跨窗口表面统一 / 暗色验证管线 / Token Explorer
-- **§五 细节**（7 项剩余）：命名混淆 / Toast 圆角 / citation picker 阴影 / Workspace 分隔 / DialogFooter 残留 / Profile 布局 / Search 图标（MethodSelector 与 resizer 已于补 F 落地）
+- **§五 细节**（3 项剩余）：命名混淆 / Profile 布局 / Search 图标（Toast 圆角、citation 阴影、Workspace 分隔、DialogFooter 已于补 G 落地或核实）
 - **待拍板**：Scheme B（灰页）默认值——开关已就绪，翻默认后走上方联动清单
 
 **建议下一阶段主線：以 Card/Table 原语建设为抓手，将 legacy hand-written 业务组件逐个迁移到 Tailwind 体系，最终把"双引擎"收成"单引擎 + 少量 hand-written layout"。**
