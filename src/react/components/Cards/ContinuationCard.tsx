@@ -3,6 +3,7 @@
  * 2 buttons: Continue (green), Stop & Summarize (red).
  */
 
+import { Card } from "@/components/ui/card";
 import React, { useState, useCallback } from "react";
 import { getString } from "../../utils/locale";
 import { PlayCircleIcon, StopIcon } from "../../utils/icons";
@@ -32,7 +33,7 @@ export function ContinuationCard({
   );
 
   return (
-    <div className="approval-card" id="continuation-card-active">
+    <Card className="approval-card" id="continuation-card-active">
       <div className="text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)] mb-[var(--space-1-5)] font-[var(--font-mono)] break-words overflow-wrap-break-word">
         {getString("continuation-card-title")}
       </div>
@@ -62,6 +63,6 @@ export function ContinuationCard({
           {getString("continuation-card-stop")}
         </Button>
       </div>
-    </div>
+    </Card>
   );
 }

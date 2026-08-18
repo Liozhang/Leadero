@@ -8,6 +8,7 @@
  * Skip:    sends an empty-answers array → backend records blanks and advances.
  */
 
+import { Card } from "@/components/ui/card";
 import React, { useState, useRef, useEffect } from "react";
 import { getString } from "../../utils/locale";
 import { sendToBackend } from "../../utils/bridge";
@@ -79,7 +80,7 @@ export function GrillCard(): React.ReactElement {
   ).length;
 
   return (
-    <div className="grill-card" id="grill-card-active">
+    <Card className="grill-card" id="grill-card-active">
       <div className="flex items-center justify-between mb-[var(--space-3)]">
         <span className="text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)]">
           {getString("grill-card-title") || "Grill Session"}
@@ -131,7 +132,7 @@ export function GrillCard(): React.ReactElement {
           {getString("grill-card-submit") || "Submit Answers"}
         </Button>
       </div>
-    </div>
+    </Card>
   );
 }
 

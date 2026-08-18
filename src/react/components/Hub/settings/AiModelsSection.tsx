@@ -597,7 +597,7 @@ export function AiModelsSection(): React.ReactElement {
               const isCollapsed = !!collapsedProviders[p.id];
               const visibleModels = providerModels;
               return (
-                <div
+                <Card
                   className={`hub-provider-card${isCollapsed ? " is-collapsed" : ""}`}
                   key={p.id}
                 >
@@ -724,7 +724,7 @@ export function AiModelsSection(): React.ReactElement {
                       )}
                     </div>
                   )}
-                </div>
+                </Card>
               );
             })}
           </div>

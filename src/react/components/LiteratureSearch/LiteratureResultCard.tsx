@@ -9,6 +9,7 @@
  * @module react/components/LiteratureSearch/LiteratureResultCard
  */
 
+import { Card } from "@/components/ui/card";
 import React from "react";
 import { getString } from "../../utils/locale";
 import { Icon } from "../../utils/icons";
@@ -76,8 +77,8 @@ export function LiteratureResultCard({
   onImport,
 }: LiteratureResultCardProps): React.ReactElement {
   return (
-    <div
-      className={`lit-result-card box-border bg-[var(--hub-bg-elev)] border border-[var(--hub-border-card)] border-l-[2px] border-l-transparent rounded-[var(--radius-xl)_var(--radius-xl)_var(--radius-md)_var(--radius-md)] px-[var(--space-4)] py-[var(--space-3)] transition-[background-color,border-color] duration-[var(--transition-fast)] hover:bg-[var(--hub-bg-hover)] hover:border-[var(--leadero-brand-light)]${isSelected ? " bg-[var(--leadero-brand-bg)] !border-l-[var(--leadero-brand)]" : ""}${isImported ? " bg-[var(--accent-green-bg)] !border-l-[var(--accent-green-dark)]" : ""}`}
+    <Card
+      className={`lit-result-card box-border bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] border-l-[2px] border-l-transparent rounded-[var(--radius-xl)_var(--radius-xl)_var(--radius-md)_var(--radius-md)] px-[var(--space-4)] py-[var(--space-3)] transition-[background-color,border-color] duration-[var(--transition-fast)] hover:bg-[var(--hub-bg-hover)] hover:border-[var(--leadero-brand-light)]${isSelected ? " bg-[var(--leadero-brand-bg)] !border-l-[var(--leadero-brand)]" : ""}${isImported ? " bg-[var(--accent-green-bg)] !border-l-[var(--accent-green-dark)]" : ""}`}
     >
       <div className="lit-result-main flex items-start gap-[var(--space-3)]">
         <Checkbox
@@ -285,7 +286,7 @@ export function LiteratureResultCard({
           {importResult.error}
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 

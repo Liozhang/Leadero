@@ -4,6 +4,7 @@
  * Auto-resolves as "block" after 5 minutes.
  */
 
+import { Card } from "@/components/ui/card";
 import React, { useState, useEffect, useCallback } from "react";
 import type { ApprovalDecision } from "../../atoms/agent";
 import { getString } from "../../utils/locale";
@@ -89,7 +90,7 @@ export function ApprovalCard({
   const countdown = `${mm}:${ss}`;
 
   return (
-    <div className="approval-card" id="approval-card-active">
+    <Card className="approval-card" id="approval-card-active">
       <div className="text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)] mb-[var(--space-1-5)] font-[var(--font-mono)] break-words overflow-wrap-break-word">
         {skillId}
       </div>
@@ -115,6 +116,6 @@ export function ApprovalCard({
       <div className="mt-[var(--space-2)] text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] text-right tabular-nums">
         {getString("approval-card-auto-reject-hint")} ({countdown})
       </div>
-    </div>
+    </Card>
   );
 }

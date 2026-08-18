@@ -173,7 +173,7 @@ function ReadinessCard({
         {getString("hub-readiness-title")}
       </h2>
       <p className="hub-home-section-desc">{getString("hub-readiness-sub")}</p>
-      <div className="hub-home-card">
+      <Card className="hub-home-card">
         {pending.map((r, idx) => {
           // 深链到第一个缺失步骤指向的分区（MissingStep.hubSection）。
           const target = r.missing?.[0]?.hubSection ?? "ai-models";
@@ -209,7 +209,7 @@ function ReadinessCard({
             </div>
           );
         })}
-      </div>
+      </Card>
     </section>
   );
 }
@@ -299,7 +299,7 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
     );
   }
   return (
-    <div className="hub-home-card">
+    <Card className="hub-home-card">
       {items.map((it, idx) => (
         <div
           key={it.key}
@@ -312,7 +312,7 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
           </span>
         </div>
       ))}
-    </div>
+    </Card>
   );
 }
 
@@ -490,7 +490,7 @@ export function HomePane({
             <h2 className="hub-home-section-title">
               {getString("hub-home-focus-title")}
             </h2>
-            <div className="hub-home-card">
+            <Card className="hub-home-card">
               {focusItems.map((it, idx) => (
                 <Button
                   key={it.key}
@@ -508,7 +508,7 @@ export function HomePane({
                   />
                 </Button>
               ))}
-            </div>
+            </Card>
           </section>
         )}
         <ReadinessCard onSwitchFunc={onSwitchFunc} />
