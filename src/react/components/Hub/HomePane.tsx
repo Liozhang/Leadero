@@ -412,23 +412,15 @@ export function HomePane({
             {getString("hub-home-stats-desc")}
           </p>
           {loading ? (
+            /* 骨架与成品同用 leadero-stat-card 家族（原 hub-home-stat 家族
+               让加载→加载完成发生卡片形态跳变——审计 K 遗留项） */
             <div className="hub-home-stats">
-              <div className="hub-home-stat is-loading">
-                <div className="hub-home-stat-label">{"\u00A0"}</div>
-                <div className="hub-home-stat-value hub-home-skeleton-bar" />
-              </div>
-              <div className="hub-home-stat is-loading">
-                <div className="hub-home-stat-label">{"\u00A0"}</div>
-                <div className="hub-home-stat-value hub-home-skeleton-bar" />
-              </div>
-              <div className="hub-home-stat is-loading">
-                <div className="hub-home-stat-label">{"\u00A0"}</div>
-                <div className="hub-home-stat-value hub-home-skeleton-bar" />
-              </div>
-              <div className="hub-home-stat is-loading">
-                <div className="hub-home-stat-label">{"\u00A0"}</div>
-                <div className="hub-home-stat-value hub-home-skeleton-bar" />
-              </div>
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="leadero-stat-card">
+                  <span className="stat-label">{"\u00A0"}</span>
+                  <div className="stat-value hub-home-skeleton-bar" />
+                </div>
+              ))}
             </div>
           ) : (
             <div className="hub-home-stats">

@@ -76,51 +76,9 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-4);
 }
-.leadero-root .hub-home-stat {
-  border: 1px solid var(--hub-border-card);
-  border-radius: var(--radius-lg);
-  background: var(--hub-bg-elev);
-  padding: var(--space-4);
-}
-.leadero-root .hub-home-stat-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.leadero-root .hub-home-stat-label {
-  font-size: var(--text-sm);
-  color: var(--fill-tertiary);
-}
-.leadero-root .hub-home-stat-icon {
-  color: var(--fill-tertiary);
-  opacity: 0.6;
-  display: inline-flex;
-}
-.leadero-root .hub-home-stat-icon svg {
-  width: var(--icon-md);
-  height: var(--icon-md);
-}
-.leadero-root .hub-home-stat-value {
-  font-family: var(--font-sans);
-  font-size: var(--text-2xl);
-  font-weight: var(--font-weight-semibold);
-  margin-top: var(--space-2);
-  letter-spacing: var(--tracking-tight);
-  line-height: var(--leading-tight);
-  color: var(--fill-primary);
-  font-variant-numeric: tabular-nums;
-}
-.leadero-root .hub-home-stat-sub {
-  margin-top: var(--space-0-5);
-  font-size: var(--text-xs);
-  color: var(--fill-tertiary);
-}
-.leadero-root .hub-home-stat-sub.is-success { color: var(--success); font-weight: var(--font-weight-medium); }
-.leadero-root .hub-home-stat-sub.is-warning { color: var(--warning); font-weight: var(--font-weight-medium); }
-.leadero-root .hub-home-stat.is-loading {
-  opacity: var(--opacity-loading);
-}
+
+/* hub-home-stat 元素家族已删除（2026-08-18 补 L：骨架与成品统一
+   leadero-stat-card 家族后 0 消费者；.hub-home-stats 网格容器保留）。 */
 
 /* ---- 单卡 + divider 行（通用容器） ---- */
 .leadero-root .hub-home-card {
