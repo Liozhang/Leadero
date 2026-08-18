@@ -652,6 +652,24 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 - 消费者全 Button 原语（不触发 ui-adoption）
 
 
+### 补 O — 第十四批落地（2026-08-18 批次：双引擎 B 档首程 + Card 第 4 波，spec v1.25）
+
+| 验证项 | 结果 |
+|---|---|
+| 完整构建链（六守卫 + 双 tsc + webpack） | 全绿（手写 CSS 29 文件） |
+| vitest | 680 passed, 0 failed |
+
+**双引擎 B 档首程**：
+
+| 目标 | 结果 |
+|---|---|
+| `leadero-task-card.css`（181 行） | ✅ 全迁全删。::before 状态 dot 转实体 span + STATUS_COLOR 五态映射；le-spin/le-task-pulse/leadero-fade-in 引用基建 animations.css 不动；evict 态条件 utility + motion-reduce 变体；reduced-motion 块由 shared.css 全局毛毯接管 |
+| `leadero-hub-palette.css`（166→40 行） | ✅ 内件全迁 utility（焦点态走 data-[focused=true] 变体，替代 .is-focused 类；kbd/input/footer/分组行全是 utility）。**容器块刻意留守无层 CSS**——它在与 .leadero-dialog 基类（同无层）的级联战斗中，utility 进 @layer 恒输，搬走即破；hub-palette-enter keyframe 移入 animations.css 单源 |
+| `leadero-agent.css`（83 行） | ⏸ 本批跳过——状态机（tool/failed/system/thinking 步进色）深度耦合 LiveProgress 多分支，独立成批处理（B 档登记） |
+
+**Card 第 4 波（8 容器）**：`hub-provider-card`（模板 className + is-collapsed 态，AiModelsSection）×1、`hub-home-card` ×3、`grill-card` ×1、`approval-card` ×2（ApprovalCard + ContinuationCard 复用）、`lit-result-card`（utility 形态直接换壳，冗余 border/bg 交 twMerge 去重）×1。`hub-dashboard-paper-card` 查实非卡（flex 列容器），跳过。
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
