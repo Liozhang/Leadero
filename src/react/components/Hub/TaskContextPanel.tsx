@@ -15,6 +15,7 @@ import { bridgeRequest } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import { PlusIconSvg, CheckIconSvg } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
+import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -171,7 +172,7 @@ export function TaskContextPanel(): React.ReactElement {
       ) : contexts.length === 0 ? (
         <EmptyState title={getString("taskcontext-empty")} className="p-3" />
       ) : (
-        <ul className="hub-taskcontext-list hub-card">
+        <Card as="ul" className="hub-taskcontext-list hub-card">
           {contexts.map((ctx) => (
             <li key={ctx.id} className="hub-taskcontext-item">
               <span className="hub-taskcontext-item-scale" title={ctx.scale}>
@@ -190,7 +191,7 @@ export function TaskContextPanel(): React.ReactElement {
               </Button>
             </li>
           ))}
-        </ul>
+        </Card>
       )}
     </div>
   );

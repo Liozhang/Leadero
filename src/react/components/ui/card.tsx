@@ -13,10 +13,17 @@ import { cn } from "@/lib/utils";
 
 function Card({
   className,
+  as = "div",
   ...props
-}: React.ComponentProps<"div">): React.ReactElement {
+}: React.HTMLAttributes<HTMLElement> & {
+  /** 根元素标签：列表容器用 "ul"（保持 list 语义，同 PageHeader titleAs 先例）。
+   *  用 HTMLElement 泛型：div/ul 事件处理器协变兼容（ComponentProps<"div">
+   *  的 handler 与 ul 不兼容）。 */
+  as?: "div" | "ul";
+}): React.ReactElement {
+  const Tag = as;
   return (
-    <div
+    <Tag
       data-slot="card"
       className={cn(
         "rounded-lg border bg-card text-card-foreground",

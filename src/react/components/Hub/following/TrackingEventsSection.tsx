@@ -22,6 +22,7 @@ import { getString } from "../../../utils/locale";
 import { unifiedTrack, type UnifiedEvent } from "../../../utils/trackingBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { formatDate } from "../../../utils/format";
+import { Card } from "@/components/ui/card";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
@@ -278,7 +279,7 @@ export const TrackingEventsSection: React.FC<{
           desc={getString("tracking-events-empty-desc")}
         />
       ) : (
-        <ul className="hub-tracking-events-list hub-card">
+        <Card as="ul" className="hub-tracking-events-list hub-card">
           {filteredEvents.map((evt) => {
             const detailText = formatEventDetail(evt.detail);
             return (
@@ -355,7 +356,7 @@ export const TrackingEventsSection: React.FC<{
               </li>
             );
           })}
-        </ul>
+        </Card>
       )}
       {hasMore && (
         <div className="hub-tracking-events-more">

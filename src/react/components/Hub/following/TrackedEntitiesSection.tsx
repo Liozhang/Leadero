@@ -26,6 +26,7 @@ import {
 } from "../../../utils/trackingBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { formatDate } from "../../../utils/format";
+import { Card } from "@/components/ui/card";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
@@ -294,7 +295,7 @@ export const TrackedEntitiesSection: React.FC<{
                     {group.items.length}
                   </Badge>
                 </div>
-                <ul className="hub-tracking-entity-list hub-card">
+                <Card as="ul" className="hub-tracking-entity-list hub-card">
                   {group.items.map((entity) => {
                     const enabledStrategies = (entity.strategies ?? []).filter(
                       (s: any) => s.enabled,
@@ -427,7 +428,7 @@ export const TrackedEntitiesSection: React.FC<{
                       </li>
                     );
                   })}
-                </ul>
+                </Card>
               </div>
             );
           })}

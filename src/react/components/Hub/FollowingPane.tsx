@@ -22,6 +22,7 @@ import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import { TrackedEntitiesSection } from "./following/TrackedEntitiesSection";
 import { CronManagerPanel } from "./CronManagerPanel";
 import PageHeader from "@/components/ui/page-header";
+import { Card } from "@/components/ui/card";
 import { ToggleField, NumberField } from "./settings/PrefFields";
 import { useHubResource } from "../../hooks/useHubResource";
 import ErrorBanner from "@/components/ui/ErrorBanner";
@@ -152,7 +153,7 @@ function DomainFollowingSection({
           </Button>
         </EmptyState>
       ) : (
-        <div className="hub-following-domain-list hub-card">
+        <Card className="hub-following-domain-list hub-card">
           {domains.map((d, di) => {
             const cfg = parseConfig(d.config);
             const isFollowing = cfg.cronEnabled;
@@ -241,7 +242,7 @@ function DomainFollowingSection({
               </div>
             );
           })}
-        </div>
+        </Card>
       )}
     </div>
   );
