@@ -545,6 +545,21 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 雷达图标签 `fontSize="var(--text-2xs)"` 写在 presentation attribute → var() 不解析（IACVT 回退继承值，标签比设计大） | 改走 `style` 属性；顺带删 svg 上与 CSS 重复的 inline maxWidth |
 
 
+### 补 J — 第九批落地（2026-08-18 批次：暗色验证管线 + P3 调研结案，spec v1.20）
+
+| 验证项 | 结果 |
+|---|---|
+| 完整生产构建（含新守卫入链） | 通过，六道守卫全绿 |
+| tsc 双配置 | 0 错 |
+| 新守卫阴性测试 | 两类违规均正确拦截（exit 1） |
+
+| 条目 | 状态 | 说明 |
+|---|---|---|
+| P3 暗色 token 验证管线 | ✅ 完成 | 新 `scripts/check-dark-tokens.cjs`：A 暗色覆盖有效性（109 个 override 校验）+ B 暗色选择器禁硬编码色；接入 build/build:prod 第六道守卫；阴性测试通过 |
+| P3 跨窗口表面统一调研 | ✅ 结案无需改动 | 方案 A 后跳变已实质消除：暗色 Chat/Hub 表面逐值相等；浅色仅存 Hub 侧栏 Stone 暖灰(0.985) vs Chat 侧栏纯白的刻意差异——Chat 在 Zotero 侧栏里应对齐原生表面，现状即正确 |
+| §五 #15 Search 图标 | ✅ 完成 | 统一为 `SearchIconSvg` 直出（235:10 主导惯用法） |
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
@@ -565,7 +580,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 12 | ~~lit 结果卡选中/已导入态用 `border-l-[3px]`，超出 §19 圆角尺寸映射立法的"左条 2px"档~~ **✅ 已修复** | `LiteratureSearch/LiteratureResultCard.tsx:61` → `border-l-[2px]` |
 | 13 | ~~`DialogFooter` 残留~~ **✅ 已核实无需动作**（补 G） | 两处均已消费 `ui/dialog` 的 DialogFooter 原语，无裸 footer；Cron 的 border-t/padding 是合理局部变体 |
 | 14 | ~~Profile 标签页布局粗糙~~ **✅ 已修复**（补 I） | 复审发现 4 真缺陷：fullwidth 容器 2 列 grid 单孩子只占半宽 / score-bar 轨道与卡片同底色不可见 / facts-list 与 overall-text 双 padding / 雷达标签 var() 写在 presentation attribute（IACVT 不解析） |
-| 15 | Search 页搜索框图标不统一（8-18 审计 P3，等用户拍板方向） | `Hub/search/LiteratureSearchPage.tsx` 一带 |
+| 15 | ~~Search 页搜索框图标不统一~~ **✅ 已修复**（补 J） | 两种写法实为同一 lucide Search 字形；按 235:10 的主导惯用法统一为 `SearchIconSvg` 直出（3 处 Convenience 包装收编） |
 
 ---
 
@@ -652,8 +667,8 @@ leadero 的设计系统已过"有没有规矩"的阶段，进入"规矩执行到
 - **P0**（0 项剩余）：cn-input 覆盖已核实为已退役问题（v4 adoption 时 `cn-input` 重复层已清除）；EmptyState 灰页适配已完成——**两项均已落地**
 - **P1**（0 项剩余）：多选器统一已于补 H 落地（真实缺口 5 处全收编 + §5.4 立法）——**P1 清零**
 - **P2**（1 项剩余）：TabBar 变体防回归检查——!important 战争已终结（补 G：违规全拆，剩余 18 处登记为正当）
-- **P3**（3 项）：跨窗口表面统一 / 暗色验证管线 / Token Explorer
-- **§五 细节**（2 项剩余）：命名混淆 / Search 图标方向（Profile 布局已于补 I 修复；Toast 圆角、citation 阴影、Workspace 分隔、DialogFooter 已于补 G 落地或核实）
+- **P3**（1 项剩余）：Token Explorer 可视化面板——跨窗口表面调研与暗色验证管线已于补 J 结案/落地
+- **§五 细节**（1 项剩余）：命名混淆（建议不动——纯重命名，回归风险大于收益；Search 图标已于补 J 统一）
 - **待拍板**：Scheme B（灰页）默认值——开关已就绪，翻默认后走上方联动清单
 
 **建议下一阶段主線：以 Card/Table 原语建设为抓手，将 legacy hand-written 业务组件逐个迁移到 Tailwind 体系，最终把"双引擎"收成"单引擎 + 少量 hand-written layout"。**
