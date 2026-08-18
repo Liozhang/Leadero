@@ -23,6 +23,23 @@ export const SUMMARY_PALETTE = [
   'var(--chart-c6)', 'var(--chart-c7)', 'var(--chart-c8)', 'var(--chart-c9)', 'var(--chart-c10)',
 ] as const;
 
+/**
+ * Complementary pairings for dual-sequence heatmap.
+ * Symmetric pairs where possible; orange has no remaining partner in a
+ * 5-color set, so it maps to blue (strong contrast, colorblind-safe).
+ */
+export const HEATMAP_COLOR_PAIR: Record<string, (typeof HEATMAP_COLORS)[number]> = {
+  green: HEATMAP_COLORS[1],   // green ↔ blue
+  blue: HEATMAP_COLORS[0],    // blue ↔ green
+  purple: HEATMAP_COLORS[4],  // purple ↔ red
+  orange: HEATMAP_COLORS[1],  // orange → blue
+  red: HEATMAP_COLORS[2],     // red ↔ purple
+};
+
+export function getPairedColor(primaryId: string): string {
+  return HEATMAP_COLOR_PAIR[primaryId]?.color ?? "var(--accent-blue)";
+}
+
 /** Heatmap cell width in pixels */
 export const HEATMAP_CELL_PX = 15;
 

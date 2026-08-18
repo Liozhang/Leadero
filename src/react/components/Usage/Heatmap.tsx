@@ -36,10 +36,9 @@ export interface HeatmapProps {
   monthLabels: string[];
   labels: HeatmapLabels;
   /** 双序列模式：第二序列颜色。传入即启用——每格 135° 对角分色，
-   *  左上三角 = 主序列（color），右下三角 = 第二序列（color2）。 */
+   *  左上三角 = 主序列（color），右下三角 = 第二序列（color2）。
+   *  选色器仅控制主序列；第二序列固定为 color2，圆点预览同步显示对角分色。 */
   color2?: string;
-  onColor2Change?: (id: string) => void;
-  activeColorId2?: string;
   formatValue2?: (v: number) => string;
   /** 双序列图例名称（已本地化）：[主序列名, 第二序列名]。 */
   seriesNames?: [string, string];
@@ -60,8 +59,6 @@ const Heatmap = React.memo(function Heatmap({
   monthLabels,
   labels,
   color2,
-  onColor2Change,
-  activeColorId2,
   formatValue2,
   seriesNames,
   windowNote,
@@ -174,13 +171,8 @@ const Heatmap = React.memo(function Heatmap({
   const countText = getString(labels.countLabelKey, { count: activeDays });
   const heatmapAriaLabel = `${titleText}: ${unitText || formatValue(totalValueSum)}, ${countText}`;
 
-  const handleColorKeyDown = (
-    e: React.KeyboardEvent<HTMLButtonElement>,
-    activeId: string,
-    onChange: (id: string) => void,
-    idxRef: { current: number },
-  ) => {
-    const idx = HEATMAP_COLORS.findIndex((c) => c.id === activeId);
+  const handleColorKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    const idx = HEATMAP_COLORS.findIndex((c) => c.id === activeColorId);
     if (idx < 0) return;
     let nextIdx: number;
     switch (e.key) {
@@ -201,75 +193,13 @@ const Heatmap = React.memo(function Heatmap({
     }
     e.preventDefault();
     const next = HEATMAP_COLORS[nextIdx];
-    onChange(next.id);
-    idxRef.current = nextIdx;
+    onColorChange(next.id);
     const root = e.currentTarget.parentElement;
     if (root) {
       const targetBtn =
-        root.querySelectorAll<HTMLButtonElement>(".usage-color-dot")[
-          nextIdx
-        ];
+        root.querySelectorAll<HTMLButtonElement>(".usage-color-dot")[nextIdx];
       if (targetBtn) targetBtn.focus();
     }
-  };
-
-  const primaryPickerLabel = seriesNames?.[0] || "";
-  const secondaryPickerLabel = seriesNames?.[1] || "";
-  const hasSecondary = Boolean(onColor2Change && activeColorId2);
-
-  const renderColorGroup = (
-    swatchColor: string,
-    activeId: string,
-    onChange: (id: string) => void,
-    label: string,
-    peerColor?: string,
-    role: "primary" | "secondary" = "primary",
-  ) => {
-    const idxRef = { current: HEATMAP_COLORS.findIndex((c) => c.id === activeId) ?? 0 };
-    return (
-      <div className="usage-color-picker-group">
-        {label && (
-          <span className="usage-color-picker-label">{label}</span>
-        )}
-        <div
-          className="usage-color-picker"
-          role="radiogroup"
-          aria-label={label || titleText}
-        >
-          {HEATMAP_COLORS.map((c) => {
-            const isActive = activeId === c.id;
-            const dotStyle: React.CSSProperties = { background: c.color };
-            if (peerColor) {
-              const [first, second] =
-                role === "primary"
-                  ? [c.color, peerColor]
-                  : [peerColor, c.color];
-              dotStyle.backgroundImage =
-                `linear-gradient(135deg, ${first} 0 50%, ${second} 50% 100%)`;
-              dotStyle.backgroundSize = "100% 100%";
-            }
-            return (
-              <Button
-                key={c.id}
-                variant="ghost"
-                size="icon"
-                className={`usage-color-dot ${isActive ? "active" : ""}`}
-                style={dotStyle}
-                onClick={() => onChange(c.id)}
-                onKeyDown={(e) =>
-                  handleColorKeyDown(e, activeId, onChange, idxRef)
-                }
-                tooltip={getString(c.labelKey)}
-                ariaLabel={getString(c.labelKey)}
-                role="radio"
-                aria-checked={isActive}
-                tabIndex={isActive ? 0 : -1}
-              />
-            );
-          })}
-        </div>
-      </div>
-    );
   };
 
   return (
@@ -281,23 +211,36 @@ const Heatmap = React.memo(function Heatmap({
             <span className="usage-heatmap-window-note">{windowNote}</span>
           )}
         </span>
-        <div className="usage-color-picker-stack">
-          {renderColorGroup(
-            color,
-            activeColorId,
-            onColorChange,
-            primaryPickerLabel,
-            dual ? color2 : undefined,
-            "primary",
-          )}
-          {dual && renderColorGroup(
-            color2!,
-            activeColorId2!,
-            onColor2Change!,
-            secondaryPickerLabel,
-            color,
-            "secondary",
-          )}
+        <div
+          className="usage-color-picker"
+          role="radiogroup"
+          aria-label={titleText}
+        >
+          {HEATMAP_COLORS.map((c) => {
+            const isActive = activeColorId === c.id;
+            const dotStyle: React.CSSProperties = { background: c.color };
+            if (dual && color2) {
+              dotStyle.backgroundImage =
+                `linear-gradient(135deg, ${c.color} 0 50%, ${color2} 50% 100%)`;
+              dotStyle.backgroundSize = "100% 100%";
+            }
+            return (
+              <Button
+                key={c.id}
+                variant="ghost"
+                size="icon"
+                className={`usage-color-dot ${isActive ? "active" : ""}`}
+                style={dotStyle}
+                onClick={() => onColorChange(c.id)}
+                onKeyDown={handleColorKeyDown}
+                tooltip={getString(c.labelKey)}
+                ariaLabel={getString(c.labelKey)}
+                role="radio"
+                aria-checked={isActive}
+                tabIndex={isActive ? 0 : -1}
+              />
+            );
+          })}
         </div>
       </div>
 

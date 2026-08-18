@@ -10,14 +10,13 @@ import { ProfileDashboard } from "./ProfileDashboard";
 import Button from "@/components/ui/button";
 import { TabBar } from "@/components/ui/tabs";
 import EmptyState from "@/components/ui/EmptyState";
-import { SUMMARY_PALETTE, HeatmapView } from "./chartConstants";
+import { SUMMARY_PALETTE, HeatmapView, getPairedColor } from "./chartConstants";
 import { Heatmap, HeatmapDatum } from "./Heatmap";
 import {
   type UsageRange,
   useUsageHeatmapLabels,
   useUsageNames,
   useHeatmapColorPref,
-  useReadingHeatmapColorPref,
   useUsageStats,
   useUsageHeatmap,
   SegmentedBar,
@@ -189,8 +188,6 @@ export function UsageDashboard({
   const [heatmapView, setHeatmapView] = useState<HeatmapView>("year");
   const { dayLabels, monthLabels } = useUsageHeatmapLabels();
   const { heatmapColor, changeColor, colorObj } = useHeatmapColorPref();
-  const { readingHeatmapColor, changeReadingColor, colorObj: readingColorObj } =
-    useReadingHeatmapColorPref();
   const token = useUsageStats<UsageStats>({ stats: "usage.getStats" }, range);
   const tokenHeatmap = useUsageHeatmap<HeatmapDay>({ heatmap: "usage.getHeatmap" });
   const reading = useUsageStats<ReadingTimeStats>({ stats: "usage.getReadingStats" }, range);
@@ -348,9 +345,7 @@ export function UsageDashboard({
                   unitLabelKey: "usage-tokens-label",
                   countLabelKey: "usage-calls-label",
                 }}
-                color2={colorObj.color}
-                onColor2Change={changeReadingColor}
-                activeColorId2={readingHeatmapColor}
+                color2={getPairedColor(heatmapColor)}
                 formatValue2={formatReadingTime}
                 seriesNames={[
                   getString("usage-section-tokens"),

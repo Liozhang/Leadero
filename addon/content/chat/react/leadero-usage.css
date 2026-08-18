@@ -302,26 +302,6 @@
   border-color: var(--fill-primary);
 }
 
-.leadero-root .usage-color-picker-stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  align-items: flex-end;
-}
-
-.leadero-root .usage-color-picker-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-  align-items: flex-end;
-}
-
-.leadero-root .usage-color-picker-label {
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  line-height: 1;
-}
-
 /* ── Scroll Area (removed: sections now flat) ── */
 /* Replaced by gap on .usage-dashboard */
 
