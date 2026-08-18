@@ -17,7 +17,7 @@
 
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
-import { SearchIcon } from "../../../utils/icons";
+import { SearchIconSvg } from "../../../utils/icons";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Toggle } from "@/components/ui/switch";
@@ -136,7 +136,7 @@ export function LiteratureSearchPage({
     <div className="hub-lit-page flex flex-col h-full py-[var(--space-4)] px-[var(--page-content-padding)] gap-[var(--space-3)] overflow-hidden">
       {/* ── Input row ─────────────────────────────────────────────────── */}
       <div className="lit-search-row flex gap-[var(--space-2)] items-center relative">
-        <SearchIcon size={ICON.base} className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] pointer-events-none flex z-10" />
+        <SearchIconSvg size={ICON.base} className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] pointer-events-none flex z-10" />
         <Input
           className="leadero-form-input hub-search-input flex-1 min-w-0 !pl-[var(--space-8)]"
           type="text"
@@ -445,7 +445,7 @@ export function LiteratureSearchPage({
       ) : mixed.merged.length === 0 ? (
         hasSearched ? (
           <EmptyState
-            icon={<SearchIcon size={ICON.xl} />}
+            icon={<SearchIconSvg size={ICON.xl} />}
             desc={getString("semantic-no-results")}
           />
         ) : (
@@ -611,7 +611,7 @@ function ToolResultsView({
           <EmptyState icon={<Spinner size={ICON.md} />} busy />
         ) : sem.similarResults.length === 0 ? (
           <EmptyState
-            icon={<SearchIcon size={ICON.xl} />}
+            icon={<SearchIconSvg size={ICON.xl} />}
             desc={getString("common-no-selection")}
           />
         ) : (
