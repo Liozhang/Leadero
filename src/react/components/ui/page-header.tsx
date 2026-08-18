@@ -11,8 +11,11 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 interface PageHeaderProps {
-  /** Page title (rendered as h1) */
+  /** Page title */
   title: string;
+  /** Title tag. Default h1 (page-level); use h2 for tab-level views
+   *  under a TabBar (e.g. Brain tabs). */
+  titleAs?: "h1" | "h2";
   /** Optional subtitle / description */
   sub?: string;
   /** Top + horizontal padding. Default true (Search / Following style).
@@ -25,9 +28,11 @@ interface PageHeaderProps {
 function PageHeader({
   title,
   sub,
+  titleAs = "h1",
   padded = true,
   className,
 }: PageHeaderProps): React.ReactElement {
+  const TitleTag = titleAs;
   return (
     <header
       data-slot="page-header"
@@ -37,12 +42,12 @@ function PageHeader({
         className,
       )}
     >
-      <h1
+      <TitleTag
         data-slot="page-title"
         className="font-sans text-xl font-semibold -tracking-[0.01em] text-[var(--fill-primary)] leading-tight m-0"
       >
         {title}
-      </h1>
+      </TitleTag>
       {sub && (
         <p
           data-slot="page-sub"

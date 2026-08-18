@@ -1449,7 +1449,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | --- | --- | --- |
 | 页面分节 ↔ 分节 | `var(--space-8)` (32) | 预览 `.page gap-8`；主页 pane gap = 设置 view gap |
 | 分节内 标题→内容 | `var(--space-4)` (16) | 预览 `.section gap-4` |
-| PAGE 头→内容 | `var(--space-8)` (32) | 学术脑 header margin-bottom = 设置 view gap |
+| PAGE 头→内容 | `var(--space-8)` (32) | PageHeader 组件 `mb-[var(--space-8)]`（Brain tab 用 `titleAs="h2"`）= 设置 view gap |
 | tab 行 | `padding: var(--space-4) var(--page-content-padding) 0` | 顶部 16 + 水平 24，底 0（内容自带 top）；`.hub-search-seg` 例外：上方有 page header 承接间距，故顶 0 |
 | pane 滚动内容 | `padding: var(--space-4) var(--page-content-padding)` | 全 Hub 唯一配方（stats 页由 `.hub-stats-pane .usage-dashboard` 提供同值） |
 | 卡片内部 | 标题行 `12/16`（space-3/space-4）、纯内容卡 `16` | 全卡族 |
@@ -1466,7 +1466,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 - `--space-8` 是刻度上限；hero 级一次性间距（60px）走白名单而非新增令牌
 - research-dash 的 `margin-top: 17px` 是 `18-1` 圆心几何补偿，不是间距决策
-- `.hub-search-seg` 顶 padding 为 0：搜索页有 `hub-search-header` 提供 `space-4` 顶部间距，seg 行不再双层留白，与 Brain 对齐（Automation 页已删除；Following 2026-08-17 合并单页后无 tab 行）
+- `.hub-search-seg` 顶 padding 为 0：搜索页有 PageHeader 提供 `space-4` 顶部间距，seg 行不再双层留白，与 Brain 对齐（Automation 页已删除；Following 2026-08-17 合并单页后无 tab 行）
 
 ---
 
@@ -1521,6 +1521,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 | 日期       | 版本 | 变更                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-18 | v1.18 | 页头/导航/选择卡收编批：Brain 四 tab 页头收编 PageHeader（新 `titleAs="h1\|h2"` prop，原 .leadero-brain-content-header 五拷贝配方与 usage-content-header 死 CSS（含 font 重复声明缺陷）删除，§18.1 PAGE 头→内容节奏改由 PageHeader className mb-[var(--space-8)] 承载、守卫契约同步注释）；MethodSelector 裸 button 大卡收编（data-slot=card + aria-pressed + .active→.is-active，死 is-disabled 卡片态 CSS 删除，圆角 lg 维持 §19.4 大卡档）；Graph 导航 .active→.is-active + aria-current，导航 active 命名全域统一；独立聊天窗口限宽 780→新令牌 --chat-window-max-width 960px（工具卡/表格/代码块比纯文本宽，窗口拉宽正文跟随）；分屏 resizer 内联 cssText 抽离到新 leadero-splitview.css（registerStyleSheet 注入主窗口，hover 加深扁平反馈），全仓库绕开令牌体系的视觉代码清零 |
 | 2026-08-18 | v1.17 | 扁平化三批 P0/P1/P2（审计 docs/design-flatness-audit-2026-08-18.md）：lean 导航恢复 rounded-md + hub-bg-hover 扁平灰底（三导航合一）；16 处 --stroke-* 宽度 token 误用作边框色修正（分隔线首次正确渲染）；阴影 token 单层扁平化 + Tailwind shadow 桥接终结双轨；~19 卡片类删静态投影转 border-only；hover 抬升/translateY 全面改背景叠层；侧栏着色侧影→1px 边框；表面策略 A（--hub-bg-page=白，灰纸/灰浮层/Workspace stone-300 全归边框制）；圆角按尺寸映射归档（journal/rDash/lit/modal/Toast rounded-2xl）；chat 窗口 8 处卡片阴影清理（tooltip 浮层保留）；死代码清理（hub-following-card 容器/stat-card 双定义/rDash 双半径）；新 §19 表面与扁平契约 + A13/A14/B8 偏差登记 |
 | 2026-08-18 | v1.16 | Brain 四页控制面统一批：ExtractionPanel 模式选择收编 TabBar pill（控制面分段器最后一处，原自绘 radio 胶囊 radio-input/radio-label/mode(.active/.disabled)/count CSS 12 条 + --brain-extract-count-bg token 删除；count 并入 pill label 小字、header 右侧补已处理摘要 brain-extraction-processed-ratio 新键 3 locale）；Concepts 搜索区重排两行（主行 搜索+条目/分类下拉、次行 领域+视图 pill+显示隐藏右贴），控件统一官方 v4 形态（brain-search-input 灰底/radius-lg 侧栏底 filter-select 覆盖删除，Select 增 size prop default=h-9 等高，A9 登记）；Insights 控制行两行并一行（领域+分组 pill+时间 pill+spacer+生成按钮，time-range-row 删除）；Anatomy 页头对齐 content-header 配方（自绘 header/title/desc 删除）、搜索+刷新同工具行（anatomy-toolbar）、去 readable 限宽、item-meta inline style 收编 |
 | 2026-08-18 | v1.15 | 审计修复批：ToggleGroupItem 改以 Base UI Toggle 为根（onValueChange 恢复触发）；SlashMenu 回退 window 捕获键盘实现（Menu.Popup 硬依赖 Positioner）；retention 绝对 cutoff 语义统一 + DELETE-LIMIT 改 SELECT+IN；PatentBackend 游标窗口对齐；LibraryWatch 游标归一 Zotero 格式；addObservation newest-first；Automation 页残留清理（§13.5 删除、§18 契约与守卫同步、hub-automation-* CSS 与 custom-trackers/tracker-create 死键移除）；fcc15cf3 裸删的键盘可达性恢复（6 处，内层交互控件带卫兵）；孤儿 CSS（.search-result-item/.search-history-item/.cm-name 等）清理 |

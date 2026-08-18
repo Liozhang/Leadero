@@ -32,25 +32,6 @@
   gap: var(--space-6);
 }
 
-.leadero-root .usage-content-header {
-  /* gap from parent .usage-dashboard handles spacing */
-}
-
-.leadero-root .usage-content-header h2 {
-  font-family: var(--font-sans); font-size: var(--text-xl); font-weight: var(--font-weight-semibold); letter-spacing: -0.01em; color: var(--fill-primary);
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-bold);
-  font-family: var(--font-display);
-  margin: 0 0 var(--space-1) 0;
-  color: var(--fill-primary);
-}
-
-.leadero-root .usage-content-header p {
-  font-size: var(--text-base);
-  color: var(--fill-secondary);
-  margin: 0;
-}
-
 /* ── Stats Cards ── */
 .leadero-root .usage-stats-grid {
   display: grid;

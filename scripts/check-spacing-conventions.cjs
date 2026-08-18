@@ -71,7 +71,9 @@ const CONTRACT = [
   ["leadero-hub.css", ".leadero-root .hub-settings-view", "gap: var(--space-8)"],
   // Following 合并页分节：页面分节 gap-8（三节：领域/追踪对象/事件流）
   ["leadero-hub.css", ".leadero-root .hub-following-body", "gap: var(--space-8)"],
-  ["leadero-brain.css", ".leadero-root .leadero-brain-content-header", "margin-bottom: var(--space-8)"],
+  // PAGE 头→内容 gap-8 现由 ui/page-header.tsx 的 className mb-[var(--space-8)] 承载
+  //（Brain 四 tab 已收编 PageHeader，原 .leadero-brain-content-header CSS 删除）；
+  // Tailwind arbitrary value 在 tsx 内，本守卫的 CSS 扫描覆盖不到，契约见 spec §18.1。
   // 统计合并页分节：容器 gap-6(24) + 标题 margin-2(8) = 32（§18 页面分节节奏）
   ["leadero-usage.css", ".leadero-root .usage-section-title.usage-section-gap", "margin-top: var(--space-2)"],
   // 统计双列卡片区：duo gap-8（与 hub-home duo 同节奏）

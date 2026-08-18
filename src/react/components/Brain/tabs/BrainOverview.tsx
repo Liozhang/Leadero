@@ -15,6 +15,7 @@ import {
 import { ExtractionPanel } from "../panels/ExtractionPanel";
 import EmptyState from "@/components/ui/EmptyState";
 import StatCard from "@/components/ui/stat-card";
+import PageHeader from "@/components/ui/page-header";
 import { Progress } from "@/components/ui/progress";
 import { ICON } from "../../../utils/iconSizes";
 
@@ -57,10 +58,13 @@ export function BrainOverview({
 
   return (
     <>
-      <div className="leadero-brain-content-header">
-        <h2>{getString("brain-overview-title")}</h2>
-        <p>{getString("brain-overview-desc")}</p>
-      </div>
+      <PageHeader
+        titleAs="h2"
+        padded={false}
+        className="mb-[var(--space-8)]"
+        title={getString("brain-overview-title")}
+        sub={getString("brain-overview-desc")}
+      />
 
       {hasKnowledge && (
         <div className="leadero-brain-stats-grid">

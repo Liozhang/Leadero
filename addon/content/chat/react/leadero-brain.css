@@ -31,27 +31,8 @@
   padding: var(--space-4) var(--page-content-padding);
 }
 
-.leadero-root .leadero-brain-content-header {
-  /* PAGE 头→内容 = 页面节奏 32px（预览 .page gap-8；与 settings view gap 一致） */
-  margin-bottom: var(--space-8);
-}
-
-.leadero-root .leadero-brain-content-header h2 {
-  /* 页头 PAGE 档（kit）：xl/semibold/sans——与 hub-home-title 同配方，
-     原 bold+display 是旧杂志风残留 */
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-semibold);
-  font-family: var(--font-sans);
-  margin: 0 0 var(--space-1) 0;
-  color: var(--fill-primary);
-}
-
-.leadero-root .leadero-brain-content-header p {
-  /* 页头副行（kit）：sm/tertiary——与 hub-home-sub 同配方 */
-  font-size: var(--text-sm);
-  color: var(--fill-tertiary);
-  margin: 0;
-}
+/* 页头已收编 ui/page-header（PageHeader 组件，titleAs=h2 + mb space-8，
+   原 .leadero-brain-content-header 五拷贝配方删除）。 */
 
 /* ── Coverage Heatmap (C18) ── */
 .leadero-root .leadero-brain-coverage {

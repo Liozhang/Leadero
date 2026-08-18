@@ -13,6 +13,7 @@ import {
 } from "../shared";
 import { useTypeName } from "../hooks/useTypeName";
 import EmptyState from "@/components/ui/EmptyState";
+import PageHeader from "@/components/ui/page-header";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { Spinner } from "@/components/ui/Spinner";
 
@@ -186,10 +187,13 @@ export function BrainInsightsTab(): React.ReactElement {
 
   return (
     <>
-      <div className="leadero-brain-content-header">
-        <h2>{getString("brain-insights-title")}</h2>
-        <p>{getString("brain-insights-desc")}</p>
-      </div>
+      <PageHeader
+        titleAs="h2"
+        padded={false}
+        className="mb-[var(--space-8)]"
+        title={getString("brain-insights-title")}
+        sub={getString("brain-insights-desc")}
+      />
 
       {/* ── Concepts Browser Mode ── */}
       {/* 控制行单行并联：领域 + 分组维度 pill + 时间范围 pill + spacer + 生成按钮

@@ -23,6 +23,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { brainRequest } from "../shared";
 import { toErrorMessage } from "../../../utils/error";
+import PageHeader from "@/components/ui/page-header";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
@@ -175,12 +176,13 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
   // ── Render ──
   return (
     <>
-      {/* 页头用标准 content-header 配方（xl/semibold + sm/tertiary + space-8 下距），
-          与 overview/concepts/insights 一致；原自绘 header 标题矮一档、颜色深一档 */}
-      <div className="leadero-brain-content-header">
-        <h2>{getString("brain-anatomy-title")}</h2>
-        <p>{getString("brain-anatomy-desc")}</p>
-      </div>
+      <PageHeader
+        titleAs="h2"
+        padded={false}
+        className="mb-[var(--space-8)]"
+        title={getString("brain-anatomy-title")}
+        sub={getString("brain-anatomy-desc")}
+      />
 
       <div className="leadero-brain-anatomy">
         {/* 搜索 + 刷新同一工具行（原 search 独占左侧 320px、刷新挤在标题行） */}

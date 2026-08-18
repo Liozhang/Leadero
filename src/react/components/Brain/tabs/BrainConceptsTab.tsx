@@ -5,6 +5,7 @@ import { toErrorMessage } from "../../../utils/error";
 import { useBrainDomains } from "../../../atoms/brain";
 import type { HubFunc } from "../../Hub/hubTypes";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import PageHeader from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
@@ -281,10 +282,13 @@ export function BrainConceptsTab({
 
   return (
     <>
-      <div className="leadero-brain-content-header">
-        <h2>{getString("brain-concepts-title")}</h2>
-        <p>{getString("brain-concepts-desc")}</p>
-      </div>
+      <PageHeader
+        titleAs="h2"
+        padded={false}
+        className="mb-[var(--space-8)]"
+        title={getString("brain-concepts-title")}
+        sub={getString("brain-concepts-desc")}
+      />
 
       <CoverageHeatmap />
 
