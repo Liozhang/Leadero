@@ -94,7 +94,7 @@
   font-weight: var(--font-weight-medium);
 }
 /* 环比等方向性 meta：token 用量上升≠好事，用中性灰而非红绿情绪色 */
-.leadero-root .leadero-stat-card .stat-sub.neutral {
+.leadero-root .leadero-stat-card .stat-sub.is-neutral {
   color: var(--fill-tertiary);
   font-weight: var(--font-weight-normal);
 }

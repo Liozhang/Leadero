@@ -178,3 +178,39 @@
   0%, 100% { opacity: 1; }
   50%      { opacity: 0.6; }
 }
+
+/* ═══ 恢复区（2026-08-18 审计 K 批）══════════════════════════════
+ * 下列 6 个 keyframes 被 7aad3c15 误判为未使用删除，但 leadero-input.css
+ * 的 slash 菜单 / 命令建议 / 菜单淡入 / 引用脉冲 / 发送按钮辉光 / 手风琴
+ * 动画仍在引用（animation: <name>），删除后全部静默失效。自此恢复。 */
+
+@keyframes leadero-accordion-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes leadero-send-glow-steer {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-orange-bg); }
+  50%      { box-shadow: 0 0 0 4px transparent; }
+}
+
+@keyframes leadero-send-glow {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-caramel-ring); }
+  50%      { box-shadow: 0 0 0 4px transparent; }
+}
+
+@keyframes leadero-quote-pulse {
+  0%   { box-shadow: 0 0 0 0 var(--accent-blue-medium); }
+  50%  { box-shadow: 0 0 0 4px var(--accent-blue-ring); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes leadero-cmd-suggest-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes leadero-menu-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}

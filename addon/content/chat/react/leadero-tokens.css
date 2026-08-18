@@ -246,7 +246,7 @@
   --accent-blue-dark: #0d6fa5;
 
   /* ── Accent red (base: #dc2626) ── */
-  --accent-red-faint:   rgba(220, 38, 38, 0.03);
+  --accent-red-faint:   rgba(220, 38, 38, 0.08);  /* 警示面板浅底（research-dash other-warnings，原 alpha 恢复）*/
   --accent-red-bg:     rgba(220, 38, 38, 0.10);
   --accent-red-ring:   rgba(220, 38, 38, 0.20);
   --accent-red: var(--color-red-600);
@@ -263,9 +263,11 @@
 
   /* ── Accent yellow ── */
   --accent-yellow: var(--color-amber-500);
-  --accent-yellow-faint:    rgba(245, 158, 11, 0.03);
+  --accent-yellow-faint:    rgba(245, 158, 11, 0.15);  /* modality-possible 浅底（原 alpha 恢复）*/
   --accent-yellow-bg:       rgba(245, 158, 11, 0.10);
-  --accent-yellow-light:    rgba(245, 158, 11, 0.12);
+  /* 实色浅琥珀：暗色模式文字色（brain-concept possible 暗底文字）。
+     曾误设 0.12 alpha —— 透明琥珀当文字在暗底不可读（审计 K 批修复）。 */
+  --accent-yellow-light:    rgb(250, 204, 21);
   --accent-yellow-medium:   rgba(245, 158, 11, 0.25);
   --accent-yellow-dark: #92400e;
   /* NOTE: --accent-yellow-text is amber/brown warning text (#92400e), NOT yellow text.
@@ -555,7 +557,6 @@
   --cm-level-col-width: 60px;
   --cm-type-col-width: 70px;
   --hub-graph-year-field-width: 6.5rem;
-  --hub-graph-chip-max-width: 16rem;
   --list-max-height-sm: 200px;
   --dialog-detail-max-width: 520px;
 

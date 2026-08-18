@@ -76,10 +76,7 @@ function StatCard({
       </div>
       {sub && (
         <div
-          className={cn(
-            "stat-sub",
-            subTone && subTone !== "neutral" && `is-${subTone}`,
-          )}
+          className={cn("stat-sub", subTone && `is-${subTone}`)}
         >
           {sub}
         </div>
