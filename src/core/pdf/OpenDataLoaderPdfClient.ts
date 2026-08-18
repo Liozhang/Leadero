@@ -311,19 +311,76 @@ async function getJarPath(): Promise<string> {
     (Zotero as any).getAddon?.(addonID)?.getInstallPath?.() ||
     null;
 
-  // M-22e: getAddonDirectory is removed in Zotero 9 (Gecko 115+).
-  // resource:// rootURI.path is "" (no filesystem path). In that case fall
-  // back to scanning the profile's extensions/ directory for an install
-  // whose id matches our addonID.
-  if (!rawDir && (globalThis as any).addon?.rootURI?.startsWith?.("resource://")) {
+  // M-22e-2: getInstallPath() on Zotero 9 may return a nsIURI whose .path is
+  // empty (e.g. resource://leadero@leadero.dev/) or a "jar:..." string. Both
+  // look truthy but carry no usable filesystem path. Discard them so the
+  // profile-scan fallback below actually runs.
+  if (rawDir) {
+    const pathStr =
+      typeof rawDir === "string"
+        ? rawDir
+        : typeof rawDir === "object" && "path" in rawDir
+          ? String((rawDir as any).path)
+          : String(rawDir);
+    if (
+      !pathStr ||
+      pathStr.startsWith("resource://") ||
+      pathStr.startsWith("jar:")
+    ) {
+      rawDir = null;
+    } else if (
+      typeof rawDir !== "string" &&
+      typeof (rawDir as any).isFile === "function" &&
+      (rawDir as any).isFile()
+    ) {
+      // An XPI file is not a directory — downstream code expects a directory
+      // tree containing `core/pdf/lib/...`.
+      rawDir = null;
+    }
+  }
+
+  // M-22e: getAddonDirectory is removed in Zotero 9 (Gecko 115+). Resolve the
+  // install root from the bootstrap-provided rootURI instead. NOTE: rootURI is
+  // a free variable on the bootstrap scope object (see typings/global.d.ts and
+  // DataLoader.ts) — globalThis.addon has NO rootURI property, so reading
+  // `addon?.rootURI` always yields undefined and must not gate this block.
+  if (!rawDir) {
+    // 1. Unpacked install (deploy.js / dev): rootURI is
+    //    "file:///C:/.../extensions/<addonID>/" — convert directly via
+    //    nsIFileURL to the addon directory.
     try {
-      const profileDir = (Zotero as any).DataDirectory?.dir as string | undefined;
-      if (profileDir) {
-        const extDir = profileDir.replace(/[\\/]+$/, "") + "/extensions";
-        const dir = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-        dir.initWithPath(extDir);
-        if (dir.exists() && dir.isDirectory()) {
-          const entries = dir.directoryEntries;
+      const uriStr = typeof rootURI !== "undefined" ? rootURI : "";
+      console.error(`[Leadero ODL] getJarPath: rootURI="${uriStr}"`);
+      if (uriStr.startsWith("file:")) {
+        const uriFile = (
+          (globalThis as any).Services.io
+            .newURI(uriStr)
+            .QueryInterface(Ci.nsIFileURL) as any
+        ).file;
+        if (uriFile?.path) rawDir = uriFile;
+      }
+    } catch {
+      /* not a file: URI — fall through to the profile scan */
+    }
+    // 2. Packed / other installs: scan <profile>/extensions/ for an entry
+    //    named "<addonID>" (dir) or "<addonID>.xpi". ProfD is the real profile
+    //    root (Zotero.DataDirectory.dir is the <profile>/zotero data subdir);
+    //    nsIFile.append() keeps platform-native separators — string concat
+    //    would produce mixed-slash paths that initWithPath rejects on Windows.
+    if (!rawDir) {
+      try {
+        const dirService = Cc[
+          "@mozilla.org/file/directory-service;1"
+        ].getService((Components.interfaces as any).nsIProperties);
+        const profileFile = dirService.get(
+          "ProfD",
+          (Components.interfaces as any).nsIFile,
+        ) as nsIFile;
+        const extDir = profileFile.clone();
+        extDir.append("extensions");
+        console.error(`[Leadero ODL] getJarPath: extDir="${extDir.path}"`);
+        if (extDir.exists() && extDir.isDirectory()) {
+          const entries = extDir.directoryEntries;
           while (entries.hasMoreElements()) {
             const rawEntry = entries.getNext();
             const entry = rawEntry?.QueryInterface?.(
@@ -338,9 +395,9 @@ async function getJarPath(): Promise<string> {
             }
           }
         }
+      } catch {
+        /* profile scan failed — fall through to relative-path candidates */
       }
-    } catch {
-      /* profile scan failed — fall through to relative-path candidates */
     }
   }
 
