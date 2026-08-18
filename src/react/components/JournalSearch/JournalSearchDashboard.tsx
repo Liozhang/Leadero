@@ -11,7 +11,7 @@
 
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { getString } from "../../utils/locale";
-import { NewspaperIcon } from "../../utils/icons";
+import { NewspaperIcon, SearchIcon } from "../../utils/icons";
 import { semanticRequest } from "../../utils/semanticBridge";
 import { handleUiError } from "../../utils/errorHandler";
 import Button from "@/components/ui/button";
@@ -225,9 +225,10 @@ export function JournalSearchDashboard(): React.ReactElement {
       />
 
       {/* Input row */}
-      <div className="semantic-search-row journal-search-row">
+      <div className="semantic-search-row journal-search-row relative">
+        <SearchIcon size={ICON.base} className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] pointer-events-none flex z-10" />
         <Input
-          className={`leadero-form-input semantic-search-input${inputDisabled ? " is-anchor-mode" : ""}`}
+          className={`leadero-form-input hub-search-input !pl-[var(--space-8)]${inputDisabled ? " is-anchor-mode" : ""}`}
           type="text"
           placeholder={getString(placeholderKey)}
           value={inputDisabled ? "" : query}

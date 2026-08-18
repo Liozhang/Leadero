@@ -266,12 +266,7 @@ export const AddTrackerDialog: React.FC<{
             <>
               <div className="hub-tracker-search-row">
                 <Input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={getString("tracker-add-search-ph")}
-                  aria-label={getString("tracker-add-search-ph")}
-                  onKeyDown={e => { if (e.key === "Enter") runSearch(); }}
-                  autoFocus
+                  className="leadero-form-input hub-search-input !pl-[var(--space-8)]"
                 />
                 <Button
                   variant="default"
