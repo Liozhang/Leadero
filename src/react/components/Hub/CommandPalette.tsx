@@ -272,11 +272,11 @@ function CommandPaletteOverlay({
         className="hub-command-palette"
         ariaLabel={getString("hub-palette-aria-label")}
       >
-        <div className="hub-palette-input-row">
+        <div className="py-[var(--space-3)] px-[var(--space-4)] border-b border-[var(--fill-quinary)] shrink-0">
           <Input
             ref={inputRef}
             type="text"
-            className="hub-palette-input"
+            className="w-full h-auto px-0 py-0 bg-transparent border-none shadow-none text-[length:var(--text-md)] font-[family-name:var(--font-sans)] text-[color:var(--fill-primary)] placeholder:text-[color:var(--fill-tertiary)] focus-visible:ring-0 focus-visible:border-none"
             placeholder={getString("hub-palette-placeholder")}
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
@@ -294,21 +294,21 @@ function CommandPaletteOverlay({
         </div>
 
         <div
-          className="hub-palette-list"
+          className="flex-1 overflow-y-auto [scrollbar-width:thin] py-[var(--space-1-5)]"
           id="hub-palette-list"
           ref={listRef}
           role="listbox"
           aria-label={getString("hub-palette-aria-label")}
         >
           {filtered.length === 0 ? (
-            <div className="hub-palette-empty">
+            <div className="p-[var(--space-4)] text-center text-[color:var(--fill-tertiary)] text-[length:var(--text-sm)]">
               {getString("hub-palette-empty")}
             </div>
           ) : (
             filteredGroups.map((group) => (
-              <div className="hub-palette-group" key={group.labelKey ?? "tail"}>
+              <div className="py-[var(--space-1)] border-t border-[var(--fill-quinary)] first:border-t-0" key={group.labelKey ?? "tail"}>
                 {group.labelKey && (
-                  <div className="hub-palette-group-label">
+                  <div className="text-[length:var(--text-3xs)] uppercase tracking-[var(--tracking-wide)] text-[color:var(--fill-tertiary)] font-bold pt-[var(--space-1-5)] px-[var(--space-4)] pb-[var(--space-1)]">
                     {getString(GROUP_LABEL[group.labelKey])}
                   </div>
                 )}
@@ -320,7 +320,7 @@ function CommandPaletteOverlay({
                     <div
                       id={optionId}
                       key={it.cmd.settingsSectionId ?? it.cmd.func}
-                      className={`hub-palette-item${isFocused ? " is-focused" : ""}`}
+                      className="group flex items-center gap-[var(--space-2-5)] py-[var(--space-2)] px-[var(--space-4)] cursor-pointer text-[length:var(--text-base)] text-[color:var(--fill-secondary)] transition-[background-color,color] duration-[0.12s] hover:bg-[var(--hub-bg-hover)] hover:text-[color:var(--fill-primary)] data-[focused=true]:bg-[var(--hub-bg-hover)] data-[focused=true]:text-[color:var(--fill-primary)] data-[focused=true]:shadow-[inset_var(--hub-nav-item-active-bar)_0_0_var(--leadero-brand)]"
                       data-focused={isFocused}
                       role="option"
                       aria-selected={isFocused}
@@ -332,8 +332,8 @@ function CommandPaletteOverlay({
                         setFocusedIndex(idx);
                       }}
                     >
-                      <Icon className="hub-palette-item-icon" />
-                      <span className="hub-palette-item-label">{it.label}</span>
+                      <Icon className="w-[var(--icon-md)] h-[var(--icon-md)] shrink-0 opacity-[var(--opacity-secondary)] group-hover:opacity-100 group-data-[focused=true]:opacity-100" />
+                      <span className="flex-1 whitespace-nowrap overflow-hidden text-ellipsis">{it.label}</span>
                     </div>
                   );
                 })}
@@ -342,12 +342,12 @@ function CommandPaletteOverlay({
           )}
         </div>
 
-        <div className="hub-palette-footer">
-          <kbd className="hub-palette-kbd">↑↓</kbd>
+        <div className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-4)] border-t border-[var(--fill-quinary)] bg-[var(--hub-page-bg)] text-[length:var(--text-3xs)] text-[color:var(--fill-tertiary)] shrink-0">
+          <kbd className="inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[4px] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">↑↓</kbd>
           <span>{getString("hub-palette-navigate")}</span>
-          <kbd className="hub-palette-kbd">↵</kbd>
+          <kbd className="hub-palette-reset inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[4px] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">↵</kbd>
           <span>{getString("hub-palette-select")}</span>
-          <kbd className="hub-palette-kbd">esc</kbd>
+          <kbd className="hub-palette-reset inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[4px] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">esc</kbd>
           <span>{getString("common-cancel")}</span>
         </div>
       </DialogContent>

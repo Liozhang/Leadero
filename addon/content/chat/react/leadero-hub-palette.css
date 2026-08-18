@@ -1,15 +1,15 @@
 /*
- * leadero-hub-palette.css
- * ⌘K 命令面板样式（CommandPalette）。
+ * leadero-hub-palette.css — ⌘K 命令面板（CommandPalette）容器级联块。
  *
- * 顶部锚定浮层，居中 560px 宽，复用 .leadero-dialog-overlay 作 backdrop。
- * 结构：input 行 → 分组列表 → 底部快捷键提示栏。
+ * 2026-08-18 补 O：内件样式（input 行/分组列表/命令项/空态/底部栏/kbd）
+ * 已全量迁移 CommandPalette.tsx utility（data-[focused] 变体驱动焦点态），
+ * 本文件只剩【容器】——它必须留在无层 CSS：命令面板顶部锚定（top:12vh +
+ * translate:-50% 0）要与 .leadero-dialog 基类的 inset:0/margin:auto 居中
+ * （同为无层）对抗，utility 在 @layer 内恒输，搬走即破。
  *
- * 所有选择器以 .leadero-root 起始（check-css-scope.cjs 强制）。
- * 所有颜色/间距/字号用 var(--xxx)，无硬编码。
+ * 入场 keyframe hub-palette-enter 见 leadero-animations.css（基建单源）。
  */
 
-/* ---- 面板容器（顶部锚定，非居中） ---- */
 .leadero-root .hub-command-palette {
   position: fixed;
   top: 12vh;
@@ -19,12 +19,8 @@
   left: 50%;
   margin: 0;
   /* 覆盖 dialog.tsx DialogContent 基类的 translate-x/y-[-50%] 居中。
-     Tailwind v4 把这两个 utility 编译为独立 `translate` 属性（tw.css @layer utilities：
-     `.translate-x-\[-50\%\]{--tw-translate-x:-50%;translate:var(--tw-translate-x) var(--tw-translate-y)}`），
-     不是 `transform`——旧 `transform: translateX(-50%)` 压不掉它（两属性叠加，
-     垂直 -50% 仍在，顶部溢出 iframe）。必须覆盖 `translate` 本身：
-     保留水平 -50% 居中，清除垂直分量。
-     无需 !important：本规则无层，恒胜 @layer utilities 内的 utility（同特异性 (0,2,0)）。 */
+     Tailwind v4 把这两个 utility 编译为独立 `translate` 属性，不是 `transform`。
+     无需 !important：本规则无层，恒胜 tw.css @layer utilities（同特异性 (0,2,0)）。 */
   translate: -50% 0;
   width: min(560px, 92vw);
   max-height: 70vh;
@@ -36,131 +32,7 @@
   border: 1px solid var(--hub-border-card);
   overflow: hidden;
   z-index: var(--z-modal);
+  /* 入场只做 Y 位移（水平居中由上面的 translate 属性承担；
+     keyframes 里再写 translateX(-50%) 会叠加成 -100%，动画期间偏左半宽）。 */
   animation: hub-palette-enter var(--transition-normal) var(--ease-decelerate);
 }
-
-/* 入场滑动只做 Y 位移：水平居中由上面的 `translate` 属性承担，
-   keyframes 里再写 translateX(-50%) 会与 `translate` 叠加成 -100%，
-   导致入场动画期间面板偏左半宽、动画结束才跳回居中。 */
-@keyframes hub-palette-enter {
-  from { opacity: 0; transform: translateY(-8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* ---- 输入行 ---- */
-.leadero-root .hub-palette-input-row {
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--fill-quinary);
-  flex-shrink: 0;
-}
-.leadero-root .hub-palette-input {
-  width: 100%;
-  background: transparent;
-  border: none;
-  outline: none;
-  font-size: var(--text-md);
-  font-family: var(--font-sans);
-  color: var(--fill-primary);
-}
-.leadero-root .hub-palette-input::placeholder {
-  color: var(--fill-tertiary);
-}
-
-/* ---- 分组列表（可滚动） ---- */
-.leadero-root .hub-palette-list {
-  flex: 1;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  padding: var(--space-1-5) 0;
-}
-.leadero-root .hub-palette-group {
-  padding: var(--space-1) 0;
-}
-.leadero-root .hub-palette-group + .hub-palette-group {
-  border-top: 1px solid var(--fill-quinary);
-}
-.leadero-root .hub-palette-group-label {
-  font-size: var(--text-3xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
-  font-weight: var(--font-weight-bold);
-  padding: var(--space-1-5) var(--space-4) var(--space-1);
-}
-
-/* ---- 命令项 ---- */
-.leadero-root .hub-palette-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2-5);
-  padding: var(--space-2) var(--space-4);
-  cursor: pointer;
-  color: var(--fill-secondary);
-  font-size: var(--text-base);
-  transition: background var(--transition-fast);
-}
-.leadero-root .hub-palette-item:hover,
-.leadero-root .hub-palette-item.is-focused {
-  background: var(--hub-bg-hover);
-  color: var(--fill-primary);
-}
-.leadero-root .hub-palette-item.is-focused {
-  /* 键盘焦点：左侧品牌色细条 + 提升背景 */
-  box-shadow: inset var(--hub-nav-item-active-bar) 0 0 var(--leadero-brand);
-}
-.leadero-root .hub-palette-item-icon {
-  width: var(--icon-md);
-  height: var(--icon-md);
-  flex-shrink: 0;
-  opacity: var(--opacity-secondary);
-  stroke-width: 1.7;
-}
-.leadero-root .hub-palette-item.is-focused .hub-palette-item-icon,
-.leadero-root .hub-palette-item:hover .hub-palette-item-icon {
-  opacity: 1;
-}
-.leadero-root .hub-palette-item-label {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* ---- 空结果 ---- */
-.leadero-root .hub-palette-empty {
-  padding: var(--space-4);
-  text-align: center;
-  color: var(--fill-tertiary);
-  font-size: var(--text-sm);
-}
-
-/* ---- 底部快捷键提示栏 ---- */
-.leadero-root .hub-palette-footer {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  padding: var(--space-1-5) var(--space-4);
-  border-top: 1px solid var(--fill-quinary);
-  background: var(--hub-page-bg);
-  font-size: var(--text-3xs);
-  color: var(--fill-tertiary);
-  flex-shrink: 0;
-}
-.leadero-root .hub-palette-kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 var(--space-1);
-  border-radius: 4px;
-  border: 1px solid var(--fill-quinary);
-  background: var(--fill-senary);
-  font-family: var(--font-mono);
-  font-size: var(--text-3xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-secondary);
-}
-
-/* 注：顶栏搜索触发器的 ⌘K 提示样式（.hub-topbar-search-kbd）已移入
-   leadero-hub-sidenav.css 与其余顶栏样式集中管理。 */
