@@ -26,12 +26,6 @@
 }
 
 /* ── Tab Content Panel (shared flex container for tab sub-views) ── */
-.leadero-root .usage-tab-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
 /* ── Stats Cards ── */
 .leadero-root .usage-stats-grid {
   display: grid;

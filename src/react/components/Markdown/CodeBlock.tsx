@@ -96,7 +96,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
           </Button>
         </div>
       </div>
-      <pre className="md-code-block-pre">
+      <pre className="m-0 p-[var(--space-4)] overflow-x-auto max-w-full text-[length:var(--text-xs)] leading-[var(--leading-code)] font-[family-name:var(--font-mono)] bg-[var(--fill-senary)] border-none rounded-b-[var(--radius-md)] relative [&_code]:bg-none [&_code]:border-none [&_code]:p-0 [&_code]:text-[length:inherit]">
         <code>{visibleCode}</code>
         {collapsed && isLong && (
           <span className="block h-[2em] -mt-[2em] relative bg-[var(--fill-senary)] opacity-70 pointer-events-none" />

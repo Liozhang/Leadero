@@ -19,6 +19,25 @@ import { Spinner } from "@/components/ui/Spinner";
 import { ICON } from "../../utils/iconSizes";
 import type { ArticleResult, ImportResult } from "./types";
 
+/* lit-tag 配方（原 leadero-literature-search.css 全量迁移，文件已删除）：
+   基底 + 分区色阶梯（Q1 最深→Q4 最浅，蓝色 alpha 阶梯）+ 语义色 kind。 */
+const TAG_BASE =
+  "text-[length:var(--text-2xs)] py-px px-[var(--space-1-5)] rounded-[var(--radius-xs)] font-medium uppercase tracking-[var(--tracking-wide)]";
+/* 键 = "1".."4"（jcrQuartile "Q1".slice(1) / cassQuartile 原值） */
+const QUARTILE_STYLE: Record<string, string> = {
+  "1": "bg-[var(--accent-blue)] text-[color:var(--text-on-accent)]",
+  "2": "bg-[var(--accent-blue-strong)] text-[color:var(--accent-blue-dark)]",
+  "3": "bg-[var(--accent-blue-medium)] text-[color:var(--accent-blue-dark)]",
+  "4": "bg-[var(--accent-blue-soft)] text-[color:var(--accent-blue-dark)]",
+};
+const TAG_KIND: Record<string, string> = {
+  warning: "bg-[var(--accent-red-bg)] text-[color:var(--accent-red-strong)]",
+  top: "bg-[var(--accent-yellow-bg)] text-[color:var(--accent-yellow-text)]",
+  pdf: "bg-[var(--accent-green-bg)] text-[color:var(--accent-green-dark)]",
+  oa: "bg-[var(--accent-blue-bg)] text-[color:var(--accent-blue-dark)]",
+  source: "bg-[var(--fill-quarternary)] text-[color:var(--fill-secondary)]",
+};
+
 export interface LiteratureResultCardProps {
   article: ArticleResult;
   /** Stable identity key (doi / title / positional) — computed by the caller. */
@@ -132,13 +151,13 @@ export function LiteratureResultCard({
             article.cassCategory) && (
             <div className="lit-result-metrics flex flex-wrap items-center gap-[var(--space-1-5)] mb-[var(--space-1)]">
               {article.warningLevel && (
-                <span className="lit-tag lit-tag-warning">
+                <span className={`${TAG_BASE} ${TAG_KIND.warning}`}>
                   ⚠ {getString("lit-warning")}
                 </span>
               )}
               {article.jcrQuartile && (
                 <span
-                  className={`lit-tag lit-tag-jcr lit-tag-q${article.jcrQuartile.slice(1)}`}
+                  className={`${TAG_BASE} ${QUARTILE_STYLE[article.jcrQuartile.slice(1)]}`}
                 >
                   {getString(
                     `lit-quartile-jcr-q${article.jcrQuartile.slice(1)}`,
@@ -147,7 +166,7 @@ export function LiteratureResultCard({
               )}
               {article.cassQuartile && (
                 <span
-                  className={`lit-tag lit-tag-cass cass-${article.cassQuartile}`}
+                  className={`${TAG_BASE} ${QUARTILE_STYLE[article.cassQuartile]}`}
                 >
                   {getString(
                     `lit-quartile-cass-${article.cassQuartile}`,
@@ -155,7 +174,7 @@ export function LiteratureResultCard({
                 </span>
               )}
               {article.cassIsTop && (
-                <span className="lit-tag lit-tag-top">
+                <span className={`${TAG_BASE} ${TAG_KIND.top}`}>
                   {getString("lit-top")}
                 </span>
               )}
@@ -225,16 +244,16 @@ export function LiteratureResultCard({
           )}
           <div className="lit-result-tags flex gap-[var(--space-1-5)]">
             {article.pdfUrl && (
-              <span className="lit-tag lit-tag-pdf">
+              <span className={`${TAG_BASE} ${TAG_KIND.pdf}`}>
                 {getString("lit-tag-pdf")}
               </span>
             )}
             {article.isOpenAccess && (
-              <span className="lit-tag lit-tag-oa">
+              <span className={`${TAG_BASE} ${TAG_KIND.oa}`}>
                 {getString("lit-tag-oa")}
               </span>
             )}
-            <span className="lit-tag lit-tag-source">
+            <span className={`${TAG_BASE} ${TAG_KIND.source}`}>
               {article.source}
             </span>
           </div>
