@@ -22,7 +22,7 @@ export interface QuoteChipProps {
   onNavigate?: (quote: QuoteData) => void;
 }
 
-export function QuoteChip({ quote, isNew, onRemove, onNavigate }: QuoteChipProps) {
+export function QuoteChip({ quote, isNew, onRemove, onNavigate, className }: QuoteChipProps & { className?: string }) {
   const chipRef = useRef<HTMLButtonElement>(null);
   const pageLabel = getString('quote-page-label', { page: quote.page });
   const titleSuffix = quote.title ? `\u2014 ${quote.title}, ${pageLabel}` : pageLabel;
@@ -65,7 +65,7 @@ export function QuoteChip({ quote, isNew, onRemove, onNavigate }: QuoteChipProps
   return (
     <Button
       variant="ghost"
-      className={`attachment-chip quote-chip${isNew ? ' quote-arrived' : ''}`}
+      className={`attachment-chip quote-chip${isNew ? ' quote-arrived' : ''}${className ? ' ' + className : ''}`}
       title={`${quote.text}\n${titleSuffix}`}
     >
       {chipContent}

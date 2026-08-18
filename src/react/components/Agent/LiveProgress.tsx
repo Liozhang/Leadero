@@ -38,7 +38,9 @@ const ThinkingBlock = React.memo(function ThinkingBlock({
         &#x1F9E0;
       </span>
       <div className="lpv2-thinking-body flex-1 flex flex-col gap-[var(--space-0-5)] min-w-0">
-        <div className="lpv2-thinking-content">
+        <div
+          className={`lpv2-thinking-content flex-1 relative overflow-hidden text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] transition-[max-height] duration-[0.2s]${expanded ? " max-h-none" : " max-h-[calc(2*var(--text-xs)*1.5)]"}`}
+        >
           <MarkdownRenderer content={content} />
         </div>
         {isLast && <OrbitRings size={ICON.sm} stroke="var(--accent-blue)" />}
@@ -257,11 +259,11 @@ export function LiveProgress({
       : false;
 
   return (
-    <div className="live-progress-v2 py-[var(--space-2)] my-[var(--space-1)]">
+    <div className={`live-progress-v2 my-[var(--space-1)] animate-[leadero-fade-in_0.2s_var(--ease-decelerate)]${showHeader ? " py-[var(--space-2)]" : ""}`}>
       {showHeader && (
         <div className="live-progress-v2-header flex items-center gap-[var(--space-2)] py-[var(--space-1)] mb-[var(--space-1)]">
           {!isLastStepDone && (
-            <span className="live-progress-v2-spinner inline-block w-[var(--icon-sm)] h-[var(--icon-sm)] border-2 border-[var(--fill-quinary)] border-t-[var(--accent-blue)] rounded-full flex-shrink-0" />
+            <span className="inline-block w-[var(--icon-sm)] h-[var(--icon-sm)] border-2 border-[var(--fill-quinary)] border-t-[var(--accent-blue)] rounded-full flex-shrink-0 animate-[le-spin_0.8s_linear_infinite]" />
           )}
           <span className="live-progress-v2-label text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] font-[var(--font-weight-medium)]">
             {isLastStepDone
@@ -296,8 +298,8 @@ export function LiveProgress({
                   key={i}
                   className="live-progress-v2-step tool flex items-start gap-[var(--space-1-5)] py-[var(--space-0-5)] text-[length:var(--text-xs)]"
                 >
-                  <span className="lpv2-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)]">
-                    <ToolIcon size={ICON.sm} />
+                  <span className="lpv2-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)] text-[color:var(--accent-blue)]">
+                    <ToolIcon size={ICON.sm} className="text-[color:var(--accent-green)]" />
                   </span>
                   <span className="lpv2-text flex-1 min-w-0 text-[color:var(--fill-secondary)] leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap">
                     <span className="lpv2-tool-name font-[var(--font-mono)] font-[var(--font-weight-medium)] text-[color:var(--fill-primary)]">
@@ -339,10 +341,10 @@ export function LiveProgress({
               key={i}
               className="live-progress-v2-step system flex items-start gap-[var(--space-1-5)] py-[var(--space-0-5)] text-[length:var(--text-xs)]"
             >
-              <span className="lpv2-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)]">
+              <span className="lpv2-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)] bg-[var(--fill-quinary)] text-[color:var(--accent-yellow)]">
                 &#x26A1;
               </span>
-              <span className="lpv2-text flex-1 min-w-0 text-[color:var(--fill-secondary)] leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap">
+              <span className="lpv2-text flex-1 min-w-0 text-[color:var(--fill-tertiary)] italic leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap">
                 {step.content}
               </span>
             </div>
@@ -353,7 +355,7 @@ export function LiveProgress({
             <span className="lpv2-icon thinking-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)] bg-[var(--fill-quinary)]">
               &#x1F9E0;
             </span>
-            <div className="lpv2-thinking-content">
+            <div className="lpv2-thinking-content flex-1 relative overflow-hidden text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] max-h-[calc(2*var(--text-xs)*1.5)]">
               <OrbitRings size={ICON.sm} stroke="var(--accent-blue)" />
             </div>
           </div>

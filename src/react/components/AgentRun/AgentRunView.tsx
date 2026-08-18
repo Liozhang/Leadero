@@ -67,7 +67,7 @@ export const AgentRunView = React.memo(function AgentRunView({
   // user said it. RunErrorDisplay below shows the friendly message + retry.
   const isErrorRun = userMessage.role === 'error';
   return (
-    <div className={`leadero-agent-run min-w-0${compact ? ' pt-[var(--space-1)]' : ' pt-[var(--space-4)]'} pb-[var(--space-4)]`}>
+    <div className={`leadero-agent-run min-w-0 animate-[leadero-fade-in_0.2s_var(--ease-decelerate)]${compact ? ' pt-[var(--space-1)]' : ' pt-[var(--space-4)]'} pb-[var(--space-4)]`}>
       {/* User Request — right-aligned bubble */}
       {!isErrorRun && (
         <div className="leadero-user-row flex flex-col items-end mb-[var(--space-2)] min-w-0">

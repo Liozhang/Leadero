@@ -30,7 +30,6 @@ import leaderoLayoutCss from "../../addon/content/chat/react/leadero-layout.css"
 import leaderoHomepageCss from "../../addon/content/chat/react/leadero-homepage.css";
 
 import leaderoThreadCss from "../../addon/content/chat/react/leadero-thread.css";
-import leaderoAgentCss from "../../addon/content/chat/react/leadero-agent.css";
 import leaderoTimelineCss from "../../addon/content/chat/react/leadero-timeline.css";
 import leaderoToolDisplayCss from "../../addon/content/chat/react/leadero-tool-display.css";
 import leaderoInputCss from "../../addon/content/chat/react/leadero-input.css";
@@ -48,7 +47,6 @@ import leaderoResearchDashCss from "../../addon/content/chat/react/leadero-resea
 // (discovery-form-* classes). The other 8 dashboard-only sub-files were removed
 // when the standalone Discovery dashboard was deleted.
 import discoveryFormsCss from "../../addon/content/chat/react/discovery/discovery-forms.css";
-import journalSearchCss from "../../addon/content/chat/react/leadero-journal-search.css";
 import leaderoHubCss from "../../addon/content/chat/react/leadero-hub.css";
 import leaderoHubHomeCss from "../../addon/content/chat/react/leadero-hub-home.css";
 import leaderoHubPaletteCss from "../../addon/content/chat/react/leadero-hub-palette.css";
@@ -91,7 +89,6 @@ try {
     leaderoLayoutCss,
     leaderoHomepageCss,
     leaderoThreadCss,
-    leaderoAgentCss,
     leaderoTimelineCss,
     leaderoToolDisplayCss,
     leaderoInputCss,
@@ -106,7 +103,6 @@ try {
     leaderoUsageCss,
     leaderoResearchDashCss,
     discoveryFormsCss,
-    journalSearchCss,
     markdownCss,
     leaderoHubCss,
     leaderoHubHomeCss,

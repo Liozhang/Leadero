@@ -228,7 +228,14 @@ export function MessageQuoteChip({
     sendToBackend("navigateToPdf", { itemId: q.itemId, pageLabel: q.page });
   };
 
-  return <QuoteChip quote={quote} onNavigate={handleNavigate} />;
+  /* 原 agent.css 后代覆盖（消息内 chip 限宽 220px）转 props 传递 */
+  return (
+    <QuoteChip
+      quote={quote}
+      onNavigate={handleNavigate}
+      className="max-w-[min(220px,100%)]"
+    />
+  );
 }
 
 /* ==================== MessageAttachmentChip (non-quote types) ==================== */
