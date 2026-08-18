@@ -296,7 +296,7 @@
  * child rules use .leadero-stat-* prefix to avoid collision. Container padding
  * is identical (--space-4) so no visual conflict. */
 .leadero-root .leadero-stat-card {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   display: flex;
@@ -456,7 +456,7 @@
 }
 /* ── hub-card / hub-row：单卡 + divider 行通用容器（hub-redesign 形态） ── */
 .leadero-root .hub-card {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   overflow: hidden;

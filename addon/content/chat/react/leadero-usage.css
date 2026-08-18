@@ -154,7 +154,7 @@
 }
 
 .leadero-root .usage-heatmap-section {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   padding: var(--space-5);
@@ -337,7 +337,8 @@
 .leadero-root .usage-model-table {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
+  background: var(--hub-bg-elev);
   border-radius: var(--radius-md);
   overflow: hidden;
 }

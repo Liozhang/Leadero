@@ -47,7 +47,7 @@
 
 /* ==================== Research Cards ==================== */
 /* Siblings migrated. research-resume-item keeps :hover/:active. */
-.leadero-root .research-resume-item { padding: var(--space-1-5) var(--space-2); border: 1px solid var(--fill-quinary); border-radius: var(--radius-sm); cursor: pointer; }
+.leadero-root .research-resume-item { padding: var(--space-1-5) var(--space-2); border: 1px solid var(--hub-border-card); background: var(--hub-bg-elev); border-radius: var(--radius-sm); cursor: pointer; }
 .leadero-root .research-resume-item:hover { background-color: var(--fill-quinary); }
 .leadero-root .research-resume-item:active { background-color: var(--fill-senary); }
 

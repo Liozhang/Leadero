@@ -17,7 +17,7 @@
 .leadero-root .leadero-brain-concept-card {
   position: relative;
   background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--card-radius);
   padding: var(--space-4);
   display: flex;
@@ -225,7 +225,7 @@
 
 .leadero-root .leadero-brain-seed-chip.selected svg {
   background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--card-radius);
   padding: var(--space-5);
  
@@ -368,7 +368,7 @@
 .leadero-root .leadero-brain-extraction-panel {
   margin-top: var(--space-4);
   background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--card-radius);
   padding: var(--space-4);
  

@@ -596,11 +596,14 @@
   --hub-page-bg: var(--hub-bg-page);
 
   /* ── Hub surfaces ──
-     页面底 = 白（方案 A），卡片 = 白 + 1px fill-quinary 边框。
-     仅 Hub 窗口内使用；亮/暗双值见下方 dark 块。 */
+     页面底 = 白（方案 A），卡片 = 白 + 1px 卡片边框。
+     --hub-border-card 是"卡片容器描边"的语义通道：分隔线/输入框/表格行
+     继续直用 fill-quinary，只有卡片容器挂它——表面策略切换（data-hub-surface，
+     见文件末尾覆盖块）只翻 token 值，不动规则。 */
   --hub-bg-page: oklch(1 0 0);                    /* 主页面底 = 白（边框制） */
   --hub-bg-elev: oklch(1 0 0);                    /* 卡片 / 浮层 = 官方 card */
   --hub-bg-hover: rgba(0, 0, 0, 0.05);            /* 列表/按钮 hover 叠层 */
+  --hub-border-card: var(--fill-quinary);         /* 卡片容器描边（默认=方案 A） */
 
   /* ── Hub gradients（克制使用：品牌标、头像、hero 光晕、外壳底色） ── */
 
@@ -684,6 +687,7 @@
     --hub-bg-page: oklch(0.147 0.004 49.25);   /* 官方 dark background */
     --hub-bg-elev: oklch(0.216 0.006 56.043);  /* 官方 dark card */
     --hub-bg-hover: rgba(255, 255, 255, 0.08);
+    --hub-border-card: oklch(1 0 0 / 10%);     /* = dark fill-quinary，暗色不切策略 */
 
     --edge-related: #cbd5e1;
     --edge-extends: #5cc4f0;

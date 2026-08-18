@@ -601,7 +601,7 @@
 /* 方法卡：按钮式卡，hover/active/is-disabled 态。
    active 态用品牌红（--leadero-brand），与全 Hub 统一。 */
 .leadero-root .hub-research-method-card {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   display: flex;
@@ -1035,7 +1035,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-md);
   background: var(--hub-bg-elev);
   cursor: pointer;
@@ -1369,7 +1369,7 @@
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-left: 2px solid var(--leadero-brand); /* 与事件未读条同宽（2px 统一） */
 }
 .leadero-root .leadero-brain-gap-head {
@@ -1488,7 +1488,7 @@
   padding: var(--space-2-5) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   transition: border-color var(--transition-fast);
 }
 .leadero-root .leadero-brain-anatomy-item:hover {
@@ -1620,7 +1620,8 @@
   gap: var(--space-2);
 }
 .leadero-root .leadero-brain-anatomy-argument {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
+  background: var(--hub-bg-elev);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -1756,7 +1757,7 @@
   padding: var(--space-1) var(--space-1-5);
   /* 实底卡片背景 + 阴影，文字保持实色可读 */
   background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);
   font-size: var(--text-2xs);
@@ -2167,7 +2168,7 @@
 
 /* ---- 卡片容器（Providers / Global / Feature 映射） ---- */
 .leadero-root .hub-settings-card {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   overflow: hidden;
@@ -2280,7 +2281,7 @@
 /* ---- Capability toggle grid（model 详情页） ---- */
 .leadero-root .hub-settings-caps {
   padding: var(--space-3);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
 }
@@ -2320,7 +2321,7 @@
 }
 
 .leadero-root .hub-api-group {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   overflow: hidden;
@@ -2481,7 +2482,7 @@
    ============================================================ */
 
 .leadero-root .hub-provider-card {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   overflow: hidden;
@@ -2740,7 +2741,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-2-5);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-md);
   background: var(--hub-bg-page);
   cursor: pointer;
@@ -3316,7 +3317,7 @@
   font-variant-numeric: tabular-nums;
 }
 .leadero-root .hub-dashboard-gap-stats {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   font-size: var(--text-sm);
@@ -3333,7 +3334,7 @@
   gap: var(--space-1-5);
 }
 .leadero-root .hub-dashboard-gap-item {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   display: flex;
@@ -3395,7 +3396,7 @@
    ============================================================ */
 
 .leadero-root .hub-mcp-servers { display: flex; flex-direction: column; gap: var(--space-2); margin-block: var(--space-2); }
-.leadero-root .hub-mcp-server-row { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); display: grid; grid-template-columns: auto minmax(120px, 1fr) 5rem minmax(200px, 2fr) auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); }
+.leadero-root .hub-mcp-server-row { border: 1px solid var(--hub-border-card); border-radius: var(--radius-lg); background: var(--hub-bg-elev); display: grid; grid-template-columns: auto minmax(120px, 1fr) 5rem minmax(200px, 2fr) auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); }
 .leadero-root .hub-mcp-server-enabled { display: flex; align-items: center; height: 36px; }
 .leadero-root .hub-mcp-server-field { display: flex; flex-direction: column; gap: var(--space-0-5); min-width: 0; }
 .leadero-root .hub-mcp-transport { height: 36px; align-self: flex-start; }
@@ -3403,7 +3404,7 @@
 .leadero-root .hub-mcp-parse-error { padding: var(--space-1) var(--space-1-5); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent-red) 10%, transparent); }
 
 /* Quick-start wizard (AiModelsSection first-run) */
-.leadero-root .hub-wizard { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); }
+.leadero-root .hub-wizard { border: 1px solid var(--hub-border-card); border-radius: var(--radius-lg); background: var(--hub-bg-elev); display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); }
 .leadero-root .hub-wizard-title { margin: 0; font-size: var(--text-lg); font-weight: 600; }
 .leadero-root .hub-wizard-sub { margin: 0 0 var(--space-1); font-size: var(--text-sm); color: var(--fill-tertiary); }
 .leadero-root .hub-wizard-field { display: flex; flex-direction: column; gap: var(--space-1); max-width: 420px; }
@@ -3427,5 +3428,5 @@
 .leadero-root .hub-api-group-header { gap: var(--space-1-5); }
 
 /* Structured source list editor (CustomPdfSourcesSection) — same row grammar as the MCP editor */
-.leadero-root .hub-source-row { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); display: grid; grid-template-columns: auto minmax(120px, 1fr) minmax(220px, 2fr) 88px auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); }
+.leadero-root .hub-source-row { border: 1px solid var(--hub-border-card); border-radius: var(--radius-lg); background: var(--hub-bg-elev); display: grid; grid-template-columns: auto minmax(120px, 1fr) minmax(220px, 2fr) 88px auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); }
 .leadero-root .hub-source-priority { height: 36px; border: 1px solid var(--fill-quinary); border-radius: var(--radius-md); background: transparent; color: var(--fill-primary); font-size: var(--text-sm); width: 100%; }

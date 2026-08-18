@@ -270,7 +270,7 @@
 .leadero-root .research-stage-card,
 .leadero-root .research-config-card,
 .leadero-root .research-detail-card {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   overflow: hidden;
@@ -402,7 +402,7 @@
 
 /* ── Report Content ── */
 .leadero-root .research-dash-report-content {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   /* 长篇研究报告内容：space-5 比 space-6 更紧凑，阅读时减少边缘留白、提升信息密度 */
@@ -623,7 +623,7 @@
    Accent color varies per direction so users can spot trouble at a glance. */
 
 .leadero-root .research-semantic {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   display: flex;
@@ -739,7 +739,7 @@
   flex-wrap: wrap;
 }
 .leadero-root .research-dash-evidence-map-stat {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   display: flex;

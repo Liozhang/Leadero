@@ -100,7 +100,7 @@
   gap: var(--space-4);
 }
 .leadero-root .hub-home-stat {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   padding: var(--space-4);
@@ -147,7 +147,7 @@
 
 /* ---- 单卡 + divider 行（通用容器） ---- */
 .leadero-root .hub-home-card {
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   overflow: hidden;

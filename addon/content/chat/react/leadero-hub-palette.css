@@ -32,7 +32,7 @@
   background: var(--hub-bg-elev);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   overflow: hidden;
   z-index: var(--z-modal);
   animation: hub-palette-enter var(--transition-normal) var(--ease-decelerate);

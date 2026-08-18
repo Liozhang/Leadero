@@ -332,7 +332,7 @@
 .leadero-root .leadero-markdown .structured-card {
   margin: var(--space-3) 0;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-md);
   background-color: var(--fill-senary);
 }
@@ -343,7 +343,7 @@
 .leadero-root .leadero-markdown .error-card {
   margin: var(--space-3) 0;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-md);
   background-color: var(--fill-senary);
 }

@@ -298,7 +298,7 @@ export function LiteratureSearchPage({
 
       {/* ── Advanced filters ──────────────────────────────────────────── */}
       {showAdvanced && (
-        <div className="lit-advanced-filters flex flex-col gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] bg-[var(--hub-bg-elev)] rounded-[var(--radius-lg)] border border-[var(--fill-quinary)]">
+        <div className="lit-advanced-filters flex flex-col gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] bg-[var(--hub-bg-elev)] rounded-[var(--radius-lg)] border border-[var(--hub-border-card)]">
           <div className="lit-filter-group flex flex-col gap-[var(--space-1)]">
             <label className="leadero-form-label">
               {getString("lit-year-range")}

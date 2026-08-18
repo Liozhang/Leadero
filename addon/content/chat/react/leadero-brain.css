@@ -435,7 +435,7 @@
   padding: var(--space-4);
   border-radius: var(--radius-md);
   background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
  
 }
 

@@ -23,7 +23,7 @@
   gap: var(--space-2-5);
   padding: var(--space-3);
   background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
 }
 
@@ -65,7 +65,7 @@
   /* 原 --fill-secondary 是文字色被误用为背景，导致内部文字不可见。改 hub-bg-elev。
      方案 A：与父卡同底，补 1px 边框做唯一分离信号（嵌套元素边框制）。 */
   background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-md);
 }
 
@@ -251,7 +251,7 @@
   padding: var(--space-2) var(--space-2-5);
   border-radius: var(--radius-md);
   background: var(--hub-bg-elev);
-  border: 1px solid var(--fill-quinary);
+  border: 1px solid var(--hub-border-card);
   cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
