@@ -12,7 +12,6 @@
 #leadero-cron-root {
   /* Dialog needs larger base font for readability (override canonical 13px → 15px).
      Renamed from --text-base to avoid clash with canonical token (13px); dialog-scoped variant only. */
-  --text-base-dialog: 15px;
 }
 
 /* ==================== Base ==================== */
@@ -84,7 +83,7 @@
 }
 
 .leadero-cron-empty-title {
-  font-size: var(--text-base-dialog);
+  font-size: var(--text-md);
   margin: 0 0 var(--space-2);
 }
 
@@ -138,7 +137,7 @@
 }
 
 .leadero-cron-job-name {
-  font-size: var(--text-base-dialog);
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--fill-primary);
   flex: 1;
@@ -181,7 +180,7 @@
 
 .leadero-cron-form-title {
   margin: 0 0 var(--space-3);
-  font-size: var(--text-base-dialog);
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--fill-primary);
 }

@@ -746,6 +746,9 @@
        亮色 #92400e 在暗色 #1c1c1e 背景上仅 2.3:1，远低于 AA 4.5:1。
        提亮到 amber-400 #fbbf24（与 --badge-yellow-fg 一致），暗色下约 7.2:1。 */
     --accent-yellow-text: #fbbf24;
+    /* yellow-dark（亮色文字档 #92400e）同法提亮——补全新 accent 族的暗色覆盖
+       （审计 K 登记：yellow-faint/bg/medium 为 alpha 叠加，暗底天然成立无需覆盖） */
+    --accent-yellow-dark: #fbbf24;
     --accent-green-dark: #4ade80;
 
     /* Badge foregrounds 的 dark 覆盖已随 light 定义一并移除（Badge 迁移至 shadcn）。 */
