@@ -1,5 +1,5 @@
 /**
- * toggle-group.tsx — shadcn/ui ToggleGroup（官方 v4 形态，Base UI 底座）。
+ * toggle-group.tsx — shadcn/ui ToggleGroup（官方 v4 形态，Base UI 底座）+ filter variant.
  *
  * ToggleGroup 来自 @base-ui/react/toggle-group。受控 API：value 为 string[]
  * （multiple=false 时长度为 0 或 1），onValueChange 接收数组。
@@ -8,6 +8,9 @@
  * ToggleGroupContext.setGroupValue 上报，onValueChange 由此触发；aria-pressed
  * 与 group disabled 由 context 自动下发（context 从
  * @base-ui/react/toggle-group/ToggleGroupContext 子路径导出）。
+ *
+ * filter variant：用于 GraphFilterDialog 等筛选场景，紧凑圆角 + 边框容器，
+ * 选中态 brand 填充。CSS 规则在 leadero-hub.css [data-variant="filter"]。
  *
  * @module react/components/ui/toggle-group
  */
@@ -19,18 +22,26 @@ import { cn } from "@/lib/utils";
 
 const ToggleGroup = React.forwardRef<
   HTMLDivElement,
-  React.ComponentProps<typeof ToggleGroupPrimitive>
->(({ className, ...props }, ref) => (
-  <ToggleGroupPrimitive
-    ref={ref}
-    data-slot="toggle-group"
-    className={cn(
-      "group inline-flex h-9 items-center justify-center rounded-md border bg-muted p-1 text-muted-foreground",
-      className,
-    )}
-    {...props}
-  />
-));
+  React.ComponentProps<typeof ToggleGroupPrimitive> & {
+    /** 视觉变体：filter = 紧凑筛选按钮组（分段控件风格） */
+    variant?: "default" | "filter";
+  }
+>(({ className, variant = "default", ...props }, ref) => {
+  const variantAttrs =
+    variant === "filter" ? { "data-variant": "filter" as const } : {};
+  return (
+    <ToggleGroupPrimitive
+      ref={ref}
+      data-slot="toggle-group"
+      {...variantAttrs}
+      className={cn(
+        "group inline-flex h-9 items-center justify-center rounded-md border bg-muted p-1 text-muted-foreground",
+        className,
+      )}
+      {...props}
+    />
+  );
+});
 ToggleGroup.displayName = "ToggleGroup";
 
 interface ToggleGroupItemProps
@@ -41,10 +52,12 @@ interface ToggleGroupItemProps
   value: string;
   /** 仅用于选中态样式的提示；真正的选中状态来自 group value 经 context 下发。 */
   isSelected?: boolean;
+  /** 可选圆点指示器颜色（CSS var 或 hex），用于知识类型/层级等带色彩语义的筛选。 */
+  dotColor?: string;
 }
 
 const ToggleGroupItem = React.forwardRef<HTMLButtonElement, ToggleGroupItemProps>(
-  ({ value, children, className, disabled, isSelected, ...props }, ref) => {
+  ({ value, children, className, disabled, isSelected, dotColor, ...props }, ref) => {
     return (
       <Toggle
         ref={ref}
@@ -62,6 +75,12 @@ const ToggleGroupItem = React.forwardRef<HTMLButtonElement, ToggleGroupItemProps
         )}
         {...props}
       >
+        {dotColor && (
+          <span
+            className="w-2 h-2 rounded-full shrink-0"
+            style={{ backgroundColor: dotColor }}
+          />
+        )}
         {children}
       </Toggle>
     );

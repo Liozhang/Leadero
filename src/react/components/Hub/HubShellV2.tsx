@@ -124,7 +124,7 @@ function HubAppSidebar({
               </span>
             </div>
           </div>
-          <SidebarTrigger className="size-7 -mr-1" />
+          <SidebarTrigger className="size-7 -mr-1 focus-visible:ring-1 focus-visible:ring-ring/30" />
         </div>
       </SidebarHeader>
       <SidebarContent className="gap-4 p-2">
