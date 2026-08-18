@@ -348,11 +348,10 @@ async function populateSplitPanes(
   const rightBrowser = createReaderBrowser(win);
 
   // Resizer (splitView.ts:582-585): 5px fixed flex item between the browsers.
+  // All styling lives in addon/content/css/leadero-splitview.css (registered
+  // via registerStyleSheet); the factory only assigns the class.
   const resizer = win.document.createXULElement("box");
   resizer.className = "leadero-split-resizer";
-  resizer.style.cssText =
-    "width:5px;min-width:5px;max-width:5px;flex:0 0 5px;cursor:ew-resize;" +
-    "background:var(--fill-quarternary, rgba(0,0,0,0.1));position:relative;z-index:100;box-sizing:border-box;";
 
   // Initial 50/50 split. flexGrow = ratio*1000, flexBasis = 0 (splitView.ts:590-593).
   const initialRatio = 0.5;

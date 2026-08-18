@@ -32,6 +32,16 @@ export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   doc.documentElement?.appendChild(itemTreeStyles);
   sheets.push(itemTreeStyles);
 
+  // Split-view resizer renders in the XUL tab container (not iframe);
+  // same no-prefix constraint as the item tree styles.
+  const splitViewStyles = doc.createElementNS(HTML_NS, "link");
+  splitViewStyles.setAttribute("type", "text/css");
+  splitViewStyles.setAttribute("rel", "stylesheet");
+  splitViewStyles.setAttribute("href",
+    `chrome://${_globalThis.addon.data.config.addonRef}/content/css/leadero-splitview.css`);
+  doc.documentElement?.appendChild(splitViewStyles);
+  sheets.push(splitViewStyles);
+
   // KaTeX CSS is NOT registered in the XUL main window — it triggers
   // "XML Parsing Error: not well-formed" because Gecko parses chrome://
   // stylesheets referenced from XUL documents as XML, and the large base64

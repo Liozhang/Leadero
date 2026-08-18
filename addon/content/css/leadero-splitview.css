@@ -1,0 +1,28 @@
+/**
+ * Leadero Split-View Styles
+ *
+ * Styles for the split-view translation container injected into Zotero tab
+ * (XUL main window document), NOT inside the React iframe. Do NOT use
+ * .leadero-root prefix — .leadero-root tokens are unavailable here; Zotero
+ * native --fill-* vars apply, with rgba fallbacks.
+ */
+
+/* 5px resizer between the two reader browsers (splitViewFactory.ts).
+   Layout (width/flex) and paint both live here so the factory only assigns
+   the class; z-index 100 keeps the drag target above browser chrome. */
+.leadero-split-resizer {
+  width: 5px;
+  min-width: 5px;
+  max-width: 5px;
+  flex: 0 0 5px;
+  box-sizing: border-box;
+  cursor: ew-resize;
+  background: var(--fill-quarternary, rgba(0, 0, 0, 0.1));
+  position: relative;
+  z-index: 100;
+}
+
+/* Flat affordance: hover only deepens the fill, no shadow/lift (§19). */
+.leadero-split-resizer:hover {
+  background: var(--fill-secondary, rgba(0, 0, 0, 0.3));
+}
