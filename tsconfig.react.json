@@ -22,7 +22,7 @@
     "tsBuildInfoFile": ".tsbuildinfo.react"
   },
   "include": [
-    "src/react",
+    "src",
     "typings"
   ],
   "exclude": []
