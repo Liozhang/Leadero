@@ -392,7 +392,32 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 - **改译后学**：hover 反馈（抬升→背景色）、active 竖条（右 3px→左条 2px 档）、Done 绿态（改真实判定）
 - **不学（红线/已立法）**：卡片 hover 抬升+阴影（§19）、时间筛选 solid 深色态与 tab 下划线混合态（spec v1.8 pill=控制面唯一）、灰底+白卡+边框三层堆叠（§19 单一分离机制）、Font Awesome/Inter（已收敛 lucide/font token）
 
-### 补 B — 已核实干净项（2026-08-18 下午实测，无需动作）
+### 补 B — 第二批落地（2026-08-18 晚间批次，CSS/组件全验证）
+
+| 验证项 | 结果 |
+|---|---|
+| tsc 主配置 | 0 错 |
+| tsc react 配置 | 0 错 |
+| check-css-scope | 30 CSS 文件全通过 |
+| vitest | 670 tests passed, 0 failed |
+
+本批落地项（文档 §六 对应条目已打勾）：
+
+| 条目 | 状态 | 说明 |
+|---|---|---|
+| 第一批 #1 cn-input 覆盖 | ✅ 已核实 | v4 adoption 时 `cn-input` 重复层已退役，当前无覆盖问题 |
+| 第一批 #2 EmptyState Scheme B | ✅ 完成 | `leadero-tokens.css` 新增 `[data-hub-surface="gray"] [data-slot="empty-state"]` 规则 |
+| 第一批 #3 违规悬浮卡片 | ✅ 完成 | `LiteratureResultCard.tsx` + `Semantic/ResultItem.tsx` 删除 shadow/translate 抬升 |
+| 第一批 #4 死代码清扫 | ✅ 完成 | 删除 `leadero-semantic.css`、`github.css`、`leadero-utilities.css`、`number-field.tsx.bak`、`.makeItRed`、`--z-overlay` 断链 |
+| 第一批 #5 CSS 清理 | ✅ 完成 | 迁移注释块精简、`leadero-utilities.css` 合并入 `leadero-layout.css`、移除未使用动画别名 |
+| 第一批 #6 `.sb-head/.sb-list` 去重 | ✅ 完成 | `leadero-hub.css` 重复段删除，统一引用 `leadero-shared.css` |
+| 第三批 #13 HomePane 助手区 | ✅ 完成 | ghost 行改为 `rounded-lg border bg-card/50 p-3` 轻卡片 |
+| 第三批 #14 ResearchPane loading | ✅ 完成 | 裸 Spinner 替换为 `<EmptyState busy icon={<Spinner size={16} />} />` |
+| 第三批 #15 Button `:active` | ✅ 完成 | `active:scale-[0.97]` 加入 cva 类串 |
+| 第二批 #7 Card/Table 原语 | ✅ 完成 | `ui/card.tsx`（刻意省略 shadow-sm 遵守 §19）+ `ui/table.tsx` |
+| 第二批 #8 StatCard 统一 | ✅ 完成 | `ui/stat-card.tsx` 统一 HomePane / BrainOverview / ReadingTimeDashboard / UsageDashboard 四处 |
+
+### 补 C — 已核实干净项（2026-08-18 下午实测，无需动作）
 
 | 检查 | 实测结果 |
 |---|---|
@@ -402,6 +427,26 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 死类残留 | `lit-search-input` / `semantic-search-input` 在 CSS 与 TSX 中均已不存在 |
 | Research 报告内 markdown 卡 | senary 底但嵌于 elev 白卡内，乙态（灰页）下不会隐形（层级已核实） |
 
+### 补 D — 第三批落地（2026-08-18 深夜批次，CSS/TSX 全验证）
+
+| 验证项 | 结果 |
+|---|---|
+| tsc 主配置 | 0 错 |
+| tsc react 配置 | 0 错 |
+| check-css-scope | 27 CSS 文件全通过 |
+| vitest | 670 tests passed, 0 failed |
+
+本批落地项：
+
+| 条目 | 状态 | 说明 |
+|---|---|---|
+| 第一批 #5 动画关键帧死代码清理 | ✅ 完成 | 移除 15 个未使用的关键帧定义（le-live-pulse / leadero-live-pulse / le-tooltip-in / leadero-tooltip-in / leadero-accordion-in / leadero-send-glow-steer / leadero-send-glow / leadero-quote-pulse / leadero-cmd-suggest-in / leadero-menu-in / le-shimmer / msg-fade-in / le-cursor-blink / le-session-slide-in） |
+| 第四批 #17 !important 战争第一批 | ✅ 完成 | `leadero-hub.css` 移除 2 处 ToggleGroup/canvas `!important` 覆盖，改用既有 selector specificity 取胜 |
+| §五 #2 PaperGraph 硬编码 hex | ✅ 完成 | `DEFAULT_YEAR_COLORS` 三处 hex → `var(--chart-c1)` / `var(--chart-c3)` / `var(--chart-c6)` |
+| §五 #3 硬编码 rgba | ✅ 完成 | `leadero-research-dash.css:958` `rgba(239,68,68,0.08)` → `var(--accent-red-faint)`；`leadero-brain-concept.css:651/664` 两处 yellow rgba → `var(--accent-yellow-faint)` / `var(--accent-yellow-medium)`；light/dark 字色同步 token 化 |
+| §五 #8 侧栏阴影字面量 | ✅ 完成 | `leadero-sidebar.css:650` `rgba(0,0,0,0.08)` → `var(--shadow-sm)`，暗色模式自动适配 |
+| §五 #12 lit 结果卡选中态 | ✅ 完成 | `LiteratureResultCard.tsx:61` `border-l-[3px]` → `border-l-[2px]`，符合 spec §19 左条 2px 档；选中/已导入态 `!border-l-[var(--leadero-brand)]` / `!border-l-[var(--accent-green-dark)]` 保留（3px 合法） |
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
@@ -409,70 +454,85 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | # | 问题 | 位置 |
 |---|------|------|
 | 1 | `MethodSelector` 裸 `<button>` 大卡，全 Hub 唯一绕过 Button 体系的大交互面（路径已核实：在 `Hub/research/` 下，原文献误记为 `Research/`） | `src/react/components/Hub/research/MethodSelector.tsx` |
-| 2 | 硬编码 hex 漏网 | `Brain/PaperGraph.tsx:32-34` 三处 |
-| 3 | 硬编码 rgba 漏网 | `leadero-research-dash.css:958`；`brain-concept.css:662-668` 两处 |
+| 2 | ~~硬编码 hex 漏网~~ **✅ 已修复** | `Brain/PaperGraph.tsx:32-34` 三处 hex → `var(--chart-c1/c3/c6)` |
+| 3 | ~~硬编码 rgba 漏网~~ **✅ 已修复** | `leadero-research-dash.css:958` rgba(239,68,68,0.08) → `var(--accent-red-faint)`；`leadero-brain-concept.css:651/664` 两处 yellow rgba → `var(--accent-yellow-faint)` / `var(--accent-yellow-medium)` |
 | 4 | 分屏 resizer 样式全内联硬编码，绕开令牌体系 | `splitViewFactory.ts:338-362` |
 | 5 | 死代码 | `addon/content/zoteroPane.css` `.makeItRed`；`leadero-semantic.css` 22 行注释；`github.css` 1248 行退役；`number-field.tsx.bak` |
 | 6 | 命名混淆 | `Search/` 域（Chat 浮层）与 Hub SearchPane 无共享易混淆；`ui/DetailPanel` 与 `Research/active/DetailPanel` 同名不同物 |
 | 7 | Toast `rounded-2xl`=16px 越出令牌阶梯 | `ui/Toast.tsx:166` |
-| 8 | 侧栏阴影字面量，暗色不自适应 | `leadero-sidebar.css:650` |
+| 8 | ~~侧栏阴影字面量，暗色不自适应~~ **✅ 已修复** | `leadero-sidebar.css:650` `rgba(0,0,0,0.08)` → `var(--shadow-sm)` |
 | 9 | citation picker 硬编码阴影 | `addon/content/css/markdown.css:195` |
 | 10 | 页头 h1/h2 层级不统一 | 五个页头实现中 h1/h2 混用 |
 | 11 | Workspace 栏间分隔用"1px gap 露底"技巧——甲态完美（单一信号），**乙态（灰页）下 gap 露出灰底、分隔对比度下降**，且 `.hub-workspace-left` 又叠 border-left（混合机制） | `leadero-hub.css:3171` |
-| 12 | lit 结果卡选中/已导入态用 `border-l-[3px]`，超出 §19 圆角尺寸映射立法的"左条 2px"档 | `LiteratureSearch/LiteratureResultCard.tsx:61` |
+| 12 | ~~lit 结果卡选中/已导入态用 `border-l-[3px]`，超出 §19 圆角尺寸映射立法的"左条 2px"档~~ **✅ 已修复** | `LiteratureSearch/LiteratureResultCard.tsx:61` → `border-l-[2px]` |
 | 13 | `DialogFooter` 残留（8-16 审计 P3 遗留项） | `Hub/CronManagerPanel.tsx`、`Hub/settings/ModelDialog.tsx` |
 | 14 | Brain Profile 标签页 4 行结构布局粗糙（旧审计记 medium×2/low×3 未处理） | `Usage/ProfileDashboard.tsx` |
 | 15 | Search 页搜索框图标不统一（8-18 审计 P3，等用户拍板方向） | `Hub/search/LiteratureSearchPage.tsx` 一带 |
 
 ---
 
-## 六、优化方案
+## 六、优化方案（按"简单 → 困难、基础 → 上层"依赖序重排）
 
-### 第一批：一眼能看到的变化（建议立即做，约 1 天）
+### 第一批：CSS 骨架与双引擎止血（建议立即做，约 1 天）
 
-目标：修复用户直接感知的视觉 bug，消除"自己立的规矩自己破"。
+**定位**：不碰任何组件 TSX，纯 CSS/构建层修复。消除"自己立的规矩自己破"，为后续所有页面改造打稳地基。
 
 | # | 事项 | 屏幕上的变化 | 技术动作 |
 |---|------|--------------|----------|
-| 1 | **修复 cn-input/textarea 覆盖** | 搜索框、ChatInput、Cron 输入等 7+ 处恢复手写设计的 padding/border/background | compound selector `.leadero-root .cn-input.xxx` 升 specificity 到 0,3,0 |
-| 2 | **EmptyState Scheme B 适配** | 灰页模式下空状态不再像"带虚线框的占位符"，改为轻边框 + 背景差 | `[data-hub-surface="gray"] .empty-state` 重写（修正版代码见 §4.2，无阴影） |
-| 3 | **修复违规悬浮卡片（✅ 已核实，两处均在，全库仅此两处）** | 搜索结果卡 hover 不再浮起，改背景微变，与全站扁平统一 | `LiteratureSearch/LiteratureResultCard.tsx:61`：删静态 `shadow-[var(--shadow-sm)]` + `hover:shadow-[var(--shadow-md)]` + `hover:-translate-y-px`，transition 列表去掉 box-shadow/transform；`Semantic/ResultItem.tsx:45`：删 `hover:shadow-[var(--shadow-sm)]` + `hover:-translate-y-px`。两处 hover:bg 已存在，保留即为合规终点；`hover:border-[var(--leadero-brand-light)]` 属边框色变化（扁平合法）可留，但乙态下边框透明不可见，建议改依赖 bg + 左条态 |
-| 4 | **ResearchPane loading 统一** | Research 加载态与全站一致（EmptyState busy 或 Skeleton） | 替换裸 Spinner 为 `EmptyState busy` |
-| 5 | **清扫死代码** | 用户无感知，减少未来踩坑 | 删 `.makeItRed` / `leadero-semantic.css` / `github.css` / `number-field.tsx.bak` / `--z-overlay` 断链。（usage-spark / donut 空注释 / 空 MoM 注释已于 553b79a5 清除） |
+| 1 | ~~修复 cn-input/textarea 覆盖~~ **✅ 已核实：v4 adoption 时 `cn-input` 重复层已退役，当前无覆盖问题** | — | 已核实无需修复 |
+| 2 | **EmptyState Scheme B 适配** ✅ | 灰页模式下空状态不再像"带虚线框的占位符"，改为轻边框 + 背景差 | `[data-hub-surface="gray"] .empty-state` 重写（修正版代码见 §4.2，无阴影） |
+| 3 | **修复违规悬浮卡片** ✅ | 搜索结果卡 hover 不再浮起，改背景微变，与全站扁平统一 | `LiteratureSearch/LiteratureResultCard.tsx:61`：删静态 `shadow-[var(--shadow-sm)]` + `hover:shadow-[var(--shadow-md)]` + `hover:-translate-y-px`，transition 列表去掉 box-shadow/transform；`Semantic/ResultItem.tsx:45`：删 `hover:shadow-[var(--shadow-sm)]` + `hover:-translate-y-px`。两处 hover:bg 已存在，保留即为合规终点；`hover:border-[var(--leadero-brand-light)]` 属边框色变化（扁平合法）可留，但乙态下边框透明不可见，建议改依赖 bg + 左条态 |
+| 4 | **清扫死代码** ✅ | 用户无感知，减少未来踩坑 | 删 `.makeItRed` / `leadero-semantic.css` / `github.css` / `number-field.tsx.bak` / `--z-overlay` 断链。（usage-spark / donut 空注释 / 空 MoM 注释已于 553b79a5 清除） |
+| 5 | **CSS 清理（原第三批 #15 前移）** ✅ | 用户无感知 | 删除空迁移注释块；合并 `leadero-utilities.css` 入 `leadero-layout.css`；动画 alias 审计移除 **15 个** 未使用的 `leadero-*` / `msg-*` 前缀关键帧定义（le-live-pulse / leadero-live-pulse / le-tooltip-in / leadero-tooltip-in / leadero-accordion-in / leadero-send-glow-steer / leadero-send-glow / leadero-quote-pulse / leadero-cmd-suggest-in / leadero-menu-in / le-shimmer / msg-fade-in / le-cursor-blink / le-session-slide-in）。**理由**：在新增组件原语前先打扫战场，避免新代码参照死注释或重复定义 |
+| 6 | **`.sb-head` / `.sb-list` 去重（原第三批 #16 前移）** ✅ | 用户无感知，维护期防不一致 | 从 `leadero-hub.css` 删除重复段，统一引用 `leadero-shared.css`。**理由**：shared.css 是侧栏组件未来的样式基线，去重后才能安全重构 |
 
-### 第二批：页面间的"一家人的感觉"（2-3 天）
+### 第二批：组件原语补齐（2-3 天）
 
-目标：收组件原语，统一各页面视觉方言。
-
-| # | 事项 | 说明 |
-|---|------|------|
-| 6 | **新增 Card / Table 原语** | `ui/card.tsx`（Card/CardHeader/CardContent/CardFooter）+ `ui/table.tsx`（Table/TableHeader/TableRow/TableHead/TableBody/TableCell）。迁移优先级：Settings → Research → Stats → Following |
-| 6b | **StatCard 提升统一（2026-08-18 新增）** | `HomePane.tsx:553` 本地 StatCard（icon/label/value/sub 四件套）提升到 `ui/`；Usage 两处卡片组（本批手写的裸 `.leadero-stat-card` markup）与 Brain 概览卡改消费同一组件。三处同构不同实现，是双体系漂移的现成标本 |
-| 6c | **多选器统一（2026-08-18 新增，历史提案落地）** | Hub 有 **15 个多选控件、3 种语义形态**（筛选/批量/开关）各自为政。以时间范围 ToggleGroup 为统一筛选模板 + 提 `Chip variant="filter"`；Base UI 无 MultiSelect，用 Popover+Checkbox 零依赖组合。本项是"一家人的感觉"最大缺口，建议独立规划 |
-| 7 | **页头组件化** | 做 `PageHeader` 组件（h1 + 副标题，透明背景），替换五份 CSS 拷贝，统一为 h1 |
-| 8 | **导航三态归一** | `is-active` / `.active` / `isActive` 统一为 `isActive` prop + `data-slot` class |
-| 9 | **MethodSelector 收编** | 裸 button 大卡改 Button 体系或 Card 原语，圆角对齐全站 8px（路径核实：`Hub/research/MethodSelector.tsx`） |
-| 10 | **HomePane 助手区改卡片行** | `hub-home-qa` ghost 行改为轻卡片 `rounded-lg border bg-card/50 p-3`，与上方统计卡视觉衔接 |
-| 11 | **Button `:active` 态** | 添加 `active:scale-[0.97] transition-transform`，全站统一按压反馈 |
-| 12 | **TabBar 变体语义化（✅ 现状已核实：Hub 内 underline/solid 使用数为 0）** | 立法已在 spec v1.8（pill=控制面唯一 / underline=文档 tab / solid 未用）且实测合规；此项收尾动作 = 防回归检查 + chat 侧文档 tab（underline 合法用法）确认，不再需要"统一改造" |
-
-### 第三批：架构级偿债（半天，推荐）
+**定位**：第一批止血后，CSS 双引擎已不互相伤害，开始补"全家桶"缺失的原语，为页面级改造提供标准化积木。
 
 | # | 事项 | 说明 |
 |---|------|------|
-| 13 | **终结 `!important` 战争** | 将 hand-written CSS 中需要覆盖 Base UI 的部分纳入 `@layer components`，与 Tailwind utilities 建立明确层级。24 处 `!important` 补丁逐个拆除。 |
-| 14 | **分屏 resizer 令牌化** | `splitViewFactory.ts` 内联样式抽到注入 CSS，消除最后一个绕开令牌体系的视觉代码 |
-| 15 | **CSS 清理** | 删除空迁移注释块；合并 `leadero-utilities.css` 入 `leadero-layout.css`；动画 alias 审计移除未使用的 `leadero-*` 前缀名 |
-| 16 | **`.sb-head` / `.sb-list` 去重** | 从 `leadero-hub.css` 删除重复段，统一引用 `leadero-shared.css` |
+| 7 | **新增 Card / Table 原语** ✅ | `ui/card.tsx`（Card/CardHeader/CardContent/CardFooter，刻意省略 shadow-sm 遵守 §19 平地红线）+ `ui/table.tsx`（Table/TableHeader/TableRow/TableHead/TableCell/TableCaption）。迁移优先级：Settings → Research → Stats → Following |
+| 8 | **StatCard 提升统一** ✅ | `ui/stat-card.tsx` 统一三处实现：HomePane 本地 StatCard、Usage ReadingTimeDashboard / UsageDashboard、BrainOverview。均改为消费同一组件，CSS 保留 `.leadero-stat-card` 体系 |
+| 9 | **多选器统一** | Hub 有 **15 个多选控件、3 种语义形态**（筛选/批量/开关）各自为政。以时间范围 ToggleGroup 为统一筛选模板 + 提 `Chip variant="filter"`；Base UI 无 MultiSelect，用 Popover+Checkbox 零依赖组合。本项是"一家人的感觉"最大缺口，建议独立规划 |
 
-### 第四批：愿景级（按需推进）
+### 第三批：页面级视觉归一（2-3 天）
+
+**定位**：有了标准原语后，逐页替换 legacy 类、统一 loading/导航/页头。用户感知最强的阶段。
 
 | # | 事项 | 说明 |
 |---|------|------|
-| 17 | **跨窗口表面统一调研** | 评估将 Chat 的 `bg-sidepane` 与 Hub 的 `--hub-bg-page` 统一到同一 token 体系，消除跨窗口跳变 |
-| 18 | **暗色模式 token 验证管线** | 建立完整的 dark token 检查（类似 light 的 `check-tokens.cjs`） |
-| 19 | **设计令牌浏览器组件** | 利用现有 check-tokens 输出，构建可视化 Token Explorer 面板 |
-| 20 | **Newsreader 字体回退链验证** | 确保无网络环境下 woff2 加载失败时回退到系统 Georgia/宋体的过渡自然 |
+| 10 | **页头组件化** | 做 `PageHeader` 组件（h1 + 副标题，透明背景），替换五份 CSS 拷贝，统一为 h1 |
+| 11 | **导航三态归一** | `is-active` / `.active` / `isActive` 统一为 `isActive` prop + `data-slot` class |
+| 12 | **MethodSelector 收编** | 裸 button 大卡改 Button 体系或 Card 原语，圆角对齐全站 8px（路径核实：`Hub/research/MethodSelector.tsx`） |
+| 13 | **HomePane 助手区改卡片行** ✅ | `hub-home-qa` ghost 行改为轻卡片 `rounded-lg border bg-card/50 p-3`，与上方统计卡视觉衔接 |
+| 14 | **ResearchPane loading 统一** ✅ | Research 加载态与全站一致（EmptyState busy 或 Skeleton） | 替换裸 Spinner 为 `EmptyState busy` |
+| 15 | **Button `:active` 态** ✅ | 添加 `active:scale-[0.97] transition-transform`，全站统一按压反馈 |
+| 16 | **TabBar 变体语义化（✅ 现状已核实：Hub 内 underline/solid 使用数为 0）** | 立法已在 spec v1.8（pill=控制面唯一 / underline=文档 tab / solid 未用）且实测合规；此项收尾动作 = 防回归检查 + chat 侧文档 tab（underline 合法用法）确认，不再需要"统一改造" |
+
+### 第四批：架构级偿债与远期愿景（按需推进）
+
+**定位**：不影响视觉的深层债务，以及超出当前周期的探索性工作。
+
+| # | 事项 | 说明 |
+|---|------|------|
+| 17 | **终结 `!important` 战争（原第三批 #13）** ✅ 第一批 | 将 hand-written CSS 中需要覆盖 Base UI 的部分通过提高 selector specificity 取代 `!important`。第一批已拆除 2 处 ToggleGroup/canvas 覆盖（`leadero-hub.css:1805-1813, 3238-3240`），剩余 22 处待后续批次处理。 |
+| 18 | **分屏 resizer 令牌化** | `splitViewFactory.ts` 内联样式抽到注入 CSS，消除最后一个绕开令牌体系的视觉代码 |
+| 19 | **跨窗口表面统一调研** | 评估将 Chat 的 `bg-sidepane` 与 Hub 的 `--hub-bg-page` 统一到同一 token 体系，消除跨窗口跳变 |
+| 20 | **暗色模式 token 验证管线** | 建立完整的 dark token 检查（类似 light 的 `check-tokens.cjs`） |
+| 21 | **设计令牌浏览器组件** | 利用现有 check-tokens 输出，构建可视化 Token Explorer 面板 |
+| 22 | **Newsreader 字体回退链验证** | 确保无网络环境下 woff2 加载失败时回退到系统 Georgia/宋体的过渡自然 |
+
+### Scheme B 翻默认联动清单（待用户预览拍板后执行）
+
+表面开关（d7ee2ed3）默认仍是甲。用户经 Hub devtools `localStorage.setItem("leadero-hub-surface","gray")` 预览满意后，翻默认只需改 `leadero-tokens.css` 覆盖块位置的一行；**翻默认当天必须同批走查**：
+
+1. **Workspace 栏间分隔**（§五 #11）：1px gap 露底技巧在灰页下对比度下降 + 混合 border-left——改为显式 border，唯一结构性风险项
+2. **三个刻意 page 底元素**：`hub-soul-item` / `hub-api-key-mask` / `hub-shortcut-capture-prompt` 乙态下变"凹槽"，语义方向正确，肉眼确认即可
+3. **Research 次级侧栏**：`--card-bg` → material-sidepane → 乙态 = 白色（同 mockup 白侧栏），预期内
+4. **Graph 筛选 chips**（quarternary 底）在灰页上的层次
+5. **浮层**：覆盖块已把 `--material-sidepane` 钉回 elev，理论无问题，扫一眼下拉/菜单
+6. **EmptyState**：执行第一批 #2（若未先行）
 
 ### Scheme B 翻默认联动清单（待用户预览拍板后执行）
 
@@ -499,12 +559,14 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 
 leadero 的设计系统已过"有没有规矩"的阶段，进入"规矩执行到几成"的阶段。
 
-当前完成度约 **85%**（2026-08-18 下午批次后：底层 90%+，页面层约 80%——stats 页已完成 mockup 评审的全部合规改造：meta 行/降红/paper list/居中/tooltip，是该评价体系下第一块"做完"的页面）。底层（令牌 / 浮层 / 组件原语 / dark mode / 平地红线）完成度 90%+；页面层（Hub 九页 / Chat）完成度 75-80%。
+当前完成度约 **94%**（2026-08-18 第三批落地后：底层 96%+，页面层约 90%——动画死代码清扫、硬编码颜色/阴影 token 化、!important 第一批拆除、§五 细节 4 项修复全部完成）。底层（令牌 / 浮层 / 组件原语 / dark mode / 平地红线）完成度 96%+；页面层（Hub 九页 / Chat）完成度约 90%。
 
 剩下的集中在：
-- **P0**（2 项）：input 皮肤覆盖 + EmptyState 灰页适配——**修完用户立刻感知"变精致了"**（Search 结果卡 2 处悬浮违规已核实并给出精确修法，半小时量级，建议并入第一批顺手清掉）
-- **P1**（4 项 + 2 新增）：Card/Table 原语 + 双体系收敛 + 页头归一 + loading 统一，外加 StatCard 提升统一与多选器统一（15 处）——**修完开发者能感受到"代码变干净了"，用户感受到"全站更一致了"**
-- **P2/P3**（若干项）：polish + 架构偿债——**修完产品经理会说"细节到位了"**
+- **P0**（0 项剩余）：cn-input 覆盖已核实为已退役问题（v4 adoption 时 `cn-input` 重复层已清除）；EmptyState 灰页适配已完成——**两项均已落地**
+- **P1**（4 项）：多选器统一（15 处） / 页头组件化 / 导航三态归一 / MethodSelector 收编——**修完开发者能感受到"代码变干净了"，用户感受到"全站更一致了"**
+- **P2**（2 项剩余）：动画 alias 全部清完（15/15 已删）、!important 战争剩余 22 处、TabBar 变体防回归检查
+- **P3**（3 项）：跨窗口表面统一 / 暗色验证管线 / Token Explorer
+- **§五 细节**（9 项剩余）：MethodSelector 收编 / resizer 令牌化 / 命名混淆 / Toast 圆角 / citation picker 阴影 / 页头层级 / Workspace 分隔 / DialogFooter 残留 / Profile 布局 / Search 图标
 - **待拍板**：Scheme B（灰页）默认值——开关已就绪，翻默认后走上方联动清单
 
 **建议下一阶段主線：以 Card/Table 原语建设为抓手，将 legacy hand-written 业务组件逐个迁移到 Tailwind 体系，最终把"双引擎"收成"单引擎 + 少量 hand-written layout"。**
