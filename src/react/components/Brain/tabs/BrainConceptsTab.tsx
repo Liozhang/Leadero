@@ -8,6 +8,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import PageHeader from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Toggle } from "@/components/ui/switch";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { Input } from "@/components/ui/input";
 import Button from "@/components/ui/button";
@@ -364,12 +365,13 @@ export function BrainConceptsTab({
             ariaLabel={getString("brain-view-card")}
           />
           <label className="leadero-brain-checkbox-label leadero-brain-show-hidden-toggle">
-            <Checkbox
+            <Toggle
               checked={showHidden}
               onChange={(v) => {
                 setShowHidden(v);
                 setPage(1);
               }}
+              ariaLabel={getString("brain-show-hidden")}
             />
             {getString("brain-show-hidden")}
           </label>

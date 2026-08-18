@@ -42,7 +42,7 @@ import {
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import Button from "@/components/ui/button";
-import { Chip } from "@/components/ui/Chip";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SidebarPane } from "@/components/ui/SidebarPane";
 import { DetailPanel } from "@/components/ui/DetailPanel";
 import { useToast } from "@/components/ui/Toast";
@@ -547,26 +547,29 @@ export function GraphPane({
 
   return (
     <div className="hub-graph-pane">
-      {/* 图层 toggle — Chip 组件（Phase 2e 统一） */}
-      <div
-        className="hub-graph-layers"
-        role="group"
-        aria-label={getString("hub-graph-layers")}
-      >
-        {VIEW_MODES.map((cfg) => {
-          const active = viewMode === cfg.key;
-          return (
-            <Chip
+      {/* 图层切换 — ToggleGroup filter 变体（单选），与 GraphFilterDialog
+          同一视觉语言（色点保留）；原散排 Chip 是全 Hub 视图单选的唯一例外。 */}
+      <div className="hub-graph-layers">
+        <ToggleGroup
+          variant="filter"
+          multiple={false}
+          value={[viewMode]}
+          onValueChange={(v) => {
+            if (v.length) setViewMode(v[0] as typeof viewMode);
+          }}
+          aria-label={getString("hub-graph-layers")}
+        >
+          {VIEW_MODES.map((cfg) => (
+            <ToggleGroupItem
               key={cfg.key}
+              value={cfg.key}
               dotColor={cfg.dotVar}
-              selected={active}
               title={getString(cfg.titleKey)}
-              onClick={() => setViewMode(cfg.key)}
             >
               {getString(cfg.labelKey)}
-            </Chip>
-          );
-        })}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
         <Button
           variant="ghost"
           size="icon"

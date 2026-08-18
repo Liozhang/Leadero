@@ -20,12 +20,12 @@ import { getString } from "../../../utils/locale";
 import { SearchIcon } from "../../../utils/icons";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Toggle } from "@/components/ui/switch";
 import { NumberField } from "@/components/ui/number-field";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import ConfirmButton from "@/components/ui/ConfirmButton";
-import { Chip } from "@/components/ui/Chip";
+
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Spinner } from "@/components/ui/Spinner";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -169,12 +169,16 @@ export function LiteratureSearchPage({
 
       {/* ── Source chips + advanced toggle ────────────────────────────── */}
       <div className="hub-search-chip-row flex flex-wrap items-center gap-[var(--space-1-5)]">
-        <Chip
-          selected={includeLibrary}
-          onClick={() => setIncludeLibrary((v) => !v)}
+        {/* 库内来源开关收编为单项 ToggleGroup filter——与右侧外部来源组
+            同一视觉语言（原散排 Chip 与 ToggleGroup 同行两形态并存）。 */}
+        <ToggleGroup variant="filter" multiple
+          value={includeLibrary ? ["library"] : []}
+          onValueChange={() => setIncludeLibrary((v) => !v)}
         >
-          {getString("hub-search-source-library")}
-        </Chip>
+          <ToggleGroupItem value="library">
+            {getString("hub-search-source-library")}
+          </ToggleGroupItem>
+        </ToggleGroup>
         <ToggleGroup variant="filter" multiple
           value={lit.selectedSources}
           onValueChange={(v) => lit.setSelectedSources(v)}
@@ -203,10 +207,11 @@ export function LiteratureSearchPage({
         <div className="hub-search-semantic-controls flex flex-col gap-[var(--space-2)]">
           <div className="flex flex-wrap items-center gap-[var(--space-2-5)]">
             {/* scope: fulltext + section */}
-            <label className="semantic-scope-label flex items-center gap-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--fill-secondary)] cursor-pointer [&_input]:m-0">
-              <Checkbox
+            <label className="semantic-scope-label flex items-center gap-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--fill-secondary)] cursor-pointer">
+              <Toggle
                 checked={sem.useFullText}
                 onChange={(v) => sem.setUseFullText(v)}
+                ariaLabel={getString("semantic-scope-fulltext")}
               />
               {getString("semantic-scope-fulltext")}
             </label>

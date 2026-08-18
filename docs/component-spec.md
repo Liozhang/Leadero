@@ -449,6 +449,20 @@ shadcn Input/Textarea 不会被重置击穿。消费点不得移除该保护。
 | 指示器 | `size-2.5 rounded-full bg-primary-foreground`（同 Checkbox） |
 | 间距   | `gap-3`（官方 v4 值）                                        |
 
+### 5.4 选择控件语义分工（[MUST]，v1.19 立法）
+
+同一语义必须用同一控件，禁止跨形态表达：
+
+| 语义 | 唯一控件 | 说明 |
+| --- | --- | --- |
+| 筛选数据视图（多选） | ToggleGroup `variant="filter"` multiple | GraphFilterDialog / LiteratureSearchPage 模板；支持 dotColor 色点 |
+| 筛选/视图切换（单选） | ToggleGroup `variant="filter"` `multiple={false}` 或 TabBar pill | 行内紧随内容用前者（Graph 图层切换）；页面级视图用后者 |
+| 开关（布尔设置/启用禁用） | Switch（ui/switch `Toggle`） | **禁止用 Checkbox 表达开关**（v1.19 收编三处违规：全文检索/显示隐藏/cron 启用） |
+| 批量选择对象 | Checkbox | 仅用于"对列表对象做批量操作"的选择 |
+| 长列表过滤（>6 选项） | Select 下拉 | 领域/分类等长选项集 |
+
+Chip 仅用于展示（附件/引用/只读标签），**禁止用作筛选控件**（v1.19 收编 Graph 图层与搜索"库内"两处）。
+
 ---
 
 ## 6. Dialog
@@ -1521,6 +1535,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 | 日期       | 版本 | 变更                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-18 | v1.19 | 多选器统一批（§5.4 选择控件语义分工立法）：盘点 49 处选择控件——主干已统一（筛选多选=ToggleGroup filter 16 处、分段=TabBar pill、设置开关=ToggleField），真实缺口 5 处全收编：GraphPane 图层切换散排 Chip → ToggleGroup filter 单选（dotColor 色点保留，与 GraphFilterDialog 同语言）；LiteratureSearchPage 库内 Chip → 单项 ToggleGroup filter（消除同行两形态并存）；Checkbox 当开关三处（semantic 全文检索 / BrainConcepts 显示隐藏 / cron 任务启用）→ ui/switch Toggle；Chip 立法为纯展示件禁作筛选控件。SessionPane/ToggleGroupField 的 default variant 与手传 isSelected 登记为合法变体差异；MethodSelector hero 卡登记为合理例外 |
 | 2026-08-18 | v1.18 | 页头/导航/选择卡收编批：Brain 四 tab 页头收编 PageHeader（新 `titleAs="h1\|h2"` prop，原 .leadero-brain-content-header 五拷贝配方与 usage-content-header 死 CSS（含 font 重复声明缺陷）删除，§18.1 PAGE 头→内容节奏改由 PageHeader className mb-[var(--space-8)] 承载、守卫契约同步注释）；MethodSelector 裸 button 大卡收编（data-slot=card + aria-pressed + .active→.is-active，死 is-disabled 卡片态 CSS 删除，圆角 lg 维持 §19.4 大卡档）；Graph 导航 .active→.is-active + aria-current，导航 active 命名全域统一；独立聊天窗口限宽 780→新令牌 --chat-window-max-width 960px（工具卡/表格/代码块比纯文本宽，窗口拉宽正文跟随）；分屏 resizer 内联 cssText 抽离到新 leadero-splitview.css（registerStyleSheet 注入主窗口，hover 加深扁平反馈），全仓库绕开令牌体系的视觉代码清零 |
 | 2026-08-18 | v1.17 | 扁平化三批 P0/P1/P2（审计 docs/design-flatness-audit-2026-08-18.md）：lean 导航恢复 rounded-md + hub-bg-hover 扁平灰底（三导航合一）；16 处 --stroke-* 宽度 token 误用作边框色修正（分隔线首次正确渲染）；阴影 token 单层扁平化 + Tailwind shadow 桥接终结双轨；~19 卡片类删静态投影转 border-only；hover 抬升/translateY 全面改背景叠层；侧栏着色侧影→1px 边框；表面策略 A（--hub-bg-page=白，灰纸/灰浮层/Workspace stone-300 全归边框制）；圆角按尺寸映射归档（journal/rDash/lit/modal/Toast rounded-2xl）；chat 窗口 8 处卡片阴影清理（tooltip 浮层保留）；死代码清理（hub-following-card 容器/stat-card 双定义/rDash 双半径）；新 §19 表面与扁平契约 + A13/A14/B8 偏差登记 |
 | 2026-08-18 | v1.16 | Brain 四页控制面统一批：ExtractionPanel 模式选择收编 TabBar pill（控制面分段器最后一处，原自绘 radio 胶囊 radio-input/radio-label/mode(.active/.disabled)/count CSS 12 条 + --brain-extract-count-bg token 删除；count 并入 pill label 小字、header 右侧补已处理摘要 brain-extraction-processed-ratio 新键 3 locale）；Concepts 搜索区重排两行（主行 搜索+条目/分类下拉、次行 领域+视图 pill+显示隐藏右贴），控件统一官方 v4 形态（brain-search-input 灰底/radius-lg 侧栏底 filter-select 覆盖删除，Select 增 size prop default=h-9 等高，A9 登记）；Insights 控制行两行并一行（领域+分组 pill+时间 pill+spacer+生成按钮，time-range-row 删除）；Anatomy 页头对齐 content-header 配方（自绘 header/title/desc 删除）、搜索+刷新同工具行（anatomy-toolbar）、去 readable 限宽、item-meta inline style 收编 |

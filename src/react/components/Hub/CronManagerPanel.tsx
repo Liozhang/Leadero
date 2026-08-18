@@ -16,7 +16,7 @@ import {
   PencilIconSvg,
 } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Toggle } from "@/components/ui/switch";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -257,9 +257,10 @@ export function CronManagerPanel(): React.ReactElement {
               className={`hub-cron-item${job.enabled ? "" : " is-disabled"}`}
             >
               <label className="hub-cron-toggle">
-                <Checkbox
+                <Toggle
                   checked={job.enabled}
                   onChange={() => void handleToggle(job)}
+                  ariaLabel={job.name}
                 />
                 <span className="hub-cron-item-name">{job.name}</span>
               </label>
