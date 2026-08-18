@@ -36,7 +36,6 @@ import leaderoToolDisplayCss from "../../addon/content/chat/react/leadero-tool-d
 import leaderoInputCss from "../../addon/content/chat/react/leadero-input.css";
 import leaderoSidebarCss from "../../addon/content/chat/react/leadero-sidebar.css";
 import leaderoCardsCss from "../../addon/content/chat/react/leadero-cards.css";
-import leaderoUtilitiesCss from "../../addon/content/chat/react/leadero-utilities.css";
 import leaderoMarkdownCss from "../../addon/content/chat/react/leadero-markdown.css";
 import leaderoMdCodeBlockCss from "../../addon/content/chat/react/leadero-md-code-block.css";
 import leaderoThemeFallbackCss from "../../addon/content/chat/react/leadero-theme-fallback.css";
@@ -50,7 +49,6 @@ import leaderoResearchDashCss from "../../addon/content/chat/react/leadero-resea
 // (discovery-form-* classes). The other 8 dashboard-only sub-files were removed
 // when the standalone Discovery dashboard was deleted.
 import discoveryFormsCss from "../../addon/content/chat/react/discovery/discovery-forms.css";
-import semanticDashboardCss from "../../addon/content/chat/react/leadero-semantic.css";
 import literatureSearchCss from "../../addon/content/chat/react/leadero-literature-search.css";
 import journalSearchCss from "../../addon/content/chat/react/leadero-journal-search.css";
 import taskCardCss from "../../addon/content/chat/react/leadero-task-card.css";
@@ -103,7 +101,6 @@ try {
     leaderoSidebarCss,
     leaderoSharedCss,
     leaderoCardsCss,
-    leaderoUtilitiesCss,
     leaderoMarkdownCss,
     leaderoMdCodeBlockCss,
     leaderoThemeFallbackCss,
@@ -113,7 +110,6 @@ try {
     leaderoUsageCss,
     leaderoResearchDashCss,
     discoveryFormsCss,
-    semanticDashboardCss,
     literatureSearchCss,
     journalSearchCss,
     markdownCss,
