@@ -603,6 +603,23 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 守卫白名单漂移 | ✅ 修复 | check-ui-adoption 的 ALLOWED_RAW 按行号登记，import 插入把白名单按钮挤到下一行导致误报——行号更新；这是行号白名单的固有脆弱性，未来或改结构键 |
 
 
+### 补 M — 第十二批落地（2026-08-18 批次：防回归基建 + Card 第二波，spec v1.23）
+
+| 验证项 | 结果 |
+|---|---|
+| 六道守卫 | 全过 |
+| tsc react 配置 | 0 错 |
+| webpack + vitest | 通过 / 680 passed |
+
+| 条目 | 状态 | 说明 |
+|---|---|---|
+| ui-adoption 白名单结构键 | ✅ 完成 | 行号键（一行 import 即漂）→ `file:firstClassNameToken` 结构键；模板字符串 className（MethodSelector）与换行属性各修一次捕获逻辑，阴性测试双向验证 |
+| --text-base-dialog 令牌逃逸 | ✅ 完成 | `--text-md: 15px` 本就是"对话框档"（Zotero pref/dialog title tier）——cronDialog 局部变量是重复造轮子，4 处引用收编、局部定义删除 |
+| accent 族暗色覆盖补全 | ✅ 完成 | `--accent-yellow-dark: #fbbf24`（同 green-dark/yellow-text 既有模式；faint/bg/medium 为 alpha 叠加暗底天然成立，登记不覆盖）；暗色守卫计数 109→110 |
+| Card 第二波 | ✅ 完成 | HomePane 助手轻卡（utility 形态直接收编，twMerge 去重 bg-card/50）+ ResearchProgressView 进度卡（收编同时拆除 **静态卡 shadow-sm——§19 违规残留**，border+bg+shadow 三机制混合）；全站 TSX 侧静态卡阴影清零（MessageList 滚底按钮/浮层 shadow 合法保留） |
+| portal 首帧样式窗口 | 📋 评估后不改 | 暴露窗口理论化：tooltip 只能在整树挂载后由用户交互触发，而 PortalScope 在首挂载即 commit；修复需动注释自认的"承重墙"基建，风险>收益 |
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
