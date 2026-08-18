@@ -2,7 +2,6 @@ import React from "react";
 import { getString } from "../../utils/locale";
 import { HEATMAP_COLORS, HEATMAP_CELL_PX, type HeatmapView } from "./chartConstants";
 import Button from "@/components/ui/button";
-
 /** Standardized heatmap data point (callers pre-map domain fields to this shape). */
 export interface HeatmapDatum {
   date: string;
@@ -65,6 +64,27 @@ const Heatmap = React.memo(function Heatmap({
   view = "year",
 }: HeatmapProps): React.ReactElement {
   const dual = color2 != null;
+  // 浮动 tooltip：事件委托 + ref 直写 DOM（371 格 mousemove 不触发 React 重渲染）。
+  // 深底浅字单例浮层见 .usage-heatmap-tooltip；格子改挂 data-tip（原生 title 的
+  // 1 秒延迟与自定义气泡会叠两层，去掉 title，a11y 由网格 aria-label 汇总承担）
+  const tooltipRef = React.useRef<HTMLDivElement>(null);
+  const handleMouseMove = (e: React.MouseEvent) => {
+    const el = tooltipRef.current;
+    if (!el) return;
+    const cell = (e.target as HTMLElement).closest(".usage-heatmap-cell");
+    const text = cell?.getAttribute("data-tip");
+    if (!cell || !text) {
+      el.classList.remove("show");
+      return;
+    }
+    el.textContent = text;
+    el.style.left = `${e.clientX + 12}px`;
+    el.style.top = `${e.clientY - 32}px`;
+    el.classList.add("show");
+  };
+  const handleMouseLeave = () => {
+    tooltipRef.current?.classList.remove("show");
+  };
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const todayDow = today.getDay();
@@ -203,14 +223,18 @@ const Heatmap = React.memo(function Heatmap({
   };
 
   return (
-    <div className="usage-heatmap-section">
+    <div
+      className="usage-heatmap-section"
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+    >
       <div className="usage-heatmap-header">
-        <span>
-          {titleText}
+        <div className="usage-heatmap-heading">
+          <span>{titleText}</span>
           {windowNote && (
             <span className="usage-heatmap-window-note">{windowNote}</span>
           )}
-        </span>
+        </div>
         <div
           className="usage-color-picker"
           role="radiogroup"
@@ -307,7 +331,7 @@ const Heatmap = React.memo(function Heatmap({
                   key={i}
                   className="usage-heatmap-cell"
                   data-level={dual ? undefined : cell.level}
-                  title={tip}
+                  data-tip={tip}
                   style={dualStyle}
                 />
               );
@@ -358,6 +382,8 @@ const Heatmap = React.memo(function Heatmap({
           </div>
         )}
       </div>
+      {/* 浮动 tooltip 单例（aria-hidden：装饰层，无障碍信息由网格 aria-label 汇总） */}
+      <div ref={tooltipRef} className="usage-heatmap-tooltip" aria-hidden="true" />
     </div>
   );
 });

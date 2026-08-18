@@ -11,6 +11,10 @@
   flex-direction: column;
   height: 100vh;
   width: 100%;
+  /* 居中容器：宽窗口下条形/卡片不再被拉满（对齐 mockup max-w-6xl 的可读性收益）；
+     热图自带 overflow-x，窄窗口不受影响 */
+  max-width: 1152px;
+  margin-inline: auto;
   box-sizing: border-box;
   font-family: var(--font-sans);
   font-size: var(--text-base);
@@ -77,9 +81,15 @@
 }
 
 /* ── 活动日历（双序列合并热图）── */
-/* 窗口注记：后端固定 53 周、与 range 无关，显式声明避免"筛选器坏了"的误读 */
+/* 标题块：标题 + 独立副标题行（窗口注记下移成 subtitle，比行内小注更醒目——
+   后端固定 53 周、与 range 无关，显式声明避免"筛选器坏了"的误读） */
+.leadero-root .usage-heatmap-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
 .leadero-root .usage-heatmap-window-note {
-  margin-left: var(--space-2);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-normal);
   color: var(--fill-tertiary);
@@ -125,33 +135,7 @@
   flex-wrap: wrap;
 }
 
-/* ── Heatmap（卡片化：暖纸 elevated + 边框 + 阴影，浮于页面之上） ── */
-/* ── 按模型分布环形图卡片（对齐 mockup 的 donut + legend）── */
-/* ── 统计卡 spark 迷你柱（对齐 mockup）── */
-.leadero-root .usage-spark {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-0-5);
-  height: 24px;
-  /* margin-top 与 stat-card 内部 gap（space-1）一致，原 space-2 是双倍间距 */
-  margin-top: var(--space-1);
-}
-.leadero-root .usage-spark-bar {
-  flex: 1;
-  min-width: 0;
-  border-radius: var(--radius-xs);
-  opacity: 0.75;
-  /* 入场：从底部生长（原静态，stats 加载后瞬现） */
-  animation: usage-spark-grow 0.2s var(--ease-decelerate);
-  transform-origin: bottom;
-}
-@keyframes usage-spark-grow {
-  from { transform: scaleY(0); }
-  to   { transform: scaleY(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .leadero-root .usage-spark-bar { animation: none; }
-}
+/* ── Heatmap（卡片化容器；规则见下方 usage-heatmap-section）── */
 
 .leadero-root .usage-heatmap-section {
   border: 1px solid var(--hub-border-card);
@@ -247,6 +231,27 @@
 .leadero-root .usage-heatmap-cell:hover {
   transform: scale(1.15);
   z-index: var(--z-base);
+}
+/* 浮动 tooltip：事件委托单例（ref 驱动，不触发 React 重渲染），替代原生
+   title 的 1 秒延迟。浮层允许阴影（§19）；深底浅字随主题自适应
+   （light: 深泡白字 / dark: fill-primary 变浅泡、hub-bg-page 深字） */
+.leadero-root .usage-heatmap-tooltip {
+  position: fixed;
+  z-index: var(--z-search);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--fill-primary);
+  color: var(--hub-bg-page);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+  box-shadow: var(--shadow-md);
+}
+.leadero-root .usage-heatmap-tooltip.show {
+  opacity: 1;
 }
 .leadero-root .usage-heatmap-cell[data-level="1"] {
   background: var(--usage-heatmap-color);
@@ -391,8 +396,6 @@
   font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
 }
-
-/* ── Month-over-month stat-sub 方向色(Usage primary card 环比) ── */
 
 .leadero-root .usage-bar-row {
   border-radius: var(--radius-sm);
