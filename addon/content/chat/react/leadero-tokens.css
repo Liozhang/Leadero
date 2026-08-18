@@ -794,3 +794,11 @@
     --material-sidepane: var(--hub-bg-elev);     /* 浮层回归 elev（灰页托白浮层） */
   }
 }
+
+/* EmptyState 在灰页下不再像"带虚线框的占位符"——改实线 + 次级背景。 */
+/* 注意：不加 box-shadow（EmptyState 是内联内容不是浮层，违反 §19"阴影只属于浮层"）。 */
+[data-hub-surface="gray"] [data-slot="empty-state"] {
+  border-style: solid;
+  border-color: var(--fill-quarternary);
+  background: var(--fill-secondary-bg);
+}

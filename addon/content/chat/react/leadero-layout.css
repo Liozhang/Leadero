@@ -160,14 +160,95 @@
 
 /* Content transition between HomePage and Chat view */
 
-/* Shimmer text */
+/* Focus Visible — non-shadcn primitives only.
+ * shadcn 组件有 data-slot + 自带 focus-visible:ring，不适用本规则。
+ * 无层规则恒胜 @layer utilities，若加 :not([data-slot]) 会与原语
+ * 自带的 ring 叠加产生双重焦点指示器（同 leadero-shared.css 的约定）。 */
+.leadero-root :focus-visible:not([data-slot]) {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+.leadero-root .chat-input:focus-visible {
+  outline: none;
+}
+.leadero-root textarea:not([data-slot]):focus-visible,
+.leadero-root input:not([data-slot]):focus-visible {
+  outline: none;
+}
+
+/* ==================== Search Overlay ==================== */
+.leadero-root .leadero-search-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-search);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--material-sidepane);
+}
+
+.leadero-root .leadero-search-overlay .search-results {
+  border-top: 1px solid var(--fill-quarternary);
+}
+
+.leadero-root .search-history-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: var(--z-search-dropdown);
+  margin-top: var(--space-0-5);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quarternary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.leadero-root .search-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1-5) var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  border-bottom: 1px solid var(--fill-senary);
+}
+
+.leadero-root .search-history-clear { cursor: pointer; color: var(--fill-tertiary); font-size: var(--text-xs); }
+.leadero-root .search-history-clear:hover { color: var(--accent-blue); }
+
+.leadero-root .search-history-remove {
+  margin-left: auto;
+  color: var(--fill-tertiary);
+  cursor: pointer;
+  display: flex;
+  padding: var(--space-0-5);
+  border-radius: 50%;
+}
+.leadero-root .search-history-remove:hover { background-color: var(--fill-quinary); }
+
+/* Search highlight animation */
+.leadero-root .search-highlight {
+  animation: le-search-highlight 2s ease;
+}
+
+/* ==================== Panel Slide Animations ==================== */
+.leadero-root .leadero-search-overlay {
+  animation: le-lit-fade-in 0.15s var(--ease-decelerate);
+}
+
+/* ==================== Shimmer text ==================== */
 .leadero-root .shimmer-text {
   color: var(--fill-primary);
   animation: leadero-shimmer 1.4s linear 3;
   animation-fill-mode: forwards;
 }
 
-/* Scroll down button */
+/* ==================== Scroll down button ==================== */
 .leadero-root .leadero-scroll-down {
   position: absolute;
   bottom: var(--space-3);
