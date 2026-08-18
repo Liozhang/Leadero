@@ -645,9 +645,10 @@
   gap: var(--space-4);
 }
 .leadero-root .profile-details-fullwidth {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-5) var(--space-6);
+  /* 单列容器：名字虽叫 fullwidth，旧 grid-template-columns:1fr 1fr 让唯一的
+     ProfileSection 孩子只占左半宽、右半留空（缺陷）。2 列网格在容器内部
+     （dimensions-grid / features-grid）。 */
+  display: block;
 }
 
 /* Side column shared */
@@ -664,7 +665,8 @@
   font-size: var(--text-base);
   line-height: var(--leading-comfortable);
   color: var(--fill-primary);
-  padding: var(--space-3);
+  /* 无 padding：父级 .profile-side-right .profile-section 已 space-3，
+     原双 padding 让 facts 比标题多缩进一档。 */
 }
 .leadero-root .profile-fact-item {
   font-size: var(--text-sm);
@@ -746,7 +748,7 @@
   font-size: var(--text-base);
   line-height: var(--leading-comfortable);
   color: var(--fill-primary);
-  padding: var(--space-3);
+  /* 无 padding：父级 .profile-side-left .profile-section 已 space-3（同 facts-list）。 */
 }
 
 /* Dimension items */
@@ -779,7 +781,9 @@
 .leadero-root .profile-score-bar {
   width: 80px;
   height: var(--bar-height-sm);
-  background: var(--fill-quinary);
+  /* 轨道必须比卡片底深一档：父级 .profile-dimension 已是 fill-quinary，
+     同底色时轨道不可见只剩蓝色填充条悬空。 */
+  background: var(--fill-quarternary);
   border-radius: var(--radius-xs);
   overflow: hidden;
   display: inline-block;

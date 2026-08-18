@@ -454,7 +454,7 @@ const RadarChart = React.memo(function RadarChart({
       width="100%"
       viewBox="0 0 340 340"
       className="profile-radar-svg"
-      style={{ overflow: "visible", maxWidth: 340 }}
+      style={{ overflow: "visible" }}
       role="img"
       aria-label={radarAriaLabel}
     >
@@ -506,7 +506,9 @@ const RadarChart = React.memo(function RadarChart({
           y={lp.y}
           textAnchor="middle"
           dominantBaseline="middle"
-          fontSize="var(--text-2xs)"
+          /* presentation attribute 不支持 var()（IACVT 回退继承值），
+             必须走 style 才能解析令牌 */
+          style={{ fontSize: "var(--text-2xs)" }}
           fill="var(--profile-radar-label)"
         >
           {lp.text}
