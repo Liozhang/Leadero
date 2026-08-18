@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import Button from "@/components/ui/button";
-import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
-import { Radio as RadioPrimitive } from "@base-ui/react/radio";
+import { TabBar } from "@/components/ui/tabs";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PlayFillIconSvg, StopCircleIconSvg } from "../../../utils/icons";
@@ -167,49 +166,72 @@ export function ExtractionPanel({
       )}
       <div className="leadero-brain-extraction-header">
         <h3>{getString("brain-extraction-title")}</h3>
+        {stats.totalLibraryItems > 0 && (
+          <span className="leadero-brain-extraction-header-meta">
+            {getString("brain-extraction-processed-ratio", {
+              processed: stats.processedItems,
+              total: stats.totalLibraryItems,
+            })}
+          </span>
+        )}
       </div>
 
-      <RadioGroupPrimitive
-        value={mode}
-        onValueChange={(v) => setMode(v as ExtractionMode)}
-        name="extraction-mode"
-        disabled={isRunning}
-        className="leadero-brain-extraction-modes"
-      >
-        {[
-          {
-            value: "all",
-            label: getString("brain-extraction-mode-all"),
-            count: `${stats.processedItems}/${stats.totalLibraryItems}`,
-          },
-          {
-            value: "unprocessed",
-            label: getString("brain-extraction-mode-unprocessed"),
-            count: String(unprocessedCount),
-          },
-          {
-            value: "collections",
-            label: getString("brain-extraction-mode-collection"),
-          },
-        ].map(({ value, label, count }) => (
-          <label
-            key={value}
-            className={`leadero-brain-extraction-mode ${mode === value ? "active" : ""}`}
+      <div className="leadero-brain-extraction-controls">
+        {/* 模式分段器：Hub 控制面唯一形态 TabBar pill（原自绘 radio 胶囊，
+            spec v1.8 收编的最后一处）；count 并入 label 小字 */}
+        <TabBar
+          variant="pill"
+          activeId={mode}
+          onChange={(id) => setMode(id as ExtractionMode)}
+          tabs={[
+            {
+              id: "all",
+              label: (
+                <>
+                  {getString("brain-extraction-mode-all")}
+                  <span className="leadero-brain-extraction-count">
+                    {stats.processedItems}/{stats.totalLibraryItems}
+                  </span>
+                </>
+              ),
+              disabled: isRunning,
+            },
+            {
+              id: "unprocessed",
+              label: (
+                <>
+                  {getString("brain-extraction-mode-unprocessed")}
+                  <span className="leadero-brain-extraction-count">
+                    {unprocessedCount}
+                  </span>
+                </>
+              ),
+              disabled: isRunning,
+            },
+            {
+              id: "collections",
+              label: getString("brain-extraction-mode-collection"),
+              disabled: isRunning,
+            },
+          ]}
+        />
+        {isRunning ? (
+          <Button size="default" variant="outline" onClick={handleCancel}>
+            <StopCircleIconSvg size={ICON.sm} />
+            {getString("action-stop")}
+          </Button>
+        ) : (
+          <Button
+            size="default"
+            variant="default"
+            onClick={handleStart}
+            disabled={mode === "collections" && selectedIds.size === 0}
           >
-            <RadioPrimitive.Root
-              value={value}
-              disabled={isRunning}
-              className="leadero-brain-radio-input"
-            />
-            <span className="leadero-brain-radio-label">
-              {label}
-              {count !== undefined && (
-                <span className="leadero-brain-extraction-count">{count}</span>
-              )}
-            </span>
-          </label>
-        ))}
-      </RadioGroupPrimitive>
+            <PlayFillIconSvg size={ICON.sm} />
+            {getString("brain-extraction-start")}
+          </Button>
+        )}
+      </div>
 
       {mode === "collections" && (
         <div className="leadero-brain-extraction-collections">
@@ -238,25 +260,6 @@ export function ExtractionPanel({
           )}
         </div>
       )}
-
-      <div className="leadero-brain-extraction-actions">
-        {isRunning ? (
-          <Button size="default" variant="outline" onClick={handleCancel}>
-            <StopCircleIconSvg size={ICON.sm} />
-            {getString("action-stop")}
-          </Button>
-        ) : (
-          <Button
-            size="default"
-            variant="default"
-            onClick={handleStart}
-            disabled={mode === "collections" && selectedIds.size === 0}
-          >
-            <PlayFillIconSvg size={ICON.sm} />
-            {getString("brain-extraction-start")}
-          </Button>
-        )}
-      </div>
 
       {(isRunning || status === "complete") && (
         <div className="leadero-brain-extraction-progress">

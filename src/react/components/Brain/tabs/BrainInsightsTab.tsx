@@ -192,10 +192,13 @@ export function BrainInsightsTab(): React.ReactElement {
       </div>
 
       {/* ── Concepts Browser Mode ── */}
+      {/* 控制行单行并联：领域 + 分组维度 pill + 时间范围 pill + spacer + 生成按钮
+          （原两行布局，两个分段器分居两行浪费纵向空间） */}
       <div className="leadero-brain-controls-row">
         {domains.length > 0 && (
           <Select
-            className="leadero-brain-filter-select"
+            className="leadero-brain-filter-domain"
+            size="default"
             value={selectedDomain}
             onChange={setSelectedDomain}
             options={[
@@ -217,8 +220,6 @@ export function BrainInsightsTab(): React.ReactElement {
             { id: "domain", label: getString("brain-group-by-domain") },
           ]}
         />
-      </div>
-      <div className="leadero-brain-time-range-row">
         <TabBar
           variant="pill"
           activeId={browserTimeRange}
@@ -228,6 +229,7 @@ export function BrainInsightsTab(): React.ReactElement {
             label: getString(opt.labelKey),
           }))}
         />
+        <span className="leadero-brain-flex-1" />
         <Button
           size="default"
           variant="default"

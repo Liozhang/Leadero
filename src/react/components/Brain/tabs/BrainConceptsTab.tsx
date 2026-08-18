@@ -288,79 +288,88 @@ export function BrainConceptsTab({
 
       <CoverageHeatmap />
 
+      {/* 搜索区两行结构：主行=搜索+条目/分类下拉；次行=领域+视图+显示隐藏。
+          原单容器 flex-wrap 六控件随机断行（显示隐藏常被挤到孤行）。 */}
       <div className="leadero-brain-search-bar">
-        <Input
-          className="leadero-brain-search-input"
-          placeholder={getString("common-search-placeholder")}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setPage(1);
-          }}
-        />
-        <Select
-          className="leadero-brain-filter-select"
-          value={domain}
-          onChange={(v) => {
-            setDomain(v);
-            setPage(1);
-          }}
-          options={[
-            { value: "", label: getString("brain-all-domains") },
-            ...domains.map((d) => ({ value: d, label: d })),
-          ]}
-        />
-        <SearchableSelect
-          options={processedItems.map((item) => ({
-            id: item.id,
-            label: item.title,
-          }))}
-          value={filterItemId}
-          onChange={(v) => {
-            setFilterItemId(v as number | undefined);
-            setFilterCollectionId(undefined);
-            setPage(1);
-          }}
-          placeholder={getString("brain-filter-item")}
-        />
-        <SearchableSelect
-          options={collections.map((c) => ({ id: c.id, label: c.name }))}
-          value={filterCollectionId}
-          onChange={(v) => {
-            setFilterCollectionId(v as number | undefined);
-            setFilterItemId(undefined);
-            setPage(1);
-          }}
-          placeholder={getString("brain-filter-collection")}
-        />
-        <TabBar
-          variant="pill"
-          activeId={viewMode}
-          onChange={(id) => setViewMode(id as "card" | "table")}
-          tabs={[
-            {
-              id: "card",
-              label: <GridViewIconSvg size={ICON.sm} />,
-              icon: undefined,
-            },
-            {
-              id: "table",
-              label: <ListViewIconSvg size={ICON.sm} />,
-              icon: undefined,
-            },
-          ]}
-          ariaLabel={getString("brain-view-card")}
-        />
-        <label className="leadero-brain-checkbox-label leadero-brain-show-hidden-toggle">
-          <Checkbox
-            checked={showHidden}
-            onChange={(v) => {
-              setShowHidden(v);
+        <div className="leadero-brain-filter-row">
+          <Input
+            className="leadero-brain-filter-search"
+            placeholder={getString("common-search-placeholder")}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
               setPage(1);
             }}
           />
-          {getString("brain-show-hidden")}
-        </label>
+          <SearchableSelect
+            className="leadero-brain-filter-combo"
+            options={processedItems.map((item) => ({
+              id: item.id,
+              label: item.title,
+            }))}
+            value={filterItemId}
+            onChange={(v) => {
+              setFilterItemId(v as number | undefined);
+              setFilterCollectionId(undefined);
+              setPage(1);
+            }}
+            placeholder={getString("brain-filter-item")}
+          />
+          <SearchableSelect
+            className="leadero-brain-filter-combo"
+            options={collections.map((c) => ({ id: c.id, label: c.name }))}
+            value={filterCollectionId}
+            onChange={(v) => {
+              setFilterCollectionId(v as number | undefined);
+              setFilterItemId(undefined);
+              setPage(1);
+            }}
+            placeholder={getString("brain-filter-collection")}
+          />
+        </div>
+        <div className="leadero-brain-filter-row">
+          <Select
+            className="leadero-brain-filter-domain"
+            size="default"
+            value={domain}
+            onChange={(v) => {
+              setDomain(v);
+              setPage(1);
+            }}
+            options={[
+              { value: "", label: getString("brain-all-domains") },
+              ...domains.map((d) => ({ value: d, label: d })),
+            ]}
+          />
+          <TabBar
+            variant="pill"
+            activeId={viewMode}
+            onChange={(id) => setViewMode(id as "card" | "table")}
+            tabs={[
+              {
+                id: "card",
+                label: <GridViewIconSvg size={ICON.sm} />,
+                icon: undefined,
+              },
+              {
+                id: "table",
+                label: <ListViewIconSvg size={ICON.sm} />,
+                icon: undefined,
+              },
+            ]}
+            ariaLabel={getString("brain-view-card")}
+          />
+          <label className="leadero-brain-checkbox-label leadero-brain-show-hidden-toggle">
+            <Checkbox
+              checked={showHidden}
+              onChange={(v) => {
+                setShowHidden(v);
+                setPage(1);
+              }}
+            />
+            {getString("brain-show-hidden")}
+          </label>
+        </div>
       </div>
       {selected.size > 0 && (
         <div className="leadero-brain-cm-toolbar">

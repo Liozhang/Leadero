@@ -35,6 +35,7 @@ import {
   XIconSvg,
   ChevronDownIconSvg,
   ChevronRightIconSvg,
+  RefreshIconSvg,
 } from "../../../utils/icons";
 import { ICON } from "../../../utils/iconSizes";
 import type {
@@ -173,52 +174,61 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
 
   // ── Render ──
   return (
-    <div className="leadero-brain-anatomy">
-      <div className="leadero-brain-anatomy-header">
-        <span className="leadero-brain-anatomy-title">
-          {getString("brain-anatomy-title")}
-        </span>
-        <Button variant="ghost" size="sm" onClick={refresh} loading={loading}>
-          {getString("btn-refresh")}
-        </Button>
+    <>
+      {/* 页头用标准 content-header 配方（xl/semibold + sm/tertiary + space-8 下距），
+          与 overview/concepts/insights 一致；原自绘 header 标题矮一档、颜色深一档 */}
+      <div className="leadero-brain-content-header">
+        <h2>{getString("brain-anatomy-title")}</h2>
+        <p>{getString("brain-anatomy-desc")}</p>
       </div>
-      <p className="leadero-brain-anatomy-desc">
-        {getString("brain-anatomy-desc")}
-      </p>
 
-      {/* Search */}
-      <Input
-        type="text"
-        className="leadero-brain-anatomy-search"
-        placeholder={getString("brain-anatomy-search-placeholder")}
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-      />
-
-      {/* States */}
-      {loading ? (
-        <div className="leadero-brain-anatomy-loading">
-          <Spinner size={16} />
-          <span>{getString("common-loading")}</span>
+      <div className="leadero-brain-anatomy">
+        {/* 搜索 + 刷新同一工具行（原 search 独占左侧 320px、刷新挤在标题行） */}
+        <div className="leadero-brain-anatomy-toolbar">
+          <Input
+            type="text"
+            className="leadero-brain-anatomy-search"
+            placeholder={getString("brain-anatomy-search-placeholder")}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          <Button
+            variant="outline"
+            size="icon-sm"
+            onClick={refresh}
+            loading={loading}
+            tooltip={getString("btn-refresh")}
+            aria-label={getString("btn-refresh")}
+          >
+            <RefreshIconSvg size={ICON.sm} />
+          </Button>
         </div>
-      ) : error ? (
-        <ErrorBanner message={error} onRetry={refresh} />
-      ) : filteredItems.length === 0 ? (
-        <EmptyState
-          title={getString("brain-anatomy-empty")}
-          desc={searchQuery.trim() ? "" : getString("brain-anatomy-desc")}
-        />
-      ) : (
-        <ul className="leadero-brain-anatomy-list">
-          {filteredItems.map((item) => (
-            <PaperListItem
-              key={item.id}
-              item={item}
-              onClick={() => openDetail(item)}
-            />
-          ))}
-        </ul>
-      )}
+
+        {/* States */}
+        {loading ? (
+          <div className="leadero-brain-anatomy-loading">
+            <Spinner size={16} />
+            <span>{getString("common-loading")}</span>
+          </div>
+        ) : error ? (
+          <ErrorBanner message={error} onRetry={refresh} />
+        ) : filteredItems.length === 0 ? (
+          <EmptyState
+            title={getString("brain-anatomy-empty")}
+            desc={searchQuery.trim() ? "" : getString("brain-anatomy-desc")}
+          />
+        ) : (
+          <ul className="leadero-brain-anatomy-list">
+            {filteredItems.map((item) => (
+              <PaperListItem
+                key={item.id}
+                item={item}
+                onClick={() => openDetail(item)}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
 
       {/* ── Paper Anatomy Detail Dialog ── */}
       {detailTarget && (
@@ -304,7 +314,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
           </DialogContent>
         </Dialog>
       )}
-    </div>
+    </>
   );
 };
 
@@ -328,14 +338,7 @@ function PaperListItem({
   return (
     <li className="leadero-brain-anatomy-item">
       <span className="leadero-brain-anatomy-item-title">{item.title}</span>
-      {meta && (
-        <span
-          className="leadero-brain-anatomy-item-meta"
-          style={{ color: "var(--fill-tertiary)", flexShrink: 0 }}
-        >
-          {meta}
-        </span>
-      )}
+      {meta && <span className="leadero-brain-anatomy-item-meta">{meta}</span>}
       <Button variant="ghost" size="sm" onClick={onClick}>
         {getString("brain-anatomy-view")}
       </Button>
