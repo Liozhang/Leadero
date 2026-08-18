@@ -1,9 +1,18 @@
 {
   "extends": "zotero-types/entries/sandbox/",
-  "include": ["src", "typings"],
-  "exclude": ["build", "addon", "src/react"],
+  "include": [
+    "src",
+    "typings"
+  ],
+  "exclude": [
+    "build",
+    "addon",
+    "src/react"
+  ],
   "compilerOptions": {
     "strictNullChecks": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "incremental": true,
+    "tsBuildInfoFile": ".tsbuildinfo"
   }
 }
