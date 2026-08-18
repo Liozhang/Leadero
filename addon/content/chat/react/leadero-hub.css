@@ -1739,7 +1739,8 @@
  * .hub-graph-filter-chips 两套零散规则。
  *
  * Base UI ToggleGroup 默认 .group 的 Tailwind 类（border/bg-muted/p-1/text-muted-foreground）
- * 通过 !important 覆盖；item 的默认 selected/hover 类同理。
+ * 由以下无层规则凭级联覆盖（无层 author CSS 恒胜 tw.css @layer utilities），
+ * 无需 !important；item 的默认 selected/hover 类同理。
  */
 .leadero-root .hub-graph-filter-group [data-slot="toggle-group"][data-variant="filter"] {
   display: inline-flex;
@@ -3079,9 +3080,6 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  /* 1px gap 露底当栏间分隔线：色阶归边框档 fill-quinary（方案 A 单一信号） */
-  gap: var(--space-px);
-  background: var(--fill-quinary);
 }
 .leadero-root .hub-workspace-left {
   flex: 0 0 40%;
@@ -3091,8 +3089,11 @@
   background: var(--fill-primary-bg);
   /* border-left：与全局 sidenav 的视觉分隔（同 Research hub-sidebar 的处理）。
      Workspace 左栏是 Hub 内的第三个侧栏，与 sidenav 之间有 --hub-nav-gutter 间距，
-     左边界细线让两个侧栏在视觉上明确区分。 */
+     左边界细线让两个侧栏在视觉上明确区分。
+     border-right：栏间分隔线（替代旧 1px gap 露底技巧——乙态灰页下露底对比度
+     下降且与 border-left 混合两种分离机制，显式 border 双表面策略一致）。 */
   border-left: 1px solid var(--fill-quinary);
+  border-right: 1px solid var(--fill-quinary);
   display: flex;
   flex-direction: column;
 }

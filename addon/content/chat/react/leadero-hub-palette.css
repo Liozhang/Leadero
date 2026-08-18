@@ -18,13 +18,14 @@
   bottom: auto;
   left: 50%;
   margin: 0;
-  /* 强制覆盖 dialog.tsx DialogContent 基类的 translate-x/y-[-50%] 居中。
-     Tailwind v4 把这两个 utility 编译为独立 `translate` 属性（tw.css：
+  /* 覆盖 dialog.tsx DialogContent 基类的 translate-x/y-[-50%] 居中。
+     Tailwind v4 把这两个 utility 编译为独立 `translate` 属性（tw.css @layer utilities：
      `.translate-x-\[-50\%\]{--tw-translate-x:-50%;translate:var(--tw-translate-x) var(--tw-translate-y)}`），
      不是 `transform`——旧 `transform: translateX(-50%)` 压不掉它（两属性叠加，
      垂直 -50% 仍在，顶部溢出 iframe）。必须覆盖 `translate` 本身：
-     保留水平 -50% 居中，清除垂直分量。 */
-  translate: -50% 0 !important;
+     保留水平 -50% 居中，清除垂直分量。
+     无需 !important：本规则无层，恒胜 @layer utilities 内的 utility（同特异性 (0,2,0)）。 */
+  translate: -50% 0;
   width: min(560px, 92vw);
   max-height: 70vh;
   display: flex;
