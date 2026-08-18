@@ -890,7 +890,21 @@ async function runOpenDataLoader(
 
     args.push(filePath);
 
+    Zotero.debug(
+      `[Leadero ODL] spawning JVM: java -jar "${jarPath}" ${args.map((a) => JSON.stringify(a)).join(" ")}`,
+    );
+
     const result = await execJava(args, config.timeout * 1000, options?.signal); // M-20
+
+    Zotero.debug(
+      `[Leadero ODL] JVM exited: code=${result.exitCode} timedOut=${result.timedOut} aborted=${result.aborted || false}`,
+    );
+    if (result.stderr) {
+      Zotero.debug(`[Leadero ODL] JVM stderr: ${result.stderr.slice(0, 2000)}`);
+    }
+    if (result.stdout) {
+      Zotero.debug(`[Leadero ODL] JVM stdout: ${result.stdout.slice(0, 2000)}`);
+    }
 
     if (options?.signal?.aborted) {
       return { success: false, error: "OpenDataLoader parsing aborted" };
@@ -934,17 +948,29 @@ async function runOpenDataLoader(
         }
       }
       if (!found) {
+        // List all files in the output dir for diagnosis.
+        const allFiles: string[] = [];
+        while (entries.hasMoreElements()) {
+          const entry = entries.getNext().QueryInterface(Ci.nsIFile);
+          allFiles.push(entry.leafName);
+        }
+        Zotero.debug(
+          `[Leadero ODL] no ${ext} in ${outputDir}; files: ${allFiles.join(", ") || "(empty)"}`,
+        );
         return {
           success: false,
           error: `No ${ext} output found in ${outputDir}`,
         };
       }
+      Zotero.debug(`[Leadero ODL] using alternate output: ${found}`);
       raw = await readFile(found);
     }
 
     if (!raw || !raw.trim()) {
       return { success: false, error: `Conversion produced no ${ext} output` };
     }
+
+    Zotero.debug(`[Leadero ODL] parse succeeded: ${raw.length} chars`);
 
     return { success: true, raw };
   } finally {

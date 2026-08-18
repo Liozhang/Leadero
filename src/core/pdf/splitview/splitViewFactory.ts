@@ -392,6 +392,30 @@ async function populateSplitPanes(
   };
   stateMap.set(tabID, state);
 
+  // Auto-cleanup when the user closes the tab (X button / Ctrl+W).
+  // Zotero doesn't expose a tab-close event, so we observe the DOM: when the
+  // tab container is removed from its parent, call cleanupTabResources.
+  const tabObserver = new (win as any).MutationObserver(
+    (mutations: any[]) => {
+      for (const m of mutations) {
+        for (const removed of m.removedNodes || []) {
+          if (
+            removed === newContainer ||
+            removed.contains?.(newContainer)
+          ) {
+            tabObserver.disconnect();
+            cleanupTabResources(tabID);
+            return;
+          }
+        }
+      }
+    },
+  );
+  tabObserver.observe(newContainer.parentNode, { childList: true });
+  // Stash on the state so cleanupTabResources can disconnect (avoids
+  // double-fire when cleanup is called explicitly, e.g., from tests).
+  ;(state as any)._tabObserver = tabObserver;
+
   // onChangeViewState is shared by both panes — it nudges requestSync so a
   // page-flip syncs immediately (the injected scroll listener covers within-
   // page scroll; onChangeViewState covers page-flips that may not fire 'scroll').
@@ -619,6 +643,17 @@ function getCurrentReaderItemID(reader: any): number | undefined {
   // Last resort: the reader object passed by the context-menu handler may
   // still carry the right itemID in cases where the window API is
   // unavailable (e.g. certain overlay / dialog contexts).
+  // Log when this fires so we can detect silent fallback to a stale reader.
+  if (!reader?.itemID) {
+    Zotero.debug(
+      "[Leadero splitView] getCurrentReaderItemID: window API path failed, fallback reader.itemID is also undefined",
+    );
+  } else {
+    Zotero.debug(
+      "[Leadero splitView] getCurrentReaderItemID: window API path failed, falling back to reader.itemID = " +
+        reader.itemID,
+    );
+  }
   return reader?.itemID;
 }
 
@@ -796,6 +831,16 @@ export function registerOpenDataLoaderMenu(): void {
       append({
         label: "翻译并分屏",
         onCommand: async () => {
+          // Defensive guard: if a translation is already in flight, don't start
+          // another. The user should see "取消正在进行的翻译" above this item
+          // in the context menu, but if this fires anyway the debug log will
+          // tell us the menu entry-point assumption is wrong.
+          if (activeTranslationController) {
+            Zotero.debug(
+              "[Leadero splitView] translation already in progress, ignoring duplicate request",
+            );
+            return;
+          }
           const sourceItemID: number | undefined = getCurrentReaderItemID(reader);
           if (!sourceItemID) {
             Zotero.debug("[Leadero splitView] cannot resolve source itemID from reader");
@@ -958,6 +1003,9 @@ export function unregisterOpenDataLoaderMenu(): void {
 export function cleanupTabResources(tabID: string): void {
   const state = stateMap.get(tabID);
   if (!state) return;
+  // Disconnect the tab-close observer first so it doesn't re-enter after
+  // we've started tearing down readers.
+  try { (state as any)._tabObserver?.disconnect(); } catch { /* ignore */ }
   state.isCleaningUp = true;
 
   // Stop the sync poller first (also covered by timeoutIds below, but clear it
