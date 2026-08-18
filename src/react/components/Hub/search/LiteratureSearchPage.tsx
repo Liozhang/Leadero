@@ -478,7 +478,7 @@ export function LiteratureSearchPage({
               <ToggleGroup variant="filter" multiple={false}
                 value={[mixed.displaySort]}
                 onValueChange={(v) => { if (v.length) mixed.setDisplaySort(v[0] as never); }}
-                ariaLabel={getString("semantic-sort-label")}
+                aria-label={getString("semantic-sort-label")}
                 className="font-[var(--font-body)] text-[length:var(--text-xs)] font-[var(--font-weight-medium)]"
               >
                 <ToggleGroupItem value="relevance">{getString("semantic-sort-relevance")}</ToggleGroupItem>

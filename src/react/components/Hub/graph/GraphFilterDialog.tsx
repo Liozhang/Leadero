@@ -325,24 +325,26 @@ export function GraphFilterDialog({
     onScopeChange({ ...scope, sinceDays: value });
 
   // scope 多选字段的 toggle handlers（ToggleGroup onValueChange 传 string[]）
-  const toggleItemType = (itemType: string) => {
-    onScopeChange({ ...scope, itemTypes: toggleInArray(scope.itemTypes, itemType) });
+  const toggleItemType = (itemTypes: string[]) => {
+    onScopeChange({ ...scope, itemTypes: itemTypes.reduce((a, v) => toggleInArray(a, v), scope.itemTypes) });
   };
 
-  const toggleCollection = (idStr: string) => {
-    const id = Number(idStr);
-    const next = scope.collections.includes(id)
-      ? scope.collections.filter((x) => x !== id)
-      : [...scope.collections, id];
+  const toggleCollection = (ids: string[]) => {
+    const next = [...scope.collections];
+    ids.forEach((idStr) => {
+      const id = Number(idStr);
+      if (next.includes(id)) next.splice(next.indexOf(id), 1);
+      else next.push(id);
+    });
     onScopeChange({ ...scope, collections: next });
   };
 
-  const toggleTag = (tagId: string) => {
-    onScopeChange({ ...scope, tags: toggleInArray(scope.tags, tagId) });
+  const toggleTag = (tagIds: string[]) => {
+    onScopeChange({ ...scope, tags: tagIds.reduce((a, v) => toggleInArray(a, v), scope.tags) });
   };
 
-  const toggleRelationType = (rt: string) => {
-    onScopeChange({ ...scope, relationTypes: toggleInArray(scope.relationTypes, rt) });
+  const toggleRelationType = (rts: string[]) => {
+    onScopeChange({ ...scope, relationTypes: rts.reduce((a, v) => toggleInArray(a, v), scope.relationTypes) });
   };
 
   const updateMaxNodes = (value: number) => {
@@ -497,7 +499,7 @@ export function GraphFilterDialog({
                 </div>
                 <ToggleGroup variant="filter" multiple
                   value={scope.collections.map(String)}
-                  onValueChange={(v) => v.forEach(toggleCollection)}
+                  onValueChange={toggleCollection}
                 >
                   {collectionOptions.map((c) => (
                     <ToggleGroupItem key={c.id} value={c.id}>
@@ -574,7 +576,7 @@ export function GraphFilterDialog({
                   </div>
                   <ToggleGroup variant="filter" multiple
                     value={scope.relationTypes}
-                    onValueChange={(v) => v.forEach(toggleRelationType)}
+                    onValueChange={toggleRelationType}
                   >
                     {["relation", "authored-by", "has-tag", "published-in", "published-by"].map((rt) => (
                       <ToggleGroupItem key={rt} value={rt}>
@@ -681,7 +683,7 @@ export function GraphFilterDialog({
                 </div>
                 {/* 快捷预设：近 N 年 / 全部（锚点见 YEAR_PRESETS） */}
                 <ToggleGroup variant="filter" multiple={false}
-                  value={YEAR_PRESETS.find((p) => isPresetActive(p.years))?.key ?? ""}
+                  value={[YEAR_PRESETS.find((p) => isPresetActive(p.years))?.key ?? ""].filter(Boolean)}
                   onValueChange={(v) => {
                     if (!v.length) return;
                     const preset = YEAR_PRESETS.find((p) => p.key === v[0]);
