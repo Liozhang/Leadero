@@ -2487,6 +2487,7 @@ hub-tab-search = Search
 hub-tab-research = Deep Research
 hub-tab-following = Following
 hub-tab-workspace = Workspace
+hub-tab-tokens = Design Tokens
 dashboard-title = Visualization
 dashboard-empty-hint = When the AI uses tools (search, concept extraction, summarization), relevant visualizations will appear here.
 dashboard-no-data = No data to display.

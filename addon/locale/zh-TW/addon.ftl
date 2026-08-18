@@ -2465,6 +2465,7 @@ hub-tab-search = 搜尋
 hub-tab-research = 深度研究
 hub-tab-following = 關注
 hub-tab-workspace = 工作區
+hub-tab-tokens = 設計令牌
 dashboard-title = 視覺化
 dashboard-empty-hint = 當 AI 使用工具（檢索、概念抽取、摘要）時，相關視覺化會顯示在這裡。
 dashboard-no-data = 沒有可顯示的資料。

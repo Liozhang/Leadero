@@ -10,6 +10,7 @@
 import React from "react";
 import type { LucideProps } from "lucide-react";
 import {
+  Palette,
   AlertCircle,
   AlertTriangle,
   ArrowDown,
@@ -222,6 +223,7 @@ export const GlobeIconSvg = Globe;
 export const NewspaperIconSvg = Newspaper;
 export const RssIconSvg = Rss;
 export const SparklesIconSvg = Sparkles;
+export const PaletteIconSvg = Palette;
 export const ImageIconSvg = Image;
 export const FileUpIconSvg = FileUp;
 export const PlayCircleIconSvg = PlayCircle;

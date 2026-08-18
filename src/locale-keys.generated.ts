@@ -1066,6 +1066,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "hub-tab-search",
   "hub-tab-settings",
   "hub-tab-stats",
+  "hub-tab-tokens",
   "hub-tab-workspace",
   "hub-tools-gate-brain",
   "hub-tools-gate-codeExec",

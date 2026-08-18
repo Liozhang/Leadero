@@ -26,6 +26,7 @@ import {
   BarChartIconSvg,
   SettingsIconSvg,
   SparklesIconSvg,
+  PaletteIconSvg,
 } from "../../utils/icons";
 
 type IconType = React.ComponentType<React.SVGProps<SVGSVGElement>>;
@@ -122,6 +123,13 @@ export const HUB_COMMANDS: HubCommand[] = [
     labelKey: "hub-tab-workspace",
     icon: SparklesIconSvg,
     groupKey: "hub-nav-mode-work",
+  },
+  // 开发者：设计令牌浏览（palette-only，不进侧栏——hideFromNav 同 search）
+  {
+    func: "tokens",
+    labelKey: "hub-tab-tokens",
+    icon: PaletteIconSvg,
+    hideFromNav: true,
   },
   // 设置：总入口（palette 中归入「设置」分组，排在各分区深链命令之前）
   {
