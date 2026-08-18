@@ -1928,6 +1928,7 @@ brain-remove-selected-confirm = 移除選取的 { $count } 個概念？此操作
 
 # Extraction Panel
 brain-extraction-title = 提取控制
+brain-extraction-processed-ratio = 已處理 { $processed }/{ $total }
 brain-extraction-start = 開始提取
 brain-extraction-mode-all = 全部文獻庫
 brain-extraction-mode-collection = 選擇文獻集
@@ -2055,6 +2056,9 @@ discovery-relation-affiliated_with = 隸屬於
 usage-tab-stats = 統計
 usage-activity-calendar-title = 活動日曆
 usage-activity-calendar-note = 近 12 個月 · 不受時間篩選影響
+usage-heatmap-year = 年
+usage-heatmap-month = 月
+usage-heatmap-month-note = 本月
 usage-section-tokens = 模型用量
 usage-section-reading = 閱讀活躍
 usage-tab-profile = 用戶模型

@@ -1107,6 +1107,9 @@ usage-empty-tab = No data for this breakdown
 usage-tab-stats = Statistics
 usage-activity-calendar-title = Activity Calendar
 usage-activity-calendar-note = Last 12 months · independent of the range filter
+usage-heatmap-year = Year
+usage-heatmap-month = Month
+usage-heatmap-month-note = Current month
 usage-section-tokens = Model Usage
 usage-section-reading = Reading Activity
 usage-tab-profile = User Model
@@ -1931,6 +1934,7 @@ brain-remove-selected-confirm = Remove { $count } selected concepts? This action
 
 # Extraction Panel
 brain-extraction-title = Extraction Control
+brain-extraction-processed-ratio = { $processed }/{ $total } processed
 brain-extraction-start = Start Extraction
 brain-extraction-mode-all = Entire Library
 brain-extraction-mode-collection = Select Collections

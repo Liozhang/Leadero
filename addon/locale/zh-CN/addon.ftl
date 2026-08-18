@@ -1900,6 +1900,7 @@ brain-remove-selected-confirm = 移除选中的 { $count } 个概念？此操作
 
 # Extraction Panel
 brain-extraction-title = 提取控制
+brain-extraction-processed-ratio = 已处理 { $processed }/{ $total }
 brain-extraction-start = 开始提取
 brain-extraction-mode-all = 全部文献库
 brain-extraction-mode-collection = 选择文献集
@@ -2037,6 +2038,9 @@ brain-dash-title = 学术脑
 usage-tab-stats = 统计
 usage-activity-calendar-title = 活动日历
 usage-activity-calendar-note = 近 12 个月 · 不受时间筛选影响
+usage-heatmap-year = 年
+usage-heatmap-month = 月
+usage-heatmap-month-note = 本月
 usage-section-tokens = 模型用量
 usage-section-reading = 阅读活跃
 usage-tab-profile = 用户模型
