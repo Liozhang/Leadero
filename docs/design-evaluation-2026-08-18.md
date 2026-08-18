@@ -620,6 +620,38 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | portal 首帧样式窗口 | 📋 评估后不改 | 暴露窗口理论化：tooltip 只能在整树挂载后由用户交互触发，而 PortalScope 在首挂载即 commit；修复需动注释自认的"承重墙"基建，风险>收益 |
 
 
+### 补 N — 第十三批落地（2026-08-18 批次：三大工程首程，spec v1.24）
+
+| 验证项 | 结果 |
+|---|---|
+| 完整构建链（六守卫 + 双 tsc + webpack） | 全绿（25 CSS 过 scope；tokens 281 引用可解析；ui-adoption 173 文件 0 raw） |
+| vitest | 680 passed, 0 failed |
+
+**① Card 第 3 波（45 处收编，A 类 5 + B 类 3 全清）**：
+
+| 目标 | 处数 | 方式 |
+|---|---|---|
+| `hub-settings-card` | 24 文件 38 处 | 全部同一字面量 → div 深度配对脚本批量换 Card 外壳（配方类保留） |
+| `hub-settings-caps` / `usage-heatmap-section` / `journal-metric-card` / `journal-metric-section` | 4 | A 类直收 |
+| `journal-list-item` / `leadero-brain-concept-card` / `research-dash-task` | 3 | B 类 Card 外壳+保留类（hover/selected 态在配方类里） |
+
+**② 双引擎收敛首批（手写 CSS -381 行，全删/全迁）**：
+
+| 目标 | 结果 |
+|---|---|
+| `leadero-md-code-block.css`（27 行） | 全迁 CodeBlock.tsx utility（pre 配方 + `[&_code]` 后代重置），文件删除 |
+| `leadero-literature-search.css`（68 行） | lit-tag 体系全迁 TAG_BASE/QUARTILE_STYLE/TAG_KIND 常量映射，文件删除；**修掉自己的假等价**：分区 map 键按运行时值 "1".."4"（原 q1..q4 会 undefined） |
+| `discovery-forms.css` 尾段 | 31 类 286 行经逐类 grep 确认 0 消费者，整段删除 |
+| `usage-tab-panel` 死规则 | 删除 |
+| 收敛后形态 | 手写 CSS 30 文件（基建 9 + 业务 21）；盘点裁决：B 档 ~2469 行下批候选，C 档（hub.css 3345 行等）长期 |
+
+**③ Token Explorer（P3 愿景落地）**：
+
+- 新 palette-only func `tokens`（`hideFromNav` 同 search 先例，不进侧栏、⌘K 可达）；hub-tab-tokens 键 ×3 locale
+- `Dev/TokenExplorer.tsx`：leadero-tokens.css 以 raw string import（webpack asset/source 同通道）→ 解析亮/暗两套声明 + getComputedStyle 读**解析终值**（var 链 + 当前明暗展开）；分五区呈现（颜色 swatch 网格 / 间距标尺 / 圆角样例盒 / 字号样例字 / 阴影-z-其余表格）；☾ 标记有暗色覆盖的令牌；点击复制 `var(--name)`
+- 消费者全 Button 原语（不触发 ui-adoption）
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
@@ -727,7 +759,7 @@ leadero 的设计系统已过"有没有规矩"的阶段，进入"规矩执行到
 - **P0**（0 项剩余）：cn-input 覆盖已核实为已退役问题（v4 adoption 时 `cn-input` 重复层已清除）；EmptyState 灰页适配已完成——**两项均已落地**
 - **P1**（0 项剩余）：多选器统一已于补 H 落地（真实缺口 5 处全收编 + §5.4 立法）——**P1 清零**
 - **P2**（1 项剩余）：TabBar 变体防回归检查——!important 战争已终结（补 G：违规全拆，剩余 18 处登记为正当）
-- **P3**（1 项剩余）：Token Explorer 可视化面板——跨窗口表面调研与暗色验证管线已于补 J 结案/落地
+- **P3**（0 项剩余）：Token Explorer 已于补 N 落地（palette-only func）；跨窗口表面调研与暗色验证管线已于补 J 结案/落地——**P3 清零**
 - **§五 细节**（1 项剩余）：命名混淆（建议不动——纯重命名，回归风险大于收益；Search 图标已于补 J 统一）
 - **待拍板**：Scheme B（灰页）默认值——开关已就绪，翻默认后走上方联动清单
 
