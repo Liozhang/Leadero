@@ -414,7 +414,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 第三批 #13 HomePane 助手区 | ✅ 完成 | ghost 行改为 `rounded-lg border bg-card/50 p-3` 轻卡片 |
 | 第三批 #14 ResearchPane loading | ✅ 完成 | 裸 Spinner 替换为 `<EmptyState busy icon={<Spinner size={16} />} />` |
 | 第三批 #15 Button `:active` | ✅ 完成 | `active:scale-[0.97]` 加入 cva 类串 |
-| 第二批 #7 Card/Table 原语 | ✅ 完成 | `ui/card.tsx`（刻意省略 shadow-sm 遵守 §19）+ `ui/table.tsx` |
+| 第二批 #7 Card/Table 原语 | ✅ 原语就绪（补 K 审计注：当前 0 消费者，属"就绪待迁移"而非"已落地"；stat-card 真实消费 4 处） | `ui/card.tsx`（刻意省略 shadow-sm 遵守 §19）+ `ui/table.tsx` |
 | 第二批 #8 StatCard 统一 | ✅ 完成 | `ui/stat-card.tsx` 统一 HomePane / BrainOverview / ReadingTimeDashboard / UsageDashboard 四处 |
 
 ### 补 C — 已核实干净项（2026-08-18 下午实测，无需动作）
@@ -440,7 +440,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 
 | 条目 | 状态 | 说明 |
 |---|---|---|
-| 第一批 #5 动画关键帧死代码清理 | ✅ 完成 | 移除 15 个未使用的关键帧定义（le-live-pulse / leadero-live-pulse / le-tooltip-in / leadero-tooltip-in / leadero-accordion-in / leadero-send-glow-steer / leadero-send-glow / leadero-quote-pulse / leadero-cmd-suggest-in / leadero-menu-in / le-shimmer / msg-fade-in / le-cursor-blink / le-session-slide-in） |
+| 第一批 #5 动画关键帧死代码清理 | ⚠️ 补 K 纠正 | 原声明"15 个未使用"有误：其中 6 个（accordion-in / send-glow-steer / send-glow / quote-pulse / cmd-suggest-in / menu-in）被 leadero-input.css 引用中，删除后 slash 菜单/命令建议/菜单淡入/引用脉冲/发送辉光动画静默失效——补 K 已恢复；其余 9 个确为死代码 |
 | 第四批 #17 !important 战争第一批 | ✅ 完成 | `leadero-hub.css` 移除 2 处 ToggleGroup/canvas `!important` 覆盖，改用既有 selector specificity 取胜 |
 | §五 #2 PaperGraph 硬编码 hex | ✅ 完成 | `DEFAULT_YEAR_COLORS` 三处 hex → `var(--chart-c1)` / `var(--chart-c3)` / `var(--chart-c6)` |
 | §五 #3 硬编码 rgba | ✅ 完成 | `leadero-research-dash.css:958` `rgba(239,68,68,0.08)` → `var(--accent-red-faint)`；`leadero-brain-concept.css:651/664` 两处 yellow rgba → `var(--accent-yellow-faint)` / `var(--accent-yellow-medium)`；light/dark 字色同步 token 化 |
@@ -560,6 +560,32 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | §五 #15 Search 图标 | ✅ 完成 | 统一为 `SearchIconSvg` 直出（235:10 主导惯用法） |
 
 
+### 补 K — 第十批（2026-08-18 审计 K 批：对抗性复审修复，spec v1.21）
+
+对补 A–补 J 全部提交做两路对抗审计（本会话提交逐 diff 审 + 并行会话提交核验文档声明），发现并修复：
+
+| 验证项 | 结果 |
+|---|---|
+| 六道守卫 | 全过（含堵漏后的 check-dark-tokens） |
+| tsc 双配置 | 0 错 |
+| webpack + vitest | 通过 / 680 passed |
+
+**P1 级（用户可感知）**：
+
+| 缺陷 | 修复 |
+|---|---|
+| filter 变体 CSS 全部圈在 `.hub-graph-filter-group` 作用域下——Graph 图层切换、搜索来源行的 ToggleGroup **选中态完全无样式**（含补 H 引入的 2 处与并行批次引入的 1 处） | 6 条规则全局化（`data-variant="filter"` 即判别器），三处共用同一语言 |
+| MethodSelector 加 `data-slot="card"` 后被 `button:not([data-slot])` reset 排除——键盘焦点环消失 + 描述行字体回落 UA 默认 | 撤 data-slot（type/aria-pressed/is-active 收益保留） |
+| 雷达图 fill/stroke 的 var() 写在 presentation attribute（IACVT）——**暗色模式标签黑底黑字近不可见、网格线缺失**（补 I 只修了 fontSize 一半） | 全部 paint 值移入 style |
+| 6 个在用 keyframes 被 7aad3c15 误判未使用删除——slash 菜单/命令建议/菜单淡入/引用脉冲/发送辉光/手风琴动画静默失效 | 从 git 历史恢复 + 恢复区注释立法 |
+| stat-card `subTone="neutral"` 分支不输出类名而 CSS 挂 `.stat-sub.neutral`——4 处环比/命中率 meta 退化为蓝色（破坏 0c2d7eba 的中性灰语义） | 命名对齐 `is-neutral` 惯用法，组件恒输出 `is-<tone>` |
+| `--accent-yellow-light` 0.12 alpha 被用作暗色文字色（近不可读）；yellow-faint 0.15→0.03、red-faint 0.08→0.03 的 alpha 漂移冒充等价替换 | yellow-light 改实色 rgb(250,204,21)（原值）；两处 faint 恢复原 alpha |
+
+**P2 级（卫生）**：Chip 组件 0 消费者删除（含死令牌 --hub-graph-chip-max-width + hub.css 过时注释）；usage trendArrow 死变量；workspace-left 补 box-sizing（双 border 下 content-box 漂 2px）；md-code-block 6 处 !important 拆除（对抗对象 syntax-highlighter 从未进 bundle）；backendSelector 无条件 error 级日志打印本地路径 → debug 级且路径只在 Zotero.debug 开关下可见；splitViewFactory 4 处 console.error → zoteroDebug（受调试开关控制）；PaperGraph interpolateColor 非 hex 入参 NaN 守卫；check-dark-tokens 自引用豁免洞（dark-only 引用不再算数，单列 warn）；ToggleGroupItem isSelected 分支 shadow-sm 拆除（§19）。
+
+**审计核验为可信的**：1da3ef96 PageHeader（逐属性等价）、补 B #2/#3/#15 抽验为真、双 tsc/守卫/vitest 全绿属实。
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
@@ -629,7 +655,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 
 | # | 事项 | 说明 |
 |---|------|------|
-| 17 | **终结 `!important` 战争（原第三批 #13）** ✅ 第二批 | 第一批拆除 hub.css ToggleGroup 整块 8 处；第二批（补 G）拆除 hub-palette `translate !important`（无层 CSS 恒胜 tw.css @layer utilities，原注释记录的 transform 战败是属性错误非级联失败）。剩余登记为正当：shared.css reduced-motion 4、tokens XUL 窗口 1、leadero-markdown 抗 typography 插件 6、md-code-block 抗 syntax-highlighter 内联 6 |
+| 17 | **终结 `!important` 战争（原第三批 #13）** ✅ 第二批 | 第一批拆除 hub.css ToggleGroup 整块 8 处；第二批（补 G）拆除 hub-palette `translate !important`（无层 CSS 恒胜 tw.css @layer utilities，原注释记录的 transform 战败是属性错误非级联失败）。剩余登记为正当：shared.css reduced-motion 4、tokens XUL 窗口 1、leadero-markdown 抗 typography 插件 6（补 K 审计：md-code-block 的 6 处"抗 syntax-highlighter"依据已过时——该依赖从未进入 bundle，!important 已于补 K 拆除） |
 | 18 | **分屏 resizer 令牌化** ✅ | 内联 cssText 全部抽到新 `addon/content/css/leadero-splitview.css`（`registerStyleSheet` 注入主窗口），工厂只挂 class；补 hover 加深扁平反馈；全仓库绕开令牌体系的视觉代码清零 |
 | 19 | **跨窗口表面统一调研** | 评估将 Chat 的 `bg-sidepane` 与 Hub 的 `--hub-bg-page` 统一到同一 token 体系，消除跨窗口跳变 |
 | 20 | **暗色模式 token 验证管线** | 建立完整的 dark token 检查（类似 light 的 `check-tokens.cjs`） |
