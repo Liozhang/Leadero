@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import { Clock, CalendarDays, Layers, Flame } from "lucide-react";
 import { getString } from "../../utils/locale";
 import EmptyState from "@/components/ui/EmptyState";
+import StatCard from "@/components/ui/stat-card";
 import Button from "@/components/ui/button";
 import {
   useUsageNames,
@@ -59,46 +60,31 @@ export const ReadingStatsCards = React.memo(function ReadingStatsCards({
   const noStreak = streak === 0;
   return (
     <div className="usage-stats-grid">
-      <div className="leadero-stat-card primary">
-        <span className="stat-head">
-          <Clock aria-hidden />
-          <span className="stat-label">{getString("reading-total-time")}</span>
-        </span>
-        <span className="stat-value">
-          {formatReadingTime(stats.totalMinutes)}
-        </span>
-      </div>
-      <div className="leadero-stat-card">
-        <span className="stat-head">
-          <CalendarDays aria-hidden />
-          <span className="stat-label">{getString("common-today")}</span>
-        </span>
-        <span className="stat-value">{noToday ? "\u2014" : formatReadingTime(stats.todayMinutes)}</span>
-        {noToday && (
-          <span className="stat-sub neutral">{getString("reading-no-reading-yet")}</span>
-        )}
-      </div>
-      <div className="leadero-stat-card">
-        <span className="stat-head">
-          <Layers aria-hidden />
-          <span className="stat-label">
-            {getString("reading-total-sessions")}
-          </span>
-        </span>
-        <span className="stat-value">
-          {stats.totalSessions.toLocaleString()}
-        </span>
-      </div>
-      <div className="leadero-stat-card">
-        <span className="stat-head">
-          <Flame aria-hidden />
-          <span className="stat-label">{getString("reading-streak")}</span>
-        </span>
-        <span className="stat-value">{noStreak ? "\u2014" : streak}</span>
-        {noStreak && (
-          <span className="stat-sub neutral">{getString("reading-start-today")}</span>
-        )}
-      </div>
+      <StatCard
+        primary
+        icon={<Clock aria-hidden />}
+        label={getString("reading-total-time")}
+        value={formatReadingTime(stats.totalMinutes)}
+      />
+      <StatCard
+        icon={<CalendarDays aria-hidden />}
+        label={getString("common-today")}
+        value={noToday ? "\u2014" : formatReadingTime(stats.todayMinutes)}
+        sub={noToday ? getString("reading-no-reading-yet") : undefined}
+        subTone={noToday ? "neutral" : undefined}
+      />
+      <StatCard
+        icon={<Layers aria-hidden />}
+        label={getString("reading-total-sessions")}
+        value={stats.totalSessions.toLocaleString()}
+      />
+      <StatCard
+        icon={<Flame aria-hidden />}
+        label={getString("reading-streak")}
+        value={noStreak ? "\u2014" : streak}
+        sub={noStreak ? getString("reading-start-today") : undefined}
+        subTone={noStreak ? "neutral" : undefined}
+      />
     </div>
   );
 });

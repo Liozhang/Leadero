@@ -29,9 +29,9 @@ interface YearColorScale {
 }
 
 const DEFAULT_YEAR_COLORS: YearColorScale = {
-  old: "#2ea8e5",
-  mid: "#16a34a",
-  new: "#dc2626",
+  old: "var(--chart-c1)",
+  mid: "var(--chart-c3)",
+  new: "var(--chart-c6)",
 };
 
 function interpolateColor(a: string, b: string, t: number): string {

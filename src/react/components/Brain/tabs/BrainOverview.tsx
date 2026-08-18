@@ -14,6 +14,7 @@ import {
 } from "../shared";
 import { ExtractionPanel } from "../panels/ExtractionPanel";
 import EmptyState from "@/components/ui/EmptyState";
+import StatCard from "@/components/ui/stat-card";
 import { Progress } from "@/components/ui/progress";
 import { ICON } from "../../../utils/iconSizes";
 
@@ -63,54 +64,49 @@ export function BrainOverview({
 
       {hasKnowledge && (
         <div className="leadero-brain-stats-grid">
-          <div className="leadero-stat-card primary">
-            <span className="stat-label">{getString("brain-stat-total")}</span>
-            <span className="stat-value">
-              {s.totalKnowledge}
-              {s.recentNew > 0 && (
-                <span className="stat-weekly">+{s.recentNew}</span>
-              )}
-            </span>
-            <span className="stat-sub">
-              {getString("brain-stat-recent-new", { count: s.recentNew })}
-            </span>
-          </div>
-          <div className="leadero-stat-card">
-            <span className="stat-label">
-              {getString("brain-stat-relations")}
-            </span>
-            <span className="stat-value">
-              {s.totalRelations}
-              {(s.relationsNew ?? 0) > 0 && (
-                <span className="stat-weekly">+{s.relationsNew}</span>
-              )}
-            </span>
-            <span className="stat-sub">
-              {getString("brain-stat-domains-count", { count: domainCount })}
-            </span>
-          </div>
-          <div className="leadero-stat-card">
-            <span className="stat-label">
-              {getString("brain-stat-processed")}
-            </span>
-            <span className="stat-value">
-              {s.processedItems}
-              {(s.processedThisWeek ?? 0) > 0 && (
-                <span className="stat-weekly">+{s.processedThisWeek}</span>
-              )}
-            </span>
-            <span className="stat-sub">
-              {getString("brain-stat-total-items", {
-                count: s.totalLibraryItems,
-              })}
-            </span>
-          </div>
-          <div className="leadero-stat-card">
-            <span className="stat-label">
-              {getString("brain-stat-abstract")}
-            </span>
-            <span className="stat-value">{l3plus}</span>
-          </div>
+          <StatCard
+            primary
+            label={getString("brain-stat-total")}
+            value={
+              <>
+                {s.totalKnowledge}
+                {s.recentNew > 0 && (
+                  <span className="stat-weekly">+{s.recentNew}</span>
+                )}
+              </>
+            }
+            sub={getString("brain-stat-recent-new", { count: s.recentNew })}
+          />
+          <StatCard
+            label={getString("brain-stat-relations")}
+            value={
+              <>
+                {s.totalRelations}
+                {(s.relationsNew ?? 0) > 0 && (
+                  <span className="stat-weekly">+{s.relationsNew}</span>
+                )}
+              </>
+            }
+            sub={getString("brain-stat-domains-count", { count: domainCount })}
+          />
+          <StatCard
+            label={getString("brain-stat-processed")}
+            value={
+              <>
+                {s.processedItems}
+                {(s.processedThisWeek ?? 0) > 0 && (
+                  <span className="stat-weekly">+{s.processedThisWeek}</span>
+                )}
+              </>
+            }
+            sub={getString("brain-stat-total-items", {
+              count: s.totalLibraryItems,
+            })}
+          />
+          <StatCard
+            label={getString("brain-stat-abstract")}
+            value={l3plus}
+          />
         </div>
       )}
 

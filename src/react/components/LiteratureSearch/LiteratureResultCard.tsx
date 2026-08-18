@@ -58,7 +58,7 @@ export function LiteratureResultCard({
 }: LiteratureResultCardProps): React.ReactElement {
   return (
     <div
-      className={`lit-result-card box-border bg-[var(--hub-bg-elev)] border border-[var(--hub-border-card)] border-l-[3px] border-l-transparent shadow-[var(--shadow-sm)] rounded-[var(--radius-xl)_var(--radius-xl)_var(--radius-md)_var(--radius-md)] px-[var(--space-4)] py-[var(--space-3)] transition-[background-color,border-color,box-shadow,transform] duration-[var(--transition-fast)] hover:bg-[var(--hub-bg-hover)] hover:border-[var(--leadero-brand-light)] hover:shadow-[var(--shadow-md)] hover:-translate-y-px${isSelected ? " bg-[var(--leadero-brand-bg)] !border-l-[var(--leadero-brand)]" : ""}${isImported ? " bg-[var(--accent-green-bg)] !border-l-[var(--accent-green-dark)]" : ""}`}
+      className={`lit-result-card box-border bg-[var(--hub-bg-elev)] border border-[var(--hub-border-card)] border-l-[2px] border-l-transparent rounded-[var(--radius-xl)_var(--radius-xl)_var(--radius-md)_var(--radius-md)] px-[var(--space-4)] py-[var(--space-3)] transition-[background-color,border-color] duration-[var(--transition-fast)] hover:bg-[var(--hub-bg-hover)] hover:border-[var(--leadero-brand-light)]${isSelected ? " bg-[var(--leadero-brand-bg)] !border-l-[var(--leadero-brand)]" : ""}${isImported ? " bg-[var(--accent-green-bg)] !border-l-[var(--accent-green-dark)]" : ""}`}
     >
       <div className="lit-result-main flex items-start gap-[var(--space-3)]">
         <Checkbox

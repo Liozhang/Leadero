@@ -24,6 +24,7 @@ import { hubRequest } from "../../utils/hubBridge";
 import { useToast } from "@/components/ui/Toast";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
+import StatCard from "@/components/ui/stat-card";
 import Button from "@/components/ui/button";
 import Badge from "@/components/ui/Badge";
 import { useHubResource } from "../../hooks/useHubResource";
@@ -414,17 +415,30 @@ export function HomePane({
           </p>
           {loading ? (
             <div className="hub-home-stats">
-              <StatCardSkeleton />
-              <StatCardSkeleton />
-              <StatCardSkeleton />
-              <StatCardSkeleton />
+              <div className="hub-home-stat is-loading">
+                <div className="hub-home-stat-label">{"\u00A0"}</div>
+                <div className="hub-home-stat-value hub-home-skeleton-bar" />
+              </div>
+              <div className="hub-home-stat is-loading">
+                <div className="hub-home-stat-label">{"\u00A0"}</div>
+                <div className="hub-home-stat-value hub-home-skeleton-bar" />
+              </div>
+              <div className="hub-home-stat is-loading">
+                <div className="hub-home-stat-label">{"\u00A0"}</div>
+                <div className="hub-home-stat-value hub-home-skeleton-bar" />
+              </div>
+              <div className="hub-home-stat is-loading">
+                <div className="hub-home-stat-label">{"\u00A0"}</div>
+                <div className="hub-home-stat-value hub-home-skeleton-bar" />
+              </div>
             </div>
           ) : (
             <div className="hub-home-stats">
               <StatCard
                 icon={<Database aria-hidden="true" />}
+                iconPosition="end"
                 label={getString("hub-home-stat-papers")}
-                value={stats?.totalPapers ?? 0}
+                value={formatCount(stats?.totalPapers ?? 0)}
                 sub={
                   stats && stats.processedThisWeek > 0
                     ? getString("hub-home-week-plus", {
@@ -436,8 +450,9 @@ export function HomePane({
               />
               <StatCard
                 icon={<Brain aria-hidden="true" />}
+                iconPosition="end"
                 label={getString("hub-home-stat-concepts")}
-                value={stats?.totalConcepts ?? 0}
+                value={formatCount(stats?.totalConcepts ?? 0)}
                 sub={
                   stats && stats.recentNewConcepts > 0
                     ? getString("hub-home-week-plus", {
@@ -449,14 +464,16 @@ export function HomePane({
               />
               <StatCard
                 icon={<FlaskConical aria-hidden="true" />}
+                iconPosition="end"
                 label={getString("hub-home-stat-runs")}
-                value={stats?.activeResearchRuns ?? 0}
+                value={formatCount(stats?.activeResearchRuns ?? 0)}
                 sub={getString("hub-home-stat-runs-sub")}
               />
               <StatCard
                 icon={<Rss aria-hidden="true" />}
+                iconPosition="end"
                 label={getString("hub-home-stat-domains")}
-                value={stats?.trackedDomainsCount ?? 0}
+                value={formatCount(stats?.trackedDomainsCount ?? 0)}
                 sub={
                   stats && stats.staleDomainsCount > 0
                     ? getString("hub-home-stat-domains-stale", {
@@ -519,12 +536,12 @@ export function HomePane({
         <TaskContextPanel />
       </section>
 
-      {/* 写作与分析助手（C2/D2/D3）— 无框 ghost 行 */}
+      {/* 写作与分析助手（C2/D2/D3）— 轻卡片行 */}
       <section className="hub-home-section">
         <h2 className="hub-home-section-title">
           {getString("hub-home-assistants")}
         </h2>
-        <div className="hub-home-quickactions">
+        <div className="hub-home-quickactions rounded-lg border bg-card/50 p-3">
           {ASSISTANT_ACTIONS.map((aa) => {
             const Icon = aa.icon;
             return (
@@ -545,46 +562,6 @@ export function HomePane({
           })}
         </div>
       </section>
-    </div>
-  );
-}
-
-/** 统计卡：标签 + 右上图标 + 大数值 + 副行（环比/警示） */
-function StatCard({
-  icon,
-  label,
-  value,
-  sub,
-  subTone,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number;
-  sub?: string;
-  subTone?: "success" | "warning";
-}): React.ReactElement {
-  return (
-    <div className="hub-home-stat">
-      <div className="hub-home-stat-top">
-        <span className="hub-home-stat-label">{label}</span>
-        <span className="hub-home-stat-icon">{icon}</span>
-      </div>
-      <div className="hub-home-stat-value">{formatCount(value)}</div>
-      {sub && (
-        <div className={`hub-home-stat-sub${subTone ? ` is-${subTone}` : ""}`}>
-          {sub}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** 统计卡骨架（加载态） */
-function StatCardSkeleton(): React.ReactElement {
-  return (
-    <div className="hub-home-stat is-loading">
-      <div className="hub-home-stat-label">{"\u00A0"}</div>
-      <div className="hub-home-stat-value hub-home-skeleton-bar" />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { ProfileDashboard } from "./ProfileDashboard";
 import Button from "@/components/ui/button";
 import { TabBar } from "@/components/ui/tabs";
 import EmptyState from "@/components/ui/EmptyState";
+import StatCard from "@/components/ui/stat-card";
 import { SUMMARY_PALETTE, HeatmapView, getPairedColor } from "./chartConstants";
 import { Heatmap, HeatmapDatum } from "./Heatmap";
 import {
@@ -668,53 +669,42 @@ const UsageStatsCards = React.memo(function UsageStatsCards({
   const trendArrow = mom ? (mom.direction === "up" ? "\u2191" : mom.direction === "down" ? "\u2193" : "") : "";
   return (
     <div className="usage-stats-grid">
-      <div className="leadero-stat-card primary">
-        <span className="stat-head">
-          <LogIn aria-hidden />
-          <span className="stat-label">{getString("usage-input-tokens")}</span>
-        </span>
-        <span className="stat-value">
-          {formatTokens(stats.totalInputTokens)}
-        </span>
-        {mom && (
-          <span className="stat-sub neutral">
-            {trendArrow} {Math.abs(mom.changePercent).toFixed(0)}%{" "}
-            {getString("usage-trend-vs-last-month")}
-          </span>
-        )}
-      </div>
-      <div className="leadero-stat-card">
-        <span className="stat-head">
-          <LogOut aria-hidden />
-          <span className="stat-label">{getString("usage-output-tokens")}</span>
-        </span>
-        <span className="stat-value">
-          {formatTokens(stats.totalOutputTokens)}
-        </span>
-      </div>
-      <div className="leadero-stat-card">
-        <span className="stat-head">
-          <Zap aria-hidden />
-          <span className="stat-label">{getString("usage-cache-hit")}</span>
-        </span>
-        <span className="stat-value">
-          {formatTokens(stats.totalCacheReadTokens)}
-        </span>
-        {hitRatePct != null && (
-          <span className="stat-sub neutral">
-            {getString("usage-cache-hit-rate", { rate: hitRatePct })}
-          </span>
-        )}
-      </div>
-      <div className="leadero-stat-card">
-        <span className="stat-head">
-          <Server aria-hidden />
-          <span className="stat-label">{getString("usage-total-calls")}</span>
-        </span>
-        <span className="stat-value">
-          {(stats.totalCalls ?? 0).toLocaleString()}
-        </span>
-      </div>
+      <StatCard
+        primary
+        icon={<LogIn aria-hidden />}
+        label={getString("usage-input-tokens")}
+        value={formatTokens(stats.totalInputTokens)}
+        sub={
+          mom && (
+            <>
+              {mom.direction === "up" ? "\u2191" : mom.direction === "down" ? "\u2193" : ""} {Math.abs(mom.changePercent).toFixed(0)}%{" "}
+              {getString("usage-trend-vs-last-month")}
+            </>
+          )
+        }
+        subTone="neutral"
+      />
+      <StatCard
+        icon={<LogOut aria-hidden />}
+        label={getString("usage-output-tokens")}
+        value={formatTokens(stats.totalOutputTokens)}
+      />
+      <StatCard
+        icon={<Zap aria-hidden />}
+        label={getString("usage-cache-hit")}
+        value={formatTokens(stats.totalCacheReadTokens)}
+        sub={
+          hitRatePct != null
+            ? getString("usage-cache-hit-rate", { rate: hitRatePct })
+            : undefined
+        }
+        subTone="neutral"
+      />
+      <StatCard
+        icon={<Server aria-hidden />}
+        label={getString("usage-total-calls")}
+        value={(stats.totalCalls ?? 0).toLocaleString()}
+      />
     </div>
   );
 });

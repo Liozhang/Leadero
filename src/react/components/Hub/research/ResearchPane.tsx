@@ -22,6 +22,7 @@ import { getString } from "../../../utils/locale";
 import Banner from "@/components/ui/Banner";
 import Button from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
+import EmptyState from "@/components/ui/EmptyState";
 
 export function ResearchPane({
   isActive = true,
@@ -65,7 +66,7 @@ export function ResearchPane({
   }, [seed, view, onConsumeSeed, handleNewResearch]);
 
   if (loading) {
-    return <Spinner size={16} className="mx-auto my-[var(--space-4)]" />;
+    return <EmptyState busy icon={<Spinner size={16} />} />;
   }
 
   return (
