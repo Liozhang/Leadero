@@ -21,6 +21,7 @@ import {
   PHASE_ORDER,
   PHASE_LABELS,
 } from "../Research/SubtaskList";
+import { Card } from "@/components/ui/card";
 import Button from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 
@@ -75,7 +76,7 @@ export function ResearchProgressView() {
   const activePhaseName = phaseState.latestPhase?.name;
 
   return (
-    <div className="my-[var(--space-2)] p-[var(--space-3)] border border-[var(--fill-quarternary)] rounded-lg bg-[var(--material-sidepane)] shadow-sm">
+    <Card className="my-[var(--space-2)] p-[var(--space-3)] border-[var(--fill-quarternary)] bg-[var(--material-sidepane)]">
       <div className="flex items-center gap-[var(--space-2)] mb-[var(--space-3)]">
         <span className="text-[length:var(--text-lg)]">
           <MicroscopeIcon size={ICON.base} />
@@ -172,7 +173,7 @@ export function ResearchProgressView() {
           {getString("research-cancel")}
         </Button>
       </div>
-    </div>
+    </Card>
   );
 }
 

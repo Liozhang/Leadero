@@ -21,6 +21,7 @@ import {
 import type { HubFunc } from "./hubTypes";
 import { getString, formatRelativeTime } from "../../utils/locale";
 import { hubRequest } from "../../utils/hubBridge";
+import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/Toast";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import PageHeader from "@/components/ui/page-header";
@@ -531,7 +532,7 @@ export function HomePane({
         <h2 className="hub-home-section-title">
           {getString("hub-home-assistants")}
         </h2>
-        <div className="hub-home-quickactions rounded-lg border bg-card/50 p-3">
+        <Card className="hub-home-quickactions bg-card/50 p-3">
           {ASSISTANT_ACTIONS.map((aa) => {
             const Icon = aa.icon;
             return (
@@ -550,7 +551,7 @@ export function HomePane({
               </Button>
             );
           })}
-        </div>
+        </Card>
       </section>
     </div>
   );
