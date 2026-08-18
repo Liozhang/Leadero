@@ -1040,6 +1040,10 @@ usage-cache-hit-rate = 命中率 { $rate }%
 reading-no-reading-yet = 今天還沒讀
 reading-start-today = 今天開始吧！
 
+# Reading Dashboard — Paper list
+usage-show-all = 顯示全部 { $count } 條
+usage-show-less = 收起
+
 # Usage Dashboard — Error & Retry
 usage-load-error = 載入用量資料失敗
 

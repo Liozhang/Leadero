@@ -535,6 +535,13 @@ export class HubWindowBridge extends BaseWindowBridge {
           result = names;
           break;
         }
+        case "usage.getItemMeta": {
+          // 阅读分布 paper list 行的元数据（期刊/一作/年份）——纯函数在
+          // src/bridge/itemMeta.ts，可注入可测；缺失条目不出现在结果里
+          const { fetchItemMetas } = await import("../../bridge/itemMeta");
+          result = await fetchItemMetas(payload?.ids || [], Zotero.Items);
+          break;
+        }
         case "usage.getCollectionNames": {
           const cids: number[] = payload?.ids || [];
           const cnames: Record<number, string> = {};

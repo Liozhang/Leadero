@@ -1051,6 +1051,10 @@ usage-cache-hit-rate = { $rate }% hit rate
 reading-no-reading-yet = No reading yet
 reading-start-today = Start today!
 
+# Reading Dashboard — Paper list
+usage-show-all = View all { $count } papers
+usage-show-less = Show less
+
 # Usage Dashboard — Error & Retry
 usage-load-error = Failed to load usage data
 

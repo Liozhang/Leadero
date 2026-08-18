@@ -83,6 +83,34 @@ export function useUsageNames<
   return { itemNames, collectionNames };
 }
 
+/** paper list 行元数据（期刊 / 一作 / 年份），usage.getItemMeta 返回。 */
+export interface UsageItemMeta {
+  title: string;
+  firstCreator: string;
+  year: string;
+  publicationTitle: string;
+}
+
+/** 元数据解析：byItem 存在时批量拉取 paper list 所需字段（失败静默，行内回退 #id）。 */
+export function useUsageItemMeta<
+  S extends { byItem?: { itemId: number }[] } | null,
+>(stats: S): Record<number, UsageItemMeta> {
+  const [metas, setMetas] = useState<Record<number, UsageItemMeta>>({});
+
+  useEffect(() => {
+    if (!stats?.byItem?.length) return;
+    usageRequest<Record<number, UsageItemMeta>>("usage.getItemMeta", {
+      ids: stats.byItem.map((e) => e.itemId),
+    })
+      .then((r) => {
+        if (r) setMetas(r);
+      })
+      .catch(() => {});
+  }, [stats]);
+
+  return metas;
+}
+
 /** Heatmap 颜色偏好（localStorage 持久化，两仪表盘共享同一键）。 */
 export function useHeatmapColorPref(): {
   heatmapColor: string;

@@ -2852,6 +2852,8 @@ export type FluentMessageId =
   | 'usage-output-tokens'
   | 'usage-section-reading'
   | 'usage-section-tokens'
+  | 'usage-show-all'
+  | 'usage-show-less'
   | 'usage-tab-profile'
   | 'usage-tab-reading'
   | 'usage-tab-stats'

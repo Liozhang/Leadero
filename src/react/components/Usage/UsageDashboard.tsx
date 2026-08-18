@@ -17,6 +17,7 @@ import {
   type UsageRange,
   useUsageHeatmapLabels,
   useUsageNames,
+  useUsageItemMeta,
   useHeatmapColorPref,
   useUsageStats,
   useUsageHeatmap,
@@ -215,6 +216,8 @@ export function UsageDashboard({
     itemNames: readingItemNames,
     collectionNames: readingCollectionNames,
   } = useUsageNames(reading.stats);
+  // paper list 行元数据（期刊/一作/年份）——与名称解析同源同生命周期
+  const readingItemMetas = useUsageItemMeta(reading.stats);
   const readingStreak = useMemo(
     () => computeStreak(readingHeatmap.heatmap),
     [readingHeatmap.heatmap],
@@ -642,6 +645,7 @@ export function UsageDashboard({
                 onViewChange={setReadingView}
                 itemNames={readingItemNames}
                 collectionNames={readingCollectionNames}
+                itemMetas={readingItemMetas}
               />
             </div>
           )}

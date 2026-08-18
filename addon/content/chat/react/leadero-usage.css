@@ -447,6 +447,70 @@
   opacity: 0.75;
 }
 
+/* ── Paper List（阅读分布 item 视图的富列表行；collection 视图保持条形行）── */
+.leadero-root .usage-paper-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hub-border-card);
+  border-radius: var(--radius-md);
+  background: var(--hub-bg-elev);
+  overflow: hidden;
+}
+.leadero-root .usage-paper-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2-5) var(--space-4);
+}
+.leadero-root .usage-paper-row + .usage-paper-row {
+  border-top: 1px solid var(--fill-quinary); /* 行间分隔线（结构线，不随卡片描边退场） */
+}
+.leadero-root .usage-paper-row:hover {
+  background: var(--hub-bg-hover);
+}
+.leadero-root .usage-paper-bar {
+  width: 64px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--fill-quinary);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.leadero-root .usage-paper-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--usage-reading-bar);
+}
+.leadero-root .usage-paper-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+}
+.leadero-root .usage-paper-title {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leadero-root .usage-paper-meta {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leadero-root .usage-paper-side {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Breakdown: Legend ── */
 .leadero-root .usage-bar-legend {
   display: flex;
