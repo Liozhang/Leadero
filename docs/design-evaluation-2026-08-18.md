@@ -462,16 +462,42 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 |---|---|---|
 | 第三批 #10 页头组件化 | ✅ 完成 | `ui/page-header.tsx`（`padded` prop 控制间距）统一 Home / Search / Following 三处；删除 9 条 CSS 规则（`hub-home-header/title/sub`、`hub-search-header/title/sub`、`hub-following-header/title/sub`） |
 
+### 补 F — 第五批落地（2026-08-18 批次：质控 + 剩余项收尾，spec v1.18）
+
+| 验证项 | 结果 |
+|---|---|
+| tsc 主配置 | 0 错 |
+| tsc react 配置 | 0 错 |
+| 五道 CSS 守卫 | 全过（scope / orphans / tokens / spacing 14 契约 / ui-adoption 172 文件 0 raw） |
+| 生产构建 | 通过（webpack 3 个既有体积警告） |
+| vitest | 670 passed, 0 failed（49 文件） |
+
+前四批质控结论：已实施部分**全部真实落地且无破窗**——悬浮卡修复、硬编码令牌化、死代码清扫、Card/StatCard/Table/PageHeader 原语、Newsreader woff2 自托管均逐一核实。质控额外发现并已修：`usage-content-header h2` 存在 font 重复声明缺陷（semibold 被 bold+display 覆盖），随死 CSS 一并删除。
+
+本批落地项：
+
+| 条目 | 状态 | 说明 |
+|---|---|---|
+| 独立聊天窗口限宽 | ✅ 完成 | 780px → 新令牌 `--chat-window-max-width: 960px`（tokens 三档注释更新），`leadero-layout.css` content + header-wrap 同步；窗口拉宽正文跟随，两侧大白边消失 |
+| PageHeader 收编 Brain 四 tab | ✅ 完成 | PageHeader 新增 `titleAs="h1\|h2"` prop；BrainOverview/Concepts/Insights/Anatomy 四处替换；`.leadero-brain-content-header` CSS 删除；§18 契约三处同改（spec §18.1 + 守卫脚本 + CSS） |
+| §五 #1 MethodSelector | ✅ 完成 | 见 §六 #12 |
+| §五 #4 分屏 resizer | ✅ 完成 | 见 §六 #18；新增 hover 加深反馈 |
+| §六 #11 导航三态归一 | ✅ 完成 | 导航 active 命名全域统一为 is-active / isActive prop |
+| §六 #12 MethodSelector 收编 | ✅ 完成 | 原"圆角对齐 8px"裁决纠正：§19.4 大卡档 = lg 合法 |
+| §六 #18 resizer 令牌化 | ✅ 完成 | 新 `leadero-splitview.css` + `ui.ts` 注册注入 |
+| 文档去重 | ✅ 完成 | "Scheme B 翻默认联动清单"段落重复两份，删其一 |
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
 
 | # | 问题 | 位置 |
 |---|------|------|
-| 1 | `MethodSelector` 裸 `<button>` 大卡，全 Hub 唯一绕过 Button 体系的大交互面（路径已核实：在 `Hub/research/` 下，原文献误记为 `Research/`） | `src/react/components/Hub/research/MethodSelector.tsx` |
+| 1 | ~~`MethodSelector` 裸 `<button>` 大卡~~ **✅ 已修复**（补 F） | `data-slot=card` + `aria-pressed` + `is-active`，见 §六 #12 |
 | 2 | ~~硬编码 hex 漏网~~ **✅ 已修复** | `Brain/PaperGraph.tsx:32-34` 三处 hex → `var(--chart-c1/c3/c6)` |
 | 3 | ~~硬编码 rgba 漏网~~ **✅ 已修复** | `leadero-research-dash.css:958` rgba(239,68,68,0.08) → `var(--accent-red-faint)`；`leadero-brain-concept.css:651/664` 两处 yellow rgba → `var(--accent-yellow-faint)` / `var(--accent-yellow-medium)` |
-| 4 | 分屏 resizer 样式全内联硬编码，绕开令牌体系 | `splitViewFactory.ts:338-362` |
+| 4 | ~~分屏 resizer 样式全内联硬编码~~ **✅ 已修复**（补 F） | 抽离到 `addon/content/css/leadero-splitview.css`，见 §六 #18 |
 | 5 | ~~死代码~~ **✅ 已修复** | `addon/content/zoteroPane.css` `.makeItRed`、`leadero-semantic.css` 22 行注释、`github.css` 1248 行退役、`number-field.tsx.bak` 已全部删除 |
 | 6 | 命名混淆 | `Search/` 域（Chat 浮层）与 Hub SearchPane 无共享易混淆；`ui/DetailPanel` 与 `Research/active/DetailPanel` 同名不同物 |
 | 7 | Toast `rounded-2xl`=16px 越出令牌阶梯 | `ui/Toast.tsx:166` |
@@ -518,8 +544,8 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | # | 事项 | 说明 |
 |---|------|------|
 | 10 | **页头组件化** ✅ | `ui/page-header.tsx`（`padded` prop 控制间距）统一 Home / Search / Following 三处，删除 9 条 CSS 规则（`hub-home/search/following-header/title/sub`） |
-| 11 | **导航三态归一** | `is-active` / `.active` / `isActive` 统一为 `isActive` prop + `data-slot` class |
-| 12 | **MethodSelector 收编** | 裸 button 大卡改 Button 体系或 Card 原语，圆角对齐全站 8px（路径核实：`Hub/research/MethodSelector.tsx`） |
+| 11 | **导航三态归一** ✅ | Graph 导航 `.active`→`.is-active` + 补 `aria-current`（设置导航原已用 `is-active`+`aria-current`，主侧栏走 SidebarMenuButton `isActive` prop）；MethodSelector 选择卡同步 `.active`→`.is-active` |
+| 12 | **MethodSelector 收编** ✅ | 补 `type="button"` + `data-slot="card"` + `aria-pressed` + `.active`→`.is-active`；死 `.is-disabled` 卡片态 CSS 删除（禁用方法已改紧凑列表）；圆角维持 lg——§19.4 映射表大卡档合法，原"对齐 8px"说法与立法冲突已纠正 |
 | 13 | **HomePane 助手区改卡片行** ✅ | `hub-home-qa` ghost 行改为轻卡片 `rounded-lg border bg-card/50 p-3`，与上方统计卡视觉衔接 |
 | 14 | **ResearchPane loading 统一** ✅ | Research 加载态与全站一致（EmptyState busy 或 Skeleton） | 替换裸 Spinner 为 `EmptyState busy` |
 | 15 | **Button `:active` 态** ✅ | 添加 `active:scale-[0.97] transition-transform`，全站统一按压反馈 |
@@ -532,22 +558,11 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | # | 事项 | 说明 |
 |---|------|------|
 | 17 | **终结 `!important` 战争（原第三批 #13）** ✅ 第一批 | 将 hand-written CSS 中需要覆盖 Base UI 的部分通过提高 selector specificity 取代 `!important`。第一批已拆除 2 处 ToggleGroup/canvas 覆盖（`leadero-hub.css:1805-1813, 3238-3240`），剩余 22 处待后续批次处理。 |
-| 18 | **分屏 resizer 令牌化** | `splitViewFactory.ts` 内联样式抽到注入 CSS，消除最后一个绕开令牌体系的视觉代码 |
+| 18 | **分屏 resizer 令牌化** ✅ | 内联 cssText 全部抽到新 `addon/content/css/leadero-splitview.css`（`registerStyleSheet` 注入主窗口），工厂只挂 class；补 hover 加深扁平反馈；全仓库绕开令牌体系的视觉代码清零 |
 | 19 | **跨窗口表面统一调研** | 评估将 Chat 的 `bg-sidepane` 与 Hub 的 `--hub-bg-page` 统一到同一 token 体系，消除跨窗口跳变 |
 | 20 | **暗色模式 token 验证管线** | 建立完整的 dark token 检查（类似 light 的 `check-tokens.cjs`） |
 | 21 | **设计令牌浏览器组件** | 利用现有 check-tokens 输出，构建可视化 Token Explorer 面板 |
 | 22 | **Newsreader 字体回退链验证** | 确保无网络环境下 woff2 加载失败时回退到系统 Georgia/宋体的过渡自然 |
-
-### Scheme B 翻默认联动清单（待用户预览拍板后执行）
-
-表面开关（d7ee2ed3）默认仍是甲。用户经 Hub devtools `localStorage.setItem("leadero-hub-surface","gray")` 预览满意后，翻默认只需改 `leadero-tokens.css` 覆盖块位置的一行；**翻默认当天必须同批走查**：
-
-1. **Workspace 栏间分隔**（§五 #11）：1px gap 露底技巧在灰页下对比度下降 + 混合 border-left——改为显式 border，唯一结构性风险项
-2. **三个刻意 page 底元素**：`hub-soul-item` / `hub-api-key-mask` / `hub-shortcut-capture-prompt` 乙态下变"凹槽"，语义方向正确，肉眼确认即可
-3. **Research 次级侧栏**：`--card-bg` → material-sidepane → 乙态 = 白色（同 mockup 白侧栏），预期内
-4. **Graph 筛选 chips**（quarternary 底）在灰页上的层次
-5. **浮层**：覆盖块已把 `--material-sidepane` 钉回 elev，理论无问题，扫一眼下拉/菜单
-6. **EmptyState**：执行第一批 #2（若未先行）
 
 ### Scheme B 翻默认联动清单（待用户预览拍板后执行）
 
@@ -574,14 +589,14 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 
 leadero 的设计系统已过"有没有规矩"的阶段，进入"规矩执行到几成"的阶段。
 
-当前完成度约 **95%**（2026-08-18 第四批落地后：底层 96%+，页面层约 91%——页头组件化三处统一、9 条 CSS 死规则删除）。底层（令牌 / 浮层 / 组件原语 / dark mode / 平地红线）完成度 96%+；页面层（Hub 九页 / Chat）完成度约 91%。
+当前完成度约 **96%**（2026-08-18 第五批补 F 落地后：底层 96%+，页面层约 93%——页头组件化收编 Brain 四 tab、导航 active 全域统一、聊天窗口限宽 960px、绕开令牌体系的视觉代码清零）。底层（令牌 / 浮层 / 组件原语 / dark mode / 平地红线）完成度 96%+；页面层（Hub 九页 / Chat）完成度约 93%。
 
 剩下的集中在：
 - **P0**（0 项剩余）：cn-input 覆盖已核实为已退役问题（v4 adoption 时 `cn-input` 重复层已清除）；EmptyState 灰页适配已完成——**两项均已落地**
-- **P1**（3 项）：多选器统一（15 处） / 导航三态归一 / MethodSelector 收编——**修完开发者能感受到"代码变干净了"，用户感受到"全站更一致了"**
+- **P1**（1 项剩余）：多选器统一（15 处）——导航三态归一与 MethodSelector 收编已于补 F 落地
 - **P2**（2 项剩余）：!important 战争剩余 22 处、TabBar 变体防回归检查
 - **P3**（3 项）：跨窗口表面统一 / 暗色验证管线 / Token Explorer
-- **§五 细节**（9 项剩余）：MethodSelector 收编 / resizer 令牌化 / 命名混淆 / Toast 圆角 / citation picker 阴影 / Workspace 分隔 / DialogFooter 残留 / Profile 布局 / Search 图标
+- **§五 细节**（7 项剩余）：命名混淆 / Toast 圆角 / citation picker 阴影 / Workspace 分隔 / DialogFooter 残留 / Profile 布局 / Search 图标（MethodSelector 与 resizer 已于补 F 落地）
 - **待拍板**：Scheme B（灰页）默认值——开关已就绪，翻默认后走上方联动清单
 
 **建议下一阶段主線：以 Card/Table 原语建设为抓手，将 legacy hand-written 业务组件逐个迁移到 Tailwind 体系，最终把"双引擎"收成"单引擎 + 少量 hand-written layout"。**
