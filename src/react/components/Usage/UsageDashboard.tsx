@@ -666,7 +666,6 @@ const UsageStatsCards = React.memo(function UsageStatsCards({
   const denom = stats.totalInputTokens + stats.totalCacheReadTokens;
   const hitRatePct = denom > 0 ? Math.round((stats.totalCacheReadTokens / denom) * 100) : null;
   const mom = stats.monthOverMonth;
-  const trendArrow = mom ? (mom.direction === "up" ? "\u2191" : mom.direction === "down" ? "\u2193" : "") : "";
   return (
     <div className="usage-stats-grid">
       <StatCard
