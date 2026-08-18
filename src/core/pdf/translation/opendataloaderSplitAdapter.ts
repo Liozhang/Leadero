@@ -458,8 +458,11 @@ export async function translateAndSplitWithOpenDataLoader(
 async function waitForReaderPdf(reader: any): Promise<void> {
   const start = Date.now();
   while (Date.now() - start < 15000) {
-    const internal = reader?._internalReader?._primaryView;
-    if (internal) return;
+    // Outer reader wraps the real reader under _internalReader; direct/internal
+    // readers expose _primaryView at the top level.
+    const primaryView =
+      reader?._internalReader?._primaryView ?? reader?._primaryView;
+    if (primaryView) return;
     await (Zotero as any).Promise.delay(100);
   }
   throw new Error("reader pdf.js 未在 15s 内就绪");
@@ -482,12 +485,27 @@ async function extractFormulasForTranslation(
   onProgress: (msg: string) => void,
 ): Promise<void> {
   let reader: any;
+  let openedNew = false;
   try {
     reader = await (Zotero as any).Reader.open(attachmentId);
+    openedNew = !!reader;
+    // Reader.open() returns undefined when the tab is already open — find the
+    // existing reader so we can use its pdf.js instance for rasterization.
+    if (!reader) {
+      reader = (Zotero as any).Reader?._readers?.find(
+        (r: any) => (r._itemID ?? r.itemID ?? r._attachmentId ?? r.attachmentID) === attachmentId,
+      );
+    }
+    if (!reader) {
+      onProgress("无法打开 reader 进行公式截图，跳过公式提取");
+      return;
+    }
     await waitForReaderPdf(reader);
   } catch (_e) {
-    // Close the half-initialized reader to avoid a dangling tab.
-    try { reader?.close?.(); } catch { /* best-effort */ }
+    // Only close the reader if we opened a new one.
+    if (openedNew) {
+      try { reader?.close?.(); } catch { /* best-effort */ }
+    }
     onProgress("无法打开 reader 进行公式截图，跳过公式提取");
     return;
   }
@@ -543,10 +561,14 @@ async function extractFormulasForTranslation(
       }
     }
   } finally {
-    try {
-      reader?.close?.();
-    } catch {
-      /* best-effort */
+    // Only close the reader if we opened it. Existing readers are the user's own
+    // tabs and must not be closed.
+    if (openedNew) {
+      try {
+        reader?.close?.();
+      } catch {
+        /* best-effort */
+      }
     }
   }
   onProgress(
@@ -581,14 +603,27 @@ async function captureFormulaScreenshots(
   onProgress: (msg: string) => void,
 ): Promise<void> {
   let reader: any;
+  let openedNew = false;
   try {
     reader = await (Zotero as any).Reader.open(attachmentId);
+    openedNew = !!reader;
+    // Reader.open() returns undefined when the tab is already open — find the
+    // existing reader so we can use its pdf.js instance for rasterization.
+    if (!reader) {
+      reader = (Zotero as any).Reader?._readers?.find(
+        (r: any) => (r._itemID ?? r.itemID ?? r._attachmentId ?? r.attachmentID) === attachmentId,
+      );
+    }
+    if (!reader) {
+      onProgress("无法打开 reader 进行公式截图，公式将以文本形式处理");
+      return;
+    }
     await waitForReaderPdf(reader);
   } catch (_e) {
-    // Reader.open may have succeeded but waitForReaderPdf timed out — close the
-    // half-initialized reader so it doesn't leave a dangling tab that triggers
-    // "can't access property 'type', tab is undefined" later.
-    try { reader?.close?.(); } catch { /* best-effort */ }
+    // Only close the reader if we opened a new one.
+    if (openedNew) {
+      try { reader?.close?.(); } catch { /* best-effort */ }
+    }
     onProgress("无法打开 reader 进行公式截图，公式将以文本形式处理");
     return;
   }
@@ -629,10 +664,14 @@ async function captureFormulaScreenshots(
       }
     }
   } finally {
-    try {
-      reader?.close?.();
-    } catch {
-      /* best-effort */
+    // Only close the reader if we opened it. Existing readers are the user's own
+    // tabs and must not be closed.
+    if (openedNew) {
+      try {
+        reader?.close?.();
+      } catch {
+        /* best-effort */
+      }
     }
   }
   onProgress(
