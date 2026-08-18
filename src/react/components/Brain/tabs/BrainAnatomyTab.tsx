@@ -23,6 +23,14 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { brainRequest } from "../shared";
 import { toErrorMessage } from "../../../utils/error";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import PageHeader from "@/components/ui/page-header";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
@@ -503,31 +511,31 @@ function MetricTable({
   metrics: ResultMetric[];
 }): React.ReactElement {
   return (
-    <table className="leadero-brain-anatomy-metrics-table">
-      <thead>
-        <tr>
-          <th>{getString("brain-anatomy-metric-name")}</th>
-          <th>{getString("brain-anatomy-metric-value")}</th>
-          <th>{getString("brain-anatomy-metric-ci")}</th>
-          <th>{getString("brain-anatomy-metric-significance")}</th>
-        </tr>
-      </thead>
-      <tbody>
+    <Table className="leadero-brain-anatomy-metrics-table">
+      <TableHeader>
+        <TableRow>
+          <TableHead>{getString("brain-anatomy-metric-name")}</TableHead>
+          <TableHead>{getString("brain-anatomy-metric-value")}</TableHead>
+          <TableHead>{getString("brain-anatomy-metric-ci")}</TableHead>
+          <TableHead>{getString("brain-anatomy-metric-significance")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {metrics.map((m, i) => (
-          <tr key={i}>
-            <td>{m.name}</td>
-            <td>
+          <TableRow key={i}>
+            <TableCell>{m.name}</TableCell>
+            <TableCell>
               {m.value}
               {m.unit && (
                 <span className="leadero-brain-anatomy-muted"> {m.unit}</span>
               )}
-            </td>
-            <td>{m.ci || "—"}</td>
-            <td>{m.significance || "—"}</td>
-          </tr>
+            </TableCell>
+            <TableCell>{m.ci || "—"}</TableCell>
+            <TableCell>{m.significance || "—"}</TableCell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }
 

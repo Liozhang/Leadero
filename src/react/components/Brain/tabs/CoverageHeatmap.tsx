@@ -19,6 +19,14 @@ import type { CoverageMatrix, BrainLevel } from "../../../../types/brain";
 import type { DiscoveryCoverageMatrix } from "../../../../types/discovery";
 import { ChevronDownIcon } from "../../../utils/icons";
 import { ICON } from "../../../utils/iconSizes";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import Button from "@/components/ui/button";
 
 const LEVEL_LABELS: Record<BrainLevel, string> = {
@@ -158,35 +166,35 @@ export function CoverageHeatmap(): React.ReactElement | null {
           )}
           {matrix && matrix.totalConcepts > 0 && (
             <div className="leadero-brain-coverage-table-wrap">
-              <table className="leadero-brain-coverage-table">
-                <thead>
-                  <tr>
-                    <th aria-label="domain" />
+              <Table className="leadero-brain-coverage-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead aria-label="domain" />
                     {matrix.levels.map((lv) => (
-                      <th key={lv} scope="col">
+                      <TableHead key={lv} scope="col">
                         {LEVEL_LABELS[lv]}
-                      </th>
+                      </TableHead>
                     ))}
-                    <th
+                    <TableHead
                       scope="col"
                       className="leadero-brain-coverage-total-col"
                     >
                       {getString("brain-coverage-total")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {matrix.domains.map((domain, di) => (
-                    <tr key={domain}>
-                      <th scope="row" className="leadero-brain-coverage-domain">
+                    <TableRow key={domain}>
+                      <TableHead scope="row" className="leadero-brain-coverage-domain">
                         {domain}
-                      </th>
+                      </TableHead>
                       {matrix.levels.map((lv, li) => {
                         const cell = matrix.cells[di]?.[li];
                         const count = cell?.count ?? 0;
                         const conf = cell?.avgConfidence ?? 0;
                         return (
-                          <td
+                          <TableCell
                             key={lv}
                             style={densityStyle(count, maxCount)}
                             className={
@@ -201,16 +209,16 @@ export function CoverageHeatmap(): React.ReactElement | null {
                             }
                           >
                             {count > 0 ? count : ""}
-                          </td>
+                          </TableCell>
                         );
                       })}
-                      <td className="leadero-brain-coverage-total-cell">
+                      <TableCell className="leadero-brain-coverage-total-cell">
                         {matrix.domainTotals[di] ?? 0}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
               <p className="leadero-brain-coverage-legend">
                 {getString("brain-coverage-legend")}
               </p>
@@ -223,35 +231,35 @@ export function CoverageHeatmap(): React.ReactElement | null {
               <h4 className="leadero-brain-coverage-subtitle">
                 {getString("brain-coverage-discovery-title")}
               </h4>
-              <table className="leadero-brain-coverage-table">
-                <thead>
-                  <tr>
-                    <th aria-label="domain" />
+              <Table className="leadero-brain-coverage-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead aria-label="domain" />
                     {discoveryMatrix.entityTypes.map((et) => (
-                      <th key={et} scope="col">
+                      <TableHead key={et} scope="col">
                         {et}
-                      </th>
+                      </TableHead>
                     ))}
-                    <th
+                    <TableHead
                       scope="col"
                       className="leadero-brain-coverage-total-col"
                     >
                       {getString("brain-coverage-total")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {discoveryMatrix.domains.map((domain, di) => (
-                    <tr key={domain}>
-                      <th scope="row" className="leadero-brain-coverage-domain">
+                    <TableRow key={domain}>
+                      <TableHead scope="row" className="leadero-brain-coverage-domain">
                         {domain}
-                      </th>
+                      </TableHead>
                       {discoveryMatrix.entityTypes.map((et, ti) => {
                         const cell = discoveryMatrix.cells[di]?.[ti];
                         const count = cell?.count ?? 0;
                         const conf = cell?.avgConfidence ?? 0;
                         return (
-                          <td
+                          <TableCell
                             key={et}
                             style={densityStyle(count, maxCount)}
                             className={
@@ -266,16 +274,16 @@ export function CoverageHeatmap(): React.ReactElement | null {
                             }
                           >
                             {count > 0 ? count : ""}
-                          </td>
+                          </TableCell>
                         );
                       })}
-                      <td className="leadero-brain-coverage-total-cell">
+                      <TableCell className="leadero-brain-coverage-total-cell">
                         {discoveryMatrix.domainTotals[di] ?? 0}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
               <p className="leadero-brain-coverage-legend">
                 {getString("brain-coverage-discovery-legend")}
               </p>
