@@ -210,7 +210,7 @@ export function JournalSearchDashboard(): React.ReactElement {
     : DISCOVER_SORT_OPTIONS;
 
   return (
-    <div className="journal-search-dashboard">
+    <div className="flex flex-col gap-[var(--space-2-5)]">
       {/* Mode segmented control — 共享 TabBar (pill variant) 提供 WAI-ARIA 键盘导航 */}
       <TabBar
         variant="pill"
@@ -221,7 +221,7 @@ export function JournalSearchDashboard(): React.ReactElement {
           label: getString(opt.labelKey),
         }))}
         ariaLabel={getString("hub-search-seg-journal")}
-        className="semantic-mode-segmented journal-mode-segmented"
+        className="semantic-mode-segmented"
       />
 
       {/* Input row */}
@@ -269,7 +269,7 @@ export function JournalSearchDashboard(): React.ReactElement {
 
       {/* Results header */}
       {hasSearched && !isMetricMode && list.length > 0 && (
-        <div className="semantic-results-header journal-results-header">
+        <div className="semantic-results-header">
           <span>
             {getString("journal-results-count", {
               args: { count: total ?? list.length },
@@ -339,7 +339,7 @@ export function JournalSearchDashboard(): React.ReactElement {
           }
         />
       ) : (
-        <div className="journal-list">
+        <div className="flex flex-col gap-[var(--space-1-5)]">
           {list.map((item, idx) => (
             <JournalListItemView
               key={`${item.name}-${idx}`}

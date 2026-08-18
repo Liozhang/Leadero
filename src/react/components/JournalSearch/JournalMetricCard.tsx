@@ -34,19 +34,19 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
     || metric.openalexWorksCount != null || metric.openalexH5Index != null || !!metric.homepageUrl;
 
   return (
-    <Card className="journal-metric-card">
-      <div className="journal-metric-header">
-        <span className="journal-metric-title" title={metric.name}>{metric.name}</span>
-        <span className={`journal-source-badge${isLocal ? ' is-local' : ' is-openalex'}`}>
+    <Card className="flex flex-col gap-[var(--space-2-5)] p-[var(--space-3)] bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)]">
+      <div className="grid grid-cols-[1fr_auto] gap-[var(--space-2)] items-baseline">
+        <span className="font-[family-name:var(--font-display)] text-[length:var(--text-lg)] font-semibold text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap min-w-0" title={metric.name}>{metric.name}</span>
+        <span className={`inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)] font-medium ${isLocal ? 'bg-[var(--accent-green-bg)] text-[color:var(--accent-green-dark)]' : 'bg-[var(--accent-blue-bg)] text-[color:var(--accent-blue-dark)]'}`}>
           {getString(isLocal ? 'journal-source-local' : 'journal-source-openalex')}
         </span>
       </div>
 
       {(metric.issn || metric.eissn || metric.publisher) && (
-        <div className="journal-metric-ids">
+        <div className="flex gap-[var(--space-2-5)] flex-wrap text-[length:var(--text-sm)] text-[color:var(--fill-secondary)]">
           {metric.issn && <span>ISSN: {metric.issn}</span>}
           {metric.eissn && <span>eISSN: {metric.eissn}</span>}
-          {metric.publisher && <span className="journal-metric-publisher">{metric.publisher}</span>}
+          {metric.publisher && <span className="italic">{metric.publisher}</span>}
         </div>
       )}
 
@@ -54,11 +54,11 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
         <MetricSection title={getString('journal-overview-section')}>
           {/* Research scope — the closest thing to a "description". */}
           {hasTopics && (
-            <div className="journal-topics">
-              <span className="journal-metric-label">{getString('journal-topics-label')}</span>
-              <div className="journal-topics-list">
+            <div className="flex flex-col gap-[var(--space-1)]">
+              <span className="text-[color:var(--fill-secondary)]">{getString('journal-topics-label')}</span>
+              <div className="flex flex-wrap gap-[var(--space-1)]">
                 {metric.topics!.map((t, idx) => (
-                  <span key={idx} className="journal-topic">
+                  <span key={idx} className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] bg-[var(--fill-senary)] rounded-[var(--radius-pill)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
                     {t.displayName}{t.field ? ` · ${t.field}` : ''}
                   </span>
                 ))}
@@ -83,7 +83,7 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
           )}
           {/* Publishing metadata. */}
           {hasPublishingMeta && (
-            <div className="journal-publishing-meta">
+            <div className="flex flex-wrap items-center gap-[var(--space-1-5)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
               {metric.countryCode && <span>{metric.countryCode}</span>}
               {metric.firstPublicationYear != null && (
                 <span>{getString('journal-since-year', { args: { year: metric.firstPublicationYear } })}</span>
@@ -91,13 +91,13 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
               {metric.apcUsd != null && (
                 <span>{getString('journal-apc-label', { args: { amount: metric.apcUsd.toLocaleString() } })}</span>
               )}
-              {metric.isOpenAccess && <span className="journal-oa-badge">{getString('journal-oa-label')}</span>}
-              {metric.isInDoaj && <span className="journal-oa-badge">{getString('journal-doaj-label')}</span>}
+              {metric.isOpenAccess && <span className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-pill)] bg-[var(--accent-green-bg)] text-[color:var(--accent-green-dark)] font-medium">{getString('journal-oa-label')}</span>}
+              {metric.isInDoaj && <span className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-pill)] bg-[var(--accent-green-bg)] text-[color:var(--accent-green-dark)] font-medium">{getString('journal-doaj-label')}</span>}
             </div>
           )}
           {metric.homepageUrl && (
-            <div className="journal-metric-row">
-              <a className="journal-homepage-link" href={metric.homepageUrl} target="_blank" rel="noreferrer">
+            <div className="grid grid-cols-[auto_1fr] gap-[var(--space-2)] items-center text-[length:var(--text-sm)]">
+              <a className="text-[length:var(--text-sm)] text-[color:var(--accent-blue-dark)] no-underline break-all hover:underline" href={metric.homepageUrl} target="_blank" rel="noreferrer">
                 {metric.homepageUrl}
               </a>
             </div>
@@ -120,7 +120,7 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
             <MetricRow
               label={getString('journal-quartile-label')}
               value={
-                <span className="journal-quartile-badge" data-quartile={normalizeQuartile(metric.jifQuartile) ?? ""}>
+                <span className="font-semibold text-[length:var(--text-sm)] data-[quartile='1']:text-[color:var(--accent-green)] data-[quartile='2']:text-[color:var(--accent-teal)] data-[quartile='3']:text-[color:var(--accent-yellow)] data-[quartile='4']:text-[color:var(--accent-orange)] data-[quartile='']:text-[color:var(--fill-secondary)]" data-quartile={normalizeQuartile(metric.jifQuartile) ?? ""}>
                   {formatQuartile(metric.jifQuartile)}
                 </span>
               }
@@ -144,7 +144,7 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
             <MetricRow
               label={getString('journal-cass-quartile-label')}
               value={
-                <span className="journal-quartile-badge" data-quartile={normalizeQuartile(metric.cassQuartile) ?? ""}>
+                <span className="font-semibold text-[length:var(--text-sm)] data-[quartile='1']:text-[color:var(--accent-green)] data-[quartile='2']:text-[color:var(--accent-teal)] data-[quartile='3']:text-[color:var(--accent-yellow)] data-[quartile='4']:text-[color:var(--accent-orange)] data-[quartile='']:text-[color:var(--fill-secondary)]" data-quartile={normalizeQuartile(metric.cassQuartile) ?? ""}>
                   {formatQuartile(metric.cassQuartile)}
                 </span>
               }
@@ -160,11 +160,11 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
             <MetricRow label={getString('journal-is-top-label')} value="★" />
           )}
           {metric.cassMinorCategories && metric.cassMinorCategories.length > 0 && (
-            <div className="journal-minor-categories">
-              <span className="journal-metric-label">{getString('journal-minor-categories-label')}</span>
-              <div className="journal-minor-categories-list">
+            <div className="flex flex-col gap-[var(--space-1)]">
+              <span className="text-[color:var(--fill-secondary)]">{getString('journal-minor-categories-label')}</span>
+              <div className="flex flex-col gap-[var(--space-0-5)]">
                 {metric.cassMinorCategories.map((m, idx) => (
-                  <span key={idx} className="journal-minor-category">
+                  <span key={idx} className="text-[length:var(--text-sm)] text-[color:var(--fill-primary)]">
                     <span data-quartile={normalizeQuartile(m.quartile) ?? ""}>{formatQuartile(m.quartile)}</span>
                     {' '}
                     {m.nameCn || m.name}
@@ -179,17 +179,17 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
       {hasRisk && (
         <MetricSection title={getString('journal-risk-section')}>
           {metric.warningLevel && (
-            <div className="journal-risk-row">
-              <span className="journal-risk-badge is-warning">
+            <div className="flex items-center gap-[var(--space-2)] flex-wrap">
+              <span className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)] font-semibold bg-[var(--accent-yellow-bg)] text-[color:var(--accent-yellow-text)]">
                 {getString('journal-warning-label')}
                 {metric.warningLevel ? `: ${metric.warningLevel}` : ''}
               </span>
-              {metric.warningReason && <span className="journal-risk-reason">{metric.warningReason}</span>}
+              {metric.warningReason && <span className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">{metric.warningReason}</span>}
             </div>
           )}
           {metric.isPredatory && (
-            <div className="journal-risk-row">
-              <span className="journal-risk-badge is-predatory" title={getString('journal-predatory-data-year')}>
+            <div className="flex items-center gap-[var(--space-2)] flex-wrap">
+              <span className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)] font-semibold bg-[var(--accent-red-bg)] text-[color:var(--accent-red-strong)]" title={getString('journal-predatory-data-year')}>
                 {getString('journal-predatory-label')}
                 {metric.predatoryCategory ? ` (${metric.predatoryCategory})` : ''}
               </span>
@@ -203,8 +203,8 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
 
 function MetricSection({ title, children }: { title: string; children: React.ReactNode }): React.ReactElement {
   return (
-    <Card className="journal-metric-section">
-      <div className="journal-metric-section-title">{title}</div>
+    <Card className="flex flex-col gap-[var(--space-1-5)] py-[var(--space-2)] px-[var(--space-2-5)] bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] rounded-[var(--radius-md)]">
+      <div className="font-[family-name:var(--font-display)] text-[length:var(--text-sm)] font-semibold text-[color:var(--fill-primary)] uppercase tracking-[0.04em]">{title}</div>
       {children}
     </Card>
   );
@@ -212,9 +212,9 @@ function MetricSection({ title, children }: { title: string; children: React.Rea
 
 function MetricRow({ label, value }: { label: string; value: React.ReactNode }): React.ReactElement {
   return (
-    <div className="journal-metric-row">
-      <span className="journal-metric-label">{label}</span>
-      <span className="journal-metric-value">{value}</span>
+    <div className="grid grid-cols-[auto_1fr] gap-[var(--space-2)] items-center text-[length:var(--text-sm)]">
+      <span className="text-[color:var(--fill-secondary)]">{label}</span>
+      <span className="text-[color:var(--fill-primary)] font-medium text-right overflow-hidden text-ellipsis whitespace-nowrap min-w-0">{value}</span>
     </div>
   );
 }
