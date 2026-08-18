@@ -1,22 +1,3 @@
-/*
- * leadero-agent.css (residual after Tailwind migration)
- * Agent run hierarchy, conversational layout (user/assistant bubbles), inline timeline, LiveProgress v2.
- *
- * Migrated to Tailwind utilities (in src/react/components/Agent* + AgentRun/*):
- *   Base layout, padding, colors, typography, borders, flex/grid for:
- *     .leadero-timestamp-gap, .leadero-agent-run (padding/min-width),
- *     .leadero-user-row, .leadero-assistant-row, .leadero-model-response,
- *     .leadero-user-request-attachments, .msg-att-chip(-icon/-text) + image/file/item variants,
- *     .inline-tool-call(-header/-header-row/-name/-status/-desc/-body/-result/-subtimeline(-more)),
- *     .lpv2-tool-desc, .live-progress-v2(-header/-label/-steps/-step/-streaming),
- *     .lpv2-icon, .lpv2-text, .lpv2-thinking-body/-toggle,
- *     .run-status-indicator (+ button), .run-error-display(-header/-icon/-chevron/-content/-message/-actions).
- *
- * Residual below: @keyframes-driven animations, prefers-reduced-motion media query,
- * state-machine color overrides (.tool/.system/.thinking/.failed/.expanded descendant
- * selectors), and the QuoteChip descendant overrides (style lives in leadero-input.css).
- */
-
 /* ==================== Animations (keyframe-driven) ==================== */
 
 /* AgentRun card — entrance fade (keyframe defined in leadero-animations.css) */

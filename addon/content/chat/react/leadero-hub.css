@@ -66,34 +66,6 @@
 /* sidebar-pane-* 仅作语义标记（topic/task/chat/track/settings），
    P1 阶段无独立样式，留给 P2-P5 各功能侧栏填充。 */
 
-/* ==================== Sidebar Head + List ====================
-   Sidebar 是功能级侧栏（研究任务列表 / 追踪目标等），密度高于主内容区。
-   头部与列表保持 space-3 节奏，与 Home pane 的 space-4 主内容区形成
-   "主松侧紧"的视觉层级。 */
-.leadero-root .sb-head {
-  padding: var(--space-3);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--fill-quinary);
-}
-
-.leadero-root .sb-head h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-semibold);
-}
-
-.leadero-root .sb-list {
-  flex: 1;
-  overflow-y: auto; scrollbar-width: thin;
-  padding: var(--space-2) var(--space-3);
-}
-
-/* P1 阶段侧栏无内容，用占位文本填充；P2-P5 替换为真实列表 */
-
-
 /* ==================== Main Area ==================== */
 .leadero-root .hub-main {
   flex: 1;
@@ -1831,14 +1803,14 @@
  * 通过 !important 覆盖；item 的默认 selected/hover 类同理。
  */
 .leadero-root .hub-graph-filter-group [data-slot="toggle-group"][data-variant="filter"] {
-  display: inline-flex !important;
-  align-items: center !important;
-  border-radius: var(--radius-md) !important;
-  border: 1px solid var(--fill-quinary) !important;
-  background: var(--fill-quarternary) !important;
-  padding: var(--space-0-5) !important;
-  color: var(--text-secondary) !important;
-  gap: var(--space-0-5) !important;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--fill-quinary);
+  background: var(--fill-quarternary);
+  padding: var(--space-0-5);
+  color: var(--text-secondary);
+  gap: var(--space-0-5);
 }
 .leadero-root .hub-graph-filter-group [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"] {
   border-radius: var(--radius-sm);
@@ -3264,8 +3236,8 @@
   min-height: 300px;
 }
 .leadero-root .hub-dashboard-graph canvas {
-  width: 100% !important;
-  height: 100% !important;
+  width: 100%;
+  height: 100%;
 }
 /* search-results 容器：SearchResultDisplay 的卡片在此堆叠。
    之前是裸 div（无 padding/gap），靠子组件 tool-result-search 自带间距；

@@ -98,6 +98,14 @@
   color: var(--fill-tertiary);
   font-weight: var(--font-weight-normal);
 }
+.leadero-root .leadero-stat-card .stat-sub.is-success {
+  color: var(--success);
+  font-weight: var(--font-weight-medium);
+}
+.leadero-root .leadero-stat-card .stat-sub.is-warning {
+  color: var(--warning);
+  font-weight: var(--font-weight-medium);
+}
 
 .leadero-root .leadero-stat-card .stat-weekly {
   font-family: var(--font-mono);

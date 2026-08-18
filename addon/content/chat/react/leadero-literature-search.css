@@ -1,30 +1,7 @@
-/*
- * leadero-literature-search.css (residual after Tailwind migration)
- * Styles for the Literature Search & Import Dashboard.
- *
- * Migrated to Tailwind utilities (in src/react/components/LiteratureSearch/
- * LiteratureResultCard.tsx + Hub/search/LiteratureSearchPage.tsx):
- *   .literature-search-dashboard, .lit-search-row, .lit-search-input,
- *   .lit-advanced-toggle, .lit-advanced-filters, .lit-filter-group,
- *   .lit-filter-row (+ .lit-filter-group flex override), .lit-source-chips,
- *   .lit-results-header, .lit-results-count, .lit-results-actions,
- *   .lit-import-status, .lit-results-list, .lit-result-card (+hover/selected/
- *   imported state via conditional classes), .lit-result-main, .lit-result-checkbox
- *   (+disabled), .lit-result-content, .lit-result-title (+expandable/hover),
- *   .lit-expand-icon, .lit-result-authors, .lit-result-meta, .lit-result-journal,
- *   .lit-result-year, .lit-result-citations, .lit-result-if (+strong),
- *   .lit-result-metrics, .lit-result-category, .lit-result-doi, .lit-result-doi-link
- *   (+hover), .lit-result-abstract, .lit-abstract-label/-text/-actions,
- *   .lit-translate-btn (+hover), .lit-translating, .lit-translation/-text/-truncated/
- *   -error, .lit-result-tags, .lit-result-action, .lit-result-error.
- *   Dead/unused classes removed: .lit-toast (+animation), .lit-imported-badge,
- *   .lit-source-chip (+:hover/.active — Chip component renders its own markup).
- *
- * Residual below: the .lit-tag badge system (base + JCR/CAS quartile color tiers
- * + top/warning/pdf/oa/source variants). These form a cohesive multi-class state
- * system (e.g. .lit-tag-jcr.lit-tag-q1) whose color cannot be cleanly expressed
- * as a single conditional className, plus a descendant flex override for EmptyState.
- */
+/* ================================================================
+   leadero-literature-search.css — Literature Search & Import Dashboard
+   Residual: tag/badge system, descendant flex overrides.
+   ================================================================ */
 
 /* ==================== Tag / Badge System ==================== */
 

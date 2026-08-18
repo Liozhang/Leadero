@@ -648,8 +648,8 @@
   color: var(--type-method);
 }
 .leadero-root .leadero-modality-possible {
-  background: rgba(234, 179, 8, 0.15);
-  color: rgb(202, 138, 4);
+  background: var(--accent-yellow-faint);
+  color: var(--accent-yellow-dark);
 }
 .leadero-root .leadero-modality-speculative {
   background: var(--type-problem-bg);
@@ -661,8 +661,8 @@
  * 此处仅保留无 token 可用的 possible。 */
 @media (prefers-color-scheme: dark) {
   .leadero-root .leadero-modality-possible {
-    background: rgba(234, 179, 8, 0.25);
-    color: rgb(250, 204, 21);
+    background: var(--accent-yellow-medium);
+    color: var(--accent-yellow-light);
   }
 }
 

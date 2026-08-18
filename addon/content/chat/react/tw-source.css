@@ -137,7 +137,6 @@
    * z-topmost / z-overlay 语义类，消除 ui/*.tsx 中硬编码 z-50 / z-[100] 与
    * leadero CSS token 体系脱节的问题。
    */
-  --z-index-overlay: var(--z-overlay);
   --z-index-dropdown: var(--z-dropdown);
   --z-index-modal: var(--z-modal);
   --z-index-tooltip: var(--z-tooltip);

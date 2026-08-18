@@ -647,7 +647,7 @@
   border-left: none;
   border-top: 1px solid var(--fill-quinary);
   background: var(--fill-senary);
-  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-sm);
   transition: height var(--transition-normal);
 }
 
