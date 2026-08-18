@@ -14,9 +14,11 @@ import { SUMMARY_PALETTE } from "./chartConstants";
 import { Heatmap, HeatmapDatum } from "./Heatmap";
 import {
   type UsageRange,
+  type HeatmapView,
   useUsageHeatmapLabels,
   useUsageNames,
   useHeatmapColorPref,
+  useReadingHeatmapColorPref,
   useUsageStats,
   useUsageHeatmap,
   SegmentedBar,
@@ -185,8 +187,11 @@ export function UsageDashboard({
   });
   const [range, setRange] = useState<UsageRange>("30d");
   const [breakdownView, setBreakdownView] = useState<BreakdownView>("model");
+  const [heatmapView, setHeatmapView] = useState<HeatmapView>("year");
   const { dayLabels, monthLabels } = useUsageHeatmapLabels();
   const { heatmapColor, changeColor, colorObj } = useHeatmapColorPref();
+  const { readingHeatmapColor, changeReadingColor, readingColorObj } =
+    useReadingHeatmapColorPref();
   const token = useUsageStats<UsageStats>({ stats: "usage.getStats" }, range);
   const tokenHeatmap = useUsageHeatmap<HeatmapDay>({ heatmap: "usage.getHeatmap" });
   const reading = useUsageStats<ReadingTimeStats>({ stats: "usage.getReadingStats" }, range);
@@ -330,27 +335,45 @@ export function UsageDashboard({
               <span>{getString("common-loading")}</span>
             </div>
           ) : (
-            <Heatmap
-              data={heatmapData}
-              formatValue={(v) => v.toLocaleString()}
-              color={colorObj.color}
-              onColorChange={changeColor}
-              activeColorId={heatmapColor}
-              dayLabels={dayLabels}
-              monthLabels={monthLabels}
-              labels={{
-                titleKey: "usage-activity-calendar-title",
-                unitLabelKey: "usage-tokens-label",
-                countLabelKey: "usage-calls-label",
-              }}
-              color2="var(--accent-blue)"
-              formatValue2={formatReadingTime}
-              seriesNames={[
-                getString("usage-section-tokens"),
-                getString("usage-section-reading"),
-              ]}
-              windowNote={getString("usage-activity-calendar-note")}
-            />
+            <>
+              <Heatmap
+                data={heatmapData}
+                formatValue={(v) => v.toLocaleString()}
+                color={colorObj.color}
+                onColorChange={changeColor}
+                activeColorId={heatmapColor}
+                dayLabels={dayLabels}
+                monthLabels={monthLabels}
+                labels={{
+                  titleKey: "usage-activity-calendar-title",
+                  unitLabelKey: "usage-tokens-label",
+                  countLabelKey: "usage-calls-label",
+                }}
+                color2={readingColorObj.color}
+                onColor2Change={changeReadingColor}
+                activeColorId2={readingHeatmapColor}
+                formatValue2={formatReadingTime}
+                seriesNames={[
+                  getString("usage-section-tokens"),
+                  getString("usage-section-reading"),
+                ]}
+                windowNote={
+                  heatmapView === "year"
+                    ? getString("usage-activity-calendar-note")
+                    : getString("usage-heatmap-month-note")
+                }
+                view={heatmapView}
+              />
+              <SegmentedBar
+                options={[
+                  { id: "year", labelKey: "usage-heatmap-year" },
+                  { id: "month", labelKey: "usage-heatmap-month" },
+                ]}
+                value={heatmapView}
+                onChange={(v) => setHeatmapView(v as HeatmapView)}
+                ariaLabel={getString("usage-activity-calendar-title")}
+              />
+            </>
           )}
 
           {/* 共享时间窗（合并页核心收益）：一组 range 同时驱动 token 与

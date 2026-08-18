@@ -1,6 +1,6 @@
 import React from "react";
 import { getString } from "../../utils/locale";
-import { HEATMAP_COLORS, HEATMAP_CELL_PX } from "./chartConstants";
+import { HEATMAP_COLORS, HEATMAP_CELL_PX, type HeatmapView } from "./chartConstants";
 import Button from "@/components/ui/button";
 
 /** Standardized heatmap data point (callers pre-map domain fields to this shape). */
@@ -38,12 +38,16 @@ export interface HeatmapProps {
   /** 双序列模式：第二序列颜色。传入即启用——每格 135° 对角分色，
    *  左上三角 = 主序列（color），右下三角 = 第二序列（color2）。 */
   color2?: string;
+  onColor2Change?: (id: string) => void;
+  activeColorId2?: string;
   formatValue2?: (v: number) => string;
   /** 双序列图例名称（已本地化）：[主序列名, 第二序列名]。 */
   seriesNames?: [string, string];
   /** 标题旁的窗口注释（如「近一年」）——后端热图窗口固定 53 周，
    *  与页面 range 选择器无关，必须显式标注避免误导。 */
   windowNote?: string;
+  /** 视图模式：年（53 周固定窗口）或月（当月日历网格）。 */
+  view?: HeatmapView;
 }
 
 const Heatmap = React.memo(function Heatmap({
@@ -56,17 +60,38 @@ const Heatmap = React.memo(function Heatmap({
   monthLabels,
   labels,
   color2,
+  onColor2Change,
+  activeColorId2,
   formatValue2,
   seriesNames,
   windowNote,
+  view = "year",
 }: HeatmapProps): React.ReactElement {
   const dual = color2 != null;
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const todayDow = today.getDay();
-  const endDate = new Date(today);
-  const startDate = new Date(endDate);
-  startDate.setDate(startDate.getDate() - (52 * 7 + todayDow));
+  let startDate: Date;
+  let endDate: Date;
+
+  if (view === "month") {
+    // 月视图：当月 1 号所在周的周日 → 当月最后一天所在周的周六
+    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+    const firstDow = firstDay.getDay();
+    startDate = new Date(firstDay);
+    startDate.setDate(firstDay.getDate() - firstDow);
+    const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    const lastDow = lastDay.getDay();
+    endDate = new Date(lastDay);
+    endDate.setDate(lastDay.getDate() + (6 - lastDow));
+  } else {
+    // 年视图：固定 53 周窗口（与 range 选择器无关）
+    endDate = new Date(today);
+    startDate = new Date(endDate);
+    startDate.setDate(startDate.getDate() - (52 * 7 + todayDow));
+  }
+
+  const isMonthView = view === "month";
 
   const dayMap = new Map<
     string,
@@ -149,8 +174,13 @@ const Heatmap = React.memo(function Heatmap({
   const countText = getString(labels.countLabelKey, { count: activeDays });
   const heatmapAriaLabel = `${titleText}: ${unitText || formatValue(totalValueSum)}, ${countText}`;
 
-  const handleColorKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-    const idx = HEATMAP_COLORS.findIndex((c) => c.id === activeColorId);
+  const handleColorKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    activeId: string,
+    onChange: (id: string) => void,
+    idxRef: { current: number },
+  ) => {
+    const idx = HEATMAP_COLORS.findIndex((c) => c.id === activeId);
     if (idx < 0) return;
     let nextIdx: number;
     switch (e.key) {
@@ -171,14 +201,75 @@ const Heatmap = React.memo(function Heatmap({
     }
     e.preventDefault();
     const next = HEATMAP_COLORS[nextIdx];
-    onColorChange(next.id);
-    // Move focus to the newly selected swatch.
+    onChange(next.id);
+    idxRef.current = nextIdx;
     const root = e.currentTarget.parentElement;
     if (root) {
       const targetBtn =
-        root.querySelectorAll<HTMLButtonElement>(".usage-color-dot")[nextIdx];
+        root.querySelectorAll<HTMLButtonElement>(".usage-color-dot")[
+          nextIdx
+        ];
       if (targetBtn) targetBtn.focus();
     }
+  };
+
+  const primaryPickerLabel = seriesNames?.[0] || "";
+  const secondaryPickerLabel = seriesNames?.[1] || "";
+  const hasSecondary = Boolean(onColor2Change && activeColorId2);
+
+  const renderColorGroup = (
+    swatchColor: string,
+    activeId: string,
+    onChange: (id: string) => void,
+    label: string,
+    peerColor?: string,
+    role: "primary" | "secondary" = "primary",
+  ) => {
+    const idxRef = { current: HEATMAP_COLORS.findIndex((c) => c.id === activeId) ?? 0 };
+    return (
+      <div className="usage-color-picker-group">
+        {label && (
+          <span className="usage-color-picker-label">{label}</span>
+        )}
+        <div
+          className="usage-color-picker"
+          role="radiogroup"
+          aria-label={label || titleText}
+        >
+          {HEATMAP_COLORS.map((c) => {
+            const isActive = activeId === c.id;
+            const dotStyle: React.CSSProperties = { background: c.color };
+            if (peerColor) {
+              const [first, second] =
+                role === "primary"
+                  ? [c.color, peerColor]
+                  : [peerColor, c.color];
+              dotStyle.backgroundImage =
+                `linear-gradient(135deg, ${first} 0 50%, ${second} 50% 100%)`;
+              dotStyle.backgroundSize = "100% 100%";
+            }
+            return (
+              <Button
+                key={c.id}
+                variant="ghost"
+                size="icon"
+                className={`usage-color-dot ${isActive ? "active" : ""}`}
+                style={dotStyle}
+                onClick={() => onChange(c.id)}
+                onKeyDown={(e) =>
+                  handleColorKeyDown(e, activeId, onChange, idxRef)
+                }
+                tooltip={getString(c.labelKey)}
+                ariaLabel={getString(c.labelKey)}
+                role="radio"
+                aria-checked={isActive}
+                tabIndex={isActive ? 0 : -1}
+              />
+            );
+          })}
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -190,49 +281,67 @@ const Heatmap = React.memo(function Heatmap({
             <span className="usage-heatmap-window-note">{windowNote}</span>
           )}
         </span>
-        <div
-          className="usage-color-picker"
-          role="radiogroup"
-          aria-label={titleText}
-        >
-          {HEATMAP_COLORS.map((c) => (
-            <Button
-              key={c.id}
-              variant="ghost"
-              size="icon"
-              className={`usage-color-dot ${activeColorId === c.id ? "active" : ""}`}
-              style={{ background: c.color }}
-              onClick={() => onColorChange(c.id)}
-              onKeyDown={handleColorKeyDown}
-              tooltip={getString(c.labelKey)}
-              ariaLabel={getString(c.labelKey)}
-              role="radio"
-              aria-checked={activeColorId === c.id}
-              tabIndex={activeColorId === c.id ? 0 : -1}
-            />
-          ))}
+        <div className="usage-color-picker-stack">
+          {renderColorGroup(
+            color,
+            activeColorId,
+            onColorChange,
+            primaryPickerLabel,
+            dual ? color2 : undefined,
+            "primary",
+          )}
+          {dual && renderColorGroup(
+            color2!,
+            activeColorId2!,
+            onColor2Change!,
+            secondaryPickerLabel,
+            color,
+            "secondary",
+          )}
         </div>
       </div>
 
       <div className="usage-heatmap">
-        <div className="usage-heatmap-months">
-          {monthPositions.map((m, i) => (
-            <span
-              key={i}
-              style={{ position: "absolute", left: m.col * HEATMAP_CELL_PX }}
-            >
-              {m.label}
+        <div
+          className={
+            isMonthView
+              ? "usage-heatmap-months usage-heatmap-months--centered"
+              : "usage-heatmap-months"
+          }
+        >
+          {isMonthView ? (
+            <span>
+              {monthLabels[today.getMonth()]} {today.getFullYear()}
             </span>
-          ))}
+          ) : (
+            monthPositions.map((m, i) => (
+              <span
+                key={i}
+                style={{ position: "absolute", left: m.col * HEATMAP_CELL_PX }}
+              >
+                {m.label}
+              </span>
+            ))
+          )}
         </div>
-        <div className="usage-heatmap-body">
+        <div
+          className={
+            isMonthView
+              ? "usage-heatmap-body usage-heatmap-body--month"
+              : "usage-heatmap-body"
+          }
+        >
           <div className="usage-heatmap-labels">
             {dayLabels.map((label, i) => (
               <span key={i}>{label}</span>
             ))}
           </div>
           <div
-            className="usage-heatmap-grid"
+            className={
+              isMonthView
+                ? "usage-heatmap-grid usage-heatmap-grid--month"
+                : "usage-heatmap-grid"
+            }
             role="img"
             aria-label={heatmapAriaLabel}
           >

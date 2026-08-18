@@ -109,6 +109,32 @@ export function useHeatmapColorPref(): {
   return { heatmapColor, changeColor, colorObj };
 }
 
+/** Heatmap 阅读颜色偏好（localStorage 持久化，默认 blue）。 */
+export function useReadingHeatmapColorPref(): {
+  readingHeatmapColor: string;
+  changeReadingColor: (id: string) => void;
+  colorObj: (typeof HEATMAP_COLORS)[number];
+} {
+  const [readingHeatmapColor, setReadingHeatmapColor] = useState(() => {
+    try {
+      return localStorage.getItem("leadero-usage-heatmap-reading-color") || "blue";
+    } catch {
+      return "blue";
+    }
+  });
+  const changeReadingColor = useCallback((colorId: string) => {
+    setReadingHeatmapColor(colorId);
+    try {
+      localStorage.setItem("leadero-usage-heatmap-reading-color", colorId);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const colorObj =
+    HEATMAP_COLORS.find((c) => c.id === readingHeatmapColor) || HEATMAP_COLORS[1];
+  return { readingHeatmapColor, changeReadingColor, colorObj };
+}
+
 /**
  * 统计聚合数据（受 range 驱动）：
  *   - range 变更 → 重新请求后端 getStats 并带上 {from} payload

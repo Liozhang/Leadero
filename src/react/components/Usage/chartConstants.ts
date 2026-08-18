@@ -26,6 +26,9 @@ export const SUMMARY_PALETTE = [
 /** Heatmap cell width in pixels */
 export const HEATMAP_CELL_PX = 15;
 
+/** Heatmap view mode */
+export type HeatmapView = "year" | "month";
+
 /** Heatmap 周/月标签 locale 键（空串 = 隔行不标注；两仪表盘共享）。 */
 export const DAY_KEYS = [
   '', 'usage-day-mon', '', 'usage-day-wed', '', 'usage-day-fri', '',
