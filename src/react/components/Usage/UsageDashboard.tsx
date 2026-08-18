@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { LogIn, LogOut, Zap, Server } from "lucide-react";
 import { getString } from "../../utils/locale";
 import {
   ReadingStatsCards,
@@ -656,28 +657,56 @@ const UsageStatsCards = React.memo(function UsageStatsCards({
 }: {
   stats: UsageStats;
 }): React.ReactElement {
+  // 缓存命中率 = cacheRead / (input + cacheRead)（读入总量里命中缓存的比例）
+  const denom = stats.totalInputTokens + stats.totalCacheReadTokens;
+  const hitRatePct = denom > 0 ? Math.round((stats.totalCacheReadTokens / denom) * 100) : null;
+  const mom = stats.monthOverMonth;
+  const trendArrow = mom ? (mom.direction === "up" ? "\u2191" : mom.direction === "down" ? "\u2193" : "") : "";
   return (
     <div className="usage-stats-grid">
       <div className="leadero-stat-card primary">
-        <span className="stat-label">{getString("usage-input-tokens")}</span>
+        <span className="stat-head">
+          <LogIn aria-hidden />
+          <span className="stat-label">{getString("usage-input-tokens")}</span>
+        </span>
         <span className="stat-value">
           {formatTokens(stats.totalInputTokens)}
         </span>
+        {mom && (
+          <span className="stat-sub neutral">
+            {trendArrow} {Math.abs(mom.changePercent).toFixed(0)}%{" "}
+            {getString("usage-trend-vs-last-month")}
+          </span>
+        )}
       </div>
       <div className="leadero-stat-card">
-        <span className="stat-label">{getString("usage-output-tokens")}</span>
+        <span className="stat-head">
+          <LogOut aria-hidden />
+          <span className="stat-label">{getString("usage-output-tokens")}</span>
+        </span>
         <span className="stat-value">
           {formatTokens(stats.totalOutputTokens)}
         </span>
       </div>
       <div className="leadero-stat-card">
-        <span className="stat-label">{getString("usage-cache-hit")}</span>
+        <span className="stat-head">
+          <Zap aria-hidden />
+          <span className="stat-label">{getString("usage-cache-hit")}</span>
+        </span>
         <span className="stat-value">
           {formatTokens(stats.totalCacheReadTokens)}
         </span>
+        {hitRatePct != null && (
+          <span className="stat-sub neutral">
+            {getString("usage-cache-hit-rate", { rate: hitRatePct })}
+          </span>
+        )}
       </div>
       <div className="leadero-stat-card">
-        <span className="stat-label">{getString("usage-total-calls")}</span>
+        <span className="stat-head">
+          <Server aria-hidden />
+          <span className="stat-label">{getString("usage-total-calls")}</span>
+        </span>
         <span className="stat-value">
           {(stats.totalCalls ?? 0).toLocaleString()}
         </span>

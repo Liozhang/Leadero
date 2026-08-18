@@ -71,13 +71,32 @@
 }
 
 .leadero-root .leadero-stat-card.primary .stat-value {
-  color: var(--leadero-brand);
+  /* 2026-08-18 数据面降红：中性指标数值不再染品牌红（红色留给异常/警告语义），
+     品牌识别仍由 primary 卡的底色 tint（--leadero-brand-bg）承担 */
+}
+
+.leadero-root .leadero-stat-card .stat-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+}
+.leadero-root .leadero-stat-card .stat-head svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  flex-shrink: 0;
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .leadero-stat-card .stat-sub {
   font-size: var(--text-xs);
   color: var(--accent-blue-dark);
   font-weight: var(--font-weight-medium);
+}
+/* 环比等方向性 meta：token 用量上升≠好事，用中性灰而非红绿情绪色 */
+.leadero-root .leadero-stat-card .stat-sub.neutral {
+  color: var(--fill-tertiary);
+  font-weight: var(--font-weight-normal);
 }
 
 .leadero-root .leadero-stat-card .stat-weekly {

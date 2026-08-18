@@ -1044,6 +1044,12 @@ usage-input-tokens = Input Tokens
 usage-output-tokens = Output Tokens
 usage-cache-hit = Cache Hit
 usage-thinking = Thinking
+usage-trend-vs-last-month = vs last month
+usage-cache-hit-rate = { $rate }% hit rate
+
+# Reading Dashboard — Zero-state meta lines
+reading-no-reading-yet = No reading yet
+reading-start-today = Start today!
 
 # Usage Dashboard — Error & Retry
 usage-load-error = Failed to load usage data

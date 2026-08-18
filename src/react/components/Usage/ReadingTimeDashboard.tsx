@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { Clock, CalendarDays, Layers, Flame } from "lucide-react";
 import { getString } from "../../utils/locale";
 import EmptyState from "@/components/ui/EmptyState";
 import { useUsageNames, SegmentedBar, formatReadingTime } from "./usageShared";
@@ -47,31 +48,50 @@ export const ReadingStatsCards = React.memo(function ReadingStatsCards({
   stats: ReadingTimeStats;
   streak: number;
 }): React.ReactElement {
+  // 零状态劝学：0 显示 "—" + 引导文案，而非刺眼的 0（数值留灰，不做负面暗示）
+  const noToday = (stats.todayMinutes ?? 0) === 0;
+  const noStreak = streak === 0;
   return (
     <div className="usage-stats-grid">
       <div className="leadero-stat-card primary">
-        <span className="stat-label">{getString("reading-total-time")}</span>
+        <span className="stat-head">
+          <Clock aria-hidden />
+          <span className="stat-label">{getString("reading-total-time")}</span>
+        </span>
         <span className="stat-value">
           {formatReadingTime(stats.totalMinutes)}
         </span>
       </div>
       <div className="leadero-stat-card">
-        <span className="stat-label">{getString("common-today")}</span>
-        <span className="stat-value">
-          {formatReadingTime(stats.todayMinutes)}
+        <span className="stat-head">
+          <CalendarDays aria-hidden />
+          <span className="stat-label">{getString("common-today")}</span>
         </span>
+        <span className="stat-value">{noToday ? "\u2014" : formatReadingTime(stats.todayMinutes)}</span>
+        {noToday && (
+          <span className="stat-sub neutral">{getString("reading-no-reading-yet")}</span>
+        )}
       </div>
       <div className="leadero-stat-card">
-        <span className="stat-label">
-          {getString("reading-total-sessions")}
+        <span className="stat-head">
+          <Layers aria-hidden />
+          <span className="stat-label">
+            {getString("reading-total-sessions")}
+          </span>
         </span>
         <span className="stat-value">
           {stats.totalSessions.toLocaleString()}
         </span>
       </div>
       <div className="leadero-stat-card">
-        <span className="stat-label">{getString("reading-streak")}</span>
-        <span className="stat-value">{streak}</span>
+        <span className="stat-head">
+          <Flame aria-hidden />
+          <span className="stat-label">{getString("reading-streak")}</span>
+        </span>
+        <span className="stat-value">{noStreak ? "\u2014" : streak}</span>
+        {noStreak && (
+          <span className="stat-sub neutral">{getString("reading-start-today")}</span>
+        )}
       </div>
     </div>
   );

@@ -1038,6 +1038,12 @@ usage-input-tokens = 输入 Token
 usage-output-tokens = 输出 Token
 usage-cache-hit = 缓存命中
 usage-thinking = 思考
+usage-trend-vs-last-month = 较上月
+usage-cache-hit-rate = 命中率 { $rate }%
+
+# Reading Dashboard — Zero-state meta lines
+reading-no-reading-yet = 今天还没读
+reading-start-today = 今天开始吧！
 
 # Usage Dashboard — Error & Retry
 usage-load-error = 加载用量数据失败
