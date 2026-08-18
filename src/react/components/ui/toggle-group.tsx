@@ -69,7 +69,7 @@ const ToggleGroupItem = React.forwardRef<HTMLButtonElement, ToggleGroupItemProps
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           "disabled:pointer-events-none disabled:opacity-50",
           isSelected
-            ? "bg-background text-foreground shadow-sm"
+            ? "bg-background text-foreground"
             : "hover:bg-muted hover:text-foreground",
           className,
         )}

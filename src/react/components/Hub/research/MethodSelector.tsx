@@ -88,7 +88,6 @@ export function MethodSelector({
             <button
               key={m.id}
               type="button"
-              data-slot="card"
               aria-pressed={method === m.id}
               className={`hub-research-method-card${method === m.id ? " is-active" : ""}`}
               onClick={() => setMethod(m.id)}

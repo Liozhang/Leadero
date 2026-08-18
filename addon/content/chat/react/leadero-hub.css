@@ -144,7 +144,6 @@
   scrollbar-width: thin;
 }
 
-/* 图层 chip 现在使用共享 Chip 组件（leadero-shared.css 的 .leadero-chip）。 */
 
 /* 两栏 body：左（节点信息）| 右（canvas）。详情面板改为 canvas 浮层，不再占列。 */
 .leadero-root .hub-graph-body {
@@ -1734,15 +1733,15 @@
 
 /* ═══ ToggleGroup filter variant（分段控件 / 多选筛选按钮组）══════════
  *
- * 用于 GraphFilterDialog 等筛选场景：带边框容器 + 紧凑圆角按钮，
- * 选中态 brand 填充。替代旧 .hub-graph-filter-time-presets 和
- * .hub-graph-filter-chips 两套零散规则。
+ * spec §5.4：筛选多选/单选的唯一法定形态。全局作用域（data-variant="filter"
+ * 即判别器）——GraphFilterDialog、Graph 图层切换、搜索来源行共用同一语言。
+ * 曾圈在 .hub-graph-filter-group 下，导致后两处选中态无样式（审计 P1）。
  *
  * Base UI ToggleGroup 默认 .group 的 Tailwind 类（border/bg-muted/p-1/text-muted-foreground）
  * 由以下无层规则凭级联覆盖（无层 author CSS 恒胜 tw.css @layer utilities），
  * 无需 !important；item 的默认 selected/hover 类同理。
  */
-.leadero-root .hub-graph-filter-group [data-slot="toggle-group"][data-variant="filter"] {
+.leadero-root [data-slot="toggle-group"][data-variant="filter"] {
   display: inline-flex;
   align-items: center;
   border-radius: var(--radius-md);
@@ -1752,7 +1751,7 @@
   color: var(--text-secondary);
   gap: var(--space-0-5);
 }
-.leadero-root .hub-graph-filter-group [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"] {
+.leadero-root [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"] {
   border-radius: var(--radius-sm);
   padding: var(--space-0-5) var(--space-1-5);
   font-size: var(--text-xs);
@@ -1761,17 +1760,17 @@
   color: inherit;
   min-height: 0;
 }
-.leadero-root .hub-graph-filter-group [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"]:hover {
+.leadero-root [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"]:hover {
   background: var(--fill-secondary);
   color: var(--fill-primary);
 }
-.leadero-root .hub-graph-filter-group [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"][aria-pressed="true"] {
+.leadero-root [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"][aria-pressed="true"] {
   background: var(--leadero-brand);
   color: var(--text-on-accent);
   box-shadow: none;
 }
 /* dot 指示器（知识类型/层级等） */
-.leadero-root .hub-graph-filter-group [data-slot="toggle-group"][data-variant="filter"] [data-dot-color] {
+.leadero-root [data-slot="toggle-group"][data-variant="filter"] [data-dot-color] {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -3087,6 +3086,8 @@
   max-width: 560px;
   overflow: hidden;
   background: var(--fill-primary-bg);
+  /* preflight 关闭无全局 border-box：双边框下 content-box 会让占位变成 40%+2px */
+  box-sizing: border-box;
   /* border-left：与全局 sidenav 的视觉分隔（同 Research hub-sidebar 的处理）。
      Workspace 左栏是 Hub 内的第三个侧栏，与 sidenav 之间有 --hub-nav-gutter 间距，
      左边界细线让两个侧栏在视觉上明确区分。
