@@ -414,7 +414,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 第三批 #13 HomePane 助手区 | ✅ 完成 | ghost 行改为 `rounded-lg border bg-card/50 p-3` 轻卡片 |
 | 第三批 #14 ResearchPane loading | ✅ 完成 | 裸 Spinner 替换为 `<EmptyState busy icon={<Spinner size={16} />} />` |
 | 第三批 #15 Button `:active` | ✅ 完成 | `active:scale-[0.97]` 加入 cva 类串 |
-| 第二批 #7 Card/Table 原语 | ✅ 原语就绪（补 K 审计注：当前 0 消费者，属"就绪待迁移"而非"已落地"；stat-card 真实消费 4 处） | `ui/card.tsx`（刻意省略 shadow-sm 遵守 §19）+ `ui/table.tsx` |
+| 第二批 #7 Card/Table 原语 | ✅ 补 L 起真实落地 | Card 5 消费者（hub-card 家族，as="ul" 保列表语义）+ Table 3 处（Brain 指标/覆盖×2）；原语类串与手写配方有令牌差异（--border vs --hub-border-card），收编采用"原语外壳 + 保留配方类"，无层 CSS 恒胜 utility = 视觉零变化 |
 | 第二批 #8 StatCard 统一 | ✅ 完成 | `ui/stat-card.tsx` 统一 HomePane / BrainOverview / ReadingTimeDashboard / UsageDashboard 四处 |
 
 ### 补 C — 已核实干净项（2026-08-18 下午实测，无需动作）
@@ -584,6 +584,23 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 **P2 级（卫生）**：Chip 组件 0 消费者删除（含死令牌 --hub-graph-chip-max-width + hub.css 过时注释）；usage trendArrow 死变量；workspace-left 补 box-sizing（双 border 下 content-box 漂 2px）；md-code-block 6 处 !important 拆除（对抗对象 syntax-highlighter 从未进 bundle）；backendSelector 无条件 error 级日志打印本地路径 → debug 级且路径只在 Zotero.debug 开关下可见；splitViewFactory 4 处 console.error → zoteroDebug（受调试开关控制）；PaperGraph interpolateColor 非 hex 入参 NaN 守卫；check-dark-tokens 自引用豁免洞（dark-only 引用不再算数，单列 warn）；ToggleGroupItem isSelected 分支 shadow-sm 拆除（§19）。
 
 **审计核验为可信的**：1da3ef96 PageHeader（逐属性等价）、补 B #2/#3/#15 抽验为真、双 tsc/守卫/vitest 全绿属实。
+
+
+### 补 L — 第十一批落地（2026-08-18 批次：Card/Table 原语第一波真实收编，spec v1.22）
+
+| 验证项 | 结果 |
+|---|---|
+| 六道守卫 | 全过（含 ui-adoption 行号白名单漂移修复） |
+| tsc 双配置 | 0 错 |
+| webpack + vitest | 通过 / 680 passed |
+
+| 条目 | 状态 | 说明 |
+|---|---|---|
+| Card 第一波 | ✅ 完成 | 5 处 `.hub-card` 消费者迁移到 `<Card>`；4 处是 `<ul>`（列表语义）→ Card 新增 `as="ul"` prop（ComponentProps<"div"> 事件协变与 ul 不兼容，改 HTMLElement 泛型）。**不搞假等价**：原语类串（Stone --border/bg-card）与配方（--hub-border-card/--hub-bg-elev）有令牌差异，采用"原语外壳 + 保留配方类"，无层 CSS 恒胜 utility，视觉零变化 |
+| Table 第一波 | ✅ 完成 | Brain 指标表 + 覆盖矩阵×2 共 3 处原生 `<table>` 迁移到 Table/TableHeader/TableRow/TableHead/TableBody/TableCell（配方类经 className 透传保留）。迁移中修掉两个机械替换陷阱：多行 `<th
+` 换行形态漏替换、嵌套 `<ul>` 的闭合标签错配 |
+| HomePane 骨架对齐 | ✅ 完成 | 审计 K 遗留：加载骨架用 hub-home-stat 家族而成品用 leadero-stat-card，加载→完成卡片形态跳变。骨架改 leadero-stat-card 家族；hub-home-stat 元素家族 CSS（9 条规则 + is-loading）随 0 消费者删除 |
+| 守卫白名单漂移 | ✅ 修复 | check-ui-adoption 的 ALLOWED_RAW 按行号登记，import 插入把白名单按钮挤到下一行导致误报——行号更新；这是行号白名单的固有脆弱性，未来或改结构键 |
 
 
 ---
