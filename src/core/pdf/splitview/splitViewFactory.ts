@@ -107,6 +107,19 @@ const stateMap = new Map<string, SplitTabState>();
 const SYNC_INTERVAL = 400; // ms — backstop poll only; fast path is event-driven
 /** Ignore fraction deltas below this (sub-pixel / rounding noise). */
 const FRACTION_THRESHOLD = 0.002;
+/** Ignore scale deltas below this (float noise in pdf.js scale math). */
+const SCALE_THRESHOLD = 0.001;
+/** pdf.js named zoom modes — mirrored as MODES, not resolved numbers. */
+const NAMED_ZOOM_MODES = new Set(["auto", "page-actual", "page-fit", "page-width"]);
+/**
+ * How long to pause scroll mirroring after a zoom change. pdf.js re-renders
+ * pages asynchronously after a scale change: scrollHeight grows in steps,
+ * scrollTop re-anchors late, and mid-render scroll events carry transient
+ * garbage fractions. Mirroring during that window (a) yanks the other pane to
+ * a wrong position and (b) its delayed settle events escape the one-tick
+ * mirrorGuard and ping-pong back. Pause, let it settle, re-prime baselines.
+ */
+const ZOOM_SETTLE_MS = 350;
 
 /**
  * Schedule one doSyncCheck on the next animation frame (16ms debounce). Scroll
@@ -129,33 +142,93 @@ function requestSync(state: SplitTabState): void {
  * Fraction-based mirror sync. Reads each pane's scroll fraction; if one moved
  * beyond the threshold since last check, mirrors its fraction to the other via
  * setScrollFraction(). mirrorGuard suppresses the echo from our own apply.
+ *
+ * ZOOM LAYER (runs first): a zoom on either pane changes scrollHeight/scrollTop
+ * asynchronously (pdf.js re-renders progressively), so scroll events during a
+ * zoom carry transient fractions that must NOT be mirrored. Instead: mirror the
+ * new scale to the other pane, pause scroll mirroring for ZOOM_SETTLE_MS, then
+ * re-prime both baselines when layout has settled.
+ *
+ * Exported for unit tests (mock adapters + fake win; see split-sync.spec.ts).
  */
-function doSyncCheck(state: SplitTabState): void {
+export function doSyncCheck(state: SplitTabState): void {
   if (state.isCleaningUp || state.syncPaused || state.mirrorGuard) return;
   const left = state.leftAdapter;
   const right = state.rightAdapter;
   if (!left || !right) return;
 
+  // ── Zoom mirroring (before any scroll logic) ─────────────────────────────
+  const ls = left.getScale?.();
+  const rs = right.getScale?.();
+  if (ls != null && rs != null) {
+    const lv = left.getScaleValue?.() ?? "";
+    const rv = right.getScaleValue?.() ?? "";
+    const leftZoomed =
+      (state.lastLeftScale != null &&
+        Math.abs(ls - state.lastLeftScale) > SCALE_THRESHOLD) ||
+      (NAMED_ZOOM_MODES.has(lv) && lv !== state.lastLeftScaleValue);
+    const rightZoomed =
+      (state.lastRightScale != null &&
+        Math.abs(rs - state.lastRightScale) > SCALE_THRESHOLD) ||
+      (NAMED_ZOOM_MODES.has(rv) && rv !== state.lastRightScaleValue);
+    if (leftZoomed || rightZoomed) {
+      const srcScale = leftZoomed ? ls : rs;
+      const srcValue = leftZoomed ? lv : rv;
+      const zoomTarget = leftZoomed ? right : left;
+      state.lastLeftScale = srcScale;
+      state.lastRightScale = srcScale;
+      state.lastLeftScaleValue = srcValue;
+      state.lastRightScaleValue = srcValue;
+      // Named mode → mirror the MODE so each pane resolves it against its own
+      // width; numeric zoom → mirror the resolved number (exact parity).
+      if (NAMED_ZOOM_MODES.has(srcValue)) {
+        zoomTarget.setScaleValue?.(srcValue);
+      } else {
+        zoomTarget.setScale?.(srcScale);
+      }
+      // The target's post-mode resolved scale may differ from srcScale; the
+      // settle re-prime records actuals, and syncPaused blocks checks meanwhile.
+      pauseSyncForZoomSettle(state);
+      return;
+    }
+    state.lastLeftScale = ls;
+    state.lastRightScale = rs;
+    state.lastLeftScaleValue = lv;
+    state.lastRightScaleValue = rv;
+  }
+
   const lf = left.getScrollFraction();
   const rf = right.getScrollFraction();
   if (lf == null || rf == null) return;
 
-  const leftMoved = fractionMoved(lf, state.lastLeftFraction);
-  const rightMoved = fractionMoved(rf, state.lastRightFraction);
+  // Horizontal fractions: null = pane has no h-range (page fits) → skip h.
+  const lhf = left.getHScrollFraction?.() ?? null;
+  const rhf = right.getHScrollFraction?.() ?? null;
+
+  const leftMoved =
+    fractionMoved(lf, state.lastLeftFraction) ||
+    hFractionMoved(lhf, state.lastLeftHFraction);
+  const rightMoved =
+    fractionMoved(rf, state.lastRightFraction) ||
+    hFractionMoved(rhf, state.lastRightHFraction);
 
   // Both moved (or neither beyond threshold) — no clear source; just re-baseline.
   if (leftMoved === rightMoved) {
     state.lastLeftFraction = lf;
     state.lastRightFraction = rf;
+    state.lastLeftHFraction = lhf;
+    state.lastRightHFraction = rhf;
     return;
   }
 
-  // Mirror the moved side's fraction to the other.
+  // Mirror the moved side's fractions (vertical + horizontal) to the other.
   const src = leftMoved ? lf : rf;
+  const srcH = leftMoved ? lhf : rhf;
   const target = leftMoved ? right : left;
   state.mirrorGuard = true;
   try {
     target.setScrollFraction(src);
+    if (srcH != null) target.setHScrollFraction?.(srcH);
   } finally {
     // Clear on the next tick so the target's scroll event (fired synchronously
     // by setting scrollTop) is caught by the guard.
@@ -163,11 +236,31 @@ function doSyncCheck(state: SplitTabState): void {
       state.mirrorGuard = false;
     }, 0);
   }
-  // Re-baseline BOTH sides to the source fraction: the target is now at `src`
+  // Re-baseline BOTH sides to the source fractions: the target is now at `src`
   // (we just set it), so recording `src` for it prevents the next check from
   // treating our own apply as a new move and ping-ponging back.
   state.lastLeftFraction = src;
   state.lastRightFraction = src;
+  state.lastLeftHFraction = srcH;
+  state.lastRightHFraction = srcH;
+}
+
+/**
+ * Pause scroll mirroring for ZOOM_SETTLE_MS after a zoom change, then re-prime
+ * the fraction baselines from the settled layout. Mirrors the resizer's
+ * pause/resume pattern (installResizer).
+ */
+function pauseSyncForZoomSettle(state: SplitTabState): void {
+  state.syncPaused = true;
+  trackTimeout(
+    state,
+    () => {
+      if (state.isCleaningUp) return;
+      state.syncPaused = false;
+      primeSyncBaselines(state);
+    },
+    ZOOM_SETTLE_MS,
+  );
 }
 
 /** Did a fraction change beyond the threshold since the last snapshot? */
@@ -176,10 +269,32 @@ function fractionMoved(curr: number, prev: number | null): boolean {
   return Math.abs(curr - prev) > FRACTION_THRESHOLD;
 }
 
+/**
+ * Horizontal counterpart. Null on either side means "no h-range / unread" —
+ * never counts as a move (a zoom-settle prime or a page that fits horizontally
+ * legitimately produces nulls).
+ */
+function hFractionMoved(curr: number | null, prev: number | null): boolean {
+  if (curr == null || prev == null) return false;
+  return Math.abs(curr - prev) > FRACTION_THRESHOLD;
+}
+
 /** Prime the fraction baselines from the current positions (no spurious sync). */
 function primeSyncBaselines(state: SplitTabState): void {
   state.lastLeftFraction = state.leftAdapter?.getScrollFraction?.() ?? null;
   state.lastRightFraction = state.rightAdapter?.getScrollFraction?.() ?? null;
+  state.lastLeftHFraction = state.leftAdapter?.getHScrollFraction?.() ?? null;
+  state.lastRightHFraction = state.rightAdapter?.getHScrollFraction?.() ?? null;
+  // Re-prime scales too: after a settle (zoom / resize), the current values are
+  // the new normal — not a change to mirror again.
+  const ls = state.leftAdapter?.getScale?.();
+  const rs = state.rightAdapter?.getScale?.();
+  if (ls != null) state.lastLeftScale = ls;
+  if (rs != null) state.lastRightScale = rs;
+  const lv = state.leftAdapter?.getScaleValue?.();
+  const rv = state.rightAdapter?.getScaleValue?.();
+  if (lv != null) state.lastLeftScaleValue = lv;
+  if (rv != null) state.lastRightScaleValue = rv;
 }
 
 /**
@@ -381,6 +496,12 @@ async function populateSplitPanes(
     syncScheduled: false,
     lastLeftFraction: null,
     lastRightFraction: null,
+    lastLeftHFraction: null,
+    lastRightHFraction: null,
+    lastLeftScale: null,
+    lastRightScale: null,
+    lastLeftScaleValue: null,
+    lastRightScaleValue: null,
     syncIntervalId: null,
     syncRAFId: null,
     leftTriggerCleanup: null,

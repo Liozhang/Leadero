@@ -196,6 +196,34 @@ export class ReaderPane implements ReaderPaneAdapter {
   }
 
   /**
+   * Horizontal counterpart of getScrollFraction: scrollLeft as a 0-1 fraction
+   * of the horizontal range. Null when the page fits (no h-scrollbar) — the
+   * sync engine then skips h-mirroring instead of forcing scrollLeft to 0.
+   */
+  getHScrollFraction(): number | null {
+    const el = this.getScrollContainer();
+    if (!el) return null;
+    const max = el.scrollWidth - el.clientWidth;
+    if (!isFinite(max) || max <= 0) return null;
+    return el.scrollLeft / max;
+  }
+
+  /** Horizontal counterpart of setScrollFraction (writes scrollLeft directly). */
+  setHScrollFraction(fraction: number): boolean {
+    const el = this.getScrollContainer();
+    if (!el) return false;
+    const max = el.scrollWidth - el.clientWidth;
+    if (!isFinite(max) || max <= 0) return false;
+    const target = Math.max(0, Math.min(1, fraction)) * max;
+    try {
+      el.scrollLeft = target;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * Inject a scroll listener into the pdf.js content realm (#viewerContainer).
    *
    * WHY INJECTION: a scroll listener added from chrome (this code) on a
@@ -246,6 +274,56 @@ export class ReaderPane implements ReaderPaneAdapter {
         "[Leadero splitView] installScrollTrigger failed: " + (e?.message || String(e)),
       );
       return null;
+    }
+  }
+
+  /**
+   * Current zoom scale as a resolved number (pdf.js keeps currentScale numeric
+   * even when currentScaleValue is "auto"/"page-fit"). Null when pdf.js isn't
+   * reachable — callers treat that as "no zoom information", not 1.
+   */
+  getScale(): number | null {
+    const pdfViewer = this.getPdfViewer();
+    const s = pdfViewer?.currentScale;
+    return typeof s === "number" && isFinite(s) && s > 0 ? s : null;
+  }
+
+  /**
+   * Apply a numeric zoom scale. Setting currentScale (rather than calling the
+   * reader's zoomIn/zoomOut) lands on the exact mirrored value in one step;
+   * pdf.js clamps to its min/max and re-anchors around the current view.
+   */
+  setScale(scale: number): boolean {
+    const pdfViewer = this.getPdfViewer();
+    if (!pdfViewer || !isFinite(scale) || scale <= 0) return false;
+    try {
+      pdfViewer.currentScale = scale;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Raw zoom value: numeric string ("1.5") or named mode ("auto"/"page-actual"/
+   * "page-fit"/"page-width"). The sync layer mirrors NAMED modes as-is so each
+   * pane resolves them against its own width (a width-derived number inherited
+   * from the other pane is wrong whenever the split isn't 50/50).
+   */
+  getScaleValue(): string | null {
+    const v = this.getPdfViewer()?.currentScaleValue;
+    return v == null ? null : String(v);
+  }
+
+  /** Apply a raw zoom value; pdf.js handles named modes natively. */
+  setScaleValue(value: string): boolean {
+    const pdfViewer = this.getPdfViewer();
+    if (!pdfViewer) return false;
+    try {
+      pdfViewer.currentScaleValue = value;
+      return true;
+    } catch {
+      return false;
     }
   }
 

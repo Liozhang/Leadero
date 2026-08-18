@@ -63,6 +63,15 @@ export interface SplitTabState {
   /** Last fraction read from each side, for change detection. */
   lastLeftFraction: number | null;
   lastRightFraction: number | null;
+  /** Last horizontal scroll fraction per side (null = pane has no h-range). */
+  lastLeftHFraction: number | null;
+  lastRightHFraction: number | null;
+  /** Last known pdf.js scale per side — drives zoom mirroring. Null = unread. */
+  lastLeftScale: number | null;
+  lastRightScale: number | null;
+  /** Last known pdf.js scale VALUE string per side ("1.5", "page-width", …). */
+  lastLeftScaleValue: string | null;
+  lastRightScaleValue: string | null;
   /** Tracked slow-path interval id (for cleanup). */
   syncIntervalId: number | null;
   /** rAF id of a scheduled fast-path check (for cleanup). */
@@ -142,6 +151,17 @@ export interface ReaderPaneAdapter {
    */
   setScrollFraction(fraction: number): boolean;
   /**
+   * Horizontal counterpart of getScrollFraction: scrollLeft as a 0-1 fraction
+   * of the horizontal scroll range. Null when the page fits horizontally
+   * (no h-scrollbar) — callers skip h-mirroring in that case.
+   */
+  getHScrollFraction(): number | null;
+  /**
+   * Horizontal counterpart of setScrollFraction. Writes scrollLeft directly.
+   * Returns false when the pane has no horizontal range.
+   */
+  setHScrollFraction(fraction: number): boolean;
+  /**
    * Inject a 'scroll' listener into this pane's pdf.js content realm
    * (#viewerContainer). Scroll events don't cross realms, so we attach the
    * listener on the content side and have it call back into chrome via a
@@ -149,6 +169,19 @@ export interface ReaderPaneAdapter {
    * listener, or null if the container wasn't reachable.
    */
   installScrollTrigger(onScroll: () => void): (() => void) | null;
+  /** Current pdf.js zoom scale (resolved number, never "auto"/"page-fit"). Null if unreachable. */
+  getScale(): number | null;
+  /** Set pdf.js zoom scale numerically. pdf.js clamps and re-anchors the view. */
+  setScale(scale: number): boolean;
+  /**
+   * Raw pdf.js zoom value: a numeric string ("1.5") or a named mode
+   * ("auto"/"page-actual"/"page-fit"/"page-width"). Mirroring a named mode lets
+   * each pane resolve it against its own width instead of inheriting the other
+   * pane's width-derived number.
+   */
+  getScaleValue(): string | null;
+  /** Set the raw zoom value; named modes are applied natively by pdf.js. */
+  setScaleValue(value: string): boolean;
   zoomIn(): void;
   zoomOut(): void;
   zoomReset(): void;
