@@ -670,6 +670,20 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 **Card 第 4 波（8 容器）**：`hub-provider-card`（模板 className + is-collapsed 态，AiModelsSection）×1、`hub-home-card` ×3、`grill-card` ×1、`approval-card` ×2（ApprovalCard + ContinuationCard 复用）、`lit-result-card`（utility 形态直接换壳，冗余 border/bg 交 twMerge 去重）×1。`hub-dashboard-paper-card` 查实非卡（flex 列容器），跳过。
 
 
+### 补 P — 第十五批落地（2026-08-18 批次：双引擎 B 档二程，spec v1.26）
+
+| 验证项 | 结果 |
+|---|---|
+| 完整构建链（六守卫 + 双 tsc + webpack） | 全绿（手写 CSS 27 文件） |
+| vitest | 680 passed, 0 failed |
+
+| 目标 | 结果 |
+|---|---|
+| `leadero-agent.css`（83 行） | ✅ 全迁全删。状态机解耦方案：running tool icon 蓝 span + 绿 svg、system 黄字灰底 + tertiary italic、thinking 折叠钳制转条件 utility（max-h-[calc(2\*var(--text-xs)\*1.5)] ↔ max-h-none）、嵌套实例以 showHeader prop 替代后代重置规则、消息内 QuoteChip 限宽转 className prop。**顺带发现**：`.step.tool.failed` 系规则是死码（LiveToolCard 已换 utility 实现不再用这些类） |
+| `leadero-journal-search.css`（305 行） | ✅ 全迁全删（46 处映射）。[data-quartile] 五档色转 data-variant 工具类；is-warning/is-predatory/is-local/is-openalex 四状态徽章转完整 utility；容器配方并入 Card className（twMerge 去重） |
+| 双引擎累计 | 手写 CSS 30→27 文件（两批 -555 行 + 补 N -381 行）；B 档剩 homepage/hub-home/thread(部分)/discovery-forms 余段 |
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
