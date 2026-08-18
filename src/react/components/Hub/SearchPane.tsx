@@ -14,6 +14,7 @@
 import React, { useState } from "react";
 import { getString } from "../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import PageHeader from "@/components/ui/page-header";
 import { TabBar } from "@/components/ui/tabs";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 import { LiteratureSearchPage } from "./search/LiteratureSearchPage";
@@ -63,12 +64,7 @@ export function SearchPane({
     <ErrorBoundary>
       <div className="hub-search-pane">
         {/* 页头（基线：每页 h1 + 副标题；透明无卡片） */}
-        <section className="hub-search-header">
-          <h1 className="hub-search-title">
-            {getString("hub-search-page-title")}
-          </h1>
-          <p className="hub-search-sub">{getString("hub-search-page-sub")}</p>
-        </section>
+        <PageHeader title={getString("hub-search-page-title")} sub={getString("hub-search-page-sub")} />
 
         {/* 视图切换（控制面 pill） */}
         <TabBar

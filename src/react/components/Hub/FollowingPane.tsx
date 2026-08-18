@@ -21,6 +21,7 @@ import { hubRequest } from "../../utils/hubBridge";
 import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import { TrackedEntitiesSection } from "./following/TrackedEntitiesSection";
 import { CronManagerPanel } from "./CronManagerPanel";
+import PageHeader from "@/components/ui/page-header";
 import { ToggleField, NumberField } from "./settings/PrefFields";
 import { useHubResource } from "../../hooks/useHubResource";
 import ErrorBanner from "@/components/ui/ErrorBanner";
@@ -272,12 +273,7 @@ export function FollowingPane({
   return (
     <div className="hub-following-pane">
       {/* 页头（透明 page-header，无卡片） */}
-      <section className="hub-following-header">
-        <h1 className="hub-following-title">
-          {getString("hub-tab-following")}
-        </h1>
-        <p className="hub-following-sub">{getString("hub-following-page-sub")}</p>
-      </section>
+      <PageHeader title={getString("hub-tab-following")} sub={getString("hub-following-page-sub")} />
 
       {/* 单页三节：领域 → 追踪对象 → 事件流（唯一滚动容器；
           三节常驻，页级 lazy mount 由 HubMainArea 负责） */}

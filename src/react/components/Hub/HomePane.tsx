@@ -23,6 +23,7 @@ import { getString, formatRelativeTime } from "../../utils/locale";
 import { hubRequest } from "../../utils/hubBridge";
 import { useToast } from "@/components/ui/Toast";
 import ErrorBanner from "@/components/ui/ErrorBanner";
+import PageHeader from "@/components/ui/page-header";
 import EmptyState from "@/components/ui/EmptyState";
 import StatCard from "@/components/ui/stat-card";
 import Button from "@/components/ui/button";
@@ -391,10 +392,7 @@ export function HomePane({
   return (
     <div className="hub-home-pane">
       {/* 页头：透明 page-header（无卡片） */}
-      <section className="hub-home-header">
-        <h1 className="hub-home-title">{getString("hub-home-welcome")}</h1>
-        <p className="hub-home-sub">{getString("hub-home-welcome-sub")}</p>
-      </section>
+      <PageHeader title={getString("hub-home-welcome")} sub={getString("hub-home-welcome-sub")} padded={false} />
 
       {/* 统计卡：4 等分网格，副行带环比/警示 */}
       {isEmpty ? (

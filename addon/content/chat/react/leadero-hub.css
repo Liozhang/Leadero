@@ -708,29 +708,6 @@
   background: transparent;
 }
 
-/* 页头（透明 page-header，无卡片 —— hub-search-header 同配方）。 */
-.leadero-root .hub-following-header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-  padding: var(--space-4) var(--page-content-padding) 0;
-}
-.leadero-root .hub-following-title {
-  font-family: var(--font-sans);
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.01em;
-  color: var(--fill-primary);
-  margin: 0;
-  line-height: var(--leading-tight);
-}
-.leadero-root .hub-following-sub {
-  margin: 0;
-  color: var(--fill-tertiary);
-  font-size: var(--text-sm);
-  max-width: 480px;
-}
-
 /* 单页滚动体（hub-search-slot 同配方 + 页面分节 gap space-8，§18 法定节奏）：
  * 三节常驻，纵向排列，不再有 sub-tab。 */
 .leadero-root .hub-following-body {
@@ -1147,29 +1124,6 @@
   flex-direction: column;
   background: transparent;
   overflow: hidden;
-}
-
-/* 页头（透明 page-header，无卡片 —— hub-home-header 同配方）。 */
-.leadero-root .hub-search-header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-  padding: var(--space-4) var(--page-content-padding) 0;
-}
-.leadero-root .hub-search-title {
-  font-family: var(--font-sans);
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.01em;
-  color: var(--fill-primary);
-  margin: 0;
-  line-height: var(--leading-tight);
-}
-.leadero-root .hub-search-sub {
-  margin: 0;
-  color: var(--fill-tertiary);
-  font-size: var(--text-sm);
-  max-width: 480px;
 }
 
 /* 视图切换 seg：TabBar pill variant。

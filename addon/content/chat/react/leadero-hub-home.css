@@ -18,28 +18,6 @@
   gap: var(--space-8);
 }
 
-/* ---- 页头（透明 page-header，无卡片） ---- */
-.leadero-root .hub-home-header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-}
-.leadero-root .hub-home-title {
-  font-family: var(--font-sans);
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.01em;
-  color: var(--fill-primary);
-  margin: 0;
-  line-height: var(--leading-tight);
-}
-.leadero-root .hub-home-sub {
-  margin: 0;
-  color: var(--fill-tertiary);
-  font-size: var(--text-sm);
-  max-width: 480px;
-}
-
 /* ---- Section ---- */
 .leadero-root .hub-home-section {
   display: flex;
