@@ -137,14 +137,16 @@
   background-color: var(--material-background);
 }
 .leadero-root .leadero-chat-root[data-window] .leadero-content {
-  max-width: var(--readable-max-width);  /* 标准 readable 档（780px），原 720px 是孤儿值 */
+  /* 独立窗口档（--chat-window-max-width 960px）：聊天含工具卡/表格/代码块，
+     比纯文本 readable 档宽；窗口拉宽时正文跟随，两侧不再留大白边。 */
+  max-width: var(--chat-window-max-width);
   margin: 0 auto;
   width: 100%;
 }
 /* Header 与正文同宽居中（布局 P2）：窗口拉宽时 header 按钮不再贴边错位。
    侧栏模式（无 data-window）保持全宽。 */
 .leadero-root .leadero-chat-root[data-window] .leadero-header-wrap {
-  max-width: var(--readable-max-width);
+  max-width: var(--chat-window-max-width);
   margin: 0 auto;
   width: 100%;
 }
