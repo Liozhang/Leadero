@@ -52,11 +52,24 @@ function collectTsx(dir, acc) {
 }
 
 // Known intentional native <button> elements (semantic / CSS-driven cards).
-// Keys are `path.relative(__dirname, file):line` (1-based).
+// Keys are `file:firstClassNameToken` — the first token of the element's
+// className attribute, scanned forward from the opening tag (attributes
+// may span lines). Line-number keys drifted on every import insertion
+// (补 L lesson); className keys survive reformatting.
 const ALLOWED_RAW = new Set([
-  "src/react/components/Hub/following/TrackedEntitiesSection.tsx:309",
-  "src/react/components/Hub/research/MethodSelector.tsx:88",
+  "src/react/components/Hub/following/TrackedEntitiesSection.tsx:hub-tracking-entity-main",
+  "src/react/components/Hub/research/MethodSelector.tsx:hub-research-method-card",
 ]);
+
+/** First className token within `lines` starting at index i (searches 8 lines
+ *  — attributes like key/type/aria-pressed may precede className). */
+function firstClassToken(lines, i) {
+  for (let j = i; j < Math.min(i + 8, lines.length); j++) {
+    const m = lines[j].match(/className=\{?[`"']([A-Za-z0-9_-]+)/);
+    if (m) return m[1];
+  }
+  return "";
+}
 
 const files = collectTsx(ROOT, []);
 let violations = 0;
@@ -71,7 +84,7 @@ for (const file of files) {
     const m = (line + "\n").match(RAW_RE);
     if (m) {
       const rel = path.relative(path.join(__dirname, ".."), file).replace(/\\/g, "/");
-      const key = `${rel}:${i + 1}`;
+      const key = `${rel}:${firstClassToken(lines, i)}`;
       if (ALLOWED_RAW.has(key)) continue;
       details.push(
         `  ${rel}:${i + 1}: raw <${m[1]}> — use @/components/ui/${m[1]}`,
