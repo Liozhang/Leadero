@@ -8,6 +8,7 @@
  * 注：完整的 Agent CRUD UI（agent 列表 + 详情 modal) 属 Phase 后续工作，
  * 这里只迁全局参数 + soul 选择这两个轻量字段。
  */
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -372,7 +373,7 @@ export function AgentSection(): React.ReactElement {
           title={getString("hub-settings-section-agent")}
         />
 
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("hub-settings-section-global")}
           </div>
@@ -387,9 +388,9 @@ export function AgentSection(): React.ReactElement {
               step={1}
             />
           </div>
-        </div>
+        </Card>
 
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("hub-settings-section-soul")}
           </div>
@@ -431,10 +432,10 @@ export function AgentSection(): React.ReactElement {
               </div>
             )}
           </div>
-        </div>
+        </Card>
 
         {/* Agent CRUD (Phase 2) */}
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("hub-settings-section-agent")}
           </div>
@@ -493,7 +494,7 @@ export function AgentSection(): React.ReactElement {
               {getString("hub-settings-agent-create")}
             </Button>
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

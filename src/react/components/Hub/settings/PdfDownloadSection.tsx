@@ -7,6 +7,7 @@
  * 登录态通过 institutional.isLoggedIn bridge 拉取，登录/登出走 institutional.login/logout。
  * 注意：institutionalManager.startLogin 会打开浏览器登录页，用户操作完返回 success。
  */
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -160,7 +161,7 @@ export function PdfDownloadSection(): React.ReactElement {
           desc={getString("hub-settings-desc-pdf-download")}
         />
 
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <NumberField
               prefKey="pdfDownload.batchWorkers"
@@ -171,9 +172,9 @@ export function PdfDownloadSection(): React.ReactElement {
               step={1}
             />
           </div>
-        </div>
+        </Card>
 
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("hub-settings-section-institutional")}
           </div>
@@ -220,7 +221,7 @@ export function PdfDownloadSection(): React.ReactElement {
               );
             })}
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

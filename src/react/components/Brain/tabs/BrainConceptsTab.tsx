@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { formatDate } from "../../../utils/format";
@@ -432,7 +433,7 @@ export function BrainConceptsTab({
         /* ── Card View ── */
         <div className="leadero-brain-concept-grid">
           {items.map((c) => (
-            <div
+            <Card
               key={c.id}
               className={`leadero-brain-concept-card ${c.isHidden ? "leadero-brain-concept-hidden" : ""}`}
             >
@@ -511,7 +512,7 @@ export function BrainConceptsTab({
                     : getString("common-hide")}
                 </Button>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       ) : (

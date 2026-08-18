@@ -2,6 +2,7 @@
  * ChatSection — ui.globeAnimated + clear/export history 两个 action。
  * 消费时机：A 类。action 走 host bridge chat.clearAllHistory / exportAllHistory。
  */
+import { Card } from "@/components/ui/card";
 import React, { useCallback } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -59,7 +60,7 @@ export function ChatSection(): React.ReactElement {
           title={getString("hub-settings-section-chat")}
           desc={getString("hub-settings-desc-chat")}
         />
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField
               prefKey="ui.globeAnimated"
@@ -67,8 +68,8 @@ export function ChatSection(): React.ReactElement {
               defaultValue
             />
           </div>
-        </div>
-        <div className="hub-settings-card">
+        </Card>
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("hub-settings-section-chat")}
           </div>
@@ -84,7 +85,7 @@ export function ChatSection(): React.ReactElement {
               </Button>
             </div>
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

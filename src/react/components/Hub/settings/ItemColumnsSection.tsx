@@ -2,6 +2,7 @@
  * ItemColumnsSection — itemMetrics.* 3 个 checkbox + 重启提示。
  * 消费时机：C 类（itemTree.ts 启动时注册列，改了需要重启 Zotero 才生效）。
  */
+import { Card } from "@/components/ui/card";
 import React from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -18,7 +19,7 @@ export function ItemColumnsSection(): React.ReactElement {
           desc={getString("hub-settings-desc-item-columns")}
         />
         <RestartHint>{getString("hub-settings-need-restart")}</RestartHint>
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField
               prefKey="itemMetrics.showColumns"
@@ -33,7 +34,7 @@ export function ItemColumnsSection(): React.ReactElement {
               labelKey="prefs-item-columns-warning"
             />
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

@@ -5,6 +5,7 @@
  * 通用 prefs.getDynamic('advanced.version') 尝试读，失败则只显示静态文案。
  * 版本号在 HomePane 已展示，这里仅作信息冗余，不强制。
  */
+import { Card } from "@/components/ui/card";
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -32,7 +33,7 @@ export function AboutSection(): React.ReactElement {
           title="Leadero"
           desc={getString("hub-settings-desc-about")}
         />
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <p className="hub-settings-about-desc">
               {getString("hub-brand-sub") || "Leadero"}
@@ -41,7 +42,7 @@ export function AboutSection(): React.ReactElement {
               <p className="hub-settings-about-version">v{version}</p>
             )}
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

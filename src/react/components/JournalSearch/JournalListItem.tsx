@@ -7,6 +7,7 @@
  * @module react/components/JournalSearch/JournalListItem
  */
 
+import { Card } from "@/components/ui/card";
 import React from 'react';
 import { getString } from '../../utils/locale';
 import type { JournalListItem } from '../../../types/journalSearch';
@@ -26,7 +27,7 @@ export function JournalListItemView({ item, countKind, onClick }: JournalListIte
     : getString('journal-library-count-label');
 
   return (
-    <div
+    <Card
       className="journal-list-item"
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
@@ -68,7 +69,7 @@ export function JournalListItemView({ item, countKind, onClick }: JournalListIte
         )}
         {item.h5Index != null && <span>h5 {item.h5Index}</span>}
       </div>
-    </div>
+    </Card>
   );
 }
 

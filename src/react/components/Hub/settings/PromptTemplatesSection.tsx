@@ -6,6 +6,7 @@
  *
  * 浏览按钮走 prompts.browseDir bridge（host 侧 selectFolder，弹原生目录选择器)。
  */
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -77,7 +78,7 @@ export function PromptTemplatesSection(): React.ReactElement {
         <SettingsSectionHeader
           title={getString("pref-prompts-title")}
         />
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("pref-prompts-custom-dir-label")}
           </div>
@@ -113,9 +114,9 @@ export function PromptTemplatesSection(): React.ReactElement {
             </div>
             <p className="hub-settings-view-desc">{customDir || getString("pref-prompts-default-dir")}</p>
           </div>
-        </div>
+        </Card>
 
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             <span>{getString("pref-prompts-title")}</span>
             <Button
@@ -155,7 +156,7 @@ export function PromptTemplatesSection(): React.ReactElement {
               </div>
             )}
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

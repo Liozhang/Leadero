@@ -8,6 +8,7 @@
  * @module react/components/JournalSearch/JournalMetricCard
  */
 
+import { Card } from "@/components/ui/card";
 import React from 'react';
 import { getString } from '../../utils/locale';
 import type { JournalMetric } from '../../../types/journalSearch';
@@ -33,7 +34,7 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
     || metric.openalexWorksCount != null || metric.openalexH5Index != null || !!metric.homepageUrl;
 
   return (
-    <div className="journal-metric-card">
+    <Card className="journal-metric-card">
       <div className="journal-metric-header">
         <span className="journal-metric-title" title={metric.name}>{metric.name}</span>
         <span className={`journal-source-badge${isLocal ? ' is-local' : ' is-openalex'}`}>
@@ -196,16 +197,16 @@ export function JournalMetricCard({ metric }: JournalMetricCardProps): React.Rea
           )}
         </MetricSection>
       )}
-    </div>
+    </Card>
   );
 }
 
 function MetricSection({ title, children }: { title: string; children: React.ReactNode }): React.ReactElement {
   return (
-    <div className="journal-metric-section">
+    <Card className="journal-metric-section">
       <div className="journal-metric-section-title">{title}</div>
       {children}
-    </div>
+    </Card>
   );
 }
 

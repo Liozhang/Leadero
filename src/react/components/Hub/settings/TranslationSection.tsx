@@ -4,6 +4,7 @@
  *
  * 消费时机：A 类（readerSections.ts 和 ToolManager 每次读）。
  */
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { hubRequest } from "../../../utils/hubBridge";
@@ -85,7 +86,7 @@ export function TranslationSection(): React.ReactElement {
         {loadError && (
           <EmptyState title={getString("hub-settings-load-failed")} desc={loadError} />
         )}
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField
               prefKey="translate.enabled"
@@ -234,7 +235,7 @@ export function TranslationSection(): React.ReactElement {
               </p>
             )}
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

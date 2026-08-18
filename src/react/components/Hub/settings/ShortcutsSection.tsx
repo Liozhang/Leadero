@@ -14,6 +14,7 @@
  * 注：某些组合键被浏览器拦截（如 Ctrl+W 关标签页、Ctrl+N 新窗口)，用户按这些
  * 组合时 capture 收不到 keydown——这是浏览器限制，UI 上标注提示。
  */
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -187,7 +188,7 @@ export function ShortcutsSection(): React.ReactElement {
           </Button>
         </SettingsSectionHeader>
 
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             {loading ? (
               <EmptyState busy icon={<Spinner size={20} />} />
@@ -245,7 +246,7 @@ export function ShortcutsSection(): React.ReactElement {
               ))
             )}
           </div>
-        </div>
+        </Card>
 
         {editing && (
           <ShortcutCaptureModal

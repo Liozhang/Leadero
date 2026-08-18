@@ -8,6 +8,7 @@
  *
  * 消费时机：A 类（result-builder 每次报告生成时读；前端 MarkdownRenderer 实时读）。
  */
+import { Card } from "@/components/ui/card";
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -56,7 +57,7 @@ export function ResearchSection(): React.ReactElement {
           title={getString("hub-settings-section-research")}
           desc={getString("hub-settings-desc-research")}
         />
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <SelectField
               prefKey="research.citationStyle"
@@ -65,7 +66,7 @@ export function ResearchSection(): React.ReactElement {
               options={options}
             />
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

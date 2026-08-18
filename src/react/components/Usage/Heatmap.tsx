@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/card";
 import React from "react";
 import { getString } from "../../utils/locale";
 import { HEATMAP_COLORS, HEATMAP_CELL_PX, type HeatmapView } from "./chartConstants";
@@ -223,7 +224,7 @@ const Heatmap = React.memo(function Heatmap({
   };
 
   return (
-    <div
+    <Card
       className="usage-heatmap-section"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
@@ -384,7 +385,7 @@ const Heatmap = React.memo(function Heatmap({
       </div>
       {/* 浮动 tooltip 单例（aria-hidden：装饰层，无障碍信息由网格 aria-label 汇总） */}
       <div ref={tooltipRef} className="usage-heatmap-tooltip" aria-hidden="true" />
-    </div>
+    </Card>
   );
 });
 

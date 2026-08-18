@@ -12,6 +12,7 @@
  * 防止通过 about:config 绕过 UI。所以即使 Hub UI bug 让 enabled=true 但 tokenAccepted=false，
  * 运行时仍不会触发 Brain。
  */
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -118,7 +119,7 @@ export function BrainSection(): React.ReactElement {
         {/* Token warning 文案 */}
         <RestartHint>{getString("pref-brain-token-warning")}</RestartHint>
 
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             {/* Token accept */}
             <ToggleField
@@ -250,7 +251,7 @@ export function BrainSection(): React.ReactElement {
               </Button>
             </div>
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

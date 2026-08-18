@@ -7,6 +7,7 @@
  *
  * UI：按 category 分组的 checkbox 列表，工具名 + source 标签。
  */
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -142,7 +143,7 @@ export function ToolsSection(): React.ReactElement {
           desc={getString("hub-settings-desc-tools")}
         />
 
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             <span>{getString("pref-tab-tools")}</span>
             <div className="hub-settings-card-actions">
@@ -231,7 +232,7 @@ export function ToolsSection(): React.ReactElement {
               ))
             )}
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

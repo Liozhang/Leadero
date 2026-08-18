@@ -15,6 +15,7 @@
  * Mirrors McpSection: parse-with-error → rows → validate-on-change →
  * persist-only-when-valid.
  */
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -271,7 +272,7 @@ export function CustomPdfSourcesSection(): React.ReactElement {
           title={getString("hub-settings-section-custom-pdf-sources")}
           desc={getString("hub-settings-desc-custom-pdf-sources")}
         />
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <div className="hub-mcp-servers">
               {parseError && (
@@ -303,7 +304,7 @@ export function CustomPdfSourcesSection(): React.ReactElement {
               </Button>
             </div>
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

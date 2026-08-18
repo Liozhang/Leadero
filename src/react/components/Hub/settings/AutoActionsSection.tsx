@@ -2,6 +2,7 @@
  * AutoActionsSection — autoActions.* 5 字段。
  * 消费时机：B 类（AutoActions.config 缓存），必须走 setAutoActionsParam 触发 reload。
  */
+import { Card } from "@/components/ui/card";
 import React from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -17,7 +18,7 @@ export function AutoActionsSection(): React.ReactElement {
           title={getString("pref-auto-actions-title")}
           desc={getString("pref-auto-actions-desc")}
         />
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField
               prefKey="autoActions.retractionCheck"
@@ -50,7 +51,7 @@ export function AutoActionsSection(): React.ReactElement {
             />
             {/* 注：autoActions.retractionTagName 在原生 XHTML 无对应 UI；保留 pref 但不暴露在 Hub */}
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

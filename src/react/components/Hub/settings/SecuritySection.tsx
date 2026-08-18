@@ -11,6 +11,7 @@
  *
  * whitelist 列表与 ToolsSection 共用 tools.list bridge（按 category 分组 checkbox)。
  */
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -211,7 +212,7 @@ export function SecuritySection(): React.ReactElement {
         />
 
         {/* 代码执行 */}
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("pref-code-exec-enabled-label")}
           </div>
@@ -252,10 +253,10 @@ export function SecuritySection(): React.ReactElement {
               jsonValidate
             />
           </div>
-        </div>
+        </Card>
 
         {/* Tool Approval Bypass */}
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("pref-tool-approval-bypass-label")}
           </div>
@@ -323,7 +324,7 @@ export function SecuritySection(): React.ReactElement {
               )}
             </div>
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

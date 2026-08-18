@@ -12,6 +12,7 @@
  *
  * 二次确认（破坏性)：restore / delete 都用 useConfirm（替代原生 Services.prompt.confirm)。
  */
+import { Card } from "@/components/ui/card";
 import React, {
   useCallback,
   useEffect,
@@ -243,7 +244,7 @@ export function BackupSection(): React.ReactElement {
           desc={getString("hub-settings-desc-backup")}
         />
 
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("pref-webdav-backup-auto")}
           </div>
@@ -253,9 +254,9 @@ export function BackupSection(): React.ReactElement {
               labelKey="pref-webdav-backup-auto"
             />
           </div>
-        </div>
+        </Card>
 
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("pref-webdav-backup-content-label")}
           </div>
@@ -279,7 +280,7 @@ export function BackupSection(): React.ReactElement {
               </div>
             )}
           </div>
-        </div>
+        </Card>
 
         {progress && (
           <div

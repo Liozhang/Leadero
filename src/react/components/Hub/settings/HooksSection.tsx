@@ -3,6 +3,7 @@
  *
  * 消费时机：A 类（HookManager.getHooks/saveHooks 每次读）。
  */
+import { Card } from "@/components/ui/card";
 import React from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -17,7 +18,7 @@ export function HooksSection(): React.ReactElement {
           title={getString("pref-hooks-title")}
           desc={getString("pref-hooks-desc")}
         />
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <TextAreaField
               prefKey="hooks.config"
@@ -27,7 +28,7 @@ export function HooksSection(): React.ReactElement {
               jsonValidate
             />
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

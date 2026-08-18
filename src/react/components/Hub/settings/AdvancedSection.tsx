@@ -2,6 +2,7 @@
  * AdvancedSection — advanced.debugLog + advanced.timeout。
  * 消费时机：A 类（logger 和 AgentEngine 每次调用读）。
  */
+import { Card } from "@/components/ui/card";
 import React from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -16,7 +17,7 @@ export function AdvancedSection(): React.ReactElement {
           title={getString("hub-settings-section-advanced")}
           desc={getString("hub-settings-desc-advanced")}
         />
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField
               prefKey="advanced.debugLog"
@@ -31,7 +32,7 @@ export function AdvancedSection(): React.ReactElement {
               step={1000}
             />
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

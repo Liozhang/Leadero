@@ -15,6 +15,7 @@
  *
  * @module react/components/Hub/settings/AiModelsSection
  */
+import { Card } from "@/components/ui/card";
 import React, {
   useCallback,
   useEffect,
@@ -523,7 +524,7 @@ export function AiModelsSection(): React.ReactElement {
         />
 
         {/* ---- Global Parameters ---- */}
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("hub-settings-section-global")}
           </div>
@@ -555,10 +556,10 @@ export function AiModelsSection(): React.ReactElement {
               step={1}
             />
           </div>
-        </div>
+        </Card>
 
         {/* ---- Providers (卡片堆叠) ---- */}
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("hub-settings-section-providers")}
             <Button
@@ -727,10 +728,10 @@ export function AiModelsSection(): React.ReactElement {
               );
             })}
           </div>
-        </div>
+        </Card>
 
         {/* ---- Feature → Model ---- */}
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("hub-settings-section-features")}
           </div>
@@ -793,10 +794,10 @@ export function AiModelsSection(): React.ReactElement {
               );
             })}
           </div>
-        </div>
+        </Card>
 
         {/* ---- Local embedding models（下载/删除 — 迁移自原生面板) ---- */}
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("pref-model-tab-embedding")}
           </div>
@@ -850,7 +851,7 @@ export function AiModelsSection(): React.ReactElement {
               </Button>
             </div>
           </div>
-        </div>
+        </Card>
 
         {/* ---- Model Dialog (add/edit) ---- */}
         {(editingModel !== null || isAddingModel) && (

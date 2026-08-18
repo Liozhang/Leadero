@@ -3,6 +3,7 @@
  * Shows question text in the body, with status + time in the footer meta row.
  */
 
+import { Card } from "@/components/ui/card";
 import React from "react";
 import { getString } from "../../utils/locale";
 import { formatTimeAgo } from "../../utils/formatTime";
@@ -77,7 +78,7 @@ export function TaskCard({
   const isCancelled = status === "cancelled";
 
   return (
-    <div
+    <Card
       className={`research-dash-task${isSelected ? " selected" : ""}`}
       role="button"
       tabIndex={0}
@@ -198,6 +199,6 @@ export function TaskCard({
           {formatTimeAgo(session.updatedAt || session.createdAt)}
         </span>
       </div>
-    </div>
+    </Card>
   );
 }

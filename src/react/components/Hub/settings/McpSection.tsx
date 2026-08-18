@@ -12,6 +12,7 @@
  * Consumption timing: class C (MCP connection lifecycle is not reversible at
  * runtime) — restart hint stays.
  */
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -264,7 +265,7 @@ export function McpSection(): React.ReactElement {
           desc={getString("hub-settings-desc-mcp")}
         />
         <RestartHint>{getString("hub-settings-need-restart")}</RestartHint>
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField
               prefKey="mcp.client.enabled"
@@ -309,10 +310,10 @@ export function McpSection(): React.ReactElement {
               labelKey="pref-mcp-relay-url"
             />
           </div>
-        </div>
+        </Card>
 
         {/* ── MCP Server: expose Leadero tools to external agents ── */}
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <div className="hub-settings-field-label">
               {getString("pref-mcp-server-title")}
@@ -340,7 +341,7 @@ export function McpSection(): React.ReactElement {
               {getString("pref-mcp-server-allow-write-warning")}
             </p>
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

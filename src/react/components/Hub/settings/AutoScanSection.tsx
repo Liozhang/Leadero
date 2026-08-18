@@ -2,6 +2,7 @@
  * AutoScanSection — autoScan.* 2 字段。
  * 消费时机：B 类（AutoAnalyzer.config），走 setAutoAnalyzerParam。
  */
+import { Card } from "@/components/ui/card";
 import React from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -17,7 +18,7 @@ export function AutoScanSection(): React.ReactElement {
           title={getString("pref-tab-auto-scan")}
           desc={getString("pref-auto-scan-desc")}
         />
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField
               prefKey="autoScan.enabled"
@@ -30,7 +31,7 @@ export function AutoScanSection(): React.ReactElement {
               writeCase={writeCase}
             />
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

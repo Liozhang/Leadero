@@ -2,6 +2,7 @@
  * ScihubSection — scihub.mirrors textarea + 重启提示。
  * 消费时机：B 类（CaptchaRegistration 启动时 push 进 CHALLENGE_URLS，无 live reload 路径）。
  */
+import { Card } from "@/components/ui/card";
 import React from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -18,7 +19,7 @@ export function ScihubSection(): React.ReactElement {
           desc={getString("hub-settings-desc-scihub")}
         />
         <RestartHint>{getString("hub-settings-need-restart")}</RestartHint>
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <TextAreaField
               prefKey="scihub.mirrors"
@@ -27,7 +28,7 @@ export function ScihubSection(): React.ReactElement {
               rows={3}
             />
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

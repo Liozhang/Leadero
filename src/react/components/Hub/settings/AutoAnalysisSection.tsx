@@ -2,6 +2,7 @@
  * AutoAnalysisSection — autoAnalyze.* 4 字段。
  * 消费时机：B 类（AutoAnalyzer.config 缓存），必须走 setAutoAnalyzerParam 触发 reload。
  */
+import { Card } from "@/components/ui/card";
 import React from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -17,7 +18,7 @@ export function AutoAnalysisSection(): React.ReactElement {
           title={getString("pref-tab-auto-analysis")}
           desc={getString("hub-settings-desc-auto-analysis")}
         />
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField
               prefKey="autoAnalyze.new"
@@ -44,7 +45,7 @@ export function AutoAnalysisSection(): React.ReactElement {
               writeCase={writeCase}
             />
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

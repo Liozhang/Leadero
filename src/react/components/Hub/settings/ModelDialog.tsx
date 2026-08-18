@@ -9,6 +9,7 @@
  *  - Capabilities：translation / chat / agent / vision 四选 Toggle 列表
  */
 
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { hubRequest } from "../../../utils/hubBridge";
@@ -375,7 +376,7 @@ export function ModelDialog({
           </label>
 
           {/* Capabilities */}
-          <div className="hub-settings-caps">
+          <Card className="hub-settings-caps">
             <div className="hub-settings-caps-title">
               {getString("hub-settings-model-capabilities")}
             </div>
@@ -391,7 +392,7 @@ export function ModelDialog({
                 </label>
               ))}
             </div>
-          </div>
+          </Card>
         </div>
 
         <DialogFooter>

@@ -6,6 +6,7 @@
  * the primary engine is tried first; on infrastructure errors, the other
  * engine is used as fallback automatically.
  */
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -221,7 +222,7 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
         />
 
         {/* ── Backend priority + fallback ── */}
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleGroupField
               prefKey="pdfParser.backend"
@@ -245,10 +246,10 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
               defaultValue={true}
             />
           </div>
-        </div>
+        </Card>
 
         {/* ── OpenDataLoader config ── */}
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("prefs-pdf-section-pdf-parser")}
           </div>
@@ -289,10 +290,10 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
             />
             <JavaRuntimeStatus />
           </div>
-        </div>
+        </Card>
 
         {/* ── MinerU config ── */}
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("prefs-pdf-section-mineru")}
           </div>
@@ -365,7 +366,7 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
 
             <MinerUHealthCheck />
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

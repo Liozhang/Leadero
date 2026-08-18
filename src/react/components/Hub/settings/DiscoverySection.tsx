@@ -10,6 +10,7 @@
  *
  * 实现策略：本地 state 维护 textarea 文本，onBlur 时解析→序列化→写 pref。
  */
+import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -105,7 +106,7 @@ export function DiscoverySection(): React.ReactElement {
           desc={getString("hub-settings-desc-discovery")}
         />
 
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <ToggleField
               prefKey="discovery.autoExtract"
@@ -117,9 +118,9 @@ export function DiscoverySection(): React.ReactElement {
               defaultValue
             />
           </div>
-        </div>
+        </Card>
 
-        <div className="hub-settings-card">
+        <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("hub-settings-section-blacklist")}
           </div>
@@ -165,7 +166,7 @@ export function DiscoverySection(): React.ReactElement {
               </>
             )}
           </div>
-        </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );
