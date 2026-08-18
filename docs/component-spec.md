@@ -1392,10 +1392,12 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | A6  | 关闭按钮字符不一：alert `×`(U+00D7) vs DetailPanel `✕`(U+2715)                                                                        | `[~]` 待统一为 lucide XIcon           |
 | A7  | 按钮尺寸 API 双轨：ConfirmButton legacy（icon/compact/md/base）vs shadcn（icon/sm/default/lg）                                        | `[~]` legacy 收敛中                   |
 | A8  | ContextMenu 无键盘导航、无 portal                                                                                                     | `[MAY]` 菜单通常 1–2 项               |
-| A9  | 官方 v4 移植偏离：Select trigger 默认 `size="sm"`+`w-full`（官方 default h-9 w-fit）、NumberField `h-8`（官方 h-9）——保持既有表单行高 | `[MAY]` 行高稳定优先                  |
+| A9  | 官方 v4 移植偏离：Select trigger 默认 `size="sm"`+`w-full`（官方 default h-9 w-fit）、NumberField `h-8`（官方 h-9）——保持既有表单行高；Select 增可选 `size` prop（"sm"\|"default"，默认 sm 不变，default=h-9 供搜索行与 Input/Combobox 等高） | `[MAY]` 行高稳定优先                  |
 | A10 | tabs pill/underline 对齐官方 default/line 变体，`solid` 为 leadero 品牌扩展（官方无对应）                                             | `[MAY]` 品牌保留                      |
 | A11 | sidebar：无 cookie 持久化（iframe 不支持）/无 Ctrl+B（Zotero 冲突）/恒 block+flex（桌面 iframe，无 md: 断点）/无条件 border-r         | `[MAY]` 环境适配                      |
 | A12 | Banner(tone 三态)/TabBar/Toggle/SearchableSelect/MenuDropdown 保留 leadero 受控 API，仅视觉对齐官方（官方 split API 不兼容消费点）    | `[MAY]` API 冻结                      |
+| A13 | 边框色 token 双轨：手写 CSS 用 `--fill-quinary`、Tailwind 类用 `--border`（两值同为 stone-200）；`--card-border`(stone-300) 仅 2 处消费。语义上「表面分隔线」与「组件描边」为两个概念，值相同属巧合一致 | `[MAY]` 2026-08-18 裁决不收敛（49 处纯语义重构零视觉收益） |
+| A14 | EmptyState 虚线边框（`border-dashed`，全库唯一）：虚线 = 空态/可放置区通用语义 | `[MAY]` 语义正当 |
 
 ### 17-B Hub 层
 
@@ -1408,6 +1410,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | B5  | delay cron 编辑即转 cron（创建支持 delay 编辑不支持）                                    | `[~]` 能力不对称            |
 | B6  | 面板头加号按钮 28×28 手写样式（cron/taskcontext 两处重复），taskcontext-confirm 又 32×32 | `[~]` 应抽共享规格          |
 | B7  | QuickStartWizard 用 `leadero-form-select` 而非 `hub-settings-form-select`                | `[~]` 命名空间混用          |
+| B8  | 命令面板项激活指示 = inset 3px 品牌色左条 + 灰底（与常驻导航的「品牌色文字」形态不同）   | `[MAY]` 浮层键盘导航语境，不与常驻导航构成不一致 |
 
 ### 17-C 聊天层（对照业界基准）
 
@@ -1467,6 +1470,36 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 ---
 
+## 19. 表面与扁平契约（Flatness Contract，2026-08-18）
+
+设计红线（用户裁决）：组件必须带圆角；扁平设计；反多层立体（「白底+灰底+边界」堆叠不可接受）。审计报告：docs/design-flatness-audit-2026-08-18.md。
+
+### 19.1 三法则
+
+1. **单一分离机制**：一个表面只允许一种边缘信号——border XOR 阴影 XOR 背景差，禁止叠加。
+2. **阴影只属于浮层**：Dialog/Popover/Dropdown/Toast/tooltip 可有阴影（token 单层小扩散：md=下拉、lg=对话框）；静态内容卡片零投影（border-only，Linear/Primer 路线）。
+3. **hover 不抬升**：交互反馈 = `--hub-bg-hover` 背景叠层（或边框加深），禁止 shadow 升档、禁止 translateY 位移。
+
+### 19.2 表面策略（方案 A：全白边框制）
+
+- 页面底 `--hub-bg-page` = 纯白（浅色）；卡片 = 白 + 1px `--fill-quinary` 边框 + 圆角。暖色温保留在 Stone 色相里（背景/边框/文字仍带暖灰）。
+- 暗色沿用既有策略：白透明边框（`--border: oklch(1 0 0 / 10%)`）承担层级，阴影降为辅助。
+- Tailwind 阴影已桥接单源（`tw-source.css` @theme `--shadow-*` → 运行时 token，`.shadow-*` 输出 `var(--shadow-*)`）；改 token 即全局生效，禁止再写阴影字面量。
+- 栏/窗分隔一律 1px 边框（`--fill-quinary`），禁止着色侧影（`4px 0 12px -4px` 类技法已退役）。
+
+### 19.3 圆角-元素尺寸映射
+
+| 元素 | 档位 |
+| --- | --- |
+| 大卡 / 面板 / 对话框 / 命令面板 | lg (10px) |
+| 列表项 / 行 / 输入框 / 按钮 / 菜单 | md (8px) |
+| chip / 小徽章 / kbd | sm (6px) |
+| 头像 / 状态点 / pill | 50% / pill |
+
+强调左条（未读/选中）统一 2px。
+
+---
+
 ## 附录 A: 组件规格覆盖率
 
 > 2026-08-15 v1.2 全量盘点后：**ui 基础组件 + Hub 复合组件 + 聊天界面全链路 100% 覆盖**。
@@ -1487,7 +1520,9 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 ## 附录 B: 修订记录
 
 | 日期       | 版本 | 变更                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ---------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-18 | v1.17 | 扁平化三批 P0/P1/P2（审计 docs/design-flatness-audit-2026-08-18.md）：lean 导航恢复 rounded-md + hub-bg-hover 扁平灰底（三导航合一）；16 处 --stroke-* 宽度 token 误用作边框色修正（分隔线首次正确渲染）；阴影 token 单层扁平化 + Tailwind shadow 桥接终结双轨；~19 卡片类删静态投影转 border-only；hover 抬升/translateY 全面改背景叠层；侧栏着色侧影→1px 边框；表面策略 A（--hub-bg-page=白，灰纸/灰浮层/Workspace stone-300 全归边框制）；圆角按尺寸映射归档（journal/rDash/lit/modal/Toast rounded-2xl）；chat 窗口 8 处卡片阴影清理（tooltip 浮层保留）；死代码清理（hub-following-card 容器/stat-card 双定义/rDash 双半径）；新 §19 表面与扁平契约 + A13/A14/B8 偏差登记 |
+| 2026-08-18 | v1.16 | Brain 四页控制面统一批：ExtractionPanel 模式选择收编 TabBar pill（控制面分段器最后一处，原自绘 radio 胶囊 radio-input/radio-label/mode(.active/.disabled)/count CSS 12 条 + --brain-extract-count-bg token 删除；count 并入 pill label 小字、header 右侧补已处理摘要 brain-extraction-processed-ratio 新键 3 locale）；Concepts 搜索区重排两行（主行 搜索+条目/分类下拉、次行 领域+视图 pill+显示隐藏右贴），控件统一官方 v4 形态（brain-search-input 灰底/radius-lg 侧栏底 filter-select 覆盖删除，Select 增 size prop default=h-9 等高，A9 登记）；Insights 控制行两行并一行（领域+分组 pill+时间 pill+spacer+生成按钮，time-range-row 删除）；Anatomy 页头对齐 content-header 配方（自绘 header/title/desc 删除）、搜索+刷新同工具行（anatomy-toolbar）、去 readable 限宽、item-meta inline style 收编 |
 | 2026-08-18 | v1.15 | 审计修复批：ToggleGroupItem 改以 Base UI Toggle 为根（onValueChange 恢复触发）；SlashMenu 回退 window 捕获键盘实现（Menu.Popup 硬依赖 Positioner）；retention 绝对 cutoff 语义统一 + DELETE-LIMIT 改 SELECT+IN；PatentBackend 游标窗口对齐；LibraryWatch 游标归一 Zotero 格式；addObservation newest-first；Automation 页残留清理（§13.5 删除、§18 契约与守卫同步、hub-automation-* CSS 与 custom-trackers/tracker-create 死键移除）；fcc15cf3 裸删的键盘可达性恢复（6 处，内层交互控件带卫兵）；孤儿 CSS（.search-result-item/.search-history-item/.cm-name 等）清理 |
 | 2026-08-17 | v1.14 | 追踪系统全量扩展（三相位）：trackableTypes 单一注册表驱动添加对话框/右键菜单/agent 工具（13 类型：学者/期刊/机构/论文/网页/RSS/GitHub/主题/撤稿/群组文库/版本/临床试验/专利）；AddTrackerDialog 四输入模式（search/url/query/form/none）；新解析器机构/期刊/GitHub+Paper DOI 直连；新后端 Venue/GithubRelease/LibraryWatch（撤稿+群组摘要）/PyPI/HF/ClinicalTrials+PatentBackend 空壳换真（lens/uspto 按 key）；实体行加添加/暂停/删除/卸策略（listTrackable 含 paused+checkGroup 跳过）；CitationBackend 带"谁引用了"论文列表（new_citations）；事件 detail.papers 批量渲染；保留策略 tracking.retentionDays 接入 decay tick；Automation 添加表单收编共享对话框 |
 | 2026-08-17 | v1.13 | 关注页 3 tab → 单页三节（领域/追踪对象/事件流，stats/search 合并先例）：TabBar/keep-alive 分节容器删除，hub-following-body 唯一滚动容器（pane 滚动配方 + 分节 gap-8 入 §18 守卫契约，替换原 4 条 following 条目）；领域节补节头（hub-following-domains 复用为标题）；实体→事件联动改 scrollIntoView + 焦点筛选提示条（tracking-events-filtered-by/show-all 新键 2×2 locale，tracking-tab-domain/entities 死键移除） |
