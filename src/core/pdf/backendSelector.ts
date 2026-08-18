@@ -116,8 +116,13 @@ async function tryOpenDataLoader(
 ): Promise<PdfDocumentAnalysis> {
   // Preflight: Java + JAR health.
   const health = await checkHealth();
-  console.error(
-    `[Leadero ODL] tryOpenDataLoader: filePath="${filePath}" health=${health.healthy} error="${health.error ?? ""}"`,
+  // debug 级：常规 preflight 记录不该占错误通道，路径只在调试开关下可见
+  const dbg =
+    typeof (globalThis as any).Zotero?.debug === "function"
+      ? (m: string) => (globalThis as any).Zotero.debug(m)
+      : (m: string) => console.debug(m);
+  dbg(
+    `[Leadero ODL] tryOpenDataLoader: health=${health.healthy} error="${health.error ?? ""}"`,
   );
   if (!health.healthy) {
     throw new PdfParseError(

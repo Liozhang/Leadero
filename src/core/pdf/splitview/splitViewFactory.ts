@@ -26,6 +26,16 @@
 import type { SplitTabState, ReaderPaneAdapter, SplitSide } from "./types";
 import { createReaderBrowser, ReaderPane } from "./readerPaneAdapter";
 
+/** Zotero.debug 受调试输出开关控制；无 Zotero 上下文（node 测试）时静默丢弃。
+ *  常规失败（JRE 安装失败等）不该占 console.error 恒刷错误通道。 */
+function zoteroDebug(msg: string): void {
+  try {
+    (globalThis as any).Zotero?.debug?.(msg);
+  } catch {
+    /* best-effort */
+  }
+}
+
 // ─── Sync helpers (exported for unit testing) ─────────────────────────
 
 /**
@@ -899,7 +909,7 @@ async function handleMissingJava(): Promise<boolean> {
     progress.startCloseTimer?.(8000);
     return true;
   } catch (e: any) {
-    console.error("[Leadero odl] JRE install failed: " + e);
+    zoteroDebug("[Leadero odl] JRE install failed: " + e);
     const failMsg =
       "Java 安装失败：" +
       (e?.message || String(e)) +
@@ -1048,7 +1058,7 @@ export function registerOpenDataLoaderMenu(): void {
               /* ignore */
             }
           } catch (e: any) {
-            console.error("[Leadero odl] failed: " + e);
+            zoteroDebug("[Leadero odl] failed: " + e);
             const rawMsg = e?.message || String(e);
             // User cancellation — not an error, just stop gracefully.
             if (rawMsg === "翻译已取消") {
@@ -1099,7 +1109,7 @@ export function registerOpenDataLoaderMenu(): void {
       pluginID,
     );
   } catch (e) {
-    console.error("[Leadero odl] menu registration error: " + e);
+    zoteroDebug("[Leadero odl] menu registration error: " + e);
   }
 }
 
@@ -1114,7 +1124,7 @@ export function unregisterOpenDataLoaderMenu(): void {
         _openDataLoaderMenuHandler,
       );
     } catch (e) {
-      console.error("[Leadero odl] menu unregister error: " + e);
+      zoteroDebug("[Leadero odl] menu unregister error: " + e);
     }
     _openDataLoaderMenuHandler = null;
   }

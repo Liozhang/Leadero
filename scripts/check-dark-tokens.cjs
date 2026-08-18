@@ -113,7 +113,8 @@ const COLOR_LITERAL_RE =
 
 const files = CSS_ROOTS.flatMap((r) => collectCssFiles(r));
 const baseDefinitions = new Set();
-const allReferences = new Set();
+const lightReferences = new Set();
+const darkReferences = new Set();
 const darkDefined = [];
 const violations = [];
 
@@ -122,12 +123,19 @@ for (const file of files) {
   const source = stripComments(fs.readFileSync(file, "utf8"));
   const { darkBodies, lightSource } = splitDarkBlocks(source);
 
-  // Base definitions come from the light remainder; references from everything.
+  // Base definitions from the light remainder. References are split:
+  // light-side refs prove a token is real; dark-only refs do NOT (a typo
+  // override referenced by another dead dark rule would self-validate —
+  // audit K closed this hole).
   let m;
   DEF_RE.lastIndex = 0;
   while ((m = DEF_RE.exec(lightSource)) !== null) baseDefinitions.add(m[1]);
   REF_RE.lastIndex = 0;
-  while ((m = REF_RE.exec(source)) !== null) allReferences.add(m[1]);
+  while ((m = REF_RE.exec(lightSource)) !== null) lightReferences.add(m[1]);
+  for (const body of darkBodies) {
+    REF_RE.lastIndex = 0;
+    while ((m = REF_RE.exec(body)) !== null) darkReferences.add(m[1]);
+  }
 
   for (const body of darkBodies) {
     // Guarantee B: no color literals in selector-rule declarations.
@@ -159,13 +167,18 @@ for (const file of files) {
   }
 }
 
+const darkOnlyWarnings = [];
 for (const { name, rel } of darkDefined) {
-  if (
-    !baseDefinitions.has(name) &&
-    !ZOTERO_VARS.has(name) &&
-    !RUNTIME_INJECTED.has(name) &&
-    !allReferences.has(name)
-  ) {
+  const hasBase =
+    baseDefinitions.has(name) ||
+    ZOTERO_VARS.has(name) ||
+    RUNTIME_INJECTED.has(name) ||
+    lightReferences.has(name);
+  if (!hasBase && darkReferences.has(name)) {
+    // Defined AND referenced only inside dark blocks: not provably dead,
+    // but nothing anchors it on the light side — report for review.
+    darkOnlyWarnings.push(`${rel}: \`${name}\` exists only inside dark blocks`);
+  } else if (!hasBase) {
     violations.push(
       `${rel}: dark override \`${name}\` has no base definition and no ` +
         `var() reference — typo or dead override (silently no-ops)`,
@@ -179,6 +192,10 @@ if (violations.length > 0) {
   console.error("✗ check-dark-tokens: violations found:\n");
   for (const v of violations) console.error(`  ${v}`);
   process.exit(1);
+}
+if (darkOnlyWarnings.length > 0) {
+  console.warn("  dark-only tokens (review):");
+  for (const w of darkOnlyWarnings) console.warn(`  [~] ${w}`);
 }
 console.log(
   `✓ check-dark-tokens: ${darkDefined.length} dark overrides valid, ` +

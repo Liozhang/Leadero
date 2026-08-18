@@ -35,6 +35,9 @@ const DEFAULT_YEAR_COLORS: YearColorScale = {
 };
 
 function interpolateColor(a: string, b: string, t: number): string {
+  // 只接受 #rrggbb：非 hex（如 DEFAULT_YEAR_COLORS 的 var(--chart-*)）直接回落 a，
+  // 避免 parseInt 产出 #NaNNaNNaN（潜伏地雷，审计 K 批加固）
+  if (!/^#[0-9a-fA-F]{6}$/.test(a) || !/^#[0-9a-fA-F]{6}$/.test(b)) return a;
   const ar = parseInt(a.slice(1, 3), 16);
   const ag = parseInt(a.slice(3, 5), 16);
   const ab = parseInt(a.slice(5, 7), 16);
