@@ -464,7 +464,7 @@ const RadarChart = React.memo(function RadarChart({
           key={`g${i}`}
           points={gridPoints(level)}
           fill="none"
-          stroke="var(--profile-radar-grid)"
+          style={{ stroke: "var(--profile-radar-grid)" }}
         />
       ))}
       {/* Axis lines */}
@@ -475,16 +475,18 @@ const RadarChart = React.memo(function RadarChart({
           y1={RADAR_CY}
           x2={ax.x2}
           y2={ax.y2}
-          stroke="var(--profile-radar-grid)"
+          style={{ stroke: "var(--profile-radar-grid)" }}
         />
       ))}
       {/* Data polygon */}
       {hasData && (
         <polygon
           points={dataPointsStr}
-          fill="var(--profile-radar-data-fill)"
-          stroke="var(--profile-radar-data-stroke)"
           strokeWidth="2"
+          style={{
+            fill: "var(--profile-radar-data-fill)",
+            stroke: "var(--profile-radar-data-stroke)",
+          }}
         />
       )}
       {/* Data dots */}
@@ -495,7 +497,7 @@ const RadarChart = React.memo(function RadarChart({
             cx={d.cx}
             cy={d.cy}
             r="3"
-            fill="var(--profile-radar-data-stroke)"
+            style={{ fill: "var(--profile-radar-data-stroke)" }}
           />
         ))}
       {/* Labels */}
@@ -506,10 +508,12 @@ const RadarChart = React.memo(function RadarChart({
           y={lp.y}
           textAnchor="middle"
           dominantBaseline="middle"
-          /* presentation attribute 不支持 var()（IACVT 回退继承值），
-             必须走 style 才能解析令牌 */
-          style={{ fontSize: "var(--text-2xs)" }}
-          fill="var(--profile-radar-label)"
+          /* presentation attribute 不支持 var()（IACVT：fill 回落黑、
+             stroke 回落 none），全部 paint 值走 style 解析令牌 */
+          style={{
+            fontSize: "var(--text-2xs)",
+            fill: "var(--profile-radar-label)",
+          }}
         >
           {lp.text}
         </text>
