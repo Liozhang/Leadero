@@ -506,6 +506,26 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | §五 #13 DialogFooter | ✅ 核实无需动作 | 两处均已消费 ui/dialog 原语 |
 
 
+### 补 H — 第七批落地（2026-08-18 批次：多选器统一，spec v1.19）
+
+| 验证项 | 结果 |
+|---|---|
+| tsc react 配置 | 0 错 |
+| check-ui-adoption | 172 文件 0 raw interactive |
+| tailwind + webpack 构建 | 通过 |
+| vitest | 670 passed, 0 failed |
+
+盘点结论：原估计"15 处各自为政"过时——经前几批收编，主干已统一（GraphFilterDialog/LiteratureSearch 筛选多选 16 处全走 ToggleGroup `variant="filter"`，分段器全域 TabBar pill，Settings 开关全走 ToggleField→ui/switch）。真实缺口仅 5 处，本批全收编：
+
+| 条目 | 状态 | 说明 |
+|---|---|---|
+| GraphPane 图层切换 | ✅ 完成 | 散排 Chip → ToggleGroup `variant="filter"` 单选，dotColor 色点保留，与同页 GraphFilterDialog 同一视觉语言 |
+| 搜索页"库内"来源开关 | ✅ 完成 | Chip → 单项 ToggleGroup filter，消除同行 Chip/ToggleGroup 两形态并存 |
+| Checkbox 当开关 ×3 | ✅ 完成 | semantic 全文检索 / BrainConcepts 显示隐藏 / cron 任务启用 → ui/switch `Toggle`（§5.4：Checkbox 仅用于批量选择） |
+| 立法 | ✅ 完成 | spec §5.4 选择控件语义分工表（v1.19）；Chip 立法为纯展示件禁作筛选控件 |
+| 登记无需动作 | — | SessionPane / ToggleGroupField 的 default variant 与手传 isSelected = 合法变体差异；MethodSelector hero 卡 = 合理例外 |
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
@@ -553,7 +573,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 |---|------|------|
 | 7 | **新增 Card / Table 原语** ✅ | `ui/card.tsx`（Card/CardHeader/CardContent/CardFooter，刻意省略 shadow-sm 遵守 §19 平地红线）+ `ui/table.tsx`（Table/TableHeader/TableRow/TableHead/TableCell/TableCaption）。迁移优先级：Settings → Research → Stats → Following |
 | 8 | **StatCard 提升统一** ✅ | `ui/stat-card.tsx` 统一三处实现：HomePane 本地 StatCard、Usage ReadingTimeDashboard / UsageDashboard、BrainOverview。均改为消费同一组件，CSS 保留 `.leadero-stat-card` 体系 |
-| 9 | **多选器统一** | Hub 有 **15 个多选控件、3 种语义形态**（筛选/批量/开关）各自为政。以时间范围 ToggleGroup 为统一筛选模板 + 提 `Chip variant="filter"`；Base UI 无 MultiSelect，用 Popover+Checkbox 零依赖组合。本项是"一家人的感觉"最大缺口，建议独立规划 |
+| 9 | **多选器统一** ✅ | 补 H 全量盘点 49 处：主干已统一（filter 16 处 / TabBar pill / ToggleField），真实缺口仅 5 处已全收编（Graph 图层 Chip→ToggleGroup filter、库内 Chip→单项 filter、Checkbox 当开关 ×3→Switch）；§5.4 选择控件语义分工立法（spec v1.19），Chip 立法为纯展示件 |
 
 ### 第三批：页面级视觉归一（2-3 天）
 
@@ -611,7 +631,7 @@ leadero 的设计系统已过"有没有规矩"的阶段，进入"规矩执行到
 
 剩下的集中在：
 - **P0**（0 项剩余）：cn-input 覆盖已核实为已退役问题（v4 adoption 时 `cn-input` 重复层已清除）；EmptyState 灰页适配已完成——**两项均已落地**
-- **P1**（1 项剩余）：多选器统一（15 处）——导航三态归一与 MethodSelector 收编已于补 F 落地
+- **P1**（0 项剩余）：多选器统一已于补 H 落地（真实缺口 5 处全收编 + §5.4 立法）——**P1 清零**
 - **P2**（1 项剩余）：TabBar 变体防回归检查——!important 战争已终结（补 G：违规全拆，剩余 18 处登记为正当）
 - **P3**（3 项）：跨窗口表面统一 / 暗色验证管线 / Token Explorer
 - **§五 细节**（3 项剩余）：命名混淆 / Profile 布局 / Search 图标（Toast 圆角、citation 阴影、Workspace 分隔、DialogFooter 已于补 G 落地或核实）
