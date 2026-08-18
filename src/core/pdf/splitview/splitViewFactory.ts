@@ -677,7 +677,7 @@ export function unregisterSplitViewMenu(): void {
 /**
  * Convert raw OpenDataLoader translation error messages to user-friendly Chinese.
  */
-function friendlyOdlError(msg: string): string {
+export function friendlyOdlError(msg: string): string {
   const m = msg.toLowerCase();
   if (
     m.includes("java") ||
@@ -690,6 +690,12 @@ function friendlyOdlError(msg: string): string {
     );
   if (m.includes("jar") || m.includes("opendataloader-pdf-cli"))
     return "OpenDataLoader 解析组件缺失（jar 文件未找到）。请重新安装插件。";
+  // XPCOM nsIFile / nsIError file-path failures — replace the raw
+  // `Component returned failure code: 0x... [nsIFile.initWithPath]` string
+  // that otherwise leaks through to the user.
+  if (/nsifile\.|ns_error_file/i.test(msg)) {
+    return "文件路径错误：PDF 或 Java 路径无效。请检查 Zotero 数据目录权限，或尝试重启 Zotero。";
+  }
   if (
     m.includes("网络") ||
     m.includes("network") ||
@@ -713,7 +719,7 @@ function friendlyOdlError(msg: string): string {
  * Whether an error message indicates a missing/failed Java runtime (vs other
  * ODL failures like missing jar, network, or unconfigured translation model).
  */
-function isJavaMissingError(msg: string): boolean {
+export function isJavaMissingError(msg: string): boolean {
   const m = (msg || "").toLowerCase();
   return (
     m.includes("java") ||
@@ -773,7 +779,7 @@ async function handleMissingJava(): Promise<boolean> {
     progress.startCloseTimer?.(8000);
     return true;
   } catch (e: any) {
-    Zotero.debug("[Leadero odl] JRE install failed: " + e);
+    console.error("[Leadero odl] JRE install failed: " + e);
     const failMsg =
       "Java 安装失败：" +
       (e?.message || String(e)) +
@@ -922,7 +928,7 @@ export function registerOpenDataLoaderMenu(): void {
               /* ignore */
             }
           } catch (e: any) {
-            Zotero.debug("[Leadero odl] failed: " + e);
+            console.error("[Leadero odl] failed: " + e);
             const rawMsg = e?.message || String(e);
             // User cancellation — not an error, just stop gracefully.
             if (rawMsg === "翻译已取消") {
@@ -973,7 +979,7 @@ export function registerOpenDataLoaderMenu(): void {
       pluginID,
     );
   } catch (e) {
-    Zotero.debug("[Leadero odl] menu registration error: " + e);
+    console.error("[Leadero odl] menu registration error: " + e);
   }
 }
 
@@ -988,7 +994,7 @@ export function unregisterOpenDataLoaderMenu(): void {
         _openDataLoaderMenuHandler,
       );
     } catch (e) {
-      Zotero.debug("[Leadero odl] menu unregister error: " + e);
+      console.error("[Leadero odl] menu unregister error: " + e);
     }
     _openDataLoaderMenuHandler = null;
   }

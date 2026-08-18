@@ -118,6 +118,7 @@ export async function checkHealth(): Promise<HealthResult> {
     /* best-effort: fall through to system detection */
   }
   const javaExe = resolveJavaExecutable();
+  console.error(`[Leadero ODL] checkHealth: javaExe="${javaExe}"`);
   if (!javaExe) {
     return {
       healthy: false,
@@ -130,6 +131,9 @@ export async function checkHealth(): Promise<HealthResult> {
   // execJava() prepends `-jar <jarPath>` which would pass `-version` to the
   // opendataloader-pdf CLI and cause a non-zero exit.
   const result = await runProcess(javaExe, ["-version"], 10000);
+  console.error(
+    `[Leadero ODL] checkHealth: java -version exitCode=${result.exitCode} timedOut=${result.timedOut}`,
+  );
   if (result.exitCode !== 0) {
     return { healthy: false, error: result.stderr || "java -version failed" };
   }
@@ -291,17 +295,80 @@ async function getJarPath(): Promise<string> {
   // Note: zotero-plugin-scaffold strips the leading `src/` from build output,
   // so in the deployed extension the JAR lives at `core/pdf/lib/...`.
   const { join } = (globalThis as any).PathUtils || {};
-  const baseDir =
-    (Zotero as any).getAddonDirectory?.("leadero") ||
-    (Zotero as any).getAddon?.().getInstallPath?.() ||
-    "";
+  const Cc = (Components as any).classes;
+  const Ci = (Components as any).interfaces;
+  const addonID =
+    (globalThis as any).addon?.data?.config?.addonID || "leadero@leadero.dev";
+
+  // ── Resolve the addon's install root ──────────────────────────────────────
+  // Priority:
+  //  1. Zotero.getAddonDirectory(addonID)        — legacy API, may be removed
+  //  2. Zotero.getAddon(addonID).getInstallPath() — Zotero 7+ API
+  //  3. globalThis.addon.rootURI                 — bootstrap startup context,
+  //                                               always available in-process
+  let rawDir =
+    (Zotero as any).getAddonDirectory?.(addonID) ||
+    (Zotero as any).getAddon?.(addonID)?.getInstallPath?.() ||
+    null;
+
+  // M-22e: getAddonDirectory is removed in Zotero 9 (Gecko 115+).
+  // resource:// rootURI.path is "" (no filesystem path). In that case fall
+  // back to scanning the profile's extensions/ directory for an install
+  // whose id matches our addonID.
+  if (!rawDir && (globalThis as any).addon?.rootURI?.startsWith?.("resource://")) {
+    try {
+      const profileDir = (Zotero as any).DataDirectory?.dir as string | undefined;
+      if (profileDir) {
+        const extDir = profileDir.replace(/[\\/]+$/, "") + "/extensions";
+        const dir = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+        dir.initWithPath(extDir);
+        if (dir.exists() && dir.isDirectory()) {
+          const entries = dir.directoryEntries;
+          while (entries.hasMoreElements()) {
+            const rawEntry = entries.getNext();
+            const entry = rawEntry?.QueryInterface?.(
+              Ci.nsIFile,
+            ) as nsIFile | null;
+            if (!entry) continue;
+            const leaf = entry.leafName;
+            // Match "<addonID>" dir or "<addonID>.xpi"
+            if (leaf === addonID || leaf === `${addonID}.xpi`) {
+              rawDir = entry;
+              break;
+            }
+          }
+        }
+      }
+    } catch {
+      /* profile scan failed — fall through to relative-path candidates */
+    }
+  }
+
+  const baseDir = rawDir ? String(rawDir.path ?? rawDir) : "";
+
+  console.error(`[Leadero ODL] getJarPath: baseDir="${baseDir}" PathUtils.join=${!!join}`);
 
   const relative = ["core", "pdf", "lib", "opendataloader-pdf-cli.jar"];
 
   // PathUtils.join does not accept an empty first segment.
   if (baseDir && join) {
-    return join(baseDir, ...relative);
+    const joined = join(baseDir, ...relative);
+    // M-22b: validate the joined path before returning — in dev environments
+    // getAddonDirectory may return a path whose layout doesn't match the
+    // source tree (e.g. the JAR lives under `src/` which is stripped in the
+    // built XPI). Fall through to the existence-check loop when missing.
+    try {
+      if (await IOUtils.exists(joined)) return joined;
+    } catch {
+      /* fall through */
+    }
   }
+
+  // M-22: nsIFile.initWithPath on Windows rejects mixed or forward-slash paths.
+  // Normalize fallback candidates to the platform-native separator.
+  const isWin = (Zotero as any).isWin;
+  const normalize = (p: string) =>
+    isWin ? p.replace(/[/\\]+/g, "\\") : p.replace(/[/\\]+/g, "/");
 
   // Absolute fallbacks for development / test environments where the addon
   // directory API is unavailable or returns empty.
@@ -309,11 +376,14 @@ async function getJarPath(): Promise<string> {
   // removed — only scaffold-relative fallbacks remain.
   const candidates: string[] = [];
   if (baseDir) {
-    candidates.push(baseDir + "/" + relative.join("/"));
+    // M-22c: in dev installs getAddonDirectory may return the project root
+    // while the JAR lives under `src/`. Try both layouts.
+    candidates.push(normalize(baseDir + "/" + relative.join("/")));
+    candidates.push(normalize(baseDir + "/src/" + relative.join("/")));
   }
   candidates.push(
-    ".scaffold/build/addon/core/pdf/lib/opendataloader-pdf-cli.jar",
-    "core/pdf/lib/opendataloader-pdf-cli.jar",
+    normalize(".scaffold/build/addon/core/pdf/lib/opendataloader-pdf-cli.jar"),
+    normalize("core/pdf/lib/opendataloader-pdf-cli.jar"),
   );
 
   for (const candidate of candidates) {
@@ -324,17 +394,23 @@ async function getJarPath(): Promise<string> {
       } else if (typeof Zotero.File !== "undefined" && Zotero.File.exists) {
         exists = await Zotero.File.exists(candidate);
       }
+      console.error(`[Leadero ODL] getJarPath candidate: ${candidate} → ${exists ? "FOUND" : "not found"}`);
       if (exists) return candidate;
     } catch {
+      console.error(`[Leadero ODL] getJarPath candidate: ${candidate} → ERROR`);
       // ignore and try next candidate
     }
   }
 
   // Last resort: return the relative path under baseDir and let the caller
   // surface the resulting file-not-found error.
-  return baseDir
-    ? `${baseDir}/${relative.join("/")}`
-    : `./core/pdf/lib/opendataloader-pdf-cli.jar`;
+  const fallback = normalize(
+    baseDir
+      ? `${baseDir}/${relative.join("/")}`
+      : `./core/pdf/lib/opendataloader-pdf-cli.jar`,
+  );
+  console.error(`[Leadero ODL] getJarPath fallback: ${fallback}`);
+  return fallback;
 }
 
 /**
@@ -832,11 +908,21 @@ async function runOpenDataLoader(
   options?: OpenDataLoaderPdfParseOptions,
 ): Promise<{ success: true; raw: string } | { success: false; error: string }> {
   const jarPath = await getJarPath();
+  console.error(`[Leadero ODL] runOpenDataLoader: jarPath="${jarPath}"`);
   const Cc = (Components as any).classes;
   const Ci = (Components as any).interfaces;
   const jarFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-  jarFile.initWithPath(jarPath);
-  if (!jarFile.exists()) {
+  try {
+    jarFile.initWithPath(jarPath);
+  } catch (e: any) {
+    return {
+      success: false,
+      error: `无法加载 JAR 文件 (${jarPath}): ${e.message}`,
+    };
+  }
+  const exists = jarFile.exists();
+  console.error(`[Leadero ODL] runOpenDataLoader: jarFile.exists() = ${exists}`);
+  if (!exists) {
     return {
       success: false,
       error: `JAR file not found at ${jarPath}. Please ensure opendataloader-pdf-cli.jar is present.`,
@@ -900,10 +986,10 @@ async function runOpenDataLoader(
       `[Leadero ODL] JVM exited: code=${result.exitCode} timedOut=${result.timedOut} aborted=${result.aborted || false}`,
     );
     if (result.stderr) {
-      Zotero.debug(`[Leadero ODL] JVM stderr: ${result.stderr.slice(0, 2000)}`);
+      console.error(`[Leadero ODL] JVM stderr: ${result.stderr.slice(0, 2000)}`);
     }
     if (result.stdout) {
-      Zotero.debug(`[Leadero ODL] JVM stdout: ${result.stdout.slice(0, 2000)}`);
+      console.error(`[Leadero ODL] JVM stdout: ${result.stdout.slice(0, 2000)}`);
     }
 
     if (options?.signal?.aborted) {
@@ -962,7 +1048,7 @@ async function runOpenDataLoader(
           error: `No ${ext} output found in ${outputDir}`,
         };
       }
-      Zotero.debug(`[Leadero ODL] using alternate output: ${found}`);
+      console.error(`[Leadero ODL] using alternate output: ${found}`);
       raw = await readFile(found);
     }
 
@@ -970,7 +1056,7 @@ async function runOpenDataLoader(
       return { success: false, error: `Conversion produced no ${ext} output` };
     }
 
-    Zotero.debug(`[Leadero ODL] parse succeeded: ${raw.length} chars`);
+    console.error(`[Leadero ODL] parse succeeded: ${raw.length} chars`);
 
     return { success: true, raw };
   } finally {

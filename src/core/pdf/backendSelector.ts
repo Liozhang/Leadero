@@ -116,6 +116,9 @@ async function tryOpenDataLoader(
 ): Promise<PdfDocumentAnalysis> {
   // Preflight: Java + JAR health.
   const health = await checkHealth();
+  console.error(
+    `[Leadero ODL] tryOpenDataLoader: filePath="${filePath}" health=${health.healthy} error="${health.error ?? ""}"`,
+  );
   if (!health.healthy) {
     throw new PdfParseError(
       "java-missing",
