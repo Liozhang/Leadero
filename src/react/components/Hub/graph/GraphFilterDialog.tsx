@@ -25,7 +25,6 @@ import { ICON } from "../../../utils/iconSizes";
 import { Dialog, DialogContent, DialogClose } from "@/components/ui/dialog";
 import { hubRequest } from "../../../utils/hubBridge";
 import Button from "@/components/ui/button";
-import { Chip } from "@/components/ui/Chip";
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
 import { NumberField } from "@/components/ui/number-field";
@@ -315,28 +314,35 @@ export function GraphFilterDialog({
 
   if (!open) return null;
 
-  const toggleField = (
-    field:
-      | "knowledgeTypes"
-      | "levels"
-      | "entityTypes"
-      | "edgeTypes"
-      | "domains"
-      | "readStatus",
-    value: string,
-  ) => {
-    onFilterChange({ ...filter, [field]: toggleInArray(filter[field], value) });
+  // ToggleGroup onValueChange 接收 string[]，通用 toggle 用于多选 filter 字段
+  const toggleField = (field: keyof GraphFilterState, value: string) => {
+    const arr = filter[field] as string[];
+    onFilterChange({ ...filter, [field]: toggleInArray(arr, value) });
   };
 
   // ── scope 变更 handlers（即时触发 fetchData）──
   const updateTime = (value: number | null) =>
     onScopeChange({ ...scope, sinceDays: value });
 
+  // scope 多选字段的 toggle handlers（ToggleGroup onValueChange 传 string[]）
   const toggleItemType = (itemType: string) => {
-    const next = scope.itemTypes.includes(itemType)
-      ? scope.itemTypes.filter((t) => t !== itemType)
-      : [...scope.itemTypes, itemType];
-    onScopeChange({ ...scope, itemTypes: next });
+    onScopeChange({ ...scope, itemTypes: toggleInArray(scope.itemTypes, itemType) });
+  };
+
+  const toggleCollection = (idStr: string) => {
+    const id = Number(idStr);
+    const next = scope.collections.includes(id)
+      ? scope.collections.filter((x) => x !== id)
+      : [...scope.collections, id];
+    onScopeChange({ ...scope, collections: next });
+  };
+
+  const toggleTag = (tagId: string) => {
+    onScopeChange({ ...scope, tags: toggleInArray(scope.tags, tagId) });
+  };
+
+  const toggleRelationType = (rt: string) => {
+    onScopeChange({ ...scope, relationTypes: toggleInArray(scope.relationTypes, rt) });
   };
 
   const updateMaxNodes = (value: number) => {
@@ -423,6 +429,7 @@ export function GraphFilterDialog({
                 {getString("hub-graph-scope-time")}
               </div>
               <ToggleGroup
+                variant="filter"
                 multiple={false}
                 value={scope.sinceDays != null ? [String(scope.sinceDays)] : ["all"]}
                 onValueChange={(v) => {
@@ -432,13 +439,11 @@ export function GraphFilterDialog({
                   }
                 }}
                 disabled={loading}
-                className="hub-graph-filter-time-presets"
               >
                 {TIME_PRESETS.map((preset) => (
                   <ToggleGroupItem
                     key={preset.value}
                     value={preset.value}
-                    isSelected={scope.sinceDays === preset.days}
                     aria-label={getString(preset.key)}
                   >
                     {getString(preset.key)}
@@ -475,17 +480,13 @@ export function GraphFilterDialog({
               <div className="hub-graph-filter-section-title">
                 {getString("hub-graph-scope-itemtypes")}
               </div>
-              <div className="hub-graph-filter-chips">
+              <ToggleGroup variant="filter" multiple value={scope.itemTypes} onValueChange={toggleItemType}>
                 {ITEM_TYPE_OPTIONS.map((it) => (
-                  <Chip
-                    key={it}
-                    selected={scope.itemTypes.includes(it)}
-                    onClick={() => toggleItemType(it)}
-                  >
+                  <ToggleGroupItem key={it} value={it}>
                     {getString(`hub-graph-scope-itemtype-${it}` as any) || it}
-                  </Chip>
+                  </ToggleGroupItem>
                 ))}
-              </div>
+              </ToggleGroup>
             </section>
 
             {/* 集合（异步加载） */}
@@ -494,23 +495,16 @@ export function GraphFilterDialog({
                 <div className="hub-graph-filter-section-title">
                   {getString("hub-graph-scope-collections")}
                 </div>
-                <div className="hub-graph-filter-chips">
+                <ToggleGroup variant="filter" multiple
+                  value={scope.collections.map(String)}
+                  onValueChange={(v) => v.forEach(toggleCollection)}
+                >
                   {collectionOptions.map((c) => (
-                    <Chip
-                      key={c.id}
-                      selected={scope.collections.includes(Number(c.id))}
-                      onClick={() => {
-                        const id = Number(c.id);
-                        const next = scope.collections.includes(id)
-                          ? scope.collections.filter((x) => x !== id)
-                          : [...scope.collections, id];
-                        onScopeChange({ ...scope, collections: next });
-                      }}
-                    >
+                    <ToggleGroupItem key={c.id} value={c.id}>
                       {c.label}
-                    </Chip>
+                    </ToggleGroupItem>
                   ))}
-                </div>
+                </ToggleGroup>
               </section>
             )}
 
@@ -520,23 +514,13 @@ export function GraphFilterDialog({
                 <div className="hub-graph-filter-section-title">
                   {getString("hub-graph-scope-tags")}
                 </div>
-                <div className="hub-graph-filter-chips">
+                <ToggleGroup variant="filter" multiple value={scope.tags} onValueChange={toggleTag}>
                   {tagOptions.map((t) => (
-                    <Chip
-                      key={t.id}
-                      selected={scope.tags.includes(String(t.id))}
-                      onClick={() => {
-                        const id = String(t.id);
-                        const next = scope.tags.includes(id)
-                          ? scope.tags.filter((x) => x !== id)
-                          : [...scope.tags, id];
-                        onScopeChange({ ...scope, tags: next });
-                      }}
-                    >
+                    <ToggleGroupItem key={t.id} value={t.id}>
                       {t.label}
-                    </Chip>
+                    </ToggleGroupItem>
                   ))}
-                </div>
+                </ToggleGroup>
               </section>
             )}
 
@@ -588,22 +572,16 @@ export function GraphFilterDialog({
                   <div className="hub-graph-filter-section-title">
                     {getString("hub-graph-scope-relation-types")}
                   </div>
-                  <div className="hub-graph-filter-chips">
+                  <ToggleGroup variant="filter" multiple
+                    value={scope.relationTypes}
+                    onValueChange={(v) => v.forEach(toggleRelationType)}
+                  >
                     {["relation", "authored-by", "has-tag", "published-in", "published-by"].map((rt) => (
-                      <Chip
-                        key={rt}
-                        selected={scope.relationTypes.includes(rt)}
-                        onClick={() => {
-                          const next = scope.relationTypes.includes(rt)
-                            ? scope.relationTypes.filter((x) => x !== rt)
-                            : [...scope.relationTypes, rt];
-                          onScopeChange({ ...scope, relationTypes: next });
-                        }}
-                      >
+                      <ToggleGroupItem key={rt} value={rt}>
                         {prettifyEdgeType(rt)}
-                      </Chip>
+                      </ToggleGroupItem>
                     ))}
-                  </div>
+                  </ToggleGroup>
                 </section>
               </>
             )}
@@ -622,17 +600,16 @@ export function GraphFilterDialog({
                 <div className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-knowledge-type")}
                 </div>
-                <div className="hub-graph-filter-chips">
+                <ToggleGroup variant="filter" multiple
+                  value={filter.knowledgeTypes}
+                  onValueChange={(v) => v.forEach((val) => toggleField("knowledgeTypes", val))}
+                >
                   {KT_CHIPS.map((c) => (
-                    <FilterChip
-                      key={c.value}
-                      active={filter.knowledgeTypes.includes(c.value)}
-                      dot={c.dot}
-                      label={getString(c.labelKey)}
-                      onClick={() => toggleField("knowledgeTypes", c.value)}
-                    />
+                    <ToggleGroupItem key={c.value} value={c.value} dotColor={c.dot}>
+                      {getString(c.labelKey)}
+                    </ToggleGroupItem>
                   ))}
-                </div>
+                </ToggleGroup>
               </section>
             )}
 
@@ -641,17 +618,16 @@ export function GraphFilterDialog({
                 <div className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-level")}
                 </div>
-                <div className="hub-graph-filter-chips">
+                <ToggleGroup variant="filter" multiple
+                  value={filter.levels}
+                  onValueChange={(v) => v.forEach((val) => toggleField("levels", val))}
+                >
                   {LEVEL_CHIPS.map((c) => (
-                    <FilterChip
-                      key={c.value}
-                      active={filter.levels.includes(c.value)}
-                      dot={c.dot}
-                      label={getString(c.labelKey)}
-                      onClick={() => toggleField("levels", c.value)}
-                    />
+                    <ToggleGroupItem key={c.value} value={c.value} dotColor={c.dot}>
+                      {getString(c.labelKey)}
+                    </ToggleGroupItem>
                   ))}
-                </div>
+                </ToggleGroup>
               </section>
             )}
 
@@ -660,21 +636,18 @@ export function GraphFilterDialog({
                 <div className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-entity-type")}
                 </div>
-                <div className="hub-graph-filter-chips">
+                <ToggleGroup variant="filter" multiple
+                  value={filter.entityTypes}
+                  onValueChange={(v) => v.forEach((val) => toggleField("entityTypes", val))}
+                >
                   {presentEntityTypes.map((et) => (
-                    <FilterChip
-                      key={et}
-                      active={filter.entityTypes.includes(et)}
-                      dot={entityTypeDot(et)}
-                      label={
-                        ["item", "author", "tag", "journal", "publisher"].includes(et)
-                          ? et.charAt(0).toUpperCase() + et.slice(1)
-                          : getEntityTypeLabel(et)
-                      }
-                      onClick={() => toggleField("entityTypes", et)}
-                    />
+                    <ToggleGroupItem key={et} value={et} dotColor={entityTypeDot(et)}>
+                      {["item", "author", "tag", "journal", "publisher"].includes(et)
+                        ? et.charAt(0).toUpperCase() + et.slice(1)
+                        : getEntityTypeLabel(et)}
+                    </ToggleGroupItem>
                   ))}
-                </div>
+                </ToggleGroup>
               </section>
             )}
 
@@ -707,17 +680,20 @@ export function GraphFilterDialog({
                   />
                 </div>
                 {/* 快捷预设：近 N 年 / 全部（锚点见 YEAR_PRESETS） */}
-                <div className="hub-graph-filter-chips">
+                <ToggleGroup variant="filter" multiple={false}
+                  value={YEAR_PRESETS.find((p) => isPresetActive(p.years))?.key ?? ""}
+                  onValueChange={(v) => {
+                    if (!v.length) return;
+                    const preset = YEAR_PRESETS.find((p) => p.key === v[0]);
+                    if (preset) applyPreset(preset.years);
+                  }}
+                >
                   {YEAR_PRESETS.map((preset) => (
-                    <Chip
-                      key={preset.key}
-                      selected={isPresetActive(preset.years)}
-                      onClick={() => applyPreset(preset.years)}
-                    >
+                    <ToggleGroupItem key={preset.key} value={preset.key}>
                       {getString(preset.key)}
-                    </Chip>
+                    </ToggleGroupItem>
                   ))}
-                </div>
+                </ToggleGroup>
               </section>
             )}
 
@@ -739,16 +715,16 @@ export function GraphFilterDialog({
                 <div className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-edge-type")}
                 </div>
-                <div className="hub-graph-filter-chips">
+                <ToggleGroup variant="filter" multiple
+                  value={filter.edgeTypes}
+                  onValueChange={(v) => v.forEach((val) => toggleField("edgeTypes", val))}
+                >
                   {edgeTypes.map((t) => (
-                    <FilterChip
-                      key={t}
-                      active={filter.edgeTypes.includes(t)}
-                      label={prettifyEdgeType(t)}
-                      onClick={() => toggleField("edgeTypes", t)}
-                    />
+                    <ToggleGroupItem key={t} value={t}>
+                      {prettifyEdgeType(t)}
+                    </ToggleGroupItem>
                   ))}
-                </div>
+                </ToggleGroup>
               </section>
             )}
 
@@ -758,16 +734,16 @@ export function GraphFilterDialog({
                 <div className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-domains")}
                 </div>
-                <div className="hub-graph-filter-chips">
+                <ToggleGroup variant="filter" multiple
+                  value={filter.domains}
+                  onValueChange={(v) => v.forEach((val) => toggleField("domains", val))}
+                >
                   {domainOptions.map((d) => (
-                    <FilterChip
-                      key={d}
-                      active={filter.domains.includes(d)}
-                      label={d}
-                      onClick={() => toggleField("domains", d)}
-                    />
+                    <ToggleGroupItem key={d} value={d}>
+                      {d}
+                    </ToggleGroupItem>
                   ))}
-                </div>
+                </ToggleGroup>
               </section>
             )}
 
@@ -810,20 +786,16 @@ export function GraphFilterDialog({
                 <div className="hub-graph-filter-section-title">
                   {getString("hub-graph-filter-read-status")}
                 </div>
-                <div className="hub-graph-filter-chips">
+                <ToggleGroup variant="filter" multiple
+                  value={filter.readStatus}
+                  onValueChange={(v) => v.forEach((val) => toggleField("readStatus", val))}
+                >
                   {(["unread", "reading", "read"] as const).map((rs) => (
-                    <FilterChip
-                      key={rs}
-                      active={filter.readStatus.includes(rs)}
-                      label={
-                        getString(
-                          `hub-graph-filter-read-status-${rs}` as any,
-                        ) || rs
-                      }
-                      onClick={() => toggleField("readStatus", rs)}
-                    />
+                    <ToggleGroupItem key={rs} value={rs}>
+                      {getString(`hub-graph-filter-read-status-${rs}` as any) || rs}
+                    </ToggleGroupItem>
                   ))}
-                </div>
+                </ToggleGroup>
               </section>
             )}
 
@@ -885,25 +857,5 @@ export function GraphFilterDialog({
         </Toolbar.Root>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/** 单个过滤 chip：圆点（可选）+ 标签 + active 态切换 */
-function FilterChip({
-  active,
-  label,
-  dot,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  dot?: string;
-  onClick: () => void;
-}): React.ReactElement {
-  // 用共享 Chip（dotColor/selected/onClick）替代手写 hub-graph-filter-chip。
-  return (
-    <Chip dotColor={dot} selected={active} onClick={onClick}>
-      {label}
-    </Chip>
   );
 }

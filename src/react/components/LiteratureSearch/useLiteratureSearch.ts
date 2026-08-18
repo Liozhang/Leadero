@@ -516,6 +516,7 @@ export function useLiteratureSearch() {
     yearRange,
     setYearRange,
     selectedSources,
+    setSelectedSources,
     toggleSource,
     sortBy,
     setSortBy,

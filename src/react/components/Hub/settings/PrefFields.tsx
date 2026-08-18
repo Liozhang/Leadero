@@ -33,7 +33,6 @@ import { Select } from "@/components/ui/select";
 import { NumberField as BaseNumberField } from "@/components/ui/number-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 /** 可用的写入 case（对应 HubPrefWriter 的不同副作用路径)。 */
@@ -401,49 +400,6 @@ export function TextAreaField({
           {getString("ux3-settings-invalid-json")}
         </span>
       )}
-    </label>
-  );
-}
-
-// ==================== RadioField（少量互斥选项，用 RadioGroup 替代 Select)====================
-
-export interface RadioFieldProps {
-  prefKey: string;
-  labelKey: string;
-  defaultValue?: string;
-  options: SelectOption[];
-  disabled?: boolean;
-  writeCase?: PrefWriteCase;
-}
-
-export function RadioField({
-  prefKey,
-  labelKey,
-  defaultValue = "",
-  options,
-  disabled = false,
-  writeCase,
-}: RadioFieldProps): React.ReactElement {
-  const [value] = usePref<string>(prefKey, defaultValue);
-  const write = usePrefWriter(writeCase);
-  const label = safeText(labelKey) || prefKey;
-
-  return (
-    <label className={`hub-settings-form-row${disabled ? " is-disabled" : ""}`}>
-      <span className="hub-settings-form-label">{label}</span>
-      <RadioGroup
-        value={value ?? defaultValue}
-        onValueChange={(v) => write(prefKey, v)}
-        disabled={disabled}
-        className="hub-settings-radio-group"
-      >
-        {options.map((opt) => (
-          <label key={opt.value} className="hub-settings-radio-option">
-            <RadioGroupItem value={opt.value} />
-            <span>{opt.label}</span>
-          </label>
-        ))}
-      </RadioGroup>
     </label>
   );
 }

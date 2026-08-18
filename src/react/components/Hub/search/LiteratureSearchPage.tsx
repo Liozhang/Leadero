@@ -20,13 +20,13 @@ import { getString } from "../../../utils/locale";
 import { SearchIcon } from "../../../utils/icons";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { NumberField } from "@/components/ui/number-field";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import { Chip } from "@/components/ui/Chip";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Spinner } from "@/components/ui/Spinner";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ICON } from "../../../utils/iconSizes";
@@ -38,7 +38,6 @@ import { AVAILABLE_SOURCES, SORT_OPTIONS } from "../../LiteratureSearch/types";
 import {
   useLiteratureSearch,
   getArticleKey,
-  VISIBLE_STEP,
 } from "../../LiteratureSearch/useLiteratureSearch";
 import { LiteratureResultCard } from "../../LiteratureSearch/LiteratureResultCard";
 import { useMixedSearch } from "./useMixedSearch";
@@ -136,9 +135,10 @@ export function LiteratureSearchPage({
   return (
     <div className="hub-lit-page flex flex-col h-full py-[var(--space-4)] px-[var(--page-content-padding)] gap-[var(--space-3)] overflow-hidden">
       {/* ── Input row ─────────────────────────────────────────────────── */}
-      <div className="lit-search-row flex gap-[var(--space-2)] items-center">
+      <div className="lit-search-row flex gap-[var(--space-2)] items-center relative">
+        <SearchIcon size={ICON.base} className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] pointer-events-none flex z-10" />
         <Input
-          className="leadero-form-input lit-search-input flex-1 min-w-0"
+          className="leadero-form-input hub-search-input flex-1 min-w-0 !pl-[var(--space-8)]"
           type="text"
           placeholder={getString("hub-search-placeholder")}
           value={lit.query}
@@ -175,15 +175,16 @@ export function LiteratureSearchPage({
         >
           {getString("hub-search-source-library")}
         </Chip>
-        {AVAILABLE_SOURCES.map((src) => (
-          <Chip
-            key={src.value}
-            selected={lit.selectedSources.includes(src.value)}
-            onClick={() => lit.toggleSource(src.value)}
-          >
-            {getString(src.labelKey)}
-          </Chip>
-        ))}
+        <ToggleGroup variant="filter" multiple
+          value={lit.selectedSources}
+          onValueChange={(v) => lit.setSelectedSources(v)}
+        >
+          {AVAILABLE_SOURCES.map((src) => (
+            <ToggleGroupItem key={src.value} value={src.value}>
+              {getString(src.labelKey)}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
         <Button
           variant="ghost"
           size="sm"
@@ -210,15 +211,17 @@ export function LiteratureSearchPage({
               {getString("semantic-scope-fulltext")}
             </label>
             {sem.useFullText && (
-              <Select
-                className="leadero-form-select semantic-section-select w-auto! min-w-[120px]"
-                value={sem.sectionCategory ?? ""}
-                onChange={(v) => sem.setSectionCategory(v || undefined)}
-                options={SECTION_OPTIONS.map((o) => ({
-                  value: o.value ?? "",
-                  label: getString(o.labelKey),
-                }))}
-              />
+              <ToggleGroup variant="filter" multiple={false}
+                value={[sem.sectionCategory ?? ""]}
+                onValueChange={(v) => { if (v.length) sem.setSectionCategory(v[0] || undefined); }}
+                className="semantic-section-select"
+              >
+                {SECTION_OPTIONS.map((o) => (
+                  <ToggleGroupItem key={o.labelKey} value={o.value ?? ""}>
+                    {getString(o.labelKey)}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
             )}
             {/* anchor tools */}
             <Button
@@ -295,7 +298,7 @@ export function LiteratureSearchPage({
 
       {/* ── Advanced filters ──────────────────────────────────────────── */}
       {showAdvanced && (
-        <div className="lit-advanced-filters flex flex-col gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] bg-[var(--hub-bg-elev)] rounded-[var(--radius-md)] border border-[var(--fill-quarternary)]">
+        <div className="lit-advanced-filters flex flex-col gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] bg-[var(--hub-bg-elev)] rounded-[var(--radius-lg)] border border-[var(--fill-quinary)]">
           <div className="lit-filter-group flex flex-col gap-[var(--space-1)]">
             <label className="leadero-form-label">
               {getString("lit-year-range")}
@@ -313,15 +316,16 @@ export function LiteratureSearchPage({
               <label className="leadero-form-label">
                 {getString("lit-sort")}
               </label>
-              <Select
-                className="leadero-form-select"
-                value={lit.sortBy}
-                onChange={lit.setSortBy}
-                options={SORT_OPTIONS.map((o) => ({
-                  value: o.value,
-                  label: getString(o.labelKey),
-                }))}
-              />
+              <ToggleGroup variant="filter" multiple={false}
+                value={[lit.sortBy]}
+                onValueChange={(v) => { if (v.length) lit.setSortBy(v[0]); }}
+              >
+                {SORT_OPTIONS.map((o) => (
+                  <ToggleGroupItem key={o.value} value={o.value}>
+                    {getString(o.labelKey)}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
             </div>
             <div className="lit-filter-group flex flex-col gap-[var(--space-1)] flex-1 min-w-[120px]">
               <label className="leadero-form-label">
@@ -471,20 +475,16 @@ export function LiteratureSearchPage({
               )}
             </span>
             <div className="lit-results-actions flex flex-wrap gap-[var(--space-2)] items-center">
-              <Select
-                className="leadero-form-select semantic-sort-select font-[var(--font-body)] text-[length:var(--text-xs)] font-[var(--font-weight-medium)] px-[var(--space-1-5)] py-[var(--space-0-5)] w-auto! h-auto"
-                value={mixed.displaySort}
-                onChange={(v) => mixed.setDisplaySort(v as never)}
+              <ToggleGroup variant="filter" multiple={false}
+                value={[mixed.displaySort]}
+                onValueChange={(v) => { if (v.length) mixed.setDisplaySort(v[0] as never); }}
                 ariaLabel={getString("semantic-sort-label")}
-                options={[
-                  {
-                    value: "relevance",
-                    label: getString("semantic-sort-relevance"),
-                  },
-                  { value: "date", label: getString("semantic-sort-date") },
-                  { value: "title", label: getString("semantic-sort-title") },
-                ]}
-              />
+                className="font-[var(--font-body)] text-[length:var(--text-xs)] font-[var(--font-weight-medium)]"
+              >
+                <ToggleGroupItem value="relevance">{getString("semantic-sort-relevance")}</ToggleGroupItem>
+                <ToggleGroupItem value="date">{getString("semantic-sort-date")}</ToggleGroupItem>
+                <ToggleGroupItem value="title">{getString("semantic-sort-title")}</ToggleGroupItem>
+              </ToggleGroup>
               <Button variant="ghost" size="sm" onClick={lit.handleCopyList}>
                 {getString("ux3-lit-copy-list")}
               </Button>
