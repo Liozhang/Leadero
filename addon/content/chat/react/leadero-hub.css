@@ -205,7 +205,7 @@
   color: var(--fill-primary);
 }
 
-.leadero-root .hub-graph-nav-item.active {
+.leadero-root .hub-graph-nav-item.is-active {
   background: transparent;
   color: var(--leadero-brand);
   font-weight: var(--font-weight-semibold);
@@ -570,8 +570,10 @@
   gap: var(--space-3);
 }
 
-/* 方法卡：按钮式卡，hover/active/is-disabled 态。
-   active 态用品牌红（--leadero-brand），与全 Hub 统一。 */
+/* 方法卡：按钮式选择卡（data-slot=card + aria-pressed），hover/is-active 态。
+   圆角 lg 遵循 §19.4 映射表（大卡 → lg）；active 态用品牌红（--leadero-brand）。
+   未启用方法已改为下方紧凑列表（hub-research-method-upcoming），不再渲染卡片，
+   原 .is-disabled 卡片态规则随之删除。 */
 .leadero-root .hub-research-method-card {
   border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
@@ -583,8 +585,7 @@
   padding: var(--space-3) var(--space-4);
   cursor: pointer;
   text-align: left;
-  transition: border-color var(--transition-fast), background var(--transition-fast),
-    box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
 }
 
 .leadero-root .hub-research-method-card:hover {
@@ -592,24 +593,13 @@
   border-color: var(--fill-quarternary);
 }
 /* 按压反馈 */
-.leadero-root .hub-research-method-card:active:not(.is-disabled) {
+.leadero-root .hub-research-method-card:active {
   opacity: var(--opacity-secondary);
 }
 
-.leadero-root .hub-research-method-card.active {
+.leadero-root .hub-research-method-card.is-active {
   border-color: var(--leadero-brand);
   background: var(--leadero-brand-bg);
-}
-
-/* 未启用方法卡（Coming soon）：禁用态，降透明 + 禁用光标 */
-.leadero-root .hub-research-method-card.is-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: not-allowed;
-}
-
-.leadero-root .hub-research-method-card.is-disabled:hover {
-  border-color: var(--card-border);
-  box-shadow: none;
 }
 
 /* 方法卡图标方块（对齐 mockup 的 method-icon：彩色圆角方块 + 白色 svg）。
@@ -682,14 +672,9 @@
   flex-shrink: 0;
 }
 
-/* 隐藏 UsageDashboard 页面级标题区（独立 Usage iframe 设计，Hub 内不需要）。 */
-.leadero-root .hub-stats-pane .usage-content-header {
-  display: none;
-}
-
 /* profile tab 的 header 含 extract/clear 操作按钮（ProfileDashboard profile-loaded-actions），
-   不能整体隐藏（与 tokens/reading 的 usage-content-header 不同，后者仅标题无操作）。
-   只藏 profile-loaded-title，保留 actions；header 的 space-between 使 actions 靠右对齐。
+   不能整体隐藏。只藏 profile-loaded-title，保留 actions；
+   header 的 space-between 使 actions 靠右对齐。
    Hub-scoped，不影响独立 Usage 窗口。 */
 .leadero-root .hub-stats-pane .profile-loaded-title {
   display: none;
@@ -1134,8 +1119,8 @@
   flex-shrink: 0;
   position: relative;
   z-index: 1;
-  /* 顶部间距由 hub-search-header 的 space-4 承接，此处清零避免双层留白；
-     与 Following/Brain/Automation 的 tab 行对齐（均无 header，仅一层 space-4）。 */
+  /* 顶部间距由 PageHeader 的 space-4 承接，此处清零避免双层留白；
+     与 Following/Brain 的 tab 行对齐（均无 header，仅一层 space-4）。 */
   padding: 0 var(--page-content-padding) 0;
 }
 
@@ -1373,7 +1358,7 @@
 }
 
 /* ── BrainAnatomyTab ──────────────────────────────────── */
-/* 页头由标准 .leadero-brain-content-header 提供（组件内）；
+/* 页头由 ui/page-header（PageHeader 组件）提供（组件内）；
    容器不再限宽——与 concepts/insights 全宽一致，论文长标题少截断 */
 .leadero-root .leadero-brain-anatomy {
   display: flex;

@@ -641,7 +641,8 @@ export function GraphPane({
                   key={n.id}
                   variant="ghost"
                   size="sm"
-                  className={`hub-graph-nav-item${n.id === selectedNodeId ? " active" : ""}`}
+                  className={`hub-graph-nav-item${n.id === selectedNodeId ? " is-active" : ""}`}
+                  aria-current={n.id === selectedNodeId ? "true" : undefined}
                   onClick={() => setSelectedNodeId(n.id)}
                   tooltip={n.label}
                 >
