@@ -6,7 +6,7 @@
  * Toast.Provider + useToastManager + Viewport（portal 到 .leadero-root 内）。
  *
  * 由原 baseui/Toast.tsx 迁移而来：usePortalScope → useReuiPortal，
- * 视觉用 Tailwind 工具类（rounded-2xl，cn-toast 已退役）。
+ * 视觉用 Tailwind 工具类（rounded-lg（token 10px），cn-toast 已退役）。
  *
  * 行为增强（Base UI 自带）：
  *   - aria-live region（priority=low → polite，high → assertive）
@@ -163,7 +163,7 @@ function ToastViewport({
             key={t.id}
             toast={t}
             className={cn(
-              "pointer-events-auto rounded-2xl flex w-full items-center justify-between gap-3 border border-border bg-background p-4 text-foreground shadow-lg",
+              "pointer-events-auto rounded-lg flex w-full items-center justify-between gap-3 border border-border bg-background p-4 text-foreground shadow-lg",
               t.type === "success" && "border-l-4 border-l-success",
               t.type === "error" && "border-l-4 border-l-destructive",
               t.type === "warning" && "border-l-4 border-l-warning",

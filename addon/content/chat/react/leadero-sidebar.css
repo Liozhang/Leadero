@@ -34,7 +34,7 @@
 .leadero-root .soul-select-dropdown {
   position: absolute; left: var(--space-3); right: var(--space-3); top: 100%; z-index: var(--z-setup);
   background: var(--material-sidepane); border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-md); box-shadow: var(--shadow-lg); max-height: 200px; overflow-y: auto;
+  border-radius: var(--radius-md); box-shadow: var(--shadow-md); max-height: 200px; overflow-y: auto;
   margin-top: var(--space-0-5);
 }
 .leadero-root .soul-select-option {

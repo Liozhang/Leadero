@@ -192,7 +192,7 @@
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  box-shadow: var(--shadow-md);
   overflow: hidden;
 }
 .leadero-root .citation-picker-list {

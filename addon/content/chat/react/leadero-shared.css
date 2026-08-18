@@ -39,27 +39,14 @@
   line-height: var(--leading-none);
 }
 
-/* ── Stat Card ── */
-.leadero-root .leadero-stat-card {
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-lg);
-  background: var(--hub-bg-elev);
-  box-shadow: var(--shadow-xs);
-  padding: var(--card-padding);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
+/* ── Stat Card ──（容器规则统一在下方 Usage 区的唯一定义；此处仅保留变体） */
 .leadero-root .leadero-stat-card.primary {
   background: var(--leadero-brand-bg);
   border-color: var(--leadero-brand-light);
 }
 
 .leadero-root .leadero-stat-card:hover {
-  border-color: var(--card-hover-border);
-  box-shadow: var(--card-hover-shadow);
+  background: var(--hub-bg-hover);
 }
 .leadero-root .leadero-stat-card.primary:hover {
   background-color: var(--leadero-brand-light);
@@ -312,7 +299,6 @@
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
-  box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -322,9 +308,8 @@
   width: 100%;
   box-sizing: border-box;
 }
-.leadero-root .leadero-stat-card.clickable { cursor: pointer; transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
-.leadero-root .leadero-stat-card.clickable:hover { border-color: var(--fill-quarternary); box-shadow: var(--shadow-md); }
-
+.leadero-root .leadero-stat-card.clickable { cursor: pointer; transition: border-color var(--transition-fast), background var(--transition-fast); }
+.leadero-root .leadero-stat-card.clickable:hover { background: var(--hub-bg-hover); border-color: var(--fill-quarternary); }
 /* ── SidebarPane (self-contained: layout + sb-head + sb-list) ── */
 /* Defined here (not leadero-hub.css) so SidebarPane works in any window. */
 .leadero-root .leadero-sidebar-pane {
@@ -474,7 +459,6 @@
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
-  box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
 .leadero-root .hub-row {

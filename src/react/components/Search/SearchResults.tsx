@@ -58,7 +58,7 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
             key={`${r.sessionId}-${r.messageId}`}
             variant="ghost"
             data-active={i === matchIndex}
-            className="w-full justify-start gap-[var(--space-2)] px-[var(--space-3)] py-[var(--space-2)] text-left rounded-none border-b border-[var(--fill-senary)] hover:bg-[var(--fill-quinary)] data-[active]:bg-[var(--fill-quinary)]"
+            className="w-full justify-start gap-[var(--space-2)] px-[var(--space-3)] py-[var(--space-2)] text-left rounded-sm border-b border-[var(--fill-senary)] hover:bg-[var(--fill-quinary)] data-[active]:bg-[var(--fill-quinary)]"
             onClick={() => onNavigate(r.messageId)}
           >
             <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] leading-[var(--leading-tight)]">

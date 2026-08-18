@@ -164,7 +164,7 @@ export function VerificationPanel({
     <div className="leadero-verification-panel mt-[var(--space-1)] rounded-[var(--radius-md)] border border-[color:var(--fill-quinary)] bg-[color:var(--fill-senary)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] overflow-hidden">
       <Button
         variant="ghost"
-        className="flex w-full items-center justify-start gap-[var(--space-1)] rounded-none px-[var(--space-2)] py-[var(--space-1)] text-left text-[length:var(--text-2xs)] font-[var(--font-weight-normal)] hover:bg-[color:var(--fill-quinary)]"
+        className="flex w-full items-center justify-start gap-[var(--space-1)] rounded-sm px-[var(--space-2)] py-[var(--space-1)] text-left text-[length:var(--text-2xs)] font-[var(--font-weight-normal)] hover:bg-[color:var(--fill-quinary)]"
         onClick={() => setOpen((v) => !v)}
         ariaLabel={getString("verification-panel-title")}
         title={

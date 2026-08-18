@@ -50,7 +50,6 @@
      它与 sidenav 之间有 --hub-nav-gutter(12px) 间距，左边界细线让两个侧栏
      在视觉上明确区分（sidenav 渐变底 vs hub-sidebar card-bg）。 */
   border-left: 1px solid var(--fill-quinary);
-  box-shadow: 4px 0 12px -4px var(--fill-quinary);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -228,9 +227,9 @@
   color: var(--fill-tertiary);
 }
 
-/* 菜单项形态（与侧栏 lean / 设置导航一致）：hover 无盒底，激活=品牌色文字 */
+/* 菜单项形态（与侧栏 lean / 设置导航一致）：hover = 扁平灰底，激活=品牌色文字 */
 .leadero-root .hub-graph-nav-item:hover {
-  background: transparent;
+  background: var(--hub-bg-hover);
   color: var(--fill-primary);
 }
 
@@ -605,7 +604,6 @@
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
-  box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -618,8 +616,8 @@
 }
 
 .leadero-root .hub-research-method-card:hover {
+  background: var(--hub-bg-hover);
   border-color: var(--fill-quarternary);
-  box-shadow: var(--shadow-md);
 }
 /* 按压反馈 */
 .leadero-root .hub-research-method-card:active:not(.is-disabled) {
@@ -629,7 +627,6 @@
 .leadero-root .hub-research-method-card.active {
   border-color: var(--leadero-brand);
   background: var(--leadero-brand-bg);
-  box-shadow: var(--shadow-md);
 }
 
 /* 未启用方法卡（Coming soon）：禁用态，降透明 + 禁用光标 */
@@ -1049,7 +1046,6 @@
 }
 .leadero-root .hub-tracker-candidate.is-selected {
   border-color: var(--leadero-brand);
-  box-shadow: var(--shadow-xs);
 }
 .leadero-root .hub-tracker-candidate-name {
   flex: 1;
@@ -1107,27 +1103,7 @@
 
 /* 卡片本身不可点击（仅内嵌 Toggle 是交互元素），故不施加 lift/press 这类
    "我是按钮"的虚假可点击暗示——保留克制的 border/shadow hover 即可。 */
-.leadero-root .hub-following-card {
-  border: 1px solid var(--fill-quinary);
-  border-radius: var(--radius-lg);
-  background: var(--hub-bg-elev);
-  box-shadow: var(--shadow-xs);
-  padding: var(--space-3) var(--space-4);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.leadero-root .hub-following-card:hover {
-  border-color: var(--leadero-brand-light);
-  box-shadow: var(--shadow-md);
-}
-
-.leadero-root .hub-following-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-1-5);
-}
+/* hub-following-card 容器已删（tsx 只消费 -name/-meta/-stale 子类，容器用 .hub-card）；2026-08-18 扁平化批次 */
 
 .leadero-root .hub-following-card-name {
   /* 域名标题用 display 衬线，强化"学术档案"质感 */
@@ -1394,7 +1370,7 @@
   border-radius: var(--radius-md);
   background: var(--hub-bg-elev);
   border: 1px solid var(--fill-quinary);
-  border-left: 3px solid var(--leadero-brand);
+  border-left: 2px solid var(--leadero-brand); /* 与事件未读条同宽（2px 统一） */
 }
 .leadero-root .leadero-brain-gap-head {
   margin-bottom: var(--space-1-5);
@@ -1471,31 +1447,23 @@
 }
 
 /* ── BrainAnatomyTab ──────────────────────────────────── */
-
+/* 页头由标准 .leadero-brain-content-header 提供（组件内）；
+   容器不再限宽——与 concepts/insights 全宽一致，论文长标题少截断 */
 .leadero-root .leadero-brain-anatomy {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  max-width: var(--readable-max-width);
 }
-.leadero-root .leadero-brain-anatomy-header {
+/* 搜索 + 刷新工具行（原 search 独占 320px 左对齐、刷新挤在标题行） */
+.leadero-root .leadero-brain-anatomy-toolbar {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
-.leadero-root .leadero-brain-anatomy-title {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
-}
-.leadero-root .leadero-brain-anatomy-desc {
-  font-size: var(--text-sm);
-  color: var(--fill-secondary);
-  line-height: var(--leading-normal);
-  margin: 0;
-}
-.leadero-root .leadero-brain-anatomy-search {
-  max-width: 320px;
+.leadero-root .leadero-brain-anatomy-toolbar .leadero-brain-anatomy-search {
+  flex: 1;
+  width: auto;
+  max-width: var(--readable-max-width);
 }
 .leadero-root .leadero-brain-anatomy-loading {
   display: flex;
@@ -1535,6 +1503,12 @@
   white-space: nowrap;
   flex: 1;
   min-width: 0;
+}
+.leadero-root .leadero-brain-anatomy-item-meta {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* ── Dialog body ── */
@@ -1846,25 +1820,49 @@
   margin-bottom: var(--space-2);
 }
 
-/* 时间范围预设按钮组（数据范围区）——基于 Base UI ToggleGroup */
-.leadero-root .hub-graph-filter-time-presets {
-  display: flex;
-  gap: var(--space-1);
+/* ═══ ToggleGroup filter variant（分段控件 / 多选筛选按钮组）══════════
+ *
+ * 用于 GraphFilterDialog 等筛选场景：带边框容器 + 紧凑圆角按钮，
+ * 选中态 brand 填充。替代旧 .hub-graph-filter-time-presets 和
+ * .hub-graph-filter-chips 两套零散规则。
+ *
+ * Base UI ToggleGroup 默认 .group 的 Tailwind 类（border/bg-muted/p-1/text-muted-foreground）
+ * 通过 !important 覆盖；item 的默认 selected/hover 类同理。
+ */
+.leadero-root .hub-graph-filter-group [data-slot="toggle-group"][data-variant="filter"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  border-radius: var(--radius-md) !important;
+  border: 1px solid var(--fill-quinary) !important;
+  background: var(--fill-quarternary) !important;
+  padding: var(--space-0-5) !important;
+  color: var(--text-secondary) !important;
+  gap: var(--space-0-5) !important;
 }
-.leadero-root .hub-graph-filter-time-presets [data-slot="toggle-group-item"] {
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
+.leadero-root .hub-graph-filter-group [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"] {
   border-radius: var(--radius-sm);
   padding: var(--space-0-5) var(--space-1-5);
+  font-size: var(--text-xs);
+  border: none;
+  background: transparent;
+  color: inherit;
+  min-height: 0;
 }
-.leadero-root .hub-graph-filter-time-presets [data-slot="toggle-group-item"]:hover {
+.leadero-root .hub-graph-filter-group [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"]:hover {
   background: var(--fill-secondary);
   color: var(--fill-primary);
 }
-.leadero-root .hub-graph-filter-time-presets [data-slot="toggle-group-item"][aria-pressed="true"] {
+.leadero-root .hub-graph-filter-group [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"][aria-pressed="true"] {
   background: var(--leadero-brand);
   color: var(--text-on-accent);
+  box-shadow: none;
+}
+/* dot 指示器（知识类型/层级等） */
+.leadero-root .hub-graph-filter-group [data-slot="toggle-group"][data-variant="filter"] [data-dot-color] {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 /* 分节 */
@@ -1881,17 +1879,6 @@
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
   margin: 0;
-}
-
-/* chip 组 */
-.leadero-root .hub-graph-filter-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-/* 长标签 chip 在 filter 弹窗中截断，避免撑满整行 */
-.leadero-root .hub-graph-filter-chips .leadero-chip {
-  max-width: var(--hub-graph-chip-max-width);
 }
 
 /* 置信度 slider（PR-4 新增维度） */
@@ -1982,8 +1969,7 @@
 }
 
 .leadero-root .hub-settings-nav {
-  border-right: none;
-  box-shadow: 4px 0 12px -4px var(--fill-quinary);
+  border-right: 1px solid var(--fill-quinary);
   padding: var(--space-3) var(--space-2);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -2013,15 +1999,22 @@
   text-align: left;
 }
 
-/* 菜单项形态（与侧栏 lean 变体一致）：hover/激活不用盒底，激活=品牌色文字 */
+/* 菜单项形态（与侧栏 lean 变体一致）：hover = 扁平灰底（--hub-bg-hover，
+   与命令面板/agent 列表同款），激活=品牌色文字（静止无底） */
 .leadero-root .hub-settings-nav-item:hover {
-  background: transparent;
+  background: var(--hub-bg-hover);
   color: var(--fill-primary);
 }
 .leadero-root .hub-settings-nav-item.is-active {
   background: transparent;
   color: var(--leadero-brand);
   font-weight: var(--font-weight-medium);
+}
+/* focus 形态与侧栏 lean 对齐：去 3px 深环（Firefox 引擎鼠标点击也匹配
+   :focus-visible，环会残留在点过的导航项上），改文字提亮做位置指示。 */
+.leadero-root .hub-settings-nav-item:focus-visible {
+  box-shadow: none;
+  color: var(--fill-primary);
 }
 
 .leadero-root .hub-settings-nav-item-icon {
@@ -2177,7 +2170,6 @@
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
-  box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
 
@@ -2187,7 +2179,7 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--stroke-thin);
+  border-bottom: 1px solid var(--fill-quinary);
   font-family: var(--font-sans);
   font-size: var(--text-md);
   font-weight: var(--font-weight-semibold);
@@ -2288,7 +2280,7 @@
 /* ---- Capability toggle grid（model 详情页） ---- */
 .leadero-root .hub-settings-caps {
   padding: var(--space-3);
-  border: 1px solid var(--stroke-thin);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
 }
@@ -2328,7 +2320,7 @@
 }
 
 .leadero-root .hub-api-group {
-  border: 1px solid var(--stroke-thin);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
   overflow: hidden;
@@ -2369,7 +2361,7 @@
   flex-direction: column;
   gap: var(--space-1-5);
   padding: 0 var(--space-3) var(--space-2-5);
-  border-top: 1px solid var(--stroke-thin);
+  border-top: 1px solid var(--fill-quinary);
 }
 
 /* ---- 单个 ApiKeyInput ---- */
@@ -2381,7 +2373,7 @@
 }
 
 .leadero-root .hub-api-key + .hub-api-key {
-  border-top: 1px dashed var(--stroke-thin);
+  border-top: 1px dashed var(--fill-quinary);
 }
 
 .leadero-root .hub-api-key-label {
@@ -2395,7 +2387,7 @@
   gap: var(--space-1-5);
   flex: 1;
   padding: var(--space-1) var(--space-1-5);
-  border: 1px solid var(--stroke-edge);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   background: var(--hub-bg-page);
   cursor: text;
@@ -2492,7 +2484,6 @@
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
-  box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
 
@@ -2575,7 +2566,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1-5);
-  border-top: 1px solid var(--stroke-thin);
+  border-top: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .hub-provider-apikey-row {
@@ -2720,7 +2711,7 @@
   flex-direction: column;
   gap: var(--space-1-5);
   padding: var(--space-2) 0;
-  border-bottom: 1px dashed var(--stroke-thin);
+  border-bottom: 1px dashed var(--fill-quinary);
 }
 
 .leadero-root .hub-institutional-row:last-child {
@@ -2749,7 +2740,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-2-5);
-  border: 1px solid var(--stroke-thin);
+  border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
   background: var(--hub-bg-page);
   cursor: pointer;
@@ -2858,7 +2849,7 @@
   align-items: center;
   gap: var(--space-1-5);
   padding: var(--space-1-5) var(--space-2);
-  border-bottom: 1px dashed var(--stroke-thin);
+  border-bottom: 1px dashed var(--fill-quinary);
   font-size: var(--text-sm);
 }
 
@@ -2885,7 +2876,7 @@
 .leadero-root .hub-tools-group + .hub-tools-group {
   margin-top: var(--space-2-5);
   padding-top: var(--space-2);
-  border-top: 1px solid var(--stroke-thin);
+  border-top: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .hub-tools-group-label {
@@ -2929,7 +2920,7 @@
 .leadero-root .hub-shortcuts-group + .hub-shortcuts-group {
   margin-top: var(--space-3);
   padding-top: var(--space-2);
-  border-top: 1px solid var(--stroke-thin);
+  border-top: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .hub-shortcuts-group-label {
@@ -2946,7 +2937,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1-5) 0;
-  border-bottom: 1px dashed var(--stroke-thin);
+  border-bottom: 1px dashed var(--fill-quinary);
 }
 
 .leadero-root .hub-shortcut-row:last-child {
@@ -2975,7 +2966,7 @@
 
 .leadero-root .hub-shortcut-capture-modal {
   background: var(--dialog-bg);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg); /* 对话框档：xl 保留给未来大浮层 */
   padding: var(--space-5) var(--space-6);
   min-width: 360px;
   max-width: 480px;
@@ -2998,7 +2989,7 @@
   font-family: var(--font-mono);
   text-align: center;
   padding: var(--space-4) var(--space-3);
-  border: 2px dashed var(--stroke-edge);
+  border: 2px dashed var(--fill-quinary);
   border-radius: var(--radius-md);
   color: var(--fill-primary);
   background: var(--hub-bg-page);
@@ -3041,26 +3032,17 @@
   cursor: pointer;
 }
 
-/* RadioField / ToggleGroupField 水平布局 */
-.leadero-root .hub-settings-radio-group {
-  display: flex;
-  flex-direction: row;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.leadero-root .hub-settings-radio-option {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
 .leadero-root .hub-settings-toggle-group {
   display: inline-flex;
   flex-direction: row;
   border-radius: var(--radius-md);
+}
+.leadero-root .hub-settings-toggle-group [data-slot="toggle-group-item"] {
+  border-radius: var(--radius-sm);
+}
+.leadero-root .hub-settings-toggle-group [data-slot="toggle-group-item"][aria-pressed="true"] {
+  background: var(--leadero-brand);
+  color: var(--text-on-accent);
 }
 
 .leadero-root .hub-settings-toggle-group[data-orientation="horizontal"] {
@@ -3070,7 +3052,7 @@
 .leadero-root .hub-bypass-whitelist {
   margin-top: var(--space-2);
   padding-top: var(--space-2);
-  border-top: 1px dashed var(--stroke-thin);
+  border-top: 1px dashed var(--fill-quinary);
   max-height: 360px;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -3124,7 +3106,7 @@
   align-items: flex-start;
   gap: var(--space-1-5);
   padding: var(--space-1-5) 0;
-  border-bottom: 1px solid var(--stroke-thin);
+  border-bottom: 1px solid var(--fill-quinary);
 }
 
 .leadero-root .hub-custom-trackers-item:last-child {
@@ -3185,8 +3167,9 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
+  /* 1px gap 露底当栏间分隔线：色阶归边框档 fill-quinary（方案 A 单一信号） */
   gap: var(--space-px);
-  background: var(--fill-quarternary);
+  background: var(--fill-quinary);
 }
 .leadero-root .hub-workspace-left {
   flex: 0 0 40%;
@@ -3336,7 +3319,6 @@
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
-  box-shadow: var(--shadow-xs);
   font-size: var(--text-sm);
   color: var(--fill-secondary);
   padding: var(--space-2) var(--space-3);
@@ -3354,7 +3336,6 @@
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
-  box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
@@ -3414,7 +3395,7 @@
    ============================================================ */
 
 .leadero-root .hub-mcp-servers { display: flex; flex-direction: column; gap: var(--space-2); margin-block: var(--space-2); }
-.leadero-root .hub-mcp-server-row { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); box-shadow: var(--shadow-xs); display: grid; grid-template-columns: auto minmax(120px, 1fr) 5rem minmax(200px, 2fr) auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); }
+.leadero-root .hub-mcp-server-row { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); display: grid; grid-template-columns: auto minmax(120px, 1fr) 5rem minmax(200px, 2fr) auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); }
 .leadero-root .hub-mcp-server-enabled { display: flex; align-items: center; height: 36px; }
 .leadero-root .hub-mcp-server-field { display: flex; flex-direction: column; gap: var(--space-0-5); min-width: 0; }
 .leadero-root .hub-mcp-transport { height: 36px; align-self: flex-start; }
@@ -3422,7 +3403,7 @@
 .leadero-root .hub-mcp-parse-error { padding: var(--space-1) var(--space-1-5); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent-red) 10%, transparent); }
 
 /* Quick-start wizard (AiModelsSection first-run) */
-.leadero-root .hub-wizard { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); box-shadow: var(--shadow-xs); display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); }
+.leadero-root .hub-wizard { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); }
 .leadero-root .hub-wizard-title { margin: 0; font-size: var(--text-lg); font-weight: 600; }
 .leadero-root .hub-wizard-sub { margin: 0 0 var(--space-1); font-size: var(--text-sm); color: var(--fill-tertiary); }
 .leadero-root .hub-wizard-field { display: flex; flex-direction: column; gap: var(--space-1); max-width: 420px; }
@@ -3446,5 +3427,5 @@
 .leadero-root .hub-api-group-header { gap: var(--space-1-5); }
 
 /* Structured source list editor (CustomPdfSourcesSection) — same row grammar as the MCP editor */
-.leadero-root .hub-source-row { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); box-shadow: var(--shadow-xs); display: grid; grid-template-columns: auto minmax(120px, 1fr) minmax(220px, 2fr) 88px auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); }
+.leadero-root .hub-source-row { border: 1px solid var(--fill-quinary); border-radius: var(--radius-lg); background: var(--hub-bg-elev); display: grid; grid-template-columns: auto minmax(120px, 1fr) minmax(220px, 2fr) 88px auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); }
 .leadero-root .hub-source-priority { height: 36px; border: 1px solid var(--fill-quinary); border-radius: var(--radius-md); background: transparent; color: var(--fill-primary); font-size: var(--text-sm); width: 100%; }

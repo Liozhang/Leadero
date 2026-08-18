@@ -190,7 +190,6 @@
 
 .leadero-root .leadero-scroll-down:hover {
   background-color: var(--fill-quinary);
-  box-shadow: var(--shadow-md);
 }
 .leadero-root .leadero-scroll-down:active {
   background-color: var(--fill-senary);

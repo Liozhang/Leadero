@@ -136,7 +136,7 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
             <Button
               key={entry.query}
               variant="ghost"
-              className="w-full justify-start gap-[var(--space-2)] px-[var(--space-3)] py-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--fill-primary)] rounded-none hover:bg-[var(--fill-quinary)]"
+              className="w-full justify-start gap-[var(--space-2)] px-[var(--space-3)] py-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--fill-primary)] rounded-sm hover:bg-[var(--fill-quinary)]"
               onClick={() => handleHistorySelect(entry.query)}
             >
               <SearchIcon size={ICON.sm} />

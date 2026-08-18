@@ -157,7 +157,6 @@
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
-  box-shadow: var(--shadow-xs);
   padding: var(--space-5);
 }
 
@@ -189,8 +188,21 @@
   color: var(--fill-tertiary);
 }
 
+.leadero-root .usage-heatmap-months--centered {
+  text-align: center;
+  min-width: auto;
+  margin-left: 0;
+  margin-bottom: var(--space-2);
+  font-weight: var(--font-weight-medium);
+}
+
 .leadero-root .usage-heatmap-body {
   display: flex;
+}
+
+.leadero-root .usage-heatmap-body--month {
+  flex-direction: column;
+  align-items: center;
 }
 
 .leadero-root .usage-heatmap-labels {
@@ -205,6 +217,16 @@
 
 .leadero-root .usage-heatmap-labels span {
   height: var(--heatmap-cell-size);
+}
+
+.leadero-root .usage-heatmap-body--month .usage-heatmap-labels {
+  flex-direction: row;
+  margin-right: 0;
+  margin-bottom: var(--space-1-5);
+}
+
+.leadero-root .usage-heatmap-grid--month {
+  grid-auto-flow: row;
 }
 
 .leadero-root .usage-heatmap-grid {
@@ -278,6 +300,26 @@
 }
 .leadero-root .usage-color-dot.active {
   border-color: var(--fill-primary);
+}
+
+.leadero-root .usage-color-picker-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-end;
+}
+
+.leadero-root .usage-color-picker-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  align-items: flex-end;
+}
+
+.leadero-root .usage-color-picker-label {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  line-height: 1;
 }
 
 /* ── Scroll Area (removed: sections now flat) ── */

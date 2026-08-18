@@ -24,7 +24,7 @@
 .leadero-root .approval-card {
   padding: var(--space-3);
   border: 2px solid var(--fill-quarternary); border-radius: var(--radius-lg);
-  background-color: var(--fill-quinary); box-shadow: var(--shadow-sm);
+  background-color: var(--fill-quinary);
   animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }
 
@@ -41,7 +41,7 @@
 .leadero-root .leadero-overlay-card {
   margin: var(--space-2) var(--space-3); padding: var(--space-3);
   border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg);
-  background-color: var(--material-sidepane); box-shadow: var(--shadow-sm);
+  background-color: var(--material-sidepane);
   animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }
 
@@ -110,7 +110,7 @@
 .leadero-root .grill-card {
   margin: var(--space-2) var(--space-3); padding: var(--space-3);
   border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg);
-  background-color: var(--material-sidepane); box-shadow: var(--shadow-sm);
+  background-color: var(--material-sidepane);
   animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }
 /* background/border/padding 由 shadcn Button ghost variant 内置 */

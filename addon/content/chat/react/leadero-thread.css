@@ -19,7 +19,7 @@
 .leadero-root .leadero-overlay-zone .review-card {
   pointer-events: auto;
   margin: var(--space-2) var(--space-3);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-md);
   background-color: var(--material-sidepane);
 }
 

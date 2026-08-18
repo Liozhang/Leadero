@@ -34,7 +34,7 @@
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-md);
   max-height: 200px;
   overflow-y: auto;
 }
