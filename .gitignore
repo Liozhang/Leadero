@@ -10,7 +10,7 @@ pnpm-lock.yaml
 yarn.lock
 
 # TSC compiled output
-*.tsbuildinfo
+*.tsbuildinfo*
 src/**/*.js
 src/**/*.d.ts
 
