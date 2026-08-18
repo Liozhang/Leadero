@@ -526,6 +526,25 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 登记无需动作 | — | SessionPane / ToggleGroupField 的 default variant 与手传 isSelected = 合法变体差异；MethodSelector hero 卡 = 合理例外 |
 
 
+### 补 I — 第八批落地（2026-08-18 批次：Profile 布局缺陷修复）
+
+| 验证项 | 结果 |
+|---|---|
+| tsc react 配置 | 0 错 |
+| 四道 CSS 守卫 | 全过 |
+| webpack 构建 | 通过 |
+| vitest | 670 passed, 0 failed |
+
+§五 #14 复审（原"medium×2/low×3"记录已不可考，按现状重新审计）发现 4 个真缺陷，全修：
+
+| 缺陷 | 修复 |
+|---|---|
+| `.profile-details-fullwidth` 名为 fullwidth 实为 2 列 grid，唯一的 ProfileSection 孩子只占左半宽、右半留空（维度详情/量化特征两面板都受害） | 改 `display: block`（2 列网格本就在容器内部） |
+| `.profile-score-bar` 轨道 `fill-quinary` 与父级 `.profile-dimension` 卡片同底色 → 轨道不可见，只剩蓝条悬空 | 轨道改深一档 `fill-quarternary` |
+| `.profile-facts-list` / `.profile-overall-text` 与父级 section 双 padding → 内容比标题多缩进一档 | 内层 padding 删除 |
+| 雷达图标签 `fontSize="var(--text-2xs)"` 写在 presentation attribute → var() 不解析（IACVT 回退继承值，标签比设计大） | 改走 `style` 属性；顺带删 svg 上与 CSS 重复的 inline maxWidth |
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
@@ -545,7 +564,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 11 | ~~Workspace 栏间分隔"1px gap 露底"~~ **✅ 已修复**（补 G） | 改为 `.hub-workspace-left` 显式 `border-right: 1px solid var(--fill-quinary)`，容器 gap/背景技巧删除，双表面策略一致 |
 | 12 | ~~lit 结果卡选中/已导入态用 `border-l-[3px]`，超出 §19 圆角尺寸映射立法的"左条 2px"档~~ **✅ 已修复** | `LiteratureSearch/LiteratureResultCard.tsx:61` → `border-l-[2px]` |
 | 13 | ~~`DialogFooter` 残留~~ **✅ 已核实无需动作**（补 G） | 两处均已消费 `ui/dialog` 的 DialogFooter 原语，无裸 footer；Cron 的 border-t/padding 是合理局部变体 |
-| 14 | Brain Profile 标签页 4 行结构布局粗糙（旧审计记 medium×2/low×3 未处理） | `Usage/ProfileDashboard.tsx` |
+| 14 | ~~Profile 标签页布局粗糙~~ **✅ 已修复**（补 I） | 复审发现 4 真缺陷：fullwidth 容器 2 列 grid 单孩子只占半宽 / score-bar 轨道与卡片同底色不可见 / facts-list 与 overall-text 双 padding / 雷达标签 var() 写在 presentation attribute（IACVT 不解析） |
 | 15 | Search 页搜索框图标不统一（8-18 审计 P3，等用户拍板方向） | `Hub/search/LiteratureSearchPage.tsx` 一带 |
 
 ---
@@ -634,7 +653,7 @@ leadero 的设计系统已过"有没有规矩"的阶段，进入"规矩执行到
 - **P1**（0 项剩余）：多选器统一已于补 H 落地（真实缺口 5 处全收编 + §5.4 立法）——**P1 清零**
 - **P2**（1 项剩余）：TabBar 变体防回归检查——!important 战争已终结（补 G：违规全拆，剩余 18 处登记为正当）
 - **P3**（3 项）：跨窗口表面统一 / 暗色验证管线 / Token Explorer
-- **§五 细节**（3 项剩余）：命名混淆 / Profile 布局 / Search 图标（Toast 圆角、citation 阴影、Workspace 分隔、DialogFooter 已于补 G 落地或核实）
+- **§五 细节**（2 项剩余）：命名混淆 / Search 图标方向（Profile 布局已于补 I 修复；Toast 圆角、citation 阴影、Workspace 分隔、DialogFooter 已于补 G 落地或核实）
 - **待拍板**：Scheme B（灰页）默认值——开关已就绪，翻默认后走上方联动清单
 
 **建议下一阶段主線：以 Card/Table 原语建设为抓手，将 legacy hand-written 业务组件逐个迁移到 Tailwind 体系，最终把"双引擎"收成"单引擎 + 少量 hand-written layout"。**
