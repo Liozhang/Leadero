@@ -699,6 +699,22 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | §18 契约同步 | hub-home-pane padding/gap-8、hub-home-section gap-4 三条守卫条目移除（配方现由 tsx utility 承载，CSS 扫描覆盖不到）；spec §18.1 pane 行加注"Home 页脱离 CSS 守卫，改动人工对照本表" |
 
 
+### 补 R — 第十七批落地（2026-08-18 批次：双引擎 B 档清零，spec v1.28）
+
+| 验证项 | 结果 |
+|---|---|
+| 完整构建链（六守卫 + 双 tsc + webpack） | 全绿（手写 CSS 24 文件） |
+| vitest | 680 passed, 0 failed |
+
+| 目标 | 结果 |
+|---|---|
+| `leadero-homepage.css`（226 行） | ✅ 全迁全删（25 处映射，3 消费者 Header/HomePage/ChatPane）。特殊处理：640/480 两处媒体查询转 `max-sm:`/`max-[480px]:` 变体；相邻兄弟 `::before` 分隔线转实体 div；kbd 后代样式转 `[&_kbd]` 变体；ChatPane greeting 双色类冲突修正（plain string 无 twMerge，后者靠样式表顺序不可预测） |
+| `discovery-forms.css`（余 118 行） | ✅ 全迁全删（12 处；容器可全 utility 化——`.leadero-dialog` 基类早已 utility 化，无 palette 那样的无层级联战斗）；group/actions/extra-field 四家族确证 0 消费者随删；**discovery 目录整体消失** |
+| `leadero-thread.css`（61 行） | ✅ 瘦身至 mark 单规则（~20 行）。overlay chrome 内联两张浮层卡（唯一渲染上下文就是 overlay-zone）；spinner 内联（原 1.5s 慢速 reduced-motion 注释确证从未生效——shared.css 毛毯 !important 恒胜）；`.review-card`/`.continuation-card` 两选择器确证死码随删。mark 规则立法留守：raw HTML 注入无法用 className 表达 |
+
+**B 档清零总结**：双引擎收敛历时补 N/O/P/Q/R 五批，手写 CSS 从 30 文件 → **24 文件**（9 基建 + palette/thread 两个"立法留守"的级联/注入特例 + 13 个 C 档业务文件），净删约 **-1600 行**。100% utility 页面：Hub Home。剩余 C 档（hub.css 3345 / sidebar 940 / research-dash 1018 / input 754 / usage 828 / brain-concept 720 / tool-display 652 / brain 498 / markdown 448 / timeline 185 / cards 136）按既有节奏后续分批。
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
