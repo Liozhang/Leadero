@@ -684,6 +684,21 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 双引擎累计 | 手写 CSS 30→27 文件（两批 -555 行 + 补 N -381 行）；B 档剩 homepage/hub-home/thread(部分)/discovery-forms 余段 |
 
 
+### 补 Q — 第十六批落地（2026-08-18 批次：双引擎 B 档三程 hub-home，spec v1.27）
+
+| 验证项 | 结果 |
+|---|---|
+| 完整构建链（六守卫 + 双 tsc + webpack） | 全绿（手写 CSS 26 文件；间距契约 14→11 条——hub-home 三条随文件消亡移除） |
+| vitest | 680 passed, 0 failed |
+| tw.css 编译产物抽查 | not-first:border-t 变体与 shimmer keyframe 引用均确认在产物中 |
+
+| 目标 | 结果 |
+|---|---|
+| `leadero-hub-home.css`（301 行） | ✅ 全迁全删（53 处映射，零漏点）。Home 页从此 100% utility 形态——透明页头/统计网格/双列卡/焦点行/就绪行/动态流/骨架/助手行 + TaskContextPanel 全家族 |
+| 特殊处理 | shimmer keyframe 移入 animations.css 基建；两处媒体查询转 `md:`/`lg:` 变体（1024→lg、768→md 逐值核对）；`.hub-taskcontext-item + item` 兄弟分隔线转 `not-first:border-t` 变体；`has-divider` 三处条件类并入模板字符串 |
+| §18 契约同步 | hub-home-pane padding/gap-8、hub-home-section gap-4 三条守卫条目移除（配方现由 tsx utility 承载，CSS 扫描覆盖不到）；spec §18.1 pane 行加注"Home 页脱离 CSS 守卫，改动人工对照本表" |
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
