@@ -64,9 +64,10 @@
 | `--space-2`   | 8px  | 标准间距           |
 | `--space-3`   | 12px | 宽松间距           |
 | `--space-4`   | 16px | 区块间距           |
-| `--radius-sm` | 4px  | 小圆角             |
-| `--radius-md` | 6px  | 标准圆角           |
-| `--radius-lg` | 8px  | 大圆角             |
+| `--radius-xs` | 3px  | 指示器（checkbox/radio）|
+| `--radius-sm` | 6px  | 小圆角             |
+| `--radius-md` | 8px  | 标准圆角           |
+| `--radius-lg` | 10px | 大圆角             |
 
 ### 1.2 颜色令牌（官方 Stone 主题层）
 
@@ -97,12 +98,15 @@
 
 | 令牌                     | 值   | 用途           |
 | ------------------------ | ---- | -------------- |
-| `--text-2xs`             | 10px | 分组标题、角标 |
-| `--text-xs`              | 11px | 辅助信息       |
+| `--text-3xs`             | 10px | 极小角标（kbd 等）|
+| `--text-2xs`             | 11px | 分组标题、角标 |
+| `--text-xs`              | 12px | 辅助信息       |
 | `--text-sm`              | 13px | 正文、列表项   |
 | `--text-base`            | 14px | 输入框默认     |
-| `--text-md`              | 16px | 小标题         |
-| `--text-lg`              | 18px | 标题           |
+| `--text-md`              | 15px | 小标题         |
+| `--text-lg`              | 16px | 标题           |
+| `--text-xl`              | 20px | 大标题         |
+| `--text-2xl`             | 28px | 展示数字（StatCard）|
 | `--font-weight-medium`   | 500  | 中等粗细       |
 | `--font-weight-semibold` | 600  | 半粗           |
 | `--font-weight-bold`     | 700  | 粗体           |
@@ -111,10 +115,11 @@
 
 | 令牌                | 值                                                         | 用途                         |
 | ------------------- | ---------------------------------------------------------- | ---------------------------- |
-| `--shadow-sm`       | `0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.06)`   | 输入框、下拉、卡片轻微浮起   |
-| `--shadow-md`       | `0 4px 8px rgba(0,0,0,0.08), 0 8px 20px rgba(0,0,0,0.10)`  | 下拉面板、Popover、浮层      |
-| `--shadow-lg`       | `0 4px 12px rgba(0,0,0,0.10), 0 8px 24px rgba(0,0,0,0.12)` | Dialog、Toast、Sheet、主浮层 |
-| `--shadow-panel`    | `-4px 0 32px rgba(0,0,0,0.08)`                             | 侧栏抽屉阴影（右侧）         |
+| `--shadow-xs`       | `0 1px 2px rgba(0,0,0,0.05)`   | 官方组件默认微影（Input 等） |
+| `--shadow-sm`       | `0 1px 2px rgba(0,0,0,0.06)`   | 微浮层（v1.17 单层扁平）     |
+| `--shadow-md`       | `0 2px 6px rgba(0,0,0,0.08)`   | 下拉面板、Popover            |
+| `--shadow-lg`       | `0 8px 24px rgba(0,0,0,0.12)`  | Dialog、Toast、Sheet、主浮层 |
+| `--shadow-panel`    | `-4px 0 16px rgba(0,0,0,0.06)` | 侧栏抽屉（右侧，仅浮层语境） |
 | `--shadow-vignette` | `inset 0 0 80px 0 var(--fill-senary)`                      | 力导向图暗角（仅图谱画布）   |
 
 > **[MUST]** 阴影必须使用上述令牌，不得硬编码 `rgba` 值。
@@ -126,11 +131,11 @@
 | --------------------- | ----------------------------------------------------------------- | -------------------------- |
 | `--focus-ring`        | `0 0 0 1.5px var(--accent-blue), 0 0 0 3px var(--accent-blue-bg)` | 主焦点指示（默认）         |
 | `--focus-ring-subtle` | `0 0 0 2px var(--accent-blue-ring)`                               | 轻量焦点（侧栏、次要控件） |
-| `--focus-ring-brand`  | `0 0 0 3px var(--leadero-brand-bg)`                               | 品牌焦点（主按钮激活态）   |
 
-> **[MUST]** shadcn 组件使用 `focus-visible:ring-2 focus-visible:ring-ring`（映射到 `--focus-ring`）。
+
+> **[MUST]** shadcn 组件使用 `focus-visible:ring-[3px] focus-visible:ring-ring/50`（`--ring`＝官方 Stone 灰环；
+> 蓝色双环 `--focus-ring` 用于非 shadcn 原生元素，勿混淆两个体系）。
 > **[SHOULD]** 非 shadcn 原生元素（如自定义滚动条、canvas）使用 `--focus-ring-subtle`。
-> **[MAY]** 主 CTA 按钮使用 `--focus-ring-brand` 强化品牌感知。
 > **[SHOULD]** 焦点环与相邻背景对比 ≥3:1（WCAG 1.4.11）；新增焦点样式主环宽度不得低于 1.5px，
 > 新组件优先采用 `focus-visible:ring-2`（2px，WCAG 2.4.13 推荐值）。
 
@@ -171,11 +176,11 @@
 
 | 令牌                    | 值       | 用途                                         |
 | ----------------------- | -------- | -------------------------------------------- |
-| `--radius-xs` (3px)     | 极小圆角 | Dialog 关闭按钮 (`rounded-xs`)、锐利工具提示 |
-| `--radius-sm` (4px)     | 小圆角   | Checkbox/Radio 指示器、Chip、Badge pill 过渡 |
-| `--radius-md` (6px)     | 标准圆角 | 按钮、卡片、输入框、侧栏导航项               |
+| `--radius-xs` (3px)     | 极小圆角 | Checkbox/Radio 指示器、锐利工具提示          |
+| `--radius-sm` (6px)     | 小圆角   | Chip、Badge pill 过渡、kbd                   |
+| `--radius-md` (8px)     | 标准圆角 | 按钮、卡片、输入框、侧栏导航项               |
 | `--radius-lg` (10px)    | 大圆角   | 设置卡片、Dialog 内容、主要容器              |
-| `--radius-xl` (20px)    | 超大圆角 | Hero 区域、大型空态插图                      |
+| `--radius-xl` (14px)    | 超大圆角 | Hero 区域、大型空态插图                      |
 | `--radius-pill` (999px) | 胶囊     | Badge、进度条、Switch 轨道                   |
 
 > **[MUST]** 同一语义层级的圆角必须一致（如所有卡片用 `--radius-lg`，所有按钮用 `--radius-md`）。
@@ -188,11 +193,11 @@
 | 层级    | 背景                                    | 阴影          | 边框              | 用途                           |
 | ------- | --------------------------------------- | ------------- | ----------------- | ------------------------------ |
 | L0 页面 | `--hub-bg-page` / `--material-sidepane` | 无            | 无                | Hub 主背景、Settings 内容区    |
-| L1 浮起 | `--hub-bg-elev`                         | `--shadow-sm` | `--stroke-thin`   | 设置卡片、侧栏悬浮项、统计卡   |
+| L1 浮起 | `--hub-bg-elev`                         | 无（border-only，§19.1 法则 2） | `--stroke-thin` | 设置卡片、侧栏悬浮项、统计卡   |
 | L2 浮层 | `--material-sidepane`                   | `--shadow-lg` | `--border-border` | Dialog、Toast、Sheet、Dropdown |
 | L3 模态 | `--material-sidepane`                   | `--shadow-lg` | 无                | Modal（全屏遮罩上）            |
 
-> **[MUST]** L1 容器（设置卡片）必须同时带边框和阴影，不得只用其一。
+> **[MUST]** L1 静态卡片 = 边框单信号（border-only，零投影）；阴影只属于浮层（见 §19.1 法则 2，2026-08-19 修正与 §19 冲突）。
 > **[MUST]** L2 浮层背景使用 `--material-sidepane` 而非 `--hub-bg-elev`，保证 portal 出来后视觉一致。
 
 ### 1.9 状态惯例（[MUST]）
@@ -214,7 +219,7 @@
 | ------------------------ | -------------------------------------------------------------------- |
 | Button (default)         | `active:not-aria-[haspopup]:translate-y-px`（按压下沉 1px）          |
 | Tabs (solid)             | `data-[active]:bg-primary data-[active]:text-primary-foreground`     |
-| Tabs (pill)              | `data-[active]:bg-[var(--leadero-brand-bg)] data-[active]:shadow-sm` |
+| Tabs (pill)              | `data-[active]:bg-[var(--leadero-brand-bg)]`（静态控件零投影，§19.1） |
 | SidebarMenuButton        | `data-active:bg-sidebar-accent data-active:font-medium`              |
 | SidebarMenuButton (lean) | 同 default，但无圆角                                                 |
 
@@ -509,7 +514,7 @@ ui/Chip 原语已于 v1.21 删除（收编筛选两处后 0 消费者）；展�
 | variant             | 用途                   | 激活态样式                                                                         |
 | ------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
 | `solid`             | 顶层功能 tab           | `bg-primary text-primary-foreground`                                               |
-| `pill`              | 分段控件 / layer chips | `bg-[var(--leadero-brand-bg)] text-[var(--leadero-brand)] font-semibold shadow-sm` |
+| `pill`              | 分段控件 / layer chips | `bg-[var(--leadero-brand)] text-[var(--text-on-accent)]`（零投影，§19.1） |
 | `underline`（默认） | 子 tab                 | `border-b-2 border-primary`                                                        |
 
 ### 7.2 基线样式（[MUST]）
@@ -704,7 +709,7 @@ ThemeScope (.leadero-root)
        │    ├─ SidebarContent  (nav groups)
        │    └─ SidebarFooter   (settings button)
        └─ SidebarInset
-            ├─ header (breadcrumb + search)
+            ├─ pane header (PageHeader / 工具行, 按页各异)
             └─ div.hub-content
                  ├─ HubSidebar (pane="task" only)   ← optional task sidebar
                  └─ HubMainArea
@@ -714,10 +719,10 @@ ThemeScope (.leadero-root)
 | 属性              | 值                                                                                               |
 | ----------------- | ------------------------------------------------------------------------------------------------ |
 | 根容器            | `flex h-full w-full overflow-hidden`                                                             |
-| Sidebar 宽度      | `--sidebar-width: calc(var(--spacing) * 48)` (=192px)                                            |
-| Header 高度       | `--header-height: calc(var(--spacing) * 12)` (=48px)                                             |
+| Sidebar 宽度      | `--sidebar-width: calc(var(--spacing) * 52)` (=208px，与 --hub-nav-width/--dash-nav-width 统一)  |
+| Header 高度       | `h-14` (=56px，SidebarHeader 品牌行)                                                             |
 | 背景              | `bg-background` ( Hub warm-paper scope 内为 `--hub-bg-page`)                                     |
-| 面包屑栏          | `flex h-(--header-height) shrink-0 items-center gap-2 border-b border-border bg-background px-4` |
+| 内容区头行        | （面包屑已移除；各 pane 自带 PageHeader/工具行）                                                  |
 | 内容区            | `flex flex-1 min-h-0 overflow-hidden`                                                            |
 | HubSidebar (task) | `w-[var(--dash-nav-width)] shrink-0 flex flex-col min-h-0`                                       |
 
@@ -747,9 +752,9 @@ hub-settings-pane
 | 属性     | 值                                                       |
 | -------- | -------------------------------------------------------- |
 | 布局     | `grid-template-columns: var(--hub-nav-width) 1fr`        |
-| 导航宽度 | `var(--hub-nav-width)` (= `var(--spacing) * 36` = 144px) |
+| 导航宽度 | `var(--hub-nav-width)` (= `var(--spacing) * 52` = 208px，三栏统一) |
 | 导航背景 | `var(--hub-bg-elev)`                                     |
-| 导航阴影 | `4px 0 12px -4px var(--fill-quinary)`（右侧）            |
+| 导航边框 | 右侧 `1px solid var(--fill-quinary)`（§19.2，着色侧影已退役）|
 | 导航滚动 | `overflow-y: auto; scrollbar-width: thin`                |
 | 内容区   | `flex flex-col gap-[var(--space-4)]`                     |
 | 视图间距 | `gap: var(--space-4)`（section 之间）                    |
@@ -1425,6 +1430,8 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | B6  | 面板头加号按钮 28×28 手写样式（cron/taskcontext 两处重复），taskcontext-confirm 又 32×32 | `[~]` 应抽共享规格          |
 | B7  | QuickStartWizard 用 `leadero-form-select` 而非 `hub-settings-form-select`                | `[~]` 命名空间混用          |
 | B8  | 命令面板项激活指示 = inset 3px 品牌色左条 + 灰底（与常驻导航的「品牌色文字」形态不同）   | `[MAY]` 浮层键盘导航语境，不与常驻导航构成不一致 |
+| B9  | sidebar lean 变体 `focus-visible:ring-0`：Firefox 引擎鼠标点击也匹配 :focus-visible，深环会残留在点过的导航项上——位置指示由 hub-bg-hover 背景 + 文字提亮承担 | `[MAY]` 环境适配（键盘可达性经背景变化保持） |
+| B10 | settings 左导航 `:focus-visible { box-shadow: none }` 同因（Firefox 点击残留）；同为文字提亮做位置指示 | `[MAY]` 同 B9 |
 
 ### 17-C 聊天层（对照业界基准）
 
@@ -1535,6 +1542,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 | 日期       | 版本 | 变更                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-19 | v1.31 | Hub 样式审计修复批（三轮验证 ~150 项定案后的第一批落地）：功能修复——ModelDialog/AiModels 8 个缺失 locale key、AddTrackerDialog search 模式断链（Input 未接 state）、命令面板 DialogContent 基类泄漏（容器补声明 max-width/padding/gap + showCloseButton=false）、ToggleGroup filter hover 误用文字令牌当背景、危险按钮六处收编 destructive（.danger/hub-settings-danger-btn/hub-settings-delete 三死类清除）、ModelDialog 嵌套 grid 挤压（行内纵排）、ApiKeyInput saving 指示避让按钮区带、事件 summary 两行截断。暗色——blue-dark/teal/orange 文字段暗色覆盖 + 新 --leadero-brand-text（文字/指示档，实底填充仍用本体），17 处 color/border/accent 消费点切换。一致性——三导航激活色统一品牌红文字档 + 字重统一 medium、左栏宽三谱系统一 208px、hub-sidebar/workspace-left 去相邻双 border-left、主侧栏左缘 18px 对齐、设置行 Toggle 方向统一（AgentSection/ModelDialog caps）、MinerU 行不再破坏 form-row、备份进度去黄色警示借壳（新 hub-backup-progress）、节标题统一 h2、Spinner size20→16×9、Unicode 字形图标化 7 文件、kbd 圆角归档 sm、首页双表面统一 elev、卡片标题双显/空态双渲染/aria-pressed 等杂项。动画——palette/sidebar 双 easing 拆写（--transition-* 含 easing 不得再拼）、toast 悬空动画改引 le-toast-in、hub.css 3 keyframes 迁基建单源、6 死 keyframes 删除。死码——11 真死令牌 + tw-source 死映射删除、"Removed tokens"假横幅更正、seed-chip 误粘贴旧块删除、12+死 hook 类清除。spec 回写——§1.1/1.3/1.4/1.5/1.7/1.8/1.9.2/13.1/13.2 与 tokens/实现对齐（--focus-ring-brand 立法撤销、L1 border-only、208px、侧影退役），§17-B9/B10 focus 偏差登记。三项用户拍板收尾：hub-surface-scope 暗色恢复浮层高度（--material-sidepane 暗色回 --hub-bg-elev 0.216，表面 A 仅立法浅色）；新增 --primary-text 琥珀文字档（暗 #fbbf24，link 变体/Badge brand 切换，--primary 本体保实心按钮）；侧栏搜索输入 14→15px 与命令面板同级（跳转小输入 12px 紧凑档保留） |
 | 2026-08-18 | v1.30 | 原生界面品牌化批（用户立项决定）：进度窗 changeHeadline 品牌图标+来源、桌面通知图标、主菜单顶层品牌图标、阅读器菜单三项 best-effort icon 属性（API 未文档化，无副作用）；分屏菜单三处硬编码中文 i18n 化（splitview-menu-* 三键×3 locale）。用户决定归档：Hub 默认表面=方案 A 终局 |
 | 2026-08-18 | v1.29 | 设计工程收官批：C 档死重清剿（52 候选→30 确死删 26 规则+2 复合选择器，22 数据驱动假阳性撤回立法——`class-${var}` 拼接族必须前缀级复核）；markdown.css 重分类第 10 件基建（rehype 运行时元素 utility 无表达力）；C 档业务文件按 §七立法保持手写，双引擎收敛终点=B 档清零；命名重构落地（Search/→ChatSearch/、Research DetailPanel→ResearchDetailPanel） |
 | 2026-08-18 | v1.28 | 双引擎 B 档清零：homepage.css 全迁全删（媒体查询转 max-sm:/max-[480px] 变体、::before 分隔线实体化、kbd 后代转 [&_kbd]）；discovery-forms.css 全迁全删（12 处，四死码家族随删，目录消失）；thread.css 瘦身至 mark 单规则（overlay chrome/spinner 内联，两死码选择器随删；mark 立法留守=raw HTML 注入）。手写 CSS 24 文件（9 基建+2 立法留守+13 C 档），双引擎五批净删约 -1600 行 |

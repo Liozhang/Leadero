@@ -444,6 +444,9 @@ Leadero 有两个独立的用户界面,服务于两种根本不同的交互模�
 
 ### 表面层:暖纸
 
+> ⚠️ 下表为**历史设计方案**（表面策略 A 终局后失效）：现行实值以 `component-spec.md` §1 与 `leadero-tokens.css` 为准
+> （`--hub-bg-page` = oklch 纯白 / Stone 暗阶；`--hub-bg-shell` 令牌已不存在）。
+
 | Token | 亮色 | 暗色 | 用途 |
 |---|---|---|---|
 | `--hub-bg-page` | `#f6f4ee` | **`#1c1c1e`**(中性,非暖棕) | 页面底色 |
