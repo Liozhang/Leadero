@@ -97,7 +97,7 @@ export function CronManagerPanel(): React.ReactElement {
       setShowCreate(false);
       await load();
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, "Operation failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
     } finally {
       setCreating(false);
     }
@@ -111,7 +111,7 @@ export function CronManagerPanel(): React.ReactElement {
       });
       await load();
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, "Operation failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
     }
   };
 
@@ -120,7 +120,7 @@ export function CronManagerPanel(): React.ReactElement {
       await bridgeRequest("cron.delete", { id });
       await load();
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, "Operation failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
     }
   };
 
@@ -129,7 +129,7 @@ export function CronManagerPanel(): React.ReactElement {
       await bridgeRequest("cron.run", { id });
       toast.success(getString("cron-run-now-done"));
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, "Operation failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
     }
   };
 
@@ -162,7 +162,7 @@ export function CronManagerPanel(): React.ReactElement {
       setEditingJob(null);
       await load();
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, "Operation failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
     } finally {
       setSaving(false);
     }
@@ -171,7 +171,7 @@ export function CronManagerPanel(): React.ReactElement {
   return (
     <div className="hub-cron-manager">
       <div className="hub-cron-header">
-        <h3 className="hub-cron-title">{getString("cron-panel-title")}</h3>
+        <h2 className="hub-cron-title m-0">{getString("cron-panel-title")}</h2>
         <Button
           variant="ghost"
           size="icon"
@@ -245,7 +245,7 @@ export function CronManagerPanel(): React.ReactElement {
       )}
 
       {loading ? (
-        <EmptyState busy icon={<Spinner size={20} />} />
+        <EmptyState busy icon={<Spinner size={16} />} />
       ) : error ? (
         <ErrorBanner message={error} onRetry={load} />
       ) : jobs.length === 0 ? (

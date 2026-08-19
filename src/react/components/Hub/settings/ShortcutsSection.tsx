@@ -17,6 +17,8 @@
 import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../utils/locale";
+import { RefreshIconSvg } from "../../../utils/icons";
+import { ICON } from "../../../utils/iconSizes";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -191,7 +193,7 @@ export function ShortcutsSection(): React.ReactElement {
         <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             {loading ? (
-              <EmptyState busy icon={<Spinner size={20} />} />
+              <EmptyState busy icon={<Spinner size={16} />} />
             ) : shortcuts.length === 0 ? (
               <div className="hub-settings-empty-line">
                 {getString("hub-settings-no-shortcuts")}
@@ -236,7 +238,7 @@ export function ShortcutsSection(): React.ReactElement {
                               "hub-settings-reset-to-default",
                             )}
                           >
-                            ↺
+                            <RefreshIconSvg size={ICON.sm} />
                           </Button>
                         )}
                       </div>
@@ -321,12 +323,12 @@ function ShortcutCaptureModal({
             {getString("hub-settings-shortcut-cancel")}
           </Button>
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             onClick={() => captured && onSave(captured)}
             disabled={!captured}
           >
-            {getString("hub-settings-saved")}
+            {getString("hub-settings-save")}
           </Button>
         </div>
       </DialogContent>

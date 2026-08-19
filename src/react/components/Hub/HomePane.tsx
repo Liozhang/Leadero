@@ -549,7 +549,7 @@ export function HomePane({
         <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
           {getString("hub-home-assistants")}
         </h2>
-        <Card className="flex gap-[var(--space-1)] flex-wrap bg-card/50 p-3">
+        <Card className="flex gap-[var(--space-1)] flex-wrap bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] p-3">
           {ASSISTANT_ACTIONS.map((aa) => {
             const Icon = aa.icon;
             return (

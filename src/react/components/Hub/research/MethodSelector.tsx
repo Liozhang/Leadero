@@ -115,14 +115,14 @@ export function MethodSelector({
       {/* 即将上线：禁用方法缩为下方紧凑小字列表（muted），不占主视觉。
           名称 + middot 分隔，弱化样式让 research-task 保持主视觉焦点。 */}
       {upcomingMethods.length > 0 && (
-        <div className="hub-research-method-upcoming flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="hub-research-method-upcoming-label font-medium">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span className="font-medium">
             {getString("hub-research-method-upcoming")}
           </span>
           {upcomingMethods.map((m, i) => (
             <span
               key={m.id}
-              className="hub-research-method-upcoming-item inline-flex items-center gap-1"
+              className="inline-flex items-center gap-1"
             >
               {i > 0 && <span aria-hidden="true">·</span>}
               <span className="opacity-80">{getString(m.labelKey)}</span>

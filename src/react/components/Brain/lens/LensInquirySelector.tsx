@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
+import { PlusIconSvg } from "../../../utils/icons";
+import { ICON } from "../../../utils/iconSizes";
 import { toErrorMessage } from "../../../utils/error";
 import { brainRequest } from "../shared";
 import { useToast } from "@/components/ui/Toast";
@@ -115,7 +117,8 @@ export function LensInquirySelector({
         </div>
       ) : (
         <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
-          + {getString("lens-inquiry-create")}
+          <PlusIconSvg size={ICON.sm} />
+          {getString("lens-inquiry-create")}
         </Button>
       )}
     </div>

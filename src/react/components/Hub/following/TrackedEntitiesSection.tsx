@@ -249,14 +249,14 @@ export const TrackedEntitiesSection: React.FC<{
   return (
     <div className="hub-tracking-entities-section">
       <div className="hub-tracking-entities-header">
-        <span className="hub-tracking-entities-title">
+        <h2 className="hub-tracking-entities-title m-0">
           {getString("tracking-entities-title")}
           {totalCount > 0 && (
             <Badge tone="neutral" size="sm">
               {totalCount}
             </Badge>
           )}
-        </span>
+        </h2>
         <Button variant="default" size="sm" onClick={() => setAddOpen(true)}>
           <PlusIconSvg aria-hidden="true" />
           {getString("tracker-add-title")}

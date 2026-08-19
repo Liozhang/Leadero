@@ -127,18 +127,18 @@ function DomainFollowingSection({
     <div className="hub-following-domain-section">
       {/* 节标题行（合并前由 tab 标签承担） */}
       <div className="hub-following-domain-header">
-        <span className="hub-following-domain-title">
+        <h2 className="hub-following-domain-title m-0">
           {getString("hub-following-domains")}
           {domains.length > 0 && (
             <Badge tone="neutral" size="sm">
               {domains.length}
             </Badge>
           )}
-        </span>
+        </h2>
       </div>
       {error && <ErrorBanner message={error} onRetry={fetchDomains} />}
       {loading ? (
-        <EmptyState busy icon={<Spinner size={20} />} />
+        <EmptyState busy icon={<Spinner size={16} />} />
       ) : domains.length === 0 ? (
         <EmptyState
           title={getString("hub-following-empty")}
@@ -220,9 +220,13 @@ function DomainFollowingSection({
                 {/* 健康状态 pill：关注中显示 healthy/overdue，未关注显示状态文案 */}
                 {isFollowing ? (
                   <Badge tone={isStale ? "warning" : "success"}>
+                    <span
+                      className="hub-tracking-event-dot"
+                      aria-hidden="true"
+                    />
                     {isStale
-                      ? `● ${getString("hub-following-stale")}`
-                      : `● ${getString("hub-following-health-ok")}`}
+                      ? getString("hub-following-stale")
+                      : getString("hub-following-health-ok")}
                   </Badge>
                 ) : (
                   <Badge tone="neutral">
@@ -304,7 +308,7 @@ export function FollowingPane({
           </div>
           <CronManagerPanel />
         </section>
-        <div ref={eventsRef} className="hub-following-events-anchor">
+        <div ref={eventsRef}>
           <TrackingEventsSection
             isActive={isActive}
             focusEntityId={focusEntity?.id ?? null}

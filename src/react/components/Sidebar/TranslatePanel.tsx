@@ -226,7 +226,7 @@ export function TranslatePanel(_props: TranslatePanelProps) {
       <div className="translate-panel-result-area">
         {status === "loading" && (
           <div className="translate-panel-loading">
-            <Spinner size={20} />
+            <Spinner size={16} />
             <span>{getString("progress-translating")}</span>
           </div>
         )}

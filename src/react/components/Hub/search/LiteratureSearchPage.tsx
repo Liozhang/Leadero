@@ -135,7 +135,7 @@ export function LiteratureSearchPage({
   return (
     <div className="hub-lit-page flex flex-col h-full py-[var(--space-4)] px-[var(--page-content-padding)] gap-[var(--space-3)] overflow-hidden">
       {/* ── Input row ─────────────────────────────────────────────────── */}
-      <div className="lit-search-row flex gap-[var(--space-2)] items-center relative">
+      <div className="flex gap-[var(--space-2)] items-center relative">
         <SearchIconSvg
           size={ICON.base}
           className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] pointer-events-none flex z-10"
@@ -198,7 +198,7 @@ export function LiteratureSearchPage({
         <Button
           variant="ghost"
           size="sm"
-          className="lit-advanced-toggle bg-transparent border-none text-[color:var(--accent-blue-dark)] text-[length:var(--text-sm)] cursor-pointer py-[var(--space-0-5)] font-[var(--font-sans)] hover:underline"
+          className="bg-transparent border-none text-[color:var(--accent-blue-dark)] text-[length:var(--text-sm)] cursor-pointer py-[var(--space-0-5)] font-[var(--font-sans)] hover:underline"
           aria-expanded={showAdvanced}
           onClick={() => setShowAdvanced((v) => !v)}
         >
@@ -313,8 +313,8 @@ export function LiteratureSearchPage({
 
       {/* ── Advanced filters ──────────────────────────────────────────── */}
       {showAdvanced && (
-        <div className="lit-advanced-filters flex flex-col gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] bg-[var(--hub-bg-elev)] rounded-[var(--radius-lg)] border border-[var(--hub-border-card)]">
-          <div className="lit-filter-group flex flex-col gap-[var(--space-1)]">
+        <div className="flex flex-col gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] bg-[var(--hub-bg-elev)] rounded-[var(--radius-lg)] border border-[var(--hub-border-card)]">
+          <div className="flex flex-col gap-[var(--space-1)]">
             <label className="leadero-form-label">
               {getString("lit-year-range")}
             </label>
@@ -326,8 +326,8 @@ export function LiteratureSearchPage({
               onChange={(e) => lit.setYearRange(e.target.value)}
             />
           </div>
-          <div className="lit-filter-row flex gap-[var(--space-3)]">
-            <div className="lit-filter-group flex flex-col gap-[var(--space-1)] flex-1 min-w-[120px]">
+          <div className="flex gap-[var(--space-3)]">
+            <div className="flex flex-col gap-[var(--space-1)] flex-1 min-w-[120px]">
               <label className="leadero-form-label">
                 {getString("lit-sort")}
               </label>
@@ -346,7 +346,7 @@ export function LiteratureSearchPage({
                 ))}
               </ToggleGroup>
             </div>
-            <div className="lit-filter-group flex flex-col gap-[var(--space-1)] flex-1 min-w-[120px]">
+            <div className="flex flex-col gap-[var(--space-1)] flex-1 min-w-[120px]">
               <label className="leadero-form-label">
                 {getString("lit-max-results")}
               </label>
@@ -360,7 +360,7 @@ export function LiteratureSearchPage({
                 }
               />
             </div>
-            <div className="lit-filter-group flex flex-col gap-[var(--space-1)] flex-1 min-w-[120px]">
+            <div className="flex flex-col gap-[var(--space-1)] flex-1 min-w-[120px]">
               <label className="leadero-form-label">
                 {getString("lit-filter-author")}
               </label>
@@ -466,14 +466,14 @@ export function LiteratureSearchPage({
           {/* UX-M25: refresh overlay — previous results stay visible, greyed
               and inert, until the new ones land. */}
           {isAnySearching && (
-            <div className="lit-refresh-strip flex items-center justify-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] bg-[var(--hub-bg-elev)] border border-[var(--fill-quarternary)] rounded-[var(--radius-sm)]">
+            <div className="flex items-center justify-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] bg-[var(--hub-bg-elev)] border border-[var(--fill-quarternary)] rounded-[var(--radius-sm)]">
               <Spinner size={12} />
               {getString("ux3-lit-refreshing")}
             </div>
           )}
           {/* Results header: counts + display sort + list actions */}
-          <div className="lit-results-header flex flex-wrap justify-between items-center gap-[var(--space-2)] py-[var(--space-1)]">
-            <span className="lit-results-count flex items-center gap-[var(--space-2)] text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] font-[var(--font-weight-medium)]">
+          <div className="flex flex-wrap justify-between items-center gap-[var(--space-2)] py-[var(--space-1)]">
+            <span className="flex items-center gap-[var(--space-2)] text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] font-[var(--font-weight-medium)]">
               {getString("hub-search-results-count", {
                 args: {
                   count: mixed.merged.length,
@@ -482,14 +482,14 @@ export function LiteratureSearchPage({
                 },
               })}
               {lit.results.length >= lit.maxResults && (
-                <span className="lit-results-capped text-[length:var(--text-xs)] opacity-80 font-[var(--font-weight-normal)]">
+                <span className="text-[length:var(--text-xs)] opacity-80 font-[var(--font-weight-normal)]">
                   {getString("ux3-lit-results-capped", {
                     args: { count: lit.results.length },
                   })}
                 </span>
               )}
             </span>
-            <div className="lit-results-actions flex flex-wrap gap-[var(--space-2)] items-center">
+            <div className="flex flex-wrap gap-[var(--space-2)] items-center">
               <ToggleGroup
                 variant="filter"
                 multiple={false}
@@ -536,14 +536,14 @@ export function LiteratureSearchPage({
           </div>
           {/* Import status footer */}
           {lit.importCount > 0 && (
-            <div className="lit-import-status text-[length:var(--text-sm)] text-[color:var(--accent-green-dark)] py-[var(--space-1)]">
+            <div className="text-[length:var(--text-sm)] text-[color:var(--accent-green-dark)] py-[var(--space-1)]">
               {getString("lit-imported-count", {
                 args: { count: lit.importCount },
               })}
             </div>
           )}
           <ScrollArea
-            className={`lit-results-list leadero-scroll flex flex-col gap-[var(--space-2)] flex-1 pr-[var(--space-1)]${isAnySearching ? " opacity-50 pointer-events-none" : ""}`}
+            className={`leadero-scroll flex flex-col gap-[var(--space-2)] flex-1 pr-[var(--space-1)]${isAnySearching ? " opacity-50 pointer-events-none" : ""}`}
           >
             {mixed.merged.slice(0, mixed.visibleCount).map((entry) => {
               if (entry.kind === "library") {

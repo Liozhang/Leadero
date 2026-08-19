@@ -535,7 +535,7 @@ const sidebarMenuButtonVariants = cva(
         // rounded-md 圆角 + hover/键盘聚焦 = --hub-bg-hover 扁平灰底（不升阴影、
         // 不做 accent 色偏），激活 = 品牌色文字 + medium（静止无底）。
         // tailwind-merge 让 lean 的覆盖项赢过 baseline 的同名状态类。
-        lean: "rounded-md bg-transparent px-2.5 opacity-75 hover:bg-[var(--hub-bg-hover)] hover:text-sidebar-foreground hover:opacity-100 focus-visible:bg-[var(--hub-bg-hover)] focus-visible:ring-0 focus-visible:opacity-100 active:bg-[var(--hub-bg-hover)] active:text-sidebar-foreground active:opacity-100 aria-expanded:hover:bg-[var(--hub-bg-hover)] data-open:hover:bg-[var(--hub-bg-hover)] data-active:bg-transparent data-active:text-primary data-active:font-medium data-active:opacity-100",
+        lean: "rounded-md bg-transparent px-2.5 opacity-75 hover:bg-[var(--hub-bg-hover)] hover:text-sidebar-foreground hover:opacity-100 focus-visible:bg-[var(--hub-bg-hover)] focus-visible:ring-0 focus-visible:opacity-100 active:bg-[var(--hub-bg-hover)] active:text-sidebar-foreground active:opacity-100 aria-expanded:hover:bg-[var(--hub-bg-hover)] data-open:hover:bg-[var(--hub-bg-hover)] data-active:bg-transparent data-active:text-[color:var(--leadero-brand-text)] data-active:font-medium data-active:opacity-100",
       },
       size: {
         default: "h-8 text-sm",

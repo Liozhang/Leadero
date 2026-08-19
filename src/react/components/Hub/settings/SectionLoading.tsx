@@ -15,5 +15,5 @@ export function SectionLoading({
 }: {
   title?: React.ReactNode;
 } | undefined = {}): React.ReactElement {
-  return <EmptyState busy icon={<Spinner size={20} />} title={title} />;
+  return <EmptyState busy icon={<Spinner size={16} />} title={title} />;
 }

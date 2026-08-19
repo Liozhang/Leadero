@@ -36,7 +36,7 @@ export function AboutSection(): React.ReactElement {
         <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             <p className="hub-settings-about-desc">
-              {getString("hub-brand-sub") || "Leadero"}
+              {getString("hub-brand-sub")}
             </p>
             {version && (
               <p className="hub-settings-about-version">v{version}</p>

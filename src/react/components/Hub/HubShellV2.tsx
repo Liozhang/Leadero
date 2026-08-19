@@ -127,8 +127,8 @@ function HubAppSidebar({
   return (
     <Sidebar collapsible="icon">
       {/* 品牌区 + 折叠 trigger：折叠态文字隐藏，logo 居中于 48px 轨道。 */}
-      <SidebarHeader className="gap-0 border-b border-sidebar-border/60 p-0">
-        <div className="flex h-14 items-center justify-between px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+      <SidebarHeader className="gap-0 border-b border-sidebar-border p-0">
+        <div className="flex h-14 items-center justify-between pl-[var(--space-4-5)] pr-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
           <div className="flex items-center gap-2 group-data-[collapsible=icon]:hidden">
             <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
               L
@@ -140,7 +140,7 @@ function HubAppSidebar({
               </span>
             </div>
           </div>
-          <SidebarTrigger className="size-7 -mr-1 focus-visible:ring-1 focus-visible:ring-ring/30" />
+          <SidebarTrigger className="size-7 -mr-1 focus-visible:ring-[3px] focus-visible:ring-ring/50" />
         </div>
       </SidebarHeader>
       <SidebarContent className="gap-4 p-2">
@@ -192,7 +192,7 @@ function HubAppSidebar({
           </SidebarGroup>
         ))}
       </SidebarContent>
-      <SidebarFooter className="gap-0 border-t border-sidebar-border/60 p-2">
+      <SidebarFooter className="gap-0 border-t border-sidebar-border p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton

@@ -13,7 +13,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { bridgeRequest } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
-import { PlusIconSvg, CheckIconSvg } from "../../utils/icons";
+import { PlusIconSvg, CheckIconSvg, XIconSvg } from "../../utils/icons";
+import { Zap, Circle, RefreshCw, Diamond } from "lucide-react";
 import { ICON } from "../../utils/iconSizes";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
@@ -34,12 +35,18 @@ interface TaskContextItem {
   updatedAt: number;
 }
 
-const SCALE_LABELS: Record<string, string> = {
-  ephemeral: "⚡",
-  short: "◯",
-  reusable: "⟳",
-  long: "◆",
+/* scale 指示图标（原 Unicode 字形 ⚡◯⟳◆ 随宿主字体漂移，换 lucide 统一渲染） */
+const SCALE_ICONS: Record<string, React.FC<{ size?: number | string }>> = {
+  ephemeral: Zap,
+  short: Circle,
+  reusable: RefreshCw,
+  long: Diamond,
 };
+
+function ScaleIcon({ scale }: { scale: string }): React.ReactElement {
+  const Cmp = SCALE_ICONS[scale] ?? Circle;
+  return <Cmp size={ICON.sm} />;
+}
 
 export function TaskContextPanel(): React.ReactElement {
   const toast = useToast();
@@ -60,7 +67,7 @@ export function TaskContextPanel(): React.ReactElement {
       setContexts(list || []);
     } catch (e: unknown) {
       setContexts([]);
-      toast.error(toErrorMessage(e, "Operation failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
     } finally {
       setLoading(false);
     }
@@ -81,7 +88,7 @@ export function TaskContextPanel(): React.ReactElement {
       setShowCreate(false);
       await load();
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, "Operation failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
     } finally {
       setCreating(false);
     }
@@ -95,16 +102,16 @@ export function TaskContextPanel(): React.ReactElement {
       });
       await load();
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, "Operation failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
     }
   };
 
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
       <div className="flex items-center justify-between">
-        <h3 className="font-sans text-[length:var(--text-2xs)] font-medium text-[color:var(--fill-secondary)] uppercase tracking-[var(--tracking-wider)] m-0">
+        <h2 className="font-sans text-[length:var(--text-2xs)] font-medium text-[color:var(--fill-secondary)] uppercase tracking-[var(--tracking-wider)] m-0">
           {getString("taskcontext-title")}
-        </h3>
+        </h2>
         <Button
           variant="ghost"
           size="icon"
@@ -138,19 +145,19 @@ export function TaskContextPanel(): React.ReactElement {
             options={[
               {
                 value: "ephemeral",
-                label: `⚡ ${getString("taskcontext-scale-ephemeral")}`,
+                label: getString("taskcontext-scale-ephemeral"),
               },
               {
                 value: "short",
-                label: `◯ ${getString("taskcontext-scale-short")}`,
+                label: getString("taskcontext-scale-short"),
               },
               {
                 value: "reusable",
-                label: `⟳ ${getString("taskcontext-scale-reusable")}`,
+                label: getString("taskcontext-scale-reusable"),
               },
               {
                 value: "long",
-                label: `◆ ${getString("taskcontext-scale-long")}`,
+                label: getString("taskcontext-scale-long"),
               },
             ]}
           />
@@ -168,9 +175,9 @@ export function TaskContextPanel(): React.ReactElement {
       )}
 
       {loading ? (
-        <EmptyState busy icon={<Spinner size={16} />} className="p-3" />
+        <EmptyState busy icon={<Spinner size={16} />} />
       ) : contexts.length === 0 ? (
-        <EmptyState title={getString("taskcontext-empty")} className="p-3" />
+        <EmptyState title={getString("taskcontext-empty")} />
       ) : (
         <Card as="ul" className="list-none m-0 p-0 hub-card">
           {contexts.map((ctx) => (
@@ -179,10 +186,10 @@ export function TaskContextPanel(): React.ReactElement {
               className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] min-h-[36px] not-first:border-t not-first:border-[var(--fill-quinary)]"
             >
               <span
-                className="text-[length:var(--text-sm)] text-[color:var(--fill-tertiary)] shrink-0"
-                title={ctx.scale}
+                className="text-[color:var(--fill-tertiary)] shrink-0"
+                title={getString(`taskcontext-scale-${ctx.scale}`)}
               >
-                {SCALE_LABELS[ctx.scale] || "◯"}
+                <ScaleIcon scale={ctx.scale} />
               </span>
               <span className="flex-1 text-[length:var(--text-sm)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
                 {ctx.label}
@@ -195,7 +202,7 @@ export function TaskContextPanel(): React.ReactElement {
                 tooltip={getString("taskcontext-close")}
                 aria-label={getString("taskcontext-close")}
               >
-                ×
+                <XIconSvg size={ICON.xs} />
               </Button>
             </li>
           ))}

@@ -174,7 +174,7 @@ function MinerUHealthCheck(): React.ReactElement {
 
   return (
     <>
-      <div className="hub-settings-form-row">
+      <div className="flex items-center gap-2 flex-wrap">
         <Button variant="outline" size="sm" onClick={test} disabled={testing}>
           {testing
             ? getString("prefs-mineru-testing")
@@ -191,21 +191,17 @@ function MinerUHealthCheck(): React.ReactElement {
         )}
       </div>
       {mode === "cloud" && (
-        <div className="hub-settings-form-row">
-          <span className="hub-settings-form-desc">
-            {getString("prefs-mineru-quota", {
-              args: { used: String(quotaUsed) },
-            })}
-          </span>
-        </div>
+        <p className="hub-settings-form-desc m-0">
+          {getString("prefs-mineru-quota", {
+            args: { used: String(quotaUsed) },
+          })}
+        </p>
       )}
-      <div className="hub-settings-form-row">
-        <span className="hub-settings-form-desc">
-          {mode === "cloud"
-            ? getString("prefs-mineru-privacy-cloud")
-            : getString("prefs-mineru-privacy-local")}
-        </span>
-      </div>
+      <p className="hub-settings-form-desc m-0">
+        {mode === "cloud"
+          ? getString("prefs-mineru-privacy-cloud")
+          : getString("prefs-mineru-privacy-local")}
+      </p>
     </>
   );
 }

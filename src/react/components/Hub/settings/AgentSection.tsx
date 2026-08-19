@@ -178,12 +178,12 @@ function AgentDetailPage({
             />
           </label>
           <label className="hub-settings-form-field hub-settings-form-toggle">
+            <span>{getString("hub-settings-agent-default")}</span>
             <Toggle
               checked={!!draft.default}
               ariaLabel={getString("hub-settings-agent-default")}
               onChange={(v) => commitField("default", v)}
             />
-            <span>{getString("hub-settings-agent-default")}</span>
           </label>
           <label className="hub-settings-form-field">
             <span className="hub-settings-form-label">
@@ -246,7 +246,7 @@ export function AgentSection(): React.ReactElement {
         setActiveSoul(active ?? "");
       } catch (e) {
         if (!toast) return;
-        toast.error(toErrorMessage(e, "Load failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-load-failed")));
       } finally {
         setLoading(false);
       }
@@ -265,7 +265,7 @@ export function AgentSection(): React.ReactElement {
         setActiveSoul(id);
         toast.success(getString("hub-settings-saved"));
       } catch (e) {
-        toast.error(toErrorMessage(e, "Switch failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-switch-failed")));
       }
     },
     [activeSoul, toast],
@@ -277,7 +277,7 @@ export function AgentSection(): React.ReactElement {
       const list = await hubRequest<AgentRow[]>("agent.listAgents");
       setAgents(list ?? []);
     } catch (e) {
-      toast.error(toErrorMessage(e, "Load failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-load-failed")));
     }
   }, [toast]);
 
@@ -357,7 +357,7 @@ export function AgentSection(): React.ReactElement {
       await refreshAgents();
       setEditingAgentId(id);
     } catch (e) {
-      toast.error(toErrorMessage(e, "Save failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
     }
   }, [souls, agents, toast, refreshAgents]);
 
@@ -397,7 +397,7 @@ export function AgentSection(): React.ReactElement {
           </div>
           <div className="hub-settings-card-body">
             {loading ? (
-              <EmptyState busy icon={<Spinner size={20} />} />
+              <EmptyState busy icon={<Spinner size={16} />} />
             ) : visibleSouls.length === 0 ? (
               <div className="hub-settings-empty-line">
                 {getString("hub-settings-no-souls")}

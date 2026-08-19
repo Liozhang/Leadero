@@ -77,7 +77,7 @@ export function PaperGraphSection({ itemId }: Props) {
   if (status === "idle" || status === "building") {
     return (
       <div className="leadero-pg-section-loading">
-        <Spinner size={20} />
+        <Spinner size={16} />
         <span>{getString("paper-graph-building")}</span>
       </div>
     );

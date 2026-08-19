@@ -38,6 +38,12 @@ interface ToolRow {
   source?: string;
 }
 
+/** category 来自后端工具注册表（开放式取值，如 "chat-history"），本地无法穷举
+ * 翻译——统一做 humanize（连字符分词 + 首字母大写）展示。 */
+function humanizeCategory(cat: string): string {
+  return cat.replace(/[-_]+/g, " ").replace(/\w/g, (c) => c.toUpperCase());
+}
+
 export function ToolsSection(): React.ReactElement {
   const [tools, setTools] = useState<ToolRow[]>([]);
   const [gates, setGates] = useState<
@@ -68,7 +74,7 @@ export function ToolsSection(): React.ReactElement {
       setDisabled(new Set(Array.isArray(arr) ? arr : []));
       setGates(gates ?? {});
     } catch (e) {
-      toast.error(toErrorMessage(e, "Load failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-load-failed")));
     } finally {
       setLoading(false);
     }
@@ -128,7 +134,7 @@ export function ToolsSection(): React.ReactElement {
       await refresh();
       toast.success(getString("hub-settings-saved"));
     } catch (e) {
-      toast.error(toErrorMessage(e, "Reload failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-reload-failed")));
     } finally {
       setReloading(false);
     }
@@ -191,7 +197,7 @@ export function ToolsSection(): React.ReactElement {
           </div>
           <div className="hub-settings-card-body">
             {loading ? (
-              <EmptyState busy icon={<Spinner size={20} />} />
+              <EmptyState busy icon={<Spinner size={16} />} />
             ) : tools.length === 0 ? (
               <div className="hub-settings-empty-line">
                 {getString("hub-settings-no-tools")}
@@ -203,7 +209,7 @@ export function ToolsSection(): React.ReactElement {
             ) : (
               filteredGrouped.map(([category, items]) => (
                 <div className="hub-tools-group" key={category}>
-                  <div className="hub-tools-group-label">{category}</div>
+                  <div className="hub-tools-group-label">{humanizeCategory(category)}</div>
                   {items.map((t) => {
                     const enabled = !disabled.has(t.id);
                     // 功能门控未满足：用户开关打开也不会生效——显式提示

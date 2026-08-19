@@ -210,14 +210,14 @@ export const TrackingEventsSection: React.FC<{
   return (
     <div className="hub-tracking-events-section">
       <div className="hub-tracking-events-header">
-        <span className="hub-tracking-events-title">
+        <h2 className="hub-tracking-events-title m-0">
           {getString("tracking-events-title")}
           {unreadCount > 0 && (
             <Badge tone="brand" size="sm">
               {unreadCount}
             </Badge>
           )}
-        </span>
+        </h2>
         {!loading && events.length > 0 && (
           <div className="flex items-center justify-end gap-2 flex-wrap">
             <Select
@@ -368,7 +368,7 @@ export const TrackingEventsSection: React.FC<{
         </Card>
       )}
       {hasMore && (
-        <div className="hub-tracking-events-more">
+        <div>
           <Button
             variant="outline"
             size="sm"

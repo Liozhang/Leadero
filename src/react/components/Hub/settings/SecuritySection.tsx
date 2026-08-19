@@ -46,6 +46,12 @@ interface ToolRow {
   description?: string;
 }
 
+/** category 来自后端工具注册表（开放式取值，如 "chat-history"），本地无法穷举
+ * 翻译——统一做 humanize（连字符分词 + 首字母大写）展示。 */
+function humanizeCategory(cat: string): string {
+  return cat.replace(/[-_]+/g, " ").replace(/\w/g, (c) => c.toUpperCase());
+}
+
 export function SecuritySection(): React.ReactElement {
   const [bypassMode] = usePref<boolean>("security.bypassMode", false);
   const [bypassModeKind] = usePref<string>(
@@ -313,7 +319,7 @@ export function SecuritySection(): React.ReactElement {
               {bypassMode && bypassModeKind !== "all" && (
                 <div className="hub-bypass-whitelist">
                   {loadingTools ? (
-                    <EmptyState busy icon={<Spinner size={20} />} />
+                    <EmptyState busy icon={<Spinner size={16} />} />
                   ) : filteredGrouped.length === 0 ? (
                     <div className="hub-settings-empty-line">
                       {getString("hub-settings-no-tools")}
@@ -321,7 +327,7 @@ export function SecuritySection(): React.ReactElement {
                   ) : (
                     filteredGrouped.map(([category, items]) => (
                       <div className="hub-tools-group" key={category}>
-                        <div className="hub-tools-group-label">{category}</div>
+                        <div className="hub-tools-group-label">{humanizeCategory(category)}</div>
                         {items.map((t) => (
                           <div className="hub-tools-item" key={t.id}>
                             <Toggle

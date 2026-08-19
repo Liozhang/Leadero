@@ -18,6 +18,8 @@
 import { Card } from "@/components/ui/card";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
+import { XIconSvg, PlusIconSvg } from "../../../utils/icons";
+import { ICON } from "../../../utils/iconSizes";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
 import { Button } from "@/components/ui/button";
@@ -147,7 +149,7 @@ function SourceRowEditor({
         aria-label={getString("ux3-settings-remove-row")}
         onClick={onRemove}
       >
-        ×
+        <XIconSvg size={ICON.xs} />
       </Button>
     </div>
   );
@@ -300,7 +302,8 @@ export function CustomPdfSourcesSection(): React.ReactElement {
                 type="button"
                 onClick={addRow}
               >
-                + {getString("hub-custom-pdf-add")}
+                <PlusIconSvg size={ICON.sm} />
+                {getString("hub-custom-pdf-add")}
               </Button>
             </div>
           </div>

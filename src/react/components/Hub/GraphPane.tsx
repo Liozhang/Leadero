@@ -579,7 +579,7 @@ export function GraphPane({
           className={`hub-graph-filter-btn${!isDefaultFilter(filter) || !isDefaultScope(scope) ? " has-filter" : ""}`}
           aria-label={getString("hub-graph-filter-title")}
           tooltip={getString("hub-graph-filter-title")}
-          aria-pressed={filterDialogOpen}
+          aria-expanded={filterDialogOpen}
           onClick={() => setFilterDialogOpen(true)}
         >
           <Icon name="funnel" size={ICON.md} />

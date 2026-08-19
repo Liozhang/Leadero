@@ -19,6 +19,8 @@ import { CompletedResearchView } from "../../Research/CompletedResearchView";
 import { EmptyResearchState } from "../../Research/EmptyResearchState";
 import { MethodSelector } from "./MethodSelector";
 import { getString } from "../../../utils/locale";
+import { PlusIconSvg } from "../../../utils/icons";
+import { ICON } from "../../../utils/iconSizes";
 import Banner from "@/components/ui/Banner";
 import Button from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
@@ -92,7 +94,8 @@ export function ResearchPane({
             onClick={handleNewResearch}
             tooltip={getString("research-start-new")}
           >
-            + {getString("research-start-new")}
+            <PlusIconSvg size={ICON.sm} />
+            {getString("research-start-new")}
           </Button>
         </div>
       )}
