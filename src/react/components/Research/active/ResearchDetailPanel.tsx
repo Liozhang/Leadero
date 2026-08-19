@@ -29,7 +29,7 @@ interface DetailPanelProps {
   elapsedLabel: string;
 }
 
-export function DetailPanel({ session, elapsedLabel }: DetailPanelProps): React.ReactElement {
+export function ResearchDetailPanel({ session, elapsedLabel }: DetailPanelProps): React.ReactElement {
   // Resolve the current phase's display name from its 0-based index. Guards
   // against undefined / out-of-range indices (e.g. before the first phase
   // saveSession fires, or after completion if the value is stale).

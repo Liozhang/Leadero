@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { getString } from "../../utils/locale";
 import type { ResearchSessionSummary } from "../../atoms/researchWindow";
 import { researchRequest } from "./researchRequest";
-import { FlowCard, StageWall, ConfigCard, DetailPanel } from "./active";
+import { FlowCard, StageWall, ConfigCard, ResearchDetailPanel } from "./active";
 import { PHASE_ORDER } from "./SubtaskList";
 import Button from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -338,7 +338,7 @@ export function ActiveResearchView({
         </Button>
         {!asideCollapsed && (
           <>
-            <DetailPanel session={session} elapsedLabel={elapsedLabel} />
+            <ResearchDetailPanel session={session} elapsedLabel={elapsedLabel} />
             <ConfigCard session={session} />
           </>
         )}
