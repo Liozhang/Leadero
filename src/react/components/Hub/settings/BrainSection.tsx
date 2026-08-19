@@ -113,7 +113,7 @@ export function BrainSection(): React.ReactElement {
       try {
         await hubRequest(writeCase, { key: "brain.enabled", value: v });
       } catch (e) {
-        toast.error(toErrorMessage(e, "Save failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
       }
     },
     [tokenAccepted, toast],
@@ -253,9 +253,8 @@ export function BrainSection(): React.ReactElement {
                   : getString("pref-brain-export")}
               </Button>
               <Button
-                variant="outline"
+                variant="destructive"
                 size="sm"
-                className="hub-settings-danger-btn"
                 disabled={knowledgeBusy !== null}
                 onClick={handleClearKnowledge}
               >

@@ -71,7 +71,7 @@ export function ChatSection(): React.ReactElement {
         </Card>
         <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
-            {getString("hub-settings-section-chat")}
+            {getString("hub-settings-chat-data")}
           </div>
           <div className="hub-settings-card-body">
             <div className="hub-settings-actions">
@@ -79,7 +79,7 @@ export function ChatSection(): React.ReactElement {
                 <DownloadIconSvg size={ICON.base} />
                 {getString("pref-chat-export-history")}
               </Button>
-              <Button variant="outline" size="sm" onClick={handleClear}>
+              <Button variant="destructive" size="sm" onClick={handleClear}>
                 <TrashIconSvg size={ICON.base} />
                 {getString("pref-chat-clear-history")}
               </Button>

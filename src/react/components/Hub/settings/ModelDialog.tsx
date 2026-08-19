@@ -175,7 +175,7 @@ export function ModelDialog({
 
   const handleAdd = useCallback(async () => {
     if (!draft.providerId || !draft.modelId || !draft.name) {
-      toast.error("Please fill in all required fields");
+      toast.error(getString("hub-settings-form-required"));
       return;
     }
     setCommitting(true);
@@ -190,10 +190,10 @@ export function ModelDialog({
         toast.success(getString("hub-settings-saved"));
         onClose();
       } else {
-        toast.error(res.error || "Failed to add model");
+        toast.error(res.error || getString("hub-settings-add-model-failed"));
       }
     } catch (e) {
-      toast.error(toErrorMessage(e, "Failed to add model"));
+      toast.error(toErrorMessage(e, getString("hub-settings-add-model-failed")));
     } finally {
       setCommitting(false);
     }
@@ -376,12 +376,12 @@ export function ModelDialog({
             <div className="hub-settings-caps-grid">
               {CAPABILITY_FEATURES.map((feat) => (
                 <label key={feat} className="hub-settings-cap">
+                  <span>{capabilityLabel(feat)}</span>
                   <Toggle
                     checked={(draft.capabilities ?? []).includes(feat)}
                     onChange={(v) => toggleCap(feat, v)}
                     ariaLabel={getString(FEATURE_LABEL_KEY[feat])}
                   />
-                  <span>{capabilityLabel(feat)}</span>
                 </label>
               ))}
             </div>
@@ -390,14 +390,13 @@ export function ModelDialog({
 
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={onClose}>
-            {getString("hub-settings-model-detail-back")}
+            {getString("common-cancel")}
           </Button>
           {mode === "edit" && onDelete && (
             <Button
-              variant="ghost"
+              variant="destructive"
               size="sm"
               onClick={handleDelete}
-              className="hub-settings-delete"
             >
               <TrashIconSvg size={ICON.base} />
               {getString("hub-settings-delete")}

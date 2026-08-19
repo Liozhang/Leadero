@@ -350,7 +350,7 @@ export function AiModelsSection(): React.ReactElement {
           prev.map((p) => (p.id === provider.id ? { ...p, apiKey } : p)),
         );
       } catch (e) {
-        toast.error(toErrorMessage(e, "Save failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
         throw e;
       }
     },
@@ -374,7 +374,7 @@ export function AiModelsSection(): React.ReactElement {
         toast.success(getString("hub-settings-removed"));
         await refresh();
       } catch (e) {
-        toast.error(toErrorMessage(e, "Delete failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-delete-failed")));
       }
     },
     [confirm, toast, refresh],
@@ -393,7 +393,7 @@ export function AiModelsSection(): React.ReactElement {
           prev.map((m) => (m.id === model.id ? { ...m, [field]: value } : m)),
         );
       } catch (e) {
-        toast.error(toErrorMessage(e, "Save failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
         throw e;
       }
     },
@@ -446,7 +446,7 @@ export function AiModelsSection(): React.ReactElement {
         setEditingModel(null);
         await refresh();
       } catch (e) {
-        toast.error(toErrorMessage(e, "Delete failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-delete-failed")));
       }
     },
     [confirm, toast, refresh],
@@ -458,7 +458,7 @@ export function AiModelsSection(): React.ReactElement {
         await hubRequest("settings.setFeatureModel", { feature, modelId });
         setFeatureModels((prev) => ({ ...prev, [feature]: modelId }));
       } catch (e) {
-        toast.error(toErrorMessage(e, "Save failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
       }
     },
     [toast],
@@ -542,7 +542,7 @@ export function AiModelsSection(): React.ReactElement {
             <QuickStartWizard onDone={refresh} />
           )}
           <div className="hub-settings-card-body">
-            {visibleProviders.length === 0 && (
+            {providers.length > 0 && visibleProviders.length === 0 && (
               <div className="hub-settings-empty-line">
                 {getString("hub-settings-no-providers")}
               </div>
@@ -598,7 +598,7 @@ export function AiModelsSection(): React.ReactElement {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="hub-provider-card-delete"
+                          className="text-destructive hover:text-destructive"
                           onClick={(e) => {
                             e.stopPropagation();
                             void deleteProvider(p);
@@ -751,7 +751,7 @@ export function AiModelsSection(): React.ReactElement {
                     className="hub-settings-form-select"
                     value={currentValue}
                     onChange={(v) => setFeatureModel(feature, v)}
-                    options={[{ value: "", label: "—" }, ...options]}
+                    options={[{ value: "", label: getString("hub-settings-select-none") }, ...options]}
                   />
                 </label>
               );
@@ -783,7 +783,7 @@ export function AiModelsSection(): React.ReactElement {
                   if (v) setFeatureModel("embedding", v);
                 }}
                 options={[
-                  { value: "", label: "—" },
+                  { value: "", label: getString("hub-settings-select-none") },
                   ...LOCAL_EMBEDDING_MODELS.map((mn) => ({
                     value: mn,
                     label: embeddingModels.includes(mn)
@@ -805,7 +805,7 @@ export function AiModelsSection(): React.ReactElement {
                   : getString("pref-embedding-local-download")}
               </Button>
               <Button
-                variant="outline"
+                variant="destructive"
                 size="sm"
                 disabled={embeddingBusy !== null || !embeddingTarget}
                 onClick={handleEmbeddingDelete}

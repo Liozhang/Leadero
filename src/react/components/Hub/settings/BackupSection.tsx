@@ -245,9 +245,6 @@ export function BackupSection(): React.ReactElement {
         />
 
         <Card className="hub-settings-card">
-          <div className="hub-settings-card-title">
-            {getString("pref-webdav-backup-auto")}
-          </div>
           <div className="hub-settings-card-body">
             <ToggleField
               prefKey="backup.autoOnSync"
@@ -287,7 +284,7 @@ export function BackupSection(): React.ReactElement {
 
         {progress && (
           <div
-            className="hub-settings-restart-hint"
+            className="hub-backup-progress"
             role="status"
             aria-live="polite"
           >
@@ -315,7 +312,7 @@ export function BackupSection(): React.ReactElement {
             {getString("pref-webdav-backup-restore")}
           </Button>
           <Button
-            variant="outline"
+            variant="destructive"
             size="sm"
             onClick={handleDelete}
             disabled={working}

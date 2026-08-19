@@ -19,6 +19,7 @@ import {
   GridViewIconSvg,
   ListViewIconSvg,
   XIconSvg,
+  ArrowLeftIconSvg,
 } from "../../../utils/icons";
 import { ICON } from "../../../utils/iconSizes";
 import {
@@ -385,9 +386,9 @@ export function BrainConceptsTab({
             {getString("brain-selected-count", { count: selected.size })}
           </label>
           <ConfirmButton
-            variant="outline"
+            variant="solid"
             size="md"
-            className="danger"
+            tone="danger"
             disabled={actionLoading}
             confirmMessage={getString("brain-remove-selected-confirm", {
               count: selected.size,
@@ -617,7 +618,7 @@ export function BrainConceptsTab({
                     tooltip={getString("common-back")}
                     aria-label={getString("common-back")}
                   >
-                    ←
+                    <ArrowLeftIconSvg size={ICON.base} />
                   </Button>
                 )}
                 <h3>{detailTarget.concept}</h3>
