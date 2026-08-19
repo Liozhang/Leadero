@@ -125,7 +125,7 @@ export function ChatPane({
   if (!sm) {
     return (
       <div className="leadero-chat-root leadero-chat-loading bg-sidepane h-full w-full display-flex flex-col">
-        <div className="leadero-chat-loading-spacer" />
+        <div className="flex-1 min-h-0" />
         <div className="leadero-globe-wrapper">
           <GlobeSpinner
             size={location === "reader" ? 100 : 180}
@@ -169,8 +169,8 @@ export function ChatPane({
           always reach Settings even after sending the first message. Mirrors
           the previous HomePage banner (CSS class reused). */}
         {sm.noChatModel && (
-          <div className="leadero-no-model-banner">
-            <div className="leadero-no-model-banner-text">
+          <div className="flex items-center justify-between gap-[var(--space-3)] shrink-0 py-[var(--space-2)] px-[var(--space-3)] bg-[var(--fill-quinary)] border border-[var(--fill-quarternary)] rounded-[var(--radius-md)]">
+            <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-tight)]">
               {getString("no-model-banner-desc")}
             </div>
             <Button
@@ -198,10 +198,10 @@ export function ChatPane({
           }
         >
           {sm.showLoading ? (
-            <div className="leadero-homepage">
-              <div className="leadero-homepage-scroll scrollbar">
-                <div className="leadero-homepage-spacer" />
-                <div className="leadero-greeting text-[color:var(--fill-tertiary)]">
+            <div className="flex flex-col flex-1 min-h-0 bg-transparent">
+              <div className="flex flex-col flex-1 overflow-y-auto py-[var(--space-4)] px-[var(--space-3)] gap-[var(--space-3)] scrollbar">
+                <div className="flex-1 min-h-0" />
+                <div className="text-[length:var(--text-xl)] font-bold font-[family-name:var(--font-display)] text-center p-[var(--space-2)] text-[color:var(--fill-tertiary)]">
                   {getString("common-loading")}
                 </div>
                 <div className="p-[var(--space-3)] flex flex-col gap-[var(--space-2)]">

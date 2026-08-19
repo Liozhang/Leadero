@@ -76,25 +76,25 @@ const Header: React.FC<HeaderProps> = ({
   }, [onNewSession, creating]);
 
   return (
-    <div className="leadero-header">
+    <div className="flex flex-row items-center py-[var(--space-2)] px-[var(--space-3)] shrink-0 bg-transparent">
       {/* Left section */}
-      <div className="leadero-header-left">
+      <div className="flex-1 min-w-0 flex flex-wrap column-gap-[var(--space-4)] row-gap-[var(--space-3)] items-center max-sm:column-gap-[var(--space-1)]">
         <Button
           variant="ghost"
-          className="header-btn"
+          className="py-[var(--space-1)] px-[var(--space-2)]"
           icon={<ClockIcon size={ICON.lg} />}
           tooltip={getString("header-chat-history")}
           ariaLabel={getString("header-chat-history")}
           onClick={onToggleHistory}
           data-dismiss-ignore=""
         >
-          <span className="header-btn-label">
+          <span className="whitespace-nowrap overflow-hidden text-ellipsis max-w-full max-sm:hidden">
             {getString("header-history")}
           </span>
         </Button>
         <Button
           variant="ghost"
-          className="header-btn"
+          className="py-[var(--space-1)] px-[var(--space-2)]"
           icon={<PlusIcon size={ICON.lg} />}
           tooltip={
             creating
@@ -111,16 +111,16 @@ const Header: React.FC<HeaderProps> = ({
           loading={creating}
           loadingText={getString("progress-creating")}
         >
-          <span className="header-btn-label">{getString("header-new")}</span>
+          <span className="whitespace-nowrap overflow-hidden text-ellipsis max-w-full max-sm:hidden">{getString("header-new")}</span>
         </Button>
       </div>
 
       {/* Right section */}
-      <div className="leadero-header-right">
+      <div className="flex flex-wrap justify-end column-gap-[var(--space-4)] row-gap-[var(--space-3)] items-center max-sm:column-gap-[var(--space-1)]">
         {onToggleSearch && (
           <Button
             variant="ghost"
-            className="header-btn"
+            className="py-[var(--space-1)] px-[var(--space-2)]"
             icon={<SearchIcon size={ICON.lg} />}
             tooltip={getString("common-search")}
             ariaLabel={getString("common-search")}
@@ -130,7 +130,7 @@ const Header: React.FC<HeaderProps> = ({
         {messages.length > 0 && (
           <Button
             variant="ghost"
-            className="header-btn"
+            className="py-[var(--space-1)] px-[var(--space-2)]"
             icon={<FileDownIcon size={ICON.lg} />}
             tooltip={getString("header-export-chat")}
             ariaLabel={getString("header-export-chat")}
@@ -141,7 +141,7 @@ const Header: React.FC<HeaderProps> = ({
             header to avoid a duplicate, state-divergent switcher on screen. */}
         <Button
           variant="ghost"
-          className="header-btn"
+          className="py-[var(--space-1)] px-[var(--space-2)]"
           icon={<SettingsIcon size={ICON.lg} />}
           tooltip={getString("header-settings")}
           ariaLabel={getString("header-settings")}

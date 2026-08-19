@@ -144,11 +144,11 @@ const HomePage: React.FC<HomePageProps> = ({
   }
 
   return (
-    <div className="leadero-homepage">
+    <div className="flex flex-col flex-1 min-h-0 bg-transparent">
       {/* Scrollable center section */}
-      <div className="leadero-homepage-scroll scrollbar">
+      <div className="flex flex-col flex-1 overflow-y-auto py-[var(--space-4)] px-[var(--space-3)] gap-[var(--space-3)] scrollbar">
         {/* Top spacer — pushes content to vertical center */}
-        <div className="leadero-homepage-spacer" />
+        <div className="flex-1 min-h-0" />
 
         {/* Globe branding */}
         <div className="leadero-globe-wrapper">
@@ -159,8 +159,8 @@ const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         {/* Tagline */}
-        <div className="leadero-tagline">
-          <span className="leadero-tagline-text">
+        <div className="text-center pt-[var(--space-1)] pb-[var(--space-3)]">
+          <span className="text-[length:var(--text-base)] font-medium text-[color:var(--fill-secondary)] tracking-[var(--tracking-wide)]">
             {location === "reader"
               ? getString("homepage-tagline-reader")
               : getString("homepage-tagline")}
@@ -168,15 +168,16 @@ const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         {/* Action suggestions — horizontal pills */}
+        {/* Reader 模式 4 个 pill 在 ≤480px 改 2 列 grid（原 .is-reader 媒体查询） */}
         <div
-          className={`leadero-action-cards${location === "reader" ? " is-reader" : ""}`}
+          className={`flex flex-wrap gap-[var(--space-2)] justify-center max-w-[30rem] mx-auto${location === "reader" ? " max-[480px]:grid max-[480px]:grid-cols-[repeat(2,1fr)]" : ""}`}
         >
           {(location === "reader" ? READER_ACTION_CARDS : ACTION_CARDS).map(
             (card) => (
               <Button
                 key={card.labelKey}
                 variant="ghost"
-                className="leadero-action-card"
+                className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-3)] bg-[var(--fill-senary)] rounded-[var(--radius-md)] cursor-pointer text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] transition-[background-color,color] duration-[0.12s] hover:bg-[var(--fill-quinary)] hover:text-[color:var(--fill-primary)] active:bg-[var(--fill-quarternary)]"
                 onClick={() => handleActionClick(card)}
               >
                 {card.icon}
@@ -186,23 +187,27 @@ const HomePage: React.FC<HomePageProps> = ({
           )}
         </div>
 
-        {/* Command palette trigger — exposes all slash commands */}
-        <Button
-          variant="ghost"
-          className="leadero-homepage-commands"
-          onClick={() => setOpenSlash(true)}
-        >
-          <SearchIcon size={ICON.sm} />
-          <span>{getString("homepage-command-panel")}</span>
-          <kbd>/</kbd>
-        </Button>
+        {/* 分隔线：原相邻兄弟 ::before 转实体元素（hairline 居中 2rem） */}
+        <div className="relative mt-[var(--space-1)] pt-[var(--space-3)] mx-auto">
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[2rem] h-px bg-[var(--fill-quinary)]" />
+          {/* Command palette trigger — exposes all slash commands */}
+          <Button
+            variant="ghost"
+            className="flex items-center justify-center gap-[var(--space-1-5)] py-[var(--space-2)] px-[var(--space-3)] rounded-[var(--radius-md)] border border-dashed border-[var(--fill-quinary)] text-[color:var(--fill-tertiary)] text-[length:var(--text-xs)] cursor-pointer transition-[background-color,color,border-color] duration-[0.12s] mx-auto hover:bg-[var(--fill-quinary)] hover:text-[color:var(--fill-secondary)] hover:border-[var(--fill-quarternary)] active:bg-[var(--fill-quarternary)] [&_kbd]:font-sans [&_kbd]:text-[length:var(--text-2xs)] [&_kbd]:py-px [&_kbd]:px-[var(--space-1-5)] [&_kbd]:rounded-[var(--radius-sm)] [&_kbd]:bg-[var(--fill-quinary)] [&_kbd]:border [&_kbd]:border-[var(--fill-quarternary)] [&_kbd]:text-[color:var(--fill-secondary)] [&_kbd]:leading-[1.4]"
+            onClick={() => setOpenSlash(true)}
+          >
+            <SearchIcon size={ICON.sm} />
+            <span>{getString("homepage-command-panel")}</span>
+            <kbd>/</kbd>
+          </Button>
+        </div>
 
         {/* UX-M39: 侧栏（library/reader）不渲染 AgentRail，角色切换入口只在输入框
             工具栏的下拉里，可发现性差 —— 加一行提示指向该入口。独立窗口有
             AgentRail（location 为 undefined），不显示。 */}
         {location && (
           <div
-            className="leadero-tagline"
+            className="text-center pt-[var(--space-1)] pb-[var(--space-3)]"
             style={{ padding: "var(--space-1) 0 0" }}
           >
             <span

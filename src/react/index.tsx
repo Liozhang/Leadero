@@ -27,7 +27,6 @@ import { loadKatexStyles } from "./utils/loadKatexStyles";
 import leaderoTokensCss from "../../addon/content/chat/react/leadero-tokens.css";
 import leaderoAnimationsCss from "../../addon/content/chat/react/leadero-animations.css";
 import leaderoLayoutCss from "../../addon/content/chat/react/leadero-layout.css";
-import leaderoHomepageCss from "../../addon/content/chat/react/leadero-homepage.css";
 
 import leaderoThreadCss from "../../addon/content/chat/react/leadero-thread.css";
 import leaderoTimelineCss from "../../addon/content/chat/react/leadero-timeline.css";
@@ -46,7 +45,6 @@ import leaderoResearchDashCss from "../../addon/content/chat/react/leadero-resea
 // Discovery styles: discovery-forms.css is still needed by Hub GraphFilterDialog
 // (discovery-form-* classes). The other 8 dashboard-only sub-files were removed
 // when the standalone Discovery dashboard was deleted.
-import discoveryFormsCss from "../../addon/content/chat/react/discovery/discovery-forms.css";
 import leaderoHubCss from "../../addon/content/chat/react/leadero-hub.css";
 import leaderoHubPaletteCss from "../../addon/content/chat/react/leadero-hub-palette.css";
 import leaderoBaseuiCss from "../../addon/content/chat/react/leadero-baseui.css";
@@ -86,7 +84,6 @@ try {
     leaderoTokensCss,
     leaderoAnimationsCss,
     leaderoLayoutCss,
-    leaderoHomepageCss,
     leaderoThreadCss,
     leaderoTimelineCss,
     leaderoToolDisplayCss,
@@ -101,7 +98,6 @@ try {
     leaderoBrainGraphCss,
     leaderoUsageCss,
     leaderoResearchDashCss,
-    discoveryFormsCss,
     markdownCss,
     leaderoHubCss,
     leaderoHubPaletteCss,
