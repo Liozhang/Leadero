@@ -20,7 +20,10 @@ src/**/*.d.ts
 build
 logs
 .playwright-mcp
-*.png
+
+# Other generated test artifacts
+test/sdt-out/
+test/merge-out/
 
 # Build-generated CSS (fonts embedded)
 addon/content/css/katex-bundled.css
