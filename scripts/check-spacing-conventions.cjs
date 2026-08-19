@@ -62,12 +62,11 @@ const CONTRACT = [
   ["leadero-hub.css", ".leadero-root .hub-following-body", "padding: var(--space-4) var(--page-content-padding)"],
   ["leadero-hub.css", ".leadero-root .hub-settings-content", "padding: var(--space-4) var(--page-content-padding)"],
   ["leadero-hub.css", ".leadero-root .hub-stats-pane .usage-dashboard", "padding: var(--space-4) var(--page-content-padding)"],
-  ["leadero-hub-home.css", ".leadero-root .hub-home-pane", "padding: var(--space-4) var(--page-content-padding)"],
   ["leadero-brain.css", ".leadero-root .leadero-brain-content", "padding: var(--space-4) var(--page-content-padding)"],
 
   // ── 节奏：分节内 gap-4 / 页面分节 gap-8 / PAGE 头→内容 gap-8
-  ["leadero-hub-home.css", ".leadero-root .hub-home-section", "gap: var(--space-4)"],
-  ["leadero-hub-home.css", ".leadero-root .hub-home-pane", "gap: var(--space-8)"],
+  //（hub-home 三条已移除：leadero-hub-home.css 于补 Q 全迁 HomePane tsx utility，
+  //  pane 滚动配方/分节 gap 由 utility 承载，CSS 扫描覆盖不到，契约见 spec §18.1）
   ["leadero-hub.css", ".leadero-root .hub-settings-view", "gap: var(--space-8)"],
   // Following 合并页分节：页面分节 gap-8（三节：领域/追踪对象/事件流）
   ["leadero-hub.css", ".leadero-root .hub-following-body", "gap: var(--space-8)"],

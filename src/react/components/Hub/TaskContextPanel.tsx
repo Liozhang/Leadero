@@ -100,9 +100,9 @@ export function TaskContextPanel(): React.ReactElement {
   };
 
   return (
-    <div className="hub-taskcontext">
-      <div className="hub-taskcontext-header">
-        <h3 className="hub-taskcontext-title">
+    <div className="flex flex-col gap-[var(--space-2)]">
+      <div className="flex items-center justify-between">
+        <h3 className="font-sans text-[length:var(--text-2xs)] font-medium text-[color:var(--fill-secondary)] uppercase tracking-[var(--tracking-wider)] m-0">
           {getString("taskcontext-title")}
         </h3>
         <Button
@@ -118,10 +118,10 @@ export function TaskContextPanel(): React.ReactElement {
       </div>
 
       {showCreate && (
-        <div className="hub-taskcontext-create">
+        <div className="flex gap-[var(--space-1)] items-center">
           <Input
             type="text"
-            className="hub-taskcontext-input"
+            className="flex-1"
             placeholder={getString("taskcontext-label-placeholder")}
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
@@ -172,17 +172,17 @@ export function TaskContextPanel(): React.ReactElement {
       ) : contexts.length === 0 ? (
         <EmptyState title={getString("taskcontext-empty")} className="p-3" />
       ) : (
-        <Card as="ul" className="hub-taskcontext-list hub-card">
+        <Card as="ul" className="list-none m-0 p-0 hub-card">
           {contexts.map((ctx) => (
-            <li key={ctx.id} className="hub-taskcontext-item">
-              <span className="hub-taskcontext-item-scale" title={ctx.scale}>
+            <li key={ctx.id} className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] min-h-[36px] not-first:border-t not-first:border-[var(--fill-quinary)]">
+              <span className="text-[length:var(--text-sm)] text-[color:var(--fill-tertiary)] shrink-0" title={ctx.scale}>
                 {SCALE_LABELS[ctx.scale] || "◯"}
               </span>
-              <span className="hub-taskcontext-item-label">{ctx.label}</span>
+              <span className="flex-1 text-[length:var(--text-sm)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">{ctx.label}</span>
               <Button
                 variant="ghost"
                 size="icon"
-                className="hub-taskcontext-item-close"
+                className="flex items-center justify-center w-[22px] h-[22px]"
                 onClick={() => void handleClose(ctx.id)}
                 tooltip={getString("taskcontext-close")}
                 aria-label={getString("taskcontext-close")}

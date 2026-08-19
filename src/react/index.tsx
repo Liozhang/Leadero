@@ -48,7 +48,6 @@ import leaderoResearchDashCss from "../../addon/content/chat/react/leadero-resea
 // when the standalone Discovery dashboard was deleted.
 import discoveryFormsCss from "../../addon/content/chat/react/discovery/discovery-forms.css";
 import leaderoHubCss from "../../addon/content/chat/react/leadero-hub.css";
-import leaderoHubHomeCss from "../../addon/content/chat/react/leadero-hub-home.css";
 import leaderoHubPaletteCss from "../../addon/content/chat/react/leadero-hub-palette.css";
 import leaderoBaseuiCss from "../../addon/content/chat/react/leadero-baseui.css";
 import twCss from "../../addon/content/chat/react/tw.css";
@@ -105,7 +104,6 @@ try {
     discoveryFormsCss,
     markdownCss,
     leaderoHubCss,
-    leaderoHubHomeCss,
     leaderoHubPaletteCss,
     leaderoBaseuiCss,
     twCss,

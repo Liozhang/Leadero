@@ -154,11 +154,11 @@ function ReadinessCard({
   if (!items) return null;
   if (loadFailed) {
     return (
-      <section className="hub-home-section">
-        <h2 className="hub-home-section-title">
+      <section className="flex flex-col gap-[var(--space-4)]">
+        <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
           {getString("hub-readiness-title")}
         </h2>
-        <p className="hub-home-section-desc hub-home-readiness-error">
+        <p className="mt-[calc(-1*var(--space-2))] text-[length:var(--text-xs)] text-[color:var(--accent-red-strong)]">
           {getString("ux3-settings-readiness-load-failed")}
         </p>
       </section>
@@ -168,12 +168,12 @@ function ReadinessCard({
   if (pending.length === 0) return null;
 
   return (
-    <section className="hub-home-section">
-      <h2 className="hub-home-section-title">
+    <section className="flex flex-col gap-[var(--space-4)]">
+      <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
         {getString("hub-readiness-title")}
       </h2>
-      <p className="hub-home-section-desc">{getString("hub-readiness-sub")}</p>
-      <Card className="hub-home-card">
+      <p className="mt-[calc(-1*var(--space-2))] text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">{getString("hub-readiness-sub")}</p>
+      <Card className="bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] overflow-hidden">
         {pending.map((r, idx) => {
           // 深链到第一个缺失步骤指向的分区（MissingStep.hubSection）。
           const target = r.missing?.[0]?.hubSection ?? "ai-models";
@@ -181,17 +181,17 @@ function ReadinessCard({
           return (
             <div
               key={r.feature}
-              className={`hub-home-ready-row${idx > 0 ? " has-divider" : ""}`}
+              className={`flex items-center gap-[var(--space-3)] min-h-[48px] py-[var(--space-1-5)] px-[var(--space-4)]${idx > 0 ? " border-t border-[var(--fill-quinary)]" : ""}`}
             >
-              <div className="hub-home-ready-square" aria-hidden="true" />
-              <div className="hub-home-ready-main">
-                <span className="hub-home-ready-label">
+              <div className="w-[20px] h-[20px] rounded-[4px] border border-[var(--fill-quinary)] shrink-0" aria-hidden="true" />
+              <div className="flex-1 min-w-0 flex flex-col gap-[var(--space-0-5)]">
+                <span className="text-[length:var(--text-sm)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
                   {getString(
                     READINESS_LABELS[r.feature] ?? "hub-readiness-title",
                   )}
                 </span>
                 {firstReason && (
-                  <span className="hub-home-ready-reason">
+                  <span className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] overflow-hidden text-ellipsis whitespace-nowrap">
                     {getString(firstReason)}
                   </span>
                 )}
@@ -267,7 +267,7 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
         key: `research-${s.id ?? i}`,
         ts: s.updatedAt ?? s.createdAt ?? 0,
         icon: (
-          <FlaskConical aria-hidden="true" className="hub-home-activity-icon" />
+          <FlaskConical aria-hidden="true" className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--fill-tertiary)] opacity-60 shrink-0" />
         ),
         text: topic
           ? `${topic} · ${getString(statusKey ?? "hub-tab-research")}`
@@ -280,7 +280,7 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
         key: `event-${e.id}`,
         ts: e.detectedAt,
         icon: (
-          <FileText aria-hidden="true" className="hub-home-activity-icon" />
+          <FileText aria-hidden="true" className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--fill-tertiary)] opacity-60 shrink-0" />
         ),
         text: e.summary,
       });
@@ -293,21 +293,21 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
 
   if (items.length === 0) {
     return (
-      <p className="hub-home-activity-empty">
+      <p className="m-0 text-[length:var(--text-sm)] text-[color:var(--fill-tertiary)]">
         {getString("hub-home-activity-empty")}
       </p>
     );
   }
   return (
-    <Card className="hub-home-card">
+    <Card className="bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] overflow-hidden">
       {items.map((it, idx) => (
         <div
           key={it.key}
-          className={`hub-home-activity-row${idx > 0 ? " has-divider" : ""}`}
+          className={`flex items-center gap-[var(--space-3)] min-h-[48px] px-[var(--space-4)]${idx > 0 ? " border-t border-[var(--fill-quinary)]" : ""}`}
         >
           {it.icon}
-          <span className="hub-home-activity-text">{it.text}</span>
-          <span className="hub-home-activity-time">
+          <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[length:var(--text-sm)] text-[color:var(--fill-primary)]">{it.text}</span>
+          <span className="shrink-0 text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
             {formatRelativeTime(it.ts)}
           </span>
         </div>
@@ -391,13 +391,13 @@ export function HomePane({
     stats.trackedDomainsCount === 0;
 
   return (
-    <div className="hub-home-pane">
+    <div className="flex-1 min-w-0 py-[var(--space-4)] px-[var(--page-content-padding)] overflow-y-auto [scrollbar-width:thin] flex flex-col gap-[var(--space-8)]">
       {/* 页头：透明 page-header（无卡片） */}
       <PageHeader title={getString("hub-home-welcome")} sub={getString("hub-home-welcome-sub")} padded={false} />
 
       {/* 统计卡：4 等分网格，副行带环比/警示 */}
       {isEmpty ? (
-        <section className="hub-home-section">
+        <section className="flex flex-col gap-[var(--space-4)]">
           <EmptyState
             icon={<HomeIconSvg size={ICON.xl} />}
             title={getString("hub-home-empty-title")}
@@ -405,26 +405,26 @@ export function HomePane({
           />
         </section>
       ) : (
-        <section className="hub-home-section">
-          <h2 className="hub-home-section-title">
+        <section className="flex flex-col gap-[var(--space-4)]">
+          <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
             {getString("hub-home-stats-title")}
           </h2>
-          <p className="hub-home-section-desc">
+          <p className="mt-[calc(-1*var(--space-2))] text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
             {getString("hub-home-stats-desc")}
           </p>
           {loading ? (
             /* 骨架与成品同用 leadero-stat-card 家族（原 hub-home-stat 家族
                让加载→加载完成发生卡片形态跳变——审计 K 遗留项） */
-            <div className="hub-home-stats">
+            <div className="grid grid-cols-2 md:grid-cols-[repeat(4,minmax(0,1fr))] gap-[var(--space-4)]">
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="leadero-stat-card">
                   <span className="stat-label">{"\u00A0"}</span>
-                  <div className="stat-value hub-home-skeleton-bar" />
+                  <div className="stat-value h-6 mt-[var(--space-2)] rounded-[var(--radius-sm)] bg-[linear-gradient(90deg,var(--fill-quinary)_0%,var(--fill-quarternary)_50%,var(--fill-quinary)_100%)] bg-[length:200%_100%] animate-[hub-home-skeleton-shimmer_1.4s_var(--ease-standard)_infinite] motion-reduce:animate-none" />
                 </div>
               ))}
             </div>
           ) : (
-            <div className="hub-home-stats">
+            <div className="grid grid-cols-2 md:grid-cols-[repeat(4,minmax(0,1fr))] gap-[var(--space-4)]">
               <StatCard
                 icon={<Database aria-hidden="true" />}
                 iconPosition="end"
@@ -484,27 +484,27 @@ export function HomePane({
       {error && <ErrorBanner message={error} />}
 
       {/* 需要关注 + 配置就绪：双列单卡（两块内部各自判空，全空时容器无高度） */}
-      <div className="hub-home-duo">
+      <div className="grid grid-cols-1 lg:grid-cols-[repeat(2,minmax(0,1fr))] gap-[var(--space-8)] items-start">
         {!loading && focusItems.length > 0 && (
-          <section className="hub-home-section">
-            <h2 className="hub-home-section-title">
+          <section className="flex flex-col gap-[var(--space-4)]">
+            <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
               {getString("hub-home-focus-title")}
             </h2>
-            <Card className="hub-home-card">
+            <Card className="bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] overflow-hidden">
               {focusItems.map((it, idx) => (
                 <Button
                   key={it.key}
                   variant="ghost"
-                  className={`hub-home-focus-row${idx > 0 ? " has-divider" : ""}`}
+                  className={`flex items-center gap-[var(--space-3)] w-full min-h-[48px] px-[var(--space-4)] text-left rounded-[var(--radius-md)] min-w-0${idx > 0 ? " border-t border-[var(--fill-quinary)] rounded-tl-none rounded-tr-none" : ""}`}
                   onClick={it.onClick}
                 >
                   <Badge tone={it.tone}>{formatCount(it.count)}</Badge>
-                  <span className="hub-home-focus-label">
+                  <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[length:var(--text-sm)] text-[color:var(--fill-primary)]">
                     {getString(it.labelKey)}
                   </span>
                   <ChevronRight
                     aria-hidden="true"
-                    className="hub-home-focus-chevron"
+                    className="w-[var(--icon-sm)] h-[var(--icon-sm)] text-[color:var(--fill-tertiary)] shrink-0"
                   />
                 </Button>
               ))}
@@ -515,24 +515,24 @@ export function HomePane({
       </div>
 
       {/* 最近动态：research 会话 + 关注事件合并 */}
-      <section className="hub-home-section">
-        <h2 className="hub-home-section-title">
+      <section className="flex flex-col gap-[var(--space-4)]">
+        <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
           {getString("hub-home-activity")}
         </h2>
         <HomeActivity isActive={isActive} />
       </section>
 
       {/* Research contexts (X3) — lightweight task bundles */}
-      <section className="hub-home-section">
+      <section className="flex flex-col gap-[var(--space-4)]">
         <TaskContextPanel />
       </section>
 
       {/* 写作与分析助手（C2/D2/D3）— 轻卡片行 */}
-      <section className="hub-home-section">
-        <h2 className="hub-home-section-title">
+      <section className="flex flex-col gap-[var(--space-4)]">
+        <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
           {getString("hub-home-assistants")}
         </h2>
-        <Card className="hub-home-quickactions bg-card/50 p-3">
+        <Card className="flex gap-[var(--space-1)] flex-wrap bg-card/50 p-3">
           {ASSISTANT_ACTIONS.map((aa) => {
             const Icon = aa.icon;
             return (
@@ -540,12 +540,12 @@ export function HomePane({
                 key={aa.soulId}
                 variant="ghost"
                 size="sm"
-                className="hub-home-qa"
+                className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-2-5)] text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] text-left min-w-0"
                 onClick={() => launchAssistant(aa)}
                 tooltip={getString(aa.descKey)}
               >
-                <Icon className="hub-home-action-icon" />
-                <span className="hub-home-action-label">
+                <Icon className="w-[var(--icon-base)] h-[var(--icon-base)] [stroke-width:2] text-[color:var(--fill-tertiary)] shrink-0" />
+                <span className="flex-[0_1_auto] whitespace-nowrap">
                   {getString(aa.labelKey)}
                 </span>
               </Button>
