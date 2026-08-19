@@ -752,6 +752,15 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | **顺带缺陷修复** | 分屏三处菜单文案硬编码中文（英文用户看中文）→ i18n 三键 ×3 locale（splitview-menu-compare/translate/cancel） |
 
 
+### 补 U — 第二十批（2026-08-18 批次：被忽略项专项排查）
+
+**发现并修复**：lint（prettier+eslint）整个设计工程从未运行过——本会话 93 个触碰文件中 4+ 文件 prettier 违规、22 个 eslint 错误（迁移碎屑未用 import ×16、TokenExplorer 死函数、死 callback/ref、backendSelector 两处 throw 缺 {cause}、ModelDialog 三元当语句、2 个立法 raw button 的 eslint 豁免未与守卫白名单同步）。全部清零（commit 700b4986），范围仅本会话文件——**全仓 prettier 漂移（src/bridge 等）是史前存量，未动**，如需全仓格式化另立批次。
+
+**排查确认非问题**：`semantic-mode-segmented`/`semantic-search-row`/`journal-search-row` 为史前死钩子名（删除前的 semantic.css 中已无规则，元素样式来自 TabBar pill/Input utility）；`hub-graph-filter-dialog` 规则在存；journal 滚动骨架职责已随补 S 转入根 utility。
+
+**移交用户的存量事项**：origin/main 落后本地 2866 个提交（含本工程 71 个）；docs/assets/ 四张截图无任何文档引用（并行会话产物，按归档政策待处置）；`npm run test`（Zotero 集成测试，需 Zotero 二进制）本工程未运行，与真人走查同列验收欠账。
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
