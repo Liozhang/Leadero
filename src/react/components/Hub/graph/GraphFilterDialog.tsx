@@ -399,17 +399,17 @@ export function GraphFilterDialog({
       modal
     >
       <DialogContent
-        className="discovery-form-dialog hub-graph-filter-dialog"
+        className="w-[var(--form-dialog-width)] max-w-[90vw] max-h-[80vh] flex flex-col p-0 gap-0 hub-graph-filter-dialog"
         ariaLabel={getString("hub-graph-filter-title")}
         showCloseButton={false}
       >
         {/* Header */}
-        <Toolbar.Root className="discovery-form-header">
-          <span className="discovery-form-title">
+        <Toolbar.Root className="py-[var(--space-3-5)] px-[var(--space-4-5)] flex justify-between items-center">
+          <span className="text-[length:var(--text-lg)] font-semibold text-[color:var(--fill-primary)] m-0">
             {getString("hub-graph-filter-title")}
           </span>
           <DialogClose
-            className="discovery-form-close"
+            className="bg-transparent border-none cursor-pointer text-[length:var(--text-xl)] text-[color:var(--fill-secondary)] py-[var(--space-0-5)] px-[var(--space-1-5)] leading-[var(--leading-none)] transition-colors duration-[0.12s] hover:text-[color:var(--fill-primary)]"
             aria-label={getString("hub-graph-info-close")}
           >
             <CloseIcon size={ICON.md} />

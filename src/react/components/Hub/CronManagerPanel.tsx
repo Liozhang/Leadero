@@ -328,15 +328,15 @@ export function CronManagerPanel(): React.ReactElement {
         modal
       >
         <DialogContent
-          className="discovery-form-dialog"
+          className="w-[var(--form-dialog-width)] max-w-[90vw] max-h-[80vh] flex flex-col p-0 gap-0"
           ariaLabel={getString("cron-edit-title")}
         >
-          <div className="discovery-form-header">
-            <span className="discovery-form-title">
+          <div className="py-[var(--space-3-5)] px-[var(--space-4-5)] flex justify-between items-center">
+            <span className="text-[length:var(--text-lg)] font-semibold text-[color:var(--fill-primary)] m-0">
               {getString("cron-edit-title")}
             </span>
           </div>
-          <div className="discovery-form-body">
+          <div className="flex-1 overflow-y-auto p-[var(--space-4-5)] flex flex-col gap-[var(--space-3-5)]">
             <Input
               type="text"
               className="hub-cron-input"

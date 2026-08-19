@@ -235,14 +235,14 @@ export const AddTrackerDialog: React.FC<{
   return (
     <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }} modal>
       <DialogContent
-        className="discovery-form-dialog"
+        className="w-[var(--form-dialog-width)] max-w-[90vw] max-h-[80vh] flex flex-col p-0 gap-0"
         ariaLabel={getString("tracker-add-title")}
       >
-        <div className="discovery-form-header">
-          <h2 className="discovery-form-title">{getString("tracker-add-title")}</h2>
+        <div className="py-[var(--space-3-5)] px-[var(--space-4-5)] flex justify-between items-center">
+          <h2 className="text-[length:var(--text-lg)] font-semibold text-[color:var(--fill-primary)] m-0">{getString("tracker-add-title")}</h2>
         </div>
 
-        <div className="discovery-form-body">
+        <div className="flex-1 overflow-y-auto p-[var(--space-4-5)] flex flex-col gap-[var(--space-3-5)]">
           {/* 类型选择（注册表驱动 pill 行） */}
           {types.length > 0 && (
             <TabBar
