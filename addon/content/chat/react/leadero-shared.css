@@ -50,7 +50,7 @@
 }
 .leadero-root .leadero-stat-card.primary:hover {
   background-color: var(--leadero-brand-light);
-  border-color: var(--leadero-brand);
+  border-color: var(--leadero-brand-text);
 }
 
 .leadero-root .leadero-stat-card .stat-label {

@@ -48,7 +48,7 @@ const TONE_CLASS: Record<BadgeTone, string> = {
   // --accent-yellow-text（亮 #92400e / 暗 #fbbf24，tokens.css 带 AA 注释）
   warning: "bg-warning/10 text-[var(--accent-yellow-text)]",
   danger: "bg-destructive/10 text-destructive",
-  brand: "bg-primary/10 text-primary",
+  brand: "bg-primary/10 text-[color:var(--primary-text)]",
 };
 
 function Badge({

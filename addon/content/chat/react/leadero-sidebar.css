@@ -64,7 +64,7 @@
 .leadero-root .sidebar-search-input {
   width: 100%; padding: var(--space-1-5) calc(var(--space-3) + var(--space-3-5)) var(--space-1-5) var(--space-8); border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md); background: var(--material-sidepane); color: var(--fill-primary);
-  font-size: var(--text-base); outline: none; box-sizing: border-box;
+  font-size: var(--text-md); outline: none; box-sizing: border-box;
 }
 .leadero-root .sidebar-search-input:focus { border-color: var(--accent-blue); }
 .leadero-root .sidebar-search-clear { position: absolute; right: calc(var(--space-3) + var(--space-3-5)); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: var(--space-0-5); border-radius: 50%; }

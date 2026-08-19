@@ -399,6 +399,9 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.147 0.004 49.25);
   --primary: oklch(0.555 0.163 48.998);        /* amber-700（=原 --accent-caramel） */
+  /* 琥珀文字档：作纯文字用时（链接/Badge brand），暗色 amber-700 仅 ~3.9:1 低于 AA——
+     提亮到 amber-400；实底填充（--primary + 白字）仍用本体，暗色有意不覆盖。 */
+  --primary-text: var(--primary);
   --primary-foreground: oklch(0.985 0.001 106.423);
   --secondary: oklch(0.97 0.001 106.424);
   --secondary-foreground: oklch(0.216 0.006 56.043);
@@ -750,6 +753,7 @@
     --accent-orange: #fbbf24;
     /* 品牌红 #b5343a 暗底约 2.5:1；文字/激活指示统一走提亮档（约 8:1）。 */
     --leadero-brand-text: #e58a8f;
+    --primary-text: #fbbf24;   /* amber-400（与 yellow-dark 同档） */
 
     /* Badge foregrounds 的 dark 覆盖已随 light 定义一并移除（Badge 迁移至 shadcn）。 */
 
