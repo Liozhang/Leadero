@@ -55,7 +55,7 @@
 .leadero-root .leadero-brain-concept-weight {
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-bold);
-  color: var(--leadero-brand);
+  color: var(--leadero-brand-text);
   background: var(--leadero-brand-bg);
   /* padding 与 level/type badge 一致（btn-padding-compact），原 space-0-5/space-1-5 偏紧 */
   padding: var(--btn-padding-compact);
@@ -203,12 +203,12 @@
 
 .leadero-root .leadero-brain-seed-chip:hover {
   background: var(--leadero-brand-bg);
-  color: var(--leadero-brand);
+  color: var(--leadero-brand-text);
 }
 
 .leadero-root .leadero-brain-seed-chip.selected {
   background: var(--leadero-brand-bg);
-  color: var(--leadero-brand);
+  color: var(--leadero-brand-text);
   font-weight: var(--font-weight-medium);
 }
 
@@ -221,17 +221,6 @@
   display: none;
   width: var(--icon-xs);
   height: var(--icon-xs);
-}
-
-.leadero-root .leadero-brain-seed-chip.selected svg {
-  background: var(--hub-bg-elev);
-  border: 1px solid var(--hub-border-card);
-  border-radius: var(--card-radius);
-  padding: var(--space-5);
- 
-  line-height: var(--leading-loose);
-  font-size: var(--text-base);
-  color: var(--fill-primary);
 }
 
 .leadero-root .leadero-brain-digest-content h1 {
@@ -437,7 +426,7 @@
 }
 
 .leadero-root .leadero-brain-extraction-collection-item input[type="checkbox"] {
-  accent-color: var(--leadero-brand);
+  accent-color: var(--leadero-brand-text);
   margin: 0;
   flex-shrink: 0;
 }
@@ -460,7 +449,7 @@
 }
 
 .leadero-root .leadero-brain-extraction-collection-item.selected .leadero-brain-collection-stats {
-  color: var(--leadero-brand);
+  color: var(--leadero-brand-text);
 }
 
 .leadero-root .leadero-brain-extraction-empty {

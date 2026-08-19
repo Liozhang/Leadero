@@ -23,6 +23,12 @@
      无需 !important：本规则无层，恒胜 tw.css @layer utilities（同特异性 (0,2,0)）。 */
   translate: -50% 0;
   width: min(560px, 92vw);
+  /* 以下三项必须显式声明：DialogContent 基类（@layer utilities）的
+     p-6 / gap-4 / sm:max-w-lg 只在本规则未声明时才失效——不声明即泄漏
+     （24px 双层 padding、16px 多余 gap、实宽被压成 512px）。 */
+  max-width: min(560px, 92vw);
+  padding: 0;
+  gap: 0;
   max-height: 70vh;
   display: flex;
   flex-direction: column;
@@ -34,5 +40,6 @@
   z-index: var(--z-modal);
   /* 入场只做 Y 位移（水平居中由上面的 translate 属性承担；
      keyframes 里再写 translateX(-50%) 会叠加成 -100%，动画期间偏左半宽）。 */
-  animation: hub-palette-enter var(--transition-normal) var(--ease-decelerate);
+  /* --transition-normal 值内已含 easing，shorthand 再拼第二个会非法（IACVT 整条失效）——拆写 */
+  animation: hub-palette-enter 0.2s var(--ease-decelerate);
 }

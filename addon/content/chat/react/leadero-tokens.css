@@ -292,6 +292,9 @@
 
   /* ── Leadero brand (学术识别色) ── */
   --leadero-brand: var(--color-brand);
+  /* 品牌红文字/指示档：作 color/border/accent-color 消费时用它（暗色提亮覆盖见 dark 块）；
+     实底填充（background + 白字）仍用 --leadero-brand 本体。 */
+  --leadero-brand-text: var(--leadero-brand);
   --leadero-brand-bg: rgba(181, 52, 58, 0.08);
   --leadero-brand-light: rgba(181, 52, 58, 0.12);
 
@@ -404,20 +407,12 @@
   --accent: oklch(0.97 0.001 106.424);
   --accent-foreground: oklch(0.216 0.006 56.043);
   --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0.001 106.423);
   --border: oklch(0.923 0.003 48.717);
   --input: oklch(0.923 0.003 48.717);
   --ring: oklch(0.709 0.01 56.259);
   /* chart 槽位沿用 leadero 10 色（本就是 Tailwind 官方 600/400 档，见 Layer 2） */
-  --chart-1: var(--chart-c1);
-  --chart-2: var(--chart-c2);
-  --chart-3: var(--chart-c3);
-  --chart-4: var(--chart-c4);
-  --chart-5: var(--chart-c5);
   --sidebar: oklch(0.985 0.001 106.423);
   --sidebar-foreground: oklch(0.147 0.004 49.25);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: oklch(0.97 0.001 106.424);
   --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
   --sidebar-border: oklch(0.923 0.003 48.717);
@@ -460,7 +455,6 @@
   /* ── Chip（共享 Chip 组件）── */
   /* chip-dot：Chip 的圆点指示色。默认三级灰；GraphFilterDialog 通过 inline
      style 注入 var(--type-*)/var(--level-*) 覆盖。声明默认值避免未注入时为空。 */
-  --chip-dot: var(--fill-tertiary);
 
   /* ── Cards ── */
   /* card-bg uses material-sidepane (lightest surface) so cards float above
@@ -468,7 +462,6 @@
   --card-bg: var(--material-sidepane);
   --card-border: var(--fill-quarternary);
   --card-radius: var(--radius-lg);
-  --card-padding: var(--space-4);
 
   /* ── Hub tabs ── */
   /* hub-tab-height 已移除（Hub tabs 迁移至 shadcn Tabs）。 */
@@ -549,7 +542,6 @@
   --graph-force-compact-height: 280px;
   --form-dialog-width: 440px;
   --tooltip-max-width: 260px;
-  --tooltip-max-width-lg: 360px;
   --toast-max-width: 340px;
   --dropdown-max-height: 240px;
   --heatmap-cell-size: 13px;
@@ -578,7 +570,7 @@
   --chat-window-max-width: 960px;
 
   /* ── Dashboard nav (Brain / Research / Discovery) ── */
-  --dash-nav-width: 220px;
+  --dash-nav-width: 208px;   /* 统一左栏宽（2026-08-19：与主侧栏 spacing*52=208 对齐，消除切页跳动） */
 
   /* ── Component layout helpers ── */
   --input-float-reserve: 92px;
@@ -618,12 +610,12 @@
   /* ── Hub backdrop frost（仅顶栏毛玻璃，克制使用） ── */
 
   /* ── Hub side-nav sizes（全局左导航，替代顶部 tab） ── */
-  --hub-nav-width: 200px;            /* 展开态宽度 */
+  --hub-nav-width: 208px;            /* 展开态宽度（统一左栏宽，见 --dash-nav-width 注） */
   --hub-nav-collapsed-width: 44px;   /* nav 固定为 44px 图标条（无展开态） */
   --hub-nav-item-active-bar: 3px;    /* 选中项左侧品牌条宽度 */
 
-  /* ── Removed tokens ── */
-  /* --hub-backdrop-frost: removed (topbar uses opaque --hub-bg-elev, no backdrop-filter) */
+  /* ── 旧名别名（2026-08-19 核实：以下别名均仍有消费点，保留至消费方迁移）──
+     已删：--hub-backdrop-frost（topbar 用实底 --hub-bg-elev，无 backdrop-filter） */
   --font-weight-normal: var(--font-weight-regular);
   --text-primary: var(--fill-primary);
   --text-secondary: var(--fill-secondary);
@@ -665,7 +657,6 @@
     --accent: oklch(0.268 0.007 34.298);
     --accent-foreground: oklch(0.985 0.001 106.423);
     --destructive: oklch(0.704 0.191 22.216);
-    --destructive-foreground: oklch(0.147 0.004 49.25);
     /* 官方暗色边框惯例：白色透明度（暗背景上阴影不可见，边框承担层级） */
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
@@ -750,6 +741,15 @@
        （审计 K 登记：yellow-faint/bg/medium 为 alpha 叠加，暗底天然成立无需覆盖） */
     --accent-yellow-dark: #fbbf24;
     --accent-green-dark: #4ade80;
+    /* ── accent 文字段暗色覆盖（2026-08-19 审计修复）──
+       以下三token在暗色下作正文/强调文字，亮色值在暗底仅约 2-3:1：
+       blue-dark #0d6fa5 → blue-400 #60a5fa（与 usage-segment-input 同档）
+       teal #59adc4 → #86d5e5；orange #d29922 → amber-400 #fbbf24。 */
+    --accent-blue-dark: #60a5fa;
+    --accent-teal: #86d5e5;
+    --accent-orange: #fbbf24;
+    /* 品牌红 #b5343a 暗底约 2.5:1；文字/激活指示统一走提亮档（约 8:1）。 */
+    --leadero-brand-text: #e58a8f;
 
     /* Badge foregrounds 的 dark 覆盖已随 light 定义一并移除（Badge 迁移至 shadcn）。 */
 

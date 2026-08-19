@@ -46,10 +46,8 @@
   flex-shrink: 0;
   background: var(--card-bg);
   border-right: none;
-  /* border-left：与全局 sidenav 的视觉分隔。hub-sidebar 仅 Research 使用，
-     它与 sidenav 之间有 --hub-nav-gutter(12px) 间距，左边界细线让两个侧栏
-     在视觉上明确区分（sidenav 渐变底 vs hub-sidebar card-bg）。 */
-  border-left: 1px solid var(--fill-quinary);
+  /* 与 sidenav 的分隔由 sidenav 自身 border-right 承担——本栏与它直接相邻，
+     再画 border-left 会背靠背拼成 2px 双线（全 app 其余分隔均为 1px）。 */
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -74,8 +72,6 @@
   min-width: 0;
   min-height: 0;
 }
-
-/* ==================== Toolbar ==================== */
 
 /* ==================== Content Container ==================== */
 .leadero-root .hub-content {
@@ -105,9 +101,6 @@
    动画绑在 .hub-pane-slot 基础类上：keep-alive 模式下 slot 只在首次访问时挂载，
    故动画仅在"首次进入"播放一次。后续 func 切换只是 toggle .hidden + display，
    slot 元素不卸载不重挂，动画不会重播——避免已渲染的重面板每次切回都闪烁淡入。 */
-@keyframes hub-pane-enter {
-  from { opacity: 0; transform: translateY(2px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 .leadero-root .hub-pane-slot {
   animation: hub-pane-enter 0.2s var(--ease-decelerate);
@@ -206,8 +199,8 @@
 
 .leadero-root .hub-graph-nav-item.is-active {
   background: transparent;
-  color: var(--leadero-brand);
-  font-weight: var(--font-weight-semibold);
+  color: var(--leadero-brand-text);
+  font-weight: var(--font-weight-medium);
 }
 
 .leadero-root .hub-graph-nav-empty {
@@ -278,9 +271,6 @@
 .leadero-root .graph-node-enter {
   animation: graph-node-fade-in 0.35s var(--ease-spring) both;
 }
-@keyframes graph-node-fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .leadero-root .graph-node-enter {
@@ -541,9 +531,6 @@
   background: var(--fill-quinary);
   animation: hub-skeleton-pulse 1.4s ease-in-out infinite;
 }
-@keyframes hub-skeleton-pulse {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.45; }
 }
 @media (prefers-reduced-motion: reduce) {
   .leadero-root .hub-skeleton-row { animation: none; }
@@ -597,7 +584,7 @@
 }
 
 .leadero-root .hub-research-method-card.is-active {
-  border-color: var(--leadero-brand);
+  border-color: var(--leadero-brand-text);
   background: var(--leadero-brand-bg);
 }
 
@@ -757,7 +744,7 @@
 }
 .leadero-root .hub-tracking-event-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); min-height: 48px; }
 .leadero-root .hub-tracking-event-item + .hub-tracking-event-item { border-top: 1px solid var(--fill-quinary); }
-.leadero-root .hub-tracking-event-item.is-unread { border-left: 2px solid var(--leadero-brand); padding-left: calc(var(--space-4) - 2px); }
+.leadero-root .hub-tracking-event-item.is-unread { border-left: 2px solid var(--leadero-brand-text); padding-left: calc(var(--space-4) - 2px); }
 .leadero-root .hub-tracking-event-main {
   display: flex;
   align-items: flex-start;
@@ -784,6 +771,10 @@
   font-size: var(--text-sm);
   color: var(--fill-primary);
   line-height: var(--leading-normal);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .leadero-root .hub-tracking-event-meta {
   display: flex;
@@ -854,6 +845,14 @@
 }
 .leadero-root .hub-tracking-entity-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); min-height: 48px; }
 .leadero-root .hub-tracking-entity-item + .hub-tracking-entity-item { border-top: 1px solid var(--fill-quinary); }
+.leadero-root .hub-tracking-entity-main {
+  cursor: pointer;
+}
+
+.leadero-root .hub-tracking-entity-main:hover .hub-tracking-entity-name {
+  color: var(--leadero-brand-text);
+}
+
 .leadero-root .hub-tracking-entity-main {
   flex: 1;
   min-width: 0;
@@ -926,7 +925,7 @@
   line-height: var(--leading-normal);
 }
 .leadero-root a.hub-tracking-event-paper:hover {
-  color: var(--leadero-brand);
+  color: var(--leadero-brand-text);
   text-decoration: underline;
 }
 
@@ -978,7 +977,7 @@
   border-color: var(--leadero-brand-light);
 }
 .leadero-root .hub-tracker-candidate.is-selected {
-  border-color: var(--leadero-brand);
+  border-color: var(--leadero-brand-text);
 }
 .leadero-root .hub-tracker-candidate-name {
   flex: 1;
@@ -1252,7 +1251,7 @@
   border-radius: var(--radius-md);
   background: var(--hub-bg-elev);
   border: 1px solid var(--hub-border-card);
-  border-left: 2px solid var(--leadero-brand); /* 与事件未读条同宽（2px 统一） */
+  border-left: 2px solid var(--leadero-brand-text); /* 与事件未读条同宽（2px 统一） */
 }
 .leadero-root .leadero-brain-gap-head {
   margin-bottom: var(--space-1-5);
@@ -1289,13 +1288,13 @@
   border-radius: var(--radius-sm);
   border: 1px solid var(--fill-quinary);
   background: var(--fill-senary);
-  color: var(--leadero-brand);
+  color: var(--leadero-brand-text);
   cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 .leadero-root .leadero-brain-gap-source:hover {
   background: var(--leadero-brand-bg);
-  border-color: var(--leadero-brand);
+  border-color: var(--leadero-brand-text);
 }
 .leadero-root .leadero-brain-gap-source-more {
   font-size: var(--text-2xs);
@@ -1468,7 +1467,7 @@
 }
 .leadero-root .leadero-brain-anatomy-link {
   font-size: var(--text-sm);
-  color: var(--leadero-brand);
+  color: var(--leadero-brand-text);
   text-decoration: none;
 }
 .leadero-root .leadero-brain-anatomy-link:hover {
@@ -1614,7 +1613,7 @@
 /* 有过滤生效时高亮，给用户可见反馈 */
 .leadero-root .hub-graph-filter-btn.has-filter {
   background: var(--hub-bg-elev);
-  color: var(--leadero-brand);
+  color: var(--leadero-brand-text);
 }
 .leadero-root .hub-graph-filter-btn svg {
   width: var(--icon-base);
@@ -1733,8 +1732,8 @@
   min-height: 0;
 }
 .leadero-root [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"]:hover {
-  background: var(--fill-secondary);
-  color: var(--fill-primary);
+  background: var(--hub-bg-hover);
+  color: inherit;
 }
 .leadero-root [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"][aria-pressed="true"] {
   background: var(--leadero-brand);
@@ -1891,7 +1890,7 @@
 }
 .leadero-root .hub-settings-nav-item.is-active {
   background: transparent;
-  color: var(--leadero-brand);
+  color: var(--leadero-brand-text);
   font-weight: var(--font-weight-medium);
 }
 /* focus 形态与侧栏 lean 对齐：去 3px 深环（Firefox 引擎鼠标点击也匹配
@@ -2321,7 +2320,8 @@
 /* saved 反馈：浮在 input 右下，避免推动布局 */
 .leadero-root .hub-api-key-saved {
   position: absolute;
-  right: 64px;
+  /* 避让行内右侧按钮组（mask 行 eye+copy 合计约 80px），此前 64px 会压在 eye 上 */
+  right: 88px;
   top: 50%;
   transform: translateY(-50%);
   z-index: var(--z-base);
@@ -2334,7 +2334,7 @@
   padding: 0 var(--space-1);
 }
 
-/* 已删除：旧版 hub-api-key-saved 规则（在新版 absolute 布局里已合并到 1850 行附近） */
+/* 已删除：旧版 hub-api-key-saved 规则（已合并到上方现行 hub-api-key-saved 规则） */
 
 .leadero-root .hub-api-key-empty {
   font-size: var(--text-2xs);
@@ -2512,6 +2512,14 @@
   gap: var(--space-4);
 }
 
+/* 弹窗（max-w-lg=512px）内两列排布时，行内 label 列（min 120px）把输入框
+   挤到 ~90px——嵌套行改纵排（label 上、控件下），输入框恢复格子全宽。 */
+.leadero-root .hub-model-dialog-form .hub-settings-form-row {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-1);
+}
+
 /* ============================================================
    Hub Settings Part B1: section 辅助样式
    - .hub-settings-restart-hint / .hub-settings-hint：信息提示行
@@ -2522,6 +2530,15 @@
    - .hub-soul-list / .hub-soul-item：soul 选择列表
    - .hub-settings-form-field.is-disabled / .hub-settings-form-row.is-disabled
    ============================================================ */
+
+/* 备份/恢复进度状态行：中性次级文字（此前借"需重启"黄色警示壳，语义错位） */
+.leadero-root .hub-backup-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+}
 
 .leadero-root .hub-settings-restart-hint,
 .leadero-root .hub-settings-hint {
@@ -2627,7 +2644,7 @@
 }
 
 .leadero-root .hub-soul-item.is-active {
-  border-color: var(--leadero-brand);
+  border-color: var(--leadero-brand-text);
   background: var(--leadero-brand-bg);
 }
 
@@ -2959,12 +2976,8 @@
   background: var(--fill-primary-bg);
   /* preflight 关闭无全局 border-box：双边框下 content-box 会让占位变成 40%+2px */
   box-sizing: border-box;
-  /* border-left：与全局 sidenav 的视觉分隔（同 Research hub-sidebar 的处理）。
-     Workspace 左栏是 Hub 内的第三个侧栏，与 sidenav 之间有 --hub-nav-gutter 间距，
-     左边界细线让两个侧栏在视觉上明确区分。
-     border-right：栏间分隔线（替代旧 1px gap 露底技巧——乙态灰页下露底对比度
-     下降且与 border-left 混合两种分离机制，显式 border 双表面策略一致）。 */
-  border-left: 1px solid var(--fill-quinary);
+  /* 与 sidenav 的分隔由 sidenav 自身 border-right 承担（相邻再画即 2px 双线）。
+     border-right：与右侧聊天区的栏间分隔（显式 border，双表面策略一致）。 */
   border-right: 1px solid var(--fill-quinary);
   display: flex;
   flex-direction: column;
@@ -3153,6 +3166,11 @@
 .leadero-root.hub-surface-scope {
   --material-sidepane: var(--hub-bg-page);
 }
+/* 表面 A 只立法浅色纯白；暗色若放任上面的重定义，Dialog/Select 浮层会被钉到
+   page 级（0.216→0.147）与背景同深、层次感消失——暗色恢复官方浮层高度。 */
+@media (prefers-color-scheme: dark) {
+  .leadero-root.hub-surface-scope { --material-sidepane: var(--hub-bg-elev); }
+}
 
 /* ── CronManagerPanel (in Settings) ── */
 .leadero-root .hub-cron-manager { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -3163,7 +3181,7 @@
 .leadero-root .hub-cron-schedule-input { font-family: var(--font-mono); }
 /* padding 由 shadcn Button 组件内置；保留品牌蓝背景（自定义色，非默认 variant） */
 .leadero-root .hub-cron-list { list-style: none; margin: 0; padding: 0; }
-.leadero-root .hub-cron-item { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-2) var(--space-4); min-height: 48px; }
+.leadero-root .hub-cron-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); min-height: 48px; }
 .leadero-root .hub-cron-item + .hub-cron-item { border-top: 1px solid var(--fill-quinary); }
 .leadero-root .hub-cron-item.is-disabled { opacity: 0.5; }
 .leadero-root .hub-cron-toggle { display: flex; align-items: center; gap: var(--space-1); flex: 1; cursor: pointer; }

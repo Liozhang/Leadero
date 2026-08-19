@@ -44,18 +44,6 @@
   100% { background-color: transparent; }
 }
 
-/* Utility: panel slide-in from right edge (used by settings/thread/search overlays) */
-@keyframes le-slide-in-right {
-  from { transform: translateX(100%); opacity: 0; }
-  to   { transform: translateX(0); opacity: 1; }
-}
-
-/* Layout: graph detail panel slide-in on narrow screens */
-@keyframes le-graph-detail-slide {
-  from { transform: translateX(100%); }
-  to   { transform: translateX(0); }
-}
-
 /* Layout: dialog fade-in (used by dialog backdrop) */
 @keyframes le-dialog-fade-in {
   from { opacity: 0; }
@@ -82,19 +70,9 @@
    UI — Toast
    ═══════════════════════════════════════════════════════════════════ */
 
-@keyframes le-toast-in {
-  from { opacity: 0; transform: translateY(-12px) scale(0.95); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
 /* ═══════════════════════════════════════════════════════════════════
    RESEARCH — Phase indicator
    ═══════════════════════════════════════════════════════════════════ */
-
-@keyframes le-research-phase-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 var(--accent-blue-ring); }
-  50%      { box-shadow: 0 0 0 4px transparent; }
-}
 
 /* ═══════════════════════════════════════════════════════════════════
    LITERATURE SEARCH — Fade in
@@ -117,12 +95,6 @@
 /* ═══════════════════════════════════════════════════════════════════
    PAPER GRAPH — Node highlight ring
    ═══════════════════════════════════════════════════════════════════ */
-
-@keyframes pg-node-highlight-ring {
-  0%   { stroke-opacity: 0; stroke-width: 0; }
-  50%  { stroke-opacity: 0.6; stroke-width: 3; }
-  100% { stroke-opacity: 0; stroke-width: 6; }
-}
 
 /* ═══════════════════════════════════════════════════════════════════
    ORIGINAL-NAME ALIASES — kept for backward compatibility with
@@ -151,7 +123,7 @@
   50%      { opacity: 0; }
 }
 
-/* leadero-toast-in defined in leadero-shared.css (translateX from right).
+/* Toast 入场（此前 input.css 引用不存在的 leadero-toast-in，2026-08-19 改引现存 le-toast-in）。
    This duplicate (translateY) removed to avoid keyframes name collision. */
 
 @keyframes leadero-attachment-in {
@@ -172,11 +144,6 @@
 @keyframes leadero-session-slide-in {
   from { opacity: 0; transform: translateX(-10px); }
   to   { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes discovery-mining-pulse {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.6; }
 }
 
 /* ═══ 恢复区（2026-08-18 审计 K 批）══════════════════════════════
@@ -224,4 +191,21 @@
 @keyframes hub-home-skeleton-shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
+}
+
+/* ══ 以下三块自 leadero-hub.css 迁入（§1.6.3 keyframes 基建单源立法，2026-08-19）══ */
+
+@keyframes hub-pane-enter {
+  from { opacity: 0; transform: translateY(2px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes graph-node-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes hub-skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
 }

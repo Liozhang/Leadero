@@ -19,7 +19,7 @@
   display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3);
   border-radius: var(--radius-md); font-size: var(--text-base);
   background-color: var(--material-sidepane); border: 1px solid var(--fill-quarternary);
-  box-shadow: var(--shadow-md); animation: leadero-toast-in var(--transition-spring);
+  box-shadow: var(--shadow-md); animation: le-toast-in 0.35s var(--ease-spring);
 }
 
 .leadero-root .toast-message { flex: 1; color: var(--fill-primary); }

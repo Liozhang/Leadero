@@ -192,7 +192,7 @@
    Appended inside .leadero-root (descendant selector required by scope policy). */
 .leadero-root .citation-picker {
   position: fixed;
-  z-index: 2147483000;
+  z-index: var(--z-topmost);
   max-width: 420px;
   min-width: 220px;
   background: var(--material-sidepane);

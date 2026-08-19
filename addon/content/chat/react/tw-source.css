@@ -66,7 +66,6 @@
 
   /* 语义色（destructive 官方；success/warning/info 为 ReUI 扩展，官方 600 档） */
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--text-on-accent);
   --color-warning: var(--warning);
@@ -95,8 +94,6 @@
   /* Sidebar 专用语义色（官方 Stone sidebar 组） */
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
