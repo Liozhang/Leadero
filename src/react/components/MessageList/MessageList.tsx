@@ -348,7 +348,7 @@ export function MessageList({
             className="absolute bottom-[calc(var(--space-3)+2.5rem)] left-1/2 -translate-x-1/2 z-[var(--z-layout)] flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-3)] rounded-[var(--radius-xl)] bg-background border border-[var(--fill-quarternary)] shadow-md cursor-pointer text-xs text-muted-foreground whitespace-nowrap max-w-[80%] overflow-hidden hover:bg-[var(--fill-quinary)] hover:text-foreground"
             onClick={scrollToBottom}
           >
-          <span className="leadero-new-content-bar-spinner" />
+          <span className="inline-block w-[var(--icon-sm)] h-[var(--icon-sm)] rounded-full border-[1.5px] border-[var(--fill-quinary)] border-t-[color:var(--accent-blue)] shrink-0 animate-[le-spin_0.8s_linear_infinite]" />
           <span className="truncate">
             {streamingContent.length > 0
               ? streamingContent.slice(-60) +
