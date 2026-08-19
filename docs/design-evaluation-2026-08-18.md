@@ -715,6 +715,23 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 **B 档清零总结**：双引擎收敛历时补 N/O/P/Q/R 五批，手写 CSS 从 30 文件 → **24 文件**（9 基建 + palette/thread 两个"立法留守"的级联/注入特例 + 13 个 C 档业务文件），净删约 **-1600 行**。100% utility 页面：Hub Home。剩余 C 档（hub.css 3345 / sidebar 940 / research-dash 1018 / input 754 / usage 828 / brain-concept 720 / tool-display 652 / brain 498 / markdown 448 / timeline 185 / cards 136）按既有节奏后续分批。
 
 
+### 补 S — 第十八批落地（2026-08-18 批次：C 档终点处置 + 命名重构，spec v1.29）——**设计工程收官**
+
+| 验证项 | 结果 |
+|---|---|
+| 完整构建链（六守卫 + 双 tsc + webpack） | 全绿 |
+| vitest | 680 passed, 0 failed |
+
+**① C 档死重清剿**（全量 52 候选 → 逐族动态拼接核查 → **30 确死 / 22 假阳性**）：
+- 删除 26 条死规则 + 2 条死复合选择器：hub-custom-trackers 家族（10 token，历史功能下线的 CSS 残留）、hub-settings-form-cell、hub-mcp-transport、hub-bypass-mode-row/radio、journal-search-dashboard 作用域规则（职责先转入 JournalSearchDashboard 根 utility 再删——滚动骨架 flex/overflow/padding 不落地就删会让期刊列表静默溢出）、status-dot 族、toast-error/info/success/warning、brain 三处死类
+- **假阳性撤回**（数据驱动拼接，保留）：research-dash-task-status-*（statusVariant 映射）、leadero-tinted-icon-*、research-semantic-*（五态 hint 联合类型）、leadero-modality-*（ModalityBadge）、cm-type type-*（knowledgeType 数据）、lens type-direct/medium、markdown task-list-item（GFM 运行时类）
+- 教训入法：静态 grep 判死必须对 `class-${var}` 拼接族做前缀级复核，数据驱动类宁留勿删
+
+**② C 档终点立法**：markdown.css 重分类为**第 10 件基建**（目标元素全部由 rehype/remark 运行时产出，utility 无表达力，与 thread.css 的 `<mark>` 同理）；其余 C 档业务文件（hub/sidebar/research-dash/input/usage/brain-concept/tool-display/brain/timeline/cards）按 spec §七"不做全局重写"立法**保持手写**，收敛终点即 B 档清零，后续以死重清剿为维护机制
+
+**③ 命名重构**（原"建议不做"，用户指示执行，tsc 全绿验证）：`Search/` → `ChatSearch/`；`Research/active/DetailPanel` → `ResearchDetailPanel`
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
@@ -726,7 +743,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 3 | ~~硬编码 rgba 漏网~~ **✅ 已修复** | `leadero-research-dash.css:958` rgba(239,68,68,0.08) → `var(--accent-red-faint)`；`leadero-brain-concept.css:651/664` 两处 yellow rgba → `var(--accent-yellow-faint)` / `var(--accent-yellow-medium)` |
 | 4 | ~~分屏 resizer 样式全内联硬编码~~ **✅ 已修复**（补 F） | 抽离到 `addon/content/css/leadero-splitview.css`，见 §六 #18 |
 | 5 | ~~死代码~~ **✅ 已修复** | `addon/content/zoteroPane.css` `.makeItRed`、`leadero-semantic.css` 22 行注释、`github.css` 1248 行退役、`number-field.tsx.bak` 已全部删除 |
-| 6 | 命名混淆 | `Search/` 域（Chat 浮层）与 Hub SearchPane 无共享易混淆；`ui/DetailPanel` 与 `Research/active/DetailPanel` 同名不同物 |
+| 6 | ~~命名混淆~~ **✅ 已修复**（补 S） | `Search/` → `ChatSearch/`（目录重命名，消与 Hub SearchPane 混淆）；`Research/active/DetailPanel` → `ResearchDetailPanel`（文件+导出+JSX 同步，与 ui/DetailPanel 消歧） |
 | 7 | ~~Toast `rounded-2xl`=16px 越出令牌阶梯~~ **✅ 已修复**（前批，补 G 核实） | `ui/Toast.tsx:166` 现为 `rounded-lg`（token 10px） |
 | 8 | ~~侧栏阴影字面量，暗色不自适应~~ **✅ 已修复** | `leadero-sidebar.css:650` `rgba(0,0,0,0.08)` → `var(--shadow-sm)` |
 | 9 | ~~citation picker 硬编码阴影~~ **✅ 已修复**（前批，补 G 核实） | 实际位置 `leadero-markdown.css:195`，现为 `var(--shadow-md)` |
@@ -823,7 +840,7 @@ leadero 的设计系统已过"有没有规矩"的阶段，进入"规矩执行到
 - **P1**（0 项剩余）：多选器统一已于补 H 落地（真实缺口 5 处全收编 + §5.4 立法）——**P1 清零**
 - **P2**（1 项剩余）：TabBar 变体防回归检查——!important 战争已终结（补 G：违规全拆，剩余 18 处登记为正当）
 - **P3**（0 项剩余）：Token Explorer 已于补 N 落地（palette-only func）；跨窗口表面调研与暗色验证管线已于补 J 结案/落地——**P3 清零**
-- **§五 细节**（1 项剩余）：命名混淆（建议不动——纯重命名，回归风险大于收益；Search 图标已于补 J 统一）
+- **§五 细节**（0 项剩余）：命名混淆已于补 S 修复（Search/→ChatSearch/、双 DetailPanel 消歧）——**§五 清零**
 - **待拍板**：Scheme B（灰页）默认值——开关已就绪，翻默认后走上方联动清单
 
 **建议下一阶段主線：以 Card/Table 原语建设为抓手，将 legacy hand-written 业务组件逐个迁移到 Tailwind 体系，最终把"双引擎"收成"单引擎 + 少量 hand-written layout"。**
