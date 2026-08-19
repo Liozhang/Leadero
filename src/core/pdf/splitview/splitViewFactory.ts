@@ -24,6 +24,7 @@
  */
 
 import type { SplitTabState, ReaderPaneAdapter, SplitSide } from "./types";
+import { getString } from "../../../utils/locale";
 import { createReaderBrowser, ReaderPane } from "./readerPaneAdapter";
 
 /** Zotero.debug 受调试输出开关控制；无 Zotero 上下文（node 测试）时静默丢弃。
@@ -653,7 +654,9 @@ export function registerSplitViewMenu(): void {
       if (!append) return;
 
       append({
-        label: "分屏对照（不翻译）",
+        label: getString("splitview-menu-compare"),
+        // best-effort 品牌图标（补 T）：reader append 未文档化 icon 字段，不支持时忽略
+        icon: "chrome://leadero/content/icons/icon.svg",
         onCommand: async () => {
           try {
             const currentItemID = getCurrentReaderItemID(reader);
@@ -957,7 +960,7 @@ export function registerOpenDataLoaderMenu(): void {
       // Conditional cancel item — only shown when a translation is in progress.
       if (activeTranslationController) {
         append({
-          label: "取消正在进行的翻译",
+          label: getString("splitview-menu-cancel"),
           onCommand: () => {
             activeTranslationController?.abort();
           },
@@ -965,7 +968,8 @@ export function registerOpenDataLoaderMenu(): void {
       }
 
       append({
-        label: "翻译并分屏",
+        label: getString("splitview-menu-translate"),
+        icon: "chrome://leadero/content/icons/icon.svg",
         onCommand: async () => {
           // Defensive guard: if a translation is already in flight, don't start
           // another. The user should see "取消正在进行的翻译" above this item
