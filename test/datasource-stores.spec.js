@@ -149,7 +149,11 @@ describe("datasource stores (Plan 1)", function () {
       // 注意：store.clear() 默认清空全表，测试中改为限定 WHERE。
       // 用 = OR = 避免 raw LIKE 触发 Zotero 7 binding 限制。
       const result = await store.clear(
-        `journal_name = '${TEST_PREFIX} Clr A' OR journal_name = '${TEST_PREFIX} Clr B'`,
+        [
+          { field: "journal_name", op: "eq", value: `${TEST_PREFIX} Clr A` },
+          { field: "journal_name", op: "eq", value: `${TEST_PREFIX} Clr B` },
+        ],
+        "or",
       );
       expect(result.deleted).to.equal(2);
     });
@@ -165,7 +169,9 @@ describe("datasource stores (Plan 1)", function () {
       const result = await store.exportData({
         year: 2024,
         format: "json",
-        filters: [{ field: 'journal_name', op: 'eq', value: `${TEST_PREFIX} Exp A` }],
+        filters: [
+          { field: "journal_name", op: "eq", value: `${TEST_PREFIX} Exp A` },
+        ],
       });
       expect(result.format).to.equal("json");
       expect(result.year).to.equal(2024);
@@ -358,7 +364,11 @@ describe("datasource stores (Plan 1)", function () {
         major_quartile: 1,
       });
       const result = await store.clear(
-        `journal_name = '${TEST_PREFIX} Clr A' OR journal_name = '${TEST_PREFIX} Clr B'`,
+        [
+          { field: "journal_name", op: "eq", value: `${TEST_PREFIX} Clr A` },
+          { field: "journal_name", op: "eq", value: `${TEST_PREFIX} Clr B` },
+        ],
+        "or",
       );
       expect(result.deleted).to.equal(2);
     });
@@ -375,7 +385,9 @@ describe("datasource stores (Plan 1)", function () {
       const result = await store.exportData({
         year: 2025,
         format: "json",
-        filters: [{ field: 'journal_name', op: 'eq', value: `${TEST_PREFIX} Exp A` }],
+        filters: [
+          { field: "journal_name", op: "eq", value: `${TEST_PREFIX} Exp A` },
+        ],
       });
       expect(result.format).to.equal("json");
       expect(result.year).to.equal(2025);
@@ -550,7 +562,11 @@ describe("datasource stores (Plan 1)", function () {
       });
       // 注意：store.clear() 默认清空全表，测试中改为限定 WHERE
       const result = await store.clear(
-        `journal_name = '${TEST_PREFIX} Clr A' OR journal_name = '${TEST_PREFIX} Clr B'`,
+        [
+          { field: "journal_name", op: "eq", value: `${TEST_PREFIX} Clr A` },
+          { field: "journal_name", op: "eq", value: `${TEST_PREFIX} Clr B` },
+        ],
+        "or",
       );
       expect(result.deleted).to.equal(2);
     });
@@ -565,7 +581,9 @@ describe("datasource stores (Plan 1)", function () {
       const result = await store.exportData({
         year: 2025,
         format: "json",
-        filters: [{ field: 'journal_name', op: 'eq', value: `${TEST_PREFIX} Exp A` }],
+        filters: [
+          { field: "journal_name", op: "eq", value: `${TEST_PREFIX} Exp A` },
+        ],
       });
       expect(result.format).to.equal("json");
       expect(result.year).to.equal(2025);
@@ -584,7 +602,9 @@ describe("datasource stores (Plan 1)", function () {
       });
       const result = await store.exportData({
         format: "csv",
-        filters: [{ field: 'journal_name', op: 'eq', value: `${TEST_PREFIX} ExpCsv A` }],
+        filters: [
+          { field: "journal_name", op: "eq", value: `${TEST_PREFIX} ExpCsv A` },
+        ],
       });
       expect(result.format).to.equal("csv");
       expect(result.count).to.be.at.least(1);
@@ -692,12 +712,13 @@ describe("datasource stores (Plan 1)", function () {
         journal_name: `${BEALLS_PREFIX} J2`,
         category: "standalone",
       });
-      await store.insert("publishers", { publisher_name: `${BEALLS_PREFIX} P2` });
+      await store.insert("publishers", {
+        publisher_name: `${BEALLS_PREFIX} P2`,
+      });
 
-      const result = await store.clear(
-        "journals",
-        `journal_name = '${BEALLS_PREFIX} J2'`,
-      );
+      const result = await store.clear("journals", [
+        { field: "journal_name", op: "eq", value: `${BEALLS_PREFIX} J2` },
+      ]);
       expect(result.deleted).to.equal(1);
 
       // publishers should be untouched
@@ -714,13 +735,21 @@ describe("datasource stores (Plan 1)", function () {
         journal_name: `${BEALLS_PREFIX} J3`,
         category: "standalone",
       });
-      await store.insert("publishers", { publisher_name: `${BEALLS_PREFIX} P3` });
+      await store.insert("publishers", {
+        publisher_name: `${BEALLS_PREFIX} P3`,
+      });
       await store.insert("metrics", { metric_name: `${BEALLS_PREFIX} M3` });
 
       const result = await store.clearAll({
-        journalsWhere: `journal_name = '${BEALLS_PREFIX} J3'`,
-        publishersWhere: `publisher_name = '${BEALLS_PREFIX} P3'`,
-        metricsWhere: `metric_name = '${BEALLS_PREFIX} M3'`,
+        journalsFilters: [
+          { field: "journal_name", op: "eq", value: `${BEALLS_PREFIX} J3` },
+        ],
+        publishersFilters: [
+          { field: "publisher_name", op: "eq", value: `${BEALLS_PREFIX} P3` },
+        ],
+        metricsFilters: [
+          { field: "metric_name", op: "eq", value: `${BEALLS_PREFIX} M3` },
+        ],
       });
       expect(result.journals).to.equal(1);
       expect(result.publishers).to.equal(1);
