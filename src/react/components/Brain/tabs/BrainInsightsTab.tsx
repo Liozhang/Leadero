@@ -166,7 +166,7 @@ export function BrainInsightsTab(): React.ReactElement {
 
       setContent(lines.join("\n"));
     } catch (e: any) {
-      setDigestError(e.message || "Failed to generate");
+      setDigestError(e.message || getString("brain-insights-generate-failed"));
     }
     setDigestLoading(false);
   };

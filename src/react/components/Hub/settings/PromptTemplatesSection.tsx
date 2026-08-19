@@ -68,7 +68,7 @@ export function PromptTemplatesSection(): React.ReactElement {
         toast.success(getString("hub-settings-saved"));
       }
     } catch (e) {
-      toast.error(toErrorMessage(e, "Browse failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-browse-failed")));
     }
   }, [toast, refreshTemplates, setCustomDir]);
 

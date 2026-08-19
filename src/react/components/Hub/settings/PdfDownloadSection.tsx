@@ -108,7 +108,7 @@ export function PdfDownloadSection(): React.ReactElement {
           );
         }
       } catch (e) {
-        toast.error(toErrorMessage(e, "Login failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-login-failed")));
       } finally {
         setWorking(null);
       }
@@ -145,7 +145,7 @@ export function PdfDownloadSection(): React.ReactElement {
         toast.success(getString("hub-settings-instutional-status-out"));
         await refreshLoginState();
       } catch (e) {
-        toast.error(toErrorMessage(e, "Logout failed"));
+        toast.error(toErrorMessage(e, getString("hub-settings-logout-failed")));
       } finally {
         setWorking(null);
       }

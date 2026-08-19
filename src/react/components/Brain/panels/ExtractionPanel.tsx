@@ -281,7 +281,7 @@ export function ExtractionPanel({
                   (result.failed > 0
                     ? `, ${result.failed} ${getString("brain-extraction-failed-count")}`
                     : "") +
-                  (result.partial ? `, ${result.partial} partial` : "") +
+                  (result.partial ? `, ${result.partial} ${getString("brain-extraction-partial-count")}` : "") +
                   `, ${result.newConcepts} ${getString("brain-extraction-new-concepts")})`
                 : getString("brain-extraction-complete")}
           </div>
