@@ -209,6 +209,25 @@ export interface PhaseDefinition {
    * `research.investigationParallel` preference for runtime rollback.
    */
   parallel?: boolean;
+  /**
+   * Whitebox HITL interrupt policy for this phase.
+   *
+   * When specified, overrides the default policy (write tools + sub-agent
+   * dispatch always interrupt; everything else auto-approves).
+   *
+   * - `require`: tool names that MUST trigger an interrupt, even if they would
+   *   normally auto-approve (e.g. `["search-online", "read-pdf"]`).
+   * - `allow`: tool names that should NEVER trigger an interrupt, even if they
+   *   would normally require approval (e.g. `["zotero-add-note"]` to auto-approve
+   *   a known-safe write).
+   *
+   * Both arrays are additive: the default policy still applies to tools not
+   * listed in either array.
+   */
+  interruptTools?: {
+    require?: string[];
+    allow?: string[];
+  };
 }
 
 // ── Pipeline Definition (declarative) ──
@@ -531,6 +550,17 @@ export interface PipelineProgressEvent {
   directionHint?: 'on_track' | 'exploring' | 'narrowing' | 'stuck' | 'pivoting';
   /** Human-readable explanation of directionHint (English; UI handles i18n). */
   directionDescription?: string;
+  /**
+   * Token usage snapshot for this event (phase/subtask/iteration level).
+   * Populated by PipelinePhaseRunner / PipelineSubTaskRunner from agent.execute() result.usage.
+   */
+  usage?: {
+    promptTokens: number;
+    completionTokens: number;
+    reasoningTokens: number;
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+  };
 }
 
 // ── Pipeline Result ──

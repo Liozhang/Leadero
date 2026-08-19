@@ -25,6 +25,7 @@ import type {
 import type PipelineEngine from "./PipelineEngine";
 import { emitPhase, makeOnIteration } from "./PipelinePhaseRunner";
 import { AgentEngineFactory } from "../agent/AgentEngineFactory";
+import { AgentInterruptManager } from "../agent/AgentInterruptManager";
 import { getSubAgentMaxConcurrent, getInvestigationParallel } from "../agent/constants";
 import { createIsolatedBag, mergeBag } from "./ParallelMutableBag";
 
@@ -105,36 +106,69 @@ export class PipelineSubTaskRunner {
         startMiningStats: state.mutable._miningStats?.entitiesFound ?? 0,
       };
 
-      const result = await agent.execute({
-        message: userMessage,
-        mode: "agent",
-        // L-14: soulId intentionally omitted — state.sessionId is NOT a soul id;
-        // passing it forced a fallback to the default soul, overriding the
-        // user's active soul. undefined lets the engine use getActiveSoul().
-        customInstructions: systemPrompt,
-        disableForceSynthesis: phase.disableForceSynthesis ?? false,
-        disableVerification: phase.disableVerification ?? true,
-        disableCitationVerification: phase.disableCitationVerification,
-        disableClaimVerification: phase.disableClaimVerification,
-        disableMetadataVerification: phase.disableMetadataVerification,
-        idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
-        allowedTools: phase.allowedTools,
-        onToolApproval: (
-          _skillId: string,
-          _argsSummary: string,
-          approvalId: string,
-        ) => {
-          agent.resolveApproval(approvalId, "allow_session");
-        },
-        onIteration: makeOnIteration(hooks, state, false, () =>
-          this.engine.touchHeartbeat(state.sessionId),
-        ),
-        context: {
-          collectionId: state.config.collectionId,
-          researchCollectionId: state.outputCollectionId,
-          selectedItems: state.config.selectedItems,
-        },
-      });
+      // Whitebox interrupt policy (Layer 4 configurable HITL) — mirrors
+      // PipelinePhaseRunner.runPhaseOnce so sub-task execution respects
+      // per-phase interruptTools overrides.
+      const interruptPolicy = phase.interruptTools;
+      if (interruptPolicy) {
+        AgentInterruptManager.getInstance().setPolicy(state.sessionId, {
+          require: interruptPolicy.require ?? [],
+          allow: interruptPolicy.allow ?? [],
+        });
+      }
+
+      let result: any;
+      try {
+        result = await agent.execute({
+          message: userMessage,
+          mode: "agent",
+          // L-14: soulId intentionally omitted — state.sessionId is NOT a soul id;
+          // passing it forced a fallback to the default soul, overriding the
+          // user's active soul. undefined lets the engine use getActiveSoul().
+          customInstructions: systemPrompt,
+          disableForceSynthesis: phase.disableForceSynthesis ?? false,
+          disableVerification: phase.disableVerification ?? true,
+          disableCitationVerification: phase.disableCitationVerification,
+          disableClaimVerification: phase.disableClaimVerification,
+          disableMetadataVerification: phase.disableMetadataVerification,
+          idleTimeoutMs: phase.idleTimeoutMs ?? 600000,
+          allowedTools: phase.allowedTools,
+          onToolApproval: (
+            _skillId: string,
+            _argsSummary: string,
+            approvalId: string,
+          ) => {
+            agent.resolveApproval(approvalId, "allow_session");
+          },
+          onIteration: makeOnIteration(hooks, state, false, () =>
+            this.engine.touchHeartbeat(state.sessionId),
+          ),
+          context: {
+            collectionId: state.config.collectionId,
+            researchCollectionId: state.outputCollectionId,
+            selectedItems: state.config.selectedItems,
+          },
+        });
+      } finally {
+        AgentInterruptManager.getInstance().clearPolicy(state.sessionId);
+      }
+
+      // Phase 3: capture per-subtask token usage (runtime-only, not checkpointed).
+      if (result.usage) {
+        if (!state.mutable._subTaskUsage) {
+          state.mutable._subTaskUsage = {};
+        }
+        if (!state.mutable._subTaskUsage[phase.id]) {
+          state.mutable._subTaskUsage[phase.id] = {};
+        }
+        state.mutable._subTaskUsage[phase.id][i] = {
+          promptTokens: result.usage.promptTokens ?? 0,
+          completionTokens: result.usage.completionTokens ?? 0,
+          reasoningTokens: result.usage.reasoningTokens ?? 0,
+          cacheReadTokens: result.usage.cacheReadTokens ?? 0,
+          cacheWriteTokens: result.usage.cacheWriteTokens ?? 0,
+        };
+      }
 
       this.engine.checkCancel(state.sessionId);
 
@@ -248,7 +282,18 @@ export class PipelineSubTaskRunner {
         let subIter = state.mutable[loopKey] ?? 0;
         let currentDraft = state.subTaskOutputs[phase.id][i] ?? "";
 
-        while (subIter < subLoopConfig.maxIterations) {
+        // Whitebox interrupt policy for self-review loop iterations —
+        // re-arm here because the main execute's finally cleared it.
+        const loopInterruptPolicy = phase.interruptTools;
+        if (loopInterruptPolicy) {
+          AgentInterruptManager.getInstance().setPolicy(state.sessionId, {
+            require: loopInterruptPolicy.require ?? [],
+            allow: loopInterruptPolicy.allow ?? [],
+          });
+        }
+
+        try {
+          while (subIter < subLoopConfig.maxIterations) {
           try {
             if (
               !subLoopConfig.shouldContinue(
@@ -342,6 +387,9 @@ export class PipelineSubTaskRunner {
           // shipping an unconverged draft.
           await savePhaseState(state.sessionId, state, phaseIndex, i);
           this.engine.checkCancel(state.sessionId);
+        }
+        } finally {
+          AgentInterruptManager.getInstance().clearPolicy(state.sessionId);
         }
         // Clean up loop tracking state
         delete state.mutable[loopKey];

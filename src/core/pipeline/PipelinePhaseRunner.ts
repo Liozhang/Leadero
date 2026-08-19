@@ -19,7 +19,9 @@ import {
 import {
   savePhaseState,
   saveSession,
+  saveToolCallSnapshot,
 } from "./PipelinePersistence";
+import { AgentInterruptManager } from "../agent/AgentInterruptManager";
 import MemoryStore from "../memory/MemoryStore";
 import type {
   PipelinePreset,
@@ -105,6 +107,32 @@ export function makeOnIteration(
 
     if (state.actionLog.length > 500) {
       state.actionLog = state.actionLog.slice(-200);
+    }
+
+    // ── Tool-call-level checkpoint (Layer 3 whitebox) ──
+    // Snapshot every 5 tool completions so a crash mid-phase can resume from
+    // the latest tool-call state instead of losing the entire phase's work.
+    // Uses a separate MemoryStore key so it never collides with phase-state.
+    const snapshotKey = `pipeline-${state.sessionId}-toolcall-snapshot`;
+    const lastSnapshotCount = parseInt(
+      state.mutable._lastToolCallSnapshotCount ?? "0",
+      10,
+    );
+    const newToolCount =
+      state.actionLog.length - (state.mutable._lastActionLogLength ?? 0);
+    if (
+      newToolCount >= 5 ||
+      (state.mutable._lastActionLogLength != null &&
+        newToolCount > 0 &&
+        state.actionLog.length - lastSnapshotCount >= 10)
+    ) {
+      state.mutable._lastToolCallSnapshotCount = state.actionLog.length;
+      state.mutable._lastActionLogLength = state.actionLog.length;
+      void saveToolCallSnapshot(snapshotKey, state).catch(() => {
+        // Non-blocking: tool-call snapshots are best-effort
+      });
+    } else if (state.mutable._lastActionLogLength == null) {
+      state.mutable._lastActionLogLength = state.actionLog.length;
     }
 
     // ── Semantic progress snapshot (P2-11) ──
@@ -845,7 +873,21 @@ export class PipelinePhaseRunner {
     // appropriate. Previous duplicate injection here wasted 6-15k tokens per phase
     // (manifest appeared 2-3 times in LLM input).
 
-    const result = await agent.execute({
+    // ── Whitebox interrupt policy (Layer 4 configurable HITL) ──
+    // Set per-phase overrides for the duration of agent.execute(), then
+    // clear them so chat-mode executions (which share the singleton) are
+    // not affected.
+    const interruptPolicy = phase.interruptTools;
+    if (interruptPolicy) {
+      AgentInterruptManager.getInstance().setPolicy(state.sessionId, {
+        require: interruptPolicy.require,
+        allow: interruptPolicy.allow,
+      });
+    }
+
+    let result: any;
+    try {
+      result = await agent.execute({
       message: messageOverride,
       mode: "agent",
       // L-14: soulId intentionally omitted — state.sessionId is NOT a soul id;
@@ -948,5 +990,11 @@ export class PipelinePhaseRunner {
 
     const parsed = hooks.parseOutput(content, ctx);
     return parsed;
+    } finally {
+      // Clear per-phase interrupt policy so chat-mode executions (which share
+      // the AgentInterruptManager singleton) are not affected by a phase's
+      // whitebox HITL overrides.
+      AgentInterruptManager.getInstance().clearPolicy(state.sessionId);
+    }
   }
 }

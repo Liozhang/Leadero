@@ -39,6 +39,7 @@ import {
   getSession,
   deleteSession,
   listSessions,
+  loadToolCallSnapshot,
 } from "./PipelinePersistence";
 
 /** Map backend phase IDs to frontend display names (matches PHASE_ORDER in SubtaskList.tsx) */
@@ -526,6 +527,18 @@ class PipelineEngine {
         session,
         phaseState,
       );
+
+      // Whitebox L3: restore tool-call snapshot on resume so the progress
+      // timeline reflects work done since the last checkpoint (not just
+      // phase-level state). The snapshot is best-effort — a missing or corrupt
+      // entry is ignored and the run proceeds with the phase-level state only.
+      const snapshot = await loadToolCallSnapshot(
+        `pipeline-${sessionId}-toolcall-snapshot`,
+      );
+      if (snapshot) {
+        state.actionLog = snapshot.actionLog;
+        Object.assign(state.mutable, snapshot.mutable);
+      }
 
       // ── Resume-specific state rebuild (preset hook) ──
       await preset.onResume?.(state);

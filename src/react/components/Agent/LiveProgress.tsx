@@ -151,6 +151,11 @@ const LiveToolCard = React.memo(function LiveToolCard({
               <CheckIcon size={ICON.xs} />
             )}
           </span>
+          {step.duration != null && (
+            <span className="flex-shrink-0 text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] tabular-nums">
+              {step.duration < 1000 ? "<1s" : `${(step.duration / 1000).toFixed(1)}s`}
+            </span>
+          )}
           <ChevronDownIcon
             size={ICON.xs}
             className={`chevron-toggle${expanded ? " expanded" : ""}`}

@@ -39,6 +39,7 @@ import {
   summarizeConversation,
 } from "./errorRecovery";
 import { getKeepRecentRounds, MESSAGES_PER_ROUND } from "./constants";
+import { AgentInterruptManager, shouldInterruptTool } from "./AgentInterruptManager";
 
 import {
   isRecoverableError,
@@ -230,6 +231,15 @@ export class AgentExecutionLoop {
                   kind: event.type.replace("_delta", "") as "text" | "thinking" | "toolCall",
                   delta: event.token || event.toolCall?.arguments || "",
                   toolCall: event.toolCall,
+                });
+              }
+              // Whitebox: emit reasoning delta as a separate event so the UI can
+              // surface CoT without mixing it into the content stream.
+              if (event.type === "thinking_delta" && event.token) {
+                agentEvents.emit(STREAM_EVENTS.REASONING_DELTA, {
+                  sessionId: input.context?.sessionId,
+                  messageId: assistantMessageId,
+                  delta: event.token,
                 });
               }
               if (event.type === "stream_end") {
@@ -498,6 +508,64 @@ export class AgentExecutionLoop {
             })),
           });
 
+          // ── Whitebox interrupt check (Phase 2) ──
+          // Before executing tool calls, check if any require user approval.
+          // This is a batch-level interrupt: the user sees all risky tools at once
+          // and can Approve or Reject the entire batch.
+          let effectiveToolCalls = response.toolCalls;
+          const rejectedToolResults: Array<{
+            id: string;
+            name: string;
+            arguments: any;
+            result: string;
+            success: boolean;
+            completedAt: number;
+            _preState?: any;
+            _subTimeline?: any;
+          }> = [];
+
+          const riskyToolIndices = new Set<number>();
+          for (let i = 0; i < effectiveToolCalls.length; i++) {
+            const tc = effectiveToolCalls[i];
+            if (shouldInterruptTool(tc.function.name, input.context?.sessionId)) {
+              riskyToolIndices.add(i);
+            }
+          }
+
+          if (riskyToolIndices.size > 0) {
+            const interruptId = `interrupt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+            const decision = await AgentInterruptManager.getInstance().requestInterrupt({
+              interruptId,
+              sessionId: input.context?.sessionId || "",
+              iteration: currentIteration,
+              toolCalls: Array.from(riskyToolIndices).map(i => ({
+                id: effectiveToolCalls[i].id,
+                name: effectiveToolCalls[i].function.name,
+                arguments: effectiveToolCalls[i].function.arguments,
+              })),
+              reason: `Agent wants to execute ${riskyToolIndices.size} tool(s) that require approval`,
+              timestamp: Date.now(),
+            });
+
+            if (decision.action === "reject") {
+              for (const i of riskyToolIndices) {
+                const tc = effectiveToolCalls[i];
+                rejectedToolResults.push({
+                  id: tc.id,
+                  name: tc.function.name,
+                  arguments: tc.function.arguments,
+                  result: `[permission_denied] User blocked execution of "${tc.function.name}" during whitebox interrupt.`,
+                  success: false,
+                  completedAt: Date.now(),
+                  _preState: undefined,
+                  _subTimeline: undefined,
+                } as any);
+              }
+              // Only execute non-risky tools
+              effectiveToolCalls = effectiveToolCalls.filter((_, i) => !riskyToolIndices.has(i));
+            }
+          }
+
           const concurrency = getPref("ai.toolConcurrency") ?? 3;
 
           // Track per-tool completions for real-time progress updates.
@@ -512,11 +580,11 @@ export class AgentExecutionLoop {
             result: string;
             completedAt: number;
           }>();
-          const _totalToolCount = response.toolCalls.length;
+          const _totalToolCount = effectiveToolCalls.length;
 
           const toolResults = await runToolCallsConcurrently(
             this.engine,
-            response.toolCalls.map((tc) => ({
+            effectiveToolCalls.map((tc) => ({
               id: tc.id,
               name: tc.function.name,
               arguments: tc.function.arguments,
@@ -536,19 +604,19 @@ export class AgentExecutionLoop {
                   ),
             // Per-tool completion callback: fire intermediate iteration event
             (_completedIndex, completedResult) => {
-              completedToolsById.set(
-                response.toolCalls![_completedIndex].id,
-                {
+              const toolCallId = effectiveToolCalls[_completedIndex]?.id;
+              if (toolCallId) {
+                completedToolsById.set(toolCallId, {
                   name: completedResult.name,
                   arguments: completedResult.arguments,
                   success: completedResult.success,
                   result: completedResult.result,
                   completedAt: completedResult.completedAt,
-                },
-              );
+                });
+              }
               // Build snapshot in dispatch order: completed tools carry their
               // results + completedAt; pending tools remain as name/arguments only.
-              const toolsSnapshot = (response.toolCalls ?? []).map((tc) => {
+              const toolsSnapshot = effectiveToolCalls.map((tc) => {
                 const done = completedToolsById.get(tc.id);
                 if (done) {
                   return {
@@ -571,10 +639,11 @@ export class AgentExecutionLoop {
               });
             },
             onProgress,
+            input.context?.sessionId,
           );
 
           // F3: Apply per-round tool result budget if total exceeds threshold
-          const roundChars = toolResults.reduce(
+          const roundChars = [...toolResults, ...rejectedToolResults].reduce(
             (s, r) => s + r.result.length,
             0,
           );
@@ -582,7 +651,7 @@ export class AgentExecutionLoop {
             applyRoundBudget(toolResults, ROUND_TOOL_BUDGET);
           }
 
-          for (const r of toolResults) {
+          for (const r of [...rejectedToolResults, ...toolResults]) {
             actions.push({
               toolCallId: r.id,
               toolName: r.name,
@@ -608,10 +677,7 @@ export class AgentExecutionLoop {
               );
               if (
                 r.arguments?.itemId &&
-                typeof r.arguments.itemId === "number" &&
-                // M-33: only actual READING tools count — metadata/writer tools
-                // carrying an itemId used to "launder" the item into the read
-                // set, diluting unread_source detection.
+                typeof r.arguments?.itemId === "number" &&
                 (await import("../verification/ClaimSourceVerifier")).isReadingTool(r.name)
               ) {
                 this.engine.claimVerifier.registerReadItemId(r.arguments.itemId);
@@ -619,10 +685,6 @@ export class AgentExecutionLoop {
             }
 
             // Add tool result to conversation
-            // Sanitize string results to defend against prompt injection from
-            // external sources (PDFs, web pages, search results, etc.).
-            // Non-string results (e.g. JSON objects) are left as-is to preserve
-            // structure; stringifiable payloads are sanitized at the consumer side.
             const toolResultContent =
               typeof r.result === "string"
                 ? sanitizeExternalContent(r.result)

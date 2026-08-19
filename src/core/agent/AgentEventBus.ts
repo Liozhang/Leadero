@@ -8,7 +8,10 @@
  * - System events: agent:error, session:end, agent:follower:created, agent:permission:request
  * - Stream events (Pi-style fine-grained): agent:turn:start, agent:turn:end,
  *   agent:message:start, agent:message:delta, agent:message:end,
- *   agent:tool:start, agent:tool:end, agent:stream:end
+ *   agent:tool:start, agent:tool:end, agent:stream:end,
+ *   agent:reasoning:delta (whitebox CoT),
+ *   agent:interrupt:request, agent:interrupt:resolved (whitebox HITL),
+ *   agent:user:intervention (audit log for user decisions)
  */
 
 type EventHandler = (event: string, data: any) => void;
@@ -60,4 +63,12 @@ export const STREAM_EVENTS = {
   TOOL_START: "agent:tool:start",
   TOOL_END: "agent:tool:end",
   STREAM_END: "agent:stream:end",
+  /** Agent reasoning (CoT) delta — distinct from content delta for whitebox UI */
+  REASONING_DELTA: "agent:reasoning:delta",
+  /** Whitebox interrupt request — emitted before a risky tool batch executes */
+  INTERRUPT_REQUEST: "agent:interrupt:request",
+  /** Whitebox interrupt resolved — emitted when user approves/rejects an interrupt */
+  INTERRUPT_RESOLVED: "agent:interrupt:resolved",
+  /** User intervention recorded — emitted when user makes an interrupt decision */
+  USER_INTERVENTION: "agent:user:intervention",
 } as const;

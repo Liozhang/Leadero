@@ -81,6 +81,7 @@ export async function runToolCallsConcurrently(
     },
   ) => void,
   onIdleReset?: () => void,
+  sessionId?: string,
 ): Promise<
   Array<{
     id: string;
@@ -103,6 +104,9 @@ export async function runToolCallsConcurrently(
     _subTimeline?: any;
     completedAt: number;
   }> = [];
+
+  // Track per-tool start times so we can emit duration in TOOL_END.
+  const startTimes = new Map<string, number>();
 
   for (let i = 0; i < toolCalls.length; i += concurrency) {
     if (engine.isCancelled()) break;
@@ -224,8 +228,10 @@ export async function runToolCallsConcurrently(
         });
 
         // Pi-style: emit tool_start before execution so UI can show spinner
+        const toolStartTime = Date.now();
+        startTimes.set(tc.id, toolStartTime);
         agentEvents.emit(STREAM_EVENTS.TOOL_START, {
-          sessionId: (engine as any).getState?.().sessionId,
+          sessionId: sessionId,
           toolCallId: tc.id,
           toolName: tc.name,
           arguments: tc.arguments,
@@ -278,6 +284,7 @@ export async function runToolCallsConcurrently(
             parsedArgs = { raw: tc.arguments };
           }
 
+          const completedAt = Date.now();
           const toolResult = {
             id: tc.id,
             name: tc.name,
@@ -297,7 +304,7 @@ export async function runToolCallsConcurrently(
             success: result.success,
             _preState: result._preState,
             _subTimeline: result._subTimeline,
-            completedAt: Date.now(),
+            completedAt,
           };
 
           onToolComplete?.(globalIdx, {
@@ -305,15 +312,20 @@ export async function runToolCallsConcurrently(
             success: result.success,
             result: toolResult.result,
             arguments: parsedArgs,
-            completedAt: toolResult.completedAt,
+            completedAt,
           });
 
           // Pi-style: emit tool_end after completion so UI can update status
+          // Include duration so the frontend can show "took X.Xs".
+          const startTime = startTimes.get(tc.id);
           agentEvents.emit(STREAM_EVENTS.TOOL_END, {
+            sessionId,
             toolCallId: tc.id,
             toolName: tc.name,
             result: toolResult.result,
             isError: !result.success,
+            completedAt,
+            duration: startTime != null ? completedAt - startTime : undefined,
           });
 
           // C-Bug2: Reset idle timer after tool execution completes.
@@ -321,36 +333,43 @@ export async function runToolCallsConcurrently(
           // to cancel during the NEXT LLM call because the idle timer wasn't reset.
           onIdleReset?.();
 
+          startTimes.delete(tc.id);
           return toolResult;
         } catch (e: any) {
           progressTracker.fail(progressId, String(e));
+          const completedAt = Date.now();
           const errorResult = {
             id: tc.id,
             name: tc.name,
             arguments: {},
             result: `[execution_failed] Error: ${extractErrorMessage(e)}`,
             success: false,
-            completedAt: Date.now(),
+            completedAt,
           };
           onToolComplete?.(globalIdx, {
             name: tc.name,
             success: false,
             result: errorResult.result,
             arguments: {},
-            completedAt: errorResult.completedAt,
+            completedAt,
           });
 
           // Pi-style: emit tool_end on error too
+          const startTime = startTimes.get(tc.id);
           agentEvents.emit(STREAM_EVENTS.TOOL_END, {
+            sessionId,
             toolCallId: tc.id,
             toolName: tc.name,
             result: errorResult.result,
             isError: true,
+            completedAt,
+            duration: startTime != null ? completedAt - startTime : undefined,
           });
 
           // C-Bug2: Reset idle timer after tool execution fails too.
           onIdleReset?.();
 
+          startTimes.delete(tc.id);
           return errorResult;
         }
       }),

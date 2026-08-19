@@ -83,6 +83,58 @@ export async function deletePhaseState(sessionId: string): Promise<void> {
 }
 
 /**
+ * Save a lightweight tool-call-level snapshot (Layer 3 whitebox checkpoint).
+ *
+ * Unlike savePhaseState which persists the full RunState, this only stores
+ * the actionLog tail + mutable flags needed to reconstruct the whitebox
+ * timeline on resume. Smaller payload, lower I/O cost.
+ */
+export async function saveToolCallSnapshot(
+  key: string,
+  state: RunState,
+): Promise<void> {
+  const snapshot = {
+    actionLog: state.actionLog.slice(-100),
+    mutable: {
+      _lastToolCallSnapshotCount: state.mutable._lastToolCallSnapshotCount,
+      _lastActionLogLength: state.mutable._lastActionLogLength,
+    },
+    savedAt: Date.now(),
+  };
+  await MemoryStore.create({
+    id: key,
+    soulId: "pipeline-sessions",
+    tier: "facts",
+    key: "toolcall-snapshot",
+    content: JSON.stringify(snapshot),
+    timestamp: Date.now(),
+  });
+}
+
+/**
+ * Load a tool-call-level snapshot. Returns null if missing or corrupt.
+ */
+export async function loadToolCallSnapshot(
+  key: string,
+): Promise<{
+  actionLog: any[];
+  mutable: Record<string, any>;
+  savedAt: number;
+} | null> {
+  const entry = await MemoryStore.get(key);
+  if (!entry) return null;
+  try {
+    return JSON.parse(entry.content) as {
+      actionLog: any[];
+      mutable: Record<string, any>;
+      savedAt: number;
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Query all pipeline sessions (any status).
  */
 export async function querySessions(): Promise<PipelineSession[]> {

@@ -7,6 +7,87 @@
 import type { BridgeContext } from "./BridgeContext";
 import { getString } from "../../utils/locale";
 import { truncate } from "../../utils/truncate";
+import { agentEvents, STREAM_EVENTS } from "../../core/agent/AgentEventBus";
+
+/** Forward low-level agent stream events to the frontend as research_progress.
+ *
+ * The pipeline emits PipelineProgressEvents for phase-level state, but the
+ * frontend also needs real-time tool-call logs and reasoning deltas for
+ * whitebox transparency. These are emitted by AgentEventBus at the
+ * AgentExecutionLoop / toolExecutor layer; this helper bridges them into
+ * the same research_progress channel the pipeline already uses. */
+function setupAgentEventForwarding(
+  ctx: BridgeContext,
+  chatSessionId: string,
+): () => void {
+  const notify = (info: any) => {
+    ctx.notify("progress", {
+      type: "research_progress",
+      sessionId: chatSessionId,
+      info,
+    });
+  };
+
+  const handlers: Record<string, (data: any) => void> = {
+    [STREAM_EVENTS.TOOL_START]: (data) => {
+      if (data.sessionId !== chatSessionId) return;
+      notify({
+        type: "tool_start",
+        toolCallId: data.toolCallId,
+        toolName: data.toolName,
+        arguments: data.arguments,
+      });
+    },
+    [STREAM_EVENTS.TOOL_END]: (data) => {
+      if (data.sessionId !== chatSessionId) return;
+      notify({
+        type: "tool_end",
+        toolCallId: data.toolCallId,
+        toolName: data.toolName,
+        result: data.result,
+        isError: data.isError,
+        duration: data.duration,
+      });
+    },
+    [STREAM_EVENTS.REASONING_DELTA]: (data) => {
+      if (data.sessionId !== chatSessionId) return;
+      notify({
+        type: "reasoning_delta",
+        messageId: data.messageId,
+        delta: data.delta,
+      });
+    },
+    [STREAM_EVENTS.INTERRUPT_REQUEST]: (data) => {
+      if (data.sessionId !== chatSessionId) return;
+      notify({
+        type: "interrupt_request",
+        interruptId: data.interruptId,
+        sessionId: data.sessionId,
+        iteration: data.iteration,
+        toolCalls: data.toolCalls,
+        reason: data.reason,
+        timestamp: data.timestamp,
+      });
+    },
+    [STREAM_EVENTS.USER_INTERVENTION]: (data) => {
+      if (data.sessionId !== chatSessionId) return;
+      notify({
+        type: "user_intervention",
+        ...data,
+      });
+    },
+  };
+
+  for (const [event, handler] of Object.entries(handlers)) {
+    agentEvents.on(event, handler);
+  }
+
+  return () => {
+    for (const event of Object.keys(handlers)) {
+      agentEvents.off(event, handlers[event]);
+    }
+  };
+}
 
 /** Handle researchStart action */
 export async function handleResearchStart(
@@ -27,59 +108,65 @@ export async function handleResearchStart(
     await ctx.ensureSessionPersisted();
     ctx.notify("progress", { type: "execution_start", sessionId });
 
-    const result = await api.research.start(config, (event: any) => {
-      if (event?.sessionId && !ctx.getState().activeResearchSessionId) {
-        ctx.setState({ activeResearchSessionId: event.sessionId });
+    const cleanupAgentEvents = setupAgentEventForwarding(ctx, sessionId);
+
+    try {
+      const result = await api.research.start(config, (event: any) => {
+        if (event?.sessionId && !ctx.getState().activeResearchSessionId) {
+          ctx.setState({ activeResearchSessionId: event.sessionId });
+        }
+        ctx.notify("progress", {
+          type: "research_progress",
+          sessionId,
+          info: event,
+        });
+      });
+
+      if (result?.sessionId && !ctx.getState().activeResearchSessionId) {
+        ctx.setState({ activeResearchSessionId: result.sessionId });
       }
-      ctx.notify("progress", {
-        type: "research_progress",
-        sessionId,
-        info: event,
-      });
-    });
 
-    if (result?.sessionId && !ctx.getState().activeResearchSessionId) {
-      ctx.setState({ activeResearchSessionId: result.sessionId });
-    }
+      if (result?.rejected) {
+        ctx.setState({ activeResearchSessionId: null });
+        ctx.notify("progress", {
+          type: "error",
+          sessionId,
+          error: getString("research-already-running"),
+        });
+        ctx.notify("progress", { type: "execution_end", sessionId });
+        return;
+      }
 
-    if (result?.rejected) {
+      if (result?.paused || result?.cancelled) {
+        const rsid = result.sessionId;
+        ctx.setState({ activeResearchSessionId: null });
+        ctx.notify("progress", {
+          type: "research_paused",
+          sessionId,
+          info: { sessionId: rsid },
+        });
+        return;
+      }
+
+      if (result?.report?.fullContent) {
+        const summary =
+          result.report.summary || truncate(result.report.fullContent, 500);
+        await api.chat.addMessage(
+          sessionId,
+          ctx.getState().soulId,
+          "assistant",
+          summary,
+        );
+      }
+      if (result?.phaseStateLost) {
+        await api.chat.addSystemMessage(getString("research-phase-lost"));
+      }
+
       ctx.setState({ activeResearchSessionId: null });
-      ctx.notify("progress", {
-        type: "error",
-        sessionId,
-        error: getString("research-already-running"),
-      });
       ctx.notify("progress", { type: "execution_end", sessionId });
-      return;
+    } finally {
+      cleanupAgentEvents();
     }
-
-    if (result?.paused || result?.cancelled) {
-      const rsid = result.sessionId;
-      ctx.setState({ activeResearchSessionId: null });
-      ctx.notify("progress", {
-        type: "research_paused",
-        sessionId,
-        info: { sessionId: rsid },
-      });
-      return;
-    }
-
-    if (result?.report?.fullContent) {
-      const summary =
-        result.report.summary || truncate(result.report.fullContent, 500);
-      await api.chat.addMessage(
-        sessionId,
-        ctx.getState().soulId,
-        "assistant",
-        summary,
-      );
-    }
-    if (result?.phaseStateLost) {
-      await ctx.addSystemMessage(getString("research-phase-lost"));
-    }
-
-    ctx.setState({ activeResearchSessionId: null });
-    ctx.notify("progress", { type: "execution_end", sessionId });
   } catch (err: any) {
     if (err?.message?.includes("abort") || err?.message?.includes("cancel")) {
       const activeRsid = ctx.getState().activeResearchSessionId;
@@ -129,61 +216,67 @@ export async function handleResumeResearch(
     ctx.setState({ sessionId: chatSessionId });
   }
 
-  const sessionId = ctx.getState().sessionId;
+    const sessionId = ctx.getState().sessionId;
 
-  try {
-    await ctx.ensureSessionPersisted();
-    ctx.notify("progress", { type: "execution_start", sessionId });
-    ctx.setState({ activeResearchSessionId: researchSessionId });
+    try {
+      await ctx.ensureSessionPersisted();
+      ctx.notify("progress", { type: "execution_start", sessionId });
+      ctx.setState({ activeResearchSessionId: researchSessionId });
 
-    const result = await api.research.resume(
-      researchSessionId,
-      (event: any) => {
-        ctx.notify("progress", {
-          type: "research_progress",
-          sessionId,
-          info: event,
-        });
-      },
-    );
+      const cleanupAgentEvents = setupAgentEventForwarding(ctx, sessionId);
 
-    if (result?.rejected) {
-      ctx.setState({ activeResearchSessionId: null });
-      ctx.notify("progress", {
-        type: "error",
-        sessionId,
-        error: getString("research-already-running"),
-      });
-      ctx.notify("progress", { type: "execution_end", sessionId });
-      return;
-    }
+      try {
+        const result = await api.research.resume(
+          researchSessionId,
+          (event: any) => {
+            ctx.notify("progress", {
+              type: "research_progress",
+              sessionId,
+              info: event,
+            });
+          },
+        );
 
-    if (result?.paused || result?.cancelled) {
-      ctx.setState({ activeResearchSessionId: null });
-      ctx.notify("progress", {
-        type: "research_paused",
-        sessionId,
-        info: { sessionId: researchSessionId },
-      });
-      return;
-    }
+        if (result?.rejected) {
+          ctx.setState({ activeResearchSessionId: null });
+          ctx.notify("progress", {
+            type: "error",
+            sessionId,
+            error: getString("research-already-running"),
+          });
+          ctx.notify("progress", { type: "execution_end", sessionId });
+          return;
+        }
 
-    if (result?.report?.fullContent) {
-      const summary =
-        result.report.summary || truncate(result.report.fullContent, 500);
-      await api.chat.addMessage(
-        sessionId,
-        ctx.getState().soulId,
-        "assistant",
-        summary,
-      );
-    }
-    if (result?.phaseStateLost) {
-      await ctx.addSystemMessage(getString("research-phase-lost"));
-    }
+        if (result?.paused || result?.cancelled) {
+          ctx.setState({ activeResearchSessionId: null });
+          ctx.notify("progress", {
+            type: "research_paused",
+            sessionId,
+            info: { sessionId: researchSessionId },
+          });
+          return;
+        }
 
-    ctx.setState({ activeResearchSessionId: null });
-    ctx.notify("progress", { type: "execution_end", sessionId });
+        if (result?.report?.fullContent) {
+          const summary =
+            result.report.summary || truncate(result.report.fullContent, 500);
+          await api.chat.addMessage(
+            sessionId,
+            ctx.getState().soulId,
+            "assistant",
+            summary,
+          );
+        }
+        if (result?.phaseStateLost) {
+          await ctx.addSystemMessage(getString("research-phase-lost"));
+        }
+
+        ctx.setState({ activeResearchSessionId: null });
+        ctx.notify("progress", { type: "execution_end", sessionId });
+      } finally {
+        cleanupAgentEvents();
+      }
   } catch (err: any) {
     if (err?.message?.includes("abort") || err?.message?.includes("cancel")) {
       ctx.setState({ activeResearchSessionId: null });
@@ -214,4 +307,14 @@ export async function handleDeleteResearchSession(
   const api = ctx.getApi();
   if (!api?.research?.deleteSession) return;
   await api.research.deleteSession(sessionId);
+}
+
+/** Handle resolveInterrupt action — user responded to a tool-call interrupt. */
+export function handleInterruptDecision(
+  ctx: BridgeContext,
+  payload: any,
+): void {
+  const { interruptId, decision } = payload || {};
+  const api = ctx.getApi();
+  api?.research?.resolveInterrupt?.(interruptId, decision);
 }

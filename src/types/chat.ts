@@ -17,6 +17,12 @@ export interface ProgressStep {
    * Used to sort steps in chronological order at render time.
    */
   completedAt?: number;
+  /**
+   * Wall-clock duration in milliseconds (tool steps only).
+   * Derived from the TOOL_START/TOOL_END event pair so the UI can show
+   * "took X.Xs" without recomputing from timestamps.
+   */
+  duration?: number;
 }
 
 export interface ChatMessageMetadata {

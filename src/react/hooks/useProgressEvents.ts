@@ -30,6 +30,7 @@ import {
   undoStateAtom,
   bypassModeActiveAtom,
 } from "../atoms/agent";
+import { interruptRequestAtom } from "../atoms/research";
 import type { ProgressStep } from "../atoms/chat";
 
 /** Sort steps by completedAt if available; preserve original order otherwise. */
@@ -45,7 +46,7 @@ function sortStepsByTime(steps: ProgressStep[]): ProgressStep[] {
 }
 import { dashboardFocusAtom, mapToolToFocus } from "../atoms/dashboardAtom";
 import { prefsGetDynamic } from "../utils/prefsHelpers";
-import { researchStateAtom, researchProgressAtom } from "../atoms/research";
+import { researchStateAtom, researchProgressAtom, researchUsageAtom, interruptRequestAtom, userInterventionsAtom } from "../atoms/research";
 import { sessionsAtom, sidebarVisibleAtom } from "../atoms/sidebar";
 import type { ResearchProgressSummary } from "../atoms/research";
 import type { ChatMessage } from "../../types/chat";
@@ -428,6 +429,9 @@ export function useProgressEvents(sessionId: string) {
               : undefined,
             stage: info?.stage || prev.stage,
             toolCallCount: info?.toolCallCount ?? prev.toolCallCount,
+            reasoningText: prev.reasoningText,
+            latestToolRunning: prev.latestToolRunning,
+            lastCompletedTool: prev.lastCompletedTool,
           };
 
           if (info?.type === "phase" && info.phase) {
@@ -477,6 +481,46 @@ export function useProgressEvents(sessionId: string) {
 
           if (info?.detail && info?.type !== "phase") {
             next.latestDetail = info.detail;
+          }
+
+          // Phase 3: accumulate token usage from phase/subtask completion events
+          if (info?.usage) {
+            next.usage = info.usage;
+            store.set(researchUsageAtom, (prev) => ({
+              promptTokens: prev.promptTokens + (info.usage?.promptTokens ?? 0),
+              completionTokens: prev.completionTokens + (info.usage?.completionTokens ?? 0),
+              reasoningTokens: prev.reasoningTokens + (info.usage?.reasoningTokens ?? 0),
+              cacheReadTokens: prev.cacheReadTokens + (info.usage?.cacheReadTokens ?? 0),
+              cacheWriteTokens: prev.cacheWriteTokens + (info.usage?.cacheWriteTokens ?? 0),
+              totalTokens: prev.totalTokens + (info.usage?.promptTokens ?? 0) + (info.usage?.completionTokens ?? 0),
+            }));
+          }
+
+          // Whitebox L2: reasoning stream (capped at 8000 chars to prevent memory leaks)
+          if (info?.type === "reasoning_delta" && typeof info.delta === "string") {
+            const prevText = prev.reasoningText || "";
+            const cap = 8000;
+            const trimmed = prevText.length >= cap
+              ? prevText
+              : (prevText + info.delta).slice(0, cap);
+            next.reasoningText = trimmed;
+          }
+
+          // Whitebox L1: real-time tool status (avoids duplicating progressStepsAtom
+          // which is already populated by the pipeline's makeOnIteration callback)
+          if (info?.type === "tool_start") {
+            next.latestToolRunning = {
+              toolCallId: info.toolCallId || "",
+              toolName: info.toolName || "",
+            };
+          } else if (info?.type === "tool_end") {
+            next.lastCompletedTool = {
+              toolCallId: info.toolCallId || "",
+              toolName: info.toolName || "",
+              success: info.isError !== true,
+              duration: info.duration,
+            };
+            next.latestToolRunning = undefined;
           }
 
           return next;
@@ -618,6 +662,42 @@ export function useProgressEvents(sessionId: string) {
 
       case "toggle_sidebar": {
         store.set(sidebarVisibleAtom, (prev: boolean) => !prev);
+        break;
+      }
+
+      case "interrupt_request": {
+        store.set(interruptRequestAtom, {
+          interruptId: info.interruptId,
+          sessionId: info.sessionId,
+          iteration: info.iteration,
+          toolCalls: info.toolCalls,
+          reason: info.reason,
+          timestamp: info.timestamp,
+        });
+        break;
+      }
+
+      case "interrupt_resolved": {
+        const current = store.get(interruptRequestAtom);
+        if (current?.interruptId === info.interruptId) {
+          store.set(interruptRequestAtom, null);
+        }
+        break;
+      }
+
+      case "user_intervention": {
+        store.set(userInterventionsAtom, (prev) => [
+          ...prev,
+          {
+            type: info.type === 'interrupt_approve' ? 'interrupt_approve' : 'interrupt_reject',
+            sessionId: info.sessionId || '',
+            timestamp: info.timestamp || Date.now(),
+            detail: info.detail || '',
+            toolCallIds: info.toolCallIds || [],
+            interruptId: info.interruptId || '',
+            decision: info.decision,
+          },
+        ]);
         break;
       }
     }
