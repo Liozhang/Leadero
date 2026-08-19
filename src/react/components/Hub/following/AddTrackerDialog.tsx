@@ -283,7 +283,16 @@ export const AddTrackerDialog: React.FC<{
           {mode === "search" && (
             <>
               <div className="hub-tracker-search-row">
-                <Input className="leadero-form-input hub-search-input !pl-[var(--space-8)]" />
+                <Input
+                  className="leadero-form-input"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && query.trim() && !searching) {
+                      void runSearch();
+                    }
+                  }}
+                />
                 <Button
                   variant="default"
                   size="sm"

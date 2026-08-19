@@ -270,6 +270,7 @@ function CommandPaletteOverlay({
     <Dialog open onOpenChange={handleOpenChange} modal>
       <DialogContent
         className="hub-command-palette"
+        showCloseButton={false}
         ariaLabel={getString("hub-palette-aria-label")}
       >
         <div className="py-[var(--space-3)] px-[var(--space-4)] border-b border-[var(--fill-quinary)] shrink-0">
@@ -348,15 +349,15 @@ function CommandPaletteOverlay({
         </div>
 
         <div className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-4)] border-t border-[var(--fill-quinary)] bg-[var(--hub-page-bg)] text-[length:var(--text-3xs)] text-[color:var(--fill-tertiary)] shrink-0">
-          <kbd className="inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[4px] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
+          <kbd className="inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
             ↑↓
           </kbd>
           <span>{getString("hub-palette-navigate")}</span>
-          <kbd className="hub-palette-reset inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[4px] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
+          <kbd className="hub-palette-reset inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
             ↵
           </kbd>
           <span>{getString("hub-palette-select")}</span>
-          <kbd className="hub-palette-reset inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[4px] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
+          <kbd className="hub-palette-reset inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
             esc
           </kbd>
           <span>{getString("common-cancel")}</span>
