@@ -732,6 +732,26 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 **③ 命名重构**（原"建议不做"，用户指示执行，tsc 全绿验证）：`Search/` → `ChatSearch/`；`Research/active/DetailPanel` → `ResearchDetailPanel`
 
 
+### 补 T — 第十九批落地（2026-08-18 批次：原生界面品牌化 + 两项用户决定落档，spec v1.30）
+
+**用户决定（AskUserQuestion 直取）**：
+- **Hub 默认表面 = 方案 A（白底边框制）维持**——Scheme B 翻默认联动清单结案归档（开关保留可随时预览，永不设默认）
+- **原生品牌化立项**——本批实施（commits 8c47ac88 + 28fd46f9）
+
+| 验证项 | 结果 |
+|---|---|
+| 完整构建链（含 i10n 再生 3003 键） | 全绿 |
+| vitest | 680 passed, 0 failed |
+
+| 品牌化点位 | 实施 |
+|---|---|
+| 下载/嵌入进度窗口 | `changeHeadline(title, 品牌图标, "LeadeRo")`——标题行品牌图标 + 来源小字 |
+| 桌面系统通知 | nsIAlertsService 图标从空 → 品牌图标 |
+| 主窗口右键菜单 | 顶层 LeadeRo 子菜单图标从 Zotero 通用 chat.svg → 品牌图标（子项维持原生无图标惯例） |
+| PDF 阅读器注释/分屏菜单 | 生成引用/分屏对照/翻译并分屏三项附 best-effort `icon` 属性（reader append API 未文档化 icon 字段——支持则显示，不支持则 Zotero 忽略未知属性，无副作用，注释写明） |
+| **顺带缺陷修复** | 分屏三处菜单文案硬编码中文（英文用户看中文）→ i18n 三键 ×3 locale（splitview-menu-compare/translate/cancel） |
+
+
 ---
 
 ## 五、细节问题清单（散布的小粗糙）
@@ -841,6 +861,6 @@ leadero 的设计系统已过"有没有规矩"的阶段，进入"规矩执行到
 - **P2**（1 项剩余）：TabBar 变体防回归检查——!important 战争已终结（补 G：违规全拆，剩余 18 处登记为正当）
 - **P3**（0 项剩余）：Token Explorer 已于补 N 落地（palette-only func）；跨窗口表面调研与暗色验证管线已于补 J 结案/落地——**P3 清零**
 - **§五 细节**（0 项剩余）：命名混淆已于补 S 修复（Search/→ChatSearch/、双 DetailPanel 消歧）——**§五 清零**
-- **待拍板**：Scheme B（灰页）默认值——开关已就绪，翻默认后走上方联动清单
+- **已拍板（补 T）**：Scheme B 不设默认，方案 A（白底边框制）为最终默认——联动清单结案归档
 
 **建议下一阶段主線：以 Card/Table 原语建设为抓手，将 legacy hand-written 业务组件逐个迁移到 Tailwind 体系，最终把"双引擎"收成"单引擎 + 少量 hand-written layout"。**
