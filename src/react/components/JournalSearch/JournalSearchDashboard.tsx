@@ -210,7 +210,7 @@ export function JournalSearchDashboard(): React.ReactElement {
     : DISCOVER_SORT_OPTIONS;
 
   return (
-    <div className="flex flex-col gap-[var(--space-2-5)]">
+    <div className="flex flex-col gap-[var(--space-2-5)] flex-1 min-h-0 overflow-y-auto [scrollbar-width:thin] py-[var(--space-4)] px-[var(--page-content-padding)]">
       {/* Mode segmented control — 共享 TabBar (pill variant) 提供 WAI-ARIA 键盘导航 */}
       <TabBar
         variant="pill"

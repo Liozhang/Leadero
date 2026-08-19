@@ -1,6 +1,12 @@
 /* ================================================================
-   leadero-markdown.css — 学术编辑部排版层（prose 基座之上）
+   leadero-markdown.css — 学术编辑部排版层（prose 基座之上）【第 10 件基建】
    Container class: .leadero-markdown.prose（MarkdownRenderer 注入 prose）
+
+   2026-08-18 补 S 基建重分类：本文件的目标元素（p/h1/code/table/KaTeX/GFM
+   task-list 等）全部由 rehype/remark 在运行时产出，不经过任何 JSX className
+   ——utility 引擎对其无表达力（与 leadero-thread.css 的 <mark> 同理）。
+   故与 tokens/layout/shared/baseui/animations/theme-fallback/shadcn-utils/
+   tw-source/hub-palette 并列为基建层，豁免双引擎收敛，不参与业务迁移排期。
 
    2026-08-15 内容区换血：基座 = 官方 @tailwindcss/typography .prose
    （tw.css，注入顺序最后）；本文件用 .leadero-markdown.prose 复合选择器

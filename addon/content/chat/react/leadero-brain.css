@@ -328,14 +328,6 @@
   margin-bottom: var(--space-3);
   flex-wrap: wrap;
 }
-
-/* Error banner for digest errors */
-.leadero-root .leadero-brain-error-banner-custom {
-  color: var(--accent-red-strong);
-  padding: var(--space-3);
-  margin: var(--space-2) 0;
-}
-
 /* Extra-extra-small text (10px) */
 .leadero-root .leadero-brain-text-2xs {
   font-size: var(--text-2xs);
@@ -366,13 +358,6 @@
   margin: 0;
   letter-spacing: var(--tracking-tight);
 }
-
-.leadero-root .leadero-brain-lens-empty {
-  color: var(--fill-secondary);
-  padding: var(--space-8);
-  text-align: center;
-}
-
 .leadero-root .lens-inquiry-selector {
   display: flex;
   gap: var(--space-2);

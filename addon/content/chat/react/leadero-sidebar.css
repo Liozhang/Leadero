@@ -119,10 +119,7 @@
   color: var(--fill-tertiary); text-transform: uppercase; letter-spacing: var(--tracking-wide);
   /* Fixed min-height for virtualizer row-size estimation. */
   min-height: 24px; box-sizing: border-box;
-}
-.leadero-root .group-select { width: 100%; }
-.leadero-root .group-select span { font-size: var(--text-xs); color: var(--fill-secondary); cursor: pointer; }
-.leadero-root .jump-error { font-size: var(--text-xs); color: var(--color-error); padding: var(--space-0-5) 0 0 var(--space-1); }
+}.leadero-root .jump-error { font-size: var(--text-xs); color: var(--color-error); padding: var(--space-0-5) 0 0 var(--space-1); }
 
 /* ── Soul footer (当前 soul 身份持续可见) ── */
 .leadero-root .sidebar-soul-footer {
@@ -174,12 +171,6 @@
 .leadero-root .sidebar-soul-footer-arrow.open {
   transform: rotate(180deg);
 }
-.leadero-root .group-select select {
-  width: 100%; padding: var(--space-1-5) var(--space-2); border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-sm); background: var(--material-sidepane);
-  color: var(--fill-primary); font-size: var(--text-xs); outline: none;
-}
-
 /* ==================== Selectors ==================== */
 
 /* ==================== Batch Mode ==================== */

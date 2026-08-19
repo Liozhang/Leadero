@@ -1065,32 +1065,12 @@
   color: var(--accent-yellow-text);
   font-weight: var(--font-weight-semibold);
 }
-
-/* 卡片底部：健康状态 pill（healthy/overdue 或 未关注状态），与 meta 行用分隔线区隔 */
-.leadero-root .hub-following-card-foot {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  /* padding-top 与 meta 的 margin-bottom 一致（各 space-1），让 border-top 两侧间距对称，
-     原 meta 8 + foot 8 = 16 让分隔线悬浮孤立 */
-  padding-top: var(--space-1);
-  border-top: 1px solid var(--fill-quinary);
-}
-
 /* ── Cron section (merged from AutomationPane) ── */
 .leadero-root .hub-following-cron-section {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-.leadero-root .hub-following-cron-title {
-  font-family: var(--font-sans);
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
-  margin: 0;
-}
-.leadero-root .hub-following-cron-prefs {
+}.leadero-root .hub-following-cron-prefs {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -1145,14 +1125,6 @@
   min-height: 0;
 }
 
-/* Journal 视图：同样自带 scroll 骨架，需补偿 flex 高度传播 + 自身滚动。
-   此前遗漏 flex/overflow 会导致长列表静默溢出、底部永久不可达。 */
-.leadero-root .hub-search-pane .journal-search-dashboard {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto; scrollbar-width: thin;
-  padding: var(--space-4) var(--page-content-padding);
-}
 .leadero-root .hub-search-slot.is-self-scroll {
   overflow: hidden;
   padding: 0;
@@ -2159,20 +2131,7 @@
 
 /* 多列单元格：CustomTrackers 等一行多字段场景，用 <label class="hub-settings-form-cell">
  * 包裹字段（label 嵌 input 合法且可点击聚焦）。flex:1 等分宽，--wide 变体 flex:2
- * 给 url/selector 等长字段两倍宽。取代旧的内联 style={{ flex: 2 }}。 */
-.leadero-root .hub-settings-form-cell {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--fill-secondary);
-}
-.leadero-root .hub-settings-form-cell--wide {
-  flex: 2;
-}
-
+ * 给 url/selector 等长字段两倍宽。取代旧的内联 style={{ flex: 2 }}
 /* padding/border/border-radius/outline/focus/background 由 shadcn 组件内置 */
 .leadero-root .hub-settings-form-input,
 .leadero-root .hub-settings-form-select {
@@ -2929,21 +2888,6 @@
   opacity: var(--opacity-secondary);
   pointer-events: none;
 }
-
-.leadero-root .hub-bypass-mode-row {
-  display: flex;
-  gap: var(--space-3);
-  padding: var(--space-1-5) 0;
-}
-
-.leadero-root .hub-bypass-radio {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
 .leadero-root .hub-settings-toggle-group {
   display: inline-flex;
   flex-direction: row;
@@ -2999,79 +2943,6 @@
   color: var(--fill-secondary);
   line-height: var(--leading-normal);
 }
-
-/* ============================================================
-   Hub Settings: custom trackers list
-   ============================================================ */
-
-.leadero-root .hub-custom-trackers-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.leadero-root .hub-custom-trackers-item {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-1-5);
-  padding: var(--space-1-5) 0;
-  border-bottom: 1px solid var(--fill-quinary);
-}
-
-.leadero-root .hub-custom-trackers-item:last-child {
-  border-bottom: none;
-}
-
-.leadero-root .hub-custom-trackers-item-main {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-1-5);
-  flex: 1;
-  min-width: 0;
-}
-
-.leadero-root .hub-custom-trackers-item-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0-5);
-}
-
-.leadero-root .hub-custom-trackers-item-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-weight: var(--font-weight-medium);
-  color: var(--fill-primary);
-  font-size: var(--text-sm);
-}
-
-.leadero-root .hub-custom-trackers-item-sub {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--fill-tertiary);
-}
-
-/* chip 行内的编辑按钮：压缩到与 sm Badge 同高，避免撑高整行 */
-.leadero-root .hub-custom-trackers-item-edit {
-  height: 22px;
-  width: 22px;
-}
-
-.leadero-root .hub-custom-trackers-item-url {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 360px;
-}
-
 
 /* ── Workspace (AI 工作台：对话 + 可视化 Dashboard 双栏) ── */
 .leadero-root .hub-workspace {
@@ -3311,9 +3182,7 @@
 .leadero-root .hub-mcp-servers { display: flex; flex-direction: column; gap: var(--space-2); margin-block: var(--space-2); }
 .leadero-root .hub-mcp-server-row { border: 1px solid var(--hub-border-card); border-radius: var(--radius-lg); background: var(--hub-bg-elev); display: grid; grid-template-columns: auto minmax(120px, 1fr) 5rem minmax(200px, 2fr) auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); }
 .leadero-root .hub-mcp-server-enabled { display: flex; align-items: center; height: 36px; }
-.leadero-root .hub-mcp-server-field { display: flex; flex-direction: column; gap: var(--space-0-5); min-width: 0; }
-.leadero-root .hub-mcp-transport { height: 36px; align-self: flex-start; }
-.leadero-root .hub-mcp-field-error { font-size: var(--text-xs); color: var(--accent-red); }
+.leadero-root .hub-mcp-server-field { display: flex; flex-direction: column; gap: var(--space-0-5); min-width: 0; }.leadero-root .hub-mcp-field-error { font-size: var(--text-xs); color: var(--accent-red); }
 .leadero-root .hub-mcp-parse-error { padding: var(--space-1) var(--space-1-5); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent-red) 10%, transparent); }
 
 /* Quick-start wizard (AiModelsSection first-run) */

@@ -263,15 +263,6 @@
   padding-left: var(--space-4);
   margin: var(--space-2) 0;
 }
-
-.leadero-root .leadero-brain-digest-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-8);
-  color: var(--fill-tertiary);
-}
-
 /* ── Content Manager ── */
 .leadero-root .leadero-brain-cm-toolbar {
   display: flex;

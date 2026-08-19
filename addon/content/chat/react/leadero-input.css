@@ -26,11 +26,6 @@
 .leadero-root .toast-action { color: var(--accent-blue); cursor: pointer; font-weight: var(--font-weight-medium); white-space: nowrap; }
 .leadero-root .toast-close { padding: var(--space-0-5); cursor: pointer; color: var(--fill-tertiary); display: flex; align-items: center; border-radius: var(--radius-sm); }
 .leadero-root .toast-close:hover { background-color: var(--fill-quinary); }
-.leadero-root .toast-info { background-color: var(--accent-blue-bg); }
-.leadero-root .toast-success { background-color: var(--accent-green-bg); }
-.leadero-root .toast-warning { background-color: var(--accent-yellow-bg); }
-.leadero-root .toast-error { background-color: var(--accent-red-bg); }
-
 /* ==================== AgentStatusBar ==================== */
 /* AgentStatusBar (.chat-status / .status-* / .tool-badge / .tool-overflow) migrated
  * to inline Tailwind classes. The chat-status-generating / chat-status-approving
@@ -514,8 +509,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .leadero-root .status-dot.thinking,
-  .leadero-root .status-dot.approving,
   .leadero-root .send-btn.steer.ready,
   .leadero-root .send-btn.ready,
   .leadero-root .drag-drop-content {
