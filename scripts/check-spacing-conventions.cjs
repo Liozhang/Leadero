@@ -41,9 +41,18 @@ const cssFiles = fs
 const PX_WHITELIST = new Map([
   ["0px", "zero is not a spacing decision"],
   ["1px", "hairlines / centering nudges (border-adjacent)"],
-  ["17px", "research stepper connector: 18-1 to cross the node circle center (research-dash.css)"],
-  ["60px", "chat welcome hero top offset — one-off above the token ceiling space-8 (input.css)"],
-  ["64px", "api-key input right reserve for overlaid toggle+copy buttons (hub.css)"],
+  [
+    "17px",
+    "research stepper connector: 18-1 to cross the node circle center (research-dash.css)",
+  ],
+  [
+    "60px",
+    "chat welcome hero top offset — one-off above the token ceiling space-8 (input.css)",
+  ],
+  [
+    "64px",
+    "api-key input right reserve for overlaid toggle+copy buttons (hub.css)",
+  ],
 ]);
 
 /**
@@ -53,30 +62,74 @@ const PX_WHITELIST = new Map([
 const CONTRACT = [
   // ── Tab 行配方：space-4 顶 + page-content-padding 水平（0 底，内容自带 top padding）
   // （stats pane 例外：由 .hub-stats-pane .usage-dashboard 的 padding 提供同值配方）
-  ["leadero-hub.css", ".leadero-root .hub-search-seg", "padding: 0 var(--page-content-padding) 0"],
-  ["leadero-hub.css", ".leadero-root .leadero-brain-tabs-row", "padding: var(--space-4) var(--page-content-padding) 0"],
+  [
+    "leadero-hub.css",
+    ".leadero-root .hub-search-seg",
+    "padding: 0 var(--page-content-padding) 0",
+  ],
+  [
+    "leadero-hub.css",
+    ".leadero-root .leadero-brain-tabs-row",
+    "padding: var(--space-4) var(--page-content-padding) 0",
+  ],
 
   // ── pane 滚动内容配方：space-4 顶 + page-content-padding 水平
-  ["leadero-hub.css", ".leadero-root .hub-search-slot", "padding: var(--space-4) var(--page-content-padding)"],
+  [
+    "leadero-hub.css",
+    ".leadero-root .hub-search-slot",
+    "padding: var(--space-4) var(--page-content-padding)",
+  ],
   // Following 单页滚动体（2026-08-17 三 tab 合并，三节共用一个滚动容器）
-  ["leadero-hub.css", ".leadero-root .hub-following-body", "padding: var(--space-4) var(--page-content-padding)"],
-  ["leadero-hub.css", ".leadero-root .hub-settings-content", "padding: var(--space-4) var(--page-content-padding)"],
-  ["leadero-hub.css", ".leadero-root .hub-stats-pane .usage-dashboard", "padding: var(--space-4) var(--page-content-padding)"],
-  ["leadero-brain.css", ".leadero-root .leadero-brain-content", "padding: var(--space-4) var(--page-content-padding)"],
+  [
+    "leadero-hub.css",
+    ".leadero-root .hub-following-body",
+    "padding: var(--space-4) var(--page-content-padding)",
+  ],
+  [
+    "leadero-hub.css",
+    ".leadero-root .hub-settings-content",
+    "padding: var(--space-4) var(--page-content-padding)",
+  ],
+  [
+    "leadero-hub.css",
+    ".leadero-root .hub-stats-pane .usage-dashboard",
+    "padding: var(--space-4) var(--page-content-padding)",
+  ],
+  [
+    "leadero-brain.css",
+    ".leadero-root .leadero-brain-content",
+    "padding: var(--space-4) var(--page-content-padding)",
+  ],
 
   // ── 节奏：分节内 gap-4 / 页面分节 gap-8 / PAGE 头→内容 gap-8
   //（hub-home 三条已移除：leadero-hub-home.css 于补 Q 全迁 HomePane tsx utility，
   //  pane 滚动配方/分节 gap 由 utility 承载，CSS 扫描覆盖不到，契约见 spec §18.1）
-  ["leadero-hub.css", ".leadero-root .hub-settings-view", "gap: var(--space-8)"],
+  [
+    "leadero-hub.css",
+    ".leadero-root .hub-settings-view",
+    "gap: var(--space-8)",
+  ],
   // Following 合并页分节：页面分节 gap-8（三节：领域/追踪对象/事件流）
-  ["leadero-hub.css", ".leadero-root .hub-following-body", "gap: var(--space-8)"],
+  [
+    "leadero-hub.css",
+    ".leadero-root .hub-following-body",
+    "gap: var(--space-8)",
+  ],
   // PAGE 头→内容 gap-8 现由 ui/page-header.tsx 的 className mb-[var(--space-8)] 承载
   //（Brain 四 tab 已收编 PageHeader，原 .leadero-brain-content-header CSS 删除）；
   // Tailwind arbitrary value 在 tsx 内，本守卫的 CSS 扫描覆盖不到，契约见 spec §18.1。
   // 统计合并页分节：容器 gap-6(24) + 标题 margin-2(8) = 32（§18 页面分节节奏）
-  ["leadero-usage.css", ".leadero-root .usage-section-title.usage-section-gap", "margin-top: var(--space-2)"],
+  [
+    "leadero-usage.css",
+    ".leadero-root .usage-section-title.usage-section-gap",
+    "margin-top: var(--space-2)",
+  ],
   // 统计双列卡片区：duo gap-8（与 hub-home duo 同节奏）
-  ["leadero-usage.css", ".leadero-root .usage-cards-duo", "gap: var(--space-8)"],
+  [
+    "leadero-usage.css",
+    ".leadero-root .usage-cards-duo",
+    "gap: var(--space-8)",
+  ],
 ];
 
 // ───────────────────────── helpers ─────────────────────────
@@ -102,9 +155,7 @@ const spacingPropRe =
   /((?:margin|padding|gap)(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?):\s*([^;]+);/g;
 
 for (const file of cssFiles) {
-  const css = stripComments(
-    fs.readFileSync(path.join(CSS_DIR, file), "utf-8"),
-  );
+  const css = stripComments(fs.readFileSync(path.join(CSS_DIR, file), "utf-8"));
   for (const m of css.matchAll(spacingPropRe)) {
     const prop = m[1];
     const value = m[2];

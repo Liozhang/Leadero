@@ -12,14 +12,25 @@
  * whitelist 列表与 ToolsSection 共用 tools.list bridge（按 category 分组 checkbox)。
  */
 import { Card } from "@/components/ui/card";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
 import { Toggle } from "@/components/ui/switch";
-import { NumberField, ToggleField, TextAreaField, ToggleGroupField } from "./PrefFields";
+import {
+  NumberField,
+  ToggleField,
+  TextAreaField,
+  ToggleGroupField,
+} from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
@@ -286,8 +297,14 @@ export function SecuritySection(): React.ReactElement {
                 onValueChange={(v) => setModeKind(v as "whitelist" | "all")}
                 disabled={!bypassMode}
                 options={[
-                  { value: "whitelist", label: getString("pref-tool-approval-mode-whitelist") },
-                  { value: "all", label: getString("pref-tool-approval-mode-all") },
+                  {
+                    value: "whitelist",
+                    label: getString("pref-tool-approval-mode-whitelist"),
+                  },
+                  {
+                    value: "all",
+                    label: getString("pref-tool-approval-mode-all"),
+                  },
                 ]}
                 hideLabel
               />

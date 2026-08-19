@@ -125,7 +125,9 @@ export function DiscoverySection(): React.ReactElement {
             {getString("hub-settings-section-blacklist")}
           </div>
           <div className="hub-settings-card-body">
-            {loading ? <SectionLoading /> : (
+            {loading ? (
+              <SectionLoading />
+            ) : (
               <>
                 <label className="hub-settings-form-field">
                   <span className="hub-settings-form-label">

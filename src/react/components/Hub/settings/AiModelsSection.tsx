@@ -16,12 +16,7 @@
  * @module react/components/Hub/settings/AiModelsSection
  */
 import { Card } from "@/components/ui/card";
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
@@ -32,25 +27,18 @@ import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/Badge";
 import { Toggle } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { NumberField } from "./PrefFields";
 import { QuickStartWizard } from "./QuickStartWizard";
-import { NumberField as BaseNumberField } from "@/components/ui/number-field";
 import {
-  ArrowLeftIconSvg,
   TrashIconSvg,
   ChevronDownIconSvg,
   ChevronUpIconSvg,
   StarIconSvgIfPresent,
-  CheckIconSvg,
   PlusIconSvg,
-  LogInIconSvg,
-  LogOutIconSvg,
 } from "./icons";
 import { ApiKeyInput } from "./ApiKeyInput";
 import { SectionLoading } from "./SectionLoading";
@@ -392,33 +380,6 @@ export function AiModelsSection(): React.ReactElement {
     [confirm, toast, refresh],
   );
 
-  // Provider 字段编辑（详情页用)
-  const commitProviderField = useCallback(
-    async (provider: ProviderRow, field: string, value: any) => {
-      try {
-        await hubRequest("config.updateProvider", {
-          id: provider.id,
-          name: field === "name" ? value : provider.name,
-          adapter: provider.adapter,
-          baseUrl: field === "baseUrl" ? value : provider.baseUrl,
-          apiKey: field === "apiKey" ? value : provider.apiKey,
-          isPreset: provider.isPreset,
-          authMode: provider.authMode,
-          recommendedModels: provider.recommendedModels,
-        });
-        setProviders((prev) =>
-          prev.map((p) =>
-            p.id === provider.id ? { ...p, [field]: value } : p,
-          ),
-        );
-      } catch (e) {
-        toast.error(toErrorMessage(e, "Save failed"));
-        throw e;
-      }
-    },
-    [toast],
-  );
-
   // ---- Model 参数编辑（详情页用)  ----
   const commitModelField = useCallback(
     async (model: ModelRow, field: string, value: any) => {
@@ -588,145 +549,147 @@ export function AiModelsSection(): React.ReactElement {
             )}
             {visibleProviders.length > 0 &&
               visibleProviders.map((p) => {
-              const isOAuth =
-                p.authMode === "oauth" ||
-                (OAUTH_PROVIDER_IDS.has(p.id) && p.authMode !== "api");
-              const providerModels = models.filter(
-                (m) => m.providerId === p.id,
-              );
-              const isCollapsed = !!collapsedProviders[p.id];
-              const visibleModels = providerModels;
-              return (
-                <Card
-                  className={`hub-provider-card${isCollapsed ? " is-collapsed" : ""}`}
-                  key={p.id}
-                >
-                  <div className="hub-provider-card-head">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="hub-provider-card-collapse"
-                      onClick={() => toggleProviderCollapsed(p.id)}
-                      aria-expanded={!isCollapsed}
-                    >
-                      <span className="hub-provider-card-chevron">
-                        {isCollapsed ? (
-                          <ChevronDownIconSvg size={ICON.base} />
-                        ) : (
-                          <ChevronUpIconSvg size={ICON.base} />
-                        )}
-                      </span>
-                      <span className="hub-provider-card-name">
-                        {p.name}
-                      </span>
-                      <span className="hub-provider-card-adapter">
-                        {p.adapter}
-                      </span>
-                      {isOAuth && (
-                        <Badge tone={p.apiKey ? "success" : "neutral"}>
-                          {p.apiKey
-                            ? getString("hub-settings-oauth-connected")
-                            : getString("hub-settings-oauth-disconnected")}
-                        </Badge>
-                      )}
-                      <Badge tone="neutral">
-                        {getString("hub-settings-provider-models-count", {
-                          count: providerModels.length,
-                        })}
-                      </Badge>
-                    </Button>
-                    <div className="hub-provider-card-actions">
+                const isOAuth =
+                  p.authMode === "oauth" ||
+                  (OAUTH_PROVIDER_IDS.has(p.id) && p.authMode !== "api");
+                const providerModels = models.filter(
+                  (m) => m.providerId === p.id,
+                );
+                const isCollapsed = !!collapsedProviders[p.id];
+                const visibleModels = providerModels;
+                return (
+                  <Card
+                    className={`hub-provider-card${isCollapsed ? " is-collapsed" : ""}`}
+                    key={p.id}
+                  >
+                    <div className="hub-provider-card-head">
                       <Button
                         variant="ghost"
-                        size="icon"
-                        className="hub-provider-card-delete"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void deleteProvider(p);
-                        }}
-                        onKeyDown={(e) => e.stopPropagation()}
-                        tooltip={getString("hub-settings-delete")}
-                        aria-label={getString("hub-settings-delete")}
+                        size="sm"
+                        className="hub-provider-card-collapse"
+                        onClick={() => toggleProviderCollapsed(p.id)}
+                        aria-expanded={!isCollapsed}
                       >
-                        <TrashIconSvg size={ICON.base} />
-                      </Button>
-                    </div>
-                  </div>
-
-                  {!isCollapsed && (
-                    <div className="hub-provider-card-body">
-                      {/* apiKey 输入（复用 ApiKeyInput：含 mask/show-hide/复制/ASCII 校验)。
-                          OAuth provider 只读 + 提示去 Zotero 偏好。*/}
-                      <div className="hub-provider-apikey-row">
-                        <ApiKeyInput
-                          labelText={getString("hub-settings-provider-api-key")}
-                          value={p.apiKey ?? ""}
-                          badAscii={!!p.apiKey && /[^\x20-\x7E]/.test(p.apiKey)}
-                          isSearching={false}
-                          readOnly={isOAuth}
-                          placeholderText={
-                            isOAuth
-                              ? getString("hub-settings-copilot-oauth-hint")
-                              : undefined
-                          }
-                          onCommit={(v) => commitProviderApiKey(p, v)}
-                        />
-                      </div>
-
-                      {/* Models 列表（行可点击进详情) */}
-                      {visibleModels.length === 0 ? (
-                        <div className="hub-settings-empty-line">
-                          {getString("hub-settings-no-models")}
-                        </div>
-                      ) : (
-                        <div className="hub-model-list">
-                          {visibleModels.map((m) => {
-                            const isChatDefault = featureModels.chat === m.id;
-                            return (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                key={m.id}
-                                className="hub-model-list-row"
-                                aria-label={m.name}
-                                onClick={() => setEditingModel(m)}
-                              >
-                                <span className="hub-model-list-name">
-                                  {m.name}
-                                  {isChatDefault && (
-                                    <span
-                                      className="hub-model-list-star"
-                                      title={getString(
-                                        "hub-settings-feature-default-model",
-                                        { feature: "chat" },
-                                      )}
-                                    >
-                                      <StarIconSvgIfPresent size={ICON.sm} />
-                                    </span>
-                                  )}
-                                </span>
-                                <span className="hub-model-list-meta">
-                                  {m.modelId}
-                                </span>
-                                <span className="hub-model-list-caps">
-                                  {(m.capabilities ?? [])
-                                    .slice(0, 3)
-                                    .map((c) => (
-                                      <Badge key={c} tone="neutral">
-                                        {capabilityLabel(c)}
-                                      </Badge>
-                                    ))}
-                                </span>
-                              </Button>
-                            );
+                        <span className="hub-provider-card-chevron">
+                          {isCollapsed ? (
+                            <ChevronDownIconSvg size={ICON.base} />
+                          ) : (
+                            <ChevronUpIconSvg size={ICON.base} />
+                          )}
+                        </span>
+                        <span className="hub-provider-card-name">{p.name}</span>
+                        <span className="hub-provider-card-adapter">
+                          {p.adapter}
+                        </span>
+                        {isOAuth && (
+                          <Badge tone={p.apiKey ? "success" : "neutral"}>
+                            {p.apiKey
+                              ? getString("hub-settings-oauth-connected")
+                              : getString("hub-settings-oauth-disconnected")}
+                          </Badge>
+                        )}
+                        <Badge tone="neutral">
+                          {getString("hub-settings-provider-models-count", {
+                            count: providerModels.length,
                           })}
-                        </div>
-                      )}
+                        </Badge>
+                      </Button>
+                      <div className="hub-provider-card-actions">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="hub-provider-card-delete"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void deleteProvider(p);
+                          }}
+                          onKeyDown={(e) => e.stopPropagation()}
+                          tooltip={getString("hub-settings-delete")}
+                          aria-label={getString("hub-settings-delete")}
+                        >
+                          <TrashIconSvg size={ICON.base} />
+                        </Button>
+                      </div>
                     </div>
-                  )}
-                </Card>
-              );
-            })}
+
+                    {!isCollapsed && (
+                      <div className="hub-provider-card-body">
+                        {/* apiKey 输入（复用 ApiKeyInput：含 mask/show-hide/复制/ASCII 校验)。
+                          OAuth provider 只读 + 提示去 Zotero 偏好。*/}
+                        <div className="hub-provider-apikey-row">
+                          <ApiKeyInput
+                            labelText={getString(
+                              "hub-settings-provider-api-key",
+                            )}
+                            value={p.apiKey ?? ""}
+                            badAscii={
+                              !!p.apiKey && /[^\x20-\x7E]/.test(p.apiKey)
+                            }
+                            isSearching={false}
+                            readOnly={isOAuth}
+                            placeholderText={
+                              isOAuth
+                                ? getString("hub-settings-copilot-oauth-hint")
+                                : undefined
+                            }
+                            onCommit={(v) => commitProviderApiKey(p, v)}
+                          />
+                        </div>
+
+                        {/* Models 列表（行可点击进详情) */}
+                        {visibleModels.length === 0 ? (
+                          <div className="hub-settings-empty-line">
+                            {getString("hub-settings-no-models")}
+                          </div>
+                        ) : (
+                          <div className="hub-model-list">
+                            {visibleModels.map((m) => {
+                              const isChatDefault = featureModels.chat === m.id;
+                              return (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  key={m.id}
+                                  className="hub-model-list-row"
+                                  aria-label={m.name}
+                                  onClick={() => setEditingModel(m)}
+                                >
+                                  <span className="hub-model-list-name">
+                                    {m.name}
+                                    {isChatDefault && (
+                                      <span
+                                        className="hub-model-list-star"
+                                        title={getString(
+                                          "hub-settings-feature-default-model",
+                                          { feature: "chat" },
+                                        )}
+                                      >
+                                        <StarIconSvgIfPresent size={ICON.sm} />
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="hub-model-list-meta">
+                                    {m.modelId}
+                                  </span>
+                                  <span className="hub-model-list-caps">
+                                    {(m.capabilities ?? [])
+                                      .slice(0, 3)
+                                      .map((c) => (
+                                        <Badge key={c} tone="neutral">
+                                          {capabilityLabel(c)}
+                                        </Badge>
+                                      ))}
+                                  </span>
+                                </Button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
           </div>
         </Card>
 

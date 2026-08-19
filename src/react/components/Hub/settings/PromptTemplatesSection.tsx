@@ -75,9 +75,7 @@ export function PromptTemplatesSection(): React.ReactElement {
   return (
     <ErrorBoundary>
       <section className="hub-settings-view hub-settings-prompt-templates">
-        <SettingsSectionHeader
-          title={getString("pref-prompts-title")}
-        />
+        <SettingsSectionHeader title={getString("pref-prompts-title")} />
         <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("pref-prompts-custom-dir-label")}
@@ -112,7 +110,9 @@ export function PromptTemplatesSection(): React.ReactElement {
                 {getString("pref-prompts-browse")}
               </Button>
             </div>
-            <p className="hub-settings-view-desc">{customDir || getString("pref-prompts-default-dir")}</p>
+            <p className="hub-settings-view-desc">
+              {customDir || getString("pref-prompts-default-dir")}
+            </p>
           </div>
         </Card>
 
@@ -140,9 +140,7 @@ export function PromptTemplatesSection(): React.ReactElement {
               <div className="hub-prompt-list">
                 {visibleTemplates.map((tpl) => (
                   <div className="hub-prompt-item" key={tpl.id}>
-                    <span className="hub-prompt-item-name">
-                      {tpl.name}
-                    </span>
+                    <span className="hub-prompt-item-name">{tpl.name}</span>
                     {tpl.category && (
                       <Badge tone="neutral">{tpl.category}</Badge>
                     )}

@@ -338,7 +338,10 @@ export function ActiveResearchView({
         </Button>
         {!asideCollapsed && (
           <>
-            <ResearchDetailPanel session={session} elapsedLabel={elapsedLabel} />
+            <ResearchDetailPanel
+              session={session}
+              elapsedLabel={elapsedLabel}
+            />
             <ConfigCard session={session} />
           </>
         )}

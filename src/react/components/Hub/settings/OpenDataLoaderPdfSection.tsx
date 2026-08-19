@@ -11,7 +11,13 @@ import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
-import { ToggleField, NumberField, ToggleGroupField, SelectField, TextField } from "./PrefFields";
+import {
+  ToggleField,
+  NumberField,
+  ToggleGroupField,
+  SelectField,
+  TextField,
+} from "./PrefFields";
 import { usePref } from "../../../hooks/usePref";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
@@ -132,7 +138,9 @@ function MinerUHealthCheck(): React.ReactElement {
   const [quotaUsed, setQuotaUsed] = useState(0);
   const refreshQuota = useCallback(async () => {
     try {
-      const q = await hubRequest<{ usedToday: number }>("settings.mineru.quota");
+      const q = await hubRequest<{ usedToday: number }>(
+        "settings.mineru.quota",
+      );
       setQuotaUsed(q?.usedToday ?? 0);
     } catch {
       /* informational only */
@@ -151,7 +159,8 @@ function MinerUHealthCheck(): React.ReactElement {
         toast.success(getString("prefs-mineru-test-ok"));
       } else {
         toast.error(
-          getString("prefs-mineru-test-fail") + (r?.error ? `: ${r.error}` : ""),
+          getString("prefs-mineru-test-fail") +
+            (r?.error ? `: ${r.error}` : ""),
         );
       }
       await refreshQuota();
@@ -166,12 +175,7 @@ function MinerUHealthCheck(): React.ReactElement {
   return (
     <>
       <div className="hub-settings-form-row">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={test}
-          disabled={testing}
-        >
+        <Button variant="outline" size="sm" onClick={test} disabled={testing}>
           {testing
             ? getString("prefs-mineru-testing")
             : getString("prefs-mineru-test")}
@@ -179,9 +183,9 @@ function MinerUHealthCheck(): React.ReactElement {
         {status && (
           <span className="hub-settings-form-desc hub-settings-form-desc--inline">
             {status.healthy
-              ? (mode === "cloud"
-                  ? `✓ ${getString("prefs-mineru-health-online")}`
-                  : `✓ ${getString("prefs-mineru-health-online")}${status.version ? ` v${status.version}` : ""}`)
+              ? mode === "cloud"
+                ? `✓ ${getString("prefs-mineru-health-online")}`
+                : `✓ ${getString("prefs-mineru-health-online")}${status.version ? ` v${status.version}` : ""}`
               : `✗ ${status.error || getString("prefs-mineru-health-offline")}`}
           </span>
         )}

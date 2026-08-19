@@ -306,7 +306,10 @@ function CommandPaletteOverlay({
             </div>
           ) : (
             filteredGroups.map((group) => (
-              <div className="py-[var(--space-1)] border-t border-[var(--fill-quinary)] first:border-t-0" key={group.labelKey ?? "tail"}>
+              <div
+                className="py-[var(--space-1)] border-t border-[var(--fill-quinary)] first:border-t-0"
+                key={group.labelKey ?? "tail"}
+              >
                 {group.labelKey && (
                   <div className="text-[length:var(--text-3xs)] uppercase tracking-[var(--tracking-wide)] text-[color:var(--fill-tertiary)] font-bold pt-[var(--space-1-5)] px-[var(--space-4)] pb-[var(--space-1)]">
                     {getString(GROUP_LABEL[group.labelKey])}
@@ -333,7 +336,9 @@ function CommandPaletteOverlay({
                       }}
                     >
                       <Icon className="w-[var(--icon-md)] h-[var(--icon-md)] shrink-0 opacity-[var(--opacity-secondary)] group-hover:opacity-100 group-data-[focused=true]:opacity-100" />
-                      <span className="flex-1 whitespace-nowrap overflow-hidden text-ellipsis">{it.label}</span>
+                      <span className="flex-1 whitespace-nowrap overflow-hidden text-ellipsis">
+                        {it.label}
+                      </span>
                     </div>
                   );
                 })}
@@ -343,11 +348,17 @@ function CommandPaletteOverlay({
         </div>
 
         <div className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-4)] border-t border-[var(--fill-quinary)] bg-[var(--hub-page-bg)] text-[length:var(--text-3xs)] text-[color:var(--fill-tertiary)] shrink-0">
-          <kbd className="inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[4px] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">↑↓</kbd>
+          <kbd className="inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[4px] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
+            ↑↓
+          </kbd>
           <span>{getString("hub-palette-navigate")}</span>
-          <kbd className="hub-palette-reset inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[4px] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">↵</kbd>
+          <kbd className="hub-palette-reset inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[4px] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
+            ↵
+          </kbd>
           <span>{getString("hub-palette-select")}</span>
-          <kbd className="hub-palette-reset inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[4px] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">esc</kbd>
+          <kbd className="hub-palette-reset inline-flex items-center justify-center min-w-[20px] h-[20px] px-[var(--space-1)] rounded-[4px] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
+            esc
+          </kbd>
           <span>{getString("common-cancel")}</span>
         </div>
       </DialogContent>

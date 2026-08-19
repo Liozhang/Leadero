@@ -17,7 +17,12 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
-import { ToggleField, TextField, NumberField, ToggleGroupField } from "./PrefFields";
+import {
+  ToggleField,
+  TextField,
+  NumberField,
+  ToggleGroupField,
+} from "./PrefFields";
 import { RestartHint } from "./RestartHint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,8 +47,6 @@ interface FieldErrors {
   name?: string;
   url?: string;
 }
-
-const TRANSPORTS: Array<"http" | "sse"> = ["http", "sse"];
 
 function parseServers(raw: string | undefined | null): {
   servers: McpServerRow[];
@@ -102,7 +105,9 @@ function ServerRowEditor({
       <label className="hub-mcp-server-enabled">
         <Toggle
           checked={row.enabled}
-          ariaLabel={getString("hub-mcp-toggle-enabled-aria", { name: row.name })}
+          ariaLabel={getString("hub-mcp-toggle-enabled-aria", {
+            name: row.name,
+          })}
           onChange={(v) => onChange({ enabled: v })}
         />
       </label>

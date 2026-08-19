@@ -55,7 +55,8 @@ export async function parsePdfWithFallback(
   filePath: string,
   options?: BackendParseOptions,
 ): Promise<BackendParseResult> {
-  const primary = (getPrefDynamic("pdfParser.backend") as string) || "opendataloader";
+  const primary =
+    (getPrefDynamic("pdfParser.backend") as string) || "opendataloader";
   const fallbackEnabled =
     (getPrefDynamic("pdfParser.backendFallback") as boolean) ?? true;
 
@@ -76,12 +77,15 @@ export async function parsePdfWithFallback(
       primary === "mineru" ? "opendataloader" : "mineru";
     const secondaryLabel = backendLabel(secondary);
 
-    onProgress(`${primaryLabel} 解析失败（${errorMessage(e)}），正在切换到 ${secondaryLabel}…`);
+    onProgress(
+      `${primaryLabel} 解析失败（${errorMessage(e)}），正在切换到 ${secondaryLabel}…`,
+    );
 
     // Check if secondary is available before trying.
     if (!(await isBackendAvailable(secondary))) {
       throw new Error(
         `${primaryLabel} 失败（${errorMessage(e)}），且 ${secondaryLabel} 不可用`,
+        { cause: e },
       );
     }
 
@@ -92,6 +96,7 @@ export async function parsePdfWithFallback(
     } catch (e2) {
       throw new Error(
         `${primaryLabel} 失败（${errorMessage(e)}）；${secondaryLabel} 也失败（${errorMessage(e2)}）`,
+        { cause: e2 },
       );
     }
   }
@@ -241,7 +246,8 @@ function classifyOdlRuntimeError(error: string): PdfParseError {
   const javaLaunchFailure =
     /java.*(is not recognized|not found|command not found|no such file|无法找到|找不到)|(no such file|无法找到|找不到).*java/i.test(
       lower,
-    ) || (lower.includes("jvm") && lower.includes("not found"));
+    ) ||
+    (lower.includes("jvm") && lower.includes("not found"));
   if (javaLaunchFailure) {
     return new PdfParseError("java-missing", error);
   }

@@ -186,7 +186,10 @@ export function CoverageHeatmap(): React.ReactElement | null {
                 <TableBody>
                   {matrix.domains.map((domain, di) => (
                     <TableRow key={domain}>
-                      <TableHead scope="row" className="leadero-brain-coverage-domain">
+                      <TableHead
+                        scope="row"
+                        className="leadero-brain-coverage-domain"
+                      >
                         {domain}
                       </TableHead>
                       {matrix.levels.map((lv, li) => {
@@ -251,7 +254,10 @@ export function CoverageHeatmap(): React.ReactElement | null {
                 <TableBody>
                   {discoveryMatrix.domains.map((domain, di) => (
                     <TableRow key={domain}>
-                      <TableHead scope="row" className="leadero-brain-coverage-domain">
+                      <TableHead
+                        scope="row"
+                        className="leadero-brain-coverage-domain"
+                      >
                         {domain}
                       </TableHead>
                       {discoveryMatrix.entityTypes.map((et, ti) => {

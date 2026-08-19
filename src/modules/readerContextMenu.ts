@@ -89,7 +89,9 @@ export function unregisterReaderContextMenu(): void {
 // Action handlers
 // ============================================================================
 
-async function handleGenerateCitation(context: ReaderActionContext): Promise<void> {
+async function handleGenerateCitation(
+  context: ReaderActionContext,
+): Promise<void> {
   if (!context.itemID) return;
 
   try {
@@ -98,13 +100,16 @@ async function handleGenerateCitation(context: ReaderActionContext): Promise<voi
 
     // Use Zotero.QuickCopy with the user's default quick copy setting
     // getContentFromItems internally calls unserializeSetting on the format arg
-    const quickCopySetting = Zotero.Prefs.get('export.quickCopy.setting');
+    const quickCopySetting = Zotero.Prefs.get("export.quickCopy.setting");
     let citationText = "";
 
     try {
-      const content = Zotero.QuickCopy.getContentFromItems([item], quickCopySetting);
+      const content = Zotero.QuickCopy.getContentFromItems(
+        [item],
+        quickCopySetting,
+      );
       // Bibliography mode returns { text, html } synchronously
-      if (content && typeof content === 'object' && content.text) {
+      if (content && typeof content === "object" && content.text) {
         citationText = content.text;
       }
     } catch {
@@ -112,9 +117,9 @@ async function handleGenerateCitation(context: ReaderActionContext): Promise<voi
       try {
         const content = Zotero.QuickCopy.getContentFromItems(
           [item],
-          'bibliography/text=http://www.zotero.org/styles/apa'
+          "bibliography/text=http://www.zotero.org/styles/apa",
         );
-        if (content && typeof content === 'object' && content.text) {
+        if (content && typeof content === "object" && content.text) {
           citationText = content.text;
         }
       } catch {
@@ -146,7 +151,7 @@ function showNotification(message: string): void {
     pw.show();
     pw.startCloseTimer(3000);
   } catch (e) {
-    Zotero.debug('[Leadero] readerContextMenu: showNotification failed: ' + e);
+    Zotero.debug("[Leadero] readerContextMenu: showNotification failed: " + e);
   }
 }
 

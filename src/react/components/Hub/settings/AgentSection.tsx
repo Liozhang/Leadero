@@ -333,17 +333,18 @@ export function AgentSection(): React.ReactElement {
       // "New Agent 3" to reappear after "New Agent 3" was deleted. Only names
       // that exactly reconstruct the localized default name count — a user
       // rename like "Claude 3.7 分析" or "年报 2024" must not inflate the suffix.
-      const nextNum = agents.reduce((max, a) => {
-        const m = a.name.match(/(\d+)\s*$/);
-        if (
-          m &&
-          a.name ===
-            getString("hub-settings-agent-new-default-name", { id: m[1] })
-        ) {
-          return Math.max(max, parseInt(m[1], 10));
-        }
-        return max;
-      }, 0) + 1;
+      const nextNum =
+        agents.reduce((max, a) => {
+          const m = a.name.match(/(\d+)\s*$/);
+          if (
+            m &&
+            a.name ===
+              getString("hub-settings-agent-new-default-name", { id: m[1] })
+          ) {
+            return Math.max(max, parseInt(m[1], 10));
+          }
+          return max;
+        }, 0) + 1;
       await hubRequest("agent.addAgent", {
         id,
         name: getString("hub-settings-agent-new-default-name", {
@@ -413,9 +414,7 @@ export function AgentSection(): React.ReactElement {
                       className={`hub-soul-item${isActive ? " is-active" : ""}`}
                       onClick={() => switchSoul(soul.id)}
                     >
-                      <span className="hub-soul-item-name">
-                        {soul.name}
-                      </span>
+                      <span className="hub-soul-item-name">{soul.name}</span>
                       {soul.personality && (
                         <span className="hub-soul-item-desc">
                           {soul.personality}

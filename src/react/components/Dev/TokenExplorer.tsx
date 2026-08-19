@@ -46,16 +46,16 @@ const GROUP_ORDER: [string, RegExp][] = [
   ["text", /^--text-|--leading-|--tracking-|--font-/],
   ["shadow", /^--shadow-/],
   ["z", /^--z-/],
-  ["color", /^--accent-|--fill-|--material-|--chart-|--hub-bg|--hub-border|--leadero-brand|--type-|--graph-node|--discovery-|--badge-|--text-on-|--card-|--popover-|--sidebar-|--success|--warning|--info|^--background$|^--foreground$|^--primary|^--secondary|^--muted|^--destructive|^--border$|^--input$|^--ring$/],
+  [
+    "color",
+    /^--accent-|--fill-|--material-|--chart-|--hub-bg|--hub-border|--leadero-brand|--type-|--graph-node|--discovery-|--badge-|--text-on-|--card-|--popover-|--sidebar-|--success|--warning|--info|^--background$|^--foreground$|^--primary|^--secondary|^--muted|^--destructive|^--border$|^--input$|^--ring$/,
+  ],
 ];
 
 function groupOf(name: string): string {
   for (const [key, re] of GROUP_ORDER) if (re.test(name)) return key;
   return "misc";
 }
-
-const isColorish = (v: string) =>
-  /^(#|oklch\(|oklab\(|rgb\(|hsl\(|hwb\(|lab\(|lch\(|color-mix\(|var\()/.test(v);
 
 const pxOf = (v: string): number | null => {
   const m = v.match(/^(-?[\d.]+)px$/);
@@ -100,7 +100,15 @@ export function TokenExplorer(): React.ReactElement {
   };
 
   const byGroup = useMemo(() => {
-    const g: Record<string, string[]> = { spacing: [], radius: [], text: [], shadow: [], z: [], color: [], misc: [] };
+    const g: Record<string, string[]> = {
+      spacing: [],
+      radius: [],
+      text: [],
+      shadow: [],
+      z: [],
+      color: [],
+      misc: [],
+    };
     // 亮色全量 + 仅暗色存在的键
     for (const name of new Set([...lightMap.keys(), ...darkMap.keys()])) {
       g[groupOf(name)].push(name);
@@ -127,13 +135,23 @@ export function TokenExplorer(): React.ReactElement {
           {decl}
         </span>
         {darkMap.has(name) && (
-          <span className="text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)]">☾</span>
+          <span className="text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)]">
+            ☾
+          </span>
         )}
       </Button>
     );
   };
 
-  const Section = ({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) => (
+  const Section = ({
+    title,
+    count,
+    children,
+  }: {
+    title: string;
+    count?: number;
+    children: React.ReactNode;
+  }) => (
     <section className="flex flex-col gap-[var(--space-3)]">
       <h2 className="text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
         {title}
@@ -164,7 +182,12 @@ export function TokenExplorer(): React.ReactElement {
 
       {/* 颜色：swatch 网格 */}
       <Section title="Colors">
-        <div className="grid gap-[var(--space-2)]" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))" }}>
+        <div
+          className="grid gap-[var(--space-2)]"
+          style={{
+            gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+          }}
+        >
           {byGroup.color.map((name) => {
             const decl = darkMap.get(name) ?? lightMap.get(name) ?? "";
             const res = resolved[name] || decl;
@@ -188,7 +211,11 @@ export function TokenExplorer(): React.ReactElement {
                     {res}
                   </span>
                 </span>
-                {darkMap.has(name) && <span className="ml-auto text-[length:var(--text-2xs)]">☾</span>}
+                {darkMap.has(name) && (
+                  <span className="ml-auto text-[length:var(--text-2xs)]">
+                    ☾
+                  </span>
+                )}
               </Button>
             );
           })}
@@ -201,7 +228,10 @@ export function TokenExplorer(): React.ReactElement {
           {byGroup.spacing.map((name) => {
             const px = pxOf(resolved[name] ?? "") ?? 0;
             return (
-              <div key={name} className="flex items-center gap-[var(--space-2)]">
+              <div
+                key={name}
+                className="flex items-center gap-[var(--space-2)]"
+              >
                 <Row name={name} />
                 <span
                   className="h-3 rounded-[var(--radius-xs)] bg-[var(--accent-blue-medium)]"
@@ -222,12 +252,17 @@ export function TokenExplorer(): React.ReactElement {
           {byGroup.radius.map((name) => {
             const res = resolved[name] || "";
             return (
-              <div key={name} className="flex flex-col items-center gap-[var(--space-1)]">
+              <div
+                key={name}
+                className="flex flex-col items-center gap-[var(--space-1)]"
+              >
                 <span
                   className="w-12 h-12 bg-[var(--accent-blue-bg)] border border-[var(--accent-blue-medium)]"
                   style={{ borderRadius: res }}
                 />
-                <code className="text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)]">{name}</code>
+                <code className="text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)]">
+                  {name}
+                </code>
               </div>
             );
           })}
@@ -241,10 +276,16 @@ export function TokenExplorer(): React.ReactElement {
             const res = resolved[name] || "";
             const px = pxOf(res);
             return (
-              <div key={name} className="flex items-baseline gap-[var(--space-3)]">
+              <div
+                key={name}
+                className="flex items-baseline gap-[var(--space-3)]"
+              >
                 <Row name={name} />
                 {px != null && (
-                  <span style={{ fontSize: res }} className="text-[color:var(--fill-primary)]">
+                  <span
+                    style={{ fontSize: res }}
+                    className="text-[color:var(--fill-primary)]"
+                  >
                     Aa 字例 128
                   </span>
                 )}
@@ -257,12 +298,18 @@ export function TokenExplorer(): React.ReactElement {
       {/* 阴影 / z / 其余：表格 */}
       {(["shadow", "z", "misc"] as const).map((g) =>
         byGroup[g].length ? (
-          <Section key={g} title={g === "misc" ? "Misc" : g === "z" ? "Z-Index" : "Shadows"}>
+          <Section
+            key={g}
+            title={g === "misc" ? "Misc" : g === "z" ? "Z-Index" : "Shadows"}
+          >
             <div className="flex flex-col gap-[var(--space-1)]">
               {byGroup[g].map((name) => {
                 const decl = darkMap.get(name) ?? lightMap.get(name) ?? "";
                 return (
-                  <div key={name} className="flex items-center gap-[var(--space-2)]">
+                  <div
+                    key={name}
+                    className="flex items-center gap-[var(--space-2)]"
+                  >
                     <Row name={name} />
                     {g === "shadow" && (
                       <span

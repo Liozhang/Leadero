@@ -34,10 +34,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { useToast } from "@/components/ui/Toast";
 import { Spinner } from "@/components/ui/Spinner";
-import {
-  ModalityBadge,
-  UncertaintyIndicator,
-} from "../ModalityBadge";
+import { ModalityBadge, UncertaintyIndicator } from "../ModalityBadge";
 
 const PAGE_SIZE = 12;
 

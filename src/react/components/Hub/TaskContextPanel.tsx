@@ -174,11 +174,19 @@ export function TaskContextPanel(): React.ReactElement {
       ) : (
         <Card as="ul" className="list-none m-0 p-0 hub-card">
           {contexts.map((ctx) => (
-            <li key={ctx.id} className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] min-h-[36px] not-first:border-t not-first:border-[var(--fill-quinary)]">
-              <span className="text-[length:var(--text-sm)] text-[color:var(--fill-tertiary)] shrink-0" title={ctx.scale}>
+            <li
+              key={ctx.id}
+              className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] min-h-[36px] not-first:border-t not-first:border-[var(--fill-quinary)]"
+            >
+              <span
+                className="text-[length:var(--text-sm)] text-[color:var(--fill-tertiary)] shrink-0"
+                title={ctx.scale}
+              >
                 {SCALE_LABELS[ctx.scale] || "◯"}
               </span>
-              <span className="flex-1 text-[length:var(--text-sm)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">{ctx.label}</span>
+              <span className="flex-1 text-[length:var(--text-sm)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
+                {ctx.label}
+              </span>
               <Button
                 variant="ghost"
                 size="icon"

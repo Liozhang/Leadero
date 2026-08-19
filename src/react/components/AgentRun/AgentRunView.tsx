@@ -20,13 +20,13 @@
  * NOTE: Sub-components live in split files.
  */
 
-import React from 'react';
-import type { ChatMessage } from '../../../types/chat';
-import { formatRelativeTime } from '../../utils/locale';
-import { RunStatusIndicator } from './RunStatusIndicator';
-import { RunErrorDisplay } from './RunErrorDisplay';
-import { UserRequestView, UserRequestActions } from './UserRequest';
-import { ModelResponseView, ModelResponseActions } from './ModelResponse';
+import React from "react";
+import type { ChatMessage } from "../../../types/chat";
+import { formatRelativeTime } from "../../utils/locale";
+import { RunStatusIndicator } from "./RunStatusIndicator";
+import { RunErrorDisplay } from "./RunErrorDisplay";
+import { UserRequestView, UserRequestActions } from "./UserRequest";
+import { ModelResponseView, ModelResponseActions } from "./ModelResponse";
 
 export interface AgentRunViewProps {
   userMessage: ChatMessage;
@@ -47,7 +47,9 @@ export function TimestampGap({ timestamp }: { timestamp: number }) {
   const text = formatRelativeTime(timestamp);
 
   return (
-    <div className="text-center text-[length:var(--timestamp-font-size)] text-[color:var(--timestamp-color)] pt-[var(--space-3)] pb-[var(--space-1)] select-none">{text}</div>
+    <div className="text-center text-[length:var(--timestamp-font-size)] text-[color:var(--timestamp-color)] pt-[var(--space-3)] pb-[var(--space-1)] select-none">
+      {text}
+    </div>
   );
 }
 
@@ -65,9 +67,11 @@ export const AgentRunView = React.memo(function AgentRunView({
 }: AgentRunViewProps) {
   // Error runs carry no user bubble — the raw error must not render as if the
   // user said it. RunErrorDisplay below shows the friendly message + retry.
-  const isErrorRun = userMessage.role === 'error';
+  const isErrorRun = userMessage.role === "error";
   return (
-    <div className={`leadero-agent-run min-w-0 animate-[leadero-fade-in_0.2s_var(--ease-decelerate)]${compact ? ' pt-[var(--space-1)]' : ' pt-[var(--space-4)]'} pb-[var(--space-4)]`}>
+    <div
+      className={`leadero-agent-run min-w-0 animate-[leadero-fade-in_0.2s_var(--ease-decelerate)]${compact ? " pt-[var(--space-1)]" : " pt-[var(--space-4)]"} pb-[var(--space-4)]`}
+    >
       {/* User Request — right-aligned bubble */}
       {!isErrorRun && (
         <div className="leadero-user-row flex flex-col items-end mb-[var(--space-2)] min-w-0">
@@ -81,12 +85,15 @@ export const AgentRunView = React.memo(function AgentRunView({
           messageId={userMessage.id}
           message={userMessage.content}
           isLastRun={!!isLastRun || !!isRunning}
-          onRetry={() => onAction(userMessage.id, 'regenerate')}
+          onRetry={() => onAction(userMessage.id, "regenerate")}
         />
       )}
       {/* Model Response(s) — left-aligned */}
       {assistantMessages.map((msg) => (
-        <div key={msg.id} className="leadero-assistant-row flex flex-col gap-0 mb-[var(--space-2)] min-w-0">
+        <div
+          key={msg.id}
+          className="leadero-assistant-row flex flex-col gap-0 mb-[var(--space-2)] min-w-0"
+        >
           <ModelResponseView
             message={msg}
             sessionId={sessionId}
@@ -97,9 +104,7 @@ export const AgentRunView = React.memo(function AgentRunView({
         </div>
       ))}
       {/* Shimmer placeholder when running with no assistant messages yet */}
-      {isRunning && assistantMessages.length === 0 && (
-        <RunStatusIndicator />
-      )}
+      {isRunning && assistantMessages.length === 0 && <RunStatusIndicator />}
     </div>
   );
 });

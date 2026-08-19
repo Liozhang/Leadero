@@ -10,9 +10,8 @@
  */
 
 import { Card } from "@/components/ui/card";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { getString } from "../../../utils/locale";
-import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -26,15 +25,10 @@ import { Input } from "@/components/ui/input";
 import { NumberField } from "@/components/ui/number-field";
 import { Toggle } from "@/components/ui/switch";
 import { Select } from "@/components/ui/select";
-import { Badge } from "@/components/ui/Badge";
 import Button from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
 import { ICON } from "../../../utils/iconSizes";
-import {
-  PlusIconSvg,
-  TrashIconSvg,
-  CheckIconSvg,
-} from "./icons";
+import { TrashIconSvg, CheckIconSvg } from "./icons";
 
 export interface ModelRow {
   id: string;
@@ -80,12 +74,7 @@ interface ModelDialogProps {
   onDelete?: () => void;
 }
 
-const CAPABILITY_FEATURES = [
-  "translation",
-  "chat",
-  "agent",
-  "vision",
-] as const;
+const CAPABILITY_FEATURES = ["translation", "chat", "agent", "vision"] as const;
 
 const FEATURE_LABEL_KEY: Record<string, string> = {
   translation: "hub-settings-section-translation",
@@ -147,7 +136,6 @@ export function ModelDialog({
   const [draft, setDraft] = useState<ModelRow>(getInitialDraft);
   const [savedField, setSavedField] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
-  const saveTimer = useRef<number | null>(null);
 
   // draft 随 model/defaultProviderId 变化重置
   useEffect(() => {
@@ -169,7 +157,11 @@ export function ModelDialog({
       if (mode === "add") return; // Add mode: local draft only, backend commit on Confirm
       setCommitting(true);
       try {
-        await onCommitField?.(next, Object.keys(patch)[0], Object.values(patch)[0]);
+        await onCommitField?.(
+          next,
+          Object.keys(patch)[0],
+          Object.values(patch)[0],
+        );
         setSavedField(Object.keys(patch)[0]);
       } catch (e) {
         setDraft(prev); // rollback
@@ -188,12 +180,12 @@ export function ModelDialog({
     }
     setCommitting(true);
     try {
-      const res = await onAddModel({
+      const res = (await onAddModel({
         providerId: draft.providerId,
         modelId: draft.modelId,
         name: draft.name,
         capabilities: draft.capabilities ?? [],
-      }) as { success: boolean; id: string; error?: string };
+      })) as { success: boolean; id: string; error?: string };
       if (res.success) {
         toast.success(getString("hub-settings-saved"));
         onClose();
@@ -216,7 +208,8 @@ export function ModelDialog({
   const toggleCap = useCallback((feat: string, on: boolean) => {
     setDraft((prev) => {
       const caps = new Set(prev.capabilities ?? []);
-      on ? caps.add(feat) : caps.delete(feat);
+      if (on) caps.add(feat);
+      else caps.delete(feat);
       return { ...prev, capabilities: Array.from(caps) };
     });
   }, []);

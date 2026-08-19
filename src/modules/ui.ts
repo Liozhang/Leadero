@@ -17,8 +17,10 @@ export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   const markdownStyles = doc.createElementNS(HTML_NS, "link");
   markdownStyles.setAttribute("type", "text/css");
   markdownStyles.setAttribute("rel", "stylesheet");
-  markdownStyles.setAttribute("href",
-    `chrome://${_globalThis.addon.data.config.addonRef}/content/css/markdown.css`);
+  markdownStyles.setAttribute(
+    "href",
+    `chrome://${_globalThis.addon.data.config.addonRef}/content/css/markdown.css`,
+  );
   doc.documentElement?.appendChild(markdownStyles);
   sheets.push(markdownStyles);
 
@@ -27,8 +29,10 @@ export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   const itemTreeStyles = doc.createElementNS(HTML_NS, "link");
   itemTreeStyles.setAttribute("type", "text/css");
   itemTreeStyles.setAttribute("rel", "stylesheet");
-  itemTreeStyles.setAttribute("href",
-    `chrome://${_globalThis.addon.data.config.addonRef}/content/css/leadero-itemtree.css`);
+  itemTreeStyles.setAttribute(
+    "href",
+    `chrome://${_globalThis.addon.data.config.addonRef}/content/css/leadero-itemtree.css`,
+  );
   doc.documentElement?.appendChild(itemTreeStyles);
   sheets.push(itemTreeStyles);
 
@@ -37,8 +41,10 @@ export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   const splitViewStyles = doc.createElementNS(HTML_NS, "link");
   splitViewStyles.setAttribute("type", "text/css");
   splitViewStyles.setAttribute("rel", "stylesheet");
-  splitViewStyles.setAttribute("href",
-    `chrome://${_globalThis.addon.data.config.addonRef}/content/css/leadero-splitview.css`);
+  splitViewStyles.setAttribute(
+    "href",
+    `chrome://${_globalThis.addon.data.config.addonRef}/content/css/leadero-splitview.css`,
+  );
   doc.documentElement?.appendChild(splitViewStyles);
   sheets.push(splitViewStyles);
 
@@ -83,8 +89,8 @@ export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {
   // Use toolbar-specific SVG (20x20) with context-fill for theme adaptation
   btn.setAttribute(
     "style",
-    "list-style-image: url('chrome://leadero/content/icons/toolbar.svg'); "
-      + "fill: currentColor; -moz-context-properties: fill, fill-opacity;",
+    "list-style-image: url('chrome://leadero/content/icons/toolbar.svg'); " +
+      "fill: currentColor; -moz-context-properties: fill, fill-opacity;",
   );
 
   let clickTimer: ReturnType<typeof setTimeout> | null = null;
@@ -93,7 +99,10 @@ export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {
     e.stopPropagation();
     if (e.detail === 2) {
       // Double-click → open standalone window
-      if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
+      if (clickTimer) {
+        clearTimeout(clickTimer);
+        clickTimer = null;
+      }
       chatWindowManager.openChat();
     } else if (clickTimer) {
       // Rapid second click, treat as double-click
@@ -104,7 +113,10 @@ export function registerToolbarButton(win: _ZoteroTypes.MainWindow) {
       // Single click (with delay to detect potential double-click)
       clickTimer = setTimeout(() => {
         clickTimer = null;
-        const location = (win as any).Zotero_Tabs?.selectedType === 'library' ? 'library' : 'reader';
+        const location =
+          (win as any).Zotero_Tabs?.selectedType === "library"
+            ? "library"
+            : "reader";
         toggleSidebar(win, location);
       }, 250);
     }

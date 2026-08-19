@@ -128,7 +128,11 @@ const LEVEL_CHIPS = [
 // ── 数据范围常量（从 ScopeSelector.tsx 迁入）──────────────────────
 
 /** 时间范围预设（scope.sinceDays） */
-const TIME_PRESETS: ReadonlyArray<{ value: string; key: string; days: number | null }> = [
+const TIME_PRESETS: ReadonlyArray<{
+  value: string;
+  key: string;
+  days: number | null;
+}> = [
   { value: "7", key: "hub-graph-scope-time-7d", days: 7 },
   { value: "30", key: "hub-graph-scope-time-30d", days: 30 },
   { value: "90", key: "hub-graph-scope-time-90d", days: 90 },
@@ -170,11 +174,16 @@ function entityTypeDot(et: string): string {
   if (["item", "author", "tag", "journal", "publisher"].includes(et)) {
     // relationship entityTypes
     switch (et) {
-      case "item":       return "var(--graph-node-default)";
-      case "author":     return "var(--discovery-researcher)";
-      case "tag":        return "var(--type-tool)";
-      case "journal":    return "var(--discovery-journal)";
-      case "publisher":  return "var(--discovery-institution)";
+      case "item":
+        return "var(--graph-node-default)";
+      case "author":
+        return "var(--discovery-researcher)";
+      case "tag":
+        return "var(--type-tool)";
+      case "journal":
+        return "var(--discovery-journal)";
+      case "publisher":
+        return "var(--discovery-institution)";
     }
   }
   // cross entityTypes（下划线转 kebab）
@@ -326,7 +335,13 @@ export function GraphFilterDialog({
 
   // scope 多选字段的 toggle handlers（ToggleGroup onValueChange 传 string[]）
   const toggleItemType = (itemTypes: string[]) => {
-    onScopeChange({ ...scope, itemTypes: itemTypes.reduce((a, v) => toggleInArray(a, v), scope.itemTypes) });
+    onScopeChange({
+      ...scope,
+      itemTypes: itemTypes.reduce(
+        (a, v) => toggleInArray(a, v),
+        scope.itemTypes,
+      ),
+    });
   };
 
   const toggleCollection = (ids: string[]) => {
@@ -340,11 +355,20 @@ export function GraphFilterDialog({
   };
 
   const toggleTag = (tagIds: string[]) => {
-    onScopeChange({ ...scope, tags: tagIds.reduce((a, v) => toggleInArray(a, v), scope.tags) });
+    onScopeChange({
+      ...scope,
+      tags: tagIds.reduce((a, v) => toggleInArray(a, v), scope.tags),
+    });
   };
 
   const toggleRelationType = (rts: string[]) => {
-    onScopeChange({ ...scope, relationTypes: rts.reduce((a, v) => toggleInArray(a, v), scope.relationTypes) });
+    onScopeChange({
+      ...scope,
+      relationTypes: rts.reduce(
+        (a, v) => toggleInArray(a, v),
+        scope.relationTypes,
+      ),
+    });
   };
 
   const updateMaxNodes = (value: number) => {
@@ -419,408 +443,488 @@ export function GraphFilterDialog({
         {/* Body */}
         <ScrollArea className="hub-graph-filter-body">
           <div className="hub-graph-filter-body-content">
-          {/* ═══ 数据范围（Level 1：修改后重新加载）═══ */}
-          <div className="hub-graph-filter-group">
-            <div className="hub-graph-filter-group-label">
-              {getString("hub-graph-filter-group-scope")}
-            </div>
-
-            {/* 时间范围 */}
-            <section className="hub-graph-filter-section">
-              <div className="hub-graph-filter-section-title">
-                {getString("hub-graph-scope-time")}
+            {/* ═══ 数据范围（Level 1：修改后重新加载）═══ */}
+            <div className="hub-graph-filter-group">
+              <div className="hub-graph-filter-group-label">
+                {getString("hub-graph-filter-group-scope")}
               </div>
-              <ToggleGroup
-                variant="filter"
-                multiple={false}
-                value={scope.sinceDays != null ? [String(scope.sinceDays)] : ["all"]}
-                onValueChange={(v) => {
-                  if (v.length > 0) {
-                    const days = v[0] === "all" ? null : Number(v[0]);
-                    updateTime(days);
+
+              {/* 时间范围 */}
+              <section className="hub-graph-filter-section">
+                <div className="hub-graph-filter-section-title">
+                  {getString("hub-graph-scope-time")}
+                </div>
+                <ToggleGroup
+                  variant="filter"
+                  multiple={false}
+                  value={
+                    scope.sinceDays != null
+                      ? [String(scope.sinceDays)]
+                      : ["all"]
                   }
-                }}
-                disabled={loading}
-              >
-                {TIME_PRESETS.map((preset) => (
-                  <ToggleGroupItem
-                    key={preset.value}
-                    value={preset.value}
-                    aria-label={getString(preset.key)}
-                  >
-                    {getString(preset.key)}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </section>
-
-            {/* 节点数上限 */}
-            <section className="hub-graph-filter-section">
-              <div className="hub-graph-filter-section-title">
-                {getString("hub-graph-scope-maxnodes")}
-              </div>
-              <div className="hub-graph-filter-slider">
-                <div className="flex-1 min-w-0">
-                  <Slider
-                    min={50}
-                    max={2048}
-                    step={50}
-                    value={scope.maxNodes}
-                    onChange={(v) => updateMaxNodes(v)}
-                    disabled={loading}
-                    ariaLabel={getString("hub-graph-scope-maxnodes")}
-                  />
-                </div>
-                <span className="hub-graph-filter-slider-value">
-                  {scope.maxNodes}
-                </span>
-              </div>
-            </section>
-
-            {/* 文献类型 */}
-            <section className="hub-graph-filter-section">
-              <div className="hub-graph-filter-section-title">
-                {getString("hub-graph-scope-itemtypes")}
-              </div>
-              <ToggleGroup variant="filter" multiple value={scope.itemTypes} onValueChange={toggleItemType}>
-                {ITEM_TYPE_OPTIONS.map((it) => (
-                  <ToggleGroupItem key={it} value={it}>
-                    {getString(`hub-graph-scope-itemtype-${it}` as any) || it}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </section>
-
-            {/* 集合（异步加载） */}
-            {collectionOptions.length > 0 && (
-              <section className="hub-graph-filter-section">
-                <div className="hub-graph-filter-section-title">
-                  {getString("hub-graph-scope-collections")}
-                </div>
-                <ToggleGroup variant="filter" multiple
-                  value={scope.collections.map(String)}
-                  onValueChange={toggleCollection}
-                >
-                  {collectionOptions.map((c) => (
-                    <ToggleGroupItem key={c.id} value={c.id}>
-                      {c.label}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              </section>
-            )}
-
-            {/* 标签（异步加载） */}
-            {tagOptions.length > 0 && (
-              <section className="hub-graph-filter-section">
-                <div className="hub-graph-filter-section-title">
-                  {getString("hub-graph-scope-tags")}
-                </div>
-                <ToggleGroup variant="filter" multiple value={scope.tags} onValueChange={toggleTag}>
-                  {tagOptions.map((t) => (
-                    <ToggleGroupItem key={t.id} value={t.id}>
-                      {t.label}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              </section>
-            )}
-
-            {/* relationship 视图专用：种子条目 + 展开深度 + 关系类型 */}
-            {relationshipActive && (
-              <>
-                <section className="hub-graph-filter-section">
-                  <div className="hub-graph-filter-section-title">
-                    {getString("hub-graph-scope-seed-items")}
-                  </div>
-                  <Input
-                    type="text"
-                    className="hub-graph-filter-keyword"
-                    value={scope.seedItemIds.join(",")}
-                    onChange={(e) => {
-                      const ids = e.target.value
-                        .split(/[,\s]+/)
-                        .map((s) => parseInt(s, 10))
-                        .filter((n) => !isNaN(n) && n > 0);
-                      onScopeChange({ ...scope, seedItemIds: ids });
-                    }}
-                    placeholder={getString("hub-graph-scope-seed-items-placeholder")}
-                  />
-                </section>
-
-                <section className="hub-graph-filter-section">
-                  <div className="hub-graph-filter-section-title">
-                    {getString("hub-graph-scope-depth")}
-                  </div>
-                  <div className="hub-graph-filter-slider">
-                    <div className="flex-1 min-w-0">
-                      <Slider
-                        min={1}
-                        max={3}
-                        step={1}
-                        value={scope.depth}
-                        onChange={(v) => onScopeChange({ ...scope, depth: v })}
-                        disabled={loading}
-                        ariaLabel={getString("hub-graph-scope-depth")}
-                      />
-                    </div>
-                    <span className="hub-graph-filter-slider-value">
-                      {scope.depth}
-                    </span>
-                  </div>
-                </section>
-
-                <section className="hub-graph-filter-section">
-                  <div className="hub-graph-filter-section-title">
-                    {getString("hub-graph-scope-relation-types")}
-                  </div>
-                  <ToggleGroup variant="filter" multiple
-                    value={scope.relationTypes}
-                    onValueChange={toggleRelationType}
-                  >
-                    {["relation", "authored-by", "has-tag", "published-in", "published-by"].map((rt) => (
-                      <ToggleGroupItem key={rt} value={rt}>
-                        {prettifyEdgeType(rt)}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                </section>
-              </>
-            )}
-          </div>
-
-          <Separator className="hub-graph-filter-divider" />
-
-          {/* ═══ 显示过滤（Level 2：即时生效，纯客户端 dim）═══ */}
-          <div className="hub-graph-filter-group">
-            <div className="hub-graph-filter-group-label">
-              {getString("hub-graph-filter-group-filter")}
-            </div>
-
-            {conceptActive && (
-              <section className="hub-graph-filter-section">
-                <div className="hub-graph-filter-section-title">
-                  {getString("hub-graph-filter-knowledge-type")}
-                </div>
-                <ToggleGroup variant="filter" multiple
-                  value={filter.knowledgeTypes}
-                  onValueChange={(v) => v.forEach((val) => toggleField("knowledgeTypes", val))}
-                >
-                  {KT_CHIPS.map((c) => (
-                    <ToggleGroupItem key={c.value} value={c.value} dotColor={c.dot}>
-                      {getString(c.labelKey)}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              </section>
-            )}
-
-            {conceptActive && (
-              <section className="hub-graph-filter-section">
-                <div className="hub-graph-filter-section-title">
-                  {getString("hub-graph-filter-level")}
-                </div>
-                <ToggleGroup variant="filter" multiple
-                  value={filter.levels}
-                  onValueChange={(v) => v.forEach((val) => toggleField("levels", val))}
-                >
-                  {LEVEL_CHIPS.map((c) => (
-                    <ToggleGroupItem key={c.value} value={c.value} dotColor={c.dot}>
-                      {getString(c.labelKey)}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              </section>
-            )}
-
-            {(crossActive || relationshipActive) && presentEntityTypes.length > 0 && (
-              <section className="hub-graph-filter-section">
-                <div className="hub-graph-filter-section-title">
-                  {getString("hub-graph-filter-entity-type")}
-                </div>
-                <ToggleGroup variant="filter" multiple
-                  value={filter.entityTypes}
-                  onValueChange={(v) => v.forEach((val) => toggleField("entityTypes", val))}
-                >
-                  {presentEntityTypes.map((et) => (
-                    <ToggleGroupItem key={et} value={et} dotColor={entityTypeDot(et)}>
-                      {["item", "author", "tag", "journal", "publisher"].includes(et)
-                        ? et.charAt(0).toUpperCase() + et.slice(1)
-                        : getEntityTypeLabel(et)}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              </section>
-            )}
-
-            {paperActive && fullRange && range && (
-              <section className="hub-graph-filter-section">
-                <div className="hub-graph-filter-section-title">
-                  {getString("hub-graph-filter-publication-year")}
-                </div>
-                {/* 起止年份：两个 NumberField（min/max 绑定数据范围），离散整数语义，
-                  替代旧双拇指原生 range slider（精度差、键盘不可达）。 */}
-                <div className="hub-graph-filter-year-row">
-                  <NumberField
-                    value={range[0]}
-                    min={fullRange[0]}
-                    max={range[1]}
-                    step={1}
-                    className="hub-graph-filter-year-field"
-                    aria-label={getString("hub-graph-filter-year-from")}
-                    onChange={(v) => setYearLo(v)}
-                  />
-                  <span className="hub-graph-filter-year-sep">—</span>
-                  <NumberField
-                    value={range[1]}
-                    min={range[0]}
-                    max={fullRange[1]}
-                    step={1}
-                    className="hub-graph-filter-year-field"
-                    aria-label={getString("hub-graph-filter-year-to")}
-                    onChange={(v) => setYearHi(v)}
-                  />
-                </div>
-                {/* 快捷预设：近 N 年 / 全部（锚点见 YEAR_PRESETS） */}
-                <ToggleGroup variant="filter" multiple={false}
-                  value={[YEAR_PRESETS.find((p) => isPresetActive(p.years))?.key ?? ""].filter(Boolean)}
                   onValueChange={(v) => {
-                    if (!v.length) return;
-                    const preset = YEAR_PRESETS.find((p) => p.key === v[0]);
-                    if (preset) applyPreset(preset.years);
+                    if (v.length > 0) {
+                      const days = v[0] === "all" ? null : Number(v[0]);
+                      updateTime(days);
+                    }
                   }}
+                  disabled={loading}
                 >
-                  {YEAR_PRESETS.map((preset) => (
-                    <ToggleGroupItem key={preset.key} value={preset.key}>
+                  {TIME_PRESETS.map((preset) => (
+                    <ToggleGroupItem
+                      key={preset.value}
+                      value={preset.value}
+                      aria-label={getString(preset.key)}
+                    >
                       {getString(preset.key)}
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>
               </section>
-            )}
 
-            <section className="hub-graph-filter-section">
-              <div className="hub-graph-filter-section-title">
-                {getString("hub-graph-filter-keyword")}
-              </div>
-              <Input
-                type="text"
-                className="hub-graph-filter-keyword"
-                value={keywordInput}
-                onChange={(e) => setKeywordInput(e.target.value)}
-                placeholder={getString("hub-graph-filter-keyword-placeholder")}
-              />
-            </section>
-
-            {edgeTypes.length > 0 && (
+              {/* 节点数上限 */}
               <section className="hub-graph-filter-section">
                 <div className="hub-graph-filter-section-title">
-                  {getString("hub-graph-filter-edge-type")}
+                  {getString("hub-graph-scope-maxnodes")}
                 </div>
-                <ToggleGroup variant="filter" multiple
-                  value={filter.edgeTypes}
-                  onValueChange={(v) => v.forEach((val) => toggleField("edgeTypes", val))}
+                <div className="hub-graph-filter-slider">
+                  <div className="flex-1 min-w-0">
+                    <Slider
+                      min={50}
+                      max={2048}
+                      step={50}
+                      value={scope.maxNodes}
+                      onChange={(v) => updateMaxNodes(v)}
+                      disabled={loading}
+                      ariaLabel={getString("hub-graph-scope-maxnodes")}
+                    />
+                  </div>
+                  <span className="hub-graph-filter-slider-value">
+                    {scope.maxNodes}
+                  </span>
+                </div>
+              </section>
+
+              {/* 文献类型 */}
+              <section className="hub-graph-filter-section">
+                <div className="hub-graph-filter-section-title">
+                  {getString("hub-graph-scope-itemtypes")}
+                </div>
+                <ToggleGroup
+                  variant="filter"
+                  multiple
+                  value={scope.itemTypes}
+                  onValueChange={toggleItemType}
                 >
-                  {edgeTypes.map((t) => (
-                    <ToggleGroupItem key={t} value={t}>
-                      {prettifyEdgeType(t)}
+                  {ITEM_TYPE_OPTIONS.map((it) => (
+                    <ToggleGroupItem key={it} value={it}>
+                      {getString(`hub-graph-scope-itemtype-${it}` as any) || it}
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>
               </section>
-            )}
 
-            {/* 领域（concept/cross 层 domain 白名单） */}
-            {domainOptions.length > 0 && (
-              <section className="hub-graph-filter-section">
-                <div className="hub-graph-filter-section-title">
-                  {getString("hub-graph-filter-domains")}
-                </div>
-                <ToggleGroup variant="filter" multiple
-                  value={filter.domains}
-                  onValueChange={(v) => v.forEach((val) => toggleField("domains", val))}
-                >
-                  {domainOptions.map((d) => (
-                    <ToggleGroupItem key={d} value={d}>
-                      {d}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              </section>
-            )}
+              {/* 集合（异步加载） */}
+              {collectionOptions.length > 0 && (
+                <section className="hub-graph-filter-section">
+                  <div className="hub-graph-filter-section-title">
+                    {getString("hub-graph-scope-collections")}
+                  </div>
+                  <ToggleGroup
+                    variant="filter"
+                    multiple
+                    value={scope.collections.map(String)}
+                    onValueChange={toggleCollection}
+                  >
+                    {collectionOptions.map((c) => (
+                      <ToggleGroupItem key={c.id} value={c.id}>
+                        {c.label}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </section>
+              )}
 
-            {/* 最低置信度 */}
-            <section className="hub-graph-filter-section">
-              <div className="hub-graph-filter-section-title">
-                {getString("hub-graph-filter-min-confidence")}
+              {/* 标签（异步加载） */}
+              {tagOptions.length > 0 && (
+                <section className="hub-graph-filter-section">
+                  <div className="hub-graph-filter-section-title">
+                    {getString("hub-graph-scope-tags")}
+                  </div>
+                  <ToggleGroup
+                    variant="filter"
+                    multiple
+                    value={scope.tags}
+                    onValueChange={toggleTag}
+                  >
+                    {tagOptions.map((t) => (
+                      <ToggleGroupItem key={t.id} value={t.id}>
+                        {t.label}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </section>
+              )}
+
+              {/* relationship 视图专用：种子条目 + 展开深度 + 关系类型 */}
+              {relationshipActive && (
+                <>
+                  <section className="hub-graph-filter-section">
+                    <div className="hub-graph-filter-section-title">
+                      {getString("hub-graph-scope-seed-items")}
+                    </div>
+                    <Input
+                      type="text"
+                      className="hub-graph-filter-keyword"
+                      value={scope.seedItemIds.join(",")}
+                      onChange={(e) => {
+                        const ids = e.target.value
+                          .split(/[,\s]+/)
+                          .map((s) => parseInt(s, 10))
+                          .filter((n) => !isNaN(n) && n > 0);
+                        onScopeChange({ ...scope, seedItemIds: ids });
+                      }}
+                      placeholder={getString(
+                        "hub-graph-scope-seed-items-placeholder",
+                      )}
+                    />
+                  </section>
+
+                  <section className="hub-graph-filter-section">
+                    <div className="hub-graph-filter-section-title">
+                      {getString("hub-graph-scope-depth")}
+                    </div>
+                    <div className="hub-graph-filter-slider">
+                      <div className="flex-1 min-w-0">
+                        <Slider
+                          min={1}
+                          max={3}
+                          step={1}
+                          value={scope.depth}
+                          onChange={(v) =>
+                            onScopeChange({ ...scope, depth: v })
+                          }
+                          disabled={loading}
+                          ariaLabel={getString("hub-graph-scope-depth")}
+                        />
+                      </div>
+                      <span className="hub-graph-filter-slider-value">
+                        {scope.depth}
+                      </span>
+                    </div>
+                  </section>
+
+                  <section className="hub-graph-filter-section">
+                    <div className="hub-graph-filter-section-title">
+                      {getString("hub-graph-scope-relation-types")}
+                    </div>
+                    <ToggleGroup
+                      variant="filter"
+                      multiple
+                      value={scope.relationTypes}
+                      onValueChange={toggleRelationType}
+                    >
+                      {[
+                        "relation",
+                        "authored-by",
+                        "has-tag",
+                        "published-in",
+                        "published-by",
+                      ].map((rt) => (
+                        <ToggleGroupItem key={rt} value={rt}>
+                          {prettifyEdgeType(rt)}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </section>
+                </>
+              )}
+            </div>
+
+            <Separator className="hub-graph-filter-divider" />
+
+            {/* ═══ 显示过滤（Level 2：即时生效，纯客户端 dim）═══ */}
+            <div className="hub-graph-filter-group">
+              <div className="hub-graph-filter-group-label">
+                {getString("hub-graph-filter-group-filter")}
               </div>
-              <div className="hub-graph-filter-slider">
-                <div className="flex-1 min-w-0">
-                  <Slider
-                    min={0}
-                    max={100}
-                    step={5}
-                    value={
-                      filter.minConfidence != null
-                        ? Math.round(filter.minConfidence * 100)
-                        : 0
+
+              {conceptActive && (
+                <section className="hub-graph-filter-section">
+                  <div className="hub-graph-filter-section-title">
+                    {getString("hub-graph-filter-knowledge-type")}
+                  </div>
+                  <ToggleGroup
+                    variant="filter"
+                    multiple
+                    value={filter.knowledgeTypes}
+                    onValueChange={(v) =>
+                      v.forEach((val) => toggleField("knowledgeTypes", val))
                     }
-                    onChange={(v) => {
-                      onFilterChange({
-                        ...filter,
-                        minConfidence: v > 0 ? v / 100 : null,
-                      });
+                  >
+                    {KT_CHIPS.map((c) => (
+                      <ToggleGroupItem
+                        key={c.value}
+                        value={c.value}
+                        dotColor={c.dot}
+                      >
+                        {getString(c.labelKey)}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </section>
+              )}
+
+              {conceptActive && (
+                <section className="hub-graph-filter-section">
+                  <div className="hub-graph-filter-section-title">
+                    {getString("hub-graph-filter-level")}
+                  </div>
+                  <ToggleGroup
+                    variant="filter"
+                    multiple
+                    value={filter.levels}
+                    onValueChange={(v) =>
+                      v.forEach((val) => toggleField("levels", val))
+                    }
+                  >
+                    {LEVEL_CHIPS.map((c) => (
+                      <ToggleGroupItem
+                        key={c.value}
+                        value={c.value}
+                        dotColor={c.dot}
+                      >
+                        {getString(c.labelKey)}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </section>
+              )}
+
+              {(crossActive || relationshipActive) &&
+                presentEntityTypes.length > 0 && (
+                  <section className="hub-graph-filter-section">
+                    <div className="hub-graph-filter-section-title">
+                      {getString("hub-graph-filter-entity-type")}
+                    </div>
+                    <ToggleGroup
+                      variant="filter"
+                      multiple
+                      value={filter.entityTypes}
+                      onValueChange={(v) =>
+                        v.forEach((val) => toggleField("entityTypes", val))
+                      }
+                    >
+                      {presentEntityTypes.map((et) => (
+                        <ToggleGroupItem
+                          key={et}
+                          value={et}
+                          dotColor={entityTypeDot(et)}
+                        >
+                          {[
+                            "item",
+                            "author",
+                            "tag",
+                            "journal",
+                            "publisher",
+                          ].includes(et)
+                            ? et.charAt(0).toUpperCase() + et.slice(1)
+                            : getEntityTypeLabel(et)}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </section>
+                )}
+
+              {paperActive && fullRange && range && (
+                <section className="hub-graph-filter-section">
+                  <div className="hub-graph-filter-section-title">
+                    {getString("hub-graph-filter-publication-year")}
+                  </div>
+                  {/* 起止年份：两个 NumberField（min/max 绑定数据范围），离散整数语义，
+                  替代旧双拇指原生 range slider（精度差、键盘不可达）。 */}
+                  <div className="hub-graph-filter-year-row">
+                    <NumberField
+                      value={range[0]}
+                      min={fullRange[0]}
+                      max={range[1]}
+                      step={1}
+                      className="hub-graph-filter-year-field"
+                      aria-label={getString("hub-graph-filter-year-from")}
+                      onChange={(v) => setYearLo(v)}
+                    />
+                    <span className="hub-graph-filter-year-sep">—</span>
+                    <NumberField
+                      value={range[1]}
+                      min={range[0]}
+                      max={fullRange[1]}
+                      step={1}
+                      className="hub-graph-filter-year-field"
+                      aria-label={getString("hub-graph-filter-year-to")}
+                      onChange={(v) => setYearHi(v)}
+                    />
+                  </div>
+                  {/* 快捷预设：近 N 年 / 全部（锚点见 YEAR_PRESETS） */}
+                  <ToggleGroup
+                    variant="filter"
+                    multiple={false}
+                    value={[
+                      YEAR_PRESETS.find((p) => isPresetActive(p.years))?.key ??
+                        "",
+                    ].filter(Boolean)}
+                    onValueChange={(v) => {
+                      if (!v.length) return;
+                      const preset = YEAR_PRESETS.find((p) => p.key === v[0]);
+                      if (preset) applyPreset(preset.years);
                     }}
-                    ariaLabel={getString("hub-graph-filter-min-confidence")}
-                  />
-                </div>
-                <span className="hub-graph-filter-slider-value">
-                  {filter.minConfidence != null
-                    ? `${Math.round(filter.minConfidence * 100)}%`
-                    : getString("hub-graph-filter-min-confidence-off")}
-                </span>
-              </div>
-            </section>
+                  >
+                    {YEAR_PRESETS.map((preset) => (
+                      <ToggleGroupItem key={preset.key} value={preset.key}>
+                        {getString(preset.key)}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </section>
+              )}
 
-            {/* 阅读状态（仅 paper 层有数据时显示） */}
-            {hasPaperNodes && (
               <section className="hub-graph-filter-section">
                 <div className="hub-graph-filter-section-title">
-                  {getString("hub-graph-filter-read-status")}
+                  {getString("hub-graph-filter-keyword")}
                 </div>
-                <ToggleGroup variant="filter" multiple
-                  value={filter.readStatus}
-                  onValueChange={(v) => v.forEach((val) => toggleField("readStatus", val))}
-                >
-                  {(["unread", "reading", "read"] as const).map((rs) => (
-                    <ToggleGroupItem key={rs} value={rs}>
-                      {getString(`hub-graph-filter-read-status-${rs}` as any) || rs}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
+                <Input
+                  type="text"
+                  className="hub-graph-filter-keyword"
+                  value={keywordInput}
+                  onChange={(e) => setKeywordInput(e.target.value)}
+                  placeholder={getString(
+                    "hub-graph-filter-keyword-placeholder",
+                  )}
+                />
               </section>
-            )}
 
-            {/* 标注状态（仅 paper 层有数据时显示） */}
-            {hasPaperNodes && (
-              <section className="hub-graph-filter-section">
-                <div className="hub-graph-filter-switch">
-                  <Switch
-                    checked={filter.hasAnnotations === true}
-                    onChange={(v) =>
-                      onFilterChange({
-                        ...filter,
-                        hasAnnotations: v || null,
-                      })
+              {edgeTypes.length > 0 && (
+                <section className="hub-graph-filter-section">
+                  <div className="hub-graph-filter-section-title">
+                    {getString("hub-graph-filter-edge-type")}
+                  </div>
+                  <ToggleGroup
+                    variant="filter"
+                    multiple
+                    value={filter.edgeTypes}
+                    onValueChange={(v) =>
+                      v.forEach((val) => toggleField("edgeTypes", val))
                     }
-                    ariaLabel={getString("hub-graph-filter-annotations-only")}
-                  />
-                  <div>{getString("hub-graph-filter-annotations-only")}</div>
+                  >
+                    {edgeTypes.map((t) => (
+                      <ToggleGroupItem key={t} value={t}>
+                        {prettifyEdgeType(t)}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </section>
+              )}
+
+              {/* 领域（concept/cross 层 domain 白名单） */}
+              {domainOptions.length > 0 && (
+                <section className="hub-graph-filter-section">
+                  <div className="hub-graph-filter-section-title">
+                    {getString("hub-graph-filter-domains")}
+                  </div>
+                  <ToggleGroup
+                    variant="filter"
+                    multiple
+                    value={filter.domains}
+                    onValueChange={(v) =>
+                      v.forEach((val) => toggleField("domains", val))
+                    }
+                  >
+                    {domainOptions.map((d) => (
+                      <ToggleGroupItem key={d} value={d}>
+                        {d}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </section>
+              )}
+
+              {/* 最低置信度 */}
+              <section className="hub-graph-filter-section">
+                <div className="hub-graph-filter-section-title">
+                  {getString("hub-graph-filter-min-confidence")}
+                </div>
+                <div className="hub-graph-filter-slider">
+                  <div className="flex-1 min-w-0">
+                    <Slider
+                      min={0}
+                      max={100}
+                      step={5}
+                      value={
+                        filter.minConfidence != null
+                          ? Math.round(filter.minConfidence * 100)
+                          : 0
+                      }
+                      onChange={(v) => {
+                        onFilterChange({
+                          ...filter,
+                          minConfidence: v > 0 ? v / 100 : null,
+                        });
+                      }}
+                      ariaLabel={getString("hub-graph-filter-min-confidence")}
+                    />
+                  </div>
+                  <span className="hub-graph-filter-slider-value">
+                    {filter.minConfidence != null
+                      ? `${Math.round(filter.minConfidence * 100)}%`
+                      : getString("hub-graph-filter-min-confidence-off")}
+                  </span>
                 </div>
               </section>
-            )}
+
+              {/* 阅读状态（仅 paper 层有数据时显示） */}
+              {hasPaperNodes && (
+                <section className="hub-graph-filter-section">
+                  <div className="hub-graph-filter-section-title">
+                    {getString("hub-graph-filter-read-status")}
+                  </div>
+                  <ToggleGroup
+                    variant="filter"
+                    multiple
+                    value={filter.readStatus}
+                    onValueChange={(v) =>
+                      v.forEach((val) => toggleField("readStatus", val))
+                    }
+                  >
+                    {(["unread", "reading", "read"] as const).map((rs) => (
+                      <ToggleGroupItem key={rs} value={rs}>
+                        {getString(
+                          `hub-graph-filter-read-status-${rs}` as any,
+                        ) || rs}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </section>
+              )}
+
+              {/* 标注状态（仅 paper 层有数据时显示） */}
+              {hasPaperNodes && (
+                <section className="hub-graph-filter-section">
+                  <div className="hub-graph-filter-switch">
+                    <Switch
+                      checked={filter.hasAnnotations === true}
+                      onChange={(v) =>
+                        onFilterChange({
+                          ...filter,
+                          hasAnnotations: v || null,
+                        })
+                      }
+                      ariaLabel={getString("hub-graph-filter-annotations-only")}
+                    />
+                    <div>{getString("hub-graph-filter-annotations-only")}</div>
+                  </div>
+                </section>
+              )}
+            </div>
           </div>
-        </div>
         </ScrollArea>
 
         {/* Footer */}

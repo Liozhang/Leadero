@@ -136,7 +136,10 @@ export function LiteratureSearchPage({
     <div className="hub-lit-page flex flex-col h-full py-[var(--space-4)] px-[var(--page-content-padding)] gap-[var(--space-3)] overflow-hidden">
       {/* ── Input row ─────────────────────────────────────────────────── */}
       <div className="lit-search-row flex gap-[var(--space-2)] items-center relative">
-        <SearchIconSvg size={ICON.base} className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] pointer-events-none flex z-10" />
+        <SearchIconSvg
+          size={ICON.base}
+          className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] pointer-events-none flex z-10"
+        />
         <Input
           className="leadero-form-input hub-search-input flex-1 min-w-0 !pl-[var(--space-8)]"
           type="text"
@@ -144,8 +147,7 @@ export function LiteratureSearchPage({
           value={lit.query}
           onChange={(e) => lit.setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !isAnySearching)
-              void mixed.handleSearch();
+            if (e.key === "Enter" && !isAnySearching) void mixed.handleSearch();
           }}
         />
         {isAnySearching ? (
@@ -171,7 +173,9 @@ export function LiteratureSearchPage({
       <div className="hub-search-chip-row flex flex-wrap items-center gap-[var(--space-1-5)]">
         {/* 库内来源开关收编为单项 ToggleGroup filter——与右侧外部来源组
             同一视觉语言（原散排 Chip 与 ToggleGroup 同行两形态并存）。 */}
-        <ToggleGroup variant="filter" multiple
+        <ToggleGroup
+          variant="filter"
+          multiple
           value={includeLibrary ? ["library"] : []}
           onValueChange={() => setIncludeLibrary((v) => !v)}
         >
@@ -179,7 +183,9 @@ export function LiteratureSearchPage({
             {getString("hub-search-source-library")}
           </ToggleGroupItem>
         </ToggleGroup>
-        <ToggleGroup variant="filter" multiple
+        <ToggleGroup
+          variant="filter"
+          multiple
           value={lit.selectedSources}
           onValueChange={(v) => lit.setSelectedSources(v)}
         >
@@ -216,9 +222,13 @@ export function LiteratureSearchPage({
               {getString("semantic-scope-fulltext")}
             </label>
             {sem.useFullText && (
-              <ToggleGroup variant="filter" multiple={false}
+              <ToggleGroup
+                variant="filter"
+                multiple={false}
                 value={[sem.sectionCategory ?? ""]}
-                onValueChange={(v) => { if (v.length) sem.setSectionCategory(v[0] || undefined); }}
+                onValueChange={(v) => {
+                  if (v.length) sem.setSectionCategory(v[0] || undefined);
+                }}
                 className="semantic-section-select"
               >
                 {SECTION_OPTIONS.map((o) => (
@@ -321,9 +331,13 @@ export function LiteratureSearchPage({
               <label className="leadero-form-label">
                 {getString("lit-sort")}
               </label>
-              <ToggleGroup variant="filter" multiple={false}
+              <ToggleGroup
+                variant="filter"
+                multiple={false}
                 value={[lit.sortBy]}
-                onValueChange={(v) => { if (v.length) lit.setSortBy(v[0]); }}
+                onValueChange={(v) => {
+                  if (v.length) lit.setSortBy(v[0]);
+                }}
               >
                 {SORT_OPTIONS.map((o) => (
                   <ToggleGroupItem key={o.value} value={o.value}>
@@ -418,11 +432,7 @@ export function LiteratureSearchPage({
 
       {/* ── Results area ──────────────────────────────────────────────── */}
       {resultsView === "similar" || resultsView === "duplicates" ? (
-        <ToolResultsView
-          view={resultsView}
-          sem={sem}
-          onBack={backToSearch}
-        />
+        <ToolResultsView view={resultsView} sem={sem} onBack={backToSearch} />
       ) : isAnySearching && mixed.merged.length === 0 ? (
         <EmptyState
           icon={<Spinner size={16} />}
@@ -480,15 +490,25 @@ export function LiteratureSearchPage({
               )}
             </span>
             <div className="lit-results-actions flex flex-wrap gap-[var(--space-2)] items-center">
-              <ToggleGroup variant="filter" multiple={false}
+              <ToggleGroup
+                variant="filter"
+                multiple={false}
                 value={[mixed.displaySort]}
-                onValueChange={(v) => { if (v.length) mixed.setDisplaySort(v[0] as never); }}
+                onValueChange={(v) => {
+                  if (v.length) mixed.setDisplaySort(v[0] as never);
+                }}
                 aria-label={getString("semantic-sort-label")}
                 className="font-[var(--font-body)] text-[length:var(--text-xs)] font-[var(--font-weight-medium)]"
               >
-                <ToggleGroupItem value="relevance">{getString("semantic-sort-relevance")}</ToggleGroupItem>
-                <ToggleGroupItem value="date">{getString("semantic-sort-date")}</ToggleGroupItem>
-                <ToggleGroupItem value="title">{getString("semantic-sort-title")}</ToggleGroupItem>
+                <ToggleGroupItem value="relevance">
+                  {getString("semantic-sort-relevance")}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="date">
+                  {getString("semantic-sort-date")}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="title">
+                  {getString("semantic-sort-title")}
+                </ToggleGroupItem>
               </ToggleGroup>
               <Button variant="ghost" size="sm" onClick={lit.handleCopyList}>
                 {getString("ux3-lit-copy-list")}
@@ -505,9 +525,7 @@ export function LiteratureSearchPage({
               <Button
                 variant="default"
                 size="default"
-                disabled={
-                  lit.selectedCount === 0 || lit.importingIds.size > 0
-                }
+                disabled={lit.selectedCount === 0 || lit.importingIds.size > 0}
                 onClick={lit.handleBatchImport}
               >
                 {getString("lit-import-selected", {

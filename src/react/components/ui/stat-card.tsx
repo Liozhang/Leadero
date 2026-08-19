@@ -50,11 +50,7 @@ function StatCard({
   return (
     <div
       data-slot="stat-card"
-      className={cn(
-        "leadero-stat-card",
-        primary && "primary",
-        className,
-      )}
+      className={cn("leadero-stat-card", primary && "primary", className)}
     >
       {icon ? (
         <div
@@ -75,11 +71,7 @@ function StatCard({
         {weekly && <span className="stat-weekly">{weekly}</span>}
       </div>
       {sub && (
-        <div
-          className={cn("stat-sub", subTone && `is-${subTone}`)}
-        >
-          {sub}
-        </div>
+        <div className={cn("stat-sub", subTone && `is-${subTone}`)}>{sub}</div>
       )}
     </div>
   );

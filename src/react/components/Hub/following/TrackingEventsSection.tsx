@@ -99,7 +99,12 @@ export const TrackingEventsSection: React.FC<{
   focusEntityName?: string;
   /** 清除实体过滤（回到全量事件流）。 */
   onClearFocus?: () => void;
-}> = ({ isActive = true, focusEntityId = null, focusEntityName, onClearFocus }) => {
+}> = ({
+  isActive = true,
+  focusEntityId = null,
+  focusEntityName,
+  onClearFocus,
+}) => {
   const [events, setEvents] = useState<UnifiedEvent[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -239,7 +244,10 @@ export const TrackingEventsSection: React.FC<{
               onChange={(id) => setReadFilter(id as "all" | "unread" | "read")}
               tabs={[
                 { id: "all", label: getString("tracking-events-filter-all") },
-                { id: "unread", label: getString("tracking-events-filter-unread") },
+                {
+                  id: "unread",
+                  label: getString("tracking-events-filter-unread"),
+                },
                 { id: "read", label: getString("tracking-events-filter-read") },
               ]}
             />
@@ -311,7 +319,8 @@ export const TrackingEventsSection: React.FC<{
                             const label = `${p.title}${p.year ? ` (${p.year})` : ""}`;
                             return (
                               <li key={i}>
-                                {typeof p.url === "string" && /^https?:\/\//.test(p.url) ? (
+                                {typeof p.url === "string" &&
+                                /^https?:\/\//.test(p.url) ? (
                                   <a
                                     href={p.url}
                                     target="_blank"

@@ -262,7 +262,10 @@ export function BackupSection(): React.ReactElement {
           </div>
           <div className="hub-settings-card-body">
             {loadError ? (
-              <EmptyState title={getString("hub-settings-load-failed")} desc={loadError} />
+              <EmptyState
+                title={getString("hub-settings-load-failed")}
+                desc={loadError}
+              />
             ) : loading ? (
               <SectionLoading />
             ) : (

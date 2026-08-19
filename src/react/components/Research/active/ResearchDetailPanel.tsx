@@ -17,11 +17,11 @@
  * Lifecycle: created as part of the Task 4/8/9 right-aside rollout.
  */
 
-import React from 'react';
-import { getString } from '../../../utils/locale';
-import { PHASE_ORDER, PHASE_LABELS } from '../SubtaskList';
-import { formatDateTime } from '../../../utils/format';
-import type { ResearchSessionSummary } from '../../../atoms/researchWindow';
+import React from "react";
+import { getString } from "../../../utils/locale";
+import { PHASE_ORDER, PHASE_LABELS } from "../SubtaskList";
+import { formatDateTime } from "../../../utils/format";
+import type { ResearchSessionSummary } from "../../../atoms/researchWindow";
 
 interface DetailPanelProps {
   session: ResearchSessionSummary;
@@ -29,7 +29,10 @@ interface DetailPanelProps {
   elapsedLabel: string;
 }
 
-export function ResearchDetailPanel({ session, elapsedLabel }: DetailPanelProps): React.ReactElement {
+export function ResearchDetailPanel({
+  session,
+  elapsedLabel,
+}: DetailPanelProps): React.ReactElement {
   // Resolve the current phase's display name from its 0-based index. Guards
   // against undefined / out-of-range indices (e.g. before the first phase
   // saveSession fires, or after completion if the value is stale).
@@ -46,22 +49,32 @@ export function ResearchDetailPanel({ session, elapsedLabel }: DetailPanelProps)
   return (
     <div className="research-detail-card">
       <div className="research-flow-header">
-        <div className="research-flow-title">{getString('research-detail-title')}</div>
+        <div className="research-flow-title">
+          {getString("research-detail-title")}
+        </div>
       </div>
       <div className="research-detail-body">
         <div className="research-detail-field">
-          <div className="research-detail-label">{getString('research-detail-created')}</div>
+          <div className="research-detail-label">
+            {getString("research-detail-created")}
+          </div>
           <div className="research-detail-value research-detail-value-mono">
             {formatDateTime(session.createdAt)}
           </div>
         </div>
         <div className="research-detail-field">
-          <div className="research-detail-label">{getString('research-detail-elapsed')}</div>
-          <div className="research-detail-value research-detail-value-mono">{elapsedLabel}</div>
+          <div className="research-detail-label">
+            {getString("research-detail-elapsed")}
+          </div>
+          <div className="research-detail-value research-detail-value-mono">
+            {elapsedLabel}
+          </div>
         </div>
         {currentPhaseLabel && (
           <div className="research-detail-field">
-            <div className="research-detail-label">{getString('research-detail-current-phase')}</div>
+            <div className="research-detail-label">
+              {getString("research-detail-current-phase")}
+            </div>
             <div className="research-detail-value">{currentPhaseLabel}</div>
           </div>
         )}

@@ -218,7 +218,12 @@ interface RelationshipGraphPayload {
   totalNodes: number;
   totalEdges: number;
   nodes: Array<{ id: string; title: string; type?: string }>;
-  edges: Array<{ source: string; target: string; type: string; weight?: number }>;
+  edges: Array<{
+    source: string;
+    target: string;
+    type: string;
+    weight?: number;
+  }>;
 }
 
 const EMPTY_DATA: UnifiedGraphData = { nodes: [], edges: [] };
@@ -251,7 +256,10 @@ export function GraphPane({
   const [layerErrors, setLayerErrors] = useState<string[]>([]);
 
   // 从 viewMode 派生 activeLayers（兼容现有 API）
-  const activeLayers = useMemo(() => new Set<GraphLayer>([viewMode]), [viewMode]);
+  const activeLayers = useMemo(
+    () => new Set<GraphLayer>([viewMode]),
+    [viewMode],
+  );
 
   // Renderer 滞回（hysteresis）：避免节点数在阈值（300）附近波动时
   // Canvas/SVG renderer 反复 mount/unmount（每次切换丢失 pan/zoom + 选中节点）。
@@ -361,25 +369,20 @@ export function GraphPane({
 
       if (activeLayers.has("relationship")) {
         tasks.push(
-          hubRequest<RelationshipGraphPayload>(
-            "tool.buildRelationshipGraph",
-            {
-              seedItemIds: scope.seedItemIds ?? [],
-              depth: scope.depth ?? 1,
-              types: scope.relationTypes ?? [
-                "relation",
-                "authored-by",
-                "has-tag",
-                "published-in",
-                "published-by",
-              ],
-              maxNodes,
-            },
-          )
+          hubRequest<RelationshipGraphPayload>("tool.buildRelationshipGraph", {
+            seedItemIds: scope.seedItemIds ?? [],
+            depth: scope.depth ?? 1,
+            types: scope.relationTypes ?? [
+              "relation",
+              "authored-by",
+              "has-tag",
+              "published-in",
+              "published-by",
+            ],
+            maxNodes,
+          })
             .then((r) =>
-              r
-                ? relationshipToUnified(r.nodes ?? [], r.edges ?? [])
-                : null,
+              r ? relationshipToUnified(r.nodes ?? [], r.edges ?? []) : null,
             )
             .catch((_e: any) => {
               setLayerErrors((prev) => [...prev, "relationship"]);
@@ -762,7 +765,8 @@ export function GraphPane({
                     size="sm"
                     onClick={() => {
                       void copyText(selectedNode.label).then((ok) => {
-                        if (ok) toast.success(getString("research-copy-success"));
+                        if (ok)
+                          toast.success(getString("research-copy-success"));
                         else toast.error(getString("hub-flow-failed"));
                       });
                     }}

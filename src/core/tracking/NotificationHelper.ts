@@ -5,28 +5,25 @@
  * @module core/tracking/NotificationHelper
  */
 
-import progressWindowManager from '../progress/ProgressWindowManager';
-import { toErrorMessage } from '../../utils/error';
+import progressWindowManager from "../progress/ProgressWindowManager";
+import { toErrorMessage } from "../../utils/error";
 
 /**
  * Show a native desktop notification via nsIAlertsService.
  * No-ops if the service is unavailable (e.g. headless Linux without a
  * notification daemon) — callers must not rely on the toast appearing.
  */
-export function showDesktopNotification(
-  title: string,
-  body: string,
-): void {
+export function showDesktopNotification(title: string, body: string): void {
   try {
     const alertsService = Components.classes[
-      '@mozilla.org/alerts-service;1'
+      "@mozilla.org/alerts-service;1"
     ].getService(Components.interfaces.nsIAlertsService);
     alertsService.showAlertNotification(
-      'chrome://leadero/content/icons/icon.svg', // 品牌图标（补 T）
+      "chrome://leadero/content/icons/icon.svg", // 品牌图标（补 T）
       title,
       body,
       false, // alert clickable
-      '',   // cookie
+      "", // cookie
       null, // alert listener
     );
   } catch {
@@ -51,9 +48,7 @@ export function showProgressNotification(
 
     progressWindowManager.addLines(
       windowID,
-      Array.isArray(items)
-        ? items.map((text) => ({ text, icon: '·' }))
-        : items,
+      Array.isArray(items) ? items.map((text) => ({ text, icon: "·" })) : items,
     );
 
     (globalThis as any).setTimeout(() => {
@@ -63,8 +58,7 @@ export function showProgressNotification(
     // Progress window unavailable — fall back to debug log.
     try {
       Zotero.debug(
-        "[Leadero] showProgressNotification failed: " +
-          toErrorMessage(e),
+        "[Leadero] showProgressNotification failed: " + toErrorMessage(e),
       );
     } catch (_) {
       // Zotero.debug itself unavailable — nothing more we can do.

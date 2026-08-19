@@ -589,7 +589,7 @@ export function PlayFillIcon(p: ConvenienceProps) {
 export function StopCircleIcon(p: ConvenienceProps) {
   return <Icon name="stopCircle" {...p} />;
 }
-export function FunnelIcon(p:ConvenienceProps) {
+export function FunnelIcon(p: ConvenienceProps) {
   return <Icon name="funnel" {...p} />;
 }
 export function CopyPlusIcon(p: ConvenienceProps) {

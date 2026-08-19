@@ -274,7 +274,10 @@ export function FollowingPane({
   return (
     <div className="hub-following-pane">
       {/* 页头（透明 page-header，无卡片） */}
-      <PageHeader title={getString("hub-tab-following")} sub={getString("hub-following-page-sub")} />
+      <PageHeader
+        title={getString("hub-tab-following")}
+        sub={getString("hub-following-page-sub")}
+      />
 
       {/* 单页三节：领域 → 追踪对象 → 事件流（唯一滚动容器；
           三节常驻，页级 lazy mount 由 HubMainArea 负责） */}
@@ -283,7 +286,10 @@ export function FollowingPane({
           isActive={isActive}
           onSwitchFunc={onSwitchFunc}
         />
-        <TrackedEntitiesSection isActive={isActive} onFocusEvents={focusEvents} />
+        <TrackedEntitiesSection
+          isActive={isActive}
+          onFocusEvents={focusEvents}
+        />
         <section className="hub-following-cron-section">
           <div className="hub-following-cron-prefs">
             <ToggleField prefKey="cron.enabled" labelKey="pref-cron-enabled" />

@@ -258,7 +258,10 @@ export function registerMenus(win: Window): void {
   menu.classList.add("menu-iconic");
   // 品牌化（补 T）：顶层菜单用 leadero 自有图标，与进度窗/桌面通知同源
   const brandIcon = "url(chrome://leadero/content/icons/icon.svg)";
-  (menu as HTMLElement).style.setProperty("--custom-menu-icon-light", brandIcon);
+  (menu as HTMLElement).style.setProperty(
+    "--custom-menu-icon-light",
+    brandIcon,
+  );
   (menu as HTMLElement).style.setProperty("--custom-menu-icon-dark", brandIcon);
 
   const menupopup = doc.createXULElement("menupopup");

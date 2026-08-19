@@ -172,7 +172,9 @@ function ReadinessCard({
       <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
         {getString("hub-readiness-title")}
       </h2>
-      <p className="mt-[calc(-1*var(--space-2))] text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">{getString("hub-readiness-sub")}</p>
+      <p className="mt-[calc(-1*var(--space-2))] text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
+        {getString("hub-readiness-sub")}
+      </p>
       <Card className="bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] overflow-hidden">
         {pending.map((r, idx) => {
           // 深链到第一个缺失步骤指向的分区（MissingStep.hubSection）。
@@ -183,7 +185,10 @@ function ReadinessCard({
               key={r.feature}
               className={`flex items-center gap-[var(--space-3)] min-h-[48px] py-[var(--space-1-5)] px-[var(--space-4)]${idx > 0 ? " border-t border-[var(--fill-quinary)]" : ""}`}
             >
-              <div className="w-[20px] h-[20px] rounded-[4px] border border-[var(--fill-quinary)] shrink-0" aria-hidden="true" />
+              <div
+                className="w-[20px] h-[20px] rounded-[4px] border border-[var(--fill-quinary)] shrink-0"
+                aria-hidden="true"
+              />
               <div className="flex-1 min-w-0 flex flex-col gap-[var(--space-0-5)]">
                 <span className="text-[length:var(--text-sm)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
                   {getString(
@@ -267,7 +272,10 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
         key: `research-${s.id ?? i}`,
         ts: s.updatedAt ?? s.createdAt ?? 0,
         icon: (
-          <FlaskConical aria-hidden="true" className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--fill-tertiary)] opacity-60 shrink-0" />
+          <FlaskConical
+            aria-hidden="true"
+            className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--fill-tertiary)] opacity-60 shrink-0"
+          />
         ),
         text: topic
           ? `${topic} · ${getString(statusKey ?? "hub-tab-research")}`
@@ -280,7 +288,10 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
         key: `event-${e.id}`,
         ts: e.detectedAt,
         icon: (
-          <FileText aria-hidden="true" className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--fill-tertiary)] opacity-60 shrink-0" />
+          <FileText
+            aria-hidden="true"
+            className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--fill-tertiary)] opacity-60 shrink-0"
+          />
         ),
         text: e.summary,
       });
@@ -306,7 +317,9 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
           className={`flex items-center gap-[var(--space-3)] min-h-[48px] px-[var(--space-4)]${idx > 0 ? " border-t border-[var(--fill-quinary)]" : ""}`}
         >
           {it.icon}
-          <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[length:var(--text-sm)] text-[color:var(--fill-primary)]">{it.text}</span>
+          <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[length:var(--text-sm)] text-[color:var(--fill-primary)]">
+            {it.text}
+          </span>
           <span className="shrink-0 text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
             {formatRelativeTime(it.ts)}
           </span>
@@ -393,7 +406,11 @@ export function HomePane({
   return (
     <div className="flex-1 min-w-0 py-[var(--space-4)] px-[var(--page-content-padding)] overflow-y-auto [scrollbar-width:thin] flex flex-col gap-[var(--space-8)]">
       {/* 页头：透明 page-header（无卡片） */}
-      <PageHeader title={getString("hub-home-welcome")} sub={getString("hub-home-welcome-sub")} padded={false} />
+      <PageHeader
+        title={getString("hub-home-welcome")}
+        sub={getString("hub-home-welcome-sub")}
+        padded={false}
+      />
 
       {/* 统计卡：4 等分网格，副行带环比/警示 */}
       {isEmpty ? (

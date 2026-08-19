@@ -90,9 +90,7 @@ export function LiteratureResultCard({
         <div className="lit-result-content flex-1 min-w-0">
           <div
             className={`lit-result-title text-[length:var(--text-base)] font-[var(--font-weight-semibold)] font-[var(--font-display)] text-[color:var(--accent-blue-dark)] leading-[var(--leading-tight)] mb-[var(--space-1)] break-words${article.abstract ? " expandable cursor-pointer flex items-baseline gap-[var(--space-1)] hover:opacity-85" : ""}`}
-            onClick={
-              article.abstract ? () => onToggleExpand(key) : undefined
-            }
+            onClick={article.abstract ? () => onToggleExpand(key) : undefined}
             role={article.abstract ? "button" : undefined}
             tabIndex={article.abstract ? 0 : undefined}
             onKeyDown={
@@ -169,9 +167,7 @@ export function LiteratureResultCard({
                 <span
                   className={`${TAG_BASE} ${QUARTILE_STYLE[article.cassQuartile]}`}
                 >
-                  {getString(
-                    `lit-quartile-cass-${article.cassQuartile}`,
-                  )}
+                  {getString(`lit-quartile-cass-${article.cassQuartile}`)}
                 </span>
               )}
               {article.cassIsTop && (
@@ -210,8 +206,7 @@ export function LiteratureResultCard({
               <div className="lit-abstract-actions mt-[var(--space-2)]">
                 {isTranslating ? (
                   <span className="lit-translating inline-flex items-center gap-[var(--space-1)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
-                    <Spinner size={12} />{" "}
-                    {getString("lit-translating")}
+                    <Spinner size={12} /> {getString("lit-translating")}
                   </span>
                 ) : (
                   <Button
@@ -261,9 +256,7 @@ export function LiteratureResultCard({
         </div>
         <div className="lit-result-action flex items-center flex-shrink-0 ml-[var(--space-2)]">
           {isImported ? (
-            <Badge tone="success">
-              {getString("lit-imported")}
-            </Badge>
+            <Badge tone="success">{getString("lit-imported")}</Badge>
           ) : isImporting ? (
             <Button variant="outline" size="sm" disabled>
               <Spinner size={12} />

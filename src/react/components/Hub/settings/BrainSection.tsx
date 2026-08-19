@@ -45,22 +45,31 @@ export function BrainSection(): React.ReactElement {
   const [enabled] = usePref<boolean>("brain.enabled", false);
   const toast = useToast();
   const confirm = useConfirm();
-  const [knowledgeBusy, setKnowledgeBusy] = useState<"export" | "clear" | null>(null);
+  const [knowledgeBusy, setKnowledgeBusy] = useState<"export" | "clear" | null>(
+    null,
+  );
 
   /** 导出知识库到 JSON 文件（迁移自原生面板 brainExportKnowledge）。 */
   const handleExportKnowledge = useCallback(async () => {
     setKnowledgeBusy("export");
     try {
-      const res = await hubRequest<{ success: boolean; path?: string; cancelled?: boolean }>(
-        "brain.exportKnowledge",
-      );
+      const res = await hubRequest<{
+        success: boolean;
+        path?: string;
+        cancelled?: boolean;
+      }>("brain.exportKnowledge");
       if (res?.success && res.path) {
         toast.success(getString("hub-settings-exported", { path: res.path }));
       } else if (!res?.cancelled) {
         toast.error(getString("pref-brain-export-failed", { error: "" }));
       }
     } catch (e) {
-      toast.error(toErrorMessage(e, getString("pref-brain-export-failed", { error: String(e) })));
+      toast.error(
+        toErrorMessage(
+          e,
+          getString("pref-brain-export-failed", { error: String(e) }),
+        ),
+      );
     } finally {
       setKnowledgeBusy(null);
     }
@@ -80,7 +89,12 @@ export function BrainSection(): React.ReactElement {
       await hubRequest("brain.clearKnowledge");
       toast.success(getString("pref-brain-clear-success"));
     } catch (e) {
-      toast.error(toErrorMessage(e, getString("pref-brain-clear-failed", { error: String(e) })));
+      toast.error(
+        toErrorMessage(
+          e,
+          getString("pref-brain-clear-failed", { error: String(e) }),
+        ),
+      );
     } finally {
       setKnowledgeBusy(null);
     }

@@ -226,7 +226,10 @@ export function JournalSearchDashboard(): React.ReactElement {
 
       {/* Input row */}
       <div className="semantic-search-row journal-search-row relative">
-        <SearchIcon size={ICON.base} className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] pointer-events-none flex z-10" />
+        <SearchIcon
+          size={ICON.base}
+          className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] pointer-events-none flex z-10"
+        />
         <Input
           className={`leadero-form-input hub-search-input !pl-[var(--space-8)]${inputDisabled ? " is-anchor-mode" : ""}`}
           type="text"

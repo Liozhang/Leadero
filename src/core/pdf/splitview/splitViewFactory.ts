@@ -121,7 +121,12 @@ const FRACTION_THRESHOLD = 0.002;
 /** Ignore scale deltas below this (float noise in pdf.js scale math). */
 const SCALE_THRESHOLD = 0.001;
 /** pdf.js named zoom modes — mirrored as MODES, not resolved numbers. */
-const NAMED_ZOOM_MODES = new Set(["auto", "page-actual", "page-fit", "page-width"]);
+const NAMED_ZOOM_MODES = new Set([
+  "auto",
+  "page-actual",
+  "page-fit",
+  "page-width",
+]);
 /**
  * How long to pause scroll mirroring after a zoom change. pdf.js re-renders
  * pages asynchronously after a scale change: scrollHeight grows in steps,
@@ -319,22 +324,33 @@ function installSync(state: SplitTabState): void {
   // FAST PATH: inject a content-realm scroll listener on each pane. The
   // listener calls requestSync() (via exportFunction) on every scroll.
   if (state.leftAdapter) {
-    const cleanup = state.leftAdapter.installScrollTrigger(() => requestSync(state));
+    const cleanup = state.leftAdapter.installScrollTrigger(() =>
+      requestSync(state),
+    );
     state.leftTriggerCleanup = cleanup;
     if (!cleanup) {
-      Zotero.debug?.("[Leadero splitView] left scroll-trigger injection failed — relying on backstop poll");
+      Zotero.debug?.(
+        "[Leadero splitView] left scroll-trigger injection failed — relying on backstop poll",
+      );
     }
   }
   if (state.rightAdapter) {
-    const cleanup = state.rightAdapter.installScrollTrigger(() => requestSync(state));
+    const cleanup = state.rightAdapter.installScrollTrigger(() =>
+      requestSync(state),
+    );
     state.rightTriggerCleanup = cleanup;
     if (!cleanup) {
-      Zotero.debug?.("[Leadero splitView] right scroll-trigger injection failed — relying on backstop poll");
+      Zotero.debug?.(
+        "[Leadero splitView] right scroll-trigger injection failed — relying on backstop poll",
+      );
     }
   }
 
   // SLOW PATH: backstop poll in case injection failed or an event was missed.
-  const id = (state.win as any).setInterval(() => doSyncCheck(state), SYNC_INTERVAL);
+  const id = (state.win as any).setInterval(
+    () => doSyncCheck(state),
+    SYNC_INTERVAL,
+  );
   state.syncIntervalId = id;
   state.timeoutIds.push(id);
 }
@@ -526,26 +542,21 @@ async function populateSplitPanes(
   // Auto-cleanup when the user closes the tab (X button / Ctrl+W).
   // Zotero doesn't expose a tab-close event, so we observe the DOM: when the
   // tab container is removed from its parent, call cleanupTabResources.
-  const tabObserver = new (win as any).MutationObserver(
-    (mutations: any[]) => {
-      for (const m of mutations) {
-        for (const removed of m.removedNodes || []) {
-          if (
-            removed === newContainer ||
-            removed.contains?.(newContainer)
-          ) {
-            tabObserver.disconnect();
-            cleanupTabResources(tabID);
-            return;
-          }
+  const tabObserver = new (win as any).MutationObserver((mutations: any[]) => {
+    for (const m of mutations) {
+      for (const removed of m.removedNodes || []) {
+        if (removed === newContainer || removed.contains?.(newContainer)) {
+          tabObserver.disconnect();
+          cleanupTabResources(tabID);
+          return;
         }
       }
-    },
-  );
+    }
+  });
   tabObserver.observe(newContainer.parentNode, { childList: true });
   // Stash on the state so cleanupTabResources can disconnect (avoids
   // double-fire when cleanup is called explicitly, e.g., from tests).
-  ;(state as any)._tabObserver = tabObserver;
+  (state as any)._tabObserver = tabObserver;
 
   // onChangeViewState is shared by both panes — it nudges requestSync so a
   // page-flip syncs immediately (the injected scroll listener covers within-
@@ -707,8 +718,8 @@ function findLatestTranslation(
     }
   }
   const translationRegex = /^(译文|Translated)\s*\(/i;
-  const translations = candidates.filter(
-    (c) => translationRegex.test(c?.getField?.("title") || ""),
+  const translations = candidates.filter((c) =>
+    translationRegex.test(c?.getField?.("title") || ""),
   );
   const pool = translations.length > 0 ? translations : candidates;
   pool.sort((a, b) => {
@@ -812,11 +823,7 @@ export function unregisterSplitViewMenu(): void {
  */
 export function friendlyOdlError(msg: string): string {
   const m = msg.toLowerCase();
-  if (
-    m.includes("java") ||
-    m.includes("jvm") ||
-    m.includes("需要安装 java")
-  )
+  if (m.includes("java") || m.includes("jvm") || m.includes("需要安装 java"))
     return (
       "需要安装 Java 11+ 才能使用 OpenDataLoader 翻译。\n" +
       "请从 https://adoptium.net 下载安装后重试。"
@@ -879,11 +886,7 @@ async function handleMissingJava(): Promise<boolean> {
     "需要 Java 11+ 才能使用「翻译并分屏」。\n\n" +
     "点击「确定」自动下载安装 Java（约 40MB，解压到插件目录，无需管理员权限）；\n" +
     "或点击「取消」后手动访问 https://adoptium.net 下载。";
-  const wantInstall = Services.prompt.confirm(
-    win,
-    "需要安装 Java",
-    body,
-  );
+  const wantInstall = Services.prompt.confirm(win, "需要安装 Java", body);
   if (!wantInstall) {
     // User chose Cancel — open the manual download page for them.
     try {
@@ -981,9 +984,12 @@ export function registerOpenDataLoaderMenu(): void {
             );
             return;
           }
-          const sourceItemID: number | undefined = getCurrentReaderItemID(reader);
+          const sourceItemID: number | undefined =
+            getCurrentReaderItemID(reader);
           if (!sourceItemID) {
-            Zotero.debug("[Leadero splitView] cannot resolve source itemID from reader");
+            Zotero.debug(
+              "[Leadero splitView] cannot resolve source itemID from reader",
+            );
             return;
           }
           const sourceItem = (Zotero as any).Items.get(sourceItemID);
@@ -1016,9 +1022,7 @@ export function registerOpenDataLoaderMenu(): void {
               try {
                 const p = new (Zotero as any).ProgressWindow();
                 p.changeHeadline("Leadero");
-                p.addDescription(
-                  `已复用已有译文（attachment ${existing.id}）`,
-                );
+                p.addDescription(`已复用已有译文（attachment ${existing.id}）`);
                 p.show();
                 p.startCloseTimer?.(3000);
               } catch {
@@ -1035,9 +1039,8 @@ export function registerOpenDataLoaderMenu(): void {
             progress.addDescription("准备…");
             progress.show();
 
-            const { translateAndSplitWithOpenDataLoader } = await import(
-              "../translation/opendataloaderSplitAdapter"
-            );
+            const { translateAndSplitWithOpenDataLoader } =
+              await import("../translation/opendataloaderSplitAdapter");
             const controller = new AbortController();
             activeTranslationController = controller;
             const result = await translateAndSplitWithOpenDataLoader({
@@ -1145,7 +1148,11 @@ export function cleanupTabResources(tabID: string): void {
   if (!state) return;
   // Disconnect the tab-close observer first so it doesn't re-enter after
   // we've started tearing down readers.
-  try { (state as any)._tabObserver?.disconnect(); } catch { /* ignore */ }
+  try {
+    (state as any)._tabObserver?.disconnect();
+  } catch {
+    /* ignore */
+  }
   state.isCleaningUp = true;
 
   // Stop the sync poller first (also covered by timeoutIds below, but clear it
@@ -1171,8 +1178,16 @@ export function cleanupTabResources(tabID: string): void {
   // Tear down the injected content-realm scroll listeners (fast path). Must
   // happen before the readers are destroyed (the listener references the
   // content element).
-  try { state.leftTriggerCleanup?.(); } catch { /* best-effort */ }
-  try { state.rightTriggerCleanup?.(); } catch { /* best-effort */ }
+  try {
+    state.leftTriggerCleanup?.();
+  } catch {
+    /* best-effort */
+  }
+  try {
+    state.rightTriggerCleanup?.();
+  } catch {
+    /* best-effort */
+  }
   state.leftTriggerCleanup = null;
   state.rightTriggerCleanup = null;
 

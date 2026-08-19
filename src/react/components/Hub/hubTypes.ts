@@ -9,11 +9,19 @@
  */
 
 export type HubFunc =
-  | 'home' | 'graph' | 'search' | 'research' | 'following' | 'stats' | 'brain' | 'settings' | 'workspace'
-  | 'tokens';
+  | "home"
+  | "graph"
+  | "search"
+  | "research"
+  | "following"
+  | "stats"
+  | "brain"
+  | "settings"
+  | "workspace"
+  | "tokens";
 
 /** 左栏 pane 类型；null = 该功能区无左栏（搜索/统计），主窗全宽 */
-export type SidebarPane = 'task' | null;
+export type SidebarPane = "task" | null;
 
 export interface FuncConfig {
   /** 左栏 pane；null = 无左栏 */
@@ -21,14 +29,14 @@ export interface FuncConfig {
 }
 
 export const HUB_FUNCS: Record<HubFunc, FuncConfig> = {
-  home:     { sidebar: null     },
-  graph:    { sidebar: null     },
-  research: { sidebar: 'task'   },
-  following: { sidebar: null     },
-  search:   { sidebar: null     },
-  stats:    { sidebar: null     },
-  brain:    { sidebar: null     },
-  settings: { sidebar: null     },
-  workspace: { sidebar: null     },
-  tokens:   { sidebar: null     },
+  home: { sidebar: null },
+  graph: { sidebar: null },
+  research: { sidebar: "task" },
+  following: { sidebar: null },
+  search: { sidebar: null },
+  stats: { sidebar: null },
+  brain: { sidebar: null },
+  settings: { sidebar: null },
+  workspace: { sidebar: null },
+  tokens: { sidebar: null },
 };

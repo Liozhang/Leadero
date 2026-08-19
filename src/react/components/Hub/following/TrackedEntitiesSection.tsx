@@ -190,10 +190,9 @@ export const TrackedEntitiesSection: React.FC<{
           paused ? "active" : "paused",
         );
         toast.success(
-          getString(
-            paused ? "tracker-resumed" : "tracker-paused",
-            { args: { name: entity.name } },
-          ),
+          getString(paused ? "tracker-resumed" : "tracker-paused", {
+            args: { name: entity.name },
+          }),
         );
         await refresh();
       } catch (e: unknown) {
@@ -232,7 +231,9 @@ export const TrackedEntitiesSection: React.FC<{
       try {
         await unifiedTrack.untrackEntity(entity.id, strategyId);
         toast.success(
-          getString("tracker-source-removed", { args: { source: sourceLabel } }),
+          getString("tracker-source-removed", {
+            args: { source: sourceLabel },
+          }),
         );
         await refresh();
       } catch (e: unknown) {
@@ -256,11 +257,7 @@ export const TrackedEntitiesSection: React.FC<{
             </Badge>
           )}
         </span>
-        <Button
-          variant="default"
-          size="sm"
-          onClick={() => setAddOpen(true)}
-        >
+        <Button variant="default" size="sm" onClick={() => setAddOpen(true)}>
           <PlusIconSvg aria-hidden="true" />
           {getString("tracker-add-title")}
         </Button>
@@ -306,6 +303,7 @@ export const TrackedEntitiesSection: React.FC<{
                         {/* 信息列：名字按钮（点=看事件）+ 策略徽章行（点=卸载）。
                             拆开避免 button 嵌 button 的非法结构。 */}
                         <div className="hub-tracking-entity-info">
+                          {/* eslint-disable-next-line no-restricted-syntax -- 立法豁免：与 check-ui-adoption ALLOWED_RAW 同步 */}
                           <button
                             className="hub-tracking-entity-main"
                             title={getString("tracking-tab-events")}
@@ -335,8 +333,7 @@ export const TrackedEntitiesSection: React.FC<{
                                 SOURCE_LABEL[s.source] ??
                                 "tracking-source-other";
                               const sourceLabel = getString(srcKey);
-                              const canUntrack =
-                                enabledStrategies.length > 1;
+                              const canUntrack = enabledStrategies.length > 1;
                               return (
                                 <Button
                                   key={`${s.source}-${i}`}

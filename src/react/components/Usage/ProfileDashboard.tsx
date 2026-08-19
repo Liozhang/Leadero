@@ -282,12 +282,13 @@ const FeaturesPanel = React.memo(function FeaturesPanel({
 }: {
   model: UserModelResult;
 }) {
-  const groups = FEATURE_GROUP_ORDER
-    .map((key) => ({
-      key,
-      data: (model.features as Record<string, unknown> | undefined)?.[key],
-    }))
-    .filter((g): g is { key: (typeof FEATURE_GROUP_ORDER)[number]; data: unknown } => g.data != null);
+  const groups = FEATURE_GROUP_ORDER.map((key) => ({
+    key,
+    data: (model.features as Record<string, unknown> | undefined)?.[key],
+  })).filter(
+    (g): g is { key: (typeof FEATURE_GROUP_ORDER)[number]; data: unknown } =>
+      g.data != null,
+  );
   if (groups.length === 0) return null;
 
   return (
@@ -299,7 +300,9 @@ const FeaturesPanel = React.memo(function FeaturesPanel({
               <div className="profile-feature-name">
                 {getString(`profile-feature-${key}`)}
               </div>
-              <div className="profile-feature-value">{renderFeatureValue(key, data)}</div>
+              <div className="profile-feature-value">
+                {renderFeatureValue(key, data)}
+              </div>
             </div>
           ))}
         </div>
@@ -318,7 +321,8 @@ function renderFeatureValue(
   switch (key) {
     case "readingBehavior": {
       const f = data as import("../../../types/memory").ReadingBehaviorFeatures;
-      if (f.sampleSize === 0 && f.totalReadingMinutes === 0) return getString("profile-features-no-data");
+      if (f.sampleSize === 0 && f.totalReadingMinutes === 0)
+        return getString("profile-features-no-data");
       return getString("profile-features-reading", {
         args: {
           tracked: String(f.sampleSize),
@@ -329,7 +333,8 @@ function renderFeatureValue(
       });
     }
     case "conversationPatterns": {
-      const f = data as import("../../../types/memory").ConversationPatternFeatures;
+      const f =
+        data as import("../../../types/memory").ConversationPatternFeatures;
       if (f.sampleSize === 0) return getString("profile-features-no-data");
       return getString("profile-features-conversation", {
         args: {
@@ -340,7 +345,8 @@ function renderFeatureValue(
       });
     }
     case "libraryOrganization": {
-      const f = data as import("../../../types/memory").LibraryOrganizationFeatures;
+      const f =
+        data as import("../../../types/memory").LibraryOrganizationFeatures;
       if (f.sampleSize === 0) return getString("profile-features-no-data");
       return getString("profile-features-library", {
         args: {
@@ -353,7 +359,8 @@ function renderFeatureValue(
     }
     case "toolUsage": {
       const f = data as import("../../../types/memory").ToolUsageFeatures;
-      if (f.totalToolCalls === 0 && f.aiCallCount === 0) return getString("profile-features-no-data");
+      if (f.totalToolCalls === 0 && f.aiCallCount === 0)
+        return getString("profile-features-no-data");
       const topTool = f.topTools[0]?.name ?? "—";
       return getString("profile-features-tools", {
         args: {
@@ -369,13 +376,16 @@ function renderFeatureValue(
       const topCollection = f.topCollections[0]
         ? `${f.topCollections[0].name} (${f.topCollections[0].items})`
         : "—";
-      const topTag = f.topTags[0] ? `${f.topTags[0].name} (${f.topTags[0].count})` : "—";
+      const topTag = f.topTags[0]
+        ? `${f.topTags[0].name} (${f.topTags[0].count})`
+        : "—";
       return getString("profile-features-focus", {
         args: { topCollection, topTag },
       });
     }
     case "languagePreference": {
-      const f = data as import("../../../types/memory").LanguagePreferenceFeatures;
+      const f =
+        data as import("../../../types/memory").LanguagePreferenceFeatures;
       if (f.sampleSize === 0) return getString("profile-features-no-data");
       const scriptLabel = f.primaryScript
         ? getString(`profile-feature-script-${f.primaryScript}`)

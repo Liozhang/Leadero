@@ -101,7 +101,9 @@ export function TaskCard({
     if (!task.error) return;
     const ok = await copyText(task.error);
     addToast({
-      message: getString(ok ? "ux3-task-error-copied" : "ux3-task-error-copy-failed"),
+      message: getString(
+        ok ? "ux3-task-error-copied" : "ux3-task-error-copy-failed",
+      ),
       severity: ok ? "success" : "error",
     });
   };
@@ -136,7 +138,10 @@ export function TaskCard({
           />
         )}
 
-        <span className="flex-1 text-[length:var(--text-base)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap" title={task.description}>
+        <span
+          className="flex-1 text-[length:var(--text-base)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap"
+          title={task.description}
+        >
           {truncateDescription(task.description)}
         </span>
 
@@ -173,7 +178,9 @@ export function TaskCard({
       </div>
 
       <div className="flex gap-[var(--space-3)] mt-[var(--space-0-5)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
-        <span className="font-semibold text-[color:var(--fill-primary)]">{task.agentConfigName}</span>
+        <span className="font-semibold text-[color:var(--fill-primary)]">
+          {task.agentConfigName}
+        </span>
 
         {isPending && (
           <span className="opacity-85">

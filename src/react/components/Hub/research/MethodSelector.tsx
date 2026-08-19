@@ -85,6 +85,7 @@ export function MethodSelector({
         {enabledMethods.map((m) => {
           const EnabledIcon = m.icon;
           return (
+            // eslint-disable-next-line no-restricted-syntax -- 立法豁免：与 check-ui-adoption ALLOWED_RAW 同步
             <button
               key={m.id}
               type="button"
@@ -94,7 +95,9 @@ export function MethodSelector({
             >
               <span
                 className="hub-research-method-icon"
-                style={{ '--method-icon-color': m.iconColor } as React.CSSProperties }
+                style={
+                  { "--method-icon-color": m.iconColor } as React.CSSProperties
+                }
               >
                 <EnabledIcon />
               </span>

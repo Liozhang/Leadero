@@ -107,10 +107,7 @@ export function BrainOverview({
               count: s.totalLibraryItems,
             })}
           />
-          <StatCard
-            label={getString("brain-stat-abstract")}
-            value={l3plus}
-          />
+          <StatCard label={getString("brain-stat-abstract")} value={l3plus} />
         </div>
       )}
 

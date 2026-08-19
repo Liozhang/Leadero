@@ -8,7 +8,13 @@
  * UI：按 category 分组的 checkbox 列表，工具名 + source 标签。
  */
 import { Card } from "@/components/ui/card";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
@@ -34,7 +40,9 @@ interface ToolRow {
 
 export function ToolsSection(): React.ReactElement {
   const [tools, setTools] = useState<ToolRow[]>([]);
-  const [gates, setGates] = useState<Record<string, { gate: string; active: boolean }>>({});
+  const [gates, setGates] = useState<
+    Record<string, { gate: string; active: boolean }>
+  >({});
   const [disabled, setDisabled] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const toast = useToast();
@@ -46,7 +54,9 @@ export function ToolsSection(): React.ReactElement {
         prefsGetDynamic("tools.disabled"),
         // 功能门控报告（translate-text/brain/vision/code-exec/reader)：
         // 门控未满足的工具在列表里显示"需先…"提示，而非静默失效。
-        hubRequest<Record<string, { gate: string; active: boolean }>>("tools.gates").catch(() => null),
+        hubRequest<Record<string, { gate: string; active: boolean }>>(
+          "tools.gates",
+        ).catch(() => null),
       ]);
       let arr: string[] = [];
       try {
@@ -211,12 +221,8 @@ export function ToolsSection(): React.ReactElement {
                           onChange={(v) => toggleTool(t.id, v)}
                           ariaLabel={t.name}
                         />
-                        <span className="hub-tools-item-name">
-                          {t.name}
-                        </span>
-                        {t.source && (
-                          <Badge tone="neutral">{t.source}</Badge>
-                        )}
+                        <span className="hub-tools-item-name">{t.name}</span>
+                        {t.source && <Badge tone="neutral">{t.source}</Badge>}
                         {gateKey && (
                           <Badge tone="warning">{getString(gateKey)}</Badge>
                         )}

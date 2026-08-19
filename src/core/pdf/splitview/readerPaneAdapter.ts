@@ -133,7 +133,12 @@ export class ReaderPane implements ReaderPaneAdapter {
     const doc = wrappedWin.document;
     if (!doc) return null;
     // pdf.js names its scroll wrapper #viewerContainer.
-    return doc.getElementById("viewerContainer") || doc.scrollingElement || doc.documentElement || null;
+    return (
+      doc.getElementById("viewerContainer") ||
+      doc.scrollingElement ||
+      doc.documentElement ||
+      null
+    );
   }
 
   getPosition(): {
@@ -271,7 +276,8 @@ export class ReaderPane implements ReaderPaneAdapter {
       };
     } catch (e: any) {
       Zotero.debug?.(
-        "[Leadero splitView] installScrollTrigger failed: " + (e?.message || String(e)),
+        "[Leadero splitView] installScrollTrigger failed: " +
+          (e?.message || String(e)),
       );
       return null;
     }
@@ -351,14 +357,19 @@ export class ReaderPane implements ReaderPaneAdapter {
    * available — that's the only source for the offset, and it updates often
    * enough for smooth within-page sync.
    */
-  getPreciseState(): { pageIndex: number; scale: number; top: number; left: number } | null {
+  getPreciseState(): {
+    pageIndex: number;
+    scale: number;
+    top: number;
+    left: number;
+  } | null {
     const pdfViewer = this.getPdfViewer();
     if (!pdfViewer) return null;
     const location = pdfViewer._location;
     return {
       // currentPageNumber: real-time (1-indexed). Fall back to _location only
       // if it's somehow absent on this reader build.
-      pageIndex: ((pdfViewer.currentPageNumber || location?.pageNumber || 1)) - 1,
+      pageIndex: (pdfViewer.currentPageNumber || location?.pageNumber || 1) - 1,
       scale: location?.scale ?? pdfViewer.currentScaleValue ?? 1,
       top: location?.top ?? 0,
       left: location?.left ?? 0,
@@ -377,7 +388,12 @@ export class ReaderPane implements ReaderPaneAdapter {
    * without _setState's smooth-scroll animation or page/offset blending bugs.
    * Kept for potential zoom/state restore use.
    */
-  async applyPreciseState(state: { pageIndex: number; scale: number; top: number; left: number }): Promise<void> {
+  async applyPreciseState(state: {
+    pageIndex: number;
+    scale: number;
+    top: number;
+    left: number;
+  }): Promise<void> {
     const internalReader = this.getInternalReader();
     const primaryView = internalReader?._primaryView;
     if (!primaryView?._setState) return;
@@ -400,7 +416,10 @@ export class ReaderPane implements ReaderPaneAdapter {
     try {
       await primaryView._setState(cloned);
     } catch (e: any) {
-      Zotero.debug?.("[Leadero splitView] applyPreciseState _setState failed: " + (e?.message || String(e)));
+      Zotero.debug?.(
+        "[Leadero splitView] applyPreciseState _setState failed: " +
+          (e?.message || String(e)),
+      );
     }
   }
 

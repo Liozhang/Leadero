@@ -44,11 +44,10 @@ const ToggleGroup = React.forwardRef<
 });
 ToggleGroup.displayName = "ToggleGroup";
 
-interface ToggleGroupItemProps
-  extends Omit<
-    React.ComponentProps<typeof Toggle>,
-    "value" | "onPressedChange" | "onClick"
-  > {
+interface ToggleGroupItemProps extends Omit<
+  React.ComponentProps<typeof Toggle>,
+  "value" | "onPressedChange" | "onClick"
+> {
   value: string;
   /** 仅用于选中态样式的提示；真正的选中状态来自 group value 经 context 下发。 */
   isSelected?: boolean;
@@ -56,8 +55,14 @@ interface ToggleGroupItemProps
   dotColor?: string;
 }
 
-const ToggleGroupItem = React.forwardRef<HTMLButtonElement, ToggleGroupItemProps>(
-  ({ value, children, className, disabled, isSelected, dotColor, ...props }, ref) => {
+const ToggleGroupItem = React.forwardRef<
+  HTMLButtonElement,
+  ToggleGroupItemProps
+>(
+  (
+    { value, children, className, disabled, isSelected, dotColor, ...props },
+    ref,
+  ) => {
     return (
       <Toggle
         ref={ref}

@@ -111,7 +111,9 @@ const Header: React.FC<HeaderProps> = ({
           loading={creating}
           loadingText={getString("progress-creating")}
         >
-          <span className="whitespace-nowrap overflow-hidden text-ellipsis max-w-full max-sm:hidden">{getString("header-new")}</span>
+          <span className="whitespace-nowrap overflow-hidden text-ellipsis max-w-full max-sm:hidden">
+            {getString("header-new")}
+          </span>
         </Button>
       </div>
 

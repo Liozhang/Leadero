@@ -40,13 +40,18 @@ export function TranslationSection(): React.ReactElement {
       hubRequest<string>("config.getModelForFeature", {
         feature: "translation",
       }),
-    ]).then(([m, current]) => {
-      if (cancelled) return;
-      setModels(m ?? []);
-      setTransModelId(current ?? "");
-    }).catch((e) => {
-      if (!cancelled) setLoadError(toErrorMessage(e, getString("hub-settings-load-failed")));
-    });
+    ])
+      .then(([m, current]) => {
+        if (cancelled) return;
+        setModels(m ?? []);
+        setTransModelId(current ?? "");
+      })
+      .catch((e) => {
+        if (!cancelled)
+          setLoadError(
+            toErrorMessage(e, getString("hub-settings-load-failed")),
+          );
+      });
     return () => {
       cancelled = true;
     };
@@ -61,9 +66,7 @@ export function TranslationSection(): React.ReactElement {
         });
         setTransModelId(modelId);
       } catch (e) {
-        toast.error(
-          toErrorMessage(e, getString("hub-settings-save-failed")),
-        );
+        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
       }
     },
     [toast],
@@ -84,7 +87,10 @@ export function TranslationSection(): React.ReactElement {
           desc={getString("hub-settings-desc-translation")}
         />
         {loadError && (
-          <EmptyState title={getString("hub-settings-load-failed")} desc={loadError} />
+          <EmptyState
+            title={getString("hub-settings-load-failed")}
+            desc={loadError}
+          />
         )}
         <Card className="hub-settings-card">
           <div className="hub-settings-card-body">

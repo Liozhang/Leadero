@@ -192,9 +192,16 @@ export function UsageDashboard({
   const { dayLabels, monthLabels } = useUsageHeatmapLabels();
   const { heatmapColor, changeColor, colorObj } = useHeatmapColorPref();
   const token = useUsageStats<UsageStats>({ stats: "usage.getStats" }, range);
-  const tokenHeatmap = useUsageHeatmap<HeatmapDay>({ heatmap: "usage.getHeatmap" });
-  const reading = useUsageStats<ReadingTimeStats>({ stats: "usage.getReadingStats" }, range);
-  const readingHeatmap = useUsageHeatmap<ReadingHeatmapDay>({ heatmap: "usage.getReadingHeatmap" });
+  const tokenHeatmap = useUsageHeatmap<HeatmapDay>({
+    heatmap: "usage.getHeatmap",
+  });
+  const reading = useUsageStats<ReadingTimeStats>(
+    { stats: "usage.getReadingStats" },
+    range,
+  );
+  const readingHeatmap = useUsageHeatmap<ReadingHeatmapDay>({
+    heatmap: "usage.getReadingHeatmap",
+  });
 
   // Keep-alive refs：latest fetchData 缓存在 ref 中，isActive effect 仅依赖 [isActive]，
   // 避免 range 变更时 heatmap hook 被连带重取。
@@ -208,7 +215,12 @@ export function UsageDashboard({
     tokenHeatmapFetchRef.current = tokenHeatmap.fetchData;
     readingFetchRef.current = reading.fetchData;
     readingHeatmapFetchRef.current = readingHeatmap.fetchData;
-  }, [token.fetchData, tokenHeatmap.fetchData, reading.fetchData, readingHeatmap.fetchData]);
+  }, [
+    token.fetchData,
+    tokenHeatmap.fetchData,
+    reading.fetchData,
+    readingHeatmap.fetchData,
+  ]);
 
   const { itemNames, collectionNames } = useUsageNames(token.stats);
   // 阅读分布视图 + 阅读卡片依赖（streak / 条目名）——数据已在 reading hook
@@ -223,20 +235,17 @@ export function UsageDashboard({
     () => computeStreak(readingHeatmap.heatmap),
     [readingHeatmap.heatmap],
   );
-  const heatmapData = useMemo<HeatmapDatum[]>(
-    () => {
-      const readingMap = new Map(
-        readingHeatmap.heatmap.map((d) => [d.date, d.totalMinutes]),
-      );
-      return tokenHeatmap.heatmap.map((d) => ({
-        date: d.date,
-        value: d.totalTokens,
-        count: d.count,
-        value2: readingMap.get(d.date) ?? 0,
-      }));
-    },
-    [tokenHeatmap.heatmap, readingHeatmap.heatmap],
-  );
+  const heatmapData = useMemo<HeatmapDatum[]>(() => {
+    const readingMap = new Map(
+      readingHeatmap.heatmap.map((d) => [d.date, d.totalMinutes]),
+    );
+    return tokenHeatmap.heatmap.map((d) => ({
+      date: d.date,
+      value: d.totalTokens,
+      count: d.count,
+      value2: readingMap.get(d.date) ?? 0,
+    }));
+  }, [tokenHeatmap.heatmap, readingHeatmap.heatmap]);
 
   // Hub keep-alive：切回统计功能区时刷新（tokens + reading 双路 + profile）。
   // mountedRef 跳过首次 effect（mount 时上面的 effect 已 fetch），避免双重请求。
@@ -537,7 +546,10 @@ export function UsageDashboard({
                         ][i % 5];
                         return (
                           <div key={i} className="usage-model-trow">
-                            <span className="usage-model-name" title={m.modelId}>
+                            <span
+                              className="usage-model-name"
+                              title={m.modelId}
+                            >
                               <span
                                 className="usage-model-dot"
                                 style={{ background: dotColor }}
@@ -577,7 +589,9 @@ export function UsageDashboard({
                         return (
                           <div key={i} className="usage-bar-row">
                             <div className="usage-bar-label-row">
-                              <span className="usage-bar-name" title={label}>{label}</span>
+                              <span className="usage-bar-name" title={label}>
+                                {label}
+                              </span>
                               <span
                                 className="usage-bar-meta"
                                 title={`${(row.calls ?? 0).toLocaleString()} · ${formatTokens(row.tokens)}`}
@@ -664,7 +678,8 @@ const UsageStatsCards = React.memo(function UsageStatsCards({
 }): React.ReactElement {
   // 缓存命中率 = cacheRead / (input + cacheRead)（读入总量里命中缓存的比例）
   const denom = stats.totalInputTokens + stats.totalCacheReadTokens;
-  const hitRatePct = denom > 0 ? Math.round((stats.totalCacheReadTokens / denom) * 100) : null;
+  const hitRatePct =
+    denom > 0 ? Math.round((stats.totalCacheReadTokens / denom) * 100) : null;
   const mom = stats.monthOverMonth;
   return (
     <div className="usage-stats-grid">
@@ -676,7 +691,12 @@ const UsageStatsCards = React.memo(function UsageStatsCards({
         sub={
           mom && (
             <>
-              {mom.direction === "up" ? "\u2191" : mom.direction === "down" ? "\u2193" : ""} {Math.abs(mom.changePercent).toFixed(0)}%{" "}
+              {mom.direction === "up"
+                ? "\u2191"
+                : mom.direction === "down"
+                  ? "\u2193"
+                  : ""}{" "}
+              {Math.abs(mom.changePercent).toFixed(0)}%{" "}
               {getString("usage-trend-vs-last-month")}
             </>
           )

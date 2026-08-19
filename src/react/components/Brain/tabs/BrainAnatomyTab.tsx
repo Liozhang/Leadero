@@ -255,7 +255,10 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
           >
             {/* Header */}
             <div className="leadero-brain-row-between">
-              <h3 className="leadero-brain-flex-1 leadero-brain-anatomy-dialog-title" title={detailTarget.title}>
+              <h3
+                className="leadero-brain-flex-1 leadero-brain-anatomy-dialog-title"
+                title={detailTarget.title}
+              >
                 {detailTarget.title}
               </h3>
               <Button
@@ -403,104 +406,104 @@ function PmrSection({
 }): React.ReactElement {
   return (
     <div className="leadero-brain-anatomy-pmr">
-        {structure.problem && (
-          <div className="leadero-brain-anatomy-field">
-            <span className="leadero-brain-anatomy-field-label">
-              {getString("brain-anatomy-problem")}
-            </span>
-            <span className="leadero-brain-anatomy-field-value">
-              {structure.problem}
-            </span>
-          </div>
-        )}
-        {structure.method && (
-          <div className="leadero-brain-anatomy-field">
-            <span className="leadero-brain-anatomy-field-label">
-              {getString("brain-anatomy-method")}
-            </span>
-            <span className="leadero-brain-anatomy-field-value">
-              {structure.method}
-            </span>
-            {structure.methodType && (
-              <Badge tone="neutral" size="sm">
-                {structure.methodType}
+      {structure.problem && (
+        <div className="leadero-brain-anatomy-field">
+          <span className="leadero-brain-anatomy-field-label">
+            {getString("brain-anatomy-problem")}
+          </span>
+          <span className="leadero-brain-anatomy-field-value">
+            {structure.problem}
+          </span>
+        </div>
+      )}
+      {structure.method && (
+        <div className="leadero-brain-anatomy-field">
+          <span className="leadero-brain-anatomy-field-label">
+            {getString("brain-anatomy-method")}
+          </span>
+          <span className="leadero-brain-anatomy-field-value">
+            {structure.method}
+          </span>
+          {structure.methodType && (
+            <Badge tone="neutral" size="sm">
+              {structure.methodType}
+            </Badge>
+          )}
+          {structure.designType && (
+            <Badge tone="neutral" size="sm">
+              {structure.designType}
+            </Badge>
+          )}
+        </div>
+      )}
+      {structure.result && (
+        <div className="leadero-brain-anatomy-field">
+          <span className="leadero-brain-anatomy-field-label">
+            {getString("brain-anatomy-result")}
+          </span>
+          <span className="leadero-brain-anatomy-field-value">
+            {structure.result}
+          </span>
+        </div>
+      )}
+      {structure.resultMetrics && structure.resultMetrics.length > 0 && (
+        <div className="leadero-brain-anatomy-field">
+          <span className="leadero-brain-anatomy-field-label">
+            {getString("brain-anatomy-metrics")}
+          </span>
+          <MetricTable metrics={structure.resultMetrics} />
+        </div>
+      )}
+      {structure.limitation && (
+        <div className="leadero-brain-anatomy-field">
+          <span className="leadero-brain-anatomy-field-label">
+            {getString("brain-anatomy-limitation")}
+          </span>
+          <span className="leadero-brain-anatomy-field-value">
+            {structure.limitation}
+          </span>
+        </div>
+      )}
+      {structure.reproducibility && (
+        <div className="leadero-brain-anatomy-field">
+          <span className="leadero-brain-anatomy-field-label">
+            {getString("brain-anatomy-reproducibility")}
+          </span>
+          <div className="leadero-brain-anatomy-repro">
+            {structure.reproducibility.codeUrl && (
+              <a
+                href={structure.reproducibility.codeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="leadero-brain-anatomy-link"
+              >
+                {getString("brain-anatomy-code")}
+              </a>
+            )}
+            {structure.reproducibility.dataUrl && (
+              <a
+                href={structure.reproducibility.dataUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="leadero-brain-anatomy-link"
+              >
+                {getString("brain-anatomy-data")}
+              </a>
+            )}
+            {structure.reproducibility.preregistered && (
+              <Badge tone="success" size="sm">
+                {getString("brain-anatomy-preregistered")}
               </Badge>
             )}
-            {structure.designType && (
-              <Badge tone="neutral" size="sm">
-                {structure.designType}
-              </Badge>
+            {structure.reproducibility.seed && (
+              <span className="leadero-brain-anatomy-muted">
+                seed: {structure.reproducibility.seed}
+              </span>
             )}
           </div>
-        )}
-        {structure.result && (
-          <div className="leadero-brain-anatomy-field">
-            <span className="leadero-brain-anatomy-field-label">
-              {getString("brain-anatomy-result")}
-            </span>
-            <span className="leadero-brain-anatomy-field-value">
-              {structure.result}
-            </span>
-          </div>
-        )}
-        {structure.resultMetrics && structure.resultMetrics.length > 0 && (
-          <div className="leadero-brain-anatomy-field">
-            <span className="leadero-brain-anatomy-field-label">
-              {getString("brain-anatomy-metrics")}
-            </span>
-            <MetricTable metrics={structure.resultMetrics} />
-          </div>
-        )}
-        {structure.limitation && (
-          <div className="leadero-brain-anatomy-field">
-            <span className="leadero-brain-anatomy-field-label">
-              {getString("brain-anatomy-limitation")}
-            </span>
-            <span className="leadero-brain-anatomy-field-value">
-              {structure.limitation}
-            </span>
-          </div>
-        )}
-        {structure.reproducibility && (
-          <div className="leadero-brain-anatomy-field">
-            <span className="leadero-brain-anatomy-field-label">
-              {getString("brain-anatomy-reproducibility")}
-            </span>
-            <div className="leadero-brain-anatomy-repro">
-              {structure.reproducibility.codeUrl && (
-                <a
-                  href={structure.reproducibility.codeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="leadero-brain-anatomy-link"
-                >
-                  {getString("brain-anatomy-code")}
-                </a>
-              )}
-              {structure.reproducibility.dataUrl && (
-                <a
-                  href={structure.reproducibility.dataUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="leadero-brain-anatomy-link"
-                >
-                  {getString("brain-anatomy-data")}
-                </a>
-              )}
-              {structure.reproducibility.preregistered && (
-                <Badge tone="success" size="sm">
-                  {getString("brain-anatomy-preregistered")}
-                </Badge>
-              )}
-              {structure.reproducibility.seed && (
-                <span className="leadero-brain-anatomy-muted">
-                  seed: {structure.reproducibility.seed}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -517,7 +520,9 @@ function MetricTable({
           <TableHead>{getString("brain-anatomy-metric-name")}</TableHead>
           <TableHead>{getString("brain-anatomy-metric-value")}</TableHead>
           <TableHead>{getString("brain-anatomy-metric-ci")}</TableHead>
-          <TableHead>{getString("brain-anatomy-metric-significance")}</TableHead>
+          <TableHead>
+            {getString("brain-anatomy-metric-significance")}
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -705,7 +710,9 @@ function UncertaintyList({
             {sig.signalType}
           </Badge>
           {sig.modality && <ModalityBadge modality={sig.modality} />}
-          <span className="leadero-brain-anatomy-signal-reason">{sig.reason}</span>
+          <span className="leadero-brain-anatomy-signal-reason">
+            {sig.reason}
+          </span>
           {sig.hedgingWords && sig.hedgingWords.length > 0 && (
             <span className="leadero-brain-anatomy-muted">
               ({sig.hedgingWords.join(", ")})

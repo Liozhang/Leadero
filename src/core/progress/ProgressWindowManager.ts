@@ -91,7 +91,10 @@ class ProgressWindowManager {
     }
 
     // Zotero 9 ProgressWindow.addLines(labels, icons) expects two array arguments
-    (win as any).addLines(linesArray, linesArray.map((): undefined => undefined));
+    (win as any).addLines(
+      linesArray,
+      linesArray.map((): undefined => undefined),
+    );
   }
 
   setProgress(windowID: number, percent: number): void {
@@ -102,12 +105,12 @@ class ProgressWindowManager {
     try {
       let ip = this.itemProgress.get(windowID);
       if (!ip) {
-        ip = new (win as any).ItemProgress(undefined, 'Progress');
+        ip = new (win as any).ItemProgress(undefined, "Progress");
         this.itemProgress.set(windowID, ip);
       }
       ip.setProgress(pct);
     } catch (e) {
-      Zotero.debug('[Leadero] ProgressWindowManager.setProgress failed: ' + e);
+      Zotero.debug("[Leadero] ProgressWindowManager.setProgress failed: " + e);
     }
   }
 
@@ -116,7 +119,11 @@ class ProgressWindowManager {
    * Use {@link setItemProgressText} to update its label without accumulating rows.
    * Returns false if the window or ItemProgress could not be created.
    */
-  createItemProgress(windowID: number, text: string, itemType?: string): boolean {
+  createItemProgress(
+    windowID: number,
+    text: string,
+    itemType?: string,
+  ): boolean {
     const win = this.activeWindows.get(windowID);
     if (!win) return false;
     try {
@@ -124,7 +131,7 @@ class ProgressWindowManager {
       this.itemProgress.set(windowID, ip);
       return true;
     } catch (e) {
-      Zotero.debug('[Leadero] createItemProgress failed: ' + e);
+      Zotero.debug("[Leadero] createItemProgress failed: " + e);
       return false;
     }
   }
@@ -139,7 +146,7 @@ class ProgressWindowManager {
     try {
       ip.setText(text);
     } catch (e) {
-      Zotero.debug('[Leadero] setItemProgressText failed: ' + e);
+      Zotero.debug("[Leadero] setItemProgressText failed: " + e);
     }
   }
 
@@ -153,16 +160,18 @@ class ProgressWindowManager {
     try {
       ip.setError();
     } catch (e) {
-      Zotero.debug('[Leadero] setItemProgressError failed: ' + e);
+      Zotero.debug("[Leadero] setItemProgressError failed: " + e);
     }
   }
 
   startLoading(windowID: number): void {
-    this.addLines(windowID, [{
-      type: "default",
-      text: getString("progress-status-processing"),
-      icon: "⏳",
-    }]);
+    this.addLines(windowID, [
+      {
+        type: "default",
+        text: getString("progress-status-processing"),
+        icon: "⏳",
+      },
+    ]);
   }
 
   showSuccess(windowID: number, message: string): void {
@@ -196,7 +205,7 @@ class ProgressWindowManager {
 
   async createForOperation(
     options: ProgressWindowOptions = {},
-    operation: (windowID: number) => Promise<void>
+    operation: (windowID: number) => Promise<void>,
   ): Promise<void> {
     const windowID = this.create(options);
     if (!windowID) return;
@@ -205,9 +214,12 @@ class ProgressWindowManager {
       await operation(windowID);
       this.showSuccess(windowID, getString("status-completed"));
     } catch (e) {
-      this.showError(windowID, getString("progress-error-prefix", {
-        args: { message: toErrorMessage(e) },
-      }));
+      this.showError(
+        windowID,
+        getString("progress-error-prefix", {
+          args: { message: toErrorMessage(e) },
+        }),
+      );
     } finally {
       // Auto-close after 3 seconds
       (globalThis as any).setTimeout(() => {
@@ -277,7 +289,9 @@ class ProgressWindowManager {
    *
    * Returns null if the window could not be created.
    */
-  showEmbeddingProgress(options: { title?: string } = {}): EmbeddingProgressHandle | null {
+  showEmbeddingProgress(
+    options: { title?: string } = {},
+  ): EmbeddingProgressHandle | null {
     const windowID = progressWindowManager.create({
       title: options.title,
       canClose: true,
@@ -293,17 +307,27 @@ class ProgressWindowManager {
     // Single ItemProgress row that gets updated in place (Zotero's
     // ItemProgress model) — avoids the previous bug where every updateProgress
     // call addLines'd a new row, producing N stacked rows for N items.
-    progressWindowManager.createItemProgress(windowID, getString("embedding-progress-init"));
+    progressWindowManager.createItemProgress(
+      windowID,
+      getString("embedding-progress-init"),
+    );
     progressWindowManager.setProgress(windowID, 0);
 
     // Detect user-initiated close (X button). Hold the cancel handle so
     // done/error/close can stop the polling timer once the operation ends.
-    const closePollCancel = progressWindowManager.onWindowClose(windowID, () => {
-      cancelled = true;
-    });
+    const closePollCancel = progressWindowManager.onWindowClose(
+      windowID,
+      () => {
+        cancelled = true;
+      },
+    );
 
     const handle: EmbeddingProgressHandle = {
-      updateProgress(current: number, total: number, fileName?: string): boolean {
+      updateProgress(
+        current: number,
+        total: number,
+        fileName?: string,
+      ): boolean {
         if (cancelled) return false;
         if (!progressWindowManager.isActive(windowID)) {
           cancelled = true;
@@ -319,7 +343,8 @@ class ProgressWindowManager {
         lastCurrent = current;
         lastTotal = total;
 
-        const pct = total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0;
+        const pct =
+          total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0;
         progressWindowManager.setProgress(windowID, pct);
 
         // Calculate rate and ETA.
@@ -337,7 +362,11 @@ class ProgressWindowManager {
           parts.push(`${rate.toFixed(1)} items/s`);
         }
         if (remaining > 0 && etaSec > 0) {
-          parts.push(getString("embedding-progress-eta", { args: { eta: String(etaSec) } }));
+          parts.push(
+            getString("embedding-progress-eta", {
+              args: { eta: String(etaSec) },
+            }),
+          );
         }
         // Update the single ItemProgress row in place — no row accumulation.
         progressWindowManager.setItemProgressText(windowID, parts.join(" "));
@@ -349,7 +378,8 @@ class ProgressWindowManager {
         if (cancelled || !progressWindowManager.isActive(windowID)) return;
         phase = "done";
         closePollCancel.cancel();
-        const elapsed = startTime > 0 ? ((Date.now() - startTime) / 1000).toFixed(1) : "0";
+        const elapsed =
+          startTime > 0 ? ((Date.now() - startTime) / 1000).toFixed(1) : "0";
         const countForMsg = lastCurrent > 0 ? lastCurrent : lastTotal;
         const msg = getString("embedding-progress-done", {
           args: { count: String(countForMsg), elapsed },

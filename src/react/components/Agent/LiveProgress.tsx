@@ -259,7 +259,9 @@ export function LiveProgress({
       : false;
 
   return (
-    <div className={`live-progress-v2 my-[var(--space-1)] animate-[leadero-fade-in_0.2s_var(--ease-decelerate)]${showHeader ? " py-[var(--space-2)]" : ""}`}>
+    <div
+      className={`live-progress-v2 my-[var(--space-1)] animate-[leadero-fade-in_0.2s_var(--ease-decelerate)]${showHeader ? " py-[var(--space-2)]" : ""}`}
+    >
       {showHeader && (
         <div className="live-progress-v2-header flex items-center gap-[var(--space-2)] py-[var(--space-1)] mb-[var(--space-1)]">
           {!isLastStepDone && (
@@ -299,7 +301,10 @@ export function LiveProgress({
                   className="live-progress-v2-step tool flex items-start gap-[var(--space-1-5)] py-[var(--space-0-5)] text-[length:var(--text-xs)]"
                 >
                   <span className="lpv2-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)] text-[color:var(--accent-blue)]">
-                    <ToolIcon size={ICON.sm} className="text-[color:var(--accent-green)]" />
+                    <ToolIcon
+                      size={ICON.sm}
+                      className="text-[color:var(--accent-green)]"
+                    />
                   </span>
                   <span className="lpv2-text flex-1 min-w-0 text-[color:var(--fill-secondary)] leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap">
                     <span className="lpv2-tool-name font-[var(--font-mono)] font-[var(--font-weight-medium)] text-[color:var(--fill-primary)]">

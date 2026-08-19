@@ -81,10 +81,12 @@ export function HubMainArea({
         {mounted.has("brain") &&
           slot(
             func === "brain",
-            <BrainPane isActive={func === "brain"} onSwitchFunc={onSwitchFunc} />,
+            <BrainPane
+              isActive={func === "brain"}
+              onSwitchFunc={onSwitchFunc}
+            />,
           )}
-        {mounted.has("workspace") &&
-          slot(func === "workspace", <Workspace />)}
+        {mounted.has("workspace") && slot(func === "workspace", <Workspace />)}
         {mounted.has("tokens") && slot(func === "tokens", <TokenExplorer />)}
         {mounted.has("settings") &&
           slot(

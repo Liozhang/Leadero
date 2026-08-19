@@ -136,9 +136,19 @@ export interface ReaderPaneAdapter {
     clientWidth: number;
   } | null;
   /** Read precise view state (pageIndex, scale, top, left) from pdf.js. */
-  getPreciseState(): { pageIndex: number; scale: number; top: number; left: number } | null;
+  getPreciseState(): {
+    pageIndex: number;
+    scale: number;
+    top: number;
+    left: number;
+  } | null;
   /** Apply precise view state to this pane (jump to page + offset). */
-  applyPreciseState(state: { pageIndex: number; scale: number; top: number; left: number }): Promise<void>;
+  applyPreciseState(state: {
+    pageIndex: number;
+    scale: number;
+    top: number;
+    left: number;
+  }): Promise<void>;
   /**
    * Read this pane's scroll position as a 0-1 fraction of its scrollable range.
    * Used for fraction-based mirror sync (instant, crosses pages automatically,

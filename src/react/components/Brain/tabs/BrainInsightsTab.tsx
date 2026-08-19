@@ -46,7 +46,6 @@ export function BrainInsightsTab(): React.ReactElement {
     "level" | "domain" | "type"
   >("level");
 
-
   // ── Browser generate ──
   const generateDigest = async (page = 1) => {
     setDigestLoading(true);
@@ -217,7 +216,9 @@ export function BrainInsightsTab(): React.ReactElement {
         <TabBar
           variant="pill"
           activeId={browserGroupBy}
-          onChange={(id) => setBrowserGroupBy(id as "level" | "domain" | "type")}
+          onChange={(id) =>
+            setBrowserGroupBy(id as "level" | "domain" | "type")
+          }
           tabs={[
             { id: "level", label: getString("brain-group-by-level") },
             { id: "type", label: getString("brain-group-by-type") },

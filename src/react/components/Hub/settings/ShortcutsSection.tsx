@@ -209,9 +209,7 @@ export function ShortcutsSection(): React.ReactElement {
                     return (
                       <div className="hub-shortcut-row" key={s.id}>
                         <div className="hub-shortcut-info">
-                          <span className="hub-shortcut-name">
-                            {s.name}
-                          </span>
+                          <span className="hub-shortcut-name">{s.name}</span>
                           {s.description && (
                             <span className="hub-shortcut-desc">
                               {s.description}
@@ -229,13 +227,15 @@ export function ShortcutsSection(): React.ReactElement {
                           {getString("hub-settings-shortcut-edit")}
                         </Button>
                         {!isDefault && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleResetOne(s.id)}
-                          tooltip={getString("hub-settings-reset-to-default")}
-                          aria-label={getString("hub-settings-reset-to-default")}
-                        >
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleResetOne(s.id)}
+                            tooltip={getString("hub-settings-reset-to-default")}
+                            aria-label={getString(
+                              "hub-settings-reset-to-default",
+                            )}
+                          >
                             ↺
                           </Button>
                         )}

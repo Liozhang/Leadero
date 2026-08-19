@@ -42,7 +42,7 @@ type Frequency = "hourly" | "daily" | "weekly" | "monthly";
 
 const FREQUENCY_OPTIONS: { value: Frequency; label: string }[] = (
   ["hourly", "daily", "weekly", "monthly"] as const
-).map(k => ({ value: k, label: getString(`tracker-schedule-${k}`) }));
+).map((k) => ({ value: k, label: getString(`tracker-schedule-${k}`) }));
 
 interface TrackableTypeMeta {
   type: string;
@@ -72,7 +72,9 @@ export const AddTrackerDialog: React.FC<{
   const [name, setName] = useState("");
   const [identifier, setIdentifier] = useState("");
   const [selector, setSelector] = useState("");
-  const [detector, setDetector] = useState<"content_hash" | "llm">("content_hash");
+  const [detector, setDetector] = useState<"content_hash" | "llm">(
+    "content_hash",
+  );
   const [detectorPrompt, setDetectorPrompt] = useState("");
   const [schedule, setSchedule] = useState<Frequency>("weekly");
 
@@ -85,7 +87,7 @@ export const AddTrackerDialog: React.FC<{
   const [adding, setAdding] = useState(false);
   const searchSeqRef = useRef(0);
 
-  const activeDef = types.find(t => t.type === activeType);
+  const activeDef = types.find((t) => t.type === activeType);
 
   // 打开时拉取类型表（stale-guard）
   useEffect(() => {
@@ -93,15 +95,18 @@ export const AddTrackerDialog: React.FC<{
     let cancelled = false;
     unifiedTrack
       .getTrackableTypes()
-      .then(res => {
+      .then((res) => {
         if (cancelled) return;
         const list = res?.types ?? [];
         setTypes(list);
         const preferred =
-          (initialType && list.find(t => t.type === initialType)?.type) ||
+          (initialType && list.find((t) => t.type === initialType)?.type) ||
           list[0]?.type;
-        if (preferred && !list.some(t => t.type === activeType)) {
-          switchType(preferred, list.find(t => t.type === preferred)?.defaultSchedule);
+        if (preferred && !list.some((t) => t.type === activeType)) {
+          switchType(
+            preferred,
+            list.find((t) => t.type === preferred)?.defaultSchedule,
+          );
         }
       })
       .catch(() => {
@@ -130,7 +135,7 @@ export const AddTrackerDialog: React.FC<{
   const switchType = useCallback(
     (type: string, defaultSchedule?: Frequency) => {
       setActiveType(type);
-      const def = types.find(t => t.type === type);
+      const def = types.find((t) => t.type === type);
       setSchedule(defaultSchedule ?? def?.defaultSchedule ?? "weekly");
       resetInput();
     },
@@ -189,7 +194,7 @@ export const AddTrackerDialog: React.FC<{
         activeDef.inputMode === "none"
           ? getString(activeDef.labelKey)
           : undefined;
-      const res = await unifiedTrack.addTracker({
+      await unifiedTrack.addTracker({
         type: activeDef.type,
         name: name.trim() || fallbackName,
         identifier: identifier.trim() || undefined,
@@ -233,13 +238,21 @@ export const AddTrackerDialog: React.FC<{
   const mode = activeDef?.inputMode;
 
   return (
-    <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }} modal>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      modal
+    >
       <DialogContent
         className="w-[var(--form-dialog-width)] max-w-[90vw] max-h-[80vh] flex flex-col p-0 gap-0"
         ariaLabel={getString("tracker-add-title")}
       >
         <div className="py-[var(--space-3-5)] px-[var(--space-4-5)] flex justify-between items-center">
-          <h2 className="text-[length:var(--text-lg)] font-semibold text-[color:var(--fill-primary)] m-0">{getString("tracker-add-title")}</h2>
+          <h2 className="text-[length:var(--text-lg)] font-semibold text-[color:var(--fill-primary)] m-0">
+            {getString("tracker-add-title")}
+          </h2>
         </div>
 
         <div className="flex-1 overflow-y-auto p-[var(--space-4-5)] flex flex-col gap-[var(--space-3-5)]">
@@ -248,9 +261,12 @@ export const AddTrackerDialog: React.FC<{
             <TabBar
               variant="pill"
               activeId={activeType}
-              tabs={types.map(t => ({ id: t.type, label: getString(t.labelKey) }))}
-              onChange={id => {
-                const def = types.find(t => t.type === id);
+              tabs={types.map((t) => ({
+                id: t.type,
+                label: getString(t.labelKey),
+              }))}
+              onChange={(id) => {
+                const def = types.find((t) => t.type === id);
                 switchType(id, def?.defaultSchedule);
               }}
               ariaLabel={getString("tracker-add-title")}
@@ -258,16 +274,16 @@ export const AddTrackerDialog: React.FC<{
             />
           )}
           {activeDef && (
-            <p className="hub-tracker-type-desc">{getString(activeDef.descKey)}</p>
+            <p className="hub-tracker-type-desc">
+              {getString(activeDef.descKey)}
+            </p>
           )}
 
           {/* ── search 模式：检索 + 候选列表 ── */}
           {mode === "search" && (
             <>
               <div className="hub-tracker-search-row">
-                <Input
-                  className="leadero-form-input hub-search-input !pl-[var(--space-8)]"
-                />
+                <Input className="leadero-form-input hub-search-input !pl-[var(--space-8)]" />
                 <Button
                   variant="default"
                   size="sm"
@@ -295,7 +311,7 @@ export const AddTrackerDialog: React.FC<{
                 />
               ) : (
                 <ul className="hub-tracker-candidates">
-                  {candidates.map(c => {
+                  {candidates.map((c) => {
                     const isSel = selected?.identifier === c.identifier;
                     return (
                       <li key={`${c.source}-${c.identifier}`}>
@@ -315,7 +331,13 @@ export const AddTrackerDialog: React.FC<{
                             </span>
                           )}
                           <Badge
-                            tone={c.confidence >= 0.85 ? "success" : c.confidence >= 0.6 ? "neutral" : "warning"}
+                            tone={
+                              c.confidence >= 0.85
+                                ? "success"
+                                : c.confidence >= 0.6
+                                  ? "neutral"
+                                  : "warning"
+                            }
                             size="sm"
                           >
                             {Math.round(c.confidence * 100)}%
@@ -431,10 +453,16 @@ export const AddTrackerDialog: React.FC<{
                 <span>{getString("tracker-add-detector")}</span>
                 <Select
                   value={detector}
-                  onChange={v => setDetector(v as "content_hash" | "llm")}
+                  onChange={(v) => setDetector(v as "content_hash" | "llm")}
                   options={[
-                    { value: "content_hash", label: getString("tracker-add-detector-hash") },
-                    { value: "llm", label: getString("tracker-add-detector-llm") },
+                    {
+                      value: "content_hash",
+                      label: getString("tracker-add-detector-hash"),
+                    },
+                    {
+                      value: "llm",
+                      label: getString("tracker-add-detector-llm"),
+                    },
                   ]}
                   ariaLabel={getString("tracker-add-detector")}
                 />
@@ -448,7 +476,11 @@ export const AddTrackerDialog: React.FC<{
                       size="xs"
                       onClick={() => {
                         setDetectorPrompt(CONFERENCE_PROMPT);
-                        setName(prev => prev.trim() || getString("tracker-add-conference-name"));
+                        setName(
+                          (prev) =>
+                            prev.trim() ||
+                            getString("tracker-add-conference-name"),
+                        );
                       }}
                       tooltip={getString("tracker-add-conference-tip")}
                     >
@@ -473,7 +505,7 @@ export const AddTrackerDialog: React.FC<{
               <span>{getString("tracker-add-schedule")}</span>
               <Select
                 value={schedule}
-                onChange={v => setSchedule(v as Frequency)}
+                onChange={(v) => setSchedule(v as Frequency)}
                 options={FREQUENCY_OPTIONS}
                 ariaLabel={getString("tracker-add-schedule")}
               />
