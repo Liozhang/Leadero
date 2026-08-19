@@ -7,6 +7,10 @@
 import { getString } from "../../utils/locale";
 import { toErrorMessage } from "../../utils/error";
 
+/** 品牌化（补 T）：进度窗标题图标与来源标记，与工具栏/阅读器侧栏同一图标源 */
+const BRAND_ICON = "chrome://leadero/content/icons/icon.svg";
+const BRAND_SOURCE = "LeadeRo";
+
 export interface ProgressLine {
   text: string;
   icon?: string;
@@ -51,7 +55,8 @@ class ProgressWindowManager {
       const windowID = this.nextID++;
 
       if (options.title) {
-        progressWindow.changeHeadline(options.title);
+        // changeHeadline(text, icon, source)：标题行带品牌图标 + 来源小字
+        progressWindow.changeHeadline(options.title, BRAND_ICON, BRAND_SOURCE);
       }
       if (options.canClose !== undefined) {
         (progressWindow as any).canClose = options.canClose;

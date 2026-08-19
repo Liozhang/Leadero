@@ -256,14 +256,10 @@ export function registerMenus(win: Window): void {
   menu.id = MENU_ID;
   menu.setAttribute("label", getString("menuitem-leadero-label"));
   menu.classList.add("menu-iconic");
-  (menu as HTMLElement).style.setProperty(
-    "--custom-menu-icon-light",
-    "url(chrome://zotero/skin/16/universal/chat.svg)",
-  );
-  (menu as HTMLElement).style.setProperty(
-    "--custom-menu-icon-dark",
-    "url(chrome://zotero/skin/16/universal/chat.svg)",
-  );
+  // 品牌化（补 T）：顶层菜单用 leadero 自有图标，与进度窗/桌面通知同源
+  const brandIcon = "url(chrome://leadero/content/icons/icon.svg)";
+  (menu as HTMLElement).style.setProperty("--custom-menu-icon-light", brandIcon);
+  (menu as HTMLElement).style.setProperty("--custom-menu-icon-dark", brandIcon);
 
   const menupopup = doc.createXULElement("menupopup");
   menupopup.id = MENU_POPUP_ID;

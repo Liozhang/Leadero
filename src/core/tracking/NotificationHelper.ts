@@ -22,7 +22,7 @@ export function showDesktopNotification(
       '@mozilla.org/alerts-service;1'
     ].getService(Components.interfaces.nsIAlertsService);
     alertsService.showAlertNotification(
-      '', // icon URI (empty → default)
+      'chrome://leadero/content/icons/icon.svg', // 品牌图标（补 T）
       title,
       body,
       false, // alert clickable

@@ -46,6 +46,9 @@ export async function registerReaderContextMenu(): Promise<void> {
 
       append({
         label: getString("reader-action-generate-citation"),
+        // best-effort 品牌图标：reader append 未文档化 icon 字段，
+        // 支持则显示（补 T），不支持时 Zotero 忽略未知属性，无副作用
+        icon: "chrome://leadero/content/icons/icon.svg",
         onCommand: () => {
           handleGenerateCitation({
             itemType: "annotation",
