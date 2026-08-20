@@ -91,7 +91,7 @@ export function ApprovalCard({
 
   return (
     <Card
-      className="approval-card pointer-events-auto my-[var(--space-2)] mx-[var(--space-3)] shadow-[var(--shadow-md)] bg-[var(--material-sidepane)]"
+      className="leadero-overlay-card approval-card pointer-events-auto"
       id="approval-card-active"
     >
       <div className="text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)] mb-[var(--space-1-5)] font-[var(--font-mono)] break-words overflow-wrap-break-word">

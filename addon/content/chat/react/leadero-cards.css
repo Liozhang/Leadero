@@ -19,10 +19,13 @@
 .leadero-root .search-results-close { cursor: pointer; color: var(--fill-tertiary); padding: var(--space-0-5); border-radius: var(--radius-sm); display: flex; }
 .leadero-root .search-results-close:hover { background-color: var(--fill-quinary); }
 
-/* ==================== ApprovalCard ==================== */
-/* Children migrated. approval-card base keeps fade-in animation. */
-.leadero-root .approval-card {
-  /* v1.33 V6/G5：浮层卡单壳——2px 边 + quinary 底归并入基座配方（1px + material-sidepane） */
+/* ==================== Overlay Card (shared base) ====================
+   v1.33 V6/G5 完成：ApprovalCard / GrillCard / ReviewCard / ResearchResumeCard
+   four cards now all carry .leadero-overlay-card as the single base shell.
+   Per-card selectors (.approval-card / .grill-card) retained only for future
+   card-specific overrides (currently empty — base recipe fully shared). */
+.leadero-root .leadero-overlay-card,
+.leadero-root .grill-card {
   margin: var(--space-2) var(--space-3); padding: var(--space-3);
   border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg);
   background-color: var(--material-sidepane);
@@ -36,15 +39,6 @@
 }
 .leadero-root .chevron-toggle.expanded {
   transform: rotate(180deg);
-}
-
-/* ==================== Overlay Card (shared base) ==================== */
-.leadero-root .leadero-overlay-card,
-.leadero-root .grill-card {
-  margin: var(--space-2) var(--space-3); padding: var(--space-3);
-  border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg);
-  background-color: var(--material-sidepane);
-  animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }
 
 /* ==================== Research Cards ==================== */

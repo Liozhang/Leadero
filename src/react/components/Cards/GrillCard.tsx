@@ -80,7 +80,7 @@ export function GrillCard(): React.ReactElement {
   ).length;
 
   return (
-    <Card className="grill-card" id="grill-card-active">
+    <Card className="leadero-overlay-card grill-card" id="grill-card-active">
       <div className="flex items-center justify-between mb-[var(--space-3)]">
         <span className="text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)]">
           {getString("grill-card-title") || "Grill Session"}
