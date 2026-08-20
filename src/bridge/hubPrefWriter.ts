@@ -53,8 +53,12 @@ async function runHealthCheck(): Promise<void> {
         import("../core/ai/AIProviderHealthChecker"),
       ]);
     await Promise.all([
-      providerHealthChecker.runAllTests().catch(() => {}),
-      aiHealthChecker.runCheck().catch(() => {}),
+      providerHealthChecker.runAllTests().catch(() => {
+        // health check 是 best-effort：失败不应阻塞 pref 写入流程
+      }),
+      aiHealthChecker.runCheck().catch(() => {
+        // health check 是 best-effort：失败不应阻塞 pref 写入流程
+      }),
     ]);
   } catch {
     /* best-effort: health check 失败不阻塞写入 */
@@ -107,7 +111,7 @@ export async function setApiKey(payload: {
     setPrefDynamic(payload.key, payload.value);
 
     if (payload.clearsPdfCache) {
-      // 复刻 prefApiKeys.ts 的 clearPdfCache 行为
+      // 复刻 prefApiKeys.ts 的 clearPdfCache 行为（best-effort：pref 已写入，清理失败不阻塞）
       import("../core/metadata/PDFCache")
         .then((m) => (m as any).default?.clear?.())
         .catch(() => {});
@@ -313,7 +317,8 @@ export async function setFeatureModel(payload: {
       broadcastPrefChanged("embedding.local.model");
       broadcastPrefChanged("embedding.mode");
       broadcastPrefChanged("ai.selection.embedding");
-      // 触发 PdfChunkStore 重新索引（异步、best-effort）——模型/维度变了旧索引失效
+      // 触发 PdfChunkStore 重新索引（异步、best-effort）——模型/维度变了旧索引失效；
+      // 清理失败不阻塞 pref 写入， stale chunks 会在下次搜索时被覆盖
       if (prevModel && prevModel !== payload.modelId) {
         import("../core/search/PdfChunkStore")
           .then((m) => (m as any).default?.deleteChunksByModel?.(prevModel))
@@ -436,7 +441,9 @@ export function setAutoAnalyzerParam(key: string, value: any): PrefWriteResult {
     setPrefDynamic(key, value);
     import("../core/AutoAnalyzer")
       .then((m) => (m as any).default?.reloadFromPrefs?.())
-      .catch(() => {});
+      .catch(() => {
+        // AutoAnalyzer reload 是 best-effort 副作用：pref 已写入，下次自动运行会读取新值
+      });
     broadcastPrefChanged(key);
     return { success: true };
   } catch (e: any) {
@@ -453,7 +460,9 @@ export function setAutoActionsParam(key: string, value: any): PrefWriteResult {
     setPrefDynamic(key, value);
     import("../core/AutoActions")
       .then((m) => (m as any).default?.reloadFromPrefs?.())
-      .catch(() => {});
+      .catch(() => {
+        // AutoActions reload 是 best-effort 副作用：pref 已写入，下次触发会读取新值
+      });
     broadcastPrefChanged(key);
     return { success: true };
   } catch (e: any) {

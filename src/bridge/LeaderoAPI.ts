@@ -943,9 +943,18 @@ export function buildLeaderoAPI(): LeaderoAPI {
         const { default: relationManager } =
           await import("../core/relations/RelationManager");
         const [brain, discovery, citation] = await Promise.all([
-          brainStore.getCoverageMatrix().catch(() => null),
-          domainStore.getCoverageMatrix().catch(() => null),
-          relationManager.getCoverageStats().catch(() => null),
+          brainStore.getCoverageMatrix().catch(() => {
+            // best-effort: Brain 子系统未初始化时返回 null，前端显示空态
+            return null;
+          }),
+          domainStore.getCoverageMatrix().catch(() => {
+            // best-effort: Discovery 子系统未初始化时返回 null
+            return null;
+          }),
+          relationManager.getCoverageStats().catch(() => {
+            // best-effort: Citation 关系未加载时返回 null
+            return null;
+          }),
         ]);
         return { brain, discovery, citation };
       },

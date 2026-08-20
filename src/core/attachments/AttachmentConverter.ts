@@ -119,7 +119,7 @@ class AttachmentConverter {
         attachmentID,
         success: false,
         wasConverted: false,
-        error: (e as Error).message,
+        error: e instanceof Error ? e.message : String(e),
       };
     }
   }
@@ -257,52 +257,46 @@ class AttachmentConverter {
   async findEmbeddedPDFs(
     libraryID: number = Zotero.Libraries.userLibraryID
   ): Promise<number[]> {
-    try {
-      const embeddedIDs: number[] = [];
+    const embeddedIDs: number[] = [];
 
-      // Query for embedded PDF attachments
-      const rows = await Zotero.DB.queryAsync(
-        `SELECT itemID FROM itemAttachments
-         JOIN items USING (itemID)
-         WHERE libraryID = ?
-         AND linkMode = ?
-         AND contentType = 'application/pdf'`,
-        [libraryID, Zotero.Attachments.LINK_MODE_IMPORTED_FILE]
-      ) as Array<{ itemID: number }>;
+    // Query for embedded PDF attachments
+    const rows = await Zotero.DB.queryAsync(
+      `SELECT itemID FROM itemAttachments
+       JOIN items USING (itemID)
+       WHERE libraryID = ?
+       AND linkMode = ?
+       AND contentType = 'application/pdf'`,
+      [libraryID, Zotero.Attachments.LINK_MODE_IMPORTED_FILE]
+    ) as Array<{ itemID: number }>;
 
-      for (const row of rows) {
-        embeddedIDs.push(row.itemID);
-      }
-
-      return embeddedIDs;
-    } catch (_e) {
-      return [];
+    for (const row of rows) {
+      embeddedIDs.push(row.itemID);
     }
+
+    return embeddedIDs;
   }
 
   async getEmbeddedStorageSize(
     attachmentIDs: number[]
   ): Promise<{ totalSize: number; count: number }> {
     let totalSize = 0;
+    let counted = 0;
 
     for (const id of attachmentIDs) {
       const attachment = Zotero.Items.get(id);
       if (!attachment) continue;
 
-      try {
-        const path = await attachment.getFilePathAsync();
-        if (path) {
-          const size = await this.getFileSize(path);
-          totalSize += size;
-        }
-      } catch (_e) {
-        // Skip files we can't access
+      const path = await attachment.getFilePathAsync();
+      if (path) {
+        const size = await this.getFileSize(path);
+        totalSize += size;
+        counted++;
       }
     }
 
     return {
       totalSize,
-      count: attachmentIDs.length,
+      count: counted,
     };
   }
 

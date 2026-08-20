@@ -31,11 +31,26 @@ export async function handleBackgroundTasksOverview(
   // doesn't blank the whole overview.
   const [cronJobs, feedsData, trackableEntities, unreadEvents, legacyTracks] =
     await Promise.all([
-      cronScheduler.listJobs().catch(() => []),
-      FeedAdapter.getAllFeeds().catch(() => []),
-      entityStore.listTrackable().catch(() => []),
-      eventStore.unreadCount().catch(() => 0),
-      LegacyTrackingStore.listAllTracks().catch(() => []),
+      cronScheduler.listJobs().catch(() => {
+        // best-effort: cron scheduler 不可用时返回空数组，overview 仍可渲染其余部分
+        return [];
+      }),
+      FeedAdapter.getAllFeeds().catch(() => {
+        // best-effort: feed 适配器失败不影响 cron / tracking 展示
+        return [];
+      }),
+      entityStore.listTrackable().catch(() => {
+        // best-effort: entity store 不可用时 tracking 区块显示空态
+        return [];
+      }),
+      eventStore.unreadCount().catch(() => {
+        // best-effort: event store 失败不影响其余数据，unread 显示 0
+        return 0;
+      }),
+      LegacyTrackingStore.listAllTracks().catch(() => {
+        // best-effort: legacy tracking 不可用时不影响新 tracking 展示
+        return [];
+      }),
     ]);
 
   // Cron: filter internal anchors, count enabled / failing / next run

@@ -344,7 +344,11 @@ async function handleBusySession(
       ctx.setState({ sessionId: activeSid });
       const session = await api.session
         .getSession(activeSid)
-        .catch((): null => null);
+        .catch(() => {
+          // session 持久化查询失败不应阻塞消息发送：消息仍可正常发送，
+          // 只是 session 元数据（如标题）可能在切换后短暂不可用
+          return null;
+        });
       ctx.setState({ sessionPersisted: !!session });
       PermissionManager.clearSessionCache(activeSid);
     }
@@ -384,7 +388,10 @@ async function syncSessionIfNeeded(
     ctx.setState({ sessionId: activeSid });
     const session = await api.session
       .getSession(activeSid)
-      .catch((): null => null);
+      .catch(() => {
+        // session 持久化查询失败不应阻塞消息发送（同 handleSendMessage 逻辑）
+        return null;
+      });
     ctx.setState({ sessionPersisted: !!session });
     PermissionManager.clearSessionCache(activeSid);
   }
@@ -889,7 +896,7 @@ async function saveAssistantResult(
     });
   }
 
-  // Auto-generate session title
+  // Auto-generate session title (fire-and-forget, non-critical)
   chatHistoryStore
     .generateSessionTitle(activeSid)
     .then((title: any) => {
@@ -901,7 +908,9 @@ async function saveAssistantResult(
         });
       }
     })
-    .catch(() => {});
+    .catch(() => {
+      // 标题生成失败是非关键路径：消息已发送成功，标题可在后续交互中补生成
+    });
 
   ctx.notify("progress", { type: "execution_end", sessionId: activeSid });
 }
@@ -1216,7 +1225,10 @@ export async function handleSteeringMessage(
     const session = await ctx
       .getApi()
       ?.session.getSession(sid)
-      .catch((): null => null);
+      .catch(() => {
+        // session 持久化查询失败不应阻塞 steering 消息发送
+        return null;
+      });
     if (session) ctx.setState({ sessionPersisted: true });
   }
 

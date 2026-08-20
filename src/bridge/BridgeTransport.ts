@@ -135,7 +135,9 @@ export class BridgeTransport {
     const wildcardHandlers = this.handlers.get('*');
     if (wildcardHandlers) {
       for (const handler of wildcardHandlers) {
-        Promise.resolve(handler(message)).catch(() => {});
+        Promise.resolve(handler(message)).catch(() => {
+          // wildcard 监听器是 best-effort：typed handler 已在上面处理并记录错误
+        });
       }
     }
   }
