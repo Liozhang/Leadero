@@ -1,5 +1,18 @@
 /*
  * leadero-brain.css
+ * Academic Brain Dashboard — main structural styles + concept cards + force graph
+ *
+ * 合并自：
+ *   - leadero-brain.css          (main dashboard, heatmap, stats, progress, activity)
+ *   - leadero-brain-concept.css  (concept cards, detail dialog, extraction panel, lens)
+ *   - leadero-brain-graph.css    (force graph toolbar, paper graph toolbar, tooltip)
+ *
+ * v1.33 merge 2026-08-20
+ */
+
+/* ── 1. Main Dashboard ──────────────────────────────────────────────── */
+/*
+ * leadero-brain.css
  * Academic Brain Dashboard — main structural styles.
  * Aligned with Leadero design system: token-driven, accent-blue single-hue,
  * surface + shadow hierarchy, --transition-fast interactions.
@@ -473,3 +486,857 @@
 }
 
 /* ==================== Responsive ==================== */
+
+/* ── 2. Concept Cards & Dialogs ─────────────────────────────────────── */
+/*
+ * leadero-brain-concept.css
+ * Academic Brain — concept cards, knowledge-type badges, seed chips,
+ * chip row, content manager (toolbar/header/list/row), extraction panel
+ * (header/modes/collections/progress), digest view, concept detail dialog,
+ * relation list, and concept-related inline style helpers.
+ * All rules are scoped under `.leadero-root` for iframe/Legacy parity.
+ */
+
+/* ── Concept Cards ── */
+.leadero-root .leadero-brain-concept-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-3);
+}
+
+.leadero-root .leadero-brain-concept-card {
+  position: relative;
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--hub-border-card);
+  border-radius: var(--card-radius);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  cursor: pointer;
+}
+
+.leadero-root .leadero-brain-concept-card:hover {
+  background: var(--hub-bg-hover);
+  border-color: var(--leadero-brand-light);
+}
+
+.leadero-root .leadero-brain-concept-card.leadero-brain-concept-hidden,
+.leadero-root .leadero-brain-cm-row.leadero-brain-concept-hidden {
+  opacity: 0.5;
+}
+
+.leadero-root .leadero-brain-show-hidden-toggle {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  white-space: nowrap;
+}
+
+.leadero-root .leadero-brain-concept-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* 权重 pill（对齐 mockup 的 concept-wt：品牌红圆角 pill，显示置信度小数） */
+.leadero-root .leadero-brain-concept-weight {
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--leadero-brand-text);
+  background: var(--leadero-brand-bg);
+  /* padding 与 level/type badge 一致（btn-padding-compact），原 space-0-5/space-1-5 偏紧 */
+  padding: var(--btn-padding-compact);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+}
+
+/* 标签行（level + type badge 独立一行，对齐 mockup） */
+.leadero-root .leadero-brain-concept-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.leadero-root .leadero-brain-concept-name-btn {
+  /* v1.33 V5：衬线清除（G6）；双密度有意——卡片模式 md/bold vs 表格模式 base/medium */
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--fill-primary);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  padding: 0;
+  height: auto;
+  justify-content: flex-start;
+}
+.leadero-root .leadero-brain-concept-name-btn:hover {
+  color: var(--accent-blue);
+}
+.leadero-root .cm-name-btn {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-normal);
+  letter-spacing: normal;
+}
+
+.leadero-root .leadero-brain-concept-level {
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-bold);
+  padding: var(--btn-padding-compact);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+/* Unified accent-blue depth for level badges */
+.leadero-root .leadero-brain-concept-level.L1 { background: var(--brain-level-L1-bg); color: var(--brain-level-L1-text); }
+.leadero-root .leadero-brain-concept-level.L2 { background: var(--brain-level-L2-bg); color: var(--brain-level-L2-text); }
+.leadero-root .leadero-brain-concept-level.L3 { background: var(--brain-level-L3-bg); color: var(--brain-level-L3-text); }
+.leadero-root .leadero-brain-concept-level.L4 { background: var(--brain-level-L4-bg); color: var(--brain-level-L4-text); }
+
+/* Knowledge type badges — warm palette for secondary dimension */
+.leadero-root .leadero-brain-concept-type,
+.leadero-root .cm-type {
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  padding: var(--btn-padding-compact);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+.leadero-root .leadero-brain-concept-type.type-method,
+.leadero-root .cm-type.type-method { background: var(--brain-type-method-bg); color: var(--brain-type-method); }
+.leadero-root .leadero-brain-concept-type.type-theory,
+.leadero-root .cm-type.type-theory { background: var(--brain-type-theory-bg); color: var(--brain-type-theory); }
+.leadero-root .leadero-brain-concept-type.type-fact,
+.leadero-root .cm-type.type-fact { background: var(--brain-type-fact-bg); color: var(--brain-type-fact); }
+.leadero-root .leadero-brain-concept-type.type-metric,
+.leadero-root .cm-type.type-metric { background: var(--brain-type-metric-bg); color: var(--brain-type-metric); }
+.leadero-root .leadero-brain-concept-type.type-problem,
+.leadero-root .cm-type.type-problem { background: var(--brain-type-problem-bg); color: var(--brain-type-problem); }
+.leadero-root .leadero-brain-concept-type.type-tool,
+.leadero-root .cm-type.type-tool { background: var(--brain-type-tool-bg); color: var(--brain-type-tool); }
+
+/* Dark mode: type chips use same-hue tinted bg + light text.
+   Same-color text on same-hue bg fails AA for theory/fact/problem, so all type
+   chip text switches to a near-white; the -bg tint carries the hue identity. */
+@media (prefers-color-scheme: dark) {
+  .leadero-root .leadero-brain-concept-type,
+  .leadero-root .cm-type {
+    color: var(--text-on-accent-high);
+  }
+}
+
+.leadero-root .leadero-brain-concept-desc {
+  font-size: var(--text-base);
+  color: var(--fill-secondary);
+  line-height: var(--leading-normal);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.leadero-root .leadero-brain-concept-meta {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.leadero-root .leadero-brain-concept-domain {
+  font-size: var(--text-xs);
+  background: var(--hub-bg-hover);
+  /* padding/radius 与其他 badge 一致（btn-padding-compact + pill） */
+  padding: var(--btn-padding-compact);
+  border-radius: var(--radius-pill);
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .leadero-brain-concept-confidence {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .leadero-brain-concept-source {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  font-style: italic;
+}
+
+.leadero-root .leadero-brain-concept-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+/* ── Seed Chips (Network Graph) ── */
+.leadero-root .leadero-brain-seed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2-5);
+  background: var(--fill-senary);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.leadero-root .leadero-brain-seed-chip:hover {
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand-text);
+}
+
+.leadero-root .leadero-brain-seed-chip.selected {
+  background: var(--leadero-brand-bg);
+  color: var(--leadero-brand-text);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 修复：原块为误粘贴的卡片规则（给隐藏 svg 加背景/内距/阴影）— 选中态仅显示图标 */
+.leadero-root .leadero-brain-seed-chip.selected svg {
+  display: block;
+}
+
+.leadero-root .leadero-brain-seed-chip svg {
+  display: none;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.leadero-root .leadero-brain-digest-content h1 {
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  margin: 0 0 var(--space-3) 0;
+  color: var(--fill-primary);
+}
+
+.leadero-root .leadero-brain-digest-content h2 {
+  font-size: var(--text-lg); /* v1.33 V5：修复 h2<h3 字号反转 */
+  font-weight: var(--font-weight-semibold);
+  margin: var(--space-4) 0 var(--space-3) 0;
+  color: var(--fill-primary);
+}
+
+.leadero-root .leadero-brain-digest-content h3 {
+  font-size: var(--text-md); /* v1.33 V5：修复 h2<h3 字号反转 */
+  font-weight: var(--font-weight-semibold);
+  margin: var(--space-3) 0 var(--space-1) 0;
+  color: var(--fill-primary);
+}
+
+.leadero-root .leadero-brain-digest-content p {
+  margin: var(--space-2) 0;
+}
+
+.leadero-root .leadero-brain-digest-content ul {
+  padding-left: var(--space-4);
+  margin: var(--space-2) 0;
+}
+/* ── Content Manager ── */
+.leadero-root .leadero-brain-cm-toolbar {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  align-items: center;
+}
+
+.leadero-root .leadero-brain-cm-toolbar .leadero-brain-checkbox-label {
+  margin-bottom: 0;
+}
+
+.leadero-root .leadero-brain-cm-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1-5) var(--space-3);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-tertiary);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  margin-bottom: var(--space-2);
+}
+
+.leadero-root .leadero-brain-cm-header .cmh-check {
+  width: var(--space-5);
+}
+
+.leadero-root .leadero-brain-cm-header .cmh-name {
+  flex: 1;
+}
+
+.leadero-root .leadero-brain-cm-header .cmh-domain {
+  width: var(--cm-domain-col-width);
+}
+
+.leadero-root .leadero-brain-cm-header .cmh-level {
+  width: var(--cm-level-col-width);
+}
+
+.leadero-root .leadero-brain-cm-header .cmh-type {
+  width: var(--cm-type-col-width);
+}
+
+.leadero-root .leadero-brain-cm-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+}
+
+.leadero-root .leadero-brain-cm-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1-5) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: var(--text-base);
+  transition: background-color var(--transition-fast);
+  cursor: pointer;
+}
+
+.leadero-root .leadero-brain-cm-row:hover {
+  background: var(--fill-senary);
+}
+
+.leadero-root .leadero-brain-cm-row.selected {
+  background: var(--leadero-brand-bg);
+}
+
+.leadero-root .leadero-brain-cm-row .cm-domain,
+.leadero-root .leadero-brain-cm-row .cm-level {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .leadero-brain-cm-row .cm-domain {
+  width: var(--cm-domain-col-width);
+  flex-shrink: 0;
+}
+
+.leadero-root .leadero-brain-cm-row .cm-level {
+  width: var(--cm-level-col-width);
+  flex-shrink: 0;
+}
+
+.leadero-root .leadero-brain-cm-row .cm-type {
+  width: var(--cm-type-col-width);
+  flex-shrink: 0;
+}
+
+/* ── Extraction Panel ── */
+.leadero-root .leadero-brain-extraction-panel {
+  margin-top: var(--space-4);
+  background: var(--hub-bg-elev);
+  border: 1px solid var(--hub-border-card);
+  border-radius: var(--card-radius);
+  padding: var(--space-4);
+ 
+}
+
+.leadero-root .leadero-brain-extraction-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.leadero-root .leadero-brain-extraction-header h3 {
+  margin: 0;
+  font: var(--ui-font-heading); /* v1.33 V5：衬线清除 + heading 级 */
+  color: var(--fill-primary);
+}
+
+/* header 右侧已处理摘要（ExtractionPanel 标题行） */
+.leadero-root .leadero-brain-extraction-header-meta {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 模式分段器 + 启动按钮同一行（TabBar pill + spacer + Button） */
+.leadero-root .leadero-brain-extraction-controls {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+}
+
+/* pill label 内的数量小字（12/57、37） */
+.leadero-root .leadero-brain-extraction-count {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  font-variant-numeric: tabular-nums;
+  padding-left: var(--space-1);
+  margin-left: var(--space-0-5);
+  border-left: 1px solid var(--fill-quinary);
+}
+
+.leadero-root .leadero-brain-extraction-collections {
+  max-height: var(--list-max-height-sm);
+  overflow-y: auto;
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-3);
+}
+
+.leadero-root .leadero-brain-extraction-collection-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+  font-size: var(--text-base);
+}
+
+.leadero-root .leadero-brain-extraction-collection-item:last-child {
+  /* border removed - spacing only */
+}
+
+.leadero-root .leadero-brain-extraction-collection-item:hover {
+  background: var(--fill-senary);
+}
+
+.leadero-root .leadero-brain-extraction-collection-item.selected {
+  background: var(--leadero-brand-bg);
+}
+
+.leadero-root .leadero-brain-extraction-collection-item input[type="checkbox"] {
+  accent-color: var(--leadero-brand-text);
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.leadero-root .leadero-brain-extraction-collection-item input:disabled {
+  opacity: 0.5;
+}
+
+.leadero-root .leadero-brain-collection-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leadero-root .leadero-brain-collection-stats {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  white-space: nowrap;
+}
+
+.leadero-root .leadero-brain-extraction-collection-item.selected .leadero-brain-collection-stats {
+  color: var(--leadero-brand-text);
+}
+
+.leadero-root .leadero-brain-extraction-empty {
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--fill-tertiary);
+  font-size: var(--text-base);
+}
+
+.leadero-root .leadero-brain-extraction-progress {
+  margin-top: var(--space-2);
+}
+
+.leadero-root .leadero-brain-extraction-progress-bar {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--primary) 20%, transparent);
+  overflow: hidden;
+}
+
+.leadero-root .leadero-brain-extraction-progress-text {
+  margin-top: var(--space-1);
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+}
+
+/* ── Concept Detail Dialog ── */
+.leadero-root .leadero-brain-detail-dialog {
+  max-width: var(--dialog-detail-max-width);
+}
+
+.leadero-root .leadero-brain-anatomy-dialog {
+  max-width: var(--dialog-detail-max-width);
+}
+
+.leadero-root .leadero-brain-relation-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  /* 概念关联可能很多——让列表独立滚动，弹窗 max-height 约束后关闭按钮仍可达 */
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.leadero-root .leadero-brain-relation-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  background: var(--fill-senary);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.leadero-root .leadero-brain-relation-item:hover {
+  background: var(--fill-quinary);
+}
+
+.leadero-root .leadero-brain-relation-type {
+  font-size: var(--text-2xs);
+  padding: var(--space-px) var(--space-1-5);
+  border-radius: var(--radius-xs);
+  background: var(--accent-blue-bg);
+  color: var(--accent-blue-dark);
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.leadero-root .leadero-brain-relation-name {
+  flex: 1;
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-primary);
+}
+
+/* ── Concept-related inline style helpers ── */
+
+/* Close button for insights/detail dialog (position: absolute, top: 8, right: 8) */
+.leadero-root .leadero-brain-insights-close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+/* Small tab-like button (min-width: auto, compact padding, small font) */
+.leadero-root .leadero-brain-insights-tab {
+  min-width: auto;
+  padding: var(--space-0-5) var(--space-2);
+  font-size: var(--text-xs);
+}
+
+/* Concept stats row (flex, gap 6, center, margin-bottom space-3) */
+.leadero-root .leadero-brain-concept-stats {
+  display: flex;
+  gap: var(--space-1-5);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+/* Domain/tag chip (small font, compact padding, inline margin) */
+.leadero-root .leadero-brain-domain-tag {
+  font-size: var(--text-2xs);
+  padding: var(--space-0-5) var(--space-2);
+  margin: 0 var(--space-0-75) var(--space-0-75) 0;
+}
+
+/* Centered content block (vertical padding, centered text) */
+.leadero-root .leadero-brain-concept-center {
+  padding: var(--space-3) 0;
+  text-align: center;
+}
+
+/* Knowledge fail-reasons item (card-like) */
+.leadero-root .leadero-brain-knowledge-item {
+  margin-top: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-2);
+  background: var(--material-sidepane);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-normal);
+  color: var(--fill-secondary);
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+/* Detail dialog description (line-height: 1.6) */
+.leadero-root .leadero-brain-detail-desc {
+  line-height: var(--leading-comfortable);
+}
+
+/* Detail dialog keywords section */
+.leadero-root .leadero-brain-detail-keywords-section {
+  margin-bottom: var(--space-3);
+}
+
+/* Detail dialog created date */
+.leadero-root .leadero-brain-detail-date {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  margin-bottom: var(--space-3);
+}
+
+/* New knowledge types: argument, result */
+.leadero-root .leadero-brain-concept-type.type-argument,
+.leadero-root .cm-type.type-argument { background: var(--fill-quinary); color: var(--fill-secondary); }
+.leadero-root .leadero-brain-concept-type.type-result,
+.leadero-root .cm-type.type-result { background: var(--fill-quarternary); color: var(--fill-secondary); }
+
+/* Modality badges — claim strength indicators */
+.leadero-root .leadero-modality-badge {
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  padding: var(--btn-padding-compact);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.leadero-root .leadero-modality-badge.leadero-modality-sm {
+  font-size: var(--text-2xs);
+  padding: 1px var(--space-1-5);
+}
+/* UX-L25: 徽章底/字色改用 type token（definitive→fact 绿、probable→method 蓝、
+ * speculative→problem 红）；possible 为 yellow-500/600 色系，现有调色板无语义
+ * 匹配的 type/accent token（--accent-yellow 是 amber 系、--type-metric 是
+ * orange 系，色相都不对），保留硬编码并在此说明。 */
+.leadero-root .leadero-modality-definitive {
+  background: var(--type-fact-bg);
+  color: var(--type-fact);
+}
+.leadero-root .leadero-modality-probable {
+  background: var(--type-method-bg);
+  color: var(--type-method);
+}
+.leadero-root .leadero-modality-possible {
+  background: var(--modality-possible-bg);
+  color: var(--modality-possible-text);
+}
+.leadero-root .leadero-modality-speculative {
+  background: var(--type-problem-bg);
+  color: var(--type-problem);
+}
+
+/* Dark mode adjustments
+ * token 化的三色由 tokens.css 暗色分支统一提亮（--type-*-bg 0.18 + 浅色字），
+ * 此处仅保留无 token 可用的 possible。 */
+/* v1.33 V5：暗色改由 tokens.css 同名覆盖（--modality-possible-* 本体切换），本块删除 */
+
+/* Evidence strength bar */
+.leadero-root .leadero-evidence-strength {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+.leadero-root .leadero-evidence-bar {
+  display: inline-block;
+  height: 3px;
+  min-width: 30px;
+  background: var(--accent-caramel);
+  border-radius: var(--radius-pill);
+  vertical-align: middle;
+}
+.leadero-root .leadero-evidence-text {
+  font-size: var(--text-2xs);
+}
+
+/* Uncertainty warning indicator */
+.leadero-root .leadero-uncertainty-warn {
+  color: var(--accent-red-strong); /* v1.33 V5：rgb 硬编码 → token */
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  cursor: help;
+}
+
+/* ── PaperGraph compact mini toolbar (UX-L24) ──
+ * 常规 toolbar 样式在 leadero-brain-graph.css；compact 版本按 UX-L25 修复范围
+ * 落在本文件（该文件不在本轮允许清单）。视觉语言与 force-toolbar 保持一致。 */
+.leadero-root .leadero-brain-force-compact-bar {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-toolbar);
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--space-1) var(--space-2);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+ 
+}
+
+.leadero-root .leadero-brain-force-compact-hint {
+  margin-left: var(--space-1);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  white-space: nowrap;
+}
+
+/* ── 3. Force Graph / Paper Graph Toolbar ───────────────────────────── */
+/*
+ * leadero-brain-graph.css
+ * Academic Brain — force graph, network graph toolbar, seed section,
+ * and PaperGraph toolbar legend helpers.
+ * All rules are scoped under `.leadero-root` for iframe/Legacy parity.
+ */
+
+/* ── Force Graph ── */
+.leadero-root .leadero-brain-force-container {
+  position: relative;
+  width: 100%;
+  height: var(--graph-force-height);
+  /* Academia 签名:vignette 暗角聚焦中心节点(inset shadow,非渐变,符合禁渐变约束)*/
+  box-shadow: var(--shadow-vignette);
+}
+
+/* Compact mode: fill parent pane, no fixed height */
+.leadero-root .leadero-brain-force-container.compact {
+  height: var(--graph-force-compact-height);
+  min-height: 0;
+}
+
+.leadero-root .leadero-brain-force-toolbar {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-toolbar);
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--space-1) var(--space-2);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+ 
+}
+
+.leadero-root .leadero-brain-force-btn {
+  min-width: var(--space-7);
+  padding: var(--space-0-5) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fill-secondary);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  line-height: var(--leading-comfortable);
+  text-align: center;
+  transition: background var(--transition-fast);
+}
+
+.leadero-root .leadero-brain-force-btn:hover {
+  background: var(--fill-quinary);
+}
+
+.leadero-root .leadero-brain-force-info {
+  margin-left: var(--space-2);
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  white-space: nowrap;
+}
+
+
+.leadero-root .leadero-brain-force-svg {
+  display: block;
+  cursor: grab;
+}
+
+.leadero-root .leadero-brain-force-svg:active {
+  cursor: grabbing;
+}
+
+.leadero-root .leadero-brain-force-node {
+  stroke: var(--fill-quinary);
+}
+.leadero-root .leadero-brain-force-node.hov {
+  stroke: var(--material-sidepane);
+}
+
+.leadero-root .leadero-brain-force-tooltip {
+  position: absolute;
+  z-index: var(--z-force-toolbar);
+  pointer-events: none;
+  padding: var(--space-1-5) var(--space-2-5);
+  background: var(--material-sidepane);
+  border: 1px solid var(--fill-quinary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  max-width: var(--tooltip-max-width);
+}
+
+.leadero-root .leadero-brain-force-tooltip-title {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
+  margin-bottom: var(--space-0-5);
+}
+
+.leadero-root .leadero-brain-force-tooltip-meta {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .leadero-brain-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+  color: var(--fill-secondary);
+  margin-bottom: var(--space-4);
+  cursor: pointer;
+}
+
+.leadero-root .leadero-brain-checkbox-label input {
+  accent-color: var(--accent-blue);
+}
+
+/* ── PaperGraph toolbar helpers ── */
+
+.leadero-root .leadero-brain-force-toolbar-wrap {
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.leadero-root .leadero-brain-force-year-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  margin-left: var(--space-2);
+}
+
+.leadero-root .leadero-brain-force-year-label {
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+}
+
+.leadero-root .leadero-brain-force-year-bar {
+  width: 100px;
+  height: var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.leadero-root .leadero-brain-force-edge-legend {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: var(--space-2);
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+}
+
+.leadero-root .leadero-brain-force-node-label {
+  pointer-events: none;
+  user-select: none;
+}
+
