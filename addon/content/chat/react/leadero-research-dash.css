@@ -261,7 +261,7 @@
 .leadero-root .research-detail-value { font-size: var(--text-sm); color: var(--fill-primary); }
 .leadero-root .research-detail-value-mono { font-family: var(--font-mono); font-size: var(--text-xs); }
 .leadero-root .research-flow-title { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--font-weight-semibold); color: var(--fill-primary); }
-.leadero-root .research-flow-percent { font-family: var(--font-display); font-size: var(--text-md); font-weight: var(--font-weight-bold); color: var(--leadero-brand-text); }
+.leadero-root .research-flow-percent { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--font-weight-bold); color: var(--leadero-brand-text); }
 .leadero-root .research-flow-body {
   padding: var(--space-4);
   /* safe center：阶段少时居中、阶段多溢出时从左起始可滚动（避免 center 导致左侧被裁）。

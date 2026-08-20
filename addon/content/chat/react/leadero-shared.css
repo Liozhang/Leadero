@@ -358,7 +358,7 @@
 }
 .leadero-root .sb-head h3 {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--ui-family-display);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

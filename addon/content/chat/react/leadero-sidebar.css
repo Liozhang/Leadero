@@ -143,7 +143,7 @@
   background: var(--leadero-brand);
   color: var(--text-on-accent);
   display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--text-base);
   font-weight: var(--font-weight-bold);
   flex-shrink: 0;
