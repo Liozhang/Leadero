@@ -407,7 +407,8 @@ Bridge 层（前端↔后端）
 | L2 | alternative paths display | ⏳ 待实施 | 需在 progress UI 中展示被中断/跳过的工具分支 |
 | L4 | evidence-paragraph mapping | ⏳ 待实施 | 需在 ResearchGraphTracker 中记录段落级来源映射 |
 | L4 | time-travel UI | ⏳ 待实施 | 需在前端实现 actionLog 回放控制器 |
-| L4 | Edit/Respond 决策类型 | ⏳ 待 Phase 2.5 | 需要参数编辑表单 + 分支执行模型 |
+| L3 | Respond 决策类型 | ✅ 完成 | `AgentInterruptManager.ts`, `AgentExecutionLoop.ts`, `MessageList.tsx` |
+| L4 | Edit 决策类型 | ⏳ 待 Phase 3 | 需要参数编辑表单 + 分支执行模型 |
 | L4 | 完整 audit log | ⏳ 待 Phase 3 | 当前 actionLog 仅存最近 100 条 |
 
 ---

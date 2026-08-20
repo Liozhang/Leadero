@@ -5,9 +5,8 @@
 <h1 align="center">Leadero</h1>
 
 <p align="center">
-  <strong>10B Tokens to build Leadero.<br />
-  10B Tokens to become an expert.<br />
-  10B Tokens to break through.</strong>
+  <strong>Leading Every Academic Discovery,<br />
+  Empowering Researchers Onward.</strong>
 </p>
 
 <p align="center">

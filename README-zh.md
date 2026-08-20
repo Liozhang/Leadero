@@ -7,9 +7,9 @@
 <h1 align="center">Leadero</h1>
 
 <p align="center">
-  <strong>10B Tokens 铸就 Leadero。<br />
-  10B Tokens 成就专家。<br />
-  10B Tokens 突破极限。</strong>
+  <strong>Leading Every Academic Discovery,<br />
+  Empowering Researchers Onward.</strong><br />
+  <em>引领每项学术发现，赋能研究者砥砺前行。</em>
 </p>
 
 <p align="center">
