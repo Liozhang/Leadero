@@ -39,15 +39,12 @@ const LEVEL_LABELS: Record<BrainLevel, string> = {
   L5: "L5",
 };
 
-/** Map a 0-1 density to a CSS background opacity (more concepts → deeper blue). */
-function densityStyle(count: number, maxCount: number): React.CSSProperties {
-  if (count <= 0 || maxCount <= 0) return {};
+/** Map a count to a 1-5 density tier (0 = empty cell, no tier attribute).
+ *  v1.33 V5：色阶从 TSX alpha 公式迁入 CSS --heatmap-a1..a5 token（§14 立法）。 */
+function densityTier(count: number, maxCount: number): number {
+  if (count <= 0 || maxCount <= 0) return 0;
   const ratio = Math.min(count / maxCount, 1);
-  // Interpolate alpha from 0.08 (barely visible) to 0.55 (deep).
-  const alpha = 0.08 + ratio * 0.47;
-  return {
-    backgroundColor: `color-mix(in srgb, var(--accent-blue) ${(alpha * 100).toFixed(0)}%, transparent)`,
-  };
+  return Math.min(5, Math.max(1, Math.ceil(ratio * 5)));
 }
 
 interface CitationCoverageStats {
@@ -197,7 +194,7 @@ export function CoverageHeatmap(): React.ReactElement | null {
                         return (
                           <TableCell
                             key={lv}
-                            style={densityStyle(count, maxCount)}
+                            data-density={densityTier(count, maxCount) || undefined}
                             className={
                               count === 0
                                 ? "leadero-brain-coverage-cell is-empty"
@@ -265,7 +262,7 @@ export function CoverageHeatmap(): React.ReactElement | null {
                         return (
                           <TableCell
                             key={et}
-                            style={densityStyle(count, maxCount)}
+                            data-density={densityTier(count, maxCount) || undefined}
                             className={
                               count === 0
                                 ? "leadero-brain-coverage-cell is-empty"

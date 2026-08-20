@@ -36,7 +36,7 @@ export function SourcePills({
           key={pid}
           type="button"
           variant="ghost"
-          className="leadero-brain-gap-source h-auto rounded-[var(--radius-sm)] px-1 py-0.5 font-normal text-[length:var(--text-2xs)] hover:bg-[var(--leadero-brand-bg)] hover:text-[var(--leadero-brand)]"
+          className="leadero-brain-gap-source"
           title={getString(titleKey)}
           onClick={() => openInZotero(pid)}
         >
