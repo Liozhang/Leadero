@@ -486,7 +486,7 @@ export default function CanvasGraphCanvas({
           : 1;
 
       const color = resolveCSSVar(getNodeColorVar(node.data));
-      const shape = getNodeShape(node.data.layer);
+      const shape = getNodeShape(node.data.layer, node.data.nodeType);
 
       ctx.save();
       ctx.translate(screenX, screenY);

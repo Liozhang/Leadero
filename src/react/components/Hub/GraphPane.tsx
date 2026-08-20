@@ -55,6 +55,7 @@ import {
   paperToUnified,
   domainToUnified,
   relationshipToUnified,
+  bibliometricToUnified,
   mergeLayers,
 } from "./graph/adapters";
 import {
@@ -69,6 +70,7 @@ import type {
   UnifiedGraphEdge,
 } from "./graph/unifiedGraphTypes";
 import type { HubFunc } from "./hubTypes";
+import type { BibliometricGraphData } from "../../../core/citation/BibliometricGraphBuilder";
 import { Spinner } from "@/components/ui/Spinner";
 import { ICON } from "../../utils/iconSizes";
 
@@ -116,6 +118,12 @@ const VIEW_MODES: LayerConfig[] = [
     dotVar: "var(--discovery-researcher)",
     titleKey: "ux3-misc-hub-graph-layer-relationship-tip",
   },
+  {
+    key: "bibliometric",
+    labelKey: "hub-graph-layer-bibliometric",
+    dotVar: "var(--type-tool)",
+    titleKey: "ux3-misc-hub-graph-layer-bibliometric-tip",
+  },
 ];
 
 // ── Graph legend ───────────────────────────────────────────────────
@@ -160,6 +168,13 @@ const LEGEND: Record<GraphLayer, LegendEntry[]> = {
     { type: "has-tag", layer: "relationship" },
     { type: "published-in", layer: "relationship" },
     { type: "published-by", layer: "relationship" },
+  ],
+  bibliometric: [
+    { type: "co-occurs", layer: "bibliometric" },
+    { type: "co-authors", layer: "bibliometric" },
+    { type: "cites", layer: "bibliometric", directed: true },
+    { type: "cited-by", layer: "bibliometric", directed: true },
+    { type: "similar", layer: "bibliometric" },
   ],
 };
 
@@ -391,6 +406,72 @@ export function GraphPane({
         );
       }
 
+      if (activeLayers.has("bibliometric")) {
+        tasks.push(
+          hubRequest<BibliometricGraphData>("zotero.buildBibliometricGraph", {
+            sinceDays: sinceDays ?? undefined,
+            collections: scope.collections,
+            itemTypes: scope.itemTypes,
+            tags: scope.tags,
+            domains: scope.domains,
+            searchQuery: scope.searchQuery,
+            options: {
+              minCoOccurrence: 2,
+              maxTagNodes: 2000,
+              maxAuthorNodes: 2000,
+            },
+          })
+            .then((r) => {
+              if (!r || (!r.tagNodes.length && !r.authorNodes.length && !r.paperNodes.length)) {
+                return null;
+              }
+              const burstMap = new Map(
+                (r.tagBursts ?? []).map((b) => [b.tagId, b.burstLevel]),
+              );
+              const maxWeight =
+                r.edges.length > 0
+                  ? Math.max(...r.edges.map((e) => e.weight))
+                  : 1;
+              const nodes = [
+                ...r.tagNodes.map((t) => ({
+                  id: t.id,
+                  label: t.label,
+                  nodeType: 'tag' as const,
+                  weight: t.count,
+                  burstLevel: (burstMap.get(t.id) ?? 0) as number,
+                })),
+                ...r.authorNodes.map((a) => ({
+                  id: a.id,
+                  label: a.label,
+                  nodeType: 'author' as const,
+                  weight: a.paperCount,
+                  burstLevel: 0 as number,
+                })),
+                ...r.paperNodes.map((p) => ({
+                  id: p.id,
+                  label: p.label,
+                  nodeType: 'paper' as const,
+                  weight: p.citationCount ?? 0,
+                  year: p.year,
+                  burstLevel: 0 as number,
+                })),
+              ];
+              const edges = r.edges.map((e) => ({
+                source: e.source,
+                target: e.target,
+                type: e.type,
+                strength: maxWeight > 0 ? e.weight / maxWeight : 0,
+                rawWeight: e.weight,
+              }));
+              return bibliometricToUnified(nodes, edges);
+            })
+            .catch((_e: any) => {
+              setLayerErrors((prev) => [...prev, "bibliometric"]);
+              return null;
+            }),
+        );
+      }
+
       const results = await Promise.all(tasks);
       if (myId !== reqIdRef.current) return; // 我已过期，不 setData
       const parts = results.filter((r): r is UnifiedGraphData => r !== null);
@@ -595,6 +676,43 @@ export function GraphPane({
         >
           <Icon name="refresh" size={ICON.md} />
         </Button>
+        {activeLayers.has("bibliometric") && !loading && data.nodes.length > 0 && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hub-graph-filter-btn"
+            aria-label={getString("hub-graph-export-vosviewer")}
+            tooltip={getString("hub-graph-export-vosviewer")}
+            disabled={loading}
+            onClick={() => {
+              void hubRequest<string>("zotero.exportBibliometricGraphVOSviewer", {
+                sinceDays: scope.sinceDays ?? undefined,
+                collections: scope.collections,
+                itemTypes: scope.itemTypes,
+                tags: scope.tags,
+                domains: scope.domains,
+                searchQuery: scope.searchQuery,
+                options: {
+                  minCoOccurrence: filter.minCoOccurrence ?? 2,
+                  maxTagNodes: 2000,
+                  maxAuthorNodes: 2000,
+                },
+              }).then((json) => {
+                if (!json) return;
+                const blob = new Blob([json], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `bibliometric-${Date.now()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                toast.success(getString("hub-graph-export-success"));
+              });
+            }}
+          >
+            <Icon name="download" size={ICON.md} />
+          </Button>
+        )}
       </div>
 
       {layerErrors.length > 0 && (
@@ -828,6 +946,22 @@ export function GraphPane({
                   {selectedNode.year != null && (
                     <span>{selectedNode.year}</span>
                   )}
+                  {selectedNode.layer === 'bibliometric' &&
+                    selectedNode.weight != null && (
+                      <span>
+                        {selectedNode.nodeType === 'tag'
+                          ? getString("hub-graph-detail-tag-count")
+                          : getString("hub-graph-detail-author-count")}
+                        : {selectedNode.weight}
+                      </span>
+                    )}
+                  {selectedNode.layer === 'bibliometric' &&
+                    selectedNode.nodeType === 'tag' &&
+                    (selectedNode.burstLevel ?? 0) > 0 && (
+                      <span>
+                        {getString("hub-graph-detail-burst")}: L{selectedNode.burstLevel}
+                      </span>
+                    )}
                 </div>
               </>
             )}

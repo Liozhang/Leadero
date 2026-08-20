@@ -47,6 +47,8 @@ export interface GraphFilterState {
   hasAnnotations: boolean | null;
   /** paper 层：阅读状态白名单（值：unread / reading / read） */
   readStatus: string[];
+  /** bibliometric 层：共现次数 / 合作篇数下限，仅作用于 tag/author 节点。null = 不过滤 */
+  minCoOccurrence: number | null;
 }
 
 /** 默认过滤：全部字段空/null，即全部显示 */
@@ -61,6 +63,7 @@ export const DEFAULT_FILTER: GraphFilterState = {
   minConfidence: null,
   hasAnnotations: null,
   readStatus: [],
+  minCoOccurrence: null,
 };
 
 /** applyGraphFilter 结果：需降低不透明度的节点 id 与边索引 */
@@ -81,7 +84,8 @@ export function isDefaultFilter(filter: GraphFilterState): boolean {
     filter.domains.length === 0 &&
     filter.minConfidence === null &&
     filter.hasAnnotations === null &&
-    filter.readStatus.length === 0
+    filter.readStatus.length === 0 &&
+    filter.minCoOccurrence === null
   );
 }
 
@@ -170,7 +174,19 @@ export function applyGraphFilter(
       dimmedEdgeIndices.add(i);
       return;
     }
-    // 边 dim 来源 2：任一端点被节点过滤 dim
+    // 边 dim 来源 2：minCoOccurrence（仅 bibliometric 层的 co-occurs / co-authors 边）
+    //    过滤的是"边的原始权重"（两 tag 共现次数 / 两 author 合作篇数），
+    //    而非节点的出现次数——与 slider 文案"最小共现次数"语义一致。
+    if (
+      filter.minCoOccurrence != null &&
+      edge.layer === 'bibliometric' &&
+      (edge.type === 'co-occurs' || edge.type === 'co-authors') &&
+      (edge.rawWeight ?? 0) < filter.minCoOccurrence
+    ) {
+      dimmedEdgeIndices.add(i);
+      return;
+    }
+    // 边 dim 来源 3：任一端点被节点过滤 dim
     if (dimmedNodeIds.has(edge.source) || dimmedNodeIds.has(edge.target)) {
       dimmedEdgeIndices.add(i);
     }
@@ -259,6 +275,8 @@ export interface GraphScope {
   tags: string[];
   /** Leadero 领域白名单 */
   domains: string[];
+  /** Zotero 高级检索式（兜底，其他条件不可表达时用） */
+  searchQuery: string;
   /** 节点数上限（50-2048） */
   maxNodes: number;
   /** relationship 视图专用：种子条目 ID 列表 */
@@ -276,6 +294,7 @@ export const DEFAULT_SCOPE: GraphScope = {
   itemTypes: [],
   tags: [],
   domains: [],
+  searchQuery: '',
   maxNodes: 150,
   seedItemIds: [],
   depth: 1,

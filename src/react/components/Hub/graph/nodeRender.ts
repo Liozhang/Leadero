@@ -44,12 +44,19 @@ const RELATIONSHIP_R_MAX = 18;
 export type NodeShape = 'circle' | 'rect' | 'diamond';
 
 /** 按 layer 选节点形状 */
-export function getNodeShape(layer: GraphLayer): NodeShape {
+export function getNodeShape(layer: GraphLayer, nodeType?: string): NodeShape {
   switch (layer) {
     case 'concept':      return 'circle';
     case 'paper':        return 'rect';
     case 'cross':        return 'diamond';
     case 'relationship': return 'diamond';
+    case 'bibliometric':
+      switch (nodeType) {
+        case 'tag':    return 'circle';
+        case 'author': return 'rect';
+        case 'paper':  return 'rect';
+        default:       return 'circle';
+      }
   }
 }
 
@@ -82,6 +89,13 @@ export function getNodeRadius(node: UnifiedGraphNode): number {
       const c = Math.max(0, Math.min(1, node.confidence ?? 0));
       return RELATIONSHIP_R_MIN + c * (RELATIONSHIP_R_MAX - RELATIONSHIP_R_MIN);
     }
+    case 'bibliometric': {
+      // weight 为共现次数 / 合作篇数；log10 映射到 [0,1] 后缩放到 [12, 22]px
+      const w = node.weight ?? 0;
+      const t = Math.min(Math.log10(Math.max(w, 1) + 1) / 3, 1);
+      const burstBonus = (node.burstLevel ?? 0) > 0 ? 4 : 0; // bursty tags slightly larger
+      return 12 + t * 10 + burstBonus;
+    }
   }
 }
 
@@ -98,6 +112,8 @@ export function getNodeColorVar(node: UnifiedGraphNode): string {
     case 'cross':
     case 'relationship':
       return entityTypeColorVar(node.entityType);
+    case 'bibliometric':
+      return bibliometricColorVar(node);
   }
 }
 
@@ -163,6 +179,16 @@ function entityTypeColorVar(et?: string): string {
     case 'journal':            return 'var(--discovery-journal)';
     case 'publisher':          return 'var(--discovery-institution)';
     default:                   return 'var(--discovery-node-default)';
+  }
+}
+
+/** bibliometric 层：tag / author / paper 三种节点分别着色 */
+function bibliometricColorVar(node: UnifiedGraphNode): string {
+  switch (node.nodeType) {
+    case 'tag':    return 'var(--type-tool)';              // 青色（与 concept/tool 一致）
+    case 'author': return 'var(--discovery-researcher)';   // 橙色（与 cross/researcher 一致）
+    case 'paper':  return 'var(--graph-node-default)';     // 默认色
+    default:       return 'var(--graph-node-default)';
   }
 }
 
@@ -275,6 +301,15 @@ export function getEdgeColorVar(edge: UnifiedGraphEdge): string {
         return 'var(--edge-tech-competition)';
       default:
         return 'var(--edge-related)';
+    }
+  }
+  if (edge.layer === 'bibliometric') {
+    switch (edge.type) {
+      case 'co-occurs':   return 'var(--edge-academic)';
+      case 'co-authors':  return 'var(--edge-person-relation)';
+      case 'cites':       return 'var(--accent-blue)';
+      case 'cited-by':    return 'var(--accent-red)';
+      default:            return 'var(--edge-related)';
     }
   }
   // relationship: 统一边色（节点 entityType 已做视觉区分，边保持单色降低视觉噪音）

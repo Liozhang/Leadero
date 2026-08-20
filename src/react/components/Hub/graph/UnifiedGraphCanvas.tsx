@@ -482,7 +482,7 @@ const GraphNode = React.memo(function GraphNode({
 }: GraphNodeProps): React.ReactElement | null {
   if (node.x == null || node.y == null) return null;
   const r = getNodeRadius(node.data);
-  const shape = getNodeShape(node.data.layer);
+  const shape = getNodeShape(node.data.layer, node.data.nodeType);
   const color = getNodeColorVar(node.data);
   // 三档：filterDim(0.08) > hoverDim(0.25) > 正常(1)；过滤优先级最高。
   const fillOpacity = isFilterDim

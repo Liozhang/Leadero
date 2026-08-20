@@ -136,6 +136,66 @@ export function relationshipToUnified(
   };
 }
 
+/**
+ * Bibliometric 图谱 → Unified（layer=bibliometric）。
+ *
+ * 节点命名空间：
+ *   - tag 节点：    bib:tag:{lowercased-tag}
+ *   - author 节点： bib:author:{LastName},{FirstName}（Zotero creator 格式）
+ *   - paper 节点：  复用 paper: 前缀，与现有 paper 图层共享节点 id
+ *
+ * 边类型：
+ *   - co-occurs：标签共现（两 tag 在同一 paper 中出现）
+ *   - co-authors：作者合作（在同一 paper 的 creators 数组中）
+ *   - cites / cited-by / similar：由 CitationGraphBuilder 提供，此处透传
+ *
+ * strength 归一化：调用方应确保 strength ∈ [0, 1]，
+ * 以兼容 getEdgeStrokeWidth 的线性映射 [EDGE_STROKE_MIN, EDGE_STROKE_MAX]。
+ *
+ * rawWeight：归一化前的原始权重（共现次数 / 合作篇数），供过滤使用。
+ */
+export function bibliometricToUnified(
+  nodes: Array<{
+    id: string;
+    label: string;
+    nodeType: 'tag' | 'author' | 'paper';
+    year?: number;
+    citationCount?: number;
+    weight?: number;       // tag=共现次数, author=合作篇数, paper=引用数
+    burstLevel?: number;   // Kleinberg burst level (0 = normal, >0 = bursty)
+  }>,
+  edges: Array<{
+    source: string;
+    target: string;
+    type: 'co-occurs' | 'co-authors' | 'cites' | 'cited-by' | 'similar';
+    strength: number;
+    rawWeight?: number;    // 新增：原始权重
+  }>,
+): UnifiedGraphData {
+  return {
+    nodes: nodes.map((n) => ({
+      id: n.id,
+      layer: 'bibliometric' as GraphLayer,
+      label: n.label,
+      confidence: Math.max(0, Math.min(1, (n.weight ?? 0) / 10)), // 归一化到 [0,1] 作为 confidence 近似
+      year: n.year,
+      citationCount: n.citationCount,
+      nodeType: n.nodeType,
+      weight: n.weight,
+      burstLevel: n.burstLevel,  // 透传 burst level
+    })),
+    edges: edges.map((e) => ({
+      source: e.source,
+      target: e.target,
+      layer: 'bibliometric' as GraphLayer,
+      type: e.type,
+      strength: Math.max(0, Math.min(1, e.strength)), // clamp 到 [0,1]
+      directed: e.type === 'cites' || e.type === 'cited-by',
+      rawWeight: e.rawWeight,  // 透传原始权重
+    })),
+  };
+}
+
 /** 合并多层数据（图层叠加，节点按 id 去重，过滤悬空边和自环） */
 export function mergeLayers(...layers: UnifiedGraphData[]): UnifiedGraphData {
   const nodes: UnifiedGraphNode[] = [];
