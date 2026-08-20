@@ -139,6 +139,16 @@
 
 组件规格中引用字号时，优先写语义角色（如 `font-display`、`font-body`），不得直接写 `text-2xl` 等工具类（守卫脚本已覆盖此规则）。
 
+**v1.33 消费总表（G1，`--ui-font-*` 首批消费者 = 换装批 V1-V8）**：
+
+| 表面 | 角色 |
+|------|------|
+| PageHeader h1（Home/Search/Following/Stats/Brain 各 tab）+ Settings 区块标题 | display |
+| SectionHeader h2 / 卡片标题 / Dialog 标题 / 面板标题（dashboard/cron/following/tracking/settings-card） | heading |
+| 列表行、控件标签（现有 text-sm/base + --font-sans） | UI 正文（无新 token） |
+| 时间/计数/来源行（--ui-font-meta + tabular-nums） | meta |
+| 分组标签、图例、palette 分组、TaskContext 标题 | caption |
+
 ### 1.4 阴影系统（[MUST]）
 
 | 令牌                | 值                                                         | 用途                         |
@@ -1630,11 +1640,14 @@ Hub 主视图采用 **8 列流体栅格**（非对称，Swiss 经典比例）。
 
 | 角色 | 字号 | 字重 | 字体家族 | 用途 |
 |------|------|------|----------|------|
-| display | 24px | 700 | Inter / system-ui | 页面主标题（HubShell 品牌、「研究助手」等） |
-| heading | 18px | 600 | Inter / system-ui | 区块标题（SettingsSectionHeader、面板节标题） |
-| body | 15px | 400 | Newsreader（衬线） | 正文阅读（摘要、翻译、markdown 正文） |
-| meta | 13px | 400 | Inter / system-ui | 辅助信息（时间戳、统计标签、描述文字） |
-| caption | 11px | 500 | Inter / system-ui | 最小文字（徽标、pill 标签、kbd 键帽） |
+| display | 28px（--text-2xl） | 700 | Inter / system-ui | 页面主标题（PageHeader h1、Settings 区块标题；2026-08-20 D1 裁决） |
+| heading | 16px（--text-lg） | 600 | Inter / system-ui | 区块标题（SectionHeader、卡片标题、Dialog 标题、面板标题） |
+| body | 15px（--text-md） | 400 | Newsreader（衬线） | 正文阅读（摘要、翻译、markdown 正文） |
+| meta | 12px（--text-xs） | 400 | Inter / system-ui | 辅助信息（时间戳、统计标签、描述文字） |
+| caption | 10px（--text-3xs） | 500 | Inter / system-ui | 最小文字（micro-overline 分组标签、图例、kbd 键帽） |
+
+> v1.33 勘误：本表 v1.32 初稿的 24/18/15/13/11px 与同日落地的 token 实值（28/16/15/12/10px）不符，
+> 以 token 实值为准修正（display 取 --text-2xl、heading 取 --text-lg、meta 取 --text-xs、caption 取 --text-3xs）。
 
 字体家族分层规则：
 - **UI 层**（display / heading / meta / caption）：Inter / system-ui，用于导航、按钮、标签、设置、所有交互元素
@@ -1644,6 +1657,14 @@ Hub 主视图采用 **8 列流体栅格**（非对称，Swiss 经典比例）。
 > [MUST] 信息层级必须通过字号/字重/字体家族区分，不得用颜色或装饰表达层级。
 > [SHOULD] 同一页面内标题层级不超过 2 层（display + heading，或 heading + body），避免三级标题造成的层级噪音。
 > [SHOULD] body 角色默认使用 Newsreader（衬线），适用于超过 200 字的连续阅读文本。短文本（设置描述、按钮标签、列表项）可沿用 Inter。
+
+**v1.33 衬线边界细化（G6）**：Newsreader 的合法栖身地只有三处——`.leadero-markdown.prose` 正文、
+研究报告正文、Brain digest 内容。UI chrome（标题、标签、按钮、列表行、横幅、**统计数值**）一律 sans。
+存量衬线泄漏 7 处（BrainOverview h3 / BrainLensTab 标题 / 概念卡名按钮 / LiteratureSearchPage:616 横幅 /
+SessionPane 标题 / 研究报告 h1h2 / `stat-value`）由换装批 V1-V7 逐一清除。
+
+**v1.33 统一值（G7）**：进度条高度全站统一 **4px**（ExtractionPanel 与 Overview 的 8px 收敛到 4）；
+micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（存量 11px 的收编）。
 
 ### 20.3 对齐规则
 
@@ -1684,6 +1705,16 @@ Hub 主视图采用 **8 列流体栅格**（非对称，Swiss 经典比例）。
 | Semantic | 1 | 成功/警告/错误之一（按页面上下文只选一个） |
 
 其余元素全部使用灰度（Stone 色相）。`--chart-c*` 和热图渐变属于**数据可视化功能色**，不受本节限制。但每个数据系列必须有语义（如 token/reading/time-range），不得为装饰目的添加无色意义的色条。
+
+**v1.33 计数细则（G4，2026-08-20 裁决）**——「功能色」的计数对象与豁免清单：
+
+- **计数对象**：品牌色、激活通道色、页面特有装饰色。
+- **豁免 1 · 语义状态四件套**：success / warning / destructive / info 是语义基础设施而非装饰，不计入；
+- **豁免 2 · 数据编码色**：`--type-*` / `--level-*` / `--chart-c*` / `--discovery-*` / graph 边色 / 热图色阶
+  等同图表色豁免，但**只能标注数据，禁止用作交互态**（hover/选中必须走中性或品牌）；
+- **豁免 3 · 中性系**：`--fill-*` / material / hub 表面色不计。
+- 判例：LiteratureSearch 页 5 个 accent 实为 2 功能（blue 通道 + brand）+ 3 语义 → 合规；
+  BrainConceptsTab 的 8 色族全是数据编码 → 豁免；Research dash 的问题在词汇不统一（fill/accent/shadcn 三套并存），不在数量。
 
 > [MUST] 新增组件/页面时先问：「这是第几种颜色？」超过 3 种必须走设计评审。
 > [SHOULD] 灰度范围覆盖背景、边框、文字，用 §1.2 shadcn 语义变量（--background / --muted / --border / --foreground）而非直接引用 --fill-*。
@@ -1740,6 +1771,7 @@ Hub 主视图采用 **8 列流体栅格**（非对称，Swiss 经典比例）。
 
 | 日期       | 版本 | 变更                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-20 | v1.33 | 换装批 V0 立法增补（执行计划 `docs/visual-overhaul-plan-2026-08-20.md`，用户授权自主裁决 4 决策点）：**§20.2 勘误**——五级标尺表 24/18/15/13/11px 与 token 实值不符，按 token 修正为 28/16/15/12/10px（display=--text-2xl、heading=--text-lg、meta=--text-xs、caption=--text-3xs）；新增 G6 衬线边界细化（Newsreader 仅限 markdown/报告/digest 三栖身地，UI chrome 含统计数值一律 sans，存量 7 处泄漏由 V1-V7 清除）与 G7 统一值（进度条全站 4px、micro-overline 统一 caption 10px）。**§21.1 计数细则（G4）**——功能色计数对象=品牌/通道/装饰色；豁免三类：语义四件套（success/warning/destructive/info）、数据编码色（--type-*/--level-*/--chart-*/--discovery-*/边色/热图，禁作交互态）、中性系；附 LiteratureSearch/BrainConcepts/ResearchDash 三判例。**§1.3.1 消费总表（G1）**——`--ui-font-*` 首批消费者锚定换装批 V1-V8（PageHeader=display、SectionHeader/卡片/Dialog/面板标题=heading、分组标签/图例=caption）。**token 增补**——Layer 3 新增 `--row-height-md/sm`(48/36px)、`--detail-aside-width`(240px)、`--stage-circle-md/sm`(36/26px)、`--heatmap-a1..a5`(13%~50%) 组件常量，清硬编码用 |
 | 2026-08-19 | v1.32 | 三层框架立法 + Batch D 组件收敛批。**立法**——新 §20 Swiss 网格与版式系统（8 列流体栅格内容区公式 5fr/1fr、字体五级标尺 display/heading/body/meta/caption + UI/内容家族分层、对齐规则、间距-栅格关系；侧边栏固定 208px 尊重 2026-08-16 终裁）、新 §21 Minimalism 收敛规则（色彩经济每页 3 功能色 + `--chart-c*` 数据可视化豁免、组件单一职责表、留白意图化三类）、§19 升格 Flat 基底三层框架序言、§1.2.1 色彩语义桥接层（--color-surface 等 5 令牌）、§1.3.1 字体语义角色映射。**token**——语义桥接 5 别名 + `--ui-font-*` 五级字体角色（ui- 前缀避让既有 --font-display Newsreader 衬线定义）；`.hub-grid-detail` utility 落地 leadero-layout.css（§20.1 法定载体，≤1024px 单列退化）。**Batch D**——ui/SearchInput（sm/md/lg 内置图标，§21.2 搜索唯一形态）落地并迁移 4 消费点（LiteratureSearchPage/JournalSearchDashboard/BrainConceptsTab/BrainAnatomyTab），hub-search-input 死类清除；ui/LoadingState（默认区级 + inline 紧凑行双形态，§21.3 密集区条款实例化）+ ui/ErrorState（面级错误占位，与 ErrorBanner 行内分工）落地，SectionLoading 委托 LoadingState，BrainAnatomyTab 手写加载行收编 + leadero-brain-anatomy-loading 死 CSS 删除。**whitebox HITL UI**——InterruptBanner 合并他山与本地两版（受控组件三动作 approve/reject/respond + 5min 倒计时 + ui/Input 修复 raw input 守卫违规；挂载 OverlayCards，sendToBackend researchInterruptDecision 派发；ux3-interrupt-* key 族 + timeout-hint 新 key）；researchUsageAtom 接入 ResearchProgressView 头行（TokenUsageDisplay 复用，sessionId 改可选）；顺手修复他山未过 react 树 tsc 的 3 处（useProgressEvents 重复 import、research.ts InterruptDecision 缺导入、OverlayCards interruptRequest 未订阅）。六道守卫 + 双 tsc 树 + webpack 全绿 |
 | 2026-08-19 | v1.31 | Hub 样式审计修复批（三轮验证 ~150 项定案后的第一批落地）：功能修复——ModelDialog/AiModels 8 个缺失 locale key、AddTrackerDialog search 模式断链（Input 未接 state）、命令面板 DialogContent 基类泄漏（容器补声明 max-width/padding/gap + showCloseButton=false）、ToggleGroup filter hover 误用文字令牌当背景、危险按钮六处收编 destructive（.danger/hub-settings-danger-btn/hub-settings-delete 三死类清除）、ModelDialog 嵌套 grid 挤压（行内纵排）、ApiKeyInput saving 指示避让按钮区带、事件 summary 两行截断。暗色——blue-dark/teal/orange 文字段暗色覆盖 + 新 --leadero-brand-text（文字/指示档，实底填充仍用本体），17 处 color/border/accent 消费点切换。一致性——三导航激活色统一品牌红文字档 + 字重统一 medium、左栏宽三谱系统一 208px、hub-sidebar/workspace-left 去相邻双 border-left、主侧栏左缘 18px 对齐、设置行 Toggle 方向统一（AgentSection/ModelDialog caps）、MinerU 行不再破坏 form-row、备份进度去黄色警示借壳（新 hub-backup-progress）、节标题统一 h2、Spinner size20→16×9、Unicode 字形图标化 7 文件、kbd 圆角归档 sm、首页双表面统一 elev、卡片标题双显/空态双渲染/aria-pressed 等杂项。动画——palette/sidebar 双 easing 拆写（--transition-* 含 easing 不得再拼）、toast 悬空动画改引 le-toast-in、hub.css 3 keyframes 迁基建单源、6 死 keyframes 删除。死码——11 真死令牌 + tw-source 死映射删除、"Removed tokens"假横幅更正、seed-chip 误粘贴旧块删除、12+死 hook 类清除。spec 回写——§1.1/1.3/1.4/1.5/1.7/1.8/1.9.2/13.1/13.2 与 tokens/实现对齐（--focus-ring-brand 立法撤销、L1 border-only、208px、侧影退役），§17-B9/B10 focus 偏差登记。三项用户拍板收尾：hub-surface-scope 暗色恢复浮层高度（--material-sidepane 暗色回 --hub-bg-elev 0.216，表面 A 仅立法浅色）；新增 --primary-text 琥珀文字档（暗 #fbbf24，link 变体/Badge brand 切换，--primary 本体保实心按钮）；侧栏搜索输入 14→15px 与命令面板同级（跳转小输入 12px 紧凑档保留） |
 | 2026-08-18 | v1.30 | 原生界面品牌化批（用户立项决定）：进度窗 changeHeadline 品牌图标+来源、桌面通知图标、主菜单顶层品牌图标、阅读器菜单三项 best-effort icon 属性（API 未文档化，无副作用）；分屏菜单三处硬编码中文 i18n 化（splitview-menu-* 三键×3 locale）。用户决定归档：Hub 默认表面=方案 A 终局 |
