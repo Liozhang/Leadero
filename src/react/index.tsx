@@ -25,8 +25,10 @@ import { loadKatexStyles } from "./utils/loadKatexStyles";
    Inject as <style> tags at runtime — works in chrome:// iframes
    where <link rel="stylesheet"> fails to load. */
 import leaderoTokensCss from "../../addon/content/chat/react/leadero-tokens.css";
+import leaderoThemeCss from "../../addon/content/chat/react/leadero-theme.css";
 import leaderoLayoutCss from "../../addon/content/chat/react/leadero-layout.css";
 
+import leaderoComponentsCss from "../../addon/content/chat/react/leadero-components.css";
 import leaderoBrainCss from "../../addon/content/chat/react/leadero-brain.css";
 import leaderoMarkdownCss from "../../addon/content/chat/react/leadero-markdown.css";
 import leaderoUsageCss from "../../addon/content/chat/react/leadero-usage.css";
@@ -69,9 +71,11 @@ function injectStyles(...sheets: string[]) {
 try {
   injectStyles(
     leaderoTokensCss,
+    leaderoThemeCss,
     leaderoLayoutCss,
-    leaderoMarkdownCss,
+    leaderoComponentsCss,
     leaderoBrainCss,
+    leaderoMarkdownCss,
     leaderoUsageCss,
     leaderoResearchDashCss,
     markdownCss,
