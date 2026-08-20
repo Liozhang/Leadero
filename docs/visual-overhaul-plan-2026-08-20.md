@@ -42,8 +42,8 @@
 
 | 表面 | 现配方 | 目标（G1） |
 |------|--------|-----------|
-| 页标题（Home/Search/Following + Brain 4 个 tab） | sans `text-xl` 20px semibold（PageHeader） | `--ui-font-display` sans 28px bold |
-| Settings 区块标题 | sans 20px semibold（CSS 平行实现） | 同上（决策点 2） |
+| 页标题（Home/Search/Following + Brain 4 个 tab） | sans `text-xl` 20px semibold（PageHeader） | `--ui-font-display` sans **20px/600**（v1.34 对齐宿主） |
+| Settings 区块标题 | sans 20px semibold（CSS 平行实现） | 同上（决策点 2；v1.34 后与旧值同尺寸，仅收敛为单 token） |
 | 区块/卡片标题（following/tracking/cron/dashboard/settings-card） | sans `text-md` 15px semibold | `--ui-font-heading` sans 16px semibold |
 | Dialog 标题（AddTracker/GraphFilter/模型编辑） | sans `text-lg` 16px semibold | 不变（已等于 heading 级） |
 | micro-overline（TaskContext 标题、分组标签、palette 分组、图例） | `text-2xs` 11px 与 `text-3xs` 10px 混用 | 统一 `--ui-font-caption` 10px |
@@ -59,7 +59,7 @@
 
 | 角色 | Token | 用在哪 | 屏幕上会怎么变 |
 |------|-------|--------|----------------|
-| 页标题 | `--ui-font-display`（sans 700 28px） | 所有 Hub 页 PageHeader + Settings 区块标题 | 主标题从 20px 升到 28px 加粗——Swiss 门面，一次性拉开与卡片的层级 |
+| 页标题 | `--ui-font-display`（sans **600 20px**，v1.34） | 所有 Hub 页 PageHeader + Settings 区块标题 | 尺寸维持 20px（用户反馈 28 偏大 + 宿主 Zotero h1=20px 无更大文字）；价值在单源 token 化 + 衬线清除，层级靠与 heading(16) 的档差 |
 | 区块/卡片标题 | `--ui-font-heading`（sans 600 16px） | section h2 / 卡片标题 / Dialog 标题 / 面板标题 | 15px→16px，半号提升，全站一致 |
 | UI 正文/控件 | 现有 `text-sm/base` + `--font-sans` | 列表行、标签、按钮 | 不变（已达标） |
 | meta | `--ui-font-meta`（sans 12px） | 时间、计数、来源行 | 不变，补 tabular-nums（G2） |
@@ -157,6 +157,7 @@
 |------|------|----------------|------|
 | 布局 | **维持无页头**（canvas 最大化，决策点 4） | 不变 | — |
 | 字阶 | 图例/分组标签统一 caption 10px | 微小 | V8 |
+| V9 | **display 降档（用户反馈触发）**：`--ui-font-display` 28px/700 → 20px/600（= 宿主 Zotero $font-size-h1，源码参照见 spec v1.34）；单 token 全站生效，无其他文件改动 |
 | 清硬编码 | legend `max-height:40vh` 等如有涉改顺带 | 不可见 | V8 |
 
 > 本页几乎不动：数据可视化面，色彩全豁免，布局已对。
@@ -338,7 +339,7 @@
 
 | # | 问题 | 选项 | **裁决** |
 |---|------|------|------|
-| 1 | 页标题 28px 是否过大？ | A. 28px 标准 Swiss；B. 保守 20px 只加粗 | **A**——回退成本 = 改 1 个 token；Swiss 门面一次到位 |
+| 1 | 页标题 28px 是否过大？ | A. 28px 标准 Swiss；B. 保守 20px 只加粗 | ~~A~~ → **B（v1.34 追改）**：用户实测反馈 28 偏大；Zotero 源码参照（h1=20px/h2=16px/base=13px，宿主无 >20px 文字）→ `--ui-font-display` = 600 20px/1.2 |
 | 2 | Settings 区块标题也升 28px？ | A. 升（同页同律）；B. 保持 20px（表单页克制） | **A**（同页同律） |
 | 3 | 研究报告 h2 品牌色条 | A. 移除，纯字阶；B. 保留（品牌记忆点） | **A**——色条是层级外包，Swiss 靠字号 |
 | 4 | Graph 无页头 | A. 维持 canvas 优先；B. 补 PageHeader | **A**（维持） |

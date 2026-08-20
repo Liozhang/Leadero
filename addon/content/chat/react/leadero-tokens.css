@@ -435,8 +435,12 @@
   /* §20.2 Swiss 字体角色（CSS 自定义属性，供需要字体族的场景使用）
     命名空间前缀 ui- 避免与既有 --font-display / --font-body / --font-serif 碰撞。
     v1.33：简写内建行高（size/line-height），消费端 `font: var(--ui-font-*)` 一步到位，
-    不依赖与 leading-* 工具类的输出顺序。 */
-  --ui-font-display: 700 var(--text-2xl)/1.15 system-ui, Inter, sans-serif;
+    不依赖与 leading-* 工具类的输出顺序。
+    v1.34：display 28px→20px——用户反馈 28 偏大；对齐宿主参照（Zotero 源码
+    scss/abstracts/_variables.scss：$font-size-h1=20px / h2=16px / base=13px，
+    headings-font-weight=400，宿主无任何 >20px 文字）。字重取 600（比宿主 h1 的
+    400 重一档，插件页标题语境）；heading 16px 恰与宿主 h2 同尺寸。 */
+  --ui-font-display: 600 var(--text-xl)/1.2 system-ui, Inter, sans-serif;
   --ui-font-heading: 600 var(--text-lg)/1.4 system-ui, Inter, sans-serif;
   --ui-font-body: 400 var(--text-md)/1.6 Newsreader, Georgia, serif;
   --ui-font-meta: 400 var(--text-xs)/1.4 system-ui, Inter, sans-serif;
