@@ -1014,6 +1014,7 @@ discovery-detail-title = 領域詳情
 
 # ── Token 用量統計 ──
 usage-title = Token 用量統計
+usage-page-sub = Token 用量、閱讀活動與功能維度分解
 usage-desc = 追蹤你在所有功能中的 AI API 消耗
 usage-total-tokens = 總 Token 數
 usage-total-calls = API 呼叫

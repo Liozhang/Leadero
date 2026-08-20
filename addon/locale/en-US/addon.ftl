@@ -1025,6 +1025,7 @@ discovery-detail-title = Domain Detail
 
 # ── Token Usage Dashboard ──
 usage-title = Token Usage Statistics
+usage-page-sub = Token usage, reading activity, and feature breakdowns
 usage-desc = Track your AI API consumption across all features
 usage-total-tokens = Total Tokens
 usage-total-calls = API Calls

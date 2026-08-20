@@ -2906,6 +2906,7 @@ export type FluentMessageId =
   | 'usage-no-data'
   | 'usage-no-data-desc'
   | 'usage-output-tokens'
+  | 'usage-page-sub'
   | 'usage-section-reading'
   | 'usage-section-tokens'
   | 'usage-show-all'
