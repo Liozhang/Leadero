@@ -433,12 +433,40 @@
   --color-border-subtle: var(--border);
 
   /* §20.2 Swiss 字体角色（CSS 自定义属性，供需要字体族的场景使用）
-    命名空间前缀 ui- 避免与既有 --font-display / --font-body / --font-serif 碰撞 */
-  --ui-font-display: 700 var(--text-2xl) system-ui, Inter, sans-serif;
-  --ui-font-heading: 600 var(--text-lg) system-ui, Inter, sans-serif;
-  --ui-font-body: 400 var(--text-md) Newsreader, Georgia, serif;
-  --ui-font-meta: 400 var(--text-xs) system-ui, Inter, sans-serif;
-  --ui-font-caption: 500 var(--text-3xs) system-ui, Inter, sans-serif;
+    命名空间前缀 ui- 避免与既有 --font-display / --font-body / --font-serif 碰撞。
+    v1.33：简写内建行高（size/line-height），消费端 `font: var(--ui-font-*)` 一步到位，
+    不依赖与 leading-* 工具类的输出顺序。 */
+  --ui-font-display: 700 var(--text-2xl)/1.15 system-ui, Inter, sans-serif;
+  --ui-font-heading: 600 var(--text-lg)/1.4 system-ui, Inter, sans-serif;
+  --ui-font-body: 400 var(--text-md)/1.6 Newsreader, Georgia, serif;
+  --ui-font-meta: 400 var(--text-xs)/1.4 system-ui, Inter, sans-serif;
+  --ui-font-caption: 500 var(--text-3xs)/1.4 system-ui, Inter, sans-serif;
+
+  /* §20.2 Swiss 字体角色 — 纯字体族别名（供 font-family 使用）
+     --ui-font-* 为 font 简写（含 size/weight/line-height），不可拆出用于 font-family。
+     本组仅提取字体族，与 --ui-font-* 一一对应，供仅需切换字体族的场景使用。 */
+  --ui-family-display: system-ui, Inter, sans-serif;
+  --ui-family-heading: system-ui, Inter, sans-serif;
+  --ui-family-body: "Newsreader", Georgia, serif;
+  --ui-family-meta: system-ui, Inter, sans-serif;
+  --ui-family-caption: system-ui, Inter, sans-serif;
+
+  /* §1.3.1 v1.33 换装批组件常量（行高/宽度/几何是组件规格，不是 §18 间距配方，
+     单点定义以清除散布的硬编码 px；见 docs/visual-overhaul-plan-2026-08-20.md G3） */
+  --row-height-md: 48px;      /* 48px 分隔线列表行（Home 活动/Following/Cron/Tracking） */
+  --row-height-sm: 36px;      /* 36px 密集行（TaskContext 列表） */
+  --detail-aside-width: 240px;/* Research dash active 右侧 sticky 侧栏 */
+  --stage-circle-md: 36px;    /* StageCard 相位圆 */
+  --stage-circle-sm: 26px;    /* 阶段标签/轨迹小圆 */
+  /* §14 热图色阶（v1.33 令牌化：原 CoverageHeatmap TSX alpha 公式 0.08+ratio*0.47 的五档） */
+  --heatmap-a1: 13%;
+  --heatmap-a2: 22%;
+  --heatmap-a3: 32%;
+  --heatmap-a4: 41%;
+  --heatmap-a5: 50%;
+  /* v1.33 V5：modality-possible 语义别名（原 CONCEPT 注释自认无 token；UX-L25 补位） */
+  --modality-possible-bg: var(--accent-yellow-faint);
+  --modality-possible-text: var(--accent-yellow-dark);
 
   /* ── Zotero fill/material 表面：React UI 内遮蔽为官方 Stone 阶 ──
      「设计换血」决策（docs/editorial-academic-ui-research-2026-08-15.md §8）：
@@ -758,6 +786,8 @@
     /* yellow-dark（亮色文字档 #92400e）同法提亮——补全新 accent 族的暗色覆盖
        （审计 K 登记：yellow-faint/bg/medium 为 alpha 叠加，暗底天然成立无需覆盖） */
     --accent-yellow-dark: #fbbf24;
+    --modality-possible-bg: var(--accent-yellow-medium);
+    --modality-possible-text: var(--accent-yellow-light);
     --accent-green-dark: #4ade80;
     /* ── accent 文字段暗色覆盖（2026-08-19 审计修复）──
        以下三token在暗色下作正文/强调文字，亮色值在暗底仅约 2-3:1：

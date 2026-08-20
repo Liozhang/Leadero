@@ -30,76 +30,37 @@
   background: var(--leadero-brand-bg);
 }
 
+/* v1.33 V7：20px 徽章族单源（原 8 处复制：5 状态变体 + stage-tag/trail + semantic-badge；
+   height 20px = --space-5，结构唯一，变体只留配色） */
+.leadero-root .research-dash-task-status,
+.leadero-root .research-stage-tag,
+.leadero-root .research-stage-trail,
+.leadero-root .research-semantic-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--space-5);
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  background: var(--fill-senary);
+  color: var(--fill-secondary);
+}
+
+/* 状态配色（语义四件套 color-mix，shadcn 单一词汇） */
+.leadero-root .research-dash-task-status-running { background: color-mix(in oklab, var(--primary) 12%, transparent); color: var(--primary); }
+.leadero-root .research-dash-task-status-paused { background: color-mix(in oklab, var(--warning) 16%, transparent); color: var(--warning); }
+.leadero-root .research-dash-task-status-completed { background: color-mix(in oklab, var(--success) 14%, transparent); color: var(--success); }
+.leadero-root .research-dash-task-status-failed { background: color-mix(in oklab, var(--destructive) 12%, transparent); color: var(--destructive); }
+.leadero-root .research-dash-task-status-cancelled { background: var(--fill-senary); color: var(--fill-secondary); }
+
 .leadero-root .research-dash-task-status {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-xs);
-}
-
-.leadero-root .research-dash-task-status-running {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: 20px;
-  padding: 0 var(--space-1-5);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-medium);
-  background: color-mix(in oklab, var(--primary) 12%, transparent);
-  color: var(--primary);
-}
-
-.leadero-root .research-dash-task-status-paused {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: 20px;
-  padding: 0 var(--space-1-5);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-medium);
-  background: color-mix(in oklab, var(--warning) 16%, transparent);
-  color: var(--warning);
-}
-
-.leadero-root .research-dash-task-status-completed {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: 20px;
-  padding: 0 var(--space-1-5);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-medium);
-  background: color-mix(in oklab, var(--success) 14%, transparent);
-  color: var(--success);
-}
-
-.leadero-root .research-dash-task-status-failed {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: 20px;
-  padding: 0 var(--space-1-5);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-medium);
-  background: color-mix(in oklab, var(--destructive) 12%, transparent);
-  color: var(--destructive);
-}
-
-.leadero-root .research-dash-task-status-cancelled {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: 20px;
-  padding: 0 var(--space-1-5);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-medium);
-  background: var(--fill-senary);
-  color: var(--fill-secondary);
 }
 
 .leadero-root .research-dash-task-question {
@@ -207,7 +168,7 @@
   gap: var(--space-4);
 }
 .leadero-root .research-dash-active-aside {
-  flex: 0 0 240px;
+  flex: 0 0 var(--detail-aside-width); /* v1.33 V7 令牌化 */
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -315,11 +276,11 @@
   min-width: 64px; flex-shrink: 0;
 }
 .leadero-root .research-phase-circle {
-  width: 36px; height: 36px; border-radius: 50%;
+  width: var(--stage-circle-md); height: var(--stage-circle-md); border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   font-size: var(--text-xs); font-weight: var(--font-weight-bold);
 }
-.leadero-root .research-phase-circle.completed { background: var(--accent-green); color: var(--text-on-accent); }
+.leadero-root .research-phase-circle.completed { background: var(--success); color: var(--text-on-accent); }
 .leadero-root .research-phase-circle.active {
   background: var(--leadero-brand); color: var(--text-on-accent);
   animation: research-phase-pulse 2s ease-in-out infinite;
@@ -337,7 +298,7 @@
 /* connector 对齐圆圈中心：圆圈 36px，中心在 18px 处。connector 高 2px，
  * margin-top = 18 - 1 = 17px 让连接线穿过圆圈中线（而非 node 中线）。 */
 .leadero-root .research-phase-connector { width: 32px; height: 2px; margin-top: 17px; border-radius: 1px; flex-shrink: 0; align-self: flex-start; }
-.leadero-root .research-phase-connector.completed { background: var(--accent-green); }
+.leadero-root .research-phase-connector.completed { background: var(--success); }
 .leadero-root .research-phase-connector.active { background: linear-gradient(90deg, var(--accent-green) 50%, var(--fill-quarternary) 50%); }
 .leadero-root .research-phase-connector.pending { background: var(--fill-quarternary); }
 
@@ -345,11 +306,11 @@
 .leadero-root .research-stage-wall { display: flex; flex-direction: column; gap: var(--space-3); }
 .leadero-root .research-stage-left { display: flex; align-items: flex-start; gap: var(--space-2-5); }
 .leadero-root .research-stage-number {
-  width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+  width: var(--stage-circle-sm); height: var(--stage-circle-sm); border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   font-size: var(--text-2xs); font-weight: var(--font-weight-bold);
 }
-.leadero-root .research-stage-number.completed { background: var(--accent-green); color: var(--text-on-accent); }
+.leadero-root .research-stage-number.completed { background: var(--success); color: var(--text-on-accent); }
 .leadero-root .research-stage-number.active { background: var(--leadero-brand); color: var(--text-on-accent); }
 .leadero-root .research-stage-number.pending { background: var(--fill-quarternary); color: var(--fill-tertiary); }
 .leadero-root .research-stage-name { font-size: var(--text-sm); font-weight: var(--font-weight-semibold); color: var(--fill-primary); }
@@ -358,9 +319,9 @@
 .leadero-root .research-stage-duration { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--fill-tertiary); }
 .leadero-root .research-stage-body { padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
 .leadero-root .research-stage-tags { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
-.leadero-root .research-stage-tag { display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; padding: 0 var(--space-1-5); border-radius: var(--radius-sm); font-size: var(--text-2xs); font-weight: var(--font-weight-medium); background: var(--fill-senary); color: var(--fill-secondary); }
+/* research-stage-tag 结构已并入 20px 徽章族共享基座（v1.33 V7） */
 .leadero-root .research-stage-progress { height: 4px; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary) 20%, transparent); overflow: hidden; }
-.leadero-root .research-stage-trail { display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; padding: 0 var(--space-1-5); border-radius: var(--radius-sm); font-size: var(--text-2xs); font-weight: var(--font-weight-medium); background: var(--fill-senary); color: var(--fill-secondary); font-family: var(--font-mono); }
+.leadero-root .research-stage-trail { font-family: var(--font-mono); } /* v1.33 V7：结构并入共享基座，仅留 mono 差异 */
 
 /* ── Completed Report View ── */
 .leadero-root .research-dash-report {
@@ -416,21 +377,20 @@
 .leadero-root .research-dash-report-content h1 {
   font-size: var(--text-xl);
   font-weight: var(--font-weight-bold);
-  font-family: var(--font-display);
+  font-family: var(--font-sans); /* v1.33 V7/G6：衬线清除；报告内容标题与 digest 同习语 */
   margin: 0 0 var(--space-3) 0;
 }
 
 .leadero-root .research-dash-report-content h2 {
   font-size: var(--text-lg);
   font-weight: var(--font-weight-semibold);
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   margin: var(--space-4) 0 var(--space-2) 0;
-  padding-left: var(--space-2);
-  background: var(--leadero-brand-bg);
+  /* v1.33 V7/D3：品牌色条移除——层级靠字号（Swiss §20.2 MUST） */
 }
 
 .leadero-root .research-dash-report-content h3 {
-  font-family: var(--font-display);
+  font-family: var(--font-sans); /* v1.33 V7/G6 */
   font-size: var(--text-md);
   font-weight: var(--font-weight-semibold);
   margin: var(--space-3) 0 var(--space-1) 0;
@@ -853,18 +813,7 @@
   flex-wrap: wrap;
 }
 
-.leadero-root .research-semantic-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: 20px;
-  padding: 0 var(--space-1-5);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-medium);
-  background: var(--fill-senary);
-  color: var(--fill-secondary);
-}
+/* research-semantic-badge 结构/配色已并入上方 20px 徽章族共享基座（v1.33 V7） */
 
 .leadero-root .research-semantic-desc {
   font-size: var(--text-xs);
@@ -986,9 +935,7 @@
   font-weight: var(--font-weight-semibold);
   color: var(--fill-primary);
   margin: 0 0 var(--space-2) 0;
-  padding-left: var(--space-2);
-  background: var(--leadero-brand-bg);
-  border-radius: var(--radius-sm);
+  /* v1.33 V7/D3：品牌色条移除，与报告 h2 同批 */
 }
 
 /* Evidence list */

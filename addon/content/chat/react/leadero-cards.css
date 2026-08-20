@@ -22,9 +22,10 @@
 /* ==================== ApprovalCard ==================== */
 /* Children migrated. approval-card base keeps fade-in animation. */
 .leadero-root .approval-card {
-  padding: var(--space-3);
-  border: 2px solid var(--fill-quarternary); border-radius: var(--radius-lg);
-  background-color: var(--fill-quinary);
+  /* v1.33 V6/G5：浮层卡单壳——2px 边 + quinary 底归并入基座配方（1px + material-sidepane） */
+  margin: var(--space-2) var(--space-3); padding: var(--space-3);
+  border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg);
+  background-color: var(--material-sidepane);
   animation: leadero-fade-in 0.2s var(--ease-decelerate);
 }
 
@@ -38,7 +39,8 @@
 }
 
 /* ==================== Overlay Card (shared base) ==================== */
-.leadero-root .leadero-overlay-card {
+.leadero-root .leadero-overlay-card,
+.leadero-root .grill-card {
   margin: var(--space-2) var(--space-3); padding: var(--space-3);
   border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg);
   background-color: var(--material-sidepane);
@@ -107,12 +109,7 @@
 /* ==================== GrillCard ==================== */
 /* grill-card base keeps fade-in animation. Children migrated.
    Kept: recommended-toggle (:hover), textarea (:focus/::placeholder). */
-.leadero-root .grill-card {
-  margin: var(--space-2) var(--space-3); padding: var(--space-3);
-  border: 1px solid var(--fill-quarternary); border-radius: var(--radius-lg);
-  background-color: var(--material-sidepane);
-  animation: leadero-fade-in 0.2s var(--ease-decelerate);
-}
+/* v1.33 V6/G5：grill-card 与基座逐字相同，并入基座选择器（纯 CSS 无 composes） */
 /* background/border/padding 由 shadcn Button ghost variant 内置 */
 .leadero-root .grill-card-recommended-toggle {
   display: inline-flex; align-items: center; gap: var(--space-1);

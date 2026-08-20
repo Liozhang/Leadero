@@ -41,6 +41,12 @@
   border-radius: var(--radius-md);
   overflow: hidden;
 }
+/* v1.33 V5：热图色阶五档（原 TSX alpha 公式 0.08+ratio*0.47 令牌化为 --heatmap-a1..a5） */
+.leadero-root .leadero-brain-coverage [data-density='1'] { background: color-mix(in srgb, var(--accent-blue) var(--heatmap-a1), transparent); }
+.leadero-root .leadero-brain-coverage [data-density='2'] { background: color-mix(in srgb, var(--accent-blue) var(--heatmap-a2), transparent); }
+.leadero-root .leadero-brain-coverage [data-density='3'] { background: color-mix(in srgb, var(--accent-blue) var(--heatmap-a3), transparent); }
+.leadero-root .leadero-brain-coverage [data-density='4'] { background: color-mix(in srgb, var(--accent-blue) var(--heatmap-a4), transparent); }
+.leadero-root .leadero-brain-coverage [data-density='5'] { background: color-mix(in srgb, var(--accent-blue) var(--heatmap-a5), transparent); }
 .leadero-root .leadero-brain-coverage-toggle {
   display: flex;
   align-items: center;
@@ -158,7 +164,7 @@
 }
 
 .leadero-root .leadero-brain-progress-bar {
-  height: 8px;
+  height: 4px; /* v1.33 G7：进度条全站统一 4px */
   border-radius: var(--radius-pill);
   background: color-mix(in oklab, var(--primary) 20%, transparent);
   overflow: hidden;
@@ -166,9 +172,8 @@
 
 /* ── Activity List ── */
 .leadero-root .leadero-brain-activity-section h3 {
-  font-family: var(--font-display);
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-bold);
+  /* v1.33 V5：衬线清除（G6）+ heading 级（G1） */
+  font: var(--ui-font-heading);
   margin: 0 0 var(--space-3) 0;
   color: var(--fill-primary);
 }
@@ -338,21 +343,7 @@
   overflow: auto;
 }
 
-.leadero-root .leadero-brain-lens-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.leadero-root .leadero-brain-lens-title {
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--fill-primary);
-  margin: 0;
-  letter-spacing: var(--tracking-tight);
-}
+/* v1.33 V5：lens header/title 两规则随 SectionHeader 收编删除（衬线标题清除，G6） */
 .leadero-root .lens-inquiry-selector {
   display: flex;
   gap: var(--space-2);
@@ -389,6 +380,8 @@
 }
 
 .leadero-root .lens-contradiction-list {
+  display: flex; /* v1.33 V5：补 display 让既有 gap 生效（原为无 flex 的死规则） */
+  flex-direction: column;
   gap: var(--space-3);
 }
 
@@ -410,6 +403,11 @@
 
 .leadero-root .lens-contradiction-card.type-cross_domain {
   background-color: var(--type-theory-bg);
+}
+
+.leadero-root .lens-contradiction-card.type-latent {
+  /* v1.33 V5：latent（未显现冲突）用中性弱底，区别于三色类型编码 */
+  background-color: var(--fill-quinary);
 }
 
 .leadero-root .lens-contradiction-header {

@@ -67,7 +67,7 @@
   color: var(--fill-primary);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
-  font-family: var(--font-display);
+  /* v1.33 G6：统计数值属 UI chrome，衬线（--font-display=Newsreader）撤出，随系统 sans */
 }
 
 .leadero-root .leadero-stat-card.primary .stat-value {

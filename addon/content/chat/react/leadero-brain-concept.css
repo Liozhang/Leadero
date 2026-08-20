@@ -73,7 +73,8 @@
 }
 
 .leadero-root .leadero-brain-concept-name-btn {
-  font-family: var(--font-display);
+  /* v1.33 V5：衬线清除（G6）；双密度有意——卡片模式 md/bold vs 表格模式 base/medium */
+  font-family: var(--font-sans);
   font-size: var(--text-md);
   font-weight: var(--font-weight-bold);
   color: var(--fill-primary);
@@ -231,14 +232,14 @@
 }
 
 .leadero-root .leadero-brain-digest-content h2 {
-  font-size: var(--text-md);
+  font-size: var(--text-lg); /* v1.33 V5：修复 h2<h3 字号反转 */
   font-weight: var(--font-weight-semibold);
   margin: var(--space-4) 0 var(--space-3) 0;
   color: var(--fill-primary);
 }
 
 .leadero-root .leadero-brain-digest-content h3 {
-  font-size: var(--text-lg);
+  font-size: var(--text-md); /* v1.33 V5：修复 h2<h3 字号反转 */
   font-weight: var(--font-weight-semibold);
   margin: var(--space-3) 0 var(--space-1) 0;
   color: var(--fill-primary);
@@ -363,9 +364,7 @@
 
 .leadero-root .leadero-brain-extraction-header h3 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-bold);
+  font: var(--ui-font-heading); /* v1.33 V5：衬线清除 + heading 级 */
   color: var(--fill-primary);
 }
 
@@ -628,8 +627,8 @@
   color: var(--type-method);
 }
 .leadero-root .leadero-modality-possible {
-  background: var(--accent-yellow-faint);
-  color: var(--accent-yellow-dark);
+  background: var(--modality-possible-bg);
+  color: var(--modality-possible-text);
 }
 .leadero-root .leadero-modality-speculative {
   background: var(--type-problem-bg);
@@ -639,12 +638,7 @@
 /* Dark mode adjustments
  * token 化的三色由 tokens.css 暗色分支统一提亮（--type-*-bg 0.18 + 浅色字），
  * 此处仅保留无 token 可用的 possible。 */
-@media (prefers-color-scheme: dark) {
-  .leadero-root .leadero-modality-possible {
-    background: var(--accent-yellow-medium);
-    color: var(--accent-yellow-light);
-  }
-}
+/* v1.33 V5：暗色改由 tokens.css 同名覆盖（--modality-possible-* 本体切换），本块删除 */
 
 /* Evidence strength bar */
 .leadero-root .leadero-evidence-strength {
@@ -668,7 +662,7 @@
 
 /* Uncertainty warning indicator */
 .leadero-root .leadero-uncertainty-warn {
-  color: rgb(220, 38, 38);
+  color: var(--accent-red-strong); /* v1.33 V5：rgb 硬编码 → token */
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
   cursor: help;
