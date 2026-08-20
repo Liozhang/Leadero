@@ -97,8 +97,9 @@ function cssVar(varName: string): string {
     const root = document.querySelector(".leadero-root") as HTMLElement | null;
     const el = root || document.documentElement;
     return getComputedStyle(el).getPropertyValue(varName).trim();
-  } catch {
-    return "";
+  } catch (e) {
+    Zotero.debug("[Leadero] PaperGraph.cssVar fallback for " + varName + ": " + e);
+    return "#999";
   }
 }
 

@@ -40,7 +40,8 @@ export function useBrainDomains(): { domains: string[]; loading: boolean } {
         );
         setData(mapped);
       })
-      .catch(() => {
+      .catch((e) => {
+        Zotero.debug("[Leadero] brain.getAllDomains failed: " + toErrorMessage(e));
         setData([]);
       })
       .finally(() => {

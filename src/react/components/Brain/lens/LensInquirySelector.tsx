@@ -31,7 +31,12 @@ export function LensInquirySelector({
   useEffect(() => {
     brainRequest<{ items: Inquiry[] }>("lens.listInquiries", {}).then(
       (res) => setInquiries(res?.items ?? []),
-      () => setInquiries([]),
+      (e) => {
+        toast.error(
+          toErrorMessage(e) || getString("lens-inquiry-load-failed"),
+        );
+        setInquiries([]);
+      },
     );
   }, []);
 

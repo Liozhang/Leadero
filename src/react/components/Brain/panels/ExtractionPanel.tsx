@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
+import { toErrorMessage } from "../../../utils/error";
 import Button from "@/components/ui/button";
 import { TabBar } from "@/components/ui/tabs";
 import ErrorBanner from "@/components/ui/ErrorBanner";
@@ -74,8 +75,12 @@ export function ExtractionPanel({
         unprocessed: statsMap?.[c.id]?.unprocessed ?? 0,
       }));
       setCollections(enriched.filter((c) => c.itemCount > 0));
-    } catch {
-      /* silent */
+    } catch (e: any) {
+      setExtractionError(
+        getString("brain-extraction-load-failed", {
+          message: toErrorMessage(e),
+        }),
+      );
     }
   }, []);
 
