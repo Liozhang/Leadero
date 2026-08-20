@@ -11,11 +11,11 @@
 
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { getString } from "../../utils/locale";
-import { NewspaperIcon, SearchIcon } from "../../utils/icons";
+import { NewspaperIcon } from "../../utils/icons";
 import { semanticRequest } from "../../utils/semanticBridge";
 import { handleUiError } from "../../utils/errorHandler";
 import Button from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/SearchInput";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { Select } from "@/components/ui/select";
@@ -226,13 +226,8 @@ export function JournalSearchDashboard(): React.ReactElement {
 
       {/* Input row */}
       <div className="semantic-search-row journal-search-row relative">
-        <SearchIcon
-          size={ICON.base}
-          className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] pointer-events-none flex z-10"
-        />
-        <Input
-          className={`leadero-form-input hub-search-input !pl-[var(--space-8)]${inputDisabled ? " is-anchor-mode" : ""}`}
-          type="text"
+        <SearchInput
+          className={inputDisabled ? "is-anchor-mode" : undefined}
           placeholder={getString(placeholderKey)}
           value={inputDisabled ? "" : query}
           disabled={inputDisabled}

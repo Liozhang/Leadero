@@ -20,6 +20,7 @@ import { getString } from "../../../utils/locale";
 import { SearchIconSvg } from "../../../utils/icons";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { Toggle } from "@/components/ui/switch";
 import { NumberField } from "@/components/ui/number-field";
 import ErrorBanner from "@/components/ui/ErrorBanner";
@@ -136,13 +137,7 @@ export function LiteratureSearchPage({
     <div className="hub-lit-page flex flex-col h-full py-[var(--space-4)] px-[var(--page-content-padding)] gap-[var(--space-3)] overflow-hidden">
       {/* ── Input row ─────────────────────────────────────────────────── */}
       <div className="flex gap-[var(--space-2)] items-center relative">
-        <SearchIconSvg
-          size={ICON.base}
-          className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] pointer-events-none flex z-10"
-        />
-        <Input
-          className="leadero-form-input hub-search-input flex-1 min-w-0 !pl-[var(--space-8)]"
-          type="text"
+        <SearchInput
           placeholder={getString("hub-search-placeholder")}
           value={lit.query}
           onChange={(e) => lit.setQuery(e.target.value)}

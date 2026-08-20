@@ -315,6 +315,12 @@ export function GraphFilterDialog({
     [data],
   );
 
+  // 是否有 bibliometric 层节点（决定是否显示共现过滤）
+  const hasBibliometricNodes = useMemo(
+    () => data.nodes.some((n) => n.layer === "bibliometric"),
+    [data],
+  );
+
   // 显示计数（N / M nodes shown）
   const shownCount = useMemo(() => {
     const { dimmedNodeIds } = applyGraphFilter(data, filter);
@@ -879,6 +885,37 @@ export function GraphFilterDialog({
                   </span>
                 </div>
               </section>
+
+              {/* 最小共现次数（仅 bibliometric 层有数据时显示） */}
+              {hasBibliometricNodes && (
+                <section className="hub-graph-filter-section">
+                  <div className="hub-graph-filter-section-title">
+                    {getString("hub-graph-filter-min-co-occurrence")}
+                  </div>
+                  <div className="hub-graph-filter-slider">
+                    <div className="flex-1 min-w-0">
+                      <Slider
+                        min={1}
+                        max={100}
+                        step={1}
+                        value={filter.minCoOccurrence ?? 1}
+                        onChange={(v) =>
+                          onFilterChange({
+                            ...filter,
+                            minCoOccurrence: v > 0 ? v : null,
+                          })
+                        }
+                        ariaLabel={getString("hub-graph-filter-min-co-occurrence")}
+                      />
+                    </div>
+                    <span className="hub-graph-filter-slider-value">
+                      {filter.minCoOccurrence != null
+                        ? filter.minCoOccurrence
+                        : getString("hub-graph-filter-min-confidence-off")}
+                    </span>
+                  </div>
+                </section>
+              )}
 
               {/* 阅读状态（仅 paper 层有数据时显示） */}
               {hasPaperNodes && (

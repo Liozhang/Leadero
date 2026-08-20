@@ -11,7 +11,7 @@ import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Toggle } from "@/components/ui/switch";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/SearchInput";
 import Button from "@/components/ui/button";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import { TabBar } from "@/components/ui/tabs";
@@ -296,7 +296,7 @@ export function BrainConceptsTab({
           原单容器 flex-wrap 六控件随机断行（显示隐藏常被挤到孤行）。 */}
       <div className="leadero-brain-search-bar">
         <div className="leadero-brain-filter-row">
-          <Input
+          <SearchInput
             className="leadero-brain-filter-search"
             placeholder={getString("common-search-placeholder")}
             value={query}

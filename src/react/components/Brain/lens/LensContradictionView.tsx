@@ -5,7 +5,7 @@ import { AlertCircleIcon } from "../../../utils/icons";
 import { brainRequest } from "../shared";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Spinner } from "@/components/ui/Spinner";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { SourcePills } from "../SourcePills";
 import { ICON } from "../../../utils/iconSizes";
 
@@ -64,12 +64,7 @@ export function LensContradictionView({
   }, [inquiryId]);
 
   if (loading) {
-    return (
-      <div className="lens-loading">
-        <Spinner size={16} />
-        <span>{getString("common-loading")}</span>
-      </div>
-    );
+    return <LoadingState title={getString("common-loading")} />;
   }
   if (loadError) {
     return (

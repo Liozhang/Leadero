@@ -19,6 +19,8 @@ import type { CoverageMatrix, BrainLevel } from "../../../../types/brain";
 import type { DiscoveryCoverageMatrix } from "../../../../types/discovery";
 import { ChevronDownIcon } from "../../../utils/icons";
 import { ICON } from "../../../utils/iconSizes";
+import { LoadingState } from "@/components/ui/LoadingState";
+import ErrorBanner from "@/components/ui/ErrorBanner";
 import {
   Table,
   TableBody,
@@ -150,14 +152,10 @@ export function CoverageHeatmap(): React.ReactElement | null {
       {expanded && (
         <div className="leadero-brain-coverage-body">
           {loading && (
-            <div className="leadero-brain-coverage-loading">
-              {getString("common-loading")}
-            </div>
+            <LoadingState inline title={getString("common-loading")} />
           )}
           {error && error !== "disabled" && error !== "empty" && (
-            <div className="leadero-brain-coverage-error">
-              {getString("brain-coverage-load-failed")}
-            </div>
+            <ErrorBanner message={getString("brain-coverage-load-failed")} />
           )}
           {error === "empty" && !loading && (
             <div className="leadero-brain-coverage-empty">

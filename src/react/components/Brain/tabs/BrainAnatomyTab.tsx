@@ -36,7 +36,8 @@ import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import Button from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/Spinner";
 import { ModalityBadge, EvidenceStrengthBar } from "../ModalityBadge";
@@ -195,8 +196,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
       <div className="leadero-brain-anatomy">
         {/* 搜索 + 刷新同一工具行（原 search 独占左侧 320px、刷新挤在标题行） */}
         <div className="leadero-brain-anatomy-toolbar">
-          <Input
-            type="text"
+          <SearchInput
             className="leadero-brain-anatomy-search"
             placeholder={getString("brain-anatomy-search-placeholder")}
             value={searchQuery}
@@ -216,10 +216,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
 
         {/* States */}
         {loading ? (
-          <div className="leadero-brain-anatomy-loading">
-            <Spinner size={16} />
-            <span>{getString("common-loading")}</span>
-          </div>
+          <LoadingState inline title={getString("common-loading")} />
         ) : error ? (
           <ErrorBanner message={error} onRetry={refresh} />
         ) : filteredItems.length === 0 ? (
