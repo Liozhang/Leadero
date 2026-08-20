@@ -44,7 +44,7 @@ function PageHeader({
     >
       <TitleTag
         data-slot="page-title"
-        className="font-sans text-xl font-semibold -tracking-[0.01em] text-[var(--fill-primary)] leading-tight m-0"
+        className="[font:var(--ui-font-display)] -tracking-[0.01em] text-[color:var(--fill-primary)] m-0"
       >
         {title}
       </TitleTag>
