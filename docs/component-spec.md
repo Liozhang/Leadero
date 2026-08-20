@@ -47,6 +47,8 @@
 15. [Hub 复合组件](#15-hub-复合组件)
 16. [聊天界面规格](#16-聊天界面规格)
 17. [实现偏差与不一致登记](#17-实现偏差与不一致登记)
+20. [Swiss 网格与版式系统](#20-swiss-网格与版式系统)
+21. [Minimalism 收敛规则](#21-minimalism-收敛规则)
 
 ---
 
@@ -94,6 +96,20 @@
 换血；Zotero 原生值仍在 `:root` 与 XUL 路径生效（契约保留）。
 **圆角换血**：官方单源派生 `--radius: 0.625rem`（sm ×0.6 / md ×0.8 / lg ×1 / xl ×1.4）。
 
+#### 1.2.1 语义桥接层（Minimalism 用色入口）
+
+以下令牌是组件消费颜色的推荐入口，底层解析到 §1.2 shadcn Stone 层：
+
+| 语义令牌 | 解析目标 | 用途 |
+|----------|----------|------|
+| `--color-surface` | `var(--background)` | 页面/容器背景 |
+| `--color-surface-raised` | `var(--card)` | 卡片、浮起区域 |
+| `--color-text-primary` | `var(--foreground)` | 正文文字 |
+| `--color-text-secondary` | `var(--muted-foreground)` | 辅助文字、placeholder |
+| `--color-border-subtle` | `var(--border)` | 分割线、输入框边框 |
+
+> [SHOULD] 组件样式优先使用语义桥接层（`bg-surface`、`text-text-primary`），不得直接引用 `--fill-*` 或 `--gray-*` 等视觉命名令牌。
+
 ### 1.3 字号令牌
 
 | 令牌                     | 值   | 用途           |
@@ -110,6 +126,18 @@
 | `--font-weight-medium`   | 500  | 中等粗细       |
 | `--font-weight-semibold` | 600  | 半粗           |
 | `--font-weight-bold`     | 700  | 粗体           |
+
+#### 1.3.1 语义角色映射
+
+| 角色 | 映射令牌 | 字体家族 |
+|------|----------|----------|
+| display | var(--ui-font-display) | Inter / system-ui |
+| heading | var(--ui-font-heading) | Inter / system-ui |
+| body | var(--ui-font-body) | Newsreader（衬线） |
+| meta | var(--ui-font-meta) | Inter / system-ui |
+| caption | var(--ui-font-caption) | Inter / system-ui |
+
+组件规格中引用字号时，优先写语义角色（如 `font-display`、`font-body`），不得直接写 `text-2xl` 等工具类（守卫脚本已覆盖此规则）。
 
 ### 1.4 阴影系统（[MUST]）
 
@@ -1133,6 +1161,53 @@ Base UI 浮层默认 Portal 到 `document.body` 会脱离该子树。`PortalScop
 > 直接传 RefObject 会在 `ref.current === null`（首帧/ErrorBoundary 恢复期）导致 floating-ui 崩溃。
 > **[MUST]** PortalScope 是承重墙，不可删除。
 
+### 14.24 SearchInput（[MUST]，v1.32）
+
+**文件**: `src/react/components/ui/SearchInput.tsx` · **底层**: wrapper div + `ui/input`
+
+| size | 高度 | 图标 | 用途（§21.2 语义） |
+| ---- | ---- | ---- | ------------------ |
+| `sm` | h-8 | size-3.5 | 紧凑工具栏 / 全局 header |
+| `md`（默认） | h-9（Input 基线） | size-4 | 页面内搜索行 |
+| `lg` | h-10 | size-4 | 独立搜索页主输入 |
+
+| 属性 | 值 |
+| ---- | -- |
+| 图标 | lucide `SearchIcon`，`absolute left-3 top-1/2 -translate-y-1/2 z-10 text-muted-foreground`，pointer-events-none |
+| 输入左内边距 | `!pl-[var(--space-8)]`（32px，避开图标；important 压过 Input 基线 px-3） |
+| className 归属 | wrapper（布局语境：flex-1 / 工具行弹性宽 / 既有配方类如 `leadero-brain-filter-search`） |
+| inputClassName | 边缘覆盖直达内部 Input |
+
+> **[MUST]** 搜索语义唯一形态（§21.2）；消费点禁止手写 absolute 图标 + `!pl` 覆盖组合。
+> 已迁移消费点：LiteratureSearchPage / JournalSearchDashboard / BrainConceptsTab / BrainAnatomyTab。
+
+### 14.25 LoadingState（[MUST]，v1.32）
+
+**文件**: `src/react/components/ui/LoadingState.tsx` · **底层**: `EmptyState busy`（默认形态）/ 自绘行（inline）
+
+| 形态 | 结构 | 用途 |
+| ---- | ---- | ---- |
+| 默认 | `EmptyState busy` + Spinner 16px + `py-12` | 区级占位（页面/面板无内容时） |
+| `inline` | 自绘行：Spinner 16px + 文案，`p-[var(--space-4)]` 左对齐 fill-tertiary | 密集列表/工具行（§21.3：密集区不用呼吸留白） |
+
+`title?: React.ReactNode`；无 title = 纯 spinner。SectionLoading（§15.6）委托本组件（单一来源）。
+
+> **[MUST]** 加载占位语义唯一形态（§21.2）；禁止消费点手写 spinner/骨架 div。
+
+### 14.26 ErrorState（[MUST]，v1.32）
+
+**文件**: `src/react/components/ui/ErrorState.tsx` · **底层**: 自绘 + `ui/button`
+
+| 属性 | 值 |
+| ---- | -- |
+| 布局 | 居中列（与 EmptyState/LoadingState 同族），`role="alert"` |
+| 图标 | lucide `CircleAlertIcon` size-10 `text-destructive` |
+| 容器 | `border-dashed border-destructive/40 bg-card/50` + `py-12`（§19.1 单一分离机制：虚线边框，零投影） |
+| 重试 | `onRetry` + `retryLabel` 双传才渲染（组件 locale 无关），Button outline sm |
+| 分工 | 面级/区级错误占位用本组件；**行内错误横幅用 ErrorBanner（§10.2）**，两者不混用 |
+
+> **[MUST]** 错误占位语义唯一形态（§21.2）。
+
 ---
 
 ## 15. Hub 复合组件
@@ -1212,7 +1287,7 @@ query 经 `useDeferredValue` 延迟计算（防 25 个 section 同步重渲）�
 
 **文件**: `src/react/components/Hub/settings/SectionLoading.tsx`
 
-`EmptyState busy` + `Spinner size=20`。
+`EmptyState busy` + `Spinner size=20`。（v1.32 起实现委托 `ui/LoadingState`，本组件保留为 settings 命名消费端。）
 
 > **[MUST]** 所有异步加载的 settings section 用本组件，不得自写 loading。
 
@@ -1491,9 +1566,9 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 ---
 
-## 19. 表面与扁平契约（Flatness Contract，2026-08-18）
+## 19. Flat 基底（Flatness Contract，2026-08-18，v1.32 框架化）
 
-设计红线（用户裁决）：组件必须带圆角；扁平设计；反多层立体（「白底+灰底+边界」堆叠不可接受）。审计报告：docs/design-flatness-audit-2026-08-18.md。
+设计红线（用户裁决）：Flat 是三层框架的基底——组件必须带圆角；扁平设计；反多层立体。Swiss 网格与版式见 §20，Minimalism 收敛规则见 §21。审计报告：docs/design-flatness-audit-2026-08-18.md。
 
 ### 19.1 三法则
 
@@ -1521,6 +1596,129 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 ---
 
+## 20. Swiss 网格与版式系统
+
+> v1.32（2026-08-19）立法。基准环境：Zotero 9+（CSS Grid 可用）。
+> 本节定义页面级栅格、字体层级家族分层、对齐规则——所有 Hub 页面和
+> Settings 页面必须遵守。组件规格（§2–§14）和容器规格（§13）必须在本节
+> 框架内展开。
+
+### 20.1 页面栅格
+
+Hub 主视图采用 **8 列流体栅格**（非对称，Swiss 经典比例）。
+
+| 区域 | 栅格占比 | 说明 |
+|------|----------|------|
+| 侧边栏 | 固定 208px（终裁） | Hub 全局导航 + Settings 左导航，三谱系统一（2026-08-16 裁决 + v1.31） |
+| 主内容 | 5fr（约 83% 内容区） | 功能页主体（Brain / Search / Following / Stats） |
+| 细节面板 | 1fr（约 17% 内容区） | 可选的详情/上下文面板（占列形态时） |
+
+实现方式：
+- 侧边栏列由 HubShell SidebarProvider（flex）承担，**固定 `--hub-nav-width` = 208px**，不做流体上浮（2026-08-16 终裁）
+- 内容区「主内容 + 细节面板」两列公式：`grid-template-columns: minmax(0, 5fr) minmax(0, 1fr);`——法定载体为 utility 类 `.hub-grid-detail`（`leadero-layout.css`）
+- 无细节面板的内容区 = 主列占满（无列布局需求，普通 flex/block 即可，不设单轨 grid utility）
+- 当前 DetailPanel 为 canvas 浮层形态（v1.18 起，不占列）；`.hub-grid-detail` 是未来「细节面板占列」布局的法定载体
+- Settings 页左导航沿用现有 `grid-template-columns: var(--hub-nav-width) 1fr;`（§13.2），与本节侧边栏宽度统一
+- **低于 1024px**：`.hub-grid-detail` 细节列并入主列（单列退化），侧边栏折叠为 icon-only（已有 `collapsible="icon"` 机制）
+
+> [MUST] 所有 Hub 页面的内容区列布局必须使用 `.hub-grid-detail` 或其衍生变体（5fr/1fr 家族），不得自创页面级列布局。
+> [SHOULD] 同一页面内的卡片/区块边界应对齐栅格列线（或居中对齐于内容列）。
+
+### 20.2 字体层级（五级标尺 + 家族分层）
+
+§1.3 现有像素值表保留作为参考，本节定义**语义角色**——实现时必须映射到 §1.3 令牌。
+
+| 角色 | 字号 | 字重 | 字体家族 | 用途 |
+|------|------|------|----------|------|
+| display | 24px | 700 | Inter / system-ui | 页面主标题（HubShell 品牌、「研究助手」等） |
+| heading | 18px | 600 | Inter / system-ui | 区块标题（SettingsSectionHeader、面板节标题） |
+| body | 15px | 400 | Newsreader（衬线） | 正文阅读（摘要、翻译、markdown 正文） |
+| meta | 13px | 400 | Inter / system-ui | 辅助信息（时间戳、统计标签、描述文字） |
+| caption | 11px | 500 | Inter / system-ui | 最小文字（徽标、pill 标签、kbd 键帽） |
+
+字体家族分层规则：
+- **UI 层**（display / heading / meta / caption）：Inter / system-ui，用于导航、按钮、标签、设置、所有交互元素
+- **内容层**（body）：Newsreader（已引入），用于论文摘要、翻译结果、markdown 正文、任何用户需要长时间阅读的文本
+- 边界不可交叉：UI 字体不得出现在正文阅读区，Newsreader 不得出现在按钮或导航中
+
+> [MUST] 信息层级必须通过字号/字重/字体家族区分，不得用颜色或装饰表达层级。
+> [SHOULD] 同一页面内标题层级不超过 2 层（display + heading，或 heading + body），避免三级标题造成的层级噪音。
+> [SHOULD] body 角色默认使用 Newsreader（衬线），适用于超过 200 字的连续阅读文本。短文本（设置描述、按钮标签、列表项）可沿用 Inter。
+
+### 20.3 对齐规则
+
+| 元素 | 对齐 | 说明 |
+|------|------|------|
+| 面板标题、正文、列表项 | 左对齐 | Swiss 左对齐基线 |
+| 数值列（统计数字、表格右栏） | 右对齐 | 形成扫读垂直线，便于比较数值 |
+| 时间戳、标签 pill | 左对齐，跟随其所附着的元素 | 不独立成列 |
+
+> [MUST] 所有 Hub 面板标题和正文左对齐，不得居中（空态插图可居中）。
+> [SHOULD] 数值列右对齐时，列宽应容纳最大数值（不截断、不换行）。
+
+### 20.4 间距与栅格的关系
+
+§18 间距契约继续有效。本节补充：间距刻度必须与栅格列宽协调。
+
+- 页面分节间距 `--space-8`（32px）= 栅格列 gutter 的基准
+- 区块内标题→内容 `--space-4`（16px）= 栅格内微间距
+- 行阶梯 48/56px 对应栅格 4px 基准的 12/14 倍
+
+> [MUST] 栅格 gutter 和间距契约使用同一套间距刻度（--space-*），不得混用两套间距体系。
+
+---
+
+## 21. Minimalism 收敛规则
+
+> v1.32（2026-08-19）立法。核心原则：每一处留白、每一个组件、每一
+> 种颜色都必须为内容服务。装饰性元素必须证明其存在价值。
+
+### 21.1 色彩经济（Color Economy）
+
+每页（单个 Hub pane 或 Settings view）最多出现 **3 种功能色**：
+
+| 角色 | 数量 | 说明 |
+|------|------|------|
+| Primary | 1 | 主操作、当前选中态、主链接（amber-700） |
+| Accent | 1 | 图表第二数据系列、hover 高亮、状态指示 |
+| Semantic | 1 | 成功/警告/错误之一（按页面上下文只选一个） |
+
+其余元素全部使用灰度（Stone 色相）。`--chart-c*` 和热图渐变属于**数据可视化功能色**，不受本节限制。但每个数据系列必须有语义（如 token/reading/time-range），不得为装饰目的添加无色意义的色条。
+
+> [MUST] 新增组件/页面时先问：「这是第几种颜色？」超过 3 种必须走设计评审。
+> [SHOULD] 灰度范围覆盖背景、边框、文字，用 §1.2 shadcn 语义变量（--background / --muted / --border / --foreground）而非直接引用 --fill-*。
+
+### 21.2 组件单一职责
+
+同一语义功能在全 App 只允许一种组件形态：
+
+| 语义 | 唯一组件 | 已有立法位置 |
+|------|----------|-------------|
+| 数据筛选（多选） | ToggleGroup variant="filter" multiple | §5.4 |
+| 视图切换（单选） | ToggleGroup variant="filter" single 或 TabBar pill | §5.4 / §7 |
+| 布尔开关 | Switch | §5.4 |
+| 批量选择对象 | Checkbox | §5.4 |
+| 长列表过滤（>6 选项） | Select | §4 |
+| 搜索输入 | SearchInput（size sm/md/lg） | §14.24（v1.32 落地） |
+| 空/加载/错误占位 | EmptyState / LoadingState / ErrorState | §10.1 / §14.25 / §14.26（v1.32 落地） |
+
+> [MUST] 不得引入第二种组件表达同一语义（如 Chip 当筛选控件已立法禁止，§5.4）。
+> [MUST] 搜索输入统一为 SearchInput 组件，size 区分场景：sm=全局 header、md=页面内、lg=独立搜索页。删除 lit-search-input / semantic-search-input 等死类名。
+> [MUST] 状态占位统一为三个组件，禁止在消费点手写 div 空态/加载/错误。
+
+### 21.3 留白意图化
+
+留白是 Minimalism 的核心手法，但留白必须有意图：
+
+- **结构性留白**：栅格 gutter、§18 间距契约——法定留白，不可随意增减
+- **呼吸留白**：卡片内部、面板标题上方——用于降低信息密度，帮助扫读
+- **聚焦留白**：空态插图周围、重要操作按钮周围——引导用户注意力
+
+> [SHOULD] 每个页面至少有一个「聚焦留白」区域——通常是空态或主操作入口。
+> [MUST] 不得在信息密集区（如 Stats paper list、Tracking 事件流）使用呼吸留白——那里的间距应服从 §18 行阶梯契约，保持扫读效率。
+
+---
+
 ## 附录 A: 组件规格覆盖率
 
 > 2026-08-15 v1.2 全量盘点后：**ui 基础组件 + Hub 复合组件 + 聊天界面全链路 100% 覆盖**。
@@ -1530,7 +1728,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | 分组      | 组件                                                                                                                                                                                                                                                                                                                                        | 规格章节                                        |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | ui        | Button / Input / Textarea / Select / Checkbox / Switch / RadioGroup / Dialog / Tabs / Sidebar / Badge / Chip / EmptyState / ErrorBanner / Spinner / Tooltip / Toast / ConfirmDialog                                                                                                                                                         | §2–11                                           |
-| ui        | Alert(Banner) / Avatar / Breadcrumb / Skeleton / Slider / ScrollArea / Sheet / DropdownMenu / NumberField / Progress / Separator / ConfirmButton / TintedIcon / SidebarPane / ErrorBoundary / Donut / TagInput / SearchableSelect(Combobox) / DetailPanel / ContextMenu / GlobeSpinner / OrbitRings / BackendEventToastBridge / PortalScope | §14                                             |
+| ui        | Alert(Banner) / Avatar / Breadcrumb / Skeleton / Slider / ScrollArea / Sheet / DropdownMenu / NumberField / Progress / Separator / ConfirmButton / TintedIcon / SidebarPane / ErrorBoundary / Donut / TagInput / SearchableSelect(Combobox) / DetailPanel / ContextMenu / GlobeSpinner / OrbitRings / BackendEventToastBridge / PortalScope / SearchInput / LoadingState / ErrorState | §14                                             |
 | Hub 复合  | SettingsSectionHeader / PrefFields / TabBar / SettingsSearch / ApiKeyInput / SectionLoading / QuickStartWizard / CommandPalette / MethodSelector / CronManagerPanel / TaskContextPanel / DashboardPanel / HubSidebar                                                                                                                        | §15                                             |
 | 容器      | HubShell / SettingsPane / Settings Card / Dialog 布局 / AutomationPane / Hub Pane Slot / 响应式断点                                                                                                                                                                                                                                         | §13                                             |
 | 聊天      | 消息区 / Markdown / Citation / 流式滚动 / 输入区 / 进度与 Thinking / 交互卡片 / 空态                                                                                                                                                                                                                                                        | §16                                             |
@@ -1542,6 +1740,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 | 日期       | 版本 | 变更                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-19 | v1.32 | 三层框架立法 + Batch D 组件收敛批。**立法**——新 §20 Swiss 网格与版式系统（8 列流体栅格内容区公式 5fr/1fr、字体五级标尺 display/heading/body/meta/caption + UI/内容家族分层、对齐规则、间距-栅格关系；侧边栏固定 208px 尊重 2026-08-16 终裁）、新 §21 Minimalism 收敛规则（色彩经济每页 3 功能色 + `--chart-c*` 数据可视化豁免、组件单一职责表、留白意图化三类）、§19 升格 Flat 基底三层框架序言、§1.2.1 色彩语义桥接层（--color-surface 等 5 令牌）、§1.3.1 字体语义角色映射。**token**——语义桥接 5 别名 + `--ui-font-*` 五级字体角色（ui- 前缀避让既有 --font-display Newsreader 衬线定义）；`.hub-grid-detail` utility 落地 leadero-layout.css（§20.1 法定载体，≤1024px 单列退化）。**Batch D**——ui/SearchInput（sm/md/lg 内置图标，§21.2 搜索唯一形态）落地并迁移 4 消费点（LiteratureSearchPage/JournalSearchDashboard/BrainConceptsTab/BrainAnatomyTab），hub-search-input 死类清除；ui/LoadingState（默认区级 + inline 紧凑行双形态，§21.3 密集区条款实例化）+ ui/ErrorState（面级错误占位，与 ErrorBanner 行内分工）落地，SectionLoading 委托 LoadingState，BrainAnatomyTab 手写加载行收编 + leadero-brain-anatomy-loading 死 CSS 删除。**whitebox HITL UI**——InterruptBanner 合并他山与本地两版（受控组件三动作 approve/reject/respond + 5min 倒计时 + ui/Input 修复 raw input 守卫违规；挂载 OverlayCards，sendToBackend researchInterruptDecision 派发；ux3-interrupt-* key 族 + timeout-hint 新 key）；researchUsageAtom 接入 ResearchProgressView 头行（TokenUsageDisplay 复用，sessionId 改可选）；顺手修复他山未过 react 树 tsc 的 3 处（useProgressEvents 重复 import、research.ts InterruptDecision 缺导入、OverlayCards interruptRequest 未订阅）。六道守卫 + 双 tsc 树 + webpack 全绿 |
 | 2026-08-19 | v1.31 | Hub 样式审计修复批（三轮验证 ~150 项定案后的第一批落地）：功能修复——ModelDialog/AiModels 8 个缺失 locale key、AddTrackerDialog search 模式断链（Input 未接 state）、命令面板 DialogContent 基类泄漏（容器补声明 max-width/padding/gap + showCloseButton=false）、ToggleGroup filter hover 误用文字令牌当背景、危险按钮六处收编 destructive（.danger/hub-settings-danger-btn/hub-settings-delete 三死类清除）、ModelDialog 嵌套 grid 挤压（行内纵排）、ApiKeyInput saving 指示避让按钮区带、事件 summary 两行截断。暗色——blue-dark/teal/orange 文字段暗色覆盖 + 新 --leadero-brand-text（文字/指示档，实底填充仍用本体），17 处 color/border/accent 消费点切换。一致性——三导航激活色统一品牌红文字档 + 字重统一 medium、左栏宽三谱系统一 208px、hub-sidebar/workspace-left 去相邻双 border-left、主侧栏左缘 18px 对齐、设置行 Toggle 方向统一（AgentSection/ModelDialog caps）、MinerU 行不再破坏 form-row、备份进度去黄色警示借壳（新 hub-backup-progress）、节标题统一 h2、Spinner size20→16×9、Unicode 字形图标化 7 文件、kbd 圆角归档 sm、首页双表面统一 elev、卡片标题双显/空态双渲染/aria-pressed 等杂项。动画——palette/sidebar 双 easing 拆写（--transition-* 含 easing 不得再拼）、toast 悬空动画改引 le-toast-in、hub.css 3 keyframes 迁基建单源、6 死 keyframes 删除。死码——11 真死令牌 + tw-source 死映射删除、"Removed tokens"假横幅更正、seed-chip 误粘贴旧块删除、12+死 hook 类清除。spec 回写——§1.1/1.3/1.4/1.5/1.7/1.8/1.9.2/13.1/13.2 与 tokens/实现对齐（--focus-ring-brand 立法撤销、L1 border-only、208px、侧影退役），§17-B9/B10 focus 偏差登记。三项用户拍板收尾：hub-surface-scope 暗色恢复浮层高度（--material-sidepane 暗色回 --hub-bg-elev 0.216，表面 A 仅立法浅色）；新增 --primary-text 琥珀文字档（暗 #fbbf24，link 变体/Badge brand 切换，--primary 本体保实心按钮）；侧栏搜索输入 14→15px 与命令面板同级（跳转小输入 12px 紧凑档保留） |
 | 2026-08-18 | v1.30 | 原生界面品牌化批（用户立项决定）：进度窗 changeHeadline 品牌图标+来源、桌面通知图标、主菜单顶层品牌图标、阅读器菜单三项 best-effort icon 属性（API 未文档化，无副作用）；分屏菜单三处硬编码中文 i18n 化（splitview-menu-* 三键×3 locale）。用户决定归档：Hub 默认表面=方案 A 终局 |
 | 2026-08-18 | v1.29 | 设计工程收官批：C 档死重清剿（52 候选→30 确死删 26 规则+2 复合选择器，22 数据驱动假阳性撤回立法——`class-${var}` 拼接族必须前缀级复核）；markdown.css 重分类第 10 件基建（rehype 运行时元素 utility 无表达力）；C 档业务文件按 §七立法保持手写，双引擎收敛终点=B 档清零；命名重构落地（Search/→ChatSearch/、Research DetailPanel→ResearchDetailPanel） |

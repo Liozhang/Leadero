@@ -10,6 +10,25 @@
 .leadero-root .flex-col, .leadero-root.flex-col { flex-direction: column; }
 .leadero-root .flex-1, .leadero-root.flex-1 { flex: 1; }
 
+/* Swiss page grid（spec §20.1，2026-08-19 立法）：
+   8 列流体栅格的内容区实现。侧边栏列由 HubShell SidebarProvider（flex）承担，
+   固定 208px（2026-08-16 终裁，三谱系统一）。本 utility 作用于「内容区」：
+   主内容 5fr + 细节面板 1fr。当前 DetailPanel 为浮层形态（v1.18），
+   本类是未来「细节面板占列」布局的法定载体，首个消费者落地前保留。 */
+.leadero-root .hub-grid-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+/* ≤1024px：细节面板并入主列（单列退化），与 §20.1 折叠条款一致 */
+@media (max-width: 1024px) {
+  .leadero-root .hub-grid-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Sizing */
 .leadero-root .h-full, .leadero-root.h-full { height: 100%; }
 .leadero-root .w-full, .leadero-root.w-full { width: 100%; }

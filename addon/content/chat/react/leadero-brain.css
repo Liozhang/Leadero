@@ -57,15 +57,10 @@
 .leadero-root .leadero-brain-coverage-body {
   padding: var(--space-3);
 }
-.leadero-root .leadero-brain-coverage-loading,
-.leadero-root .leadero-brain-coverage-error,
 .leadero-root .leadero-brain-coverage-empty {
   font-size: var(--text-sm);
   color: var(--fill-secondary);
   padding: var(--space-2) 0;
-}
-.leadero-root .leadero-brain-coverage-error {
-  color: var(--accent-red);
 }
 .leadero-root .leadero-brain-coverage-table-wrap {
   overflow-x: auto;
@@ -432,7 +427,6 @@
   line-height: var(--leading-normal);
 }
 
-.leadero-root .lens-loading,
 .leadero-root .lens-empty,
 .leadero-root .lens-placeholder {
   padding: var(--space-8);

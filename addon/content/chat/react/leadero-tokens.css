@@ -425,6 +425,21 @@
   --warning: oklch(0.666 0.179 58.318);    /* yellow-600 */
   --info: oklch(0.546 0.245 262.881);      /* blue-600 */
 
+  /* §1.2.1 Minimalism 语义桥接层（组件消费颜色推荐入口） */
+  --color-surface: var(--background);
+  --color-surface-raised: var(--card);
+  --color-text-primary: var(--foreground);
+  --color-text-secondary: var(--muted-foreground);
+  --color-border-subtle: var(--border);
+
+  /* §20.2 Swiss 字体角色（CSS 自定义属性，供需要字体族的场景使用）
+    命名空间前缀 ui- 避免与既有 --font-display / --font-body / --font-serif 碰撞 */
+  --ui-font-display: 700 var(--text-2xl) system-ui, Inter, sans-serif;
+  --ui-font-heading: 600 var(--text-lg) system-ui, Inter, sans-serif;
+  --ui-font-body: 400 var(--text-md) Newsreader, Georgia, serif;
+  --ui-font-meta: 400 var(--text-xs) system-ui, Inter, sans-serif;
+  --ui-font-caption: 500 var(--text-3xs) system-ui, Inter, sans-serif;
+
   /* ── Zotero fill/material 表面：React UI 内遮蔽为官方 Stone 阶 ──
      「设计换血」决策（docs/editorial-academic-ui-research-2026-08-15.md §8）：
      React UI 的表面/文字/边框改用官方 Stone 值，不再继承 Zotero 灰阶；

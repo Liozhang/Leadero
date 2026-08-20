@@ -101,7 +101,6 @@
    动画绑在 .hub-pane-slot 基础类上：keep-alive 模式下 slot 只在首次访问时挂载，
    故动画仅在"首次进入"播放一次。后续 func 切换只是 toggle .hidden + display，
    slot 元素不卸载不重挂，动画不会重播——避免已渲染的重面板每次切回都闪烁淡入。 */
-}
 .leadero-root .hub-pane-slot {
   animation: hub-pane-enter 0.2s var(--ease-decelerate);
 }
@@ -270,7 +269,6 @@
    d3 每帧设置的 transform 冲突。spring 曲线带轻微过冲增强"落定"感。 */
 .leadero-root .graph-node-enter {
   animation: graph-node-fade-in 0.35s var(--ease-spring) both;
-}
 }
 @media (prefers-reduced-motion: reduce) {
   .leadero-root .graph-node-enter {
@@ -530,7 +528,6 @@
   border-radius: var(--radius-md);
   background: var(--fill-quinary);
   animation: hub-skeleton-pulse 1.4s ease-in-out infinite;
-}
 }
 @media (prefers-reduced-motion: reduce) {
   .leadero-root .hub-skeleton-row { animation: none; }
@@ -1345,13 +1342,6 @@
   flex: 1;
   width: auto;
   max-width: var(--readable-max-width);
-}
-.leadero-root .leadero-brain-anatomy-loading {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  color: var(--fill-tertiary);
 }
 .leadero-root .leadero-brain-anatomy-list {
   list-style: none;
