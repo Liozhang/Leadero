@@ -399,6 +399,7 @@ A 和 B 是纯文档工作，C 是纯 CSS 别名，D 是几段文字——四个
 
 | UI 批次 | 内容 | 对应立法条款 | 状态 |
 |--------|------|--------------|------|
+| **V6/G5** | 浮层卡壳归一（ApprovalCard + GrillCard → `.leadero-overlay-card` 单基座）+ ChatPane 加载态衬线泄漏修復 | §20.2 / §21.2 | ✅ 2026-08-20 晚 |
 | UI 批次 1 | 字体标尺 5 级消费 | §20.2 / §1.3.1 | ✅ 2026-08-20 |
 | UI 批次 2 | 8 列栅格 utility + 侧边栏宽度调整 | §20.1 | ⏸️ 暂停（零消费者 / 208px 终裁） |
 | UI 批次 3 | 色彩语义命名替换（`--fill-*` → `--color-surface` 等） | §21.1 / §1.2.1 | 🟡 新代码专用 |
@@ -607,6 +608,14 @@ BrainSection/QuickStartWizard 状态文案（非占位块）；LiteratureSearch/
 | ✕（LiteratureSearchPage 13/599 行） | 注释内文字，非渲染——不动 |
 | locale key 完备性 | 26 个未提交 TSX 的 317 个 getString key 全数核对：静态 key 零缺失；动态 key（`hub-graph-layer-${layer}` 5 层、`hub-graph-scope-itemtype-${it}` 4 型）全值域覆盖 |
 | 终验 | 八项检查 + vitest 688/688 全绿 |
+
+### V6/G5 实施偏差（2026-08-20）
+
+| # | 原计划（visual-overhaul-plan） | 实际 | 依据 |
+|---|-------------------------------|------|------|
+| 1 | ApprovalCard 标题 mono→sans | **保留 mono** | skillId 是工具 ID，mono 留给代码/ID 为 §16.6 既有惯例；标题仍通过 `.leadero-overlay-card` 归一壳统一观感 |
+| 2 | 四卡新建 `ui/OverlayCard` TSX 原语 | **CSS 层归一**（`.leadero-overlay-card` 选择器并 ApprovalCard + GrillCard） | 视觉等价；TSX 包装层零收益翻新（A13 同类逻辑） |
+| 3 | ChatPane S2 衬线 7 处清零 | **8 处**（漏报 ChatPane:204 加载态一行） | 2026-08-20 巡检发现 `font-[family-name:var(--font-display)]`；已修正为 `var(--font-sans)` |
 
 **终验**：八项并行检查（六守卫 + 双 tsc）✅；vitest 688/688 ✅（他山夜里新增 8 测试一并通过）；tw.css 重建 ✅。
 **B-4 运行时冒烟**：自动化上限已到（vitest + 构建链）；可视化冒烟需用户在 Zotero 重启后肉眼核对 4 个迁移搜索框 / 中断 banner / 用量显示，无法代理。
