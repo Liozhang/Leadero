@@ -25,29 +25,16 @@ import { loadKatexStyles } from "./utils/loadKatexStyles";
    Inject as <style> tags at runtime — works in chrome:// iframes
    where <link rel="stylesheet"> fails to load. */
 import leaderoTokensCss from "../../addon/content/chat/react/leadero-tokens.css";
-import leaderoAnimationsCss from "../../addon/content/chat/react/leadero-animations.css";
 import leaderoLayoutCss from "../../addon/content/chat/react/leadero-layout.css";
 
-import leaderoThreadCss from "../../addon/content/chat/react/leadero-thread.css";
-import leaderoTimelineCss from "../../addon/content/chat/react/leadero-timeline.css";
-import leaderoToolDisplayCss from "../../addon/content/chat/react/leadero-tool-display.css";
-import leaderoInputCss from "../../addon/content/chat/react/leadero-input.css";
-import leaderoSidebarCss from "../../addon/content/chat/react/leadero-sidebar.css";
-import leaderoCardsCss from "../../addon/content/chat/react/leadero-cards.css";
-import leaderoMarkdownCss from "../../addon/content/chat/react/leadero-markdown.css";
-import leaderoThemeFallbackCss from "../../addon/content/chat/react/leadero-theme-fallback.css";
-import leaderoSharedCss from "../../addon/content/chat/react/leadero-shared.css";
 import leaderoBrainCss from "../../addon/content/chat/react/leadero-brain.css";
-import leaderoBrainConceptCss from "../../addon/content/chat/react/leadero-brain-concept.css";
-import leaderoBrainGraphCss from "../../addon/content/chat/react/leadero-brain-graph.css";
+import leaderoMarkdownCss from "../../addon/content/chat/react/leadero-markdown.css";
 import leaderoUsageCss from "../../addon/content/chat/react/leadero-usage.css";
 import leaderoResearchDashCss from "../../addon/content/chat/react/leadero-research-dash.css";
 // Discovery styles: discovery-forms.css is still needed by Hub GraphFilterDialog
 // (discovery-form-* classes). The other 8 dashboard-only sub-files were removed
 // when the standalone Discovery dashboard was deleted.
 import leaderoHubCss from "../../addon/content/chat/react/leadero-hub.css";
-import leaderoHubPaletteCss from "../../addon/content/chat/react/leadero-hub-palette.css";
-import leaderoBaseuiCss from "../../addon/content/chat/react/leadero-baseui.css";
 import twCss from "../../addon/content/chat/react/tw.css";
 import markdownCss from "../../addon/content/css/markdown.css";
 // github.css (markdown-body 主题) 已于 2026-08-15 内容区换血时退役：
@@ -82,26 +69,13 @@ function injectStyles(...sheets: string[]) {
 try {
   injectStyles(
     leaderoTokensCss,
-    leaderoAnimationsCss,
     leaderoLayoutCss,
-    leaderoThreadCss,
-    leaderoTimelineCss,
-    leaderoToolDisplayCss,
-    leaderoInputCss,
-    leaderoSidebarCss,
-    leaderoSharedCss,
-    leaderoCardsCss,
     leaderoMarkdownCss,
-    leaderoThemeFallbackCss,
     leaderoBrainCss,
-    leaderoBrainConceptCss,
-    leaderoBrainGraphCss,
     leaderoUsageCss,
     leaderoResearchDashCss,
     markdownCss,
     leaderoHubCss,
-    leaderoHubPaletteCss,
-    leaderoBaseuiCss,
     twCss,
   );
 } catch {

@@ -13,6 +13,7 @@
 import { useEffect } from "react";
 import { atom, useAtomValue, useSetAtom } from "jotai";
 import { brainRequest } from "../components/Brain/shared";
+import { toErrorMessage } from "../utils/error";
 
 /**
  * Brain domains。undefined = 未加载；string[] = 已加载（含空数组）。
