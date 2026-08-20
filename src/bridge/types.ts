@@ -109,6 +109,12 @@ export interface LeaderoAPI {
     ): Promise<ResearchResult>;
     listPausedSessions(): Promise<any[]>;
     deleteSession(sessionId: string): Promise<void>;
+    listSessionCheckpoints(sessionId: string): Promise<any[]>;
+    loadInterventions(sessionId: string): Promise<any[]>;
+    resolveInterrupt(
+      interruptId: string,
+      decision: any,
+    ): void;
   };
   soul: {
     list(): Promise<SoulConfig[]>;
@@ -427,6 +433,16 @@ export interface LeaderoAPI {
       scope: GraphScope,
       options?: GraphBuildOptions,
     ): Promise<PaperGraphData>;
+    /** 构建文献计量图谱（tag 共现 + author 合作网络） */
+    buildBibliometricGraph(
+      scope: GraphScope,
+      options?: Record<string, any>,
+    ): Promise<any>;
+    /** 导出文献计量图为 VOSviewer JSON 格式 */
+    exportBibliometricGraphVOSviewer(
+      scope: GraphScope,
+      options?: Record<string, any>,
+    ): Promise<string>;
   };
   /** "(Author, Year)" 行内引文点击解析（见 core/citation/AuthorYearResolver）。 */
   citations: {

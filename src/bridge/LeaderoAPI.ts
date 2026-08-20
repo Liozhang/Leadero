@@ -241,7 +241,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
           );
           if (!ok) return;
           const cancelled = { value: false };
-          const result = await CodexAuth.pollDeviceAuth({
+          const _result = await CodexAuth.pollDeviceAuth({
             deviceAuthId: device.device_auth_id,
             userCode: device.user_code,
             interval: device.interval,
@@ -354,6 +354,18 @@ export function buildLeaderoAPI(): LeaderoAPI {
       },
       deleteSession: async (sessionId: string) => {
         return deleteSession(sessionId);
+      },
+      listSessionCheckpoints: async (sessionId: string) => {
+        const { listSessionCheckpoints } = await import("../core/pipeline/PipelinePersistence");
+        return listSessionCheckpoints(sessionId);
+      },
+      loadInterventions: async (sessionId: string) => {
+        const { AgentInterruptManager } = await import("../core/agent/AgentInterruptManager");
+        return AgentInterruptManager.getInstance().loadInterventions(sessionId);
+      },
+      resolveInterrupt: async (interruptId: string, decision: any) => {
+        const { AgentInterruptManager } = await import("../core/agent/AgentInterruptManager");
+        AgentInterruptManager.getInstance().resolve(interruptId, decision);
       },
     },
     soul: {
@@ -1013,6 +1025,16 @@ export function buildLeaderoAPI(): LeaderoAPI {
         const { default: builder } =
           await import("../core/citation/CitationGraphBuilder");
         return builder.buildScopedGraph(scope, options);
+      },
+      buildBibliometricGraph: async (scope: any, options?: any) => {
+        const { default: builder } =
+          await import("../core/citation/BibliometricGraphBuilder");
+        return builder.build(scope, options);
+      },
+      exportBibliometricGraphVOSviewer: async (scope: any, options?: any) => {
+        const { default: builder } =
+          await import("../core/citation/BibliometricGraphBuilder");
+        return builder.exportToVOSviewerJSON(scope, options);
       },
     },
     tasks: {

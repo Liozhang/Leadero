@@ -25,6 +25,9 @@ import {
   handleResearchCancel,
   handleResumeResearch,
   handleDeleteResearchSession,
+  handleInterruptDecision,
+  handleListCheckpoints,
+  handleLoadInterventions,
 } from "./research";
 import {
   handleCancelExecution,
@@ -241,6 +244,9 @@ export function buildHandlerMap(ctx: BridgeContext): HandlerMap {
     cancelReview: () => handleCancelReview(ctx),
     resumeResearch: (p) => handleResumeResearch(ctx, p),
     deleteResearchSession: (p) => handleDeleteResearchSession(ctx, p),
+    researchInterruptDecision: (p) => handleInterruptDecision(ctx, p),
+    listSessionCheckpoints: (p) => handleListCheckpoints(ctx, p),
+    loadInterventions: (p) => handleLoadInterventions(ctx, p),
     grillStart: (p) => handleGrillStart(ctx, p),
     grillAnswer: (p) => handleGrillAnswer(ctx, p),
     grillEnd: () => handleGrillEnd(ctx),

@@ -76,6 +76,17 @@ function setupAgentEventForwarding(
         ...data,
       });
     },
+    [STREAM_EVENTS.PATH_EVALUATED]: (data) => {
+      if (data.sessionId !== chatSessionId) return;
+      notify({
+        type: "path_evaluated",
+        sessionId: data.sessionId,
+        iteration: data.iteration,
+        chosen: data.chosen,
+        rejected: data.rejected,
+        reason: data.reason,
+      });
+    },
   };
 
   for (const [event, handler] of Object.entries(handlers)) {
@@ -317,4 +328,37 @@ export function handleInterruptDecision(
   const { interruptId, decision } = payload || {};
   const api = ctx.getApi();
   api?.research?.resolveInterrupt?.(interruptId, decision);
+}
+
+/** Handle listSessionCheckpoints action — returns checkpoints for Time-Travel UI. */
+export async function handleListCheckpoints(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<any> {
+  const { sessionId } = payload || {};
+  if (!sessionId) return [];
+  const { listSessionCheckpoints } = await import("../../core/pipeline/PipelinePersistence");
+  const checkpoints = await listSessionCheckpoints(sessionId);
+  return checkpoints.map((cp: {
+    phaseIndex: number;
+    subIndex: number;
+    savedAt: number;
+    phaseOutputsKeys: string[];
+  }) => ({
+    phaseIndex: cp.phaseIndex,
+    subIndex: cp.subIndex,
+    savedAt: cp.savedAt,
+    phaseOutputsKeys: cp.phaseOutputsKeys,
+  }));
+}
+
+/** Handle loadInterventions action — returns persisted user interventions for Audit Log UI. */
+export async function handleLoadInterventions(
+  ctx: BridgeContext,
+  payload: any,
+): Promise<any> {
+  const { sessionId } = payload || {};
+  if (!sessionId) return [];
+  const { AgentInterruptManager } = await import("../../core/agent/AgentInterruptManager");
+  return AgentInterruptManager.getInstance().loadInterventions(sessionId);
 }
