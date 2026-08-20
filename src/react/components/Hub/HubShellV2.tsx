@@ -128,14 +128,14 @@ function HubAppSidebar({
     <Sidebar collapsible="icon">
       {/* 品牌区 + 折叠 trigger：折叠态文字隐藏，logo 居中于 48px 轨道。 */}
       <SidebarHeader className="gap-0 border-b border-sidebar-border p-0">
-        <div className="flex h-14 items-center justify-between pl-[var(--space-4-5)] pr-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+        <div className="flex h-14 items-center justify-between pl-[var(--space-4-5)] pr-[var(--space-3)] group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
           <div className="flex items-center gap-2 group-data-[collapsible=icon]:hidden">
             <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
               L
             </div>
             <div className="grid leading-tight">
               <span className="text-sm font-semibold">LeadeRo</span>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[length:var(--text-2xs)] text-muted-foreground">
                 {getString("hub-brand-sub")}
               </span>
             </div>
@@ -147,7 +147,7 @@ function HubAppSidebar({
         {GROUPS.map((group, gi) => (
           <SidebarGroup key={gi} className="gap-0 p-0">
             {group.labelKey && (
-              <SidebarGroupLabel className="h-auto px-2.5 pb-1.5 text-[11px] font-medium text-muted-foreground/80 group-data-[collapsible=icon]:hidden">
+              <SidebarGroupLabel className="h-auto px-2.5 pb-1.5 text-[length:var(--text-2xs)] font-medium text-muted-foreground/80 group-data-[collapsible=icon]:hidden">
                 {getString(group.labelKey)}
               </SidebarGroupLabel>
             )}

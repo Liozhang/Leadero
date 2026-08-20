@@ -25,6 +25,7 @@ import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/Toast";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import PageHeader from "@/components/ui/page-header";
+import SectionHeader from "@/components/ui/SectionHeader";
 import EmptyState from "@/components/ui/EmptyState";
 import StatCard from "@/components/ui/stat-card";
 import Button from "@/components/ui/button";
@@ -155,12 +156,11 @@ function ReadinessCard({
   if (loadFailed) {
     return (
       <section className="flex flex-col gap-[var(--space-4)]">
-        <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
-          {getString("hub-readiness-title")}
-        </h2>
-        <p className="mt-[calc(-1*var(--space-2))] text-[length:var(--text-xs)] text-[color:var(--accent-red-strong)]">
-          {getString("ux3-settings-readiness-load-failed")}
-        </p>
+        <SectionHeader
+          title={getString("hub-readiness-title")}
+          desc={getString("ux3-settings-readiness-load-failed")}
+          descClassName="text-[color:var(--accent-red-strong)]"
+        />
       </section>
     );
   }
@@ -169,12 +169,10 @@ function ReadinessCard({
 
   return (
     <section className="flex flex-col gap-[var(--space-4)]">
-      <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
-        {getString("hub-readiness-title")}
-      </h2>
-      <p className="mt-[calc(-1*var(--space-2))] text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
-        {getString("hub-readiness-sub")}
-      </p>
+      <SectionHeader
+        title={getString("hub-readiness-title")}
+        desc={getString("hub-readiness-sub")}
+      />
       <Card className="bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] overflow-hidden">
         {pending.map((r, idx) => {
           // 深链到第一个缺失步骤指向的分区（MissingStep.hubSection）。
@@ -183,10 +181,10 @@ function ReadinessCard({
           return (
             <div
               key={r.feature}
-              className={`flex items-center gap-[var(--space-3)] min-h-[48px] py-[var(--space-1-5)] px-[var(--space-4)]${idx > 0 ? " border-t border-[var(--fill-quinary)]" : ""}`}
+              className={`flex items-center gap-[var(--space-3)] min-h-[var(--row-height-md)] py-[var(--space-1-5)] px-[var(--space-4)]${idx > 0 ? " border-t border-[var(--fill-quinary)]" : ""}`}
             >
               <div
-                className="w-[20px] h-[20px] rounded-[4px] border border-[var(--fill-quinary)] shrink-0"
+                className="w-[var(--icon-lg)] h-[var(--icon-lg)] rounded-[var(--radius-xs)] border border-[var(--fill-quinary)] shrink-0"
                 aria-hidden="true"
               />
               <div className="flex-1 min-w-0 flex flex-col gap-[var(--space-0-5)]">
@@ -314,13 +312,13 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
       {items.map((it, idx) => (
         <div
           key={it.key}
-          className={`flex items-center gap-[var(--space-3)] min-h-[48px] px-[var(--space-4)]${idx > 0 ? " border-t border-[var(--fill-quinary)]" : ""}`}
+          className={`flex items-center gap-[var(--space-3)] min-h-[var(--row-height-md)] px-[var(--space-4)]${idx > 0 ? " border-t border-[var(--fill-quinary)]" : ""}`}
         >
           {it.icon}
           <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[length:var(--text-sm)] text-[color:var(--fill-primary)]">
             {it.text}
           </span>
-          <span className="shrink-0 text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
+          <span className="shrink-0 tabular-nums text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
             {formatRelativeTime(it.ts)}
           </span>
         </div>
@@ -423,12 +421,10 @@ export function HomePane({
         </section>
       ) : (
         <section className="flex flex-col gap-[var(--space-4)]">
-          <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
-            {getString("hub-home-stats-title")}
-          </h2>
-          <p className="mt-[calc(-1*var(--space-2))] text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
-            {getString("hub-home-stats-desc")}
-          </p>
+          <SectionHeader
+            title={getString("hub-home-stats-title")}
+            desc={getString("hub-home-stats-desc")}
+          />
           {loading ? (
             /* 骨架与成品同用 leadero-stat-card 家族（原 hub-home-stat 家族
                让加载→加载完成发生卡片形态跳变——审计 K 遗留项） */
@@ -504,15 +500,13 @@ export function HomePane({
       <div className="grid grid-cols-1 lg:grid-cols-[repeat(2,minmax(0,1fr))] gap-[var(--space-8)] items-start">
         {!loading && focusItems.length > 0 && (
           <section className="flex flex-col gap-[var(--space-4)]">
-            <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
-              {getString("hub-home-focus-title")}
-            </h2>
+            <SectionHeader title={getString("hub-home-focus-title")} />
             <Card className="bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] overflow-hidden">
               {focusItems.map((it, idx) => (
                 <Button
                   key={it.key}
                   variant="ghost"
-                  className={`flex items-center gap-[var(--space-3)] w-full min-h-[48px] px-[var(--space-4)] text-left rounded-[var(--radius-md)] min-w-0${idx > 0 ? " border-t border-[var(--fill-quinary)] rounded-tl-none rounded-tr-none" : ""}`}
+                  className={`flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-md)] px-[var(--space-4)] text-left rounded-[var(--radius-md)] min-w-0${idx > 0 ? " border-t border-[var(--fill-quinary)] rounded-tl-none rounded-tr-none" : ""}`}
                   onClick={it.onClick}
                 >
                   <Badge tone={it.tone}>{formatCount(it.count)}</Badge>
@@ -533,9 +527,7 @@ export function HomePane({
 
       {/* 最近动态：research 会话 + 关注事件合并 */}
       <section className="flex flex-col gap-[var(--space-4)]">
-        <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
-          {getString("hub-home-activity")}
-        </h2>
+        <SectionHeader title={getString("hub-home-activity")} />
         <HomeActivity isActive={isActive} />
       </section>
 
@@ -546,10 +538,8 @@ export function HomePane({
 
       {/* 写作与分析助手（C2/D2/D3）— 轻卡片行 */}
       <section className="flex flex-col gap-[var(--space-4)]">
-        <h2 className="font-sans text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
-          {getString("hub-home-assistants")}
-        </h2>
-        <Card className="flex gap-[var(--space-1)] flex-wrap bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] p-3">
+        <SectionHeader title={getString("hub-home-assistants")} />
+        <Card className="flex gap-[var(--space-1)] flex-wrap bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] p-[var(--space-3)]">
           {ASSISTANT_ACTIONS.map((aa) => {
             const Icon = aa.icon;
             return (

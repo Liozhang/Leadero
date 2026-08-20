@@ -183,7 +183,7 @@ export function TaskContextPanel(): React.ReactElement {
           {contexts.map((ctx) => (
             <li
               key={ctx.id}
-              className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] min-h-[36px] not-first:border-t not-first:border-[var(--fill-quinary)]"
+              className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] min-h-[var(--row-height-sm)] not-first:border-t not-first:border-[var(--fill-quinary)]"
             >
               <span
                 className="text-[color:var(--fill-tertiary)] shrink-0"
@@ -197,7 +197,7 @@ export function TaskContextPanel(): React.ReactElement {
               <Button
                 variant="ghost"
                 size="icon"
-                className="flex items-center justify-center w-[22px] h-[22px]"
+                className="flex items-center justify-center w-[var(--icon-lg)] h-[var(--icon-lg)]"
                 onClick={() => void handleClose(ctx.id)}
                 tooltip={getString("taskcontext-close")}
                 aria-label={getString("taskcontext-close")}

@@ -360,7 +360,7 @@ export function CronManagerPanel(): React.ReactElement {
               onChange={(e) => setEditMessage(e.target.value)}
             />
           </div>
-          <DialogFooter className="border-t border-border px-4 py-3">
+          <DialogFooter className="border-t border-border px-[var(--space-4)] py-[var(--space-3)]">
             <Button
               variant="outline"
               size="sm"

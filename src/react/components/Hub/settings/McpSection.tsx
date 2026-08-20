@@ -280,7 +280,7 @@ export function McpSection(): React.ReactElement {
             />
 
             <div className="hub-mcp-servers">
-              <div className="hub-settings-field-label">
+              <div className="hub-settings-form-label">
                 {getString("pref-mcp-servers")}
               </div>
               {parseError && (
@@ -323,7 +323,7 @@ export function McpSection(): React.ReactElement {
         {/* ── MCP Server: expose Leadero tools to external agents ── */}
         <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
-            <div className="hub-settings-field-label">
+            <div className="hub-settings-form-label">
               {getString("pref-mcp-server-title")}
             </div>
             <ToggleField

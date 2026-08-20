@@ -208,7 +208,7 @@ export function LiteratureSearchPage({
         <div className="hub-search-semantic-controls flex flex-col gap-[var(--space-2)]">
           <div className="flex flex-wrap items-center gap-[var(--space-2-5)]">
             {/* scope: fulltext + section */}
-            <label className="semantic-scope-label flex items-center gap-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--fill-secondary)] cursor-pointer">
+            <label className="semantic-scope-label flex items-center gap-[var(--space-1-5)] text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] cursor-pointer">
               <Toggle
                 checked={sem.useFullText}
                 onChange={(v) => sem.setUseFullText(v)}
@@ -283,7 +283,7 @@ export function LiteratureSearchPage({
           )}
           {/* Model stale warning */}
           {sem.modelInfo?.hasStaleChunks && (
-            <div className="semantic-model-warning flex items-center gap-[var(--space-2-5)] px-[var(--space-3)] py-[var(--space-2)] bg-[var(--fill-quinary)] rounded-[var(--radius-md)] text-[length:var(--text-base)] text-[color:var(--accent-yellow-text)] [&_span]:flex-1">
+            <div className="semantic-model-warning flex items-center gap-[var(--space-2-5)] px-[var(--space-3)] py-[var(--space-2)] bg-[var(--fill-quinary)] rounded-[var(--radius-md)] text-[length:var(--text-sm)] text-[color:var(--accent-yellow-text)] [&_span]:flex-1">
               <span>{getString("semantic-model-changed-warning")}</span>
               <ConfirmButton
                 variant="outline"
@@ -441,7 +441,7 @@ export function LiteratureSearchPage({
         >
           {/* Indeterminate bar — neither engine reports per-source progress. */}
           <div
-            className="w-48 h-[3px] rounded-full bg-[var(--fill-quinary)] overflow-hidden"
+            className="w-48 h-[var(--space-1)] rounded-full bg-[var(--fill-quinary)] overflow-hidden"
             aria-hidden="true"
           >
             <div className="h-full w-1/2 rounded-full bg-[var(--leadero-brand)] animate-pulse motion-reduce:animate-none" />
@@ -613,7 +613,7 @@ function ToolResultsView({
 
   return (
     <div className="hub-search-tool-results flex flex-col flex-1 min-h-0 gap-[var(--space-2)] overflow-y-auto scrollbar-width:thin">
-      <div className="hub-search-tool-banner flex items-center justify-between gap-[var(--space-2)] text-[length:var(--text-sm)] font-[var(--font-weight-semibold)] font-[var(--font-display)]">
+      <div className="hub-search-tool-banner flex items-center justify-between gap-[var(--space-2)] text-[length:var(--text-sm)] font-[var(--font-weight-semibold)]">
         <span>{getString(titleKey)}</span>
         <Button variant="ghost" size="sm" onClick={onBack}>
           {getString("hub-search-view-back")}
@@ -640,7 +640,7 @@ function ToolResultsView({
         )
       ) : /* duplicates view */
       sem.isScanning && sem.scanProgress ? (
-        <div className="semantic-scan-progress flex items-center gap-[var(--space-2-5)] p-[var(--space-3)] text-[length:var(--text-base)] text-[color:var(--accent-blue-dark)]">
+        <div className="semantic-scan-progress flex items-center gap-[var(--space-2-5)] p-[var(--space-3)] text-[length:var(--text-sm)] text-[color:var(--accent-blue-dark)]">
           <Spinner size={16} />
           <span>
             {getString("semantic-scanning", {
@@ -664,7 +664,7 @@ function ToolResultsView({
         <EmptyState desc={getString("semantic-no-duplicates")} />
       ) : (
         <div className="semantic-duplicate-list flex flex-col gap-[var(--space-2)]">
-          <div className="semantic-duplicate-count font-[var(--font-weight-semibold)] text-[length:var(--text-base)]">
+          <div className="semantic-duplicate-count font-[var(--font-weight-semibold)] text-[length:var(--text-sm)]">
             {getString("semantic-duplicate-groups", {
               args: { count: sem.duplicateResults.length },
             })}

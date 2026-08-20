@@ -522,7 +522,7 @@ export const AddTrackerDialog: React.FC<{
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-border px-[var(--space-4)] py-[var(--space-3)]">
           <Button variant="outline" size="sm" onClick={onClose}>
             {getString("common-cancel")}
           </Button>
