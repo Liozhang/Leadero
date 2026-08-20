@@ -926,7 +926,7 @@
   min-width: var(--icon-md);
   height: var(--icon-md);
   padding: 0 var(--space-0-75);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent-caramel);
   color: var(--text-on-accent);
   font-size: var(--text-2xs);

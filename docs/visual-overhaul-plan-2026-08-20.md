@@ -418,3 +418,12 @@
 | build-tailwind.mjs | ✅ 935 规则；`[font:var(--ui-font-*)]`/`--row-height-*`/`--space-5` kbd 逐一核对编译在产物 |
 | zotero-plugin build --dev + gen-locale-keys | ✅ 3066 keys（含 usage-page-sub） |
 | 用户肉眼验收 | ⏳ 待重启 Zotero 巡览（唯一用户侧遗留） |
+
+### 10.5 全项复核（2026-08-20 深夜，CSS 整合后按新文件结构）
+
+对 V1-V8 全部剩余子项（首轮只抽查各批代表点）逐一 grep 实测，**全部落地**：
+V1 HomePane（SectionHeader×6 消费 + row-height-md×3 + tabular-nums）；V3（衬线横幅 0 残留 / text-base 标签 0 / 进度 4px）；V4（双 dialog footer 令牌化 + cron gap space-3）；V5 九子项全中（Gaps/Lens PageHeader / digest h2=lg / lens-list 补 flex / type-latent 补类 / rgb 0 残留 / modality token ×10 引用 / SourcePills 单源 / 进度 4px）；V7（几何 token×3 + 完成态 --success）；V8 全项（settings display / raw 字重 0 / 11px 0 / TaskContext×2 / palette reset×3 / field-label 死别名清除）。
+
+**V6 超额**：并行会话把四卡（Approval/Grill/Review/ResearchResume）在 TSX 层统一挂 `.leadero-overlay-card` 基座类（本计划原为 CSS 级归一），per-card 选择器保留但为空——§10.2 偏差 #6 的「CSS 归一替代」再被升级为组件级归一。
+
+**有意未做**（非遗漏）：§10.2 八项 A13 裁决放弃项 + §10.3 豁免常量清单，维持原判。

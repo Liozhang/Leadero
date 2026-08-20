@@ -1051,7 +1051,7 @@
   font-weight: var(--font-weight-bold);
   color: var(--fill-primary);
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: var(--leading-none);
 }
 .leadero-root .tool-result-metric-unit {
   font-size: var(--text-xs);

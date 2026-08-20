@@ -828,7 +828,7 @@
   background: transparent;
   color: var(--fill-tertiary);
   font-size: var(--text-lg);
-  line-height: 1;
+  line-height: var(--leading-none);
   cursor: pointer;
   z-index: var(--z-base);
   transition: color var(--transition-fast);
