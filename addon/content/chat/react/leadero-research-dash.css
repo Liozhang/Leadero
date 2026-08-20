@@ -494,6 +494,26 @@
   color: var(--fill-tertiary);
   flex-shrink: 0;
 }
+.leadero-root .research-dash-confidence-badge {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  padding: var(--space-px) var(--space-1);
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+  line-height: var(--leading-normal);
+}
+.leadero-root .research-dash-confidence-high {
+  background: color-mix(in srgb, var(--accent-green) 12%, transparent);
+  color: var(--accent-green-dark);
+}
+.leadero-root .research-dash-confidence-medium {
+  background: color-mix(in srgb, var(--accent-orange) 12%, transparent);
+  color: var(--accent-orange);
+}
+.leadero-root .research-dash-confidence-low {
+  background: color-mix(in srgb, var(--accent-red) 12%, transparent);
+  color: var(--accent-red-strong);
+}
 .leadero-root .research-dash-bib-excerpt {
   margin-top: var(--space-1);
   font-size: var(--text-xs);
@@ -594,7 +614,200 @@
   line-height: var(--leading-comfortable);
 }
 
-/* ── Delete Button Auto Margin ── */
+/* ==================== Whitebox L2-2: Alternative Path Banner ==================== */
+/* Shows chosen vs rejected tools when user intervention (reject/respond)
+   changes the agent's planned tool batch. Collapsed by default. */
+
+.leadero-root .research-alt-path {
+  margin-top: var(--space-1-5);
+  border: 1px solid var(--hub-border-card);
+  border-radius: var(--radius-md);
+  background: var(--hub-bg-elev);
+  overflow: hidden;
+}
+
+.leadero-root .research-alt-path-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font-size: var(--text-sm);
+  color: var(--fill-secondary);
+  transition: background-color var(--transition-fast);
+}
+
+.leadero-root .research-alt-path-toggle:hover {
+  background-color: var(--fill-quarternary);
+}
+
+.leadero-root .research-alt-path-icon {
+  font-size: var(--text-base);
+  line-height: 1;
+}
+
+.leadero-root .research-alt-path-title {
+  flex: 1;
+  font-weight: var(--font-weight-medium);
+}
+
+.leadero-root .research-alt-path-chevron {
+  margin-left: auto;
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+}
+
+.leadero-root .research-alt-path-body {
+  padding: 0 var(--space-3) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.leadero-root .research-alt-path-reason {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  line-height: var(--leading-tight);
+  padding: var(--space-1-5);
+  background: var(--fill-quarternary);
+  border-radius: var(--radius-sm);
+}
+
+.leadero-root .research-alt-path-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+@media (max-width: 480px) {
+  .leadero-root .research-alt-path-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.leadero-root .research-alt-path-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.leadero-root .research-alt-path-col-header {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-secondary);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--hub-border-card);
+}
+
+.leadero-root .research-alt-path-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.leadero-root .research-alt-path-item-chosen {
+  padding: var(--space-1-5);
+  background: var(--fill-quarternary);
+  border-radius: var(--radius-sm);
+  border-left: 2px solid var(--accent-green);
+}
+
+.leadero-root .research-alt-path-item-rejected {
+  padding: var(--space-1-5);
+  background: var(--fill-quarternary);
+  border-radius: var(--radius-sm);
+  border-left: 2px solid var(--accent-red);
+  opacity: 0.85;
+}
+
+.leadero-root .research-alt-path-tool-name {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-primary);
+  margin-bottom: var(--space-0-5);
+}
+
+.leadero-root .research-alt-path-args {
+  display: block;
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  background: var(--fill-quinary);
+  padding: var(--space-0-5) var(--space-1);
+  border-radius: var(--radius-sm);
+  margin-top: var(--space-0-5);
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: var(--font-mono);
+}
+
+.leadero-root .research-alt-path-reason-tag {
+  display: inline-block;
+  font-size: var(--text-2xs);
+  color: var(--accent-red);
+  margin-top: var(--space-0-5);
+  font-style: italic;
+}
+
+/* ==================== Whitebox L4-2: Time-Travel Checkpoint Dialog ==================== */
+.leadero-root .research-checkpoint-dialog {
+  max-width: 480px;
+}
+.leadero-root .research-checkpoint-body {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.leadero-root .research-checkpoint-empty {
+  text-align: center;
+  color: var(--fill-tertiary);
+  font-size: var(--text-sm);
+  padding: var(--space-4) 0;
+}
+.leadero-root .research-checkpoint-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+.leadero-root .research-checkpoint-item {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--hub-border-card);
+  border-radius: var(--radius-md);
+  background: var(--hub-bg-elev);
+}
+.leadero-root .research-checkpoint-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-0-5);
+}
+.leadero-root .research-checkpoint-phase {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-primary);
+}
+.leadero-root .research-checkpoint-time {
+  font-size: var(--text-2xs);
+  color: var(--fill-tertiary);
+  font-family: var(--font-mono);
+}
+.leadero-root .research-checkpoint-outputs {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+  line-height: var(--leading-tight);
+}
+
+/* ==================== Semantic Progress (P2-11) ==================== */
 .leadero-root .research-dash-delete-auto { margin-left: auto; }
 
 /* ── Following Success State ── */
@@ -1014,5 +1227,57 @@
   padding: 1px var(--space-1);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
+}
+
+/* ==================== L4-1 Paragraph Evidence Badges ==================== */
+.leadero-root .research-dash-report-paragraph {
+  position: relative;
+  padding-right: var(--space-6);
+  margin-bottom: var(--space-3);
+}
+.leadero-root .research-dash-evidence-badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--fill-tertiary-bg);
+  color: var(--fill-secondary);
+  font-size: var(--text-3xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  cursor: default;
+}
+.leadero-root .research-dash-evidence-tooltip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  min-width: 220px;
+  max-width: 320px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--fill-primary);
+  border: 1px solid var(--hub-border-card);
+  box-shadow: var(--shadow-md);
+}
+.leadero-root .research-dash-evidence-badge:hover .research-dash-evidence-tooltip {
+  display: block;
+}
+.leadero-root .research-dash-evidence-tooltip-item {
+  display: block;
+  font-size: var(--text-2xs);
+  color: var(--fill-secondary);
+  line-height: var(--leading-snug);
+  padding: var(--space-0-5) 0;
+}
+.leadero-root .research-dash-evidence-tooltip-item:not(:last-child) {
+  border-bottom: 1px solid var(--fill-quarternary);
 }
 

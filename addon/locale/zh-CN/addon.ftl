@@ -1297,6 +1297,14 @@ research-dimension-label = — 维度 { $index }/{ $total }
 research-dimensions-title = 研究维度
 research-sections-title = 报告章节
 
+# Interrupt Banner (whitebox HITL)
+ux3-interrupt-title = 需要审批
+ux3-interrupt-approve = 允许
+ux3-interrupt-reject = 拒绝
+ux3-interrupt-respond = 发送
+ux3-interrupt-respond-placeholder = 给 Agent 的指令…
+ux3-interrupt-timeout-hint = { $time } 内无操作将自动拒绝
+
 # Home
 homepage-tagline = 知识无界，科研自由
 homepage-command-panel = 查看所有命令
@@ -1752,6 +1760,22 @@ research-close-hint = 关闭窗口将暂停调研，下次打开可从断点继�
 research-detail-toggle = 任务详情
 
 research-warnings-title = { $count } 个警告
+
+# Whitebox L2-2: Alternative Path Banner (ActiveResearchView)
+research-alt-path-title = 路径被用户更改：选择 { $chosen } 项，排除 { $rejected } 项
+research-alt-path-chosen = 已选工具（{ $count }）
+research-alt-path-rejected = 已排除工具（{ $count }）
+research-time-travel = 时间旅行
+research-time-travel-title = 会话检查点
+research-time-travel-empty = 暂无检查点记录。
+research-time-travel-phase = 阶段 { $phase } · 子任务 { $sub }
+research-time-travel-time = { $time }
+research-time-travel-outputs = 输出：{ $outputs }
+research-confidence-high = 高
+research-confidence-medium = 中
+research-confidence-low = 低
+research-evidence-item-id = itemId: { $id }
+research-evidence-item-full = itemId: { $id } — { $title }
 
 # Evidence Map 标签页 (CompletedResearchView + EvidenceMapTab)
 research-report-tab-evidence-map = 证据图
@@ -2549,6 +2573,12 @@ hub-graph-layer-concept = 概念层
 hub-graph-layer-paper = 引用层
 hub-graph-layer-cross = 跨域层
 hub-graph-layer-relationship = 关联层
+hub-graph-layer-bibliometric = 文献计量
+hub-graph-detail-tag-count = 标签数
+hub-graph-detail-author-count = 作者数
+hub-graph-detail-burst = 突发
+hub-graph-export-vosviewer = 导出到 VOSviewer
+hub-graph-export-success = 已导出
 hub-graph-layer-load-failed = { $layer } 图层加载失败
 hub-graph-layer-keep-one = 至少保留一个激活图层
 hub-graph-layers = 图谱图层
@@ -2610,6 +2640,8 @@ hub-graph-filter-read-status = 阅读状态
 hub-graph-filter-read-status-unread = 未读
 hub-graph-filter-read-status-reading = 在读
 hub-graph-filter-read-status-read = 已读
+hub-graph-filter-min-co-occurrence = 最小共现次数
+hub-graph-filter-min-co-occurrence-off = 不过滤
 hub-graph-filter-annotations = 标注
 hub-graph-filter-annotations-only = 仅显示有标注的
 hub-graph-filter-reset = 全部重置
@@ -3116,6 +3148,7 @@ ux3-misc-hub-graph-layer-concept-tip = 概念知识网络——从你的文献�
 ux3-misc-hub-graph-layer-paper-tip = 引用网络——文献之间的相互引用关系
 ux3-misc-hub-graph-layer-cross-tip = 跨领域实体——研究者、机构、技术
 ux3-misc-hub-graph-layer-relationship-tip = 文献关联网络——作者、标签、期刊与出版商
+ux3-misc-hub-graph-layer-bibliometric-tip = 标签共现与作者合作网络
 ux3-misc-paper-graph-stats = { $papers } 篇文献 · { $edges } 条边
 ux3-misc-graph-legend-cites = 引用（{ $count }）
 ux3-misc-graph-legend-cited-by = 被引（{ $count }）

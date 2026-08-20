@@ -1328,6 +1328,14 @@ research-dimension-label = — Dimension { $index }/{ $total }
 research-dimensions-title = Dimensions
 research-sections-title = Sections
 
+# Interrupt Banner (whitebox HITL)
+ux3-interrupt-title = Approval Required
+ux3-interrupt-approve = Approve
+ux3-interrupt-reject = Reject
+ux3-interrupt-respond = Send
+ux3-interrupt-respond-placeholder = Type a instruction for the agent…
+ux3-interrupt-timeout-hint = Auto-rejected in { $time } if no action
+
 # Home
 homepage-tagline = Boundless Knowledge, Free Research
 homepage-command-panel = View all commands
@@ -1787,7 +1795,23 @@ research-warnings-title = { $count ->
     *[other] { $count } warnings
 }
 
-# Evidence Map tab (CompletedResearchView + EvidenceMapTab)
+# Whitebox L2-2: Alternative Path Banner (ActiveResearchView)
+research-alt-path-title = Path altered by user: { $chosen } chosen, { $rejected } rejected
+research-alt-path-chosen = Chosen tools ({ $count })
+research-alt-path-rejected = Rejected tools ({ $count })
+research-time-travel = Time Travel
+research-time-travel-title = Session Checkpoints
+research-time-travel-empty = No checkpoints recorded yet.
+research-time-travel-phase = Phase { $phase } · Subtask { $sub }
+research-time-travel-time = { $time }
+research-time-travel-outputs = Outputs: { $outputs }
+research-confidence-high = High
+research-confidence-medium = Medium
+research-confidence-low = Low
+research-evidence-item-id = itemId: { $id }
+research-evidence-item-full = itemId: { $id } — { $title }
+
+# Semantic progress direction hints (ActiveResearchView)
 research-report-tab-evidence-map = Evidence Map
 research-report-tab-hypothesis = Hypotheses
 research-report-tab-anatomy = Anatomy
@@ -2568,6 +2592,12 @@ hub-graph-layer-concept = Concept
 hub-graph-layer-paper = Citation
 hub-graph-layer-cross = Cross-domain
 hub-graph-layer-relationship = Relationship
+hub-graph-layer-bibliometric = Bibliometric
+hub-graph-detail-tag-count = Tag count
+hub-graph-detail-author-count = Author count
+hub-graph-detail-burst = Burst
+hub-graph-export-vosviewer = Export to VOSviewer
+hub-graph-export-success = Exported
 hub-graph-layer-load-failed = { $layer } layer failed to load
 hub-graph-layer-keep-one = At least one layer must remain active
 hub-graph-layers = Graph layers
@@ -2629,6 +2659,8 @@ hub-graph-filter-read-status = Read Status
 hub-graph-filter-read-status-unread = Unread
 hub-graph-filter-read-status-reading = Reading
 hub-graph-filter-read-status-read = Read
+hub-graph-filter-min-co-occurrence = Min Co-occurrence
+hub-graph-filter-min-co-occurrence-off = Off
 hub-graph-filter-annotations = Annotations
 hub-graph-filter-annotations-only = Only show annotated
 hub-graph-filter-reset = Reset All
@@ -3138,6 +3170,7 @@ ux3-misc-hub-graph-layer-concept-tip = Concept knowledge network — concepts ex
 ux3-misc-hub-graph-layer-paper-tip = Citation network — how your papers cite each other
 ux3-misc-hub-graph-layer-cross-tip = Cross-domain entities — researchers, institutions, technologies
 ux3-misc-hub-graph-layer-relationship-tip = Item relationship network — authors, tags, journals, and publishers
+ux3-misc-hub-graph-layer-bibliometric-tip = Tag co-occurrence & author collaboration network
 ux3-misc-paper-graph-stats = { $papers } papers · { $edges } edges
 ux3-misc-graph-legend-cites = cites ({ $count })
 ux3-misc-graph-legend-cited-by = cited-by ({ $count })
