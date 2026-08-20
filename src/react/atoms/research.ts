@@ -4,7 +4,7 @@
 
 import { atom } from 'jotai';
 import type { ResearchPhaseInfo } from '../../core/research/types';
-import type { InterruptRequest } from '../../core/agent/AgentInterruptManager';
+import type { InterruptRequest, InterruptDecision } from '../../core/agent/AgentInterruptManager';
 import type { AIUsage } from '../../types/ai';
 
 /** Research workflow phases */
@@ -51,6 +51,13 @@ export interface ResearchProgressSummary {
     toolName: string;
     success: boolean;
     duration?: number;
+  };
+  /** Latest alternative path evaluation (from PATH_EVALUATED events) */
+  latestAlternativePath?: {
+    iteration: number;
+    chosen: Array<{ id: string; name: string; arguments: string }>;
+    rejected: Array<{ id: string; name: string; arguments: string; reason: string }>;
+    reason: string;
   };
 }
 
@@ -103,7 +110,7 @@ export const interruptRequestAtom = atom<PendingInterrupt | null>(null);
  * timestamp, and the tool calls it affected. Displayed in the whitebox
  * timeline so users can see "I blocked X at T". */
 export interface UserIntervention {
-  type: 'interrupt_approve' | 'interrupt_reject';
+  type: 'interrupt_approve' | 'interrupt_reject' | 'interrupt_respond';
   sessionId: string;
   timestamp: number;
   detail: string;

@@ -46,6 +46,7 @@ export function accumulateProgress(prev: any, info: any): any {
   if (info?.semanticProgress) next.semanticProgress = info.semanticProgress;
   if (info?.directionHint) next.directionHint = info.directionHint;
   if (info?.directionDescription != null) next.directionDescription = info.directionDescription;
+  if (info?.latestAlternativePath) next.latestAlternativePath = info.latestAlternativePath;
 
   return next;
 }

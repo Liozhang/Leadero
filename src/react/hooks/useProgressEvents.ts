@@ -30,7 +30,6 @@ import {
   undoStateAtom,
   bypassModeActiveAtom,
 } from "../atoms/agent";
-import { interruptRequestAtom } from "../atoms/research";
 import type { ProgressStep } from "../atoms/chat";
 
 /** Sort steps by completedAt if available; preserve original order otherwise. */
@@ -432,6 +431,7 @@ export function useProgressEvents(sessionId: string) {
             reasoningText: prev.reasoningText,
             latestToolRunning: prev.latestToolRunning,
             lastCompletedTool: prev.lastCompletedTool,
+            latestAlternativePath: prev.latestAlternativePath,
           };
 
           if (info?.type === "phase" && info.phase) {
@@ -521,6 +521,16 @@ export function useProgressEvents(sessionId: string) {
               duration: info.duration,
             };
             next.latestToolRunning = undefined;
+          }
+
+          // Whitebox L2-2: alternative path evaluation
+          if (info?.type === "path_evaluated") {
+            next.latestAlternativePath = {
+              iteration: info.iteration ?? 0,
+              chosen: info.chosen ?? [],
+              rejected: info.rejected ?? [],
+              reason: info.reason || "",
+            };
           }
 
           return next;
@@ -689,7 +699,9 @@ export function useProgressEvents(sessionId: string) {
         store.set(userInterventionsAtom, (prev) => [
           ...prev,
           {
-            type: info.type === 'interrupt_approve' ? 'interrupt_approve' : 'interrupt_reject',
+            type: info.type === 'interrupt_approve' ? 'interrupt_approve'
+              : info.type === 'interrupt_respond' ? 'interrupt_respond'
+              : 'interrupt_reject',
             sessionId: info.sessionId || '',
             timestamp: info.timestamp || Date.now(),
             detail: info.detail || '',
