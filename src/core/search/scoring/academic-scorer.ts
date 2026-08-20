@@ -138,7 +138,8 @@ export async function prefetchJCRQuartiles(
   try {
     const jcrStore = (await import("../../data/JCRStore")).default;
     return await jcrStore.batchLookupQuartiles(names);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] academic-scorer.prefetchJCRQuartiles failed: " + e);
     return new Map();
   }
 }
@@ -167,13 +168,13 @@ export async function prefetchMetrics(
       try {
         const cassStore = (await import("../../data/CASSStore")).default;
         return await cassStore.batchLookupQuartiles(names);
-      } catch { return new Map<string, { quartile: number; isTop: boolean }>(); }
+      } catch (e) { Zotero.debug("[Leadero] academic-scorer.prefetchCASSQuartiles failed: " + e); return new Map<string, { quartile: number; isTop: boolean }>(); }
     })(),
     (async () => {
       try {
         const warningStore = (await import("../../data/WarningListStore")).default;
         return await warningStore.batchLookupWarnings(names);
-      } catch { return new Map<string, any>(); }
+      } catch (e) { Zotero.debug("[Leadero] academic-scorer.prefetchWarningList failed: " + e); return new Map<string, any>(); }
     })(),
   ]);
 

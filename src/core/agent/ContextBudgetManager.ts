@@ -113,7 +113,8 @@ class ContextBudgetManager {
     } catch (e) {
       // PDF parse failures are real errors — propagate for the chat UI to surface.
       if (e instanceof PdfParseError) throw e;
-      // Item may have been deleted
+      // Item may have been deleted or unreadable; log for diagnosis.
+      Zotero.debug("[Leadero] ContextBudgetManager: resolveItemContext(" + itemId + ") failed: " + e);
     }
 
     return { itemId, title, metadata, abstract: abstractText, excerpt, budgetUsed };
@@ -214,7 +215,8 @@ class ContextBudgetManager {
           }));
 
         results.push({ itemId, title, sections: extracted });
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] ContextBudgetManager: extractSections(" + itemId + ") failed: " + e);
         results.push({ itemId, title, sections: [] });
       }
     }
@@ -299,7 +301,8 @@ class ContextBudgetManager {
       const year = (item.getField("date") || "").substring(0, 4);
 
       return `[Attached Paper (metadata only): "${title}" (${year}) by ${creators}]`;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ContextBudgetManager: formatMetadataOnly(" + itemId + ") failed: " + e);
       return `[Attached Paper: Item ${itemId}]`;
     }
   }

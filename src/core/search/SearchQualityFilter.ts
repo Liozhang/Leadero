@@ -29,7 +29,8 @@ class QualityMemory {
     try {
       const raw = getPrefDynamic(PREF_KEY) as string;
       this.cache = raw ? JSON.parse(raw) : [];
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] SearchQualityFilter.load failed: " + e);
       this.cache = [];
     }
     return this.cache!;
@@ -78,7 +79,8 @@ class QualityMemory {
     try {
       const raw = getPrefDynamic(PREF_KEY_HIGH) as string;
       this.highQualityCache = raw ? JSON.parse(raw) : [];
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] SearchQualityFilter.loadHigh failed: " + e);
       this.highQualityCache = [];
     }
     return this.highQualityCache!;

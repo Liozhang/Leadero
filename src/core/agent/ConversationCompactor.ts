@@ -72,8 +72,8 @@ export async function compactSession(
   try {
     const session = await chatHistoryStore.getSession(sessionId);
     prevSummary = session?.summary;
-  } catch {
-    /* best-effort */
+  } catch (e) {
+    Zotero.debug("[Leadero] ConversationCompactor: getSession(" + sessionId + ") failed: " + e);
   }
 
   const summary = await generateResearchSummary(toSummarize, prevSummary);
@@ -133,7 +133,8 @@ export async function generateResearchSummary(
       }),
     );
     return result?.content || "";
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] generateResearchSummary: LLM compact failed: " + e);
     return "";
   }
 }

@@ -196,7 +196,10 @@ class ConceptExtractor {
       if (meta.DOI) parts.push(`DOI: ${meta.DOI}`);
       if (meta.date) parts.push(`Date: ${meta.date}`);
       metadataText = parts.join('\n');
-    } catch { diag.push('metadata:fail'); }
+    } catch (e) {
+      Zotero.debug("[Leadero] ConceptExtractor: metadata fetch failed (itemId=" + itemId + "): " + e);
+      diag.push('metadata:fail');
+    }
 
     // 2. Notes (priority=8) — all child notes, no truncation
     try {
@@ -220,7 +223,10 @@ class ConceptExtractor {
           diag.push(`notes:${noteTexts.length}`);
         }
       }
-    } catch { diag.push('notes:fail'); }
+    } catch (e) {
+      Zotero.debug("[Leadero] ConceptExtractor: notes fetch failed (itemId=" + itemId + "): " + e);
+      diag.push('notes:fail');
+    }
 
     // 3. Annotations (priority=7) — all annotations, no limit
     try {
@@ -245,7 +251,10 @@ class ConceptExtractor {
           diag.push(`annotations:${annTexts.length}/${annResult.total}`);
         }
       }
-    } catch { diag.push('annotations:fail'); }
+    } catch (e) {
+      Zotero.debug("[Leadero] ConceptExtractor: annotations fetch failed (itemId=" + itemId + "): " + e);
+      diag.push('annotations:fail');
+    }
 
     // 4. PDF full text (priority=5) — all pages, grouped in 5-page chunks
     try {
@@ -284,7 +293,10 @@ class ConceptExtractor {
       } else {
         diag.push('pdf:err(No PDF attachment found)');
       }
-    } catch { diag.push('pdf:fail'); }
+    } catch (e) {
+      Zotero.debug("[Leadero] ConceptExtractor: PDF full text failed (itemId=" + itemId + "): " + e);
+      diag.push('pdf:fail');
+    }
 
     // 5. Webpage snapshots & other text attachments (priority=4/3) — NEW
     try {
@@ -293,7 +305,10 @@ class ConceptExtractor {
         segments.push(seg);
         diag.push(`${seg.source}:${seg.charCount}`);
       }
-    } catch { diag.push('attachments:fail'); }
+    } catch (e) {
+      Zotero.debug("[Leadero] ConceptExtractor: attachment content failed (itemId=" + itemId + "): " + e);
+      diag.push('attachments:fail');
+    }
 
     return { segments, metadataText, diag };
   }
@@ -329,7 +344,10 @@ class ConceptExtractor {
               text = this.stripHtml(text);
             }
           }
-        } catch { /* file not accessible */ }
+        } catch (e) {
+          Zotero.debug("[Leadero] ConceptExtractor: file read failed (attId=" + attId + "): " + e);
+          /* file not accessible */
+        }
 
         // Fallback: attachmentText getter
         if (!text || text.trim().length < 50) {
@@ -338,7 +356,10 @@ class ConceptExtractor {
             if (attText && attText.trim().length > 50) {
               text = isHtml ? this.stripHtml(attText) : attText;
             }
-          } catch { /* not indexed */ }
+          } catch (e) {
+            Zotero.debug("[Leadero] ConceptExtractor: attachmentText failed (attId=" + attId + "): " + e);
+            /* not indexed */
+          }
         }
 
         if (text && text.trim().length > 50) {
@@ -350,7 +371,10 @@ class ConceptExtractor {
             priority: isHtml ? 4 : 3,
           });
         }
-      } catch { /* skip inaccessible attachment */ }
+      } catch (e) {
+        Zotero.debug("[Leadero] ConceptExtractor: skip inaccessible attachment (itemId=" + itemId + "): " + e);
+        /* skip inaccessible attachment */
+      }
     }
 
     return segments;
@@ -434,7 +458,8 @@ class ConceptExtractor {
         allConcepts.push(...result.concepts);
         allRelations.push(...result.relations);
         totalTokens += result.tokensUsed;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] ConceptExtractor.extractMultiSegment: segment extraction failed: " + e);
         segmentErrors++;
       }
     }
@@ -509,7 +534,10 @@ class ConceptExtractor {
           contextWindow,
         };
       }
-    } catch { /* fallback */ }
+    } catch (e) {
+      Zotero.debug("[Leadero] ConceptExtractor.resolveTokenBudget failed: " + e);
+      /* fallback */
+    }
     return { maxOutput: 8192, contextWindow: 128000 };
   }
 
@@ -697,14 +725,23 @@ For L1 concepts, use the format: "parameter_name=value" as the concept name, wit
       // Find the first valid JSON object by shrinking from the outermost match
       let parsed: any = null;
       const fullText = braceMatch[0];
+      let shrinkAttempts = 0;
       for (let end = fullText.length; end > 0; end--) {
         if (fullText[end - 1] !== '}') continue;
+        shrinkAttempts++;
         try {
           parsed = JSON.parse(fullText.slice(0, end));
           break;
         } catch { /* shorten and retry */ }
       }
-      if (!parsed) return { concepts: [], relations: [] };
+      if (!parsed) {
+        if (shrinkAttempts > 0) {
+          Zotero.debug("[Leadero] ConceptExtractor.parseExtractionResult: JSON.parse failed after " + shrinkAttempts + " shrink attempts");
+        } else {
+          Zotero.debug("[Leadero] ConceptExtractor.parseExtractionResult: no JSON object found in response");
+        }
+        return { concepts: [], relations: [] };
+      }
 
       // Read user-configured thresholds from preferences
       const minConfidence = (getPref('brain.confidenceThreshold') as number) ?? 0.5;
@@ -767,7 +804,8 @@ For L1 concepts, use the format: "parameter_name=value" as the concept name, wit
         }));
 
       return { concepts, relations };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ConceptExtractor.extractFromConversation failed: " + e);
       return { concepts: [], relations: [] };
     }
   }
@@ -794,7 +832,8 @@ For L1 concepts, use the format: "parameter_name=value" as the concept name, wit
       const contents = await Zotero.File.getContentsAsync(filePath) as string;
       // Limit to 500K chars per attachment to prevent memory issues
       return typeof contents === 'string' ? contents.slice(0, 500000) : null;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ConceptExtractor.readTextFile(" + filePath + ") failed: " + e);
       return null;
     }
   }

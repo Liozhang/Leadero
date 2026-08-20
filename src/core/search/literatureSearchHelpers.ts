@@ -60,7 +60,8 @@ export async function enrichJournalMetrics(articles: any[]): Promise<void> {
       }
       if (warn) a.warningLevel = warn.warning_level ?? undefined;
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] literatureSearchHelpers.enrichWithLocalMetrics failed: " + e);
     // metrics are enhancement; never fail the search
   }
 }

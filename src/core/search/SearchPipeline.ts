@@ -154,7 +154,10 @@ class SearchPipeline {
           if (subQueries.length > 0) {
             allDiscoveredQueries.push(...subQueries);
           }
-        } catch { /* non-blocking */ }
+        } catch (e) {
+          Zotero.debug("[Leadero] SearchPipeline: decomposeRoundup failed: " + e);
+          /* non-blocking */
+        }
       }
 
       // Add review papers to allPapers and register their dedup keys.
@@ -210,7 +213,7 @@ class SearchPipeline {
             try {
               const host = new URL(String(url)).hostname.replace(/^www\./, "").toLowerCase();
               return !excludedDomains.some((d) => host === d || host.endsWith(`.${d}`));
-            } catch { return true; }
+            } catch (e) { Zotero.debug("[Leadero] SearchPipeline.domainFilter URL parse failed: " + e); return true; }
           })
         : domainFiltered;
 
@@ -269,7 +272,7 @@ class SearchPipeline {
           try {
             const hqDomain = new URL(article.url || article.oaUrl || "").hostname.replace(/^www\./, "");
             qualityMemory.recordHighQuality(hqDomain, "high_fused_score", fused);
-          } catch { /* skip invalid URLs */ }
+          } catch (e) { Zotero.debug("[Leadero] SearchPipeline.recordHighQuality URL parse failed: " + e); /* skip invalid URLs */ }
         }
 
         roundPapers.push({
@@ -651,7 +654,10 @@ class SearchPipeline {
         for (const row of rows) {
           if (row.doi) existingDois.add(row.doi);
         }
-      } catch { /* best-effort: proceed without filtering */ }
+      } catch (e) {
+        Zotero.debug("[Leadero] SearchPipeline.filterLibraryDuplicates DB query failed: " + e);
+        /* best-effort: proceed without filtering */
+      }
     }
 
     // Filter: keep articles whose DOI is NOT in library
@@ -850,7 +856,8 @@ ${langInstruction}
           aiFailed: false,
         };
       });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] SearchPipeline.scoreWithLearning failed: " + e);
       return scored.map(defaultResult);
     }
   }
@@ -859,11 +866,11 @@ ${langInstruction}
     if (fusedScore >= 30) return;
     const url = article.url || article.oaUrl;
     if (!url) return;
-    try {
-      const domain = new URL(String(url)).hostname.replace(/^www\./, "");
-      qualityMemory.recordLowQuality(domain, "low_fused_score", fusedScore);
-    } catch { /* skip invalid URLs */ }
-  }
+      try {
+        const domain = new URL(String(url)).hostname.replace(/^www\./, "");
+        qualityMemory.recordLowQuality(domain, "low_fused_score", fusedScore);
+      } catch (e) { Zotero.debug("[Leadero] SearchPipeline.recordLowQuality URL parse failed: " + e); /* skip invalid URLs */ }
+    }
 
   /**
    * Compute a cross-stage dedup key for a FusionPaper.
@@ -876,7 +883,8 @@ ${langInstruction}
       try {
         const u = new URL(p.url);
         return `url:${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "")}`;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] SearchPipeline.paperDedupKey URL parse failed: " + e);
         return `url:${p.url.toLowerCase().replace(/\/+$/, "")}`;
       }
     }

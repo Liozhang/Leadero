@@ -145,7 +145,8 @@ export class BrainNetworkStore extends BrainKnowledgeStore {
       let ids: number[];
       try {
         ids = row.source_item_ids ? JSON.parse(row.source_item_ids) : [];
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] BrainNetworkStore: source_item_ids JSON parse failed (row " + row.id + "): " + e);
         continue; // 单条损坏不拖垮全部
       }
       if (ids.length === 0) continue;

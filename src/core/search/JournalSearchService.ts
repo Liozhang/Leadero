@@ -397,7 +397,8 @@ class JournalSearchService {
             [firstSeen.get(key) ?? key, count] as [string, number],
         )
         .sort((a, b) => b[1] - a[1]);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] JournalSearchService.processJournalItem failed: " + e);
       return [];
     }
   }

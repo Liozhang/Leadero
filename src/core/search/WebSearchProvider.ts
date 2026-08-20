@@ -262,7 +262,7 @@ class WebSearchProvider {
       try {
         const parsed = JSON.parse(resp.responseText || "");
         detail = parsed?.message || parsed?.error || "";
-      } catch { /* non-JSON error body */ }
+      } catch (e) { Zotero.debug("[Leadero] WebSearchProvider.serper error parse failed: " + e); /* non-JSON error body */ }
       const isQuota = /credit|quota|limit|exceed|insufficient/i.test(detail);
       const hint = isQuota ? ` — ${getString('search-error-serper-quota')}` : "";
       return {
@@ -457,7 +457,8 @@ class WebSearchProvider {
     let data: any;
     try {
       data = JSON.parse(resp.responseText ?? "");
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] WebSearchProvider.searxng JSON parse failed: " + e);
       return { error: "SearXNG returned invalid JSON.", returned: 0, source: "searxng", results: [] as WebSearchResult[] };
     }
 
@@ -595,7 +596,8 @@ class WebSearchProvider {
           }
         }
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] WebSearchProvider.duckduckgoHTML failed: " + e);
       // HTML parsing failed, return empty
     }
 
@@ -671,7 +673,8 @@ class WebSearchProvider {
           }
         }
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] WebSearchProvider.bingHTML failed: " + e);
       // HTML parsing failed
     }
 

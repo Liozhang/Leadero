@@ -156,7 +156,8 @@ class FulltextSearch {
       }
 
       return results;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] FulltextSearch.searchInItem failed: " + e);
       return [];
     }
   }
@@ -245,7 +246,8 @@ class FulltextSearch {
       const sql = "SELECT DISTINCT itemID FROM fulltextItems WHERE indexedChars > 0 LIMIT 5000";
       const rows: Array<{ itemID: number }> = await Zotero.DB.queryAsync(sql);
       return rows.map((r) => r.itemID);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] FulltextSearch.getAllIndexedItemIds failed: " + e);
       return [];
     }
   }

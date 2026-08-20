@@ -250,7 +250,8 @@ class PdfChunkStoreClass {
       if (!(await IOUtils.exists(metaPath))) return null;
       const text = await IOUtils.readUTF8(metaPath);
       return JSON.parse(text);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] PdfChunkStore.readCacheMeta(" + cachePath + ") failed: " + e);
       return null;
     }
   }

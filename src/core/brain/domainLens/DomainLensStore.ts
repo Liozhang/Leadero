@@ -62,7 +62,8 @@ class DomainLensStore {
       if (row0) {
         try {
           id = Number(row0.getResultByName('lid'));
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] DomainLensStore.createInquiry: getResultByName('lid') failed: " + e);
           id = Number((row0 as any).lid ?? 0);
         }
       }
@@ -145,7 +146,8 @@ class DomainLensStore {
   private safeParseScope(raw: string): InquiryScope {
     try {
       return JSON.parse(raw) as InquiryScope;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] DomainLensStore.safeParseScope failed: " + e);
       return {};
     }
   }
@@ -179,7 +181,8 @@ class DomainLensStore {
       if (row0) {
         try {
           id = Number(row0.getResultByName('lid'));
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] DomainLensStore.createInquiry: getResultByName('lid') failed: " + e);
           id = Number((row0 as any).lid ?? 0);
         }
       }
@@ -271,7 +274,8 @@ class DomainLensStore {
       if (row0) {
         try {
           id = Number(row0.getResultByName('lid'));
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] DomainLensStore.createInquiry: getResultByName('lid') failed: " + e);
           id = Number((row0 as any).lid ?? 0);
         }
       }
@@ -376,7 +380,8 @@ class DomainLensStore {
     try {
       const parsed = JSON.parse(raw);
       return Array.isArray(parsed) ? parsed : [];
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] DomainLensStore.parseArrayField failed: " + e);
       return [];
     }
   }
@@ -437,7 +442,8 @@ class DomainLensStore {
       if (row0) {
         try {
           id = Number(row0.getResultByName('lid'));
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] DomainLensStore.createInquiry: getResultByName('lid') failed: " + e);
           id = Number((row0 as any).lid ?? 0);
         }
       }

@@ -56,8 +56,10 @@ class BrainTriggers {
         ['item', 'item-tag'],
         'leadero-brain-triggers',
       );
-    } catch {
-      // Registration failure is non-fatal; triggers simply won't fire
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainTriggers: notifier registration failed: " + e);
+      // Zotero integration: notifier registration failure is non-fatal;
+      // triggers simply won't fire until re-registered.
     }
   }
 
@@ -69,8 +71,9 @@ class BrainTriggers {
     if (this.notifierID) {
       try {
         Zotero.Notifier.unregisterObserver(this.notifierID);
-      } catch {
-        // Already unregistered or Zotero shutting down
+      } catch (e) {
+        Zotero.debug("[Leadero] BrainTriggers: unregisterObserver failed: " + e);
+        // Zotero integration: already unregistered or Zotero shutting down
       }
       this.notifierID = null;
     }
@@ -336,7 +339,10 @@ class BrainTriggers {
           'failed',
           errMsg,
         );
-      } catch { /* logging failed */ }
+      } catch (e) {
+        Zotero.debug("[Leadero] BrainTriggers: logProcessing(" + itemId + ") failed: " + e);
+        /* logging failed */
+      }
       return { concepts: 0, success: false, failReason: getString('brain-fail-exception', { args: { error: errMsg } }) };
     }
   }
@@ -352,7 +358,8 @@ class BrainTriggers {
       Zotero.debug(
         `[Leadero] BrainTriggers: PaperAnalyzer completed for ${itemId}: ${result.arguments} args, ${result.signals} signals, PMR=${result.pmrStored}`,
       );
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainTriggers.runPaperAnalyzer(" + itemId + ") failed: " + e);
       // Non-blocking — concept extraction already succeeded
     }
   }
@@ -415,7 +422,10 @@ class BrainTriggers {
       try {
         const { default: brainStore } = await import('./AcademicBrainStore');
         await brainStore.cleanupEmptyProcessingLogs(itemIds);
-      } catch { /* best effort */ }
+      } catch (e) {
+      // Zotero integration: best-effort stale log cleanup
+      Zotero.debug("[Leadero] BrainTriggers: cleanupEmptyProcessingLogs failed: " + e);
+    }
 
       // Optionally filter out already-processed items
       let candidateIds = itemIds;
@@ -539,7 +549,8 @@ class BrainTriggers {
           }
         }
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainTriggers: tag exclusion check failed (fail-open): " + e);
       // If exclusion check fails, don't exclude (fail-open)
     }
 

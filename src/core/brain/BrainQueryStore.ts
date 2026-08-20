@@ -69,7 +69,9 @@ export class BrainQueryStore {
         `SELECT DISTINCT item_id FROM leadero_knowledge_processing_log WHERE status = 'success' ORDER BY item_id`,
       );
       return (rows || []).map((r: any) => r.item_id as number);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainQueryStore.getAllProcessedItemIds failed: " + e);
+      // Zotero integration: best-effort read from processing_log; empty on DB failure
       return [];
     }
   }
@@ -96,8 +98,9 @@ export class BrainQueryStore {
           result.add(row.item_id as number);
         }
       }
-    } catch {
-      // Best-effort: return what we found
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainQueryStore.getProcessedItemIds failed: " + e);
+      // Zotero integration: best-effort read from processing_log; partial results on DB failure
     }
 
     return result;
@@ -129,7 +132,8 @@ export class BrainQueryStore {
         processed: processedIds.size,
         unprocessed: paperIds.length - processedIds.size,
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainQueryStore.getCollectionStats failed: " + e);
       return { total: 0, processed: 0, unprocessed: 0 };
     }
   }
@@ -188,8 +192,9 @@ export class BrainQueryStore {
         }
         result.set(colId, { total, processed, unprocessed: total - processed });
       }
-    } catch {
-      // Return empty stats on error
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainQueryStore.getBatchCollectionStats failed: " + e);
+      // Zotero integration: best-effort batch stats; zeroed on DB/collection failure
       for (const c of collections) {
         result.set(c.id, { total: 0, processed: 0, unprocessed: 0 });
       }
@@ -212,7 +217,9 @@ export class BrainQueryStore {
             !item.isAttachment() && !item.isAnnotation() && !item.isNote(),
         )
         .map((item: any) => item.id);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainQueryStore.getCollectionPaperIds failed: " + e);
+      // Zotero integration: collection enumeration failure returns empty
       return [];
     }
   }
@@ -242,7 +249,9 @@ export class BrainQueryStore {
           .map((item: any) => item.id);
       }
       return [];
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainQueryStore.getAllLibraryPaperIds failed: " + e);
+      // Zotero integration: full-library enumeration failure returns empty
       return [];
     }
   }
@@ -264,7 +273,8 @@ export class BrainQueryStore {
           batch,
         );
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainQueryStore.cleanupEmptyProcessingLogs failed: " + e);
       /* best effort */
     }
   }
@@ -310,7 +320,8 @@ export class BrainQueryStore {
                 newValue: ids.length > 0 ? JSON.stringify(ids) : null,
               });
             }
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] BrainQueryStore.cleanupForItems: source_item_ids JSON parse failed (id=" + row.id + "): " + e);
             /* corrupted JSON — skip */
           }
         }

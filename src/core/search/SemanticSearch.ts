@@ -71,7 +71,8 @@ function getItemDOI(item?: Zotero.Item): string | undefined {
   try {
     const doi = item.getField('DOI');
     return typeof doi === 'string' && doi.trim() ? doi.trim() : undefined;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] SemanticSearch.getItemDOI failed: " + e);
     return undefined;
   }
 }
@@ -519,7 +520,7 @@ export class SemanticSearch {
             try {
               const refItem = await Zotero.Items.getAsync(entry.itemId);
               if (refItem) displayName = refItem.getDisplayName();
-            } catch { /* keep fallback name */ }
+            } catch (e) { Zotero.debug("[Leadero] SemanticSearch: getDisplayName failed (itemId=" + entry.itemId + "): " + e); /* keep fallback name */ }
 
             results.push({
               itemID: entry.itemId,

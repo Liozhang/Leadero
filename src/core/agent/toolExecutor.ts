@@ -36,8 +36,8 @@ export function truncateToolResult(result: string, toolName: string): string {
     if (tool?.category && HIGH_VALUE_CATEGORIES.has(tool.category)) {
       isHighValue = true;
     }
-  } catch {
-    /* best-effort */
+  } catch (e) {
+    Zotero.debug("[Leadero] truncateToolResult: toolManager.getTool(" + toolName + ") failed: " + e);
   }
   const limit = isHighValue ? HIGH_VALUE_TOOL_LIMIT : TOOL_RESULT_LIMIT;
   if (result.length <= limit) return result;
@@ -185,7 +185,8 @@ export async function runToolCallsConcurrently(
           let parsedArgs;
           try {
             parsedArgs = JSON.parse(tc.arguments);
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] runToolCallsConcurrently: blocked tool args JSON.parse failed (id=" + tc.id + "): " + e);
             parsedArgs = { raw: tc.arguments };
           }
           onToolComplete?.(globalIdx, {
@@ -280,7 +281,8 @@ export async function runToolCallsConcurrently(
           let parsedArgs;
           try {
             parsedArgs = JSON.parse(tc.arguments);
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] runToolCallsConcurrently: tool args JSON.parse failed (id=" + tc.id + "): " + e);
             parsedArgs = { raw: tc.arguments };
           }
 

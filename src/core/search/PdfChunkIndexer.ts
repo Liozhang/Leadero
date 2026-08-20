@@ -86,7 +86,8 @@ class PdfChunkIndexerClass {
       if (!att) return 0;
       const mtime = await (att as any).attachmentModificationTime;
       return typeof mtime === 'number' ? mtime : 0;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] PdfChunkIndexer.getAttachmentMtime(" + attachmentId + ") failed: " + e);
       return 0;
     }
   }
@@ -304,7 +305,8 @@ class PdfChunkIndexerClass {
           const { setPrefDynamic } = await import('../../utils/prefs');
           await setPrefDynamic('pdfIndexer.lastFullTextVersion', currentVersion);
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] PdfChunkIndexer.buildIndexForItem: version check failed, proceeding with full build: " + e);
         // Non-critical — proceed with full build if version check fails
       }
     }

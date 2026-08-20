@@ -71,7 +71,7 @@ export class BrainContextBuilder {
       const concepts = searchResult.items.map(c => {
         let keywords: string[] = [];
         if (typeof c.keywords === 'string') {
-          try { keywords = JSON.parse(c.keywords); } catch { /* empty */ }
+          try { keywords = JSON.parse(c.keywords); } catch (e) { Zotero.debug("[Leadero] BrainContextBuilder: keyword JSON parse failed: " + e); /* empty */ }
         } else if (Array.isArray(c.keywords)) {
           keywords = c.keywords;
         }
@@ -106,7 +106,8 @@ export class BrainContextBuilder {
         `avoid rediscovering known information:\n\n${lines.join('\n')}`;
 
       return { valid: true, concepts, formattedText };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainContextBuilder.buildContextForItem failed: " + e);
       return INVALID_BRAIN_CONTEXT;
     }
   }

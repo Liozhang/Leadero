@@ -71,7 +71,8 @@ export class BrainKnowledgeStore {
             oldKeywordCount = old.keywords
               ? JSON.parse(old.keywords as string).length
               : 0;
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] BrainKnowledgeStore.storeKnowledge: keyword JSON parse failed (id=" + old.id + "): " + e);
             /* corrupted JSON — treat as empty */
           }
           const newKeywords =
@@ -90,7 +91,8 @@ export class BrainKnowledgeStore {
             let oldIds: number[];
             try {
               oldIds = mergedItemIds ? JSON.parse(mergedItemIds) : [];
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] BrainKnowledgeStore.storeKnowledge: source_item_ids JSON parse failed (id=" + old.id + "): " + e);
               oldIds = [];
             }
             if (!oldIds.includes(entry.itemId)) {
@@ -143,7 +145,8 @@ export class BrainKnowledgeStore {
           if (idRow0) {
             try {
               id = Number(idRow0.getResultByName('lid'));
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] BrainKnowledgeStore.storeKnowledge: idRow0 result access failed: " + e);
               id = Number((idRow0 as any).lid ?? 0);
             }
           }
@@ -163,7 +166,8 @@ export class BrainKnowledgeStore {
         [id],
       );
       return rows?.[0] ? this.rowToKnowledge(rows[0]) : null;
-    } catch (_e) {
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainKnowledgeStore.getKnowledge(" + id + ") failed: " + e);
       return null;
     }
   }
@@ -184,7 +188,8 @@ export class BrainKnowledgeStore {
           result.set(k.id, k);
         }
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainKnowledgeStore.getAllKnowledge failed: " + e);
       /* silent */
     }
     return result;
@@ -256,7 +261,8 @@ export class BrainKnowledgeStore {
                 return new Set(
                   col.getChildItems().map((i: any) => i.id as number),
                 );
-              } catch {
+              } catch (e) {
+                Zotero.debug("[Leadero] BrainKnowledgeStore.searchKnowledge: collection get failed (id=" + filters.collectionId + "): " + e);
                 return new Set<number>();
               }
             })()
@@ -300,7 +306,8 @@ export class BrainKnowledgeStore {
             )
               return false;
             return true;
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] BrainKnowledgeStore.searchKnowledge: source_item_ids JSON parse failed (idx=" + idx + "): " + e);
             return false;
           }
         });
@@ -327,8 +334,9 @@ export class BrainKnowledgeStore {
         `UPDATE leadero_academic_knowledge SET last_verified_at = ? WHERE id = ?`,
         [Date.now(), conceptId],
       );
-    } catch {
-      /* best effort */
+    } catch (e) {
+      // Zotero integration: best-effort timestamp refresh
+      Zotero.debug("[Leadero] BrainKnowledgeStore.verifyConcept(" + conceptId + ") failed: " + e);
     }
   }
 
@@ -349,7 +357,8 @@ export class BrainKnowledgeStore {
         [threshold],
       );
       return (rows || []).map((r: any) => this.rowToKnowledge(r));
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainKnowledgeStore.getStaleConcepts failed: " + e);
       return [];
     }
   }
@@ -477,6 +486,7 @@ export class BrainKnowledgeStore {
           const parsed = JSON.parse(raw);
           return Array.isArray(parsed) ? parsed.filter((n: any) => Number.isFinite(n)) : [];
         } catch {
+          Zotero.debug("[Leadero] BrainKnowledgeStore.rowToKnowledge: source_item_ids JSON parse failed (id=" + row.id + ")");
           return [];
         }
       })(),
@@ -761,7 +771,8 @@ export class BrainKnowledgeStore {
         [Date.now() - olderThanDays * 24 * 60 * 60 * 1000],
       );
       return (result as any)?.changes ?? 0;
-    } catch (_e) {
+    } catch (e) {
+      Zotero.debug("[Leadero] BrainKnowledgeStore.cleanupOrphans failed: " + e);
       return 0;
     }
   }

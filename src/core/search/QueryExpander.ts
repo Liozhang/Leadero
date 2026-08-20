@@ -56,7 +56,8 @@ ${historySection}
       expandedQueries: queries.slice(0, 8),
       concepts: (result.concepts || []).slice(0, 6),
     };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] QueryExpander.llmExpand failed: " + e);
     return ruleBasedExpand(query);
   }
 }

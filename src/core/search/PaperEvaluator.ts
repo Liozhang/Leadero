@@ -137,10 +137,11 @@ Only output papers with s>=40, sorted by s descending. i=original index, s=score
         (a: DiscoveredPaper, b: DiscoveredPaper) =>
           b.relevanceScore - a.relevanceScore,
       );
-  } catch {
-    return [];
+    } catch (e) {
+      Zotero.debug("[Leadero] PaperEvaluator.evaluatePapers failed: " + e);
+      return [];
+    }
   }
-}
 
 /**
  * Domain whitelist + blacklist filter.
@@ -228,7 +229,8 @@ export async function isInLibrary(doi: string): Promise<boolean> {
     s.addCondition("DOI", "is", doi);
     const ids = await s.search();
     return ids.length > 0;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] PaperEvaluator.isInLibrary(" + doi + ") failed: " + e);
     return false;
   }
 }

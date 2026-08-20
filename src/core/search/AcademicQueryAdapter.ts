@@ -241,7 +241,8 @@ export class AcademicQueryAdapter {
         crossref: parsed.crossref || query,
         "europe-pmc": parsed.europe_pmc || parsed["europe-pmc"] || query,
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] AcademicQueryAdapter.adapt failed: " + e);
       return null;
     }
   }
@@ -273,7 +274,8 @@ export class AcademicQueryAdapter {
         crossref: parsed.crossref || query,
         "europe-pmc": parsed.europe_pmc || parsed["europe-pmc"] || query,
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] AcademicQueryAdapter.llmAdaptForReview failed: " + e);
       return null;
     }
   }
@@ -399,22 +401,23 @@ export class AcademicQueryAdapter {
     if (codeBlockMatch) {
       try {
         return JSON.parse(codeBlockMatch[1].trim());
-      } catch { /* fall through */ }
+      } catch (e) { Zotero.debug("[Leadero] AcademicQueryAdapter.parseJSON codeBlock failed: " + e); /* fall through */ }
     }
 
     // Direct parse
     try {
       return JSON.parse(content.trim());
-    } catch { /* fall through */ }
+    } catch (e) { Zotero.debug("[Leadero] AcademicQueryAdapter.parseJSON direct failed: " + e); /* fall through */ }
 
     // Extract first JSON object
     const jsonMatch = content.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       try {
         return JSON.parse(jsonMatch[0]);
-      } catch { /* fall through */ }
+      } catch (e) { Zotero.debug("[Leadero] AcademicQueryAdapter.parseJSON objectExtract failed: " + e); /* fall through */ }
     }
 
+    Zotero.debug("[Leadero] AcademicQueryAdapter.parseJSON: all JSON parse strategies failed");
     return null;
   }
 }

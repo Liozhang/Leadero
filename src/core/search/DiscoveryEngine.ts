@@ -111,7 +111,8 @@ Tags: ${tags || "None"}
         ),
         suggestedQueries: json?.suggestedQueries || [],
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] DiscoveryEngine.extractConceptsFromItem failed: " + e);
       return { concepts: [], suggestedQueries: [] };
     }
   }
@@ -163,7 +164,8 @@ Tags: ${tags || "None"}
           }
           allPapers.push(...result.articles);
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] DiscoveryEngine.discoverRelated query failed: " + e);
         // individual query failure is non-critical
       }
     }
@@ -256,7 +258,8 @@ ${topConcepts}
       });
 
       return parseJsonFromMarkdown(response.content) || [];
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] DiscoveryEngine.extractConceptsFromText failed: " + e);
       return [];
     }
   }
@@ -411,7 +414,8 @@ ${JSON.stringify(summaries)}
       const dedupedQueries = deduplicateQueriesJaccard(allQueries);
 
       return { subQueries: dedupedQueries, events };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] DiscoveryEngine.decomposeRoundup failed: " + e);
       return { subQueries: [], events: [] };
     }
   }
@@ -469,7 +473,8 @@ ${JSON.stringify(summaries)}
         trendingTopics: (result?.trending_topics || []),
         summary: result?.summary || "",
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] DiscoveryEngine.discoverNewQueries failed: " + e);
       return { newSearchQueries: [], newDomains: [], trendingTopics: [], summary: "" };
     }
   }

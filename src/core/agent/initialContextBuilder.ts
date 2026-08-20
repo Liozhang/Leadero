@@ -35,8 +35,8 @@ export async function buildInitialMessages(
         input.context.sessionId,
       );
       if (session?.summary) sessionSummary = session.summary;
-    } catch {
-      // Best-effort: failure shouldn't block execution
+    } catch (e) {
+      Zotero.debug("[Leadero] buildInitialMessages: getSession(" + input.context.sessionId + ") failed: " + e);
     }
   }
 
@@ -74,8 +74,8 @@ export async function buildInitialMessages(
           });
         }
       }
-    } catch {
-      // Best-effort: failure shouldn't block execution
+    } catch (e) {
+      Zotero.debug("[Leadero] buildInitialMessages: time-gap compact failed: " + e);
     }
   }
 
@@ -211,8 +211,8 @@ async function injectContextParts(
         if (numPages) extras.push(`${numPages} pages`);
         if (extras.length > 0) contextParts.push(extras.join(", "));
       }
-    } catch {
-      /* item lookup may fail */
+    } catch (e) {
+      Zotero.debug("[Leadero] injectContextParts: item lookup failed (itemId=" + input.context!.itemId + "): " + e);
     }
 
     // Auto-inject current page text if PDF reader is active
@@ -234,8 +234,9 @@ async function injectContextParts(
         // Parse failures are surfaced in-band so the model can tell the user
         // why page context is missing (no silent degradation).
         contextParts.push(`Current page unavailable: ${e.message}`);
+      } else {
+        Zotero.debug("[Leadero] injectContextParts: page text extraction failed (itemId=" + input.context!.itemId + "): " + e);
       }
-      /* other page extraction failures stay silent */
     }
 
     // Auto-inject section structure index from cached SectionTree
@@ -256,8 +257,8 @@ async function injectContextParts(
           `Paper sections${wordInfo}, use read-document (mode=section) to get full text instantly:\n${truncated}`,
         );
       }
-    } catch {
-      /* section tree not available */
+    } catch (e) {
+      Zotero.debug("[Leadero] injectContextParts: section tree unavailable (itemId=" + input.context!.itemId + "): " + e);
     }
   }
   if (input.context!.selectedText) {

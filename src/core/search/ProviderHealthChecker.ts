@@ -381,7 +381,8 @@ const providerHealthChecker = {
         try {
           const ok = await config.test(keys);
           this.status.set(config.id, ok ? "ok" : "unreachable");
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] ProviderHealthChecker.testHealth(" + config.id + ") failed: " + e);
           this.status.set(config.id, "unreachable");
         }
       });

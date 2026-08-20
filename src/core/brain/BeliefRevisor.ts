@@ -212,7 +212,8 @@ export async function enrichConflictsWithConcepts(
             const concept = await academicBrainStore.getKnowledge(conceptId);
             const strength = concept?.evidenceStrength ?? 0;
             conceptStrengths.push({ id: conceptId, strength });
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] BeliefRevisor: getKnowledge(" + conceptId + ") failed: " + e);
             conceptStrengths.push({ id: conceptId, strength: 0 });
           }
         }
@@ -236,7 +237,8 @@ export async function enrichConflictsWithConcepts(
                 modality: "possible",
                 uncertaintyScore: 0.7,
               });
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] BeliefRevisor: updateAnatomy(" + id + ") failed: " + e);
               // non-blocking
             }
           }

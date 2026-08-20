@@ -24,7 +24,8 @@ export function getBlacklist(): DiscoveryBlacklist {
   }
   try {
     return JSON.parse(raw);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] DiscoveryConfig.getBlacklist failed: " + e);
     return { ...DEFAULT_BLACKLIST };
   }
 }
@@ -66,7 +67,8 @@ export function getWhitelist(): { domains: string[]; journals: string[] } {
   if (!raw) return { ...DEFAULT_WHITELIST };
   try {
     return JSON.parse(raw);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] DiscoveryConfig.getWhitelist failed: " + e);
     return { ...DEFAULT_WHITELIST };
   }
 }

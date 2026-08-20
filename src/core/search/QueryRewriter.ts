@@ -64,7 +64,8 @@ export async function rewriteQuery(query: string): Promise<string> {
     sessionCache.set(key, rewritten);
 
     return rewritten;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] QueryRewriter.rewriteQuery failed: " + e);
     return query;
   }
 }

@@ -204,7 +204,8 @@ export class AgentInterruptManager {
         content: JSON.stringify(trimmed),
         timestamp: Date.now(),
       });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] saveIntervention(" + intervention.sessionId + "): persistence failed: " + e);
       // Non-blocking: audit log persistence must not interrupt the user flow
     }
   }
@@ -215,7 +216,8 @@ export class AgentInterruptManager {
       const entry = await MemoryStore.get(`intervention-log:${sessionId}`);
       if (!entry) return [];
       return JSON.parse(entry.content);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] loadInterventions(" + sessionId + "): " + e);
       return [];
     }
   }

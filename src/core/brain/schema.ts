@@ -30,7 +30,8 @@ class BrainSchema {
         ["brain"]
       );
       currentVersion = (((versionRows as unknown[]))[0] as any)?.version ?? 0;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] schema.initialize: version read failed (treating as v0): " + e);
       // Table may not exist yet on first run; treat as v0 and let the
       // transaction below create it.
       currentVersion = 0;

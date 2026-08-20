@@ -141,7 +141,10 @@ class PaperAnalyzer {
       if (meta.date) parts.push(`Date: ${meta.date}`);
       if (meta.itemType) parts.push(`Type: ${meta.itemType}`);
       metadataText = parts.join("\n");
-    } catch { diag.push("metadata:fail"); }
+    } catch (e) {
+      Zotero.debug("[Leadero] PaperAnalyzer: metadata fetch failed (itemId=" + itemId + "): " + e);
+      diag.push("metadata:fail");
+    }
 
     // 2. Notes (priority 8)
     try {
@@ -157,7 +160,10 @@ class PaperAnalyzer {
           diag.push(`notes:${noteTexts.length}`);
         }
       }
-    } catch { diag.push("notes:fail"); }
+    } catch (e) {
+      Zotero.debug("[Leadero] PaperAnalyzer: notes fetch failed (itemId=" + itemId + "): " + e);
+      diag.push("notes:fail");
+    }
 
     // 3. Annotations (priority 7)
     try {
@@ -169,7 +175,10 @@ class PaperAnalyzer {
           diag.push(`annotations:${annTexts.length}`);
         }
       }
-    } catch { diag.push("annotations:fail"); }
+    } catch (e) {
+      Zotero.debug("[Leadero] PaperAnalyzer: annotations fetch failed (itemId=" + itemId + "): " + e);
+      diag.push("annotations:fail");
+    }
 
     // 4. PDF full text (priority 5) — split into page-chunks
     try {
@@ -190,7 +199,10 @@ class PaperAnalyzer {
         }
         diag.push(`pdf:${pdfResult.text.length}chars/${pages.length}pages/${Math.ceil(pages.length / PAGES_PER_CHUNK)}chunks`);
       }
-    } catch { diag.push("pdf:fail"); }
+    } catch (e) {
+      Zotero.debug("[Leadero] PaperAnalyzer: PDF text fetch failed (itemId=" + itemId + "): " + e);
+      diag.push("pdf:fail");
+    }
 
     return { segments, metadataText, diag };
   }
@@ -224,7 +236,10 @@ class PaperAnalyzer {
         const maxOutput = provider.getMaxOutputTokens?.() || 8192;
         return { contextWindow, maxOutput };
       }
-    } catch { /* fall through to defaults */ }
+    } catch (e) {
+      Zotero.debug("[Leadero] PaperAnalyzer: resolveContextWindow failed: " + e);
+      /* fall through to defaults */
+    }
     return { contextWindow: 128000, maxOutput: 8192 };
   }
 
@@ -343,18 +358,24 @@ class PaperAnalyzer {
 
       // Shrink-to-valid parse
       let parsed: any = null;
+      let shrinkAttempts = 0;
       for (let end = jsonStr.length; end > 0; end--) {
         if (jsonStr[end - 1] !== "}") continue;
+        shrinkAttempts++;
         try { parsed = JSON.parse(jsonStr.slice(0, end)); break; } catch { /* shrink */ }
       }
-      if (!parsed) return { arguments: [], signals: [] };
+      if (!parsed) {
+        Zotero.debug("[Leadero] PaperAnalyzer.parsePaperStructure: JSON.parse failed after " + shrinkAttempts + " shrink attempts");
+        return { arguments: [], signals: [] };
+      }
 
       return {
         pmr: parsed.pmr ? this.normalizePMR(parsed.pmr) : undefined,
         arguments: this.normalizeArguments(parsed.arguments),
         signals: this.normalizeSignals(parsed.signals),
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] PaperAnalyzer.parsePaperStructure failed: " + e);
       return { arguments: [], signals: [] };
     }
   }

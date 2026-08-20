@@ -28,7 +28,8 @@ function isHiddenBrowserAvailable(): boolean {
   try {
     const mod = ChromeUtils.importESModule("chrome://zotero/content/HiddenBrowser.mjs");
     _hiddenBrowserAvailable = typeof mod.HiddenBrowser === "function";
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] isHiddenBrowserAvailable: " + e);
     _hiddenBrowserAvailable = false;
   }
   return _hiddenBrowserAvailable;
@@ -243,13 +244,14 @@ export async function fetchWithBrowser(url: string, maxLength: number): Promise<
       wordCount: result.text.split(/\s+/).length,
       sections: result.sections,
     };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] fetchWithBrowser(" + url + ") failed: " + e);
     // Mark as unavailable on import failure to prevent repeated attempts
     _hiddenBrowserAvailable = false;
     return null;
   } finally {
     if (hiddenBrowser) {
-      try { hiddenBrowser.destroy(); } catch { /* ignore cleanup errors */ }
+      try { hiddenBrowser.destroy(); } catch (e) { Zotero.debug("[Leadero] fetchWithBrowser: hiddenBrowser.destroy failed: " + e); }
     }
     release();
   }

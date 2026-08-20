@@ -250,7 +250,8 @@ ${Array.from(this.getHighQualityDomains().entries())
             )
           : [],
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] SearchLearning.parseLLMResponse failed: " + e);
       return empty;
     }
   }
@@ -303,7 +304,8 @@ ${Array.from(this.getHighQualityDomains().entries())
       // Update in-memory to pruned set
       this.entries = toKeep;
       this.dirty = false;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] SearchLearning.persist failed: " + e);
       // Persistence failure should not crash the caller
     }
   }
@@ -321,14 +323,16 @@ ${Array.from(this.getHighQualityDomains().entries())
         .map((e) => {
           try {
             return JSON.parse(e.content) as SearchLearningEntry;
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] SearchLearning.hydrate: entry JSON parse failed: " + e);
             return null;
           }
         })
         .filter((e): e is SearchLearningEntry => e !== null);
 
       this.dirty = false;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] SearchLearning.hydrate failed: " + e);
       this.entries = [];
     }
   }
@@ -339,7 +343,8 @@ ${Array.from(this.getHighQualityDomains().entries())
     try {
       const parsed = new URL(url);
       return parsed.hostname.replace(/^www\./, "");
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] SearchLearning.extractDomain(" + url + ") failed: " + e);
       return null;
     }
   }
