@@ -49,7 +49,7 @@ export function broadcastPrefChanged(key: string): void {
           try {
             bridge.sendNotifyToIframe('leadero:prefChanged', { key });
           } catch {
-            /* skip this window */
+            // Zotero integration: skip this window
           }
         }
       }
@@ -68,10 +68,10 @@ export function broadcastPrefChanged(key: string): void {
           transport.notify('leadero:prefChanged', { key });
         }
       } catch {
-        /* skip this window */
+        // Zotero integration: skip this window
       }
     }
   } catch {
-    /* best-effort: swallow */
+    // Zotero integration: best-effort: swallow
   }
 }

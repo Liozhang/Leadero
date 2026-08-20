@@ -125,7 +125,7 @@ export class BridgeTransport {
               error: "Handler failed: " + type,
             });
           } catch {
-            /* window may already be dead — nothing more to do */
+            // Zotero integration: window may already be dead — nothing more to do
           }
         });
       }

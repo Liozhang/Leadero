@@ -54,14 +54,14 @@ async function runHealthCheck(): Promise<void> {
       ]);
     await Promise.all([
       providerHealthChecker.runAllTests().catch(() => {
-        // health check 是 best-effort：失败不应阻塞 pref 写入流程
+        // Zotero integration: health check is best-effort
       }),
       aiHealthChecker.runCheck().catch(() => {
-        // health check 是 best-effort：失败不应阻塞 pref 写入流程
+        // Zotero integration: health check is best-effort
       }),
     ]);
   } catch {
-    /* best-effort: health check 失败不阻塞写入 */
+    // Zotero integration: best-effort: health check 失败不阻塞写入
   } finally {
     healthCheckRunning = false;
     if (healthCheckRerunPending) {
@@ -228,7 +228,7 @@ export function setGlobalParams(
         setPrefDynamic(key, oldValue);
         broadcastPrefChanged(key);
       } catch {
-        /* 回滚失败 best-effort：pref 系统仍处于中间态，但不应阻塞错误返回 */
+        // Zotero integration: 回滚失败 best-effort
       }
     }
     return { success: false, error: e?.message || String(e) };
@@ -351,6 +351,7 @@ export async function listDownloadedEmbeddingModels(): Promise<string[]> {
       if (Array.isArray(list) && list.length > 0) return list;
     }
   } catch {
+    // Zotero integration:
     /* fall through to defaults */
   }
   // Fallback: must match ModelDownloadManager.AVAILABLE_MODELS names.
@@ -419,7 +420,7 @@ export async function installJavaRuntime(): Promise<JavaRuntimeInstallResult> {
           }
         }
       } catch {
-        /* best-effort */
+        // Zotero integration: best-effort
       }
     });
     return { success: true, path };

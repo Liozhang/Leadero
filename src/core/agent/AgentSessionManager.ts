@@ -109,7 +109,8 @@ class AgentSessionManager {
       for (const session of sessions) {
         try {
           await AgentSessionStore.updateSessionStatus(session.id, "cancelled");
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] AgentSessionManager: updateSessionStatus failed (id=" + session.id + "): " + e);
           // Schema migration may fail on first run; ignore
         }
       }

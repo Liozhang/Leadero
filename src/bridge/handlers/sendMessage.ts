@@ -43,6 +43,7 @@ function resolveAgentConfig(
       routedTemperature: agent.temperature,
     };
   } catch {
+    // Zotero integration: return undefined on failure
     return undefined;
   }
 }
@@ -367,7 +368,7 @@ async function handleBusySession(
       sessionId: activeSid,
     });
   } catch {
-    /* best-effort save */
+    // Zotero integration: best-effort save
   }
   ctx.notify("progress", {
     type: "error",
@@ -513,12 +514,14 @@ function formatToolArgs(args: any): string {
       const parsed = JSON.parse(args);
       return truncate(JSON.stringify(parsed), 200);
     } catch {
+      // Zotero integration: fallback to raw string truncation
       return truncate(args, 200);
     }
   }
   try {
     return truncate(JSON.stringify(args), 200);
   } catch {
+    // Zotero integration: return empty on JSON.stringify failure
     return "";
   }
 }
@@ -534,6 +537,7 @@ function formatToolResult(result: any, success?: boolean): string {
     try {
       text = JSON.stringify(result);
     } catch {
+      // Zotero integration: fallback to String()
       text = String(result);
     }
   }
@@ -569,7 +573,7 @@ export async function loadSessionContext(
       const session = await api.session.getSession(activeSid);
       if (session?.context) sessionContext = session.context;
     } catch {
-      /* session may not exist yet */
+      // Zotero integration: session may not exist yet
     }
   }
 
@@ -607,7 +611,7 @@ export async function loadSessionContext(
       sessionContext.collectionId = liveCtx.collection.id;
     }
   } catch {
-    // Context resolution is best-effort
+    // Zotero integration: Context resolution is best-effort
   }
 
   // --- Lazy PDF structure extraction (Reader sidebar only) ---
@@ -617,7 +621,7 @@ export async function loadSessionContext(
         await import("../../core/pdf/SectionTreeCache");
       await sectionTreeCache.getOrBuild(sessionContext.itemId);
     } catch {
-      /* structure extraction is best-effort */
+      // Zotero integration: structure extraction is best-effort
     }
   }
 
@@ -676,7 +680,7 @@ async function parseAttachments(
           );
         }
       } catch {
-        /* item not found */
+        // Zotero integration: item not found
       }
     }
     if (itemParts.length > 0) {
@@ -698,7 +702,7 @@ async function parseAttachments(
           enrichedContent += `\n\n> ${q.text}\n> — ${meta.join(", ")}`;
         }
       } catch {
-        /* malformed quote JSON */
+        // Zotero integration: malformed quote JSON
       }
     }
   }
@@ -944,7 +948,7 @@ async function handleSendMessageError(
       try {
         return getString(key as any);
       } catch {
-        /* fall through to raw */
+        // Zotero integration: fall through to raw
       }
     }
     return `Error: ${err.message}`;
@@ -957,7 +961,7 @@ async function handleSendMessageError(
       displayText,
     );
   } catch {
-    /* best-effort */
+    // Zotero integration: best-effort
   }
   ctx.notify("progress", {
     type: "error",
@@ -1245,6 +1249,7 @@ export async function handleSteeringMessage(
       sessionId: state.sessionId,
     });
   } catch {
+    // Zotero integration: notify error on save failure
     ctx.notify("progress", {
       type: "error",
       sessionId: state.sessionId,

@@ -112,7 +112,7 @@ export function resolveAllLocaleKeys(
       addonInstance.data.locale.cacheSnapshot = map;
     }
   } catch {
-    /* cross-realm write is best-effort */
+    // Zotero integration: cross-realm write is best-effort
   }
   return map;
 }

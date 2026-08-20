@@ -661,6 +661,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
             data: item.toJSON(),
           }));
         } catch {
+          // Zotero integration: return [] on failure
           return [];
         }
       },
@@ -776,6 +777,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
             label: s.title || s.name || s.id,
           }));
         } catch {
+          // Zotero integration: return null on failure
           return null;
         }
       },
@@ -851,6 +853,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
               bytes[i] = content.charCodeAt(i);
             await IOUtils.write(tmpPath, bytes);
           } catch {
+            // Zotero integration: fallback to UTF-8 write
             await IOUtils.writeUTF8(tmpPath, content);
           }
         }

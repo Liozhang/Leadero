@@ -320,6 +320,7 @@ class AttachmentConverter {
       file.initWithPath(filePath);
       return file.fileSize ?? 0;
     } catch {
+      // Zotero integration: nsIFile init failed — return 0
       return 0;
     }
   }
@@ -331,6 +332,7 @@ class AttachmentConverter {
       file.initWithPath(filePath);
       return file.exists();
     } catch {
+      // Zotero integration: nsIFile init failed — return false
       return false;
     }
   }

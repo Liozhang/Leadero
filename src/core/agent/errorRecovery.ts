@@ -217,7 +217,8 @@ export async function recoverPaperReferences(
       const info = [ctx.title];
       if (ctx.metadata) info.push(ctx.metadata.slice(0, 200));
       refs.push(`  - [[itemId:${itemId}]] ${info.join(" | ")}`);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] errorRecovery: item context resolution failed (itemId=" + itemId + "): " + e);
       // Item may have been deleted — skip silently
     }
   }

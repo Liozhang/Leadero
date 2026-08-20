@@ -113,7 +113,7 @@ async function handleGetRecommendations(
     try {
       ctx.recommendCancelFn();
     } catch {
-      /* previous chain cancellation is best-effort */
+      // Zotero integration: previous chain cancellation is best-effort
     }
     ctx.recommendCancelFn = null;
   }
@@ -163,7 +163,7 @@ async function handleGetRecommendations(
         });
         if (!updated.categories.some((c) => c.loading)) return;
       } catch {
-        /* non-blocking */
+        // Zotero integration: non-blocking
       }
       await new Promise((r) => setTimeout(r, 2000));
       if (cancelled) return;

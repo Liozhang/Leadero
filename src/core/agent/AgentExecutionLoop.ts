@@ -335,14 +335,15 @@ export class AgentExecutionLoop {
               // Fetch existing session summary so emergency compact can fuse it
               let emergencyPrevSummary: string | undefined;
               if (input.context?.sessionId) {
-                try {
-                  const sess = await chatHistoryStore.getSession(
-                    input.context.sessionId,
-                  );
-                  emergencyPrevSummary = sess?.summary;
-                } catch {
-                  /* best-effort */
-                }
+                  try {
+                    const sess = await chatHistoryStore.getSession(
+                      input.context.sessionId,
+                    );
+                    emergencyPrevSummary = sess?.summary;
+                  } catch (e) {
+                    Zotero.debug("[Leadero] AgentExecutionLoop: emergency compact session fetch failed: " + e);
+                    /* best-effort */
+                  }
               }
               const compacted = await emergencyCompact(
                 this.engine.getIteration(),
@@ -832,7 +833,8 @@ export class AgentExecutionLoop {
                       input.context.sessionId,
                     );
                     prevSummary = sess?.summary;
-                  } catch {
+                  } catch (e) {
+                    Zotero.debug("[Leadero] AgentExecutionLoop: summary session fetch failed: " + e);
                     /* best-effort */
                   }
                 }

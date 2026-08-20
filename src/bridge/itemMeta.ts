@@ -60,7 +60,7 @@ export async function fetchItemMetas(
       const meta = await fetchItemMeta(id, items);
       if (meta) out[id] = meta;
     } catch {
-      // deleted/corrupt item — skip, keep resolving the rest
+      // Zotero integration: deleted/corrupt item — skip, keep resolving the rest
     }
   }
   return out;

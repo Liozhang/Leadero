@@ -63,7 +63,8 @@ function toolValueTier(toolName: string): "high" | "low" | "default" {
     if (HIGH_VALUE_CATEGORIES.has(tool.category)) return "high";
     if (LOW_VALUE_CATEGORIES.has(tool.category)) return "low";
     return "default";
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] ContextTruncator.toolValueTier: " + e);
     return "default";
   }
 }

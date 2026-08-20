@@ -94,7 +94,8 @@ export class AgentVerifier {
       }
       if (degraded.length > 0) report.degraded = degraded;
       return { content: verified, metadataMismatches, verificationReport: report };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] AgentVerifier: verification failed: " + e);
       // Append a visible warning so the user knows the output was not verified.
       // Verification covers: citation accuracy, claim-source matching, metadata integrity.
       return {

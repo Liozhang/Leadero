@@ -305,15 +305,16 @@ type CodexAuthJson = {
   [key: string]: unknown;
 };
 
-async function tryAuthJsonFallback(): Promise<string> {
-  let homeDir: string;
-  try {
-    homeDir = Components.classes["@mozilla.org/file/directory-service;1"]
-      .getService(Components.interfaces.nsIProperties)
-      .get("Home", Components.interfaces.nsIFile).path;
-  } catch {
-    throw new Error("Codex not logged in.");
-  }
+  async function tryAuthJsonFallback(): Promise<string> {
+    let homeDir: string;
+    try {
+      homeDir = Components.classes["@mozilla.org/file/directory-service;1"]
+        .getService(Components.interfaces.nsIProperties)
+        .get("Home", Components.interfaces.nsIFile).path;
+    } catch {
+      // Zotero integration: Codex not logged in
+      throw new Error("Codex not logged in.");
+    }
 
   const path = PathUtils.join(homeDir, ".codex", "auth.json");
   let content: string;

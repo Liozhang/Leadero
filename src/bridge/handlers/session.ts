@@ -46,7 +46,7 @@ export async function handleLoadSession(
         await import("../../core/pdf/SectionTreeCache");
       sectionTreeCache.clear();
     } catch {
-      /* cache clear is best-effort */
+      // Zotero integration: cache clear is best-effort
     }
   }
   if (newSoulId) {
@@ -68,7 +68,7 @@ export async function handleDeleteSession(
         await import("../../core/memory/ProfileManager");
       await profileManager.onSessionEnd(sessionId);
     } catch {
-      // Summary extraction is best-effort; deletion must still proceed.
+      // Zotero integration: summary extraction is best-effort; deletion must still proceed.
     }
   }
 

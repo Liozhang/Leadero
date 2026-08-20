@@ -115,7 +115,7 @@ export async function handleImportArticles(
         await item.saveTx();
         imported++;
       } catch {
-        // Skip individual failures, continue with next
+        // Zotero integration: Skip individual failures, continue with next
         failed++;
       }
     }
@@ -209,7 +209,7 @@ export async function handleNavigateToPdf(
         try {
           reader._internalReader.navigate({ pageIndex: idx });
         } catch {
-          /* navigation failed, PDF is still open */
+          // Zotero integration: navigation failed, PDF is still open
         }
         return;
       }

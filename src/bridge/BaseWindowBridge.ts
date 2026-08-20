@@ -118,7 +118,7 @@ export abstract class BaseWindowBridge {
         '*',
       );
     } catch {
-      // Window may have closed
+      // Zotero integration: Window may have closed
     }
   }
 
@@ -145,7 +145,7 @@ export abstract class BaseWindowBridge {
         '*',
       );
     } catch {
-      // Window may have closed
+      // Zotero integration: Window may have closed
     }
   }
 

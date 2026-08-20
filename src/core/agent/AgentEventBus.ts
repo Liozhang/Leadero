@@ -42,7 +42,8 @@ class AgentEventBus {
       for (const handler of handlers) {
         try {
           handler(event, data);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] AgentEventBus: handler error (event=" + event + "): " + e);
           // Swallow errors in event handlers
         }
       }
