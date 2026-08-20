@@ -1040,7 +1040,7 @@
   stroke-width: 1.5;
 }
 .leadero-root .research-dash-coverage-label {
-  font-size: 10px;
+  font-size: var(--text-3xs);
   fill: var(--fill-secondary);
 }
 .leadero-root .research-dash-coverage-label.is-missed {

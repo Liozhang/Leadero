@@ -890,7 +890,7 @@
 }
 .leadero-root .tool-call-arg-key {
   color: var(--fill-tertiary);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   min-width: 70px;
   flex-shrink: 0;
   font-size: var(--text-2xs);
@@ -903,7 +903,7 @@
 }
 .leadero-root .tool-call-arg-item {
   color: var(--accent-blue);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 .leadero-root .tool-call-arg-badge {
   display: inline-block;
@@ -966,7 +966,7 @@
   background: var(--fill-quarternary);
 }
 .leadero-root .tool-result-search-title {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--text-xs);
   color: var(--fill-primary);
   line-height: var(--leading-tight);
@@ -1083,7 +1083,7 @@
 }
 .leadero-root .tool-result-kv-key {
   color: var(--fill-tertiary);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 .leadero-root .tool-result-kv-value {
@@ -1098,7 +1098,7 @@
   border-radius: var(--radius-sm);
 }
 .leadero-root .tool-result-note-title {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--text-xs);
   color: var(--fill-primary);
 }
@@ -1106,7 +1106,7 @@
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   margin-left: var(--space-1-5);
-  font-weight: 400;
+  font-weight: var(--font-weight-normal);
 }
 .leadero-root .tool-result-note-body {
   font-size: var(--text-2xs);
@@ -1157,7 +1157,7 @@
 
 /* Label */
 .leadero-root .diff-label {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-secondary);
   font-size: var(--text-2xs);
   margin-right: var(--space-1-5);
@@ -1217,7 +1217,7 @@
 
 /* Insert heading name */
 .leadero-root .diff-heading-name {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--fill-primary);
 }
 .leadero-root .diff-insert-meta {
@@ -1231,7 +1231,7 @@
   padding-left: var(--space-2);
 }
 .leadero-root .diff-card-created .diff-card-label {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--accent-green);
   font-size: var(--text-2xs);
   margin-bottom: var(--space-1);
@@ -1242,7 +1242,7 @@
   padding-left: var(--space-2);
 }
 .leadero-root .diff-card-deleted .diff-card-label {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--accent-red);
   font-size: var(--text-2xs);
   margin-bottom: var(--space-1);
@@ -1263,7 +1263,7 @@
 .leadero-root .diff-annotation-type {
   text-transform: capitalize;
   color: var(--fill-primary);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 .leadero-root .diff-annotation-page {
   color: var(--fill-tertiary);
@@ -1290,7 +1290,7 @@
   flex-wrap: wrap;
 }
 .leadero-root .diff-field-name {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--fill-secondary);
   min-width: 52px;
 }
@@ -1381,7 +1381,7 @@
 }
 .leadero-root .tool-result-paper-images-badge {
   font-size: var(--text-2xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-secondary);
   background: var(--fill-quinary);
   padding: var(--space-0-5) var(--space-2);
@@ -1428,7 +1428,7 @@
   color: var(--fill-tertiary);
 }
 .leadero-root .tool-result-paper-images-page {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--fill-secondary);
 }
 .leadero-root .tool-result-paper-images-label {
@@ -1482,7 +1482,7 @@
 
 /* PdfExcerptDisplay */
 .leadero-root .tool-result-pdf-title {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--text-xs);
   color: var(--fill-primary);
 }
