@@ -208,6 +208,42 @@ export async function deleteSession(
 }
 
 /**
+ * List all phase-state checkpoints for a session (for Time-Travel UI).
+ * Returns an array of { phaseIndex, subIndex, savedAt, phaseOutputsKeys }
+ * sorted by savedAt ascending.
+ */
+export async function listSessionCheckpoints(sessionId: string): Promise<Array<{
+  phaseIndex: number;
+  subIndex: number;
+  savedAt: number;
+  phaseOutputsKeys: string[];
+}>> {
+  const entries = await MemoryStore.query({ soulId: "pipeline-sessions" });
+  const checkpoints: Array<{
+    phaseIndex: number;
+    subIndex: number;
+    savedAt: number;
+    phaseOutputsKeys: string[];
+  }> = [];
+  for (const e of entries) {
+    if (e.id !== `pipeline-${sessionId}-state`) continue;
+    try {
+      const state = JSON.parse(e.content) as PipelinePhaseState;
+      checkpoints.push({
+        phaseIndex: state.currentPhaseIndex,
+        subIndex: state.currentSubIndex,
+        savedAt: e.timestamp || state.currentPhaseIndex,
+        phaseOutputsKeys: Object.keys(state.phaseOutputs || {}),
+      });
+    } catch {
+      // skip corrupt entries
+    }
+  }
+  checkpoints.sort((a, b) => a.savedAt - b.savedAt);
+  return checkpoints;
+}
+
+/**
  * Query all pipeline sessions, optionally filtered by pipelineType.
  */
 export async function listSessions(pipelineType?: string): Promise<PipelineSession[]> {

@@ -71,4 +71,7 @@ export const STREAM_EVENTS = {
   INTERRUPT_RESOLVED: "agent:interrupt:resolved",
   /** User intervention recorded — emitted when user makes an interrupt decision */
   USER_INTERVENTION: "agent:user:intervention",
+  /** Whitebox alternative path — emitted when agent evaluates multiple tool paths
+   *  but only executes a subset (e.g. user rejected some during interrupt). */
+  PATH_EVALUATED: "agent:path:evaluated",
 } as const;

@@ -39,7 +39,7 @@ import {
   summarizeConversation,
 } from "./errorRecovery";
 import { getKeepRecentRounds, MESSAGES_PER_ROUND } from "./constants";
-import { AgentInterruptManager, shouldInterruptTool } from "./AgentInterruptManager";
+import { AgentInterruptManager, shouldInterruptTool, type InterruptDecision } from "./AgentInterruptManager";
 
 import {
   isRecoverableError,
@@ -532,9 +532,11 @@ export class AgentExecutionLoop {
             }
           }
 
+          // 提升到 risky 块外：下方 L2-2 PATH_EVALUATED 也要读 decision（无中断时 undefined）
+          let decision: InterruptDecision | undefined;
           if (riskyToolIndices.size > 0) {
             const interruptId = `interrupt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-            const decision = await AgentInterruptManager.getInstance().requestInterrupt({
+            decision = await AgentInterruptManager.getInstance().requestInterrupt({
               interruptId,
               sessionId: input.context?.sessionId || "",
               iteration: currentIteration,
@@ -547,7 +549,7 @@ export class AgentExecutionLoop {
               timestamp: Date.now(),
             });
 
-            if (decision.action === "reject") {
+            if (decision?.action === "reject") {
               for (const i of riskyToolIndices) {
                 const tc = effectiveToolCalls[i];
                 rejectedToolResults.push({
@@ -563,6 +565,47 @@ export class AgentExecutionLoop {
               }
               // Only execute non-risky tools
               effectiveToolCalls = effectiveToolCalls.filter((_, i) => !riskyToolIndices.has(i));
+            } else if (decision?.action === "respond") {
+              // User chose to respond with text instead of executing tools.
+              // Inject as a user message and skip tool execution this round.
+              if (decision.response && decision.response.trim()) {
+                messages.push({
+                  role: "user",
+                  content: `[User intervention during interrupt]: ${decision.response.trim()}`,
+                });
+              }
+              effectiveToolCalls = [];
+            }
+          }
+
+          // Whitebox L2-2: emit alternative path when user intervention changed
+          // the tool batch (reject/respond), so the frontend can show "what was
+          // considered vs what was executed".
+          if (effectiveToolCalls.length !== response.toolCalls.length) {
+            const rejected = response.toolCalls.filter(
+              (proposed) => !effectiveToolCalls.some((tc) => tc.id === proposed.id),
+            );
+            if (rejected.length > 0) {
+              agentEvents.emit(STREAM_EVENTS.PATH_EVALUATED, {
+                sessionId: input.context?.sessionId || "",
+                iteration: currentIteration,
+                chosen: effectiveToolCalls.map((tc) => ({
+                  id: tc.id,
+                  name: tc.function.name,
+                  arguments: tc.function.arguments,
+                })),
+                rejected: rejected.map((tc) => ({
+                  id: tc.id,
+                  name: tc.function.name,
+                  arguments: tc.function.arguments,
+                  reason: decision?.action === "respond"
+                    ? "User responded with text instead"
+                    : "User blocked during interrupt",
+                })),
+                reason: decision?.action === "respond"
+                  ? `User responded instead of executing ${rejected.length} tool(s)`
+                  : `User blocked ${rejected.length} of ${response.toolCalls.length} tool(s)`,
+              });
             }
           }
 
