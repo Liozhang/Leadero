@@ -10,6 +10,7 @@ import { escapeHtml } from "../../utils/escapeHtml";
 import { toErrorMessage } from "../../utils/error";
 import type { EvidenceEntry } from "./types";
 import { buildNoteHtml, saveNote } from "./EvidenceNoteBuilder";
+import { scoreZoteroItem, isRetracted, isSuspectedPredatory } from "./SourceProvenance";
 
 /** A collected search query from any search tool during research. */
 export interface CollectedQuery {
@@ -45,6 +46,28 @@ export class EvidenceArchiver {
     this.subCollectionId = subCollectionId;
   }
 
+  /** Resolve evidence confidence from a parent Zotero item synchronously. */
+  private resolveItemConfidence(itemId: number): "high" | "medium" | "low" {
+    const item = Zotero.Items.get(itemId);
+    if (!item) return "medium";
+    return scoreZoteroItem(item);
+  }
+
+  /** Resolve evidence confidence from a search-result paper heuristic. */
+  private resolveSearchConfidence(paper: any): "high" | "medium" | "low" {
+    if (!paper) return "medium";
+    const score = paper.fusedScore ?? 50;
+    const title = paper.title || "";
+    const journal = paper.journal || paper.venue || paper.primaryDomain || "";
+
+    if (isRetracted("", title)) return "low";
+    if (journal && isSuspectedPredatory(journal)) return "low";
+
+    if (score >= 80) return "high";
+    if (score >= 50) return "medium";
+    return "low";
+  }
+
   // ==================== Tracking / Imported ====================
 
   /**
@@ -77,7 +100,7 @@ export class EvidenceArchiver {
         parentItemId: it.zoteroItemId, // ★ real id: passes R9 invalid-citation check
         title: it.title,
         excerpt: it.excerpt,           // substantial text: passes R10 similarity check
-        confidence: "medium",
+        confidence: this.resolveItemConfidence(it.zoteroItemId),
       };
       this.entries.push(entry);
       this.archived.add(dedupKey);
@@ -103,7 +126,7 @@ export class EvidenceArchiver {
       parentItemId: itemId,
       title,
       excerpt: text.slice(0, 300).replace(/\n/g, ' ').trim(),
-      confidence: 'high',
+      confidence: this.resolveItemConfidence(itemId),
     };
     this.trackSave(entry, saveNote(html, this.subCollectionId, itemId));
     this.archived.add(dedupKey);
@@ -126,7 +149,6 @@ export class EvidenceArchiver {
       source: url,
       title: pageTitle,
       excerpt: text.slice(0, 300).replace(/\n/g, ' ').trim(),
-      confidence: 'medium',
     };
 
     // Fire-and-forget: create Zotero webpage item first, then save evidence note as child
@@ -144,6 +166,7 @@ export class EvidenceArchiver {
         }
         await webItem.saveTx();
         entry.parentItemId = webItem.id;
+        entry.confidence = this.resolveItemConfidence(webItem.id);
         // Auto-attach snapshot to preserve content from link rot
         try {
           await (Zotero as any).Attachments.importFromURL({
@@ -158,7 +181,7 @@ export class EvidenceArchiver {
         return await saveNote(html, this.subCollectionId, webItem.id);
       } catch (e) {
         Zotero.debug(`[Leadero] EvidenceStore: webpage item creation failed (${url}): ${toErrorMessage(e)}`);
-        // Fallback: save note without parent item
+        // Fallback: save note without parent item (no confidence, no item to score)
         return await saveNote(html);
       }
     })();
@@ -210,12 +233,20 @@ export class EvidenceArchiver {
       // query back on save failure so retry-on-failure is preserved.
       this.mergedAcademicQueries.push(query);
       const html = buildNoteHtml("Academic Search Results", query, "academic-search", sectionHtml, true);
+      // Aggregate confidence from all articles (deterministic, source-based)
+      const aggregateConfidence = articles.length > 0
+        ? articles.map((a: any) => this.resolveSearchConfidence(a))
+            .reduce((best: "high" | "medium" | "low", c: "high" | "medium" | "low") => {
+              const order = ["low", "medium", "high"];
+              return order.indexOf(c) > order.indexOf(best) ? c : best;
+            }, "low" as "high" | "medium" | "low")
+        : "low";
       const entry: EvidenceEntry = {
         noteId: 0,
         type: "academic-search",
         source: query,
         title: "Academic Search Results",
-        confidence: 'low',
+        confidence: aggregateConfidence,
       };
       const savePromise = saveNote(html, this.subCollectionId);
       const rollbackQuery = () => {
@@ -300,7 +331,13 @@ export class EvidenceArchiver {
         source: sourceKey,
         title: `Deep search ("${query.slice(0, 40)}"): ${domain} (${group.length})`,
         excerpt: group.slice(0, 5).map((p: any) => p.title || "").join("; ").slice(0, 200),
-        confidence: "medium",
+        confidence: group.length > 0
+          ? group.map((p: any) => this.resolveSearchConfidence(p))
+              .reduce((best: "high" | "medium" | "low", c: "high" | "medium" | "low") => {
+                const order = ["low", "medium", "high"];
+                return order.indexOf(c) > order.indexOf(best) ? c : best;
+              }, "low" as "high" | "medium" | "low")
+          : "medium",
       };
 
       // Skip if already archived
@@ -404,7 +441,13 @@ export class EvidenceArchiver {
         source: `pre:${domain}`,
         title: `Pre-search: ${domain} (${group.length})`,
         excerpt: group.slice(0, 5).map((p) => p.title || "").join("; ").slice(0, 200),
-        confidence: "medium",
+        confidence: group.length > 0
+          ? group.map((p) => this.resolveSearchConfidence(p))
+              .reduce((best: "high" | "medium" | "low", c: "high" | "medium" | "low") => {
+                const order = ["low", "medium", "high"];
+                return order.indexOf(c) > order.indexOf(best) ? c : best;
+              }, "low" as "high" | "medium" | "low")
+          : "medium",
       };
       this.trackSave(entry, saveNote(html, this.subCollectionId));
     }
@@ -463,7 +506,7 @@ export class EvidenceArchiver {
           source: `fulltext:${p.doi || p.url}`,
           title: `[Full Text] ${(p.title || "").slice(0, 80)}`,
           excerpt: text.slice(0, 200).replace(/\n/g, " ").trim(),
-          confidence: p.fusedScore >= 70 ? "high" : "medium",
+          confidence: this.resolveSearchConfidence(p),
         };
 
         // trackSave handles dedupKeyFor(entry) = "deep-search:fulltext:..." —

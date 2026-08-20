@@ -128,6 +128,7 @@ export async function buildResult(
         citation: `[${e.title || 'Untitled'}](zotero://select?itemId=${e.parentItemId})`,
         type: e.type,
         excerpt: e.excerpt,
+        confidence: e.confidence,
         ...resolveLayer2Fields(e.parentItemId),
       };
     }
@@ -137,6 +138,7 @@ export async function buildResult(
         citation: `[${e.title || 'Untitled'}](${e.source || ''})`,
         type: e.type,
         excerpt: e.excerpt,
+        confidence: e.confidence,
       };
     }
     if (e.type === 'academic-search') {
@@ -145,6 +147,7 @@ export async function buildResult(
         citation: getString('research-academic-search', { args: { source: e.source || '' } }),
         type: e.type,
         excerpt: e.excerpt,
+        confidence: e.confidence,
       };
     }
     return {
@@ -152,6 +155,7 @@ export async function buildResult(
       citation: e.title || 'Untitled',
       type: e.type || 'other',
       excerpt: e.excerpt,
+      confidence: e.confidence,
     };
   });
 
@@ -253,6 +257,33 @@ export async function buildResult(
         (id: any): id is number => typeof id === 'number' && !citedSeen.has(id),
       ),
   ];
+
+  // L4-1: Build paragraph-level evidence map for whitebox display.
+  // Built before References/Bibliography/boundary sections are appended
+  // so section titles and paragraph indices match the agent-written body.
+  const paragraphEvidenceMap: Record<string, Array<{ paraIndex: number; itemIds: number[] }>> = {};
+  if (effectiveContent) {
+    const sectionBlocks = effectiveContent.split(/\n(?=##\s)/);
+    for (const block of sectionBlocks) {
+      const titleMatch = block.match(/^##\s+(.+)/m);
+      const title = titleMatch ? titleMatch[1].trim() : "";
+      if (!title) continue;
+      const body = block.replace(/^##\s+.+$/m, "").trim();
+      if (!body) continue;
+      const paragraphs = body.split(/\n\n+/).filter((p: string) => p.trim());
+      const entries: Array<{ paraIndex: number; itemIds: number[] }> = [];
+      for (let i = 0; i < paragraphs.length; i++) {
+        const matches = [...paragraphs[i].matchAll(/\[\[itemId:(\d+)/g)];
+        const ids = matches.map(m => Number(m[1]));
+        if (ids.length > 0) {
+          entries.push({ paraIndex: i, itemIds: [...new Set(ids)] });
+        }
+      }
+      if (entries.length > 0) {
+        paragraphEvidenceMap[title] = entries;
+      }
+    }
+  }
 
   // 1) References（CSL 渲染）
   let referencesSection = '';
@@ -370,6 +401,12 @@ export async function buildResult(
     const contradictions =
       chain instanceof EvidenceChain ? chain.detectContradictions() : [];
     const conflicts = detectConflicts(contradictions);
+    // Phase 4: capture evidence summary for frontend whitebox display
+    const evidenceSummary =
+      chain instanceof EvidenceChain ? chain.getEvidenceSummary() : null;
+    if (evidenceSummary) {
+      state.mutable._evidenceSummary = evidenceSummary;
+    }
     // Paper Anatomy: enrich conflicts with conceptIds + auto-downgrade modality
     await enrichConflictsWithConcepts(conflicts);
     if (conflicts.length > 0) {
@@ -529,6 +566,11 @@ export async function buildResult(
         type: e.type || 'unknown',
       })),
       learningsCount: state.mutable.learnings?.length ?? 0,
+      // Phase 4: EvidenceChain summary for frontend whitebox confidence display
+      evidenceSummary: state.mutable._evidenceSummary || undefined,
+      // Phase 5: full audit trail (unbounded, not sent to AI) + user interventions
+      fullTrace: state.mutable._fullTrace || [],
+      userInterventions: state.mutable._userInterventions || [],
       // Structured report (Orchestrator.ResearchReport parity)
       report: {
         title: getString('research-report-title', { args: { question: (config.question || '').slice(0, 50) } }),
@@ -561,6 +603,8 @@ export async function buildResult(
         toulminArgCount: state.mutable._toulminArgCount || undefined,
         uncertaintySignalCount: state.mutable._uncertaintySignalCount || undefined,
         evidenceErrors: state.mutable._evidenceErrors || undefined,
+        // L4-1: paragraph-level evidence mapping for whitebox per-paragraph badges
+        paragraphEvidenceMap,
       },
     },
     reportContent: effectiveContent,

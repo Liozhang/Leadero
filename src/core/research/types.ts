@@ -50,6 +50,8 @@ export interface BibliographyEntry {
   bibtex?: string;
   /** CSL-JSON object (for Pandoc / other CSL processors). */
   csljson?: Record<string, any>;
+  /** Source-based confidence ('high' | 'medium' | 'low'), computed at archive time. */
+  confidence?: "high" | "medium" | "low";
 }
 
 /**
@@ -112,6 +114,15 @@ export interface ResearchReport {
    * Present when the uncertainty-signals prompt block was processed. Optional.
    */
   uncertaintySignalCount?: number;
+  /**
+   * Paragraph-level evidence mapping for L4-1 whitebox: section title →
+   * paragraphs with their cited itemIds. Enables per-paragraph evidence badges
+   * in the completed report view.
+   */
+  paragraphEvidenceMap?: Record<string, Array<{
+    paraIndex: number;
+    itemIds: number[];
+  }>>;
   /**
    * Paper Anatomy: errors from claim/argument/uncertainty linking.
    * Non-empty when any layer failed to link its data (non-blocking).
@@ -205,6 +216,14 @@ export interface ResearchProgressEvent {
   /** Per-subtask durations (ms) — undefined if not yet completed */
   dimensionsDurations?: (number | undefined)[];
   sectionsDurations?: (number | undefined)[];
+  /** Token usage snapshot for this progress event (Phase 3 whitebox cost isolation) */
+  usage?: {
+    promptTokens: number;
+    completionTokens: number;
+    reasoningTokens: number;
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+  };
   /** Research session ID */
   sessionId?: string;
 }

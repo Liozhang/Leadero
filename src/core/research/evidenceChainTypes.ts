@@ -56,3 +56,18 @@ export interface EvidenceChainState {
   links: ClaimEvidenceLink[];
   claims: string[]; // claimId list (Set serialized as array)
 }
+
+/** Summary of EvidenceChain state for frontend whitebox display */
+export interface EvidenceSummary {
+  totalLinks: number;
+  totalClaims: number;
+  contradictionCount: number;
+  /** Top claims by evidence count (max 10), with confidence snapshot */
+  topClaims: Array<{
+    claimId: string;
+    evidenceCount: number;
+    netConfidence: number;
+    supporting: number;
+    contradicting: number;
+  }>;
+}
