@@ -11,8 +11,10 @@ import { FlowCard, StageWall, ConfigCard, ResearchDetailPanel } from "./active";
 import { PHASE_ORDER } from "./SubtaskList";
 import Button from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { ChevronDownIconSvg, ChevronRightIconSvg } from "../../utils/icons";
+import { ChevronDownIconSvg, ChevronRightIconSvg, ChevronUpIconSvg } from "../../utils/icons";
+import { ShuffleIcon, TimerIcon } from "lucide-react";
 import { ICON } from "../../utils/iconSizes";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface PhaseEventData {
   phase: {
@@ -59,6 +61,13 @@ interface ActiveResearchViewProps {
       | "stuck"
       | "pivoting";
     directionDescription?: string;
+    /** Latest alternative path evaluation (from PATH_EVALUATED events) */
+    latestAlternativePath?: {
+      iteration: number;
+      chosen: Array<{ id: string; name: string; arguments: string }>;
+      rejected: Array<{ id: string; name: string; arguments: string; reason: string }>;
+      reason: string;
+    };
   };
   warnings?: string[];
   onCancel: () => void | Promise<void>;
@@ -75,11 +84,16 @@ export function ActiveResearchView({
   onResume,
 }: ActiveResearchViewProps): React.ReactElement {
   const [warningsExpanded, setWarningsExpanded] = useState(false);
-  // cancel/resume 进行中禁用按钮，防重复点击触发后端竞态
   const [actionLoading, setActionLoading] = useState(false);
-  // 右栏（DetailPanel + ConfigCard）默认折叠：让用户聚焦主区流程。
-  // 元信息概念门槛较高，默认收起；点击 toggle 展开。
   const [asideCollapsed, setAsideCollapsed] = useState(true);
+  // Whitebox L4-2: Time-Travel UI — read-only checkpoint viewer
+  const [showTimeTravel, setShowTimeTravel] = useState(false);
+  const [checkpoints, setCheckpoints] = useState<Array<{
+    phaseIndex: number;
+    subIndex: number;
+    savedAt: number;
+    phaseOutputsKeys: string[];
+  }>>([]);
   // Handlers await the (async) parent action and always reset actionLoading in
   // finally — previously it stayed true forever, permanently disabling the
   // cancel/resume button. Failures are surfaced by the parent via the Hub
@@ -111,6 +125,21 @@ export function ActiveResearchView({
       await onResume();
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  // Whitebox L4-2: Time-Travel — open checkpoint list dialog
+  const handleOpenTimeTravel = async () => {
+    setShowTimeTravel(true);
+    try {
+      const result = await researchRequest("listSessionCheckpoints", {
+        sessionId: session.sessionId,
+      });
+      if (Array.isArray(result)) {
+        setCheckpoints(result);
+      }
+    } catch {
+      // leave empty — dialog shows empty state
     }
   };
 
@@ -170,7 +199,7 @@ export function ActiveResearchView({
             起算，复用上方 elapsed 逻辑）。FlowCard 的百分比只覆盖阶段完成度，
             此行给出"进行到哪 + 跑了多久"的一眼总览。 */}
         <div className="research-dash-elapsed" role="timer">
-          <span aria-hidden="true">{"⏱"}</span>{" "}
+          <TimerIcon aria-hidden="true" size={ICON.xs} className="align-middle" />{" "}
           {getString("ux3-research-overall-progress", {
             completed: phaseState.completedNames.size,
             total: PHASE_ORDER.length,
@@ -229,6 +258,11 @@ export function ActiveResearchView({
           />
         )}
 
+        {/* Whitebox L2-2: Alternative Path Banner */}
+        {progress.latestAlternativePath && (
+          <AlternativePathBanner path={progress.latestAlternativePath} />
+        )}
+
         {/* Warnings panel */}
         {warnings && warnings.length > 0 && (
           <div className="research-dash-warnings">
@@ -279,6 +313,16 @@ export function ActiveResearchView({
             )}
           </div>
           <div className="research-dash-active-actions-right">
+            {/* Whitebox L4-2: Time-Travel entry point */}
+            <Button
+              variant="ghost"
+              size="default"
+              disabled={actionLoading}
+              onClick={handleOpenTimeTravel}
+              tooltip={getString("research-time-travel")}
+            >
+              {getString("research-time-travel")}
+            </Button>
             {isPaused ? (
               <Button
                 variant="default"
@@ -346,6 +390,13 @@ export function ActiveResearchView({
           </>
         )}
       </aside>
+
+      {/* Whitebox L4-2: Time-Travel Dialog */}
+      <CheckpointListDialog
+        open={showTimeTravel}
+        onOpenChange={setShowTimeTravel}
+        checkpoints={checkpoints}
+      />
     </div>
   );
 }
@@ -467,4 +518,172 @@ function formatMMSS(ms: number): string {
   const mm = String(m).padStart(2, "0");
   const ss = String(s).padStart(2, "0");
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+/**
+ * AlternativePathBanner — Whitebox L2-2 display.
+ *
+ * Shows the user how their intervention (reject/respond) changed the agent's
+ * planned tool batch: chosen tools vs rejected tools with reasons.
+ *
+ * Collapsed by default to avoid interrupting the main progress flow;
+ * users expand when they want to audit the decision.
+ */
+function AlternativePathBanner({
+  path,
+}: {
+  path: {
+    iteration: number;
+    chosen: Array<{ id: string; name: string; arguments: string }>;
+    rejected: Array<{ id: string; name: string; arguments: string; reason: string }>;
+    reason: string;
+  };
+}): React.ReactElement {
+  const [expanded, setExpanded] = useState(false);
+
+  const chosenCount = path.chosen.length;
+  const rejectedCount = path.rejected.length;
+
+  return (
+    <div className="research-alt-path" role="status">
+      <Button
+        variant="ghost"
+        className="research-alt-path-toggle"
+        onClick={() => setExpanded((e) => !e)}
+        aria-expanded={expanded}
+      >
+        <span className="research-alt-path-icon" aria-hidden="true">
+          <ShuffleIcon size={ICON.base} />
+        </span>
+        <span className="research-alt-path-title">
+          {getString("research-alt-path-title", {
+            chosen: chosenCount,
+            rejected: rejectedCount,
+          })}
+        </span>
+        <span className="research-alt-path-chevron" aria-hidden="true">
+          {expanded ? <ChevronUpIconSvg size={ICON.xs} /> : <ChevronDownIconSvg size={ICON.xs} />}
+        </span>
+      </Button>
+
+      {expanded && (
+        <div className="research-alt-path-body">
+          {path.reason && (
+            <div className="research-alt-path-reason">
+              {path.reason}
+            </div>
+          )}
+
+          <div className="research-alt-path-columns">
+            <div className="research-alt-path-col">
+              <div className="research-alt-path-col-header">
+                {getString("research-alt-path-chosen", { count: chosenCount })}
+              </div>
+              <ul className="research-alt-path-list">
+                {path.chosen.map((tc) => (
+                  <li key={tc.id} className="research-alt-path-item-chosen">
+                    <span className="research-alt-path-tool-name">{tc.name}</span>
+                    {tc.arguments && (
+                      <code className="research-alt-path-args">{tc.arguments}</code>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="research-alt-path-col">
+              <div className="research-alt-path-col-header">
+                {getString("research-alt-path-rejected", { count: rejectedCount })}
+              </div>
+              <ul className="research-alt-path-list">
+                {path.rejected.map((tc) => (
+                  <li key={tc.id} className="research-alt-path-item-rejected">
+                    <span className="research-alt-path-tool-name">{tc.name}</span>
+                    {tc.arguments && (
+                      <code className="research-alt-path-args">{tc.arguments}</code>
+                    )}
+                    {tc.reason && (
+                      <span className="research-alt-path-reason-tag">{tc.reason}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * CheckpointListDialog — Whitebox L4-2 Time-Travel UI.
+ *
+ * Read-only viewer for session checkpoints saved by PipelinePersistence.
+ * Shows phase/subtask progression over time; does NOT allow resume/branching
+ * * (that requires backend support not yet implemented).
+ */
+function CheckpointListDialog({
+  open,
+  onOpenChange,
+  checkpoints,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  checkpoints: Array<{
+    phaseIndex: number;
+    subIndex: number;
+    savedAt: number;
+    phaseOutputsKeys: string[];
+  }>;
+}): React.ReactElement {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="research-checkpoint-dialog">
+        <DialogHeader>
+          <DialogTitle>{getString("research-time-travel-title")}</DialogTitle>
+        </DialogHeader>
+        <div className="research-checkpoint-body">
+          {checkpoints.length === 0 ? (
+            <div className="research-checkpoint-empty">
+              {getString("research-time-travel-empty")}
+            </div>
+          ) : (
+            <ul className="research-checkpoint-list">
+              {checkpoints.map((cp, i) => {
+                const date = new Date(cp.savedAt);
+                const timeStr = date.toLocaleTimeString();
+                const phaseLabel = `Phase ${cp.phaseIndex + 1}`;
+                const subLabel = cp.subIndex > 0 ? `· Subtask ${cp.subIndex}` : "";
+                return (
+                  <li key={i} className="research-checkpoint-item">
+                    <div className="research-checkpoint-header">
+                      <span className="research-checkpoint-phase">
+                        {getString("research-time-travel-phase", {
+                          phase: phaseLabel,
+                          sub: subLabel,
+                        })}
+                      </span>
+                      <span className="research-checkpoint-time">
+                        {getString("research-time-travel-time", {
+                          time: timeStr,
+                        })}
+                      </span>
+                    </div>
+                    {cp.phaseOutputsKeys.length > 0 && (
+                      <div className="research-checkpoint-outputs">
+                        {getString("research-time-travel-outputs", {
+                          outputs: cp.phaseOutputsKeys.join(", "),
+                        })}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }

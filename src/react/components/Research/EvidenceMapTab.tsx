@@ -31,6 +31,8 @@ export interface EvidenceMapEntry {
   parentItemId?: number;
   /** Zotero note ID when this evidence is stored as a note */
   noteId?: number;
+  /** Source-based confidence ('high' | 'medium' | 'low') */
+  confidence?: "high" | "medium" | "low";
 }
 
 interface EvidenceMapTabProps {
@@ -177,6 +179,11 @@ export function EvidenceMapTab({
                     {entry.type && entry.type !== "pdf-text" && (
                       <span className="research-dash-evidence-type-badge">
                         {entry.type}
+                      </span>
+                    )}
+                    {entry.confidence && (
+                      <span className={`research-dash-confidence-badge research-dash-confidence-${entry.confidence}`}>
+                        {entry.confidence}
                       </span>
                     )}
                   </div>

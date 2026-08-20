@@ -412,8 +412,6 @@ function renderReportTab(
       />
     );
   }
-  // 回退优先级：fullContent → summary → empty。fullContent 缺失但 summary 存在时，
-  // 渲染 summary 并提示用户这是摘要、完整报告尚未生成（避免误以为是完整报告）。
   const fallbackToSummary = !report.fullContent && !!report.summary;
   const content = report.fullContent || report.summary || "";
   if (!content) {
@@ -424,6 +422,100 @@ function renderReportTab(
       />
     );
   }
+
+  // L4-1: Paragraph-level evidence badges when the backend supplied a map.
+  const evidenceMap = report.paragraphEvidenceMap;
+  if (evidenceMap && Object.keys(evidenceMap).length > 0 && report.fullContent) {
+    const bibByItemId = new Map<number, BibliographyEntry>(
+      (report.bibliography || [])
+        .filter(b => b.itemId != null)
+        .map(b => [b.itemId!, b]),
+    );
+
+    const sectionBlocks = content.split(/\n(?=##\s)/);
+    const sections: React.ReactNode[] = [];
+
+    for (const block of sectionBlocks) {
+      const titleMatch = block.match(/^##\s+(.+)/m);
+      if (!titleMatch) {
+        // Leading text without a heading — render as-is.
+        if (block.trim()) {
+          sections.push(
+            <div
+              key={"lead-" + sections.length}
+              className="research-dash-report-section"
+            >
+              <MarkdownRenderer content={block.trim()} />
+            </div>,
+          );
+        }
+        continue;
+      }
+
+      const title = titleMatch[1].trim();
+      const body = block.replace(/^##\s+.+$/m, "").trim();
+      if (!body) continue;
+
+      const entries = evidenceMap[title] || [];
+      const paragraphs = body.split(/\n\n+/).filter((p) => p.trim());
+
+      const paragraphNodes = paragraphs.map((para, pIdx) => {
+        const evidence = entries.find(e => e.paraIndex === pIdx);
+        return (
+          <div
+            key={pIdx}
+            className="research-dash-report-paragraph"
+          >
+            <MarkdownRenderer content={para} />
+            {evidence && evidence.itemIds.length > 0 && (
+              <span className="research-dash-evidence-badge">
+                {evidence.itemIds.length}
+                <span className="research-dash-evidence-tooltip">
+                  {evidence.itemIds.map(id => {
+                    const bib = bibByItemId.get(id);
+                    return (
+                      <span
+                        key={id}
+                        className="research-dash-evidence-tooltip-item"
+                      >
+                        {bib
+                          ? getString("research-evidence-item-full", {
+                              args: { id, title: bib.title },
+                            })
+                          : getString("research-evidence-item-id", {
+                              args: { id },
+                            })}
+                      </span>
+                    );
+                  })}
+                </span>
+              </span>
+            )}
+          </div>
+        );
+      });
+
+      sections.push(
+        <div key={title} className="research-dash-report-section">
+          <h2>{title}</h2>
+          {paragraphNodes}
+        </div>,
+      );
+    }
+
+    return (
+      <>
+        {fallbackToSummary && (
+          <div className="research-dash-report-summary-fallback text-xs text-muted-foreground">
+            {getString("research-report-summary-fallback")}
+          </div>
+        )}
+        <div className="research-dash-report-content">{sections}</div>
+      </>
+    );
+  }
+
+  // Fallback: no paragraph evidence map, render as a single block.
   return (
     <>
       {fallbackToSummary && (
@@ -511,6 +603,11 @@ function renderBibliographyTab(
               {entry.type}
             </span>
           )}
+          {entry.confidence && (
+            <span className={`research-dash-confidence-badge research-dash-confidence-${entry.confidence}`}>
+              {entry.confidence}
+            </span>
+          )}
           {entry.excerpt && (
             <div className="research-dash-bib-excerpt">{entry.excerpt}</div>
           )}
@@ -553,6 +650,7 @@ function renderEvidenceMapTab(
     type: entry.type,
     parentItemId: entry.itemId,
     noteId: entry.noteId,
+    confidence: entry.confidence,
   }));
   const warnings = report?.warnings ?? [];
   const dimensionCoverage = report?.dimensionCoverage;
