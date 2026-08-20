@@ -5,7 +5,7 @@
  * Uses useAutoScroll hook for intelligent auto-scroll behavior.
  */
 
-import React, { useMemo, useCallback, useRef, useEffect } from "react";
+import React, { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { useAtomValue, useSetAtom, useAtom } from "jotai";
 import {
   messagesAtom,
@@ -23,7 +23,7 @@ import {
   reviewCardStateAtom,
   DEFAULT_APPROVAL_STATE,
 } from "../../atoms/agent";
-import { researchStateAtom, researchProgressAtom } from "../../atoms/research";
+import { researchStateAtom, researchProgressAtom, interruptRequestAtom, type PendingInterrupt } from "../../atoms/research";
 import {
   inChatSearchQueryAtom,
   inChatSearchCountAtom,
@@ -31,6 +31,7 @@ import {
 import { AgentRunView, TimestampGap } from "../AgentRun/AgentRunView";
 import { MarkdownRenderer } from "../Markdown/MarkdownRenderer";
 import { ResearchProgressView } from "../Agent/ResearchProgressView";
+import { InterruptBanner } from "../Agent/InterruptBanner";
 import { PendingAssistantView } from "../AgentRun/PendingAssistantView";
 import { ApprovalCard } from "../Cards/ApprovalCard";
 import { ContinuationCard } from "../Cards/ContinuationCard";
@@ -77,6 +78,7 @@ export function OverlayCards() {
   const setApprovalState = useSetAtom(setApprovalStateAtom);
   const reviewCard = useAtomValue(reviewCardStateAtom);
   const addToast = useSetAtom(addToastAtom);
+  const interruptRequest = useAtomValue(interruptRequestAtom);
 
   return (
     <>
@@ -146,6 +148,26 @@ export function OverlayCards() {
           }}
           onCancel={() => {
             sendToBackend("cancelReview");
+          }}
+        />
+      )}
+
+      {/* Interrupt banner — whitebox HITL (Phase 2 L3) */}
+      {interruptRequest && (
+        <InterruptBanner
+          request={interruptRequest}
+          onDecide={(action, responseText) => {
+            const decision: any = {
+              interruptId: interruptRequest.interruptId,
+              action,
+            };
+            if (action === "respond" && responseText) {
+              decision.response = responseText;
+            }
+            sendToBackend("researchInterruptDecision", {
+              interruptId: interruptRequest.interruptId,
+              decision,
+            });
           }}
         />
       )}
