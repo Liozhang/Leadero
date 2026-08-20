@@ -10,7 +10,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useAtomValue } from "jotai";
-import { researchProgressAtom } from "../../atoms/research";
+import { researchProgressAtom, researchUsageAtom } from "../../atoms/research";
 import { sendToBackend } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import { MicroscopeIcon } from "../../utils/icons";
@@ -24,9 +24,11 @@ import {
 import { Card } from "@/components/ui/card";
 import Button from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { TokenUsageDisplay } from "../AgentRun/TokenUsageDisplay";
 
 export function ResearchProgressView() {
   const summary = useAtomValue(researchProgressAtom);
+  const usage = useAtomValue(researchUsageAtom);
   // UX-M22: 取消数分钟的研究是破坏性操作，复用全局 useConfirm 二次确认
   // （本组件在 chat 树内，index.tsx mountDashboard 已包 ConfirmProvider）。
   const confirm = useConfirm();
@@ -100,6 +102,14 @@ export function ResearchProgressView() {
             elapsed: formatMMSS(elapsedSec),
           })}
         </span>
+        {/* whitebox 成本：全 session 累计 token 用量（§16.6 惯用法） */}
+        <TokenUsageDisplay
+          tokens={{
+            prompt: usage.promptTokens,
+            completion: usage.completionTokens,
+            total: usage.totalTokens,
+          }}
+        />
       </div>
 
       {/* 5-phase progress bar */}

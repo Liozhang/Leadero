@@ -20,6 +20,7 @@ import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
 import { runningInIframe } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import { TaskCard } from "./TaskCard";
+import ErrorBanner from "@/components/ui/ErrorBanner";
 import type { SubAgentTaskState } from "../../../core/agent/TaskState";
 
 // ── 可测纯函数（提取出来便于单元测试，不依赖 React） ──
@@ -278,14 +279,7 @@ export function TaskListPanel({
 
       {/* UX-M26: 错误条与任务列表并存 — 任一 RPC 失败（如取消失败）只显示
           顶部错误横幅，运行中/终态任务卡片照常渲染，不再整体替换列表。 */}
-      {error && (
-        <div
-          className="text-[color:var(--accent-red)] text-sm p-[var(--space-2)] rounded-[var(--radius-sm)] bg-[var(--accent-red-bg)] mb-[var(--space-2)]"
-          role="alert"
-        >
-          {error}
-        </div>
-      )}
+      {error && <ErrorBanner message={error} className="mb-[var(--space-2)]" />}
 
       {visible.length === 0 && !error ? (
         <div className="text-sm text-[color:var(--fill-secondary)] p-[var(--space-3)] text-center">

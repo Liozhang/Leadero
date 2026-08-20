@@ -7,7 +7,8 @@ import { getString } from '../../utils/locale';
 
 interface TokenUsageDisplayProps {
   tokens?: { prompt: number; completion: number; total: number };
-  sessionId: string;
+  /** legacy：仅 chat 树内标识用，可省略（Research 进度区等无 session 语境） */
+  sessionId?: string;
 }
 
 function formatTokens(n: number): string {

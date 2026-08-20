@@ -94,6 +94,13 @@ export function useResearchHub() {
       | "stuck"
       | "pivoting";
     directionDescription?: string;
+    /** Latest alternative path evaluation (from PATH_EVALUATED events) */
+    latestAlternativePath?: {
+      iteration: number;
+      chosen: Array<{ id: string; name: string; arguments: string }>;
+      rejected: Array<{ id: string; name: string; arguments: string; reason: string }>;
+      reason: string;
+    };
   }>({
     version: 0,
     phaseEvents: [] as unknown[],
