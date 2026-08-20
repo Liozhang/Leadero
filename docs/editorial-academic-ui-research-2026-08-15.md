@@ -212,7 +212,7 @@ shadcn 令牌体系          KaTeX 协调 + citation chip → Distill 式 hover
 - 组件 CSS 硬编码 hex 统计（全 32 个 CSS 文件共 325 处）：
   - `leadero-tokens.css` **140 处** = 令牌源文件本身（定义处，改这里正是方案目标）
   - `tw.css` **136 处** = Tailwind v4.3.3 **编译产物**（`/*! tailwindcss v4.3.3 */` 头部可证，非手写，不适用）
-  - `shadcn-utils.css` 24 + `leadero-theme-fallback.css` 22 = 仅两处需人工核对
+  - `shadcn-utils.css` 24 + `leadero-theme.css` 22 = 仅两处需人工核对
   - **其余 28 个组件 CSS 文件（markdown/thread/usage/sidebar/...）每个 0–2 处 hex**——改令牌即全站生效
 - 画布/图表全部走令牌：Brain `PaperGraph` 有 `cssVar()` 惰性解析器（读 `.leadero-root` 的
   `--accent-blue/red/green`、`--fill-quarternary`）；`UnifiedGraphCanvas`/`nodeRender.ts` 用

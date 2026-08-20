@@ -32,7 +32,7 @@
 | # | 问题 | 证据（勘察实测） |
 |---|------|------|
 | **S1** | **标题阶梯四种方言**：同一「区块标题」角色存在 4 种配方、2 种字体家族 | PageHeader=sans 20px semibold；following/tracking/cron/dashboard 标题=sans 15px semibold（CSS）；BrainLensTab=Newsreader 20px bold；BrainGapsTab=sans 15px；BrainOverview h3=Newsreader 16px bold；chat sidebar-title=Newsreader 16px brand-red |
-| **S2** | **衬线泄漏到 UI chrome**：Newsreader 本应只进 ≥200 字阅读正文 | BrainOverview h3、BrainLensTab 标题、概念卡名按钮、LiteratureSearchPage:616 工具横幅、chat SessionPane 标题、研究报告 h1/h2、**StatCard 数值（`stat-value` 用 `--font-display`，leadero-shared.css:72）** 共 7 处 |
+| **S2** | **衬线泄漏到 UI chrome**：Newsreader 本应只进 ≥200 字阅读正文 | BrainOverview h3、BrainLensTab 标题、概念卡名按钮、LiteratureSearchPage:616 工具横幅、chat SessionPane 标题、研究报告 h1/h2、**StatCard 数值（`stat-value` 用 `--font-display`，leadero-theme.css:72）** 共 7 处 |
 | **S3** | **硬编码尺寸散布**：至少 25 处 raw px 绕过令牌 | 详表见 §3 各页「清硬编码」行；重灾区：Brain（热图 alpha 公式、`rgb(220,38,38)`、图几何常量）、Research dash（20px 徽章 ×6、26/36px 圆、240px 侧栏）、HubShellV2（11px 文字） |
 | **S4** | **三套颜色词汇并存**：`--fill-*` + `--accent-*` + shadcn 语义色（color-mix） | Research dash 一个文件三套齐用；MessageSearch 混用 `bg-background` 与 fill token |
 | **S5** | **同角色双实现**（utility vs 语义类两种方言写同一视觉） | 48px 分隔线列表行在 HomePane（Tailwind）与 Following/Cron/Tracking（hub-* CSS）各写一遍；SectionHeader 与 SettingsSectionHeader 平行实现；SourcePills 语义类上再叠 Tailwind 覆盖 |

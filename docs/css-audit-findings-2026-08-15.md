@@ -12,25 +12,25 @@
   markdown 的 `input[type="checkbox"]` 存活、`.leadero-checkbox` 摘除）；
 - 纠正了执行 agent 的一处反向误删：`.font-color-red`（活，RunErrorDisplay 使用）被删、
   `.font-color-primary`（死）被留——已对调；
-- `leadero-theme-fallback.css` 暗色块中 `leadero-brain-force-tooltip/-toolbar`（PaperGraph 使用）保留。
+- `leadero-theme.css` 暗色块中 `leadero-brain-force-tooltip/-toolbar`（PaperGraph 使用）保留。
 
 | 文件 | 已删类族 |
 | --- | --- |
-| leadero-brain-concept.css | brain-seed-count/chip-row/digest-options、extraction-progress-fill、detail-no-relations |
-| leadero-brain-graph.css | brain-graph-toolbar、force-legend(-item/-dot)、seed-section/row/search-input |
+| leadero-brain.css | brain-seed-count/chip-row/digest-options、extraction-progress-fill、detail-no-relations |
+| leadero-brain.css | brain-graph-toolbar、force-legend(-item/-dot)、seed-section/row/search-input |
 | leadero-brain.css | progress-fill、cta-area、section-label、network-list(-item/-label)、error-banner-custom、lens-empty、lens-load-error、action-error(-dismiss) |
 | leadero-homepage.css | header-divider、homepage-footer、recent-chats* 整族（8 条） |
 | leadero-hub.css | tracking-dashboard/header(-title)、semantic-dashboard、leadero-slider |
-| leadero-input.css | custom-instructions-chip(-label/-remove)/editor/input、slash-menu-group-label |
+| leadero-components.css | custom-instructions-chip(-label/-remove)/editor/input、slash-menu-group-label |
 | leadero-layout.css | pb-2、font-color-primary/secondary/tertiary/green/orange、line-through、content-transition |
 | leadero-markdown.css | leadero-checkbox |
 | leadero-research-dash.css | badge-compact、stage-progress-fill、report-empty/error、status-badge(-completed/-failed/-other)、hypothesis* 整族（~15 条） |
-| leadero-shared.css | stat-value/brand/blue/green/purple/label/change(+positive/negative/neutral)、btn-size-icon |
-| leadero-sidebar.css | translate-panel-retry/copy、recommend-category-empty、variant-ghost |
-| leadero-theme-fallback.css | discovery-force-* 整族（5 条） |
-| leadero-thread.css | thread-search-icon、thread-list-item(-actions) |
-| leadero-timeline.css | system-error |
-| leadero-tool-display.css | tool-result-image-card(-badge/-info/-name/-meta)、image-loading |
+| leadero-theme.css | stat-value/brand/blue/green/purple/label/change(+positive/negative/neutral)、btn-size-icon |
+| leadero-layout.css | translate-panel-retry/copy、recommend-category-empty、variant-ghost |
+| leadero-theme.css | discovery-force-* 整族（5 条） |
+| leadero-components.css | thread-search-icon、thread-list-item(-actions) |
+| leadero-components.css | system-error |
+| leadero-components.css | tool-result-image-card(-badge/-info/-name/-meta)、image-loading |
 | leadero-usage.css | mom-up/down/flat |
 | leadero-utilities.css | settings-overlay-panel、thread-overlay-panel、thread-view:focus-visible |
 
@@ -42,13 +42,13 @@
 tw.css 中 cn-* 规则无层且注入顺序在后，同特异性 (0,2,0) 时后者胜。以下规则的
 padding/border/background/font-size/color 声明全部无效（仅 cn-* 未声明的属性存活）：
 
-- leadero-cards.css `.search-bar-input`（SearchBar.tsx:96）
-- leadero-sidebar.css `.sidebar-search-input`（SessionSearch.tsx:45）、`.sidebar-jump-input`（SessionPane.tsx:511）、`.translate-panel-lang-input`
+- leadero-components.css `.search-bar-input`（SearchBar.tsx:96）
+- leadero-layout.css `.sidebar-search-input`（SessionSearch.tsx:45）、`.sidebar-jump-input`（SessionPane.tsx:511）、`.translate-panel-lang-input`
 - leadero-hub-home.css `.hub-taskcontext-input`（+ :focus 与 cn-input ring 冲突）
 - leadero-brain.css `.leadero-brain-search-input`
-- leadero-input.css `.chat-input`（Textarea：border/padding 死）
+- leadero-components.css `.chat-input`（Textarea：border/padding 死）
 - leadero-hub.css `.hub-cron-input`（font-size/background/color 死）、`.hub-graph-filter-keyword`
-- leadero-cards.css `.grill-card-textarea`（background 死）
+- leadero-components.css `.grill-card-textarea`（background 死）
 
 修复方向（三选一）：皮肤类加 `.leadero-root ` 前缀已存在，可提升为
 `.leadero-root .cn-input.xxx` 复合选择器；或把皮肤声明移入 `@layer`；或用 TSX `!` 修饰符。

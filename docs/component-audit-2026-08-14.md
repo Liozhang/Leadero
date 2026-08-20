@@ -75,7 +75,7 @@
 - alpha 0.08–0.55 格子在 `#222224` 上趋近隐形
 
 ### V-H-3 动画无 reduced-motion 保护 [~] 部分误报：shared.css:508-517 已有全局 kill 开关（animation-duration 0.01ms !important 可覆盖 inline style）。已额外加固：Spinner/skeleton/switch/pulse 站点加 motion-reduce:animate-none，OrbitRings 内置 matchMedia 冻结（优雅降级而非跳帧）
-- `leadero-animations.css`（spin-orbit/spin-orbit-reverse/le-breathe）**0 个** `prefers-reduced-motion` 块（其余 css 共 18 个）
+- `leadero-theme.css`（spin-orbit/spin-orbit-reverse/le-breathe）**0 个** `prefers-reduced-motion` 块（其余 css 共 18 个）
 - `ui/Spinner.tsx:25` 全站 `animate-spin` 无 `motion-reduce:`；`animate-pulse` ×5（Badge/skeleton/switch/Literature/Journal）同样
 - OrbitRings 默认 animated 且消费端不查媒体查询（LiveProgress:44,317,357 / RunStatusIndicator:71）；仅 GlobeSpinner 正确（`:116-121` matchMedia 冻结）
 
@@ -90,7 +90,7 @@
 - 样式化 Tooltip 仅 3 文件用；9+ 交互元素用原生 `title`（TaskCard:129,191 / PaperRecommendPanel:123 / TaskContextPanel:176 / AttachmentPreview:98 / JournalListItem:57 / JournalMetricCard:191 / SelectionActionBar:68 / TargetList:257 / UsageDashboard:509）
 
 ### V-M-3 键盘焦点缺失 [~] 误报：shared.css:13-19 已有全局 focus-visible 环（button/[role=button]/[tabindex=0]/a/select 非 data-slot 全覆盖）。settings 导航是 Button（自带环）；session-item tabIndex=0 被毛毯覆盖。逐文件 grep 漏掉了全局规则
-- `leadero-hub.css`（2900+ 行）0 条 `:focus-visible`；`leadero-sidebar.css:86` session-item:focus 仅背景色 + `outline: none`；`:87` 动作显现被任意 focus 触发（含鼠标）
+- `leadero-hub.css`（2900+ 行）0 条 `:focus-visible`；`leadero-layout.css:86` session-item:focus 仅背景色 + `outline: none`；`:87` 动作显现被任意 focus 触发（含鼠标）
 
 ### V-M-4 图标尺寸失控 [ ]
 - 174 处 `ICON.*` 令牌 vs **131 处裸数字**（43×14、40×16、20×24、13×12、10×20）；`size={20}` 不在阶梯（18→24）却是事实 Spinner 标准尺寸（8+ 文件）

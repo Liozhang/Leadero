@@ -10,7 +10,7 @@
 
 ### Layer 1 — Token 系统
 - `addon/content/chat/react/leadero-tokens.css` (711 lines)
-- `addon/content/chat/react/leadero-theme-fallback.css` (99 lines)
+- `addon/content/chat/react/leadero-theme.css` (99 lines)
 - 覆盖：L1 Primitives、L2 Semantic、L3 Component、Dark Mode、Fallback
 
 ### Layer 2 — 窗口 Shell 与布局
@@ -39,8 +39,8 @@
 - `leadero-hub.css` settings 段
 
 ### Layer 7 — 共享组件与辅助样式
-- `addon/content/chat/react/leadero-shared.css` (1341 lines)
-- `addon/content/chat/react/leadero-sidebar.css` (895 lines)
+- `addon/content/chat/react/leadero-theme.css` (1341 lines)
+- `addon/content/chat/react/leadero-layout.css` (895 lines)
 - `addon/content/chat/react/leadero-markdown.css` (317 lines)
 
 ---
@@ -69,7 +69,7 @@
 - 建议: 补充注释文档化预期行为
 
 **P2-2: Pagination disabled 态缺少显式 cursor**  
-- 文件: `addon/content/chat/react/leadero-shared.css` Pagination 段
+- 文件: `addon/content/chat/react/leadero-theme.css` Pagination 段
 - 问题: disabled 态依赖浏览器默认 `cursor`，未显式声明 `cursor: not-allowed`
 - 建议: 补充 `cursor: not-allowed`
 

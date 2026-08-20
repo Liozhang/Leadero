@@ -65,7 +65,7 @@
 **验证管线**
 `scripts/check-tokens.cjs` 强制要求：每个 `var(--xxx)` 引用必须 resolves 到四个来源之一：
 1. `leadero-tokens.css`（静态定义）
-2. `leadero-theme-fallback.css`（独立窗口回退）
+2. `leadero-theme.css`（独立窗口回退）
 3. `scripts/zotero-vars.json`（Zotero 7 原生变量契约）
 4. `scripts/theme-vars.json`（运行时注入变量白名单）
 
@@ -73,40 +73,19 @@
 
 ### 1.2 CSS 架构（双引擎混合）
 
-文件清单（32 source + 1 build output，全部在 `addon/content/chat/react/`）：
+文件清单（9 手写 + 2 生成，全部在 `addon/content/chat/react/`）：
 
 | 文件 | 大小 | 职责 |
 |------|------|------|
-| `leadero-tokens.css` | 41KB | 令牌定义 + Newsreader @font-face |
-| `leadero-layout.css` | 7KB | 根布局 + XUL reset + `@layer base` UA normalize |
-| `leadero-baseui.css` | 4.4KB | Base UI portal 层 + isolation stacking context |
-| `leadero-animations.css` | 11KB | 全部 @keyframes（含 legacy alias） |
-| `leadero-shared.css` | 15.6KB | 共享组件：StatCard / Pagination / Form / TagInput / SidebarPane / DetailPanel / Scrollbar / hub-card / Donut / focus-visible |
-| `leadero-utilities.css` | 2.8KB | 残余工具类（search overlay / panel slide / focus-visible） |
-| `leadero-theme-fallback.css` | 2.3KB | 独立窗口 accent 回退 + dark mode 硬编码修复 |
-| `leadero-hub.css` | 105KB | **最大文件**。Hub 骨架 + Graph/Research/Following/Search/Brain/Settings 全页内容样式 |
-| `leadero-hub-home.css` | 9.7KB | Hub Home 页专属 |
-| `leadero-hub-palette.css` | 5.2KB | Hub 调色板 |
-| `leadero-homepage.css` | 6KB | Chat Home 页 |
-| `leadero-thread.css` | 2.3KB | Thread 视图 |
-| `leadero-timeline.css` | 7KB | 消息渲染 / collapsible / streaming cursor |
-| `leadero-input.css` | 27.5KB | Chat Input / Toolbar / Slash Menu / Attachment / Toast |
-| `leadero-sidebar.css` | 39KB | 侧栏容器 / Session / AgentRail / ActionPanel |
-| `leadero-cards.css` | 8.6KB | SearchBar / ApprovalCard / ResearchCard / ReviewCard |
-| `leadero-markdown.css` | 14.9KB | 学术 editorial prose 层（serif 15px/1.75 / headings / code / table / KaTeX） |
-| `leadero-md-code-block.css` | 1KB | Code Block 组件 |
-| `leadero-agent.css` | 3.9KB | Agent 样式 |
-| `leadero-tool-display.css` | 16.5KB | Tool Call 展示 |
-| `leadero-brain.css` | 14.1KB | Brain 仪表板 |
-| `leadero-brain-concept.css` | 21KB | Brain Concept 详情 |
-| `leadero-brain-graph.css` | 3.9KB | Brain 力导向图 |
-| `leadero-usage.css` | 23.2KB | Usage 仪表板 / 热图 / 雷达图 |
-| `leadero-research-dash.css` | 33KB | Research 仪表板 |
-| `leadero-task-card.css` | 4.9KB | TaskCard |
-| `leadero-semantic.css` | 1.3KB | Semantic 仪表板（几乎为空） |
-| `leadero-literature-search.css` | 3.5KB | Literature Search |
-| `leadero-journal-search.css` | 7.7KB | Journal Search |
-| `discovery/discovery-forms.css` | 6KB | Discovery Form Dialog（仍被 GraphFilterDialog 使用） |
+| `leadero-tokens.css` | 45KB | 令牌定义 + Newsreader @font-face + `--ui-font-*` / `--ui-family-*` 五级字体角色 |
+| `leadero-theme.css` | 34KB | 合并自 theme-fallback / baseui / animations / hub-palette / shared：accent fallback / Base UI portal 层 / @keyframes 单源 / 命令面板容器 / StatCard Pagination Form TagInput SidebarPane DetailPanel Scrollbar |
+| `leadero-layout.css` | 49KB | 根布局 + XUL reset + `@layer base` UA normalize + 侧栏容器 / Session / AgentRail（合并自 sidebar.css） |
+| `leadero-components.css` | 59KB | 合并自 cards / input / tool-display / timeline / thread：SearchBar / ApprovalCard / ResearchCard / Chat Input / Toolbar / Slash Menu / Attachment / Toast / Tool Call 展示 / Timeline / 搜索高亮 `<mark>` |
+| `leadero-brain.css` | 39KB | Brain 仪表板 + Concept 详情 + 力导向图（合并自 brain-concept.css / brain-graph.css） |
+| `leadero-hub.css` | 99KB | **最大文件**。Hub 骨架 + Graph/Research/Following/Search/Brain/Settings 全页内容样式 |
+| `leadero-markdown.css` | 15KB | 学术 editorial prose 层（serif 15px/1.75 / headings / code / table / KaTeX） |
+| `leadero-usage.css` | 23KB | Usage 仪表板 / 热图 / 雷达图 / 论文列表 |
+| `leadero-research-dash.css` | 38KB | Research 仪表板 / ResearchProgressView / TaskCard / TaskListPanel |
 | `shadcn-utils.css` | 16KB | Tailwind 自定义变体（`data-open` / `data-checked` 等）+ @utility 定义 |
 | `tw-source.css` | 6.4KB | Tailwind v4 配置入口（`@theme inline` + typography 插件） |
 | `tw.css` | 105KB | **构建输出**。Tailwind v4 编译 + `.leadero-root` 前缀注入 |
@@ -256,10 +235,10 @@ ThemeScope (.leadero-root)
 **根因**：`leadero-*.css` 中定义了 `.chat-input` / `.sidebar-search-input` / `.hub-cron-input` 等 input 皮肤（padding / border / background / font-size），specificity 均为 0,2,0。Tailwind 构建输出的 `cn-input` / `cn-textarea` 规则也是 0,2,0，但注入顺序在后，**平局情况下后注入者赢**。
 
 **影响范围（7+ 组件）：**
-- `ChatInput`（`.chat-input` in `leadero-input.css`）
-- 侧栏搜索（`.sidebar-search-input` in `leadero-sidebar.css`）
-- 搜索栏（`.search-bar-input` in `leadero-cards.css`）
-- `GrillCard` textarea（`.grill-card-textarea` in `leadero-cards.css`）
+- `ChatInput`（`.chat-input` in `leadero-components.css`）
+- 侧栏搜索（`.sidebar-search-input` in `leadero-layout.css`）
+- 搜索栏（`.search-bar-input` in `leadero-components.css`）
+- `GrillCard` textarea（`.grill-card-textarea` in `leadero-components.css`）
 - Cron 输入（`.hub-cron-input` in `leadero-hub.css`）
 - Graph filter keyword（`.hub-graph-filter-keyword` in `leadero-hub.css`）
 
@@ -296,8 +275,8 @@ Scheme B（灰页无框）时，`--hub-border-card` 变为 `transparent`，所�
 | `Agent/TaskListPanel` | 混合 `mb-[var(--space-2)]` + legacy 类 | `leadero-agent.css` |
 | `Agent/LiveProgress` | `.live-progress-v2` / `.lpv2-thinking-body` / `.inline-tool-call-body` | `leadero-agent.css` |
 | `Agent/ResearchProgressView` | `.research-phase-bar` | `leadero-agent.css` |
-| `AgentRun/UserRequest` | `.leadero-user-request-edit` / `.leadero-user-request` | `leadero-input.css` |
-| `AgentRun/VerificationPanel` | `.leadero-verification-panel` | `leadero-cards.css` |
+| `AgentRun/UserRequest` | `.leadero-user-request-edit` / `.leadero-user-request` | `leadero-components.css` |
+| `AgentRun/VerificationPanel` | `.leadero-verification-panel` | `leadero-components.css` |
 | `HomePage` | `.leadero-homepage` / `.leadero-homepage-scroll` / `.leadero-input-area` | `leadero-homepage.css` |
 
 这些组件仍引用 design tokens（`var(--space-*)` / `var(--fill-*)`），所以参与 theming，但**结构性样式由 CSS 文件而非 Tailwind  utilities 驱动**。随着 token 和 primitives 演化，两个子系统会逐渐漂移。
@@ -309,7 +288,7 @@ Scheme B（灰页无框）时，`--hub-border-card` 变为 `transparent`，所�
 
 #### 4.5 `.sb-head` / `.sb-list` 重复定义
 
-`leadero-hub.css:73-92` 与 `leadero-shared.css:343-375` 存在**完全相同的类名和规则**。历史遗留（Hub 侧栏首次搭建时从 shared.css 拷贝了一份）。无视觉 bug（specificity / cascade 位置相同），但维护 hazard——改一处忘另一处会出不一致。
+`leadero-hub.css:73-92` 与 `leadero-theme.css:343-375` 存在**完全相同的类名和规则**。历史遗留（Hub 侧栏首次搭建时从 shared.css 拷贝了一份）。无视觉 bug（specificity / cascade 位置相同），但维护 hazard——改一处忘另一处会出不一致。
 
 #### 4.6 Hub 各页信息密度 / loading 态差异
 
@@ -410,7 +389,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 第一批 #3 违规悬浮卡片 | ✅ 完成 | `LiteratureResultCard.tsx` + `Semantic/ResultItem.tsx` 删除 shadow/translate 抬升 |
 | 第一批 #4 死代码清扫 | ✅ 完成 | 删除 `leadero-semantic.css`、`github.css`、`leadero-utilities.css`、`number-field.tsx.bak`、`.makeItRed`、`--z-overlay` 断链 |
 | 第一批 #5 CSS 清理 | ✅ 完成 | 迁移注释块精简、`leadero-utilities.css` 合并入 `leadero-layout.css`、移除未使用动画别名 |
-| 第一批 #6 `.sb-head/.sb-list` 去重 | ✅ 完成 | `leadero-hub.css` 重复段删除，统一引用 `leadero-shared.css` |
+| 第一批 #6 `.sb-head/.sb-list` 去重 | ✅ 完成 | `leadero-hub.css` 重复段删除，统一引用 `leadero-theme.css` |
 | 第三批 #13 HomePane 助手区 | ✅ 完成 | ghost 行改为 `rounded-lg border bg-card/50 p-3` 轻卡片 |
 | 第三批 #14 ResearchPane loading | ✅ 完成 | 裸 Spinner 替换为 `<EmptyState busy icon={<Spinner size={16} />} />` |
 | 第三批 #15 Button `:active` | ✅ 完成 | `active:scale-[0.97]` 加入 cva 类串 |
@@ -440,11 +419,11 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 
 | 条目 | 状态 | 说明 |
 |---|---|---|
-| 第一批 #5 动画关键帧死代码清理 | ⚠️ 补 K 纠正 | 原声明"15 个未使用"有误：其中 6 个（accordion-in / send-glow-steer / send-glow / quote-pulse / cmd-suggest-in / menu-in）被 leadero-input.css 引用中，删除后 slash 菜单/命令建议/菜单淡入/引用脉冲/发送辉光动画静默失效——补 K 已恢复；其余 9 个确为死代码 |
+| 第一批 #5 动画关键帧死代码清理 | ⚠️ 补 K 纠正 | 原声明"15 个未使用"有误：其中 6 个（accordion-in / send-glow-steer / send-glow / quote-pulse / cmd-suggest-in / menu-in）被 leadero-components.css 引用中，删除后 slash 菜单/命令建议/菜单淡入/引用脉冲/发送辉光动画静默失效——补 K 已恢复；其余 9 个确为死代码 |
 | 第四批 #17 !important 战争第一批 | ✅ 完成 | `leadero-hub.css` 移除 2 处 ToggleGroup/canvas `!important` 覆盖，改用既有 selector specificity 取胜 |
 | §五 #2 PaperGraph 硬编码 hex | ✅ 完成 | `DEFAULT_YEAR_COLORS` 三处 hex → `var(--chart-c1)` / `var(--chart-c3)` / `var(--chart-c6)` |
-| §五 #3 硬编码 rgba | ✅ 完成 | `leadero-research-dash.css:958` `rgba(239,68,68,0.08)` → `var(--accent-red-faint)`；`leadero-brain-concept.css:651/664` 两处 yellow rgba → `var(--accent-yellow-faint)` / `var(--accent-yellow-medium)`；light/dark 字色同步 token 化 |
-| §五 #8 侧栏阴影字面量 | ✅ 完成 | `leadero-sidebar.css:650` `rgba(0,0,0,0.08)` → `var(--shadow-sm)`，暗色模式自动适配 |
+| §五 #3 硬编码 rgba | ✅ 完成 | `leadero-research-dash.css:958` `rgba(239,68,68,0.08)` → `var(--accent-red-faint)`；`leadero-brain.css:651/664` 两处 yellow rgba → `var(--accent-yellow-faint)` / `var(--accent-yellow-medium)`；light/dark 字色同步 token 化 |
+| §五 #8 侧栏阴影字面量 | ✅ 完成 | `leadero-layout.css:650` `rgba(0,0,0,0.08)` → `var(--shadow-sm)`，暗色模式自动适配 |
 | §五 #12 lit 结果卡选中态 | ✅ 完成 | `LiteratureResultCard.tsx:61` `border-l-[3px]` → `border-l-[2px]`，符合 spec §19 左条 2px 档；选中/已导入态 `!border-l-[var(--leadero-brand)]` / `!border-l-[var(--accent-green-dark)]` 保留（3px 合法） |
 
 ### 补 E — 第四批落地（2026-08-18 深夜批次，组件化 + CSS 瘦身）
@@ -501,7 +480,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 |---|---|---|
 | §五 #7 Toast 圆角 | ✅ 核实已修 | 前批已改 `rounded-lg`，本批打勾 |
 | §五 #9 citation 阴影 | ✅ 核实已修 | `leadero-markdown.css:195` 已令牌化，本批打勾 |
-| §六 #17 !important 第二批 | ✅ 完成 | `leadero-hub-palette.css` `translate !important` 拆除——级联分析确认无层 author CSS 恒胜 tw.css `@layer utilities`（同特异性 (0,2,0)），原注释的"战败"记录实为 transform/translate 属性混淆；hub.css ToggleGroup 注释同步更新。剩余 18 处逐条登记为正当（reduced-motion / XUL 窗口 / 抗第三方插件与内联样式） |
+| §六 #17 !important 第二批 | ✅ 完成 | `leadero-theme.css` `translate !important` 拆除——级联分析确认无层 author CSS 恒胜 tw.css `@layer utilities`（同特异性 (0,2,0)），原注释的"战败"记录实为 transform/translate 属性混淆；hub.css ToggleGroup 注释同步更新。剩余 18 处逐条登记为正当（reduced-motion / XUL 窗口 / 抗第三方插件与内联样式） |
 | §五 #11 Workspace 分隔 | ✅ 完成 | gap 露底技巧 → 显式 border-right；Scheme B 联动清单唯一结构性风险项消除 |
 | §五 #13 DialogFooter | ✅ 核实无需动作 | 两处均已消费 ui/dialog 原语 |
 
@@ -664,7 +643,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 目标 | 结果 |
 |---|---|
 | `leadero-task-card.css`（181 行） | ✅ 全迁全删。::before 状态 dot 转实体 span + STATUS_COLOR 五态映射；le-spin/le-task-pulse/leadero-fade-in 引用基建 animations.css 不动；evict 态条件 utility + motion-reduce 变体；reduced-motion 块由 shared.css 全局毛毯接管 |
-| `leadero-hub-palette.css`（166→40 行） | ✅ 内件全迁 utility（焦点态走 data-[focused=true] 变体，替代 .is-focused 类；kbd/input/footer/分组行全是 utility）。**容器块刻意留守无层 CSS**——它在与 .leadero-dialog 基类（同无层）的级联战斗中，utility 进 @layer 恒输，搬走即破；hub-palette-enter keyframe 移入 animations.css 单源 |
+| `leadero-theme.css`（166→40 行） | ✅ 内件全迁 utility（焦点态走 data-[focused=true] 变体，替代 .is-focused 类；kbd/input/footer/分组行全是 utility）。**容器块刻意留守无层 CSS**——它在与 .leadero-dialog 基类（同无层）的级联战斗中，utility 进 @layer 恒输，搬走即破；hub-palette-enter keyframe 移入 animations.css 单源 |
 | `leadero-agent.css`（83 行） | ⏸ 本批跳过——状态机（tool/failed/system/thinking 步进色）深度耦合 LiveProgress 多分支，独立成批处理（B 档登记） |
 
 **Card 第 4 波（8 容器）**：`hub-provider-card`（模板 className + is-collapsed 态，AiModelsSection）×1、`hub-home-card` ×3、`grill-card` ×1、`approval-card` ×2（ApprovalCard + ContinuationCard 复用）、`lit-result-card`（utility 形态直接换壳，冗余 border/bg 交 twMerge 去重）×1。`hub-dashboard-paper-card` 查实非卡（flex 列容器），跳过。
@@ -710,7 +689,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 |---|---|
 | `leadero-homepage.css`（226 行） | ✅ 全迁全删（25 处映射，3 消费者 Header/HomePage/ChatPane）。特殊处理：640/480 两处媒体查询转 `max-sm:`/`max-[480px]:` 变体；相邻兄弟 `::before` 分隔线转实体 div；kbd 后代样式转 `[&_kbd]` 变体；ChatPane greeting 双色类冲突修正（plain string 无 twMerge，后者靠样式表顺序不可预测） |
 | `discovery-forms.css`（余 118 行） | ✅ 全迁全删（12 处；容器可全 utility 化——`.leadero-dialog` 基类早已 utility 化，无 palette 那样的无层级联战斗）；group/actions/extra-field 四家族确证 0 消费者随删；**discovery 目录整体消失** |
-| `leadero-thread.css`（61 行） | ✅ 瘦身至 mark 单规则（~20 行）。overlay chrome 内联两张浮层卡（唯一渲染上下文就是 overlay-zone）；spinner 内联（原 1.5s 慢速 reduced-motion 注释确证从未生效——shared.css 毛毯 !important 恒胜）；`.review-card`/`.continuation-card` 两选择器确证死码随删。mark 规则立法留守：raw HTML 注入无法用 className 表达 |
+| `leadero-components.css`（61 行） | ✅ 瘦身至 mark 单规则（~20 行）。overlay chrome 内联两张浮层卡（唯一渲染上下文就是 overlay-zone）；spinner 内联（原 1.5s 慢速 reduced-motion 注释确证从未生效——shared.css 毛毯 !important 恒胜）；`.review-card`/`.continuation-card` 两选择器确证死码随删。mark 规则立法留守：raw HTML 注入无法用 className 表达 |
 
 **B 档清零总结**：双引擎收敛历时补 N/O/P/Q/R 五批，手写 CSS 从 30 文件 → **24 文件**（9 基建 + palette/thread 两个"立法留守"的级联/注入特例 + 13 个 C 档业务文件），净删约 **-1600 行**。100% utility 页面：Hub Home。剩余 C 档（hub.css 3345 / sidebar 940 / research-dash 1018 / input 754 / usage 828 / brain-concept 720 / tool-display 652 / brain 498 / markdown 448 / timeline 185 / cards 136）按既有节奏后续分批。
 
@@ -782,12 +761,12 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 |---|------|------|
 | 1 | ~~`MethodSelector` 裸 `<button>` 大卡~~ **✅ 已修复**（补 F） | `data-slot=card` + `aria-pressed` + `is-active`，见 §六 #12 |
 | 2 | ~~硬编码 hex 漏网~~ **✅ 已修复** | `Brain/PaperGraph.tsx:32-34` 三处 hex → `var(--chart-c1/c3/c6)` |
-| 3 | ~~硬编码 rgba 漏网~~ **✅ 已修复** | `leadero-research-dash.css:958` rgba(239,68,68,0.08) → `var(--accent-red-faint)`；`leadero-brain-concept.css:651/664` 两处 yellow rgba → `var(--accent-yellow-faint)` / `var(--accent-yellow-medium)` |
+| 3 | ~~硬编码 rgba 漏网~~ **✅ 已修复** | `leadero-research-dash.css:958` rgba(239,68,68,0.08) → `var(--accent-red-faint)`；`leadero-brain.css:651/664` 两处 yellow rgba → `var(--accent-yellow-faint)` / `var(--accent-yellow-medium)` |
 | 4 | ~~分屏 resizer 样式全内联硬编码~~ **✅ 已修复**（补 F） | 抽离到 `addon/content/css/leadero-splitview.css`，见 §六 #18 |
 | 5 | ~~死代码~~ **✅ 已修复** | `addon/content/zoteroPane.css` `.makeItRed`、`leadero-semantic.css` 22 行注释、`github.css` 1248 行退役、`number-field.tsx.bak` 已全部删除 |
 | 6 | ~~命名混淆~~ **✅ 已修复**（补 S） | `Search/` → `ChatSearch/`（目录重命名，消与 Hub SearchPane 混淆）；`Research/active/DetailPanel` → `ResearchDetailPanel`（文件+导出+JSX 同步，与 ui/DetailPanel 消歧） |
 | 7 | ~~Toast `rounded-2xl`=16px 越出令牌阶梯~~ **✅ 已修复**（前批，补 G 核实） | `ui/Toast.tsx:166` 现为 `rounded-lg`（token 10px） |
-| 8 | ~~侧栏阴影字面量，暗色不自适应~~ **✅ 已修复** | `leadero-sidebar.css:650` `rgba(0,0,0,0.08)` → `var(--shadow-sm)` |
+| 8 | ~~侧栏阴影字面量，暗色不自适应~~ **✅ 已修复** | `leadero-layout.css:650` `rgba(0,0,0,0.08)` → `var(--shadow-sm)` |
 | 9 | ~~citation picker 硬编码阴影~~ **✅ 已修复**（前批，补 G 核实） | 实际位置 `leadero-markdown.css:195`，现为 `var(--shadow-md)` |
 | 10 | ~~页头 h1/h2 层级不统一~~ **✅ 已修复** | `ui/page-header.tsx` 统一 Home/Search/Following 三处为 h1 + 同一组件；Stats/Graph/Brain/Research/Workspace/Settings 无 page-level header，不存在混用问题 |
 | 11 | ~~Workspace 栏间分隔"1px gap 露底"~~ **✅ 已修复**（补 G） | 改为 `.hub-workspace-left` 显式 `border-right: 1px solid var(--fill-quinary)`，容器 gap/背景技巧删除，双表面策略一致 |
@@ -811,7 +790,7 @@ mockup 评审三档裁决（背景，指导后续同类决策）：
 | 3 | **修复违规悬浮卡片** ✅ | 搜索结果卡 hover 不再浮起，改背景微变，与全站扁平统一 | `LiteratureSearch/LiteratureResultCard.tsx:61`：删静态 `shadow-[var(--shadow-sm)]` + `hover:shadow-[var(--shadow-md)]` + `hover:-translate-y-px`，transition 列表去掉 box-shadow/transform；`Semantic/ResultItem.tsx:45`：删 `hover:shadow-[var(--shadow-sm)]` + `hover:-translate-y-px`。两处 hover:bg 已存在，保留即为合规终点；`hover:border-[var(--leadero-brand-light)]` 属边框色变化（扁平合法）可留，但乙态下边框透明不可见，建议改依赖 bg + 左条态 |
 | 4 | **清扫死代码** ✅ | 用户无感知，减少未来踩坑 | 删 `.makeItRed` / `leadero-semantic.css` / `github.css` / `number-field.tsx.bak` / `--z-overlay` 断链。（usage-spark / donut 空注释 / 空 MoM 注释已于 553b79a5 清除） |
 | 5 | **CSS 清理（原第三批 #15 前移）** ✅ | 用户无感知 | 删除空迁移注释块；合并 `leadero-utilities.css` 入 `leadero-layout.css`；动画 alias 审计移除 **15 个** 未使用的 `leadero-*` / `msg-*` 前缀关键帧定义（le-live-pulse / leadero-live-pulse / le-tooltip-in / leadero-tooltip-in / leadero-accordion-in / leadero-send-glow-steer / leadero-send-glow / leadero-quote-pulse / leadero-cmd-suggest-in / leadero-menu-in / le-shimmer / msg-fade-in / le-cursor-blink / le-session-slide-in）。**理由**：在新增组件原语前先打扫战场，避免新代码参照死注释或重复定义 |
-| 6 | **`.sb-head` / `.sb-list` 去重（原第三批 #16 前移）** ✅ | 用户无感知，维护期防不一致 | 从 `leadero-hub.css` 删除重复段，统一引用 `leadero-shared.css`。**理由**：shared.css 是侧栏组件未来的样式基线，去重后才能安全重构 |
+| 6 | **`.sb-head` / `.sb-list` 去重（原第三批 #16 前移）** ✅ | 用户无感知，维护期防不一致 | 从 `leadero-hub.css` 删除重复段，统一引用 `leadero-theme.css`。**理由**：shared.css 是侧栏组件未来的样式基线，去重后才能安全重构 |
 
 ### 第二批：组件原语补齐（2-3 天）
 

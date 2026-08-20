@@ -208,7 +208,7 @@
 | `le-breathe`                      | OrbitRings 呼吸       | GlobeSpinner 空闲态                            |
 
 > **[MUST]** 所有动画必须配套 `motion-reduce:animate-none`，遵守 `prefers-reduced-motion`。
-> **[MUST]** 自定义动画（非 Tailwind 内置）必须定义在 `shadcn-utils.css` 或 `leadero-animations.css`。
+> **[MUST]** 自定义动画（非 Tailwind 内置）必须定义在 `shadcn-utils.css` 或 `leadero-theme.css`。
 
 ### 1.7 圆角用法矩阵（[MUST]）
 
@@ -393,7 +393,7 @@ active:not-aria-[haspopup]:translate-y-px
 
 | 位置                           | 偏差                                                    | 状态                       |
 | ------------------------------ | ------------------------------------------------------- | -------------------------- |
-| `leadero-brain-concept.css` ×6 | 使用 `--btn-padding-compact`（4px 8px）而非标准 size    | `[~]` 老组件，待迁移       |
+| `leadero-brain.css` ×6 | 使用 `--btn-padding-compact`（4px 8px）而非标准 size    | `[~]` 老组件，待迁移       |
 | `hub-cron-confirm`             | `background:var(--accent-blue)` 覆盖 variant default 色 | `[MAY]` 品牌蓝按钮，已登记 |
 
 ---
@@ -737,7 +737,7 @@ group-data-[collapsible=icon]:p-2!
 ### 13.1 HubShell（Hub 窗口根布局）
 
 **文件**: `src/react/components/Hub/HubShellV2.tsx`
-**CSS**: `leadero-hub.css` + `leadero-baseui.css`（sidebar 已是官方 v4 纯工具类形态，无 cn-\* 依赖）
+**CSS**: `leadero-hub.css` + `leadero-theme.css`（sidebar 已是官方 v4 纯工具类形态，无 cn-\* 依赖）
 
 ```
 ThemeScope (.leadero-root)
@@ -1057,7 +1057,7 @@ legacy → shadcn 映射：`solid→default`、`subtle→secondary`、`solid+dan
 
 | 属性   | 值                                                               |
 | ------ | ---------------------------------------------------------------- |
-| 根     | `hub-sidebar leadero-sidebar-pane`（leadero-shared.css，自包含） |
+| 根     | `hub-sidebar leadero-sidebar-pane`（leadero-theme.css，自包含） |
 | 结构   | `.sb-head`（title/subtitle/actions）+ `.sb-list`（滚动列表体）   |
 | 响应式 | ≤768px 隐藏（由 DetailPanel 浮动抽屉接管）                       |
 
@@ -1093,7 +1093,7 @@ legacy → shadcn 映射：`solid→default`、`subtle→secondary`、`solid+dan
 
 **文件**: `src/react/components/ui/TagInput.tsx`
 
-视觉全由 leadero-shared.css `leadero-tag-input*` 定义。**props**: 受控 `values` + `onAdd`/`onRemove`、`dedupe`（默认 case-insensitive）。
+视觉全由 leadero-theme.css `leadero-tag-input*` 定义。**props**: 受控 `values` + `onAdd`/`onRemove`、`dedupe`（默认 case-insensitive）。
 
 > **[MUST]** Enter 添加（preventDefault）、空输入 Backspace 删末位、重复 tag 静默丢弃。
 
@@ -1313,7 +1313,7 @@ query 经 `useDeferredValue` 延迟计算（防 25 个 section 同步重渲）�
 
 ### 15.8 CommandPalette（[MUST]）
 
-**文件**: `src/react/components/Hub/CommandPalette.tsx` · **CSS**: `leadero-hub-palette.css`
+**文件**: `src/react/components/Hub/CommandPalette.tsx` · **CSS**: `leadero-theme.css`
 
 | 属性   | 值                                                                                               |
 | ------ | ------------------------------------------------------------------------------------------------ |

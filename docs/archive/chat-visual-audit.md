@@ -43,8 +43,8 @@
 
 | 元素                                  | 修复前                         | 修复后                       | 文件               |
 | ------------------------------------- | ------------------------------ | ---------------------------- | ------------------ |
-| message-search-nav-btn                | 14×12px（icon-base × icon-sm） | 28×28px（space-7 × space-7） | leadero-thread.css |
-| attachment-btn                        | 23px（1.75rem）                | 28px（space-7）              | leadero-input.css  |
+| message-search-nav-btn                | 14×12px（icon-base × icon-sm） | 28×28px（space-7 × space-7） | leadero-components.css |
+| attachment-btn                        | 23px（1.75rem）                | 28px（space-7）              | leadero-components.css  |
 | --icon-btn-size（工具栏图标按钮）     | 28px                           | 32px                         | leadero-tokens.css |
 | --toolbar-btn-min-width（状态栏按钮） | 26px                           | 32px                         | leadero-tokens.css |
 
