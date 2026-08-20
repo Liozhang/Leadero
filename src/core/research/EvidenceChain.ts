@@ -19,6 +19,7 @@ import type {
   LinkedEvidence,
   LinkedClaim,
   EvidenceChainState,
+  EvidenceSummary,
 } from './evidenceChainTypes';
 
 const MAX_LINKS = 1000; // LRU cap
@@ -235,6 +236,34 @@ export class EvidenceChain {
   /** Get all registered claim IDs */
   getClaimIds(): string[] {
     return [...this.claimIds];
+  }
+
+  /** Get a summary of the chain state for frontend whitebox display */
+  getEvidenceSummary(): EvidenceSummary {
+    const claimConfidences = new Map<string, ReturnType<typeof this.getConfidenceForClaim>>();
+    for (const claimId of this.claimIds) {
+      claimConfidences.set(claimId, this.getConfidenceForClaim(claimId));
+    }
+
+    const claims = Array.from(claimConfidences.entries())
+      .map(([claimId, conf]) => ({
+        claimId,
+        evidenceCount: conf.evidenceCount,
+        netConfidence: conf.netConfidence,
+        supporting: conf.supporting,
+        contradicting: conf.contradicting,
+      }))
+      .sort((a, b) => b.evidenceCount - a.evidenceCount)
+      .slice(0, 10);
+
+    const contradictions = this.detectContradictions();
+
+    return {
+      totalLinks: this.links.length,
+      totalClaims: this.claimIds.size,
+      contradictionCount: contradictions.length,
+      topClaims: claims,
+    };
   }
 
   // ── Serialization ──
