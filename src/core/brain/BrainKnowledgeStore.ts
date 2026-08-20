@@ -485,8 +485,8 @@ export class BrainKnowledgeStore {
           if (!raw) return [];
           const parsed = JSON.parse(raw);
           return Array.isArray(parsed) ? parsed.filter((n: any) => Number.isFinite(n)) : [];
-        } catch {
-          Zotero.debug("[Leadero] BrainKnowledgeStore.rowToKnowledge: source_item_ids JSON parse failed (id=" + row.id + ")");
+        } catch (e) {
+          Zotero.debug("[Leadero] BrainKnowledgeStore.rowToKnowledge: source_item_ids JSON parse failed (id=" + row.id + "): " + e);
           return [];
         }
       })(),

@@ -119,13 +119,14 @@ export async function streamChatCompletion(params: {
 				return;
 			}
 
-			let parsed: any;
-			try {
-				parsed = JSON.parse(sseData);
-			} catch {
-				// Non-fatal: incomplete JSON from a partial read
-				return;
-			}
+				let parsed: any;
+				try {
+					parsed = JSON.parse(sseData);
+				} catch (e) {
+					Zotero.debug("[Leadero] StreamingFetch: partial JSON chunk (normal during streaming): " + e);
+					// Non-fatal: incomplete JSON from a partial read
+					return;
+				}
 
 			// Usage from the final chunk
 			if (parsed.usage) {
@@ -182,7 +183,8 @@ export async function streamChatCompletion(params: {
 			let parsed: any;
 			try {
 				parsed = JSON.parse(dataStr);
-			} catch {
+			} catch (e) {
+				Zotero.debug("[Leadero] StreamingFetch: Anthropic event JSON parse failed: " + e);
 				return;
 			}
 
@@ -343,8 +345,9 @@ export async function streamChatCompletion(params: {
 								} else {
 									errorMsg += ": " + errText.slice(0, 200);
 								}
-							} catch {
-								if (errText) {
+								} catch (e) {
+									Zotero.debug("[Leadero] StreamingFetch: error body JSON parse failed: " + e);
+									if (errText) {
 									errorMsg += ": " + errText.slice(0, 200);
 								}
 							}

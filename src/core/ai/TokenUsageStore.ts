@@ -261,12 +261,14 @@ class TokenUsageStore {
                 toRow(r),
               );
               recovered++;
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] TokenUsageStore: per-row INSERT failed: " + e);
               // Skip this record
             }
           }
         });
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] TokenUsageStore: batch transaction failed: " + e);
         // Transaction itself failed — cannot recover
       }
 
@@ -510,7 +512,8 @@ class TokenUsageStore {
           "DELETE FROM leadero_token_usage WHERE created_at < ?",
           [cutoff],
         );
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] TokenUsageStore.cleanup: " + e);
         // Table may not exist yet on first run
       }
     });
@@ -524,7 +527,8 @@ class TokenUsageStore {
       this.buffer.length = 0;
       try {
         await Zotero.DB.queryAsync("DELETE FROM leadero_token_usage");
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] TokenUsageStore.clearAll: " + e);
         // Table may not exist yet on first run
       }
     });
@@ -553,7 +557,7 @@ class TokenUsageStore {
             batch,
           );
         }
-      } catch { /* table may not exist yet */ }
+      } catch (e) { Zotero.debug("[Leadero] TokenUsageStore.clearItemIds: " + e); /* table may not exist yet */ }
     });
   }
 
@@ -574,7 +578,7 @@ class TokenUsageStore {
             batch,
           );
         }
-      } catch { /* table may not exist yet */ }
+      } catch (e) { Zotero.debug("[Leadero] TokenUsageStore.clearCollectionIds: " + e); /* table may not exist yet */ }
     });
   }
 

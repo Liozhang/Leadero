@@ -172,7 +172,8 @@ export class EmbeddingsManager {
     try {
       const ConfigManager = require('../../utils/config/ConfigManager').default;
       modelId = ConfigManager.getModelForFeature('embedding') || undefined;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] EmbeddingsManager: ConfigManager unavailable: " + e);
       /* ConfigManager unavailable → treat as unconfigured (throws below) */
     }
     if (!modelId) {
@@ -198,7 +199,8 @@ export class EmbeddingsManager {
       const apiModelId = config?.model?.modelId || modelId;
       const { API_MODEL_DIMENSIONS } = require('../embedding/EmbeddingProvider');
       return { name: modelId, dimension: API_MODEL_DIMENSIONS[apiModelId] ?? 0 };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] EmbeddingsManager.getModelInfo: config/dimension lookup failed: " + e);
       // Model is assigned but config/dimension lookup failed — dimension is
       // best-effort (EmbeddingStore keys by name, not dimension).
       return { name: modelId, dimension: 0 };

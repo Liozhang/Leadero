@@ -270,7 +270,7 @@ export class UnifiedAIProvider implements IAIProvider {
             content: msg.content || "",
             toolCalls: msg.toolCalls.map(tc => {
               let args: unknown = {};
-              try { args = JSON.parse(tc.function.arguments); } catch { /* keep {} */ }
+              try { args = JSON.parse(tc.function.arguments); } catch (e) { Zotero.debug("[Leadero] UnifiedAIProvider: tool args JSON.parse failed (id=" + tc.id + "): " + e); }
               return {
                 type: "tool-call" as const,
                 toolCallId: tc.id,
@@ -297,7 +297,7 @@ export class UnifiedAIProvider implements IAIProvider {
           for (const img of msg.images) {
             try {
               parts.push({ type: "image", image: new URL(img.dataUrl) });
-            } catch { /* skip invalid images */ }
+            } catch (e) { Zotero.debug("[Leadero] UnifiedAIProvider: skip invalid image (url=" + img.dataUrl + "): " + e); }
           }
           return { role: "user" as const, content: parts };
         }
@@ -671,7 +671,8 @@ export class UnifiedAIProvider implements IAIProvider {
       // Strip $schema meta-key for brevity
       const { $schema: _, ...clean } = jsonSchema as any;
       schemaDescription = JSON.stringify(clean, null, 2);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] UnifiedAIProvider: zodToJsonSchema failed, falling back to 'object': " + e);
       schemaDescription = "object";
     }
 
@@ -729,7 +730,7 @@ export class UnifiedAIProvider implements IAIProvider {
           embedApiModelId = config.model.modelId;
         }
       }
-    } catch { /* keep current credentials */ }
+    } catch (e) { Zotero.debug("[Leadero] UnifiedAIProvider: embedding credential refresh failed: " + e); /* keep current credentials */ }
 
     // Create embedding model (OpenAI-compatible — all providers use createOpenAI)
     if (!embedApiKey) {
@@ -760,7 +761,7 @@ export class UnifiedAIProvider implements IAIProvider {
         totalTokens: estimatedTokens,
         isEstimated: true,
       });
-    } catch { /* non-critical */ }
+    } catch (e) { Zotero.debug("[Leadero] UnifiedAIProvider: token usage record failed (embedding estimate): " + e); }
 
     return embedding;
   }
@@ -796,7 +797,7 @@ export class UnifiedAIProvider implements IAIProvider {
         itemId: request.itemId,
         collectionId: request.collectionId,
       });
-    } catch { /* non-critical */ }
+    } catch (e) { Zotero.debug("[Leadero] UnifiedAIProvider: extended token record failed: " + e); }
   }
 
   /** Extract extended tokens (cache + reasoning) from AI SDK result.
@@ -812,7 +813,8 @@ export class UnifiedAIProvider implements IAIProvider {
         ?? raw?.completion_tokens_details?.reasoning_tokens
         ?? 0;
       return { cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite, reasoningTokens: reasoning };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] UnifiedAIProvider: extractExtendedTokens failed: " + e);
       return { cacheReadTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0 };
     }
   }

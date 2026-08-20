@@ -118,14 +118,18 @@ Only include relations that are well-established in the academic literature.`,
       // Find the first valid JSON object by scanning for balanced braces
       let parsed: any = null;
       const fullText = jsonMatch[0];
+      let parseAttempts = 0;
       for (let end = fullText.length; end > 0; end--) {
         if (fullText[end - 1] !== '}') continue;
         try {
           parsed = JSON.parse(fullText.slice(0, end));
           break;
-        } catch { /* shorten and retry */ }
+        } catch { parseAttempts++; /* shorten and retry */ }
       }
-      if (!parsed) return 0;
+      if (!parsed) {
+        Zotero.debug("[Leadero] RelationBuilder: JSON parse failed after " + parseAttempts + " truncation attempts");
+        return 0;
+      }
       let stored = 0;
 
       for (const rel of parsed.relations || []) {

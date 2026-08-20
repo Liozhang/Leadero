@@ -33,7 +33,8 @@ function extractHttpError(status: number, data: unknown): string {
     try {
       const parsed = JSON.parse(errorData);
       if (parsed?.error?.message) return parsed.error.message;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ProviderConnectivity: error body parse failed: " + e);
       /* raw string body */
     }
     return errorData || `HTTP ${status}`;

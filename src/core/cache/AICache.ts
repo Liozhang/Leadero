@@ -448,7 +448,7 @@ class AICacheManager {
       // If clear() bumped the generation during the async write, the file we
       // just wrote contains stale data — remove it to prevent "resurrection".
       if (gen !== this.writeGeneration) {
-        try { await IOUtils.remove(this.cacheFilePath); } catch { /* ignore */ }
+        try { await IOUtils.remove(this.cacheFilePath); } catch (e) { Zotero.debug("[Leadero] AICache: stale cache file removal failed: " + e); }
       }
     } catch (e) {
       Zotero.debug("[Leadero] AICache save error: " + e);
