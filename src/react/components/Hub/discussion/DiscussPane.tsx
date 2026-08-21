@@ -919,6 +919,13 @@ export function DiscussPane({
               messages={messages}
               speakingSoulId={speakingSoulId}
               souls={souls}
+              workingHint={
+                session.status === "running" &&
+                !speakingSoulId &&
+                session.participants.length === 0
+                  ? getString("discussion-quickstart-busy")
+                  : null
+              }
             />
             <DiscussionInterjectInput
               disabled={session.status === "ended"}

@@ -657,6 +657,7 @@ export type FluentMessageId =
   | 'discussion-cancel-turn'
   | 'discussion-clear-selection'
   | 'discussion-continue'
+  | 'discussion-convocation-failed'
   | 'discussion-convoke-prompt'
   | 'discussion-copy-md'
   | 'discussion-copy-transcript'

@@ -3271,6 +3271,7 @@ discussion-solo-opened = Chat window opened
 discussion-solo-failed = Failed to open chat
 discussion-solo-continue-prompt = We just had a multi-role discussion on "{ $title }". Minutes: { $summary } — I'd like to continue one-on-one with you now. Pick up your own points from the discussion and go deeper, in your own voice.
 discussion-upgrade-failed = Failed to upgrade this chat into a discussion (empty chats cannot upgrade).
+discussion-convocation-failed = Convocation failed — { $reason }. The discussion is paused; you can start a new one.
 discussion-participants-min = Keep at least 2 participants
 discussion-delete-winding = A turn is still winding down — try deleting again in a moment
 discussion-quickstart-placeholder = Say anything to start a discussion — a topic, a question, or a paper…

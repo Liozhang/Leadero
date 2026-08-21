@@ -231,13 +231,42 @@ class DiscussionOrchestrator {
       message: userMsg,
     });
 
+    // 召集期可见化（2026-08-21 用户现场反馈"点了开始毫无动静"）：用户消息
+    // 落地到加入播报之间隔着一次 ≤120s 的召集 LLM 调用，此前这段零反馈。
+    // RPC 返回前先落 running 态——UI 据 running + 空名单渲染"正在召集…"占位。
+    await discussionStore.updateSession(id, { status: "running" });
+    agentEvents.emit(DISCUSSION_EVENTS.STATUS_CHANGE, {
+      sessionId: id,
+      status: "running",
+    });
+
     // 召集 + 路由移出 RPC 关键路径：bridge 请求默认超时仅 10s，而 LLM 召集
     // 调用可达 120s——在 RPC 内 await 必然超时（症状：点击开始后毫无动作）。
     // RPC 在用户消息落库后立即返回；召集播报/首轮流言全走事件推进。
-    this.finishQuickStart(id, opts.seedText?.trim() || text).catch((e) => {
+    this.finishQuickStart(id, opts.seedText?.trim() || text).catch(async (e) => {
       logError(`[Discussion] quickStart convocation failed: ${e}`);
+      // 失败可见化（fallback 原则）：召集链的兜底全部失效时，把真实错误落
+      // 成 error 消息并回到 paused——用户必须看到原因，而不是永远等
+      try {
+        const s = await discussionStore.getSession(id);
+        if (s) {
+          await this.saveErrorMessage(
+            s,
+            getString("discussion-convocation-failed", {
+              args: { reason: String((e as any)?.message ?? e) },
+            }),
+          );
+        }
+        await discussionStore.updateSession(id, { status: "paused" });
+        agentEvents.emit(DISCUSSION_EVENTS.STATUS_CHANGE, {
+          sessionId: id,
+          status: "paused",
+        });
+      } catch {
+        /* 收尾自身失败——logError 已有记录 */
+      }
     });
-    return session;
+    return (await discussionStore.getSession(id))!;
   }
 
   /**
@@ -504,6 +533,15 @@ ${poolText}`,
     if (session.turnState.autoAdvance && session.participants.length > 0) {
       this.routeNextTurn(sessionId).catch((e) => {
         logError(`[Discussion] resume routing failed: ${e}`);
+      });
+    } else if (
+      session.participants.length === 0 &&
+      session.topicText?.trim()
+    ) {
+      // 召集期被中断（quickStart 已落 running 但召集未完成）：重启召集链
+      // 而非死等——topicText 即原始种子（2026-08-21 running 态提前后补）
+      this.finishQuickStart(sessionId, session.topicText).catch((e) => {
+        logError(`[Discussion] resume convocation failed: ${e}`);
       });
     }
     return (await discussionStore.getSession(sessionId))!;

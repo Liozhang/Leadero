@@ -657,6 +657,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "discussion-cancel-turn",
   "discussion-clear-selection",
   "discussion-continue",
+  "discussion-convocation-failed",
   "discussion-convoke-prompt",
   "discussion-copy-md",
   "discussion-copy-transcript",

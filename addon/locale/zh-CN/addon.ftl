@@ -3249,6 +3249,7 @@ discussion-solo-opened = 已打开聊天窗口
 discussion-solo-failed = 打开聊天失败
 discussion-solo-continue-prompt = 我们刚进行了一场关于「{ $title }」的多角色讨论。纪要：{ $summary }——现在想和你单独继续：就你在讨论中提出的观点往下深聊，保持你的立场和口吻。
 discussion-upgrade-failed = 升级讨论失败（空对话无法升级）。
+discussion-convocation-failed = 召集失败——{ $reason }。讨论已暂停，可重新开始一场。
 discussion-participants-min = 至少保留 2 位参与者
 discussion-delete-winding = 发言仍在收尾——请稍后再删
 discussion-quickstart-placeholder = 说点什么开启一场讨论——主题、问题或论文…

@@ -26,6 +26,8 @@ interface DiscussionMessageListProps {
   messages: DiscussionMessage[];
   speakingSoulId: string | null;
   souls: SoulConfig[];
+  /** 房间工作中占位（召集期：running + 无发言者 + 空名单）——居中 OrbitRings */
+  workingHint?: string | null;
 }
 
 function AvatarGlyph({ label }: { label: string }): React.ReactElement {
@@ -43,6 +45,7 @@ export function DiscussionMessageList({
   messages,
   speakingSoulId,
   souls,
+  workingHint,
 }: DiscussionMessageListProps): React.ReactElement {
   const endRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -123,6 +126,16 @@ export function DiscussionMessageList({
               </div>
             );
           })}
+          {/* 房间工作中占位：召集期（running+空名单+无发言）——填充从开局
+              到加入播报之间的零反馈空窗（LLM 召集可达 120s） */}
+          {!speakingSoulId && workingHint && (
+            <div className="flex items-center justify-center gap-[var(--space-1-5)] py-[var(--space-1)] text-muted-foreground">
+              <OrbitRings className="size-4" aria-hidden="true" />
+              <span className="[font:var(--ui-font-meta)] italic">
+                {workingHint}
+              </span>
+            </div>
+          )}
           {/* 发言占位：speaker_start → OrbitRings 行（无打字机，turn 落库整段替换） */}
           {speakingSoulId && (
             <div className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] text-muted-foreground">
