@@ -120,12 +120,12 @@
 | `--text-3xs`             | 10px | 极小角标（kbd 等）|
 | `--text-2xs`             | 11px | 分组标题、角标 |
 | `--text-xs`              | 12px | 辅助信息       |
-| `--text-sm`              | 13px | 正文、列表项   |
+| `--text-sm`              | 13px | 紧凑 UI、次要文字（与 base 同值——v1.38 档位合并） |
 | `--text-base`            | 13px | UI 正文（v1.38 对齐宿主 Zotero base 13；与 `--text-sm` 同值=档位合并，靠字重/颜色区分） |
 | `--text-md`              | 15px | 小标题         |
 | `--text-lg`              | 16px | 标题           |
 | `--text-xl`              | 20px | 大标题         |
-| `--text-2xl`             | 28px | 展示数字（StatCard）|
+| `--text-2xl`             | 28px | 退役候选（v1.34 后零消费者——display 已用 --text-xl，StatCard 数字=20px/xl） |
 | `--font-weight-medium`   | 500  | 中等粗细       |
 | `--font-weight-semibold` | 600  | 半粗           |
 | `--font-weight-bold`     | 700  | 粗体           |
@@ -1384,8 +1384,8 @@ focus.type 分发（concept-graph/search-results/paper-card/gap-list，其余 Em
 | 分组       | 用户消息 + 后续助手消息 = 一个 run；间隔 ≥5 分钟（`TIMESTAMP_GAP_MS`）渲染 TimestampGap，<5 分钟 `compact`（run pt 16px→4px）       |
 | 时间分隔条 | 居中 `--text-2xs` tertiary，pt-12 pb-4，相对时间                                                                                    |
 | 分页       | 初始 50 run，「加载更多」+50 并经 `data-run-id` 锚定恢复视口；剩余 >50 显示「加载全部」                                             |
-| 用户消息   | 右对齐气泡：p-12px、圆角 `10px 10px 4px 10px`、`--user-bubble-bg`、14px/1.5、max-width `--bubble-max-width: 85%`                    |
-| 助手消息   | **无气泡**（`bg-transparent rounded-none px-0 py-8px`），左对齐全宽，14px/1.6                                                       |
+| 用户消息   | 右对齐气泡：p-12px、圆角 `10px 10px 4px 10px`、`--user-bubble-bg`、13px/1.5（v1.38 随 --text-base 13）、max-width `--bubble-max-width: 85%`                    |
+| 助手消息   | **无气泡**（`bg-transparent rounded-none px-0 py-8px`），左对齐全宽，13px/1.6（v1.38 随 --text-base 13）                                                       |
 | 消息操作栏 | 气泡下方占位（`opacity-0` → hover/`focus-within` 显示）；用户侧 copy/edit/delete，助手侧 copy/source/regenerate/save-as-note/delete |
 
 > **[MUST]** 助手消息永不使用气泡背景；时间戳仅间隔 ≥5 分钟渲染且首 run 不渲染；
@@ -1448,7 +1448,7 @@ page/ann）/ navigateToChat / (Author,Year) 后端解析（单匹配直跳、多
 | 属性          | 值                                                                                                          |
 | ------------- | ----------------------------------------------------------------------------------------------------------- |
 | textarea 高度 | min 88px / max 200px（`useAutoResize(200)`）                                                                |
-| padding       | `12px 92px 12px 12px`（右侧 92px 浮动按钮保留区）；14px/1.5 无边框                                          |
+| padding       | `12px 92px 12px 12px`（右侧 92px 浮动按钮保留区）；13px/1.5（v1.38 随 --text-base）无边框                                          |
 | 容器          | fill-senary 底、1px 边框、圆角 10px；`:focus-within` 焦点环（accent-blue 边 + 3px ring）                    |
 | Enter         | 空闲 Enter 发送 / Shift+Enter 换行；SlashMenu 开启时让位；**执行中 Enter（无 Shift）且有文本 → steer 插话** |
 | 历史          | 输入空或（光标 0 且单行）时 ↑/↓ 进历史；进前保存草稿                                                        |
