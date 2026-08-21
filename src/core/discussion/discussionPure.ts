@@ -1,0 +1,168 @@
+/**
+ * discussionPure — 讨论室可单测的纯函数（零 Zotero 依赖，vitest 直接覆盖）。
+ *
+ * selectNextSpeakerPure：算法选人（加权轮转）
+ * buildTranscriptHistory：转写 → 当前发言者视角的 conversationHistory
+ */
+
+import type { AIMessage } from "../../types/ai";
+import type { DiscussionMessage } from "../../types/discussion";
+
+/**
+ * 算法选人（决策 6 混合方案的默认路径）：
+ * - 权重 = 1/(1+已发言次数) —— 发言少者优先
+ * - ×(1 + rand×0.15) 抖动 —— 防确定性死板
+ * - 参与者 >1 时避免同一人连续发言（pausedOn 刚说过的不接棒）
+ * - mutedSouls（禁言名单）跳过；全员禁言时解除禁言防死锁
+ */
+export function selectNextSpeakerPure(
+  participants: string[],
+  messageCounts: Record<string, number>,
+  opts: { avoidSoulId?: string; mutedSouls?: string[] },
+): string | null {
+  const muted = new Set(opts.mutedSouls ?? []);
+  let eligible = participants.filter((p) => !muted.has(p));
+  if (eligible.length === 0) {
+    eligible = [...participants];
+  }
+  if (eligible.length === 0) return null;
+  if (opts.avoidSoulId && eligible.length > 1) {
+    const withoutPrev = eligible.filter((p) => p !== opts.avoidSoulId);
+    if (withoutPrev.length > 0) eligible = withoutPrev;
+  }
+  let best: string | null = null;
+  let bestScore = -1;
+  for (const p of eligible) {
+    const count = messageCounts[p] ?? 0;
+    const score = (1 / (1 + count)) * (1 + Math.random() * 0.15);
+    if (score > bestScore) {
+      bestScore = score;
+      best = p;
+    }
+  }
+  return best;
+}
+
+/**
+ * 停滞提示阈值：距上次主持人介入 ≥ max(3, participants×2) 轮（决策 6）。
+ * 纯函数单源：后端编排器与 UI 面板共同消费，防止双份漂移。
+ */
+export function stagnationThreshold(participantCount: number): number {
+  return Math.max(3, participantCount * 2);
+}
+
+/** 工具历史注入的截断策略（对齐 sendMessage.rebuildHistoryWithToolContext） */
+const MAX_TOOLS_PER_MESSAGE = 8;
+const MAX_TOOL_RESULT_CHARS = 1500;
+
+/**
+ * 消息 metadata.timeline → `<tool-call-history>` 文本块（跨轮工具记忆，
+ * 计划 §5 承诺项：参与者调用工具的结果需对后续轮次可见）。
+ * 每 message 最多 8 个工具、每结果截 1500 字符——与 chat 侧同配方。
+ * 无工具条目返回 null。
+ */
+export function formatToolHistoryBlock(
+  metadata?: Record<string, any>,
+): string | null {
+  const timeline = metadata?.timeline;
+  if (!Array.isArray(timeline)) return null;
+  const tools = timeline.filter((s: any) => s?.type === "tool").slice(0, MAX_TOOLS_PER_MESSAGE);
+  if (tools.length === 0) return null;
+  const lines = tools.map((t: any) => {
+    const name = typeof t.name === "string" ? t.name : "tool";
+    const result =
+      typeof t.result === "string" ? t.result.slice(0, MAX_TOOL_RESULT_CHARS) : "";
+    return `- ${name}${t.success === false ? " (failed)" : ""}: ${result}`;
+  });
+  return `<tool-call-history>\n${lines.join("\n")}\n</tool-call-history>`;
+}
+
+/**
+ * 转写 → 当前发言者视角的 conversationHistory（缓存友好的 MAD 转写形态）：
+ * - 自己的历史发言 = assistant（"我说过"）
+ * - 其他参与者 = user + `[名字]:` 前缀（发言者归属写进消息内容）
+ * - 用户插话 = user + `[userLabel]:` 前缀
+ * - system/error（主持人播报/跳过提示）= user + 方括号包裹（不冒充发言）
+ * - assistant 消息带工具 timeline 时追加 `<tool-call-history>` 块（跨轮工具
+ *   记忆——决策 4 完整工具下，参与者调过的工具对后续轮次可见）
+ *
+ * digest 支持纪要式压缩：存在快照时 history = [快照 user 消息] + 覆盖线之后的
+ * 原文（同 batch2 压测场景 6 方案——快照只在整个轮次边界整体替换）。
+ */
+export function buildTranscriptHistory(
+  messages: DiscussionMessage[],
+  selfSoulId: string,
+  soulName: (id: string) => string,
+  userLabel: string,
+  digest?: { text: string; coveredTurnIndex: number },
+): AIMessage[] {
+  const out: AIMessage[] = [];
+  if (digest) {
+    out.push({ role: "user", content: digest.text });
+  }
+  for (const m of digest ? messages.filter((x) => x.turnIndex > digest.coveredTurnIndex) : messages) {
+    const toolBlock = formatToolHistoryBlock(m.metadata);
+    if (m.soulId === selfSoulId && m.role === "assistant") {
+      out.push({
+        role: "assistant",
+        content: toolBlock ? `${m.content}\n\n${toolBlock}` : m.content,
+      });
+    } else if (m.role === "user") {
+      out.push({ role: "user", content: `${userLabel}: ${m.content}` });
+    } else if (m.role === "system" || m.role === "error") {
+      out.push({ role: "user", content: `[${m.content}]` });
+    } else {
+      const base = `${soulName(m.soulId)}: ${m.content}`;
+      out.push({ role: "user", content: toolBlock ? `${base}\n\n${toolBlock}` : base });
+    }
+  }
+  return out;
+}
+
+export interface FacilitatorDecision {
+  /** 建议的下一发言者 soulId（可选——解析失败或未给时回落算法选人） */
+  nextSpeaker?: string;
+  /** 主持人引导语（给全场的转场/点拨） */
+  intervention?: string;
+  /** 建议切换的阶段（可选） */
+  suggestedPhaseTransition?: "discussion" | "ideation" | "summary";
+}
+
+/**
+ * 解析主持人 LLM 的结构化决策输出。容错策略（对齐 CrossSoulValidator 的
+ * 分层解析）：优先提取首个 JSON 对象；无 JSON 时把全文当 intervention 文本
+ * （主持人自由文本仍有引导价值），返回 { intervention: 全文 }。
+ * 永不 throw——失败面收敛为 { intervention: 原文 }。
+ */
+export function parseFacilitatorDecision(raw: string): FacilitatorDecision {
+  const text = (raw ?? "").trim();
+  if (!text) return {};
+  // 提取第一个 {...} 块（容许 markdown 代码围栏包裹）
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const candidates = fence ? [fence[1], text] : [text];
+  for (const candidate of candidates) {
+    const start = candidate.indexOf("{");
+    const end = candidate.lastIndexOf("}");
+    if (start === -1 || end <= start) continue;
+    try {
+      const obj = JSON.parse(candidate.slice(start, end + 1));
+      if (obj && typeof obj === "object") {
+        const out: FacilitatorDecision = {};
+        if (typeof obj.nextSpeaker === "string" && obj.nextSpeaker)
+          out.nextSpeaker = obj.nextSpeaker;
+        if (typeof obj.intervention === "string" && obj.intervention)
+          out.intervention = obj.intervention;
+        if (
+          obj.suggestedPhaseTransition === "discussion" ||
+          obj.suggestedPhaseTransition === "ideation" ||
+          obj.suggestedPhaseTransition === "summary"
+        )
+          out.suggestedPhaseTransition = obj.suggestedPhaseTransition;
+        return out;
+      }
+    } catch {
+      // 尝试下一个候选
+    }
+  }
+  return { intervention: text };
+}
