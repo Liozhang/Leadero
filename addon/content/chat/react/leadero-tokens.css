@@ -681,7 +681,7 @@
      页面底 = 白（方案 A），卡片 = 白 + 1px 卡片边框。
      --hub-border-card 是"卡片容器描边"的语义通道：分隔线/输入框/表格行
      继续直用 fill-quinary，只有卡片容器挂它（v1.41：表面策略开关已退役）。 */
-  --hub-bg-page: oklch(1 0 0);                    /* 主页面底 = 白（边框制） */
+  --hub-bg-page: oklch(0.985 0.001 106.423);          /* 主页面底 = stone-50（暖灰，与白卡形成背景差） */
   --hub-bg-elev: oklch(1 0 0);                    /* 卡片 / 浮层 = 官方 card */
   --hub-bg-hover: rgba(0, 0, 0, 0.05);            /* 列表/按钮 hover 叠层 */
   --hub-border-card: var(--fill-quinary);         /* 卡片容器描边（默认=方案 A） */

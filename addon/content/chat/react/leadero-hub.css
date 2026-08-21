@@ -1053,7 +1053,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  font-size: var(--text-2xs);
+  font: var(--ui-font-meta);
   color: var(--fill-tertiary);
   margin-bottom: var(--space-1);
 }
@@ -1741,9 +1741,7 @@
   gap: var(--space-1-5);
 }
 .leadero-root .hub-graph-filter-section-title {
-  font-family: var(--ui-family-meta);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-medium);
+  font: var(--ui-font-caption);
   color: var(--fill-secondary);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
@@ -1852,8 +1850,7 @@
 
 .leadero-root .hub-settings-nav-group-label {
   padding: var(--space-1) var(--space-2);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-semibold);
+  font: var(--ui-font-caption);
   color: var(--fill-tertiary);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
@@ -2100,7 +2097,7 @@
 }
 
 .leadero-root .hub-settings-form-label {
-  font-size: var(--text-sm);
+  font: var(--ui-font-meta);
   color: var(--fill-secondary);
   overflow: hidden;
   text-overflow: ellipsis;

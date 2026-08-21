@@ -185,7 +185,7 @@ export function CompletedResearchView({
                 {/* UX-H14: 红色徽标计数 — 有证据收集失败时让用户一眼看到 */}
                 {(report?.evidenceErrors?.length ?? 0) > 0 && (
                   <span
-                    className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive/15 px-1 text-[length:var(--text-3xs)] font-semibold leading-none text-destructive"
+                    className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive/15 px-1 [font:var(--ui-font-caption)] font-semibold leading-none text-destructive"
                     title={getString("research-anatomy-issues")}
                   >
                     {report!.evidenceErrors!.length}
@@ -507,7 +507,7 @@ function renderReportTab(
     return (
       <>
         {fallbackToSummary && (
-          <div className="research-dash-report-summary-fallback text-xs text-muted-foreground">
+          <div className="research-dash-report-summary-fallback [font:var(--ui-font-meta)] text-muted-foreground">
             {getString("research-report-summary-fallback")}
           </div>
         )}

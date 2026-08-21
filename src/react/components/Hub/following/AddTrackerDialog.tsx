@@ -250,7 +250,7 @@ export const AddTrackerDialog: React.FC<{
         ariaLabel={getString("tracker-add-title")}
       >
         <div className="py-[var(--space-3-5)] px-[var(--space-4-5)] flex justify-between items-center">
-          <h2 className="text-[length:var(--text-lg)] font-semibold text-[color:var(--fill-primary)] m-0">
+          <h2 className="[font:var(--ui-font-heading)] text-[color:var(--fill-primary)] m-0">
             {getString("tracker-add-title")}
           </h2>
         </div>

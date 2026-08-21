@@ -115,7 +115,7 @@ export function MethodSelector({
       {/* 即将上线：禁用方法缩为下方紧凑小字列表（muted），不占主视觉。
           名称 + middot 分隔，弱化样式让 research-task 保持主视觉焦点。 */}
       {upcomingMethods.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 [font:var(--ui-font-meta)] text-muted-foreground">
           <span className="font-medium">
             {getString("hub-research-method-upcoming")}
           </span>

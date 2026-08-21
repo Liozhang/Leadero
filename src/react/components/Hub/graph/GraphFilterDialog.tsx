@@ -436,11 +436,11 @@ export function GraphFilterDialog({
       >
         {/* Header */}
         <Toolbar.Root className="py-[var(--space-3-5)] px-[var(--space-4-5)] flex justify-between items-center">
-          <span className="text-[length:var(--text-lg)] font-semibold text-[color:var(--fill-primary)] m-0">
+          <span className="[font:var(--ui-font-heading)] text-[color:var(--fill-primary)] m-0">
             {getString("hub-graph-filter-title")}
           </span>
           <DialogClose
-            className="bg-transparent border-none cursor-pointer text-[length:var(--text-xl)] text-[color:var(--fill-secondary)] py-[var(--space-0-5)] px-[var(--space-1-5)] leading-[var(--leading-none)] transition-colors duration-[0.12s] hover:text-[color:var(--fill-primary)]"
+            className="bg-transparent border-none cursor-pointer [font:var(--ui-font-display)] text-[color:var(--fill-secondary)] py-[var(--space-0-5)] px-[var(--space-1-5)] leading-[var(--leading-none)] transition-colors duration-[0.12s] hover:text-[color:var(--fill-primary)]"
             aria-label={getString("hub-graph-info-close")}
           >
             <CloseIcon size={ICON.md} />

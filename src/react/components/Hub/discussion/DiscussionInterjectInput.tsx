@@ -45,7 +45,7 @@ export function DiscussionInterjectInput({
   return (
     <div className="discussion-interject flex flex-col gap-[var(--space-1)] px-[var(--space-3)] pb-[var(--space-3)]">
       {running && (
-        <p className="pl-[var(--space-1)] text-[length:var(--text-3xs)] text-muted-foreground">
+        <p className="pl-[var(--space-1)] [font:var(--ui-font-caption)] text-muted-foreground">
           {getString("discussion-interject-running-hint")}
         </p>
       )}
@@ -59,7 +59,7 @@ export function DiscussionInterjectInput({
           rows={2}
           aria-label={getString("discussion-interject-placeholder")}
           placeholder={getString("discussion-interject-placeholder")}
-          className="min-h-[44px] w-full resize-none border-0 bg-transparent p-0 text-[length:var(--text-sm)] leading-relaxed focus-visible:ring-0 focus-visible:outline-none"
+          className="min-h-[44px] w-full resize-none border-0 bg-transparent p-0 [font:var(--ui-font-meta)] leading-relaxed focus-visible:ring-0 focus-visible:outline-none"
         />
       </div>
     </div>

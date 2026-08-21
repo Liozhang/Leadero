@@ -273,7 +273,11 @@ ${poolText}`,
    * 混合原则的推广）。
    */
   async routeNextTurn(sessionId: string): Promise<void> {
-    const session = await this.requireSession(sessionId);
+    // 容忍已删会话：本方法跑在 fire-and-forget 链里（轮末/插话/恢复），
+    // 用户删除讨论后链还在飞——静默退出而非 throw（requireSession 的
+    // "not found" 属预期竞态，不是错误）
+    const session = await discussionStore.getSession(sessionId);
+    if (!session) return;
     const room = this.getRoom(sessionId, session.turnState.turnIndexSeq);
     if (room.running || session.status === "ended" || session.participants.length === 0) {
       return;

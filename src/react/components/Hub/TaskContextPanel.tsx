@@ -109,7 +109,7 @@ export function TaskContextPanel(): React.ReactElement {
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
       <div className="flex items-center justify-between">
-        <h2 className="font-sans text-[length:var(--text-2xs)] font-medium text-[color:var(--fill-secondary)] uppercase tracking-[var(--tracking-wider)] m-0">
+        <h2 className="[font:var(--ui-font-caption)] text-[color:var(--fill-secondary)] uppercase tracking-[var(--tracking-wider)] m-0">
           {getString("taskcontext-title")}
         </h2>
         <Button
@@ -191,7 +191,7 @@ export function TaskContextPanel(): React.ReactElement {
               >
                 <ScaleIcon scale={ctx.scale} />
               </span>
-              <span className="flex-1 text-[length:var(--text-sm)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
+              <span className="flex-1 [font:var(--ui-font-meta)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
                 {ctx.label}
               </span>
               <Button

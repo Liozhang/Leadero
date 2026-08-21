@@ -249,7 +249,9 @@ class DiscussionStore {
       params.push(patch.status);
     }
     if (patch.turnState !== undefined) {
-      sets.push("turn_state = ?");
+      // json_patch 合并而非整对象覆写：调用方的读-改-写跨 await（如插话清零
+      // 计数 vs 轮末 write-ahead）会互相丢字段——SQL 内合并让部分更新可交错
+      sets.push("turn_state = json_patch(turn_state, ?)");
       params.push(JSON.stringify(patch.turnState));
     }
     if (patch.summary !== undefined) {

@@ -277,7 +277,7 @@ function CommandPaletteOverlay({
           <Input
             ref={inputRef}
             type="text"
-            className="w-full h-auto px-0 py-0 bg-transparent border-none shadow-none text-[length:var(--text-md)] font-[family-name:var(--font-sans)] text-[color:var(--fill-primary)] placeholder:text-[color:var(--fill-tertiary)] focus-visible:ring-0 focus-visible:border-none"
+            className="w-full h-auto px-0 py-0 bg-transparent border-none shadow-none [font:var(--ui-font-body)] font-[family-name:var(--font-sans)] text-[color:var(--fill-primary)] placeholder:text-[color:var(--fill-tertiary)] focus-visible:ring-0 focus-visible:border-none"
             placeholder={getString("hub-palette-placeholder")}
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
@@ -302,7 +302,7 @@ function CommandPaletteOverlay({
           aria-label={getString("hub-palette-aria-label")}
         >
           {filtered.length === 0 ? (
-            <div className="p-[var(--space-4)] text-center text-[color:var(--fill-tertiary)] text-[length:var(--text-sm)]">
+            <div className="p-[var(--space-4)] text-center text-[color:var(--fill-tertiary)] [font:var(--ui-font-meta)]">
               {getString("hub-palette-empty")}
             </div>
           ) : (
@@ -312,7 +312,7 @@ function CommandPaletteOverlay({
                 key={group.labelKey ?? "tail"}
               >
                 {group.labelKey && (
-                  <div className="text-[length:var(--text-3xs)] uppercase tracking-[var(--tracking-wide)] text-[color:var(--fill-tertiary)] font-bold pt-[var(--space-1-5)] px-[var(--space-4)] pb-[var(--space-1)]">
+                  <div className="[font:var(--ui-font-caption)] uppercase tracking-[var(--tracking-wide)] text-[color:var(--fill-tertiary)] font-bold pt-[var(--space-1-5)] px-[var(--space-4)] pb-[var(--space-1)]">
                     {getString(GROUP_LABEL[group.labelKey])}
                   </div>
                 )}
@@ -324,7 +324,7 @@ function CommandPaletteOverlay({
                     <div
                       id={optionId}
                       key={it.cmd.settingsSectionId ?? it.cmd.func}
-                      className="group flex items-center gap-[var(--space-2-5)] py-[var(--space-2)] px-[var(--space-4)] cursor-pointer text-[length:var(--text-base)] text-[color:var(--fill-secondary)] transition-[background-color,color] duration-[0.12s] hover:bg-[var(--hub-bg-hover)] hover:text-[color:var(--fill-primary)] data-[focused=true]:bg-[var(--hub-bg-hover)] data-[focused=true]:text-[color:var(--fill-primary)] data-[focused=true]:shadow-[inset_var(--hub-nav-item-active-bar)_0_0_var(--leadero-brand)]"
+                      className="group flex items-center gap-[var(--space-2-5)] py-[var(--space-2)] px-[var(--space-4)] cursor-pointer [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)] transition-[background-color,color] duration-[0.12s] hover:bg-[var(--hub-bg-hover)] hover:text-[color:var(--fill-primary)] data-[focused=true]:bg-[var(--hub-bg-hover)] data-[focused=true]:text-[color:var(--fill-primary)] data-[focused=true]:shadow-[inset_var(--hub-nav-item-active-bar)_0_0_var(--leadero-brand)]"
                       data-focused={isFocused}
                       role="option"
                       aria-selected={isFocused}
@@ -348,7 +348,7 @@ function CommandPaletteOverlay({
           )}
         </div>
 
-        <div className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-4)] border-t border-[var(--fill-quinary)] bg-[var(--hub-page-bg)] text-[length:var(--text-3xs)] text-[color:var(--fill-tertiary)] shrink-0">
+        <div className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-4)] border-t border-[var(--fill-quinary)] bg-[var(--hub-page-bg)] [font:var(--ui-font-caption)] text-[color:var(--fill-tertiary)] shrink-0">
           <kbd className="hub-palette-reset inline-flex items-center justify-center min-w-[var(--space-5)] h-[var(--space-5)] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] bg-[var(--fill-senary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
             ↑↓
           </kbd>

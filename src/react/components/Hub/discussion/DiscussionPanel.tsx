@@ -73,7 +73,7 @@ function ApprovalCountdown({ approvalId }: { approvalId: string }): React.ReactE
   const mm = String(Math.floor(left / 60)).padStart(2, "0");
   const ss = String(left % 60).padStart(2, "0");
   return (
-    <span className="text-[length:var(--text-3xs)] tabular-nums text-muted-foreground">
+    <span className="[font:var(--ui-font-caption)] tabular-nums text-muted-foreground">
       {mm}:{ss}
     </span>
   );
@@ -143,8 +143,8 @@ export function DiscussionPanel({
             role="status"
             className={
               notice.tone === "error"
-                ? "text-[length:var(--text-xs)] text-destructive"
-                : "text-[length:var(--text-xs)] text-muted-foreground"
+                ? "[font:var(--ui-font-meta)] text-destructive"
+                : "[font:var(--ui-font-meta)] text-muted-foreground"
             }
           >
             {notice.text}
@@ -153,12 +153,12 @@ export function DiscussionPanel({
 
         {/* 状态行（群聊模型：阶段结构隐式，由路由器内部把握） */}
         <section className="flex flex-col gap-[var(--space-1)]">
-          <p className="text-[length:var(--text-xs)] text-muted-foreground">
+          <p className="[font:var(--ui-font-meta)] text-muted-foreground">
             {statusText}
           </p>
           {(session.turnState.consecutiveSilent ?? 0) >= 1 &&
             session.status === "paused" && (
-              <p className="text-[length:var(--text-3xs)] text-muted-foreground">
+              <p className="[font:var(--ui-font-caption)] text-muted-foreground">
                 {getString("discussion-silent-hint")}
               </p>
             )}
@@ -184,7 +184,7 @@ export function DiscussionPanel({
                 {getString("discussion-intervene")}
               </Button>
               {stalled && (
-                <p className="text-[length:var(--text-3xs)] text-muted-foreground">
+                <p className="[font:var(--ui-font-caption)] text-muted-foreground">
                   {getString("discussion-intervene-hint")}
                 </p>
               )}
@@ -206,12 +206,12 @@ export function DiscussionPanel({
                 className="flex flex-col gap-[var(--space-2)] rounded-lg border border-border p-[var(--space-3)]"
               >
                 <div className="flex items-center justify-between gap-[var(--space-2)]">
-                  <h4 className="text-[length:var(--text-sm)] font-semibold">
+                  <h4 className="[font:var(--ui-font-heading)]">
                     {getString("discussion-approval-title")}
                   </h4>
                   <ApprovalCountdown approvalId={ap.approvalId} />
                 </div>
-                <p className="min-w-0 break-words text-[length:var(--text-xs)] text-muted-foreground">
+                <p className="min-w-0 break-words [font:var(--ui-font-meta)] text-muted-foreground">
                   {ap.toolId}
                   {ap.argsSummary ? ` — ${ap.argsSummary}` : ""}
                 </p>
@@ -244,7 +244,7 @@ export function DiscussionPanel({
 
         {/* 参与者列表（行阶梯 48px；hover ghost button 指定发言/移出；数值右对齐） */}
         <section className="flex flex-col gap-[var(--space-2)]">
-          <h3 className="text-[length:var(--text-xs)] font-semibold uppercase tracking-wide text-muted-foreground">
+          <h3 className="[font:var(--ui-font-caption)] uppercase tracking-wide text-muted-foreground">
             {getString("discussion-participants-title")}
           </h3>
           <ul className="flex flex-col">
@@ -259,14 +259,14 @@ export function DiscussionPanel({
                 >
                   <span
                     aria-hidden="true"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-[length:var(--text-3xs)] font-medium text-secondary-foreground"
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary [font:var(--ui-font-caption)] font-medium text-secondary-foreground"
                   >
                     {speakerInitial(label)}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[length:var(--text-sm)] text-foreground">
+                  <span className="min-w-0 flex-1 truncate [font:var(--ui-font-meta)] text-foreground">
                     {label}
                     {isMuted && (
-                      <span className="ml-[var(--space-1)] text-[length:var(--text-3xs)] text-muted-foreground">
+                      <span className="ml-[var(--space-1)] [font:var(--ui-font-caption)] text-muted-foreground">
                         ({getString("discussion-status-idle")})
                       </span>
                     )}
@@ -278,7 +278,7 @@ export function DiscussionPanel({
                       className="h-[var(--row-height-md)] w-[2px] self-stretch border-l-2 border-[color:var(--leadero-brand)]"
                     />
                   )}
-                  <span className="shrink-0 text-right text-[length:var(--text-3xs)] tabular-nums text-muted-foreground">
+                  <span className="shrink-0 text-right [font:var(--ui-font-caption)] tabular-nums text-muted-foreground">
                     {getString("discussion-speaker-count", {
                       args: { count: String(counts[soulId] ?? 0) },
                     })}
@@ -341,7 +341,7 @@ export function DiscussionPanel({
                         key={soul.id}
                         className="flex items-center gap-[var(--space-2)]"
                       >
-                        <span className="min-w-0 flex-1 truncate text-[length:var(--text-xs)] text-foreground">
+                        <span className="min-w-0 flex-1 truncate [font:var(--ui-font-meta)] text-foreground">
                           {soul.name}
                         </span>
                         <Button
@@ -355,7 +355,7 @@ export function DiscussionPanel({
                       </li>
                     ))}
                     {candidates.length === 0 && (
-                      <li className="px-[var(--space-1)] py-[var(--space-1)] text-[length:var(--text-3xs)] text-muted-foreground">
+                      <li className="px-[var(--space-1)] py-[var(--space-1)] [font:var(--ui-font-caption)] text-muted-foreground">
                         —
                       </li>
                     )}
@@ -369,7 +369,7 @@ export function DiscussionPanel({
         {/* 开关：自动推进（决策 5）+ 本场自动批准（决策 4 兜底） */}
         <section className="flex flex-col gap-[var(--space-2)]">
           <div className="flex items-center justify-between gap-[var(--space-2)]">
-            <label className="text-[length:var(--text-xs)] text-muted-foreground">
+            <label className="[font:var(--ui-font-meta)] text-muted-foreground">
               {getString("discussion-auto-advance")}
             </label>
             <Switch
@@ -379,7 +379,7 @@ export function DiscussionPanel({
             />
           </div>
           <div className="flex items-center justify-between gap-[var(--space-2)]">
-            <label className="text-[length:var(--text-xs)] text-muted-foreground">
+            <label className="[font:var(--ui-font-meta)] text-muted-foreground">
               {getString("discussion-auto-approve")}
             </label>
             <Switch
@@ -392,12 +392,12 @@ export function DiscussionPanel({
 
         {/* 纪要（决策 7 收敛产出 + 决策 10 双通道导出 + 复制讨论记录） */}
         <section className="flex flex-col gap-[var(--space-2)] rounded-lg border border-border p-[var(--space-3)]">
-          <h3 className="text-[length:var(--text-xs)] font-semibold uppercase tracking-wide text-muted-foreground">
+          <h3 className="[font:var(--ui-font-caption)] uppercase tracking-wide text-muted-foreground">
             {getString("discussion-summary-title")}
           </h3>
           {session.summary ? (
             <>
-              <div className="max-h-64 overflow-y-auto scrollbar text-[length:var(--text-xs)] text-muted-foreground">
+              <div className="max-h-64 overflow-y-auto scrollbar [font:var(--ui-font-meta)] text-muted-foreground">
                 <MarkdownRenderer content={session.summary} />
               </div>
               <div className="flex flex-wrap gap-[var(--space-2)]">

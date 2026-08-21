@@ -243,7 +243,7 @@ export function ActiveResearchView({
 
         {/* Detail text */}
         {progress.latestDetail && (
-          <div className="py-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--fill-secondary)]">
+          <div className="py-[var(--space-1-5)] [font:var(--ui-font-body)] text-[color:var(--fill-secondary)]">
             <span className="leading-[var(--leading-tight)]">
               {progress.latestDetail}
             </span>

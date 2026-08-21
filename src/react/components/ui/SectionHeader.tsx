@@ -4,6 +4,8 @@
  * `--ui-font-heading` 单来源消费（v1.33 G1）；替代 HomePane 等 5 处
  * 内联 h2 + 负 margin 收紧 hack 的复制粘贴。
  *
+ * level="display" 升级为 Swiss display 级（§20.2），用于页面主标题场景。
+ *
  * @module react/components/ui/SectionHeader
  */
 
@@ -21,6 +23,8 @@ interface SectionHeaderProps {
   action?: React.ReactNode;
   /** 额外 class（作用于整行容器） */
   className?: string;
+  /** 标题字阶：heading（默认 16px/600）或 display（20px/600，§20.2） */
+  level?: "heading" | "display";
 }
 
 function SectionHeader({
@@ -29,7 +33,11 @@ function SectionHeader({
   descClassName,
   action,
   className,
+  level = "heading",
 }: SectionHeaderProps): React.ReactElement {
+  const titleFont = level === "display"
+    ? "var(--ui-font-display)"
+    : "var(--ui-font-heading)";
   return (
     <div
       data-slot="section-header"
@@ -41,7 +49,10 @@ function SectionHeader({
       <div className="flex min-w-0 flex-col gap-[var(--space-0-5)]">
         <h2
           data-slot="section-title"
-          className="[font:var(--ui-font-heading)] text-[color:var(--fill-primary)] m-0"
+          className={cn(
+            "[font:var(--ui-font-heading)] text-[color:var(--fill-primary)] m-0",
+            level === "display" && "[font:var(--ui-font-display)]",
+          )}
         >
           {title}
         </h2>

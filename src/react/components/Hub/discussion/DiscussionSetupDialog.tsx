@@ -166,7 +166,7 @@ export function DiscussionSetupDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg p-0">
         <DialogHeader className="px-[var(--space-4)] pt-[var(--space-4)] pb-[var(--space-2)]">
-          <DialogTitle className="text-[length:var(--text-lg)] font-semibold">
+          <DialogTitle className="[font:var(--ui-font-heading)]">
             {getString("discussion-setup-title")}
           </DialogTitle>
         </DialogHeader>
@@ -176,7 +176,7 @@ export function DiscussionSetupDialog({
           <section className="flex flex-col gap-[var(--space-2)]">
             <label
               htmlFor="discussion-setup-item"
-              className="text-[length:var(--text-xs)] font-semibold uppercase tracking-wide text-muted-foreground"
+              className="[font:var(--ui-font-caption)] uppercase tracking-wide text-muted-foreground"
             >
               {getString("discussion-setup-topic-item")}
             </label>
@@ -189,7 +189,7 @@ export function DiscussionSetupDialog({
             />
             {topicItemId && (
               <div className="flex items-center gap-[var(--space-2)] rounded-md border border-border px-[var(--space-2)] py-[var(--space-1)]">
-                <span className="min-w-0 flex-1 truncate text-[length:var(--text-xs)] text-foreground">
+                <span className="min-w-0 flex-1 truncate [font:var(--ui-font-meta)] text-foreground">
                   {topicItemId.title}
                 </span>
                 <Button
@@ -210,17 +210,17 @@ export function DiscussionSetupDialog({
                       className="flex min-h-[var(--row-height-md)] w-full items-center gap-[var(--space-2)] rounded-md px-[var(--space-2)] text-left"
                       onClick={() => setTopicItemId(item)}
                     >
-                      <span className="min-w-0 flex-1 truncate text-[length:var(--text-sm)] text-foreground">
+                      <span className="min-w-0 flex-1 truncate [font:var(--ui-font-meta)] text-foreground">
                         {item.title}
                       </span>
-                      <span className="shrink-0 text-[length:var(--text-3xs)] text-muted-foreground">
+                      <span className="shrink-0 [font:var(--ui-font-caption)] text-muted-foreground">
                         {item.firstCreator} {item.date}
                       </span>
                     </Button>
                   </li>
                 ))}
                 {itemResults.length === 0 && !itemSearching && (
-                  <li className="px-[var(--space-2)] py-[var(--space-2)] text-[length:var(--text-xs)] text-muted-foreground">
+                  <li className="px-[var(--space-2)] py-[var(--space-2)] [font:var(--ui-font-meta)] text-muted-foreground">
                     —
                   </li>
                 )}
@@ -232,7 +232,7 @@ export function DiscussionSetupDialog({
           <section className="flex flex-col gap-[var(--space-2)]">
             <label
               htmlFor="discussion-setup-topic"
-              className="text-[length:var(--text-xs)] font-semibold uppercase tracking-wide text-muted-foreground"
+              className="[font:var(--ui-font-caption)] uppercase tracking-wide text-muted-foreground"
             >
               {getString("discussion-setup-topic")}
             </label>
@@ -248,7 +248,7 @@ export function DiscussionSetupDialog({
           <section className="flex min-h-0 flex-col gap-[var(--space-2)]">
             <label
               htmlFor="discussion-setup-search"
-              className="text-[length:var(--text-xs)] font-semibold uppercase tracking-wide text-muted-foreground"
+              className="[font:var(--ui-font-caption)] uppercase tracking-wide text-muted-foreground"
             >
               {getString("discussion-setup-participants")}（{selected.size}）
             </label>
@@ -269,10 +269,10 @@ export function DiscussionSetupDialog({
                       aria-label={soul.name}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[length:var(--text-sm)] text-foreground">
-                        {soul.name}
-                      </span>
-                      <span className="block truncate text-[length:var(--text-xs)] text-muted-foreground">
+                    <span className="block truncate [font:var(--ui-font-meta)] text-foreground">
+                      {soul.name}
+                    </span>
+                    <span className="block truncate [font:var(--ui-font-meta)] text-muted-foreground">
                         {soul.personality}
                       </span>
                     </span>
@@ -280,14 +280,14 @@ export function DiscussionSetupDialog({
                 </li>
               ))}
               {filtered.length === 0 && (
-                <li className="px-[var(--space-2)] py-[var(--space-3)] text-[length:var(--text-xs)] text-muted-foreground">
+                <li className="px-[var(--space-2)] py-[var(--space-3)] [font:var(--ui-font-meta)] text-muted-foreground">
                   —
                 </li>
               )}
             </ul>
             {/* 临时角色内联创建（决策 2）：名字+一句人设，落库可跨讨论复用 */}
             <div className="flex flex-col gap-[var(--space-2)] rounded-md border border-border p-[var(--space-2)]">
-              <span className="text-[length:var(--text-xs)] font-medium text-foreground">
+              <span className="[font:var(--ui-font-heading)] text-foreground">
                 {getString("discussion-new-soul")}
               </span>
               <div className="flex flex-col gap-[var(--space-1-5)]">
@@ -320,7 +320,7 @@ export function DiscussionSetupDialog({
           </section>
 
           {error && (
-            <p className="text-[length:var(--text-xs)] text-destructive">
+            <p className="[font:var(--ui-font-meta)] text-destructive">
               {error}
             </p>
           )}

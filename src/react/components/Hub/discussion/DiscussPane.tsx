@@ -87,12 +87,12 @@ function QuickStartHero({
           rows={3}
           aria-label={getString("discussion-quickstart-placeholder")}
           placeholder={getString("discussion-quickstart-placeholder")}
-          className="min-h-[66px] w-full resize-none border-0 bg-transparent p-0 text-[length:var(--text-sm)] leading-relaxed focus-visible:ring-0 focus-visible:outline-none"
+          className="min-h-[66px] w-full resize-none border-0 bg-transparent p-0 [font:var(--ui-font-meta)] leading-relaxed focus-visible:ring-0 focus-visible:outline-none"
         />
       </div>
       <div className="flex items-center justify-between gap-[var(--space-2)]">
         {error ? (
-          <p role="alert" className="min-w-0 flex-1 text-[length:var(--text-xs)] text-destructive">
+          <p role="alert" className="min-w-0 flex-1 [font:var(--ui-font-meta)] text-destructive">
             {error}
           </p>
         ) : (
@@ -154,11 +154,15 @@ export function DiscussPane({
   }, []);
 
   const loadMessages = useCallback(async (id: string) => {
-    const msgs = await hubRequest<DiscussionMessage[]>(
-      "discussion.getMessages",
-      { sessionId: id },
-    );
-    setMessages(msgs ?? []);
+    try {
+      const msgs = await hubRequest<DiscussionMessage[]>(
+        "discussion.getMessages",
+        { sessionId: id },
+      );
+      setMessages(msgs ?? []);
+    } catch {
+      /* 会话可能刚被删除——静默，列表刷新会收尾 */
+    }
   }, []);
 
   // 激活时加载列表 + souls（静态）
@@ -312,13 +316,15 @@ export function DiscussPane({
 
   const handleIntervene = () => {
     if (!activeId) return;
-    void hubRequest("discussion.intervene", { sessionId: activeId }).then(
-      () => {
-        if (activeIdRef.current) {
-          void refreshSession(activeIdRef.current);
-          void loadMessages(activeIdRef.current);
-        }
-      },
+    safeAction(() =>
+      hubRequest("discussion.intervene", { sessionId: activeId }).then(
+        () => {
+          if (activeIdRef.current) {
+            void refreshSession(activeIdRef.current);
+            void loadMessages(activeIdRef.current);
+          }
+        },
+      ),
     );
   };
 
@@ -371,35 +377,49 @@ export function DiscussPane({
     }
   };
 
+  /** fire-and-forget 动作的安全壳：后端防御性 throw（如会话已删/状态竞态）
+   *  不再变成未捕获拒绝（resume bug 同类），改为拉真实状态让 UI 自校正 */
+  const safeAction = (run: () => Promise<unknown>) => {
+    void run().catch(() => {
+      if (activeIdRef.current) void refreshSession(activeIdRef.current);
+    });
+  };
+
   const handleContinue = () => {
     if (!activeId) return;
-    void hubRequest("discussion.proceed", { sessionId: activeId });
+    safeAction(() => hubRequest("discussion.proceed", { sessionId: activeId }));
   };
 
   const handlePickSpeaker = (soulId: string) => {
     if (!activeId) return;
-    void hubRequest("discussion.proceed", {
-      sessionId: activeId,
-      speakerSoulId: soulId,
-    });
+    safeAction(() =>
+      hubRequest("discussion.proceed", {
+        sessionId: activeId,
+        speakerSoulId: soulId,
+      }),
+    );
   };
 
   const handleInterject = (content: string) => {
     if (!activeId) return;
-    void hubRequest("discussion.interject", {
-      sessionId: activeId,
-      content,
-    });
+    safeAction(() =>
+      hubRequest("discussion.interject", {
+        sessionId: activeId,
+        content,
+      }),
+    );
   };
 
   const handleCancelTurn = () => {
     if (!activeId) return;
-    void hubRequest("discussion.cancelTurn", { sessionId: activeId });
+    safeAction(() =>
+      hubRequest("discussion.cancelTurn", { sessionId: activeId }),
+    );
   };
 
   const handleStop = () => {
     if (!activeId) return;
-    void hubRequest("discussion.stop", { sessionId: activeId });
+    safeAction(() => hubRequest("discussion.stop", { sessionId: activeId }));
   };
 
   const handleResolveApproval = (
@@ -410,11 +430,13 @@ export function DiscussPane({
     setPendingApprovals((prev) =>
       prev.filter((a) => a.approvalId !== approvalId),
     );
-    void hubRequest("discussion.resolveApproval", {
-      sessionId: activeId,
-      approvalId,
-      decision,
-    });
+    safeAction(() =>
+      hubRequest("discussion.resolveApproval", {
+        sessionId: activeId,
+        approvalId,
+        decision,
+      }),
+    );
   };
 
   // 自动讨论开关（乐观更新 + RPC）
@@ -425,31 +447,37 @@ export function DiscussPane({
         ? { ...prev, turnState: { ...prev.turnState, autoAdvance: next } }
         : prev,
     );
-    void hubRequest("discussion.setTurnOptions", {
-      sessionId: activeId,
-      autoAdvance: next,
-    });
+    safeAction(() =>
+      hubRequest("discussion.setTurnOptions", {
+        sessionId: activeId,
+        autoAdvance: next,
+      }),
+    );
   };
 
   // 参与者中途增删（单写者经编排器 RPC；最少 2 位的守卫在面板侧）
   const handleAddParticipant = (soulId: string) => {
     if (!activeId || !session || session.participants.includes(soulId)) return;
-    void hubRequest("discussion.setParticipants", {
-      sessionId: activeId,
-      participants: [...session.participants, soulId],
-    }).then((fresh) => {
-      if (fresh) setSession(fresh as DiscussionSession);
-    });
+    safeAction(() =>
+      hubRequest("discussion.setParticipants", {
+        sessionId: activeId,
+        participants: [...session.participants, soulId],
+      }).then((fresh) => {
+        if (fresh) setSession(fresh as DiscussionSession);
+      }),
+    );
   };
 
   const handleRemoveParticipant = (soulId: string) => {
     if (!activeId || !session || session.participants.length <= 2) return;
-    void hubRequest("discussion.setParticipants", {
-      sessionId: activeId,
-      participants: session.participants.filter((p) => p !== soulId),
-    }).then((fresh) => {
-      if (fresh) setSession(fresh as DiscussionSession);
-    });
+    safeAction(() =>
+      hubRequest("discussion.setParticipants", {
+        sessionId: activeId,
+        participants: session.participants.filter((p) => p !== soulId),
+      }).then((fresh) => {
+        if (fresh) setSession(fresh as DiscussionSession);
+      }),
+    );
   };
 
   // 复制讨论记录（纯 UI 侧组装——messages 已在本地状态）
@@ -481,10 +509,12 @@ export function DiscussPane({
           }
         : prev,
     );
-    void hubRequest("discussion.setTurnOptions", {
-      sessionId: activeId,
-      autoApproveSession: next,
-    });
+    safeAction(() =>
+      hubRequest("discussion.setTurnOptions", {
+        sessionId: activeId,
+        autoApproveSession: next,
+      }),
+    );
   };
 
   const handleResume = () => {
@@ -561,10 +591,10 @@ export function DiscussPane({
                         className="flex min-h-[var(--row-height-md)] min-w-0 flex-1 flex-col items-start justify-center gap-[var(--space-0-5)] rounded-md px-[var(--space-2)] text-left"
                         onClick={() => setActiveId(s.id)}
                       >
-                        <span className="min-w-0 truncate text-[length:var(--text-sm)] text-foreground">
+                        <span className="min-w-0 truncate [font:var(--ui-font-meta)] text-foreground">
                           {s.title}
                         </span>
-                        <span className="flex min-w-0 items-center gap-[var(--space-1-5)] text-[length:var(--text-3xs)] text-muted-foreground">
+                        <span className="flex min-w-0 items-center gap-[var(--space-1-5)] [font:var(--ui-font-caption)] text-muted-foreground">
                           <span className="shrink-0">
                             {getString(`discussion-status-${s.status}` as any)}
                           </span>
@@ -609,14 +639,14 @@ export function DiscussPane({
               >
                 ←
               </Button>
-              <h2 className="min-w-0 flex-1 truncate text-[length:var(--text-base)] font-semibold text-foreground">
+              <h2 className="min-w-0 flex-1 truncate [font:var(--ui-font-heading)] text-foreground">
                 {session.title}
               </h2>
             </div>
             {/* 重启中断横幅（write-ahead 恢复入口） */}
             {session.status === "interrupted" && (
               <div className="flex flex-wrap items-center gap-[var(--space-2)] border-b border-border bg-[color:var(--fill-senary)] px-[var(--space-3)] py-[var(--space-2)]">
-                <p className="min-w-0 flex-1 text-[length:var(--text-xs)] text-muted-foreground">
+                <p className="min-w-0 flex-1 [font:var(--ui-font-meta)] text-muted-foreground">
                   {getString("discussion-interrupted-banner")}
                 </p>
                 <Button size="sm" onClick={handleResume}>

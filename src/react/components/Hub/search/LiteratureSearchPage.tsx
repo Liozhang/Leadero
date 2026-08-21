@@ -193,7 +193,7 @@ export function LiteratureSearchPage({
         <Button
           variant="ghost"
           size="sm"
-          className="bg-transparent border-none text-[color:var(--accent-blue-dark)] text-[length:var(--text-sm)] cursor-pointer py-[var(--space-0-5)] font-[var(--font-sans)] hover:underline"
+          className="bg-transparent border-none text-[color:var(--accent-blue-dark)] [font:var(--ui-font-meta)] cursor-pointer py-[var(--space-0-5)] font-[var(--font-sans)] hover:underline"
           aria-expanded={showAdvanced}
           onClick={() => setShowAdvanced((v) => !v)}
         >
@@ -208,7 +208,7 @@ export function LiteratureSearchPage({
         <div className="hub-search-semantic-controls flex flex-col gap-[var(--space-2)]">
           <div className="flex flex-wrap items-center gap-[var(--space-2-5)]">
             {/* scope: fulltext + section */}
-            <label className="semantic-scope-label flex items-center gap-[var(--space-1-5)] text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] cursor-pointer">
+            <label className="semantic-scope-label flex items-center gap-[var(--space-1-5)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)] cursor-pointer">
               <Toggle
                 checked={sem.useFullText}
                 onChange={(v) => sem.setUseFullText(v)}
@@ -277,13 +277,13 @@ export function LiteratureSearchPage({
             )}
           </div>
           {sem.buildProgress && (
-            <span className="semantic-build-progress text-[length:var(--text-xs)] text-[color:var(--accent-blue-dark)]">
+            <span className="semantic-build-progress [font:var(--ui-font-caption)] text-[color:var(--accent-blue-dark)]">
               {getString("semantic-building", { args: sem.buildProgress })}
             </span>
           )}
           {/* Model stale warning */}
           {sem.modelInfo?.hasStaleChunks && (
-            <div className="semantic-model-warning flex items-center gap-[var(--space-2-5)] px-[var(--space-3)] py-[var(--space-2)] bg-[var(--fill-quinary)] rounded-[var(--radius-md)] text-[length:var(--text-sm)] text-[color:var(--accent-yellow-text)] [&_span]:flex-1">
+            <div className="semantic-model-warning flex items-center gap-[var(--space-2-5)] px-[var(--space-3)] py-[var(--space-2)] bg-[var(--fill-quinary)] rounded-[var(--radius-md)] [font:var(--ui-font-meta)] text-[color:var(--accent-yellow-text)] [&_span]:flex-1">
               <span>{getString("semantic-model-changed-warning")}</span>
               <ConfirmButton
                 variant="outline"
@@ -299,7 +299,7 @@ export function LiteratureSearchPage({
             </div>
           )}
           {sem.buildResult && (
-            <div className="semantic-build-result rounded-[var(--radius-md)] px-[var(--space-3)] py-[var(--space-2-5)] overflow-x-auto [&_pre]:m-0 [&_pre]:text-[length:var(--text-xs)] [&_pre]:whitespace-pre-wrap [&_pre]:break-words">
+            <div className="semantic-build-result rounded-[var(--radius-md)] px-[var(--space-3)] py-[var(--space-2-5)] overflow-x-auto [&_pre]:m-0 [&_pre]:[font:var(--ui-font-meta)] [&_pre]:whitespace-pre-wrap [&_pre]:break-words">
               <pre>{sem.buildResult}</pre>
             </div>
           )}
@@ -373,7 +373,7 @@ export function LiteratureSearchPage({
 
       {/* ── Engine status strip (per-engine settle) ───────────────────── */}
       {showEngineStrip && (
-        <div className="hub-search-engine-strip flex flex-wrap items-center gap-[var(--space-2)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
+        <div className="hub-search-engine-strip flex flex-wrap items-center gap-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)]">
           {libStatus && (
             <span
               className={`hub-search-engine-pill inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-full border${libStatus.tone === "error" ? " border-[var(--accent-red-strong)] text-[color:var(--accent-red-strong)]" : libStatus.tone === "warn" ? " border-[var(--accent-yellow-text)] text-[color:var(--accent-yellow-text)]" : " border-[var(--fill-quinary)]"}`}
@@ -388,7 +388,7 @@ export function LiteratureSearchPage({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-auto! py-[var(--space-0-5)] px-[var(--space-1-5)] text-[length:var(--text-2xs)]"
+                  className="h-auto! py-[var(--space-0-5)] px-[var(--space-1-5)] [font:var(--ui-font-caption)]"
                   onClick={() => void sem.handleBuildIndex()}
                 >
                   {getString("semantic-build-index")}
@@ -461,14 +461,14 @@ export function LiteratureSearchPage({
           {/* UX-M25: refresh overlay — previous results stay visible, greyed
               and inert, until the new ones land. */}
           {isAnySearching && (
-            <div className="flex items-center justify-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] bg-[var(--hub-bg-elev)] border border-[var(--fill-quarternary)] rounded-[var(--radius-sm)]">
+            <div className="flex items-center justify-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)] bg-[var(--hub-bg-elev)] border border-[var(--fill-quarternary)] rounded-[var(--radius-sm)]">
               <Spinner size={12} />
               {getString("ux3-lit-refreshing")}
             </div>
           )}
           {/* Results header: counts + display sort + list actions */}
           <div className="flex flex-wrap justify-between items-center gap-[var(--space-2)] py-[var(--space-1)]">
-            <span className="flex items-center gap-[var(--space-2)] text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] font-[var(--font-weight-medium)]">
+            <span className="flex items-center gap-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)] font-[var(--font-weight-medium)]">
               {getString("hub-search-results-count", {
                 args: {
                   count: mixed.merged.length,
@@ -477,7 +477,7 @@ export function LiteratureSearchPage({
                 },
               })}
               {lit.results.length >= lit.maxResults && (
-                <span className="text-[length:var(--text-xs)] opacity-80 font-[var(--font-weight-normal)]">
+                <span className="[font:var(--ui-font-caption)] opacity-80 font-[var(--font-weight-normal)]">
                   {getString("ux3-lit-results-capped", {
                     args: { count: lit.results.length },
                   })}
@@ -493,7 +493,7 @@ export function LiteratureSearchPage({
                   if (v.length) mixed.setDisplaySort(v[0] as never);
                 }}
                 aria-label={getString("semantic-sort-label")}
-                className="font-[var(--font-body)] text-[length:var(--text-xs)] font-[var(--font-weight-medium)]"
+                className="[font:var(--ui-font-meta)] font-[var(--font-weight-medium)]"
               >
                 <ToggleGroupItem value="relevance">
                   {getString("semantic-sort-relevance")}
@@ -531,7 +531,7 @@ export function LiteratureSearchPage({
           </div>
           {/* Import status footer */}
           {lit.importCount > 0 && (
-            <div className="text-[length:var(--text-sm)] text-[color:var(--accent-green-dark)] py-[var(--space-1)]">
+            <div className="[font:var(--ui-font-meta)] text-[color:var(--accent-green-dark)] py-[var(--space-1)]">
               {getString("lit-imported-count", {
                 args: { count: lit.importCount },
               })}
@@ -613,7 +613,7 @@ function ToolResultsView({
 
   return (
     <div className="hub-search-tool-results flex flex-col flex-1 min-h-0 gap-[var(--space-2)] overflow-y-auto scrollbar-width:thin">
-      <div className="hub-search-tool-banner flex items-center justify-between gap-[var(--space-2)] text-[length:var(--text-sm)] font-[var(--font-weight-semibold)]">
+      <div className="hub-search-tool-banner flex items-center justify-between gap-[var(--space-2)] [font:var(--ui-font-heading)]">
         <span>{getString(titleKey)}</span>
         <Button variant="ghost" size="sm" onClick={onBack}>
           {getString("hub-search-view-back")}
@@ -640,7 +640,7 @@ function ToolResultsView({
         )
       ) : /* duplicates view */
       sem.isScanning && sem.scanProgress ? (
-        <div className="semantic-scan-progress flex items-center gap-[var(--space-2-5)] p-[var(--space-3)] text-[length:var(--text-sm)] text-[color:var(--accent-blue-dark)]">
+        <div className="semantic-scan-progress flex items-center gap-[var(--space-2-5)] p-[var(--space-3)] [font:var(--ui-font-meta)] text-[color:var(--accent-blue-dark)]">
           <Spinner size={16} />
           <span>
             {getString("semantic-scanning", {
@@ -664,7 +664,7 @@ function ToolResultsView({
         <EmptyState desc={getString("semantic-no-duplicates")} />
       ) : (
         <div className="semantic-duplicate-list flex flex-col gap-[var(--space-2)]">
-          <div className="semantic-duplicate-count font-[var(--font-weight-semibold)] text-[length:var(--text-sm)]">
+          <div className="semantic-duplicate-count [font:var(--ui-font-heading)]">
             {getString("semantic-duplicate-groups", {
               args: { count: sem.duplicateResults.length },
             })}

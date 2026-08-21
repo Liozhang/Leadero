@@ -125,8 +125,8 @@ function HubAppSidebar({
               L
             </div>
             <div className="grid leading-tight">
-              <span className="text-sm font-semibold">LeadeRo</span>
-              <span className="text-[length:var(--text-2xs)] text-muted-foreground">
+              <span className="[font:var(--ui-font-heading)]">LeadeRo</span>
+              <span className="[font:var(--ui-font-caption)] text-muted-foreground">
                 {getString("hub-brand-sub")}
               </span>
             </div>

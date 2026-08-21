@@ -36,8 +36,15 @@ const SURFACES = [
  * Intentional deviations: token -> reason. Adding one is a deliberate act
  * (e.g. a future inset material); dark-mode elevation greys are NOT here —
  * only the light block (first definition) is checked.
+ *
+ * 2026-08-21: --hub-bg-page = stone-50 (oklch(0.985)) to make border-only
+ * cards visible against the page. Cards remain pure white (--hub-bg-elev) with
+ * a single 1px border signal (Flat §19.1). This is a material uniformity
+ * exception, not a return to the pre-Plan-A gray-page stack.
  */
-const ALLOWED_DEVIATIONS = new Map([]);
+const ALLOWED_DEVIATIONS = new Map([
+  ["--hub-bg-page", "stone-50 page bg makes border-only cards visible (Flat §19.1 single signal)"],
+]);
 
 function lightValue(token) {
   const css = fs.readFileSync(TOKENS, "utf-8");

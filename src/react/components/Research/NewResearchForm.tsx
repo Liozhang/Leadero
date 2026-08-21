@@ -214,7 +214,7 @@ export function NewResearchForm({
       )}
       {collections.length === 0 && collectionsFailed && (
         <div
-          className="research-dash-form-group research-dash-form-group-spaced text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]"
+          className="research-dash-form-group research-dash-form-group-spaced [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)]"
           role="status"
         >
           {getString("ux3-research-form-collections-failed")}

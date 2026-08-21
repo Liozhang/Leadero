@@ -83,7 +83,7 @@ export function DiscussionMessageList({
             if (m.role === "user") {
               return (
                 <div key={m.id} className="flex justify-end">
-                  <div className="discussion-user-bubble max-w-[85%] rounded-[10px_10px_4px_10px] bg-[var(--user-bubble-bg)] p-[var(--space-3)] text-[length:var(--text-sm)] leading-relaxed">
+                  <div className="discussion-user-bubble max-w-[85%] rounded-[10px_10px_4px_10px] bg-[var(--user-bubble-bg)] p-[var(--space-3)] [font:var(--ui-font-body)] leading-relaxed">
                     {m.content}
                   </div>
                 </div>
@@ -94,7 +94,7 @@ export function DiscussionMessageList({
               return (
                 <div
                   key={m.id}
-                  className="px-[var(--space-4)] py-[var(--space-1)] text-center text-[length:var(--text-xs)] italic text-muted-foreground"
+                  className="px-[var(--space-4)] py-[var(--space-1)] text-center [font:var(--ui-font-meta)] italic text-muted-foreground"
                 >
                   {m.role === "error" ? (
                     <span className="text-destructive">{m.content}</span>
@@ -110,10 +110,10 @@ export function DiscussionMessageList({
               <div key={m.id} className="flex flex-col gap-[var(--space-1)]">
                 <div className="flex items-center gap-[var(--space-1-5)]">
                   <AvatarGlyph label={label} />
-                  <span className="text-[length:var(--text-xs)] font-medium text-foreground">
+                  <span className="[font:var(--ui-font-meta)] text-foreground">
                     {label}
                   </span>
-                  <span className="text-[length:var(--text-3xs)] text-muted-foreground">
+                  <span className="[font:var(--ui-font-caption)] text-muted-foreground">
                     #{m.turnIndex}
                   </span>
                 </div>
@@ -127,7 +127,7 @@ export function DiscussionMessageList({
           {speakingSoulId && (
             <div className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] text-muted-foreground">
               <AvatarGlyph label={speakerLabel(speakingSoulId, souls, getString)} />
-              <span className="text-[length:var(--text-xs)]">
+              <span className="[font:var(--ui-font-meta)]">
                 {speakerLabel(speakingSoulId, souls, getString)}
               </span>
               <OrbitRings className="size-4" aria-hidden="true" />

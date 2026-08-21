@@ -188,13 +188,13 @@ function ReadinessCard({
                 aria-hidden="true"
               />
               <div className="flex-1 min-w-0 flex flex-col gap-[var(--space-0-5)]">
-                <span className="text-[length:var(--text-sm)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
+                <span className="[font:var(--ui-font-meta)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
                   {getString(
                     READINESS_LABELS[r.feature] ?? "hub-readiness-title",
                   )}
                 </span>
                 {firstReason && (
-                  <span className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] overflow-hidden text-ellipsis whitespace-nowrap">
+                  <span className="[font:var(--ui-font-caption)] text-[color:var(--fill-tertiary)] overflow-hidden text-ellipsis whitespace-nowrap">
                     {getString(firstReason)}
                   </span>
                 )}
@@ -270,10 +270,10 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
         key: `research-${s.id ?? i}`,
         ts: s.updatedAt ?? s.createdAt ?? 0,
         icon: (
-          <FlaskConical
-            aria-hidden="true"
-            className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--fill-tertiary)] opacity-60 shrink-0"
-          />
+            <FlaskConical
+              aria-hidden="true"
+              className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--fill-secondary)] shrink-0"
+            />
         ),
         text: topic
           ? `${topic} · ${getString(statusKey ?? "hub-tab-research")}`
@@ -286,10 +286,10 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
         key: `event-${e.id}`,
         ts: e.detectedAt,
         icon: (
-          <FileText
-            aria-hidden="true"
-            className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--fill-tertiary)] opacity-60 shrink-0"
-          />
+            <FileText
+              aria-hidden="true"
+              className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--fill-secondary)] shrink-0"
+            />
         ),
         text: e.summary,
       });
@@ -302,7 +302,7 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
 
   if (items.length === 0) {
     return (
-      <p className="m-0 text-[length:var(--text-sm)] text-[color:var(--fill-tertiary)]">
+      <p className="m-0 [font:var(--ui-font-meta)] text-[color:var(--fill-tertiary)]">
         {getString("hub-home-activity-empty")}
       </p>
     );
@@ -315,10 +315,10 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
           className={`flex items-center gap-[var(--space-3)] min-h-[var(--row-height-md)] px-[var(--space-4)]${idx > 0 ? " border-t border-[var(--fill-quinary)]" : ""}`}
         >
           {it.icon}
-          <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[length:var(--text-sm)] text-[color:var(--fill-primary)]">
+          <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font:var(--ui-font-meta)] text-[color:var(--fill-primary)]">
             {it.text}
           </span>
-          <span className="shrink-0 tabular-nums text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
+          <span className="shrink-0 tabular-nums [font:var(--ui-font-caption)] text-[color:var(--fill-tertiary)]">
             {formatRelativeTime(it.ts)}
           </span>
         </div>
@@ -417,6 +417,7 @@ export function HomePane({
           <SectionHeader
             title={getString("hub-home-stats-title")}
             desc={getString("hub-home-stats-desc")}
+            level="display"
           />
           {loading ? (
             /* 骨架与成品同用 leadero-stat-card 家族（原 hub-home-stat 家族
@@ -503,7 +504,7 @@ export function HomePane({
                   onClick={it.onClick}
                 >
                   <Badge tone={it.tone}>{formatCount(it.count)}</Badge>
-                  <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[length:var(--text-sm)] text-[color:var(--fill-primary)]">
+                  <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font:var(--ui-font-meta)] text-[color:var(--fill-primary)]">
                     {getString(it.labelKey)}
                   </span>
                   <ChevronRight
@@ -540,7 +541,7 @@ export function HomePane({
                 key={aa.soulId}
                 variant="ghost"
                 size="sm"
-                className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-2-5)] text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] text-left min-w-0"
+                className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-2-5)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)] text-left min-w-0"
                 onClick={() => launchAssistant(aa)}
                 tooltip={getString(aa.descKey)}
               >
