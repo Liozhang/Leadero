@@ -9,7 +9,8 @@ export function safeJsonParse<T>(value: string | null | undefined, fallback: T):
   if (!value) return fallback;
   try {
     return JSON.parse(value) as T;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return fallback;
   }
 }
@@ -30,18 +31,21 @@ export function parseJsonFromMarkdown(content: string): any {
   if (codeBlockMatch) {
     try {
       return JSON.parse(codeBlockMatch[1].trim());
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       // fall through
     }
   }
   try {
     return JSON.parse(content.trim());
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     const jsonMatch = content.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
     if (jsonMatch) {
       try {
         return JSON.parse(jsonMatch[1]);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         return null;
       }
     }

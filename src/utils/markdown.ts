@@ -88,7 +88,8 @@ function postProcessCards(html: string): string {
           .replace(/&#39;/g, "'");
         const data = JSON.parse(decoded) as CardData;
         return renderCardHtml(data);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         return _match;
       }
     },
@@ -279,7 +280,8 @@ function postProcessCitations(html: string): string {
       })
         ?? `${(item.getField('title') || '').slice(0, 30)}`;
       return `<span class="citation" data-citation="${encoded}">${formatted}</span>`;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       return `<a href="zotero://select?itemId=${itemId}">[${itemId}]</a>`;
     }
   });

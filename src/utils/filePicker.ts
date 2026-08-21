@@ -54,7 +54,8 @@ async function getFPClass(): Promise<any | null> {
     );
     _FPClass = mod.FilePicker;
     return _FPClass;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return null;
   }
 }
@@ -88,7 +89,8 @@ export async function openFile(options: FilePickerOptions): Promise<string | str
       return fp.file;
     }
     return null;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return null;
   }
 }
@@ -117,7 +119,8 @@ export async function saveFile(options: FilePickerOptions): Promise<string | nul
       return fp.file;
     }
     return null;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return null;
   }
 }
@@ -135,7 +138,8 @@ export async function selectFolder(title: string = "Select Folder"): Promise<str
       return fp.file;
     }
     return null;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return null;
   }
 }
@@ -166,7 +170,8 @@ export async function exportToFile(
       }
     }
     return true;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return false;
   }
 }
@@ -194,7 +199,8 @@ export async function importFromFile(
         throw new Error("No file reading method available");
       }
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return null;
   }
 }
@@ -271,7 +277,8 @@ export async function pickImageAsDataURI(
       return `data:${mimeType};base64,${base64}`;
     }
     return null;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return null;
   }
 }
@@ -302,7 +309,8 @@ export async function getImageInfo(filePath: string): Promise<{
       };
     }
     return null;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return null;
   }
 }

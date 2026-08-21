@@ -84,7 +84,8 @@ class ConfigManagerClass {
           }
         }
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       // Keep presets as fallback
     }
 
@@ -117,7 +118,8 @@ class ConfigManagerClass {
         }
         if (needsSave) this.saveModels();
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       this.models = [];
     }
   }
@@ -306,7 +308,7 @@ class ConfigManagerClass {
       if (registry?.invalidateAll) {
         registry.invalidateAll();
       }
-    } catch { /* best-effort */ }
+    } catch (e) {       Zotero.debug("[Leadero] " + e);  /* best-effort */ }
   }
 
 }

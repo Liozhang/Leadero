@@ -17,7 +17,8 @@ function debugPrefEnabled(): boolean {
       "extensions.zotero.leadero.advanced.debugLog",
       true,
     );
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return false;
   }
 }
@@ -54,7 +55,8 @@ function emit(
 function safeStringify(v: unknown): string {
   try {
     return typeof v === "object" ? JSON.stringify(v) : String(v);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return String(v);
   }
 }
@@ -92,7 +94,8 @@ export function error(
   // Mark as error severity for Zotero's debug output filtering.
   try {
     Zotero.debug(`[Leadero ERROR] event=${event}` + (traceId ? ` trace=${traceId}` : ""), 2);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     /* ignore */
   }
 }
