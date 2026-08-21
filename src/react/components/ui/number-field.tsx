@@ -10,7 +10,7 @@
  * 本组件用法（相同）：
  *   <NumberField min={0} max={2} step={0.1} value={v} onChange={setV} onBlur={commit} />
  *
- * 视觉：Input 类串对齐官方 v4 input.tsx（唯一偏离：h-8 保持原行高，
+ * 视觉：Input 类串对齐官方 v4 input.tsx（v1.39 密度批：h-7 紧凑档，
  * 官方为 h-9；登记 spec §17）。
  * 消费端既有 className（如 .leadero-form-input / .hub-settings-form-input）
  * 直接透传到 Input，命中既有 CSS 选择器，视觉零变化。
@@ -76,7 +76,7 @@ function NumberField({
       <NumberFieldPrimitive.Input
         data-slot="number-field-input"
         className={cn(
-          "h-8 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30",
+          "h-7 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30",
           "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
           "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
           className,

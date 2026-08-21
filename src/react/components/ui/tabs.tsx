@@ -79,7 +79,8 @@ function TabBar({
   }[variant];
 
   // 官方 TabsTrigger 基线（data-[state=active] → Base UI data-[active]）：
-  // after: 指示条服务 underline；pill 的 active 白底阴影 = 官方 default。
+  // after: 指示条服务 underline；pill active 描边制（v1.38 §19.2 裁决：
+  // 静态控件禁 shadow，官方 shadow-sm 换 border-input）。
   const tabBase =
     "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
@@ -97,7 +98,7 @@ function TabBar({
     pill: cn(
       tabBase,
       "h-full px-3 py-1",
-      "data-[active]:bg-background data-[active]:text-foreground data-[active]:shadow-sm dark:data-[active]:border-input dark:data-[active]:bg-input/30",
+      "data-[active]:border-input data-[active]:bg-background data-[active]:text-foreground dark:data-[active]:bg-input/30",
     ),
   }[variant];
 
