@@ -239,9 +239,8 @@ export function ChatInput({
     setHasSeenSlashHint(true);
     try {
       localStorage.setItem("leadero-slash-hint-seen", "1");
-    } catch (e) {
-      Zotero.debug("[Leadero] src\react\components\Input\ChatInput: " + e);
-      /* storage unavailable */
+    } catch {
+      /* storage 恒不可用（chrome iframe）——预期场景，静默 */
     }
   }, [setHasSeenSlashHint]);
 

@@ -20,8 +20,8 @@ function readMap(key: string): Record<string, boolean> {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") return parsed as Record<string, boolean>;
     }
-  } catch (e) {
-    Zotero.debug("[Leadero] useCollapseState: " + e);
+  } catch {
+    // localStorage 恒不可用（chrome iframe）/条目损坏——预期场景，静默按空
     /* corrupt entry — treat as empty */
   }
   return {};
@@ -52,9 +52,8 @@ export function useCollapseState(
             `leadero.collapse.${key}`,
             JSON.stringify(next),
           );
-        } catch (e) {
-          Zotero.debug("[Leadero] useCollapseState: " + e);
-          /* storage full/blocked — state still works in-memory */
+        } catch {
+          /* storage 恒不可用/满——state 仍以内存态工作 */
         }
         return next;
       });

@@ -124,8 +124,9 @@ export const visibleMessageCountAtom = atom(50);
 function safeReadLS(key: string): string | null {
   try {
     return localStorage.getItem(key);
-  } catch (e) {
-    Zotero.debug("[Leadero] src\react\atoms\chat: " + e);
+  } catch {
+    // Zotero chrome iframe 中 localStorage 恒不可用（NS_ERROR_NOT_AVAILABLE）
+    // ——预期场景，静默降级默认值，不再刷 debug 输出
     return null;
   }
 }

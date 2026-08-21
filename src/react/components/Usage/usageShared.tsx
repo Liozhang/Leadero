@@ -120,8 +120,8 @@ export function useHeatmapColorPref(): {
   const [heatmapColor, setHeatmapColor] = useState(() => {
     try {
       return localStorage.getItem("leadero-usage-heatmap-color") || "green";
-    } catch (e) {
-      Zotero.debug("[Leadero] " + e);
+    } catch {
+      // localStorage 恒不可用（chrome iframe）——预期场景，静默用默认色
       return "green";
     }
   });
@@ -129,9 +129,8 @@ export function useHeatmapColorPref(): {
     setHeatmapColor(colorId);
     try {
       localStorage.setItem("leadero-usage-heatmap-color", colorId);
-    } catch (e) {
-      Zotero.debug("[Leadero] " + e);
-      /* ignore */
+    } catch {
+      /* storage 恒不可用——内存态工作 */
     }
   }, []);
   const colorObj =
