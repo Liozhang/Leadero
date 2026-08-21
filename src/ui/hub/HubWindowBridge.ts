@@ -1092,6 +1092,7 @@ export class HubWindowBridge extends BaseWindowBridge {
         }
 
         // === Discussion Room（讨论室） ===
+        case "discussion.quickStart":
         case "discussion.create":
         case "discussion.list":
         case "discussion.get":

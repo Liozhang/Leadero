@@ -1,20 +1,21 @@
 /**
- * DiscussPane — 讨论室主页面（HubFunc "discuss"，决策 3/8）。
+ * DiscussPane — 讨论室主页面（HubFunc "discuss"）。
  *
- * 布局：hub-grid-discussion 双栏（左消息流 + 右控制面板），
- * spec §20.1 衍生变体。事件订阅走 onBackendEvent（AgentEventBus →
- * HubWindowBridge 扇出的 discussion:* 事件），RPC 走 hubRequest。
- *
- * 批次 1 范围：创建（自由主题）/ 三阶段 / 暂停点推进 / 插话(steer) /
- * 取消发言 / 结束 / 重启恢复。批次 2：Facilitator LLM + 纪要。
- * 批次 3：paper item 锚定 + 临时角色内联创建 + 附注导出。
+ * 群聊化模型（2026-08-21 改造）：零设置入口——hero 输入框说一句话即开讨论
+ * （自动召集相关角色 + 路由器接管发言节奏）；"自定义召集"向导降级为可选。
+ * 布局：hub-grid-discussion 双栏（左消息流 + 右控制面板），spec §20.1 衍生
+ * 变体。事件订阅走 onBackendEvent（AgentEventBus → HubWindowBridge 扇出的
+ * discussion:* 事件），RPC 走 hubRequest。
  */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import SectionHeader from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { Textarea } from "@/components/ui/textarea";
+import { useAutoResize } from "../../../hooks/useAutoResize";
 import { hubRequest } from "../../../utils/hubBridge";
 import { bridgeRequest, onBackendEvent } from "../../../utils/bridge";
 import { getString } from "../../../utils/locale";
@@ -22,7 +23,6 @@ import { DISCUSSION_EVENTS } from "../../../../types/discussion";
 import type {
   DiscussionSession,
   DiscussionMessage,
-  DiscussionPhase,
 } from "../../../../types/discussion";
 import type { SoulConfig } from "../../../../types/soul";
 import { DiscussionSetupDialog } from "./DiscussionSetupDialog";
@@ -38,6 +38,54 @@ interface DiscussionPaneProps {
 
 interface SoulListResponse {
   souls: SoulConfig[];
+}
+
+/** 群聊化入口：hero 输入框——说一句话即开（§16.5 键盘约定：Enter 发送） */
+function QuickStartHero({ onSubmit }: { onSubmit: (text: string) => void }): React.ReactElement {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const { resize } = useAutoResize(160);
+
+  useEffect(() => {
+    if (textareaRef.current) resize(textareaRef.current);
+  }, [text, resize]);
+
+  const submit = () => {
+    const value = text.trim();
+    if (!value || busy) return;
+    setBusy(true);
+    onSubmit(value);
+    setText("");
+    setBusy(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-[var(--space-2)]">
+      <div className="rounded-[10px] border border-input bg-[color:var(--fill-senary)] px-[var(--space-3)] py-[var(--space-2)] transition-colors focus-within:border-[color:var(--accent-blue)]">
+        <Textarea
+          ref={textareaRef}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          rows={3}
+          aria-label={getString("discussion-quickstart-placeholder")}
+          placeholder={getString("discussion-quickstart-placeholder")}
+          className="min-h-[66px] w-full resize-none border-0 bg-transparent p-0 text-[length:var(--text-sm)] leading-relaxed focus-visible:ring-0 focus-visible:outline-none"
+        />
+      </div>
+      <div className="flex items-center justify-end">
+        <Button disabled={!text.trim() || busy} onClick={submit}>
+          {getString("discussion-quickstart-send")}
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 export function DiscussPane({
@@ -76,10 +124,9 @@ export function DiscussPane({
 
   const refreshSession = useCallback(async (id: string) => {
     try {
-      const s = await hubRequest<DiscussionSession | null>(
-        "discussion.get",
-        { sessionId: id },
-      );
+      const s = await hubRequest<DiscussionSession | null>("discussion.get", {
+        sessionId: id,
+      });
       if (s) setSession(s);
     } catch {
       /* 会话可能刚被删除 */
@@ -122,6 +169,13 @@ export function DiscussPane({
     void loadMessages(activeId);
   }, [activeId, refreshSession, loadMessages]);
 
+  // 反馈定时器清理
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
+
   // ── 事件订阅（discussion:* → 局部状态更新） ───────────────
 
   useEffect(() => {
@@ -134,6 +188,10 @@ export function DiscussPane({
             (a, b) => a.turnIndex - b.turnIndex,
           );
         });
+        // 加入/移出参与者会改名单——system 消息落地时同步刷新会话
+        if (p.message.role === "system" && activeIdRef.current) {
+          void refreshSession(activeIdRef.current);
+        }
       }),
       onBackendEvent(DISCUSSION_EVENTS.SPEAKER_START, (p: any) => {
         if (p?.sessionId !== activeIdRef.current) return;
@@ -149,9 +207,7 @@ export function DiscussPane({
       }),
       onBackendEvent(DISCUSSION_EVENTS.STATUS_CHANGE, (p: any) => {
         if (p?.sessionId !== activeIdRef.current) return;
-        setSession((prev) =>
-          prev ? { ...prev, status: p.status } : prev,
-        );
+        setSession((prev) => (prev ? { ...prev, status: p.status } : prev));
         if (p.status === "ended" || p.status === "paused") {
           if (activeIdRef.current) void refreshSession(activeIdRef.current);
         }
@@ -170,7 +226,14 @@ export function DiscussPane({
         setPendingApprovals((prev) =>
           prev.some((a) => a.approvalId === p.approvalId)
             ? prev
-            : [...prev, { approvalId: p.approvalId, toolId: p.toolId, argsSummary: p.argsSummary }],
+            : [
+                ...prev,
+                {
+                  approvalId: p.approvalId,
+                  toolId: p.toolId,
+                  argsSummary: p.argsSummary,
+                },
+              ],
         );
       }),
     ];
@@ -178,6 +241,26 @@ export function DiscussPane({
   }, [refreshSession]);
 
   // ── 动作 ──────────────────────────────────────────────────
+
+  const showNotice = (text: string, tone: "ok" | "error" = "ok") => {
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    setNotice({ text, tone });
+    noticeTimerRef.current = setTimeout(() => setNotice(null), 2500);
+  };
+
+  // 群聊化入口：一句话快速开始（自动建场 + 召集 + 路由器接管）
+  const handleQuickStart = async (text: string) => {
+    try {
+      const created = await hubRequest<DiscussionSession>(
+        "discussion.quickStart",
+        { text },
+      );
+      await refreshList();
+      if (created?.id) setActiveId(created.id);
+    } catch (e: any) {
+      showNotice(e?.message ?? String(e), "error");
+    }
+  };
 
   const handleCreate = async (opts: {
     participants: string[];
@@ -193,7 +276,7 @@ export function DiscussPane({
     if (created?.id) setActiveId(created.id);
   };
 
-  // B3：临时角色创建后刷新 souls 列表（新角色已在对话框内自动勾选）
+  // 临时角色创建后刷新 souls 列表（新角色已在对话框内自动勾选）
   const handleSoulCreated = () => {
     void bridgeRequest<SoulListResponse>("soul.list")
       .then((res) => {
@@ -203,7 +286,6 @@ export function DiscussPane({
       .catch(() => {});
   };
 
-  // B2：主持人介入（LLM；失败降级在后端，这里只需刷新）
   const handleIntervene = () => {
     if (!activeId) return;
     void hubRequest("discussion.intervene", { sessionId: activeId }).then(
@@ -216,14 +298,13 @@ export function DiscussPane({
     );
   };
 
-  // B2：生成纪要
   const handleGenerateSummary = () => {
     if (!activeId) return;
     setSummaryGenerating(true);
     void hubRequest("discussion.generateSummary", { sessionId: activeId })
       .then((res) => {
         if (res?.ok === false) {
-          window.alert?.(getString("discussion-summary-generate-failed"));
+          showNotice(getString("discussion-summary-generate-failed"), "error");
         }
         if (activeIdRef.current) void refreshSession(activeIdRef.current);
       })
@@ -231,7 +312,7 @@ export function DiscussPane({
       .finally(() => setSummaryGenerating(false));
   };
 
-  // B3：纪要导出（note=存 Zotero 附注 / markdown=复制剪贴板）；带用户反馈
+  // 纪要导出（note=存 Zotero 附注 / markdown=复制剪贴板）；带用户反馈
   const handleExportSummary = async (format: "note" | "markdown") => {
     if (!activeId) return;
     try {
@@ -297,26 +378,14 @@ export function DiscussPane({
     void hubRequest("discussion.stop", { sessionId: activeId });
   };
 
-  const handleTransitionPhase = (phase: DiscussionPhase) => {
-    if (!activeId) return;
-    void hubRequest("discussion.transitionPhase", {
-      sessionId: activeId,
-      phase,
-    });
-  };
-
-  const showNotice = (text: string, tone: "ok" | "error" = "ok") => {
-    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
-    setNotice({ text, tone });
-    noticeTimerRef.current = setTimeout(() => setNotice(null), 2500);
-  };
-
   const handleResolveApproval = (
     approvalId: string,
     decision: "block" | "allow_once" | "allow_session",
   ) => {
     if (!activeId) return;
-    setPendingApprovals((prev) => prev.filter((a) => a.approvalId !== approvalId));
+    setPendingApprovals((prev) =>
+      prev.filter((a) => a.approvalId !== approvalId),
+    );
     void hubRequest("discussion.resolveApproval", {
       sessionId: activeId,
       approvalId,
@@ -324,11 +393,13 @@ export function DiscussPane({
     });
   };
 
-  // 决策 5 自动推进开关（乐观更新 + RPC）
+  // 自动讨论开关（乐观更新 + RPC）
   const handleToggleAutoAdvance = (next: boolean) => {
     if (!activeId) return;
     setSession((prev) =>
-      prev ? { ...prev, turnState: { ...prev.turnState, autoAdvance: next } } : prev,
+      prev
+        ? { ...prev, turnState: { ...prev.turnState, autoAdvance: next } }
+        : prev,
     );
     void hubRequest("discussion.setTurnOptions", {
       sessionId: activeId,
@@ -403,16 +474,23 @@ export function DiscussPane({
 
   if (loadError) {
     return (
-      <div className="flex-1 min-w-0 overflow-y-auto p-[var(--space-8)]">
+      <div className="flex-1 min-w-0 overflow-y-auto p-[var(--space-4)] px-[var(--page-content-padding)]">
+        <SectionHeader
+          title={getString("discussion-page-title")}
+          desc={getString("discussion-page-sub")}
+        />
         <ErrorState message={loadError} onRetry={() => void refreshList()} />
       </div>
     );
   }
 
-  // 加载中
   if (sessions === null) {
     return (
       <div className="flex-1 min-w-0 overflow-y-auto p-[var(--space-4)] px-[var(--page-content-padding)]">
+        <SectionHeader
+          title={getString("discussion-page-title")}
+          desc={getString("discussion-page-sub")}
+        />
         <LoadingState />
       </div>
     );
@@ -420,23 +498,24 @@ export function DiscussPane({
 
   return (
     <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
-      {/* 页头：无活跃讨论时展示完整头 + 列表；有活跃讨论时紧凑头（返回 + 新建） */}
       {!session ? (
         <div className="flex-1 min-w-0 overflow-y-auto p-[var(--space-4)] px-[var(--page-content-padding)]">
+          <SectionHeader
+            title={getString("discussion-page-title")}
+            desc={getString("discussion-page-sub")}
+          />
           <div className="mt-[var(--space-8)] flex flex-col gap-[var(--space-4)]">
+            {/* 群聊化入口：hero 输入框（零设置——说了就开） */}
+            <QuickStartHero onSubmit={(t) => void handleQuickStart(t)} />
             {sessions.length === 0 ? (
               <EmptyState
                 title={getString("discussion-empty-title")}
                 desc={getString("discussion-empty-sub")}
-              >
-                <Button onClick={() => setSetupOpen(true)}>
-                  {getString("discussion-new")}
-                </Button>
-              </EmptyState>
+              />
             ) : (
               <>
                 <div>
-                  <Button onClick={() => setSetupOpen(true)}>
+                  <Button variant="outline" onClick={() => setSetupOpen(true)}>
                     {getString("discussion-new")}
                   </Button>
                 </div>
@@ -540,7 +619,6 @@ export function DiscussPane({
             onPickSpeaker={handlePickSpeaker}
             onCancelTurn={handleCancelTurn}
             onStop={handleStop}
-            onTransitionPhase={handleTransitionPhase}
             onResolveApproval={handleResolveApproval}
             onToggleAutoApprove={handleToggleAutoApprove}
             onToggleAutoAdvance={handleToggleAutoAdvance}

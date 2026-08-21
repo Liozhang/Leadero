@@ -13,27 +13,18 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
-import { TabBar } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Toggle as Switch } from "@/components/ui/switch";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
 import { SearchInput } from "@/components/ui/SearchInput";
-import type { TabConfig } from "@/components/ui/tabs";
 import type { SoulConfig } from "../../../../types/soul";
 import type {
   DiscussionSession,
   DiscussionMessage,
-  DiscussionPhase,
 } from "../../../../types/discussion";
-import {
-  speakerLabel,
-  speakerInitial,
-  PHASE_TAB_IDS,
-  phaseFromTabId,
-  countBySoul,
-} from "./discussionUi";
+import { speakerLabel, speakerInitial, countBySoul } from "./discussionUi";
 import { stagnationThreshold } from "../../../../core/discussion/discussionPure";
-import { getString } from "../../../../utils/locale";
+import { getString } from "../../../utils/locale";
 
 interface PendingApproval {
   approvalId: string;
@@ -52,7 +43,6 @@ interface DiscussionPanelProps {
   onPickSpeaker: (soulId: string) => void;
   onCancelTurn: () => void;
   onStop: () => void;
-  onTransitionPhase: (phase: DiscussionPhase) => void;
   onResolveApproval: (
     approvalId: string,
     decision: "block" | "allow_once" | "allow_session",
@@ -107,7 +97,6 @@ export function DiscussionPanel({
   onPickSpeaker,
   onCancelTurn,
   onStop,
-  onTransitionPhase,
   onResolveApproval,
   onToggleAutoApprove,
   onToggleAutoAdvance,
@@ -143,12 +132,6 @@ export function DiscussionPanel({
       .slice(0, 8);
   }, [souls, session.participants, addQuery]);
 
-  const phaseTabs: TabConfig[] = [
-    { id: "open", label: getString("discussion-phase-open"), disabled: running },
-    { id: "clash", label: getString("discussion-phase-clash"), disabled: running },
-    { id: "close", label: getString("discussion-phase-close"), disabled: running },
-  ];
-
   const statusText = getString(`discussion-status-${session.status}` as any);
 
   return (
@@ -168,21 +151,17 @@ export function DiscussionPanel({
           </p>
         )}
 
-        {/* 阶段 pill（运行中禁切——进行中的发言不与新阶段指令错位） */}
-        <section className="flex flex-col gap-[var(--space-2)]">
-          <h3 className="text-[length:var(--text-xs)] font-semibold uppercase tracking-wide text-muted-foreground">
-            {getString("discussion-phase-title")}
-          </h3>
-          <TabBar
-            variant="pill"
-            activeId={PHASE_TAB_IDS[session.turnState.phase]}
-            tabs={phaseTabs}
-            onChange={(id) => onTransitionPhase(phaseFromTabId(id))}
-            ariaLabel={getString("discussion-phase-title")}
-          />
+        {/* 状态行（群聊模型：阶段结构隐式，由路由器内部把握） */}
+        <section className="flex flex-col gap-[var(--space-1)]">
           <p className="text-[length:var(--text-xs)] text-muted-foreground">
             {statusText}
           </p>
+          {(session.turnState.consecutiveSilent ?? 0) >= 1 &&
+            session.status === "paused" && (
+              <p className="text-[length:var(--text-3xs)] text-muted-foreground">
+                {getString("discussion-silent-hint")}
+              </p>
+            )}
         </section>
 
         {/* 主控制：继续（暂停点）/ 取消发言 / 结束讨论 */}

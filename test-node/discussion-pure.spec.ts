@@ -12,6 +12,8 @@ import {
   parseFacilitatorDecision,
   formatToolHistoryBlock,
   stagnationThreshold,
+  parseRouterDecision,
+  parseConvokeList,
 } from "../src/core/discussion/discussionPure";
 import type { DiscussionMessage } from "../src/types/discussion";
 
@@ -309,5 +311,60 @@ describe("stagnationThreshold (single source)", () => {
     expect(stagnationThreshold(1)).toBe(3);
     expect(stagnationThreshold(2)).toBe(4);
     expect(stagnationThreshold(5)).toBe(10);
+  });
+});
+
+describe("parseRouterDecision", () => {
+  it("parses reply decision", () => {
+    const d = parseRouterDecision(
+      '{"action":"reply","speaker":"peer-reviewer","intervention":"Go ahead."}',
+    );
+    expect(d).toEqual({
+      action: "reply",
+      speaker: "peer-reviewer",
+      intervention: "Go ahead.",
+    });
+  });
+
+  it("parses join decision with candidate id", () => {
+    const d = parseRouterDecision('{"action":"join","joinSoul":"lab-senior"}');
+    expect(d.action).toBe("join");
+    expect(d.joinSoul).toBe("lab-senior");
+  });
+
+  it("degrades to silent on unparseable / missing action", () => {
+    expect(parseRouterDecision("no json at all")).toEqual({ action: "silent" });
+    // 缺 action 时字段保留但 action 落 silent——调用方只在 action=reply 时消费 speaker
+    expect(parseRouterDecision('{"speaker":"x"}')).toEqual({
+      action: "silent",
+      speaker: "x",
+    });
+    expect(parseRouterDecision("")).toEqual({ action: "silent" });
+  });
+
+  it("ignores invalid action values (safe: never routes a bogus speaker)", () => {
+    const d = parseRouterDecision('{"action":"explode","speaker":"x"}');
+    expect(d.action).toBe("silent");
+    expect(d.speaker).toBe("x"); // 字段保留但 action 无效 → 调用方不会用
+  });
+});
+
+describe("parseConvokeList", () => {
+  it("parses a participants array", () => {
+    expect(
+      parseConvokeList('{"participants":["a","b","c"]}'),
+    ).toEqual(["a", "b", "c"]);
+  });
+
+  it("parses inside a fenced block", () => {
+    expect(parseConvokeList('```json\n{"participants":["a"]}\n```')).toEqual([
+      "a",
+    ]);
+  });
+
+  it("returns null on garbage / wrong shape", () => {
+    expect(parseConvokeList("pick these folks: a, b")).toBeNull();
+    expect(parseConvokeList('{"picked":["a"]}')).toBeNull();
+    expect(parseConvokeList('{"participants":["a", 42]}')).toBeNull();
   });
 });

@@ -10,7 +10,7 @@
 import React, { useEffect, useRef } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { useAutoResize } from "../../../hooks/useAutoResize";
-import { getString } from "../../../../utils/locale";
+import { getString } from "../../../utils/locale";
 
 interface DiscussionInterjectInputProps {
   disabled?: boolean;

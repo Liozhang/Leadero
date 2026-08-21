@@ -39,6 +39,8 @@ import {
   selectNextSpeakerPure,
   buildTranscriptHistory,
   parseFacilitatorDecision,
+  parseRouterDecision,
+  parseConvokeList,
   stagnationThreshold,
 } from "./discussionPure";
 import type { AIMessage } from "../../types/ai";
@@ -125,8 +127,9 @@ class DiscussionOrchestrator {
     title?: string;
   }): Promise<DiscussionSession> {
     await discussionStore.initialize();
-    if (opts.participants.length < 2) {
-      throw new Error("A discussion needs at least 2 participants");
+    // >=2 校验仅对"自定义召集"路径保留；quickStart 允许空名单开局（自动召集）
+    if (opts.participants.length === 1) {
+      throw new Error("A custom discussion needs 0 or >=2 participants");
     }
     const id = `disc_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
     const title =
@@ -163,6 +166,187 @@ class DiscussionOrchestrator {
         status: "interrupted",
       });
     }
+  }
+
+  // ── 快速开始 + 自主应答路由（2026-08-21 群聊化改造） ────
+
+  /**
+   * 快速开始（零设置入口）：一句话/一个问题/一篇论文 → 自动建场 + 初始
+   * 召集 2-3 位相关角色 + 路由器接手第一轮。fire-and-forget 接力，
+   * 返回的 session 已含用户首条消息；后续进展全走事件。
+   */
+  async quickStart(opts: { text: string; topicItemId?: number }): Promise<DiscussionSession> {
+    await discussionStore.initialize();
+    const text = opts.text.trim();
+    if (!text) throw new Error("quickStart requires non-empty text");
+    const id = `disc_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const session = await discussionStore.createSession({
+      id,
+      title: text.slice(0, 60),
+      topicItemId: opts.topicItemId,
+      topicText: text,
+      participants: [],
+      facilitatorSoulId: "discussion-facilitator",
+    });
+    const room = this.getRoom(id, session.turnState.turnIndexSeq);
+    const turnIndex = ++room.turnIndexSeq;
+    const userMsg = await discussionStore.addMessage({
+      sessionId: id,
+      soulId: USER_SOUL_ID,
+      role: "user",
+      content: text,
+      turnIndex,
+    });
+    agentEvents.emit(DISCUSSION_EVENTS.MESSAGE_SAVED, {
+      sessionId: id,
+      message: userMsg,
+    });
+
+    // 初始召集：一次 LLM 调用从全角色池选 2-3 位；失败走默认搭档兜底
+    const convoked = await this.convokeInitial(text);
+    const fresh0 = await discussionStore.getSession(id);
+    if (!fresh0) throw new Error("quickStart session vanished");
+    await discussionStore.updateSession(id, { participants: convoked });
+    const names = convoked.map((sid) => this.soulName(sid)).join(getString("discussion-name-separator"));
+    await this.saveSystemMessage(
+      fresh0,
+      getString("discussion-quickstart-convoked", { args: { names } }),
+    );
+
+    // 路由器接手（fire-and-forget）：决定谁接第一句
+    this.routeNextTurn(id).catch((e) => {
+      logError(`[Discussion] quickStart routing failed: ${e}`);
+    });
+    return (await discussionStore.getSession(id))!;
+  }
+
+  /** 初始召集（LLM 选人 + 默认搭档兜底，永不 throw） */
+  private async convokeInitial(seedText: string): Promise<string[]> {
+    const pool = SoulManager.listVisibleSouls();
+    const poolText = pool
+      .slice(0, 20)
+      .map((sc) => `${sc.id} | ${sc.name} | ${(sc.personality ?? "").slice(0, 80)}`)
+      .join("\n");
+    let picked: string[] | null = null;
+    try {
+      const raw = await this.facilitatorOneShot(
+        `${seedText}
+
+${poolText}`,
+        getString("discussion-convoke-prompt"),
+      );
+      if (raw) {
+        const list = parseConvokeList(raw);
+        if (list) {
+          const valid = new Set(pool.map((sc) => sc.id));
+          picked = list.filter((id) => valid.has(id)).slice(0, 3);
+        }
+      }
+    } catch {
+      /* 兜底 */
+    }
+    if (!picked || picked.length === 0) {
+      picked = ["peer-reviewer", "lab-senior"].filter((id) =>
+        pool.some((sc) => sc.id === id),
+      );
+    }
+    if (picked.length === 0) {
+      picked = pool.slice(0, 2).map((sc) => sc.id);
+    }
+    return picked;
+  }
+
+  /**
+   * 自主应答路由（群聊模型核心）：每条消息落地后由路由器裁决
+   * reply（某在场角色想说话）/ join（话题转向，从角色池拉新人并发言）/
+   * silent（没人想接——等你插话）。路由器不可用时降级纯算法轮转（决策 6
+   * 混合原则的推广）。
+   */
+  async routeNextTurn(sessionId: string): Promise<void> {
+    const session = await this.requireSession(sessionId);
+    const room = this.getRoom(sessionId, session.turnState.turnIndexSeq);
+    if (room.running || session.status === "ended" || session.participants.length === 0) {
+      return;
+    }
+    // 上下文：转写尾部 + 在场名单 + 候选池（未入场的可见 souls，≤12）
+    const messages = await discussionStore.getMessages(sessionId, 40);
+    const tail = buildTranscriptHistory(
+      messages,
+      "__nobody__",
+      (id) => this.soulName(id),
+      getString("discussion-user-label"),
+    )
+      .map((m) => m.content)
+      .join("\n\n");
+    const roster = session.participants.join(getString("discussion-name-separator"));
+    const pool = SoulManager.listVisibleSouls()
+      .filter((sc) => !session.participants.includes(sc.id))
+      .slice(0, 12)
+      .map((sc) => `${sc.id} | ${sc.name} | ${(sc.personality ?? "").slice(0, 80)}`)
+      .join("\n");
+
+    let speaker: string | null = null;
+    const raw = await this.facilitatorOneShot(
+      tail,
+      getString("discussion-router-decide", {
+        args: { roster, pool: pool || "-" },
+      }),
+    );
+    const fresh = await discussionStore.getSession(sessionId);
+    if (!fresh) return;
+
+    if (!raw) {
+      // 路由器不可用：降级算法轮转（讨论不能因路由器挂掉而死）
+      await this.proceed(sessionId).catch(() => {});
+      return;
+    }
+    const decision = parseRouterDecision(raw);
+    if (decision.action === "join" && decision.joinSoul) {
+      const valid = SoulManager.listVisibleSouls().some((sc) => sc.id === decision.joinSoul);
+      if (valid && !fresh.participants.includes(decision.joinSoul!)) {
+        await discussionStore.updateSession(sessionId, {
+          participants: [...fresh.participants, decision.joinSoul!],
+        });
+        await this.saveSystemMessage(
+          fresh,
+          getString("discussion-join-announcement", {
+            args: { name: this.soulName(decision.joinSoul!) },
+          }),
+        );
+        speaker = decision.joinSoul!;
+      } else if (decision.speaker && fresh.participants.includes(decision.speaker)) {
+        speaker = decision.speaker;
+      }
+    } else if (decision.action === "reply" && decision.speaker && fresh.participants.includes(decision.speaker)) {
+      speaker = decision.speaker;
+    }
+
+    if (decision.intervention) {
+      const withMsg = await discussionStore.getSession(sessionId);
+      if (withMsg) await this.saveFacilitatorMessage(withMsg, decision.intervention);
+    }
+
+    if (!speaker) {
+      // silent：冷场等你；连续 silent 计数供 UI 提示
+      await discussionStore.updateSession(sessionId, {
+        status: "paused",
+        turnState: {
+          ...fresh.turnState,
+          consecutiveSilent: (fresh.turnState.consecutiveSilent ?? 0) + 1,
+        },
+      });
+      agentEvents.emit(DISCUSSION_EVENTS.STATUS_CHANGE, {
+        sessionId,
+        status: "paused",
+      });
+      return;
+    }
+    await discussionStore.updateSession(sessionId, {
+      turnState: { ...fresh.turnState, consecutiveSilent: 0 },
+    });
+    this.runTurn(sessionId, speaker).catch((e) => {
+      logError(`[Discussion] routed turn crashed: ${e}`);
+    });
   }
 
   /** 从 interrupted 恢复到 paused（用户选"继续"） */
@@ -387,15 +571,15 @@ class DiscussionOrchestrator {
       status: nextStatus,
     });
 
-    // 决策 5 自动推进：开关开启时跳过暂停点，直接链下一轮（fire-and-forget
-    // 链式 proceed；用户关开关 / stop / interject 后的暂停由下次轮末检查生效）
+    // 自动流动（群聊模型默认）：开关开启时由路由器接管下一轮——角色自主
+    // 决定是否接话 / 拉新人 / 冷场等你；关开关 = 逐步模式（暂停点等你点继续）
     if (
       outcome === "completed" &&
       !ended &&
       fresh?.turnState.autoAdvance === true
     ) {
-      this.proceed(sessionId).catch((e) => {
-        logError(`[Discussion] auto-advance proceed failed: ${e}`);
+      this.routeNextTurn(sessionId).catch((e) => {
+        logError(`[Discussion] auto-flow routing failed: ${e}`);
       });
     }
   }
@@ -615,6 +799,18 @@ class DiscussionOrchestrator {
     if (room.running && room.currentEngine) {
       room.currentEngine.steer({ role: "user", content: content.trim() });
       steered = true;
+    } else if (session.turnState.autoAdvance && session.status !== "ended") {
+      // 暂停期插话（含冷场 silent 后）：自动流动开启时立即触发路由应答；
+      // 插话同时清零冷场计数
+      const freshSession = await discussionStore.getSession(sessionId);
+      if (freshSession) {
+        await discussionStore.updateSession(sessionId, {
+          turnState: { ...freshSession.turnState, consecutiveSilent: 0 },
+        });
+      }
+      this.routeNextTurn(sessionId).catch((e) => {
+        logError(`[Discussion] interject routing failed: ${e}`);
+      });
     }
     return { steered };
   }

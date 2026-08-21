@@ -56,6 +56,8 @@ export interface DiscussionTurnState {
   lastDigestRound?: number;
   /** 上次主持人 LLM 介入时的轮次（停滞检测：距此 ≥ participants×2 提示可介入） */
   lastInterventionRound?: number;
+  /** 路由器连续 silent 裁决数（用户插话清零；≥2 时 UI 提示"没人接话"） */
+  consecutiveSilent?: number;
 }
 
 export interface DiscussionSession {

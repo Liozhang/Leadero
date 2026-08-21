@@ -692,6 +692,20 @@ export async function servicesInit(): Promise<void> {
     appStateManager.setServiceStatus("AgentSessionManager", "failed");
   }
 
+  // 3.7. Discussion Room — 建表 + 崩溃恢复（running/paused → interrupted）
+  try {
+    const { default: discussionStore } = await import(
+      "../core/discussion/DiscussionStore"
+    );
+    const { default: discussionOrchestrator } = await import(
+      "../core/discussion/DiscussionOrchestrator"
+    );
+    await discussionStore.initialize();
+    await discussionOrchestrator.recoverInterrupted();
+  } catch (e) {
+    Zotero.debug("[Leadero] DiscussionStore init failed: " + e);
+  }
+
   // === Phase 2: Systems that depend on Phase 1 ===
   const phase2Names = [
     "ToolManager",

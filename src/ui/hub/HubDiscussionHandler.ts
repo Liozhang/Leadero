@@ -38,6 +38,18 @@ export async function handleDiscussionRequest(
         break;
       }
 
+      case "discussion.quickStart": {
+        if (!payload?.text) {
+          error = "discussion.quickStart: text required";
+          break;
+        }
+        result = await discussionOrchestrator.quickStart({
+          text: payload.text,
+          topicItemId: payload.topicItemId,
+        });
+        break;
+      }
+
       case "discussion.list": {
         result = await discussionStore.listSessions();
         break;

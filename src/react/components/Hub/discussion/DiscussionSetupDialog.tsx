@@ -21,7 +21,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Input } from "@/components/ui/input";
 import type { SoulConfig } from "../../../../types/soul";
-import { getString } from "../../../../utils/locale";
+import { getString } from "../../../utils/locale";
 import { bridgeRequest } from "../../../utils/bridge";
 
 interface DiscussionSetupDialogProps {

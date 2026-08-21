@@ -20,7 +20,7 @@ import { OrbitRings } from "@/components/ui/OrbitRings";
 import type { SoulConfig } from "../../../../types/soul";
 import type { DiscussionMessage } from "../../../../types/discussion";
 import { speakerLabel, speakerInitial } from "./discussionUi";
-import { getString } from "../../../../utils/locale";
+import { getString } from "../../../utils/locale";
 
 interface DiscussionMessageListProps {
   messages: DiscussionMessage[];

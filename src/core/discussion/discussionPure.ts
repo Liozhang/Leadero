@@ -166,3 +166,74 @@ export function parseFacilitatorDecision(raw: string): FacilitatorDecision {
   }
   return { intervention: text };
 }
+
+export interface RouterDecision {
+  /** reply = speaker 发言；join = joinSoul 加入并发言；silent = 无人响应（等用户） */
+  action: "reply" | "silent" | "join";
+  speaker?: string;
+  joinSoul?: string;
+  /** 路由器附带的引导语（可选，落库为 facilitator 发言） */
+  intervention?: string;
+}
+
+/**
+ * 解析路由器 LLM 裁决（群聊式自主应答模型）。容错同 parseFacilitatorDecision：
+ * 围栏/裸 JSON 提取，解析失败或字段非法时安全降级为 silent（宁可冷场也不
+ * 让无效 speaker 进编排器）。
+ */
+export function parseRouterDecision(raw: string): RouterDecision {
+  const text = (raw ?? "").trim();
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const candidates = fence ? [fence[1], text] : [text];
+  for (const candidate of candidates) {
+    const start = candidate.indexOf("{");
+    const end = candidate.lastIndexOf("}");
+    if (start === -1 || end <= start) continue;
+    try {
+      const obj = JSON.parse(candidate.slice(start, end + 1));
+      if (obj && typeof obj === "object") {
+        const out: RouterDecision = { action: "silent" };
+        if (obj.action === "reply" || obj.action === "silent" || obj.action === "join") {
+          out.action = obj.action;
+        }
+        if (typeof obj.speaker === "string" && obj.speaker) out.speaker = obj.speaker;
+        if (typeof obj.joinSoul === "string" && obj.joinSoul) out.joinSoul = obj.joinSoul;
+        if (typeof obj.intervention === "string" && obj.intervention)
+          out.intervention = obj.intervention;
+        return out;
+      }
+    } catch {
+      // 尝试下一个候选
+    }
+  }
+  return { action: "silent" };
+}
+
+/**
+ * 解析初始召集输出 {"participants": [...]}。无效/越界条目由调用方过滤；
+ * 这里只负责结构提取，失败返回 null（调用方走默认搭档兜底）。
+ */
+export function parseConvokeList(raw: string): string[] | null {
+  const text = (raw ?? "").trim();
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const candidates = fence ? [fence[1], text] : [text];
+  for (const candidate of candidates) {
+    const start = candidate.indexOf("{");
+    const end = candidate.lastIndexOf("}");
+    if (start === -1 || end <= start) continue;
+    try {
+      const obj = JSON.parse(candidate.slice(start, end + 1));
+      if (
+        obj &&
+        typeof obj === "object" &&
+        Array.isArray(obj.participants) &&
+        obj.participants.every((x: unknown) => typeof x === "string")
+      ) {
+        return obj.participants as string[];
+      }
+    } catch {
+      // 尝试下一个候选
+    }
+  }
+  return null;
+}
