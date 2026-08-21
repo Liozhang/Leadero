@@ -14,6 +14,7 @@
  */
 
 import type { BibliographyEntry } from "./types";
+import { logError } from "../../utils/logger";
 
 // ---------------------------------------------------------------------------
 // 字段抽取
@@ -102,7 +103,8 @@ export function generateBibtexEntry(item: Zotero.Item): string | undefined {
     entry += "\n}";
     return entry;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\research\BibliographyEnrichment: " + e);
+    // logError 内部守卫（Zotero 不可用时不再抛——错误路径不得造新错误）
+    logError("src/core/research/BibliographyEnrichment:", e);
     return undefined;
   }
 }

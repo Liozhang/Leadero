@@ -18,8 +18,23 @@ function debugPrefEnabled(): boolean {
       true,
     );
   } catch (e) {
-    Zotero.debug("[Leadero] " + e);
+    rawDebug("[Leadero] " + e);
     return false;
+  }
+}
+
+/** Guarded Zotero.debug — logging must never throw. vitest 沙箱会把
+ *  globalThis.Zotero 换成窄桩甚至 undefined（错误路径测试常这么造场景），
+ *  裸调会把"处理错误"变成"抛出新错误"。 */
+function rawDebug(message: string, stackFrame?: number): void {
+  try {
+    if (stackFrame !== undefined) {
+      Zotero.debug(message, stackFrame);
+    } else {
+      Zotero.debug(message);
+    }
+  } catch {
+    /* ignore — logging must never throw */
   }
 }
 
@@ -49,14 +64,14 @@ function emit(
       parts.push(`${k}=${vs}`);
     }
   }
-  Zotero.debug(`[Leadero] ${parts.join(" ")}`);
+  rawDebug(`[Leadero] ${parts.join(" ")}`);
 }
 
 function safeStringify(v: unknown): string {
   try {
     return typeof v === "object" ? JSON.stringify(v) : String(v);
   } catch (e) {
-    Zotero.debug("[Leadero] " + e);
+    rawDebug("[Leadero] " + e);
     return String(v);
   }
 }
@@ -92,12 +107,10 @@ export function error(
 ): void {
   emit("error", event, fields, traceId);
   // Mark as error severity for Zotero's debug output filtering.
-  try {
-    Zotero.debug(`[Leadero ERROR] event=${event}` + (traceId ? ` trace=${traceId}` : ""), 2);
-  } catch (e) {
-    Zotero.debug("[Leadero] " + e);
-    /* ignore */
-  }
+  rawDebug(
+    `[Leadero ERROR] event=${event}` + (traceId ? ` trace=${traceId}` : ""),
+    2,
+  );
 }
 
 /** Structured DEBUG level — gated by dev build OR the debugLog pref. */
@@ -114,10 +127,10 @@ export function debug(
 
 export function log(...args: any[]) {
   if (verboseEnabled()) {
-    Zotero.debug(`[Leadero] ${args.map(String).join(" ")}`);
+    rawDebug(`[Leadero] ${args.map(String).join(" ")}`);
   }
 }
 
 export function logError(...args: any[]) {
-  Zotero.debug(`[Leadero ERROR] ${args.map(String).join(" ")}`, 2);
+  rawDebug(`[Leadero ERROR] ${args.map(String).join(" ")}`, 2);
 }

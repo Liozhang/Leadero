@@ -1,3 +1,5 @@
+import { logError } from "../../utils/logger";
+
 export interface MetadataMismatch {
   itemId: number;
   field: "title" | "year";
@@ -69,7 +71,8 @@ export class MetadataVerifier {
           MetadataVerifier.checkYear(context, cit.itemId, realYear, mismatches);
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\verification\MetadataVerifier: " + e);
+        // logError 内部守卫（item 未加载即跳过——含 Zotero 不可用场景）
+        logError("src/core/verification/MetadataVerifier:", e);
         // Item may not be loaded — skip
       }
     }

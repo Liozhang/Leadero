@@ -13,6 +13,7 @@ import type {
 import { classifySourceTier } from "../../../research/SourceProvenance";
 import {} from "../../../../utils/truncate";
 import { tokenize } from "../../../memory/textSimilarity";
+import { logError } from "../../../../utils/logger";
 
 // ── Types ──
 
@@ -407,7 +408,10 @@ export function checkDimensionCoverage(
       }
       sourceTiers = tiers;
     }
-  } catch (e) {     Zotero.debug("[Leadero] citation-verification: " + e);  /* non-blocking */ }
+  } catch (e) {
+    // logError 内部守卫（non-blocking；Zotero 不可用时不造新错误）
+    logError("citation-verification:", e);
+  }
 
   // Persist structured coverage snapshot for buildResult (non-breaking: the
   // warning-string qualityGate contract is unchanged; this only adds data).
