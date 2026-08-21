@@ -1257,6 +1257,7 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "zotero.getCollections":
         case "zotero.getTags":
         case "zotero.searchLibrary":
+        case "zotero.getSelectedItems":
         case "model.list":
         case "taskContext.list":
         case "taskContext.create":
@@ -1784,6 +1785,9 @@ export class HubWindowBridge extends BaseWindowBridge {
                 payload?.query,
                 payload?.maxResults,
               );
+              break;
+            case "zotero.getSelectedItems":
+              result = await api.zotero.getSelectedItems();
               break;
             case "model.list":
               result = await api.model.list();

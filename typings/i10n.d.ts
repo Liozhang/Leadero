@@ -646,6 +646,8 @@ export type FluentMessageId =
   | 'discovery-type-technology'
   | 'discussion-abandon'
   | 'discussion-add-participant'
+  | 'discussion-anchor-button'
+  | 'discussion-anchor-cancel'
   | 'discussion-approval-title'
   | 'discussion-approve-once'
   | 'discussion-approve-session'
