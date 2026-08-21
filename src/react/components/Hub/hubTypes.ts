@@ -2,8 +2,9 @@
  * Hub 类型 + 各功能区配置（左栏自适应）。
  *
  * workspace 是 AI 驱动的全功能工作台（对话 + 可视化 Dashboard），可调用 Hub
- * 的所有工具并在右侧 DashboardPanel 呈现图谱/卡片/图表。它不持久化对话历史
- * （仅内存，支持自动 compact），与 library/reader chat（持久化）是独立模式。
+ * 的所有工具并在右侧 DashboardPanel 呈现图谱/卡片/图表。会话按需落库并出现
+ * 在 Chat 历史列表（对话跨窗口连续为特性，2026-08-21 裁决）；UI 侧为单会话
+ * 态：挂载即新会话、关闭即换新，无会话列表。
  * 设置（settings）作为 Hub 功能区承载——Phase 1 起逐步将 Zotero 原生偏好
  * 面板的内容迁入；原生面板作为 fallback 保留（详见 SettingsPane 文档）。
  */
