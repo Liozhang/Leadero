@@ -37,7 +37,8 @@ function parseBlacklist(raw: string): BlacklistData {
       domains: Array.isArray(parsed.domains) ? parsed.domains : [],
       journals: Array.isArray(parsed.journals) ? parsed.journals : [],
     };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\react\components\Hub\settings\DiscoverySection: " + e);
     return { domains: [], journals: [] };
   }
 }

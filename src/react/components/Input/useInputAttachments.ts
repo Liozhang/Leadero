@@ -234,7 +234,8 @@ export function useInputAttachments(
         const existingIds = new Set(prev.map((i) => i.id));
         return [...prev, ...newItems.filter((i) => !existingIds.has(i.id))];
       });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       addToast({ message: getString('chat-error-drop-items'), severity: 'error' });
     } finally {
       setItemsLoading(false);

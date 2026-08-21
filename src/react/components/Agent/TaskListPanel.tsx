@@ -143,7 +143,8 @@ export function TaskListPanel({
         if (unsubscribe) {
           try {
             unsubscribe();
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] src\react\components\Agent\TaskListPanel: " + e);
             /* ignore: best-effort cleanup */
           }
         }
@@ -156,7 +157,8 @@ export function TaskListPanel({
         if (unsubscribe) {
           try {
             unsubscribe();
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] src\react\components\Agent\TaskListPanel: " + e);
             /* ignore */
           }
         }
@@ -245,7 +247,8 @@ export function TaskListPanel({
       setTasks((prev) =>
         prev.map((t) => (t.id === taskId ? { ...t, notified: true } : t)),
       );
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Agent\TaskListPanel: " + e);
       /* best-effort: 失败不影响主流程 */
     }
   };

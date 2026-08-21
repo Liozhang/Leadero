@@ -76,7 +76,8 @@ export function ApiKeysSection(): React.ReactElement | null {
           setValues(next);
           setLoading(false);
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Hub\settings\ApiKeysSection: " + e);
         if (!cancelled) setLoading(false);
       }
     })();
@@ -103,7 +104,8 @@ export function ApiKeysSection(): React.ReactElement | null {
           try {
             const v = String((await prefsGetDynamic(key)) ?? "");
             setValues((prev) => ({ ...prev, [key]: v }));
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] src\react\components\Hub\settings\ApiKeysSection: " + e);
             /* 读取失败保持旧值 */
           }
         })();

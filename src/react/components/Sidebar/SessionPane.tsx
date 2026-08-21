@@ -131,7 +131,8 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
         setSessionsOffset(items.length);
         setHasMoreSessions(items.length < total);
         getStore().set(sessionsLoadedAtom, true);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Sidebar\SessionPane: " + e);
         addToast({
           message: getString("chat-error-load-sessions"),
           severity: "error",
@@ -171,7 +172,8 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
       setSessions((prev) => [...prev, ...items]);
       setSessionsOffset((prev) => prev + items.length);
       setHasMoreSessions(offsetRef.current + items.length < total);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Sidebar\SessionPane: " + e);
       // Silently skip — the user can scroll/retry.
     } finally {
       setIsLoadingMore(false);
@@ -219,7 +221,8 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
       } else {
         setSidebarChatSession(id);
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Sidebar\SessionPane: " + e);
       addToast({
         message: getString("chat-error-create-session"),
         severity: "error",

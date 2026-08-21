@@ -66,7 +66,8 @@ export function ModelQuickSwitch() {
 
         const current = await api?.config?.getModelForFeature?.("agent");
         if (!cancelled && current) setCurrentModelId(current);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Input\ModelQuickSwitch: " + e);
         // Models unavailable — component will render nothing
       }
     }
@@ -116,7 +117,8 @@ export function ModelQuickSwitch() {
         }),
         severity: "success",
       });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Input\ModelQuickSwitch: " + e);
       setCurrentModelId(prevId);
       addToast({ message: getString("model-switch-error"), severity: "error" });
     } finally {

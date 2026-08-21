@@ -140,7 +140,8 @@ export function CompletedResearchView({
         pw.addDescription(toErrorMessage(e));
         pw.show();
         pw.startCloseTimer(4000);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Research\CompletedResearchView: " + e);
         // ProgressWindow unavailable — fail silently (error already in console via React)
       }
     }

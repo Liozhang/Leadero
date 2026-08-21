@@ -60,7 +60,8 @@ export function ReviewCard({
       );
       try {
         await onImport([items[i]]);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Cards\ReviewCard: " + e);
         failed.push(items[i].title || getString("common-untitled"));
       }
     }

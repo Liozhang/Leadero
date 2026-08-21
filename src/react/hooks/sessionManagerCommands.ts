@@ -115,7 +115,8 @@ async function handleContextInfo(ctx: CommandContext): Promise<void> {
       `  - ${getString("context-remaining")}: ${info.remaining != null ? `~${formatNumber(info.remaining)}` : getString("context-unknown")}`,
     ];
     ctx.handleSystemMessage(lines.join("\n"));
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] sessionManagerCommands: " + e);
     ctx.handleSystemMessage(getString("context-error"));
   }
 }

@@ -56,6 +56,7 @@ import {
   List,
   MessageSquare,
   MessageSquareShare,
+  MessagesSquare,
   Microscope,
   Minus,
   MoreHorizontal,
@@ -171,6 +172,7 @@ export const PlayFillIconSvg: React.FC<LucideProps> = ({
 
 export const HomeIconSvg = House;
 export const MessageIconSvg = MessageSquare;
+export const DiscussionIconSvg = MessagesSquare;
 export const SendIconSvg = Send;
 export const UserIconSvg = User;
 export const SettingsIconSvg = Settings;

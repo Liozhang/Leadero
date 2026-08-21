@@ -17,7 +17,8 @@ export async function copyText(text: string): Promise<boolean> {
       zotero.Clipboard.copy(text);
       return true;
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     // Not in Zotero context
   }
 
@@ -27,7 +28,8 @@ export async function copyText(text: string): Promise<boolean> {
       await navigator.clipboard.writeText(text);
       return true;
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     // Clipboard API may fail in non-secure contexts
   }
 
@@ -42,7 +44,8 @@ export async function copyText(text: string): Promise<boolean> {
     const ok = document.execCommand("copy");
     document.body.removeChild(textarea);
     return ok;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return false;
   }
 }

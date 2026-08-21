@@ -180,7 +180,8 @@ export function ChatPane({
               onClick={() => {
                 try {
                   api?.config?.openPreferences?.();
-                } catch {
+                } catch (e) {
+                  Zotero.debug("[Leadero] src\react\components\Sidebar\ChatPane: " + e);
                   /* best-effort */
                 }
               }}

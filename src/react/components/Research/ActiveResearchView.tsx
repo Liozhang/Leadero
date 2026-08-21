@@ -138,7 +138,8 @@ export function ActiveResearchView({
       if (Array.isArray(result)) {
         setCheckpoints(result);
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Research\ActiveResearchView: " + e);
       // leave empty — dialog shows empty state
     }
   };

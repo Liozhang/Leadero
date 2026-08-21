@@ -99,7 +99,8 @@ function UserRequestEditor({ message }: { message: ChatMessage }) {
       );
       setEditingMessageId(null);
       if (andRegenerate) regenerateFromHere();
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\AgentRun\UserRequest: " + e);
       addToast({
         message: getString("chat-error-edit-message"),
         severity: "error",
@@ -210,7 +211,8 @@ export function MessageQuoteChip({
   let quote: QuoteData | null = null;
   try {
     quote = JSON.parse(attachment.content);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\react\components\AgentRun\UserRequest: " + e);
     /* corrupted data — show fallback */
   }
   if (!quote?.text) {

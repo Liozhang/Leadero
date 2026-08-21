@@ -37,7 +37,6 @@ import {
 } from "../../utils/icons";
 import type { HeatmapDay } from "../../../core/ai/TokenUsageStore";
 import { Spinner } from "@/components/ui/Spinner";
-import PageHeader from "@/components/ui/page-header";
 import { ICON } from "../../utils/iconSizes";
 
 type DashboardTab = "stats" | "profile";
@@ -311,13 +310,6 @@ export function UsageDashboard({
       className="usage-dashboard"
       style={{ "--usage-heatmap-color": colorObj.color } as React.CSSProperties}
     >
-      {/* v1.33 V2：统计页补 display 级门面（此前唯一无页头的主内容页之一）。
-          padded=false——容器自带 --page-content-padding。 */}
-      <PageHeader
-        title={getString("usage-title")}
-        sub={getString("usage-page-sub")}
-        padded={false}
-      />
       {/* 顶层 tab：统计（token + 阅读合并页，hub-redesign 基线形态）| 用户模型 */}
       <TabBar
         variant="pill"

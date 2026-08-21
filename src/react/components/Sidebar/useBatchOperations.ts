@@ -92,7 +92,8 @@ export function useBatchOperations(args: UseBatchOperationsArgs) {
         if (!api?.chat?.deleteSession) continue;
         await api.chat.deleteSession(ids[i]);
         deletedIds.push(ids[i]);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         failCount++;
       }
     }

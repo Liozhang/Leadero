@@ -40,7 +40,8 @@ export function PromptTemplatesSection(): React.ReactElement {
     try {
       const list = await hubRequest<PromptTemplate[]>("prompts.list");
       setTemplates(list ?? []);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Hub\settings\PromptTemplatesSection: " + e);
       // prompts.list 失败（如 PromptTemplateManager 未就绪) 静默处理
     } finally {
       setLoading(false);

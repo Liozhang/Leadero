@@ -24,7 +24,6 @@ import { hubRequest } from "../../utils/hubBridge";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/Toast";
 import ErrorBanner from "@/components/ui/ErrorBanner";
-import PageHeader from "@/components/ui/page-header";
 import SectionHeader from "@/components/ui/SectionHeader";
 import EmptyState from "@/components/ui/EmptyState";
 import StatCard from "@/components/ui/stat-card";
@@ -140,7 +139,8 @@ function ReadinessCard({
       try {
         const res = await hubRequest<ReadinessItem[]>("settings.readiness");
         if (!cancelled) setItems(res ?? []);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Hub\HomePane: " + e);
         if (!cancelled) {
           setItems([]);
           setLoadFailed(true);
@@ -403,13 +403,6 @@ export function HomePane({
 
   return (
     <div className="flex-1 min-w-0 py-[var(--space-4)] px-[var(--page-content-padding)] overflow-y-auto [scrollbar-width:thin] flex flex-col gap-[var(--space-8)]">
-      {/* 页头：透明 page-header（无卡片） */}
-      <PageHeader
-        title={getString("hub-home-welcome")}
-        sub={getString("hub-home-welcome-sub")}
-        padded={false}
-      />
-
       {/* 统计卡：4 等分网格，副行带环比/警示 */}
       {isEmpty ? (
         <section className="flex flex-col gap-[var(--space-4)]">

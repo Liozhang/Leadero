@@ -8,6 +8,7 @@ import { BrainPane } from "./BrainPane";
 import { HomePane } from "./HomePane";
 import { SettingsPane } from "./SettingsPane";
 import { Workspace } from "./Workspace";
+import { DiscussPane } from "./discussion/DiscussPane";
 import { TokenExplorer } from "../Dev/TokenExplorer";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
@@ -87,6 +88,8 @@ export function HubMainArea({
             />,
           )}
         {mounted.has("workspace") && slot(func === "workspace", <Workspace />)}
+        {mounted.has("discuss") &&
+          slot(func === "discuss", <DiscussPane isActive={func === "discuss"} />)}
         {mounted.has("tokens") && slot(func === "tokens", <TokenExplorer />)}
         {mounted.has("settings") &&
           slot(

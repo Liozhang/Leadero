@@ -220,7 +220,8 @@ export function useSessionManager(
       try {
         const msgs = await api.chat.getMessages(activeSession);
         if (!cancelled) setMessages(msgs);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] useSessionManager: " + e);
         if (!cancelled)
           getStore().set(addToastAtom, {
             message: getString("chat-error-load-messages"),
@@ -249,7 +250,8 @@ export function useSessionManager(
         setSessionsOffset(items.length);
         setHasMoreSessions(items.length < total);
         getStore().set(sessionsLoadedAtom, true);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] useSessionManager: " + e);
         getStore().set(addToastAtom, {
           message: getString("chat-error-load-sessions"),
           severity: "error",
@@ -271,7 +273,8 @@ export function useSessionManager(
           setSessionsOffset(items.length);
           setHasMoreSessions(items.length < total);
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] useSessionManager: " + e);
         if (!cancelled) {
           getStore().set(addToastAtom, {
             message: getString("chat-error-load-sessions"),
@@ -296,7 +299,8 @@ export function useSessionManager(
         ]);
         getStore().set(soulsAtom, soulList);
         getStore().set(agentsAtom, agentList);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] useSessionManager: " + e);
         // Souls/agents loading failure is non-critical, no toast needed
       }
     };
@@ -504,7 +508,8 @@ export function useSessionManager(
       await api.chat.clearSessionMessages(activeSession);
       setMessages([]);
       handleSystemMessage(getString("chat-cleared"));
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] useSessionManager: " + e);
       // UX-M6: surface clear failures instead of silently swallowing them.
       getStore().set(addToastAtom, {
         message: getString("chat-error-clear-messages"),
@@ -552,7 +557,8 @@ export function useSessionManager(
 
       // Sync bridge sessionId so progress events route correctly
       sendToBackend("loadSession", { sessionId: id });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] useSessionManager: " + e);
       // UX-M6: surface new-session failures instead of silently swallowing them.
       getStore().set(addToastAtom, {
         message: getString("ux3-chat-new-session-failed"),
@@ -586,7 +592,8 @@ export function useSessionManager(
                   info.firstCreator || info.title?.slice(0, 30) || `Item ${id}`;
                 resolved.set(id, `(${author}${year ? ", " + year : ""})`);
               }
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] useSessionManager: " + e);
               /* skip unresolvable items */
             }
           }),
@@ -612,7 +619,8 @@ export function useSessionManager(
           severity: "error",
         });
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] useSessionManager: " + e);
       getStore().set(addToastAtom, {
         message: getString("copy-failed"),
         severity: "error",
@@ -654,7 +662,8 @@ export function useSessionManager(
         message: getString("save-note-success"),
         severity: "success",
       });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] useSessionManager: " + e);
       getStore().set(addToastAtom, {
         message: getString("chat-error-save-note"),
         severity: "error",
@@ -715,7 +724,8 @@ export function useSessionManager(
       if (getStore().get(activeSessionIdAtom) === id) {
         setMessages(msgs);
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] useSessionManager: " + e);
       // Session load failure handled by loadSession event
     }
   };
@@ -726,7 +736,8 @@ export function useSessionManager(
       setSessions((prev) =>
         prev.map((s) => (s.id === id ? { ...s, title } : s)),
       );
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] useSessionManager: " + e);
       getStore().set(addToastAtom, {
         message: getString("chat-error-rename-session"),
         severity: "error",
@@ -742,7 +753,8 @@ export function useSessionManager(
           prev.map((s) => (s.id === id ? { ...s, pinned } : s)),
         );
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] useSessionManager: " + e);
       getStore().set(addToastAtom, {
         message: getString("chat-error-toggle-pin"),
         severity: "error",

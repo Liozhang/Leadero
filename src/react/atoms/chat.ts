@@ -124,7 +124,8 @@ export const visibleMessageCountAtom = atom(50);
 function safeReadLS(key: string): string | null {
   try {
     return localStorage.getItem(key);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\react\atoms\chat: " + e);
     return null;
   }
 }

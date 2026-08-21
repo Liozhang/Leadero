@@ -55,7 +55,8 @@ export function PreHandler({ children }: any): React.ReactElement {
     if (className === "language-card") {
       try {
         return <>{renderCardInline(JSON.parse(code) as CardData)}</>;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Markdown\components: " + e);
         /* fall through */
       }
     }

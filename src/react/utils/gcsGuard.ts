@@ -46,7 +46,8 @@ if (typeof window !== "undefined" && typeof (window as any).Zotero === "undefine
       writable: true,
       configurable: true,
     });
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     (window as unknown as Record<string, unknown>).Zotero = shim;
   }
 }
@@ -76,7 +77,8 @@ if (typeof window !== "undefined") {
       writable: true,
       configurable: true,
     });
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     // 如果 defineProperty 失败（已 frozen），直接赋值
     (window as unknown as Record<string, unknown>).getComputedStyle = patched;
   }

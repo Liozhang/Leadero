@@ -239,7 +239,8 @@ export function GraphFilterDialog({
             })),
           );
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Hub\graph\GraphFilterDialog: " + e);
         // 降级：空列表
       }
     }

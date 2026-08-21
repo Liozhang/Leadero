@@ -52,7 +52,7 @@ export function JournalMetricCard({
     <Card className="flex flex-col gap-[var(--space-2-5)] p-[var(--space-3)] bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)]">
       <div className="grid grid-cols-[1fr_auto] gap-[var(--space-2)] items-baseline">
         <span
-          className="font-[family-name:var(--font-display)] text-[length:var(--text-lg)] font-semibold text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap min-w-0"
+          className="font-[family-name:var(--ui-family-display)] text-[length:var(--text-lg)] font-semibold text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap min-w-0"
           title={metric.name}
         >
           {metric.name}
@@ -318,7 +318,7 @@ function MetricSection({
 }): React.ReactElement {
   return (
     <Card className="flex flex-col gap-[var(--space-1-5)] py-[var(--space-2)] px-[var(--space-2-5)] bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] rounded-[var(--radius-md)]">
-      <div className="font-[family-name:var(--font-display)] text-[length:var(--text-sm)] font-semibold text-[color:var(--fill-primary)] uppercase tracking-[0.04em]">
+      <div className="font-[family-name:var(--ui-family-display)] text-[length:var(--text-sm)] font-semibold text-[color:var(--fill-primary)] uppercase tracking-[0.04em]">
         {title}
       </div>
       {children}

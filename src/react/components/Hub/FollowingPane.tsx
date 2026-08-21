@@ -21,7 +21,6 @@ import { hubRequest } from "../../utils/hubBridge";
 import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import { TrackedEntitiesSection } from "./following/TrackedEntitiesSection";
 import { CronManagerPanel } from "./CronManagerPanel";
-import PageHeader from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { ToggleField, NumberField } from "./settings/PrefFields";
 import { useHubResource } from "../../hooks/useHubResource";
@@ -41,7 +40,8 @@ import { Spinner } from "@/components/ui/Spinner";
 function parseConfig(raw: string): DomainConfig {
   try {
     return JSON.parse(raw);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\react\components\Hub\FollowingPane: " + e);
     return { cronEnabled: false, cronSchedule: "" };
   }
 }
@@ -277,12 +277,6 @@ export function FollowingPane({
 
   return (
     <div className="hub-following-pane">
-      {/* 页头（透明 page-header，无卡片） */}
-      <PageHeader
-        title={getString("hub-tab-following")}
-        sub={getString("hub-following-page-sub")}
-      />
-
       {/* 单页三节：领域 → 追踪对象 → 事件流（唯一滚动容器；
           三节常驻，页级 lazy mount 由 HubMainArea 负责） */}
       <div className="hub-following-body">

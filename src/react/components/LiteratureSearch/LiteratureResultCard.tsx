@@ -89,7 +89,7 @@ export function LiteratureResultCard({
         />
         <div className="lit-result-content flex-1 min-w-0">
           <div
-            className={`lit-result-title text-[length:var(--text-base)] font-[var(--font-weight-semibold)] font-[var(--font-display)] text-[color:var(--accent-blue-dark)] leading-[var(--leading-tight)] mb-[var(--space-1)] break-words${article.abstract ? " expandable cursor-pointer flex items-baseline gap-[var(--space-1)] hover:opacity-85" : ""}`}
+            className={`lit-result-title text-[length:var(--text-base)] font-[var(--font-weight-semibold)] font-[family-name:var(--ui-family-display)] text-[color:var(--accent-blue-dark)] leading-[var(--leading-tight)] mb-[var(--space-1)] break-words${article.abstract ? " expandable cursor-pointer flex items-baseline gap-[var(--space-1)] hover:opacity-85" : ""}`}
             onClick={article.abstract ? () => onToggleExpand(key) : undefined}
             role={article.abstract ? "button" : undefined}
             tabIndex={article.abstract ? 0 : undefined}

@@ -325,7 +325,8 @@ export function useResearchHub() {
           notify("error", getString("research-start-no-model"));
           return;
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         /* preflight is best-effort — let research.start surface real errors */
       }
       try {
@@ -440,7 +441,8 @@ export function useResearchHub() {
       a.click();
       URL.revokeObjectURL(url);
       notify("success", getString("research-export-success"));
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       notify("error", getString("research-export-failed"));
     }
   }, [selectedSession, notify]);

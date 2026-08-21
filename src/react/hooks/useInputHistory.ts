@@ -30,7 +30,8 @@ export function useInputHistory() {
             setHistory(parsed.slice(0, MAX_HISTORY));
           }
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] useInputHistory: " + e);
         // Prefs not available yet
       }
     })();

@@ -77,7 +77,8 @@ export function SecuritySection(): React.ReactElement {
         let arr: string[] = [];
         try {
           arr = JSON.parse(String(whitelistRaw || "[]"));
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\react\components\Hub\settings\SecuritySection: " + e);
           /* ignore */
         }
         setTools(list ?? []);
@@ -106,7 +107,8 @@ export function SecuritySection(): React.ReactElement {
           try {
             const raw = await prefsGetDynamic("security.bypassWhitelist");
             arr = JSON.parse(String(raw || "[]"));
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] src\react\components\Hub\settings\SecuritySection: " + e);
             /* ignore */
           }
           setWhitelist(new Set(Array.isArray(arr) ? arr : []));

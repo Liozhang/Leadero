@@ -20,7 +20,8 @@ function readMap(key: string): Record<string, boolean> {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") return parsed as Record<string, boolean>;
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] useCollapseState: " + e);
     /* corrupt entry — treat as empty */
   }
   return {};
@@ -51,7 +52,8 @@ export function useCollapseState(
             `leadero.collapse.${key}`,
             JSON.stringify(next),
           );
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] useCollapseState: " + e);
           /* storage full/blocked — state still works in-memory */
         }
         return next;

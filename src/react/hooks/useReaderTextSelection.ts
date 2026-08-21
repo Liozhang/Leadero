@@ -24,7 +24,8 @@ function getItemTitle(itemId: number): string {
     const title = item?.getField("title") || "";
     titleCache.set(itemId, title);
     return title;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] useReaderTextSelection: " + e);
     return "";
   }
 }

@@ -94,7 +94,8 @@ export function NewResearchForm({
       // 5s 内按钮仍 disabled 结束后可重复提交同一研究），放宽到 15s——
       // 正常路径 parent 早已切换视图卸载本表单，兜底几乎不触发。
       setTimeout(() => setStarting(false), 15000);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Research\NewResearchForm: " + e);
       setStarting(false);
     }
   }, [

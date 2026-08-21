@@ -68,7 +68,8 @@ function parseSources(raw: string | undefined | null): {
           : 0,
     }));
     return { sources, parseError: null };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\react\components\Hub\settings\CustomPdfSourcesSection: " + e);
     return { sources: [], parseError: "invalid-json" };
   }
 }
@@ -86,7 +87,8 @@ function validateRow(row: CustomPdfSourceRow): FieldErrors {
     try {
       const u = new URL(tpl);
       if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error();
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Hub\settings\CustomPdfSourcesSection: " + e);
       errors.urlTemplate = getString("hub-custom-pdf-template-invalid");
     }
   }

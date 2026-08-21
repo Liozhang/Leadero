@@ -68,7 +68,8 @@ export function ChatSidebar({
         sessionId: id,
         soulId: activeSoulId || "default",
       });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Sidebar\ChatSidebar: " + e);
       /* startNewWorkspaceSession failed */
     }
   }, [activeSoulId]);
@@ -98,7 +99,8 @@ export function ChatSidebar({
             return;
           }
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Sidebar\ChatSidebar: " + e);
         /* detectReaderItem failed */
       }
       store.set(readerItemAtom, null);
@@ -154,7 +156,8 @@ export function ChatSidebar({
           sessionId: id,
           soulId: activeSoulId || "default",
         });
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Sidebar\ChatSidebar: " + e);
         /* initReaderSession failed */
       }
     }

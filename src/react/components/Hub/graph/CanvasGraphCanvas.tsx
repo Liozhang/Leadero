@@ -108,7 +108,8 @@ function resolveCSSVar(varExpr: string): string {
     const resolved = value || varExpr;
     cssVarCache.set(varExpr, resolved);
     return resolved;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\react\components\Hub\graph\CanvasGraphCanvas: " + e);
     cssVarCache.set(varExpr, varExpr);
     return varExpr;
   }

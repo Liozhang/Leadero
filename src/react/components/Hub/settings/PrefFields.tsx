@@ -354,7 +354,8 @@ export function TextAreaField({
     if (jsonValidate && draft) {
       try {
         JSON.parse(draft);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Hub\settings\PrefFields: " + e);
         skipNextDraftSyncRef.current = true;
         setEditing(false);
         return;
@@ -373,7 +374,8 @@ export function TextAreaField({
     try {
       JSON.parse(draft);
       return false;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Hub\settings\PrefFields: " + e);
       return true;
     }
   }, [jsonValidate, draft]);

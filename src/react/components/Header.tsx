@@ -55,7 +55,8 @@ const Header: React.FC<HeaderProps> = ({
         severity: "success",
         duration: 3000,
       });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Header: " + e);
       addToast({
         message: getString("export-error"),
         severity: "error",
@@ -150,7 +151,8 @@ const Header: React.FC<HeaderProps> = ({
           onClick={() => {
             try {
               api?.config?.openPreferences?.();
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] src\react\components\Header: " + e);
               /* best-effort */
             }
           }}

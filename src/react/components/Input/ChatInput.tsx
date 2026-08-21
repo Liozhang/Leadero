@@ -110,7 +110,8 @@ export function ChatInput({
             description: res.data?.description ?? null,
           });
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Input\ChatInput: " + e);
         /* best-effort */
       }
     };
@@ -238,7 +239,8 @@ export function ChatInput({
     setHasSeenSlashHint(true);
     try {
       localStorage.setItem("leadero-slash-hint-seen", "1");
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Input\ChatInput: " + e);
       /* storage unavailable */
     }
   }, [setHasSeenSlashHint]);
@@ -266,7 +268,8 @@ export function ChatInput({
         ],
         multiple: true,
       });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Input\ChatInput: " + e);
       // Picker rejected (e.g. host without filePicker) — nothing to do.
       return;
     }

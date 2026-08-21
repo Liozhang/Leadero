@@ -16,7 +16,6 @@ import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import Button from "@/components/ui/button";
-import PageHeader from "@/components/ui/page-header";
 import { LightbulbIcon } from "../../../utils/icons";
 import { SourcePills } from "../SourcePills";
 import { useHubResource } from "../../../hooks/useHubResource";
@@ -73,16 +72,6 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
 
   return (
     <div className="leadero-brain-gaps">
-      {/* v1.33 V5：手写标题（text-base 方言）收编 PageHeader h2，对齐兄弟 tab
-          （Overview/Concepts/Anatomy 同款 titleAs=h2 + mb-8）；计数+刷新走工具行（Anatomy 模式） */}
-      <PageHeader
-        titleAs="h2"
-        padded={false}
-        className="mb-[var(--space-8)]"
-        title={getString("brain-gaps-title")}
-        sub={getString("brain-gaps-desc")}
-      />
-
       <div className="leadero-brain-gaps-toolbar">
         {!loading && !disabled && gaps.length > 0 && (
           <Badge tone="warning" size="sm">

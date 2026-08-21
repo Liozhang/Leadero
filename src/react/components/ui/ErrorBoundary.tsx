@@ -42,7 +42,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
           `[Leadero] ErrorBoundary componentStack: ${info.componentStack}`,
         );
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       // Zotero may be unavailable in test contexts — swallow.
     }
   }

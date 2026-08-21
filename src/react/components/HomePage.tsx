@@ -115,7 +115,8 @@ async function hasSelectionContext(guard: SelectionGuard): Promise<boolean> {
     const api = (window as any).leaderoAPI;
     const items = api?.zotero?.getSelectedItems?.();
     return Array.isArray(items) && items.length > 0;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\react\components\HomePage: " + e);
     return false;
   }
 }

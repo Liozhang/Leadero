@@ -62,7 +62,7 @@ export function ResultItem({
       </span>
       <div className="semantic-result-content flex-1 min-w-0 flex flex-col gap-[var(--space-1)]">
         <div className="semantic-result-main flex items-center gap-[var(--space-2)]">
-          <span className="semantic-result-title flex-1 font-[var(--font-display)] font-[var(--font-weight-semibold)] text-[length:var(--text-base)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
+          <span className="semantic-result-title flex-1 font-[family-name:var(--ui-family-display)] font-[var(--font-weight-semibold)] text-[length:var(--text-base)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
             {result.title || `Item ${result.itemID}`}
           </span>
           {/* 匹配分数 badge（对齐 mockup 的 match-score） */}

@@ -27,7 +27,8 @@ export function useSearchHistory() {
             setHistory(parsed.slice(0, MAX_HISTORY));
           }
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] useSearchHistory: " + e);
         // Prefs not available
       }
     })();

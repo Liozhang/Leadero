@@ -130,7 +130,8 @@ export async function bridgeNotify(
 ): Promise<void> {
   try {
     await bridgeRequest(method, payload, timeoutMs);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     /* fire-and-forget */
   }
 }

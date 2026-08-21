@@ -27,6 +27,7 @@ import {
   SettingsIconSvg,
   SparklesIconSvg,
   PaletteIconSvg,
+  DiscussionIconSvg,
 } from "../../utils/icons";
 
 type IconType = React.ComponentType<React.SVGProps<SVGSVGElement>>;
@@ -122,6 +123,13 @@ export const HUB_COMMANDS: HubCommand[] = [
     func: "workspace",
     labelKey: "hub-tab-workspace",
     icon: SparklesIconSvg,
+    groupKey: "hub-nav-mode-work",
+  },
+  // 讨论室：多角色围绕一篇论文的结构化讨论（2026-08-21 批次 1）
+  {
+    func: "discuss",
+    labelKey: "hub-tab-discuss",
+    icon: DiscussionIconSvg,
     groupKey: "hub-nav-mode-work",
   },
   // 开发者：设计令牌浏览（palette-only，不进侧栏——hideFromNav 同 search）

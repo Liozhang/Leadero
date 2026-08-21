@@ -126,7 +126,7 @@ export function getEntityColor(type: string): string {
       _colorCache.set(type, val);
       return val;
     }
-  } catch { /* ignore */ }
+  } catch (e) {     Zotero.debug("[Leadero] src\react\components\Discovery\constants: " + e);  /* ignore */ }
   const fallback = TYPE_COLORS_FALLBACK[type] || '#94a3b8';
   _colorCache.set(type, fallback);
   return fallback;

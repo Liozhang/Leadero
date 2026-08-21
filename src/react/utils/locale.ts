@@ -30,7 +30,8 @@ export async function initLocaleCache(): Promise<void> {
     if (result?.success && result?.data && typeof result.data === "object") {
       _localeCache = new Map(Object.entries(result.data));
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     // Locale cache unavailable — fallback to keys
   }
   _localeLoaded = true;
@@ -76,7 +77,8 @@ function logMissingKeyOnce(key: string): void {
     (globalThis as any).Zotero?.debug?.(
       `[Leadero] react getString: locale key missing, rendering bare key: ${key}`,
     );
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     /* debug unavailable */
   }
 }
@@ -90,7 +92,8 @@ export function getString(key: string, args?: Record<string, unknown>): string {
     if (api?.locale?.getString) {
       return api.locale.getString(key, args);
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     // API not available
   }
   return key;
@@ -115,7 +118,8 @@ export function formatRelativeTime(timestamp: number): string {
     if (api?.locale?.formatRelativeTime) {
       return api.locale.formatRelativeTime(timestamp);
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     // API not available
   }
   return new Date(timestamp).toLocaleString();

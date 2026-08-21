@@ -148,7 +148,8 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
     try {
       const msg = await api.chat.addMessage(activeSession, activeSoul, 'system', content);
       setMessages((prev) => [...prev, msg]);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] useResearchWorkflow: " + e);
       // DB write failed — show via toast so user still sees the message
       getStore().set(addToastAtom, { message: content, severity: 'info' });
     }
@@ -169,7 +170,8 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
       } else {
         addSystemMessage(getString('research-usage'));
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] useResearchWorkflow: " + e);
       addSystemMessage(getString('research-usage'));
     }
   }

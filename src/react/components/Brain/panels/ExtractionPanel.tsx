@@ -152,7 +152,8 @@ export function ExtractionPanel({
   const handleCancel = async () => {
     try {
       await brainRequest("brain.cancelExtraction");
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Brain\panels\ExtractionPanel: " + e);
       setExtractionError(getString("brain-extraction-cancel-failed"));
     }
   };

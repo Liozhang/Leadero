@@ -142,7 +142,8 @@ function MinerUHealthCheck(): React.ReactElement {
         "settings.mineru.quota",
       );
       setQuotaUsed(q?.usedToday ?? 0);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Hub\settings\OpenDataLoaderPdfSection: " + e);
       /* informational only */
     }
   }, []);

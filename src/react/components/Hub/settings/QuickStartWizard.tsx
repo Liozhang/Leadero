@@ -57,7 +57,8 @@ export function QuickStartWizard({
           setPresets(list ?? []);
           if (list?.length) setProviderId(list[0].id);
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Hub\settings\QuickStartWizard: " + e);
         /* empty preset list → custom path still usable */
       } finally {
         if (!cancelled) setPresetsLoaded(true);
@@ -101,7 +102,8 @@ export function QuickStartWizard({
         const loggedIn = !!status?.loggedIn;
         setOAuthStatus(loggedIn);
         if (loggedIn) setTested(true);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Hub\settings\QuickStartWizard: " + e);
         if (!cancelled) setOAuthStatus(null);
       }
     })();

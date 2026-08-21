@@ -99,7 +99,8 @@ export function Toolbar(_props: ToolbarProps) {
         if (!cancelled && list.length > 0) {
           getStore().set(toolsAtom, list);
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Input\Toolbar: " + e);
         // fire-and-forget load; store stays stale and retries on next mount
       }
     }
@@ -128,7 +129,8 @@ export function Toolbar(_props: ToolbarProps) {
         if (!cancelled && list.length > 0) {
           getStore().set(promptTemplatesAtom, list);
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Input\Toolbar: " + e);
         // fire-and-forget load; store stays stale and retries on next mount
       }
     }

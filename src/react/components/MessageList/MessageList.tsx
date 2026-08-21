@@ -95,7 +95,8 @@ export function OverlayCards() {
                 decision,
               });
               setApprovalState(DEFAULT_APPROVAL_STATE);
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] src\react\components\MessageList\MessageList: " + e);
               addToast({
                 message: getString("chat-error-generic"),
                 severity: "error",
@@ -115,7 +116,8 @@ export function OverlayCards() {
                 continuationId: continuationState.continuationId,
                 shouldContinue,
               });
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] src\react\components\MessageList\MessageList: " + e);
               addToast({
                 message: getString("chat-error-generic"),
                 severity: "error",
@@ -132,7 +134,8 @@ export function OverlayCards() {
           onImport={async (selected: ArticleResult[]) => {
             try {
               sendToBackend("importArticles", { articles: selected });
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] src\react\components\MessageList\MessageList: " + e);
               addToast({
                 message: getString("chat-error-generic"),
                 severity: "error",

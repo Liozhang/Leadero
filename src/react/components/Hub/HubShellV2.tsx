@@ -71,7 +71,8 @@ export function HubShellV2({
     let surface: string | null = null;
     try {
       surface = window.localStorage.getItem("leadero-hub-surface");
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Hub\HubShellV2: " + e);
       // localStorage 不可用（隐私模式等）→ 保持默认方案 A
     }
     const els = document.querySelectorAll(".leadero-root");

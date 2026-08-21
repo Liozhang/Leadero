@@ -44,7 +44,8 @@ function tryParseResult(result: any): any {
   if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return result;
   try {
     return JSON.parse(trimmed);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\react\components\AgentRun\ToolCallDisplay\ResultDisplay: " + e);
     return result;
   }
 }

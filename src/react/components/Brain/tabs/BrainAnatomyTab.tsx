@@ -31,7 +31,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import PageHeader from "@/components/ui/page-header";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
@@ -161,7 +160,8 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
       if (structRes.status === "fulfilled") setPaperStructure(structRes.value);
       if (argsRes.status === "fulfilled")
         setArguments(Array.isArray(argsRes.value) ? argsRes.value : []);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Brain\tabs\BrainAnatomyTab: " + e);
       // 非致命：Dialog 仍然打开，只是显示空状态
     }
     setDetailLoading(false);
@@ -185,14 +185,6 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
   // ── Render ──
   return (
     <>
-      <PageHeader
-        titleAs="h2"
-        padded={false}
-        className="mb-[var(--space-8)]"
-        title={getString("brain-anatomy-title")}
-        sub={getString("brain-anatomy-desc")}
-      />
-
       <div className="leadero-brain-anatomy">
         {/* 搜索 + 刷新同一工具行（原 search 独占左侧 320px、刷新挤在标题行） */}
         <div className="leadero-brain-anatomy-toolbar">
@@ -568,7 +560,8 @@ function ArgumentItem({
           { claimId: argument.claimId },
         );
         setChain(res || null);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Brain\tabs\BrainAnatomyTab: " + e);
         // 非致命，但显式提示（旧代码静默，用户误判"无不确定性"）
         setChainError(true);
       }

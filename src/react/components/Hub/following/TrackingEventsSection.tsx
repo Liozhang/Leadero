@@ -85,7 +85,8 @@ function formatEventDetail(detail: unknown): string | null {
       let s = JSON.stringify(detail);
       if (s.length > 120) s = `${s.slice(0, 117)}...`;
       return s;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Hub\following\TrackingEventsSection: " + e);
       return null;
     }
   }

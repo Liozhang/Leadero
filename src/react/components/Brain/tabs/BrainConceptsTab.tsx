@@ -6,7 +6,6 @@ import { toErrorMessage } from "../../../utils/error";
 import { useBrainDomains } from "../../../atoms/brain";
 import type { HubFunc } from "../../Hub/hubTypes";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import PageHeader from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Toggle } from "@/components/ui/switch";
@@ -282,14 +281,6 @@ export function BrainConceptsTab({
 
   return (
     <>
-      <PageHeader
-        titleAs="h2"
-        padded={false}
-        className="mb-[var(--space-8)]"
-        title={getString("brain-concepts-title")}
-        sub={getString("brain-concepts-desc")}
-      />
-
       <CoverageHeatmap />
 
       {/* 搜索区两行结构：主行=搜索+条目/分类下拉；次行=领域+视图+显示隐藏。

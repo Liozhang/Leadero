@@ -25,7 +25,8 @@ export function focusSettingsSection(sectionId: string): void {
   listeners.forEach((l) => {
     try {
       l(sectionId);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Hub\settingsNavigation: " + e);
       /* one broken listener must not break the rest */
     }
   });

@@ -45,7 +45,8 @@ export function useAgentSwitch(opts: UseAgentSwitchOptions = {}) {
       try {
         await sendToBackend("switchSoul", { soulId });
         onSelected?.();
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] useAgentSwitch: " + e);
         setActiveSoul(prev ?? "default");
         setSelectedAgentId(undefined);
         addToast({

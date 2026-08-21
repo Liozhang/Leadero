@@ -68,7 +68,8 @@ function parseServers(raw: string | undefined | null): {
       enabled: s?.enabled !== false,
     }));
     return { servers, parseError: null };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\react\components\Hub\settings\McpSection: " + e);
     return { servers: [], parseError: "invalid-json" };
   }
 }
@@ -84,7 +85,8 @@ function validateRow(row: McpServerRow): FieldErrors {
     try {
       const u = new URL(url);
       if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error();
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\components\Hub\settings\McpSection: " + e);
       errors.url = getString("hub-mcp-url-invalid");
     }
   }

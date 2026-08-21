@@ -119,7 +119,8 @@ export function useProgressEvents(sessionId: string) {
             try {
               const parsed = JSON.parse(whitelist ?? "[]");
               active = Array.isArray(parsed) && parsed.length > 0;
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] useProgressEvents: " + e);
               active = false;
             }
             store.set(bypassModeActiveAtom, active);

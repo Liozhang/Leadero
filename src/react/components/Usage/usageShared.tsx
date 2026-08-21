@@ -120,7 +120,8 @@ export function useHeatmapColorPref(): {
   const [heatmapColor, setHeatmapColor] = useState(() => {
     try {
       return localStorage.getItem("leadero-usage-heatmap-color") || "green";
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       return "green";
     }
   });
@@ -128,7 +129,8 @@ export function useHeatmapColorPref(): {
     setHeatmapColor(colorId);
     try {
       localStorage.setItem("leadero-usage-heatmap-color", colorId);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       /* ignore */
     }
   }, []);

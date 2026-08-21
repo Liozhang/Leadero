@@ -36,7 +36,8 @@ function getPdfSelectionText(): string {
         }
       }
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\react\components\Sidebar\TranslatePanel: " + e);
     /* get reader selection failed */
   }
   return "";
@@ -47,7 +48,8 @@ function getPref(key: string): boolean {
     const pref = (window as any).Zotero?.Prefs;
     if (!pref) return false;
     return pref.get(`extensions.leadero.${key}`, true) ?? false;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\react\components\Sidebar\TranslatePanel: " + e);
     return false;
   }
 }

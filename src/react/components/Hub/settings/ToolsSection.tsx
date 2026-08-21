@@ -67,7 +67,8 @@ export function ToolsSection(): React.ReactElement {
       let arr: string[] = [];
       try {
         arr = JSON.parse(String(disabledRaw || "[]"));
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Hub\settings\ToolsSection: " + e);
         /* ignore */
       }
       setTools(list ?? []);

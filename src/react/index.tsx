@@ -82,7 +82,8 @@ try {
     leaderoHubCss,
     twCss,
   );
-} catch {
+} catch (e) {
+  Zotero.debug("[Leadero] src\react\index: " + e);
   /* non-critical */
 }
 
@@ -133,7 +134,8 @@ function mountDashboard(
   const render = () => {
     try {
       root.render(wrapped);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\react\index: " + e);
       /* 容器可能已脱离 DOM（窗口关闭） */
     }
   };

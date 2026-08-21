@@ -49,7 +49,7 @@ export function JournalListItemView({
       }
     >
       <div className="flex items-center justify-between gap-[var(--space-2)]">
-        <span className="font-[family-name:var(--font-display)] font-semibold text-[color:var(--fill-primary)] text-[length:var(--text-base)]">
+        <span className="font-[family-name:var(--ui-family-display)] font-semibold text-[color:var(--fill-primary)] text-[length:var(--text-base)]">
           {item.name}
         </span>
         <span className="inline-flex items-center gap-[var(--space-1-5)] shrink-0">

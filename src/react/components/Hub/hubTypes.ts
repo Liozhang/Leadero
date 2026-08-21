@@ -18,6 +18,7 @@ export type HubFunc =
   | "brain"
   | "settings"
   | "workspace"
+  | "discuss"
   | "tokens";
 
 /** 左栏 pane 类型；null = 该功能区无左栏（搜索/统计），主窗全宽 */
@@ -38,5 +39,6 @@ export const HUB_FUNCS: Record<HubFunc, FuncConfig> = {
   brain: { sidebar: null },
   settings: { sidebar: null },
   workspace: { sidebar: null },
+  discuss: { sidebar: null },
   tokens: { sidebar: null },
 };

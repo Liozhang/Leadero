@@ -36,7 +36,8 @@ export function HubRoot(): React.ReactElement {
           // 向导位于 ai-models 分区；pending 槽位保证首挂载也能消费。
           focusSettingsSection('ai-models');
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\react\components\Hub\HubRoot: " + e);
         /* 检测失败保持默认落地 home */
       }
     })();

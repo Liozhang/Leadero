@@ -210,7 +210,8 @@ export function useLiteratureSearch() {
     setIsSearching(false);
     try {
       await semanticRequest("literature.searchCancel", undefined, 5000);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       /* UI already stopped; cancel failure is non-blocking */
     }
   }, []);
@@ -493,7 +494,8 @@ export function useLiteratureSearch() {
       a.download = `literature-search-${Date.now()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       toast.error(getString("ux3-lit-export-failed"));
     }
   }, [results, toast]);

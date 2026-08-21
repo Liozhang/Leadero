@@ -131,7 +131,8 @@ export function useSessionActions(args: UseSessionActionsArgs) {
           setSidebarChatSession(null);
         }
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       // Revert optimistic removal
       if (sessionToRemove) {
         setSessions((prev) => {
@@ -171,7 +172,8 @@ export function useSessionActions(args: UseSessionActionsArgs) {
       setSessions((prev) =>
         prev.map((s) => (s.id === id ? { ...s, pinned } : s)),
       );
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       // Revert optimistic toggle
       setSessions((prev) =>
         prev.map((s) => (s.id === id ? { ...s, pinned: oldPinned } : s)),
@@ -196,7 +198,8 @@ export function useSessionActions(args: UseSessionActionsArgs) {
     setRenamingId(id);
     try {
       await apiRef.current.chat.updateSessionTitle(id, title);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       // Revert title
       setSessions((prev) =>
         prev.map((s) => (s.id === id ? { ...s, title: oldTitle } : s)),
@@ -213,7 +216,8 @@ export function useSessionActions(args: UseSessionActionsArgs) {
   function handleExportSession(id: string) {
     try {
       sendToBackend("exportChat", { sessionId: id, format: "markdown" });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       addToast({
         message: getString("sidebar-error-export"),
         severity: "error",
@@ -224,7 +228,8 @@ export function useSessionActions(args: UseSessionActionsArgs) {
   function handleAttachItems() {
     try {
       sendToBackend("attachItems");
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       addToast({
         message: getString("sidebar-error-import"),
         severity: "error",
