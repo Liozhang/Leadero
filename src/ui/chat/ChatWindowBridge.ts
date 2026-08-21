@@ -398,6 +398,32 @@ export class ChatWindowBridge {
   }
 
   /**
+   * Host-initiated session/soul retarget（chat.open 复用路径，融合 Stage 2
+   * T2.3）。与 updateSession 的区别：目标通常是新内存会话（首条消息时落库），
+   * 且可一并换 soul；React 侧经 session_retarget 事件对齐
+   * activeSessionIdAtom/activeSoulIdAtom 并清空消息。
+   */
+  retarget(sessionId: string, soulId?: string): void {
+    this.sessionId = sessionId;
+    this.sessionPersisted = false;
+    this.pendingContext = undefined;
+    if (soulId) {
+      this.soulId = soulId;
+    }
+    (this.win as any).__leaderoSession = {
+      ...((this.win as any).__leaderoSession ?? {}),
+      sessionId,
+      ...(soulId ? { soulId } : {}),
+    };
+    PermissionManager.clearSessionCache(sessionId);
+    this.notify("progress", {
+      type: "session_retarget",
+      sessionId,
+      ...(soulId ? { soulId } : {}),
+    });
+  }
+
+  /**
    * Ensure the current session exists in DB before writing messages.
    * Sessions created via openChat() are deferred — this persists them on first use.
    */

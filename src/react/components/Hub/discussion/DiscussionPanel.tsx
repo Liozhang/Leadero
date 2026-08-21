@@ -13,6 +13,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
+import { MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Toggle as Switch } from "@/components/ui/switch";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
@@ -44,6 +45,8 @@ interface DiscussionPanelProps {
   pendingApprovals: PendingApproval[];
   onContinue: () => void;
   onPickSpeaker: (soulId: string) => void;
+  /** 与该角色单独继续：打开 Chat 窗口（纪要种子自动发送） */
+  onContinueSolo: (soulId: string) => void;
   onCancelTurn: () => void;
   onStop: () => void;
   onResolveApproval: (
@@ -100,6 +103,7 @@ export function DiscussionPanel({
   pendingApprovals,
   onContinue,
   onPickSpeaker,
+  onContinueSolo,
   onCancelTurn,
   onStop,
   onResolveApproval,
@@ -297,6 +301,21 @@ export function DiscussionPanel({
                       args: { count: String(counts[soulId] ?? 0) },
                     })}
                   </span>
+                  {/* 单独继续：hover 出现；打开 Chat 窗口带纪要种子
+                      （融合 Stage 2 T2.3；进行中/结束后均可用） */}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="opacity-0 group-hover:opacity-100"
+                    onClick={() => onContinueSolo(soulId)}
+                    aria-label={getString("discussion-solo-continue")}
+                    title={getString("discussion-solo-continue")}
+                  >
+                    <MessageSquare
+                      aria-hidden="true"
+                      className="w-[var(--icon-sm)] h-[var(--icon-sm)]"
+                    />
+                  </Button>
                   {/* 指定发言：hover 出现（暂停点可用） */}
                   {!running && !ended && (
                     <Button

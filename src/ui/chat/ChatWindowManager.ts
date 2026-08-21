@@ -106,7 +106,27 @@ class ChatWindowManager {
     // 不同 sessionId 则切换会话,否则纯 focus.
     const anyOpen = this.findAnyOpenWindow();
     if (anyOpen) {
-      if (finalSessionId && anyOpen.sessionId !== finalSessionId) {
+      // 2026-08-21 修复（融合 Stage 2 T2.3）：复用路径此前静默丢弃
+      // soulId/initialPrompt（窗口已开时 HomePane 助手卡/GraphPane/讨论室
+      // 「单独继续」的 soul 与种子全不生效）。携带任一时走 retarget：切到
+      // 目标会话（默认新生成）+ 应用 soul + 延迟派发 prompt；两者皆空则
+      // 保持原 switchSession/focus 语义。
+      if (soulId || initialPrompt) {
+        anyOpen.sessionId = finalSessionId!;
+        anyOpen.isNewSession = !sessionId;
+        anyOpen.pendingContext = undefined;
+        if (soulId) {
+          anyOpen.soulId = soulId;
+        }
+        anyOpen.chatWindow?.retarget(finalSessionId!, soulId);
+        if (initialPrompt) {
+          // 等 React 消化 session_retarget（atom 对齐）再派发，避免首段
+          // 流式事件被 React 侧 sessionId 过滤器丢弃
+          setTimeout(() => {
+            this.dispatchInitialPromptWhenReady(anyOpen, initialPrompt);
+          }, 250);
+        }
+      } else if (finalSessionId && anyOpen.sessionId !== finalSessionId) {
         await this.switchSession(anyOpen.id, finalSessionId);
       }
       this.focusWindow(anyOpen.id);
@@ -133,50 +153,60 @@ class ChatWindowManager {
       // Wait for iframe to be fully initialized so the session is persisted
       // and React has mounted before triggering AI response.
       if (initialPrompt && managedWindow.nativeWindow) {
-        const chatWin = managedWindow.nativeWindow;
-        const bridge = managedWindow.chatWindow;
-        let dispatched = false;
-        const dispatchPrompt = () => {
-          if (dispatched) return;
-          dispatched = true;
-          try {
-            if (bridge) {
-              bridge.sendInitialPrompt(initialPrompt);
-            }
-          } catch (e) { Zotero.debug("[Leadero] initialPrompt dispatch error: " + e); }
-           
-        };
-
-        // If iframe bridge is already ready, dispatch immediately
-        if ((chatWin as any).__chatBridge?.iframeWin) {
-          dispatchPrompt();
-        } else {
-          // Otherwise wait for the bridge to signal iframe readiness
-          managedWindow.safetyTimer = setTimeout(() => {
-            chatWin.removeEventListener("leadero-iframe-ready", onReady);
-            managedWindow.safetyTimer = null;
-            dispatchPrompt();
-          }, 3000);
-          const onReady = () => {
-            chatWin.removeEventListener("leadero-iframe-ready", onReady);
-            if (managedWindow.safetyTimer) {
-              clearTimeout(managedWindow.safetyTimer);
-              managedWindow.safetyTimer = null;
-            }
-            // Small delay to let React mount and subscribe to events
-            managedWindow.readyDelayTimer = setTimeout(() => {
-              managedWindow.readyDelayTimer = null;
-              dispatchPrompt();
-            }, 200);
-          };
-          chatWin.addEventListener("leadero-iframe-ready", onReady);
-        }
+        this.dispatchInitialPromptWhenReady(managedWindow, initialPrompt);
       }
 
       return managedWindow.chatWindow;
     } catch (e) {
       this.windows.delete(windowId);
       throw e instanceof Error ? e : new Error(String(e ?? 'Unknown error'));
+    }
+  }
+
+  /** initialPrompt 派发：等 iframe bridge 就绪（ready 事件 + 200ms React
+   *  挂载余量 / 3s 安全兜底）后发送。openDialog 与复用（retarget）两路径共用。 */
+  private dispatchInitialPromptWhenReady(
+    managedWindow: ManagedChatWindow,
+    initialPrompt: string,
+  ): void {
+    const chatWin = managedWindow.nativeWindow;
+    if (!chatWin) return;
+    const bridge = managedWindow.chatWindow;
+    let dispatched = false;
+    const dispatchPrompt = () => {
+      if (dispatched) return;
+      dispatched = true;
+      try {
+        if (bridge) {
+          bridge.sendInitialPrompt(initialPrompt);
+        }
+      } catch (e) { Zotero.debug("[Leadero] initialPrompt dispatch error: " + e); }
+
+    };
+
+    // If iframe bridge is already ready, dispatch immediately
+    if ((chatWin as any).__chatBridge?.iframeWin) {
+      dispatchPrompt();
+    } else {
+      // Otherwise wait for the bridge to signal iframe readiness
+      managedWindow.safetyTimer = setTimeout(() => {
+        chatWin.removeEventListener("leadero-iframe-ready", onReady);
+        managedWindow.safetyTimer = null;
+        dispatchPrompt();
+      }, 3000);
+      const onReady = () => {
+        chatWin.removeEventListener("leadero-iframe-ready", onReady);
+        if (managedWindow.safetyTimer) {
+          clearTimeout(managedWindow.safetyTimer);
+          managedWindow.safetyTimer = null;
+        }
+        // Small delay to let React mount and subscribe to events
+        managedWindow.readyDelayTimer = setTimeout(() => {
+          managedWindow.readyDelayTimer = null;
+          dispatchPrompt();
+        }, 200);
+      };
+      chatWin.addEventListener("leadero-iframe-ready", onReady);
     }
   }
 

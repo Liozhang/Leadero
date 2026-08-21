@@ -590,6 +590,32 @@ export function DiscussPane({
     );
   };
 
+  // 与参与者单独继续（融合 Stage 2 T2.3，2026-08-21 裁决：种子自动发送）：
+  // 打开 Chat 窗口，soul = 该角色，initialPrompt = 纪要（无纪要时取最近
+  // transcript 尾段，钳制 1500 字符）
+  const handleContinueSolo = (soulId: string) => {
+    if (!session) return;
+    const summary =
+      session.summary?.trim() ||
+      messages
+        .slice(-8)
+        .map((m) => {
+          const name =
+            m.soulId === "user"
+              ? getString("discussion-you")
+              : souls.find((x) => x.id === m.soulId)?.name ?? m.soulId;
+          return `${name}: ${m.content}`;
+        })
+        .join("\n")
+        .slice(-1500);
+    const seed = getString("discussion-solo-continue-prompt", {
+      args: { title: session.title, summary },
+    });
+    void hubRequest("chat.open", { soulId, initialPrompt: seed })
+      .then(() => showNotice(getString("discussion-solo-opened")))
+      .catch(() => showNotice(getString("discussion-solo-failed"), "error"));
+  };
+
   const handleInterject = (content: string) => {
     if (!activeId) return;
     safeAction(() =>
@@ -890,6 +916,7 @@ export function DiscussPane({
             pendingApprovals={pendingApprovals}
             onContinue={handleContinue}
             onPickSpeaker={handlePickSpeaker}
+            onContinueSolo={handleContinueSolo}
             onCancelTurn={handleCancelTurn}
             onStop={handleStop}
             onResolveApproval={handleResolveApproval}

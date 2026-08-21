@@ -16,6 +16,7 @@ import {
   zoteroCollectionAtom,
   addToastAtom,
   activeSessionIdAtom,
+  activeSoulIdAtom,
   streamingContentAtom,
   isStreamingAtom,
   pendingAssistantAtom,
@@ -638,6 +639,32 @@ export function useProgressEvents(sessionId: string) {
           message: getString("chat-execution-cancelled"),
           severity: "info",
         });
+        break;
+      }
+
+      case "session_retarget": {
+        // 宿主发起的会话/角色切换（chat.open 复用路径，融合 Stage 2 T2.3）：
+        // 对齐 React 侧 active session/soul，再执行与 session_changed 同款的
+        // 执行态清理 + 清空消息（React 未走自身切换路径，消息需在此清）。
+        const retargetSid = detail?.sessionId;
+        const retargetSoul = detail?.soulId;
+        if (typeof retargetSid === "string" && retargetSid) {
+          store.set(activeSessionIdAtom, retargetSid);
+          store.set(messagesAtom, []);
+        }
+        if (typeof retargetSoul === "string" && retargetSoul) {
+          store.set(activeSoulIdAtom, retargetSoul);
+        }
+        store.set(isExecutingAtom, false);
+        store.set(executionStateAtom, "idle");
+        store.set(progressStepsAtom, []);
+        store.set(reviewCardStateAtom, null);
+        store.set(approvalStateAtom, DEFAULT_APPROVAL_STATE);
+        store.set(pendingAssistantAtom, null);
+        store.set(undoStateAtom, { depth: 0, description: null });
+        store.set(continuationStateAtom, DEFAULT_CONTINUATION_STATE);
+        store.set(streamingContentAtom, "");
+        store.set(isStreamingAtom, false);
         break;
       }
 
