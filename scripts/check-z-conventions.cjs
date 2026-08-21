@@ -27,6 +27,24 @@ const SRC_DIR = path.join(ROOT, "src", "react");
 
 const SKIP_FILES = new Set(["tw.css", "baseui.css", "shadcn-utils.css"]);
 
+// Out-of-iframe CSS also carries z-index — sweep it (2026-08-21 scope lesson:
+// guard directories are blind spots of their own).
+const EXTRA_CSS_DIRS = [
+  path.join(ROOT, "addon", "content", "css"),
+  path.join(ROOT, "addon", "content", "cron"),
+];
+
+/**
+ * Registered bare-z-index exceptions outside the React iframe, where the
+ * --z-* ladder does not load (XUL main window): "file: value" -> reason.
+ */
+const ALLOWED_BARE = new Map([
+  [
+    "leadero-splitview.css: 100",
+    "XUL main-window context — token ladder unavailable (file header convention: Zotero native vars with literals/fallbacks)",
+  ],
+]);
+
 // Official shadcn v4 ports: z-10/z-20 come from upstream, not our decisions.
 const OFFICIAL_TSX = new Set(["avatar.tsx", "sidebar.tsx"]);
 
@@ -42,13 +60,25 @@ function walk(dir, ext, out = []) {
 // ── RULE 1: bare z-index in CSS ──
 
 const cssViolations = [];
-for (const file of fs
-  .readdirSync(CSS_DIR)
-  .filter((f) => f.endsWith(".css") && !SKIP_FILES.has(f))) {
-  const css = fs.readFileSync(path.join(CSS_DIR, file), "utf-8");
-  for (const m of css.matchAll(/z-index:\s*([^;]+);/g)) {
-    if (!/var\(--z-/.test(m[1])) {
-      cssViolations.push(`${file}: z-index: ${m[1].trim()}`);
+const scanDirs = [CSS_DIR, ...EXTRA_CSS_DIRS];
+for (const dir of scanDirs) {
+  if (!fs.existsSync(dir)) continue;
+  for (const file of fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".css") && !SKIP_FILES.has(f))) {
+    const css = fs.readFileSync(path.join(dir, file), "utf-8");
+    for (const m of css.matchAll(/z-index:\s*([^;]+);/g)) {
+      const val = m[1].trim();
+      if (/var\(--z-/.test(val)) continue;
+      const key = `${file}: ${val}`;
+      if (ALLOWED_BARE.has(key)) continue;
+      // In-iframe files must use the ladder; out-of-iframe have no ladder.
+      const inIframe = dir === CSS_DIR;
+      if (inIframe) {
+        cssViolations.push(`${file}: z-index: ${val}`);
+      } else if (!/^\d+$/.test(val)) {
+        cssViolations.push(`${file}: z-index: ${val} (unparseable outside iframe)`);
+      }
     }
   }
 }
