@@ -141,7 +141,7 @@ export async function handleBrainMethod(
           try {
             const item = await Zotero.Items.getAsync(id);
             if (item) items.push({ id, title: item.getField('title') || `#${id}` });
-          } catch { /* skip */ }
+            } catch (e) {             Zotero.debug("[Leadero] " + e);  /* skip */ }
         }
         items.sort((a, b) => a.title.localeCompare(b.title));
         result = items;

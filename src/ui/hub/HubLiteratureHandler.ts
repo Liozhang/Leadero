@@ -68,7 +68,8 @@ export async function handleLiteratureRequest(
               if (resp?.articles) {
                 allArticles.push(...resp.articles);
               }
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] " + e);
               /* skip failed source */
             }
           }
@@ -130,7 +131,8 @@ export async function handleLiteratureRequest(
           if (typeof selected === "number" && selected > 0) {
             collectionId = selected;
           }
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] " + e);
           /* pane not ready — fall back to My Library root */
         }
 

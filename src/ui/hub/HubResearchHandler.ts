@@ -288,7 +288,8 @@ export async function handleResearchRequest(
                 researchCol.parentID = domain.collection_id;
                 await researchCol.saveTx();
               }
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] " + e);
               // reparent 失败非致命
             }
           }

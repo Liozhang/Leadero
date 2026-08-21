@@ -138,7 +138,8 @@ class ReaderIntegrationManager {
         }
       }
       return texts.join("\n\n");
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       return "";
     }
   }
@@ -155,7 +156,8 @@ class ReaderIntegrationManager {
       win.dispatchEvent(new win.CustomEvent('leadero:readerAction', {
         detail: { action, text, itemId },
       }));
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       // Fallback to standalone chat window if sidebar routing fails.
       // Do NOT pass itemId in context — standalone window should not bind to a specific item.
       // The selectedText is already included in the initialPrompt below.

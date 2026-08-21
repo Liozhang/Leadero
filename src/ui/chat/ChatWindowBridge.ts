@@ -167,7 +167,8 @@ export class ChatWindowBridge {
       try {
         const evt = new (this.win as any).CustomEvent("leadero-iframe-ready");
         this.win.dispatchEvent(evt);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         /* non-critical */
       }
     }
@@ -202,7 +203,8 @@ export class ChatWindowBridge {
                 { success: false, error: err.message || "Unknown error" },
                 source,
               );
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] " + e);
               /* iframe may be destroyed */
             }
           },
@@ -242,7 +244,8 @@ export class ChatWindowBridge {
     for (const cb of this.selectionCleanupCallbacks) {
       try {
         cb();
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         /* cleanup */
       }
     }
@@ -286,7 +289,8 @@ export class ChatWindowBridge {
     for (const cb of this.selectionCleanupCallbacks) {
       try {
         cb();
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         /* cleanup */
       }
     }
@@ -522,7 +526,8 @@ export class ChatWindowBridge {
           },
           "*",
         );
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         /* iframe may be destroyed */
       }
     }
@@ -542,7 +547,8 @@ export class ChatWindowBridge {
           { type: "leadero-notify", event, payload: replaceUndefined(payload) },
           "*",
         );
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         /* iframe may be destroyed */
       }
     }

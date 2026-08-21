@@ -151,7 +151,8 @@ export async function handleSemanticRequest(
           for (const r of rows || []) {
             await PdfChunkStore.default.deleteChunksByModel(r.model);
           }
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] " + e);
           /* cleanup failed — non-fatal */
         }
 

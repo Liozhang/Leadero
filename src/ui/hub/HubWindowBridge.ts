@@ -27,6 +27,10 @@ import {
 import { handleResearchRequest } from "./HubResearchHandler";
 import { handleSemanticRequest } from "./HubSemanticHandler";
 import { handleLiteratureRequest } from "./HubLiteratureHandler";
+import {
+  handleDiscussionRequest,
+  subscribeDiscussionEventsToBridge,
+} from "./HubDiscussionHandler";
 import type {
   BridgeContext,
   BridgeState,
@@ -65,7 +69,8 @@ async function getItemInfo(itemId: number): Promise<{
       itemType: (item as any).itemType || "",
       url: (item.getField?.("url") as string) || "",
     };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return null;
   }
 }
@@ -150,6 +155,9 @@ export class HubWindowBridge extends BaseWindowBridge {
     (p: any) => Promise<void> | void
   > | null = null;
 
+  /** 讨论事件订阅退订函数（destroy 时调用） */
+  private _unsubDiscussionEvents: (() => void) | null = null;
+
   /** Build chat BridgeContext lazily (only when Chat func is used). */
   private buildChatCtx(): BridgeContext {
     return {
@@ -212,6 +220,8 @@ export class HubWindowBridge extends BaseWindowBridge {
 
   initialize(win: Window): void {
     super.initialize(win, "hubBridge"); // 暴露 win.__hubBridge
+    // 讨论室事件扇出：AgentEventBus → Hub iframe（编排器不持窗口引用）
+    this._unsubDiscussionEvents = subscribeDiscussionEventsToBridge(this);
   }
 
   /**
@@ -273,6 +283,10 @@ export class HubWindowBridge extends BaseWindowBridge {
   }
 
   destroy(): void {
+    if (this._unsubDiscussionEvents) {
+      this._unsubDiscussionEvents();
+      this._unsubDiscussionEvents = null;
+    }
     if (this._profileAbortController) {
       this._profileAbortController.aborted = true;
       this._profileAbortController = null;
@@ -401,7 +415,8 @@ export class HubWindowBridge extends BaseWindowBridge {
                 Math.floor((Date.now() - d.last_mining_at) / 86_400_000),
               );
               if (daysSince > fd) staleDomainsCount++;
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] " + e);
               /* skip malformed config */
             }
           }
@@ -528,7 +543,8 @@ export class HubWindowBridge extends BaseWindowBridge {
             try {
               const item = await Zotero.Items.getAsync(id);
               if (item) names[id] = item.getField("title") || `#${id}`;
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] " + e);
               names[id] = `#${id}`;
             }
           }
@@ -549,7 +565,8 @@ export class HubWindowBridge extends BaseWindowBridge {
             try {
               const col = Zotero.Collections.get(cid);
               if (col) cnames[cid] = col.name || `#${cid}`;
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] " + e);
               cnames[cid] = `#${cid}`;
             }
           }
@@ -590,7 +607,8 @@ export class HubWindowBridge extends BaseWindowBridge {
                 { type: "leadero-profile-progress", phase },
                 "*",
               );
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] " + e);
               /* window closed */
             }
           };
@@ -1070,6 +1088,29 @@ export class HubWindowBridge extends BaseWindowBridge {
         case "literature.translate":
         case "journal.search": {
           await handleLiteratureRequest(this, method, payload, id, source);
+          return;
+        }
+
+        // === Discussion Room（讨论室） ===
+        case "discussion.create":
+        case "discussion.list":
+        case "discussion.get":
+        case "discussion.getMessages":
+        case "discussion.proceed":
+        case "discussion.interject":
+        case "discussion.transitionPhase":
+        case "discussion.cancelTurn":
+        case "discussion.stop":
+        case "discussion.resume":
+        case "discussion.setParticipants":
+        case "discussion.setTurnOptions":
+        case "discussion.resolveApproval":
+        case "discussion.intervene":
+        case "discussion.generateSummary":
+        case "discussion.exportSummary":
+        case "discussion.createSoul":
+        case "discussion.delete": {
+          await handleDiscussionRequest(this, method, payload, id, source);
           return;
         }
 
@@ -1623,7 +1664,8 @@ export class HubWindowBridge extends BaseWindowBridge {
               const raw = api.prefs.getDynamic("backup.lastStatus");
               try {
                 result = typeof raw === "string" ? JSON.parse(raw) : null;
-              } catch {
+              } catch (e) {
+                Zotero.debug("[Leadero] " + e);
                 result = null;
               }
               break;
