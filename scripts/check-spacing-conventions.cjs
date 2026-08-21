@@ -17,6 +17,12 @@
  *   the contracted declaration. One recipe per relationship; changing a recipe
  *   means changing the contract here AND the spec in the same commit.
  *
+ *   RULE 3 — CLAMP SCALE CEILING (spec §22.1, v1.36): size clamps
+ *   (min/max width/height) may consume --space-* only within the legislated
+ *   spacing scale (--space-0-5 .. --space-8) or the explicit layout ladder
+ *   (--space-9/--space-12/--space-16). Other --space-* values above the
+ *   ceiling are not spacing tokens and must not be reused as layout clamps.
+ *
  * Usage: node scripts/check-spacing-conventions.cjs
  * Exits 1 on violations, 0 otherwise.
  */
@@ -65,7 +71,7 @@ const CONTRACT = [
   [
     "leadero-hub.css",
     ".leadero-root .hub-search-seg",
-    "padding: 0 var(--page-content-padding) 0",
+    "padding: var(--space-4) var(--page-content-padding) 0",
   ],
   [
     "leadero-hub.css",
@@ -115,9 +121,8 @@ const CONTRACT = [
     ".leadero-root .hub-following-body",
     "gap: var(--space-8)",
   ],
-  // PAGE 头→内容 gap-8 现由 ui/page-header.tsx 的 className mb-[var(--space-8)] 承载
-  //（Brain 四 tab 已收编 PageHeader，原 .leadero-brain-content-header CSS 删除）；
-  // Tailwind arbitrary value 在 tsx 内，本守卫的 CSS 扫描覆盖不到，契约见 spec §18.1。
+  //（v1.36 页头退役：PAGE 头→内容 gap-8 关系随 PageHeader 组件消亡；
+  //  页面分节 gap-8 关系保留，见 spec §18.1。）
   // 统计合并页分节：容器 gap-6(24) + 标题 margin-2(8) = 32（§18 页面分节节奏）
   [
     "leadero-usage.css",
@@ -196,6 +201,34 @@ for (const [file, selector, decl] of CONTRACT) {
   }
 }
 
+// ───────────────────────── RULE 3: clamp scale ceiling (spec §22.1) ─────────────────────────
+
+// Explicit layout ladder tokens above the spacing scale ceiling.
+// These are defined in leadero-tokens.css as intentional size clamps.
+const LAYOUT_LADDER = new Set(["9", "10", "11", "12", "16"]);
+
+const clampViolations = [];
+const clampPropRe = /(min|max)-(width|height):\s*([^;]+);/g;
+const scaleStepRe = /--space-([0-9]+(?:-[0-9]+)?)/g;
+
+for (const file of cssFiles) {
+  const css = loadCss(file);
+  for (const m of css.matchAll(clampPropRe)) {
+    const prop = `${m[1]}-${m[2]}`;
+    const value = m[3];
+    for (const s of value.matchAll(scaleStepRe)) {
+      // "0-75" → 0.75 (3px), "1-25" → 1.25 (5px), "12" → 12 (48px): steps ×4px
+      const stepStr = s[1];
+      const step = parseFloat(stepStr.replace("-", "."));
+      if (step > 8 && !LAYOUT_LADDER.has(stepStr)) {
+        clampViolations.push(
+          `${file}: ${prop}: ${value.trim()} (${s[0]} is not in layout ladder allowlist)`,
+        );
+      }
+    }
+  }
+}
+
 // ───────────────────────── report ─────────────────────────
 
 let failed = false;
@@ -225,6 +258,23 @@ if (contractViolations.length > 0) {
 } else {
   console.log(
     `✓ check-spacing-conventions: ${CONTRACT.length} contracted relationships hold`,
+  );
+}
+
+if (clampViolations.length > 0) {
+  failed = true;
+  console.error(
+    `✗ check-spacing-conventions: spacing scale used for size clamps (spec §22.1):`,
+  );
+  for (const v of clampViolations) {
+    console.error(`    ${v}`);
+  }
+  console.error(
+    `    → clamps beyond --space-8 (32px) must use the layout ladder allowlist (--space-9/10/11/12/16) or a Layer 3 semantic token (--*-width / --row-height-* family, spec §22.1 registry)`,
+  );
+} else {
+  console.log(
+    `✓ check-spacing-conventions: size clamps within spacing scale (§22.1)`,
   );
 }
 

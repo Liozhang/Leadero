@@ -320,7 +320,7 @@
 | **V0** | 立法增补：G1 映射表入 §1.3.1、G4 计数细则入 §21.1、G6 衬线边界入 §20.2、G7 两统一值入 §14；新增 `--row-height-md/sm`、`--detail-aside-width`、`--heatmap-a1..a5` token | spec + tokens.css | 零（纯立法） | 零 |
 | **V1** | **Home 先锋批**（§3.1 全表）+ SectionHeader 原语 | HomePane/page-header/tokens | 页标题 28px；区块标题 16px；数字右对齐稳定 | 低 |
 | **V2** | Stats（§3.6） | UsageDashboard | 统计页有门面；色彩审计 | 低 |
-| **V3** | Search（§3.2） | LiteratureSearchPage | 标签统一；衬线横幅消失 | 低 |
+| **V3** | Search（§3.2） | LiteratureSearchPage（CSS 整合后位于 `Hub/search/`） | 标签统一；衬线横幅消失 | 低 |
 | **V4** | Following+Cron（§3.3） | leadero-hub.css 5 条规则 + 2 dialog | 区块标题 16px | 低 |
 | **V5** | Brain（§3.5） | brain*.css + 3 tsx + CoverageHeatmap | 标题归一；digest 层级修复；进度条 4px | 中 |
 | **V6** | Chat 基建（§4.1/4.2/4.4/4.5） | sidebar/cards/timeline css + 3 tsx | SessionPane 标题 sans；浮层卡壳统一 | 中 |
@@ -403,10 +403,13 @@
 | 6 | ui/OverlayCard TSX 原语 + 四卡迁移 | **CSS 层归一替代**（approval 并基座、grill 并选择器） | 视觉等价；TSX 包装层属零收益翻新 |
 | 7 | StatCard 数值升 display 28px | **维持 20px** | 数字不与页标题抢层级；display 留给每页唯一门面 |
 | 8 | 热图「TSX alpha 公式改 CSS」 | 落为 **data-density 五档 + token** | 同目标更干净：TSX 只算档位，颜色可主题化 |
+| 9 | 页面页头（PageHeader h1/h2 门面）全站保留 | **全站退役**（2026-08-21 用户裁决「所有页都不需要 pageheader」，spec v1.36） | 导航身份由侧栏承担，Graph 先例成通例；12 处消费删除 + 19 死键清除 + hub-search-seg 间距恢复 |
 
 ### 10.3 豁免常量清单（S3 关闭口径：判为「布局钳制/图几何常量」，留档不再追）
 
 `min-w-[120px]`×3（搜索筛选器最小宽）、`w-48`（不确定进度条宽）、`h-auto!`（合法 Tailwind v4 important 语法）、Workspace 320/560px 宽度钳制、48px 折叠轨、`h-14` 品牌头（2026-08-16 立法常量）、PaperGraph 图几何常量（MIN_NODE_R 等，canvas 内）、`max-height: 150px`（knowledge-item 数据区钳制）、`max-height:40vh`（图例响应式）、Spinner size 数字（16 为 v1.31 立法值）。
+
+> **2026-08-21 spec v1.35 §22.1 立法后口径升级**：本清单中的钳制类值转为「待登记候选」，按触点迁移进 Layer 3 语义常量（登记表见 component-spec §22.1）；图几何常量（canvas 内）与 Spinner size 维持原豁免口径。完整候选清单（HEAD ~30 处含建议归宿，同日 §22 合规审计）见 `docs/layout-contract-audit-2026-08-21.md`。
 
 ### 10.4 终验矩阵（2026-08-20）
 
@@ -422,8 +425,40 @@
 ### 10.5 全项复核（2026-08-20 深夜，CSS 整合后按新文件结构）
 
 对 V1-V8 全部剩余子项（首轮只抽查各批代表点）逐一 grep 实测，**全部落地**：
-V1 HomePane（SectionHeader×6 消费 + row-height-md×3 + tabular-nums）；V3（衬线横幅 0 残留 / text-base 标签 0 / 进度 4px）；V4（双 dialog footer 令牌化 + cron gap space-3）；V5 九子项全中（Gaps/Lens PageHeader / digest h2=lg / lens-list 补 flex / type-latent 补类 / rgb 0 残留 / modality token ×10 引用 / SourcePills 单源 / 进度 4px）；V7（几何 token×3 + 完成态 --success）；V8 全项（settings display / raw 字重 0 / 11px 0 / TaskContext×2 / palette reset×3 / field-label 死别名清除）。
+V1 HomePane（SectionHeader×6 消费 + row-height-md×3 + tabular-nums）；V3（衬线横幅 0 残留 / text-base 标签 0 / 进度 4px）；V4（双 dialog footer 令牌化 + cron gap space-3）；V5 九子项全中（Gaps/Lens PageHeader / digest h2=lg / lens-list 补 flex / type-latent 补类 / rgb 0 残留 / modality token 3 处消费（原文「×10」系把 token 定义与暗色档计入的过宽计数，2026-08-21 审核勘误）/ SourcePills 单源 / 进度 4px）；V7（几何 token×3 + 完成态 --success）；V8 全项（settings display / raw 字重 0 / 11px 0 / TaskContext×2 / palette reset×3 / field-label 死别名清除）。
 
 **V6 超额**：并行会话把四卡（Approval/Grill/Review/ResearchResume）在 TSX 层统一挂 `.leadero-overlay-card` 基座类（本计划原为 CSS 级归一），per-card 选择器保留但为空——§10.2 偏差 #6 的「CSS 归一替代」再被升级为组件级归一。
 
 **有意未做**（非遗漏）：§10.2 八项 A13 裁决放弃项 + §10.3 豁免常量清单，维持原判。
+
+---
+
+## 11. 2026-08-21 全面审核补遗
+
+> 用户指令「按照大规模实施文档对 leadero 的可视化部分进行全面的审核」→ 逐批 grep 实证 + 干净 worktree 复跑验证。
+
+### 11.1 审核结论
+
+| 维度 | 结果 |
+|------|------|
+| V0-V9 落地声明属实度 | **~98%**（逐批证据见审核会话记录；提交链 4f1f677e→4317310f 完整） |
+| 提交态终验 | 六守卫 ✓ + 双 tsc exit 0 ×2 + vitest 684/685（唯一失败为 worktree 缺 gitignored `test/fixtures/a.pdf` 的工件，主树通过）——git worktree 在 HEAD=4317310f 干净树复跑证明 |
+| 实质缺口 | **P1 ×1**：TSX 侧衬线残留（下节），当日修复 |
+| 文档级出入 | P2 ×2：LiteratureSearchPage 路径漂移（已勘误）；modality「×10」过宽计数（已勘误） |
+
+### 11.2 P1 衬线残留（双盲区，已修 2026-08-21）
+
+S2 勘察（08-20）与「全量可视化组件合规审计」（08-20 深夜）都只扫了 **CSS 文件侧**的 `var(--font-display)`；**TSX 里的 Tailwind 任意值类** `font-[family-name:var(--font-display)]` 两轮均未覆盖。实际残留 4 文件 5 处（搜索结果卡/期刊卡标题，G6 列表行角色）：
+
+| 文件 | 行 | 修复 |
+|------|-----|------|
+| `JournalSearch/JournalListItem.tsx` | 52 | → `--ui-family-display` |
+| `JournalSearch/JournalMetricCard.tsx` | 55、321 | → 同上 |
+| `LiteratureSearch/LiteratureResultCard.tsx` | 92 | → 同上（顺带规范为显式 `family-name:` 形式） |
+| `Semantic/ResultItem.tsx` | 65 | → 同上 |
+
+验证：全库 TSX 字体类残留 = 0；tw.css 重建 + 转义类名脚本核对编译在产物；守卫 5/6 绿（check-tokens 红 = 并行会话 space-10/11 清扫进行中，见 §22.1 立法，非本修引入）；react tsc 0 错误。**DoD「UI chrome 衬线 = 0」自此真实闭环。**
+
+### 11.3 归因备注
+
+审核时工作树的 tsc/vitest 红（memory.ts TS18046、discussion/ 新模块、catch 行为测试 ×6）经干净 worktree 对照全部归因于并行会话进行中的 catch 改造；memory.ts 错误后已由该会话自行修复。tw.css 类名核对必须走脚本文件查转义形式（shell 内嵌 grep 双重假阳性教训再验证）。

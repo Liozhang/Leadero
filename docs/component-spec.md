@@ -47,8 +47,11 @@
 15. [Hub 复合组件](#15-hub-复合组件)
 16. [聊天界面规格](#16-聊天界面规格)
 17. [实现偏差与不一致登记](#17-实现偏差与不一致登记)
+18. [间距契约](#18-间距契约spacing-contract)
+19. [Flat 基底](#19-flat-基底flatness-contract2026-08-18-v132-框架化)
 20. [Swiss 网格与版式系统](#20-swiss-网格与版式系统)
 21. [Minimalism 收敛规则](#21-minimalism-收敛规则)
+22. [布局契约](#22-布局契约layout-contract2026-08-21-v135)
 
 ---
 
@@ -143,7 +146,7 @@
 
 | 表面 | 角色 |
 |------|------|
-| PageHeader h1（Home/Search/Following/Stats/Brain 各 tab）+ Settings 区块标题 | display |
+| Settings 区块标题（`hub-settings-view-title`，v1.36 页头退役后 display 唯一消费者） | display |
 | SectionHeader h2 / 卡片标题 / Dialog 标题 / 面板标题（dashboard/cron/following/tracking/settings-card） | heading |
 | 列表行、控件标签（现有 text-sm/base + --font-sans） | UI 正文（无新 token） |
 | 时间/计数/来源行（--ui-font-meta + tabular-nums） | meta |
@@ -747,7 +750,7 @@ ThemeScope (.leadero-root)
        │    ├─ SidebarContent  (nav groups)
        │    └─ SidebarFooter   (settings button)
        └─ SidebarInset
-            ├─ pane header (PageHeader / 工具行, 按页各异)
+            ├─ pane 首行（工具行, 按页各异；v1.36 页头退役，页不设 PageHeader）
             └─ div.hub-content
                  ├─ HubSidebar (pane="task" only)   ← optional task sidebar
                  └─ HubMainArea
@@ -760,7 +763,7 @@ ThemeScope (.leadero-root)
 | Sidebar 宽度      | `--sidebar-width: calc(var(--spacing) * 52)` (=208px，与 --hub-nav-width/--dash-nav-width 统一)  |
 | Header 高度       | `h-14` (=56px，SidebarHeader 品牌行)                                                             |
 | 背景              | `bg-background` ( Hub warm-paper scope 内为 `--hub-bg-page`)                                     |
-| 内容区头行        | （面包屑已移除；各 pane 自带 PageHeader/工具行）                                                  |
+| 内容区头行        | （面包屑已移除；v1.36 起页不设页头，各 pane 首行=工具行或内容顶格）                              |
 | 内容区            | `flex flex-1 min-h-0 overflow-hidden`                                                            |
 | HubSidebar (task) | `w-[var(--dash-nav-width)] shrink-0 flex flex-col min-h-0`                                       |
 
@@ -1478,6 +1481,23 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 > **[MUST]** 建议卡片点击前做选择上下文守卫——无选中项 toast 警告而非直接发送。
 
+### 16.9 讨论室消息流（Discussion Room，2026-08-21 批次 1）
+
+讨论室（HubFunc "discuss"）左栏继承本章全链路，差异点如下（参与者 = 多 soul
+轮流以 assistant 语义发言；用户 = 插话者）：
+
+| 元素 | 约定 |
+| --- | --- |
+| 参与者发言 | 助手语义：**无气泡**、左对齐全宽（§16.1 [MUST] 延伸），前缀行 = Avatar 字形(50%) + soul 名(meta) + #turnIndex(caption)；正文走 `.leadero-markdown.prose`（G6 合法栖身地） |
+| 用户插话 | 用户消息语义：右对齐气泡 `--user-bubble-bg`、圆角 10/10/4/10、max-width 85%（§16.1 同款） |
+| 主持人模板播报（开场/转场/跳过） / 错误 | 居中斜体 meta 行（对齐 leadero-system-message 形态）；错误行 destructive 色 |
+| 主持人 LLM 产出（介入引导/纪要，role=assistant + facilitator soul） | 参与者发言同款：无气泡 + 前缀行（Avatar 字形 + 主持人名）+ prose 正文（2026-08-21 批次 2 起用；长引导语居中不可读，故与模板播报分流） |
+| 工具调用跨轮记忆 | assistant 消息 metadata.timeline → `<tool-call-history>` 块注入后续轮次历史（8 工具/1500 字符截断，与 chat rebuildHistoryWithToolContext 同配方）；审批卡带 300s mm:ss 倒计时（§16.7 对齐），队列为数组不覆盖 |
+| 发言占位 | `discussion:speaker_start` 事件 → 该参与者行内 OrbitRings；turn 落库后整段替换（**无打字机**，身份走事件不走 content_delta——其 30ms 节流会剥字段） |
+| 滚动跟随 | 新消息贴底跟随；上滚超半屏停跟（§16.4 的消息粒度简化版；回底按钮批次 2） |
+| 插话输入 | §16.5 原语复用（Textarea+useAutoResize+Enter 发送/Shift+Enter 换行），容器配方同款；ChatInput 整组件因深耦合 chat 会话 atoms 不引入 |
+| 工具调用 | §16.6 工具卡片约定；审批卡 = §16.7 ApprovalCard 语义（Block/Allow Once/Allow Session），挂右栏 DiscussionPanel 顶部区 |
+
 ---
 
 ## 17. 实现偏差与不一致登记
@@ -1491,7 +1511,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | A1  | 输入类高度不一致：NumberField `h-8 rounded-lg` vs SearchableSelect `h-9 rounded-md`                                                   | `[~]` 待统一                          |
 | A2  | 菜单浮层 min-width 不一致：MenuDropdown 8rem / ContextMenu 10rem / Combobox 8rem                                                      | `[~]`                                 |
 | A3  | 菜单项高亮选择器不一致：`data-[highlighted]` / `focus-visible` / 两者兼有                                                             | `[~]`                                 |
-| A4  | token 双轨：shadcn 语义色 vs Zotero `--fill-*`/`--accent-*` 体系并存（ErrorBoundary/Donut/GlobeSpinner 等用后者）                     | `[~]` 架构性，见 chat-window-analysis |
+| A4  | token 双轨：shadcn 语义色 vs Zotero `--fill-*`/`--accent-*` 体系并存（ErrorBoundary/Donut/GlobeSpinner 等用后者）                     | `[~]` 中期项（2026-08-21 v1.37 审批升级）：下次主题重构窗口做三轨收敛（shadcn 语义 / --fill·--accent / hub material → 单源），窗口前冻结新增第三轨词汇 |
 | A5  | reduced-motion 三种粒度：Tailwind `motion-reduce:` / state+监听（OrbitRings）/ 一次性快照（GlobeSpinner）                             | `[MAY]` Globe 快照可接受              |
 | A6  | 关闭按钮字符不一：alert `×`(U+00D7) vs DetailPanel `✕`(U+2715)                                                                        | `[~]` 待统一为 lucide XIcon           |
 | A7  | 按钮尺寸 API 双轨：ConfirmButton legacy（icon/compact/md/base）vs shadcn（icon/sm/default/lg）                                        | `[~]` legacy 收敛中                   |
@@ -1517,6 +1537,9 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | B8  | 命令面板项激活指示 = inset 3px 品牌色左条 + 灰底（与常驻导航的「品牌色文字」形态不同）   | `[MAY]` 浮层键盘导航语境，不与常驻导航构成不一致 |
 | B9  | sidebar lean 变体 `focus-visible:ring-0`：Firefox 引擎鼠标点击也匹配 :focus-visible，深环会残留在点过的导航项上——位置指示由 hub-bg-hover 背景 + 文字提亮承担 | `[MAY]` 环境适配（键盘可达性经背景变化保持） |
 | B10 | settings 左导航 `:focus-visible { box-shadow: none }` 同因（Firefox 点击残留）；同为文字提亮做位置指示 | `[MAY]` 同 B9 |
+| B11 | ~~裸 z-index 存量 2 处~~ | `[x]` 已修复（2026-08-21 v1.37：evidence-tooltip → `--z-dropdown`、hub-search-seg → `--z-base`；`check-z-conventions.cjs` 接管执法） |
+| B12 | TSX 中 Tailwind `z-*` 工具类存量 5 处，未走 --z-* 语义阶梯 | `[~]` §22.4 [SHOULD]，按触点迁移 |
+| B13 | ~~Graph 页无页头（全站唯一）~~ | `[x]` 已裁决（2026-08-21 用户）：**所有页不设页头**，Graph 先例成通例，PageHeader 组件退役（v1.36 批） |
 
 ### 17-C 聊天层（对照业界基准）
 
@@ -1555,8 +1578,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | --- | --- | --- |
 | 页面分节 ↔ 分节 | `var(--space-8)` (32) | 预览 `.page gap-8`；主页 pane gap = 设置 view gap |
 | 分节内 标题→内容 | `var(--space-4)` (16) | 预览 `.section gap-4` |
-| PAGE 头→内容 | `var(--space-8)` (32) | PageHeader 组件 `mb-[var(--space-8)]`（Brain tab 用 `titleAs="h2"`）= 设置 view gap |
-| tab 行 | `padding: var(--space-4) var(--page-content-padding) 0` | 顶部 16 + 水平 24，底 0（内容自带 top）；`.hub-search-seg` 例外：上方有 page header 承接间距，故顶 0 |
+| tab 行 | `padding: var(--space-4) var(--page-content-padding) 0` | 顶部 16 + 水平 24，底 0（内容自带 top）；v1.36 页头退役后全站统一（`.hub-search-seg` 恢复标准配方） |
 | pane 滚动内容 | `padding: var(--space-4) var(--page-content-padding)` | 全 Hub 唯一配方（stats 页由 `.hub-stats-pane .usage-dashboard` 提供同值；Home 页自补 Q 起由 HomePane tsx utility 承载，脱离 CSS 守卫覆盖，改动时人工对照本表） |
 | 卡片内部 | 标题行 `12/16`（space-3/space-4）、纯内容卡 `16` | 全卡族 |
 | 行阶梯 | 48（标准）/ 56（两行） | 见 §13 尺度章 |
@@ -1568,11 +1590,13 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 白名单仅限：`0px`、`1px`（发丝线）、`17px`（stepper 连接线几何补偿）、`60px`（chat 欢迎卡 hero，刻度上限外一次性值）、
 `64px`（api-key 输入右侧按钮留位）。新增例外 = 编辑守卫脚本 `PX_WHITELIST` 并写明理由。
 
+辖域澄清（v1.35）：间距刻度管 `margin/padding/gap` + 刻度内小钳制（≤ `--space-8` 的 min/max 尺寸）；
+超出刻度上限的尺寸钳制归 §22.1 布局钳制常量辖域，禁止借道 `--space-*`。
+
 ### 18.3 已知例外登记
 
 - `--space-8` 是刻度上限；hero 级一次性间距（60px）走白名单而非新增令牌
 - research-dash 的 `margin-top: 17px` 是 `18-1` 圆心几何补偿，不是间距决策
-- `.hub-search-seg` 顶 padding 为 0：搜索页有 PageHeader 提供 `space-4` 顶部间距，seg 行不再双层留白，与 Brain 对齐（Automation 页已删除；Following 2026-08-17 合并单页后无 tab 行）
 
 ---
 
@@ -1580,11 +1604,13 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 设计红线（用户裁决）：Flat 是三层框架的基底——组件必须带圆角；扁平设计；反多层立体。Swiss 网格与版式见 §20，Minimalism 收敛规则见 §21。审计报告：docs/design-flatness-audit-2026-08-18.md。
 
+**法定执行点**（v1.37）：`check-flat-conventions.cjs`——法则 2/3（令牌外阴影、hover 位移）与装饰渐变禁令机械执法；法则 1（单一分离机制）是设计判断，仍由 review 把关。
+
 ### 19.1 三法则
 
-1. **单一分离机制**：一个表面只允许一种边缘信号——border XOR 阴影 XOR 背景差，禁止叠加。
-2. **阴影只属于浮层**：Dialog/Popover/Dropdown/Toast/tooltip 可有阴影（token 单层小扩散：md=下拉、lg=对话框）；静态内容卡片零投影（border-only，Linear/Primer 路线）。
-3. **hover 不抬升**：交互反馈 = `--hub-bg-hover` 背景叠层（或边框加深），禁止 shadow 升档、禁止 translateY 位移。
+1. **[MUST] 单一分离机制**：一个表面只允许一种边缘信号——border XOR 阴影 XOR 背景差，禁止叠加。
+2. **[MUST] 阴影只属于浮层**：Dialog/Popover/Dropdown/Toast/tooltip 可有阴影（token 单层小扩散：md=下拉、lg=对话框）；静态内容卡片零投影（border-only，Linear/Primer 路线）。
+3. **[MUST] hover 不抬升**：交互反馈 = `--hub-bg-hover` 背景叠层（或边框加深），禁止 shadow 升档、禁止 translateY 位移。
 
 ### 19.2 表面策略（方案 A：全白边框制）
 
@@ -1632,6 +1658,11 @@ Hub 主视图采用 **8 列流体栅格**（非对称，Swiss 经典比例）。
 - **低于 1024px**：`.hub-grid-detail` 细节列并入主列（单列退化），侧边栏折叠为 icon-only（已有 `collapsible="icon"` 机制）
 
 > [MUST] 所有 Hub 页面的内容区列布局必须使用 `.hub-grid-detail` 或其衍生变体（5fr/1fr 家族），不得自创页面级列布局。
+
+**衍生变体登记（2026-08-21）**：`.hub-grid-discussion`（leadero-layout.css）——讨论室专用
+`minmax(0,1fr) + var(--discussion-panel-width)` 固定宽右栏（控制面板需容纳参与者列表与审批卡，
+1fr 细节栏宽度不足）；token `--discussion-panel-width: 320px` 登记于 Layer 3 组件常量
+（leadero-tokens.css §1.3.1 v1.33 块后追加）。≤1024px 单列退化同 §20.1 折叠条款。
 > [SHOULD] 同一页面内的卡片/区块边界应对齐栅格列线（或居中对齐于内容列）。
 
 ### 20.2 字体层级（五级标尺 + 家族分层）
@@ -1640,7 +1671,7 @@ Hub 主视图采用 **8 列流体栅格**（非对称，Swiss 经典比例）。
 
 | 角色 | 字号 | 字重 | 字体家族 | 用途 |
 |------|------|------|----------|------|
-| display | 20px（--text-xl） | 600 | Inter / system-ui | 页面主标题（PageHeader h1、Settings 区块标题；v1.34 对齐宿主） |
+| display | 20px（--text-xl） | 600 | Inter / system-ui | Settings 区块标题（CSS 平行实现 `hub-settings-view-title`；v1.34 对齐宿主）。页面主标题用途随 PageHeader 退役（v1.36 页头退役批） |
 | heading | 16px（--text-lg） | 600 | Inter / system-ui | 区块标题（SectionHeader、卡片标题、Dialog 标题、面板标题） |
 | body | 15px（--text-md） | 400 | Newsreader（衬线） | 正文阅读（摘要、翻译、markdown 正文） |
 | meta | 12px（--text-xs） | 400 | Inter / system-ui | 辅助信息（时间戳、统计标签、描述文字） |
@@ -1754,6 +1785,95 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
 
 ---
 
+## 22. 布局契约（Layout Contract，2026-08-21，v1.35）
+
+> v1.35 立法。布局层与三层框架横切：§19/§20/§21 管「表面长什么样」，本章管「结构怎么搭」。
+> 既有布局立法继续有效——§13 容器处方、§18 间距关系、§20.1 栅格公式与变体登记制——本章补齐四个法外维度：
+> 钳制常量、页面解剖、滚动所有权、层叠阶梯。法定执行点：`check-spacing-conventions.cjs` RULE 3（§22.1）。
+
+### 22.1 布局钳制常量（Clamp Constants）
+
+尺寸钳制（`min-width` / `max-width` / `min-height` / `max-height`）分两类，辖域不同：
+
+| 类别 | 值域 | 合法载体 | 判例 |
+|------|------|----------|------|
+| 刻度内小钳制 | ≤ 32px（--space-1 ~ --space-8） | `--space-*`（触控目标与刻度同源：28px 点击目标 = --space-7 本就是刻度语义） | `min-height: var(--space-7)`（28px 点击目标，存量合法） |
+| 布局钳制常量 | > 32px，或与 4px 刻度无关（88~480px 等） | Layer 3 语义常量（--detail-aside-width 式命名）或 §18.2 白名单一次性值 | `--discussion-panel-width: 320px`（§20.1 已登记变体） |
+
+> [MUST] 钳制属性禁止消费超出刻度上限的 `--space-*`（--space-9 及以上）。间距刻度是 4px 倍数语义，
+> 120px 的 min-width 塞进刻度属类别错误。立法动因：2026-08-21 令牌化清扫曾把 88~480px 钳制映射进
+> --space-10/11/12（两枚未定义 → 25 处静默失效；已定义者数值缩水近 10 倍）。
+> [MUST] 已有语义常量可复用时禁止再造刻度别名（--space-9: 36px ≡ --row-height-sm、--space-12: 48px ≡ --row-height-md 即属重复造轮）。
+> [MUST] 新增布局钳制必须登记 Layer 3 语义常量，命名含用途不含数字（--detail-aside-width / --discussion-panel-width 同族），禁止新增裸 px。
+> [SHOULD] 存量硬编码钳制按触点迁移（touch migration）：改到该行时登记 token，不做专项清扫。
+
+登记表（与 tokens.css Layer 3 组件常量块同源，新增须两处同步）：
+
+| token | 值 | 用途 | 登记 |
+|-------|----|------|------|
+| --row-height-md / --row-height-sm | 48 / 36px | 分隔线列表行（Home 活动 / Following / Cron / Tracking；TaskContext 密集行） | v1.33 |
+| --detail-aside-width | 240px | Research dash active 右侧 sticky 栏 | v1.33 |
+| --discussion-panel-width | 320px | 讨论室右栏控制面板（§20.1 变体） | 2026-08-21 |
+| --stage-circle-md / --stage-circle-sm | 36 / 26px | StageCard 相位圆 | v1.33 |
+
+（执行计划 `visual-overhaul-plan-2026-08-20.md` §10.3 豁免清单中的钳制值——min-w-[120px]×3、w-48、Workspace 320/560px、48px 折叠轨、max-height:150px / 40vh 等——自本条起转为「待登记候选」，口径由「留档不再追」升级为「按触点迁移」。）
+
+### 22.2 页面解剖范式（Page Anatomy）
+
+> **v1.36 修订（用户裁决 2026-08-21）：Hub 页一律不设页头**——导航身份由全局侧栏承担，内容顶格起步
+> （Graph 页先例升为通例）。PageHeader 组件与全部 12 处消费同批退役，页头专用 locale 键 19 枚清除，
+> `.hub-search-seg` 顶部间距恢复 tab 行标准配方（§18.1）。v1.35 初稿的四段式（含页头段）作废。
+
+标准 Hub 页三段式骨架（自上而下）：
+
+| 段 | 载体 | 规则 |
+|----|------|------|
+| 工具行（可选） | 独立 flex 行 | 页首行即工具行（筛选/视图切换/搜索）；≥2 控件或含输入类控件独立成行 |
+| 滚动 body | `*-body` 唯一滚动容器 | 见 §22.3；无工具行的页（Home/Graph）body 直接顶格 |
+| 粘性底栏（可选） | 同工具行配方 | 仅输入区（ChatInput 类）；不引入第二滚动 |
+
+> [MUST] 同 tab 家族内首行形态必须一致（同为工具行或同为内容直接起步），tab 身份由 tab 行自身承担。
+> [MUST] 禁止重新引入页级门面标题（h1/h2 大标题行）；页面级操作入口走工具行。
+> [MUST] 页内分区用 SectionHeader（heading 档）；同页标题层级 ≤2 层（§20.2）。
+> [MUST] 空/加载/错误占位与 body 同层整块替换（§21.2 三组件），占位态不得另起滚动容器。
+
+SectionHeader 两版分工（2026-08-21 审计澄清，两文件同名勿混）：
+- **ui/SectionHeader**（§14）：通用页内分区标题（title/desc/action），heading 档单来源，消费点 HomePane 等；
+- **settings/SectionHeader**（SettingsSectionHeader，§15）：settings 视图头专用（hub-settings-view-header 惯例类，收敛 30 处 markup 的 2026-08-14 M-2 件）。
+  语义分工合法（通用分区 vs settings 视图头）；合并属零收益翻新（A13），不做。
+
+### 22.3 滚动所有权（Scroll Ownership）
+
+> [MUST] 每个 pane 恰一个滚动容器（惯例命名 `*-body`：hub-following-body 先例）；页头、工具行、侧栏不滚。
+> [MUST] 根到滚动容器的高度链不得截断：flex/grid 子项须显式 `min-height: 0`（横向另加 `min-width: 0`）——否则内容固有高度撑破容器产生双滚动条（stats 页 100vh 双滚动修复的教训）。
+> [SHOULD] 禁止嵌套滚动；豁免三类：代码块横向溢出、长列表虚拟滚动、pre 换行区。
+
+chat 窗口消息区滚动规范见 §16.1（既有法，本节不重复立法）。
+
+### 22.4 层叠阶梯（Stacking Layers）
+
+tokens.css 12 级阶梯（刻意留间隔备扩展）自本条入法并冻结语义：
+
+| token | 值 | 语义 |
+|-------|----|------|
+| --z-base | 1 | 局部微抬（相对定位元素压同层） |
+| --z-toolbar | 2 | 吸顶/吸底工具行压内容 |
+| --z-force-toolbar | 3 | 强制态工具行 |
+| --z-input | 10 | 输入区附属浮层 |
+| --z-layout | 20 | 布局级覆盖（侧栏滑出、resize 手柄） |
+| --z-search / --z-search-dropdown / --z-setup | 30 / 40 / 50 | 搜索面板 / 搜索下拉 / 设置向导 |
+| --z-dropdown | 100 | 菜单、Popover（含 Portal 出体者） |
+| --z-modal | 1000 | Dialog 遮罩 |
+| --z-tooltip | 9999 | Tooltip |
+| --z-topmost | 10000 | Toast、快捷键捕获 modal（必须高于 tooltip） |
+
+> [MUST] CSS 禁止裸 `z-index` 数字，必须消费 --z-*；新叠层先登记 token 再使用。
+> [SHOULD] TSX 中 Tailwind `z-*` 工具类按触点迁移到语义 token（存量 5 处，登记 §17-B12）。
+
+**法定执行点**（v1.37）：`check-z-conventions.cjs`——CSS 裸 z-index 硬检（[MUST]）+ TSX Tailwind `z-*` 信息级跟踪（[SHOULD]）。存量偏差登记见 §17-B11（已修复）/B12。
+
+---
+
 ## 附录 A: 组件规格覆盖率
 
 > 2026-08-15 v1.2 全量盘点后：**ui 基础组件 + Hub 复合组件 + 聊天界面全链路 100% 覆盖**。
@@ -1763,10 +1883,11 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
 | 分组      | 组件                                                                                                                                                                                                                                                                                                                                        | 规格章节                                        |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | ui        | Button / Input / Textarea / Select / Checkbox / Switch / RadioGroup / Dialog / Tabs / Sidebar / Badge / Chip / EmptyState / ErrorBanner / Spinner / Tooltip / Toast / ConfirmDialog                                                                                                                                                         | §2–11                                           |
-| ui        | Alert(Banner) / Avatar / Breadcrumb / Skeleton / Slider / ScrollArea / Sheet / DropdownMenu / NumberField / Progress / Separator / ConfirmButton / TintedIcon / SidebarPane / ErrorBoundary / Donut / TagInput / SearchableSelect(Combobox) / DetailPanel / ContextMenu / GlobeSpinner / OrbitRings / BackendEventToastBridge / PortalScope / SearchInput / LoadingState / ErrorState | §14                                             |
+| ui        | Alert(Banner) / Avatar / Breadcrumb / Skeleton / Slider / ScrollArea / Sheet / DropdownMenu / NumberField / Progress / Separator / ConfirmButton / TintedIcon / SidebarPane / ErrorBoundary / Donut / TagInput / SearchableSelect(Combobox) / DetailPanel / ContextMenu / GlobeSpinner / OrbitRings / BackendEventToastBridge / PortalScope / SearchInput / LoadingState / ErrorState / SectionHeader | §14                                             |
 | Hub 复合  | SettingsSectionHeader / PrefFields / TabBar / SettingsSearch / ApiKeyInput / SectionLoading / QuickStartWizard / CommandPalette / MethodSelector / CronManagerPanel / TaskContextPanel / DashboardPanel / HubSidebar                                                                                                                        | §15                                             |
 | 容器      | HubShell / SettingsPane / Settings Card / Dialog 布局 / AutomationPane / Hub Pane Slot / 响应式断点                                                                                                                                                                                                                                         | §13                                             |
 | 聊天      | 消息区 / Markdown / Citation / 流式滚动 / 输入区 / 进度与 Thinking / 交互卡片 / 空态                                                                                                                                                                                                                                                        | §16                                             |
+| Hub 复合 | DiscussPane / DiscussionPanel / DiscussionMessageList / DiscussionSetupDialog / DiscussionInterjectInput / discussionUi | §16.9（2026-08-21 批次 1 登记） |
 | 图表/图谱 | UnifiedGraphCanvas / Heatmap / JournalMetricCard 等数据可视化                                                                                                                                                                                                                                                                               | §1 令牌 + `[~]` 待专项（消费 `--chart-*` 令牌） |
 
 ---
@@ -1775,6 +1896,9 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
 
 | 日期       | 版本 | 变更                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-21 | v1.37 | **执法补强批（全量审批附条件落地：立法文档 + token css 三层风格融合度审批，结论=批准）**：新守卫两道挂入 build/build:prod 守卫链——① `check-flat-conventions.cjs`（§19 法定执行点）：hover 位移禁令、box-shadow 必须为 --shadow-* 令牌/--focus-ring* 令牌/`0 0 0` 环几何/none、装饰渐变禁令（shadcn-utils 官方移植文件豁免 + research-dash 双色进度条白名单）；② `check-z-conventions.cjs`（§22.4 法定执行点）：CSS 裸 z-index 硬检 + TSX Tailwind z-* 信息级跟踪（官方移植文件标注）。**B11 顺手修复**（修算法不遮白名单）：research-dash evidence-tooltip `z-index: 50`→`--z-dropdown`、hub-search-seg `z-index: 1`→`--z-base`。**§19 补 [MUST] 标签**统一审批口径（三法则 + 序言登记执行点；法则 1 为设计判断仍由 review 把关）。**§17-A4 升级中期项**：三轨色彩词汇（shadcn 语义/--fill·--accent/hub material）下次主题重构窗口收敛单源，窗口前冻结新增（A13：当下大翻新零视觉收益）。审批基线：Flat 实证 0 hover 位移/0 越令牌阴影/渐变全数功能性；Swiss 骨架（栅格+字阶+间距+对齐）完备；Minimalism 法条最密但 token 双轨为最大杂质 |
+| 2026-08-21 | v1.36 | **页头退役批（用户裁决「所有页都不需要 pageheader」）**：§22.2 四段式改三段式——工具行（可选）→ 唯一滚动 body → 粘性底栏（可选），**Hub 页一律不设页头**，导航身份由全局侧栏承担，Graph 先例成通例；[MUST] 禁止重新引入页级门面标题，页面级操作入口走工具行。**代码**——删除 ui/page-header.tsx 及全部 12 处消费（Home/Search/Following/Stats 四页 h1+副标题、Brain 六 tab titleAs=h2、Discuss 三态）；`.hub-search-seg` 顶部间距恢复 tab 行标准配方 space-4（原依赖 PageHeader 供间距，§18.1/§18.3/守卫契约三处同改）；页头专用 locale 键 19 枚 ×3 语言清除（brain 五对 title/desc、hub-search/home/following 副标题、usage-title/page-sub、discussion-page-*；`lens-tab-title`/`hub-tab-following` 与 Tab 行/侧栏共用保留）。**连带**——§20.2 display 用途改「Settings 区块标题（唯一消费者）」，§1.3.1 消费总表同步，§13.1 ASCII 树更新，§17-B13 结案，§18.1「PAGE 头→内容」关系随组件消亡删除。v1.35 的 §22.2 初稿（含页头段）当日作废——立法当天即被用户裁决推翻，留档为立法节奏教训 |
+| 2026-08-21 | v1.35 | 新 §22 布局契约（布局层与三层框架横切，补四个法外维度；动因：同日令牌化清扫把 88~480px 钳制错映射进 --space-10/11（未定义 → 25 处静默失效），暴露钳制常量无法定容器）：**§22.1 钳制常量**——刻度内小钳制（≤32px 触控目标）合法消费 --space-*，超出刻度的布局钳制必须走 Layer 3 语义常量或 §18.2 白名单；[MUST] 钳制属性禁 --space-9+、禁与既有语义常量重复造轮（--space-9:36px ≡ --row-height-sm、--space-12:48px ≡ --row-height-md）；登记表收口 v1.33 起四族布局常量，计划 §10.3 豁免清单中钳制值转「待登记候选·按触点迁移」。**§22.2 页面解剖**——PageHeader(h1/titleAs=h2) → 工具行 → 唯一滚动 body → 可选粘性底栏四段式；同 tab 家族页头形态一致（V5 Gaps/Lens 临时裁决转正）；占位与 body 同层整块替换。**§22.3 滚动所有权**——每 pane 恰一滚动容器（*-body 惯例）；flex/grid 子项 min-height:0 高度链（stats 100vh 双滚动教训）；嵌套滚动三豁免（代码块溢出/虚拟滚动/pre）。**§22.4 层叠阶梯**——tokens 12 级 z 阶梯入法冻结语义，CSS 禁裸 z-index（存量 2 处登记 §17-B11），TSX Tailwind z-* 5 处按触点迁移（B12）。配套：check-spacing-conventions 新增 RULE 3（钳制属性消费超刻度 --space-* 即红，§22.1 法定执行点）；§18.2 补间距刻度辖域澄清；目录补 §18/§19/§22 缺失条目 |
 | 2026-08-20 | v1.34 | display 字阶降档对齐宿主（用户反馈 28px 偏大 + Zotero 源码参照双依据）：`--ui-font-display` 700 var(--text-2xl)/1.15 → **600 var(--text-xl)/1.2**（20px semibold，= 宿主 $font-size-h1，宿主无 >20px 文字；字重比宿主 h1 的 400 重一档）。单 token 改动全站生效（PageHeader h1 全部页面 + Settings 26 区块标题自动跟随）；heading 16px 与宿主 h2 同尺寸天然咬合。§20.2 表格与 tokens 注释同步 |
 | 2026-08-20 | v1.33 | 换装批 V0 立法增补（执行计划 `docs/visual-overhaul-plan-2026-08-20.md`，用户授权自主裁决 4 决策点）：**§20.2 勘误**——五级标尺表 24/18/15/13/11px 与 token 实值不符，按 token 修正为 28/16/15/12/10px（display=--text-2xl、heading=--text-lg、meta=--text-xs、caption=--text-3xs）；新增 G6 衬线边界细化（Newsreader 仅限 markdown/报告/digest 三栖身地，UI chrome 含统计数值一律 sans，存量 7 处泄漏由 V1-V7 清除）与 G7 统一值（进度条全站 4px、micro-overline 统一 caption 10px）。**§21.1 计数细则（G4）**——功能色计数对象=品牌/通道/装饰色；豁免三类：语义四件套（success/warning/destructive/info）、数据编码色（--type-*/--level-*/--chart-*/--discovery-*/边色/热图，禁作交互态）、中性系；附 LiteratureSearch/BrainConcepts/ResearchDash 三判例。**§1.3.1 消费总表（G1）**——`--ui-font-*` 首批消费者锚定换装批 V1-V8（PageHeader=display、SectionHeader/卡片/Dialog/面板标题=heading、分组标签/图例=caption）。**token 增补**——Layer 3 新增 `--row-height-md/sm`(48/36px)、`--detail-aside-width`(240px)、`--stage-circle-md/sm`(36/26px)、`--heatmap-a1..a5`(13%~50%) 组件常量，清硬编码用 |
 | 2026-08-19 | v1.32 | 三层框架立法 + Batch D 组件收敛批。**立法**——新 §20 Swiss 网格与版式系统（8 列流体栅格内容区公式 5fr/1fr、字体五级标尺 display/heading/body/meta/caption + UI/内容家族分层、对齐规则、间距-栅格关系；侧边栏固定 208px 尊重 2026-08-16 终裁）、新 §21 Minimalism 收敛规则（色彩经济每页 3 功能色 + `--chart-c*` 数据可视化豁免、组件单一职责表、留白意图化三类）、§19 升格 Flat 基底三层框架序言、§1.2.1 色彩语义桥接层（--color-surface 等 5 令牌）、§1.3.1 字体语义角色映射。**token**——语义桥接 5 别名 + `--ui-font-*` 五级字体角色（ui- 前缀避让既有 --font-display Newsreader 衬线定义）；`.hub-grid-detail` utility 落地 leadero-layout.css（§20.1 法定载体，≤1024px 单列退化）。**Batch D**——ui/SearchInput（sm/md/lg 内置图标，§21.2 搜索唯一形态）落地并迁移 4 消费点（LiteratureSearchPage/JournalSearchDashboard/BrainConceptsTab/BrainAnatomyTab），hub-search-input 死类清除；ui/LoadingState（默认区级 + inline 紧凑行双形态，§21.3 密集区条款实例化）+ ui/ErrorState（面级错误占位，与 ErrorBanner 行内分工）落地，SectionLoading 委托 LoadingState，BrainAnatomyTab 手写加载行收编 + leadero-brain-anatomy-loading 死 CSS 删除。**whitebox HITL UI**——InterruptBanner 合并他山与本地两版（受控组件三动作 approve/reject/respond + 5min 倒计时 + ui/Input 修复 raw input 守卫违规；挂载 OverlayCards，sendToBackend researchInterruptDecision 派发；ux3-interrupt-* key 族 + timeout-hint 新 key）；researchUsageAtom 接入 ResearchProgressView 头行（TokenUsageDisplay 复用，sessionId 改可选）；顺手修复他山未过 react 树 tsc 的 3 处（useProgressEvents 重复 import、research.ts InterruptDecision 缺导入、OverlayCards interruptRequest 未订阅）。六道守卫 + 双 tsc 树 + webpack 全绿 |
