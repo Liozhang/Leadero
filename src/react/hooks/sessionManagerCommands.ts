@@ -9,7 +9,7 @@
  */
 
 import { getString } from "../utils/locale";
-import { sendToBackend } from "../utils/bridge";
+import { sendToBackend, bridgeRequest } from "../utils/bridge";
 import type { ChatMessage } from "../../types/chat";
 import type { LeaderoAPI } from "../../bridge/types";
 import type { ResearchAlignmentHandle } from "./useResearchAlignment";
@@ -71,6 +71,26 @@ export function runSlashCommand(
       return true;
     case "/grill-end":
       sendToBackend("grillEnd", { sessionId: ctx.activeSession });
+      return true;
+    case "/discuss":
+      // 融合 Stage 2 T2.2：当前聊天 → 多角色讨论（立即开局），深链跳 Hub
+      void (async () => {
+        try {
+          const created = await bridgeRequest<{ id: string }>(
+            "discussion.createFromChat",
+            { chatSessionId: ctx.activeSession },
+          );
+          if (created?.id) {
+            await bridgeRequest("hub.open", {
+              tab: "discuss",
+              seedSessionId: created.id,
+            });
+          }
+        } catch (e) {
+          Zotero.debug("[Leadero] /discuss upgrade failed: " + e);
+          ctx.handleSystemMessage(getString("discussion-upgrade-failed"));
+        }
+      })();
       return true;
     default:
       return false;

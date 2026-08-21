@@ -43,6 +43,8 @@ import {
   parseConvokeResult,
   stagnationThreshold,
 } from "./discussionPure";
+import { getSession as getChatSession } from "../memory/chat/SessionRepo";
+import { getMessages as getChatMessages } from "../memory/chat/MessageRepo";
 import type { GuestSoulDraft } from "./discussionPure";
 import progressWindowManager from "../progress/ProgressWindowManager";
 import type { AIMessage } from "../../types/ai";
@@ -196,7 +198,13 @@ class DiscussionOrchestrator {
    * 召集 2-3 位相关角色 + 路由器接手第一轮。fire-and-forget 接力，
    * 返回的 session 已含用户首条消息；后续进展全走事件。
    */
-  async quickStart(opts: { text: string; topicItemId?: number }): Promise<DiscussionSession> {
+  async quickStart(opts: {
+    text: string;
+    topicItemId?: number;
+    /** 召集/路由参考用的富上下文（融合 Stage 2 T2.2：chat 升级流传入聊天
+     *  尾段）；缺省用 text 本身 */
+    seedText?: string;
+  }): Promise<DiscussionSession> {
     await discussionStore.initialize();
     const text = opts.text.trim();
     if (!text) throw new Error("quickStart requires non-empty text");
@@ -226,10 +234,49 @@ class DiscussionOrchestrator {
     // 召集 + 路由移出 RPC 关键路径：bridge 请求默认超时仅 10s，而 LLM 召集
     // 调用可达 120s——在 RPC 内 await 必然超时（症状：点击开始后毫无动作）。
     // RPC 在用户消息落库后立即返回；召集播报/首轮流言全走事件推进。
-    this.finishQuickStart(id, text).catch((e) => {
+    this.finishQuickStart(id, opts.seedText?.trim() || text).catch((e) => {
       logError(`[Discussion] quickStart convocation failed: ${e}`);
     });
     return session;
+  }
+
+  /**
+   * 聊天 → 讨论升级（融合 Stage 2 T2.2，2026-08-21 裁决：立即开局）。
+   * 读取聊天记录：首条用户消息作为讨论开场与标题，最近 8 轮交流（钳制
+   * 2000 字符）作为 seedText 供召集/路由参考，锚定条目取自会话 context
+   * .itemId——全程确定性组装（无 LLM 前置调用），RPC 秒回；召集与首轮
+   * 走 quickStart 的 fire-and-forget 接力。
+   */
+  async createFromChat(opts: {
+    chatSessionId: string;
+  }): Promise<DiscussionSession> {
+    await discussionStore.initialize();
+    const chatSession = await getChatSession(opts.chatSessionId);
+    if (!chatSession) {
+      throw new Error("chat session not found (empty chats cannot upgrade)");
+    }
+    const messages = await getChatMessages(opts.chatSessionId, 30);
+    const firstUser = messages.find((m) => m.role === "user")?.content?.trim();
+    if (!firstUser) {
+      throw new Error("chat session has no user messages to seed a discussion");
+    }
+    const seedText = messages
+      .filter((m) => m.role === "user" || m.role === "assistant")
+      .slice(-8)
+      .map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`)
+      .join("\n")
+      .slice(-2000);
+    const context = chatSession.context as
+      | { itemId?: unknown }
+      | null
+      | undefined;
+    const topicItemId =
+      typeof context?.itemId === "number" ? context.itemId : undefined;
+    return this.quickStart({
+      text: firstUser,
+      topicItemId,
+      seedText,
+    });
   }
 
   /** quickStart 的慢速后半段：召集 → 播报 → 路由第一轮（全部事件驱动） */

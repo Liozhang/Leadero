@@ -111,6 +111,12 @@ export const SLASH_COMMANDS: readonly SlashCommandDef[] = [
     descKey: "slash-grill-end-desc",
     icon: "square",
   },
+  {
+    command: "/discuss",
+    labelKey: "slash-discuss",
+    descKey: "slash-discuss-desc",
+    icon: "message",
+  },
   /** Alias for /help — recognized by handleSend but hidden from the menu. */
   {
     command: "/?",

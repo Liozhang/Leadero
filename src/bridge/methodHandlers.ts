@@ -127,6 +127,18 @@ export const METHOD_HANDLERS: Record<string, MethodHandler> = {
     return { opened: true };
   },
 
+  // ── discussion.*（chat 桥转发；Hub 桥走 HubDiscussionHandler 直连） ──
+  // 融合 Stage 2 T2.2：Chat 窗口/侧栏的 /discuss 命令经此升级当前会话为
+  // 多角色讨论。orchestrator 直连（与 HubDiscussionHandler 同源单例）。
+  "discussion.createFromChat": async (p) => {
+    const { discussionOrchestrator } = await import(
+      "../core/discussion/DiscussionOrchestrator"
+    );
+    return discussionOrchestrator.createFromChat({
+      chatSessionId: p?.chatSessionId,
+    });
+  },
+
   // ── model.* ──
   "model.list": async (_p, api) => api.model.list(),
 
