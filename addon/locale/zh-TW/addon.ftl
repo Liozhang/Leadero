@@ -3238,6 +3238,7 @@ discussion-participants-min = 至少保留 2 位參與者
 discussion-delete-winding = 發言仍在收尾——請稍後再刪
 discussion-quickstart-placeholder = 說點什麼開啟一場討論——主題、問題或論文…
 discussion-quickstart-send = 開始
+discussion-quickstart-busy = 正在召集…
 discussion-quickstart-convoked = { $names } 加入了討論
 discussion-join-announcement = { $name } 加入了討論
 discussion-silent-hint = 沒人接話——插一句，或點繼續

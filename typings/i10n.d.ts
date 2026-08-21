@@ -702,6 +702,7 @@ export type FluentMessageId =
   | 'discussion-phase-open'
   | 'discussion-phase-title'
   | 'discussion-pick-speaker'
+  | 'discussion-quickstart-busy'
   | 'discussion-quickstart-convoked'
   | 'discussion-quickstart-placeholder'
   | 'discussion-quickstart-send'

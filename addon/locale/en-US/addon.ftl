@@ -3263,6 +3263,7 @@ discussion-participants-min = Keep at least 2 participants
 discussion-delete-winding = A turn is still winding down — try deleting again in a moment
 discussion-quickstart-placeholder = Say anything to start a discussion — a topic, a question, or a paper…
 discussion-quickstart-send = Start
+discussion-quickstart-busy = Convening…
 discussion-quickstart-convoked = { $names } joined the discussion
 discussion-join-announcement = { $name } joined the discussion
 discussion-silent-hint = Nobody picked it up — chime in, or press Continue
