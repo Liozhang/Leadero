@@ -3181,6 +3181,8 @@ ux3-aria-toggle-argument = Toggle argument
 # ── Discussion Room (讨论室) ──────────────────────────────
 hub-tab-discuss = Discussion Room
 discussion-new = New Discussion
+discussion-page-title = Discussion Room
+discussion-page-sub = Zero-setup multi-role debate — one sentence convenes the right roles
 discussion-empty-title = No discussions yet
 discussion-empty-sub = Pick a paper and 2-4 roles — peer reviewer, methodologist, domain expert — and let them debate.
 discussion-default-title = Paper discussion

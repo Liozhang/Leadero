@@ -3156,6 +3156,8 @@ ux3-aria-toggle-argument = 展開或折疊參數
 # ── Discussion Room (討論室) ──────────────────────────────
 hub-tab-discuss = 討論室
 discussion-new = 新增討論
+discussion-page-title = 討論室
+discussion-page-sub = 零設定多角色辯論——一句話召集合適的角色
 discussion-empty-title = 還沒有討論
 discussion-empty-sub = 選一篇論文和 2-4 個角色——審稿人、方法學家、領域專家——讓他們展開辯論。
 discussion-default-title = 論文討論
