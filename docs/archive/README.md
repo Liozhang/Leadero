@@ -27,3 +27,17 @@
 | cleanup-analysis.md | 一次性分析 | 2026-08-12 代码库清理分析，已执行 |
 | little_analysis.md | 一次性分析 | 引用/证据流断裂点分析，结论已落入 spec 与代码注释 |
 | d5-background-tasks-api.md | API 设计稿 | 已实现（`src/bridge/handlers/*Rpc.ts`） |
+| audit-findings-2026-08-14.md | 审计报告 | 2026-08-14 全面审计（103 项），后续批次已全部修复 |
+| component-audit-2026-08-14.md | 组件审计 | 2026-08-14 组件级审计快照，问题已逐批修复 |
+| ux-audit-findings-2026-08-14.md | UX 审计 | 2026-08-14 UX/UI 审计快照，HIGH/MEDIUM 已修复 |
+| css-audit-findings-2026-08-15.md | 审计报告 | 死 CSS 清理审计，同日已清理 ~586 行 / 17 文件 |
+| zotero-api-audit-2026-08-15.md | 审计报告 | Zotero API 审计，同日已修复 14 BUG + 8 RISK |
+| design-evaluation-2026-08-18.md | 设计评估 | 综合评估，P0 已解决，后续工作已迁入 `visual-overhaul-plan-2026-08-20.md` |
+| design-flatness-audit-2026-08-18.md | 审计报告 | Flat 三层框架基底审计，对应三批 P0/P1/P2 实施已完成 |
+| design-system-update-plan-2026-08-19.md | 实施计划 | 立法批次 A-D 已完成；可见改造部分被 `visual-overhaul-plan-2026-08-20.md` 取代 |
+| design-systems-research-2026-08-15.md | 研究 | 视觉/组件规范研究输入，结论已纳入 `component-spec.md` v0.11 |
+| visual-css-research-2026-08-15.md | 研究 | UI 视觉研究输入，结论已纳入 `component-spec.md` 与 `design-evaluation-2026-08-18.md` |
+| interaction-design-research-2026-08-15.md | 研究 | 交互设计研究输入，结论已纳入 `component-spec.md` |
+| editorial-academic-ui-research-2026-08-15.md | 研究 | 学术内容排版研究输入（Distill/Tailwind Typography），结论已纳入设计系统 |
+| hub-redesign.html | HTML 模型 | 2026-08-16 Hub 重设计模型，已被 `hub-design-spec.md` / `component-spec.md` 取代 |
+| hub-redesign-preview.html | HTML 预览 | 2026-08-15 Hub 预览模型，已被当前规范文档取代 |

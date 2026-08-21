@@ -2,6 +2,8 @@
 
 当你给 Leadero 一个研究问题时，它不只是搜几篇论文给个摘要。它执行一个完整的五阶段研究管线，逐维度深入调查，构建结构化大纲，逐节撰写带引用的报告，并验证每条声明是否真实——整个过程证据持久化，不受上下文限制。
 
+> **技术实现细节**：2026-08-19 已发布白盒化报告 [`deep_research_whitebox_report.md`](./deep_research_whitebox_report.md) 与可行性评估 [`deep_research_whitebox_feasibility.md`](./deep_research_whitebox_feasibility.md)，包含用户感知、干预点、系统实现与剩余差距。本文档为产品层管线概述。
+
 ## 五阶段管线
 
 ```

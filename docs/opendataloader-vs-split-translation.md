@@ -2,6 +2,7 @@
 
 > 更新日期：2026-07-31
 > 范围：Leadero 插件"翻译并分屏"功能的完整实现路径、技术栈、数据流与已知局限。
+> 注意：当前 PDF 解析后端已从单一 OpenDataLoader 演变为 SDT-first + ODL/MinerU fallback 多后端架构（2026-08 起）。本文档主要描述 ODL 路径细节， MinerU/EdgeParse 等替代后端的对比见记忆文档 `sdt-vs-odl-pdf-markdown.md`。
 
 ---
 

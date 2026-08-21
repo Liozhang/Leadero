@@ -1,6 +1,6 @@
 # Skills Catalog
 
-Leadero 内置 **194 个工具**，覆盖文献管理全流程。所有工具以 TypeScript 定义，位于 `src/core/tool/builtin/definitions/`，处理逻辑分散在 `src/core/tool/builtin/handlers/` 对应模块中。
+Leadero 内置 **约 180 个工具**（`src/core/tool/builtin/definitions/` 当前 177 个工具定义，不含工作流/MCP 动态工具），覆盖文献管理全流程。所有工具以 TypeScript 定义，处理逻辑分散在 `src/core/tool/builtin/handlers/` 对应模块中。
 
 ## 搜索 (11)
 `search-library` `search-online-papers` `search-web` `deep-search` `search-annotations` `get-item` `list-missing-pdfs` `trace-citation-chain` `rank-items-by-relevance` `discover-related-papers` `generate-research-suggestions`
