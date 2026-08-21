@@ -911,13 +911,13 @@
   background: var(--leadero-brand-bg);
 }
 
-.leadero-root .leadero-brain-extraction-collection-item input[type="checkbox"] {
+.leadero-root .leadero-brain-extraction-collection-item input[type="checkbox"]:not([data-slot]) {
   accent-color: var(--leadero-brand-text);
   margin: 0;
   flex-shrink: 0;
 }
 
-.leadero-root .leadero-brain-extraction-collection-item input:disabled {
+.leadero-root .leadero-brain-extraction-collection-item input:not([data-slot]):disabled {
   opacity: 0.5;
 }
 
@@ -1295,7 +1295,7 @@
   cursor: pointer;
 }
 
-.leadero-root .leadero-brain-checkbox-label input {
+.leadero-root .leadero-brain-checkbox-label input:not([data-slot]) {
   accent-color: var(--accent-blue);
 }
 

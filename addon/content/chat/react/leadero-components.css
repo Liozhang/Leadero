@@ -392,7 +392,7 @@
               opacity var(--transition-normal); border: none;
   font: inherit; line-height: var(--leading-none); color: inherit;
 }
-.leadero-root .send-btn:hover { filter: brightness(1.1); transform: scale(1.05); }
+.leadero-root .send-btn:hover { filter: brightness(1.1); }
 .leadero-root .send-btn:active { filter: brightness(0.9); transform: scale(0.95); }
 .leadero-root .send-btn.disabled {
   opacity: 0.5; pointer-events: none; filter: none; transform: none;
@@ -431,9 +431,9 @@
 .leadero-root .attachment-chip.image-chip { padding: var(--space-0-5); background: none; }
 .leadero-root .attachment-thumb {
   width: var(--icon-2xl); height: var(--icon-2xl); object-fit: cover; border-radius: var(--radius-sm);
-  transition: transform var(--transition-fast);
 }
-.leadero-root .attachment-chip.image-chip:hover .attachment-thumb { transform: scale(1.08); }
+/* §19.1 hover 不抬升：缩略图 zoom（scale 1.08）已删；chip 的 hover 反馈由
+   .attachment-remove 的显隐承担，不再叠加装饰性位移。 */
 .leadero-root .attachment-remove {
   display: flex; align-items: center; justify-content: center; width: var(--icon-md); height: var(--icon-md);
   border-radius: var(--radius-full); background-color: var(--overlay-bg); color: var(--material-sidepane); cursor: pointer; flex-shrink: 0;

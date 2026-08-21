@@ -6,7 +6,7 @@ import React from "react";
 import type { HubFunc } from "./hubTypes";
 import { HUB_FUNCS } from "./hubTypes";
 import { getString } from "../../utils/locale";
-import { navGroups, HUB_COMMANDS, type HubCommand } from "./hubCommands";
+import { navGroups, type HubCommand } from "./hubCommands";
 import { HubSidebar } from "./HubSidebar";
 import { HubMainArea } from "./HubMainArea";
 import { useCommandPalette } from "./CommandPalette";
@@ -121,7 +121,7 @@ function HubAppSidebar({
       <SidebarHeader className="gap-0 border-b border-sidebar-border p-0">
         <div className="flex h-14 items-center justify-between pl-[var(--space-4-5)] pr-[var(--space-3)] group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
           <div className="flex items-center gap-2 group-data-[collapsible=icon]:hidden">
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-[length:var(--text-sm)] font-semibold text-primary-foreground">
               L
             </div>
             <div className="grid leading-tight">
@@ -157,7 +157,7 @@ function HubAppSidebar({
                             <span className="font-medium leading-tight">
                               {labelText}
                             </span>
-                            <span className="text-xs leading-snug opacity-75">
+                            <span className="text-[length:var(--text-xs)] leading-snug opacity-75">
                               {getString(descKey)}
                             </span>
                           </div>

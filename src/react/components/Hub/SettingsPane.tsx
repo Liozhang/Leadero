@@ -17,7 +17,7 @@
  *
  * @module react/components/Hub/SettingsPane
  */
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { getString } from "../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { ApiKeysSection } from "./settings/ApiKeysSection";
@@ -311,7 +311,7 @@ export const ALL_NAV_ITEMS: SettingsCategory[] = NAV_GROUPS.flatMap(
 
 import { useKeepAlive } from "../../hooks/useKeepAlive";
 import { onSettingsSectionFocus, consumePendingSectionFocus } from "./settingsNavigation";
-import Button from "@/components/ui/button";
+import { SidebarMenuButton } from "@/components/ui/sidebar";
 import { ICON } from "../../utils/iconSizes";
 
 export interface SettingsPaneProps {
@@ -352,7 +352,6 @@ export function SettingsPane({
       );
       if (valid) handleSelectCategory(sectionId as SettingsCategoryId);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -373,11 +372,11 @@ export function SettingsPane({
                   const active = item.id === activeCategory;
                   const Icon = item.icon;
                   return (
-                    <Button
+                    <SidebarMenuButton
                       key={item.id}
-                      variant="ghost"
-                      size="sm"
-                      className={`hub-settings-nav-item${active ? " is-active" : ""}`}
+                      variant="lean"
+                      isActive={active}
+                      className="hub-settings-nav-item"
                       aria-current={active ? "page" : undefined}
                       onClick={() => handleSelectCategory(item.id)}
                     >
@@ -385,7 +384,7 @@ export function SettingsPane({
                       <span className="hub-settings-nav-item-label">
                         {getString(item.labelKey)}
                       </span>
-                    </Button>
+                    </SidebarMenuButton>
                   );
                 })}
               </div>

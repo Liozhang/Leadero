@@ -201,10 +201,12 @@
   border-radius: var(--radius-xs);
   background: var(--fill-quinary);
   position: relative;
-  transition: transform var(--transition-fast);
 }
+/* §19.1 hover 不抬升：原 scale(1.15) 改 outline 描边（零布局位移）；
+   z 提升保留，让描边压过相邻格子。 */
 .leadero-root .usage-heatmap-cell:hover {
-  transform: scale(1.15);
+  outline: 1px solid var(--fill-secondary);
+  outline-offset: 1px;
   z-index: var(--z-base);
 }
 /* 浮动 tooltip：事件委托单例（ref 驱动，不触发 React 重渲染），替代原生

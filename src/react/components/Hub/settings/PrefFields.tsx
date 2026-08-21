@@ -355,7 +355,7 @@ export function TextAreaField({
       try {
         JSON.parse(draft);
       } catch (e) {
-        Zotero.debug("[Leadero] src\react\components\Hub\settings\PrefFields: " + e);
+        Zotero.debug("[Leadero] src/react/components/Hub/settings/PrefFields: " + e);
         skipNextDraftSyncRef.current = true;
         setEditing(false);
         return;
@@ -375,7 +375,7 @@ export function TextAreaField({
       JSON.parse(draft);
       return false;
     } catch (e) {
-      Zotero.debug("[Leadero] src\react\components\Hub\settings\PrefFields: " + e);
+      Zotero.debug("[Leadero] src/react/components/Hub/settings/PrefFields: " + e);
       return true;
     }
   }, [jsonValidate, draft]);
@@ -454,7 +454,9 @@ export function ToggleGroupField({
 
   const label = safeText(labelKey) || prefKey;
   const itemSizeClass =
-    size === "sm" ? "text-xs px-2 py-0.5" : "text-sm px-3 py-1";
+    size === "sm"
+      ? "text-[length:var(--text-xs)] px-2 py-0.5"
+      : "text-[length:var(--text-sm)] px-3 py-1";
 
   const content = (
     <ToggleGroup

@@ -164,7 +164,7 @@
 | `--shadow-vignette` | `inset 0 0 80px 0 var(--fill-senary)`                      | 力导向图暗角（仅图谱画布）   |
 
 > **[MUST]** 阴影必须使用上述令牌，不得硬编码 `rgba` 值。
-> **[SHOULD]** 同一浮层层级内的组件阴影保持一致（Dialog/Toast/Popover 同级用 `shadow-lg`）。
+> **[SHOULD]** 同一浮层层级内的组件阴影保持一致（Dialog/Toast/Sheet 同级用 `shadow-lg`；下拉/菜单/Popover 同级用 `shadow-md`，与 §19.1 法则 4 配方一致）。
 
 ### 1.5 焦点环系统（[MUST]）
 
@@ -1615,13 +1615,20 @@ assistant 语义发言；用户 = 插话者）：
 
 设计红线（用户裁决）：Flat 是三层框架的基底——组件必须带圆角；扁平设计；反多层立体。Swiss 网格与版式见 §20，Minimalism 收敛规则见 §21。审计报告：docs/design-flatness-audit-2026-08-18.md。
 
-**法定执行点**（v1.37）：`check-flat-conventions.cjs`——法则 2/3（令牌外阴影、hover 位移）与装饰渐变禁令机械执法；法则 1（单一分离机制）是设计判断，仍由 review 把关。
+**法定执行点**（v1.37）：`check-flat-conventions.cjs`——法则 2/3（令牌外阴影、hover 位移）与装饰渐变禁令机械执法；法则 1 与法则 4（单一分离机制 / 浮层组合豁免）是设计判断，仍由 review 把关。
 
-### 19.1 三法则
+### 19.1 四法则
 
-1. **[MUST] 单一分离机制**：一个表面只允许一种边缘信号——border XOR 阴影 XOR 背景差，禁止叠加。
+1. **[MUST] 单一分离机制**：一个表面只允许一种边缘信号——border XOR 阴影 XOR 背景差，禁止叠加。**浮层豁免**见法则 4。
 2. **[MUST] 阴影只属于浮层**：Dialog/Popover/Dropdown/Toast/tooltip 可有阴影（token 单层小扩散：md=下拉、lg=对话框）；静态内容卡片零投影（border-only，Linear/Primer 路线）。
-3. **[MUST] hover 不抬升**：交互反馈 = `--hub-bg-hover` 背景叠层（或边框加深），禁止 shadow 升档、禁止 translateY 位移。
+3. **[MUST] hover 不抬升**：交互反馈 = `--hub-bg-hover` 背景叠层（或边框加深），禁止 shadow 升档、禁止 translateY/scale 位移。
+4. **[MUST] 浮层边缘配方（v1.42 立法，用户裁决「浮层都要立法」）**：浮层表面**豁免法则 1 的 XOR 禁令**——border 与阴影允许组合（空间抬升语义的成对信号，shadcn/Linear 惯例），但两者必须各走法定词汇：
+   - border 一律 `1px var(--fill-quinary)`（或 Tailwind `border-input`）；
+   - 阴影一律 §1.4 阶梯：下拉/菜单/Popover = `--shadow-md`，Dialog/Toast/Sheet/主浮层 = `--shadow-lg`（画布浮层可用 `--shadow-sm`）。
+
+   **浮层清单（法定判据：脱离文档流、悬浮于内容之上、通常消费 `--z-dropdown` 及以上层级）**：Dialog/Sheet、Popover、DropdownMenu、ContextMenu、菜单面板、Toast、Tooltip、命令面板、搜索下拉，以及画布浮层（图谱 legend/zoom/tooltip、聊天 scroll-down、热图 tooltip）。
+
+   单一机制（shadow-only 或 border-only）在浮层上同样合法——组合是**允许**而非必须（判例：2026-08-21 深扫把 graph-legend、scroll-down 收敛为 shadow-only，保留）。
 
 ### 19.2 表面策略（方案 A：全白边框制）
 
@@ -1912,6 +1919,7 @@ tokens.css 12 级阶梯（刻意留间隔备扩展）自本条入法并冻结语
 
 | 日期       | 版本 | 变更                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-21 | v1.42 | **浮层条款立法 + 深扫落地批（用户裁决「浮层都要立法」）**：① **§19.1 三法则→四法则**——新法则 4「浮层边缘配方」：浮层（Dialog/Sheet/Popover/Dropdown/ContextMenu/Toast/Tooltip/命令面板/搜索下拉/画布浮层）豁免法则 1 的 XOR 禁令，border+shadow 组合合法但双走 token（border=fill-quinary/border-input，shadow=§1.4 阶梯 md/lg/sm）；单一机制在浮层亦合法（允许非必须）；11 处现役浮层 border+shadow 并存的法外灰色地带就此收编。② §1.4 [SHOULD] 档位矛盾修正（Popover 误归 lg 档→md 档，对齐表格与法则 4）。③ 深扫落地（docs/hub-design-deep-sweep-2026-08-21.md）：flat 守卫 RULE 1 扩 scale（4 处 hover scale 违规修复，heatmap-cell 改 outline 描边）；ui/sidebar.tsx floating/inset 变体 2 处静态 shadow-sm 剥离；graph-legend/scroll-down 收敛 shadow-only；check-ui-adoption 新增 Layer 2 data-slot 守卫（JSX 开标签必带 data-slot；useRender 经 state.slot **动态**发射——`getStateAttributesProps.js` 的 `data-${key}` 模板字符串 grep 不可见，勿再以 grep 验证动态属性）；combobox 清除/DetailPanel 关闭两处真缺口补标。④ Settings 导航 26 项迁移 SidebarMenuButton lean（§21.2 导航项单一形态），hub-settings-nav-item 四条皮肤规则删除。⑤ 业务层 5 处原生字号迁移 `text-[length:var(--text-*)]`；checkbox 规则 ×4 补 `:not([data-slot])`；research-dash 裸 radius 收编 `--radius-pill`。⑥ **方法论勘误入档**：深扫初版「SidebarMenuButton 缺 data-slot 根因」被实读 Base UI 源码推翻——守卫全绿与 grep 验证均非终审，运行时路径实读为准 |
 | 2026-08-21 | v1.41 | **同类问题排查批 + 表面开关退役（用户 Home 页截图终审）**：四型缺陷类系统扫——① 跨词汇断层复核全绿（--foreground≡--fill-primary、--border≡--input≡--fill-quinary≡--sidebar-border 同值；暗色 fill 家族全覆盖）；② 法条脱节修复：§16.1 chat 两行 14px→13px、§1.3 --text-2xl 标退役候选、--text-sm 措辞同步；③ z 守卫扩域至 reader/cron CSS（XUL 上下文无 ladder，splitview 裸 100 登记例外）；splitview `var(--splitter-width)` 在 XUL 取不到 → 修 `var(--splitter-width, 5px)` 兜底；④ **方案 B 灰页表面开关整路退役**——截图显示内容区灰底白卡，根因 = localStorage("leadero-hub-surface")=gray 预览标志残留（2026-08-18 甲/乙待拍板实验），方案 A 已立法故 tokens.css 覆盖块（约 1.5KB）+ HubShellV2 读取逻辑全删；**教训：状态依赖渲染（localStorage 开关）是静态守卫天生盲区——守卫全绿与用户所见可完全相反，实机截图是唯一终审** |
 | 2026-08-21 | v1.40 | **关系型守卫批（复盘「为什么之前没发现」的直接产物——既有守卫全部验证语法层合规，无一验证表面间关系）**：① `check-surface-materials.cjs`（§19.2 执行点）——浅色六表面（background/card/popover/sidebar/hub-bg-page/hub-bg-elev）必须同材质方案 A 白，偏差走登记；堵住「法条没点名的 token 无人对表」盲区（侧栏暖灰 seam 根因）。② `check-control-ladder.cjs`（§2.1 执行点）——控件高度锁 4px 阶梯 24/28/32/40，偏差走登记；堵住「高度从未入法、A1 挂账 7 天无人修」盲区。③ 守卫总数 6→10，全部挂入 build/build:prod 双链。④ DoD 修正入档：验证终点 = deploy.js 部署副本（Zotero 实际加载物），非 build 产物——此前所有「已重建」结论都少最后一米。⑤ §2.1 尺寸表同步 v1.39 阶梯值（旧表仍是 h-9 时代数据——又一处法条未随实况更新的实例） |
 | 2026-08-21 | v1.39 | **控件密度批（用户实机反馈「侧边栏/设置卡片/按钮等样式布局不符合要求」触发，未获追问答复按教义最佳判断执行）**：① **侧栏材质执法**——`--sidebar` 暖灰 oklch(0.985) → 纯白（§19.2 方案 A 全白边框制在侧栏贯彻，与页面同材质仅 border-r 分隔；暗色 0.216 分层保留）。② **控件高度族下沉一档到 4px 阶梯 24/28/32**——button default h-9→h-8 px-4→px-3、sm h-8→h-7、icon size-9→size-8、icon-sm size-8→size-7；input h-9→h-8；select default→h-8/sm→h-7；SearchInput md→h-8/sm→h-7；NumberField→h-7。同行控件等高（button/input/select 全 32），触控下限 28 保持；**A1（输入高度不一）与 A9（NumberField 偏离官方）两笔旧账随之关闭**。③ 沉降理由：v1.38 正文 13px 后 36px 控件比例失调；Swiss 密度取向为用户一贯裁决方向。④ 部署链核实：deploy.js 部署副本与构建产物同步（排除陈旧构建干扰项）。设置卡片墙（card→开放布局）留待用户截图裁决 |

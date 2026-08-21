@@ -13,6 +13,20 @@
  * rule `no-restricted-syntax` in eslint.config.mjs (which uses the AST and is
  * precise). Keep both in sync: same 4 elements, same ui/ exemption.
  *
+ * Layer 2 (2026-08-21): inside ui/, every rendered interactive element must
+ * be tagged with `data-slot` — the XUL reset in leadero-layout.css targets
+ * `button/input/select/textarea :not([data-slot])` as UNLAYERED rules that
+ * beat Tailwind utilities, so an untagged element silently loses padding,
+ * hover background, and active color (real case: combobox clear button,
+ * DetailPanel close button — both plain JSX). Two sources satisfy the tag:
+ *   A. JSX opening tags   <button|input|select|textarea … data-slot=… >
+ *   B. useRender({ defaultTagName: "button|…", state: { slot: "…" } }) —
+ *      Base UI emits state entries as data-* attributes DYNAMICALLY
+ *      (getStateAttributesProps.js builds `data-${key}`; a literal grep for
+ *      "data-slot" in useRenderElement.js finds nothing — don't re-verify
+ *      by string search). So a useRender call passes with either an explicit
+ *      data-slot prop or a `slot:` entry in its state.
+ *
  * Usage: node scripts/check-ui-adoption.cjs
  * Exits 1 on violation, 0 on pass.
  */
@@ -109,5 +123,83 @@ if (violations > 0) {
   console.log(
     `✓ UI adoption check passed — 0 raw interactive elements across ${files.length} consumer .tsx files`,
   );
-  process.exit(0);
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Layer 2 — ui/ primitives must hand-tag rendered interactive elements.
+// The XUL reset (`button:not([data-slot])`, unlayered) beats Tailwind
+// utilities, so a missing data-slot kills padding/hover-bg/active-color.
+// ─────────────────────────────────────────────────────────────────────────────
+const uiTsx = [];
+(function collectUiTsx(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) collectUiTsx(full);
+    else if (entry.isFile() && entry.name.endsWith(".tsx")) uiTsx.push(full);
+  }
+})(UI_DIR);
+
+const tagViolations = [];
+for (const file of uiTsx) {
+  const rel = path
+    .relative(path.join(__dirname, ".."), file)
+    .replace(/\\/g, "/");
+  const src = fs
+    .readFileSync(file, "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
+
+  // A. JSX opening tags — attributes span lines until the tag's closing ">"
+  // (a ">" inside an attribute value would end the span early; no such case
+  // exists in ui/ today).
+  const tagRe = new RegExp(
+    `<(${RAW_ELEMENTS.join("|")})(?=[\\s/>])([^>]*)>`,
+    "g",
+  );
+  for (const m of src.matchAll(tagRe)) {
+    if (!/data-slot\s*=/.test(m[2])) {
+      tagViolations.push(`  ${rel}: <${m[1]}> opening tag without data-slot`);
+    }
+  }
+
+  // B. useRender({ defaultTagName: "button" … }) — the tag comes from
+  // state.slot (emitted as data-slot by Base UI) or an explicit data-slot
+  // prop; window bounded to the next defaultTagName to avoid bleeding into
+  // a following call.
+  const renderRe = new RegExp(
+    `defaultTagName:\\s*["'](${RAW_ELEMENTS.join("|")})["']`,
+    "g",
+  );
+  const renderMatches = [...src.matchAll(renderRe)];
+  for (let k = 0; k < renderMatches.length; k++) {
+    const m = renderMatches[k];
+    const end =
+      k + 1 < renderMatches.length ? renderMatches[k + 1].index : m.index + 1600;
+    const callSrc = src.slice(m.index, end);
+    // Quoted key form `"data-slot":` (hyphenated keys require quotes in JS).
+    const tagged =
+      /["']?data-slot["']?\s*:/.test(callSrc) || /slot\s*:\s*["']/.test(callSrc);
+    if (!tagged) {
+      tagViolations.push(
+        `  ${rel}: useRender(${m[1]}) without data-slot prop or state.slot`,
+      );
+    }
+  }
+}
+
+if (tagViolations.length > 0) {
+  console.error(
+    `✗ ${tagViolations.length} untagged interactive element(s) in ui/ (XUL reset targets :not([data-slot]) — padding/hover/active utilities die):`,
+  );
+  for (const d of tagViolations) console.error(d);
+  console.error(
+    "\nFix: hand-write data-slot=\"…\" on the element (Base UI useRender does not emit it).",
+  );
+  process.exit(1);
+} else {
+  console.log(
+    `✓ ui/ data-slot check passed — all interactive elements tagged across ${uiTsx.length} primitive .tsx files`,
+  );
+}
+
+process.exit(0);

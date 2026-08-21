@@ -141,7 +141,7 @@ export function CompletedResearchView({
         pw.show();
         pw.startCloseTimer(4000);
       } catch (e) {
-        Zotero.debug("[Leadero] src\react\components\Research\CompletedResearchView: " + e);
+        Zotero.debug("[Leadero] src/react/components/Research/CompletedResearchView: " + e);
         // ProgressWindow unavailable — fail silently (error already in console via React)
       }
     }
@@ -520,7 +520,7 @@ function renderReportTab(
   return (
     <>
       {fallbackToSummary && (
-        <div className="research-dash-report-summary-fallback text-xs text-muted-foreground">
+        <div className="research-dash-report-summary-fallback text-[length:var(--text-xs)] text-muted-foreground">
           {getString("research-report-summary-fallback")}
         </div>
       )}

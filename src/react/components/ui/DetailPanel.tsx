@@ -70,6 +70,7 @@ export function DetailPanel({
           {onClose && (
             <button
               type="button"
+              data-slot="detail-panel-close"
               className="leadero-detail-panel-close"
               onClick={onClose}
               aria-label={getString("common-close-panel")}

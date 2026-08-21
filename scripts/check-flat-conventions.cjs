@@ -8,7 +8,9 @@
  * that stays human):
  *
  *   RULE 1 — NO HOVER LIFT (§19.1-3): interactive feedback is background tint
- *   or border deepen; translateY/translate on any hover state is forbidden.
+ *   or border deepen; translate/scale on any hover state is forbidden
+ *   (2026-08-21: regex extended from translate-only — scale-on-hover had
+ *   silently passed in 4 places).
  *
  *   RULE 2 — SHADOWS ARE TOKENIZED OR RINGS (§19.1-2): every box-shadow value
  *   must be `none`, a var(--shadow-*) token (overlays only), or ring geometry
@@ -60,13 +62,13 @@ for (const file of cssFiles) {
 
   // ── RULE 1: hover lift ──
   // Match any rule whose selector mentions hover (:hover, .hover\:, group-hover)
-  // and whose body applies a translate transform.
+  // and whose body applies a translate/scale transform.
   const ruleRe = /([^{}]+)\{([^{}]*)\}/g;
   for (const m of css.matchAll(ruleRe)) {
     const sel = m[1];
     const body = m[2];
-    if (/hover/i.test(sel) && /translate/i.test(body)) {
-      hoverViolations.push(`${file}: ${sel.trim().slice(0, 72)} → translate on hover`);
+    if (/hover/i.test(sel) && /translate|scale/i.test(body)) {
+      hoverViolations.push(`${file}: ${sel.trim().slice(0, 72)} → translate/scale on hover`);
     }
   }
 
@@ -117,7 +119,7 @@ function report(name, violations, remedy, informational = false) {
 report(
   "hover lift (§19.1-3)",
   hoverViolations,
-  "feedback = --hub-bg-hover tint or border deepen; never translate",
+  "feedback = --hub-bg-hover tint or border deepen; never translate/scale",
 );
 report(
   "off-token box-shadow (§19.1-2)",

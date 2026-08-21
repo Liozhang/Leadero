@@ -1622,9 +1622,9 @@
   max-height: 40vh;
   overflow: hidden;
   padding: var(--space-1) var(--space-1-5);
-  /* 实底卡片背景 + 阴影，文字保持实色可读 */
+  /* 实底卡片背景 + 阴影，文字保持实色可读。§19.1 单一分离机制：浮层用
+     shadow 分离（同 tooltip/zoom 控件），去 border。 */
   background: var(--hub-bg-elev);
-  border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);
   font-size: var(--text-2xs);
@@ -1856,32 +1856,10 @@
   letter-spacing: var(--tracking-wider);
 }
 
-/* 皮肤/hover 由官方 Button ghost 变体提供；仅保留布局与 is-active 语义态 */
-.leadero-root .hub-settings-nav-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  text-align: left;
-}
-
-/* 菜单项形态（与侧栏 lean 变体一致）：hover = 扁平灰底（--hub-bg-hover，
-   与命令面板/agent 列表同款），激活=品牌色文字（静止无底） */
-.leadero-root .hub-settings-nav-item:hover {
-  background: var(--hub-bg-hover);
-  color: var(--fill-primary);
-}
-.leadero-root .hub-settings-nav-item.is-active {
-  background: transparent;
-  color: var(--leadero-brand-text);
-  font-weight: var(--font-weight-medium);
-}
-/* focus 形态与侧栏 lean 对齐：去 3px 深环（Firefox 引擎鼠标点击也匹配
-   :focus-visible，环会残留在点过的导航项上），改文字提亮做位置指示。 */
-.leadero-root .hub-settings-nav-item:focus-visible {
-  box-shadow: none;
-  color: var(--fill-primary);
-}
+/* 2026-08-21：Settings 导航迁移 SidebarMenuButton variant="lean"（§21.2 导航
+   项单一形态）。皮肤/hover/active/focus 全部由 lean 工具类提供；旧 base/
+   hover/is-active/focus-visible 四规则删除。类名仅作响应式折叠（≤1024 图标
+   条）与 icon/label 布局钩子保留。 */
 
 .leadero-root .hub-settings-nav-item-icon {
   flex-shrink: 0;

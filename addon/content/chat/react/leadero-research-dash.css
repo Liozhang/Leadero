@@ -297,7 +297,7 @@
 .leadero-root .research-phase-label-sm { font-size: var(--text-2xs); color: var(--fill-secondary); text-align: center; max-width: var(--layout-phase-label-max); line-height: var(--leading-tight); }
 /* connector 对齐圆圈中心：圆圈 36px，中心在 18px 处。connector 高 2px，
  * margin-top = 18 - 1 = 17px 让连接线穿过圆圈中线（而非 node 中线）。 */
-.leadero-root .research-phase-connector { width: var(--space-8); height: var(--space-0-5); margin-top: 17px; border-radius: 1px; flex-shrink: 0; align-self: flex-start; }
+.leadero-root .research-phase-connector { width: var(--space-8); height: var(--space-0-5); margin-top: 17px; border-radius: var(--radius-pill); flex-shrink: 0; align-self: flex-start; }
 .leadero-root .research-phase-connector.completed { background: var(--success); }
 .leadero-root .research-phase-connector.active { background: linear-gradient(90deg, var(--accent-green) 50%, var(--fill-quarternary) 50%); }
 .leadero-root .research-phase-connector.pending { background: var(--fill-quarternary); }

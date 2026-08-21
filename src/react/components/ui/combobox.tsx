@@ -72,6 +72,7 @@ function SearchableSelect({
           {value != null && (
             <button
               type="button"
+              data-slot="combobox-clear"
               className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-4 w-4 items-center justify-center text-muted-foreground hover:text-foreground"
               // 阻止 input blur（与原实现一致），防止点击 × 时下拉先收起
               onMouseDown={(e) => {
