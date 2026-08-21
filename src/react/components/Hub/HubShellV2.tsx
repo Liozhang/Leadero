@@ -40,6 +40,7 @@ const FUNC_DESC_KEY: Partial<Record<HubFunc, string>> = {
   research: "ux3-misc-tab-desc-research",
   following: "ux3-misc-tab-desc-following",
   workspace: "ux3-misc-tab-desc-workspace",
+  discuss: "ux3-misc-tab-desc-discuss",
 };
 
 export function HubShellV2({

@@ -3152,6 +3152,7 @@ ux3-misc-tab-desc-search = Semantic search of your library plus external databas
 ux3-misc-tab-desc-research = Launch and monitor deep research runs
 ux3-misc-tab-desc-following = Tracked authors, papers, and pages with change alerts
 ux3-misc-tab-desc-workspace = Scratch workspace for writing and analysis
+ux3-misc-tab-desc-discuss = Multi-role structured debate on a paper or topic
 ux3-misc-hub-graph-layer-concept-tip = Concept knowledge network — concepts extracted from your papers
 ux3-misc-hub-graph-layer-paper-tip = Citation network — how your papers cite each other
 ux3-misc-hub-graph-layer-cross-tip = Cross-domain entities — researchers, institutions, technologies

@@ -3085,6 +3085,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "ux3-misc-sr-more",
   "ux3-misc-sr-toggle-sidebar",
   "ux3-misc-tab-desc-brain",
+  "ux3-misc-tab-desc-discuss",
   "ux3-misc-tab-desc-following",
   "ux3-misc-tab-desc-graph",
   "ux3-misc-tab-desc-home",

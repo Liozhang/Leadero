@@ -3130,6 +3130,7 @@ ux3-misc-tab-desc-search = 本地库语义检索与外部数据库检索
 ux3-misc-tab-desc-research = 发起与跟踪深度研究任务
 ux3-misc-tab-desc-following = 跟踪的作者、文献与页面及变更提醒
 ux3-misc-tab-desc-workspace = 写作与分析的草稿工作台
+ux3-misc-tab-desc-discuss = 围绕论文或主题的多角色结构化讨论
 ux3-misc-hub-graph-layer-concept-tip = 概念知识网络——从你的文献中抽取的概念
 ux3-misc-hub-graph-layer-paper-tip = 引用网络——文献之间的相互引用关系
 ux3-misc-hub-graph-layer-cross-tip = 跨领域实体——研究者、机构、技术
