@@ -139,6 +139,9 @@ export const DISCUSSION_EVENTS = {
   TURN_ERROR: "discussion:turn_error",
   /** 工具审批请求（路由到 DiscussionPanel 审批卡） */
   APPROVAL_REQUEST: "discussion:approval_request",
+  /** 回合内引擎迭代进度（融合 Stage 2 T2.4：status/tools，供看板舞台消费；
+   *  进度管道本走 sendMessage ctx 回调而非总线，讨论回合由此处补发） */
+  TURN_PROGRESS: "discussion:turn_progress",
 } as const;
 
 export interface DiscussionSpeakerStartPayload {

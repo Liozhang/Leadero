@@ -636,6 +636,21 @@ ${poolText}`,
         },
         feature: "discussion",
         idleTimeoutMs: DISCUSSION_IDLE_TIMEOUT_MS,
+        // 融合 Stage 2 T2.4：回合进度（status/tools）——聊天面的 iteration
+        // 进度走 sendMessage ctx 回调而非总线（讨论回合此前零 iteration
+        // 事件），此处补回调并经 TURN_PROGRESS 广播供看板舞台消费。
+        // thinking 不转发（讨论流有自身消息面；控制体积）。
+        onIteration: (iteration, info) => {
+          agentEvents.emit(DISCUSSION_EVENTS.TURN_PROGRESS, {
+            sessionId,
+            soulId: speakerSoulId,
+            turnIndex,
+            iteration,
+            status: info.status,
+            tools: info.tools,
+            compaction: info.compaction,
+          });
+        },
         onToolApproval: (toolId, argsSummary, approvalId) => {
           this.handleApprovalRequest(sessionId, toolId, argsSummary, approvalId);
         },

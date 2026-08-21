@@ -16,7 +16,7 @@
  */
 import React, { useMemo } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
-import { dashboardFocusAtom } from "../../atoms/dashboardAtom";
+import { dashboardFocusAtom, type DashboardFocus } from "../../atoms/dashboardAtom";
 import { dashboardPanelModeAtom } from "../../atoms/sidebar";
 import { getString } from "../../utils/locale";
 import { EyeIconSvg, EyeOffIconSvg, PinIconSvg } from "../../utils/icons";
@@ -30,23 +30,33 @@ import { ICON } from "../../utils/iconSizes";
 export interface DashboardPanelProps {
   /** Workspace defaults to expanded welcome state regardless of content */
   forceExpanded?: boolean;
+  /** 融合 Stage 2 T2.4：讨论室作用域的 focus 覆盖。提供时（含 null）不读
+   *  全局 dashboardFocusAtom——避免与 Workspace 看板跨 pane 串台（两 pane
+   *  均 keep-alive 常驻）；pin/hide 控件不渲染（模式 atom 是全局的，在
+   *  scoped 语境无意义）。 */
+  focusOverride?: DashboardFocus | null;
 }
 
 export function DashboardPanel({
   forceExpanded = false,
+  focusOverride,
 }: DashboardPanelProps): React.ReactElement {
-  const focus = useAtomValue(dashboardFocusAtom);
+  const atomFocus = useAtomValue(dashboardFocusAtom);
+  const scoped = focusOverride !== undefined;
+  const focus = scoped ? focusOverride : atomFocus;
   const mode = useAtomValue(dashboardPanelModeAtom);
   const setMode = useSetAtom(dashboardPanelModeAtom);
 
   const hasContent = focus != null && focus.type != null;
-  const effectiveExpanded = forceExpanded
+  const effectiveExpanded = scoped
     ? true
-    : mode === "pinned"
+    : forceExpanded
       ? true
-      : mode === "hidden"
-        ? false
-        : hasContent;
+      : mode === "pinned"
+        ? true
+        : mode === "hidden"
+          ? false
+          : hasContent;
 
   const content = useMemo(() => {
     if (!focus || !focus.type) {
@@ -184,6 +194,26 @@ export function DashboardPanel({
     mode === "pinned" ? "dashboard-unpin-tooltip" : "dashboard-pin-tooltip",
   );
   const hideTooltip = getString("dashboard-hide-tooltip");
+
+  // scoped（讨论室舞台）：无折叠轨道/无 pin/hide——容器自撑（320px 右栏内
+  // flex-1 + min-h 兜底，图谱画布需要可测高度），保留类型标题与来源工具名
+  if (scoped) {
+    return (
+      <div className="flex min-h-[320px] flex-1 flex-col">
+        <div className="hub-dashboard-header">
+          <span className="hub-dashboard-title">
+            {focus?.type
+              ? getString(`dashboard-type-${focus.type}`)
+              : getString("dashboard-title")}
+          </span>
+          {focus?.toolName && (
+            <span className="hub-dashboard-source">{focus.toolName}</span>
+          )}
+        </div>
+        <div className="hub-dashboard-content min-h-0 flex-1">{content}</div>
+      </div>
+    );
+  }
 
   if (!effectiveExpanded) {
     return (

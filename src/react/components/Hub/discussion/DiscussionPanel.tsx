@@ -15,6 +15,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { DashboardPanel } from "../DashboardPanel";
+import type { DashboardFocus } from "../../../atoms/dashboardAtom";
 import { Toggle as Switch } from "@/components/ui/switch";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -47,6 +50,8 @@ interface DiscussionPanelProps {
   onPickSpeaker: (soulId: string) => void;
   /** 与该角色单独继续：打开 Chat 窗口（纪要种子自动发送） */
   onContinueSolo: (soulId: string) => void;
+  /** 看板舞台数据（融合 Stage 2 T2.4：TURN_PROGRESS → mapToolToFocus 产物） */
+  dashboardFocus: DashboardFocus | null;
   onCancelTurn: () => void;
   onStop: () => void;
   onResolveApproval: (
@@ -104,6 +109,7 @@ export function DiscussionPanel({
   onContinue,
   onPickSpeaker,
   onContinueSolo,
+  dashboardFocus,
   onCancelTurn,
   onStop,
   onResolveApproval,
@@ -128,6 +134,8 @@ export function DiscussionPanel({
   // 参与者添加区（内联折叠；候选 = souls 中未入场的）
   const [addOpen, setAddOpen] = useState(false);
   const [addQuery, setAddQuery] = useState("");
+  /** 舞台视图（融合 Stage 2 T2.4，2026-08-21 裁决：议程优先默认） */
+  const [view, setView] = useState<"agenda" | "dashboard">("agenda");
   const candidates = useMemo(() => {
     const inRoom = new Set(session.participants);
     const q = addQuery.trim().toLowerCase();
@@ -160,6 +168,28 @@ export function DiscussionPanel({
             {notice.text}
           </p>
         )}
+
+        {/* 舞台切换（融合 Stage 2 T2.4）：议程 | 看板——ToggleGroup filter
+            单选（控制面唯一分段器，§5.4） */}
+        <ToggleGroup
+          variant="filter"
+          multiple={false}
+          value={[view]}
+          onValueChange={(v) => {
+            if (v.length) setView(v[0] as "agenda" | "dashboard");
+          }}
+        >
+          <ToggleGroupItem value="agenda">
+            {getString("discussion-panel-view-agenda")}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="dashboard">
+            {getString("discussion-panel-view-dashboard")}
+          </ToggleGroupItem>
+        </ToggleGroup>
+        {view === "dashboard" ? (
+          <DashboardPanel focusOverride={dashboardFocus} />
+        ) : (
+        <>
 
         {/* 状态行（群聊模型：阶段结构隐式，由路由器内部把握） */}
         <section className="flex flex-col gap-[var(--space-1)]">
@@ -475,6 +505,8 @@ export function DiscussionPanel({
             </div>
           )}
         </section>
+        </>
+        )}
       </div>
     </aside>
   );

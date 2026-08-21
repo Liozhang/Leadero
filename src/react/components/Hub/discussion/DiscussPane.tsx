@@ -29,6 +29,8 @@ import type {
 import type { SoulConfig } from "../../../../types/soul";
 import type { HubFunc } from "../hubTypes";
 import { discussSeedAtom } from "../../../atoms/discussion";
+import { mapToolToFocus } from "../../../atoms/dashboardAtom";
+import type { DashboardFocus } from "../../../atoms/dashboardAtom";
 import { DiscussionSetupDialog } from "./DiscussionSetupDialog";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PHASE_TAB_IDS } from "./discussionUi";
@@ -279,6 +281,11 @@ export function DiscussPane({
   const [deleteTarget, setDeleteTarget] = useState<DiscussionSession | null>(null);
   /** 模型预检：无 chat/agent 模型时 hero 上方横幅（对齐 ChatPane no-model 语义） */
   const [noModel, setNoModel] = useState(false);
+  /** 看板舞台数据（融合 Stage 2 T2.4：TURN_PROGRESS 的 tools 经
+   *  mapToolToFocus 映射；讨论作用域本地态，不写全局 dashboardFocusAtom） */
+  const [dashboardFocus, setDashboardFocus] = useState<DashboardFocus | null>(
+    null,
+  );
   const activeIdRef = useRef<string | null>(null);
   activeIdRef.current = activeId;
   // 深链 seed（融合 Stage 2）：hub.open { tab:"discuss", seedSessionId } 写入，
@@ -430,6 +437,19 @@ export function DiscussPane({
       onBackendEvent(DISCUSSION_EVENTS.TURN_ERROR, (p: any) => {
         if (p?.sessionId !== activeIdRef.current) return;
         setSpeakingSoulId(null);
+      }),
+      onBackendEvent(DISCUSSION_EVENTS.TURN_PROGRESS, (p: any) => {
+        if (p?.sessionId !== activeIdRef.current) return;
+        // 同 chat 面的看板映射口径（useProgressEvents）：成功且有结果的
+        // 工具 → 可视化 focus；切换会话不清理（舞台可回看本场产物）
+        const tools = p?.info?.tools ?? p?.tools;
+        if (!Array.isArray(tools)) return;
+        for (const tool of tools) {
+          if (tool?.success && tool?.result) {
+            const focus = mapToolToFocus(tool.name, tool.result);
+            if (focus) setDashboardFocus(focus);
+          }
+        }
       }),
       onBackendEvent(DISCUSSION_EVENTS.APPROVAL_REQUEST, (p: any) => {
         if (p?.sessionId !== activeIdRef.current || !p?.approvalId) return;
@@ -917,6 +937,7 @@ export function DiscussPane({
             onContinue={handleContinue}
             onPickSpeaker={handlePickSpeaker}
             onContinueSolo={handleContinueSolo}
+            dashboardFocus={dashboardFocus}
             onCancelTurn={handleCancelTurn}
             onStop={handleStop}
             onResolveApproval={handleResolveApproval}

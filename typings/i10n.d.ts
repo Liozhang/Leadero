@@ -696,6 +696,8 @@ export type FluentMessageId =
   | 'discussion-new-soul-personality'
   | 'discussion-notify-silent-body'
   | 'discussion-notify-silent-title'
+  | 'discussion-panel-view-agenda'
+  | 'discussion-panel-view-dashboard'
   | 'discussion-participants-min'
   | 'discussion-participants-title'
   | 'discussion-phase-clash'
