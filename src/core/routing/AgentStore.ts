@@ -57,7 +57,8 @@ export async function getAgent(id: string): Promise<AgentConfig | null> {
   if (!rows?.length) return null;
   try {
     return JSON.parse(rows[0].data);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\routing\AgentStore: " + e);
     return null;
   }
 }
@@ -69,7 +70,8 @@ export async function getDefaultAgent(): Promise<AgentConfig | null> {
   if (!rows?.length) return null;
   try {
     return JSON.parse(rows[0].data);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\routing\AgentStore: " + e);
     return null;
   }
 }

@@ -325,7 +325,8 @@ async function _scrubContextFields(
             newContext: JSON.stringify(ctx),
           });
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\memory\chat\SessionRepo: " + e);
         // Corrupted JSON — skip
       }
     }

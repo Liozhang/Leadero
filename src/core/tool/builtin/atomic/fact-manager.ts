@@ -85,7 +85,8 @@ export async function getFacts(): Promise<Array<{ id: string; key: string; conte
 export async function forgetFact(id: string): Promise<boolean> {
   try {
     return await MemoryManager.removeFact(id);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\fact-manager: " + e);
     return false;
   }
 }

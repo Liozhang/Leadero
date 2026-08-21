@@ -69,7 +69,8 @@ class CitationAdvisor {
           limit: 20,
         });
         candidates = results.map((r) => ({ itemId: r.itemID, similarity: r.similarity }));
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\writing\CitationAdvisor: " + e);
         candidates = await this.keywordSearch(text);
       }
 
@@ -119,7 +120,8 @@ class CitationAdvisor {
             suggestedContext: p.suggestedContext,
           };
         });
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\writing\CitationAdvisor: " + e);
         // Fallback: return candidates with basic info
         return candidates.slice(0, maxSuggestions).map((c) => {
           const item = Zotero.Items.get(c.itemId);

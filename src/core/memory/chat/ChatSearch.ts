@@ -26,7 +26,8 @@ async function ftsReady(): Promise<boolean> {
       `SELECT name FROM sqlite_master WHERE type='table' AND name='leadero_chat_messages_fts'`,
     );
     _ftsReady = !!(rows && rows.length > 0);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\chat\ChatSearch: " + e);
     _ftsReady = false;
   }
   return _ftsReady;

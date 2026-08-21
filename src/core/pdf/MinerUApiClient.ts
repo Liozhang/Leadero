@@ -435,7 +435,8 @@ async function extractZipBytes(zipBytes: Uint8Array): Promise<ExtractedZip> {
   // corrupt archive). The try/catch also only guards the sync rejection path.
   try {
     await (IOUtils as any).mkdir(tmpDir);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] MinerUApiClient: " + e);
     /* may already exist — open()/write() will surface a real failure */
   }
   const tmpZip = PathUtils.join(tmpDir, `result-${Date.now()}.zip`);
@@ -473,7 +474,7 @@ async function extractZipBytes(zipBytes: Uint8Array): Promise<ExtractedZip> {
           try {
             const parsed = JSON.parse(content);
             contentList = Array.isArray(parsed) ? parsed : [];
-          } catch { /* malformed */ }
+          } catch (e) {             Zotero.debug("[Leadero] MinerUApiClient: " + e);  /* malformed */ }
         } else if (entryName === "full.md" || entryName.endsWith(".md")) {
           markdown = content;
         } else if (entryName.startsWith("images/") || entryName.includes("/images/")) {

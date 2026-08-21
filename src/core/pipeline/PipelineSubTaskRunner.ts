@@ -303,7 +303,8 @@ export class PipelineSubTaskRunner {
               )
             )
               break;
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] PipelineSubTaskRunner: " + e);
             break;
           }
           subIter++;
@@ -536,7 +537,7 @@ export class PipelineSubTaskRunner {
         const onIteration = makeOnIteration(hooks, bag.proxyState, false, () => {
           this.engine.touchHeartbeat(state.sessionId);
           if (this.engine.isCancelled(state.sessionId)) {
-            try { childEngineRef.engine.cancelExecution(); } catch { /* best-effort */ }
+            try { childEngineRef.engine.cancelExecution(); } catch (e) {               Zotero.debug("[Leadero] PipelineSubTaskRunner: " + e);  /* best-effort */ }
           }
         });
 
@@ -590,7 +591,7 @@ export class PipelineSubTaskRunner {
         } finally {
           // Always destroy the per-sub-task engine to free resources. The
           // shared parent engine is untouched.
-          try { AgentEngineFactory.destroy(childSessionId); } catch { /* already gone */ }
+          try { AgentEngineFactory.destroy(childSessionId); } catch (e) {             Zotero.debug("[Leadero] PipelineSubTaskRunner: " + e);  /* already gone */ }
         }
 
         // Record output (empty on failure — partial failure tolerated).
@@ -646,7 +647,7 @@ export class PipelineSubTaskRunner {
     // phase is marked complete and checkpointed.
     try {
       await state.evidenceStore?.flush?.();
-    } catch { /* non-blocking */ }
+    } catch (e) {       Zotero.debug("[Leadero] PipelineSubTaskRunner: " + e);  /* non-blocking */ }
 
     await savePhaseState(state.sessionId, state, phaseIndex, subTasks.length);
     this.engine.checkCancel(state.sessionId);

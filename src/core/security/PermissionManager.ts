@@ -99,7 +99,8 @@ export class PermissionManager {
     if (!predicate) return false;
     try {
       return predicate(typeof argsJson === "string" ? JSON.parse(argsJson) : argsJson);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\security\PermissionManager: " + e);
       // Malformed args → be safe and confirm
       return true;
     }
@@ -245,7 +246,8 @@ export class PermissionManager {
       let parsed: string[] | undefined;
       try {
         parsed = JSON.parse(whitelistRaw);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\security\PermissionManager: " + e);
         // Corrupted whitelist — skip bypass, continue to normal decision chain
       }
       if (parsed?.includes(skillId)) {
@@ -282,7 +284,8 @@ export class PermissionManager {
         if (this.isSessionAllowed(args.language || "", args.code || "")) {
           return true;
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\security\PermissionManager: " + e);
         // args parse failed, proceed to UI confirmation
       }
     }
@@ -321,7 +324,8 @@ export class PermissionManager {
         try {
           const args = JSON.parse(argsJson);
           this.getSessionCache().add(`${args.language}:*`);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\core\security\PermissionManager: " + e);
           /* ignore */
         }
       }
@@ -490,7 +494,8 @@ export class PermissionManager {
       }
 
       return parts.length > 0 ? parts.join("\n") : argsJson.slice(0, 200);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\security\PermissionManager: " + e);
       return argsJson.slice(0, 200);
     }
   }
@@ -556,7 +561,8 @@ export class PermissionManager {
     try {
       const raw = (getPref("security.codeExec.whitelist") as string) || "[]";
       return JSON.parse(raw);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\security\PermissionManager: " + e);
       return [];
     }
   }

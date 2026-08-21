@@ -48,7 +48,8 @@ class SectionTreeCache {
         return tree;
       }
       return null;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] SectionTreeCache: " + e);
       return null;
     } finally {
       this.building.delete(itemId);

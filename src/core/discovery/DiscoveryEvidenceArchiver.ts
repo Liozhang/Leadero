@@ -74,7 +74,7 @@ export class DiscoveryEvidenceArchiver {
 
     // Generate dedup key from tool name + first arg (query/url)
     const args = typeof toolArgs === 'string'
-      ? (() => { try { return JSON.parse(toolArgs); } catch { return {}; } })()
+      ? (() => { try { return JSON.parse(toolArgs); } catch (e) {         Zotero.debug("[Leadero] DiscoveryEvidenceArchiver: " + e);  return {}; } })()
       : (toolArgs || {});
     const dedupKey = `${toolName}:${args.query || args.url || args.title || ''}`;
 

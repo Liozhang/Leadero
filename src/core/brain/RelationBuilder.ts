@@ -124,7 +124,7 @@ Only include relations that are well-established in the academic literature.`,
         try {
           parsed = JSON.parse(fullText.slice(0, end));
           break;
-        } catch { parseAttempts++; /* shorten and retry */ }
+        } catch (e) {           Zotero.debug("[Leadero] src\core\brain\RelationBuilder: " + e);  parseAttempts++; /* shorten and retry */ }
       }
       if (!parsed) {
         Zotero.debug("[Leadero] RelationBuilder: JSON parse failed after " + parseAttempts + " truncation attempts");

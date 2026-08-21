@@ -50,7 +50,8 @@ abstract class VersionedStore {
         [this.SCHEMA_NAME]
       );
       currentVersion = ((rows as unknown[])[0] as any)?.version ?? 0;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       // Table may not exist on first install
     }
 

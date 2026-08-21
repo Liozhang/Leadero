@@ -108,7 +108,8 @@ class PaperResolver implements SourceResolver {
       if (!result.ok) return [];
       const data = JSON.parse(result.body);
       return (data?.data ?? []).filter((p: any) => p?.paperId && p?.title);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] PaperResolver: " + e);
       return [];
     }
   }
@@ -120,7 +121,8 @@ class PaperResolver implements SourceResolver {
       if (!result.ok) return null;
       const paper = JSON.parse(result.body);
       return paper?.paperId ? paper : null;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] PaperResolver: " + e);
       return null;
     }
   }

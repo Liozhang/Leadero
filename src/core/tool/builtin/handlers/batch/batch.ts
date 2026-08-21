@@ -265,7 +265,8 @@ const handlers = {
             let typeName: string | undefined;
             try {
               typeName = Zotero.CreatorTypes.getName(c.creatorTypeID);
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] src\core\tool\builtin\handlers\batch\batch: " + e);
               continue;
             }
             if (!typeName || !args.creatorTypes.includes(typeName)) continue;
@@ -296,7 +297,8 @@ const handlers = {
     // Purge orphaned creator entries
     try {
       await (Zotero as any).Creators.purge();
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\tool\builtin\handlers\batch\batch: " + e);
       // Non-critical: purge may not be available
     }
 

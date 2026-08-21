@@ -32,7 +32,8 @@ import { createReaderBrowser, ReaderPane } from "./readerPaneAdapter";
 function zoteroDebug(msg: string): void {
   try {
     (globalThis as any).Zotero?.debug?.(msg);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] splitViewFactory: " + e);
     /* best-effort */
   }
 }
@@ -681,7 +682,8 @@ export function registerSplitViewMenu(): void {
               Components.classes["@mozilla.org/prompt-service;1"]
                 .getService(Components.interfaces.nsIPromptService)
                 .alert(null, "Split View", "无法打开分屏: " + String(e));
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] splitViewFactory: " + e);
               /* best-effort */
             }
           }
@@ -891,7 +893,8 @@ async function handleMissingJava(): Promise<boolean> {
     // User chose Cancel — open the manual download page for them.
     try {
       (Zotero as any).launchURL?.("https://adoptium.net");
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] splitViewFactory: " + e);
       /* best-effort */
     }
     return false;
@@ -907,7 +910,8 @@ async function handleMissingJava(): Promise<boolean> {
     await downloadJRE(17, (p) => {
       try {
         progress.addDescription(`${p.message || p.phase} (${p.percent}%)`);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] splitViewFactory: " + e);
         /* best-effort */
       }
     });
@@ -924,7 +928,8 @@ async function handleMissingJava(): Promise<boolean> {
     progress.startCloseTimer?.(15000);
     try {
       (Zotero as any).launchURL?.("https://adoptium.net");
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] splitViewFactory: " + e);
       /* best-effort */
     }
     return false;
@@ -1014,7 +1019,8 @@ export function registerOpenDataLoaderMenu(): void {
                   Components.classes["@mozilla.org/prompt-service;1"]
                     .getService(Components.interfaces.nsIPromptService)
                     .alert(null, "Split View", "无法打开分屏: " + String(e));
-                } catch {
+                } catch (e) {
+                  Zotero.debug("[Leadero] splitViewFactory: " + e);
                   /* best-effort */
                 }
                 return;
@@ -1025,7 +1031,8 @@ export function registerOpenDataLoaderMenu(): void {
                 p.addDescription(`已复用已有译文（attachment ${existing.id}）`);
                 p.show();
                 p.startCloseTimer?.(3000);
-              } catch {
+              } catch (e) {
+                Zotero.debug("[Leadero] splitViewFactory: " + e);
                 /* best-effort */
               }
               return;
@@ -1048,7 +1055,8 @@ export function registerOpenDataLoaderMenu(): void {
               onProgress: (msg: string) => {
                 try {
                   progress.addDescription(msg);
-                } catch {
+                } catch (e) {
+                  Zotero.debug("[Leadero] splitViewFactory: " + e);
                   /* best-effort */
                 }
               },
@@ -1061,7 +1069,8 @@ export function registerOpenDataLoaderMenu(): void {
                 `完成：已分屏打开（attachment ${result.translatedAttachmentId}）`,
               );
               progress.startCloseTimer?.(4000);
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] splitViewFactory: " + e);
               /* ignore */
             }
           } catch (e: any) {
@@ -1072,7 +1081,8 @@ export function registerOpenDataLoaderMenu(): void {
               try {
                 progress?.addDescription("翻译已取消");
                 progress?.startCloseTimer?.(3000);
-              } catch {
+              } catch (e) {
+                Zotero.debug("[Leadero] splitViewFactory: " + e);
                 /* ignore */
               }
               return;
@@ -1081,7 +1091,8 @@ export function registerOpenDataLoaderMenu(): void {
             // behind the install dialog.
             try {
               progress?.startCloseTimer?.(1000);
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] splitViewFactory: " + e);
               /* ignore */
             }
             // Special-case missing Java: offer to download a bundled JRE
@@ -1094,14 +1105,16 @@ export function registerOpenDataLoaderMenu(): void {
             try {
               progress?.addDescription("✗ " + friendly);
               progress?.startCloseTimer?.(10000);
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] splitViewFactory: " + e);
               /* ignore */
             }
             try {
               Components.classes["@mozilla.org/prompt-service;1"]
                 .getService(Components.interfaces.nsIPromptService)
                 .alert(null, "翻译并分屏 (OpenDataLoader)", friendly);
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] splitViewFactory: " + e);
               /* progress window already shows the error; this dialog is best-effort */
             }
           } finally {
@@ -1150,7 +1163,8 @@ export function cleanupTabResources(tabID: string): void {
   // we've started tearing down readers.
   try {
     (state as any)._tabObserver?.disconnect();
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] splitViewFactory: " + e);
     /* ignore */
   }
   state.isCleaningUp = true;
@@ -1160,7 +1174,8 @@ export function cleanupTabResources(tabID: string): void {
   if (state.syncIntervalId != null) {
     try {
       (state.win as any).clearInterval(state.syncIntervalId);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] splitViewFactory: " + e);
       /* best-effort */
     }
   }
@@ -1170,7 +1185,8 @@ export function cleanupTabResources(tabID: string): void {
       const caf = (state.win as any).cancelAnimationFrame;
       if (typeof caf === "function") caf(state.syncRAFId);
       else (state.win as any).clearTimeout(state.syncRAFId);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] splitViewFactory: " + e);
       /* best-effort */
     }
     state.syncRAFId = null;
@@ -1180,12 +1196,14 @@ export function cleanupTabResources(tabID: string): void {
   // content element).
   try {
     state.leftTriggerCleanup?.();
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] splitViewFactory: " + e);
     /* best-effort */
   }
   try {
     state.rightTriggerCleanup?.();
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] splitViewFactory: " + e);
     /* best-effort */
   }
   state.leftTriggerCleanup = null;
@@ -1195,14 +1213,16 @@ export function cleanupTabResources(tabID: string): void {
   for (const { target, type, listener, options } of state.eventListeners) {
     try {
       target.removeEventListener(type, listener, options);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] splitViewFactory: " + e);
       /* best-effort */
     }
   }
   for (const id of state.timeoutIds) {
     try {
       (state.win as any).clearTimeout(id);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] splitViewFactory: " + e);
       /* best-effort */
     }
   }

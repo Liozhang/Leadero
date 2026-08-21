@@ -28,7 +28,8 @@ async function getItemInfo(itemId: number): Promise<{
       itemType: (item as any).itemType || '',
       url: (item.getField?.('url') as string) || '',
     };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] tracking: " + e);
     return null;
   }
 }

@@ -154,7 +154,8 @@ export function makeOnIteration(
               directionDescription: report.directionDescription,
               sessionId: state.sessionId,
             });
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] PipelinePhaseRunner: " + e);
             /* semantic progress is best-effort — never block pipeline */
           }
         })
@@ -418,7 +419,8 @@ export class PipelinePhaseRunner {
             try {
               if (!loopConfig.shouldContinue(currentOutput, state.mutable))
                 break;
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] PipelinePhaseRunner: " + e);
               break;
             }
             loopIter++;

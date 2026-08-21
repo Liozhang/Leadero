@@ -454,7 +454,8 @@ Promise.resolve(__result__).then(function(v) {
           .createInstance(Ci.nsIFile);
         file.initWithPath(path);
         return file;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\security\CodeExecutor: " + e);
         return null;
       }
     };
@@ -528,7 +529,7 @@ Promise.resolve(__result__).then(function(v) {
           CodeExecutor.killProcessTree(proc).catch(() => {}).then(() => {
             if (settled) return;
             settled = true;
-            try { guardTimer.cancel(); } catch { /* ignore */ }
+            try { guardTimer.cancel(); } catch (e) {               Zotero.debug("[Leadero] src\core\security\CodeExecutor: " + e);  /* ignore */ }
             cleanup();
             resolve({
               success: false,
@@ -564,7 +565,7 @@ Promise.resolve(__result__).then(function(v) {
               .createInstance(Ci.nsIProcess);
             proc.init(batFile);
             // Suppress console window flash (Gecko 115+)
-            try { proc.startHidden = true; } catch { /* older runtime */ }
+            try { proc.startHidden = true; } catch (e) {               Zotero.debug("[Leadero] src\core\security\CodeExecutor: " + e);  /* older runtime */ }
             launchArgs = [];
           } catch (e) {
             if (batPath) this.cleanupTempFile(batPath);
@@ -620,8 +621,8 @@ Promise.resolve(__result__).then(function(v) {
 
           let stdout = "";
           let stderr = "";
-          try { stdout = this.readOutputFile(stdoutPath); } catch { /* empty */ }
-          try { stderr = this.readOutputFile(stderrPath); } catch { /* empty */ }
+          try { stdout = this.readOutputFile(stdoutPath); } catch (e) {             Zotero.debug("[Leadero] src\core\security\CodeExecutor: " + e);  /* empty */ }
+          try { stderr = this.readOutputFile(stderrPath); } catch (e) {             Zotero.debug("[Leadero] src\core\security\CodeExecutor: " + e);  /* empty */ }
 
           const exitCode = timedOut ? -1 : (proc.exitValue ?? 0);
 
@@ -785,7 +786,8 @@ Promise.resolve(__result__).then(function(v) {
           };
           try {
             tkProc.runwAsync(["/T", "/F", "/PID", String(pid)], 4, obs);
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] src\core\security\CodeExecutor: " + e);
             resolve();
           }
           setTimeout(resolve, 10_000);
@@ -793,8 +795,9 @@ Promise.resolve(__result__).then(function(v) {
         return;
       }
       proc.kill();
-    } catch {
-      try { proc.kill(); } catch { /* already dead */ }
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\security\CodeExecutor: " + e);
+      try { proc.kill(); } catch (e) {         Zotero.debug("[Leadero] src\core\security\CodeExecutor: " + e);  /* already dead */ }
     }
   }
 
@@ -979,7 +982,8 @@ Promise.resolve(__result__).then(function(v) {
       if (file.exists()) {
         file.remove(false);
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\security\CodeExecutor: " + e);
       // Best-effort cleanup
     }
   }

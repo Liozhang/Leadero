@@ -120,7 +120,8 @@ const handlers = {
           const orphanRows = await Zotero.DB.queryAsync(orphanSql) as Array<{ name: string }>;
           result.orphans = orphanRows.map((r) => r.name);
           result.orphanCount = orphanRows.length;
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\core\tool\builtin\handlers\maintenance\maintenance: " + e);
           result.orphans = [];
           result.orphanCount = 0;
         }
@@ -591,7 +592,8 @@ const handlers = {
         const brokenRows = await Zotero.DB.queryAsync(brokenSql, [libraryID]) as Array<{ count: number }>;
         const brokenCount = brokenRows[0]?.count ?? 0;
         integrity -= Math.min(brokenCount * 2, 20);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\maintenance\maintenance: " + e);
         // If the query fails, don't penalize
       }
 

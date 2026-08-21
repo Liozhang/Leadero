@@ -175,7 +175,8 @@ class SemanticMemoryRetriever {
             score,
           });
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\memory\SemanticMemoryRetriever: " + e);
         // Skip malformed entries
       }
     }
@@ -232,12 +233,13 @@ class SemanticMemoryRetriever {
       await EmbeddingsManager.embedQuery("test");
       this.hasEmbeddingSupport = true;
       this.embeddingSupportCheckedAt = Date.now();
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\memory\SemanticMemoryRetriever: " + e);
       this.hasEmbeddingSupport = false;
       this.embeddingSupportCheckedAt = Date.now();
       if (!this._embedFallbackNotified) {
         this._embedFallbackNotified = true;
-        try { showProgressNotification("Leadero", "语义记忆检索不可用，已降级为关键词匹配"); } catch { /* ignore */ }
+        try { showProgressNotification("Leadero", "语义记忆检索不可用，已降级为关键词匹配"); } catch (e) {           Zotero.debug("[Leadero] src\core\memory\SemanticMemoryRetriever: " + e);  /* ignore */ }
       }
     }
     return this.hasEmbeddingSupport;
@@ -277,10 +279,11 @@ class SemanticMemoryRetriever {
       }
 
       return vector;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\memory\SemanticMemoryRetriever: " + e);
       if (!this._embedFallbackNotified) {
         this._embedFallbackNotified = true;
-        try { showProgressNotification("Leadero", "语义记忆检索不可用，已降级为关键词匹配"); } catch { /* ignore */ }
+        try { showProgressNotification("Leadero", "语义记忆检索不可用，已降级为关键词匹配"); } catch (e) {           Zotero.debug("[Leadero] src\core\memory\SemanticMemoryRetriever: " + e);  /* ignore */ }
       }
       return null;
     }

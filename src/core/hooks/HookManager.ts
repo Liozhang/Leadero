@@ -97,7 +97,8 @@ class HookManager {
     try {
       const raw = getPref("hooks.config" as any);
       return raw ? JSON.parse(raw) : [];
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] HookManager: " + e);
       return [];
     }
   }

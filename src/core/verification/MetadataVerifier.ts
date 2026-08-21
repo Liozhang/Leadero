@@ -68,7 +68,8 @@ export class MetadataVerifier {
         if (realYear) {
           MetadataVerifier.checkYear(context, cit.itemId, realYear, mismatches);
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\verification\MetadataVerifier: " + e);
         // Item may not be loaded — skip
       }
     }

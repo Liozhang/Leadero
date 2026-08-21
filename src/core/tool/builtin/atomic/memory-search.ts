@@ -49,7 +49,8 @@ export async function searchMemory(
         score: r.score,
       }));
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\memory-search: " + e);
     // Fallback to keyword search
   }
 
@@ -117,7 +118,8 @@ async function keywordSearch(
           score,
         });
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\tool\builtin\atomic\memory-search: " + e);
       // Skip malformed summary entries
     }
   }

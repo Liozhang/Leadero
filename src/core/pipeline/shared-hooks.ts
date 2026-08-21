@@ -584,7 +584,8 @@ function createCommonToolResultHandler(options?: {
               (state.mutable._currentDimensionIndex as number) ?? -1,
           });
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] shared-hooks: " + e);
         /* skip malformed tool results */
       }
     }
@@ -651,7 +652,8 @@ function createCommonToolResultHandler(options?: {
             });
           }
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] shared-hooks: " + e);
         /* skip */
       }
     }
@@ -664,7 +666,8 @@ function createCommonToolResultHandler(options?: {
         if (itemId) {
           BrainTriggers.processItemAuto(itemId).catch(() => {});
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] shared-hooks: " + e);
         /* best effort */
       }
     }
@@ -710,7 +713,8 @@ function createCommonToolResultHandler(options?: {
               state.mutable._recentEntityIds.splice(0, 10);
             }
           }
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] shared-hooks: " + e);
           /* skip */
         }
       }
@@ -837,7 +841,8 @@ export async function runPreSearch(
     const summary = buildLandscapeSummary(papers, metadata);
     state.mutable.preSearchSummary = summary;
     return summary;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] shared-hooks: " + e);
     return undefined;
   }
 }
@@ -867,7 +872,8 @@ export async function loadContexts(config: PipelineConfig): Promise<{
     } else {
       libraryContext = undefined; // don't inject low-signal context
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] shared-hooks: " + e);
     /* non-blocking */
   }
 
@@ -879,7 +885,8 @@ export async function loadContexts(config: PipelineConfig): Promise<{
     } else {
       brainContext = undefined;
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] shared-hooks: " + e);
     /* non-blocking */
   }
 
@@ -1031,7 +1038,8 @@ export async function createOutputCollections(opts: {
     const subCollectionId = subCollection.id;
 
     return { outputCollectionId, subCollectionId };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] shared-hooks: " + e);
     // Non-blocking
     return {};
   }

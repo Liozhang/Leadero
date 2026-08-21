@@ -78,13 +78,15 @@ export async function verifyPdfUrl(
           return true;
         }
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\metadata\types: " + e);
       // Range check failed, but HEAD passed — could still be a valid PDF
       return true;
     }
 
     return false;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\metadata\types: " + e);
     return false;
   }
 }

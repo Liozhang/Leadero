@@ -167,7 +167,7 @@ export async function review(state: RunState): Promise<string[]> {
     // Always cancel the reviewer to release resources (executionLock, timers).
     // Must be in finally — timeout path jumps to catch and skips try-body cleanup.
     if (reviewer) {
-      try { reviewer.cancelExecution(); } catch { /* non-blocking */ }
+      try { reviewer.cancelExecution(); } catch (e) {         Zotero.debug("[Leadero] src\core\validation\CrossSoulValidator: " + e);  /* non-blocking */ }
     }
   }
 }

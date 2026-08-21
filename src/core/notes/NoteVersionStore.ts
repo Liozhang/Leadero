@@ -180,7 +180,7 @@ class NoteVersionStore {
         `DELETE FROM ${TABLE} WHERE note_id = ?`,
         [noteId],
       );
-    } catch { /* silent */ }
+    } catch (e) {       Zotero.debug("[Leadero] src\core\notes\NoteVersionStore: " + e);  /* silent */ }
   }
 
   /**

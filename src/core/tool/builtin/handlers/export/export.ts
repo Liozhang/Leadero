@@ -212,14 +212,16 @@ const handlers = {
             t.setHandler("done", () => resolve(t.string || null));
             t.setHandler("error", (_obj: any, _error: any) => resolve(null));
             t.translate();
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] src\core\tool\builtin\handlers\export\export: " + e);
             resolve(null);
           }
         });
         if (translation && translation.trim()) {
           return { success: true, bibtex: translation };
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\export\export: " + e);
         // Fall through to manual generation
       }
 

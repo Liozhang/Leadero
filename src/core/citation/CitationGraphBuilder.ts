@@ -354,7 +354,8 @@ class CitationGraphBuilder {
     let allIds: number[];
     try {
       allIds = (await search.search()) as number[];
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] CitationGraphBuilder: " + e);
       return { nodes: [], edges: [], seedId: 0 };
     }
     if (allIds.length === 0) return { nodes: [], edges: [], seedId: 0 };
@@ -458,7 +459,8 @@ class CitationGraphBuilder {
     let allIds: number[];
     try {
       allIds = (await search.search()) as number[];
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] CitationGraphBuilder: " + e);
       return [];
     }
 
@@ -515,7 +517,8 @@ class CitationGraphBuilder {
       return rows
         .map((r) => r.item_id)
         .filter((id) => idSet.has(id));
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] CitationGraphBuilder: " + e);
       // 表不存在或查询失败：降级返回原列表（不阻断构图）
       return itemIds;
     }

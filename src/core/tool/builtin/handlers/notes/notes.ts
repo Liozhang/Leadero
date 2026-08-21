@@ -453,7 +453,8 @@ const handlers = {
           prefix: props.prefix || undefined,
           suffix: props.suffix || undefined,
         });
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\notes\notes: " + e);
         // Malformed data-citation JSON — skip
       }
     }
@@ -508,7 +509,8 @@ const handlers = {
     let itemData: any;
     try {
       itemData = Zotero.Utilities.Item.itemToCSLJSON(item);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\tool\builtin\handlers\notes\notes: " + e);
       return { success: false, error: `Cannot convert item ${args.itemId} to citation format` };
     }
 
@@ -582,7 +584,8 @@ const handlers = {
                 let ciItemData: any;
                 try {
                   ciItemData = Zotero.Utilities.Item.itemToCSLJSON(ciItem);
-                } catch {
+                } catch (e) {
+                  Zotero.debug("[Leadero] src\core\tool\builtin\handlers\notes\notes: " + e);
                   continue;
                 }
                 citationItemsByUri.set(u, { uris: [u], itemData: ciItemData });
@@ -590,7 +593,7 @@ const handlers = {
             }
           }
         }
-      } catch { /* skip malformed */ }
+      } catch (e) {         Zotero.debug("[Leadero] src\core\tool\builtin\handlers\notes\notes: " + e);  /* skip malformed */ }
     }
 
     // Set data-citation-items directly on the contentRoot element (the Schema v2 <div>)
@@ -654,6 +657,6 @@ function resolveCitationContent(content: string): string {
   // Render any remaining LaTeX that marked-katex missed
   try {
     result = MathRenderer.getInstance().renderText(result);
-  } catch { /* MathRenderer may not be initialized in all contexts */ }
+  } catch (e) {     Zotero.debug("[Leadero] src\core\tool\builtin\handlers\notes\notes: " + e);  /* MathRenderer may not be initialized in all contexts */ }
   return result;
 }

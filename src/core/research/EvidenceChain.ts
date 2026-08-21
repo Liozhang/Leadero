@@ -279,7 +279,8 @@ export class EvidenceChain {
         claims: [...this.claimIds],
       };
       return JSON.stringify(state);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\research\EvidenceChain: " + e);
       // Minimal fallback: empty state
       return JSON.stringify({ links: [], claims: [] });
     }
@@ -332,7 +333,8 @@ export class EvidenceChain {
 
       this.evictIfFull();
       return true;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\research\EvidenceChain: " + e);
       return false;
     }
   }

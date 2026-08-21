@@ -72,7 +72,8 @@ function toMatch(id: number): AuthorYearMatch | null {
       firstCreator: (item.getField("firstCreator") as string) || "",
       year,
     };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] AuthorYearResolver: " + e);
     return null;
   }
 }

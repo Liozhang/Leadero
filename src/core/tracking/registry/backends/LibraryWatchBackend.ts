@@ -38,7 +38,8 @@ export class LibraryWatchBackend implements UnifiedBackend {
         return checkGroupDigest(oldCursor);
       }
       return null;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] LibraryWatchBackend: " + e);
       return null;
     }
   }
@@ -76,7 +77,8 @@ async function checkRetractions(oldCursor: string): Promise<CheckResult> {
   let prevKeys: Set<string>;
   try {
     prevKeys = new Set(JSON.parse(oldCursor) as string[]);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] LibraryWatchBackend: " + e);
     prevKeys = new Set();
   }
 
@@ -143,7 +145,8 @@ async function checkGroupDigest(oldCursor: string): Promise<CheckResult> {
     let ids: number[] = [];
     try {
       ids = (await (Zotero as any).Items.getAll(lib.libraryID, false, false, true)) ?? [];
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] LibraryWatchBackend: " + e);
       continue;
     }
     // Loaded-item cheap pass: .dateAdded reads are in-memory; unloaded items
@@ -155,7 +158,8 @@ async function checkGroupDigest(oldCursor: string): Promise<CheckResult> {
       let item: any;
       try {
         item = (Zotero as any).Items.get(id);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] LibraryWatchBackend: " + e);
         continue;
       }
       if (!item) continue;

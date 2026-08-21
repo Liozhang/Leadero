@@ -95,7 +95,8 @@ export function parseEpoXmlResponse(xml: string): PatentArticle[] {
       if (p) patents.push(p);
     }
     return patents;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\handlers\patent-search\sources\epo: " + e);
     return [];
   }
 }
@@ -145,7 +146,8 @@ export function mapEpoDocToPatentArticle(el: Element): PatentArticle | null {
       // Accurate legal status needs separate EPO legal-status endpoint (Phase 2)
       legalStatus: "unknown",
     };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\handlers\patent-search\sources\epo: " + e);
     return null;
   }
 }

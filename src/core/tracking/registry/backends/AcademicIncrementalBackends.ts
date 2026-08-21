@@ -70,7 +70,8 @@ export class OpenAlexAuthorBackend implements UnifiedBackend {
     try {
       const papers = await this.client.fetchWorksByAuthor(strategy.identifier, since);
       return papersToResult(papers, entity.name);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] AcademicIncrementalBackends: " + e);
       return null;
     }
   }
@@ -89,7 +90,8 @@ export class OpenAlexInstitutionBackend implements UnifiedBackend {
     try {
       const papers = await this.client.fetchWorksByInstitution(strategy.identifier, since);
       return papersToResult(papers, entity.name);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] AcademicIncrementalBackends: " + e);
       return null;
     }
   }
@@ -108,7 +110,8 @@ export class OpenAlexVenueBackend implements UnifiedBackend {
     try {
       const papers = await this.client.fetchWorksBySource(strategy.identifier, since);
       return papersToResult(papers, entity.name);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] AcademicIncrementalBackends: " + e);
       return null;
     }
   }
@@ -149,12 +152,13 @@ export class OrcidBackend implements UnifiedBackend {
           try {
             const meta = await this.openAlexClient.enrichByDoi(w.doi);
             if (meta) paper = { ...paper, ...meta };
-          } catch { /* keep basic info */ }
+          } catch (e) {             Zotero.debug("[Leadero] AcademicIncrementalBackends: " + e);  /* keep basic info */ }
         }
         enriched.push(paper);
       }
       return papersToResult(enriched, entity.name);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] AcademicIncrementalBackends: " + e);
       return null;
     }
   }

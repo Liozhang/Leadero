@@ -114,7 +114,8 @@ async function cociQuery(
       cited: String(rec?.cited ?? "").toLowerCase(),
       creation: rec?.creation ? String(rec.creation) : undefined,
     }));
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] OpenCitationsClient: " + e);
     return null;
   }
 }

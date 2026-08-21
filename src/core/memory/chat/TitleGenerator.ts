@@ -93,7 +93,8 @@ export async function generateSessionTitle(
     // Update in DB
     await deps.updateSessionTitle(sessionId, title);
     return title;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\chat\TitleGenerator: " + e);
     return null;
   }
 }

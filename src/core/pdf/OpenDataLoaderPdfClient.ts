@@ -114,7 +114,8 @@ export async function checkHealth(): Promise<HealthResult> {
   try {
     const { getManagedJavaExe } = await import("./JavaRuntimeManager");
     await getManagedJavaExe();
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
     /* best-effort: fall through to system detection */
   }
   const javaExe = resolveJavaExecutable();
@@ -185,7 +186,8 @@ function resolveJavaExecutable(): string | null {
     try {
       file.initWithPath(managed);
       if (file.exists() && file.isExecutable()) return managed;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
       /* bad cached path — fall through */
     }
   }
@@ -195,7 +197,8 @@ function resolveJavaExecutable(): string | null {
       const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
       file.initWithPath(path);
       return file;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
       return null;
     }
   };
@@ -359,7 +362,8 @@ async function getJarPath(): Promise<string> {
         ).file;
         if (uriFile?.path) rawDir = uriFile;
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
       /* not a file: URI — fall through to the profile scan */
     }
     // 2. Packed / other installs: scan <profile>/extensions/ for an entry
@@ -395,7 +399,8 @@ async function getJarPath(): Promise<string> {
             }
           }
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
         /* profile scan failed — fall through to relative-path candidates */
       }
     }
@@ -416,7 +421,8 @@ async function getJarPath(): Promise<string> {
     // built XPI). Fall through to the existence-check loop when missing.
     try {
       if (await IOUtils.exists(joined)) return joined;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
       /* fall through */
     }
   }
@@ -453,7 +459,8 @@ async function getJarPath(): Promise<string> {
       }
       console.error(`[Leadero ODL] getJarPath candidate: ${candidate} → ${exists ? "FOUND" : "not found"}`);
       if (exists) return candidate;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
       console.error(`[Leadero ODL] getJarPath candidate: ${candidate} → ERROR`);
       // ignore and try next candidate
     }
@@ -494,7 +501,8 @@ function runProcess(
       if (onAbort) {
         try {
           signal?.removeEventListener("abort", onAbort);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
           /* ignore */
         }
         onAbort = null;
@@ -561,7 +569,8 @@ function runProcess(
             );
             batFile.initWithPath(batPath);
             if (batFile.exists()) batFile.remove(false);
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
             /* ignore */
           }
           batPath = null;
@@ -573,7 +582,8 @@ function runProcess(
             const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
             f.initWithPath(p);
             if (f.exists()) f.remove(false);
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
             /* ignore */
           }
         }
@@ -608,7 +618,8 @@ function runProcess(
             errFile.initWithPath(stderrPath);
             if (errFile.exists()) stderr = Z.File.getContents(errFile) || "";
           }
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
           // ignore read errors
         }
 
@@ -664,7 +675,8 @@ function runProcess(
         proc.init(batFile);
         try {
           proc.startHidden = true;
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
           /* older runtime */
         }
         proc.runwAsync([], 0, observer);
@@ -800,7 +812,8 @@ async function killProcessTree(proc: any): Promise<void> {
         };
         try {
           tkProc.runwAsync(["/T", "/F", "/PID", String(pid)], 4, obs);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
           resolve();
         }
         // Never hang the timeout path on taskkill itself.
@@ -809,10 +822,12 @@ async function killProcessTree(proc: any): Promise<void> {
       return;
     }
     proc.kill();
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
     try {
       proc.kill();
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
       /* already dead */
     }
   }
@@ -903,7 +918,8 @@ function removePath(path: string): Promise<void> {
       if (file.exists()) {
         file.remove(true);
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
       // best-effort
     }
     resolve();
@@ -1076,7 +1092,8 @@ async function runOpenDataLoader(
     let raw: string;
     try {
       raw = await readFile(outputPath);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
       const dirFile = Cc["@mozilla.org/file/local;1"].createInstance(
         Ci.nsIFile,
       );

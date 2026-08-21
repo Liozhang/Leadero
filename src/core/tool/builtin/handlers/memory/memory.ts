@@ -197,7 +197,7 @@ const handlers = {
       if (entries.length === 0) return { found: false };
 
       const parsed = entries.map(e => {
-        try { return JSON.parse(e.content); } catch { return { concept: e.key, description: e.content, related: [], sources: [] }; }
+        try { return JSON.parse(e.content); } catch {           return { concept: e.key, description: e.content, related: [], sources: [] }; }
       });
 
       return { found: true, entries: parsed };

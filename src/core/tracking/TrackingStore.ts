@@ -124,7 +124,8 @@ export async function getTrack(itemId: number): Promise<TrackedItem | null> {
   if (!rows || rows.length === 0) return null;
   try {
     return JSON.parse(rows[0].data) as TrackedItem;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] TrackingStore: " + e);
     return null;
   }
 }
@@ -139,7 +140,8 @@ export async function listAllTracks(): Promise<TrackedItem[]> {
   for (const row of rows) {
     try {
       out.push(JSON.parse(row.data) as TrackedItem);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] TrackingStore: " + e);
       // Ignore corrupt track data
     }
   }
@@ -156,7 +158,8 @@ export async function listActiveTracks(): Promise<TrackedItem[]> {
   for (const row of rows) {
     try {
       out.push(JSON.parse(row.data) as TrackedItem);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] TrackingStore: " + e);
       // Ignore corrupt track data
     }
   }
@@ -210,7 +213,8 @@ export async function upsertTrack(
       ],
     );
     return next;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] TrackingStore: " + e);
     return null;
   }
 }
@@ -300,7 +304,8 @@ export async function listEvents(
   for (const row of rows) {
     try {
       out.push(JSON.parse(row.data) as ItemChangeEvent);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] TrackingStore: " + e);
       // Ignore corrupt event data
     }
   }
@@ -360,7 +365,8 @@ export async function markEventRead(eventId: string): Promise<void> {
         `UPDATE ${EVENTS_TABLE} SET read = 1, data = ? WHERE id = ?`,
         [JSON.stringify(event), eventId],
       );
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] TrackingStore: " + e);
       // corrupted JSON — just update the column
       await Zotero.DB.queryAsync(
         `UPDATE ${EVENTS_TABLE} SET read = 1 WHERE id = ?`,

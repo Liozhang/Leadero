@@ -98,7 +98,7 @@ export class DiscoveryCronManager {
         try {
           const created = await DiscoveryCronManager.findDomainJob(domainId);
           if (created) await scheduler.removeJob(created.id);
-        } catch { /* 回滚 best-effort */ }
+        } catch (e) {           Zotero.debug("[Leadero] DiscoveryCronManager: " + e);  /* 回滚 best-effort */ }
         return null;
       }
 
@@ -139,7 +139,7 @@ export class DiscoveryCronManager {
         const scheduler = await getScheduler();
         await scheduler.removeJob(existingJob.id);
       }
-    } catch { /* ignore */ }
+    } catch (e) {       Zotero.debug("[Leadero] DiscoveryCronManager: " + e);  /* ignore */ }
   }
 
   /**
@@ -151,7 +151,8 @@ export class DiscoveryCronManager {
       const jobs: CronJob[] = await scheduler.listJobs();
       const marker = `${CRON_JOB_MARKER}:${domainId}`;
       return jobs.find(j => j.description?.includes(marker)) || null;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] DiscoveryCronManager: " + e);
       return null;
     }
   }
@@ -233,7 +234,7 @@ export class DiscoveryCronManager {
       try {
         const mod = await import('../pipeline/PipelineEngine') as any;
         pipelineEngine = mod.default.getInstance();
-      } catch { continue; }
+      } catch (e) {         Zotero.debug("[Leadero] DiscoveryCronManager: " + e);  continue; }
       if (pipelineEngine.isRunning()) {
         Zotero.debug(`[Leadero] Skipping cron mining for ${domainId}: pipeline busy`);
         continue;

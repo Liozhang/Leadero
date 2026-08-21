@@ -64,7 +64,8 @@ class EventAggregator {
           e.changeType === input.changeType &&
           normalizeSummary(e.summary) === normalized,
       );
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] EventAggregator: " + e);
       return false; // on error, allow the event through
     }
   }
@@ -96,7 +97,8 @@ class EventAggregator {
       }
       rollups.sort((a, b) => b.latestAt - a.latestAt);
       return rollups;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] EventAggregator: " + e);
       return [];
     }
   }

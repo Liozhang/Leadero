@@ -64,7 +64,7 @@ async function getTableColumns(tableName: string): Promise<string[]> {
       try {
         const name = row.getResultByIndex(1);
         if (typeof name === 'string') cols.push(name);
-      } catch { /* skip */ }
+      } catch (e) {         Zotero.debug("[Leadero] DomainEntityStore: " + e);  /* skip */ }
     },
   });
   _tableColumnsCache.set(tableName, cols);
@@ -120,8 +120,9 @@ async function queryPlain(sql: string, params?: any[]): Promise<any[]> {
       for (let i = 0; i < columns.length; i++) {
         try {
           obj[columns[i]] = row.getResultByIndex(i);
-        } catch {
-          try { obj[columns[i]] = row.getResultByName(columns[i]); } catch { /* skip */ }
+        } catch (e) {
+          Zotero.debug("[Leadero] DomainEntityStore: " + e);
+          try { obj[columns[i]] = row.getResultByName(columns[i]); } catch (e) {             Zotero.debug("[Leadero] DomainEntityStore: " + e);  /* skip */ }
         }
       }
       rows.push(obj);
@@ -162,7 +163,7 @@ class DomainEntityStore {
         let paperCount = 0;
         try {
           paperCount = r.seed_paper_ids ? JSON.parse(r.seed_paper_ids).length : 0;
-        } catch { /* malformed JSON */ }
+        } catch (e) {           Zotero.debug("[Leadero] DomainEntityStore: " + e);  /* malformed JSON */ }
         return { ...r, paperCount };
       });
     } catch (e) {
@@ -914,7 +915,7 @@ class DomainEntityStore {
     let paperCount = 0;
     try {
       paperCount = domainRows[0]?.seed_paper_ids ? JSON.parse(domainRows[0].seed_paper_ids).length : 0;
-    } catch { /* malformed JSON */ }
+    } catch (e) {       Zotero.debug("[Leadero] DomainEntityStore: " + e);  /* malformed JSON */ }
     return {
       entityCount: entityRows[0]?.cnt ?? 0,
       relationCount: relationRows[0]?.cnt ?? 0,
@@ -946,7 +947,8 @@ class DomainEntityStore {
           itemIds: ids,
           isInLibrary: ids.length > 0,
         });
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] DomainEntityStore: " + e);
         results.push({ name, itemIds: [], isInLibrary: false });
       }
     }
@@ -1019,7 +1021,8 @@ class DomainEntityStore {
               newValue: ids.length > 0 ? JSON.stringify(ids) : null,
             });
           }
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] DomainEntityStore: " + e);
           // Corrupted JSON — leave untouched, don't propagate
         }
       }

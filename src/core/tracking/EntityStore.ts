@@ -44,7 +44,8 @@ class EntityStore {
       try {
         const parsed = JSON.parse(row.strategies);
         if (Array.isArray(parsed)) strategies = parsed;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] EntityStore: " + e);
         // Corrupt JSON — treat as empty; caller may re-set strategies.
       }
     }
@@ -53,13 +54,13 @@ class EntityStore {
       try {
         const parsed = JSON.parse(row.aliases);
         if (Array.isArray(parsed)) aliases = parsed;
-      } catch { /* ignore */ }
+      } catch (e) {         Zotero.debug("[Leadero] EntityStore: " + e);  /* ignore */ }
     }
     let metadata: Record<string, any> | undefined;
     if (row.metadata) {
       try {
         metadata = JSON.parse(row.metadata);
-      } catch { /* ignore */ }
+      } catch (e) {         Zotero.debug("[Leadero] EntityStore: " + e);  /* ignore */ }
     }
     return {
       id: row.id,

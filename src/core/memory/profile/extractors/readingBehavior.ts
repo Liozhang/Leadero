@@ -100,7 +100,8 @@ export async function collectReadingBehaviorInput(): Promise<ReadingBehaviorInpu
         avgProgress: Number(r.avgProgress) || 0,
       });
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\readingBehavior: " + e);
     // Table absent — reading progress tracking never used.
   }
 
@@ -118,7 +119,8 @@ export async function collectReadingBehaviorInput(): Promise<ReadingBehaviorInpu
         sessions: Number(r.sessions) || 0,
       });
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\readingBehavior: " + e);
     // Table absent — reading time tracking never used.
   }
 

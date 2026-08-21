@@ -47,7 +47,8 @@ async function fetchPaperMetadata(doi: string): Promise<PaperMetaCache> {
       result.s2CitationCount = s2Data.citationCount ?? 0;
       result.s2OpenAccess = !!s2Data.openAccessPdf;
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\paper-quality-scorer: " + e);
     // S2 data optional
   }
 
@@ -70,7 +71,8 @@ async function fetchPaperMetadata(doi: string): Promise<PaperMetaCache> {
       const oaData = JSON.parse(oaResp.responseText ?? "");
       result.oaJournalCitations = oaData?.primary_location?.source?.cited_by_count ?? 0;
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\paper-quality-scorer: " + e);
     // OpenAlex data optional
   }
 
@@ -229,7 +231,8 @@ export async function heuristicScorePaper(
         journalImpactScore = venueScore;
         journalImpactNote = "Fallback to venue type";
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\tool\builtin\atomic\paper-quality-scorer: " + e);
       if (meta.oaJournalCitations > 0) {
         journalImpactScore = Math.min(100, Math.log10(meta.oaJournalCitations + 1) * 12);
         journalImpactNote = `${meta.oaJournalCitations} journal citations (OpenAlex)`;
@@ -255,7 +258,7 @@ export async function heuristicScorePaper(
         journalImpactScore = 0;
         journalImpactNote += " [WARNING: journal on warning list]";
       }
-    } catch { /* Warning store may not be available */ }
+    } catch (e) {       Zotero.debug("[Leadero] src\core\tool\builtin\atomic\paper-quality-scorer: " + e);  /* Warning store may not be available */ }
   }
 
   // Beall's List veto: predatory journals get journal impact = 0
@@ -272,7 +275,7 @@ export async function heuristicScorePaper(
         const layer = beallsResult.bestLayer || "unknown";
         journalImpactNote += ` [PREDATORY: Beall's list (${layer}, ${Math.round(beallsResult.confidence * 100)}%)]`;
       }
-    } catch { /* Beall's store may not be available */ }
+    } catch (e) {       Zotero.debug("[Leadero] src\core\tool\builtin\atomic\paper-quality-scorer: " + e);  /* Beall's store may not be available */ }
   }
 
   factors.push({

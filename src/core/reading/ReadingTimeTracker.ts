@@ -71,7 +71,8 @@ class ReadingTimeTracker {
         ["tab"],
         "leadero-reading-time-tracker",
       );
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\reading\ReadingTimeTracker: " + e);
       // Registration failure is non-fatal
     }
 
@@ -125,7 +126,8 @@ class ReadingTimeTracker {
     if (this.observerID) {
       try {
         (Zotero as any).Notifier.unregisterObserver(this.observerID);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\reading\ReadingTimeTracker: " + e);
         // Already unregistered or Zotero shutting down
       }
       this.observerID = null;

@@ -324,7 +324,8 @@ export async function renderLayoutPreserving(
           height: img.bbox.height,
         });
         stats.imagesRendered++;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] LayoutPreservingRenderer: " + e);
         // Bad data URI / unsupported format — degrade gracefully, keep going.
         stats.imagesDropped++;
       }
@@ -483,7 +484,8 @@ export async function renderOverlayTranslated(
     pdfDoc.setTitle(options.docTitle ?? "Leadero translated PDF");
     pdfDoc.setProducer("Leadero PDF translation");
     pdfDoc.setCreator("Leadero");
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] LayoutPreservingRenderer: " + e);
     // best-effort — some PDFs have locked/encrypted Info dicts
   }
 
@@ -548,7 +550,8 @@ async function buildFontSet(
   let useCJK = true;
   try {
     regular = await pdfDoc.embedFont(cjkFontBytes as any, { subset: true });
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] LayoutPreservingRenderer: " + e);
     regular = await pdfDoc.embedFont(StandardFonts.Helvetica);
     useCJK = false;
   }
@@ -558,7 +561,8 @@ async function buildFontSet(
     if (!buf) return undefined;
     try {
       return await pdfDoc.embedFont(buf as any, { subset: true });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] LayoutPreservingRenderer: " + e);
       return undefined; // variant unusable → degrade to regular downstream
     }
   };
@@ -706,7 +710,8 @@ function renderParagraph(
           color: fillColor,
         });
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] LayoutPreservingRenderer: " + e);
       // Glyph missing in StandardFonts (e.g. CJK) — skip silently; Phase 2 font embedding fixes this.
     }
     baselineY -= size * lh;
@@ -746,7 +751,8 @@ function drawLineMixed(
     const font = cjkRun ? cjkFont : latinFont;
     try {
       page.drawText(seg, { x: cursorX, y, size, font, color });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] LayoutPreservingRenderer: " + e);
       /* glyph missing in this font — skip segment silently */
     }
     cursorX += font.widthOfTextAtSize(seg, size);
@@ -783,7 +789,8 @@ function sanitizeForFont(text: string, font: PDFFont): string {
     try {
       font.encodeText(ch);
       out += ch;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] LayoutPreservingRenderer: " + e);
       out += "?";
     }
   }
@@ -808,4 +815,4 @@ function stripFormulaPlaceholders(text: string): {
     dropped: matches ? matches.length : 0,
   };
 }
-
+

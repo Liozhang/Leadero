@@ -33,7 +33,7 @@ async function getTableColumns(tableName: string): Promise<string[]> {
       try {
         const name = row.getResultByIndex(1);
         if (typeof name === 'string') cols.push(name);
-      } catch { /* skip */ }
+      } catch (e) {         Zotero.debug("[Leadero] queryPlain: " + e);  /* skip */ }
     },
   });
   _tableColumnsCache.set(tableName, cols);
@@ -80,8 +80,9 @@ export async function queryPlain(sql: string, params?: any[]): Promise<any[]> {
       for (let i = 0; i < columns.length; i++) {
         try {
           obj[columns[i]] = row.getResultByIndex(i);
-        } catch {
-          try { obj[columns[i]] = row.getResultByName(columns[i]); } catch { /* skip */ }
+        } catch (e) {
+          Zotero.debug("[Leadero] queryPlain: " + e);
+          try { obj[columns[i]] = row.getResultByName(columns[i]); } catch (e) {             Zotero.debug("[Leadero] queryPlain: " + e);  /* skip */ }
         }
       }
       rows.push(obj);

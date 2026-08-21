@@ -73,7 +73,7 @@ class ItemMetricsTracker {
         const m = rowToMetrics(row);
         memoryCache.set(m.itemId, m);
       }
-    } catch { /* ignore */ }
+    } catch (e) {       Zotero.debug("[Leadero] src\core\metrics\ItemMetricsTracker: " + e);  /* ignore */ }
   }
 
   // ─── Lifecycle ───────────────────────────────────────────────
@@ -88,7 +88,7 @@ class ItemMetricsTracker {
     try {
       const { setMetricsCacheProvider } = await import("../../modules/itemTree");
       setMetricsCacheProvider({ get: (id) => memoryCache.get(id) });
-    } catch { /* itemTree may not be loaded yet */ }
+    } catch (e) {       Zotero.debug("[Leadero] src\core\metrics\ItemMetricsTracker: " + e);  /* itemTree may not be loaded yet */ }
 
     // Register Zotero Notifier for item add/delete events
     try {
@@ -207,7 +207,8 @@ class ItemMetricsTracker {
          WHERE cass_quartile IS NULL AND jif IS NOT NULL`
       );
       return rows?.map(r => r.item_id) ?? [];
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\metrics\ItemMetricsTracker: " + e);
       return [];
     }
   }
@@ -250,7 +251,8 @@ class ItemMetricsTracker {
         }
       }
       return result;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\metrics\ItemMetricsTracker: " + e);
       return [];
     }
   }
@@ -268,7 +270,7 @@ class ItemMetricsTracker {
           // asIDs=true avoids loading full Zotero.Item objects into memory
           const ids = await Zotero.Items.getAll(lib.libraryID, false, false, true);
           allIDs.push(...(ids as number[]));
-        } catch { /* skip inaccessible library */ }
+        } catch (e) {           Zotero.debug("[Leadero] src\core\metrics\ItemMetricsTracker: " + e);  /* skip inaccessible library */ }
       }
 
       if (allIDs.length === 0) return;
@@ -474,7 +476,7 @@ class ItemMetricsTracker {
 
         itemInfoMap.set(id, { issn, journalName });
         if (journalName) journalNames.push(journalName);
-      } catch { /* skip individual failures */ }
+      } catch (e) {         Zotero.debug("[Leadero] src\core\metrics\ItemMetricsTracker: " + e);  /* skip individual failures */ }
     }
 
     if (itemInfoMap.size === 0) return { filled: 0 };
@@ -487,7 +489,7 @@ class ItemMetricsTracker {
       const warningStore = (await import("../data/WarningListStore")).default;
       cassMap = await cassStore.batchLookupQuartiles(journalNames);
       warningMap = await warningStore.batchLookupWarnings(journalNames);
-    } catch { /* CASS/Warning stores may not be available */ }
+    } catch (e) {       Zotero.debug("[Leadero] src\core\metrics\ItemMetricsTracker: " + e);  /* CASS/Warning stores may not be available */ }
 
     // Phase 3: Lookup JCR (per-item, short-circuit ISSN→eISSN→name) and assemble
     const jcrStore = (await import("../data/JCRStore")).default;
@@ -556,7 +558,7 @@ class ItemMetricsTracker {
             warningYear: warning?.warning_year ?? null,
           });
         }
-      } catch { /* skip individual failures */ }
+      } catch (e) {         Zotero.debug("[Leadero] src\core\metrics\ItemMetricsTracker: " + e);  /* skip individual failures */ }
     }
 
     await this.batchWrite(entries);
@@ -594,7 +596,7 @@ class ItemMetricsTracker {
 
           const update = this.applyCitationUpdate(id, result.count, result.source);
           citationEntries.push({ itemId: id, ...update });
-        } catch { /* skip individual failures */ }
+        } catch (e) {           Zotero.debug("[Leadero] src\core\metrics\ItemMetricsTracker: " + e);  /* skip individual failures */ }
       }
 
       if (citationEntries.length > 0) {
@@ -649,7 +651,7 @@ class ItemMetricsTracker {
       if (win?.ZoteroPane?.itemsView) {
         (win.ZoteroPane.itemsView as any).refresh?.();
       }
-    } catch { /* ignore */ }
+    } catch (e) {       Zotero.debug("[Leadero] src\core\metrics\ItemMetricsTracker: " + e);  /* ignore */ }
   }
 }
 

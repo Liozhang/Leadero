@@ -79,7 +79,8 @@ export async function compositeFormulas(
         height: b.height,
       });
       stats.imagesRendered++;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ImageCompositor: " + e);
       stats.imagesDropped++;
     }
   }

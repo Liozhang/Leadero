@@ -317,7 +317,8 @@ export async function capturePreState(toolName: string, args: any): Promise<any>
       default:
         return null;
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return null;
   }
 }

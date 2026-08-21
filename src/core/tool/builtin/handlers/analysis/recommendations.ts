@@ -26,7 +26,8 @@ const handlers = {
           const newScore = existing ? existing.score + s.similarity * 0.4 : s.similarity * 0.4;
           scoreMap.set(s.itemID, { score: newScore, strategy: "fulltext" });
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\recommendations: " + e);
         // FulltextSearch may fail if no index
       }
     }
@@ -67,7 +68,8 @@ const handlers = {
           const newScore = existing ? existing.score + 0.3 : 0.3;
           scoreMap.set(paper.itemId, { score: newScore, strategy: "citation" });
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\recommendations: " + e);
         // CitationNetwork may not be available
       }
     }

@@ -156,7 +156,8 @@ async function injectItemsManifest(
         );
         addedCount++;
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\agent\initialContextBuilder: " + e);
       /* item may not be loaded */
     }
   }

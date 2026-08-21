@@ -47,7 +47,8 @@ export async function importTranslatedBytes(
     try {
       attachment.setField("title", title);
       await attachment.saveTx();
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] translatedAttachment: " + e);
       /* best-effort — title is cosmetic */
     }
 
@@ -55,7 +56,8 @@ export async function importTranslatedBytes(
   } finally {
     try {
       if (tmpFile.exists()) tmpFile.remove(false);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] translatedAttachment: " + e);
       /* best-effort cleanup */
     }
   }

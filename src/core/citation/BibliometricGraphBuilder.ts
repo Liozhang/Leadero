@@ -258,7 +258,8 @@ export class BibliometricGraphBuilder {
     let ids: number[];
     try {
       ids = await search.search();
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] BibliometricGraphBuilder: " + e);
       return [];
     }
 
@@ -448,7 +449,8 @@ export class BibliometricGraphBuilder {
       let levels: number[];
       try {
         levels = kleinbergBurst(uniqueOffsets, { s: 2, gamma: 1 });
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] BibliometricGraphBuilder: " + e);
         continue; // algorithm asserts (e.g. non-unique); skip gracefully
       }
       const maxLevel = Math.max(...levels);

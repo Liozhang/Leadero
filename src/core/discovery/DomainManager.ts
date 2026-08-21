@@ -93,7 +93,8 @@ class DomainManager {
     let config: DomainConfig;
     try {
       config = JSON.parse(domain.config || '{}');
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] DomainManager: " + e);
       config = { cronEnabled: false, cronSchedule: '' };
     }
 

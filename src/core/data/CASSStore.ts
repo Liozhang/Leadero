@@ -84,7 +84,8 @@ function parseMinorCategories(json: string | null): CASSMinorCategory[] {
       r: entry.r ?? null,
       t: entry.t ?? null,
     }));
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] CASSStore: " + e);
     return [];
   }
 }
@@ -110,7 +111,8 @@ class CASSStore {
       );
       this._latestYear = rows?.[0]?.max_year ?? null;
       return this._latestYear;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] CASSStore: " + e);
       return null;
     }
   }
@@ -255,7 +257,8 @@ class CASSStore {
         [targetYear],
       );
       return rows?.[0]?.cnt ?? 0;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] CASSStore: " + e);
       return 0;
     }
   }

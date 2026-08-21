@@ -187,7 +187,8 @@ class AnchorProbeJudgeClass {
     if (typeof a === "string") {
       try {
         return JSON.parse(a);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\probe\AnchorProbeJudge: " + e);
         return {};
       }
     }

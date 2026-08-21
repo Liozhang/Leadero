@@ -42,7 +42,8 @@ export function isWindows(): boolean {
       "@mozilla.org/xre/app-info;1"
     ]?.getService?.((Components as any).interfaces?.nsIXULRuntime);
     if (appinfo?.OS === "WINNT") return true;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] platform: " + e);
     /* ignore */
   }
   return false;
@@ -58,7 +59,8 @@ export function isMac(): boolean {
       "@mozilla.org/xre/app-info;1"
     ]?.getService?.((Components as any).interfaces?.nsIXULRuntime);
     if (appinfo?.OS === "Darwin") return true;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] platform: " + e);
     /* ignore */
   }
   return false;
@@ -74,7 +76,8 @@ function windowsDir(): string {
   try {
     const w = (process as any)?.env?.WINDIR;
     if (w) return w;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] platform: " + e);
     /* ignore */
   }
   return "C:\\Windows";
@@ -247,7 +250,8 @@ export async function readFontBytesForLang(lang: FontLang): Promise<ArrayBuffer 
         const bytes: Uint8Array = await IOUtils.read(p);
         return bytes.buffer as ArrayBuffer;
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] platform: " + e);
       /* try next candidate */
     }
   }

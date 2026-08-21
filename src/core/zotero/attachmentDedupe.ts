@@ -191,7 +191,8 @@ export async function scanDuplicatePdfsInItem(
       try {
         const hash = await (p.item as any).attachmentHash;
         pdfsWithHash.push({ item: p.item, md5: hash ?? false });
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\zotero\attachmentDedupe: " + e);
         pdfsWithHash.push({ item: p.item, md5: false });
       }
     }
@@ -245,7 +246,7 @@ migrated=${migrated.length} skipped=${skipped.length}
 `,
             );
           }
-        } catch { /* ignore */ }
+        } catch (e) {           Zotero.debug("[Leadero] src\core\zotero\attachmentDedupe: " + e);  /* ignore */ }
 
         // 通过 id 还原回 Zotero.Item
         const findById = (arr: Array<{ id: number; position: string }>) =>

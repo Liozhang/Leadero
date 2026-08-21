@@ -322,7 +322,8 @@ function extractMetadata(itemId: number): Pick<SectionTree, "title" | "authors" 
       year: item.getField("date") || "",
       doi: item.getField("DOI") || "",
     };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] SectionTreeBuilder: " + e);
     return { title: "", authors: "", journal: "", year: "", doi: "" };
   }
 }

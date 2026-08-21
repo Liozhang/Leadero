@@ -26,7 +26,7 @@ export function parseReviewResult(raw: string, soulId: string = 'peer-reviewer')
     if (isValidReview(parsed)) {
       return normalizeReview(parsed, soulId);
     }
-  } catch { /* fall through to Layer 2 */ }
+  } catch (e) {     Zotero.debug("[Leadero] src\core\validation\parseReview: " + e);  /* fall through to Layer 2 */ }
 
   // Layer 2: Regex extraction — find JSON object in potentially markdown-wrapped output
   try {
@@ -37,7 +37,7 @@ export function parseReviewResult(raw: string, soulId: string = 'peer-reviewer')
         return normalizeReview(parsed, soulId);
       }
     }
-  } catch { /* fall through to Layer 3 */ }
+  } catch (e) {     Zotero.debug("[Leadero] src\core\validation\parseReview: " + e);  /* fall through to Layer 3 */ }
 
   // Layer 3: Raw text fallback — treat entire output as a single major finding
   // overallAssessment is 'approve' (not 'revise') because the reviewer produced

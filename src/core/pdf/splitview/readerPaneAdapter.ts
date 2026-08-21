@@ -195,7 +195,8 @@ export class ReaderPane implements ReaderPaneAdapter {
     try {
       el.scrollTop = target;
       return true;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] readerPaneAdapter: " + e);
       return false;
     }
   }
@@ -223,7 +224,8 @@ export class ReaderPane implements ReaderPaneAdapter {
     try {
       el.scrollLeft = target;
       return true;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] readerPaneAdapter: " + e);
       return false;
     }
   }
@@ -265,12 +267,14 @@ export class ReaderPane implements ReaderPaneAdapter {
       return () => {
         try {
           el.removeEventListener("scroll", cb);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] readerPaneAdapter: " + e);
           /* best-effort */
         }
         try {
           Cu.revoke?.(cb);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] readerPaneAdapter: " + e);
           /* best-effort */
         }
       };
@@ -305,7 +309,8 @@ export class ReaderPane implements ReaderPaneAdapter {
     try {
       pdfViewer.currentScale = scale;
       return true;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] readerPaneAdapter: " + e);
       return false;
     }
   }
@@ -328,7 +333,8 @@ export class ReaderPane implements ReaderPaneAdapter {
     try {
       pdfViewer.currentScaleValue = value;
       return true;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] readerPaneAdapter: " + e);
       return false;
     }
   }
@@ -449,13 +455,15 @@ export class ReaderPane implements ReaderPaneAdapter {
         const idx = readers?.indexOf(outer);
         if (idx !== undefined && idx >= 0) readers.splice(idx, 1);
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] readerPaneAdapter: " + e);
       /* best-effort */
     }
     if (this.browser) {
       try {
         this.browser.setAttribute("src", "about:blank");
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] readerPaneAdapter: " + e);
         /* best-effort */
       }
     }

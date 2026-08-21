@@ -176,10 +176,11 @@ export function parsePaperAnatomy(markdown: string): ParsedAnatomy {
   let parsed: any = null;
   try {
     parsed = JSON.parse(jsonString);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\research\PaperAnatomyParser: " + e);
     for (let end = jsonString.length; end > 0; end--) {
       if (jsonString[end - 1] !== "}") continue;
-      try { parsed = JSON.parse(jsonString.slice(0, end)); break; } catch { /* shrink */ }
+      try { parsed = JSON.parse(jsonString.slice(0, end)); break; } catch (e) {         Zotero.debug("[Leadero] src\core\research\PaperAnatomyParser: " + e);  /* shrink */ }
     }
     if (!parsed) {
       Zotero.debug(`[Leadero] PaperAnatomyParser: malformed JSON: ${toErrorMessage(new Error("parse failed"))}`);

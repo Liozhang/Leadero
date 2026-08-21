@@ -90,7 +90,8 @@ export class GithubReleaseBackend implements UnifiedBackend {
         } as any,
         newCursor: dated[0].published_at!,
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] GithubReleaseBackend: " + e);
       return null;
     }
   }

@@ -87,7 +87,8 @@ const handlers = {
     try {
       const structure = await parsePaperStructureImpl({ itemId: args.itemId });
       sections = structure?.sections || [];
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\formatReview: " + e);
       // Non-critical — AI can fall back to read-document
     }
 

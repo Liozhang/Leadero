@@ -193,7 +193,8 @@ class AutoAnalyzer {
       if (concepts.length > 0) {
         await engine.storeDiscovery(itemID, concepts, suggestedQueries);
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\AutoAnalyzer: " + e);
       // Concept extraction must never affect main analysis flow
     }
   }
@@ -483,7 +484,8 @@ Respond in JSON format:
           await note.saveTx();
         }
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\AutoAnalyzer: " + e);
       // OpenDataLoader PDF auto-watch should never crash the plugin
     }
   }

@@ -33,7 +33,8 @@ class ApiEmbeddingProvider implements EmbeddingProvider {
     try {
       const ConfigManager = require("../../utils/config/ConfigManager").default;
       return ConfigManager.getModelForFeature("embedding") || "";
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ApiEmbeddingProvider: " + e);
       return "";
     }
   }
@@ -51,7 +52,8 @@ class ApiEmbeddingProvider implements EmbeddingProvider {
       const config = ConfigManager.getModelFullConfig(modelId);
       const apiModelId = config?.model?.modelId || modelId;
       return API_MODEL_DIMENSIONS[apiModelId] ?? 0;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ApiEmbeddingProvider: " + e);
       return 0;
     }
   }
@@ -66,7 +68,8 @@ class ApiEmbeddingProvider implements EmbeddingProvider {
       // Only OpenAI-compatible providers expose /v1/embeddings
       if (config.provider.adapter !== "openai") return false;
       return !!config.provider.apiKey;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ApiEmbeddingProvider: " + e);
       return false;
     }
   }
@@ -139,7 +142,8 @@ class ApiEmbeddingProvider implements EmbeddingProvider {
           totalTokens: estimatedTokens,
           isEstimated: true,
         });
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] ApiEmbeddingProvider: " + e);
         /* non-critical */
       }
 

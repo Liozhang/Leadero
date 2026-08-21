@@ -75,7 +75,8 @@ class JCRStore {
       );
       this._latestYear = rows?.[0]?.max_year ?? null;
       return this._latestYear;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] JCRStore: " + e);
       return null;
     }
   }
@@ -248,7 +249,8 @@ class JCRStore {
         [targetYear],
       );
       return rows?.[0]?.cnt ?? 0;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] JCRStore: " + e);
       return 0;
     }
   }

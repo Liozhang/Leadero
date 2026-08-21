@@ -104,7 +104,8 @@ function extractDomain(url: string): string | null {
     const host = u.replace(/^https?:\/\//, "").split("/")[0];
     // Remove www. prefix
     return host.replace(/^www\./, "");
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] BeallsListStore: " + e);
     return null;
   }
 }
@@ -254,7 +255,8 @@ class BeallsListStore {
         if (entry.name) this.metricByName.set(entry.name, entry);
         if (entry.domain) this.metricByDomain.set(entry.domain, entry);
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] BeallsListStore: " + e);
       this.indexLoaded = false;
     }
   }
@@ -709,7 +711,8 @@ class BeallsListStore {
         publishers: pRows?.[0]?.cnt ?? 0,
         metrics: mRows?.[0]?.cnt ?? 0,
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] BeallsListStore: " + e);
       return { journals: 0, publishers: 0, metrics: 0 };
     }
   }

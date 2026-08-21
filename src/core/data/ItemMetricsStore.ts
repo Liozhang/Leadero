@@ -46,7 +46,8 @@ class ItemMetricsStore {
       );
       if (!rows?.[0]) return null;
       return rowToMetrics(rows[0]);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ItemMetricsStore: " + e);
       return null;
     }
   }
@@ -70,7 +71,7 @@ class ItemMetricsStore {
           result.set(m.itemId, m);
         }
       }
-    } catch { /* return partial map */ }
+    } catch (e) {       Zotero.debug("[Leadero] ItemMetricsStore: " + e);  /* return partial map */ }
 
     return result;
   }
@@ -131,7 +132,7 @@ class ItemMetricsStore {
         `DELETE FROM leadero_item_metrics WHERE item_id = ?`,
         [itemId],
       );
-    } catch { /* ignore */ }
+    } catch (e) {       Zotero.debug("[Leadero] ItemMetricsStore: " + e);  /* ignore */ }
   }
 
   /**
@@ -152,7 +153,8 @@ class ItemMetricsStore {
         for (const r of cached) cachedSet.add(r.item_id);
       }
       return itemIds.filter(id => !cachedSet.has(id));
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ItemMetricsStore: " + e);
       return itemIds;
     }
   }

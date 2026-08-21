@@ -43,7 +43,8 @@ class PDFCache {
   private estimateSize(result: PDFFinderResult): number {
     try {
       return JSON.stringify(result).length * 2; // UTF-16
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\metadata\PDFCache: " + e);
       return 256;
     }
   }

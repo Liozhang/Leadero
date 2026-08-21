@@ -117,7 +117,8 @@ class ReferenceExtractor {
         await sourceItem.saveTx();
       });
       return true;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ReferenceExtractor: " + e);
       return false;
     }
   }

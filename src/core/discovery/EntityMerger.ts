@@ -150,9 +150,9 @@ export async function mergeEntities(
 
     // 3. Merge aliases: add source name + aliases to target
     let targetAliases: string[] = [];
-    try { targetAliases = JSON.parse(target.aliases || '[]'); } catch { /* empty */ }
+    try { targetAliases = JSON.parse(target.aliases || '[]'); } catch (e) {       Zotero.debug("[Leadero] EntityMerger: " + e);  /* empty */ }
     let sourceAliases: string[] = [];
-    try { sourceAliases = JSON.parse(source.aliases || '[]'); } catch { /* empty */ }
+    try { sourceAliases = JSON.parse(source.aliases || '[]'); } catch (e) {       Zotero.debug("[Leadero] EntityMerger: " + e);  /* empty */ }
 
     const allAliases = new Set([...targetAliases, ...sourceAliases, source.name]);
     allAliases.delete(target.name); // Don't add target's own name as alias

@@ -52,7 +52,8 @@ export async function getCurrentPageText(signal?: AbortSignal): Promise<PageCont
     } else if (readerInstance.currentPageNumber) {
       currentPage = readerInstance.currentPageNumber;
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] PageExtractor: " + e);
     // Use default page 1
   }
 
@@ -91,7 +92,8 @@ export function isPdfReaderActive(): boolean {
 
     const readerInstance = (Zotero as any).Reader.getByTabID(tabID);
     return !!readerInstance;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] PageExtractor: " + e);
     return false;
   }
 }

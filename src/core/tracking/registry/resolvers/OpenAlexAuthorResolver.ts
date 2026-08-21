@@ -110,7 +110,8 @@ class OpenAlexAuthorResolver implements SourceResolver {
       const result = await httpJsonGet(url);
       if (!result.ok) return [];
       data = JSON.parse(result.body);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] OpenAlexAuthorResolver: " + e);
       return [];
     }
 

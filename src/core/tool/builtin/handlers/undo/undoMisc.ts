@@ -33,7 +33,7 @@ export function buildUndoMisc(): Record<string, (ctx: import("./undoShared").Und
                   rel.description,
                 );
               }
-            } catch { /* best-effort restore */ }
+            } catch (e) {               Zotero.debug("[Leadero] " + e);  /* best-effort restore */ }
           }
         },
       };

@@ -74,7 +74,8 @@ class BackgroundExtractor {
         await chatHistoryStore.updateSessionContext(session.id, {
           summaryExtracted: true,
         });
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\memory\SessionSummaryBackfiller: " + e);
         // Don't mark as extracted on error — retry next time
       }
     }

@@ -37,7 +37,8 @@ class TrackingSchema {
         ["tracking"]
       );
       currentVersion = (((versionRows as unknown[]))[0] as any)?.version ?? 0;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] TrackingSchema: " + e);
       // Table may not exist yet on first run; treat as v0 and let the
       // transaction below create it.
       currentVersion = 0;

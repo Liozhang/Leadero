@@ -200,7 +200,8 @@ class ModelDownloadManager {
       try {
         const exists = await IOUtils.exists(filePath);
         if (!exists) return false;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] ModelDownloadManager: " + e);
         return false;
       }
     }
@@ -235,7 +236,8 @@ class ModelDownloadManager {
           if (!(await IOUtils.exists(parentDir))) {
             await IOUtils.makeDirectory(parentDir);
           }
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] ModelDownloadManager: " + e);
           // may already exist, ignore
         }
       }

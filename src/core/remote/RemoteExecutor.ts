@@ -124,7 +124,7 @@ export class RemoteExecutor {
             creds.password = login.password;
           }
         }
-      } catch { /* no stored credential */ }
+      } catch (e) {         Zotero.debug("[Leadero] src\core\remote\RemoteExecutor: " + e);  /* no stored credential */ }
     }
 
     return creds as any;

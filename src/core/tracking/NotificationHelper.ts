@@ -26,7 +26,8 @@ export function showDesktopNotification(title: string, body: string): void {
       "", // cookie
       null, // alert listener
     );
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] NotificationHelper: " + e);
     // Notification daemon unavailable — silently degrade.
   }
 }

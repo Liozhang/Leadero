@@ -176,7 +176,8 @@ export async function resolveArnumber(
       /ieeexplore\.ieee\.org\/(?:document|stamp\/stamp)\D*(\d+)/,
     );
     return m?.[1];
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\metadata\PDFFinderPublishers: " + e);
     return undefined;
   }
 }
@@ -212,7 +213,8 @@ export async function tryPublisherDirect(
     try {
       const valid = await verifyPdfUrl(url, opts?.userContextId);
       if (valid) return { url, source: profile.name };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\metadata\PDFFinderPublishers: " + e);
       // 单模板失败，尝试下一个
     }
   }

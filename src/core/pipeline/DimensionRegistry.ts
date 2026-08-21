@@ -221,7 +221,8 @@ class DimensionRegistry {
     let domainDims: DimensionProposal[];
     try {
       domainDims = await this.load(domainId);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] DimensionRegistry: " + e);
       return { ...DEFAULT_VALIDATION_STANDARDS };
     }
     if (!domainDims?.length) return { ...DEFAULT_VALIDATION_STANDARDS };

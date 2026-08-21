@@ -41,7 +41,8 @@ export class PyPIBackend implements UnifiedBackend {
         summary: `${entity.name}: ${oldCursor} → ${version}`,
         newCursor: version,
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] VersionVerticalBackends: " + e);
       return null;
     }
   }
@@ -75,7 +76,8 @@ export class HuggingFaceBackend implements UnifiedBackend {
         summary: `${entity.name}: updated`,
         newCursor: cursor,
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] VersionVerticalBackends: " + e);
       return null;
     }
   }
@@ -109,7 +111,8 @@ export class ClinicalTrialsBackend implements UnifiedBackend {
         newCursor: status,
         importance: /withdrawn|terminated|suspended/i.test(status) ? 'high' : 'medium',
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] VersionVerticalBackends: " + e);
       return null;
     }
   }

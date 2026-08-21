@@ -68,7 +68,8 @@ export function getProgressReport(state: RunState): ProgressReport {
     const semantic = buildSemanticProgress(state);
     const { hint, description } = inferDirection(state, semantic);
     return { semantic, directionHint: hint, directionDescription: description };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] PipelineProgressManager: " + e);
     // Never block pipeline — return a neutral default.
     return {
       semantic: EMPTY_SEMANTIC,
@@ -96,7 +97,8 @@ function buildSemanticProgress(state: RunState): SemanticProgress {
   let evidenceCount: number;
   try {
     evidenceCount = adapter?.getEntries?.()?.length ?? 0;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] PipelineProgressManager: " + e);
     evidenceCount = 0;
   }
 

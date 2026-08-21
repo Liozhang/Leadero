@@ -185,7 +185,8 @@ async function isBackendAvailable(backend: PdfBackend): Promise<boolean> {
   try {
     const health = await checkHealth();
     return health.healthy;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] backendSelector: " + e);
     return false;
   }
 }

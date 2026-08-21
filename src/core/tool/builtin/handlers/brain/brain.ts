@@ -133,7 +133,8 @@ const handlers = {
           errors.push(`Item ${itemId}: ${toErrorMessage(e)}`);
           try {
             await academicBrainStore.logProcessing(itemId, 'paper', 0, 0, 0, 'failed', toErrorMessage(e));
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] src\core\tool\builtin\handlers\brain\brain: " + e);
             // Logging failure should not interrupt the loop
           }
         }
@@ -144,7 +145,8 @@ const handlers = {
         try {
           const inferred = await relationBuilder.inferRelations(conceptIds);
           totalNewRelations += inferred;
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\core\tool\builtin\handlers\brain\brain: " + e);
           // Non-critical: relation inference failure should not affect the result
         }
       }
@@ -527,7 +529,7 @@ const handlers = {
                 setPrefDynamic('brain.excludedTags', tags.join('\n'));
               }
             }
-          } catch { /* continue even if exclusion fails */ }
+          } catch (e) {             Zotero.debug("[Leadero] src\core\tool\builtin\handlers\brain\brain: " + e);  /* continue even if exclusion fails */ }
         }
       }
 
@@ -586,7 +588,8 @@ const handlers = {
           sampleUnprocessedIds = allPaperIds
             .filter((id) => !processedSet.has(id))
             .slice(0, 12);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\core\tool\builtin\handlers\brain\brain: " + e);
           /* 溯源采样失败不影响 gap 本身 */
         }
         gaps.push({
@@ -1195,7 +1198,7 @@ const handlers = {
         const status = await retractionAdapter.checkItem(item);
         retracted = status.isRetracted;
         retractionReason = status.reason || undefined;
-      } catch { /* non-blocking */ }
+      } catch (e) {         Zotero.debug("[Leadero] src\core\tool\builtin\handlers\brain\brain: " + e);  /* non-blocking */ }
 
       return { success: true, sourceTier, retracted, retractionReason };
     } catch (e: any) {

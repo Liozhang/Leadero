@@ -53,7 +53,8 @@ export class ClipboardManager {
         const clipboardData = {} as any;
         try {
           transferable.getTransferData('text/unicode', clipboardData, {} as any);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] " + e);
           // getTransferData failed, continue
         }
 
@@ -64,7 +65,8 @@ export class ClipboardManager {
           return text;
         }
         return null;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         // XPCOM failed, try fallback
       }
     }
@@ -105,7 +107,8 @@ export class ClipboardManager {
       try {
         (Zotero as any).Clipboard.copy(text);
         return true;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         // Continue to fallback
       }
     }
@@ -126,7 +129,8 @@ export class ClipboardManager {
 
         clipboardService.setData(transferable, null, Ci.nsIClipboard.kGlobalClipboard);
         return true;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         // XPCOM failed, try next
       }
     }
@@ -136,7 +140,8 @@ export class ClipboardManager {
       try {
         await navigator.clipboard.writeText(text);
         return true;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         // Failed
       }
     }

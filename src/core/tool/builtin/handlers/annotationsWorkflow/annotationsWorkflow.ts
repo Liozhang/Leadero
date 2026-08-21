@@ -122,7 +122,8 @@ const handlers = {
       // M-23: structure/auto-annotation needs the FULL text — the '50p'
       // truncation silently drops tail sections (e.g. conclusion).
       markdown = await AICache.get<string>(CacheKeys.odlMarkdown(args.itemId, 'full'));
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\tool\builtin\handlers\annotationsWorkflow\annotationsWorkflow: " + e);
       // Fall through to per-item fulltext
     }
 

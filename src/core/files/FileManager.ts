@@ -638,7 +638,8 @@ class FileManager {
     try {
       this.pathToFile(filePath);
       return true;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\files\FileManager: " + e);
       return false;
     }
   }

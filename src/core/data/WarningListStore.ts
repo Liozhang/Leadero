@@ -69,7 +69,8 @@ class WarningListStore {
         warning_reason: row.warning_reason ?? null,
         warning_reason_en: row.warning_reason_en ?? null,
       })) ?? [];
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] WarningListStore: " + e);
       return [];
     }
   }
@@ -87,7 +88,8 @@ class WarningListStore {
         [normalized],
       );
       return rows?.length > 0;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] WarningListStore: " + e);
       return false;
     }
   }
@@ -138,7 +140,8 @@ class WarningListStore {
         `SELECT COUNT(*) AS cnt FROM leadero_journal_warnings`
       );
       return rows?.[0]?.cnt ?? 0;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] WarningListStore: " + e);
       return 0;
     }
   }

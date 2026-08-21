@@ -864,7 +864,8 @@ class CiteManager {
                 "text",
               );
               out[e.id] = s || (await this.makeCitation(e.id, style));
-            } catch {
+            } catch (err) {
+              Zotero.debug("[Leadero] CiteManager: " + err);
               out[e.id] = await this.makeCitation(e.id, style);
             }
           }
@@ -873,14 +874,16 @@ class CiteManager {
           cslEngine.free();
         }
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] CiteManager: " + e);
       /* fall through to per-item makeCitation */
     }
 
     for (const e of present) {
       try {
         out[e.id] = await this.makeCitation(e.id, style);
-      } catch {
+      } catch (err) {
+        Zotero.debug("[Leadero] CiteManager: " + err);
         /* omit unresolved */
       }
     }

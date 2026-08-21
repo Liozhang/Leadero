@@ -129,7 +129,8 @@ const handlers = {
               [{ url: result.url }],
               { shouldDisplayCaptcha: false },
             );
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] pdf: " + e);
             // addFileFromURLs throws on network error / unsupported MIME —
             // fall through to importFromURL as fallback
           }
@@ -219,7 +220,7 @@ const handlers = {
         if (!filename.endsWith(".html") && !filename.endsWith(".htm")) {
           filename += ".html";
         }
-      } catch { /* use default */ }
+      } catch (e) {         Zotero.debug("[Leadero] pdf: " + e);  /* use default */ }
 
       const attachmentId = await fileManager.saveToAttachments(
         args.itemId,
@@ -291,7 +292,7 @@ async function downloadWithHeaders(
   } finally {
     try {
       if (tmpFile.exists()) tmpFile.remove(false);
-    } catch { /* cleanup failure non-critical */ }
+    } catch (e) {       Zotero.debug("[Leadero] pdf: " + e);  /* cleanup failure non-critical */ }
   }
 }
 

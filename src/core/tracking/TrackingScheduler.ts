@@ -319,7 +319,8 @@ class TrackingScheduler {
     let entities: TrackedEntity[];
     try {
       entities = await entityStore.listTrackable();
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] TrackingScheduler: " + e);
       return;
     }
     const due = entities.filter(

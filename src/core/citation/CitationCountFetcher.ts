@@ -79,7 +79,8 @@ async function s2Count(doi: string, retry = 0): Promise<number | null> {
     const data = JSON.parse(resp.responseText ?? "");
     const n = data?.citationCount;
     return typeof n === "number" ? n : null;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] CitationCountFetcher: " + e);
     return null;
   }
 }
@@ -107,7 +108,8 @@ async function crossrefCount(doi: string): Promise<number | null> {
     const msg = JSON.parse(resp.responseText ?? "")?.message;
     const n = msg?.["is-referenced-by-count"];
     return typeof n === "number" ? n : null;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] CitationCountFetcher: " + e);
     return null;
   }
 }

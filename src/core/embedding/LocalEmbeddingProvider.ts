@@ -170,7 +170,7 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
         if (r && typeof (r as Promise<void>).catch === "function") {
           (r as Promise<void>).catch(() => { /* best-effort */ });
         }
-      } catch { /* best-effort */ }
+      } catch (e) {         Zotero.debug("[Leadero] LocalEmbeddingProvider: " + e);  /* best-effort */ }
     }
     this.cachedPipeline = null;
     this.currentModelName = "";

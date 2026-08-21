@@ -48,7 +48,7 @@ export function buildUndoAnnotations(): Record<string, (ctx: import("./undoShare
               if (att && state.data && (Zotero as any).Annotations?.saveFromJSON) {
                 await (Zotero as any).Annotations.saveFromJSON(att, state.data);
               }
-            } catch { /* best-effort restore */ }
+            } catch (e) {               Zotero.debug("[Leadero] " + e);  /* best-effort restore */ }
           }
         },
       };
@@ -63,7 +63,7 @@ export function buildUndoAnnotations(): Record<string, (ctx: import("./undoShare
             try {
               const ann = await Zotero.Items.getAsync(s.id);
               if (ann) { ann.annotationComment = s.comment; await ann.saveTx(); }
-            } catch { /* best-effort */ }
+            } catch (e) {               Zotero.debug("[Leadero] " + e);  /* best-effort */ }
           }
         },
       };
@@ -77,7 +77,7 @@ export function buildUndoAnnotations(): Record<string, (ctx: import("./undoShare
         description: `Auto-annotate ${newIds.length} section(s)`,
         revert: async () => {
           for (const id of newIds) {
-            try { const a = await Zotero.Items.getAsync(id); if (a) await a.eraseTx(); } catch { /* best-effort */ }
+            try { const a = await Zotero.Items.getAsync(id); if (a) await a.eraseTx(); } catch (e) {               Zotero.debug("[Leadero] " + e);  /* best-effort */ }
           }
         },
       };

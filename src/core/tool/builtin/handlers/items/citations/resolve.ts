@@ -69,7 +69,8 @@ const handlers = {
     if (args.autoLink !== false && totalMatched > 0) {
       try {
         linkSummary = await referenceExtractor.extractAndRelate(args.itemIds);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\items\citations\resolve: " + e);
         // Non-critical: dc:relation creation failed but leadero:cites already exists
       }
     }

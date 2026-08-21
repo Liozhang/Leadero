@@ -215,7 +215,8 @@ export class ToolManager {
       try {
         const doc = parseWorkflow(entry.content, "builtin");
         this.workflows.set(doc.id, doc);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\tool\ToolManager: " + e);
         // Malformed builtin workflow — skip
       }
     }
@@ -822,7 +823,8 @@ export class ToolManager {
           config.provider.adapter === "openai" &&
           config.provider.apiKey
         );
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\tool\ToolManager: " + e);
         this._embeddingAvailable = false;
       }
       return this._embeddingAvailable;
@@ -840,7 +842,8 @@ export class ToolManager {
         (getPrefDynamic("embedding.local.model") as string) ||
         DEFAULT_LOCAL_MODEL;
       this._embeddingAvailable = await downloadMgr.isModelDownloaded(modelName);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\tool\ToolManager: " + e);
       this._embeddingAvailable = false;
     }
     return this._embeddingAvailable;
@@ -1005,7 +1008,8 @@ export class ToolManager {
           const ctx = resolveCtx();
           if (ctx.primaryItemId) args.parentItemId = ctx.primaryItemId;
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\tool\ToolManager: " + e);
         // Auto-fill is best-effort; let validation catch missing params
       }
 
@@ -1054,7 +1058,8 @@ export class ToolManager {
                 toolName,
                 args,
               );
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] src\core\tool\ToolManager: " + e);
               // Pre-state capture failure should not break tool execution
             }
           }

@@ -42,7 +42,8 @@ class DriftDetector {
         if (userMessages.length > 0) {
           evidenceTexts.push(...userMessages);
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\memory\DriftDetector: " + e);
         // Skip sessions that fail to load
       }
     }
@@ -96,7 +97,8 @@ class DriftDetector {
             `UPDATE leadero_memory SET expires_at = ? WHERE id IN (${placeholders})`,
             [expiresAt, ...chunk],
           );
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\core\memory\DriftDetector: " + e);
           // Batch write failed — remaining stale facts keep their current expiry.
         }
       }

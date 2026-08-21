@@ -51,7 +51,8 @@ export function registerItemDeleteObserver(): void {
       ['item'],
       'leaderoItemTracker',
     );
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] ItemDeleteObserver: " + e);
     // Notifier unavailable — skip silently.
   }
 }
@@ -60,7 +61,8 @@ export function unregisterItemDeleteObserver(): void {
   if (!_observerId) return;
   try {
     Zotero.Notifier.unregisterObserver(_observerId);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] ItemDeleteObserver: " + e);
     // best-effort
   }
   _observerId = null;

@@ -23,7 +23,8 @@ const crud = {
       for (const c of args.conditions) {
         try {
           s.addCondition(c.condition, c.operator, c.value);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\core\tool\builtin\handlers\items\crud: " + e);
           // Skip invalid conditions silently — prevents unknown condition
           // from aborting the entire search
         }

@@ -92,7 +92,8 @@ export async function searchPubMed(args: { query: string; maxResults?: number; y
           }
         }
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\tool\builtin\handlers\academic-search\sources\pubmed: " + e);
       // Non-critical: abstracts and journal info are supplementary
     }
 

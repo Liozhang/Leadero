@@ -217,7 +217,8 @@ class ProfileManager {
         if (userChars < MIN_USER_CHARS) continue;
 
         qualifyingSessions.push({ id: session.id, messages: dialogMessages });
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\memory\ProfileManager: " + e);
         // Skip sessions that fail to load
       }
     }
@@ -375,7 +376,8 @@ class ProfileManager {
       });
       if (entries.length === 0) return null;
       return normalizeUserModel(JSON.parse(entries[0].content));
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\memory\ProfileManager: " + e);
       return null;
     }
   }
@@ -461,7 +463,8 @@ class ProfileManager {
       await chatHistoryStore.updateSessionContext(sessionId, {
         summaryExtracted: true,
       });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\memory\ProfileManager: " + e);
       // Don't block session deletion on summary extraction failures.
     }
   }

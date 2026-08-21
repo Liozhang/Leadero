@@ -113,7 +113,8 @@ class NoteLinker {
             }
           }
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\notes\NoteLinker: " + e);
         // Fallback: keyword matching
         const keywords = this.extractKeywords(noteText);
         for (const candidate of candidates.slice(0, 50)) {
@@ -242,7 +243,7 @@ class NoteLinker {
         "DELETE FROM " + LINKS_TABLE + " WHERE from_item_id = ? OR to_item_id = ?",
         [itemId, itemId],
       );
-    } catch { /* table may not exist yet */ }
+    } catch (e) {       Zotero.debug("[Leadero] src\core\notes\NoteLinker: " + e);  /* table may not exist yet */ }
   }
 }
 

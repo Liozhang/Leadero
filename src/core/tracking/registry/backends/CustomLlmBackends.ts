@@ -42,7 +42,8 @@ function isSafeUrl(url: string): boolean {
       if (octets[0] === 127) return false;
     }
     return true;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] CustomLlmBackends: " + e);
     return false;
   }
 }
@@ -68,7 +69,8 @@ function extractSelectedText(html: string, selector?: string): string {
       if (found) root = found;
     }
     return (root.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 20000);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] CustomLlmBackends: " + e);
     return '';
   }
 }
@@ -77,7 +79,8 @@ function md5(text: string): string {
   if (!text) return '';
   try {
     return (Zotero as any).Utilities.Internal.md5(text);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] CustomLlmBackends: " + e);
     return '';
   }
 }
@@ -118,7 +121,8 @@ export class CustomBackend implements UnifiedBackend {
         snapshotContent: text.slice(0, 300),
         newCursor: hash,
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] CustomLlmBackends: " + e);
       return null;
     }
   }
@@ -154,7 +158,8 @@ export class LlmBackend implements UnifiedBackend {
       text = extractSelectedText(result.body, strategy.selector);
       hash = md5(text);
       if (!hash) return null;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] CustomLlmBackends: " + e);
       return null;
     }
 
@@ -219,7 +224,8 @@ export class LlmBackend implements UnifiedBackend {
         shouldNotify: !!parsed.shouldNotify,
         summary: String(parsed.summary || ''),
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] CustomLlmBackends: " + e);
       return null;
     }
   }

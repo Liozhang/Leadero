@@ -35,7 +35,8 @@ function tryGetCollection(): CollectionContext | undefined {
         };
       }
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] CurrentContextResolver: " + e);
     // Collection info is supplementary
   }
   return undefined;
@@ -66,7 +67,8 @@ export function resolve(): ResolvedContext {
         };
       }
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] CurrentContextResolver: " + e);
     // Reader API may be unavailable
   }
 
@@ -87,7 +89,8 @@ export function resolve(): ResolvedContext {
           }
         }
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] CurrentContextResolver: " + e);
       // Pane may not be available (e.g., reader-only mode)
     }
   }

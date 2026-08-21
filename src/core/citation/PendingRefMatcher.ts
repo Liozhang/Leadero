@@ -146,7 +146,7 @@ export async function matchByTitleForItem(itemId: number): Promise<number> {
         await sourceItem.save();
       });
       idsToDelete.push(row.id);
-    } catch { /* skip */ }
+    } catch (e) {       Zotero.debug("[Leadero] PendingRefMatcher: " + e);  /* skip */ }
   }
 
   if (idsToDelete.length > 0) {

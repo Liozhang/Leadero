@@ -64,7 +64,8 @@ export function md5Hash(text: string): string {
   if (!text) return '';
   try {
     return (Zotero as any).Utilities.Internal.md5(text);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] ResourceBackend: " + e);
     return '';
   }
 }

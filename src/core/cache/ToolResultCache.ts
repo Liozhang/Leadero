@@ -61,7 +61,8 @@ class ToolResultCache {
     // Rough estimate: JSON.stringify the result
     try {
       return JSON.stringify(result).length * 2; // UTF-16 chars ≈ 2 bytes each
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\cache\ToolResultCache: " + e);
       // Serialization failed (e.g. circular reference) — overestimate rather
       // than underestimate so eviction still fires. A non-serializable result
       // is likely complex; 64 KB keeps it visible to the byte budget without

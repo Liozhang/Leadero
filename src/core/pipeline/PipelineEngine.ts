@@ -124,7 +124,7 @@ class PipelineEngine {
         // Also cancel the session's agent if it's the active one.
         const agent = this.activeAgents.get(sid);
         if (agent) {
-          try { agent.cancelExecution(); } catch { /* best-effort */ }
+          try { agent.cancelExecution(); } catch (e) {             Zotero.debug("[Leadero] PipelineEngine: " + e);  /* best-effort */ }
           this.activeAgents.delete(sid);
         }
       }
@@ -168,7 +168,8 @@ class PipelineEngine {
         entityId: sessionId,
         role: "research",
       });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] PipelineEngine: " + e);
       // Non-blocking: TaskContext issues must never break a pipeline run.
     }
   }
@@ -360,7 +361,8 @@ class PipelineEngine {
             currentIdx,
             state.subIndexTracker.value,
           );
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] PipelineEngine: " + e);
           // Best effort — don't let flush failure mask original error
         }
       }
@@ -605,7 +607,8 @@ class PipelineEngine {
             currentIdx,
             state.subIndexTracker.value,
           );
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] PipelineEngine: " + e);
           // Best effort — don't let flush failure mask original error
         }
       }

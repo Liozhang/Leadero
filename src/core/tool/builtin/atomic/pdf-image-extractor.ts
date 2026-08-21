@@ -239,7 +239,8 @@ function normalizeFilters(filter: any): string[] {
     }
     // Single PDFName
     return [filter.decodeText()];
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\pdf-image-extractor: " + e);
     return [];
   }
 }
@@ -288,7 +289,8 @@ function resolveColorSpace(dict: any): string {
     }
 
     return cs.decodeText();
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\pdf-image-extractor: " + e);
     return "DeviceRGB";
   }
 }
@@ -413,7 +415,8 @@ function decodeFlatePixels(
     }
 
     return { pixels, channels };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\pdf-image-extractor: " + e);
     return null;
   }
 }
@@ -562,7 +565,7 @@ export async function extractImagesFromPdf(
             width, height, size: rawJpeg.length, contents: rawJpeg, format: "jpeg",
             _src: rawStream,
           });
-        } catch { /* skip if decompression fails */ }
+        } catch (e) {           Zotero.debug("[Leadero] src\core\tool\builtin\atomic\pdf-image-extractor: " + e);  /* skip if decompression fails */ }
       } else if (isDCT) {
         // JPEG — raw bytes, direct use
         imageMap.set(ref.toString(), {
@@ -579,7 +582,7 @@ export async function extractImagesFromPdf(
         try {
           const decodeParms = dict.lookup(asPDFName("DecodeParms"));
           predictor = decodeParms?.lookup?.(asPDFName("Predictor"))?.numberValue || 1;
-        } catch { /* default to no predictor */ }
+        } catch (e) {           Zotero.debug("[Leadero] src\core\tool\builtin\atomic\pdf-image-extractor: " + e);  /* default to no predictor */ }
 
         const decoded = decodeFlatePixels(contents, width, height, colorSpace, bpc, predictor);
         if (!decoded) continue;
@@ -667,7 +670,7 @@ export async function extractImagesFromPdf(
                   }
                 }
               }
-            } catch { /* not a Form XObject or no nested resources */ }
+            } catch (e) {               Zotero.debug("[Leadero] src\core\tool\builtin\atomic\pdf-image-extractor: " + e);  /* not a Form XObject or no nested resources */ }
           }
         }
       }
@@ -715,7 +718,7 @@ export async function extractImagesFromPdf(
                 }
               }
             }
-          } catch { /* lookup failed */ }
+          } catch (e) {             Zotero.debug("[Leadero] src\core\tool\builtin\atomic\pdf-image-extractor: " + e);  /* lookup failed */ }
         }
 
         if (!refTag) continue;
@@ -845,7 +848,8 @@ export async function canExtractImages(itemId: number): Promise<boolean> {
       const att = Zotero.Items.get(id);
       return att && att.isPDFAttachment() && att.getFilePath();
     });
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\pdf-image-extractor: " + e);
     return false;
   }
 }

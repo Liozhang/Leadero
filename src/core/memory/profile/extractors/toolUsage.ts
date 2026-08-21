@@ -106,11 +106,13 @@ export async function collectToolUsageInput(): Promise<ToolUsageInput> {
             success: typeof tc?.success === "boolean" ? tc.success : null,
           });
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\memory\profile\extractors\toolUsage: " + e);
         // Corrupt metadata row — skip it, keep scanning.
       }
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\toolUsage: " + e);
     // Chat table absent.
   }
 
@@ -127,7 +129,8 @@ export async function collectToolUsageInput(): Promise<ToolUsageInput> {
       });
     }
     input.aiCallCount = input.usageRows.reduce((sum, r) => sum + r.calls, 0);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\toolUsage: " + e);
     // Token usage table absent — AI features zeroed.
   }
 

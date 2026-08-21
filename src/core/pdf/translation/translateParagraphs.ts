@@ -91,7 +91,8 @@ export async function translateParagraphs(
       for (let attempt = 0; attempt < 2 && out === null; attempt++) {
         try {
           out = await translate(text, targetLanguage, sourceLanguage);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] translateParagraphs: " + e);
           if (attempt === 0) {
             await new Promise((r) => setTimeout(r, 500));
           }
@@ -352,7 +353,8 @@ export async function translateAllPagesBatched(
           translated.set(key, result.translations[i]);
           if (result.failedIndices.includes(i)) failedKeys.add(key);
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] translateParagraphs: " + e);
         // Defensive: batchTranslate contract says "never throws" (except on
         // cancel), but if a bug escapes, preserve original text rather than
         // rejecting Promise.all and orphaning other in-flight chunks.

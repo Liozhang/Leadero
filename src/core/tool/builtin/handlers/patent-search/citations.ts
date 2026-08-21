@@ -278,7 +278,8 @@ export function extractEpoReferences(
       }
     }
     return refs;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\handlers\patent-search\citations: " + e);
     return [];
   }
 }
@@ -463,7 +464,8 @@ export async function checkScholarlyInLibrary(
       const ids = await s.search();
       result.set(doi, ids.length > 0);
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\handlers\patent-search\citations: " + e);
     // best-effort: empty on failure
   }
   return result;

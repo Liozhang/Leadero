@@ -115,7 +115,8 @@ export const writingHooks = {
             dimensionIndex: (state.mutable._currentDimensionIndex as number) ?? -1,
           });
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] writing-hooks: " + e);
         // skip malformed tool results
       }
     }
@@ -149,11 +150,13 @@ export const writingHooks = {
               // Fire-and-forget; addItems calls saveTx internally.
               Promise.resolve(col.addItems(itemIds)).catch(() => {});
             }
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] writing-hooks: " + e);
             // best effort
           }
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] writing-hooks: " + e);
         // skip
       }
     }
@@ -189,7 +192,8 @@ export const writingHooks = {
             }
           }
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] writing-hooks: " + e);
         // skip
       }
     }
@@ -204,7 +208,8 @@ export const writingHooks = {
         for (const itemId of importedIds) {
           BrainTriggers.processItemAuto(itemId).catch(() => {});
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] writing-hooks: " + e);
         // best effort
       }
     }
@@ -223,7 +228,8 @@ export const writingHooks = {
             }
           }
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] writing-hooks: " + e);
         // skip
       }
     }
@@ -248,7 +254,8 @@ export const writingHooks = {
           if (!state.mutable._readItemIds) state.mutable._readItemIds = [];
           (state.mutable._readItemIds as number[]).push(itemId);
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] writing-hooks: " + e);
         // skip
       }
     }
@@ -268,7 +275,8 @@ export const writingHooks = {
           await linkAllPaperAnatomyLayers(output, state);
           return;
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] writing-hooks: " + e);
         // fallback to create new below
       }
     }

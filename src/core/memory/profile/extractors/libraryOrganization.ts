@@ -110,7 +110,8 @@ export async function collectLibraryOrganizationInput(): Promise<LibraryOrganiza
       input.itemsTotal = Number(r.total) || 0;
       input.itemsInCollections = Number(r.inCollections) || 0;
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\libraryOrganization: " + e);
     // Library tables unreadable — features stay zeroed.
   }
 
@@ -127,7 +128,8 @@ export async function collectLibraryOrganizationInput(): Promise<LibraryOrganiza
         parentId: r.parentId == null ? null : Number(r.parentId),
       });
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\libraryOrganization: " + e);
     // No collections.
   }
 
@@ -144,7 +146,8 @@ export async function collectLibraryOrganizationInput(): Promise<LibraryOrganiza
     for (const r of rows) {
       input.tagFrequencies.push({ name: String(r.name), count: Number(r.count) || 0 });
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\libraryOrganization: " + e);
     // No tags.
   }
 
@@ -160,7 +163,8 @@ export async function collectLibraryOrganizationInput(): Promise<LibraryOrganiza
     for (const r of rows) {
       input.itemTypeCounts.push({ type: String(r.type), count: Number(r.count) || 0 });
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\libraryOrganization: " + e);
     // Item types unreadable.
   }
 
@@ -173,7 +177,8 @@ export async function collectLibraryOrganizationInput(): Promise<LibraryOrganiza
       [libId],
     )) as unknown as Array<Record<string, unknown>>;
     input.relationEdges = Number(rows[0]?.n) || 0;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\libraryOrganization: " + e);
     // No relations.
   }
 

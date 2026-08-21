@@ -65,7 +65,8 @@ async function extractFromLatex(filePath: string): Promise<string> {
   try {
     const content = await Zotero.File.getContentsAsync(filePath);
     return (content as string) || "";
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\attachment-text-extractor: " + e);
     return "";
   }
 }
@@ -107,7 +108,8 @@ async function extractFromDocx(filePath: string): Promise<string> {
 
     // Parse XML and extract text content from <w:t> elements
     return parseDocxXml(raw);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\attachment-text-extractor: " + e);
     return "";
   }
 }
@@ -141,7 +143,8 @@ function parseDocxXml(xml: string): string {
     }
 
     return paragraphs.join("\n");
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\attachment-text-extractor: " + e);
     // Fallback: simple regex extraction
     return xml
       .replace(/<[^>]+>/g, " ")

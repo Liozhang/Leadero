@@ -33,7 +33,8 @@ export class ScrapeBackend implements ResourceBackend {
         const slice = browserResult.text.slice(0, MAX_CONTENT);
         return { hash: md5Hash(slice), content: slice };
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ScrapeBackend: " + e);
       // fall through
     }
     return null;

@@ -202,7 +202,8 @@ class ChatHistoryStore {
         `SELECT name FROM sqlite_master WHERE type='table' AND name='leadero_chat_messages_fts'`,
       );
       this._ftsReady = !!(rows && rows.length > 0);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\memory\ChatHistoryStore: " + e);
       this._ftsReady = false;
     }
     return this._ftsReady;

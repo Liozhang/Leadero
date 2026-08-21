@@ -9,6 +9,7 @@ import appStateManager from "../state/AppStateManager";
 const HIDDEN_SOUL_IDS = new Set([
   "user-memory",
   "interrogator",
+  "discussion-facilitator",
 ]);
 
 /** Fallback default soul used when no preset default.md is found. */

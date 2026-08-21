@@ -52,7 +52,8 @@ function isWindows(): boolean {
       "@mozilla.org/xre/app-info;1"
     ]?.getService?.((Components as any).interfaces?.nsIXULRuntime);
     if (appinfo?.OS === "WINNT") return true;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] JavaRuntimeManager: " + e);
     /* ignore */
   }
   return false;
@@ -73,7 +74,8 @@ function isMacArm64(): boolean {
     // macOS machine model / arch hints
     const arch = (sysinfo?.get?.("arch") as string) || "";
     if (/aarch64|arm64/i.test(arch)) return true;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] JavaRuntimeManager: " + e);
     /* ignore */
   }
   // Fallback: Zotero 7+ may expose isARM
@@ -145,7 +147,8 @@ export async function getManagedJavaExe(): Promise<string | null> {
         return candidate;
       }
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] JavaRuntimeManager: " + e);
     /* ignore — fall through */
   }
   return null;
@@ -156,7 +159,8 @@ export async function getManagedJavaExe(): Promise<string | null> {
 async function pathExists(p: string): Promise<boolean> {
   try {
     return await (globalThis as any).IOUtils.exists(p);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] JavaRuntimeManager: " + e);
     return false;
   }
 }
@@ -284,7 +288,8 @@ async function killProcessTree(proc: any): Promise<void> {
         };
         try {
           tkProc.runwAsync(["/T", "/F", "/PID", String(pid)], 4, obs);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] JavaRuntimeManager: " + e);
           resolve();
         }
         setTimeout(resolve, 10_000);
@@ -292,8 +297,9 @@ async function killProcessTree(proc: any): Promise<void> {
       return;
     }
     proc.kill();
-  } catch {
-    try { proc.kill(); } catch { /* already dead */ }
+  } catch (e) {
+    Zotero.debug("[Leadero] JavaRuntimeManager: " + e);
+    try { proc.kill(); } catch (e) {       Zotero.debug("[Leadero] JavaRuntimeManager: " + e);  /* already dead */ }
   }
 }
 
@@ -537,7 +543,8 @@ export async function downloadJRE(
   } finally {
     try {
       await IOUtils.remove(tmpArchive);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] JavaRuntimeManager: " + e);
       /* best-effort */
     }
   }
@@ -591,7 +598,8 @@ function findSystemJava(): string | null {
       const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
       f.initWithPath(p);
       return f;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] JavaRuntimeManager: " + e);
       return null;
     }
   };

@@ -110,7 +110,8 @@ class SnapshotBackendAdapter implements UnifiedBackend {
         url,
         title: (zoteroItem.getField?.('title') as string) || entity.name,
       };
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] TrackingSourceRegistry: " + e);
       return null;
     }
 
@@ -126,7 +127,8 @@ class SnapshotBackendAdapter implements UnifiedBackend {
     if (!snapshot) {
       try {
         snapshot = await this.getFallback().fetch(item);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] TrackingSourceRegistry: " + e);
         return null;
       }
     }

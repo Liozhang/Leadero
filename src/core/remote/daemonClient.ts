@@ -128,7 +128,8 @@ class DaemonClient {
   async shutdown(): Promise<void> {
     try {
       await this.request("POST", "/shutdown", {}, 5000);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\remote\daemonClient: " + e);
       // best-effort
     }
   }

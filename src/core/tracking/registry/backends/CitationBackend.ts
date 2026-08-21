@@ -111,7 +111,8 @@ export class CitationBackend implements UnifiedBackend {
         .map((r) => r?.citingPaper)
         .filter((p) => p?.title)
         .map((p) => ({ title: p.title as string, year: p.year, url: p.url }));
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] CitationBackend: " + e);
       return [];
     }
   }

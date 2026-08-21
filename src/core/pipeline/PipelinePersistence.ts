@@ -70,7 +70,8 @@ export async function loadPhaseState(
   if (!entry) return null;
   try {
     return JSON.parse(entry.content) as PipelinePhaseState;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] PipelinePersistence: " + e);
     return null;
   }
 }
@@ -129,7 +130,8 @@ export async function loadToolCallSnapshot(
       mutable: Record<string, any>;
       savedAt: number;
     };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] PipelinePersistence: " + e);
     return null;
   }
 }
@@ -144,7 +146,8 @@ export async function querySessions(): Promise<PipelineSession[]> {
     .map((e: any) => {
       try {
         return JSON.parse(e.content) as PipelineSession;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] PipelinePersistence: " + e);
         return null;
       }
     })
@@ -161,7 +164,8 @@ export async function getSession(
   if (!entry) return null;
   try {
     return JSON.parse(entry.content) as PipelineSession;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] PipelinePersistence: " + e);
     return null;
   }
 }
@@ -196,7 +200,8 @@ export async function deleteSession(
           if (col) await col.eraseTx();
         }
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] PipelinePersistence: " + e);
       // Collection cleanup must not block session removal.
     }
   }
@@ -235,7 +240,8 @@ export async function listSessionCheckpoints(sessionId: string): Promise<Array<{
         savedAt: e.timestamp || state.currentPhaseIndex,
         phaseOutputsKeys: Object.keys(state.phaseOutputs || {}),
       });
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] PipelinePersistence: " + e);
       // skip corrupt entries
     }
   }

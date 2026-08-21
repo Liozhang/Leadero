@@ -26,7 +26,8 @@ async function getDimensionTypes(domainId: string): Promise<string[]> {
   try {
     const { default: registry } = await import('../pipeline/DimensionRegistry');
     return await registry.getDimensionTypes(domainId);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] IncrementalAnalyzer: " + e);
     // DimensionRegistry or DB not ready — use base types as fallback
     return ['person', 'organization', 'venue', 'work', 'method', 'funding', 'policy'];
   }
@@ -103,7 +104,7 @@ export async function buildIncrementalContext(domain: ResearchDomain): Promise<I
         if (!evidencedSet.has(id)) needsDeepVerification.push(id);
       }
     }
-  } catch { /* best effort */ }
+  } catch (e) {     Zotero.debug("[Leadero] IncrementalAnalyzer: " + e);  /* best effort */ }
 
   // New Brain concepts since last mining
   const newBrainConcepts: string[] = [];
@@ -120,7 +121,7 @@ export async function buildIncrementalContext(domain: ResearchDomain): Promise<I
           newBrainConcepts.push(item.concept);
         }
       }
-    } catch { /* Brain context is optional */ }
+    } catch (e) {       Zotero.debug("[Leadero] IncrementalAnalyzer: " + e);  /* Brain context is optional */ }
   }
 
   // Build formatted entity summary (compact: type + name only)
@@ -165,7 +166,7 @@ async function buildEntitySummary(
       const entities = await domainEntityStore.getEntities(domainId, dim, 1, maxPerType);
       const names = entities.items.map(e => e.name).join(', ');
       lines.push(`**${dim}** (${count} total): ${names}`);
-    } catch { /* skip */ }
+    } catch (e) {       Zotero.debug("[Leadero] IncrementalAnalyzer: " + e);  /* skip */ }
 
     // Check if we're exceeding the budget
     if (lines.join('\n').length > MAX_ENTITY_SUMMARY_CHARS) break;
@@ -253,7 +254,7 @@ export async function syncToBrain(
             if (typeof a === 'string' && a.trim() && !keywords.includes(a)) keywords.push(a);
           }
         }
-      } catch { /* malformed aliases JSON — skip */ }
+      } catch (e) {         Zotero.debug("[Leadero] IncrementalAnalyzer: " + e);  /* malformed aliases JSON — skip */ }
 
       // Store as a Brain knowledge entry from discovery.
       // Brain.confidence is 0-1 (matches entity.confidence scale), so we

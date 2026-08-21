@@ -54,7 +54,8 @@ export class EntityTracker {
     const metadata = (() => {
       try {
         return typeof entity.metadata === 'string' ? JSON.parse(entity.metadata) : entity.metadata;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\entityTracking\EntityTracker: " + e);
         return {};
       }
     })();
@@ -157,7 +158,8 @@ export class EntityTracker {
           `UPDATE leadero_domain_entities SET last_active_at = ? WHERE id = ?`,
           [new Date(maxDate).getTime(), entityId]
         );
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\entityTracking\EntityTracker: " + e);
         // Non-critical: metadata.tracking already captures the date
       }
     }
@@ -195,7 +197,8 @@ export class EntityTracker {
           if (meta) {
             enriched = { ...enriched, ...meta };
           }
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\core\entityTracking\EntityTracker: " + e);
           // Non-critical: use basic info from ORCID
         }
       }

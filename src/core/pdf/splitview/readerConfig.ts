@@ -36,12 +36,14 @@ export function buildReaderFtl(): string[] {
     for (const url of ftlURLs) {
       try {
         ftl.push((Zotero as any).File.getContentsFromURL(url));
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] readerConfig: " + e);
         /* locale file missing — skip */
       }
     }
     return ftl;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] readerConfig: " + e);
     return [];
   }
 }

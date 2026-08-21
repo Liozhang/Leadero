@@ -541,11 +541,13 @@ class AgentEngine {
                 await chatHistoryStore.updateSessionSummary(sessionId, summary);
               }
             }
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] src\core\agent\AgentEngine: " + e);
             // Summary generation must not throw to the caller
           }
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\agent\AgentEngine: " + e);
         // Cleanup must never throw to the caller
       } finally {
         this.pendingSessionReflection = false;

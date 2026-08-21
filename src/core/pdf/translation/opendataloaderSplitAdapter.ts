@@ -103,7 +103,8 @@ async function resolveCjkFont(
           return bytes.buffer as ArrayBuffer;
         }
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] opendataloaderSplitAdapter: " + e);
       /* ignore */
     }
   }
@@ -155,7 +156,8 @@ async function readCjkVariants(
         const bytes: Uint8Array = await IOUtils.read(p);
         return bytes.buffer as ArrayBuffer;
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] opendataloaderSplitAdapter: " + e);
       /* ignore */
     }
     return null;
@@ -362,7 +364,8 @@ export async function translateAndSplitWithOpenDataLoader(
       // a view with byteOffset that confuses pdf-lib). Copy into a clean buffer.
       sourcePdfBytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] opendataloaderSplitAdapter: " + e);
     /* fall back to white-page mode */
   }
 
@@ -504,7 +507,7 @@ async function extractFormulasForTranslation(
   } catch (_e) {
     // Only close the reader if we opened a new one.
     if (openedNew) {
-      try { reader?.close?.(); } catch { /* best-effort */ }
+      try { reader?.close?.(); } catch (e) {         Zotero.debug("[Leadero] opendataloaderSplitAdapter: " + e);  /* best-effort */ }
     }
     onProgress("无法打开 reader 进行公式截图，跳过公式提取");
     return;
@@ -534,7 +537,8 @@ async function extractFormulasForTranslation(
         }
         // "NONE" = model saw no formula — keep original text, no fallback.
         processed++;
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] opendataloaderSplitAdapter: " + e);
         // VLM extraction failed. If we have a crop, paste it back as an image
         // at the formula's bbox (better than corrupted symbols getting
         // translated). Store in placedFormulas (NOT assembly.images) so BOTH
@@ -566,7 +570,8 @@ async function extractFormulasForTranslation(
     if (openedNew) {
       try {
         reader?.close?.();
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] opendataloaderSplitAdapter: " + e);
         /* best-effort */
       }
     }
@@ -622,7 +627,7 @@ async function captureFormulaScreenshots(
   } catch (_e) {
     // Only close the reader if we opened a new one.
     if (openedNew) {
-      try { reader?.close?.(); } catch { /* best-effort */ }
+      try { reader?.close?.(); } catch (e) {         Zotero.debug("[Leadero] opendataloaderSplitAdapter: " + e);  /* best-effort */ }
     }
     onProgress("无法打开 reader 进行公式截图，公式将以文本形式处理");
     return;
@@ -656,7 +661,8 @@ async function captureFormulaScreenshots(
         } else {
           failed++;
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] opendataloaderSplitAdapter: " + e);
         failed++;
       }
       if (captured > 0 && captured % 5 === 0) {
@@ -669,7 +675,8 @@ async function captureFormulaScreenshots(
     if (openedNew) {
       try {
         reader?.close?.();
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] opendataloaderSplitAdapter: " + e);
         /* best-effort */
       }
     }

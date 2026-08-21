@@ -33,7 +33,7 @@ const handlers = {
 
     // Fallback to keyword search when embedding is unavailable
     if (!embeddingAvailable) {
-      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
+      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {         Zotero.debug("[Leadero] src\core\tool\builtin\handlers\synthesis\synthesis: " + e);  /* ignore */ }
       return await crossPaperQAKeywordFallback(args.question, childIds, topK);
     }
 
@@ -82,7 +82,8 @@ const handlers = {
           searchText: p.searchText,
           similarity: Math.round(p.similarity * 100) / 100,
         };
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\synthesis\synthesis: " + e);
         return { itemId: p.itemId, searchText: p.searchText, similarity: p.similarity };
       }
     });
@@ -124,12 +125,13 @@ const handlers = {
     let embeddingAvailable = true;
     try {
       embeddings = await EmbeddingsManager.embedBatch(texts);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\tool\builtin\handlers\synthesis\synthesis: " + e);
       embeddingAvailable = false;
     }
 
     if (!embeddingAvailable) {
-      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
+      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {         Zotero.debug("[Leadero] src\core\tool\builtin\handlers\synthesis\synthesis: " + e);  /* ignore */ }
       return clusterAnnotationsKeywordFallback(allAnnotations, maxClusters);
     }
 

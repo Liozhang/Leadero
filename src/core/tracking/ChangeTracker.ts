@@ -81,7 +81,8 @@ async function getItemRef(itemId: number): Promise<ZoteroItemRef | null> {
     const itemType = (item as any).itemType || '';
     const title = (item.getField?.('title') as string) || undefined;
     return { itemId, itemType, url, title };
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] ChangeTracker: " + e);
     return null;
   }
 }
@@ -101,7 +102,8 @@ async function findJobForItem(
     }>;
     const marker = `${CRON_MARKER}${itemId}`;
     return jobs.find((j) => j.description?.includes(marker)) ?? null;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] ChangeTracker: " + e);
     return null;
   }
 }
@@ -131,7 +133,8 @@ async function registerCron(track: TrackedItem): Promise<void> {
       context: 'command',
       deleteAfterRun: false,
     });
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] ChangeTracker: " + e);
     // Scheduler unavailable — track still stored, just unscheduled.
   }
 }
@@ -142,7 +145,8 @@ async function unregisterCron(itemId: number): Promise<void> {
   try {
     const scheduler = await getScheduler();
     await scheduler.removeJob(existing.id);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] ChangeTracker: " + e);
     // best-effort
   }
 }
@@ -190,7 +194,8 @@ async function runCheck(
     const fallback = getFallbackBackend();
     try {
       snapshot = await fallback.fetch(itemRef);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ChangeTracker: " + e);
       // both failed
     }
   }
@@ -305,7 +310,8 @@ export class ChangeTracker {
     await unregisterCron(itemId);
     try {
       return await Store.deleteTrack(itemId);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ChangeTracker: " + e);
       return false;
     }
   }
@@ -333,7 +339,8 @@ export class ChangeTracker {
       const track = await Store.getTrack(itemId);
       if (!track) return null;
       return await runCheck(track, options);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ChangeTracker: " + e);
       return null;
     } finally {
       release();
@@ -344,7 +351,8 @@ export class ChangeTracker {
     let tracks: TrackedItem[];
     try {
       tracks = await Store.listActiveTracks();
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ChangeTracker: " + e);
       return;
     }
     if (tracks.length === 0) return;

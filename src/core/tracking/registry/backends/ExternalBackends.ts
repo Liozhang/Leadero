@@ -83,7 +83,8 @@ export class ArxivBackend implements UnifiedBackend {
         publicationDate: a.year ? String(a.year).slice(0, 10) : undefined,
       }));
       return itemsToResult(items, entity.name);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ExternalBackends: " + e);
       return null;
     }
   }
@@ -116,7 +117,8 @@ export class SemanticScholarBackend implements UnifiedBackend {
         publicationDate: a.year ? `${a.year}-12-31` : undefined,
       }));
       return itemsToResult(items, entity.name);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ExternalBackends: " + e);
       return null;
     }
   }
@@ -178,7 +180,8 @@ export class PatentBackend implements UnifiedBackend {
     let prev: Set<string>;
     try {
       prev = new Set(JSON.parse(oldCursor) as string[]);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ExternalBackends: " + e);
       prev = new Set();
     }
     // Fresh filter must run on the SAME window the cursor was built from
@@ -248,7 +251,8 @@ export class RssBackend implements UnifiedBackend {
         entity.name,
         'custom',
       );
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ExternalBackends: " + e);
       return null;
     }
   }

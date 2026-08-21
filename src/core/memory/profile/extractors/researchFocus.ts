@@ -86,7 +86,8 @@ export async function collectResearchFocusInput(): Promise<ResearchFocusInput> {
       [libId],
     )) as unknown as Array<Record<string, unknown>>;
     input.itemsTotal = Number(rows[0]?.total) || 0;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\researchFocus: " + e);
     // Library unreadable.
   }
 
@@ -105,7 +106,8 @@ export async function collectResearchFocusInput(): Promise<ResearchFocusInput> {
     for (const r of rows) {
       input.collectionSizes.push({ name: String(r.name), items: Number(r.items) || 0 });
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\researchFocus: " + e);
     // No collections.
   }
 
@@ -123,7 +125,8 @@ export async function collectResearchFocusInput(): Promise<ResearchFocusInput> {
     for (const r of rows) {
       input.tagFrequencies.push({ name: String(r.name), count: Number(r.count) || 0 });
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\researchFocus: " + e);
     // No tags.
   }
 
@@ -146,7 +149,8 @@ export async function collectResearchFocusInput(): Promise<ResearchFocusInput> {
         input.quartileCounts[String(qr.q)] = Number(qr.n) || 0;
       }
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\researchFocus: " + e);
     // Metrics table absent (JCR never imported).
   }
 

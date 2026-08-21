@@ -122,7 +122,8 @@ async function initAuth(baseUrl: string): Promise<void> {
         _authHeader = auth;
       },
     } as any);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
     // 404 is OK — directory may not exist yet
   }
 }
@@ -154,12 +155,14 @@ function cleanupTempFiles(): void {
       ) {
         try {
           entry.remove(false);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
           // ignore cleanup errors
         }
       }
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
     // ignore
   }
 }
@@ -204,7 +207,8 @@ async function createZip(
       // Cleanup entry temp file
       try {
         tmpFile.remove(false);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
         // ignore
       }
     }
@@ -297,7 +301,8 @@ async function importTableData(
           `INSERT OR IGNORE INTO "${table}" (${colNames}) VALUES ${rowPh}`,
           batch.flat(),
         );
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
         // Fallback: insert one by one for malformed rows
         for (const row of batch) {
           try {
@@ -305,7 +310,7 @@ async function importTableData(
               `INSERT OR IGNORE INTO "${table}" (${colNames}) VALUES (${placeholders})`,
               row,
             );
-          } catch { /* skip */ }
+          } catch (e) {             Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);  /* skip */ }
         }
       }
     }
@@ -324,7 +329,8 @@ async function computeMd5(filePath: string): Promise<string> {
       str += String.fromCharCode(bytes[i]);
     }
     return (Zotero as any).Utilities.Internal.md5(str);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
     return "";
   }
 }
@@ -356,7 +362,8 @@ class WebDAVBackupManager {
         (Zotero.HTTP as any).CookieBlocker.removeURL(
           this._config.cleanUrl,
         );
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
         // ignore
       }
     }
@@ -471,7 +478,8 @@ class WebDAVBackupManager {
     if (embSize > 0 && embZipPath) {
       try {
         (globalThis as any).IOUtils.remove(embZipPath);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
         // ignore
       }
     }
@@ -479,7 +487,8 @@ class WebDAVBackupManager {
     // Cleanup main zip
     try {
       (globalThis as any).IOUtils.remove(mainZipPath);
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
       // ignore
     }
 
@@ -524,7 +533,8 @@ class WebDAVBackupManager {
     try {
       const chatWindowManager = await import("../../ui/chat/ChatWindowManager");
       (chatWindowManager as any).default.closeAll();
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
       // ignore
     }
 
@@ -545,7 +555,8 @@ class WebDAVBackupManager {
         localBackupPath,
         encoder.encode(JSON.stringify(localData)),
       );
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
       // ignore local backup failure
     }
 
@@ -652,7 +663,8 @@ class WebDAVBackupManager {
           embReader.close();
           try {
             (globalThis as any).IOUtils.remove(embZipPath);
-          } catch {
+          } catch (e) {
+            Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
             // ignore
           }
         } catch (e) {
@@ -687,7 +699,8 @@ class WebDAVBackupManager {
       for (const p of [mainZipPath, localBackupPath]) {
         try {
           (globalThis as any).IOUtils.remove(p);
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
           // ignore
         }
       }
@@ -737,7 +750,8 @@ class WebDAVBackupManager {
     for (const file of files) {
       try {
         await this.deleteFile(file);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
         // ignore 404 etc
       }
     }
@@ -759,7 +773,8 @@ class WebDAVBackupManager {
     try {
       const text = await this.getText("manifest.json");
       return JSON.parse(text) as BackupManifest;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
       return null;
     }
   }
@@ -772,7 +787,8 @@ class WebDAVBackupManager {
       if (raw) {
         return JSON.parse(raw) as BackupStatus;
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\sync\WebDAVBackupManager: " + e);
       // ignore
     }
     return {

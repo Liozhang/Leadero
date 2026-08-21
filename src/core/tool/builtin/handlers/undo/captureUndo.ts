@@ -45,7 +45,8 @@ export async function captureUndo(
     const builder = UNDO_BUILDERS[toolName];
     if (!builder) return null;
     return builder({ toolName, args, result, preState });
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] " + e);
     return null;
   }
 }

@@ -91,7 +91,8 @@ export async function collectLanguagePreferenceInput(): Promise<LanguagePreferen
       const text = String(r.content ?? "");
       if (text) samples.push(text.slice(0, PER_MESSAGE_CHARS));
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\languagePreference: " + e);
     // Chat table absent.
   }
 
@@ -100,7 +101,8 @@ export async function collectLanguagePreferenceInput(): Promise<LanguagePreferen
     uiLocale = (Zotero as any).Locale?.currentLocale
       ?? (Zotero as any).Prefs?.get("intl.locale.requested", true)
       ?? null;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\memory\profile\extractors\languagePreference: " + e);
     // Locale unreadable — reported as null.
   }
 

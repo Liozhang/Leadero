@@ -43,7 +43,8 @@ function itemTypeName(item: Zotero.Item): string {
     if (id != null && (Zotero as any).ItemTypes?.getName) {
       return (Zotero as any).ItemTypes.getName(id) || "journalArticle";
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\research\BibliographyEnrichment: " + e);
     /* fall through */
   }
   return "journalArticle";
@@ -100,7 +101,8 @@ export function generateBibtexEntry(item: Zotero.Item): string | undefined {
     if (doi) entry += `\n  doi = {${doi}},`;
     entry += "\n}";
     return entry;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\research\BibliographyEnrichment: " + e);
     return undefined;
   }
 }
@@ -131,12 +133,14 @@ export function resolveLayer2Fields(parentItemId: number): Partial<BibliographyE
     try {
       const csl = (Zotero as any).Utilities?.Item?.itemToCSLJSON?.(item);
       if (csl && typeof csl === "object") out.csljson = csl;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\research\BibliographyEnrichment: " + e);
       /* csljson 非必需，跳过 */
     }
     const bibtex = generateBibtexEntry(item);
     if (bibtex) out.bibtex = bibtex;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\research\BibliographyEnrichment: " + e);
     /* 整条降级为空 Layer 2 */
   }
   return out;
@@ -216,7 +220,8 @@ export async function computeBoundaryHash(content: string): Promise<string> {
         .map((b) => b.toString(16).padStart(2, "0"))
         .join("");
       return `sha256:${hex}`;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\research\BibliographyEnrichment: " + e);
       /* fall through to djb2 */
     }
   }
@@ -315,7 +320,8 @@ export function enrichCitationMarkers(content: string): string {
         .join("|");
       const extraPart = extra ? `:${extra}` : "";
       return `[[itemId:${id}${extraPart}|${blob}]]`;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\research\BibliographyEnrichment: " + e);
       return match; // 单条失败不阻塞
     }
   });

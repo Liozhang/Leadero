@@ -42,7 +42,8 @@ export function getEvidenceEntries(state: RunState): any[] {
       | { getEntries?: () => any[] }
       | undefined;
     return adapter?.getEntries?.() || [];
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] citation-verification: " + e);
     return [];
   }
 }
@@ -196,7 +197,8 @@ export async function verifyCitations(content: string, state: RunState): Promise
         if (weakestModality) itemIdToModality.set(itemId, weakestModality);
       }
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] citation-verification: " + e);
     // ArgumentStore not available — fall back to uniform 0.1 threshold
   }
 
@@ -257,7 +259,7 @@ export async function verifyCitations(content: string, state: RunState): Promise
         },
       );
     }
-  } catch { /* non-blocking — retraction data may not be downloaded yet */ }
+  } catch (e) {     Zotero.debug("[Leadero] citation-verification: " + e);  /* non-blocking — retraction data may not be downloaded yet */ }
 
   return { content: checkedContent, invalidCount, unverifiedCount, lowSimCount, retractedCount, totalCitations };
 }
@@ -352,7 +354,8 @@ export function checkDimensionCoverage(
         const item = Zotero.Items.get(id);
         const title = item?.getField?.("title");
         if (title) itemIdToTitle.set(id, title);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] citation-verification: " + e);
         // skip inaccessible item
       }
     }
@@ -404,7 +407,7 @@ export function checkDimensionCoverage(
       }
       sourceTiers = tiers;
     }
-  } catch { /* non-blocking */ }
+  } catch (e) {     Zotero.debug("[Leadero] citation-verification: " + e);  /* non-blocking */ }
 
   // Persist structured coverage snapshot for buildResult (non-breaking: the
   // warning-string qualityGate contract is unchanged; this only adds data).
@@ -480,7 +483,8 @@ export function checkCitationBalance(
     for (const item of items) {
       if (item?.id) itemsById.set(item.id, item);
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] citation-verification: " + e);
     // best-effort
   }
 
@@ -499,7 +503,8 @@ export function checkCitationBalance(
       const key = first?.lastName || first?.name || "Unknown";
       creatorCounts.set(key, (creatorCounts.get(key) ?? 0) + citeCount);
       creatorTotal += citeCount;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] citation-verification: " + e);
       // skip item
     }
   }
@@ -530,7 +535,8 @@ export function checkCitationBalance(
       const year = yearMatch[0];
       yearCounts.set(year, (yearCounts.get(year) ?? 0) + citeCount);
       yearTotal += citeCount;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] citation-verification: " + e);
       // skip item
     }
   }
@@ -561,7 +567,7 @@ export function checkCitationBalance(
         const tier = classifySourceTier(item.itemType, tags);
         tierCounts[tier] += citeCount;
         tierTotal += citeCount;
-      } catch { /* skip */ }
+      } catch (e) {         Zotero.debug("[Leadero] citation-verification: " + e);  /* skip */ }
     }
     if (tierTotal > 0) {
       const tertiaryRatio = tierCounts.tertiary / tierTotal;
@@ -590,7 +596,7 @@ export function checkCitationBalance(
         const lang = item.getField?.("language") || "unknown";
         langCounts.set(lang, (langCounts.get(lang) ?? 0) + citeCount);
         langTotal += citeCount;
-      } catch { /* skip */ }
+      } catch (e) {         Zotero.debug("[Leadero] citation-verification: " + e);  /* skip */ }
     }
     if (langTotal > 20 && langCounts.size === 1) {
       const [onlyLang] = langCounts.keys();
@@ -620,7 +626,7 @@ export function checkCitationBalance(
         const year = parseInt(yearMatch[0], 10);
         datedTotal += citeCount;
         if (year < tenYearsAgo) oldCitations += citeCount;
-      } catch { /* skip */ }
+      } catch (e) {         Zotero.debug("[Leadero] citation-verification: " + e);  /* skip */ }
     }
     if (datedTotal > 10 && oldCitations / datedTotal > 0.5) {
       warnings.push(

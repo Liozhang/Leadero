@@ -50,7 +50,8 @@ export class DiagramRenderer {
         window.matchMedia?.("(prefers-color-scheme: dark)").matches
         ? "dark"
         : "default";
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       return "default";
     }
   }
@@ -154,7 +155,8 @@ export class DiagramRenderer {
       await this.loadMermaid(doc, win);
 
       this.iframeElement = iframe;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] " + e);
       // Initialization failed — mermaid won't be available
     }
 
@@ -194,7 +196,8 @@ export class DiagramRenderer {
           this.appliedTheme = theme;
           return; // Success
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] " + e);
         // Try next URL
       }
     }

@@ -646,7 +646,8 @@ export class EvidenceArchiver {
       }
 
       return true;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\core\research\EvidenceArchiver: " + e);
       return false;
     }
   }

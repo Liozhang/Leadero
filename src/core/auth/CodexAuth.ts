@@ -320,7 +320,8 @@ type CodexAuthJson = {
   let content: string;
   try {
     content = await Zotero.File.getContentsAsync(path) as string;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\auth\CodexAuth: " + e);
     throw new Error("Codex not logged in.");
   }
 

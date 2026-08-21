@@ -385,7 +385,8 @@ export const feedTools = {
               }
             }
           }
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\core\tool\builtin\feedTools: " + e);
           // Search may fail
         }
         const topTags = Array.from(tagCount.entries())
@@ -405,9 +406,10 @@ export const feedTools = {
       let queryEmbedding: number[];
       try {
         queryEmbedding = await EmbeddingsManager.embedQuery(queryText);
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\tool\builtin\feedTools: " + e);
         // Fallback to keyword matching
-        try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
+        try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {           Zotero.debug("[Leadero] src\core\tool\builtin\feedTools: " + e);  /* ignore */ }
         return keywordRelevanceFallback(allItems, queryText);
       }
 
@@ -424,8 +426,9 @@ export const feedTools = {
         let embeddings: number[][] = [];
         try {
           embeddings = await EmbeddingsManager.embedBatch(texts);
-        } catch {
-          try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch { /* ignore */ }
+        } catch (e) {
+          Zotero.debug("[Leadero] src\core\tool\builtin\feedTools: " + e);
+          try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {             Zotero.debug("[Leadero] src\core\tool\builtin\feedTools: " + e);  /* ignore */ }
           return keywordRelevanceFallback(allItems, queryText);
         }
 

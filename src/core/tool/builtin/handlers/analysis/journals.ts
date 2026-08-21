@@ -21,7 +21,8 @@ async function analyzeLibraryJournals(): Promise<Array<{ journal: string; count:
         }
       }
     }
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\journals: " + e);
     // Search may fail in some contexts
   }
   return Array.from(journalCount.entries())
@@ -68,7 +69,8 @@ async function getJournalStats(
         .slice(0, 8)
         .map(([tag]) => tag),
     );
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\journals: " + e);
     // Search may fail
   }
 
@@ -117,7 +119,7 @@ async function getJournalMetrics(args: {
       };
       if (!result.journalName) result.journalName = jcrRecord.journal_name;
     }
-  } catch { /* JCR store may not be available */ }
+  } catch (e) {     Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\journals: " + e);  /* JCR store may not be available */ }
 
   // CASS lookup
   try {
@@ -140,7 +142,7 @@ async function getJournalMetrics(args: {
       };
       if (!result.journalName) result.journalName = cassRecord.journal_name;
     }
-  } catch { /* CASS store may not be available */ }
+  } catch (e) {     Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\journals: " + e);  /* CASS store may not be available */ }
 
   // Warning lookup
   try {
@@ -155,7 +157,7 @@ async function getJournalMetrics(args: {
         reasonEn: w.warning_reason_en,
       }));
     }
-  } catch { /* Warning store may not be available */ }
+  } catch (e) {     Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\journals: " + e);  /* Warning store may not be available */ }
 
   return result;
 }

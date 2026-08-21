@@ -57,7 +57,8 @@ const handlers = {
             });
           }
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\fulltextQA: " + e);
         // Fulltext search may fail
       }
     }

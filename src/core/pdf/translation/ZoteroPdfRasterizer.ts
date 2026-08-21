@@ -28,7 +28,8 @@ function findReaderForAttachment(attachmentId: number): any {
       // Reader instances expose the attachment item id via _itemID / itemID / _attachmentId
       const id = r._itemID ?? r.itemID ?? r._attachmentId ?? r.attachmentID;
       if (id === attachmentId) return r;
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] ZoteroPdfRasterizer: " + e);
       /* skip */
     }
   }

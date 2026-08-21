@@ -42,7 +42,8 @@ export function deserializeCookies(raw: string): SerializedCookie[] | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\metadata\PDFFinderInstitutional: " + e);
     return null;
   }
   if (!Array.isArray(parsed)) return null;
@@ -576,7 +577,8 @@ export async function loadPersistedCookies(
   try {
     const json = await (Zotero as any).OSKeyStore.decrypt(entry.password);
     return deserializeCookies(json);
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] src\core\metadata\PDFFinderInstitutional: " + e);
     return null;
   }
 }

@@ -41,7 +41,8 @@ function getHiddenBrowserClass(): any {
   try {
     const mod = ChromeUtils.importESModule('chrome://zotero/content/HiddenBrowser.mjs');
     _hiddenBrowserClass = typeof mod.HiddenBrowser === 'function' ? mod.HiddenBrowser : false;
-  } catch {
+  } catch (e) {
+    Zotero.debug("[Leadero] TranslatorBackend: " + e);
     _hiddenBrowserClass = false;
   }
   return _hiddenBrowserClass;
@@ -95,7 +96,8 @@ export class TranslatorBackend implements ResourceBackend {
         FETCH_TIMEOUT_MS,
         'TranslatorBackend.fetch',
       );
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] TranslatorBackend: " + e);
       return null;
     } finally {
       release();
@@ -152,7 +154,7 @@ export class TranslatorBackend implements ResourceBackend {
     } finally {
       // Always destroy the HiddenBrowser, even if withTimeout races ahead —
       // JS promises can't be cancelled, so this is the only cleanup path.
-      try { browser.destroy(); } catch { /* ignore cleanup errors */ }
+      try { browser.destroy(); } catch (e) {         Zotero.debug("[Leadero] TranslatorBackend: " + e);  /* ignore cleanup errors */ }
     }
   }
 

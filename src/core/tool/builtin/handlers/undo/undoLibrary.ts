@@ -203,7 +203,8 @@ export function buildUndoLibrary(): Record<
                     (item as any).setCreators(snap.creators);
                   }
                   await (item as any).save();
-                } catch {
+                } catch (e) {
+                  Zotero.debug("[Leadero] " + e);
                   // best-effort per item
                 }
               }
@@ -259,7 +260,7 @@ export function buildUndoLibrary(): Record<
                   try {
                     const item = await Zotero.Items.getAsync(itemId);
                     if (item) { (item as any).addTag(t.sourceTag); await (item as any).save(); }
-                  } catch { /* best-effort */ }
+                  } catch (e) {                     Zotero.debug("[Leadero] " + e);  /* best-effort */ }
                 }
               }
             });
@@ -283,7 +284,7 @@ export function buildUndoLibrary(): Record<
                   if (att && s.oldName) {
                     await (att as any).renameAttachmentFile(s.oldName, { overwrite: false, unique: true, updateTitle: true, out: {} });
                   }
-                } catch { /* best-effort */ }
+                } catch (e) {                   Zotero.debug("[Leadero] " + e);  /* best-effort */ }
               }
             },
           };
@@ -297,7 +298,7 @@ export function buildUndoLibrary(): Record<
                 try {
                   const att = Zotero.Items.get(s.attId);
                   if (att) { (att as any).attachmentPath = s.oldPath; await (att as any).saveTx(); }
-                } catch { /* best-effort */ }
+                } catch (e) {                   Zotero.debug("[Leadero] " + e);  /* best-effort */ }
               }
             },
           };
@@ -447,7 +448,7 @@ export function buildUndoLibrary(): Record<
                 }
               }
               await (item as any).save();
-            } catch { /* best-effort */ }
+            } catch (e) {               Zotero.debug("[Leadero] " + e);  /* best-effort */ }
           });
         },
       };

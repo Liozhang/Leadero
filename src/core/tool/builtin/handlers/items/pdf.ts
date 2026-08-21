@@ -113,7 +113,8 @@ const pdf = {
             totalChars: rawText.length,
             truncated: rawText.length > MAX_CHARS,
           };
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\core\tool\builtin\handlers\items\pdf: " + e);
           // Fall through to plain text return
         }
       }
