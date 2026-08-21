@@ -89,7 +89,13 @@ export function HubMainArea({
           )}
         {mounted.has("workspace") && slot(func === "workspace", <Workspace />)}
         {mounted.has("discuss") &&
-          slot(func === "discuss", <DiscussPane isActive={func === "discuss"} />)}
+          slot(
+            func === "discuss",
+            <DiscussPane
+              isActive={func === "discuss"}
+              onSwitchFunc={onSwitchFunc}
+            />,
+          )}
         {mounted.has("tokens") && slot(func === "tokens", <TokenExplorer />)}
         {mounted.has("settings") &&
           slot(

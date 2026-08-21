@@ -25,6 +25,7 @@ import type {
   DiscussionMessage,
 } from "../../../../types/discussion";
 import type { SoulConfig } from "../../../../types/soul";
+import type { HubFunc } from "../hubTypes";
 import { DiscussionSetupDialog } from "./DiscussionSetupDialog";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PHASE_TAB_IDS } from "./discussionUi";
@@ -34,6 +35,8 @@ import { DiscussionInterjectInput } from "./DiscussionInterjectInput";
 
 interface DiscussionPaneProps {
   isActive?: boolean;
+  /** 跨页跳转（模型预检横幅 → 设置页） */
+  onSwitchFunc?: (func: HubFunc) => void;
 }
 
 interface SoulListResponse {
@@ -110,6 +113,7 @@ function QuickStartHero({
 
 export function DiscussPane({
   isActive = true,
+  onSwitchFunc,
 }: DiscussionPaneProps): React.ReactElement {
   const [sessions, setSessions] = useState<DiscussionSession[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -127,6 +131,8 @@ export function DiscussPane({
   const [setupOpen, setSetupOpen] = useState(false);
   const [summaryGenerating, setSummaryGenerating] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DiscussionSession | null>(null);
+  /** 模型预检：无 chat/agent 模型时 hero 上方横幅（对齐 ChatPane no-model 语义） */
+  const [noModel, setNoModel] = useState(false);
   const activeIdRef = useRef<string | null>(null);
   activeIdRef.current = activeId;
 
@@ -182,6 +188,22 @@ export function DiscussPane({
     }
   }, [isActive, souls.length, refreshList]);
 
+  // 模型预检（chat+agent 双查，同 useSessionManager 的 noChatModel 口径）
+  useEffect(() => {
+    if (!isActive) return;
+    void (async () => {
+      try {
+        const [chatModel, agentModel] = await Promise.all([
+          bridgeRequest<any>("config.getModelForFeature", { feature: "chat" }),
+          bridgeRequest<any>("config.getModelForFeature", { feature: "agent" }),
+        ]);
+        setNoModel(!chatModel || !agentModel);
+      } catch {
+        /* 预检失败不拦路 */
+      }
+    })();
+  }, [isActive]);
+
   // activeId 变化 → 加载会话 + 消息
   useEffect(() => {
     if (!activeId) {
@@ -212,9 +234,16 @@ export function DiscussPane({
             (a, b) => a.turnIndex - b.turnIndex,
           );
         });
-        // 加入/移出参与者会改名单——system 消息落地时同步刷新会话
+        // 加入/移出参与者会改名单——system 消息落地时同步刷新会话；
+        // 现场造人的 guest 角色不在本地 souls 缓存里，一并刷新名字解析
         if (p.message.role === "system" && activeIdRef.current) {
           void refreshSession(activeIdRef.current);
+          void bridgeRequest<SoulListResponse>("soul.list")
+            .then((res) => {
+              const list = Array.isArray(res) ? res : res?.souls ?? [];
+              setSouls(list);
+            })
+            .catch(() => {});
         }
       }),
       onBackendEvent(DISCUSSION_EVENTS.SPEAKER_START, (p: any) => {
@@ -531,6 +560,13 @@ export function DiscussPane({
       });
   };
 
+  // 本场 token 消耗（参与者轮次 metadata.tokens.totalTokens 汇总；
+  // 主持人一次性调用未计——展示口径为"发言消耗"）
+  const tokenTotal = messages.reduce(
+    (sum, m) => sum + (m.metadata?.tokens?.totalTokens ?? 0),
+    0,
+  );
+
   // ── 渲染 ──────────────────────────────────────────────────
 
   if (loadError) {
@@ -566,6 +602,21 @@ export function DiscussPane({
             desc={getString("discussion-page-sub")}
           />
           <div className="mt-[var(--space-8)] flex flex-col gap-[var(--space-4)]">
+            {/* 模型预检横幅（无模型时讨论无法开口——先引导配置再玩） */}
+            {noModel && (
+              <div className="flex items-center justify-between gap-[var(--space-3)] shrink-0 py-[var(--space-2)] px-[var(--space-3)] bg-[var(--fill-quinary)] border border-[var(--fill-quarternary)] rounded-[var(--radius-md)]">
+                <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-tight)]">
+                  {getString("discussion-model-missing")}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onSwitchFunc?.("settings")}
+                >
+                  {getString("discussion-model-goto")}
+                </Button>
+              </div>
+            )}
             {/* 群聊化入口：hero 输入框（零设置——说了就开） */}
             <QuickStartHero onSubmit={handleQuickStart} />
             {sessions.length === 0 ? (
@@ -691,6 +742,7 @@ export function DiscussPane({
             onRemoveParticipant={handleRemoveParticipant}
             summaryGenerating={summaryGenerating}
             notice={notice}
+            tokenTotal={tokenTotal}
           />
         </div>
       )}

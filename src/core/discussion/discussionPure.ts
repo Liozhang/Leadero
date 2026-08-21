@@ -168,10 +168,12 @@ export function parseFacilitatorDecision(raw: string): FacilitatorDecision {
 }
 
 export interface RouterDecision {
-  /** reply = speaker 发言；join = joinSoul 加入并发言；silent = 无人响应（等用户） */
+  /** reply = speaker 发言；join = joinSoul/joinCreate 加入并发言；silent = 无人响应（等用户） */
   action: "reply" | "silent" | "join";
   speaker?: string;
   joinSoul?: string;
+  /** 现场造人：话题转向但池中无人对口时，路由器给出人设草稿直接造一位 */
+  joinCreate?: GuestSoulDraft;
   /** 路由器附带的引导语（可选，落库为 facilitator 发言） */
   intervention?: string;
 }
@@ -198,6 +200,19 @@ export function parseRouterDecision(raw: string): RouterDecision {
         }
         if (typeof obj.speaker === "string" && obj.speaker) out.speaker = obj.speaker;
         if (typeof obj.joinSoul === "string" && obj.joinSoul) out.joinSoul = obj.joinSoul;
+        if (
+          obj.joinCreate &&
+          typeof obj.joinCreate === "object" &&
+          typeof obj.joinCreate.name === "string" &&
+          obj.joinCreate.name.trim() &&
+          typeof obj.joinCreate.personality === "string" &&
+          obj.joinCreate.personality.trim()
+        ) {
+          out.joinCreate = {
+            name: obj.joinCreate.name.trim().slice(0, 24),
+            personality: obj.joinCreate.personality.trim().slice(0, 200),
+          };
+        }
         if (typeof obj.intervention === "string" && obj.intervention)
           out.intervention = obj.intervention;
         return out;
@@ -207,6 +222,71 @@ export function parseRouterDecision(raw: string): RouterDecision {
     }
   }
   return { action: "silent" };
+}
+
+export interface GuestSoulDraft {
+  name: string;
+  personality: string;
+}
+
+/** 现场造人产物解析：{"participants":[ids], "create":[{name,personality}]} */
+export interface ConvokeResult {
+  pick: string[];
+  create: GuestSoulDraft[];
+}
+
+/**
+ * 解析初始召集输出（含现场造人扩展）。pick 池内校验由调用方过滤；
+ * create 只收结构合法条目（name/personality 均非空字符串）并做长度钳制。
+ * 失败返回 null（调用方走默认搭档兜底）。
+ */
+export function parseConvokeResult(raw: string): ConvokeResult | null {
+  const text = (raw ?? "").trim();
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const candidates = fence ? [fence[1], text] : [text];
+  for (const candidate of candidates) {
+    const start = candidate.indexOf("{");
+    const end = candidate.lastIndexOf("}");
+    if (start === -1 || end <= start) continue;
+    try {
+      const obj = JSON.parse(candidate.slice(start, end + 1));
+      if (!obj || typeof obj !== "object") continue;
+      const pick =
+        Array.isArray(obj.participants) &&
+        obj.participants.every((x: unknown) => typeof x === "string")
+          ? (obj.participants as string[])
+          : [];
+      const create: GuestSoulDraft[] = [];
+      if (Array.isArray(obj.create)) {
+        for (const c of obj.create) {
+          if (
+            c &&
+            typeof c === "object" &&
+            typeof c.name === "string" &&
+            c.name.trim() &&
+            typeof c.personality === "string" &&
+            c.personality.trim()
+          ) {
+            create.push({
+              name: c.name.trim().slice(0, 24),
+              personality: c.personality.trim().slice(0, 200),
+            });
+          }
+        }
+      }
+      if (pick.length > 0 || create.length > 0) return { pick, create };
+      return null;
+    } catch {
+      // 尝试下一个候选
+    }
+  }
+  return null;
+}
+
+/** token 总量格式化（1234 → 1.2k） */
+export function formatTokenTotal(total: number): string {
+  if (total >= 1000) return `${(total / 1000).toFixed(1)}k`;
+  return String(total);
 }
 
 /**

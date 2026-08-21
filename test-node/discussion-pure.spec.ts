@@ -14,6 +14,8 @@ import {
   stagnationThreshold,
   parseRouterDecision,
   parseConvokeList,
+  parseConvokeResult,
+  formatTokenTotal,
 } from "../src/core/discussion/discussionPure";
 import type { DiscussionMessage } from "../src/types/discussion";
 
@@ -366,5 +368,64 @@ describe("parseConvokeList", () => {
     expect(parseConvokeList("pick these folks: a, b")).toBeNull();
     expect(parseConvokeList('{"picked":["a"]}')).toBeNull();
     expect(parseConvokeList('{"participants":["a", 42]}')).toBeNull();
+  });
+});
+
+describe("parseConvokeResult (含现场造人)", () => {
+  it("parses pick-only result", () => {
+    const r = parseConvokeResult('{"participants":["a","b"]}');
+    expect(r).toEqual({ pick: ["a", "b"], create: [] });
+  });
+
+  it("parses create-only result (pool has nobody fitting)", () => {
+    const r = parseConvokeResult(
+      '{"participants":[],"create":[{"name":"统计学家","personality":" obsess...d"}]}',
+    );
+    expect(r?.pick).toEqual([]);
+    expect(r?.create).toHaveLength(1);
+    expect(r?.create[0].name).toBe("统计学家");
+  });
+
+  it("clamps long name/personality (sanity bound)", () => {
+    const r = parseConvokeResult(
+      `{"create":[{"name":"${"x".repeat(40)}","personality":"${"y".repeat(300)}"}]}`,
+    );
+    expect(r!.create[0].name.length).toBeLessThanOrEqual(24);
+    expect(r!.create[0].personality.length).toBeLessThanOrEqual(200);
+  });
+
+  it("drops malformed create entries, keeps valid ones", () => {
+    const r = parseConvokeResult(
+      '{"create":[{"name":"好","personality":"谨慎"}, {"name":"","personality":"x"}, "junk"]}',
+    );
+    expect(r?.create).toHaveLength(1);
+  });
+
+  it("returns null when nothing usable", () => {
+    expect(parseConvokeResult("garbage")).toBeNull();
+    expect(parseConvokeResult('{"participants":[]}')).toBeNull();
+  });
+});
+
+describe("parseRouterDecision joinCreate", () => {
+  it("accepts joinCreate draft when pool has no fit", () => {
+    const d = parseRouterDecision(
+      '{"action":"join","joinCreate":{"name":"仪器工程师","personality":"懂质谱"}}',
+    );
+    expect(d.action).toBe("join");
+    expect(d.joinCreate).toEqual({ name: "仪器工程师", personality: "懂质谱" });
+  });
+
+  it("ignores joinCreate with missing fields", () => {
+    const d = parseRouterDecision('{"action":"join","joinCreate":{"name":"x"}}');
+    expect(d.joinCreate).toBeUndefined();
+  });
+});
+
+describe("formatTokenTotal", () => {
+  it("formats plain and k values", () => {
+    expect(formatTokenTotal(0)).toBe("0");
+    expect(formatTokenTotal(942)).toBe("942");
+    expect(formatTokenTotal(12345)).toBe("12.3k");
   });
 });

@@ -40,9 +40,11 @@ import {
   buildTranscriptHistory,
   parseFacilitatorDecision,
   parseRouterDecision,
-  parseConvokeList,
+  parseConvokeResult,
   stagnationThreshold,
 } from "./discussionPure";
+import type { GuestSoulDraft } from "./discussionPure";
+import progressWindowManager from "../progress/ProgressWindowManager";
 import type { AIMessage } from "../../types/ai";
 
 /** 讨论 turn 的 idle 超时：对齐 research 模式 10 分钟（重度限流退避不被误杀） */
@@ -99,6 +101,22 @@ const PHASE_LABEL_KEY: Record<
 
 class DiscussionOrchestrator {
   private rooms = new Map<string, RoomRuntime>();
+
+  /** 全局执行锁（2026-08-21 发散排查 bug 修复）：串行约束此前只防了"单场
+   *  内并发"，多场讨论同时自动流动 = 多 engine 并发 execute = 踩 provider
+   *  registry / 权限栈全局态（压测红线）。所有 engine 执行（发言轮 + 主持
+   *  人一次性调用）跨会话排队。 */
+  private globalChain: Promise<unknown> = Promise.resolve();
+
+  private serialize<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.globalChain.then(task, task);
+    // 失败不断链（后续排队任务照常执行）
+    this.globalChain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
 
   // ── Runtime access ──────────────────────────────────────
 
@@ -230,14 +248,14 @@ class DiscussionOrchestrator {
     await this.routeNextTurn(sessionId);
   }
 
-  /** 初始召集（LLM 选人 + 默认搭档兜底，永不 throw） */
+  /** 初始召集（LLM 选人 + 现场造人 + 默认搭档兜底，永不 throw） */
   private async convokeInitial(seedText: string): Promise<string[]> {
     const pool = SoulManager.listVisibleSouls();
     const poolText = pool
       .slice(0, 20)
       .map((sc) => `${sc.id} | ${sc.name} | ${(sc.personality ?? "").slice(0, 80)}`)
       .join("\n");
-    let picked: string[] | null = null;
+    let picked: string[] = [];
     try {
       const raw = await this.facilitatorOneShot(
         `${seedText}
@@ -246,16 +264,21 @@ ${poolText}`,
         getString("discussion-convoke-prompt"),
       );
       if (raw) {
-        const list = parseConvokeList(raw);
-        if (list) {
+        const result = parseConvokeResult(raw);
+        if (result) {
           const valid = new Set(pool.map((sc) => sc.id));
-          picked = list.filter((id) => valid.has(id)).slice(0, 3);
+          picked = result.pick.filter((id) => valid.has(id)).slice(0, 3);
+          // 现场造人：池子没人对口时 LLM 给人设草稿 → 落库可复用（上限 2 位）
+          for (const draft of result.create.slice(0, 2)) {
+            if (picked.length >= 3) break;
+            picked.push(await this.createGuestSoul(draft));
+          }
         }
       }
-    } catch {
-      /* 兜底 */
+    } catch (e) {
+      Zotero.debug(`[Discussion] convoke degraded: ${e}`);
     }
-    if (!picked || picked.length === 0) {
+    if (picked.length === 0) {
       picked = ["peer-reviewer", "lab-senior"].filter((id) =>
         pool.some((sc) => sc.id === id),
       );
@@ -264,6 +287,26 @@ ${poolText}`,
       picked = pool.slice(0, 2).map((sc) => sc.id);
     }
     return picked;
+  }
+
+  /** 现场造人：guest- 前缀落库（addCustomSoul，跨讨论可复用），永不 throw */
+  private async createGuestSoul(draft: GuestSoulDraft): Promise<string> {
+    const id = `guest-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    try {
+      await SoulManager.addCustomSoul({
+        id,
+        name: draft.name,
+        personality: draft.personality,
+        isPreset: false,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+    } catch (e) {
+      Zotero.debug(
+        `[Discussion] guest soul persist failed (in-memory only): ${e}`,
+      );
+    }
+    return id;
   }
 
   /**
@@ -315,23 +358,46 @@ ${poolText}`,
       return;
     }
     const decision = parseRouterDecision(raw);
-    if (decision.action === "join" && decision.joinSoul) {
-      const valid = SoulManager.listVisibleSouls().some((sc) => sc.id === decision.joinSoul);
-      if (valid && !fresh.participants.includes(decision.joinSoul!)) {
+    if (decision.action === "join") {
+      let joinId: string | null = null;
+      let isNewFace = false;
+      if (decision.joinSoul) {
+        const valid = SoulManager.listVisibleSouls().some(
+          (sc) => sc.id === decision.joinSoul,
+        );
+        if (valid && !fresh.participants.includes(decision.joinSoul)) {
+          joinId = decision.joinSoul;
+        }
+      } else if (decision.joinCreate) {
+        // 现场造人：话题转向且池中无人对口 → 按人设草稿直接造一位
+        joinId = await this.createGuestSoul(decision.joinCreate);
+        isNewFace = true;
+      }
+      if (joinId) {
         await discussionStore.updateSession(sessionId, {
-          participants: [...fresh.participants, decision.joinSoul!],
+          participants: [...fresh.participants, joinId],
         });
         await this.saveSystemMessage(
           fresh,
-          getString("discussion-join-announcement", {
-            args: { name: this.soulName(decision.joinSoul!) },
-          }),
+          getString(
+            isNewFace
+              ? "discussion-join-announcement-new"
+              : "discussion-join-announcement",
+            { args: { name: this.soulName(joinId) } },
+          ),
         );
-        speaker = decision.joinSoul!;
-      } else if (decision.speaker && fresh.participants.includes(decision.speaker)) {
+        speaker = joinId;
+      } else if (
+        decision.speaker &&
+        fresh.participants.includes(decision.speaker)
+      ) {
         speaker = decision.speaker;
       }
-    } else if (decision.action === "reply" && decision.speaker && fresh.participants.includes(decision.speaker)) {
+    } else if (
+      decision.action === "reply" &&
+      decision.speaker &&
+      fresh.participants.includes(decision.speaker)
+    ) {
       speaker = decision.speaker;
     }
 
@@ -353,6 +419,15 @@ ${poolText}`,
         sessionId,
         status: "paused",
       });
+      // 后台通知：首次冷场（等用户输入）——讨论可能在别的页面/窗口跑着
+      if ((fresh.turnState.consecutiveSilent ?? 0) === 0) {
+        this.notifyBackground(
+          getString("discussion-notify-silent-title"),
+          getString("discussion-notify-silent-body", {
+            args: { title: fresh.title },
+          }),
+        );
+      }
       return;
     }
     await discussionStore.updateSession(sessionId, {
@@ -438,6 +513,28 @@ ${poolText}`,
   }
 
   private async runTurn(sessionId: string, speakerSoulId: string): Promise<void> {
+    // 先占位（isRunning 守卫防停顿/排队期被重复推进），再停顿再排队
+    const room = this.getRoom(sessionId);
+    room.running = true;
+    // 思考停顿：1.5~3.5s 随机（拟人节奏——轮与轮之间的"在想"间隙）。
+    // 停顿在全局锁之外（多场讨论的间隙不叠加）；期间可被取消。
+    const pauseMs = 1500 + Math.random() * 2000;
+    await new Promise((r) => setTimeout(r, pauseMs));
+    if (room.cancelTurnRequested) {
+      // 停顿期被取消：不进入执行，直接落 paused
+      room.cancelTurnRequested = false;
+      room.running = false;
+      await discussionStore.updateSession(sessionId, { status: "paused" });
+      agentEvents.emit(DISCUSSION_EVENTS.STATUS_CHANGE, {
+        sessionId,
+        status: "paused",
+      });
+      return;
+    }
+    return this.serialize(() => this.runTurnLocked(sessionId, speakerSoulId));
+  }
+
+  private async runTurnLocked(sessionId: string, speakerSoulId: string): Promise<void> {
     const session = await this.requireSession(sessionId);
     const room = this.getRoom(sessionId, session.turnState.turnIndexSeq);
     room.running = true;
@@ -637,8 +734,10 @@ ${poolText}`,
     const engine = new AgentEngineClass();
     let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
     try {
-      const result = await Promise.race([
-        engine.execute({
+      // 进全局锁：隔离 engine 与任何在场发言轮并发同样踩全局态
+      const result = await this.serialize(() =>
+        Promise.race([
+          engine.execute({
           message,
           soulId: "discussion-facilitator",
           conversationHistory: [],
@@ -646,15 +745,16 @@ ${poolText}`,
           context: { traceId: "discussion-facilitator" },
           feature: "discussion",
           disableVerification: true,
-          idleTimeoutMs: FACILITATOR_TIMEOUT_MS,
-        }),
-        new Promise<never>((_, reject) => {
-          timeoutHandle = setTimeout(
-            () => reject(new Error("facilitator timeout")),
-            FACILITATOR_TIMEOUT_MS,
-          );
-        }),
-      ]);
+            idleTimeoutMs: FACILITATOR_TIMEOUT_MS,
+          }),
+          new Promise<never>((_, reject) => {
+            timeoutHandle = setTimeout(
+              () => reject(new Error("facilitator timeout")),
+              FACILITATOR_TIMEOUT_MS,
+            );
+          }),
+        ]),
+      );
       if (result?.error || result?.cancelled) return null;
       const content = (result?.content ?? "").trim();
       return content.length > 0 ? content : null;
@@ -961,6 +1061,19 @@ ${poolText}`,
     if (!room?.currentEngine) return false;
     room.currentEngine.resolveApproval(approvalId, decision);
     return true;
+  }
+
+  /** 后台通知（Zotero 主窗口 ProgressWindow 轻提示，4s 自动关） */
+  private notifyBackground(title: string, body: string): void {
+    try {
+      const pwId = progressWindowManager.create({ title });
+      progressWindowManager.addLines(pwId, [
+        { type: "default", text: body },
+      ]);
+      setTimeout(() => progressWindowManager.close(pwId), 4000);
+    } catch (e) {
+      Zotero.debug(`[Discussion] background notify failed: ${e}`);
+    }
   }
 
   // ── 内部工具 ────────────────────────────────────────────

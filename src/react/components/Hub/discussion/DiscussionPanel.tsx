@@ -23,7 +23,10 @@ import type {
   DiscussionMessage,
 } from "../../../../types/discussion";
 import { speakerLabel, speakerInitial, countBySoul } from "./discussionUi";
-import { stagnationThreshold } from "../../../../core/discussion/discussionPure";
+import {
+  stagnationThreshold,
+  formatTokenTotal,
+} from "../../../../core/discussion/discussionPure";
 import { getString } from "../../../utils/locale";
 
 interface PendingApproval {
@@ -58,6 +61,8 @@ interface DiscussionPanelProps {
   summaryGenerating: boolean;
   /** 导出/复制等操作的即时反馈（父层 2.5s 自动清除） */
   notice: { text: string; tone: "ok" | "error" } | null;
+  /** 本场发言 token 累计（参与者轮次；主持人调用未计） */
+  tokenTotal: number;
 }
 
 /** §16.7 ApprovalCard 的 300s 倒计时（引擎侧同值超时自动 Block） */
@@ -108,6 +113,7 @@ export function DiscussionPanel({
   onRemoveParticipant,
   summaryGenerating,
   notice,
+  tokenTotal,
 }: DiscussionPanelProps): React.ReactElement {
   const running = session.status === "running";
   const ended = session.status === "ended";
@@ -155,6 +161,14 @@ export function DiscussionPanel({
         <section className="flex flex-col gap-[var(--space-1)]">
           <p className="[font:var(--ui-font-meta)] text-muted-foreground">
             {statusText}
+            {tokenTotal > 0 && (
+              <span className="ml-[var(--space-1-5)] tabular-nums">
+                ·{" "}
+                {getString("discussion-token-usage", {
+                  args: { total: formatTokenTotal(tokenTotal) },
+                })}
+              </span>
+            )}
           </p>
           {(session.turnState.consecutiveSilent ?? 0) >= 1 &&
             session.status === "paused" && (
