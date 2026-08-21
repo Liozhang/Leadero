@@ -40,10 +40,16 @@ interface SoulListResponse {
   souls: SoulConfig[];
 }
 
-/** 群聊化入口：hero 输入框——说一句话即开（§16.5 键盘约定：Enter 发送） */
-function QuickStartHero({ onSubmit }: { onSubmit: (text: string) => void }): React.ReactElement {
+/** 群聊化入口：hero 输入框——说一句话即开（§16.5 键盘约定：Enter 发送）。
+ *  busy 期间按钮显示"正在召集…"；失败信息持久显示（下次尝试清除）。 */
+function QuickStartHero({
+  onSubmit,
+}: {
+  onSubmit: (text: string) => Promise<string | undefined>;
+}): React.ReactElement {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { resize } = useAutoResize(160);
 
@@ -51,13 +57,18 @@ function QuickStartHero({ onSubmit }: { onSubmit: (text: string) => void }): Rea
     if (textareaRef.current) resize(textareaRef.current);
   }, [text, resize]);
 
-  const submit = () => {
+  const submit = async () => {
     const value = text.trim();
     if (!value || busy) return;
     setBusy(true);
-    onSubmit(value);
-    setText("");
+    setError(null);
+    const err = await onSubmit(value);
     setBusy(false);
+    if (err) {
+      setError(err);
+    } else {
+      setText("");
+    }
   };
 
   return (
@@ -79,9 +90,18 @@ function QuickStartHero({ onSubmit }: { onSubmit: (text: string) => void }): Rea
           className="min-h-[66px] w-full resize-none border-0 bg-transparent p-0 text-[length:var(--text-sm)] leading-relaxed focus-visible:ring-0 focus-visible:outline-none"
         />
       </div>
-      <div className="flex items-center justify-end">
-        <Button disabled={!text.trim() || busy} onClick={submit}>
-          {getString("discussion-quickstart-send")}
+      <div className="flex items-center justify-between gap-[var(--space-2)]">
+        {error ? (
+          <p role="alert" className="min-w-0 flex-1 text-[length:var(--text-xs)] text-destructive">
+            {error}
+          </p>
+        ) : (
+          <span className="flex-1" />
+        )}
+        <Button disabled={!text.trim() || busy} onClick={() => void submit()}>
+          {busy
+            ? getString("discussion-quickstart-busy")
+            : getString("discussion-quickstart-send")}
         </Button>
       </div>
     </div>
@@ -248,17 +268,21 @@ export function DiscussPane({
     noticeTimerRef.current = setTimeout(() => setNotice(null), 2500);
   };
 
-  // 群聊化入口：一句话快速开始（自动建场 + 召集 + 路由器接管）
-  const handleQuickStart = async (text: string) => {
+  // 群聊化入口：一句话快速开始（自动建场 + 召集 + 路由器接管）。
+  // 返回错误文案给 hero 持久显示（区别于面板 2.5s notice——入口失败必须
+  // 一直可见，否则用户只看到"毫无动作"）
+  const handleQuickStart = async (text: string): Promise<string | undefined> => {
     try {
       const created = await hubRequest<DiscussionSession>(
         "discussion.quickStart",
         { text },
+        20000,
       );
       await refreshList();
       if (created?.id) setActiveId(created.id);
+      return undefined;
     } catch (e: any) {
-      showNotice(e?.message ?? String(e), "error");
+      return e?.message ?? String(e);
     }
   };
 
@@ -465,9 +489,16 @@ export function DiscussPane({
 
   const handleResume = () => {
     if (!activeId) return;
-    void hubRequest("discussion.resume", { sessionId: activeId }).then(() => {
-      void refreshSession(activeId);
-    });
+    // 乐观隐藏横幅；后端竞态下 resume 幂等返回真实状态 → UI 自校正；
+    // 失败兜底刷新（不再产生未捕获拒绝）
+    setSession((prev) => (prev ? { ...prev, status: "paused" } : prev));
+    void hubRequest("discussion.resume", { sessionId: activeId })
+      .then((fresh) => {
+        if (fresh) setSession(fresh as DiscussionSession);
+      })
+      .catch(() => {
+        if (activeIdRef.current) void refreshSession(activeIdRef.current);
+      });
   };
 
   // ── 渲染 ──────────────────────────────────────────────────
@@ -506,7 +537,7 @@ export function DiscussPane({
           />
           <div className="mt-[var(--space-8)] flex flex-col gap-[var(--space-4)]">
             {/* 群聊化入口：hero 输入框（零设置——说了就开） */}
-            <QuickStartHero onSubmit={(t) => void handleQuickStart(t)} />
+            <QuickStartHero onSubmit={handleQuickStart} />
             {sessions.length === 0 ? (
               <EmptyState
                 title={getString("discussion-empty-title")}

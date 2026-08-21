@@ -56,6 +56,9 @@ const USER_SOUL_ID = "user";
 /** 主持人一次性 LLM 调用超时（介入/纪要/总结共用） */
 const FACILITATOR_TIMEOUT_MS = 120000;
 
+/** 自动流动防失控上限：连续自动轮达此数暂停等你（用户插话/手动继续清零） */
+const MAX_AUTO_TURNS = 12;
+
 /** 纪要式压缩间隔：距上次压缩 ≥ max(6, participants×2) 轮时在轮次边界生成快照 */
 function digestInterval(participantCount: number): number {
   return Math.max(6, participantCount * 2);
@@ -202,22 +205,29 @@ class DiscussionOrchestrator {
       message: userMsg,
     });
 
-    // 初始召集：一次 LLM 调用从全角色池选 2-3 位；失败走默认搭档兜底
-    const convoked = await this.convokeInitial(text);
-    const fresh0 = await discussionStore.getSession(id);
-    if (!fresh0) throw new Error("quickStart session vanished");
-    await discussionStore.updateSession(id, { participants: convoked });
-    const names = convoked.map((sid) => this.soulName(sid)).join(getString("discussion-name-separator"));
+    // 召集 + 路由移出 RPC 关键路径：bridge 请求默认超时仅 10s，而 LLM 召集
+    // 调用可达 120s——在 RPC 内 await 必然超时（症状：点击开始后毫无动作）。
+    // RPC 在用户消息落库后立即返回；召集播报/首轮流言全走事件推进。
+    this.finishQuickStart(id, text).catch((e) => {
+      logError(`[Discussion] quickStart convocation failed: ${e}`);
+    });
+    return session;
+  }
+
+  /** quickStart 的慢速后半段：召集 → 播报 → 路由第一轮（全部事件驱动） */
+  private async finishQuickStart(sessionId: string, seedText: string): Promise<void> {
+    const convoked = await this.convokeInitial(seedText);
+    const fresh = await discussionStore.getSession(sessionId);
+    if (!fresh) return; // 用户已删除
+    await discussionStore.updateSession(sessionId, { participants: convoked });
+    const names = convoked
+      .map((sid) => this.soulName(sid))
+      .join(getString("discussion-name-separator"));
     await this.saveSystemMessage(
-      fresh0,
+      fresh,
       getString("discussion-quickstart-convoked", { args: { names } }),
     );
-
-    // 路由器接手（fire-and-forget）：决定谁接第一句
-    this.routeNextTurn(id).catch((e) => {
-      logError(`[Discussion] quickStart routing failed: ${e}`);
-    });
-    return (await discussionStore.getSession(id))!;
+    await this.routeNextTurn(sessionId);
   }
 
   /** 初始召集（LLM 选人 + 默认搭档兜底，永不 throw） */
@@ -349,17 +359,27 @@ ${poolText}`,
     });
   }
 
-  /** 从 interrupted 恢复到 paused（用户选"继续"） */
+  /**
+   * 从 interrupted 恢复（用户点"继续"）。幂等化不 throw：running = 本来就在
+   * 进行（陈旧 banner 竞态）、idle/ended = 无可恢复的活轮——一律原样返回
+   * 真实会话让 UI 自校正（修复现场：Cannot resume from status running/ended
+   * 未捕获拒绝）。自动流动的讨论恢复即续流，不再要求用户多点一次继续。
+   */
   async resume(sessionId: string): Promise<DiscussionSession> {
     const session = await this.requireSession(sessionId);
     if (session.status !== "interrupted" && session.status !== "paused") {
-      throw new Error(`Cannot resume from status ${session.status}`);
+      return session;
     }
     await discussionStore.updateSession(sessionId, { status: "paused" });
     agentEvents.emit(DISCUSSION_EVENTS.STATUS_CHANGE, {
       sessionId,
       status: "paused",
     });
+    if (session.turnState.autoAdvance && session.participants.length > 0) {
+      this.routeNextTurn(sessionId).catch((e) => {
+        logError(`[Discussion] resume routing failed: ${e}`);
+      });
+    }
     return (await discussionStore.getSession(sessionId))!;
   }
 
@@ -400,6 +420,12 @@ ${poolText}`,
       return { accepted: false, reason: "not_participant" };
     }
 
+    // 手动推进（继续/指定人/恢复）= 用户参与 → 清零自动连转计数
+    if (session.turnState.autoTurnsStreak) {
+      await discussionStore.updateSession(sessionId, {
+        turnState: { ...session.turnState, autoTurnsStreak: 0 },
+      });
+    }
     // fire-and-forget：调用方（RPC）立即拿到回执，turn 进度走事件
     this.runTurn(sessionId, speaker).catch((e) => {
       logError(`[Discussion] runTurn crashed unexpectedly: ${e}`);
@@ -572,15 +598,23 @@ ${poolText}`,
     });
 
     // 自动流动（群聊模型默认）：开关开启时由路由器接管下一轮——角色自主
-    // 决定是否接话 / 拉新人 / 冷场等你；关开关 = 逐步模式（暂停点等你点继续）
+    // 决定是否接话 / 拉新人 / 冷场等你；关开关 = 逐步模式（暂停点等你点继续）。
+    // 防失控上限：路由器连续 reply 会无限烧 token——连续 MAX_AUTO_TURNS 轮
+    // 无用户参与即强制暂停（状态已 paused，"等待你"）
     if (
       outcome === "completed" &&
       !ended &&
       fresh?.turnState.autoAdvance === true
     ) {
-      this.routeNextTurn(sessionId).catch((e) => {
-        logError(`[Discussion] auto-flow routing failed: ${e}`);
+      const streak = (fresh.turnState.autoTurnsStreak ?? 0) + 1;
+      await discussionStore.updateSession(sessionId, {
+        turnState: { ...fresh.turnState, autoTurnsStreak: streak },
       });
+      if (streak < MAX_AUTO_TURNS) {
+        this.routeNextTurn(sessionId).catch((e) => {
+          logError(`[Discussion] auto-flow routing failed: ${e}`);
+        });
+      }
     }
   }
 
@@ -796,18 +830,27 @@ ${poolText}`,
       message: msg,
     });
     let steered = false;
+    // 插话 = 用户参与：冷场计数与自动连转计数一并清零（fire-and-forget，
+    // 与后续 turn 的 write-ahead 无竞态——runTurn 读库晚于此写）
+    const freshSession = await discussionStore.getSession(sessionId);
+    if (
+      freshSession &&
+      ((freshSession.turnState.consecutiveSilent ?? 0) > 0 ||
+        (freshSession.turnState.autoTurnsStreak ?? 0) > 0)
+    ) {
+      await discussionStore.updateSession(sessionId, {
+        turnState: {
+          ...freshSession.turnState,
+          consecutiveSilent: 0,
+          autoTurnsStreak: 0,
+        },
+      });
+    }
     if (room.running && room.currentEngine) {
       room.currentEngine.steer({ role: "user", content: content.trim() });
       steered = true;
     } else if (session.turnState.autoAdvance && session.status !== "ended") {
-      // 暂停期插话（含冷场 silent 后）：自动流动开启时立即触发路由应答；
-      // 插话同时清零冷场计数
-      const freshSession = await discussionStore.getSession(sessionId);
-      if (freshSession) {
-        await discussionStore.updateSession(sessionId, {
-          turnState: { ...freshSession.turnState, consecutiveSilent: 0 },
-        });
-      }
+      // 暂停期插话（含冷场 silent 后）：自动流动开启时立即触发路由应答
       this.routeNextTurn(sessionId).catch((e) => {
         logError(`[Discussion] interject routing failed: ${e}`);
       });

@@ -58,6 +58,8 @@ export interface DiscussionTurnState {
   lastInterventionRound?: number;
   /** 路由器连续 silent 裁决数（用户插话清零；≥2 时 UI 提示"没人接话"） */
   consecutiveSilent?: number;
+  /** 自动流动连续轮数（防失控上限；用户插话/手动继续清零） */
+  autoTurnsStreak?: number;
 }
 
 export interface DiscussionSession {

@@ -75,6 +75,7 @@ class SoulManager {
       "design-advisor.md",
       "datasource-manager.md",
       "interrogator.md",
+      "discussion-facilitator.md",
     ];
 
     for (const filename of presetFiles) {
