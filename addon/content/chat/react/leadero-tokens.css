@@ -680,8 +680,7 @@
   /* ── Hub surfaces ──
      页面底 = 白（方案 A），卡片 = 白 + 1px 卡片边框。
      --hub-border-card 是"卡片容器描边"的语义通道：分隔线/输入框/表格行
-     继续直用 fill-quinary，只有卡片容器挂它——表面策略切换（data-hub-surface，
-     见文件末尾覆盖块）只翻 token 值，不动规则。 */
+     继续直用 fill-quinary，只有卡片容器挂它（v1.41：表面策略开关已退役）。 */
   --hub-bg-page: oklch(1 0 0);                    /* 主页面底 = 白（边框制） */
   --hub-bg-elev: oklch(1 0 0);                    /* 卡片 / 浮层 = 官方 card */
   --hub-bg-hover: rgba(0, 0, 0, 0.05);            /* 列表/按钮 hover 叠层 */
@@ -865,36 +864,4 @@
   }
 }
 
-/* ══════════════════════════════════════════════════════════════════
-   表面策略开关（方案 B "gray"：浅灰页 + 无边框白卡，背景差单一分离）
-   ──────────────────────────────────────────────────────────────────
-   默认不挂 data-hub-surface = 方案 A（白页 + 卡片边框，现状）。
-   HubShellV2 会把 localStorage("leadero-hub-surface") 的值写到所有
-   .leadero-root（含 portal 层）；值为 "gray" 时本块生效：
-   - 页面底（--hub-bg-page 与壳根 bg-background 用的 --background）→
-     stone-100 浅暖灰，卡片仍为白（--hub-bg-elev 不变），背景差接管分离；
-   - --hub-border-card → transparent，卡片描边退场（分隔线/输入框等
-     直用 fill-quinary 的规则不受影响）；
-   - --material-sidepane → elev：hub-surface-scope 原本把浮层钉在 page
-     级，灰页上浮层会失去对比，这里回归官方 card（灰页托白浮层）。
-   仅 light 生效——dark 本来就是背景差分离（0.147 vs 0.216），不切换。
-   预览：Hub 窗口 devtools 执行
-     localStorage.setItem("leadero-hub-surface", "gray")  后重开 Hub；
-     localStorage.removeItem("leadero-hub-surface")        恢复方案 A。
-   ══════════════════════════════════════════════════════════════════ */
-@media (prefers-color-scheme: light) {
-  .leadero-root[data-hub-surface="gray"] {
-    --hub-bg-page: oklch(0.97 0.001 106.424);   /* stone-100 浅暖灰 */
-    --background: oklch(0.97 0.001 106.424);    /* 壳根 bg-background 同步灰 */
-    --hub-border-card: transparent;              /* 背景差接管卡片分离 */
-    --material-sidepane: var(--hub-bg-elev);     /* 浮层回归 elev（灰页托白浮层） */
-  }
-}
 
-/* EmptyState 在灰页下不再像"带虚线框的占位符"——改实线 + 次级背景。 */
-/* 注意：不加 box-shadow（EmptyState 是内联内容不是浮层，违反 §19"阴影只属于浮层"）。 */
-[data-hub-surface="gray"] [data-slot="empty-state"] {
-  border-style: solid;
-  border-color: var(--fill-quarternary);
-  background: var(--fill-secondary-bg);
-}

@@ -19,6 +19,27 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function deploy() {
   console.log("📦 Deploying Leadero...");
 
+  // 0. Pre-flight: refuse to wipe a working deployment with an incomplete
+  //    build (2026-08-21 incident: deploy without reactBundle.js shipped a
+  //    dead plugin — chat.html fell back to "reactBundle.js failed to execute").
+  const REQUIRED = [
+    "content/reactBundle.js",
+    "manifest.json",
+  ];
+  const missing = REQUIRED.filter(
+    (rel) => !fs.existsSync(path.join(BUILD_DIR, rel)),
+  );
+  if (missing.length > 0) {
+    console.error(
+      `❌ deploy aborted: build incomplete, missing from ${BUILD_DIR}:`,
+    );
+    for (const m of missing) console.error(`     - ${m}`);
+    console.error(
+      `    → run the full build first (npm run build, or at least: npm run build:react && npx zotero-plugin build --dev)`,
+    );
+    process.exit(1);
+  }
+
   // 1. Copy build files to extension directory (clean slate to avoid stale files)
   console.log("  → Copying build files...");
   if (fs.existsSync(TARGET_DIR)) {

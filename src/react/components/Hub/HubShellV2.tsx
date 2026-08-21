@@ -64,27 +64,17 @@ export function HubShellV2({
   //    style 到不了 Dialog/Select/DropdownMenu 等浮层。因此这里给 iframe
   //    内所有 .leadero-root（应用根 + portal 层）挂 scope 类，由 CSS
   //    统一重定义，浮层与应用同用暖色表面。
-  // 同时挂表面策略开关：localStorage("leadero-hub-surface") === "gray"
-  // 时加 data-hub-surface="gray"（方案 B 灰页无边框白卡，覆盖块见
-  // leadero-tokens.css 末尾）；缺省不挂 = 方案 A（白页边框制）。
+  //（v1.41：方案 B 灰页表面开关退役——localStorage 实验标志曾把用户
+  //  环境切成灰页三天，方案 A 全白边框制已立法（§19.2），开关整路删除。）
   React.useEffect(() => {
-    let surface: string | null = null;
-    try {
-      surface = window.localStorage.getItem("leadero-hub-surface");
-    } catch (e) {
-      Zotero.debug("[Leadero] src\react\components\Hub\HubShellV2: " + e);
-      // localStorage 不可用（隐私模式等）→ 保持默认方案 A
-    }
     const els = document.querySelectorAll(".leadero-root");
     els.forEach((el: Element) => {
       el.classList.add("hub-surface-scope");
-      if (surface === "gray") el.setAttribute("data-hub-surface", "gray");
-      else el.removeAttribute("data-hub-surface");
+      el.removeAttribute("data-hub-surface");
     });
     return () => {
       els.forEach((el: Element) => {
         el.classList.remove("hub-surface-scope");
-        el.removeAttribute("data-hub-surface");
       });
     };
   }, []);
