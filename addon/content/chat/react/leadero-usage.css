@@ -13,7 +13,7 @@
   width: 100%;
   /* 居中容器：宽窗口下条形/卡片不再被拉满（对齐 mockup max-w-6xl 的可读性收益）；
      热图自带 overflow-x，窄窗口不受影响 */
-  max-width: 1152px;
+  max-width: var(--space-12); /* ~1152px */
   margin-inline: auto;
   box-sizing: border-box;
   font-family: var(--font-sans);
@@ -139,7 +139,7 @@
 
 .leadero-root .usage-heatmap-months {
   position: relative;
-  height: 16px;
+  height: var(--space-4);
   min-width: calc(53 * var(--heatmap-cell-size) - 2px);
   margin-left: var(--space-8);
   margin-bottom: var(--space-1);
@@ -230,15 +230,15 @@
 }
 .leadero-root .usage-heatmap-cell[data-level="1"] {
   background: var(--usage-heatmap-color);
-  opacity: 0.25;
+  opacity: var(--opacity-extreme-disabled);
 }
 .leadero-root .usage-heatmap-cell[data-level="2"] {
   background: var(--usage-heatmap-color);
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
 }
 .leadero-root .usage-heatmap-cell[data-level="3"] {
   background: var(--usage-heatmap-color);
-  opacity: 0.75;
+  opacity: var(--opacity-secondary);
 }
 .leadero-root .usage-heatmap-cell[data-level="4"] {
   background: var(--usage-heatmap-color);
@@ -270,7 +270,7 @@
 .leadero-root .usage-color-dot {
   width: var(--icon-md);
   height: var(--icon-md);
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   cursor: pointer;
   border: 2px solid transparent;
   transition: border-color var(--transition-fast);
@@ -287,7 +287,7 @@
 
 /* ── Breakdown: Summary Bar ── */
 .leadero-root .usage-summary-bar {
-  height: 4px;
+  height: var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--fill-quinary);
   overflow: hidden;
@@ -303,7 +303,7 @@
 }
 
 .leadero-root .usage-summary-segment:hover {
-  opacity: 0.8;
+  opacity: var(--opacity-secondary);
 }
 
 /* ── Breakdown: Bar Rows ── */
@@ -359,7 +359,7 @@
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .leadero-root .usage-model-dot {
-  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  width: var(--space-2); height: var(--space-2); border-radius: var(--radius-full); flex-shrink: 0;
 }
 .leadero-root .usage-num {
   font-family: var(--font-mono);
@@ -408,7 +408,7 @@
 }
 
 .leadero-root .usage-bar-track {
-  height: 4px;
+  height: var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--fill-quinary);
   overflow: hidden;
@@ -422,7 +422,7 @@
 }
 
 .leadero-root .usage-bar-segment:hover {
-  opacity: 0.75;
+  opacity: var(--opacity-secondary);
 }
 
 /* ── Paper List（阅读分布 item 视图的富列表行；collection 视图保持条形行）── */
@@ -447,8 +447,8 @@
   background: var(--hub-bg-hover);
 }
 .leadero-root .usage-paper-bar {
-  width: 64px;
-  height: 4px;
+  width: var(--space-16);
+  height: var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--fill-quinary);
   overflow: hidden;
@@ -543,7 +543,7 @@
 
 /* ── Empty State Compact modifier (use with .leadero-empty) ── */
 .leadero-root .usage-empty-compact {
-  min-height: 80px;
+  min-height: var(--space-10);
   padding: var(--space-3) var(--space-4);
 }
 
@@ -723,7 +723,7 @@
 
 /* SVG Radar */
 .leadero-root .profile-radar-svg {
-  max-width: 340px;
+  max-width: var(--space-11); /* ~340px */
 }
 
 /* Section title */
@@ -773,7 +773,7 @@
   color: var(--accent-blue);
 }
 .leadero-root .profile-score-bar {
-  width: 80px;
+  width: var(--space-10);
   height: var(--bar-height-sm);
   /* 轨道必须比卡片底深一档：父级 .profile-dimension 已是 fill-quinary，
      同底色时轨道不可见只剩蓝色填充条悬空。 */

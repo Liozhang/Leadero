@@ -11,10 +11,10 @@
    Layout (width/flex) and paint both live here so the factory only assigns
    the class; z-index 100 keeps the drag target above browser chrome. */
 .leadero-split-resizer {
-  width: 5px;
-  min-width: 5px;
-  max-width: 5px;
-  flex: 0 0 5px;
+  width: var(--splitter-width);
+  min-width: var(--splitter-width);
+  max-width: var(--splitter-width);
+  flex: 0 0 var(--splitter-width);
   box-sizing: border-box;
   cursor: ew-resize;
   background: var(--fill-quarternary, rgba(0, 0, 0, 0.1));

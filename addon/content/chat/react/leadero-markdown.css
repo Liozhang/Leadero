@@ -66,7 +66,7 @@
 .leadero-root .leadero-markdown.prose h6 {
   font-family: var(--font-serif);
   font-weight: var(--font-weight-semibold);   /* 学术克制：600，不用 bold */
-  line-height: 1.3;
+  line-height: var(--leading-snug);
   text-wrap: balance;
   margin-top: 1.6em;
   margin-bottom: 0.6em;
@@ -153,7 +153,7 @@
   display: inline-block;
   font-size: 0.72em;
   font-weight: var(--font-weight-semibold);
-  line-height: 1.4;
+  line-height: var(--leading-tight);
   margin-left: 0.2em;
   padding: 0.05em 0.5em;
   border-radius: var(--radius-pill);
@@ -186,15 +186,15 @@
 
 /* ── (Author, Year) click resolution (A1) ── */
 .leadero-root .leadero-markdown .citation-author-year { cursor: pointer; }
-.leadero-root .leadero-markdown .citation-resolving { opacity: 0.55; }
+.leadero-root .leadero-markdown .citation-resolving { opacity: var(--opacity-secondary); }
 
 /* Disambiguation picker for multi-match (Author, Year) clicks.
    Appended inside .leadero-root (descendant selector required by scope policy). */
 .leadero-root .citation-picker {
   position: fixed;
   z-index: var(--z-topmost);
-  max-width: 420px;
-  min-width: 220px;
+  max-width: var(--space-12);
+  min-width: var(--space-11); /* ~220px */
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-md);
@@ -202,7 +202,7 @@
   overflow: hidden;
 }
 .leadero-root .citation-picker-list {
-  max-height: 260px;
+  max-height: var(--space-11); /* ~260px */
   overflow-y: auto;
   padding: var(--space-1);
   display: flex;
@@ -213,7 +213,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1px;
+  gap: var(--space-px);
   padding: var(--space-1) var(--space-2);
   border: none;
   border-radius: var(--radius-sm);
@@ -226,7 +226,7 @@
 .leadero-root .citation-picker-item:hover { background: var(--fill-quinary); }
 .leadero-root .citation-picker-title {
   font-size: var(--text-xs);
-  line-height: 1.35;
+  line-height: var(--leading-snug);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -284,7 +284,7 @@
 
 /* ── Horizontal rule（报纸 hairline：1px 细线，不用粗色条）── */
 .leadero-root .leadero-markdown.prose hr {
-  height: 1px;
+  height: var(--space-px);
   margin: var(--space-6) 0;
   padding: 0;
   background-color: var(--fill-quinary);
@@ -387,8 +387,8 @@
 
 /* Progress card */
 .leadero-root .leadero-markdown .sc-progress-bar {
-  height: 6px;
-  border-radius: 3px;
+  height: var(--space-1-5);
+  border-radius: var(--radius-xs);
   background: var(--fill-quinary);
   overflow: hidden;
   margin: var(--space-1) 0;
@@ -396,7 +396,7 @@
 .leadero-root .leadero-markdown .sc-progress-fill {
   height: 100%;
   background: var(--accent-blue);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   transition: width var(--transition-fast);
 }
 .leadero-root .leadero-markdown .sc-steps {

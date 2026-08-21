@@ -95,7 +95,7 @@
   position: absolute;
   top: var(--space-1);
   right: var(--space-1);
-  opacity: 0.25;
+  opacity: var(--opacity-extreme-disabled);
   background: none;
   border: none;
   padding: var(--space-0-5) var(--space-1);
@@ -120,7 +120,7 @@
 
 /* ── New Research Form ── */
 .leadero-root .research-dash-form {
-  max-width: 600px;
+  max-width: var(--space-12);
 }
 
 .leadero-root .research-dash-form-group {
@@ -256,7 +256,7 @@
   padding: var(--space-3) var(--space-4);
   display: flex; flex-direction: column; gap: var(--space-2-5);
 }
-.leadero-root .research-detail-field { display: flex; flex-direction: column; gap: 1px; }
+.leadero-root .research-detail-field { display: flex; flex-direction: column; gap: var(--space-px); }
 .leadero-root .research-detail-label { font-size: var(--text-2xs); color: var(--fill-tertiary); }
 .leadero-root .research-detail-value { font-size: var(--text-sm); color: var(--fill-primary); }
 .leadero-root .research-detail-value-mono { font-family: var(--font-mono); font-size: var(--text-xs); }
@@ -273,7 +273,7 @@
 /* ── Active: 36px phase circle + pulse animation ── */
 .leadero-root .research-phase-node {
   display: flex; flex-direction: column; align-items: center; gap: var(--space-1-5);
-  min-width: 64px; flex-shrink: 0;
+  min-width: var(--space-9); flex-shrink: 0;
 }
 .leadero-root .research-phase-circle {
   width: var(--stage-circle-md); height: var(--stage-circle-md); border-radius: 50%;
@@ -294,10 +294,10 @@
   }
 }
 
-.leadero-root .research-phase-label-sm { font-size: var(--text-2xs); color: var(--fill-secondary); text-align: center; max-width: 64px; line-height: var(--leading-tight); }
+.leadero-root .research-phase-label-sm { font-size: var(--text-2xs); color: var(--fill-secondary); text-align: center; max-width: var(--layout-phase-label-max); line-height: var(--leading-tight); }
 /* connector 对齐圆圈中心：圆圈 36px，中心在 18px 处。connector 高 2px，
  * margin-top = 18 - 1 = 17px 让连接线穿过圆圈中线（而非 node 中线）。 */
-.leadero-root .research-phase-connector { width: 32px; height: 2px; margin-top: 17px; border-radius: 1px; flex-shrink: 0; align-self: flex-start; }
+.leadero-root .research-phase-connector { width: var(--space-8); height: var(--space-0-5); margin-top: var(--space-4-5); /* ~17px */ border-radius: var(--space-px); flex-shrink: 0; align-self: flex-start; }
 .leadero-root .research-phase-connector.completed { background: var(--success); }
 .leadero-root .research-phase-connector.active { background: linear-gradient(90deg, var(--accent-green) 50%, var(--fill-quarternary) 50%); }
 .leadero-root .research-phase-connector.pending { background: var(--fill-quarternary); }
@@ -314,13 +314,13 @@
 .leadero-root .research-stage-number.active { background: var(--leadero-brand); color: var(--text-on-accent); }
 .leadero-root .research-stage-number.pending { background: var(--fill-quarternary); color: var(--fill-tertiary); }
 .leadero-root .research-stage-name { font-size: var(--text-sm); font-weight: var(--font-weight-semibold); color: var(--fill-primary); }
-.leadero-root .research-stage-desc { font-size: var(--text-xs); color: var(--fill-tertiary); margin-top: 1px; }
+.leadero-root .research-stage-desc { font-size: var(--text-xs); color: var(--fill-tertiary); margin-top: var(--stroke-thin); }
 .leadero-root .research-stage-meta { display: flex; align-items: center; gap: var(--space-1-5); }
 .leadero-root .research-stage-duration { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--fill-tertiary); }
 .leadero-root .research-stage-body { padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
 .leadero-root .research-stage-tags { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
 /* research-stage-tag 结构已并入 20px 徽章族共享基座（v1.33 V7） */
-.leadero-root .research-stage-progress { height: 4px; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary) 20%, transparent); overflow: hidden; }
+.leadero-root .research-stage-progress { height: var(--space-1); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary) 20%, transparent); overflow: hidden; }
 .leadero-root .research-stage-trail { font-family: var(--font-mono); } /* v1.33 V7：结构并入共享基座，仅留 mono 差异 */
 
 /* ── Completed Report View ── */
@@ -371,7 +371,7 @@
   line-height: var(--leading-loose);
   font-size: var(--text-base);
   color: var(--fill-primary);
-  min-height: 120px;
+  min-height: var(--space-11); /* ~120px */
 }
 
 .leadero-root .research-dash-report-content h1 {
@@ -684,7 +684,7 @@
   background: var(--fill-quarternary);
   border-radius: var(--radius-sm);
   border-left: 2px solid var(--accent-red);
-  opacity: 0.85;
+  opacity: var(--opacity-secondary);
 }
 
 .leadero-root .research-alt-path-tool-name {
@@ -718,7 +718,7 @@
 
 /* ==================== Whitebox L4-2: Time-Travel Checkpoint Dialog ==================== */
 .leadero-root .research-checkpoint-dialog {
-  max-width: 480px;
+  max-width: var(--layout-modal-md);
 }
 .leadero-root .research-checkpoint-body {
   max-height: 60vh;
@@ -1035,7 +1035,7 @@
 }
 .leadero-root .research-dash-coverage-shape {
   fill: var(--accent-blue);
-  fill-opacity: 0.18;
+  fill-opacity: var(--fill-opacity-subtle);
   stroke: var(--accent-blue);
   stroke-width: 1.5;
 }
@@ -1143,7 +1143,7 @@
 .leadero-root .research-dash-anatomy-hint code {
   font-family: var(--font-mono);
   background: var(--fill-tertiary-bg);
-  padding: 1px var(--space-1);
+  padding: var(--stroke-thin) var(--space-1);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
 }
@@ -1171,7 +1171,7 @@
 .leadero-root .research-dash-arguments-action code {
   font-family: var(--font-mono);
   background: var(--fill-tertiary-bg);
-  padding: 1px var(--space-1);
+  padding: var(--stroke-thin) var(--space-1);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
 }
@@ -1184,13 +1184,13 @@
 }
 .leadero-root .research-dash-evidence-badge {
   position: absolute;
-  top: 2px;
+  top: var(--space-0-5);
   right: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 20px;
+  min-width: var(--space-5);
+  height: var(--space-5);
   padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
   background: var(--fill-tertiary-bg);
@@ -1206,8 +1206,8 @@
   top: calc(100% + 6px);
   right: 0;
   z-index: 50;
-  min-width: 220px;
-  max-width: 320px;
+  min-width: var(--space-11); /* ~220px */
+  max-width: var(--space-11); /* ~320px */
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--fill-primary);

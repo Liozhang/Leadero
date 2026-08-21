@@ -48,22 +48,22 @@
 .leadero-markdown .mermaid-toolbar {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 5px 8px;
+  gap: var(--space-0-5);
+  padding: var(--space-1-25) var(--space-2);
   background: var(--fill-quinary);
 }
 
 .leadero-markdown .mermaid-toolbar button {
-  padding: 2px 8px;
+  padding: var(--space-0-5) var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--fill-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
   cursor: pointer;
   line-height: var(--leading-comfortable);
   white-space: nowrap;
-  transition: background 0.12s, color 0.12s;
+  transition: background var(--transition-fast), color var(--transition-fast);
 }
 
 .leadero-markdown .mermaid-toolbar button:hover {
@@ -77,22 +77,22 @@
 
 /* Zoom group */
 .leadero-markdown .mermaid-zoom-btn {
-  min-width: 28px;
+  min-width: var(--space-5);
   text-align: center;
-  font-weight: 600;
-  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-sm);
 }
 
 /* Action buttons */
 .leadero-markdown .mermaid-action-btn {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   color: var(--fill-secondary);
 }
 
 /* Viewport (scrollable area for diagram) */
 .leadero-markdown .mermaid-viewport {
   overflow: auto;
-  max-height: 520px;
+  max-height: var(--mermaid-viewport-max-h, 360px);
 }
 
 /* Display iframe — renders SVG directly via innerHTML */
@@ -104,14 +104,14 @@
 
 /* Source code view */
 .leadero-markdown .mermaid-source-view {
-  padding: 12px;
+  padding: var(--space-3);
   margin: 0;
   white-space: pre-wrap;
   word-break: break-all;
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: var(--leading-normal);
   background: var(--fill-quinary);
-  max-height: 400px;
+  max-height: var(--mermaid-source-max-h, 160px);
   overflow: auto;
 }
 

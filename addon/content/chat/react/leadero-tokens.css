@@ -54,6 +54,24 @@
   font-weight: 400;
   font-display: swap;
   src: url("chrome://leadero/content/chat/fonts/newsreader-latin-400-normal.woff2") format("woff2");
+
+  /* ── Layout dimensions (modal / sidebar / form / graph) ── */
+  --layout-modal-sm: 360px;          /* shortcut capture modal min-width */
+  --layout-modal-md: 480px;          /* shortcut capture / checkpoint dialog max-width */
+  --layout-sidebar-min: 320px;       /* workspace left pane min-width */
+  --layout-sidebar-max: 560px;       /* workspace left pane max-width */
+  --layout-content-max: 420px;       /* settings form / wizard field max-width */
+  --layout-tool-name-min: 140px;     /* tools list tool name min-width */
+  --layout-graph-min-h: 300px;       /* dashboard graph min-height */
+  --layout-bypass-max-h: 360px;      /* bypass whitelist max-height */
+  --layout-api-key-right: 88px;      /* API key saved feedback right offset */
+  --layout-phase-label-max: 64px;    /* research phase label max-width */
+  --layout-model-switch-max: 280px;  /* model quick switch dropdown max-width */
+  --space-15: 60px;                  /* item picker hero top margin */
+
+  /* ── SVG / fill opacity ── */
+  --fill-opacity-subtle: 0.18;       /* coverage shape */
+
 }
 @font-face {
   font-family: "Newsreader";
@@ -124,6 +142,7 @@
   --radius-lg: var(--radius);              /* 10px */
   --radius-xl: calc(var(--radius) * 1.4);  /* 14px */
   --radius-pill: 999px;              /* pill 形状：chip/badge/进度轨胶囊 */
+  --radius-full: 50%;              /* 完美圆形：dot/avatar */
   /* Radius: semantic aliases for cards/chips */
 
   /* ── Spacing: 4px grid (Apple HIG compatible) ── */
@@ -142,6 +161,11 @@
   --space-6: 24px;
   --space-7: 28px;   /* 点击目标标准尺寸：图标按钮容器（≥28px 满足紧凑控件下限） */
   --space-8: 32px;
+  --space-9: 36px;   /* cron/MCP 行高 */
+  --space-10: 40px;  /* 40px step: layout clamps / form widths */
+  --space-11: 44px;  /* 44px step: layout clamps / touch targets */
+  --space-12: 48px;  /* 最小触控目标 / min-height 基准 */
+  --space-16: 64px;  /* API key 输入避让 / 快捷键弹窗最小高度 */
 
   /* ── Icon sizes ── */
   --icon-xs: 10px;    /* micro: status indicators, inline close */
@@ -220,6 +244,8 @@
   --leading-comfortable: 1.6; /* assistant long-form prose */
   --leading-loose: 1.75;      /* bibliography, long reading passages */
   --leading-code: 1.45;       /* code blocks */
+  --space-1-25: 5px;   /* icon tight, progress bar top */
+
 
   /* ═══════════════════════════════════════════════════════════════
      LAYER 2: SEMANTIC — Design-meaningful aliases
@@ -460,6 +486,11 @@
   --row-height-md: 48px;      /* 48px 分隔线列表行（Home 活动/Following/Cron/Tracking） */
   --row-height-sm: 36px;      /* 36px 密集行（TaskContext 列表） */
   --detail-aside-width: 240px;/* Research dash active 右侧 sticky 侧栏 */
+  --splitter-width: 5px;      /* split-view resizer track */
+  --cron-error-max-w: 320px;  /* cron job status error truncation */
+  --cron-time-input-w: 88px;  /* cron schedule time input */
+  --cron-number-input-w: 64px;/* cron every-N input */
+  --discussion-panel-width: 320px; /* 讨论室右栏控制面板（§20.1 hub-grid-detail 衍生变体） */
   --stage-circle-md: 36px;    /* StageCard 相位圆 */
   --stage-circle-sm: 26px;    /* 阶段标签/轨迹小圆 */
   /* §14 热图色阶（v1.33 令牌化：原 CoverageHeatmap TSX alpha 公式 0.08+ratio*0.47 的五档） */
@@ -501,6 +532,8 @@
   /* ── Badges ── */
   /* Badge 组件已迁移至 shadcn，原 badge-* 组件 token 一并移除；
      dark 块对应的 6 个 badge-*-fg 覆盖已同步删除。 */
+  --badge-offset: 2px;
+  --radius-badge: 999px;
 
   /* ── Chip（共享 Chip 组件）── */
   /* chip-dot：Chip 的圆点指示色。默认三级灰；GraphFilterDialog 通过 inline
@@ -525,6 +558,10 @@
   --scrollbar-thumb: var(--fill-quinary);
   --scrollbar-thumb-hover: var(--fill-quarternary);
   --scrollbar-radius: 3px;
+
+  /* ── Mermaid ── */
+  --mermaid-viewport-max-h: 360px;
+  --mermaid-source-max-h: 160px;
 
   /* ── Dialog ── */
   --dialog-bg: var(--material-sidepane);

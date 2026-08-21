@@ -44,9 +44,6 @@
   padding: var(--space-4) var(--page-content-padding);
 }
 
-/* 页头已收编 ui/page-header（PageHeader 组件，titleAs=h2 + mb space-8，
-   原 .leadero-brain-content-header 五拷贝配方删除）。 */
-
 /* ── Coverage Heatmap (C18) ── */
 .leadero-root .leadero-brain-coverage {
   margin-bottom: var(--space-4);
@@ -105,14 +102,14 @@
   font-weight: var(--font-weight-medium);
   color: var(--fill-primary);
   white-space: nowrap;
-  max-width: 200px;
+  max-width: var(--space-12);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .leadero-root .leadero-brain-coverage-cell {
   font-variant-numeric: tabular-nums;
   color: var(--fill-primary);
-  min-width: 36px;
+  min-width: var(--space-9);
 }
 .leadero-root .leadero-brain-coverage-cell.is-empty {
   color: var(--fill-quarternary);
@@ -177,7 +174,7 @@
 }
 
 .leadero-root .leadero-brain-progress-bar {
-  height: 4px; /* v1.33 G7：进度条全站统一 4px */
+  height: var(--space-1); /* v1.33 G7：进度条全站统一 4px */
   border-radius: var(--radius-pill);
   background: color-mix(in oklab, var(--primary) 20%, transparent);
   overflow: hidden;
@@ -215,7 +212,7 @@
 .leadero-root .leadero-brain-activity-dot {
   width: var(--dot-md);
   height: var(--dot-md);
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   flex-shrink: 0;
 }
 
@@ -270,19 +267,19 @@
 .leadero-root .leadero-brain-filter-search {
   flex: 1 1 240px;
   width: auto;
-  min-width: 200px;
+  min-width: var(--space-12);
 }
 
 /* 条目/分类下拉（SearchableSelect 的 wrapper div） */
 .leadero-root .leadero-brain-filter-combo {
   flex: 0 1 220px;
-  min-width: 180px;
+  min-width: var(--space-11); /* ~180px */
 }
 
 /* 领域下拉（覆盖官方 w-full → 固定弹性宽；size=default 与同行控件等高） */
 .leadero-root .leadero-brain-filter-domain {
   flex: 0 1 200px;
-  min-width: 160px;
+  min-width: var(--space-10);
   width: auto;
 }
 
@@ -524,7 +521,7 @@
 
 .leadero-root .leadero-brain-concept-card.leadero-brain-concept-hidden,
 .leadero-root .leadero-brain-cm-row.leadero-brain-concept-hidden {
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
 }
 
 .leadero-root .leadero-brain-show-hidden-toggle {
@@ -921,7 +918,7 @@
 }
 
 .leadero-root .leadero-brain-extraction-collection-item input:disabled {
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
 }
 
 .leadero-root .leadero-brain-collection-name {
@@ -953,7 +950,7 @@
 }
 
 .leadero-root .leadero-brain-extraction-progress-bar {
-  height: 4px;
+  height: var(--space-1);
   border-radius: var(--radius-pill);
   background: color-mix(in oklab, var(--primary) 20%, transparent);
   overflow: hidden;
@@ -1062,7 +1059,7 @@
   font-size: var(--text-2xs);
   line-height: var(--leading-normal);
   color: var(--fill-secondary);
-  max-height: 150px;
+  max-height: var(--space-12);
   overflow-y: auto;
 }
 
@@ -1102,7 +1099,7 @@
 }
 .leadero-root .leadero-modality-badge.leadero-modality-sm {
   font-size: var(--text-2xs);
-  padding: 1px var(--space-1-5);
+  padding: var(--stroke-thin) var(--space-1-5);
 }
 /* UX-L25: 徽章底/字色改用 type token（definitive→fact 绿、probable→method 蓝、
  * speculative→problem 红）；possible 为 yellow-500/600 色系，现有调色板无语义
@@ -1140,8 +1137,8 @@
 }
 .leadero-root .leadero-evidence-bar {
   display: inline-block;
-  height: 3px;
-  min-width: 30px;
+  height: var(--space-0-75);
+  min-width: var(--space-8);
   background: var(--accent-caramel);
   border-radius: var(--radius-pill);
   vertical-align: middle;
@@ -1322,7 +1319,7 @@
 }
 
 .leadero-root .leadero-brain-force-year-bar {
-  width: 100px;
+  width: var(--space-12);
   height: var(--space-2);
   border-radius: var(--radius-sm);
 }

@@ -25,7 +25,7 @@
 /* ── JCR Quartile Colors ── */
 .leadero-quartile-cell[data-quartile="Q1"] {
   color: var(--quartile-jcr-q1);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .leadero-quartile-cell[data-quartile="Q2"] {
   color: var(--quartile-jcr-q2);
@@ -40,7 +40,7 @@
 /* ── CASS Quartile Colors ── */
 .leadero-cass-cell[data-cass-quartile="1"] {
   color: var(--quartile-cass-1);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .leadero-cass-cell[data-cass-quartile="2"] {
   color: var(--quartile-cass-2);
@@ -55,14 +55,14 @@
   content: "T";
   font-size: 9px;
   color: var(--quartile-cass-top);
-  margin-left: 2px;
+  margin-left: var(--space-0-5);
   vertical-align: super;
 }
 
 /* ── Warning Marker ── */
 .leadero-has-warning {
   color: var(--accent-red);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 /* ── JIF Cell ── */

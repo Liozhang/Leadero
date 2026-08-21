@@ -14,7 +14,7 @@
   font-size: var(--text-base); outline: none; box-sizing: border-box;
 }
 .leadero-root .search-bar-input:focus { border-color: var(--accent-blue); box-shadow: var(--focus-ring-subtle); }
-.leadero-root .search-bar-clear { position: absolute; right: calc(var(--space-3) + var(--space-2)); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: var(--space-0-5); border-radius: 50%; }
+.leadero-root .search-bar-clear { position: absolute; right: calc(var(--space-3) + var(--space-2)); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: var(--space-0-5); border-radius: var(--radius-full); }
 .leadero-root .search-bar-clear:hover { background-color: var(--fill-quinary); }
 .leadero-root .search-results-close { cursor: pointer; color: var(--fill-tertiary); padding: var(--space-0-5); border-radius: var(--radius-sm); display: flex; }
 .leadero-root .search-results-close:hover { background-color: var(--fill-quinary); }
@@ -52,7 +52,7 @@
    Base/simple siblings migrated; this whole family stays in CSS for coherence. */
 .leadero-root .research-phase-bar { display: flex; align-items: center; gap: 0; padding: var(--space-2) 0; }
 .leadero-root .research-phase-step { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); flex: 1; }
-.leadero-root .research-phase-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--fill-quarternary); background: transparent; display: flex; align-items: center; justify-content: center; font-size: var(--text-2xs); color: var(--text-on-accent); }
+.leadero-root .research-phase-dot { width: var(--space-5); height: var(--space-5); border-radius: var(--radius-full); border: 2px solid var(--fill-quarternary); background: transparent; display: flex; align-items: center; justify-content: center; font-size: var(--text-2xs); color: var(--text-on-accent); }
 .leadero-root .research-phase-step.completed .research-phase-dot { border-color: var(--accent-green); background: var(--accent-green); }
 .leadero-root .research-phase-step.active .research-phase-dot { border-color: var(--accent-caramel); background: transparent; }
 .leadero-root .research-phase-check { font-size: var(--text-2xs); }
@@ -61,7 +61,7 @@
 .leadero-root .research-phase-step.completed .research-phase-label { color: var(--fill-secondary); }
 .leadero-root .research-phase-connector { width: var(--space-5); height: var(--space-0-5); background: var(--fill-quarternary); margin-bottom: var(--space-4-5); }
 .leadero-root .research-phase-connector.completed { background: var(--accent-green); }
-.leadero-root .research-phase-spinner { width: var(--icon-sm); height: var(--icon-sm); border: 2px solid var(--fill-quinary); border-top-color: var(--accent-caramel); border-radius: 50%; animation: le-spin 0.8s linear infinite; }
+.leadero-root .research-phase-spinner { width: var(--icon-sm); height: var(--icon-sm); border: 2px solid var(--fill-quinary); border-top-color: var(--accent-caramel); border-radius: var(--radius-full); animation: le-spin 0.8s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .leadero-root .research-phase-spinner {
@@ -70,7 +70,7 @@
 }
 /* Subtask list (dimensions / sections) — item/label/icon are state-coupled. */
 .leadero-root .research-subtask-item { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) 0; font-size: var(--text-xs); color: var(--fill-secondary); }
-.leadero-root .research-subtask-item.completed .research-subtask-label { color: var(--accent-green); text-decoration: line-through; opacity: 0.7; }
+.leadero-root .research-subtask-item.completed .research-subtask-label { color: var(--accent-green); text-decoration: line-through; opacity: var(--opacity-secondary); }
 .leadero-root .research-subtask-item.active .research-subtask-label { color: var(--accent-caramel); font-weight: var(--font-weight-semibold); }
 .leadero-root .research-subtask-icon { width: var(--icon-base); text-align: center; flex-shrink: 0; font-size: var(--text-2xs); }
 .leadero-root .research-subtask-item.active .research-subtask-icon .research-phase-spinner { width: var(--icon-xs); height: var(--icon-xs); border-width: 1.5px; }
@@ -91,7 +91,7 @@
 .leadero-root .review-card-row:hover { background-color: var(--fill-quinary); }
 .leadero-root .review-card-row:active { background-color: var(--fill-senary); }
 .leadero-root .review-checkbox {
-  flex-shrink: 0; width: 16px; height: 16px; border-radius: var(--radius-sm);
+  flex-shrink: 0; width: var(--space-4); height: var(--space-4); border-radius: var(--radius-sm);
   border: 1.5px solid var(--fill-quarternary); background: transparent;
   cursor: pointer; transition: background-color var(--transition-fast),
               border-color var(--transition-fast);
@@ -186,7 +186,7 @@
 }
 .leadero-root .toolbar-select-trigger:hover { border-color: var(--accent-blue); color: var(--fill-primary); background-color: var(--fill-senary); }
 .leadero-root .toolbar-select-dropdown {
-  min-width: 200px;
+  min-width: var(--space-12);
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
@@ -237,14 +237,14 @@
 }
 .leadero-root .toolbar-option:hover { background-color: var(--fill-senary); }
 .leadero-root .toolbar-option.active { color: var(--accent-caramel); font-weight: var(--font-weight-semibold); }
-.leadero-root .toolbar-option.disabled { color: var(--fill-tertiary); cursor: default; opacity: 0.6; }
+.leadero-root .toolbar-option.disabled { color: var(--fill-tertiary); cursor: default; opacity: var(--opacity-disabled); }
 .leadero-root .toolbar-option.disabled:hover { background-color: transparent; }
 .leadero-root .toolbar-option-disabled-tag {
   margin-left: var(--space-1); font-size: var(--text-2xs); color: var(--fill-tertiary); font-style: italic;
 }
 .leadero-root .toolbar-select-trigger.agent-selected { border-color: var(--accent-caramel); color: var(--accent-caramel); }
-.leadero-root .toolbar-agent-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.leadero-root .toolbar-divider { height: 1px; background: var(--fill-quinary); margin: var(--space-1) var(--space-2); }
+.leadero-root .toolbar-agent-name { max-width: var(--space-11); /* ~120px */ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leadero-root .toolbar-divider { height: var(--stroke-thin); background: var(--fill-quinary); margin: var(--space-1) var(--space-2); }
 /* toolbar-icon-btn (+ :hover, .active): dead (0 consumers) — removed. */
 
 /* ==================== Toolbar Row (toolbar + model switch) ==================== */
@@ -260,7 +260,7 @@
   display: inline-flex; align-items: center; gap: var(--space-1);
   background: transparent; color: var(--fill-tertiary); font-size: var(--text-2xs);
   cursor: pointer;
-  max-width: 160px;
+  max-width: var(--space-10);
 }
 .leadero-root .model-quick-switch-btn:hover { color: var(--fill-secondary); background-color: var(--fill-senary); border-color: var(--fill-quinary); }
 .leadero-root .model-quick-switch-btn.switching { opacity: var(--opacity-loading); pointer-events: none; }
@@ -270,7 +270,7 @@
 }
 .leadero-root .model-quick-switch-btn .expanded { transform: rotate(180deg); }
 .leadero-root .model-quick-switch-dropdown {
-  position: absolute; bottom: calc(100% + 4px); right: 0; z-index: var(--z-dropdown); min-width: 200px; max-width: 280px;
+  position: absolute; bottom: calc(100% + 4px); right: 0; z-index: var(--z-dropdown); min-width: var(--space-12); max-width: var(--layout-model-switch-max);
   background: var(--material-sidepane); border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg); box-shadow: var(--shadow-md); max-height: var(--dropdown-max-height); overflow-y: auto;
   padding: var(--space-1);
@@ -331,13 +331,13 @@
   resize: none;
   padding: var(--space-3) var(--input-float-reserve) var(--space-3) var(--space-3);
   line-height: var(--leading-normal);
-  min-height: 88px;
-  max-height: 200px;
+  min-height: var(--space-11); /* ~88px */
+  max-height: var(--space-12);
   color: var(--fill-primary);
   caret-color: var(--fill-primary);
 }
 .leadero-root .chat-input::placeholder { color: var(--fill-tertiary); }
-.leadero-root .chat-input:disabled { opacity: 0.5; }
+.leadero-root .chat-input:disabled { opacity: var(--opacity-disabled); }
 
 /* Floating buttons inside input — anchored to bottom-right */
 .leadero-root .chat-input-float {
@@ -377,16 +377,16 @@
 .leadero-root .attachment-btn:active { background-color: var(--fill-senary); }
 .leadero-root .attachment-btn.disabled { opacity: var(--opacity-disabled); pointer-events: none; }
 .leadero-root .undo-badge {
-  position: absolute; top: -3px; right: -3px; min-width: var(--icon-base); height: var(--icon-base);
-  padding: 0 var(--space-0-75); border-radius: 7px; background: var(--accent-caramel);
-  color: var(--text-on-accent); font-size: var(--text-2xs); line-height: 14px; text-align: center;
+  position: absolute; top: var(--badge-offset); right: var(--badge-offset); min-width: var(--icon-base); height: var(--icon-base);
+  padding: 0 var(--space-0-75); border-radius: var(--radius-badge); background: var(--accent-caramel);
+  color: var(--text-on-accent); font-size: var(--text-2xs); line-height: var(--leading-none); text-align: center;
   font-weight: var(--font-weight-semibold); pointer-events: none;
 }
 
 
 .leadero-root .send-btn {
   flex-shrink: 0; width: var(--icon-xl); height: var(--icon-xl); display: flex; align-items: center;
-  justify-content: center; border-radius: 50%; background-color: var(--accent-caramel);
+  justify-content: center; border-radius: var(--radius-full); background-color: var(--accent-caramel);
   color: var(--text-on-accent); cursor: pointer; transition: background-color var(--transition-normal),
               filter var(--transition-normal), transform var(--transition-normal),
               opacity var(--transition-normal); border: none;
@@ -418,7 +418,7 @@
 .leadero-root .attachment-preview-area {
   display: flex; flex-wrap: wrap; gap: var(--space-1-5); padding: 0 0 var(--space-2);
   /* 限制高度：附件 chip 过多时内部滚动，而非无限增长挤压上方消息列表（flex:1）。 */
-  max-height: 100px;
+  max-height: var(--space-12);
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -436,7 +436,7 @@
 .leadero-root .attachment-chip.image-chip:hover .attachment-thumb { transform: scale(1.08); }
 .leadero-root .attachment-remove {
   display: flex; align-items: center; justify-content: center; width: var(--icon-md); height: var(--icon-md);
-  border-radius: 50%; background-color: var(--overlay-bg); color: var(--material-sidepane); cursor: pointer; flex-shrink: 0;
+  border-radius: var(--radius-full); background-color: var(--overlay-bg); color: var(--material-sidepane); cursor: pointer; flex-shrink: 0;
   opacity: 0; transition: opacity var(--transition-fast);
 }
 .leadero-root .attachment-chip:hover .attachment-remove { opacity: 1; }
@@ -542,7 +542,7 @@
 .leadero-root .cmd-slash-hint-text {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
-  opacity: 0.7;
+  opacity: var(--opacity-secondary);
   transition: opacity var(--transition-fast);
 }
 
@@ -555,8 +555,8 @@
 /* ==================== SlashMenu ==================== */
 .leadero-root .slash-menu {
   position: absolute;
-  min-width: 220px;
-  max-height: 280px;
+  min-width: var(--space-11); /* ~220px */
+  max-height: var(--space-11); /* ~280px */
   overflow-y: auto;
   background-color: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
@@ -578,7 +578,7 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color var(--transition-instant);
-  border-left: 2px solid transparent;
+  border-left: var(--stroke-edge) solid transparent;
 }
 .leadero-root .slash-menu-item:hover,
 .leadero-root .slash-menu-item.focused {
@@ -646,7 +646,7 @@
 .leadero-root .drag-drop-icon {
   width: var(--icon-xl); height: var(--icon-xl);
   color: var(--accent-caramel);
-  opacity: 0.8;
+  opacity: var(--opacity-secondary);
 }
 
 .leadero-root .drag-drop-text {
@@ -668,7 +668,7 @@
   border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
-  max-width: 180px;
+  max-width: var(--space-11); /* ~180px */
 }
 
 .leadero-root .file-chip-icon {
@@ -694,7 +694,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
-  max-width: 200px;
+  max-width: var(--space-12);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -718,20 +718,20 @@
   position: absolute;
   inset: 0;
   background-color: var(--fill-quarternary);
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
 }
 .leadero-root .item-picker-panel {
   position: relative;
   z-index: var(--z-base);
-  max-width: 480px;
+  max-width: var(--space-12);
   width: 90%;
-  margin: 60px auto var(--space-8); /* 60px: 欢迎卡 hero 顶部留白，刻度外一次性值（guard 白名单） */
+  margin: var(--space-15) auto var(--space-8); /* 60px: 欢迎卡 hero 顶部留白，刻度外一次性值（guard 白名单） */
   background-color: var(--material-sidepane);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
-  max-height: 480px;
+  max-height: var(--space-12);
 }
 .leadero-root .item-picker-header {
   display: flex;
@@ -866,10 +866,10 @@
    coexist without the row overflowing. */
 @media (max-width: 640px) {
   .leadero-root .toolbar-agent-name {
-    max-width: 80px;
+    max-width: var(--space-10);
   }
   .leadero-root .model-quick-switch-btn {
-    max-width: 120px;
+    max-width: var(--space-11); /* ~120px */
   }
 }
 /*
@@ -891,7 +891,7 @@
 .leadero-root .tool-call-arg-key {
   color: var(--fill-tertiary);
   font-weight: var(--font-weight-medium);
-  min-width: 70px;
+  min-width: var(--space-9);
   flex-shrink: 0;
   font-size: var(--text-2xs);
 }
@@ -947,7 +947,7 @@
   margin-top: var(--space-1);
   padding: var(--space-1) 0;
   font-size: var(--text-2xs);
-  max-height: 250px;
+  max-height: var(--space-12);
   overflow-y: auto;
 }
 
@@ -1191,7 +1191,7 @@
   font-size: var(--text-2xs);
   white-space: pre-wrap;
   word-break: break-all;
-  max-height: 80px;
+  max-height: var(--space-10);
   overflow-y: auto;
 }
 
@@ -1203,7 +1203,7 @@
   font-size: var(--text-2xs);
   white-space: pre-wrap;
   word-break: break-all;
-  max-height: 80px;
+  max-height: var(--space-10);
   overflow-y: auto;
 }
 
@@ -1292,7 +1292,7 @@
 .leadero-root .diff-field-name {
   font-weight: var(--font-weight-medium);
   color: var(--fill-secondary);
-  min-width: 52px;
+  min-width: var(--space-7);
 }
 
 /* Color swatch */
@@ -1313,7 +1313,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   white-space: pre-wrap;
-  max-height: 150px;
+  max-height: var(--space-12);
   overflow-y: auto;
   margin: 0;
   line-height: var(--leading-tight);
@@ -1335,7 +1335,7 @@
 }
 .leadero-root .tool-result-image-img {
   max-width: 100%;
-  max-height: 200px;
+  max-height: var(--space-12);
   object-fit: contain;
   border-radius: var(--radius-sm);
 }
@@ -1400,7 +1400,7 @@
   background: var(--material-sidepane);
 }
 .leadero-root .tool-result-paper-images-card:hover {
-  opacity: 0.85;
+  opacity: var(--opacity-secondary);
 }
 .leadero-root .tool-result-paper-images-card.expanded {
   background: var(--accent-blue-bg);
@@ -1569,7 +1569,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: 60px;
+  height: var(--space-8);
   background: var(--bubble-bg);
   pointer-events: none;
 }
@@ -1628,7 +1628,7 @@
    the shimmer lines rely on a keyframe animation + reduced-motion override
    (shared with streaming-cursor below), so they stay. */
 .leadero-root .leadero-shimmer-line {
-  height: 12px;
+  height: var(--space-3);
   background: var(--fill-senary);
   animation: leadero-shimmer 1.5s ease-in-out infinite;
   border-radius: var(--radius-sm);
@@ -1685,7 +1685,7 @@
 /* Streaming Cursor (used by LiveProgress streaming text) — keyframe animation. */
 .leadero-root .streaming-cursor {
   display: inline-block;
-  width: 2px;
+  width: var(--space-px);
   height: 1em;
   background: var(--fill-secondary);
   margin-left: var(--space-0-5);
@@ -1706,7 +1706,7 @@
 @media (hover: none) and (pointer: coarse) {
   .leadero-root .leadero-model-response-actions,
   .leadero-root .leadero-user-request-actions {
-    opacity: 0.6;
+    opacity: var(--opacity-disabled);
   }
 }
 /*
