@@ -78,7 +78,8 @@ export function registerItemTreeColumns(): void {
               span.classList.add("leadero-error");
               break;
           }
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\modules\itemTree: " + e);
           // Non-JSON data (legacy/external); fall back to plain text.
           span.textContent = data;
         }
@@ -118,7 +119,8 @@ export function registerItemTreeColumns(): void {
           const parsed = JSON.parse(data) as { k: string[]; n: number };
           keywords = parsed.k || [];
           total = parsed.n || 0;
-        } catch {
+        } catch (e) {
+          Zotero.debug("[Leadero] src\modules\itemTree: " + e);
           // Legacy plain-text fallback: split by ", ".
           keywords = data.split(", ");
           total = keywords.length;
@@ -225,7 +227,8 @@ export function registerItemTreeColumns(): void {
               span.dataset.quartile = parsed.q;
               if (parsed.w) span.dataset.warning = "true";
               span.title = `${getString("itemtree-quartile-label")}: ${parsed.q}`;
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] src\modules\itemTree: " + e);
               // Fall back to raw text if not JSON (legacy/edited data).
               span.textContent = data;
             }
@@ -302,7 +305,8 @@ export function registerItemTreeColumns(): void {
                 span.textContent = text;
                 span.dataset.cassQuartile = parsed.q;
                 span.title = `${parsed.q} — ${parsed.c || ""}`;
-              } catch {
+              } catch (e) {
+                Zotero.debug("[Leadero] src\modules\itemTree: " + e);
                 span.textContent = data;
               }
             }
@@ -342,7 +346,8 @@ export function registerItemTreeColumns(): void {
                 const reason = parsed.r || "";
                 const year = parsed.y ?? "";
                 span.title = `${getString("itemtree-warning-label")} (${year})${reason ? ": " + reason : ""}`;
-              } catch {
+              } catch (e) {
+                Zotero.debug("[Leadero] src\modules\itemTree: " + e);
                 span.title = getString("itemtree-warning-label");
               }
             }
@@ -397,7 +402,8 @@ function triggerTreeRefresh(): void {
     if (itemsView) {
       try {
         itemsView.refresh();
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\modules\itemTree: " + e);
         // itemsView may not have refresh in all contexts
       }
     }

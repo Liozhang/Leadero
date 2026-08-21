@@ -442,7 +442,7 @@
   border-radius: var(--radius-sm);
   flex-shrink: 0;
   font-size: var(--text-base);
-  line-height: var(--leading-none);
+  line-height: 1.1;
 }
 
 /* ── Stat Card ──（容器规则统一在下方 Usage 区的唯一定义；此处仅保留变体） */
@@ -471,7 +471,7 @@
   font-size: var(--text-xl);
   font-weight: var(--font-weight-bold);
   color: var(--fill-primary);
-  line-height: var(--leading-none);
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
   /* v1.33 G6：统计数值属 UI chrome，衬线（--font-display=Newsreader）撤出，随系统 sans */
 }
@@ -612,7 +612,7 @@
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
   margin-bottom: var(--space-4);
-  max-width: var(--space-11); /* ~400px */
+  max-width: 400px;
   word-break: break-word;
 }
 .leadero-root .error-boundary-retry {
@@ -636,7 +636,7 @@
   border: 1px solid var(--taginput-border);
   border-radius: var(--taginput-radius);
   background: var(--material-sidepane);
-  min-height: var(--space-9);
+  min-height: 36px;
   align-items: center;
   transition: border-color var(--transition-fast);
 }
@@ -662,7 +662,7 @@
   opacity: var(--opacity-disabled);
   padding: 0;
   font-size: var(--text-sm);
-  line-height: var(--leading-none);
+  line-height: 1.1;
 }
 .leadero-root .leadero-tag-input-remove:hover {
   opacity: 1;
@@ -671,7 +671,7 @@
   border: none;
   background: transparent;
   padding: 0;
-  min-width: var(--space-11); /* ~100px */
+  min-width: 100px;
   flex: 1;
   font-size: var(--text-base);
   font-family: var(--font-sans);
@@ -828,7 +828,7 @@
   background: transparent;
   color: var(--fill-tertiary);
   font-size: var(--text-lg);
-  line-height: var(--leading-none);
+  line-height: 1.1;
   cursor: pointer;
   z-index: var(--z-base);
   transition: color var(--transition-fast);
@@ -856,8 +856,8 @@
   }
   /* narrow screen: enlarge close button for touch (44px target) */
   .leadero-root .leadero-detail-panel-close {
-    min-width: var(--space-11); /* ~44px */
-    min-height: var(--space-11); /* ~44px */
+    min-width: 44px;
+    min-height: 44px;
     font-size: var(--text-xl);
   }
 }
@@ -898,7 +898,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--space-12); /* ~52px */
+  min-height: 52px;
   padding: var(--space-2) var(--space-4);
 }
 .leadero-root .hub-row.has-divider {

@@ -17,11 +17,13 @@
  *   the contracted declaration. One recipe per relationship; changing a recipe
  *   means changing the contract here AND the spec in the same commit.
  *
- *   RULE 3 — CLAMP SCALE CEILING (spec §22.1, v1.36): size clamps
+ *   RULE 3 — CLAMP SCALE CEILING (spec §22.1, v1.35): size clamps
  *   (min/max width/height) may consume --space-* only within the legislated
- *   spacing scale (--space-0-5 .. --space-8) or the explicit layout ladder
- *   (--space-9/--space-12/--space-16). Other --space-* values above the
- *   ceiling are not spacing tokens and must not be reused as layout clamps.
+ *   spacing scale (--space-8 = 32px ceiling, §18.3). Larger clamps are
+ *   layout constants: Layer 3 semantic tokens or whitelisted literals —
+ *   never spacing-scale members. (2026-08-21: a sweep mapped 88–480px
+ *   clamps onto a --space-9..16 "ladder" with values off by 2–10×; the
+ *   ladder was reverted and this guard re-hardened the same day.)
  *
  * Usage: node scripts/check-spacing-conventions.cjs
  * Exits 1 on violations, 0 otherwise.
@@ -203,10 +205,6 @@ for (const [file, selector, decl] of CONTRACT) {
 
 // ───────────────────────── RULE 3: clamp scale ceiling (spec §22.1) ─────────────────────────
 
-// Explicit layout ladder tokens above the spacing scale ceiling.
-// These are defined in leadero-tokens.css as intentional size clamps.
-const LAYOUT_LADDER = new Set(["9", "10", "11", "12", "16"]);
-
 const clampViolations = [];
 const clampPropRe = /(min|max)-(width|height):\s*([^;]+);/g;
 const scaleStepRe = /--space-([0-9]+(?:-[0-9]+)?)/g;
@@ -220,9 +218,9 @@ for (const file of cssFiles) {
       // "0-75" → 0.75 (3px), "1-25" → 1.25 (5px), "12" → 12 (48px): steps ×4px
       const stepStr = s[1];
       const step = parseFloat(stepStr.replace("-", "."));
-      if (step > 8 && !LAYOUT_LADDER.has(stepStr)) {
+      if (step > 8) {
         clampViolations.push(
-          `${file}: ${prop}: ${value.trim()} (${s[0]} is not in layout ladder allowlist)`,
+          `${file}: ${prop}: ${value.trim()} (${s[0]} exceeds scale ceiling --space-8)`,
         );
       }
     }

@@ -121,7 +121,7 @@
 | `--text-2xs`             | 11px | 分组标题、角标 |
 | `--text-xs`              | 12px | 辅助信息       |
 | `--text-sm`              | 13px | 正文、列表项   |
-| `--text-base`            | 14px | 输入框默认     |
+| `--text-base`            | 13px | UI 正文（v1.38 对齐宿主 Zotero base 13；与 `--text-sm` 同值=档位合并，靠字重/颜色区分） |
 | `--text-md`              | 15px | 小标题         |
 | `--text-lg`              | 16px | 标题           |
 | `--text-xl`              | 20px | 大标题         |
@@ -414,7 +414,7 @@ active:not-aria-[haspopup]:translate-y-px
 | 高度       | `32px` (`h-8`)                                                              |
 | 水平内边距 | `10px` (`px-2.5`)                                                           |
 | 垂直内边距 | `8px` (`py-1`) / `6px` (`py-1.5` variant)                                   |
-| 字号       | `text-base` (14px)，md 断点 `md:text-sm`                                    |
+| 字号       | `text-base` (13px)，md 断点 `md:text-sm`                                    |
 | 圆角       | `rounded-lg` (`--radius-lg` = 8px)                                          |
 | 边框       | `border border-input` (1px `--fill-quinary`)                                |
 | 背景       | `bg-transparent`                                                            |
@@ -1481,10 +1481,13 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 
 > **[MUST]** 建议卡片点击前做选择上下文守卫——无选中项 toast 警告而非直接发送。
 
-### 16.9 讨论室消息流（Discussion Room，2026-08-21 批次 1）
+### 16.9 讨论室消息流（Discussion Room，2026-08-21 批次 1；同日群聊化改造）
 
-讨论室（HubFunc "discuss"）左栏继承本章全链路，差异点如下（参与者 = 多 soul
-轮流以 assistant 语义发言；用户 = 插话者）：
+讨论室（HubFunc "discuss"）左栏继承本章全链路。**交互模型为群聊式（2026-08-21
+用户裁决）**：hero 输入框零设置开局（一句话自动召集相关角色）；发言节奏由
+路由器裁决（reply / join 拉新人 / silent 冷场等用户），阶段结构隐式不设 UI；
+自动流动为默认（开关可退回逐步模式）。差异点如下（参与者 = 多 soul 以
+assistant 语义发言；用户 = 插话者）：
 
 | 元素 | 约定 |
 | --- | --- |
@@ -1497,6 +1500,8 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | 滚动跟随 | 新消息贴底跟随；上滚超半屏停跟（§16.4 的消息粒度简化版；回底按钮批次 2） |
 | 插话输入 | §16.5 原语复用（Textarea+useAutoResize+Enter 发送/Shift+Enter 换行），容器配方同款；ChatInput 整组件因深耦合 chat 会话 atoms 不引入 |
 | 工具调用 | §16.6 工具卡片约定；审批卡 = §16.7 ApprovalCard 语义（Block/Allow Once/Allow Session），挂右栏 DiscussionPanel 顶部区 |
+| hero 入口 | 空态大输入框（§16.5 键盘约定，Enter 发送）——说一句话即开：自动建场 + LLM 召集 2-3 位相关角色（默认搭档兜底）+ 路由器接第一轮；"自定义召集"向导降级为可选 outline 按钮 |
+| 加入播报 | 路由器 join 裁决 → 参与者名单单写者更新 + 居中 system 播报（"XX 加入了讨论"）；冷场（silent）显示 meta 提示行，不弹窗 |
 
 ---
 
@@ -1517,7 +1522,7 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 | A7  | 按钮尺寸 API 双轨：ConfirmButton legacy（icon/compact/md/base）vs shadcn（icon/sm/default/lg）                                        | `[~]` legacy 收敛中                   |
 | A8  | ContextMenu 无键盘导航、无 portal                                                                                                     | `[MAY]` 菜单通常 1–2 项               |
 | A9  | 官方 v4 移植偏离：Select trigger 默认 `size="sm"`+`w-full`（官方 default h-9 w-fit）、NumberField `h-8`（官方 h-9）——保持既有表单行高；Select 增可选 `size` prop（"sm"\|"default"，默认 sm 不变，default=h-9 供搜索行与 Input/Combobox 等高） | `[MAY]` 行高稳定优先                  |
-| A10 | tabs pill/underline 对齐官方 default/line 变体，`solid` 为 leadero 品牌扩展（官方无对应）                                             | `[MAY]` 品牌保留                      |
+| A10 | tabs pill/underline 对齐官方 default/line 变体，`solid` 为 leadero 品牌扩展（官方无对应）。**2026-08-21 v1.38 偏离**：pill active 的官方 `shadow-sm` 换 `border-input` 描边（§19.2 静态控件判例，用户裁决）；slider thumb 同批 | `[MAY]` 品牌保留 + §19.2 裁决偏离 |
 | A11 | sidebar：无 cookie 持久化（iframe 不支持）/无 Ctrl+B（Zotero 冲突）/恒 block+flex（桌面 iframe，无 md: 断点）/无条件 border-r         | `[MAY]` 环境适配                      |
 | A12 | Banner(tone 三态)/TabBar/Toggle/SearchableSelect/MenuDropdown 保留 leadero 受控 API，仅视觉对齐官方（官方 split API 不兼容消费点）    | `[MAY]` API 冻结                      |
 | A13 | 边框色 token 双轨：手写 CSS 用 `--fill-quinary`、Tailwind 类用 `--border`（两值同为 stone-200）；`--card-border`(stone-300) 仅 2 处消费。语义上「表面分隔线」与「组件描边」为两个概念，值相同属巧合一致 | `[MAY]` 2026-08-18 裁决不收敛（49 处纯语义重构零视觉收益） |
@@ -1618,6 +1623,8 @@ Globe 动画（reader 100px / 库 180px）→ 标语 → 水平动作卡片（�
 - 暗色沿用既有策略：白透明边框（`--border: oklch(1 0 0 / 10%)`）承担层级，阴影降为辅助。
 - Tailwind 阴影已桥接单源（`tw-source.css` @theme `--shadow-*` → 运行时 token，`.shadow-*` 输出 `var(--shadow-*)`）；改 token 即全局生效，禁止再写阴影字面量。
 - 栏/窗分隔一律 1px 边框（`--fill-quinary`），禁止着色侧影（`4px 0 12px -4px` 类技法已退役）。
+
+**静态控件选中态判例（2026-08-21 用户裁决，v1.38）**：阴影禁令覆盖静态控件的选中态指示——pill 分段器 active thumb 的官方 `shadow-sm` 换 `border-input` 描边（tabs.tsx），slider thumb 同批去 shadow 改 `border-2 border-primary`。浮层族（sheet/select/dropdown/tooltip）的阴影不受影响。
 
 ### 19.3 圆角-元素尺寸映射
 
@@ -1750,6 +1757,7 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
 - **豁免 3 · 中性系**：`--fill-*` / material / hub 表面色不计。
 - 判例：LiteratureSearch 页 5 个 accent 实为 2 功能（blue 通道 + brand）+ 3 语义 → 合规；
   BrainConceptsTab 的 8 色族全是数据编码 → 豁免；Research dash 的问题在词汇不统一（fill/accent/shadcn 三套并存），不在数量。
+- 判例（2026-08-21 用户裁决）：**双暖功能色并存合法**——品牌红 #b5343a 管导航身份/品牌、琥珀 amber-700（`--primary`）管主按钮，各司其职计入 2 功能色，不超限、不收敛。
 
 > [MUST] 新增组件/页面时先问：「这是第几种颜色？」超过 3 种必须走设计评审。
 > [SHOULD] 灰度范围覆盖背景、边框、文字，用 §1.2 shadcn 语义变量（--background / --muted / --border / --foreground）而非直接引用 --fill-*。
@@ -1896,6 +1904,8 @@ tokens.css 12 级阶梯（刻意留间隔备扩展）自本条入法并冻结语
 
 | 日期       | 版本 | 变更                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-08-21 | v1.39 | **控件密度批（用户实机反馈「侧边栏/设置卡片/按钮等样式布局不符合要求」触发，未获追问答复按教义最佳判断执行）**：① **侧栏材质执法**——`--sidebar` 暖灰 oklch(0.985) → 纯白（§19.2 方案 A 全白边框制在侧栏贯彻，与页面同材质仅 border-r 分隔；暗色 0.216 分层保留）。② **控件高度族下沉一档到 4px 阶梯 24/28/32**——button default h-9→h-8 px-4→px-3、sm h-8→h-7、icon size-9→size-8、icon-sm size-8→size-7；input h-9→h-8；select default→h-8/sm→h-7；SearchInput md→h-8/sm→h-7；NumberField→h-7。同行控件等高（button/input/select 全 32），触控下限 28 保持；**A1（输入高度不一）与 A9（NumberField 偏离官方）两笔旧账随之关闭**。③ 沉降理由：v1.38 正文 13px 后 36px 控件比例失调；Swiss 密度取向为用户一贯裁决方向。④ 部署链核实：deploy.js 部署副本与构建产物同步（排除陈旧构建干扰项）。设置卡片墙（card→开放布局）留待用户截图裁决 |
+| 2026-08-21 | v1.38 | **三项用户裁决落地（可视化终审细节批）**：① **pill 分段器描边制**——§19.2 新增「静态控件选中态判例」：active thumb 官方 `shadow-sm` 换 `border-input` 描边（tabs.tsx），slider thumb 同批去 shadow 改 `border-2 border-primary`；浮层族阴影不受影响；§17-A10 登记官方形态偏离。② **双暖功能色判例入 §21.1**——品牌红（导航身份）+ 琥珀（主按钮）各司其职合法保留，不收敛。③ **UI 正文对齐宿主**——`--text-base` 14→13px（= 宿主 $base-font-size；与 `--text-sm` 同值=档位合并靠字重/色区分），§1.3 表同步；消费面全站 -1px（含 chat 正文，随 token；嫌小可后续把气泡升 `--text-md`）。验证：八守卫 + 双 tsc + tailwind 再生 + 重建 |
 | 2026-08-21 | v1.37 | **执法补强批（全量审批附条件落地：立法文档 + token css 三层风格融合度审批，结论=批准）**：新守卫两道挂入 build/build:prod 守卫链——① `check-flat-conventions.cjs`（§19 法定执行点）：hover 位移禁令、box-shadow 必须为 --shadow-* 令牌/--focus-ring* 令牌/`0 0 0` 环几何/none、装饰渐变禁令（shadcn-utils 官方移植文件豁免 + research-dash 双色进度条白名单）；② `check-z-conventions.cjs`（§22.4 法定执行点）：CSS 裸 z-index 硬检 + TSX Tailwind z-* 信息级跟踪（官方移植文件标注）。**B11 顺手修复**（修算法不遮白名单）：research-dash evidence-tooltip `z-index: 50`→`--z-dropdown`、hub-search-seg `z-index: 1`→`--z-base`。**§19 补 [MUST] 标签**统一审批口径（三法则 + 序言登记执行点；法则 1 为设计判断仍由 review 把关）。**§17-A4 升级中期项**：三轨色彩词汇（shadcn 语义/--fill·--accent/hub material）下次主题重构窗口收敛单源，窗口前冻结新增（A13：当下大翻新零视觉收益）。审批基线：Flat 实证 0 hover 位移/0 越令牌阴影/渐变全数功能性；Swiss 骨架（栅格+字阶+间距+对齐）完备；Minimalism 法条最密但 token 双轨为最大杂质 |
 | 2026-08-21 | v1.36 | **页头退役批（用户裁决「所有页都不需要 pageheader」）**：§22.2 四段式改三段式——工具行（可选）→ 唯一滚动 body → 粘性底栏（可选），**Hub 页一律不设页头**，导航身份由全局侧栏承担，Graph 先例成通例；[MUST] 禁止重新引入页级门面标题，页面级操作入口走工具行。**代码**——删除 ui/page-header.tsx 及全部 12 处消费（Home/Search/Following/Stats 四页 h1+副标题、Brain 六 tab titleAs=h2、Discuss 三态）；`.hub-search-seg` 顶部间距恢复 tab 行标准配方 space-4（原依赖 PageHeader 供间距，§18.1/§18.3/守卫契约三处同改）；页头专用 locale 键 19 枚 ×3 语言清除（brain 五对 title/desc、hub-search/home/following 副标题、usage-title/page-sub、discussion-page-*；`lens-tab-title`/`hub-tab-following` 与 Tab 行/侧栏共用保留）。**连带**——§20.2 display 用途改「Settings 区块标题（唯一消费者）」，§1.3.1 消费总表同步，§13.1 ASCII 树更新，§17-B13 结案，§18.1「PAGE 头→内容」关系随组件消亡删除。v1.35 的 §22.2 初稿（含页头段）当日作废——立法当天即被用户裁决推翻，留档为立法节奏教训 |
 | 2026-08-21 | v1.35 | 新 §22 布局契约（布局层与三层框架横切，补四个法外维度；动因：同日令牌化清扫把 88~480px 钳制错映射进 --space-10/11（未定义 → 25 处静默失效），暴露钳制常量无法定容器）：**§22.1 钳制常量**——刻度内小钳制（≤32px 触控目标）合法消费 --space-*，超出刻度的布局钳制必须走 Layer 3 语义常量或 §18.2 白名单；[MUST] 钳制属性禁 --space-9+、禁与既有语义常量重复造轮（--space-9:36px ≡ --row-height-sm、--space-12:48px ≡ --row-height-md）；登记表收口 v1.33 起四族布局常量，计划 §10.3 豁免清单中钳制值转「待登记候选·按触点迁移」。**§22.2 页面解剖**——PageHeader(h1/titleAs=h2) → 工具行 → 唯一滚动 body → 可选粘性底栏四段式；同 tab 家族页头形态一致（V5 Gaps/Lens 临时裁决转正）；占位与 body 同层整块替换。**§22.3 滚动所有权**——每 pane 恰一滚动容器（*-body 惯例）；flex/grid 子项 min-height:0 高度链（stats 100vh 双滚动教训）；嵌套滚动三豁免（代码块溢出/虚拟滚动/pre）。**§22.4 层叠阶梯**——tokens 12 级 z 阶梯入法冻结语义，CSS 禁裸 z-index（存量 2 处登记 §17-B11），TSX Tailwind z-* 5 处按触点迁移（B12）。配套：check-spacing-conventions 新增 RULE 3（钳制属性消费超刻度 --space-* 即红，§22.1 法定执行点）；§18.2 补间距刻度辖域澄清；目录补 §18/§19/§22 缺失条目 |

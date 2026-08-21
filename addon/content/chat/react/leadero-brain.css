@@ -102,14 +102,14 @@
   font-weight: var(--font-weight-medium);
   color: var(--fill-primary);
   white-space: nowrap;
-  max-width: var(--space-12);
+  max-width: 100px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .leadero-root .leadero-brain-coverage-cell {
   font-variant-numeric: tabular-nums;
   color: var(--fill-primary);
-  min-width: var(--space-9);
+  min-width: 36px;
 }
 .leadero-root .leadero-brain-coverage-cell.is-empty {
   color: var(--fill-quarternary);
@@ -212,7 +212,7 @@
 .leadero-root .leadero-brain-activity-dot {
   width: var(--dot-md);
   height: var(--dot-md);
-  border-radius: var(--radius-full);
+  border-radius: 50%;
   flex-shrink: 0;
 }
 
@@ -267,19 +267,19 @@
 .leadero-root .leadero-brain-filter-search {
   flex: 1 1 240px;
   width: auto;
-  min-width: var(--space-12);
+  min-width: 200px;
 }
 
 /* 条目/分类下拉（SearchableSelect 的 wrapper div） */
 .leadero-root .leadero-brain-filter-combo {
   flex: 0 1 220px;
-  min-width: var(--space-11); /* ~180px */
+  min-width: 180px;
 }
 
 /* 领域下拉（覆盖官方 w-full → 固定弹性宽；size=default 与同行控件等高） */
 .leadero-root .leadero-brain-filter-domain {
   flex: 0 1 200px;
-  min-width: var(--space-10);
+  min-width: 160px;
   width: auto;
 }
 
@@ -521,7 +521,7 @@
 
 .leadero-root .leadero-brain-concept-card.leadero-brain-concept-hidden,
 .leadero-root .leadero-brain-cm-row.leadero-brain-concept-hidden {
-  opacity: var(--opacity-disabled);
+  opacity: 0.5;
 }
 
 .leadero-root .leadero-brain-show-hidden-toggle {
@@ -918,7 +918,7 @@
 }
 
 .leadero-root .leadero-brain-extraction-collection-item input:disabled {
-  opacity: var(--opacity-disabled);
+  opacity: 0.5;
 }
 
 .leadero-root .leadero-brain-collection-name {
@@ -1059,7 +1059,7 @@
   font-size: var(--text-2xs);
   line-height: var(--leading-normal);
   color: var(--fill-secondary);
-  max-height: var(--space-12);
+  max-height: 150px;
   overflow-y: auto;
 }
 
@@ -1137,8 +1137,8 @@
 }
 .leadero-root .leadero-evidence-bar {
   display: inline-block;
-  height: var(--space-0-75);
-  min-width: var(--space-8);
+  height: 3px;
+  min-width: 30px;
   background: var(--accent-caramel);
   border-radius: var(--radius-pill);
   vertical-align: middle;
@@ -1319,7 +1319,7 @@
 }
 
 .leadero-root .leadero-brain-force-year-bar {
-  width: var(--space-12);
+  width: 100px;
   height: var(--space-2);
   border-radius: var(--radius-sm);
 }

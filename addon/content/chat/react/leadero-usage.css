@@ -13,7 +13,7 @@
   width: 100%;
   /* 居中容器：宽窗口下条形/卡片不再被拉满（对齐 mockup max-w-6xl 的可读性收益）；
      热图自带 overflow-x，窄窗口不受影响 */
-  max-width: var(--space-12); /* ~1152px */
+  max-width: 1152px;
   margin-inline: auto;
   box-sizing: border-box;
   font-family: var(--font-sans);
@@ -230,7 +230,7 @@
 }
 .leadero-root .usage-heatmap-cell[data-level="1"] {
   background: var(--usage-heatmap-color);
-  opacity: var(--opacity-extreme-disabled);
+  opacity: 0.25;
 }
 .leadero-root .usage-heatmap-cell[data-level="2"] {
   background: var(--usage-heatmap-color);
@@ -238,7 +238,7 @@
 }
 .leadero-root .usage-heatmap-cell[data-level="3"] {
   background: var(--usage-heatmap-color);
-  opacity: var(--opacity-secondary);
+  opacity: 0.75;
 }
 .leadero-root .usage-heatmap-cell[data-level="4"] {
   background: var(--usage-heatmap-color);
@@ -303,7 +303,7 @@
 }
 
 .leadero-root .usage-summary-segment:hover {
-  opacity: var(--opacity-secondary);
+  opacity: 0.75;
 }
 
 /* ── Breakdown: Bar Rows ── */
@@ -422,7 +422,7 @@
 }
 
 .leadero-root .usage-bar-segment:hover {
-  opacity: var(--opacity-secondary);
+  opacity: 0.75;
 }
 
 /* ── Paper List（阅读分布 item 视图的富列表行；collection 视图保持条形行）── */
@@ -447,7 +447,7 @@
   background: var(--hub-bg-hover);
 }
 .leadero-root .usage-paper-bar {
-  width: var(--space-16);
+  width: 64px;
   height: var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--fill-quinary);
@@ -543,7 +543,7 @@
 
 /* ── Empty State Compact modifier (use with .leadero-empty) ── */
 .leadero-root .usage-empty-compact {
-  min-height: var(--space-10);
+  min-height: 80px;
   padding: var(--space-3) var(--space-4);
 }
 
@@ -723,7 +723,7 @@
 
 /* SVG Radar */
 .leadero-root .profile-radar-svg {
-  max-width: var(--space-11); /* ~340px */
+  max-width: 340px;
 }
 
 /* Section title */
@@ -773,7 +773,7 @@
   color: var(--accent-blue);
 }
 .leadero-root .profile-score-bar {
-  width: var(--space-10);
+  width: 80px;
   height: var(--bar-height-sm);
   /* 轨道必须比卡片底深一档：父级 .profile-dimension 已是 fill-quinary，
      同底色时轨道不可见只剩蓝色填充条悬空。 */

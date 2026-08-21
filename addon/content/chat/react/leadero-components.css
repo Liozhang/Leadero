@@ -70,7 +70,7 @@
 }
 /* Subtask list (dimensions / sections) — item/label/icon are state-coupled. */
 .leadero-root .research-subtask-item { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) 0; font-size: var(--text-xs); color: var(--fill-secondary); }
-.leadero-root .research-subtask-item.completed .research-subtask-label { color: var(--accent-green); text-decoration: line-through; opacity: var(--opacity-secondary); }
+.leadero-root .research-subtask-item.completed .research-subtask-label { color: var(--accent-green); text-decoration: line-through; opacity: 0.7; }
 .leadero-root .research-subtask-item.active .research-subtask-label { color: var(--accent-caramel); font-weight: var(--font-weight-semibold); }
 .leadero-root .research-subtask-icon { width: var(--icon-base); text-align: center; flex-shrink: 0; font-size: var(--text-2xs); }
 .leadero-root .research-subtask-item.active .research-subtask-icon .research-phase-spinner { width: var(--icon-xs); height: var(--icon-xs); border-width: 1.5px; }
@@ -186,7 +186,7 @@
 }
 .leadero-root .toolbar-select-trigger:hover { border-color: var(--accent-blue); color: var(--fill-primary); background-color: var(--fill-senary); }
 .leadero-root .toolbar-select-dropdown {
-  min-width: var(--space-12);
+  min-width: 200px;
   background: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
@@ -237,13 +237,13 @@
 }
 .leadero-root .toolbar-option:hover { background-color: var(--fill-senary); }
 .leadero-root .toolbar-option.active { color: var(--accent-caramel); font-weight: var(--font-weight-semibold); }
-.leadero-root .toolbar-option.disabled { color: var(--fill-tertiary); cursor: default; opacity: var(--opacity-disabled); }
+.leadero-root .toolbar-option.disabled { color: var(--fill-tertiary); cursor: default; opacity: 0.5; }
 .leadero-root .toolbar-option.disabled:hover { background-color: transparent; }
 .leadero-root .toolbar-option-disabled-tag {
   margin-left: var(--space-1); font-size: var(--text-2xs); color: var(--fill-tertiary); font-style: italic;
 }
 .leadero-root .toolbar-select-trigger.agent-selected { border-color: var(--accent-caramel); color: var(--accent-caramel); }
-.leadero-root .toolbar-agent-name { max-width: var(--space-11); /* ~120px */ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leadero-root .toolbar-agent-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leadero-root .toolbar-divider { height: var(--stroke-thin); background: var(--fill-quinary); margin: var(--space-1) var(--space-2); }
 /* toolbar-icon-btn (+ :hover, .active): dead (0 consumers) — removed. */
 
@@ -260,7 +260,7 @@
   display: inline-flex; align-items: center; gap: var(--space-1);
   background: transparent; color: var(--fill-tertiary); font-size: var(--text-2xs);
   cursor: pointer;
-  max-width: var(--space-10);
+  max-width: 160px;
 }
 .leadero-root .model-quick-switch-btn:hover { color: var(--fill-secondary); background-color: var(--fill-senary); border-color: var(--fill-quinary); }
 .leadero-root .model-quick-switch-btn.switching { opacity: var(--opacity-loading); pointer-events: none; }
@@ -270,7 +270,7 @@
 }
 .leadero-root .model-quick-switch-btn .expanded { transform: rotate(180deg); }
 .leadero-root .model-quick-switch-dropdown {
-  position: absolute; bottom: calc(100% + 4px); right: 0; z-index: var(--z-dropdown); min-width: var(--space-12); max-width: var(--layout-model-switch-max);
+  position: absolute; bottom: calc(100% + 4px); right: 0; z-index: var(--z-dropdown); min-width: 200px; max-width: var(--layout-model-switch-max);
   background: var(--material-sidepane); border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg); box-shadow: var(--shadow-md); max-height: var(--dropdown-max-height); overflow-y: auto;
   padding: var(--space-1);
@@ -331,13 +331,13 @@
   resize: none;
   padding: var(--space-3) var(--input-float-reserve) var(--space-3) var(--space-3);
   line-height: var(--leading-normal);
-  min-height: var(--space-11); /* ~88px */
-  max-height: var(--space-12);
+  min-height: 88px;
+  max-height: 200px;
   color: var(--fill-primary);
   caret-color: var(--fill-primary);
 }
 .leadero-root .chat-input::placeholder { color: var(--fill-tertiary); }
-.leadero-root .chat-input:disabled { opacity: var(--opacity-disabled); }
+.leadero-root .chat-input:disabled { opacity: 0.5; }
 
 /* Floating buttons inside input — anchored to bottom-right */
 .leadero-root .chat-input-float {
@@ -375,7 +375,7 @@
 }
 .leadero-root .attachment-btn:hover { background-color: var(--fill-quinary); color: var(--fill-secondary); }
 .leadero-root .attachment-btn:active { background-color: var(--fill-senary); }
-.leadero-root .attachment-btn.disabled { opacity: var(--opacity-disabled); pointer-events: none; }
+.leadero-root .attachment-btn.disabled { opacity: 0.5; pointer-events: none; }
 .leadero-root .undo-badge {
   position: absolute; top: var(--badge-offset); right: var(--badge-offset); min-width: var(--icon-base); height: var(--icon-base);
   padding: 0 var(--space-0-75); border-radius: var(--radius-badge); background: var(--accent-caramel);
@@ -395,7 +395,7 @@
 .leadero-root .send-btn:hover { filter: brightness(1.1); transform: scale(1.05); }
 .leadero-root .send-btn:active { filter: brightness(0.9); transform: scale(0.95); }
 .leadero-root .send-btn.disabled {
-  opacity: var(--opacity-disabled); pointer-events: none; filter: none; transform: none;
+  opacity: 0.5; pointer-events: none; filter: none; transform: none;
 }
 .leadero-root .send-btn.stop { background-color: var(--accent-red); }
 .leadero-root .send-btn.stop:hover { filter: brightness(1.1); }
@@ -418,7 +418,7 @@
 .leadero-root .attachment-preview-area {
   display: flex; flex-wrap: wrap; gap: var(--space-1-5); padding: 0 0 var(--space-2);
   /* 限制高度：附件 chip 过多时内部滚动，而非无限增长挤压上方消息列表（flex:1）。 */
-  max-height: var(--space-12);
+  max-height: 200px;
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -542,7 +542,7 @@
 .leadero-root .cmd-slash-hint-text {
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
-  opacity: var(--opacity-secondary);
+  opacity: 0.7;
   transition: opacity var(--transition-fast);
 }
 
@@ -555,8 +555,8 @@
 /* ==================== SlashMenu ==================== */
 .leadero-root .slash-menu {
   position: absolute;
-  min-width: var(--space-11); /* ~220px */
-  max-height: var(--space-11); /* ~280px */
+  min-width: 220px;
+  max-height: 280px;
   overflow-y: auto;
   background-color: var(--material-sidepane);
   border: 1px solid var(--fill-quinary);
@@ -646,7 +646,7 @@
 .leadero-root .drag-drop-icon {
   width: var(--icon-xl); height: var(--icon-xl);
   color: var(--accent-caramel);
-  opacity: var(--opacity-secondary);
+  opacity: 0.7;
 }
 
 .leadero-root .drag-drop-text {
@@ -668,7 +668,7 @@
   border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
-  max-width: var(--space-11); /* ~180px */
+  max-width: 180px;
 }
 
 .leadero-root .file-chip-icon {
@@ -694,7 +694,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
-  max-width: var(--space-12);
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -718,12 +718,12 @@
   position: absolute;
   inset: 0;
   background-color: var(--fill-quarternary);
-  opacity: var(--opacity-disabled);
+  opacity: 0.5;
 }
 .leadero-root .item-picker-panel {
   position: relative;
   z-index: var(--z-base);
-  max-width: var(--space-12);
+  max-width: 200px;
   width: 90%;
   margin: var(--space-15) auto var(--space-8); /* 60px: 欢迎卡 hero 顶部留白，刻度外一次性值（guard 白名单） */
   background-color: var(--material-sidepane);
@@ -731,7 +731,7 @@
   box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
-  max-height: var(--space-12);
+  max-height: 200px;
 }
 .leadero-root .item-picker-header {
   display: flex;
@@ -866,10 +866,10 @@
    coexist without the row overflowing. */
 @media (max-width: 640px) {
   .leadero-root .toolbar-agent-name {
-    max-width: var(--space-10);
+    max-width: 160px;
   }
   .leadero-root .model-quick-switch-btn {
-    max-width: var(--space-11); /* ~120px */
+    max-width: 120px;
   }
 }
 /*
@@ -891,7 +891,7 @@
 .leadero-root .tool-call-arg-key {
   color: var(--fill-tertiary);
   font-weight: var(--font-weight-medium);
-  min-width: var(--space-9);
+  min-width: 70px;
   flex-shrink: 0;
   font-size: var(--text-2xs);
 }
@@ -947,7 +947,7 @@
   margin-top: var(--space-1);
   padding: var(--space-1) 0;
   font-size: var(--text-2xs);
-  max-height: var(--space-12);
+  max-height: 200px;
   overflow-y: auto;
 }
 
@@ -1191,7 +1191,7 @@
   font-size: var(--text-2xs);
   white-space: pre-wrap;
   word-break: break-all;
-  max-height: var(--space-10);
+  max-height: 80px;
   overflow-y: auto;
 }
 
@@ -1203,7 +1203,7 @@
   font-size: var(--text-2xs);
   white-space: pre-wrap;
   word-break: break-all;
-  max-height: var(--space-10);
+  max-height: 80px;
   overflow-y: auto;
 }
 
@@ -1313,7 +1313,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   white-space: pre-wrap;
-  max-height: var(--space-12);
+  max-height: 200px;
   overflow-y: auto;
   margin: 0;
   line-height: var(--leading-tight);
@@ -1335,7 +1335,7 @@
 }
 .leadero-root .tool-result-image-img {
   max-width: 100%;
-  max-height: var(--space-12);
+  max-height: 200px;
   object-fit: contain;
   border-radius: var(--radius-sm);
 }
@@ -1400,7 +1400,7 @@
   background: var(--material-sidepane);
 }
 .leadero-root .tool-result-paper-images-card:hover {
-  opacity: var(--opacity-secondary);
+  opacity: 0.7;
 }
 .leadero-root .tool-result-paper-images-card.expanded {
   background: var(--accent-blue-bg);
@@ -1685,7 +1685,7 @@
 /* Streaming Cursor (used by LiveProgress streaming text) — keyframe animation. */
 .leadero-root .streaming-cursor {
   display: inline-block;
-  width: var(--space-px);
+  width: 2px;
   height: 1em;
   background: var(--fill-secondary);
   margin-left: var(--space-0-5);
@@ -1706,7 +1706,7 @@
 @media (hover: none) and (pointer: coarse) {
   .leadero-root .leadero-model-response-actions,
   .leadero-root .leadero-user-request-actions {
-    opacity: var(--opacity-disabled);
+    opacity: 0.5;
   }
 }
 /*

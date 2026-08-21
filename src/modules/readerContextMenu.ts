@@ -112,7 +112,8 @@ async function handleGenerateCitation(
       if (content && typeof content === "object" && content.text) {
         citationText = content.text;
       }
-    } catch {
+    } catch (e) {
+      Zotero.debug("[Leadero] src\modules\readerContextMenu: " + e);
       // Fallback: APA bibliography format
       try {
         const content = Zotero.QuickCopy.getContentFromItems(
@@ -122,7 +123,8 @@ async function handleGenerateCitation(
         if (content && typeof content === "object" && content.text) {
           citationText = content.text;
         }
-      } catch {
+      } catch (e) {
+        Zotero.debug("[Leadero] src\modules\readerContextMenu: " + e);
         citationText = "Could not generate citation";
       }
     }

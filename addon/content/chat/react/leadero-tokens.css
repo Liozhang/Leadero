@@ -126,7 +126,7 @@
   --text-2xs: 11px;   /* timestamps, micro labels */
   --text-xs:  12px;   /* captions, metadata */
   --text-sm:  13px;  /* compact UI, secondary text */
-  --text-base: 14px;  /* body text, UI labels */
+  --text-base: 13px;  /* UI 正文（v1.38 对齐宿主 Zotero base 13；与 --text-sm 同值=档位合并，靠字重/颜色区分） */
   --text-md:  15px;   /* section titles, dialog headings (Zotero: pref/dialog title tier) */
   --text-lg:  16px;   /* subheadings (Zotero: $font-size-h2) */
   --text-xl:  20px;   /* headings (Zotero: $font-size-h1) */
@@ -150,6 +150,7 @@
   --space-0-5: 2px;
   --space-0-75: 3px;   /* micro: tooltip inner padding */
   --space-1: 4px;
+  --space-1-25: 5px;  /* mermaid 工具栏紧凑 padding（addon/content/css/markdown.css 消费）*/
   --space-1-5: 6px;
   --space-2: 8px;
   --space-2-5: 10px;
@@ -161,11 +162,6 @@
   --space-6: 24px;
   --space-7: 28px;   /* 点击目标标准尺寸：图标按钮容器（≥28px 满足紧凑控件下限） */
   --space-8: 32px;
-  --space-9: 36px;   /* cron/MCP 行高 */
-  --space-10: 40px;  /* 40px step: layout clamps / form widths */
-  --space-11: 44px;  /* 44px step: layout clamps / touch targets */
-  --space-12: 48px;  /* 最小触控目标 / min-height 基准 */
-  --space-16: 64px;  /* API key 输入避让 / 快捷键弹窗最小高度 */
 
   /* ── Icon sizes ── */
   --icon-xs: 10px;    /* micro: status indicators, inline close */
@@ -244,7 +240,6 @@
   --leading-comfortable: 1.6; /* assistant long-form prose */
   --leading-loose: 1.75;      /* bibliography, long reading passages */
   --leading-code: 1.45;       /* code blocks */
-  --space-1-25: 5px;   /* icon tight, progress bar top */
 
 
   /* ═══════════════════════════════════════════════════════════════
@@ -440,7 +435,7 @@
   --input: oklch(0.923 0.003 48.717);
   --ring: oklch(0.709 0.01 56.259);
   /* chart 槽位沿用 leadero 10 色（本就是 Tailwind 官方 600/400 档，见 Layer 2） */
-  --sidebar: oklch(0.985 0.001 106.423);
+  --sidebar: oklch(1 0 0);              /* v1.38: 方案 A 全白边框制——侧栏与页面同材质，仅 border-r 分隔（暖灰 0.985 退役） */
   --sidebar-foreground: oklch(0.147 0.004 49.25);
   --sidebar-accent: oklch(0.97 0.001 106.424);
   --sidebar-accent-foreground: oklch(0.216 0.006 56.043);

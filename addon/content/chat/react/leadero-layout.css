@@ -87,7 +87,7 @@
 .leadero-root .font-color-red { color: var(--accent-red); }
 
 /* States (used) */
-.leadero-root .opacity-50 { opacity: var(--opacity-disabled); }
+.leadero-root .opacity-50 { opacity: 0.5; }
 .leadero-root .cursor-pointer { cursor: pointer; }
 .leadero-root .cursor-default { cursor: default; }
 .leadero-root .pointer-events-none { pointer-events: none; }
@@ -256,7 +256,7 @@
   border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
-  max-height: var(--space-12);
+  max-height: 200px;
   overflow-y: auto;
 }
 
@@ -279,7 +279,7 @@
   cursor: pointer;
   display: flex;
   padding: var(--space-0-5);
-  border-radius: var(--radius-full);
+  border-radius: 50%;
 }
 .leadero-root .search-history-remove:hover { background-color: var(--fill-quinary); }
 
@@ -307,7 +307,7 @@
   right: var(--space-5);
   width: 2rem;
   height: 2rem;
-  border-radius: var(--radius-full);
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -366,7 +366,7 @@
 .leadero-root .soul-select-dropdown {
   position: absolute; left: var(--space-3); right: var(--space-3); top: 100%; z-index: var(--z-setup);
   background: var(--material-sidepane); border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-md); box-shadow: var(--shadow-md); max-height: var(--space-12); overflow-y: auto;
+  border-radius: var(--radius-md); box-shadow: var(--shadow-md); max-height: 200px; overflow-y: auto;
   margin-top: var(--space-0-5);
 }
 .leadero-root .soul-select-option {
@@ -399,7 +399,7 @@
   font-size: var(--text-md); outline: none; box-sizing: border-box;
 }
 .leadero-root .sidebar-search-input:focus { border-color: var(--accent-blue); }
-.leadero-root .sidebar-search-clear { position: absolute; right: calc(var(--space-3) + var(--space-3-5)); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: var(--space-0-5); border-radius: var(--radius-full); }
+.leadero-root .sidebar-search-clear { position: absolute; right: calc(var(--space-3) + var(--space-3-5)); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: var(--space-0-5); border-radius: 50%; }
 .leadero-root .sidebar-search-clear:hover { background-color: var(--fill-quinary); }
 
 /* ==================== SessionItem ==================== */
@@ -409,7 +409,7 @@
   border-radius: var(--radius-md); margin: var(--space-px) var(--space-1); transition: background-color var(--transition-fast);
   animation: leadero-session-slide-in 0.2s var(--ease-decelerate);
   /* Fixed min-height so the virtualizer can estimate row sizes accurately. */
-  min-height: var(--space-9); box-sizing: border-box;
+  min-height: 34px; box-sizing: border-box;
 }
 .leadero-root .session-item:hover { background-color: var(--fill-quinary); }
 .leadero-root .session-item:active { background-color: var(--fill-senary); }
@@ -450,7 +450,7 @@
   padding: var(--space-2) var(--space-3) var(--space-1); font-size: var(--text-2xs); font-weight: var(--font-weight-semibold);
   color: var(--fill-tertiary); text-transform: uppercase; letter-spacing: var(--tracking-wide);
   /* Fixed min-height for virtualizer row-size estimation. */
-  min-height: var(--space-6); box-sizing: border-box;
+  min-height: 24px; box-sizing: border-box;
 }.leadero-root .jump-error { font-size: var(--text-xs); color: var(--color-error); padding: var(--space-0-5) 0 0 var(--space-1); }
 
 /* ── Soul footer (当前 soul 身份持续可见) ── */
@@ -471,7 +471,7 @@
 }
 .leadero-root .sidebar-soul-footer-avatar {
   width: var(--space-7); height: var(--space-7);
-  border-radius: var(--radius-full);
+  border-radius: 50%;
   background: var(--leadero-brand);
   color: var(--text-on-accent);
   display: flex; align-items: center; justify-content: center;
@@ -521,7 +521,7 @@
 
 /* ── Session dimmed state (deleting / skeleton) ── */
 .leadero-root .session-dimmed {
-  opacity: var(--opacity-batch-disabled);
+  opacity: 0.4;
   pointer-events: none;
 }
 
@@ -539,7 +539,7 @@
 .leadero-root .skeleton-title[data-variant="2"] { width: 90%; }
 
 .leadero-root .skeleton-meta {
-  width: var(--space-10);
+  width: 40px;
   background: var(--fill-quinary);
   border-radius: var(--radius-xs);
   color: transparent;
@@ -575,12 +575,12 @@
   color: var(--fill-secondary); transition: background var(--transition-fast), color var(--transition-fast);
 }
 .leadero-root .batch-action-btn:hover { background: var(--fill-quinary); color: var(--fill-primary); }
-.leadero-root .batch-action-btn:disabled { opacity: var(--opacity-batch-disabled); cursor: not-allowed; }
+.leadero-root .batch-action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .leadero-root .batch-action-btn.danger {
   background: var(--accent-red); color: var(--text-on-accent); font-weight: var(--font-weight-medium);
 }
 .leadero-root .batch-action-btn.danger:hover { filter: brightness(0.85); }
-.leadero-root .batch-action-btn.danger:disabled { filter: none; opacity: var(--opacity-batch-disabled); }
+.leadero-root .batch-action-btn.danger:disabled { filter: none; opacity: 0.4; }
 .leadero-root .batch-progress-text { font-size: var(--text-xs); color: var(--fill-tertiary); }
 /* custom-select / .trigger / select-value / options / options-up / option (+states) /
    option-group-label: dead (0 consumers) — removed. */
@@ -697,7 +697,7 @@
 }
 .leadero-root .leadero-pg-section-loading {
   display: flex; flex-direction: column; align-items: center;
-  justify-content: center; min-height: var(--space-12); gap: var(--space-2);
+  justify-content: center; min-height: 200px; gap: var(--space-2);
   color: var(--fill-secondary);
 }
 .leadero-root .leadero-pg-section-error {
@@ -706,7 +706,7 @@
 }
 .leadero-root .leadero-pg-section-empty {
   display: flex; align-items: center; justify-content: center;
-  min-height: var(--space-12); color: var(--fill-tertiary); font-size: var(--text-base);
+  min-height: 200px; color: var(--fill-tertiary); font-size: var(--text-base);
 }
 .leadero-root .leadero-pg-section-toolbar {
   display: flex; align-items: center; justify-content: space-between;
@@ -964,7 +964,7 @@
   left: var(--agent-rail-collapsed-width);
   right: 0;
   height: 40vh;
-  min-height: var(--space-12);
+  min-height: 200px;
   max-height: 50vh;
   z-index: var(--z-layout);
   border-left: none;
@@ -983,7 +983,7 @@
   margin: var(--space-1-5) auto;
   border-radius: var(--radius-sm);
   background: var(--fill-tertiary);
-  opacity: var(--opacity-batch-disabled);
+  opacity: 0.4;
 }
 
 /* ==================== AgentRail 响应式：窄窗口自动折叠 ==================== */
@@ -1186,7 +1186,7 @@
   white-space: nowrap;
 }
 .leadero-root .leadero-bg-tasks-cron-name.is-disabled {
-  opacity: var(--opacity-disabled);
+  opacity: 0.5;
 }
 .leadero-root .leadero-bg-tasks-cron-schedule {
   font-size: var(--text-2xs);

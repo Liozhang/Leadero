@@ -1004,7 +1004,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--space-12);
+  min-height: var(--row-height-md);
   padding: var(--space-2) var(--space-4);
 }
 .leadero-root .hub-following-row.has-divider {
@@ -1094,7 +1094,7 @@
 .leadero-root .hub-search-seg {
   flex-shrink: 0;
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
   /* v1.36 页头退役后恢复 tab 行标准配方（顶部 space-4，全 Hub 统一） */
   padding: var(--space-4) var(--page-content-padding) 0;
 }
@@ -2290,7 +2290,7 @@
 /* 编辑态下 input 撑满，actions 浮在右侧上方（input 给右内边距留位） */
 .leadero-root .hub-api-key-control > .hub-api-key-input {
   flex: 1;
-  padding-right: var(--space-16); /* 给 toggle + copy + 余量 留位 */
+  padding-right: 64px; /* 给 toggle + copy + 余量 留位 */
 }
 .leadero-root .hub-api-key-toggle {
   position: absolute;
@@ -2864,7 +2864,7 @@
   border-radius: var(--radius-md);
   color: var(--fill-primary);
   background: var(--hub-bg-page);
-  min-height: var(--space-16);
+  min-height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2982,8 +2982,8 @@
   background: var(--fill-primary-bg);
 }
 .leadero-root .hub-dashboard-panel.is-collapsed {
-  flex: 0 0 var(--space-12);
-  min-width: var(--space-12);
+  flex: 0 0 48px;
+  min-width: 48px;
 }
 .leadero-root .hub-dashboard-collapsed-handle {
   width: 100%;
@@ -3182,7 +3182,7 @@
 
 .leadero-root .hub-mcp-servers { display: flex; flex-direction: column; gap: var(--space-2); margin-block: var(--space-2); }
 .leadero-root .hub-mcp-server-row { border: 1px solid var(--hub-border-card); border-radius: var(--radius-lg); background: var(--hub-bg-elev); display: grid; grid-template-columns: auto minmax(120px, 1fr) 5rem minmax(200px, 2fr) auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); }
-.leadero-root .hub-mcp-server-enabled { display: flex; align-items: center; height: var(--space-9); }
+.leadero-root .hub-mcp-server-enabled { display: flex; align-items: center; height: var(--row-height-sm); }
 .leadero-root .hub-mcp-server-field { display: flex; flex-direction: column; gap: var(--space-0-5); min-width: 0; }.leadero-root .hub-mcp-field-error { font-size: var(--text-xs); color: var(--accent-red); }
 .leadero-root .hub-mcp-parse-error { padding: var(--space-1) var(--space-1-5); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent-red) 10%, transparent); }
 
@@ -3212,4 +3212,4 @@
 
 /* Structured source list editor (CustomPdfSourcesSection) — same row grammar as the MCP editor */
 .leadero-root .hub-source-row { border: 1px solid var(--hub-border-card); border-radius: var(--radius-lg); background: var(--hub-bg-elev); display: grid; grid-template-columns: auto minmax(120px, 1fr) minmax(220px, 2fr) 88px auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5); }
-.leadero-root .hub-source-priority { height: var(--space-9); border: 1px solid var(--fill-quinary); border-radius: var(--radius-md); background: transparent; color: var(--fill-primary); font-size: var(--text-sm); width: 100%; }
+.leadero-root .hub-source-priority { height: var(--row-height-sm); border: 1px solid var(--fill-quinary); border-radius: var(--radius-md); background: transparent; color: var(--fill-primary); font-size: var(--text-sm); width: 100%; }

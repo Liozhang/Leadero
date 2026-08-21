@@ -115,7 +115,8 @@ export function registerNotifier() {
                   await noteVersionStore.deleteVersionsForNote(id);
                 }
               }
-            } catch {
+            } catch (e) {
+              Zotero.debug("[Leadero] src\modules\basic: " + e);
               // item may be unloaded on delete
             }
           }
@@ -254,7 +255,8 @@ export function registerNotifier() {
                 // Clean up any cached note embedding for the deleted item.
                 try {
                   await EmbeddingStore.invalidateNoteEmbedding(numId);
-                } catch {
+                } catch (e) {
+                  Zotero.debug("[Leadero] src\modules\basic: " + e);
                   // best-effort; invalidate already logs internally
                 }
               }

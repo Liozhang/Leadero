@@ -95,7 +95,7 @@
   position: absolute;
   top: var(--space-1);
   right: var(--space-1);
-  opacity: var(--opacity-extreme-disabled);
+  opacity: 0.25;
   background: none;
   border: none;
   padding: var(--space-0-5) var(--space-1);
@@ -120,7 +120,7 @@
 
 /* ── New Research Form ── */
 .leadero-root .research-dash-form {
-  max-width: var(--space-12);
+  max-width: 600px;
 }
 
 .leadero-root .research-dash-form-group {
@@ -273,7 +273,7 @@
 /* ── Active: 36px phase circle + pulse animation ── */
 .leadero-root .research-phase-node {
   display: flex; flex-direction: column; align-items: center; gap: var(--space-1-5);
-  min-width: var(--space-9); flex-shrink: 0;
+  min-width: 64px; flex-shrink: 0;
 }
 .leadero-root .research-phase-circle {
   width: var(--stage-circle-md); height: var(--stage-circle-md); border-radius: 50%;
@@ -297,7 +297,7 @@
 .leadero-root .research-phase-label-sm { font-size: var(--text-2xs); color: var(--fill-secondary); text-align: center; max-width: var(--layout-phase-label-max); line-height: var(--leading-tight); }
 /* connector 对齐圆圈中心：圆圈 36px，中心在 18px 处。connector 高 2px，
  * margin-top = 18 - 1 = 17px 让连接线穿过圆圈中线（而非 node 中线）。 */
-.leadero-root .research-phase-connector { width: var(--space-8); height: var(--space-0-5); margin-top: var(--space-4-5); /* ~17px */ border-radius: var(--space-px); flex-shrink: 0; align-self: flex-start; }
+.leadero-root .research-phase-connector { width: var(--space-8); height: var(--space-0-5); margin-top: 17px; border-radius: 1px; flex-shrink: 0; align-self: flex-start; }
 .leadero-root .research-phase-connector.completed { background: var(--success); }
 .leadero-root .research-phase-connector.active { background: linear-gradient(90deg, var(--accent-green) 50%, var(--fill-quarternary) 50%); }
 .leadero-root .research-phase-connector.pending { background: var(--fill-quarternary); }
@@ -371,7 +371,7 @@
   line-height: var(--leading-loose);
   font-size: var(--text-base);
   color: var(--fill-primary);
-  min-height: var(--space-11); /* ~120px */
+  min-height: 120px;
 }
 
 .leadero-root .research-dash-report-content h1 {
@@ -684,7 +684,7 @@
   background: var(--fill-quarternary);
   border-radius: var(--radius-sm);
   border-left: 2px solid var(--accent-red);
-  opacity: var(--opacity-secondary);
+  opacity: 0.85;
 }
 
 .leadero-root .research-alt-path-tool-name {
@@ -1205,9 +1205,9 @@
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 50;
-  min-width: var(--space-11); /* ~220px */
-  max-width: var(--space-11); /* ~320px */
+  z-index: var(--z-dropdown);
+  min-width: 220px;
+  max-width: 320px;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--fill-primary);
