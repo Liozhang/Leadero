@@ -1,7 +1,9 @@
 # 讨论室 × 工作区融合实施计划（2026-08-21）
 
 > 前置：`docs/discussion-workspace-fusion-research-2026-08-21.md`（研究文档）。用户已认同方案 D（分阶段统一对话工作台），本文档将路线落到可执行粒度。
-> 性质：实施计划，未含已实施改动。
+> 性质：实施计划。
+>
+> **进度**：Stage 1 已实施（4 commits，2026-08-21）；**Stage 2 已实施**（4 commits，同日：T2.1 hub.open 桥+seed 通道 / T2.3 chat.open 复用路径修复+单独继续 / T2.2 /discuss 升级命令 / T2.4 看板舞台）。两项补裁：T2.3 种子自动发送、T2.2 立即开局（AskUserQuestion）。T2.2 议题组装为确定性方案（无 LLM 前置提炼，RPC 秒回；LLM 提炼留作后续增强）。Stage 3 未启动，等触发条件。
 
 ---
 
