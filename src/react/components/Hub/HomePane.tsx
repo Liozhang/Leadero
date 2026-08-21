@@ -17,6 +17,7 @@ import {
   Rss,
   ChevronRight,
   FileText,
+  MessagesSquare,
 } from "lucide-react";
 import type { HubFunc } from "./hubTypes";
 import { getString, formatRelativeTime } from "../../utils/locale";
@@ -528,6 +529,36 @@ export function HomePane({
       {/* Research contexts (X3) — lightweight task bundles */}
       <section className="flex flex-col gap-[var(--space-4)]">
         <TaskContextPanel />
+      </section>
+
+      {/* 讨论室入口 — 独立入口卡（融合 Stage 1 T1.4，2026-08-21 裁决：
+          Home 的对话 primary 入口；描述文案复用折叠侧栏 tooltip 键） */}
+      <section className="flex flex-col gap-[var(--space-4)]">
+        <SectionHeader title={getString("hub-home-discussion-title")} />
+        <Card className="bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] overflow-hidden">
+          <Button
+            variant="ghost"
+            className="flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-lg)] px-[var(--space-4)] text-left rounded-[var(--radius-md)] min-w-0"
+            onClick={() => onSwitchFunc?.("discuss")}
+          >
+            <MessagesSquare
+              aria-hidden="true"
+              className="w-[var(--icon-lg)] h-[var(--icon-lg)] text-[color:var(--fill-secondary)] shrink-0"
+            />
+            <span className="flex-1 min-w-0 flex flex-col gap-[var(--space-0-5)]">
+              <span className="[font:var(--ui-font-meta)] text-[color:var(--fill-primary)]">
+                {getString("hub-home-discussion-cta")}
+              </span>
+              <span className="[font:var(--ui-font-caption)] text-[color:var(--fill-tertiary)] overflow-hidden text-ellipsis whitespace-nowrap">
+                {getString("ux3-misc-tab-desc-discuss")}
+              </span>
+            </span>
+            <ChevronRight
+              aria-hidden="true"
+              className="w-[var(--icon-sm)] h-[var(--icon-sm)] text-[color:var(--fill-tertiary)] shrink-0"
+            />
+          </Button>
+        </Card>
       </section>
 
       {/* 写作与分析助手（C2/D2/D3）— 轻卡片行 */}

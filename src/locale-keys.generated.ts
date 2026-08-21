@@ -969,6 +969,8 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "hub-home-activity",
   "hub-home-activity-empty",
   "hub-home-assistants",
+  "hub-home-discussion-cta",
+  "hub-home-discussion-title",
   "hub-home-empty-desc",
   "hub-home-empty-title",
   "hub-home-focus-concepts",

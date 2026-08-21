@@ -969,6 +969,8 @@ export type FluentMessageId =
   | 'hub-home-activity'
   | 'hub-home-activity-empty'
   | 'hub-home-assistants'
+  | 'hub-home-discussion-cta'
+  | 'hub-home-discussion-title'
   | 'hub-home-empty-desc'
   | 'hub-home-empty-title'
   | 'hub-home-focus-concepts'
