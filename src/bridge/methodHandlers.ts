@@ -106,6 +106,27 @@ export const METHOD_HANDLERS: Record<string, MethodHandler> = {
     return { success: true };
   },
 
+  // ── hub.* ──
+  // 通用 Hub 深链（融合 Stage 2 T2.1）：任何持有 bridge 的面（Chat 窗口/
+  // 侧栏）都可打开/聚焦 Hub 并落到指定 tab。config.openPreferences 是只落
+  // settings 的特例；此处泛化 tab/section/openPalette，另带 discuss 深链
+  // seedSessionId（HubRoot 写入 discussSeedAtom，DiscussPane 消费）。
+  "hub.open": async (payload) => {
+    const { hubWindowManager } = await import("../ui/hub/HubWindowManager");
+    await hubWindowManager.openHub();
+    const tab =
+      typeof payload?.tab === "string" && payload.tab ? payload.tab : "home";
+    hubWindowManager.getBridge()?.setActiveTab(
+      tab,
+      Boolean(payload?.openPalette),
+      typeof payload?.section === "string" ? payload.section : undefined,
+      typeof payload?.seedSessionId === "string"
+        ? payload.seedSessionId
+        : undefined,
+    );
+    return { opened: true };
+  },
+
   // ── model.* ──
   "model.list": async (_p, api) => api.model.list(),
 

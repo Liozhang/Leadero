@@ -9,6 +9,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useAtomValue, useSetAtom } from "jotai";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -27,6 +28,7 @@ import type {
 } from "../../../../types/discussion";
 import type { SoulConfig } from "../../../../types/soul";
 import type { HubFunc } from "../hubTypes";
+import { discussSeedAtom } from "../../../atoms/discussion";
 import { DiscussionSetupDialog } from "./DiscussionSetupDialog";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PHASE_TAB_IDS } from "./discussionUi";
@@ -279,6 +281,10 @@ export function DiscussPane({
   const [noModel, setNoModel] = useState(false);
   const activeIdRef = useRef<string | null>(null);
   activeIdRef.current = activeId;
+  // 深链 seed（融合 Stage 2）：hub.open { tab:"discuss", seedSessionId } 写入，
+  // 激活时消费——先刷新列表（含新会话）再跳转，随后清空（一次性语义）
+  const discussSeed = useAtomValue(discussSeedAtom);
+  const setDiscussSeed = useSetAtom(discussSeedAtom);
 
   // ── 数据加载 ──────────────────────────────────────────────
 
@@ -347,6 +353,14 @@ export function DiscussPane({
       }
     })();
   }, [isActive]);
+
+  // 深链 seed 消费：激活且列表就绪后跳到指定会话
+  useEffect(() => {
+    if (!isActive || !discussSeed) return;
+    const seed = discussSeed;
+    setDiscussSeed(null);
+    void refreshList().then(() => setActiveId(seed));
+  }, [isActive, discussSeed, setDiscussSeed, refreshList]);
 
   // activeId 变化 → 加载会话 + 消息
   useEffect(() => {

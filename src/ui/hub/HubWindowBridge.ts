@@ -239,11 +239,23 @@ export class HubWindowBridge extends BaseWindowBridge {
    * 因 openHub 后 iframe 可能尚未加载完成（iframeWindow 未设置），
    * 此方法会重试直到 iframe 就绪或超时（~3s）。
    */
-  setActiveTab(tab: string, openPalette?: boolean, section?: string): void {
-    const payload: { tab?: string; openPalette?: boolean; section?: string } = {};
+  setActiveTab(
+    tab: string,
+    openPalette?: boolean,
+    section?: string,
+    seedSessionId?: string,
+  ): void {
+    const payload: {
+      tab?: string;
+      openPalette?: boolean;
+      section?: string;
+      seedSessionId?: string;
+    } = {};
     if (tab) payload.tab = tab;
     if (openPalette) payload.openPalette = true;
     if (tab === "settings" && section) payload.section = section;
+    // 融合 Stage 2：discuss 深链 seed（chat→discussion 升级流落到指定会话）
+    if (tab === "discuss" && seedSessionId) payload.seedSessionId = seedSessionId;
     const send = () => this.sendNotifyToIframe("hub.setActiveTab", payload);
     send(); // 立即尝试（覆盖 Hub 已打开的场景）
     // iframe 刚打开时 iframeWindow 尚未就绪，重试几次确保送达

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSetAtom } from 'jotai';
 import type { HubFunc } from './hubTypes';
 import { HUB_FUNCS } from './hubTypes';
 import { HubShellV2 } from './HubShellV2';
@@ -7,6 +8,7 @@ import { CommandPaletteProvider, useCommandPalette } from './CommandPalette';
 import { getBridge } from '../../utils/bridge';
 import { prefsGetDynamic } from '../../utils/prefsHelpers';
 import { focusSettingsSection } from './settingsNavigation';
+import { discussSeedAtom } from '../../atoms/discussion';
 
 export function HubRoot(): React.ReactElement {
   // 默认落地 home：仪表盘对新老用户都有全局概览价值，比直接进 search 更友好。
@@ -103,11 +105,14 @@ function HubShell({
 
   // 外部深链（如 ShortcutManager / preferences）：hub.setActiveTab notify。
   // payload.tab → 切到指定功能区；payload.openPalette=true → 唤起命令面板；
-  // payload.section → 进入 settings 后聚焦到具体分区（如 ai-models 的向导）。
+  // payload.section → 进入 settings 后聚焦到具体分区（如 ai-models 的向导）；
+  // payload.seedSessionId → discuss 深链 seed（融合 Stage 2：chat→discussion
+  // 升级流经 hub.open 落到指定会话，DiscussPane 激活时消费）。
+  const setDiscussSeed = useSetAtom(discussSeedAtom);
   useEffect(() => {
     const br = getBridge();
     if (!br) return;
-    const unsub = br.on('hub.setActiveTab', (payload: { tab?: string; openPalette?: boolean; section?: string }) => {
+    const unsub = br.on('hub.setActiveTab', (payload: { tab?: string; openPalette?: boolean; section?: string; seedSessionId?: string }) => {
       if (payload?.openPalette) {
         palette.open();
         return;
@@ -117,10 +122,13 @@ function HubShell({
         if (payload.tab === 'settings' && payload.section) {
           focusSettingsSection(payload.section);
         }
+        if (payload.tab === 'discuss' && payload.seedSessionId) {
+          setDiscussSeed(payload.seedSessionId);
+        }
       }
     });
     return unsub;
-  }, [palette]);
+  }, [palette, setDiscussSeed]);
 
   return (
     <HubShellV2
