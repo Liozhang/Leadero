@@ -541,10 +541,18 @@ export function DiscussPane({
   const handleGenerateSummary = () => {
     if (!activeId) return;
     setSummaryGenerating(true);
-    void hubRequest("discussion.generateSummary", { sessionId: activeId })
+    void hubRequest<{ ok?: boolean; error?: string }>(
+        "discussion.generateSummary",
+        { sessionId: activeId },
+      )
       .then((res) => {
         if (res?.ok === false) {
-          showNotice(getString("discussion-summary-generate-failed"), "error");
+          showNotice(
+            res.error
+              ? `${getString("discussion-summary-generate-failed")} — ${res.error}`
+              : getString("discussion-summary-generate-failed"),
+            "error",
+          );
         }
         if (activeIdRef.current) void refreshSession(activeIdRef.current);
       })

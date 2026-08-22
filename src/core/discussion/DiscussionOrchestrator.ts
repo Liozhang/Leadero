@@ -313,13 +313,25 @@ class DiscussionOrchestrator {
     // 步骤遥测（discussion.* 前缀，Debug Output 可搜）：召集链哪一步停摆
     // 一目了然——2026-08-21 用户现场"持续 Convening 无结果"定位用
     logInfo("discussion.convoke.start", { sessionId });
-    const convoked = await this.convokeInitial(seedText);
+    const { picked: convoked, error: convokeError } = await this.convokeInitial(
+      seedText,
+    );
     logInfo("discussion.convoke.picked", {
       sessionId,
       souls: convoked.join(","),
+      error: convokeError ?? undefined,
     });
     const fresh = await discussionStore.getSession(sessionId);
     if (!fresh) return; // 用户已删除
+    // 错误先落（时间序诚实）：召集 LLM 失败必现红字，再降级默认搭档
+    if (convokeError) {
+      await this.saveErrorMessage(
+        fresh,
+        getString("discussion-convoke-degraded", {
+          args: { reason: convokeError },
+        }),
+      );
+    }
     await discussionStore.updateSession(sessionId, { participants: convoked });
     const names = convoked
       .map((sid) => this.soulName(sid))
@@ -332,21 +344,26 @@ class DiscussionOrchestrator {
     await this.routeNextTurn(sessionId);
   }
 
-  /** 初始召集（LLM 选人 + 现场造人 + 默认搭档兜底，永不 throw） */
-  private async convokeInitial(seedText: string): Promise<string[]> {
+  /** 初始召集（LLM 选人 + 现场造人 + 默认搭档兜底）。错误经返回值携带——
+   *  调用方负责落可见错误消息（不静默兜底，2026-08-22 用户裁决） */
+  private async convokeInitial(
+    seedText: string,
+  ): Promise<{ picked: string[]; error: string | null }> {
     const pool = SoulManager.listVisibleSouls();
     const poolText = pool
       .slice(0, 20)
       .map((sc) => `${sc.id} | ${sc.name} | ${(sc.personality ?? "").slice(0, 80)}`)
       .join("\n");
     let picked: string[] = [];
+    let error: string | null = null;
     try {
-      const raw = await this.facilitatorOneShot(
+      const { content: raw, error: llmError } = await this.facilitatorOneShot(
         `${seedText}
 
 ${poolText}`,
         getString("discussion-convoke-prompt"),
       );
+      if (llmError) error = llmError;
       if (raw) {
         const result = parseConvokeResult(raw);
         if (result) {
@@ -357,10 +374,12 @@ ${poolText}`,
             if (picked.length >= 3) break;
             picked.push(await this.createGuestSoul(draft));
           }
+        } else if (!error) {
+          error = "unparseable convocation output";
         }
       }
     } catch (e) {
-      Zotero.debug(`[Discussion] convoke degraded: ${e}`);
+      error = String((e as any)?.message ?? e);
     }
     if (picked.length === 0) {
       picked = ["peer-reviewer", "lab-senior"].filter((id) =>
@@ -370,7 +389,7 @@ ${poolText}`,
     if (picked.length === 0) {
       picked = pool.slice(0, 2).map((sc) => sc.id);
     }
-    return picked;
+    return { picked, error };
   }
 
   /** 现场造人：guest- 前缀落库（addCustomSoul，跨讨论可复用），永不 throw */
@@ -436,7 +455,7 @@ ${poolText}`,
 
     let speaker: string | null = null;
     logInfo("discussion.route.llm_start", { sessionId });
-    const raw = await this.facilitatorOneShot(
+    const { content: raw, error: routerError } = await this.facilitatorOneShot(
       tail,
       getString("discussion-router-decide", {
         args: { roster, pool: pool || "-" },
@@ -445,12 +464,21 @@ ${poolText}`,
     logInfo("discussion.route.llm_done", {
       sessionId,
       ok: raw ? true : false,
+      error: routerError ?? undefined,
     });
     const fresh = await discussionStore.getSession(sessionId);
     if (!fresh) return;
 
     if (!raw) {
-      // 路由器不可用：降级算法轮转（讨论不能因路由器挂掉而死）
+      // 路由器不可用：先落红字真实原因，再降级算法轮转（讨论不死但可诊断）
+      if (routerError) {
+        await this.saveErrorMessage(
+          fresh,
+          getString("discussion-router-degraded", {
+            args: { reason: routerError },
+          }),
+        );
+      }
       await this.proceed(sessionId).catch(() => {});
       return;
     }
@@ -850,13 +878,13 @@ ${poolText}`,
 
   /**
    * 主持人一次性 LLM 调用（CrossSoulValidator 模式：隔离 engine + 空历史 +
-   * 超时竞速）。失败返回 null（调用方各自降级，绝不 throw——讨论不因主持
-   * 人不可用而中断）。
+   * 超时竞速）。绝不 throw；失败经返回值携带**真实原因**（2026-08-22 用户
+   * 裁决：不静默兜底——调用方必须把 error 落成可见错误消息后再降级）。
    */
   private async facilitatorOneShot(
     message: string,
     customInstructions: string,
-  ): Promise<string | null> {
+  ): Promise<{ content: string | null; error: string | null }> {
     const { AgentEngine: AgentEngineClass } = await import("../agent/AgentEngine");
     const engine = new AgentEngineClass();
     let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
@@ -876,17 +904,22 @@ ${poolText}`,
           }),
           new Promise<never>((_, reject) => {
             timeoutHandle = setTimeout(
-              () => reject(new Error("facilitator timeout")),
+              () => reject(new Error(`facilitator timeout (${FACILITATOR_TIMEOUT_MS / 1000}s)`)),
               FACILITATOR_TIMEOUT_MS,
             );
           }),
         ]),
       );
-      if (result?.error || result?.cancelled) return null;
+      if (result?.error) return { content: null, error: String(result.error) };
+      if (result?.cancelled) {
+        return { content: null, error: "cancelled" };
+      }
       const content = (result?.content ?? "").trim();
-      return content.length > 0 ? content : null;
-    } catch {
-      return null;
+      return content.length > 0
+        ? { content, error: null }
+        : { content: null, error: "empty response" };
+    } catch (e) {
+      return { content: null, error: String((e as any)?.message ?? e) };
     } finally {
       if (timeoutHandle) clearTimeout(timeoutHandle);
     }
@@ -921,20 +954,23 @@ ${poolText}`,
       .map((p) => `${this.soulName(p)} (${p})`)
       .join(getString("discussion-name-separator"));
 
-    const raw = await this.facilitatorOneShot(
-      transcript,
-      [
-        getString("discussion-facilitator-framing", { args: { names } }),
-        getString("discussion-facilitator-decide"),
-      ].join("\n\n"),
-    );
+    const { content: raw, error: interventionError } =
+      await this.facilitatorOneShot(
+        transcript,
+        [
+          getString("discussion-facilitator-framing", { args: { names } }),
+          getString("discussion-facilitator-decide"),
+        ].join("\n\n"),
+      );
     const fresh = await discussionStore.getSession(sessionId);
     if (!fresh) return { ok: false };
 
     if (!raw) {
       await this.saveSystemMessage(
         fresh,
-        getString("discussion-intervention-failed"),
+        getString("discussion-intervention-failed", {
+          args: { reason: interventionError ?? "unknown" },
+        }),
       );
       return { ok: false };
     }
@@ -986,11 +1022,11 @@ ${poolText}`,
     )
       .map((m) => m.content)
       .join("\n\n");
-    const raw = await this.facilitatorOneShot(
+    const { content: raw } = await this.facilitatorOneShot(
       transcript,
       getString("discussion-digest-prompt"),
     );
-    if (!raw) return; // 压缩失败：保持旧快照（或无快照），非错误面
+    if (!raw) return; // 压缩失败：保持旧快照（或无快照）——内部优化非错误面
     const fresh = await discussionStore.getSession(sessionId);
     if (!fresh) return;
     const version = fresh.turnState.digestVersion + 1;
@@ -1013,12 +1049,17 @@ ${poolText}`,
    * markdown 纪要（关键问题/分歧点/待验证假设/立场摘要），存 session.summary
    * + 落库为 facilitator 消息。批次 3 在此之上接 Zotero 附注导出。
    */
-  async generateSummary(sessionId: string): Promise<{ ok: boolean; summary?: string }> {
+  async generateSummary(sessionId: string): Promise<{
+    ok: boolean;
+    summary?: string;
+    /** 失败真实原因（UI 通知拼显，不静默兜底） */
+    error?: string;
+  }> {
     const session = await this.requireSession(sessionId);
     // 运行中一律拒绝：隔离 facilitator engine 与 session engine 并发 execute
     // 会踩 provider registry / 权限栈全局态（压测场景 1 串行硬约束）
     if (this.isRunning(sessionId)) {
-      return { ok: false };
+      return { ok: false, error: "a turn is still running" };
     }
     const messages = await discussionStore.getMessages(sessionId, HISTORY_LIMIT);
     const transcript = buildTranscriptHistory(
@@ -1029,13 +1070,13 @@ ${poolText}`,
     )
       .map((m) => m.content)
       .join("\n\n");
-    const raw = await this.facilitatorOneShot(
+    const { content: raw, error: summaryError } = await this.facilitatorOneShot(
       transcript,
       getString("discussion-summary-prompt"),
     );
-    if (!raw) return { ok: false };
+    if (!raw) return { ok: false, error: summaryError ?? "unknown" };
     const fresh = await discussionStore.getSession(sessionId);
-    if (!fresh) return { ok: false };
+    if (!fresh) return { ok: false, error: "session deleted" };
     await discussionStore.updateSession(sessionId, { summary: raw });
     await this.saveFacilitatorMessage(fresh, raw);
     return { ok: true, summary: raw };
