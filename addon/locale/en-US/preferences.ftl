@@ -47,6 +47,9 @@ pref-tools-disable-all = Disable All
 pref-list-col-name = Name
 
 # MCP
+hub-settings-mcp-client-title = MCP Client
+hub-settings-mcp-server-title = MCP Servers
+hub-settings-pdf-backend-title = Backend Priority
 pref-mcp-client = MCP Client
 pref-mcp-servers = Server Configuration
 pref-mcp-relay-url = Relay URL

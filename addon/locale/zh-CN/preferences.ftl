@@ -47,6 +47,9 @@ pref-tools-disable-all = 全部禁用
 pref-list-col-name = 名称
 
 # MCP
+hub-settings-mcp-client-title = MCP 客户端
+hub-settings-mcp-server-title = MCP 服务器
+hub-settings-pdf-backend-title = 解析后端优先级
 pref-mcp-client = MCP 客户端
 pref-mcp-servers = 服务器配置
 pref-mcp-relay-url = Relay URL
