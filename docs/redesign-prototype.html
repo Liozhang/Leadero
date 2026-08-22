@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leadero Hub 重设计示例 — v2 原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   Leadero Hub v2 — 完全重设计示例（融合语言：扁平·极简·瑞士）
+   token 值取自 leadero-tokens.css 实值。单文件，浏览器直接打开。
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  /* 色板：石灰色阶 + 品牌红 单色制 */
+  --ink:          oklch(0.216 0.006 56.043);   /* 近黑 stone-900 */
+  --ink-strong:   oklch(0.147 0.004 49.25);    /* foreground */
+  --text-2:       oklch(0.553 0.013 58.071);   /* secondary */
+  --text-3:       oklch(0.709 0.01 56.259);    /* tertiary */
+  --line-strong:  oklch(0.869 0.005 56.366);   /* stone-300 节间规则线 */
+  --line:         oklch(0.923 0.003 48.717);   /* stone-200 行分割线 */
+  --surface:      oklch(1 0 0);                /* 唯一材质：纯白 */
+  --hover:        rgba(0, 0, 0, 0.05);         /* hover 灯罩唯一通道 */
+  --brand:        #b5343a;                     /* 品牌红：唯一功能色 */
+  --ok:           #16a34a;
+  --warn:         #d97706;
+  --danger:       #dc2626;
+  --info:         #2ea8e5;
+  /* 半径两族 */
+  --r-btn: 8px;   /* 控件族 */
+  --r: 2px;       /* 表面族 */
+  /* 间距（4px 网格） */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px;
+  /* 字体 */
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Newsreader", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Consolas, monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { -webkit-font-smoothing: antialiased; }
+body {
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.5;
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ───────── 侧栏（208px · lean 导航） ───────── */
+.sidebar {
+  width: 208px; flex-shrink: 0;
+  border-right: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  padding: var(--s4) var(--s2);
+}
+.brand {
+  display: flex; align-items: center; gap: var(--s2);
+  padding: var(--s1) var(--s2) var(--s5);
+}
+.brand-mark {
+  width: 22px; height: 22px; background: var(--brand);
+  border-radius: var(--r-btn);
+  color: #fff; font-weight: 700; font-size: 12px;
+  display: grid; place-items: center;
+}
+.brand-name { font-weight: 600; font-size: 13px; letter-spacing: 0.02em; }
+.nav { display: flex; flex-direction: column; gap: 1px; }
+.nav-label {
+  font-size: 10px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text-3);
+  padding: var(--s4) var(--s2) var(--s1);
+}
+.nav-item {
+  display: flex; align-items: center; gap: var(--s2);
+  height: 32px; padding: 0 var(--s2);
+  border-radius: var(--r-btn);
+  color: var(--text-2); font-size: 13px;
+  cursor: pointer; border: none; background: none;
+  font-family: inherit; text-align: left; width: 100%;
+  transition: background 0.1s;
+}
+.nav-item:hover { background: var(--hover); color: var(--ink); }
+.nav-item.active { color: var(--brand); font-weight: 500; background: none; }
+.nav-item .ico { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.75; }
+.nav-item.active .ico { opacity: 1; }
+.sidebar-foot { margin-top: auto; border-top: 1px solid var(--line); padding-top: var(--s2); }
+
+/* ───────── 主区 ───────── */
+.main { flex: 1; min-width: 0; overflow-y: auto; }
+.page { display: none; padding: var(--s8) var(--s10); max-width: 980px; }
+.page.active { display: block; }
+.main::-webkit-scrollbar { width: 8px; }
+.main::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+
+/* 分节框架：节间规则线 + overline 标签 */
+.section { padding-block: var(--s6); }
+.section + .section { border-top: 1px solid var(--line-strong); }
+.overline {
+  font-size: 12px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text-3);
+  display: flex; align-items: center; gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+.overline .count {
+  font-variant-numeric: tabular-nums; font-weight: 400;
+  color: var(--text-3); margin-left: var(--s1);
+}
+.overline .spacer { flex: 1; }
+.display-title { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+
+/* 行：flush 左轨 + 行分割线 */
+.row {
+  display: flex; align-items: center; gap: var(--s3);
+  min-height: 44px; padding: var(--s2) 0;
+}
+.row + .row { border-top: 1px solid var(--line); }
+.row .grow { flex: 1; min-width: 0; }
+.row-title { font-size: 13px; font-weight: 500; color: var(--ink-strong); }
+.row-meta { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+.row.selected { border-left: 2px solid var(--brand); margin-left: -2px; }
+
+/* 状态：色点 + 文字 */
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; }
+.dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); }
+.dot.brand { background: var(--brand); } .dot.info { background: var(--info); }
+.num { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--text-2); }
+.num.hero { font-size: 28px; font-weight: 600; color: var(--ink-strong); letter-spacing: -0.01em; line-height: 1.2; }
+.delta { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+.delta b { color: var(--ok); font-weight: 500; }
+
+/* 头像：透明 + 字 */
+.avatar {
+  width: 28px; height: 28px; border-radius: var(--r);
+  display: grid; place-items: center;
+  font-size: 10px; font-weight: 600; color: var(--text-2);
+  border: 1px solid var(--line); flex-shrink: 0;
+}
+
+/* 控件族 */
+.btn {
+  font-family: inherit; font-size: 12px; font-weight: 500;
+  height: 30px; padding: 0 14px;
+  border-radius: var(--r-btn); border: none;
+  cursor: pointer; transition: background 0.1s, color 0.1s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary { background: var(--ink); color: #fff; }
+.btn-primary:hover { background: oklch(0.32 0.007 56); }
+.btn-ghost { background: transparent; color: var(--text-2); }
+.btn-ghost:hover { background: var(--hover); color: var(--ink); }
+.btn-danger-ghost { background: transparent; color: var(--danger); }
+.btn-danger-ghost:hover { background: var(--hover); }
+
+.input {
+  font-family: inherit; font-size: 13px; color: var(--ink);
+  height: 32px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: var(--r-btn);
+  background: transparent; outline: none; min-width: 0;
+  transition: border-color 0.1s;
+}
+.input:focus { border-color: var(--ink); }
+.input::placeholder { color: var(--text-3); }
+
+/* 开关（功能性圆几何） */
+.switch {
+  width: 32px; height: 19px; border-radius: 999px;
+  background: var(--line-strong); position: relative;
+  cursor: pointer; transition: background 0.15s; flex-shrink: 0; border: none;
+}
+.switch::after {
+  content: ""; position: absolute; top: 2.5px; left: 2.5px;
+  width: 14px; height: 14px; border-radius: 50%; background: #fff;
+  transition: transform 0.15s;
+}
+.switch.on { background: var(--ink); }
+.switch.on::after { transform: translateX(13px); }
+
+/* 图标（内联 SVG 通用） */
+svg { display: block; }
+
+/* ═══════════ 页1 · 首页 ═══════════ */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s6); }
+.stat { padding-block: var(--s2); }
+.stat-label {
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text-3); margin-bottom: var(--s2);
+}
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s10); align-items: start; }
+.chev { color: var(--text-3); flex-shrink: 0; }
+
+/* ═══════════ 页2 · 关注 ═══════════ */
+.searchbar { display: flex; gap: var(--s2); margin-bottom: var(--s4); }
+.searchbar .input { flex: 1; }
+
+/* ═══════════ 页3 · 文献搜索 ═══════════ */
+.filter-row { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s4); flex-wrap: wrap; }
+.chip {
+  font-size: 11px; color: var(--text-2); padding: 3px 8px;
+  border-radius: var(--r-btn); cursor: pointer; border: none; background: none;
+  font-family: inherit;
+}
+.chip:hover { background: var(--hover); color: var(--ink); }
+.chip.on { background: var(--ink); color: #fff; }
+.result { padding: var(--s3) 0; }
+.result + .result { border-top: 1px solid var(--line); }
+.result-title { font-size: 14px; font-weight: 500; color: var(--ink-strong); }
+.result-title .q { color: var(--brand); }
+.result-meta { font-size: 11px; color: var(--text-3); display: flex; gap: var(--s2); margin-top: 3px; flex-wrap: wrap; }
+.tag { font-size: 11px; color: var(--text-2); }
+.tag + .tag::before { content: "·"; color: var(--line-strong); margin-right: var(--s2); }
+.result-abs {
+  font-family: var(--serif); font-size: 13.5px; color: var(--text-2);
+  margin-top: var(--s2); line-height: 1.65; max-width: 68ch;
+}
+
+/* ═══════════ 页4 · 设置 ═══════════ */
+.form-row {
+  display: grid; grid-template-columns: 220px 1fr; align-items: center;
+  gap: var(--s4); min-height: 40px; padding: var(--s2) 0;
+}
+.form-row + .form-row { border-top: 1px solid var(--line); }
+.form-label { font-size: 12px; color: var(--text-2); }
+.form-desc { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+.provider {
+  border: 1px solid var(--line); border-radius: var(--r);
+  margin-top: var(--s2);
+}
+.provider-head {
+  display: flex; align-items: center; gap: var(--s3);
+  padding: var(--s2) var(--s3); min-height: 44px;
+}
+.provider-head + .provider-body { border-top: 1px solid var(--line); }
+.provider-body { padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2); }
+.provider + .provider { margin-top: var(--s2); }
+.model-row {
+  display: flex; align-items: center; gap: var(--s2);
+  padding: var(--s1) 0; min-height: 36px; font-size: 12.5px;
+}
+.model-row + .model-row { border-top: 1px solid var(--line); }
+.caps { display: flex; gap: var(--s2); color: var(--text-3); font-size: 11px; }
+.mini-input { width: 120px; height: 28px; font-size: 12px; }
+
+/* ═══════════ 页0 · 设计语言卡 ═══════════ */
+.lang-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s6) var(--s10); }
+.lang-item { padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.lang-k { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); margin-bottom: 6px; }
+.lang-v { font-size: 13px; color: var(--ink-strong); }
+.swatches { display: flex; gap: var(--s2); }
+.swatch { width: 44px; height: 28px; border-radius: var(--r); border: 1px solid var(--line); }
+.note { font-family: var(--serif); font-size: 13.5px; color: var(--text-2); line-height: 1.65; max-width: 62ch; }
+</style>
+</head>
+<body>
+
+<!-- ═════════ 侧栏 ═════════ -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">L</div>
+    <span class="brand-name">Leadero</span>
+  </div>
+  <nav class="nav">
+    <div class="nav-label">工作台</div>
+    <button class="nav-item active" data-page="home">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12L9 6M9 6v12M9 6l6 6 6-6"/></svg>首页
+    </button>
+    <button class="nav-item" data-page="search">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>文献搜索
+    </button>
+    <button class="nav-item" data-page="following">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/></svg>关注
+    </button>
+    <div class="nav-label">系统</div>
+    <button class="nav-item" data-page="settings">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 19 12z"/></svg>设置 · AI 模型
+    </button>
+    <div class="nav-label">原型</div>
+    <button class="nav-item" data-page="lang">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 8h6M3 16h6M15 5h6M15 12h6M15 19h6"/></svg>设计语言
+    </button>
+  </nav>
+  <div class="sidebar-foot">
+    <button class="nav-item">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>搜索…
+    </button>
+  </div>
+</aside>
+
+<main class="main">
+
+<!-- ═════════ 页 1 · 首页 ═════════ -->
+<section class="page active" id="home">
+  <div class="section" style="padding-top: 0;">
+    <div class="stats">
+      <div class="stat"><div class="stat-label">文献库</div><div class="num hero">2,847</div><div class="delta"><b>+12</b> 本周新增</div></div>
+      <div class="stat"><div class="stat-label">知识概念</div><div class="num hero">1,063</div><div class="delta"><b>+38</b> 本周提取</div></div>
+      <div class="stat"><div class="stat-label">进行中研究</div><div class="num hero">2</div><div class="delta">深度研究运行中</div></div>
+      <div class="stat"><div class="stat-label">关注领域</div><div class="num hero">4</div><div class="delta">1 个超期未更新</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="overline">需要关注 <span class="count">3</span><span class="spacer"></span></div>
+    <div class="row"><span class="status"><span class="dot warn"></span></span><span class="row-title">AI Safety 领域 9 天未更新</span><span class="spacer" style="flex:1"></span><span class="num">9 天</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
+    <div class="row"><span class="status"><span class="dot info"></span></span><span class="row-title">2 个研究任务等待审批</span><span style="flex:1"></span><span class="num">2 项</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
+    <div class="row"><span class="status"><span class="dot ok"></span></span><span class="row-title">本周新增 38 个概念待复核</span><span style="flex:1"></span><span class="num">38 个</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
+  </div>
+
+  <div class="section">
+    <div class="two-col">
+      <div>
+        <div class="overline">配置待完成 <span class="count">2</span></div>
+        <div class="row">
+          <span class="grow"><div class="row-title">连接 PDF 解析服务</div><div class="row-meta">未配置任何解析后端，翻译与深度阅读不可用</div></span>
+          <button class="btn btn-ghost">去配置</button>
+        </div>
+        <div class="row">
+          <span class="grow"><div class="row-title">选择默认对话模型</div><div class="row-meta">当前使用系统默认，建议指定常用模型</div></span>
+          <button class="btn btn-ghost">去配置</button>
+        </div>
+      </div>
+      <div>
+        <div class="overline">最近动态</div>
+        <div class="row"><span class="grow row-title" style="font-weight:400">「Transformer 效率综述」研究已完成</span><span class="num">2 小时前</span></div>
+        <div class="row"><span class="grow row-title" style="font-weight:400">Yann LeCun 发表新论文 3 篇</span><span class="num">6 小时前</span></div>
+        <div class="row"><span class="grow row-title" style="font-weight:400">提取了 38 个新概念</span><span class="num">昨天</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="overline">讨论室</div>
+    <div class="row">
+      <span class="grow"><div class="row-title">与研究助手讨论这篇论文</div><div class="row-meta">与多个 AI 专家就同一文献展开圆桌讨论</div></span>
+      <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════ 页 2 · 文献搜索 ═════════ -->
+<section class="page" id="search">
+  <div class="section" style="padding-top: 0;">
+    <div class="searchbar">
+      <input class="input" placeholder="搜索 2.8 亿篇文献：标题、摘要、关键词…">
+      <button class="btn btn-primary" style="height:32px;">搜索</button>
+    </div>
+    <div class="filter-row">
+      <button class="chip on">全部</button>
+      <button class="chip">开放获取</button>
+      <button class="chip">有全文</button>
+      <button class="chip">2024 至今</button>
+      <button class="chip">被引 &gt; 50</button>
+      <span style="flex:1"></span>
+      <span class="num">1,204 条结果 · 0.42 秒</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="result">
+      <div class="result-title">Efficient Attention for <span class="q">Long-Context</span> Language Models: A Survey</div>
+      <div class="result-meta"><span class="tag">arXiv · 2025-06</span><span class="tag">被引 127</span><span class="tag">OA</span><span class="tag">有 PDF</span></div>
+      <div class="result-abs">长上下文建模的效率问题已成为大语言模型落地的核心瓶颈。本综述系统梳理了 2022 年以来的四类主流方案——稀疏注意力、线性注意力、状态空间模型与层次化记忆——并在统一评测协议下比较了各自的吞吐-质量权衡……</div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button class="btn btn-ghost" style="height:26px; font-size:11px;">导入文献库</button>
+        <button class="btn btn-ghost" style="height:26px; font-size:11px;">找相似</button>
+      </div>
+    </div>
+    <div class="result selected">
+      <div class="result-title">Retrieval-Augmented Generation with Structured <span class="q">Long-Context</span> Memory</div>
+      <div class="result-meta"><span class="tag">Semantic Scholar · 2025-03</span><span class="tag">被引 89</span><span class="tag">OA</span></div>
+      <div class="result-abs">本文提出将外部记忆组织为结构化图以便检索时按需展开的 RAG 变体。在三个长文档问答基准上，该方法以 1/4 的上下文长度达到可比性能……</div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button class="btn btn-ghost" style="height:26px; font-size:11px;">导入文献库</button>
+        <button class="btn btn-ghost" style="height:26px; font-size:11px;">找相似</button>
+      </div>
+    </div>
+    <div class="result">
+      <div class="result-title">Scaling Laws for Retrieval in <span class="q">Long-Context</span> Windows</div>
+      <div class="result-meta"><span class="tag">PubMed · 2024-11</span><span class="tag">被引 41</span></div>
+      <div class="result-abs">我们经验性地刻画了检索段数量、长度与排序策略对下游问答准确率的标度关系，发现检索质量在 64 段后进入对数平台期……</div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button class="btn btn-ghost" style="height:26px; font-size:11px;">导入文献库</button>
+        <button class="btn btn-ghost" style="height:26px; font-size:11px;">找相似</button>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:center; padding-top:var(--s6);">
+      <button class="btn btn-ghost">加载更多</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════ 页 3 · 关注 ═════════ -->
+<section class="page" id="following">
+  <div class="section" style="padding-top: 0;">
+    <div class="overline">领域 <span class="count">4</span></div>
+    <div class="row">
+      <span class="avatar">AS</span>
+      <span class="grow"><div class="row-title">AI Safety</div><div class="row-meta">每日 · 上次运行 9 天前 · 142 个实体</div></span>
+      <span class="status"><span class="dot warn"></span>超期</span>
+      <button class="switch on" aria-label="关注开关"></button>
+    </div>
+    <div class="row">
+      <span class="avatar">LM</span>
+      <span class="grow"><div class="row-title">Language Models</div><div class="row-meta">每 7 天 · 上次运行 3 天前 · 96 个实体</div></span>
+      <span class="status"><span class="dot ok"></span>正常</span>
+      <button class="switch on" aria-label="关注开关"></button>
+    </div>
+    <div class="row">
+      <span class="avatar">CV</span>
+      <span class="grow"><div class="row-title">Computer Vision</div><div class="row-meta">每月 · 上次运行 12 天前 · 58 个实体</div></span>
+      <span class="status"><span class="dot ok"></span>正常</span>
+      <button class="switch on" aria-label="关注开关"></button>
+    </div>
+    <div class="row">
+      <span class="avatar">QT</span>
+      <span class="grow"><div class="row-title">Quantum Technology</div><div class="row-meta">手动</div></span>
+      <span class="status" style="color:var(--text-3)">未关注</span>
+      <button class="switch" aria-label="关注开关"></button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="overline">追踪对象 <span class="count">12</span><span class="spacer"></span><button class="btn btn-primary" style="height:26px;font-size:11px;">+ 添加</button></div>
+    <div class="overline" style="font-size:10px; margin-bottom:6px;">学者 · 3</div>
+    <div class="row">
+      <span class="avatar">YL</span>
+      <span class="grow"><div class="row-title">Yann LeCun</div><div class="row-meta">OpenAlex · Semantic Scholar</div></span>
+      <span class="num">6 小时前</span>
+      <button class="btn btn-ghost" style="height:26px;font-size:11px;">立即检查</button>
+    </div>
+    <div class="row">
+      <span class="avatar">FE</span>
+      <span class="grow"><div class="row-title">Fei-Fei Li</div><div class="row-meta">OpenAlex</div></span>
+      <span class="num">2 天前</span>
+      <button class="btn btn-ghost" style="height:26px;font-size:11px;">立即检查</button>
+    </div>
+    <div class="overline" style="font-size:10px; margin:var(--s4) 0 6px;">论文引用 · 9</div>
+    <div class="row">
+      <span class="grow"><div class="row-title" style="font-weight:400;font-family:var(--serif);font-size:13.5px">Attention Is All You Need</div><div class="row-meta">引用监控 · 当前 112,847</div></span>
+      <span class="num">+31 本周</span>
+      <button class="btn btn-ghost" style="height:26px;font-size:11px;">立即检查</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="overline">事件流 <span class="count" style="color:var(--brand);font-weight:600">7 未读</span><span class="spacer"></span>
+      <button class="chip">全部</button><button class="chip on">未读</button>
+    </div>
+    <div class="row selected">
+      <span class="status"><span class="dot brand"></span></span>
+      <span class="grow"><div class="row-title" style="font-weight:500">Yann LeCun 发表新论文「World Models v3」</div><div class="row-meta">新论文 · 6 小时前</div></span>
+      <button class="btn btn-ghost" style="height:26px;font-size:11px;">标记已读</button>
+    </div>
+    <div class="row">
+      <span class="status"><span class="dot brand"></span></span>
+      <span class="grow"><div class="row-title">Attention Is All You Need 被引 +31</div><div class="row-meta">引用变化 · 昨天</div></span>
+      <button class="btn btn-ghost" style="height:26px;font-size:11px;">标记已读</button>
+    </div>
+    <div class="row">
+      <span class="status"><span class="dot ok"></span></span>
+      <span class="grow"><div class="row-title" style="color:var(--text-2)">AI Safety 领域例行扫描完成，新增 3 篇</div><div class="row-meta">领域扫描 · 2 天前</div></span>
+      <span class="num"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════ 页 4 · 设置（AI 模型）═════════ -->
+<section class="page" id="settings">
+  <div class="section" style="padding-top:0;">
+    <div class="display-title" style="margin-bottom:var(--s6)">AI 模型</div>
+
+    <div class="overline">全局参数</div>
+    <div class="form-row">
+      <div><div class="form-label">对话温度</div><div class="form-desc">值越高回答越发散，0 为确定性输出</div></div>
+      <input class="input mini-input" value="0.7">
+    </div>
+    <div class="form-row">
+      <div><div class="form-label">视觉分析</div><div class="form-desc">允许模型读取论文图表内容</div></div>
+      <button class="switch on" style="justify-self:start"></button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="overline">模型服务 <span class="count">3</span><span class="spacer"></span><button class="btn btn-primary" style="height:26px;font-size:11px;">+ 添加模型</button></div>
+
+    <div class="provider">
+      <div class="provider-head">
+        <span class="row-title">ModelScope</span>
+        <span class="status"><span class="dot ok"></span>已连接</span>
+        <span style="flex:1"></span>
+        <span class="num">4 个模型</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>
+      </div>
+      <div class="provider-body">
+        <div class="model-row"><span class="grow">deepseek-v3</span><span class="caps"><span>128K</span><span>工具</span><span>视觉</span></span><button class="switch on"></button></div>
+        <div class="model-row"><span class="grow">qwen-max</span><span class="caps"><span>32K</span><span>工具</span></span><button class="switch on"></button></div>
+        <div class="model-row"><span class="grow">glm-4.7</span><span class="caps"><span>128K</span><span>工具</span><span>视觉</span></span><button class="switch"></button></div>
+      </div>
+    </div>
+
+    <div class="provider">
+      <div class="provider-head">
+        <span class="row-title">本地推理 · 127.0.0.1:8080</span>
+        <span class="status" style="color:var(--text-3)">未连接</span>
+        <span style="flex:1"></span>
+        <span class="num">1 个模型</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="overline">功能映射</div>
+    <div class="form-row">
+      <div><div class="form-label">对话模型</div></div>
+      <span class="row-title" style="font-size:12.5px">deepseek-v3 · ModelScope</span>
+    </div>
+    <div class="form-row">
+      <div><div class="form-label">翻译模型</div></div>
+      <span class="row-title" style="font-size:12.5px">qwen-max · ModelScope</span>
+    </div>
+    <div class="form-row">
+      <div><div class="form-label">深度研究模型</div></div>
+      <span class="row-title" style="font-size:12.5px;color:var(--text-3)">未指定 — 使用对话模型</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════ 页 0 · 设计语言卡 ═════════ -->
+<section class="page" id="lang">
+  <div class="section" style="padding-top:0;">
+    <div class="display-title" style="margin-bottom:var(--s4)">设计语言</div>
+    <p class="note" style="margin-bottom:var(--s6)">扁平、极简、瑞士风的融合：页面是排在网格上的内容本身——层级靠字阶，分离靠细线，状态靠色点，颜色留给品牌红。界面没有容器，只有位置。</p>
+    <div class="lang-grid">
+      <div class="lang-item"><div class="lang-k">材质</div><div class="lang-v">纯白单材质 · 零阴影 · 分离只靠细线</div></div>
+      <div class="lang-item"><div class="lang-k">色彩</div><div class="lang-v">黑白灰 + 品牌红单色 · 语义色只在点与文字</div>
+        <div class="swatches" style="margin-top:8px"><div class="swatch" style="background:var(--ink-strong)"></div><div class="swatch" style="background:var(--text-2)"></div><div class="swatch" style="background:var(--line-strong)"></div><div class="swatch" style="background:var(--brand)"></div><div class="swatch" style="background:var(--ok)"></div><div class="swatch" style="background:var(--warn)"></div></div>
+      </div>
+      <div class="lang-item"><div class="lang-k">层级</div><div class="lang-v">overline 节标签（大写·宽字距）· 数据大字 28px · 正文 13px</div></div>
+      <div class="lang-item"><div class="lang-k">线</div><div class="lang-v">两级 1px：节间规则线（深）/ 行分割线（浅）· 2px 品牌红指示条</div></div>
+      <div class="lang-item"><div class="lang-k">控件</div><div class="lang-v">圆角 8px（按钮/输入/开关）· 全页唯一黑主按钮 · 行内动作无形（ghost）</div></div>
+      <div class="lang-item"><div class="lang-k">状态</div><div class="lang-v"><span class="status"><span class="dot ok"></span>正常</span>　<span class="status"><span class="dot warn"></span>超期</span>　<span class="status"><span class="dot brand"></span>未读</span></div></div>
+      <div class="lang-item"><div class="lang-k">正文阅读</div><div class="lang-v" style="font-family:var(--serif)">Newsreader 衬线仅用于摘要与报告正文</div></div>
+      <div class="lang-item"><div class="lang-k">交互反馈</div><div class="lang-v">hover 灯罩（5% 黑）唯一通道 · 无位移无阴影</div></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+// 导航切换
+document.querySelectorAll('.nav-item[data-page]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(btn.dataset.page).classList.add('active');
+    document.querySelector('.main').scrollTop = 0;
+  });
+});
+// 开关切换
+document.querySelectorAll('.switch').forEach(sw => {
+  sw.addEventListener('click', () => sw.classList.toggle('on'));
+});
+// 筛选 chip 切换（同组互斥）
+document.querySelectorAll('.filter-row, .overline').forEach(group => {
+  group.querySelectorAll('.chip').forEach(c => {
+    c.addEventListener('click', () => {
+      group.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+      c.classList.add('on');
+    });
+  });
+});
+</script>
+</body>
+</html>

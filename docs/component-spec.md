@@ -146,7 +146,7 @@
 
 | 表面 | 角色 |
 |------|------|
-| Settings 区块标题（`hub-settings-view-title`，v1.36 页头退役后 display 唯一消费者） | display |
+| Settings 区块标题（`hub-settings-view-title`）+ 分节大标题（无盒分节范式，v1.43）+ 数据大字 stat-value（v1.43 正名，原「唯一消费者」口径作废） | display |
 | SectionHeader h2 / 卡片标题 / Dialog 标题 / 面板标题（dashboard/cron/following/tracking/settings-card） | heading |
 | 列表行、控件标签（现有 text-sm/base + --font-sans） | UI 正文（无新 token） |
 | 时间/计数/来源行（--ui-font-meta + tabular-nums） | meta |
@@ -596,7 +596,7 @@ disabled:pointer-events-none disabled:opacity-50
 | --------- | -------------- | ------------------------------------------------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `default` | `rounded-md`   | 透明                                                         | `hover:bg-sidebar-accent hover:text-sidebar-accent-foreground` | `data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:font-medium` |
 | `outline` | `rounded-md`   | `bg-background` + `shadow-[0_0_0_1px_var(--sidebar-border)]` | `hover:shadow-[0_0_0_1px_var(--sidebar-accent)]`               | 同 default                                                                                         |
-| `lean`    | `rounded-none` | `transparent`                                                | `hover:bg-sidebar-accent hover:text-sidebar-accent-foreground` | 同 default                                                                                         |
+| `lean`    | `rounded-md`（v1.43 勘误：代码自 v1.17 起即 rounded-md，原登记 rounded-none 失实） | `transparent`                                                | `hover:bg-sidebar-accent hover:text-sidebar-accent-foreground` | 同 default                                                                                         |
 
 > **[MUST]** `lean` 为 Hub 全局导航专用 variant，`px-3`（12px 水平内边距）。
 
@@ -1611,15 +1611,99 @@ assistant 语义发言；用户 = 插话者）：
 
 ---
 
+## 23. 三层融合总纲（Design Language Charter，v1.44，2026-08-22）
+
+> 用户裁决：「扁平、极简、瑞士风**三者要融合**」。本总纲统摄 §19/§20/§21——三者从此不是三层楼
+> （分别合规即通过），而是**同一个设计语言的三个投影**。任何"分别满足三条"但整体不成的形态即分裂病。
+
+### 23.1 一体三面
+
+| 投影 | 回答的问题 | 手段 |
+|------|-----------|------|
+| **瑞士 = 结构** | 内容怎么放 | 网格、字阶、对齐、细线 |
+| **扁平 = 材质** | 表面用什么做 | 单材质、零海拔、无装饰表面 |
+| **极简 = 伦理** | 什么配留下 | 存在即需理由，减到本质 |
+
+**融合公理：内容即界面**——页面不是"装内容的容器集合"，是"排在网格上的内容本身"。界面没有容器，只有位置。
+
+### 23.2 融合判定法（代替三章节分别检查）
+
+每个设计决策同时过三问，**全过才合规**：
+
+1. **结构问（瑞士）**：它的位置、对齐、层级是否由网格和字阶表达？
+2. **材质问（扁平）**：它的表面是否零海拔、单材质、无装饰？
+3. **伦理问（极简）**：删掉它页面是否受损？（否 → 删）
+
+### 23.3 分裂病判例（历史病根，审计透镜）
+
+| 分裂组合 | 病症 | 历史现场 |
+|----------|------|---------|
+| Flat + 瑞士，无极简 | **卡片汤**——盒子在法条内合规增殖 | 2026-08-21 前的全站形态 |
+| 瑞士 + 极简，无扁平 | **灰底分层**——网格正确但表面多层叠灰 | stone-50 页底（R1/R6） |
+| Flat + 极简，无瑞士 | **无锚点裸列表**——拆盒没给结构 | 首版 Following 试点（被否） |
+
+### 23.4 融合语言卡（唯一法定语法）
+
+| 表达需求 | 融合手法（唯一） |
+|----------|-----------------|
+| 层级 | 字阶（overline / display 两制式）+ 字重 + 留白节奏 |
+| 分离 | 细线两级（节间 hairline / 行间 quinary），1px |
+| 指示（选中/未读/发言中） | 2px 品牌红左条 |
+| 状态 | 6px 色点 + 纯文字（语义色只在点与文字） |
+| 计数 | 右轨 tabular 数字 |
+| 行内动作 | ghost（无边框） |
+| 主动作 | 全页唯一黑底白字按钮（圆角 8px） |
+| 次级动作 | ghost（无边框文字钮）或 outline（描边）——**灰实心（bg-secondary 类填充）非法（v1.46 用户裁决「立体灰按钮」禁令；secondary 变体已重定义为 ghost 同形）** |
+| 色彩 | 黑白灰 + 品牌红单色（图表/语义豁免） |
+| 容器 | 无（位置即容器；仅 Dialog/浮层/复杂子工具可盒） |
+| 交互反馈 | hover 灯罩（--hub-bg-hover 单一通道） |
+
+> [MUST] §19/§20/§21 的一切条款以本总纲为解释上限：与融合形态冲突的旧条款按 §23 让位。
+> 审计透镜从「违不违反 §19/§20/§21」升级为「三问是否全过」。
+
+### 23.5 实施工序法（v1.45，用户裁决「先立法→再 token→再样式/组件→再框架布局」）
+
+任何视觉改动的法定工序，**禁止跳级**：
+
+```
+① 立法（spec 定目标形态与判据）
+② CSS Token（目标值落进 tokens.css 单源；Tailwind 经 tw-source 桥接自动跟随）
+③ 样式/组件（原语消费 token；一处改全站生效）
+④ 框架布局（分节原语/pane 解剖/壳层）
+⑤ 页面（逐页手术，只处理页面特有的结构与语义）
+```
+
+跳级的教训：v1.43 试点批在立法未含 token 清单时直接改页面，导致 overline 三处手写、状态点 6px 硬编码、行分割线直用 fill-quinary——同名同值但无单源，后续无法一处换形。
+
+### 23.6 Token 立法清单（§23.4 语言卡 → 法定 token 映射，v1.45）
+
+| 语言卡手法 | 法定 token | 值 |
+|-----------|-----------|----|
+| 层级·overline 节标签 | `--ui-font-overline` | 600 var(--text-xs)/1.3 display 家族（大写+宽字距由消费类补足） |
+| 分离·节间规则线 | `--hub-hairline` | = fill-quarternary（stone-300 档） |
+| 分离·行分割线 | `--hub-row-divider` | = fill-quinary（stone-200 档；语义通道，勿在页面直用 fill-*） |
+| 指示·2px 左条 | `--hub-indicator-width` / `--hub-indicator-color` | 2px / 品牌红文字档 |
+| 状态·6px 色点 | `--hub-dot-size` | = space-1-5（6px） |
+| 容器·表面族近尖角 | `--radius` 基准 | 2px（xs~xl 均 = var(--radius)；pill/full 仅功能性几何豁免） |
+| 控件族圆角 | `--radius-btn` | 8px（v1.46 按钮族回拨） |
+| 反馈·hover 灯罩 | `--hub-bg-hover` | 5% 黑（暗 8% 白），唯一 hover 通道 |
+
+> [MUST] 新页面/组件只消费本表 token 与 §1 基础 token，禁止直用 fill-* 表达线/点语义。
+> §19.3 过渡条款就此结案：radius 全档压平随 v1.45 token 批执行。
+
+---
+
 ## 19. Flat 基底（Flatness Contract，2026-08-18，v1.32 框架化）
 
-设计红线（用户裁决）：Flat 是三层框架的基底——组件必须带圆角；扁平设计；反多层立体。Swiss 网格与版式见 §20，Minimalism 收敛规则见 §21。审计报告：docs/design-flatness-audit-2026-08-18.md。
+> v1.44：本节受 §23 三层融合总纲统摄。
 
-**法定执行点**（v1.37）：`check-flat-conventions.cjs`——法则 2/3（令牌外阴影、hover 位移）与装饰渐变禁令机械执法；法则 1 与法则 4（单一分离机制 / 浮层组合豁免）是设计判断，仍由 review 把关。
+设计红线（**v1.43 修订**，用户 2026-08-21 终审「太立体了，哪里扁平了，页面哪里瑞士风格了」）：Flat 是三层框架的基底——**近尖角（≤2px）方正几何；扁平设计；反多层立体；反灰阶分层**。原红线①「组件必须带圆角」就此废除（裁决承继记录：08-18 为对抗 rounded-none 裸态而立圆角，08-21 终审认定 216 处圆角体系是柔化/立体信号的首要来源）。Swiss 网格与版式见 §20，Minimalism 收敛规则见 §21。审计报告：docs/design-flatness-audit-2026-08-18.md（历史）、docs/swiss-redo-audit-2026-08-21.md、docs/swiss-redo-legislation-audit-2026-08-21.md。
+
+**法定执行点**（v1.37 起；**v1.43 扩域**）：`check-flat-conventions.cjs`——法则 2/3（令牌外阴影、hover 位移）、装饰渐变禁令、**active:scale 拟物微动效禁令**机械执法；**扫描辖域扩至 `addon/content/css` 与 `addon/content/cron`**；法则 1 与法则 4（单一分离机制 / 浮层组合豁免）是设计判断，仍由 review 把关。
 
 ### 19.1 四法则
 
-1. **[MUST] 单一分离机制**：一个表面只允许一种边缘信号——border XOR 阴影 XOR 背景差，禁止叠加。**浮层豁免**见法则 4。
+1. **[MUST] 单一分离机制**：一个表面只允许一种边缘信号——border XOR 阴影 XOR 背景差，禁止叠加。**浮层豁免**见法则 4。**v1.43 收敛**：「背景差」不适用于页/卡容器关系（页与卡必须同为方案 A 白，见 §19.2 材质一致性——立法动因：a780109d 借泛化措辞将页底铺灰）；背景差仅限卡片内部分区与状态指示。
 2. **[MUST] 阴影只属于浮层**：Dialog/Popover/Dropdown/Toast/tooltip 可有阴影（token 单层小扩散：md=下拉、lg=对话框）；静态内容卡片零投影（border-only，Linear/Primer 路线）。
 3. **[MUST] hover 不抬升**：交互反馈 = `--hub-bg-hover` 背景叠层（或边框加深），禁止 shadow 升档、禁止 translateY/scale 位移。
 4. **[MUST] 浮层边缘配方（v1.42 立法，用户裁决「浮层都要立法」）**：浮层表面**豁免法则 1 的 XOR 禁令**——border 与阴影允许组合（空间抬升语义的成对信号，shadcn/Linear 惯例），但两者必须各走法定词汇：
@@ -1641,20 +1725,29 @@ assistant 语义发言；用户 = 插话者）：
 
 **材质一致性（v1.40 立法 + 执行点 `check-surface-materials.cjs`）**：浅色模式全部容器表面（--background/--card/--popover/--sidebar/--hub-bg-page/--hub-bg-elev）必须同为方案 A 白 `oklch(1 0 0)`——单一材质，分隔只靠边框；偏差只能经守卫 `ALLOWED_DEVIATIONS` 登记并写明理由。立法动因：侧栏暖灰 0.985 与纯白页面拼贴存活多日无人发现——法条只点名了 --hub-bg-* 族，桥接层词汇无人对表。
 
-### 19.3 圆角-元素尺寸映射
+**v1.43 豁免撤销 + 程序收紧**：`--hub-bg-page` 的 stone-50 豁免（a780109d 于 v1.41 修复灰页的下一 commit 引入，依据为审计伪造引文「或背景差」——spec 全文无此措辞）**撤销**，页面底回 `oklch(1 0 0)`。**豁免通道程序立法：任何 `ALLOWED_DEVIATIONS` 登记必须同 commit 附 spec 版本修订记录；无版本记录的豁免视为无效偏差，守卫应报红。**（动因：豁免通道为边缘例外而设，被用于推翻立法主意图，造成「守卫全绿与用户所见完全相反」。）
 
-| 元素 | 档位 |
-| --- | --- |
-| 大卡 / 面板 / 对话框 / 命令面板 | lg (10px) |
-| 列表项 / 行 / 输入框 / 按钮 / 菜单 | md (8px) |
-| chip / 小徽章 / kbd | sm (6px) |
-| 头像 / 状态点 / pill | 50% / pill |
+### 19.3 圆角-元素尺寸映射（v1.46 两族制，用户裁决「按钮还是应该用圆角」）
+
+| 族 | 元素 | 档位 |
+| --- | --- | --- |
+| **控件族**（交互可供性圆角，v1.46b 扩域） | 按钮（全尺寸/icon）/ 侧栏导航项（SidebarMenuButton 全变体）/ 按钮式 chip（ToggleGroup item）/ 发送键 / 清除钮 / 关闭钮 / **输入控件（Input/Textarea/Select 触发器/Combobox 触发器/SearchInput）** | `--radius-btn`（8px） |
+| **表面族**（sharp 近尖角） | 大卡 / 面板 / 对话框 / 命令面板 / 列表项 / 行 / 输入框 / 菜单 / chip / 徽章 / kbd / 头像 | sharp（2px） |
+| **功能性几何** | 状态点 / 圆形几何指示器 | full（50%） |
+| **功能性几何** | 开关（轨道 + 滑块，v1.46b：轨道回 full——控件整体圆） | full |
+| **功能性几何** | 进度条轨道 | sharp（2px） |
+
+> v1.43-v1.45 的全档压平被 v1.46 部分回拨：**按钮族恢复圆角**（用户裁决——被否决的从来是「立体灰按钮」不是圆角本身；控件圆角=可供性信号）。表面族维持 2px。
 
 强调左条（未读/选中）统一 2px。
+
+> **过渡条款（v1.43）**：本表为目标形态。全局 token 切换（radius 公式压平至 sharp）在 Following 试点验收后执行（Batch 3，批次表见 `docs/swiss-redo-impact-map-2026-08-21.md` §三）。存量 `--radius-pill`/`--radius-full` 消费按「圆点=full 例外、轨道/徽章=sharp」逐触点迁移。旧矩阵（lg 10 / md 8 / sm 6 / pill）作废。
 
 ---
 
 ## 20. Swiss 网格与版式系统
+
+> v1.44：本节受 §23 三层融合总纲统摄。
 
 > v1.32（2026-08-19）立法。基准环境：Zotero 9+（CSS Grid 可用）。
 > 本节定义页面级栅格、字体层级家族分层、对齐规则——所有 Hub 页面和
@@ -1693,7 +1786,7 @@ Hub 主视图采用 **8 列流体栅格**（非对称，Swiss 经典比例）。
 
 | 角色 | 字号 | 字重 | 字体家族 | 用途 |
 |------|------|------|----------|------|
-| display | 20px（--text-xl） | 600 | Inter / system-ui | Settings 区块标题（CSS 平行实现 `hub-settings-view-title`；v1.34 对齐宿主）。页面主标题用途随 PageHeader 退役（v1.36 页头退役批） |
+| display | 20px（--text-xl） | 600 | Inter / system-ui | **（v1.43 恢复双职责；v1.43b 密集页例外）** Settings 区块标题 + **页内分节大标题（稀疏展示页；密集控制页用 overline 制式——§22.2 两制式）+ 数据大字（stat-value 等 tabular 数字）**。页面门面标题（页头）仍禁（v1.36 不变）——**分节标题 ≠ 页头**：分节标题属于滚动 body 内的分区结构，不占页首门面段。立法动因：v1.34 封顶 + v1.36 页头退役的合成效应把大字清零，视觉层级只能靠卡片/底色制造（卡片汤的结构性动因，swiss-redo R5） |
 | heading | 16px（--text-lg） | 600 | Inter / system-ui | 区块标题（SectionHeader、卡片标题、Dialog 标题、面板标题） |
 | body | 15px（--text-md） | 400 | Newsreader（衬线） | 正文阅读（摘要、翻译、markdown 正文） |
 | meta | 12px（--text-xs） | 400 | Inter / system-ui | 辅助信息（时间戳、统计标签、描述文字） |
@@ -1748,6 +1841,8 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
 
 ## 21. Minimalism 收敛规则
 
+> v1.44：本节受 §23 三层融合总纲统摄。
+
 > v1.32（2026-08-19）立法。核心原则：每一处留白、每一个组件、每一
 > 种颜色都必须为内容服务。装饰性元素必须证明其存在价值。
 
@@ -1772,7 +1867,7 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
 - **豁免 3 · 中性系**：`--fill-*` / material / hub 表面色不计。
 - 判例：LiteratureSearch 页 5 个 accent 实为 2 功能（blue 通道 + brand）+ 3 语义 → 合规；
   BrainConceptsTab 的 8 色族全是数据编码 → 豁免；Research dash 的问题在词汇不统一（fill/accent/shadcn 三套并存），不在数量。
-- 判例（2026-08-21 用户裁决）：**双暖功能色并存合法**——品牌红 #b5343a 管导航身份/品牌、琥珀 amber-700（`--primary`）管主按钮，各司其职计入 2 功能色，不超限、不收敛。
+- **v1.43 废除（用户 2026-08-21 裁决「黑白 + 品牌红单色」）**：双暖判例作废——品牌红 #b5343a 为**唯一功能色**（导航激活 / 关键动作 / 关键数据 / 2px 指示条）；主按钮琥珀退役（`--primary` 值改中性黑，主操作 = 黑底白字，语义通道不变）；交互态蓝色清退（focus ring 改黑；数据可视化蓝豁免划界随 Batch 3 裁决）。语义四件套与数据编码色豁免不变。清退规模：琥珀族 CSS 46 点 + TSX `bg-primary` 消费族；蓝族 58 点。
 
 > [MUST] 新增组件/页面时先问：「这是第几种颜色？」超过 3 种必须走设计评审。
 > [SHOULD] 灰度范围覆盖背景、边框、文字，用 §1.2 shadcn 语义变量（--background / --muted / --border / --foreground）而非直接引用 --fill-*。
@@ -1860,6 +1955,29 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
 > [MUST] 页内分区用 SectionHeader（heading 档）；同页标题层级 ≤2 层（§20.2）。
 > [MUST] 空/加载/错误占位与 body 同层整块替换（§21.2 三组件），占位态不得另起滚动容器。
 
+**v1.43 新法 · 无盒分节范式（Swiss 去卡片化；v1.43b 补两制式）**：页内分区的**主形态** =
+
+```
+分节 = 节标签（两制式，按页面信息密度选一）
+     + border-top: 1px var(--hub-hairline) 通栏横线（首节免）
+     + 行级 border-b: 1px var(--fill-quinary) 分隔（末行免）
+—— 不装箱：无背景填充、无边框盒、无圆角壳、无阴影。
+```
+
+**节标签两制式（v1.43b，2026-08-22 用户否决首版试点后立法）**：
+
+| 制式 | 形态 | 适用 | 依据 |
+|------|------|------|------|
+| **overline** | 12px/600 大写 + 宽字距 + stone-500；计数右轨 tabular | **密集控制页**（Following/设置/事件流——多节高密度扫读） | 大标题×N 节 = 全在喊；密集页层级靠网格与留白，不靠字号 |
+| **display** | 20px/600 + 通栏线 | **稀疏展示页**（单节主导的仪表/报告页） | 大字在稀疏页建立版面对比 |
+
+配套判例（v1.43b）：状态信息 = **色点（6px full）+ 纯文字**，禁用徽章盒表达状态（色语义只在点与文字）；行内动作按钮 = ghost（边框只留给全页唯一黑底主按钮）；行内容与节标签**严格 flush 左轨**（单一对齐纪律，缩进即破网格）；两级线制——节间规则线 `--hub-hairline`(stone-300)、行分割线 `--fill-quinary`(stone-200)。
+
+- 法定 token：`--hub-hairline`（分节线专用）、`--radius-sharp`（2px）——Layer 3 登记（leadero-tokens.css）。
+- 卡片容器（hub-card / hub-settings-card 形态）**降级为次形态**：仅保留给真需要物理边界的场景（Dialog/浮层内部、数据密集表格）；存量卡片页按触点迁移（批次表 Batch 2/4）。
+- 数值列右对齐 + `tabular-nums`；行 hover 用 `--hub-bg-hover` 单一通道。
+- 试点：Following 页（Batch 1，2026-08-21）；试点期间页内 Badge/Switch 等原语的 sharp 化经页面作用域 CSS 预览，原语级改造随 Batch 3。
+
 SectionHeader 两版分工（2026-08-21 审计澄清，两文件同名勿混）：
 - **ui/SectionHeader**（§14）：通用页内分区标题（title/desc/action），heading 档单来源，消费点 HomePane 等；
 - **settings/SectionHeader**（SettingsSectionHeader，§15）：settings 视图头专用（hub-settings-view-header 惯例类，收敛 30 处 markup 的 2026-08-14 M-2 件）。
@@ -1918,6 +2036,10 @@ tokens.css 12 级阶梯（刻意留间隔备扩展）自本条入法并冻结语
 ## 附录 B: 修订记录
 
 | 日期       | 版本 | 变更                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 2026-08-22 | v1.49 | **设置页细修批（用户反馈「设置页有更多的问题」→ 全量审计 4P0+8P1，其中 6 条为 v1.45 拆盒直接回归）**：P0——① form-desc 被 label 的 nowrap 裁切（CSS 复位 white-space，一处救全部长描述）；② SaveMark 绝对定位逃逸（新建 hub-field-saved 静态类，Agent/ModelDialog 两组件切换）；③ soul 选中彩底→2px 左指示条法定手法（守卫抓回内嵌 shadow 非法几何）+删死规则；④ AgentDetailPage view 嵌套 view 摘除（消嵌套 hairline）。P1——⑤ 组题补齐：Mcp 两卡/ODL 卡1（+3 locale keys×3 语言）；⑥ RestartHint 黄底退役（黄字透明底）+免 hairline 夹击；⑦ dashed 第三线型×5→row-divider、capture 区 2px solid；⑧ source 行对齐 mcp 行同构；⑨ card-body 补行分割线制（gap 归零行自担）；⑩ Badge 清剿：PdfDownload 登录态/ApiKeys 双计数/Tools gate/Shortcuts 键值（新 hub-shortcut-key mono 类）/AiModels capabilities 保留展示件；⑪ 按钮权重：Backup 备份/Chat 导出升黑、Shortcuts Edit/ODL 测试/Mcp/PdfDownload 行内全降 ghost；⑫ PromptTemplates 三重路径信息去重；⑬ MinerU ✓/✗ 字符→色点+裸类收编；⑭ settings toggle-group 选中彩底→黑。后置：Brain 13 字段/Translation 拆节（单卡有 view 题锚定暂可） | 2026-08-22 | v1.48 |
+| 2026-08-22 | v1.48 | **尾巴清零批（用户裁决「先清完尾巴再说」，重设计决策后置）**：① LiteratureSearch：导入所选 default→ghost（搜索=全页唯一黑）、高级筛选盒拆为 hairline 分节、refresh 遮罩透明、outline×9→ghost；② 讨论室：用户气泡蓝底→中性灰（--user-bubble-bg 改 fill-senary，蓝=数据可视化专属）+不对称圆角 10/4→radius-btn 均匀、生成纪要/审批 allow_session 降 ghost（Continue=唯一黑、End=语义红毁保留）、AvatarGlyph 灰圆 chip→透明方角文字；③ Agent Active Badge→品牌红色点+文字；④ AiModels OAuth 状态→色点+文字、模型计数→tabular span；⑤ markdown 灰底确认已被 v1.47 清剿（剩 fill-* 全为合法边框线）。至此 swiss-redo 全部已知尾巴清零 | 2026-08-22 | v1.47 |
+| 2026-08-22 | v1.47 | **灰块全清 + 卡片批主力（用户问「为什么立体感还在？」→ 拍板方案 A）**：诊断=立体感三残余家族（灰填充块~100 处/未迁移卡片墙 35 文件/描边控件 84 处——第三族为控件可供性保留）。① **灰块清剿**：CSS 90 处（hover 族 46 → --hub-bg-hover 单通道；静态装饰 44 → transparent，保留清单=分隔线/热图/进度轨/骨架/代码块/表头）+ TSX 18 文件（hover→单通道、静态灰类删除、kbd 去底）；② **卡片壳批**：研究页四类卡壳（flow/stage/config/detail）拆盒、TaskCard 选中彩底→2px 指示条、soul 行/gap 项/MCP 逐行盒拆盒+行分割线、方法卡选中彩底→品牌红描边+彩色图标块中性化、引擎胶囊去盒、文献结果卡（整卡彩底→2px 左指示条+去盒 flush）；③ usage-model-thead 灰底此前脚本漏写文件，本次实修 | 2026-08-22 | v1.46 |
+| 2026-08-22 | v1.46 | **按钮族圆角回拨 + 灰实心按钮禁令（用户裁决「按钮还是应该用圆角，我不满意的是各种立体灰按钮的设计」）**：① §19.3 改两族制——控件族（按钮/按钮式 chip/发送键）= `--radius-btn` 8px 圆角回归（可供性信号），表面族维持 2px sharp——v1.43-v1.45 全档压平部分回拨，裁决承继记录：被否决的从来是「立体灰按钮」不是圆角；② **灰实心按钮禁令入法**（§23.4 语言卡次级动作行）：bg-secondary 类灰填充按钮非法——button.tsx secondary 变体重定义为 ghost 同形（语义槽位保留防回归）、ConfirmButton subtle 映射改 ghost；③ token：--radius-btn 落地；④ 消费点：button.tsx 全尺寸 ×5、ToggleGroup item、send-btn、search-bar-clear；**v1.46b 补域（用户反馈「侧边栏按钮没变化、锐角不喜欢」）**：控件族扩至侧栏导航项 ×10、输入控件四件套（Input/Textarea/Select/Combobox 触发器，连带剥 shadow-xs）、CSS 控件（search 输入/清除/resume 项/toast-close/toolbar 触发器）、开关轨道回 full | 2026-08-22 | v1.45 | **实施工序法 + Token 立法批（用户裁决「先立法→CSS token→样式组件→框架布局」）**：① §23.5 实施工序法入法（五步管线禁止跳级，附 v1.43 跳级教训）；② §23.6 Token 立法清单（语言卡十手法→法定 token 映射：--ui-font-overline/--hub-row-divider/--hub-indicator-*/--hub-dot-size/radius 全档压平 2px/hover 灯罩单通道；禁止页面直用 fill-* 表达线点语义）；③ **Token 批执行**：radius 基准 10px→2px 全档压平（xs~xl 均=var(--radius)，经 tw-source 桥接全站 rounded-* 自动换形；xl 唯一消费者迁 sm）、五个新 token 落地 tokens.css；④ **组件批**：Switch 轨道方角化+去 shadow（滑块圆=功能豁免）、TabBar pill 退役（全部 variant=pill 站点迁默认 underline）、ToggleGroup filter 容器去边框去底+选中黑底、send-btn/圆形小钮方角化；⑤ **框架批**：ui/SectionHeader 新增 overline 变体、.hub-sections 分节框架 utility（leadero-layout.css）、Following 试点回收手写改用框架 token | 2026-08-22 | v1.44 | **三层融合总纲立法 + 原子批（用户裁决「扁平、极简、瑞士风三者要融合」）**：① 新 §23 融合总纲——一体三面（瑞士=结构/扁平=材质/极简=伦理）、融合公理「内容即界面」、三问判定法（代替三章节分别检查）、分裂病判例表（卡片汤/灰底分层/裸列表=三种两两组合的病）、融合语言卡（十行唯一法定语法）；② §19/§20/§21 加统摄指针；③ hub-design-spec §8 总纲同步改写；④ **原子批实施**：EmptyState 去虚线盒（39 文件受益）、Badge 方角化+brand tone 改品牌红 token、Button outline 去 shadow、secondary 灰实心 10 处全迁 ghost、Avatar 全族方角化、**--primary 单色化**（琥珀→近黑 stone-900；暗色→近白反转；--primary-text 随迁）、caramel tint 族中和为中性自适应档、send-glow 装饰辉光动画删除。半径全局压平仍按 §19.3 过渡条款待试点验收后执行 | 2026-08-21 | v1.43 | **瑞士化立法修订批（用户终审「太立体/不像瑞士」后的先行法务，先立法后实施）**：① **§19 序言红线①「必须带圆角」废除** → 「近尖角 ≤2px 方正几何 + 反灰阶分层」（裁决承继记录在案）；② §19.1 法则 1「背景差」收敛——不适用页/卡关系（动因：a780109d 借泛化措辞铺灰底）；③ **§19.2 stone-50 豁免撤销 + 豁免通道程序立法**（任何 ALLOWED_DEVIATIONS 必须同 commit 附版本记录；伪造引文事件入档）；④ **§19.3 圆角矩阵改 sharp 体系**（全元素 2px；状态点 full 唯一例外族；pill 退役；含过渡条款——全局切换待试点验收）；⑤ §20.2 display 恢复双职责（分节大标题 + 数据大字正名；分节标题≠页头，v1.36 页头禁令不变；动因=R5 大字清零是卡片汤结构性根源）；⑥ **§21.1 双暖判例废除** → 黑白+品牌红单色制（琥珀 46 点退役、交互蓝 58 点清退划界）；⑦ **§22.2 新法无盒分节范式**（SectionHeader display + --hub-hairline 通栏线 + 行分割线；卡片降级次形态）+ --hub-hairline/--radius-sharp token 立法；⑧ §12 lean 勘误（代码实为 rounded-md）；⑨ 守卫扩域（flat: content/css + cron + active:scale 禁令）；⑩ 实施错清零批（stone-50 回纯白、4 处静态阴影剥离、button active:scale 移除）。配套实施：Batch 0 止血 + Following 试点。上游文档：swiss-redo-audit / swiss-redo-legislation-audit / swiss-redo-impact-map（均 2026-08-21） |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-08-21 | v1.42 | **浮层条款立法 + 深扫落地批（用户裁决「浮层都要立法」）**：① **§19.1 三法则→四法则**——新法则 4「浮层边缘配方」：浮层（Dialog/Sheet/Popover/Dropdown/ContextMenu/Toast/Tooltip/命令面板/搜索下拉/画布浮层）豁免法则 1 的 XOR 禁令，border+shadow 组合合法但双走 token（border=fill-quinary/border-input，shadow=§1.4 阶梯 md/lg/sm）；单一机制在浮层亦合法（允许非必须）；11 处现役浮层 border+shadow 并存的法外灰色地带就此收编。② §1.4 [SHOULD] 档位矛盾修正（Popover 误归 lg 档→md 档，对齐表格与法则 4）。③ 深扫落地（docs/hub-design-deep-sweep-2026-08-21.md）：flat 守卫 RULE 1 扩 scale（4 处 hover scale 违规修复，heatmap-cell 改 outline 描边）；ui/sidebar.tsx floating/inset 变体 2 处静态 shadow-sm 剥离；graph-legend/scroll-down 收敛 shadow-only；check-ui-adoption 新增 Layer 2 data-slot 守卫（JSX 开标签必带 data-slot；useRender 经 state.slot **动态**发射——`getStateAttributesProps.js` 的 `data-${key}` 模板字符串 grep 不可见，勿再以 grep 验证动态属性）；combobox 清除/DetailPanel 关闭两处真缺口补标。④ Settings 导航 26 项迁移 SidebarMenuButton lean（§21.2 导航项单一形态），hub-settings-nav-item 四条皮肤规则删除。⑤ 业务层 5 处原生字号迁移 `text-[length:var(--text-*)]`；checkbox 规则 ×4 补 `:not([data-slot])`；research-dash 裸 radius 收编 `--radius-pill`。⑥ **方法论勘误入档**：深扫初版「SidebarMenuButton 缺 data-slot 根因」被实读 Base UI 源码推翻——守卫全绿与 grep 验证均非终审，运行时路径实读为准 |
 | 2026-08-21 | v1.41 | **同类问题排查批 + 表面开关退役（用户 Home 页截图终审）**：四型缺陷类系统扫——① 跨词汇断层复核全绿（--foreground≡--fill-primary、--border≡--input≡--fill-quinary≡--sidebar-border 同值；暗色 fill 家族全覆盖）；② 法条脱节修复：§16.1 chat 两行 14px→13px、§1.3 --text-2xl 标退役候选、--text-sm 措辞同步；③ z 守卫扩域至 reader/cron CSS（XUL 上下文无 ladder，splitview 裸 100 登记例外）；splitview `var(--splitter-width)` 在 XUL 取不到 → 修 `var(--splitter-width, 5px)` 兜底；④ **方案 B 灰页表面开关整路退役**——截图显示内容区灰底白卡，根因 = localStorage("leadero-hub-surface")=gray 预览标志残留（2026-08-18 甲/乙待拍板实验），方案 A 已立法故 tokens.css 覆盖块（约 1.5KB）+ HubShellV2 读取逻辑全删；**教训：状态依赖渲染（localStorage 开关）是静态守卫天生盲区——守卫全绿与用户所见可完全相反，实机截图是唯一终审** |
