@@ -178,7 +178,7 @@ const HomePage: React.FC<HomePageProps> = ({
               <Button
                 key={card.labelKey}
                 variant="ghost"
-                className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-3)] bg-[var(--fill-senary)] rounded-[var(--radius-md)] cursor-pointer text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] transition-[background-color,color] duration-[0.12s] hover:bg-[var(--fill-quinary)] hover:text-[color:var(--fill-primary)] active:bg-[var(--fill-quarternary)]"
+                className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-3)] rounded-[var(--radius-md)] cursor-pointer text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] transition-[background-color,color] duration-[0.12s] hover:bg-[var(--fill-quinary)] hover:text-[color:var(--fill-primary)] active:bg-[var(--fill-quarternary)]"
                 onClick={() => handleActionClick(card)}
               >
                 {card.icon}
@@ -190,7 +190,7 @@ const HomePage: React.FC<HomePageProps> = ({
 
         {/* 分隔线：原相邻兄弟 ::before 转实体元素（hairline 居中 2rem） */}
         <div className="relative mt-[var(--space-1)] pt-[var(--space-3)] mx-auto">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[2rem] h-px bg-[var(--fill-quinary)]" />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[2rem] h-px" />
           {/* Command palette trigger — exposes all slash commands */}
           <Button
             variant="ghost"

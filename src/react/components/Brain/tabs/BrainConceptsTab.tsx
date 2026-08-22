@@ -337,7 +337,6 @@ export function BrainConceptsTab({
             ]}
           />
           <TabBar
-            variant="pill"
             activeId={viewMode}
             onChange={(id) => setViewMode(id as "card" | "table")}
             tabs={[

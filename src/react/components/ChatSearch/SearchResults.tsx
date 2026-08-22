@@ -68,7 +68,7 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
               <span className="text-[color:var(--fill-secondary)] font-medium">
                 {r.sessionTitle}
               </span>
-              <span className="px-[var(--space-1-5)] py-[var(--space-px)] rounded-sm bg-[var(--fill-quinary)] text-[length:var(--text-2xs)] uppercase">
+              <span className="px-[var(--space-1-5)] py-[var(--space-px)] rounded-sm text-[length:var(--text-2xs)] uppercase">
                 {r.matchRole}
               </span>
               <span className="ml-auto">

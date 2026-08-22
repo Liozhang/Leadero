@@ -88,7 +88,7 @@ export function JournalMetricCard({
                 {metric.topics!.map((t, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] bg-[var(--fill-senary)] rounded-[var(--radius-pill)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]"
+                    className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-pill)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]"
                   >
                     {t.displayName}
                     {t.field ? ` · ${t.field}` : ""}

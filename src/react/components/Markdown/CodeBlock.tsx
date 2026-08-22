@@ -60,7 +60,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
     <div className="relative my-[var(--space-4)]">
       {/* Header always renders so the copy button is available even for
           unlabeled short blocks (models frequently emit bare fences). */}
-      <div className="flex justify-between items-center py-[var(--space-1)] px-[var(--space-3)] bg-[var(--fill-quinary)] border-none rounded-t-[var(--radius-md)]">
+      <div className="flex justify-between items-center py-[var(--space-1)] px-[var(--space-3)] border-none rounded-t-[var(--radius-md)]">
         <span className="font-[var(--font-mono)] text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] uppercase tracking-[var(--tracking-wider)]">
           {lang || getString("ux3-input-codeblock-code")}
         </span>
@@ -96,10 +96,10 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
           </Button>
         </div>
       </div>
-      <pre className="m-0 p-[var(--space-4)] overflow-x-auto max-w-full text-[length:var(--text-xs)] leading-[var(--leading-code)] font-[family-name:var(--font-mono)] bg-[var(--fill-senary)] border-none rounded-b-[var(--radius-md)] relative [&_code]:bg-none [&_code]:border-none [&_code]:p-0 [&_code]:text-[length:inherit]">
+      <pre className="m-0 p-[var(--space-4)] overflow-x-auto max-w-full text-[length:var(--text-xs)] leading-[var(--leading-code)] font-[family-name:var(--font-mono)] border-none rounded-b-[var(--radius-md)] relative [&_code]:bg-none [&_code]:border-none [&_code]:p-0 [&_code]:text-[length:inherit]">
         <code>{visibleCode}</code>
         {collapsed && isLong && (
-          <span className="block h-[2em] -mt-[2em] relative bg-[var(--fill-senary)] opacity-70 pointer-events-none" />
+          <span className="block h-[2em] -mt-[2em] relative opacity-70 pointer-events-none" />
         )}
       </pre>
     </div>

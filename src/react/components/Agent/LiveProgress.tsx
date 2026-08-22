@@ -34,7 +34,7 @@ const ThinkingBlock = React.memo(function ThinkingBlock({
     <div
       className={`live-progress-v2-step thinking${expanded ? " expanded" : ""} flex items-start gap-[var(--space-2)] py-[var(--space-1)]`}
     >
-      <span className="lpv2-icon thinking-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)] bg-[var(--fill-quinary)]">
+      <span className="lpv2-icon thinking-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)]">
         &#x1F9E0;
       </span>
       <div className="lpv2-thinking-body flex-1 flex flex-col gap-[var(--space-0-5)] min-w-0">
@@ -352,7 +352,7 @@ export function LiveProgress({
               key={i}
               className="live-progress-v2-step system flex items-start gap-[var(--space-1-5)] py-[var(--space-0-5)] text-[length:var(--text-xs)]"
             >
-              <span className="lpv2-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)] bg-[var(--fill-quinary)] text-[color:var(--accent-yellow)]">
+              <span className="lpv2-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)] text-[color:var(--accent-yellow)]">
                 &#x26A1;
               </span>
               <span className="lpv2-text flex-1 min-w-0 text-[color:var(--fill-tertiary)] italic leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap">
@@ -363,7 +363,7 @@ export function LiveProgress({
         })}
         {!hasSteps && hasFilteredPlaceholders && (
           <div className="live-progress-v2-step thinking flex items-start gap-[var(--space-2)] py-[var(--space-1)]">
-            <span className="lpv2-icon thinking-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)] bg-[var(--fill-quinary)]">
+            <span className="lpv2-icon thinking-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)]">
               &#x1F9E0;
             </span>
             <div className="lpv2-thinking-content flex-1 relative overflow-hidden text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] max-h-[calc(2*var(--text-xs)*1.5)]">

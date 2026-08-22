@@ -14,7 +14,6 @@ import React from "react";
 import { getString } from "../../../utils/locale";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Badge } from "@/components/ui/Badge";
 import Button from "@/components/ui/button";
 import { LightbulbIcon } from "../../../utils/icons";
 import { SourcePills } from "../SourcePills";
@@ -74,9 +73,7 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
     <div className="leadero-brain-gaps">
       <div className="leadero-brain-gaps-toolbar">
         {!loading && !disabled && gaps.length > 0 && (
-          <Badge tone="warning" size="sm">
-            {gaps.length}
-          </Badge>
+          <span className="hub-section-count">{gaps.length}</span>
         )}
         <span className="flex-1" />
         <Button variant="ghost" size="sm" onClick={refresh} loading={loading}>
@@ -114,9 +111,10 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
             return (
               <li className="leadero-brain-gap-item" key={`${gap.type}-${i}`}>
                 <div className="leadero-brain-gap-head">
-                  <Badge tone={tone} size="sm">
+                  <span className={`hub-following-status is-${tone === "danger" ? "danger" : tone === "info" ? "info" : tone === "warning" ? "stale" : "inactive"}`}>
+                    <span className="hub-following-status-dot" />
                     {getString(labelKey)}
-                  </Badge>
+                  </span>
                 </div>
                 <p className="leadero-brain-gap-desc-text">{gap.description}</p>
                 <p className="leadero-brain-gap-action">{gap.suggestedAction}</p>

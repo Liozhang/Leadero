@@ -70,7 +70,6 @@ export function LensAggregatesBar({
       {/* 共享 TabBar (pill variant) 提供完整 WAI-ARIA 键盘导航。
           label 含计数（ReactNode 支持）。 */}
       <TabBar
-        variant="pill"
         activeId={active}
         onChange={(id) => onChange(id as Tab)}
         tabs={tabs.map((t) => ({

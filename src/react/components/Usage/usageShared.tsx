@@ -244,7 +244,7 @@ export function SegmentedBar<T extends string>({
 }): React.ReactElement {
   return (
     <TabBar
-      variant="pill"
+     
       activeId={value}
       onChange={(id) => onChange(id as T)}
       tabs={options.map((t) => ({ id: t.id as string, label: getString(t.labelKey) }))}

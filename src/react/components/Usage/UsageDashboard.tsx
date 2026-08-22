@@ -312,7 +312,6 @@ export function UsageDashboard({
     >
       {/* 顶层 tab：统计（token + 阅读合并页，hub-redesign 基线形态）| 用户模型 */}
       <TabBar
-        variant="pill"
         activeId={dashboardTab}
         onChange={(id) => setDashboardTab(id as "stats" | "profile")}
         tabs={[
@@ -685,7 +684,6 @@ const UsageStatsCards = React.memo(function UsageStatsCards({
     <div className="usage-stats-grid">
       <StatCard
         primary
-        icon={<LogIn aria-hidden />}
         label={getString("usage-input-tokens")}
         value={formatTokens(stats.totalInputTokens)}
         sub={
@@ -704,12 +702,10 @@ const UsageStatsCards = React.memo(function UsageStatsCards({
         subTone="neutral"
       />
       <StatCard
-        icon={<LogOut aria-hidden />}
         label={getString("usage-output-tokens")}
         value={formatTokens(stats.totalOutputTokens)}
       />
       <StatCard
-        icon={<Zap aria-hidden />}
         label={getString("usage-cache-hit")}
         value={formatTokens(stats.totalCacheReadTokens)}
         sub={
@@ -720,7 +716,6 @@ const UsageStatsCards = React.memo(function UsageStatsCards({
         subTone="neutral"
       />
       <StatCard
-        icon={<Server aria-hidden />}
         label={getString("usage-total-calls")}
         value={(stats.totalCalls ?? 0).toLocaleString()}
       />

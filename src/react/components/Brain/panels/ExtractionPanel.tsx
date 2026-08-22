@@ -186,7 +186,6 @@ export function ExtractionPanel({
         {/* 模式分段器：Hub 控制面唯一形态 TabBar pill（原自绘 radio 胶囊，
             spec v1.8 收编的最后一处）；count 并入 label 小字 */}
         <TabBar
-          variant="pill"
           activeId={mode}
           onChange={(id) => setMode(id as ExtractionMode)}
           tabs={[

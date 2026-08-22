@@ -267,13 +267,13 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
         <span className="sidebar-title">Leadero</span>
         <div className="sidebar-header-actions">
           <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
             onClick={() => setSidebarView("recommend")}
           >
             {getString("recommend-panel-button")}
           </Button>
-          <Button variant="secondary" size="sm" onClick={handleNewSession}>
+          <Button variant="ghost" size="sm" onClick={handleNewSession}>
             <PlusIcon size={ICON.base} />
             {getString("chat-sidebar-new-session")}
           </Button>

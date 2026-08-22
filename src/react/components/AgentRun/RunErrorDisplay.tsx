@@ -61,7 +61,7 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
               the last one — onAction(regenerate) accepts arbitrary message ids. */}
           {onRetry && (
             <div className="run-error-actions mt-[var(--space-2)] flex justify-end">
-              <Button variant="secondary" size="default" onClick={onRetry}>
+              <Button variant="ghost" size="default" onClick={onRetry}>
                 {getString("btn-retry")}
               </Button>
             </div>

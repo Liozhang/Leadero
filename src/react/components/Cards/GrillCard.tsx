@@ -180,7 +180,7 @@ function GrillQuestion({
         </span>
       </Button>
       {expanded && (
-        <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] py-[var(--space-1)] px-[var(--space-2)] bg-[var(--fill-quinary)] rounded-sm mt-[var(--space-0-5)]">
+        <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] py-[var(--space-1)] px-[var(--space-2)] rounded-sm mt-[var(--space-0-5)]">
           {question.recommendedAnswer}
         </div>
       )}

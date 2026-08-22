@@ -147,7 +147,7 @@ export function TaskCard({
         </span>
 
         <span
-          className={`inline-flex items-center gap-[var(--space-1)] text-[length:var(--text-xs)] py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] bg-[var(--fill-quinary)] whitespace-nowrap ${STATUS_COLOR[task.status]}`}
+          className={`inline-flex items-center gap-[var(--space-1)] text-[length:var(--text-xs)] py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] whitespace-nowrap ${STATUS_COLOR[task.status]}`}
         >
           {/* 原 ::before dot 转实体元素：颜色随 STATUS_COLOR 的 currentColor */}
           <span

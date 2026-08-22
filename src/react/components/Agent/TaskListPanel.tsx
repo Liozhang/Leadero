@@ -274,7 +274,7 @@ export function TaskListPanel({
           {getString("multi-agent-task-list-title")}
         </h3>
         {visible.length > 0 && (
-          <span className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] px-[var(--space-1-5)] py-[var(--space-0-5)] bg-[var(--fill-quinary)] rounded-[var(--radius-sm)]">
+          <span className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] px-[var(--space-1-5)] py-[var(--space-0-5)] rounded-[var(--radius-sm)]">
             {visible.length}
           </span>
         )}

@@ -205,7 +205,6 @@ export function BrainInsightsTab(): React.ReactElement {
             （原 ghost 按钮 + .active 自定义类，2026-08-15 收编；
             原按钮 tooltip 与 label 同文，去掉零信息损失） */}
         <TabBar
-          variant="pill"
           activeId={browserGroupBy}
           onChange={(id) =>
             setBrowserGroupBy(id as "level" | "domain" | "type")
@@ -217,7 +216,6 @@ export function BrainInsightsTab(): React.ReactElement {
           ]}
         />
         <TabBar
-          variant="pill"
           activeId={browserTimeRange}
           onChange={(id) => setBrowserTimeRange(id as "all" | "7d" | "30d")}
           tabs={TIME_RANGE_OPTIONS.map((opt) => ({

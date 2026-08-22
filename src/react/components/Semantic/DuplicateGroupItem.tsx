@@ -22,7 +22,7 @@ export function DuplicateGroupItem({
   onOpenItem,
 }: DuplicateGroupItemProps): React.ReactElement {
   return (
-    <div className="semantic-duplicate-group flex flex-col gap-[var(--space-0-5)] px-[var(--space-2-5)] py-[var(--space-2)] bg-[var(--fill-quinary)] rounded-[var(--radius-md)]">
+    <div className="semantic-duplicate-group flex flex-col gap-[var(--space-0-5)] px-[var(--space-2-5)] py-[var(--space-2)] rounded-[var(--radius-md)]">
       <span className="semantic-duplicate-main font-[var(--font-weight-semibold)] text-[length:var(--text-base)] text-[color:var(--accent-red-strong)] overflow-hidden text-ellipsis whitespace-nowrap">
         {getString("semantic-duplicate-item", {
           args: { title: group.title, count: group.duplicateIDs.length },

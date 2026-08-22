@@ -134,7 +134,7 @@ function UserRequestEditor({ message }: { message: ChatMessage }) {
           {getString("btn-cancel")}
         </Button>
         <Button
-          variant="secondary"
+          variant="ghost"
           size="sm"
           onClick={() => void save(false)}
           disabled={saving || !trimmed}
@@ -249,7 +249,7 @@ export function MessageAttachmentChip({
 }) {
   if (attachment.type === "image") {
     return (
-      <div className="msg-att-chip image-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)] bg-[var(--fill-senary)] border border-[var(--fill-quinary)]">
+      <div className="msg-att-chip image-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)] border border-[var(--fill-quinary)]">
         <span className="msg-att-chip-icon flex-shrink-0 text-[color:var(--fill-tertiary)]">
           <ImageIcon size={ICON.xs} />
         </span>
@@ -262,7 +262,7 @@ export function MessageAttachmentChip({
 
   if (attachment.type === "zotero-item") {
     return (
-      <div className="msg-att-chip item-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)] bg-[var(--fill-senary)] border border-[var(--fill-quinary)]">
+      <div className="msg-att-chip item-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)] border border-[var(--fill-quinary)]">
         <span className="msg-att-chip-icon flex-shrink-0 text-[color:var(--fill-tertiary)]">
           <FileTextIcon size={ICON.xs} />
         </span>
@@ -275,7 +275,7 @@ export function MessageAttachmentChip({
 
   // file, pdf, text-file
   return (
-    <div className="msg-att-chip file-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)] bg-[var(--fill-senary)] border border-[var(--fill-quinary)]">
+    <div className="msg-att-chip file-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)] border border-[var(--fill-quinary)]">
       <span className="msg-att-chip-icon flex-shrink-0 text-[color:var(--fill-tertiary)]">
         <FileTextIcon size={ICON.xs} />
       </span>

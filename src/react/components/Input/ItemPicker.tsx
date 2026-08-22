@@ -245,7 +245,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
               : ""}
           </span>
           <div className="item-picker-actions">
-            <Button variant="secondary" size="default" onClick={onClose}>
+            <Button variant="ghost" size="default" onClick={onClose}>
               {getString("btn-cancel")}
             </Button>
             <Button

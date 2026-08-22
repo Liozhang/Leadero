@@ -169,7 +169,7 @@ export function ChatPane({
           always reach Settings even after sending the first message. Mirrors
           the previous HomePage banner (CSS class reused). */}
         {sm.noChatModel && (
-          <div className="flex items-center justify-between gap-[var(--space-3)] shrink-0 py-[var(--space-2)] px-[var(--space-3)] bg-[var(--fill-quinary)] border border-[var(--fill-quarternary)] rounded-[var(--radius-md)]">
+          <div className="flex items-center justify-between gap-[var(--space-3)] shrink-0 py-[var(--space-2)] px-[var(--space-3)] border border-[var(--fill-quarternary)] rounded-[var(--radius-md)]">
             <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-tight)]">
               {getString("no-model-banner-desc")}
             </div>

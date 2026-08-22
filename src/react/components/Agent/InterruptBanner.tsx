@@ -69,7 +69,7 @@ export function InterruptBanner({
       data-slot="interrupt-banner"
       role="alert"
       aria-label={getString("ux3-interrupt-title")}
-      className="mx-[var(--space-3)] mb-[var(--space-2)] rounded-md border border-[color:var(--accent-yellow)] bg-[color:var(--fill-quinary)] p-[var(--space-3)]"
+      className="mx-[var(--space-3)] mb-[var(--space-2)] rounded-md border border-[color:var(--accent-yellow)] p-[var(--space-3)]"
     >
       <div className="flex items-center gap-[var(--space-2)]">
         <TriangleAlertIcon
