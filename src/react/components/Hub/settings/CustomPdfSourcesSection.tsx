@@ -299,7 +299,7 @@ export function CustomPdfSourcesSection(): React.ReactElement {
                 />
               ))}
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 type="button"
                 onClick={addRow}

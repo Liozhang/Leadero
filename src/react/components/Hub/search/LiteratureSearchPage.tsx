@@ -146,7 +146,7 @@ export function LiteratureSearchPage({
           }}
         />
         {isAnySearching ? (
-          <Button variant="outline" size="default" onClick={mixed.handleCancel}>
+          <Button variant="ghost" size="default" onClick={mixed.handleCancel}>
             {getString("btn-cancel")}
           </Button>
         ) : (
@@ -159,7 +159,7 @@ export function LiteratureSearchPage({
             {getString("common-search")}
           </Button>
         )}
-        <Button variant="outline" size="default" onClick={handleClearAll}>
+        <Button variant="ghost" size="default" onClick={handleClearAll}>
           {getString("btn-clear")}
         </Button>
       </div>
@@ -235,7 +235,7 @@ export function LiteratureSearchPage({
             )}
             {/* anchor tools */}
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               disabled={sem.isFindingSimilar}
               onClick={runFindSimilar}
@@ -243,7 +243,7 @@ export function LiteratureSearchPage({
               {getString("semantic-tab-similar")}
             </Button>
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               disabled={sem.isScanning}
               onClick={runScanDuplicates}
@@ -254,7 +254,7 @@ export function LiteratureSearchPage({
             {hasIndex && (
               <>
                 <ConfirmButton
-                  variant="outline"
+                  variant="ghost"
                   size="md"
                   disabled={sem.isBuilding}
                   confirmMessage={getString("semantic-build-confirm")}
@@ -266,7 +266,7 @@ export function LiteratureSearchPage({
                 </ConfirmButton>
                 {sem.isBuilding && (
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     onClick={sem.handleCancelBuild}
                   >
@@ -283,10 +283,10 @@ export function LiteratureSearchPage({
           )}
           {/* Model stale warning */}
           {sem.modelInfo?.hasStaleChunks && (
-            <div className="semantic-model-warning flex items-center gap-[var(--space-2-5)] px-[var(--space-3)] py-[var(--space-2)] bg-[var(--fill-quinary)] rounded-[var(--radius-md)] [font:var(--ui-font-meta)] text-[color:var(--accent-yellow-text)] [&_span]:flex-1">
+            <div className="semantic-model-warning flex items-center gap-[var(--space-2-5)] px-[var(--space-3)] py-[var(--space-2)] rounded-[var(--radius-md)] [font:var(--ui-font-meta)] text-[color:var(--accent-yellow-text)] [&_span]:flex-1">
               <span>{getString("semantic-model-changed-warning")}</span>
               <ConfirmButton
-                variant="outline"
+                variant="ghost"
                 size="md"
                 disabled={sem.isBuilding}
                 confirmMessage={getString("semantic-build-confirm")}
@@ -308,7 +308,7 @@ export function LiteratureSearchPage({
 
       {/* ── Advanced filters ──────────────────────────────────────────── */}
       {showAdvanced && (
-        <div className="flex flex-col gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-3)] bg-[var(--hub-bg-elev)] rounded-[var(--radius-lg)] border border-[var(--hub-border-card)]">
+        <div className="flex flex-col gap-[var(--space-3)] py-[var(--space-2)] border-t border-[var(--hub-hairline)]">
           <div className="flex flex-col gap-[var(--space-1)]">
             <label className="leadero-form-label">
               {getString("lit-year-range")}
@@ -386,7 +386,7 @@ export function LiteratureSearchPage({
               <span>{libStatus.text}</span>
               {libStatus.tone === "warn" && !sem.isBuilding && (
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   className="h-auto! py-[var(--space-0-5)] px-[var(--space-1-5)] [font:var(--ui-font-caption)]"
                   onClick={() => void sem.handleBuildIndex()}
@@ -441,7 +441,7 @@ export function LiteratureSearchPage({
         >
           {/* Indeterminate bar — neither engine reports per-source progress. */}
           <div
-            className="w-48 h-[var(--space-1)] rounded-full bg-[var(--fill-quinary)] overflow-hidden"
+            className="w-48 h-[var(--space-1)] rounded-full overflow-hidden"
             aria-hidden="true"
           >
             <div className="h-full w-1/2 rounded-full bg-[var(--leadero-brand)] animate-pulse motion-reduce:animate-none" />
@@ -461,7 +461,7 @@ export function LiteratureSearchPage({
           {/* UX-M25: refresh overlay — previous results stay visible, greyed
               and inert, until the new ones land. */}
           {isAnySearching && (
-            <div className="flex items-center justify-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)] bg-[var(--hub-bg-elev)] border border-[var(--fill-quarternary)] rounded-[var(--radius-sm)]">
+            <div className="flex items-center justify-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)] bg-transparent border-t border-[var(--hub-hairline)]">
               <Spinner size={12} />
               {getString("ux3-lit-refreshing")}
             </div>
@@ -518,7 +518,7 @@ export function LiteratureSearchPage({
                 {getString("lit-clear-selection")}
               </Button>
               <Button
-                variant="default"
+                variant="ghost"
                 size="default"
                 disabled={lit.selectedCount === 0 || lit.importingIds.size > 0}
                 onClick={lit.handleBatchImport}
@@ -578,7 +578,7 @@ export function LiteratureSearchPage({
             {/* UX-M41: windowing — reveal the next slice on demand. */}
             {mixed.remaining > 0 && (
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 className="self-center mt-[var(--space-1)]"
                 onClick={mixed.loadMore}

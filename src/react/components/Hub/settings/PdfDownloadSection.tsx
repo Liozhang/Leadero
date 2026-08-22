@@ -13,7 +13,6 @@ import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
 import { NumberField, TextField } from "./PrefFields";
-import { Badge } from "@/components/ui/Badge";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "@/components/ui/Toast";
@@ -189,17 +188,18 @@ export function PdfDownloadSection(): React.ReactElement {
                   />
                   <div className="hub-institutional-actions">
                     {isIn ? (
-                      <Badge tone="success">
+                      <span className="hub-following-status is-ok">
+                        <span className="hub-following-status-dot" aria-hidden="true" />
                         {getString("hub-settings-instutional-status-in")}
-                      </Badge>
+                      </span>
                     ) : (
-                      <Badge tone="neutral">
+                      <span className="hub-following-status is-inactive">
                         {getString("hub-settings-instutional-status-out")}
-                      </Badge>
+                      </span>
                     )}
                     {!isIn ? (
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
                         disabled={working === group.type}
                         onClick={() => handleLogin(group)}
@@ -208,7 +208,7 @@ export function PdfDownloadSection(): React.ReactElement {
                       </Button>
                     ) : (
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
                         disabled={working === group.type}
                         onClick={() => handleLogout(group)}

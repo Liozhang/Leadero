@@ -91,7 +91,7 @@ function capabilityLabel(c: string): string {
 /** 行内 "已保存" 反馈（绿色 ✓ Saved)。 */
 function SaveMark(): React.ReactElement {
   return (
-    <span className="hub-api-key-saved" role="status">
+    <span className="hub-field-saved" role="status">
       <CheckIconSvg size={ICON.sm} />
       {getString("hub-settings-saved")}
     </span>

@@ -16,7 +16,6 @@ import { SettingsSectionHeader } from "./SectionHeader";
 import { NumberField } from "./PrefFields";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
-import { Badge } from "@/components/ui/Badge";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useToast } from "@/components/ui/Toast";
@@ -54,7 +53,7 @@ interface AgentRow {
 /** 行内 "已保存" 反馈（绿色 ✓ Saved)。 */
 function SaveMark(): React.ReactElement {
   return (
-    <span className="hub-api-key-saved" role="status">
+    <span className="hub-field-saved" role="status">
       <CheckIconSvg size={ICON.sm} />
       {getString("hub-settings-saved")}
     </span>
@@ -107,7 +106,7 @@ function AgentDetailPage({
 
   return (
     <ErrorBoundary>
-      <section className="hub-settings-view hub-settings-agent-detail">
+      <section className="hub-settings-agent-detail">
         <Button
           variant="ghost"
           size="sm"
@@ -421,9 +420,10 @@ export function AgentSection(): React.ReactElement {
                         </span>
                       )}
                       {isActive && (
-                        <Badge tone="brand">
+                        <span className="hub-following-status is-brand">
+                          <span className="hub-following-status-dot" aria-hidden="true" />
                           {getString("hub-settings-soul-active")}
-                        </Badge>
+                        </span>
                       )}
                     </Button>
                   );

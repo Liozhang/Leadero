@@ -16,7 +16,6 @@ import { getString } from "../../utils/locale";
 import { PlusIconSvg, CheckIconSvg, XIconSvg } from "../../utils/icons";
 import { Zap, Circle, RefreshCw, Diamond } from "lucide-react";
 import { ICON } from "../../utils/iconSizes";
-import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -179,11 +178,11 @@ export function TaskContextPanel(): React.ReactElement {
       ) : contexts.length === 0 ? (
         <EmptyState title={getString("taskcontext-empty")} />
       ) : (
-        <Card as="ul" className="list-none m-0 p-0 hub-card">
+        <ul className="list-none m-0 p-0">
           {contexts.map((ctx) => (
             <li
               key={ctx.id}
-              className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] min-h-[var(--row-height-sm)] not-first:border-t not-first:border-[var(--fill-quinary)]"
+              className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-0 min-h-[var(--row-height-sm)] not-first:border-t not-first:border-[var(--hub-row-divider)]"
             >
               <span
                 className="text-[color:var(--fill-tertiary)] shrink-0"
@@ -206,7 +205,7 @@ export function TaskContextPanel(): React.ReactElement {
               </Button>
             </li>
           ))}
-        </Card>
+        </ul>
       )}
     </div>
   );

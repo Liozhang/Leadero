@@ -279,6 +279,7 @@ export function DiscussionPanel({
                     {getString("discussion-approve-once")}
                   </Button>
                   <Button
+                    variant="ghost"
                     size="sm"
                     onClick={() => onResolveApproval(ap.approvalId, "allow_session")}
                   >
@@ -491,6 +492,7 @@ export function DiscussionPanel({
           ) : (
             <div className="flex flex-col gap-[var(--space-2)]">
               <Button
+                variant="ghost"
                 size="sm"
                 disabled={summaryGenerating}
                 onClick={onGenerateSummary}

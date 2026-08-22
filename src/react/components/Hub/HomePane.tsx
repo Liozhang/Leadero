@@ -11,25 +11,20 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Database,
-  Brain,
-  FlaskConical,
-  Rss,
   ChevronRight,
   FileText,
+  FlaskConical,
   MessagesSquare,
 } from "lucide-react";
 import type { HubFunc } from "./hubTypes";
 import { getString, formatRelativeTime } from "../../utils/locale";
 import { hubRequest } from "../../utils/hubBridge";
-import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/Toast";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import SectionHeader from "@/components/ui/SectionHeader";
 import EmptyState from "@/components/ui/EmptyState";
 import StatCard from "@/components/ui/stat-card";
 import Button from "@/components/ui/button";
-import Badge from "@/components/ui/Badge";
 import { useHubResource } from "../../hooks/useHubResource";
 import { formatCount } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
@@ -174,7 +169,7 @@ function ReadinessCard({
         title={getString("hub-readiness-title")}
         desc={getString("hub-readiness-sub")}
       />
-      <Card className="bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] overflow-hidden">
+      <div>
         {pending.map((r, idx) => {
           // 深链到第一个缺失步骤指向的分区（MissingStep.hubSection）。
           const target = r.missing?.[0]?.hubSection ?? "ai-models";
@@ -182,7 +177,7 @@ function ReadinessCard({
           return (
             <div
               key={r.feature}
-              className={`flex items-center gap-[var(--space-3)] min-h-[var(--row-height-md)] py-[var(--space-1-5)] px-[var(--space-4)]${idx > 0 ? " border-t border-[var(--fill-quinary)]" : ""}`}
+              className={`flex items-center gap-[var(--space-3)] min-h-[var(--row-height-md)] py-[var(--space-1-5)] px-0${idx > 0 ? " border-t border-[var(--hub-row-divider)]" : ""}`}
             >
               <div
                 className="w-[var(--icon-lg)] h-[var(--icon-lg)] rounded-[var(--radius-xs)] border border-[var(--fill-quinary)] shrink-0"
@@ -201,7 +196,7 @@ function ReadinessCard({
                 )}
               </div>
               <Button
-                variant="default"
+                variant="ghost"
                 size="sm"
                 onClick={() => {
                   onSwitchFunc?.("settings");
@@ -213,7 +208,7 @@ function ReadinessCard({
             </div>
           );
         })}
-      </Card>
+      </div>
     </section>
   );
 }
@@ -309,11 +304,11 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
     );
   }
   return (
-    <Card className="bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] overflow-hidden">
+    <div>
       {items.map((it, idx) => (
         <div
           key={it.key}
-          className={`flex items-center gap-[var(--space-3)] min-h-[var(--row-height-md)] px-[var(--space-4)]${idx > 0 ? " border-t border-[var(--fill-quinary)]" : ""}`}
+          className={`flex items-center gap-[var(--space-3)] min-h-[var(--row-height-md)] px-0${idx > 0 ? " border-t border-[var(--hub-row-divider)]" : ""}`}
         >
           {it.icon}
           <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font:var(--ui-font-meta)] text-[color:var(--fill-primary)]">
@@ -324,7 +319,7 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
           </span>
         </div>
       ))}
-    </Card>
+    </div>
   );
 }
 
@@ -418,7 +413,6 @@ export function HomePane({
           <SectionHeader
             title={getString("hub-home-stats-title")}
             desc={getString("hub-home-stats-desc")}
-            level="display"
           />
           {loading ? (
             /* 骨架与成品同用 leadero-stat-card 家族（原 hub-home-stat 家族
@@ -434,8 +428,6 @@ export function HomePane({
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-[repeat(4,minmax(0,1fr))] gap-[var(--space-4)]">
               <StatCard
-                icon={<Database aria-hidden="true" />}
-                iconPosition="end"
                 label={getString("hub-home-stat-papers")}
                 value={formatCount(stats?.totalPapers ?? 0)}
                 sub={
@@ -448,8 +440,6 @@ export function HomePane({
                 subTone="success"
               />
               <StatCard
-                icon={<Brain aria-hidden="true" />}
-                iconPosition="end"
                 label={getString("hub-home-stat-concepts")}
                 value={formatCount(stats?.totalConcepts ?? 0)}
                 sub={
@@ -462,15 +452,11 @@ export function HomePane({
                 subTone="success"
               />
               <StatCard
-                icon={<FlaskConical aria-hidden="true" />}
-                iconPosition="end"
                 label={getString("hub-home-stat-runs")}
                 value={formatCount(stats?.activeResearchRuns ?? 0)}
                 sub={getString("hub-home-stat-runs-sub")}
               />
               <StatCard
-                icon={<Rss aria-hidden="true" />}
-                iconPosition="end"
                 label={getString("hub-home-stat-domains")}
                 value={formatCount(stats?.trackedDomainsCount ?? 0)}
                 sub={
@@ -496,25 +482,31 @@ export function HomePane({
         {!loading && focusItems.length > 0 && (
           <section className="flex flex-col gap-[var(--space-4)]">
             <SectionHeader title={getString("hub-home-focus-title")} />
-            <Card className="bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] overflow-hidden">
+            <div>
               {focusItems.map((it, idx) => (
                 <Button
                   key={it.key}
                   variant="ghost"
-                  className={`flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-md)] px-[var(--space-4)] text-left rounded-[var(--radius-md)] min-w-0${idx > 0 ? " border-t border-[var(--fill-quinary)] rounded-tl-none rounded-tr-none" : ""}`}
+                  className={`flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-md)] px-0 text-left rounded-none min-w-0${idx > 0 ? " border-t border-[var(--hub-row-divider)]" : ""}`}
                   onClick={it.onClick}
                 >
-                  <Badge tone={it.tone}>{formatCount(it.count)}</Badge>
+                  <span
+                    className={`hub-following-status is-${it.tone === "warning" ? "stale" : it.tone === "info" ? "info" : "ok"}`}
+                    aria-hidden="true"
+                  >
+                    <span className="hub-following-status-dot" />
+                  </span>
                   <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font:var(--ui-font-meta)] text-[color:var(--fill-primary)]">
                     {getString(it.labelKey)}
                   </span>
+                  <span className="hub-section-count shrink-0">{formatCount(it.count)}</span>
                   <ChevronRight
                     aria-hidden="true"
                     className="w-[var(--icon-sm)] h-[var(--icon-sm)] text-[color:var(--fill-tertiary)] shrink-0"
                   />
                 </Button>
               ))}
-            </Card>
+            </div>
           </section>
         )}
         <ReadinessCard onSwitchFunc={onSwitchFunc} />
@@ -535,10 +527,10 @@ export function HomePane({
           Home 的对话 primary 入口；描述文案复用折叠侧栏 tooltip 键） */}
       <section className="flex flex-col gap-[var(--space-4)]">
         <SectionHeader title={getString("hub-home-discussion-title")} />
-        <Card className="bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] overflow-hidden">
+        <div>
           <Button
             variant="ghost"
-            className="flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-lg)] px-[var(--space-4)] text-left rounded-[var(--radius-md)] min-w-0"
+            className="flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-lg)] px-0 text-left rounded-none min-w-0"
             onClick={() => onSwitchFunc?.("discuss")}
           >
             <MessagesSquare
@@ -558,13 +550,13 @@ export function HomePane({
               className="w-[var(--icon-sm)] h-[var(--icon-sm)] text-[color:var(--fill-tertiary)] shrink-0"
             />
           </Button>
-        </Card>
+        </div>
       </section>
 
       {/* 写作与分析助手（C2/D2/D3）— 轻卡片行 */}
       <section className="flex flex-col gap-[var(--space-4)]">
         <SectionHeader title={getString("hub-home-assistants")} />
-        <Card className="flex gap-[var(--space-1)] flex-wrap bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] p-[var(--space-3)]">
+        <div className="flex gap-[var(--space-1)] flex-wrap">
           {ASSISTANT_ACTIONS.map((aa) => {
             const Icon = aa.icon;
             return (
@@ -583,7 +575,7 @@ export function HomePane({
               </Button>
             );
           })}
-        </Card>
+        </div>
       </section>
     </div>
   );

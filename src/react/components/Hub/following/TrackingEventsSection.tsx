@@ -22,10 +22,8 @@ import { getString } from "../../../utils/locale";
 import { unifiedTrack, type UnifiedEvent } from "../../../utils/trackingBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { formatDate } from "../../../utils/format";
-import { Card } from "@/components/ui/card";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
 import Button from "@/components/ui/button";
@@ -214,9 +212,7 @@ export const TrackingEventsSection: React.FC<{
         <h2 className="hub-tracking-events-title m-0">
           {getString("tracking-events-title")}
           {unreadCount > 0 && (
-            <Badge tone="brand" size="sm">
-              {unreadCount}
-            </Badge>
+            <span className="hub-section-count is-unread">{unreadCount}</span>
           )}
         </h2>
         {!loading && events.length > 0 && (
@@ -240,7 +236,6 @@ export const TrackingEventsSection: React.FC<{
             {/* 已读筛选：TabBar pill（原 ghost/secondary 按钮排，旧 SegmentedBar
                 习语的最后一处残留，2026-08-15 收编） */}
             <TabBar
-              variant="pill"
               activeId={readFilter}
               onChange={(id) => setReadFilter(id as "all" | "unread" | "read")}
               tabs={[
@@ -253,7 +248,7 @@ export const TrackingEventsSection: React.FC<{
               ]}
             />
             {unreadCount > 0 && (
-              <Button variant="outline" size="sm" onClick={handleMarkAllRead}>
+              <Button variant="ghost" size="sm" onClick={handleMarkAllRead}>
                 {getString("tracking-events-mark-all-read")}
               </Button>
             )}
@@ -262,15 +257,16 @@ export const TrackingEventsSection: React.FC<{
       </div>
 
       {/* 实体筛选提示条：过滤态必须可见（尤其该实体 0 事件时，
-          否则用户不知道列表为何是空的）。与筛选控件行同用 utility 习语。 */}
+          否则用户不知道列表为何是空的）。去盒化：品牌红文字 chip + ghost 清除。 */}
       {focusEntityId != null && (
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge tone="brand" size="sm">
+          <span className="hub-following-status is-brand">
+            <span className="hub-following-status-dot" aria-hidden="true" />
             {getString("tracking-events-filtered-by", {
               args: { name: focusEntityName ?? String(focusEntityId) },
             })}
-          </Badge>
-          <Button variant="outline" size="sm" onClick={onClearFocus}>
+          </span>
+          <Button variant="ghost" size="sm" onClick={onClearFocus}>
             {getString("tracking-events-show-all")}
           </Button>
         </div>
@@ -288,7 +284,8 @@ export const TrackingEventsSection: React.FC<{
           desc={getString("tracking-events-empty-desc")}
         />
       ) : (
-        <Card as="ul" className="hub-tracking-events-list hub-card">
+        /* v1.43 无盒分节试点（§22.2）：列表不装箱 */
+        <ul className="hub-tracking-events-list">
           {filteredEvents.map((evt) => {
             const detailText = formatEventDetail(evt.detail);
             return (
@@ -341,12 +338,16 @@ export const TrackingEventsSection: React.FC<{
                         </ul>
                       )}
                     <div className="hub-tracking-event-meta">
-                      <Badge
-                        tone={IMPORTANCE_TONE[evt.importance] ?? "neutral"}
-                        size="sm"
+                      {/* 事件类型 = 色点 + 文字（去盒化；语义色点按重要度） */}
+                      <span
+                        className={`hub-following-status is-${IMPORTANCE_TONE[evt.importance] ?? "neutral"}`}
                       >
+                        <span
+                          className="hub-following-status-dot"
+                          aria-hidden="true"
+                        />
                         {getString(`tracking-change-type-${evt.changeType}`)}
-                      </Badge>
+                      </span>
                       <span className="hub-tracking-event-time">
                         {formatDate(evt.detectedAt)}
                       </span>
@@ -355,7 +356,7 @@ export const TrackingEventsSection: React.FC<{
                 </div>
                 {!evt.read && (
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     onClick={() => handleMarkRead(evt.id)}
                     tooltip={getString("tracking-events-mark-read")}
@@ -366,12 +367,12 @@ export const TrackingEventsSection: React.FC<{
               </li>
             );
           })}
-        </Card>
+        </ul>
       )}
       {hasMore && (
         <div>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={loadMore}
             loading={loadingMore}

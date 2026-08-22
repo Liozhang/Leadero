@@ -296,7 +296,7 @@ export function BackupSection(): React.ReactElement {
 
         <div className="hub-settings-actions">
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             onClick={handleBackup}
             disabled={working || selected.size === 0}
@@ -304,7 +304,7 @@ export function BackupSection(): React.ReactElement {
             {getString("pref-webdav-backup-now")}
           </Button>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={handleRestore}
             disabled={working || selected.size === 0}

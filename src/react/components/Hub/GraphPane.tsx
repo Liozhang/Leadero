@@ -880,7 +880,7 @@ export function GraphPane({
               selectedNode && (
                 <>
                   <Button
-                    variant="secondary"
+                    variant="ghost"
                     size="sm"
                     onClick={() => {
                       void copyText(selectedNode.label).then((ok) => {
@@ -895,7 +895,7 @@ export function GraphPane({
                   </Button>
                   {selectedNode.layer === "concept" && (
                     <Button
-                      variant="secondary"
+                      variant="ghost"
                       size="sm"
                       onClick={() => setViewMode("paper")}
                     >
@@ -906,7 +906,7 @@ export function GraphPane({
                   <MenuDropdown
                     trigger={
                       <Button
-                        variant="secondary"
+                        variant="ghost"
                         size="icon"
                         aria-label={getString("hub-flow-more")}
                         tooltip={getString("hub-flow-more")}

@@ -49,7 +49,7 @@ export function DiscussionInterjectInput({
           {getString("discussion-interject-running-hint")}
         </p>
       )}
-      <div className="discussion-interject-shell rounded-[10px] border border-input bg-[color:var(--fill-senary)] px-[var(--space-2-5)] py-[var(--space-1-5)] transition-colors focus-within:border-[color:var(--accent-blue)] focus-within:ring-[3px] focus-within:ring-[color:var(--accent-blue-ring,var(--accent-blue))] focus-within:ring-opacity-30">
+      <div className="discussion-interject-shell rounded-[10px] border border-input px-[var(--space-2-5)] py-[var(--space-1-5)] transition-colors focus-within:border-[color:var(--accent-blue)] focus-within:ring-[3px] focus-within:ring-[color:var(--accent-blue-ring,var(--accent-blue))] focus-within:ring-opacity-30">
         <Textarea
           ref={textareaRef}
           value={text}

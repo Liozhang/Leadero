@@ -26,10 +26,8 @@ import {
 } from "../../../utils/trackingBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { formatDate } from "../../../utils/format";
-import { Card } from "@/components/ui/card";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -252,11 +250,10 @@ export const TrackedEntitiesSection: React.FC<{
         <h2 className="hub-tracking-entities-title m-0">
           {getString("tracking-entities-title")}
           {totalCount > 0 && (
-            <Badge tone="neutral" size="sm">
-              {totalCount}
-            </Badge>
+            <span className="hub-section-count">{totalCount}</span>
           )}
         </h2>
+        {/* 全页唯一黑色实心主按钮（单色制：一个主动作一个黑按钮） */}
         <Button variant="default" size="sm" onClick={() => setAddOpen(true)}>
           <PlusIconSvg aria-hidden="true" />
           {getString("tracker-add-title")}
@@ -288,11 +285,12 @@ export const TrackedEntitiesSection: React.FC<{
                 <div className="hub-tracking-entity-group-label">
                   <GroupIcon className="hub-tracking-entity-group-icon" />
                   <span>{getString(group.labelKey)}</span>
-                  <Badge tone="neutral" size="sm">
+                  <span className="hub-section-count">
                     {group.items.length}
-                  </Badge>
+                  </span>
                 </div>
-                <Card as="ul" className="hub-tracking-entity-list hub-card">
+                {/* v1.43 无盒分节试点（§22.2）：列表不装箱 */}
+                <ul className="hub-tracking-entity-list">
                   {group.items.map((entity) => {
                     const enabledStrategies = (entity.strategies ?? []).filter(
                       (s: any) => s.enabled,
@@ -316,9 +314,13 @@ export const TrackedEntitiesSection: React.FC<{
                             </div>
                             <div className="hub-tracking-entity-time-row">
                               {isPaused && (
-                                <Badge tone="warning" size="sm">
+                                <span className="hub-following-status is-stale">
+                                  <span
+                                    className="hub-following-status-dot"
+                                    aria-hidden="true"
+                                  />
                                   {getString("tracker-state-paused")}
-                                </Badge>
+                                </span>
                               )}
                               {entity.lastActiveAt && (
                                 <span className="hub-tracking-entity-time">
@@ -339,7 +341,11 @@ export const TrackedEntitiesSection: React.FC<{
                                   key={`${s.source}-${i}`}
                                   variant="ghost"
                                   size="icon-xs"
-                                  className="hub-tracking-source-badge"
+                                  className={`hub-tracking-source-badge${
+                                    s.source === "semantic_scholar_citations"
+                                      ? " is-brand"
+                                      : ""
+                                  }`}
                                   disabled={!canUntrack}
                                   tooltip={
                                     canUntrack
@@ -364,25 +370,17 @@ export const TrackedEntitiesSection: React.FC<{
                                     )
                                   }
                                 >
-                                  <Badge
-                                    tone={
-                                      s.source === "semantic_scholar_citations"
-                                        ? "brand"
-                                        : "neutral"
-                                    }
-                                    size="sm"
-                                    title={s.identifier}
-                                  >
-                                    {sourceLabel}
-                                  </Badge>
+                                  {/* 策略源 = 幽灵文字（去盒化；引文监控源用品牌红文字区分） */}
+                                  {sourceLabel}
                                 </Button>
                               );
                             })}
                           </div>
                         </div>
                         <div className="hub-tracking-entity-actions">
+                          {/* 行内动作 = ghost（安静化：边框只留给主按钮） */}
                           <Button
-                            variant="outline"
+                            variant="ghost"
                             size="sm"
                             onClick={() =>
                               handleCheckNow(entity.id, entity.name)
@@ -392,7 +390,7 @@ export const TrackedEntitiesSection: React.FC<{
                             {getString("tracking-entities-check-now")}
                           </Button>
                           <Button
-                            variant="outline"
+                            variant="ghost"
                             size="icon-sm"
                             ariaLabel={
                               isPaused
@@ -413,7 +411,7 @@ export const TrackedEntitiesSection: React.FC<{
                             )}
                           </Button>
                           <Button
-                            variant="outline"
+                            variant="ghost"
                             size="icon-sm"
                             ariaLabel={getString("tracker-delete")}
                             tooltip={getString("tracker-delete")}
@@ -425,7 +423,7 @@ export const TrackedEntitiesSection: React.FC<{
                       </li>
                     );
                   })}
-                </Card>
+                </ul>
               </div>
             );
           })}

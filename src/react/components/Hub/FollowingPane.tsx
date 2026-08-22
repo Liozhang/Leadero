@@ -21,13 +21,11 @@ import { hubRequest } from "../../utils/hubBridge";
 import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import { TrackedEntitiesSection } from "./following/TrackedEntitiesSection";
 import { CronManagerPanel } from "./CronManagerPanel";
-import { Card } from "@/components/ui/card";
 import { ToggleField, NumberField } from "./settings/PrefFields";
 import { useHubResource } from "../../hooks/useHubResource";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import Button from "@/components/ui/button";
-import { Badge } from "@/components/ui/Badge";
 import { Toggle } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/Toast";
 import { freqToCronOrDefault } from "../../../core/discovery/frequencyConfig";
@@ -125,16 +123,14 @@ function DomainFollowingSection({
 
   return (
     <div className="hub-following-domain-section">
-      {/* 节标题行（合并前由 tab 标签承担） */}
+      {/* 节标题行：overline 制式（密集控制页，§22.2 两制式）+ 右轨 tabular 计数 */}
       <div className="hub-following-domain-header">
         <h2 className="hub-following-domain-title m-0">
           {getString("hub-following-domains")}
-          {domains.length > 0 && (
-            <Badge tone="neutral" size="sm">
-              {domains.length}
-            </Badge>
-          )}
         </h2>
+        {domains.length > 0 && (
+          <span className="hub-section-count">{domains.length}</span>
+        )}
       </div>
       {error && <ErrorBanner message={error} onRetry={fetchDomains} />}
       {loading ? (
@@ -153,7 +149,8 @@ function DomainFollowingSection({
           </Button>
         </EmptyState>
       ) : (
-        <Card className="hub-following-domain-list hub-card">
+        <div className="hub-following-domain-list">
+          {/* v1.43 无盒分节试点（§22.2）：列表不装箱——行分割线承担分隔 */}
           {domains.map((d, di) => {
             const cfg = parseConfig(d.config);
             const isFollowing = cfg.cronEnabled;
@@ -217,21 +214,20 @@ function DomainFollowingSection({
                     )}
                   </div>
                 </div>
-                {/* 健康状态 pill：关注中显示 healthy/overdue，未关注显示状态文案 */}
+                {/* 健康状态：色点 + 纯文字（去盒化，语义色只出现在点与文字） */}
                 {isFollowing ? (
-                  <Badge tone={isStale ? "warning" : "success"}>
-                    <span
-                      className="hub-tracking-event-dot"
-                      aria-hidden="true"
-                    />
+                  <span
+                    className={`hub-following-status is-${isStale ? "stale" : "ok"}`}
+                  >
+                    <span className="hub-following-status-dot" aria-hidden="true" />
                     {isStale
                       ? getString("hub-following-stale")
                       : getString("hub-following-health-ok")}
-                  </Badge>
+                  </span>
                 ) : (
-                  <Badge tone="neutral">
+                  <span className="hub-following-status is-inactive">
                     {getString("hub-following-status-inactive")}
-                  </Badge>
+                  </span>
                 )}
                 <Toggle
                   checked={isFollowing}
@@ -246,7 +242,7 @@ function DomainFollowingSection({
               </div>
             );
           })}
-        </Card>
+        </div>
       )}
     </div>
   );
@@ -279,7 +275,7 @@ export function FollowingPane({
     <div className="hub-following-pane">
       {/* 单页三节：领域 → 追踪对象 → 事件流（唯一滚动容器；
           三节常驻，页级 lazy mount 由 HubMainArea 负责） */}
-      <div className="hub-following-body">
+      <div className="hub-following-body hub-sections">
         <DomainFollowingSection
           isActive={isActive}
           onSwitchFunc={onSwitchFunc}

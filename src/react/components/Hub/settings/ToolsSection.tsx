@@ -18,7 +18,6 @@ import React, {
 import { getString } from "../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
-import { Badge } from "@/components/ui/Badge";
 import { Toggle } from "@/components/ui/switch";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
@@ -229,9 +228,9 @@ export function ToolsSection(): React.ReactElement {
                           ariaLabel={t.name}
                         />
                         <span className="hub-tools-item-name">{t.name}</span>
-                        {t.source && <Badge tone="neutral">{t.source}</Badge>}
+                        {t.source && <span className="hub-section-count">{t.source}</span>}
                         {gateKey && (
-                          <Badge tone="warning">{getString(gateKey)}</Badge>
+                          <span className="hub-following-status is-stale"><span className="hub-following-status-dot" aria-hidden="true" />{getString(gateKey)}</span>
                         )}
                         {t.description && (
                           <span className="hub-tools-item-desc">

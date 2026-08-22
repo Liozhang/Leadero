@@ -94,7 +94,7 @@ function JavaRuntimeStatus(): React.ReactElement {
       </span>
       <div className="hub-settings-java-runtime-actions">
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
           onClick={install}
           disabled={ok || installing || checking}
@@ -105,7 +105,7 @@ function JavaRuntimeStatus(): React.ReactElement {
             : getString("prefs-java-runtime-download")}
         </Button>
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
           onClick={refresh}
           disabled={installing || checking}
@@ -175,19 +175,22 @@ function MinerUHealthCheck(): React.ReactElement {
 
   return (
     <>
-      <div className="flex items-center gap-2 flex-wrap">
-        <Button variant="outline" size="sm" onClick={test} disabled={testing}>
+      <div className="flex items-center gap-[var(--space-1-5)] flex-wrap">
+        <Button variant="ghost" size="sm" onClick={test} disabled={testing}>
           {testing
             ? getString("prefs-mineru-testing")
             : getString("prefs-mineru-test")}
         </Button>
         {status && (
-          <span className="hub-settings-form-desc hub-settings-form-desc--inline">
+          <span
+            className={`hub-following-status is-${status.healthy ? "ok" : "stale"}`}
+          >
+            <span className="hub-following-status-dot" aria-hidden="true" />
             {status.healthy
               ? mode === "cloud"
-                ? `✓ ${getString("prefs-mineru-health-online")}`
-                : `✓ ${getString("prefs-mineru-health-online")}${status.version ? ` v${status.version}` : ""}`
-              : `✗ ${status.error || getString("prefs-mineru-health-offline")}`}
+                ? getString("prefs-mineru-health-online")
+                : `${getString("prefs-mineru-health-online")}${status.version ? ` v${status.version}` : ""}`
+              : status.error || getString("prefs-mineru-health-offline")}
           </span>
         )}
       </div>
@@ -224,6 +227,9 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
 
         {/* ── Backend priority + fallback ── */}
         <Card className="hub-settings-card">
+          <div className="hub-settings-card-title">
+            {getString("hub-settings-pdf-backend-title")}
+          </div>
           <div className="hub-settings-card-body">
             <ToggleGroupField
               prefKey="pdfParser.backend"

@@ -582,17 +582,19 @@ export function AiModelsSection(): React.ReactElement {
                           {p.adapter}
                         </span>
                         {isOAuth && (
-                          <Badge tone={p.apiKey ? "success" : "neutral"}>
+                          /* v1.48：OAuth 状态 = 色点+文字；模型计数 = tabular 数字（徽章盒退役） */
+                          <span className={`hub-following-status is-${p.apiKey ? "ok" : "inactive"}`}>
+                            {p.apiKey && (
+                              <span className="hub-following-status-dot" aria-hidden="true" />
+                            )}
                             {p.apiKey
                               ? getString("hub-settings-oauth-connected")
                               : getString("hub-settings-oauth-disconnected")}
-                          </Badge>
+                          </span>
                         )}
-                        <Badge tone="neutral">
-                          {getString("hub-settings-provider-models-count", {
-                            count: providerModels.length,
-                          })}
-                        </Badge>
+                        <span className="hub-section-count">
+                          {providerModels.length}
+                        </span>
                       </Button>
                       <div className="hub-provider-card-actions">
                         <Button

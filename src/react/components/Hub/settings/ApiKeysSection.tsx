@@ -30,7 +30,6 @@ import { prefsGetDynamic } from "../../../utils/prefsHelpers";
 import { useCollapseState } from "../../../hooks/useCollapseState";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
-import { Badge } from "@/components/ui/Badge";
 import { ApiKeyInput } from "./ApiKeyInput";
 import { SectionLoading } from "./SectionLoading";
 import { ChevronDownIconSvg, ChevronUpIconSvg } from "./icons";
@@ -156,12 +155,12 @@ export function ApiKeysSection(): React.ReactElement | null {
           title={getString("hub-settings-section-apikeys")}
           desc={getString("pref-api-keys-description")}
         >
-          <Badge tone={totalConfigured > 0 ? "brand" : "neutral"} size="md">
+          <span className={`hub-section-count${totalConfigured > 0 ? " is-unread" : ""}`}>
             {getString("hub-settings-group-configured", {
               configured: totalConfigured,
               total: totalFields,
             })}
-          </Badge>
+          </span>
         </SettingsSectionHeader>
 
         <div className="hub-api-groups">
@@ -200,9 +199,9 @@ export function ApiKeysSection(): React.ReactElement | null {
                       {group.consumedBy.map((k) => getString(k)).join(" · ")}
                     </span>
                   )}
-                  <Badge tone={configured > 0 ? "success" : "neutral"}>
+                  <span className={`hub-section-count${configured > 0 ? " is-unread" : ""}`}>
                     {configured > 0 ? `${configured}/${total}` : `${total}`}
-                  </Badge>
+                  </span>
                 </Button>
                 {!isCollapsed && (
                   <div className="hub-api-group-body">

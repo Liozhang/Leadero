@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { getString } from "../../utils/locale";
-import { Badge } from "@/components/ui/Badge";
 import {
   NAV_ITEMS,
   bridge,
@@ -89,7 +88,6 @@ export function BrainPane({
       <div className="leadero-brain-pane">
         <div className="leadero-brain-tabs-row">
           <TabBar
-            variant="pill"
             activeId={view}
             onChange={(id) => setView(id as ViewType)}
             tabs={NAV_ITEMS.map((item) => ({
@@ -103,11 +101,13 @@ export function BrainPane({
             ariaLabel={getString("common-overview")}
           />
           {extractionStatus === "running" && (
-            <Badge tone="info" spinner pulse>
+            /* v1.45 页面批：运行态 = 色点+文字（Badge 盒退役），计数 tabular */
+            <span className="hub-following-status is-info" aria-busy="true">
+              <span className="hub-following-status-dot" />
               {extractionProgress.total > 0
                 ? `${extractionProgress.done}/${extractionProgress.total}`
                 : getString("common-loading")}
-            </Badge>
+            </span>
           )}
         </div>
 

@@ -33,7 +33,7 @@ export function ResearchTaskList(): React.ReactElement {
       <div className="sb-head">
         <h3>{getString("hub-sidebar-task")}</h3>
         <Button
-          variant="secondary"
+          variant="ghost"
           size="icon"
           onClick={handleNewResearch}
           tooltip={getString("research-start-new")}

@@ -75,7 +75,7 @@ export function ChatSection(): React.ReactElement {
           </div>
           <div className="hub-settings-card-body">
             <div className="hub-settings-actions">
-              <Button variant="outline" size="sm" onClick={handleExport}>
+              <Button variant="ghost" size="sm" onClick={handleExport}>
                 <DownloadIconSvg size={ICON.base} />
                 {getString("pref-chat-export-history")}
               </Button>

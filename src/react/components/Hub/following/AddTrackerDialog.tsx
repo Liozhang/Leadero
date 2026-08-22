@@ -259,7 +259,6 @@ export const AddTrackerDialog: React.FC<{
           {/* 类型选择（注册表驱动 pill 行） */}
           {types.length > 0 && (
             <TabBar
-              variant="pill"
               activeId={activeType}
               tabs={types.map((t) => ({
                 id: t.type,

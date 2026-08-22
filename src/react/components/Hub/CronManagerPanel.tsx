@@ -17,7 +17,6 @@ import {
 } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { Toggle } from "@/components/ui/switch";
-import { Card } from "@/components/ui/card";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -251,7 +250,7 @@ export function CronManagerPanel(): React.ReactElement {
       ) : jobs.length === 0 ? (
         <EmptyState title={getString("cron-empty")} />
       ) : (
-        <Card as="ul" className="hub-cron-list hub-card">
+        <ul className="hub-cron-list">
           {jobs.map((job) => (
             <li
               key={job.id}
@@ -316,7 +315,7 @@ export function CronManagerPanel(): React.ReactElement {
               </div>
             </li>
           ))}
-        </Card>
+        </ul>
       )}
 
       {/* 编辑 Dialog：改 name/schedule/message（cron.update 支持全字段 patch） */}

@@ -970,7 +970,7 @@ export function GraphFilterDialog({
           <Toolbar.Group>
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               size="default"
               onClick={() => {
                 onFilterChange({ ...snapshotRef.current });

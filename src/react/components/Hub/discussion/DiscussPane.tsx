@@ -154,7 +154,7 @@ function QuickStartHero({
 
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
-      <div className="rounded-[10px] border border-input bg-[color:var(--fill-senary)] px-[var(--space-3)] py-[var(--space-2)] transition-colors focus-within:border-[color:var(--accent-blue)]">
+      <div className="rounded-[10px] border border-input px-[var(--space-3)] py-[var(--space-2)] transition-colors focus-within:border-[color:var(--accent-blue)]">
         <Textarea
           ref={textareaRef}
           value={text}
@@ -819,7 +819,7 @@ export function DiscussPane({
           <div className="mt-[var(--space-8)] flex flex-col gap-[var(--space-4)]">
             {/* 模型预检横幅（无模型时讨论无法开口——先引导配置再玩） */}
             {noModel && (
-              <div className="flex items-center justify-between gap-[var(--space-3)] shrink-0 py-[var(--space-2)] px-[var(--space-3)] bg-[var(--fill-quinary)] border border-[var(--fill-quarternary)] rounded-[var(--radius-md)]">
+              <div className="flex items-center justify-between gap-[var(--space-3)] shrink-0 py-[var(--space-2)] px-[var(--space-3)] border border-[var(--fill-quarternary)] rounded-[var(--radius-md)]">
                 <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-tight)]">
                   {getString("discussion-model-missing")}
                 </div>
@@ -911,7 +911,7 @@ export function DiscussPane({
             </div>
             {/* 重启中断横幅（write-ahead 恢复入口） */}
             {session.status === "interrupted" && (
-              <div className="flex flex-wrap items-center gap-[var(--space-2)] border-b border-border bg-[color:var(--fill-senary)] px-[var(--space-3)] py-[var(--space-2)]">
+              <div className="flex flex-wrap items-center gap-[var(--space-2)] border-b border-border px-[var(--space-3)] py-[var(--space-2)]">
                 <p className="min-w-0 flex-1 [font:var(--ui-font-meta)] text-muted-foreground">
                   {getString("discussion-interrupted-banner")}
                 </p>

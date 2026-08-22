@@ -23,7 +23,6 @@ import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "./SectionHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
-import { Badge } from "@/components/ui/Badge";
 import { hubRequest } from "../../../utils/hubBridge";
 import { toErrorMessage } from "../../../utils/error";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -181,7 +180,7 @@ export function ShortcutsSection(): React.ReactElement {
           desc={getString("hub-settings-desc-shortcuts")}
         >
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={handleResetAll}
             disabled={loading}
@@ -218,11 +217,9 @@ export function ShortcutsSection(): React.ReactElement {
                             </span>
                           )}
                         </div>
-                        <Badge tone={isDefault ? "neutral" : "brand"}>
-                          {formatKey(s.currentKey)}
-                        </Badge>
+                        <span className="hub-shortcut-key">{formatKey(s.currentKey)}</span>
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           size="sm"
                           onClick={() => setEditing(s)}
                         >
@@ -319,7 +316,7 @@ function ShortcutCaptureModal({
           {getString("hub-settings-shortcut-capture-hint")}
         </div>
         <div className="hub-shortcut-capture-actions">
-          <Button variant="outline" size="sm" onClick={onClose}>
+          <Button variant="ghost" size="sm" onClick={onClose}>
             {getString("hub-settings-shortcut-cancel")}
           </Button>
           <Button

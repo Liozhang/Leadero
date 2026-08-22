@@ -275,6 +275,9 @@ export function McpSection(): React.ReactElement {
         />
         <RestartHint>{getString("hub-settings-need-restart")}</RestartHint>
         <Card className="hub-settings-card">
+          <div className="hub-settings-card-title">
+            {getString("hub-settings-mcp-client-title")}
+          </div>
           <div className="hub-settings-card-body">
             <ToggleField
               prefKey="mcp.client.enabled"
@@ -305,7 +308,7 @@ export function McpSection(): React.ReactElement {
                 />
               ))}
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 type="button"
                 onClick={addRow}
@@ -324,10 +327,10 @@ export function McpSection(): React.ReactElement {
 
         {/* ── MCP Server: expose Leadero tools to external agents ── */}
         <Card className="hub-settings-card">
+          <div className="hub-settings-card-title">
+            {getString("hub-settings-mcp-server-title")}
+          </div>
           <div className="hub-settings-card-body">
-            <div className="hub-settings-form-label">
-              {getString("pref-mcp-server-title")}
-            </div>
             <ToggleField
               prefKey="mcp.server.enabled"
               labelKey="pref-mcp-server-enabled"

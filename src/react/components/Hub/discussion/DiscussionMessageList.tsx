@@ -34,7 +34,7 @@ function AvatarGlyph({ label }: { label: string }): React.ReactElement {
   return (
     <span
       aria-hidden="true"
-      className="flex size-5 shrink-0 items-center justify-center rounded-full bg-secondary text-[color:var(--text-3xs)] font-medium text-secondary-foreground"
+      className="flex size-5 shrink-0 items-center justify-center rounded-[var(--radius-sharp)] bg-transparent text-[color:var(--text-3xs)] font-medium text-[color:var(--fill-tertiary)]"
     >
       {speakerInitial(label)}
     </span>
@@ -86,7 +86,7 @@ export function DiscussionMessageList({
             if (m.role === "user") {
               return (
                 <div key={m.id} className="flex justify-end">
-                  <div className="discussion-user-bubble max-w-[85%] rounded-[10px_10px_4px_10px] bg-[var(--user-bubble-bg)] p-[var(--space-3)] [font:var(--ui-font-body)] leading-relaxed">
+                  <div className="discussion-user-bubble max-w-[85%] rounded-[var(--radius-btn)] bg-[var(--user-bubble-bg)] p-[var(--space-3)] [font:var(--ui-font-body)] leading-relaxed">
                     {m.content}
                   </div>
                 </div>

@@ -64,7 +64,6 @@ export function SearchPane({
       <div className="hub-search-pane">
         {/* 视图切换（控制面 pill） */}
         <TabBar
-          variant="pill"
           activeId={activeView}
           onChange={(id) => setActiveView(id as SearchPaneViewId)}
           tabs={SEARCH_PANE_VIEWS.map((v) => ({

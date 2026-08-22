@@ -111,9 +111,6 @@ export function PromptTemplatesSection(): React.ReactElement {
                 {getString("pref-prompts-browse")}
               </Button>
             </div>
-            <p className="hub-settings-view-desc">
-              {customDir || getString("pref-prompts-default-dir")}
-            </p>
           </div>
         </Card>
 
