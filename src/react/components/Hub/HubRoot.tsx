@@ -39,7 +39,7 @@ export function HubRoot(): React.ReactElement {
           focusSettingsSection('ai-models');
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\react\components\Hub\HubRoot: " + e);
+        Zotero.debug("[Leadero] HubRoot firstRun check: " + e);
         /* 检测失败保持默认落地 home */
       }
     })();
