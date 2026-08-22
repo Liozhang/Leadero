@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leadero — 全维度架构流程图</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════════════
+   Leadero 架构总览 — 复用项目 design tokens，学术/书籍质感
+   ══════════════════════════════════════════════════════════ */
+:root {
+  --brand-primary: #b5343a;
+  --brand-bg: rgba(181, 52, 58, 0.06);
+  --brand-hover: #9a2d33;
+  --interactive-primary: #b45309;
+  --interactive-bg: rgba(180, 83, 9, 0.07);
+  --interactive-light: rgba(180, 83, 9, 0.12);
+  --surface-page: #faf9f7;
+  --surface-card: #f5f3ef;
+  --surface-input: #eeebe5;
+  --surface-hover: #eae6df;
+  --surface-elevated: #ffffff;
+  --border-warm: #e8e4df;
+  --border-subtle: #f0ece7;
+  --text-primary: #1c1917;
+  --text-secondary: #78716c;
+  --text-tertiary: #a8a29e;
+  --success: #2d6a4f;
+  --success-bg: rgba(45, 106, 79, 0.08);
+  --info: #2ea8e5;
+  --info-bg: rgba(46, 168, 229, 0.08);
+  --purple: #7c3aed;
+  --purple-bg: rgba(124, 58, 237, 0.08);
+  --font-display: "Crimson Pro", Georgia, "Noto Serif CJK SC", "Songti SC", serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", "Noto Sans Mono", monospace;
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px;
+  --shadow-sm: 0 1px 4px rgba(0,0,0,0.04);
+  --shadow-md: 0 2px 12px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,0.08);
+  --nav-w: 268px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand-bg: rgba(181, 52, 58, 0.14);
+    --interactive-bg: rgba(180, 83, 9, 0.14);
+    --interactive-light: rgba(180, 83, 9, 0.22);
+    --surface-page: #16140f;
+    --surface-card: #1f1c17;
+    --surface-input: #2a2620;
+    --surface-hover: #322d26;
+    --surface-elevated: #242019;
+    --border-warm: #322d26;
+    --border-subtle: #28241e;
+    --text-primary: #f0ece4;
+    --text-secondary: #b8aea0;
+    --text-tertiary: #8a8278;
+    --success-bg: rgba(45, 106, 79, 0.16);
+    --info-bg: rgba(46, 168, 229, 0.16);
+    --purple-bg: rgba(124, 58, 237, 0.16);
+    --shadow-md: 0 2px 12px rgba(0,0,0,0.4);
+    --shadow-lg: 0 8px 30px rgba(0,0,0,0.5);
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background: var(--surface-page);
+  color: var(--text-primary);
+  line-height: 1.65;
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: 16px;
+  padding: 12px 28px;
+  background: color-mix(in srgb, var(--surface-page) 82%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-warm);
+}
+.topbar .mark {
+  width: 30px; height: 30px; border-radius: 7px;
+  background: linear-gradient(135deg, var(--brand-primary), #8a2730);
+  display: grid; place-items: center; color: #fff;
+  font-family: var(--font-display); font-weight: 700; font-size: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.topbar h1 {
+  font-family: var(--font-display); font-weight: 600;
+  font-size: 19px; margin: 0; letter-spacing: .2px;
+}
+.topbar .sub { color: var(--text-secondary); font-size: 12.5px; margin-left: 2px; }
+.topbar .spacer { flex: 1; }
+.topbar .pill {
+  font-size: 11.5px; color: var(--text-secondary);
+  border: 1px solid var(--border-warm); border-radius: 999px;
+  padding: 4px 11px; background: var(--surface-card);
+}
+.topbar button.menu {
+  display: none; border: 1px solid var(--border-warm); background: var(--surface-card);
+  border-radius: var(--radius-sm); padding: 6px 9px; cursor: pointer; color: var(--text-primary);
+}
+
+/* ---------- Layout ---------- */
+.layout { display: flex; align-items: flex-start; }
+nav.sidebar {
+  position: sticky; top: 55px;
+  width: var(--nav-w); flex-shrink: 0;
+  height: calc(100vh - 55px);
+  overflow-y: auto;
+  padding: 18px 12px 40px 18px;
+  border-right: 1px solid var(--border-warm);
+}
+nav.sidebar .grp { margin-bottom: 16px; }
+nav.sidebar .grp-title {
+  font-size: 10.5px; text-transform: uppercase; letter-spacing: .12em;
+  color: var(--text-tertiary); font-weight: 600; padding: 4px 10px; margin-bottom: 2px;
+}
+nav.sidebar a {
+  display: block; padding: 6px 11px; border-radius: var(--radius-sm);
+  color: var(--text-secondary); text-decoration: none; font-size: 13.5px;
+  border-left: 2px solid transparent; transition: all .15s;
+}
+nav.sidebar a:hover { background: var(--surface-card); color: var(--text-primary); }
+nav.sidebar a.active {
+  color: var(--brand-primary); font-weight: 600;
+  background: var(--brand-bg); border-left-color: var(--brand-primary);
+}
+nav.sidebar a .n {
+  display: inline-block; width: 18px; color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums; font-size: 11px;
+}
+nav.sidebar a.active .n { color: var(--brand-primary); }
+
+main { flex: 1; min-width: 0; padding: 28px clamp(20px, 4vw, 56px) 120px; max-width: 1180px; }
+
+/* ---------- Section ---------- */
+section { padding-top: 12px; margin-top: 30px; border-top: 1px solid var(--border-subtle); }
+section:first-of-type { border-top: none; margin-top: 0; }
+section h2 {
+  font-family: var(--font-display); font-weight: 600;
+  font-size: clamp(24px, 3vw, 31px); margin: 6px 0 4px;
+  color: var(--text-primary); letter-spacing: .2px; line-height: 1.2;
+}
+section .lead { color: var(--text-secondary); font-size: 15px; margin: 0 0 16px; max-width: 70ch; }
+section h3 {
+  font-family: var(--font-body); font-weight: 600;
+  font-size: 16px; margin: 26px 0 8px; color: var(--text-primary);
+  display: flex; align-items: center; gap: 8px;
+}
+section h3::before {
+  content: ""; width: 3px; height: 15px; border-radius: 2px;
+  background: var(--interactive-primary);
+}
+section h4 { font-size: 14px; font-weight: 600; margin: 16px 0 6px; color: var(--text-primary); }
+p { margin: 8px 0; }
+strong { color: var(--text-primary); font-weight: 600; }
+a.code-link { color: var(--interactive-primary); text-decoration: none; border-bottom: 1px dotted var(--interactive-primary); }
+a.code-link:hover { background: var(--interactive-bg); }
+
+/* ---------- Callouts ---------- */
+.callout {
+  border-radius: var(--radius-md); padding: 13px 16px; margin: 14px 0;
+  font-size: 13.5px; border: 1px solid; line-height: 1.6;
+}
+.callout .ct { font-weight: 600; display: block; margin-bottom: 3px; font-size: 12.5px; letter-spacing: .03em; }
+.callout.info { background: var(--info-bg); border-color: color-mix(in srgb, var(--info) 30%, transparent); }
+.callout.info .ct { color: var(--info); }
+.callout.warn { background: var(--interactive-bg); border-color: var(--interactive-light); }
+.callout.warn .ct { color: var(--interactive-primary); }
+.callout.note { background: var(--purple-bg); border-color: color-mix(in srgb, var(--purple) 28%, transparent); }
+.callout.note .ct { color: var(--purple); }
+.callout.good { background: var(--success-bg); border-color: color-mix(in srgb, var(--success) 28%, transparent); }
+.callout.good .ct { color: var(--success); }
+
+/* ---------- Code ---------- */
+code {
+  font-family: var(--font-mono); font-size: 12.5px;
+  background: var(--surface-card); padding: 1.5px 5px; border-radius: 4px;
+  color: var(--brand-primary); border: 1px solid var(--border-subtle);
+}
+pre {
+  background: var(--surface-card); border: 1px solid var(--border-warm);
+  border-radius: var(--radius-md); padding: 14px 16px; overflow-x: auto;
+  font-size: 12.5px; line-height: 1.6; margin: 12px 0;
+}
+pre code { background: none; border: none; padding: 0; color: var(--text-primary); }
+pre .c { color: var(--text-tertiary); }
+pre .k { color: var(--purple); }
+pre .s { color: var(--success); }
+
+/* ---------- Tables ---------- */
+.tbl-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid var(--border-warm); border-radius: var(--radius-md); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+th { background: var(--surface-card); font-weight: 600; color: var(--text-secondary); font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface-card); }
+td code { font-size: 11.5px; }
+
+/* ---------- Diagram ---------- */
+.diagram {
+  background: var(--surface-elevated); border: 1px solid var(--border-warm);
+  border-radius: var(--radius-md); padding: 18px; margin: 16px 0;
+  overflow-x: auto; box-shadow: var(--shadow-sm);
+}
+.diagram .cap { font-size: 12px; color: var(--text-tertiary); margin-bottom: 8px; font-family: var(--font-mono); }
+.diagram-err { color: var(--brand-primary); font-size: 12.5px; font-family: var(--font-mono); }
+
+/* ---------- Cards grid ---------- */
+.grid { display: grid; gap: 12px; margin: 14px 0; }
+.grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.card {
+  background: var(--surface-card); border: 1px solid var(--border-warm);
+  border-radius: var(--radius-md); padding: 13px 15px;
+}
+.card .t { font-weight: 600; font-size: 13.5px; margin-bottom: 3px; color: var(--text-primary); }
+.card .d { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; }
+.card .meta { font-size: 11px; color: var(--text-tertiary); margin-top: 6px; font-family: var(--font-mono); }
+
+/* ---------- Stat row ---------- */
+.stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 4px; }
+.stat {
+  background: var(--surface-card); border: 1px solid var(--border-warm);
+  border-radius: var(--radius-md); padding: 10px 15px; min-width: 110px;
+}
+.stat .v { font-family: var(--font-display); font-size: 24px; font-weight: 600; color: var(--brand-primary); line-height: 1; }
+.stat .l { font-size: 11px; color: var(--text-secondary); margin-top: 3px; text-transform: uppercase; letter-spacing: .06em; }
+
+/* ---------- Layer pill ---------- */
+.layerpills { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.layerpill {
+  font-size: 11.5px; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--border-warm); background: var(--surface-card);
+  color: var(--text-secondary); font-family: var(--font-mono);
+}
+
+/* ---------- File ref ---------- */
+.fref {
+  display: inline-block; font-family: var(--font-mono); font-size: 11.5px;
+  color: var(--text-tertiary); background: var(--surface-card);
+  padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border-subtle);
+}
+ul.frefs { list-style: none; padding: 0; margin: 10px 0; }
+ul.frefs li { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); padding: 2px 0; }
+ul.frefs li::before { content: "› "; color: var(--interactive-primary); }
+
+ul.tight { padding-left: 20px; margin: 8px 0; }
+ul.tight li { margin: 3px 0; font-size: 13.5px; }
+
+.toc-hero {
+  background: linear-gradient(180deg, var(--surface-card), var(--surface-page));
+  border: 1px solid var(--border-warm); border-radius: var(--radius-lg);
+  padding: 24px 28px; margin: 18px 0 8px;
+}
+.toc-hero p { color: var(--text-secondary); font-size: 14.5px; max-width: 68ch; margin-top: 4px; }
+
+footer { padding: 30px 0 10px; color: var(--text-tertiary); font-size: 12px; border-top: 1px solid var(--border-subtle); margin-top: 40px; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 920px) {
+  nav.sidebar { position: fixed; left: 0; top: 55px; z-index: 40; background: var(--surface-page); transform: translateX(-100%); transition: transform .2s; box-shadow: var(--shadow-lg); }
+  nav.sidebar.open { transform: translateX(0); }
+  .topbar button.menu { display: inline-block; }
+  main { padding: 22px 18px 100px; }
+}
+.mermaid { display: flex; justify-content: center; }
+.mermaid svg { max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button class="menu" onclick="document.querySelector('nav.sidebar').classList.toggle('open')">☰</button>
+  <div class="mark">L</div>
+  <div>
+    <h1>Leadero · 全维度架构流程图</h1>
+    <div class="sub">v0.9.0 · Zotero 学术 AI 代理 · 从 XPI 加载到知识图谱的全栈视角</div>
+  </div>
+  <div class="spacer"></div>
+  <span class="pill">15 层维度 · 14 张流程图 · 1192 TS 文件</span>
+</div>
+
+<div class="layout">
+<nav class="sidebar" id="nav">
+  <div class="grp">
+    <div class="grp-title">总览</div>
+    <a href="#overview"><span class="n">00</span>项目全景</a>
+    <a href="#layered"><span class="n">01</span>分层架构</a>
+  </div>
+  <div class="grp">
+    <div class="grp-title">运行时 & 启动</div>
+    <a href="#bootstrap"><span class="n">02</span>启动生命周期</a>
+    <a href="#dualui"><span class="n">03</span>双模式 UI</a>
+    <a href="#bridge"><span class="n">04</span>Bridge 通信</a>
+  </div>
+  <div class="grp">
+    <div class="grp-title">核心引擎</div>
+    <a href="#agent"><span class="n">05</span>Agent & Soul 系统</a>
+    <a href="#tools"><span class="n">06</span>工具系统</a>
+    <a href="#pipeline"><span class="n">07</span>流水线 / 深研</a>
+    <a href="#ai"><span class="n">08</span>AI 集成与路由</a>
+  </div>
+  <div class="grp">
+    <div class="grp-title">知识与数据</div>
+    <a href="#brain"><span class="n">09</span>学术大脑</a>
+    <a href="#discovery"><span class="n">10</span>领域发现</a>
+    <a href="#data"><span class="n">11</span>数据 / 记忆 / 存储</a>
+  </div>
+  <div class="grp">
+    <div class="grp-title">可信与自动化</div>
+    <a href="#verify"><span class="n">12</span>验证与信任</a>
+    <a href="#automate"><span class="n">13</span>自动化层</a>
+  </div>
+  <div class="grp">
+    <div class="grp-title">端到端</div>
+    <a href="#react"><span class="n">14</span>React UI 层</a>
+    <a href="#flows"><span class="n">15</span>端到端流程</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ════════ 00 OVERVIEW ════════ -->
+<section id="overview">
+  <h2>00 · 项目全景</h2>
+  <p class="lead">Leadero 是一个 Zotero 7/8/9 兼容的学术 AI 代理插件。它把文献库变成一张可导航的知识图谱，提供五阶段深度研究流水线、11 维领域挖掘、15 个专家 Agent、180+ 内置技能，以及三层验证的可信输出。技术栈：TypeScript + React(iframe) + XUL + Vercel AI SDK + SQLite。</p>
+
+  <div class="toc-hero">
+    <strong>如何阅读这份文档</strong>
+    <p>本文档从 15 个不同层次维度拆解 Leadero 架构。建议按顺序阅读「总览 → 运行时 → 核心引擎」建立整体认知，再按需深入「知识数据 / 可信自动化 / 端到端流程」。每节包含：叙述说明、Mermaid 流程图、关键类型/接口、文件位置引用（<span class="fref">路径:行号</span>）。所有引用基于当前 <code>feat/brain-anatomy-tab</code> 分支真实代码。</p>
+  </div>
+
+  <h3>核心能力速览</h3>
+  <div class="grid cols-3">
+    <div class="card"><div class="t">🧠 学术大脑</div><div class="d">从论文/标注/笔记自动构建 5 级抽象（L1–L5）知识图谱，9 种关系类型，可跨会话持久。</div></div>
+    <div class="card"><div class="t">🔬 深度研究</div><div class="d">五阶段流水线：探索 → 深挖 → 大纲 → 撰写 → 验证。证据持久化，断点可恢复。</div></div>
+    <div class="card"><div class="t">🌐 领域发现</div><div class="d">四阶段挖掘引擎，跨 11 个分析维度 + 7 个基础实体类型，可定时再挖掘。</div></div>
+    <div class="card"><div class="t">🎭 15 专家 Agent</div><div class="d">每个 Soul 独立人格 + 隔离对话记忆；可在对话中途切换。</div></div>
+    <div class="card"><div class="t">🛠️ 200+ 工具</div><div class="d">搜索/阅读/分析/综合/写入/大脑/标注/维护/批量……覆盖完整研究工作流。</div></div>
+    <div class="card"><div class="t">✅ 三层验证</div><div class="d">引用核验 + 主张-来源一致性 + 元数据反伪造；深研额外加跨 Soul 同行评审。</div></div>
+  </div>
+
+  <h3>规模数据</h3>
+  <div class="stats">
+    <div class="stat"><div class="v">171</div><div class="l">源码目录</div></div>
+    <div class="stat"><div class="v">1192</div><div class="l">TS/TSX 文件</div></div>
+    <div class="stat"><div class="v">200+</div><div class="l">内置工具</div></div>
+    <div class="stat"><div class="v">15</div><div class="l">专家 Soul</div></div>
+    <div class="stat"><div class="v">6</div><div class="l">流水线预设</div></div>
+    <div class="stat"><div class="v">~40+</div><div class="l">SQLite 表</div></div>
+  </div>
+</section>
+
+<!-- ════════ 01 LAYERED ════════ -->
+<section id="layered">
+  <h2>01 · 分层架构总览</h2>
+  <p class="lead">Leadero 是一个跨运行时的混合架构：宿主侧（Zotero / XUL / SpiderMonkey）承载所有业务逻辑与数据，React 子应用运行在独立 iframe（或直接挂进 XUL 文档）中只负责渲染。两侧通过 Bridge 协议通信。</p>
+
+  <div class="diagram">
+    <div class="cap">// 15 个维度，自下而上的分层视图</div>
+    <div class="mermaid">
+block-beta
+  columns 1
+  block:ui["🎨 表现层 · React (iframe / XUL-mount)"]
+    Hub["Hub 工作台"] Chat["Chat 对话窗"] BrainD["Brain 仪表盘"] ResearchD["深研 UI"]
+  end
+  block:bridge["🌉 Bridge 通信层 · postMessage 协议"]
+    PostMsg["PostMessageBridge"] WinB["Chat/HubWindowBridge"] Handler["Handler 注册表 (45+ 方法)"]
+  end
+  block:engine["⚙️ 核心引擎层"]
+    Agent["AgentEngine 循环"] Pipeline["流水线引擎"] ToolMgr["ToolManager"] AI["UnifiedAIProvider"]
+  end
+  block:domain["🧠 知识与领域层"]
+    Brain["学术大脑 L1-L5"] Disc["领域发现"] Cite["引用图谱"] Mem["记忆/向量检索"]
+  end
+  block:trust["✅ 可信与自动化层"]
+    Verify["三层验证"] Cron["Cron/Hook"] Progress["进度跟踪"]
+  end
+  block:data["💾 数据层 · Zotero SQLite"]
+    Tbl["leadero_* 表族 (~40+)"] FTS["FTS5 全文索引"] Emb["embedding BLOB / IVF"]
+  end
+  block:platform["🏗️ 宿主运行时 · Zotero 7/8/9"]
+    Xul["XUL 文档"] Notifier["Notifier 事件"] DB["Zotero.DB"]
+  end
+  ui --> bridge --> engine --> domain --> trust --> data --> platform
+    </div>
+  </div>
+
+  <div class="callout note">
+    <span class="ct">关键设计原则（来自 CLAUDE.md）</span>
+    <strong>双模式</strong>：iframe（聊天/Hub 窗口）+ Legacy（侧边栏），新代码必须 <code>runningInIframe()</code> 兼容 · <strong>Provider 路由</strong>：按 feature 查找，<u>禁止 fallback 降级</u> · <strong>Bridge</strong>：postMessage 必须节流/批量；async handler 必须 <code>setTimeout(0)</code> 包裹 · <strong>数据库</strong>：IN 子句 ≤ 999，INSERT+SELECT 必须事务包裹 · <strong>缓存</strong>：配置变更必须使缓存失效。
+  </div>
+</section>
+
+<!-- ════════ 02 BOOTSTRAP ════════ -->
+<section id="bootstrap">
+  <h2>02 · 启动生命周期</h2>
+  <p class="lead">插件启动是一个分层过程：XPI 加载 → esbuild bundle 单例 → 生命周期钩子 → 分阶段服务初始化 → 每窗口装配。崩溃隔离是核心设计——任何一个服务失败都不会终止整体启动。</p>
+
+  <div class="diagram">
+    <div class="cap">// bootstrap.js → index.ts → hooks → servicesInit → windowLifecycle</div>
+    <div class="mermaid">
+flowchart TD
+  A["Zotero 加载 XPI<br/>addon/manifest.json"] --> B["bootstrap.js: startup()<br/>注册 chrome URL<br/>loadSubScript leadero.js"]
+  B --> C["src/index.ts<br/>new Addon() 单例<br/>Zotero.Leadero = addon"]
+  C --> D["hooks.onStartup()<br/>src/hooks.ts:16"]
+  D --> D1["等待 Zotero 三 Promise<br/>init/unlock/uiReady"]
+  D1 --> D2["initLocale + 验证码处理"]
+  D2 --> E["servicesInit()<br/>分阶段并行启动 ~30 服务"]
+  E --> E1["Phase 1: 并行 DB schema + store<br/>Promise.allSettled (失败不抛)"]
+  E1 --> E2["后台 fire-and-forget:<br/>JCR/CASS 导入 · 漂移检测 · 摘要回填"]
+  E2 --> E3["Phase 2: ToolManager / Prompt / Methodology"]
+  E3 --> E4["Phase 3: ProviderHealth · MCP · Pipeline · Cron"]
+  E4 --> F["onMainWindowLoad 每个已开窗口"]
+  F --> G["criticalReady 检查<br/>data.initialized = true"]
+  style E1 fill:#e3efe9,stroke:#2d6a4f
+  style G fill:#f7e3e4,stroke:#b5343a
+    </div>
+  </div>
+
+  <h3>七层生命周期钩子</h3>
+  <p><span class="fref">src/hooks.ts:79</span> 导出默认 hooks 对象，由 <span class="fref">src/addon.ts:2</span> 导入并接入 <span class="fref">addon/bootstrap.js</span>：</p>
+  <div class="tbl-wrap"><table>
+    <tr><th>钩子</th><th>触发时机</th><th>职责</th></tr>
+    <tr><td><code>onStartup</code></td><td>插件加载</td><td>等待宿主 → <code>servicesInit</code> → 装配所有窗口 → 标记 initialized</td></tr>
+    <tr><td><code>onShutdown</code></td><td>禁用/卸载</td><td>关闭聊天窗、断开 MCP/SSH、刷新缓冲、销毁单例、删 <code>Zotero.Leadero</code></td></tr>
+    <tr><td><code>onMainWindowLoad</code></td><td>每个主窗口</td><td>注册侧边栏/工具栏按钮/菜单/Reader 集成；预加载 reactBundle.js；启动 ChatWindowManager + ShortcutManager</td></tr>
+    <tr><td><code>onMainWindowUnload</code></td><td>窗口关闭</td><td>反注册；<strong>最后一个窗口</strong>时调用 <code>flushCriticalState</code>（刷新 Token/Reading/AICache）——这是 APP_SHUTDOWN 旁路的兜底</td></tr>
+    <tr><td><code>onNotify</code></td><td>Zotero 数据变更</td><td>Notifier 路由（Brain 触发器、Tracking 等）</td></tr>
+    <tr><td><code>onPrefsEvent</code></td><td>偏好变更</td><td>配置失效、缓存清理</td></tr>
+    <tr><td><code>onShortcuts</code></td><td>快捷键</td><td>dispatch 到 <code>src/shortcuts/index.ts</code></td></tr>
+  </table></div>
+
+  <div class="callout good">
+    <span class="ct">safeRegister 模式</span>
+    任何接触宿主 API 的注册（Prefs/Notifier/ItemTreeColumns/ItemDeleteObserver）都用 <code>safeRegister(...)</code> <span class="fref">src/utils/safeRegister.ts</span> 包裹。单个坏注册永远不会中止启动。Phase 1 中每个服务失败被 <code>Promise.allSettled</code> 吞掉并标记 <code>failed</code>，通过 <code>AppStateManager.isCriticalReady()</code> 单独健康跟踪。
+  </div>
+
+  <h3>卸载与数据清理</h3>
+  <p><span class="fref">addon/bootstrap.js:47</span> 的 <code>uninstall()</code> 会询问用户后删除所有 <code>leadero_*</code> 表（含 FTS 虚表 + 触发器）、移除 <code>Zotero.DataDirectory/leadero</code>、删除整个 <code>extensions.zotero.leadero</code> 偏好分支。</p>
+</section>
+
+<!-- ════════ 03 DUAL UI ════════ -->
+<section id="dualui">
+  <h2>03 · 双模式 UI 架构</h2>
+  <p class="lead">同一份 React 代码运行在两个物理隔离的运行时中，由 <code>runningInIframe()</code> 检测。两种模式的 Bridge 传输原语完全不同。</p>
+
+  <div class="diagram">
+    <div class="cap">// 两种 UI 运行模式</div>
+    <div class="mermaid">
+flowchart LR
+  subgraph A["模式 A · iframe（聊天窗 / Hub 窗）"]
+    direction TB
+    A1["XUL openDialog<br/>chatWindow.xhtml"] --> A2["chatWindow.js<br/>创建 iframe"]
+    A2 --> A3["iframe → chat.html<br/>加载 reactBundle.js"]
+    A3 --> A4["react/index.tsx<br/>检测 iframe 模式<br/>new PostMessageBridge"]
+  end
+  subgraph B["模式 B · Legacy 侧边栏（主窗内）"]
+    direction TB
+    B1["modules/sidebar.ts<br/>registerSidebar"] --> B2["XUL vbox 挂载点<br/>#leadero-react-root"]
+    B2 --> B3["win.LeaderoReact<br/>.renderChatSidebar"]
+    B3 --> B4["React 直接挂进 XUL 文档<br/>win.leaderoAPI 同步调用"]
+  end
+    </div>
+  </div>
+
+  <h3>检测器与统一访问</h3>
+  <p><span class="fref">src/react/utils/bridge.ts:141</span> 的 <code>runningInIframe()</code> 检查 <code>window.__bridge || window.__hubBridge</code>。<code>getBridge()</code> <span class="fref">:22</span> 是统一访问器——依次尝试 <code>__hubBridge</code> → <code>__bridge</code>(PostMessageBridge) → <code>__bridgeTransport</code>(BridgeTransport)。所有高层 helper（<code>sendToBackend / bridgeRequest / useLeaderoAPI</code>）都经它路由。</p>
+
+  <div class="grid cols-2">
+    <div class="card">
+      <div class="t">BridgeTransport（侧边栏模式）</div>
+      <div class="d">同窗口 <code>CustomEvent("leadero:bridge")</code> 总线。<code>notify()</code> 派发事件，<code>on()</code> 订阅（支持 <code>'*'</code> 通配）。<strong>request() 故意 reject</strong>——侧边栏用同步 <code>window.leaderoAPI</code> 取数据，只走通知。</div>
+      <div class="meta">src/bridge/BridgeTransport.ts:20</div>
+    </div>
+    <div class="card">
+      <div class="t">PostMessageBridge（iframe 模式）</div>
+      <div class="d">父子 iframe 全双工线缆。实现完整请求/响应协议（含超时、Zod 校验、undefined 哨兵）。由 react/index.tsx:146 在 iframe 侧实例化。</div>
+      <div class="meta">src/bridge/PostMessageBridge.ts:72</div>
+    </div>
+  </div>
+
+  <h3>四个 UI 表面</h3>
+  <div class="tbl-wrap"><table>
+    <tr><th>表面</th><th>宿主桥</th><th>说明</th></tr>
+    <tr><td>Chat 窗</td><td><code>ChatWindowManager</code> + <code>ChatWindowBridge</code></td><td>单窗管理（不支持多开），同时支持侧边栏+iframe 双模</td></tr>
+    <tr><td>Hub 窗</td><td><code>HubWindowManager</code> + <code>HubWindowBridge</code></td><td>singleton（nsIWindowMediator）；handleRequest 是 201 个 case 的大 switch</td></tr>
+    <tr><td>Brain</td><td><code>brainHandlers.ts</code></td><td>无独立窗口，是 Hub 的一个 Tab；<code>brain.* / lens.*</code> 由 Hub 桥委托</td></tr>
+    <tr><td>快捷键</td><td><code>ShortcutManager</code></td><td>键盘注册表，经 <code>addon.hooks.onShortcuts</code> 分发</td></tr>
+  </table></div>
+</section>
+
+<!-- ════════ 04 BRIDGE ════════ -->
+<section id="bridge">
+  <h2>04 · Bridge 通信协议</h2>
+  <p class="lead">这是 Leadero 最精巧的部分之一：一套统一的协议在 iframe↔宿主、侧边栏↔宿主之间传递数据，且让同一份 React 代码无差别运行。核心是 Zod 校验的消息信封 + 三类节流层。</p>
+
+  <h3>消息信封（三种类型）</h3>
+  <p><span class="fref">src/bridge/PostMessageBridge.ts:25-42</span> 定义并由 Zod 校验：</p>
+<pre><code><span class="c">// iframe → 宿主（请求）</span>
+{ <span class="k">type</span>: <span class="s">"leadero-req"</span>,   id: <span class="k">string</span>, method: <span class="k">string</span>, payload: <span class="k">any</span> }
+<span class="c">// 宿主 → iframe（响应，按 id 关联）</span>
+{ <span class="k">type</span>: <span class="s">"leadero-res"</span>,   id: <span class="k">string</span>, payload: <span class="k">any</span> }
+<span class="c">// 双向 fire-and-forget（event 即频道名）</span>
+{ <span class="k">type</span>: <span class="s">"leadero-notify"</span>, event: <span class="k">string</span>, payload: <span class="k">any</span> }</code></pre>
+  <p>响应 <code>payload</code> 恒为信封 <code>{ success: boolean, data?, error? }</code>（<span class="fref">BaseWindowBridge.sendResponse:101</span>）。React 侧 <code>bridgeRequest</code> 解包并把内层 <code>data.success === false</code> 提升为 throw。</p>
+
+  <div class="callout warn">
+    <span class="ct">两个关键健壮性设计</span>
+    <strong>undefined 哨兵</strong>：postMessage 结构化克隆把 <code>undefined</code> 变成 <code>null</code>，所以 <code>replaceUndefined/restoreUndefined</code> <span class="fref">:44-64</span> 遍历载荷把 <code>undefined ↔ {__leadero_undefined__:true}</code> 互换，每端收发都调用。<br>
+    <strong>不按 source 校验</strong>：消息按 <code>type</code> 前缀（<code>leadero-</code>）校验，<u>不</u>按 <code>e.source === window.parent</code>——因为 Firefox <code>chrome://</code> 上下文把窗口包在 <code>XPCNativeWrapper</code> 里，永远不相等（注释 <span class="fref">:175</span>）。
+  </div>
+
+  <h3>请求生命周期</h3>
+  <div class="diagram">
+    <div class="cap">// 一次 React → 宿主 → React 的完整往返</div>
+    <div class="mermaid">
+sequenceDiagram
+  autonumber
+  participant R as React (iframe)
+  participant P as PostMessageBridge
+  participant H as 宿主 WindowBridge
+  participant API as LeaderoAPI 核心
+  R->>P: bridge.request("chat.getMessages", {sid})
+  P->>P: id = pm-N-now, 存入 pending, 设 30s 超时
+  P->>H: postMessage(leadero-req, id, method, payload)
+  Note over H: setTimeout(0) 解耦 Gecko 事件
+  H->>H: handleRequest switch 路由
+  H->>API: api.chat.getMessages(sid)
+  API-->>H: data
+  H-->>R: postMessage(leadero-res, id, {success,data})
+  P->>P: handleMessage 匹配 id, resolve pending
+  P-->>R: Promise resolve(data)
+    </div>
+  </div>
+
+  <h3>Handler 注册表模式</h3>
+  <p>注册表集中化，使侧边栏、Chat、Hub-Chat 共享完全相同的处理逻辑。<span class="fref">src/bridge/handlers/index.ts:178</span> 的 <code>buildHandlerMap(ctx)</code> 返回 <code>Record&lt;string, (payload) =&gt; Promise&gt;</code>，连接 ~45 个方法名到处理函数。每个 handler 接收 <code>BridgeContext</code>（依赖注入接口，<span class="fref">BridgeContext.ts:27</span>）：</p>
+<pre><code><span class="k">interface</span> <span class="s">BridgeContext</span> {
+  getApi(): <span class="k">any</span>;                                    <span class="c">// → window.leaderoAPI</span>
+  notify: (channel: <span class="s">'progress'</span>|<span class="s">'stream'</span>|<span class="s">'navigateToPdfFailed'</span>, event) =&gt; <span class="k">void</span>;
+  getState(): BridgeState;                          <span class="c">// {sessionId, soulId, ...}</span>
+  setState(patch): <span class="k">void</span>;
+  ensureSessionPersisted(): <span class="k">Promise</span>&lt;<span class="k">void</span>&gt;;
+  isSidebarMode(): <span class="k">boolean</span>;
+}</code></pre>
+
+  <h3>主要 Handler 类别</h3>
+  <div class="grid cols-2">
+    <div class="card"><div class="t">Chat 执行</div><div class="d">sendMessage, executeAgent, requestApproval/Continuation/Steering</div><div class="meta">handlers/sendMessage.ts</div></div>
+    <div class="card"><div class="t">会话 CRUD</div><div class="d">loadSession, deleteSession, editMessage, compactSession, exportChat</div><div class="meta">handlers/session.ts</div></div>
+    <div class="card"><div class="t">深研生命周期</div><div class="d">researchStart, researchCancel, resumeResearch, deleteResearchSession</div><div class="meta">handlers/research.ts</div></div>
+    <div class="card"><div class="t">跨域发现</div><div class="d">7 个 crossDomain.* 方法</div><div class="meta">handlers/crossDomain.ts</div></div>
+    <div class="card"><div class="t">后台任务</div><div class="d">cron.*, feeds.*, backgroundTasks.getOverview</div><div class="meta">cronRpc/feedsRpc.ts</div></div>
+    <div class="card"><div class="t">宿主专属查询</div><div class="d">chat/soul/agent/config/prefs/cost/context/zotero/note/translate/citation/brain/tracking/semantic... 大 switch</div><div class="meta">Chat/HubWindowBridge</div></div>
+  </div>
+
+  <h3>三层独立节流</h3>
+  <ul class="tight">
+    <li><strong>BaseWindowBridge.throttleNotify</strong> <span class="fref">:160</span> —— 200ms 前沿+尾随，按事件名分槽（事件互不污染）。Hub 用于 research/semantic/brain 进度。</li>
+    <li><strong>ChatWindowBridge.notify</strong> <span class="fref">:718</span> —— research_progress 200ms，流式 <code>content_delta</code> token 30ms 批处理。</li>
+    <li><strong>React 侧 token 缓冲</strong> <span class="fref">useProgressEvents.ts:600</span> —— ref 累积流 token，每 150ms 刷到 <code>streamingContentAtom</code>，避免 30–50 次/秒的 markdown 重解析。</li>
+  </ul>
+
+  <h3>宿主 → React 推送频道</h3>
+  <p>两个命名频道承载 <code>leadero-notify</code>：<strong>progress</strong>（所有 agent/状态事件：execution/iteration/approval/research_progress/session_changed/zotero_selection_changed/tasks_update）和 <strong>stream</strong>（content_delta/tool_call_delta/stream_end）。<span class="fref">broadcastPrefChanged.ts:30</span> 用 nsIWindowMediator 枚举所有 Hub/Chat 窗广播偏好变更。</p>
+</section>
+
+<!-- ════════ 05 AGENT ════════ -->
+<section id="agent">
+  <h2>05 · Agent &amp; Soul 系统</h2>
+  <p class="lead">「Soul」= 人格（Markdown + YAML）；「Agent」= Soul + 工具白名单 + 权限 + 方法论。切换 Soul 如同换一个同事。对话历史按 Soul 隔离；事实/规则/摘要则全局共享。</p>
+
+  <div class="diagram">
+    <div class="cap">// Soul / Agent / Memory 的关系</div>
+    <div class="mermaid">
+flowchart LR
+  subgraph S["Soul（人格层）"]
+    S1["addon/content/souls/*.md<br/>15 个 Markdown+YAML"] --> S2["SoulParser<br/>自研轻量 YAML"]
+    S2 --> S3["SoulManager<br/>buildSystemPrompt<br/>注入 INJECTION_DEFENSE"]
+  end
+  subgraph A["Agent（能力层）"]
+    A1["AgentConfig<br/>soulId + tools 白名单<br/>+ permissions + methodology"] --> A2["AgentRouter<br/>route(): 关键词>IM>UI>默认"]
+    A2 --> A3["leadero_agents 表<br/>3 层种子: system/preset/custom"]
+  end
+  subgraph M["记忆隔离"]
+    M1["对话历史 → 按 soulId 隔离<br/>ChatHistoryStore"]
+    M2["事实/规则/摘要 → 全局<br/>GLOBAL_SOUL_ID"]
+  end
+  S3 -.绑定.-> A1
+  A3 --> AE["AgentEngine.execute()"]
+  AE --> M
+    </div>
+  </div>
+
+  <h3>15 个专家 Soul</h3>
+  <div class="tbl-wrap"><table>
+    <tr><th>类别</th><th>Soul</th></tr>
+    <tr><td>通用</td><td>Leadero Assistant (<code>default</code>)</td></tr>
+    <tr><td>写作与评审</td><td>Peer Reviewer · Devil's Advocate · Rebuttal Strategist · Writing Coach</td></tr>
+    <tr><td>方法/组织</td><td>Organization Master · Methodology Consultant</td></tr>
+    <tr><td>阅读/综合</td><td>Reader Copilot · Digest Agent · Synthesis Agent</td></tr>
+    <tr><td>协作/翻译</td><td>Lab Senior · Translation Bridge</td></tr>
+    <tr><td>数据/搜索</td><td>Datasource Manager · Design Advisor · Interrogator</td></tr>
+    <tr><td>系统（隐藏）</td><td>User Memory <span class="fref">HIDDEN_SOUL_IDS</span></td></tr>
+  </table></div>
+
+  <h3>系统提示的稳定区/动态区</h3>
+  <p><span class="fref">src/core/agent/ContextBuilder.ts:184</span> <code>buildPromptBlocks()</code> 把内容切成<strong>稳定区</strong>（Soul + 行为规则 + 工具摘要 + 技能 + 用户画像，可前缀缓存）和<strong>动态区</strong>（当前日期 + 本次自定义指令 + Provider 健康告警）。Anthropic 给稳定区打 <code>cache_control: ephemeral</code>，OpenAI 兼容则保留前缀数组做自动前缀缓存。</p>
+
+  <h3>AgentEngine 执行循环</h3>
+  <div class="diagram">
+    <div class="cap">// 一次 agent turn 的内部循环（Pi 风格双队列）</div>
+    <div class="mermaid">
+flowchart TD
+  START["execute()<br/>获取 mutex · 设 idle timer<br/>解析 agent feature provider"] --> LOOP["executeInternal()<br/>while(true) 循环"]
+  LOOP --> STEER{"steeringQueue<br/>有插话?"}
+  STEER -->|是| INJECT["注入到下一条消息前"]
+  INJECT --> BUILD
+  STEER -->|否| BUILD["buildMessages<br/>稳定+动态系统块<br/>+按soul历史+会话摘要"]
+  BUILD --> CALL["AI 调用（流式）"]
+  CALL --> TC{"有 toolCalls?"}
+  TC -->|是| RUN["runToolCallsConcurrently<br/>批次并发 · 审批门 · 结果截断<br/>每工具 feature 路由 provider"]
+  RUN --> APPEND["追加工具结果 → 继续"]
+  APPEND --> OVERFLOW{"上下文溢出?"}
+  OVERFLOW -->|是| COMPACT["emergencyCompact"]
+  COMPACT --> LOOP
+  OVERFLOW -->|否| LOOP
+  TC -->|否| MAX{"超迭代?"}
+  MAX -->|是| CONT["onContinuation 询问继续"]
+  CONT --> LOOP
+  MAX -->|否| VERIFY["verifyContent<br/>三层后置验证"]
+  VERIFY --> REFLECT["fire-and-forget<br/>会话反思摘要"]
+  REFLECT --> DONE["恢复 provider · 释放 mutex"]
+  style VERIFY fill:#e3efe9,stroke:#2d6a4f
+    </div>
+  </div>
+
+  <div class="callout note">
+    <span class="ct">双消息队列（Pi 风格）</span>
+    <span class="fref">AgentEngine.ts:60-72</span>：<strong>steeringQueue</strong>（一次一个，在下一次 LLM 调用前注入——用户实时插话）+ <strong>followUpQueue</strong>（全部，在 agent 本要停止时处理）。<strong>子 agent 派发</strong>由 <code>AgentOrchestrator.dispatch()</code> <span class="fref">:78</span> 创建子 AgentEngine（<code>isSubAgent=true</code> 阻止递归），经 <code>ConcurrencyQueue</code> 排队，触发 task 事件——LLM 通过 <code>agent</code> 工具调用。
+  </div>
+</section>
+
+<!-- ════════ 06 TOOLS ════════ -->
+<section id="tools">
+  <h2>06 · 工具系统</h2>
+  <p class="lead">200+ 个单步原子工具 + 8 个多步工作流。定义（静态配置）与 handler（实现）分离；单条执行路径承担缓存、审批、撤销、feature 级 provider 切换。</p>
+
+  <h3>工具执行接口（唯一路径）</h3>
+  <p><span class="fref">src/core/tool/ToolManager.ts:677</span> <code>executeToolCall()</code> 是所有工具的执行入口：</p>
+  <div class="diagram">
+    <div class="cap">// executeToolCall 单条路径</div>
+    <div class="mermaid">
+flowchart LR
+  A["收到 toolCall"] --> B{"读缓存命中?<br/>(写工具跳过)"}
+  B -->|命中| RET["返回缓存"]
+  B -->|未中| C["validateToolArgs<br/>+ CurrentContextResolver<br/>自动填 itemId/itemIds"]
+  C --> D["捕获 preState<br/>(供撤销)"]
+  D --> E["feature 级 provider 切换<br/>TOOL_FEATURE_MAP<br/>临时 setActive"]
+  E --> F["executeTool handler 分发"]
+  F --> G["记录 undo"]
+  G --> H["结果缓存"]
+  H --> I["恢复 provider"]
+  I --> J["返回结果"]
+  style E fill:#f7ece0,stroke:#b45309
+    </div>
+  </div>
+
+  <h3>分类工具目录（代表性）</h3>
+  <div class="tbl-wrap"><table>
+    <tr><th>类别</th><th>数量</th><th>代表工具</th></tr>
+    <tr><td>search</td><td>~19</td><td>search-library · search-online-papers · deep-search · semantic-search-library · discover-related-papers</td></tr>
+    <tr><td>read</td><td>13</td><td>get-pdf-text · parse-pdf-to-markdown · read-section · get-annotations · extract-paper-references</td></tr>
+    <tr><td>analysis</td><td>23</td><td>summarize-paper · qa-paper-fulltext · score-paper · parse-paper-structure · analyze-references</td></tr>
+    <tr><td>synthesis</td><td>6</td><td>cross-analyze-papers · find-research-gaps · draft-review · synthesize-notes</td></tr>
+    <tr><td>write</td><td>25</td><td>create-note · append-to-note · update-item-field · import-article · download-and-attach-pdf</td></tr>
+    <tr><td>brain</td><td>18</td><td>brain-extract-concepts · brain-search-concepts · brain-get-network · brain-find-gaps</td></tr>
+    <tr><td>memory</td><td>12</td><td>remember-fact · save-rule · record-profile-dimension · search-user-memory</td></tr>
+    <tr><td>discovery</td><td>12</td><td>discover-extract-entities · discover-search-domain · analyze-domain-trends</td></tr>
+    <tr><td>maintenance</td><td>14</td><td>find-duplicates · merge-duplicates · library-health-report · check-item-retraction</td></tr>
+    <tr><td>feeds / export / cron / tasks / agent / datasource …</td><td>—</td><td>rss-subscribe · export-docx · cron-create · task-create · <strong>agent</strong>(子agent派发) · jcr-query</td></tr>
+  </table></div>
+
+  <h3>工具结果预算与并发</h3>
+  <p><span class="fref">src/core/agent/toolExecutor.ts</span>：<code>runToolCallsConcurrently()</code> 把 toolCalls 切成并发批次；需要审批的写工具在批内串行（避免审批卡竞争）。每调用 5 分钟超时（<code>agent</code> 等标 <code>noTimeout</code> 除外）。每轮工具结果预算 <code>ROUND_TOOL_BUDGET = 50000</code> 字符——高价值类目（read/analysis/search/synthesis）各 20000，其余 12000。</p>
+
+  <div class="callout info">
+    <span class="ct">类型化错误分类法</span>
+    <span class="fref">src/types/tool.ts:77</span> <code>ToolErrorType</code>：<code>invalid_arguments | not_found | permission_denied | execution_failed | unknown_tool</code>，以 <code>[type]</code> 前缀进错误消息，让 LLM 自行决定重试还是放弃。
+  </div>
+</section>
+
+<!-- ════════ 07 PIPELINE ════════ -->
+<section id="pipeline">
+  <h2>07 · 流水线系统 &amp; 深度研究</h2>
+  <p class="lead">一个通用的多阶段执行框架。深度研究（research-task）是其皇冠预设：五阶段，证据持久化，断点可恢复，每阶段可并行子任务，结尾多源验证。</p>
+
+  <div class="diagram">
+    <div class="cap">// 深度研究五阶段（researchTaskPreset）</div>
+    <div class="mermaid">
+flowchart LR
+  P0["beforePipeline<br/>创建输出/证据集合"] --> P1
+  subgraph P1["① exploration · 全景扫描"]
+    P1a["扫描文献库"] --> P1b["识别关键维度<br/>MAX_DIMENSIONS=10"]
+    P1b --> P1c["产出子任务"]
+  end
+  P1 --> P2
+  subgraph P2["② investigation · 深挖（并行）"]
+    P2a["每维度独立 AgentEngine<br/>隔离 mutable bag"] --> P2b["按索引序合并<br/>disableForceSynthesis"]
+  end
+  P2 --> P3
+  subgraph P3["③ outline · 大纲"]
+    P3a["从深挖结果构建<br/>MAX_SECTIONS=10"]
+  end
+  P3 --> P4
+  subgraph P4["④ section-writing · 撰写（串行）"]
+    P4a["逐节起草<br/>从 EvidenceStore 取证<br/>引用 [[itemId:N]]"]
+  end
+  P4 --> P5
+  subgraph P5["⑤ review · 多层验证"]
+    P5a["verifyCitations 三档"] --> P5b["MetadataVerifier"]
+    P5b --> P5c["CrossSoulValidator<br/>peer-reviewer Soul"]
+    P5c --> P5d["CorrectionLoop<br/>修订闭环 maxIter=2"]
+  end
+  P5 --> RESULT["buildResult<br/>报告 + Zotero 笔记<br/>+ 置信度 + 警告"]
+  style P2 fill:#e2f0fb,stroke:#2ea8e5
+  style P5 fill:#e3efe9,stroke:#2d6a4f
+    </div>
+  </div>
+
+  <h3>编排与单例</h3>
+  <p><span class="fref">PipelineEngine.ts:96</span> <code>getInstance()</code> 是<strong>全局单例</strong>——同一时刻只允许一个流水线运行（<code>runningSessions.size > 0</code> 拒绝），按会话 cancel token + 5 分钟 TTL 驱逐过期会话。每次运行实例化<strong>全新 AgentEngine</strong>（<span class="fref">:280</span>，与聊天单例隔离）。</p>
+
+  <div class="callout good">
+    <span class="ct">证据持久化（关键创新）</span>
+    <span class="fref">src/core/research/EvidenceStore.ts</span> 把<strong>每个工具结果归档为证据</strong>（经 <code>onToolResult</code> 钩子 + <code>EvidenceAdapter</code>）。后续阶段通过语义检索取证据，而非依赖 LLM 上下文窗口——所以读 100 篇论文和读 10 篇一样运作。支持 <code>serialize/deserialize</code> 以在 checkpoint 中存活；<code>archiveSectionDraft / archiveAllCollectedKeywords</code> 把草稿/关键词归档为 Zotero 笔记。
+  </div>
+
+  <h3>断点恢复</h3>
+  <p>阶段间保存 checkpoint（<span class="fref">PipelinePersistence.ts</span> 的 <code>savePhaseState/loadPhaseState</code>）。<code>resumePipeline()</code> <span class="fref">:400</span> 从 checkpoint 恢复 RunState，调 <code>preset.onResume</code>，回放已完成阶段的事件，再继续。可在任意阶段取消、从 checkpoint 恢复。</p>
+
+  <h3>6 个已注册预设</h3>
+  <p><span class="fref">src/core/pipeline/presets/index.ts</span>：<code>literature-scan</code> · <code>citation-trace</code> · <code>gap-analysis</code> · <strong><code>research-task</code></strong>（深研）· <code>research-project</code>（持久实体图）· <code>incremental-project</code>（cron 再挖掘，3 阶段）。<code>task</code>=一次性报告，<code>project</code>=持久实体图（<code>TemporalMode</code>）。</p>
+</section>
+
+<!-- ════════ 08 AI ════════ -->
+<section id="ai">
+  <h2>08 · AI 集成与 Provider 路由</h2>
+  <p class="lead">单一适配器 <code>UnifiedAIProvider</code> 包装 Vercel AI SDK，对接 OpenAI / Anthropic / Google / 自定义。路由铁律：按 feature 查找 model → 按 model 查找 provider，<strong>禁止隐式 fallback 降级</strong>。</p>
+
+  <div class="diagram">
+    <div class="cap">// Feature → Model → Provider 三级路由（无 fallback）</div>
+    <div class="mermaid">
+flowchart LR
+  subgraph CALL["调用点"]
+    C1["agent.agent"]
+    C2["translate.text"]
+    C3["metadata.extract"]
+    C4["工具: semantic-search"]
+    C5["工具: score-paper"]
+  end
+  subgraph FR["Feature 解析"]
+    F1["TASK_FEATURE_MAP<br/>ModelRouter.ts"]
+    F2["TOOL_FEATURE_MAP<br/>registry.ts"]
+  end
+  subgraph FEAT["AIFeature"]
+    A1["agent"]
+    A2["chat"]
+    A3["translation"]
+    A4["vision"]
+    A5["embedding"]
+  end
+  subgraph MODEL["ConfigManager<br/>.getModelForFeature"]
+    M1["用户为每 feature<br/>配置的 modelId"]
+  end
+  subgraph PROV["AIProviderRegistry<br/>.getProviderForModel"]
+    P1["按 model:<id> 动态实例化<br/>+ 缓存 UnifiedAIProvider"]
+  end
+  C1 --> F1 --> A1 --> M1 --> P1
+  C4 --> F2 --> A5 --> M1
+  P1 -.临时 setActive.-> RUN["执行"]
+  RUN -.finally 恢复.-> RESTORE["恢复原 provider"]
+  style PROV fill:#f7e3e4,stroke:#b5343a
+    </div>
+  </div>
+
+  <h3>无 fallback 规则的代码体现</h3>
+<pre><code><span class="c">// AIProviderRegistry.ts:31-38 — 显式不降级</span>
+<span class="k">getActive</span>(): IAIProvider | <span class="k">undefined</span> {
+  <span class="k">if</span> (<span class="k">this</span>.activeProviderId) {
+    <span class="k">const</span> cached = <span class="k">this</span>.providers.get(<span class="k">this</span>.activeProviderId);
+    <span class="k">if</span> (cached) <span class="k">return</span> cached;
+  }
+  <span class="c">// 无 fallback —— 调用方必须处理 undefined（项目铁律）</span>
+  <span class="k">return undefined</span>;
+}</code></pre>
+
+  <h3>流式与中止</h3>
+  <p><span class="fref">StreamingFetch.ts:25</span> 是自研 XHR + SSE 解析器（<code>streamChatCompletion</code>），解析 OpenAI 风格 <code>delta.tool_calls</code> 与 Anthropic 多行 SSE 缓冲，经 <code>xhr.onreadystatechange</code> 驱动。仅 openai/anthropic 支持流式；失败回退非流式 <code>generateText</code>。<code>AIRequest.abort?</code> 让 <code>AgentEngine.cancelExecution()</code> 能杀掉在途流。</p>
+
+  <h3>辅助子系统</h3>
+  <div class="grid cols-3">
+    <div class="card"><div class="t">AIProviderHealthChecker</div><div class="d">可达性跟踪；状态注入动态提示块和工具描述</div></div>
+    <div class="card"><div class="t">CostTracker / TokenUsageStore</div><div class="d">用量与成本统计，关闭时刷盘</div></div>
+    <div class="card"><div class="t">MODEL_REGISTRY</div><div class="d">各模型上下文窗口元数据</div></div>
+    <div class="card"><div class="t">EmbeddingsManager</div><div class="d">本地/远端 embedding 解析</div></div>
+    <div class="card"><div class="t">RequestQueue</div><div class="d">请求排队</div></div>
+    <div class="card"><div class="t">_applyProviderHealth</div><div class="d">把 provider 可用性写进工具描述、裁剪不可达源枚举</div></div>
+  </div>
+</section>
+
+<!-- ════════ 09 BRAIN ════════ -->
+<section id="brain">
+  <h2>09 · 学术大脑（Academic Brain）</h2>
+  <p class="lead">把你读的一切喂进一张可导航的知识图谱。概念按 5 级抽象组织，附带 8 种知识类型与 9 种关系。事件驱动抽取（非后台轮询），3 秒/篇去抖。</p>
+
+  <h3>五级抽象（L1–L5）</h3>
+  <div class="tbl-wrap"><table>
+    <tr><th>层级</th><th>名称</th><th>含义</th></tr>
+    <tr><td><strong>L5</strong></td><td>Meta-Paradigm 元范式</td><td>跨领域世界观转移（「从还原论分解到端到端学习」）</td></tr>
+    <tr><td><strong>L4</strong></td><td>Paradigm 范式</td><td>领域内根本范式转移（「深度学习从监督到自监督」）</td></tr>
+    <tr><td><strong>L3</strong></td><td>Pattern 模式</td><td>跨论文可迁移方法/理论（「两阶段检索：召回+重排」）</td></tr>
+    <tr><td><strong>L2</strong> <span class="fref">默认</span></td><td>Concept 概念</td><td>方法/理论/事实的具体实例（ResNet 跳连、BLEU 分数）</td></tr>
+    <tr><td><strong>L1</strong> <span class="fref">需开启</span></td><td>Instance 实例</td><td>具体参数/配置（lr=0.001、8×A100、ImageNet=1000 类）</td></tr>
+  </table></div>
+  <p>概念另按 <strong>8 种知识类型</strong>分类（<span class="fref">brain.ts:20</span>）：method · theory · fact · metric · problem · tool · argument · result。<strong>9 种关系类型</strong>（<span class="fref">:51</span>）：related_to · extends · contradicts · uses · alternative_to · prerequisite · supports_arg · attacks · warranted_by。</p>
+
+  <h3>图谱构建流程</h3>
+  <div class="diagram">
+    <div class="cap">// 事件驱动抽取：Notifier → 去抖 → 分段 → AI 抽取 → 持久化</div>
+    <div class="mermaid">
+flowchart TD
+  T["BrainTriggers 注册<br/>Notifier 观察器<br/>(item, item-tag)"] -->|item add/modify| SCH["scheduleProcessing<br/>3s/篇去抖 · batchLimit=5"]
+  SCH --> GATH["gatherAllContent<br/>元数据(10)>笔记(8)>标注(7)<br/>>PDF全文(5)>网页(4)"]
+  GATH --> SEG{"超上下文窗口?"}
+  SEG -->|是| SPLIT["splitIntoSegments<br/>按优先级装箱"]
+  SPLIT --> EXT
+  SEG -->|否| EXT["extract()<br/>feature=brain · temp=0.1<br/>输出 JSON: concepts+relations"]
+  EXT --> MERGE["mergeResults<br/>按 concept::domain 去重<br/>(留最高置信)"]
+  MERGE --> STORE["storeKnowledge<br/>+ RelationBuilder<br/>+ 可选 inferRelations"]
+  STORE --> LOG["leadero_knowledge_processing_log<br/>标记已处理"]
+  style EXT fill:#f7e3e4,stroke:#b5343a
+    </div>
+  </div>
+
+  <h3>图谱查询 &amp; 网络遍历</h3>
+  <p><span class="fref">BrainNetworkStore.ts:15</span> <code>getNetworkGraph(seedIds, depth=2, maxNodes=100)</code> 做 <strong>BFS 遍历</strong>到指定深度（钳制 ≤2048 节点）：阶段1批量 <code>SELECT ... WHERE source_id IN (...) OR target_id IN (...)</code>，阶段2单次 <code>getKnowledgeBatch</code>，返回 <code>{nodes, edges}</code>。</p>
+
+  <h3>Domain Lenses（领域透镜）</h3>
+  <p>透镜 = 限定在一组 Zotero 项目/集合/笔记/外部文档范围的「分析问题」。透镜引擎在知识图上评估出 <strong>四类聚合</strong>（<span class="fref">LensAggregator.ts:27</span>）：</p>
+  <div class="grid cols-2">
+    <div class="card"><div class="t">① Consensus 共识</div><div class="d">confidence ≥ 0.7 的概念</div></div>
+    <div class="card"><div class="t">② Contradictions 矛盾</div><div class="d">按 inquiry + 全局作用域，status=active</div></div>
+    <div class="card"><div class="t">③ Open 开放问题</div><div class="d">证据数 &lt; 3 或 confidence &lt; 0.4</div></div>
+    <div class="card"><div class="t">④ CrossDomain 跨域</div><div class="d">出现在 ≥2 个不同 domain 的概念</div></div>
+  </div>
+  <p>另有 Paper Anatomy（v7）：Toulmin 论证（<code>leadero_arguments</code>）、PMR 四元组 Problem/Method/Result（<code>leadero_paper_structures</code>）、不确定性信号（<code>leadero_uncertainty_signals</code>）——由 <span class="fref">PaperAnalyzer.ts</span> 在概念抽取后 fire-and-forget 触发。</p>
+</section>
+
+<!-- ════════ 10 DISCOVERY ════════ -->
+<section id="discovery">
+  <h2>10 · 领域发现（Domain Discovery）</h2>
+  <p class="lead">四阶段挖掘引擎。注意一个易混淆点：README 的「11 维」是<u>分析视角</u>；持久化的实体系统是 <u>7 个基础类型</u>（可被 AI 扩展自定义类型）。</p>
+
+  <h3>四阶段</h3>
+  <div class="tbl-wrap"><table>
+    <tr><th>阶段</th><th>文档名</th><th>phase id</th><th>职责</th></tr>
+    <tr><td><strong>1</strong></td><td>范围界定</td><td><code>exploration</code></td><td>快速扫描、评估范围、发现子方向</td></tr>
+    <tr><td><strong>2</strong></td><td>系统搜索</td><td><code>investigation</code></td><td>跨所有维度深搜；<code>hasSubTasks</code>，每维度一个子任务（max 10）</td></tr>
+    <tr><td><strong>3</strong></td><td>关系构建</td><td><code>relation-building</code></td><td>发现实体间关系，构建关系图（9 种关系类型）</td></tr>
+    <tr><td><strong>4</strong></td><td>综合总结</td><td><code>domain-synthesis</code></td><td>生成领域总览 + 活动日志；<code>onPhaseComplete</code> 完成 MiningRun、调 <code>syncToBrain</code></td></tr>
+  </table></div>
+  <p><code>incrementalProjectPreset</code> 是 3 阶段变体（delta-search → gap-relations → diff-synthesis），供 cron 再挖掘。（注意：<code>CrossDomainEngine</code> 是另一个 4 阶段管线——概念抽象→跨域匹配→迁移评估→报告，用于类比迁移，与领域发现无关。）</p>
+
+  <div class="callout warn">
+    <span class="ct">11 维 vs 7 类型（重要区分）</span>
+    <strong>11 个分析维度</strong>（文档视角，在阶段 2 子任务中作为分析镜头）：方法 · 数据集 · 理论框架 · 关键研究者 · 机构 · 发表场所 · 时间趋势 · 关键词 · 研究范式 · 研究空白 · 新兴趋势。<br>
+    <strong>7 个持久化基础类型</strong>（<span class="fref">types/discovery.ts:6</span>）：<code>person | organization | venue | work | method | funding | policy</code>，每种含 subTypes（如 <code>work</code> 含 paper/patent/dataset/software/book/thesis/codebase）。注册表支持 AI 发现的自定义维度经 <code>mergeAndSave</code> 合并入 <code>leadero_domain_dimensions</code>。
+  </div>
+
+  <h3>调度与状态机</h3>
+  <p><span class="fref">DiscoveryCronManager.ts</span>：<code>enableTracking</code>（默认 <code>0 9 * * 1</code> 周一 9 点）注册 systemEvent cron，启动 60 秒 tick 循环。<code>tickPendingJobs</code> 轮询到期任务，先查 <code>PipelineEngine.isRunning()</code>（互斥），再 fire-and-forget <code>incrementalProjectPreset</code>。防御：<strong>陈旧挖掘恢复</strong>（2h 重置卡住的 mining 状态）、按 domainId 去重。<code>DomainManager</code> 强制状态机：<code>draft→mining→active/paused→archived→draft</code>。</p>
+
+  <div class="callout good">
+    <span class="ct">Brain ↔ Discovery 反馈环</span>
+    Discovery 的 <code>syncToBrain</code> 把挖掘到的实体写回 Brain 作 L1 知识（<code>metadata.source='discovery'</code>）；<code>BrainContextBuilder</code> 再把 Brain 知识注入后续 Discovery/Research 提示；<code>IncrementalAnalyzer</code> 读取上次挖掘以来的新 Brain 概念作为增量信号。库会自我映射。
+  </div>
+</section>
+
+<!-- ════════ 11 DATA ════════ -->
+<section id="data">
+  <h2>11 · 数据 / 记忆 / 存储</h2>
+  <p class="lead">所有 leadero 自有表都在 Zotero SQLite 库里（<code>Zotero.DB.queryAsync</code>）。schema 版本统一记在 <code>leadero_schema_versions</code> 表，迁移用 <code>PRAGMA table_info</code> 守卫在单事务内 <code>ALTER TABLE</code>。</p>
+
+  <h3>长期记忆 schema</h3>
+  <p><span class="fref">MemoryStore.ts</span> 表 <code>leadero_memory</code>：<code>id, soul_id, tier, key, content, timestamp, expires_at, category</code>。<strong>tier</strong> 五类：<code>facts | rules | profile | summary | history</code>。</p>
+  <div class="grid cols-2">
+    <div class="card"><div class="t">rules</div><div class="d">始终注入的行为规则；<code>RULES_SOFT_LIMIT=30</code>，渲染进 <code>&lt;user-rules&gt;</code> XML</div></div>
+    <div class="card"><div class="t">facts</div><div class="d">长期 KV（≤500 字符）；<code>academic</code> 类按 <code>knowledge:concept:...</code> 键</div></div>
+    <div class="card"><div class="t">summary</div><div class="d">按会话结构化摘要（SessionSummarizer）</div></div>
+    <div class="card"><div class="t">profile</div><div class="d">用户画像维度</div></div>
+  </div>
+
+  <h3>对话历史（FTS5 全文检索）</h3>
+  <p><span class="fref">ChatHistoryStore.ts</span>：<code>leadero_chat_sessions</code>（按 <code>soul_id</code> 隔离）+ <code>leadero_chat_messages</code>。v3 加 <strong>FTS5</strong> 虚表 <code>leadero_chat_messages_fts</code>，<code>trigram</code> 分词器 + 同步触发器——支持含 CJK 的子串匹配。</p>
+
+  <h3>Embedding 与向量检索流程</h3>
+  <div class="diagram">
+    <div class="cap">// 查询 → 重写 → 嵌入 → IVF 近邻 → 聚合</div>
+    <div class="mermaid">
+flowchart LR
+  Q["查询"] --> RW["QueryRewriter 重写"]
+  RW --> EM["EmbeddingsManager<br/>嵌入"]
+  EM --> IDX{"向量数 > 2000?"}
+  IDX -->|否| BF["VectorIndex<br/>暴力余弦"]
+  IDX -->|是| IVF["IVFIndex<br/>k-means 256 簇<br/>nprobe=8 近邻"]
+  BF --> AGG["按 item 聚合<br/>(max chunk 分)"]
+  IVF --> AGG
+  AGG --> R["返回结果<br/>threshold 0.7-0.9"]
+  style IVF fill:#e2f0fb,stroke:#2ea8e5
+    </div>
+  </div>
+  <p>本地模型（<span class="fref">EmbeddingProvider.ts</span>）：<code>all-MiniLM-L6-v2</code>(384d, 默认) · <code>multilingual-mpnet</code>(768) · <code>multilingual-e5-large</code>(1024)，经 ONNX/transformers.js。存储表 <code>leadero_embeddings</code>，Float32↔BLOB 互转。<code>IVFIndex</code> 是纯 JS 近似近邻（无原生依赖，SpiderMonkey 友好），超 2000 向量自动启用。</p>
+
+  <h3>语义记忆检索（两阶段）</h3>
+  <p><span class="fref">SemanticMemoryRetriever.ts</span>：阶段1 Jaccard bigram 关键词预筛（阈值 0.1，limit 30，跨 facts + profile + summary + 证据）；阶段2 可选 embedding 余弦重排，混合 <code>0.3*keyword + 0.7*semantic</code>，100 项 LRU embedding 缓存 + 5 分钟负缓存。无 embedding provider 时优雅降级为纯关键词。</p>
+
+  <h3>上下文构建与压缩</h3>
+  <ul class="tight">
+    <li><strong>ContextBuilder</strong> 稳定/动态区（见 05 节）。<code>buildMessages</code> 在截断历史前注入会话摘要保连续性。</li>
+    <li><strong>ContextTruncator</strong> <span class="fref">src/core/agent/ContextTruncator.ts</span>：<u>纯截断无 AI 调用</u>。触发阈值 120000 字符（~40K token），保留最近 5 个工具结果，按 年龄+大小+工具价值层 评分裁剪（read/analysis/search/synthesis 高价值优先留，utility/maintenance/tags 优先裁）。应急模式 60000 字符触发。非工具消息（system/user/assistant）永不触碰。</li>
+  </ul>
+
+  <h3>缓存与失效</h3>
+  <p><span class="fref">AICache.ts</span>：内存 LRU（O(1) 双向链表淘汰）+ 文件持久 <code>leadero-ai-cache.json</code>（5 分钟周期保存，关闭时 flushNow）。<code>maxSize=50MB / maxEntries=1000 / TTL=24h</code>。<strong>失效中枢</strong> <code>invalidateItem(itemID)</code> <span class="fref">:620</span>：删除该 item 跨 analysis/summary/keywords/related/fulltext 等所有旧/新格式键 + 所有模型变体 embedding 键。TTL 惰性检查 + 主动 <code>cleanExpired</code> 扫除。</p>
+</section>
+
+<!-- ════════ 12 VERIFY ════════ -->
+<section id="verify">
+  <h2>12 · 验证与信任</h2>
+  <p class="lead">Leadero 默认不信任 AI 输出。两条路径：聊天同步内联跑三层；深度研究禁用聊天验证器，替换为更丰富的流水线感知检查。</p>
+
+  <h3>聊天三层验证</h3>
+  <div class="diagram">
+    <div class="cap">// AgentVerifier 编排（每层可独立 skip）</div>
+    <div class="mermaid">
+flowchart LR
+  C["AI 输出内容"] --> L1
+  subgraph L1["① CitationVerifier 同步"]
+    L1a["解析所有工具结果<br/>构建 knownIds + (作者,年)→itemId 索引"]
+    L1b["校验 [[itemId:N]]<br/>不在→[INVALID]/unverified"]
+    L1c["解析 (Author, Year)<br/>→ [[itemId:N]] type:resolved"]
+  end
+  L1 --> L2
+  subgraph L2["② ClaimSourceVerifier 异步"]
+    L2a["未读源 → [UNREAD_SOURCE]"]
+    L2b["overlap系数<0.5 排队"]
+    L2c["Layer2: embedding 余弦≥0.55<br/>否则 [UNVERIFIED_CLAIM]"]
+  end
+  L2 --> L3
+  subgraph L3["③ MetadataVerifier 同步只读"]
+    L3a["trigram Jaccard 校验标题<br/>0.1<sim<0.7 = 篡改"]
+    L3b["年份差>1 = 不符"]
+  end
+  L3 --> R["verificationReport<br/>+ 警告标注进内容"]
+  style L2 fill:#e2f0fb,stroke:#2ea8e5
+    </div>
+  </div>
+
+  <div class="tbl-wrap"><table>
+    <tr><th>层</th><th>检查</th><th>输出</th></tr>
+    <tr><td>CitationVerifier</td><td>每个 <code>[[itemId:N]]</code> 是否存在；<code>(Author,Year)</code> 能否解析</td><td>带 <code>[INVALID]</code> 内联标注 + 警告</td></tr>
+    <tr><td>ClaimSourceVerifier</td><td>每条引用主张是否与<u>被引 item</u>的缓存原文一致（overlap 系数 + embedding 余弦重排）</td><td><code>[UNREAD_SOURCE]</code> / <code>[UNVERIFIED_CLAIM]</code> + 诚实报告 embeddingUsed</td></tr>
+    <tr><td>MetadataVerifier</td><td>引用附近的标题/年份 vs Zotero 真实记录（trigram Jaccard 防伪造）</td><td>MetadataMismatch[] 警告（不改内容，只读）</td></tr>
+  </table></div>
+
+  <h3>深度研究验证路径（不同于聊天）</h3>
+  <p>每阶段设 <code>disableVerification:true</code>（仅 review 保留 <code>disableMetadataVerification:false</code>），<u>绕过</u>聊天三层，改跑：</p>
+  <div class="diagram">
+    <div class="cap">// citation-verification.ts 四遍 [[itemId:N]] 正则 + 跨 Soul 评审</div>
+    <div class="mermaid">
+flowchart TD
+  R["报告草稿"] --> R9["R9 invalid<br/>itemId ∉ 证据 validItemIds<br/>→ 移除"]
+  R9 --> P1["P1 unread<br/>valid 但未读<br/>→ 移除"]
+  P1 --> R10["R10 low-similarity<br/>Jaccard < 自适应阈值<br/>(speculative→0.15/definitive→0.05)<br/>→ 移除"]
+  R10 --> R8["R8 retracted<br/>Retraction Watch 批量查<br/>→ 移除 + [Retracted]"]
+  R8 --> MD["MetadataVerifier<br/>标题/年份不符 → 警告"]
+  MD --> CS["CrossSoulValidator<br/>隔离 peer-reviewer Soul<br/>只读工具白名单 · 5min 超时"]
+  CS --> CL["CorrectionLoop<br/>generateRevisionPlan<br/>maxIter=2 修订闭环"]
+  CL --> CONF["calculateConfidence<br/>(total-flagged)/total<br/>− 质量警告/撤稿/覆盖率惩罚"]
+  style CS fill:#efe8fb,stroke:#7c3aed
+  style CONF fill:#e3efe9,stroke:#2d6a4f
+    </div>
+  </div>
+
+  <div class="callout note">
+    <span class="ct">CrossSoul 同行评审（可见性契约）</span>
+    <span class="fref">CrossSoulValidator.ts</span> 动态 import AgentEngine，实例化隔离 reviewer agent（<code>soulId:'peer-reviewer'</code>，只读工具白名单：<code>get-item-notes/get-pdf-text/get-annotations/qa-paper-fulltext/search-library/get-item/get-related-items</code>）。输出经 <code>parseReview.ts</code> 三层 JSON 回退解析（直接解析→正则提取→原始文本兜底）。<strong>可见性契约</strong> <span class="fref">:11</span>：每个跳过/失败路径都返回非空 warnings 数组；只有干净评审返回 <code>[]</code>。
+  </div>
+
+  <h3>额外信任信号（buildResult 聚合）</h3>
+  <p>假设树摘要（仅 fork>1）· BeliefRevisor 冲突检测（EvidenceChain + 概念富化 + 同步到 lens 矛盾表）· 认知风险扫描（UncertaintyStore 聚合，surfacing top-5 score>0.7）· 永远第一位的 <code>research-caveat-expert-review-required</code> 警告横幅 · CiteManager 生成的 CSL 参考文献节 + YAML 书目附录 + 已验证边界哈希标记。</p>
+
+  <h3>CiteManager</h3>
+  <p><span class="fref">src/core/citation/CiteManager.ts</span> 单例，包装 Zotero CSL 引擎：<code>makeCitation(itemID, style)</code> → <code>getCiteProc → updateItems → previewCitationCluster</code>；<code>makeBibliography(itemIDs)</code> 多项；stylesCache 5 分钟 TTL；失败回退 <code>formatCitationFallback</code>，总是 <code>cslEngine.free()</code>。兄弟模块：CitationGraphBuilder / CitationResolver / OpenCitationsClient / DOIIndex / ReferenceExtractor（PDF 参考文献解析回 Zotero item）。</p>
+</section>
+
+<!-- ════════ 13 AUTOMATE ════════ -->
+<section id="automate">
+  <h2>13 · 自动化层</h2>
+  <p class="lead">Cron 是唯一基于 setInterval 的调度器；其余都事件驱动（AgentEventBus 或 React 进度流）。Hook 基于事件总线；Task 是用户待办（非流水线任务）；WebDAV 借 Zotero 凭证备份。</p>
+
+  <h3>Cron 系统</h3>
+  <div class="diagram">
+    <div class="cap">// CronScheduler 单例 · 60s 轮询</div>
+    <div class="mermaid">
+flowchart TD
+  I["initialize()<br/>重算 nextRunAt"] --> S["start()<br/>setInterval 60s"]
+  S --> T["tick()<br/>running 防重入"]
+  T --> L["listEnabled()"]
+  L --> D{"nextRunAt <= now?"}
+  D -->|是| E["executeJob"]
+  D -->|否| T
+  E --> P{"payload kind?"}
+  P -->|systemEvent| SE["仅记录+通知"]
+  P -->|agentTurn| AE["动态 import AgentEngine<br/>.execute({message,soulId})"]
+  E --> F["finalizeJob<br/>deleteAfterRun→删<br/>否则重算 nextRunAt + 状态"]
+  style AE fill:#f7e3e4,stroke:#b5343a
+    </div>
+  </div>
+  <p>三种调度：<code>at</code>（一次性 ISO）· <code>every</code>（间隔，可锚点）· <code>cron</code>（5 字段表达式）。CronParser 逐分钟前推匹配（支持 <code>*/5</code> 步进、<code>1,3,5</code> 列表）。持久化 <code>leadero_cron</code> 表。</p>
+
+  <h3>Hook 系统</h3>
+  <p><span class="fref">src/core/hooks/HookManager.ts</span> 单例。用户配置存 <code>extensions.zotero.leadero.hooks</code> 偏好。<code>HOOK_EVENTS = ["session:end", "tool:call", "memory:fact-remembered", "agent:error"]</code>。<code>dispatch(event, data)</code> 遍历匹配 hook，查 <code>actionHandlers</code> 表执行；插件可 <code>registerAction</code> 注册自定义动作。</p>
+
+  <div class="grid cols-2">
+    <div class="card"><div class="t">TaskManager / TaskStore</div><div class="d">用户待办（非流水线）。强制状态转移：pending→in_progress→completed/failed/cancelled。<code>executeWithProgress</code> 包装长操作。</div><div class="meta">core/task/TaskManager.ts</div></div>
+    <div class="card"><div class="t">TaskContextStore</div><div class="d">研究上下文容器（X3 spec），松散捆绑实体（item/note/session/domain/protocol/collection）。链接是引用，删上下文不级联。</div><div class="meta">leadero_task_contexts.sqlite</div></div>
+    <div class="card"><div class="t">ProgressTracker</div><div class="d">内存跟踪（非 DB）。start/update/complete/fail + subscribe。complete 5s 后自清，fail 10s 后自清。</div><div class="meta">core/progress/ProgressTracker.ts</div></div>
+    <div class="card"><div class="t">ProgressWindowManager</div><div class="d">包装 Zotero 原生 XUL ProgressWindow，含 embedding 进度（阶段/速率/ETA）。</div><div class="meta">core/progress/ProgressWindowManager.ts</div></div>
+    <div class="card"><div class="t">WebDAVBackupManager</div><div class="d">借 Zotero WebDAV 凭证备份所有 leadero_* 表。按组分区（chat/memory/brain/agent/token/embeddings/...），JSON+zip，manifest 带 md5/size。</div><div class="meta">core/sync/WebDAVBackupManager.ts</div></div>
+    <div class="card"><div class="t">RSS / Feed forwarding</div><div class="d">rss-subscribe/list/update/score-relevance/discover-from-url；retraction 检查（Retraction Watch）；duplicate 处理。</div><div class="meta">tool/builtin/handlers/feedsForwarding/</div></div>
+  </div>
+</section>
+
+<!-- ════════ 14 REACT ════════ -->
+<section id="react">
+  <h2>14 · React UI 层</h2>
+  <p class="lead">同一份 React 代码，由 <span class="fref">src/react/index.tsx</span> 自检运行时后挂载不同根组件。状态用 Jotai 单 store（跨窗一致，缓存在 <code>Zotero.__leaderoJotaiStore</code>）。Markdown 用 react-markdown（非 marked）。</p>
+
+  <h3>三个主要视图</h3>
+  <div class="diagram">
+    <div class="cap">// 顶层视图路由</div>
+    <div class="mermaid">
+flowchart TD
+  IDX["react/index.tsx<br/>检测运行时"] -->|leadero-init| CHAT["&lt;ChatPane/&gt;<br/>聊天窗/侧边栏"]
+  IDX -->|leadero-hub-init| HUB["&lt;HubRoot/&gt;<br/>统一工作台"]
+  IDX -->|XUL section| SEC["renderChatSidebar /<br/>renderTranslatePanel /<br/>renderPaperGraphSection"]
+  CHAT --> CP["ChatPane: AgentRail + Header + MessageList<br/>+ TaskListPanel + ChatInput + OverlayCards"]
+  HUB --> HS["HubShellV2: 侧栏导航 + 主区 keep-alive<br/>Home/Graph/Search/Research/Following/Stats/Brain/Automation/Settings/Workspace"]
+  style HUB fill:#f7e3e4,stroke:#b5343a
+    </div>
+  </div>
+
+  <h3>Jotai 原子组织（11 个域文件）</h3>
+  <div class="grid cols-3">
+    <div class="card"><div class="t">chat</div><div class="d">messagesAtom, activeSession/SoulId, streamingContent, progressSteps, toasts</div></div>
+    <div class="card"><div class="t">sidebar</div><div class="d">sessions, souls, agents, tools, promptTemplates, sidebarView</div></div>
+    <div class="card"><div class="t">agent</div><div class="d">executionState(idle/thinking/executing/...), approval, continuation, reviewCard, undo</div></div>
+    <div class="card"><div class="t">research</div><div class="d">researchState, researchProgress</div></div>
+    <div class="card"><div class="t">reader</div><div class="d">pendingQuotes, readerItem, sidebarLocation</div></div>
+    <div class="card"><div class="t">search / dashboard / messageUI / crossDomain / grill</div><div class="d">各域专用原子</div></div>
+  </div>
+  <p><code>inputTextAtom</code> 还挂在 <code>window.__leaderoInputTextAtom</code> <span class="fref">chat.ts:26</span>，让原生 ReaderIntegration 跨 bundle 写入 Jotai。</p>
+
+  <h3>Markdown 渲染管线</h3>
+  <p><span class="fref">MarkdownRenderer.tsx:171</span> 用 <strong>react-markdown</strong> + 插件栈：<code>remarkGfm + remarkMath</code> / <code>rehypeRaw + rehypeSanitize + rehypeKatex</code>。</p>
+  <ul class="tight">
+    <li><strong>数学（KaTeX）</strong>：CSS 懒加载（仅当 hasMathContent）。</li>
+    <li><strong>Mermaid</strong>：<code>&lt;pre&gt;</code> 覆盖检查 class：iframe 用 <code>window.mermaid</code>（CDN），XUL 用 <code>leaderoAPI.renderDiagram</code> 渲染进 Blob-URL iframe 绕过 SVG 抑制。</li>
+    <li><strong>引用链接</strong>：<span class="fref">preprocess/citations.ts:37</span> 把 <code>[[itemId:N]]</code> / <code>(Author, Year)</code> 重写为 <code>&lt;span class="citation-link"&gt;</code>，点击委托发 <code>navigateToPdf/navigateToChat</code>。</li>
+    <li><strong>内联卡片</strong>：<code>language-card</code> 代码块 → <code>renderCardInline</code>（paper/progress/code/error 卡）。</li>
+  </ul>
+
+  <h3>工具调用卡片（两种机制）</h3>
+  <p>消息时间线里的工具卡由 <span class="fref">AgentRun/ToolCallDisplay/ResultDisplay.tsx:52</span> 按 toolName + 结果形状分发：Diff 工具→DiffDisplay · extract-paper-metrics→MetricsDisplay · 搜索类→SearchResultDisplay · 笔记类→NotePreview · 代码执行→CodeResultDisplay · PDF 类→PdfExcerptDisplay · 含 images→PaperImagesDisplay。消息按 run 分组（<code>groupMessagesIntoRuns</code>），<code>normalizeSteps</code> 统一三种历史形状（progressSteps/timeline/thinkingSteps+toolCalls）。</p>
+
+  <div class="callout info">
+    <span class="ct">关键 hooks</span>
+    <strong>useSessionManager</strong>（33KB，会话生命周期 + handleSend/Cancel/Steer/Regenerate）· <strong>useProgressEvents</strong>（27KB，订阅后端进度流→原子）· <strong>useResearchWorkflow</strong>（暂停会话）· <strong>useLeaderoAPI</strong>（桥到 window.leaderoAPI）· <strong>useForceGraphInteraction</strong>（图节点交互）· <strong>useAutoScroll</strong>（智能滚动）。
+  </div>
+</section>
+
+<!-- ════════ 15 FLOWS ════════ -->
+<section id="flows">
+  <h2>15 · 端到端流程</h2>
+  <p class="lead">把前面所有层串起来，看两个最关键的完整流程：一次聊天回合、一次深度研究运行，以及整体启动→窗口→桥→消息的链路。</p>
+
+  <h3>流程 A · 启动到首条消息</h3>
+  <div class="diagram">
+    <div class="cap">// 全链路：XPI 加载 → 服务 → 窗口 → 桥 → 消息</div>
+    <div class="mermaid">
+flowchart TD
+  A["Zotero 加载 XPI"] --> B["bootstrap.js startup<br/>loadSubScript leadero.js"]
+  B --> C["index.ts: new Addon()<br/>Zotero.Leadero = addon"]
+  C --> D["hooks.onStartup<br/>servicesInit 分阶段并行<br/>~30 服务"]
+  D --> E["onMainWindowLoad 每窗<br/>预加载 reactBundle.js<br/>注册侧边栏/按钮/菜单"]
+  E --> F["用户开 Chat<br/>ChatWindowManager.openChat"]
+  F --> G["openDialog chatWindow.xhtml<br/>new ChatWindowBridge.initialize"]
+  G --> H["chatWindow.js 创建 iframe<br/>等 leadero-react-ready"]
+  H --> I["post leadero-init<br/>bridge.setIframeWindow"]
+  I --> J["iframe: react/index.tsx<br/>new PostMessageBridge<br/>挂载 &lt;ChatPane/&gt;"]
+  J --> K["桥建立<br/>useLeaderoAPI Proxy<br/>useProgressEvents 订阅"]
+  K --> L["用户发消息<br/>sendMessage notify"]
+  L --> M["宿主 actionHandlers.sendMessage<br/>agentEngine.execute"]
+  M --> N["进度/流回调 ctx.notify<br/>节流回传 → Jotai 更新"]
+  style D fill:#e3efe9,stroke:#2d6a4f
+  style M fill:#f7e3e4,stroke:#b5343a
+    </div>
+  </div>
+
+  <h3>流程 B · 一次聊天回合（完整）</h3>
+  <ol>
+    <li>UI 调 <code>AgentEngine.execute(AgentInput)</code>（soulId, mode, allowedTools, 回调）。</li>
+    <li><code>execute()</code> <span class="fref">:227</span>：获取 mutex、设 idle timer、解析 agent-feature provider（<code>AIProviderRegistry.setActive</code>）、应用权限覆盖。</li>
+    <li><code>executeInternal()</code> <span class="fref">:65</span>：<code>ContextBuilder.buildMessages()</code>（稳定+动态系统块、Soul 提示、按 soul 历史、会话摘要）。</li>
+    <li><code>while(true)</code> <span class="fref">:151</span>：AI 调用 → 有 toolCalls 则 <code>runToolCallsConcurrently</code>（每工具 feature 级 provider 切换 + 审批门 + 结果截断）→ 追加工具结果 → 循环；处理 steering/followUp 队列、重试、上下文溢出 <code>emergencyCompact</code>。</li>
+    <li>完成：<code>verifyContent</code> 跑三层后置验证（Citation/Claim/Metadata）→ fire-and-forget 会话反思摘要 → 恢复 provider → 释放 mutex。</li>
+  </ol>
+
+  <h3>流程 C · 一次深度研究（完整）</h3>
+  <div class="diagram">
+    <div class="cap">// 五阶段 + 证据 + 验证（可中断/可恢复）</div>
+    <div class="mermaid">
+flowchart TD
+  S["UI: PipelineEngine.startPipeline<br/>(researchTaskPreset)"] --> CK{"已有运行?<br/>runningSessions.size>0"}
+  CK -->|是| REJ["拒绝"]
+  CK -->|否| BP["beforePipeline<br/>创建输出/证据集合"]
+  BP --> ENG["实例化隔离 EvidenceStore<br/>+ 全新 AgentEngine"]
+  BP --> SEED["预搜索 runSearchPipeline<br/>(60s 非阻塞, 种子维度)"]
+  ENG --> RUN["phaseRunner.runPhases 迭代 5 阶段"]
+  SEED --> RUN
+  RUN --> P1["① exploration 全景<br/>识别维度 → 子任务"]
+  P1 --> P2["② investigation 并行深挖<br/>每维度独立 engine + 隔离 bag"]
+  P2 --> P3["③ outline 大纲"]
+  P3 --> P4["④ section-writing 串行撰写<br/>每工具结果→证据归档"]
+  P4 --> CPS["阶段间 savePhaseState<br/>checkpoint"]
+  CPS --> P5["⑤ review 验证<br/>verifyCitations + Metadata + CrossSoul<br/>CorrectionLoop 修订闭环"]
+  P5 --> BR["buildResult<br/>报告 + 笔记 + 置信度 + 警告<br/>+ BrainTriggers 回灌 + ContradictionSync"]
+  BR --> PERS["会话持久化"]
+  P5 -.可取消/恢复.-> RES["resumePipeline<br/>从 checkpoint 回放事件"]
+  style P2 fill:#e2f0fb,stroke:#2ea8e5
+  style P5 fill:#e3efe9,stroke:#2d6a4f
+    </div>
+  </div>
+
+  <h3>跨层数据流小结</h3>
+  <div class="callout good">
+    <span class="ct">一条数据的旅程（论文 → 知识 → 研究 → 验证）</span>
+    论文入库 → <strong>Notifier</strong> 触发 <strong>BrainTriggers</strong>（去抖）→ <strong>ConceptExtractor</strong> AI 抽取 L1-L5 概念 + 关系 → 存 <strong>leadero_academic_knowledge</strong> → 同时 <strong>PaperAnalyzer</strong> 抽 Toulmin/不确定性。<br>
+    用户提问 → <strong>ContextBuilder</strong> 注入 Brain 知识（经质量门）→ <strong>AgentEngine</strong> 调工具（如 brain-search-concepts）→ 结果经 <strong>三层验证</strong> → 回答。<br>
+    深研 → <strong>Pipeline</strong> 5 阶段，证据进 <strong>EvidenceStore</strong> → review 阶段 <strong>CrossSoul</strong> 同行评审 + <strong>CorrectionLoop</strong> 修订 → <strong>CiteManager</strong> 生成参考文献。<br>
+    挖掘 → <strong>Discovery</strong> 4 阶段 → <strong>syncToBrain</strong> 回灌 L1 → <strong>BrainContextBuilder</strong> 再注入 → 库自我演化。
+  </div>
+
+  <div class="callout warn">
+    <span class="ct">值得注意的「文档 vs 代码」差异</span>
+    ① Markdown 渲染用 <strong>react-markdown</strong>（非 README 暗示的 marked）。② 「11 维」是文档分析视角，持久化的是 <strong>7 基础类型</strong>。③ 主张/规则/摘要记忆<strong>全局共享</strong>（非按 Soul 隔离），仅对话历史按 soul 隔离。④ 事实级 per-soul 隔离是计划项，非现状。
+  </div>
+</section>
+
+<footer>
+  Leadero 架构总览 · 基于 <code>feat/brain-anatomy-tab</code> 分支真实代码生成 · 所有文件引用均可点击定位 · v0.9.0<br>
+  生成于 2026-08-12 · 15 维度 · 14 张 Mermaid 流程图 · 与项目 design tokens 一致的学术书籍质感
+</footer>
+
+</main>
+</div>
+
+<script type="module">
+  // Mermaid 从 CDN 加载，主题与页面一致
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'base',
+    themeVariables: dark ? {
+      primaryColor: '#1f1c17', primaryTextColor: '#f0ece4', primaryBorderColor: '#b5343a',
+      lineColor: '#8a8278', secondaryColor: '#2a2620', tertiaryColor: '#242019',
+      background: '#242019', mainBkg: '#1f1c17', secondBkg: '#2a2620',
+      fontFamily: 'Inter, sans-serif', fontSize: '13px',
+      edgeLabelBackground: '#1f1c17', clusterBkg: 'rgba(181,52,58,0.06)', clusterBorder: '#322d26',
+      nodeTextColor: '#f0ece4'
+    } : {
+      primaryColor: '#f5f3ef', primaryTextColor: '#1c1917', primaryBorderColor: '#b5343a',
+      lineColor: '#a8a29e', secondaryColor: '#eeebe5', tertiaryColor: '#ffffff',
+      background: '#ffffff', mainBkg: '#f5f3ef', secondBkg: '#eeebe5',
+      fontFamily: 'Inter, sans-serif', fontSize: '13px',
+      edgeLabelBackground: '#ffffff', clusterBkg: 'rgba(181,52,58,0.05)', clusterBorder: '#e8e4df'
+    },
+    flowchart: { curve: 'basis', padding: 14, useMaxWidth: true, htmlLabels: true },
+    sequence: { useMaxWidth: true, mirrorActors: false }
+  });
+
+  async function render() {
+    const blocks = document.querySelectorAll('.mermaid');
+    let idx = 0;
+    for (const el of blocks) {
+      if (el.getAttribute('data-rendered')) continue;
+      try {
+        const id = 'mmd-' + (idx++);
+        const { svg } = await mermaid.render(id, el.textContent);
+        el.innerHTML = svg;
+        el.setAttribute('data-rendered', '1');
+      } catch (e) {
+        el.classList.add('diagram-err');
+        el.textContent = '⚠ 图表渲染失败: ' + (e.message || e).toString().split('\n').slice(0, 4).join(' ⏎ ');
+        el.setAttribute('data-rendered', '1');
+      }
+    }
+  }
+  // 等字体/布局稳定后再渲染，避免 SVG 尺寸抖动
+  window.addEventListener('load', () => setTimeout(render, 80));
+  if (document.readyState === 'complete') setTimeout(render, 80);
+
+  // 侧栏 active 高亮 + 滚动联动
+  const links = [...document.querySelectorAll('nav.sidebar a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href')));
+  function onScroll() {
+    let cur = 0;
+    const top = window.scrollY + 120;
+    for (let i = 0; i < secs.length; i++) {
+      if (secs[i] && secs[i].offsetTop <= top) cur = i;
+    }
+    links.forEach((l, i) => l.classList.toggle('active', i === cur));
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // 移动端点击导航后收起
+  links.forEach(a => a.addEventListener('click', () => {
+    if (window.innerWidth <= 920) document.querySelector('nav.sidebar').classList.remove('open');
+  }));
+</script>
+
+</body>
+</html>

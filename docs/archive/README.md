@@ -41,3 +41,20 @@
 | editorial-academic-ui-research-2026-08-15.md | 研究 | 学术内容排版研究输入（Distill/Tailwind Typography），结论已纳入设计系统 |
 | hub-redesign.html | HTML 模型 | 2026-08-16 Hub 重设计模型，已被 `hub-design-spec.md` / `component-spec.md` 取代 |
 | hub-redesign-preview.html | HTML 预览 | 2026-08-15 Hub 预览模型，已被当前规范文档取代 |
+| leadero-architecture-map.html | HTML 架构图 | 架构总览快照，代码演进后不再维护 |
+| visual-overhaul-plan-2026-08-20.md | 实施计划 | 换装批 V0-V9 已全部提交，后续被 v1.43 瑞士化重做取代 |
+| hub-design-compliance-audit-2026-08-21.md | 审计报告 | Hub 合规静态审计（第一轮），结论落入 component-spec v1.42 |
+| hub-design-deep-sweep-2026-08-21.md | 审计报告 | Hub 深度排查（第二轮），落地批已完成 |
+| hub-three-layer-audit-2026-08-21.md | 审计报告 | 三层框架合规审计，修复项由 v1.43 重做批覆盖 |
+| layout-contract-audit-2026-08-21.md | 审计报告 | 布局契约审计，§22 已立法 |
+| swiss-redo-audit-2026-08-21.md | 审计报告 | 瑞士化重做代码层审计，v1.43 立法依据 |
+| swiss-redo-legislation-audit-2026-08-21.md | 审计报告 | 立法/文档层审计，v1.43 立法依据 |
+| swiss-redo-impact-map-2026-08-21.md | 影响映射 | v1.43 修复批次依赖推导，批次已执行 |
+| swiss-redo-atom-page-sweep-2026-08-22.md | 审计报告 | 原子/页面批 sweep 记录，§23 融合总纲实施完成 |
+| discussion-workspace-fusion-research-2026-08-21.md | 研究 | 融合方案 D 研究，Stage 1+2 已提交、Stage 3 等触发 |
+| discussion-workspace-fusion-plan-2026-08-21.md | 实施计划 | 融合 Stage 1+2 已实施 |
+| deep_research_whitebox_feasibility.md | 调研 | 白盒可行性评估，结论已实施（Layers 1-4） |
+| deep_research_whitebox_report.md | 调研 | 白盒实施报告，架构已落地 |
+| opendataloader-vs-split-translation.md | 对照分析 | ODL 与分屏翻译对照，结论并入架构记忆 |
+| performance-scalability.md | 分析 | 性能/扩展性分析快照 |
+| component-spec-changelog.md | 修订记录 | component-spec v1.3→v1.49 修订史外档（正文附录 B 指针） |
