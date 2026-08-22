@@ -39,7 +39,7 @@ function Toggle({
       onCheckedChange={onChange}
       disabled={disabled || loading}
       className={cn(
-        "peer group/switch inline-flex shrink-0 cursor-pointer items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-checked:h-[1.15rem] data-checked:w-8 data-unchecked:h-[1.15rem] data-unchecked:w-8 data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/80",
+        "peer group/switch inline-flex shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-checked:h-[1.15rem] data-checked:w-8 data-unchecked:h-[1.15rem] data-unchecked:w-8 data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/80",
         loading && "animate-pulse motion-reduce:animate-none",
       )}
       aria-label={ariaLabel}

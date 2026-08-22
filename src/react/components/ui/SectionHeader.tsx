@@ -23,8 +23,11 @@ interface SectionHeaderProps {
   action?: React.ReactNode;
   /** 额外 class（作用于整行容器） */
   className?: string;
-  /** 标题字阶：heading（默认 16px/600）或 display（20px/600，§20.2） */
-  level?: "heading" | "display";
+  /** 标题字阶（§22.2 两制式 + §23.6 token）：
+   *  - overline：12px/600 大写宽字距（密集控制页节标签，默认）
+   *  - heading：16px/600（内容区块标题）
+   *  - display：20px/600（稀疏展示页分节大标题） */
+  level?: "overline" | "heading" | "display";
 }
 
 function SectionHeader({
@@ -33,11 +36,8 @@ function SectionHeader({
   descClassName,
   action,
   className,
-  level = "heading",
+  level = "overline",
 }: SectionHeaderProps): React.ReactElement {
-  const titleFont = level === "display"
-    ? "var(--ui-font-display)"
-    : "var(--ui-font-heading)";
   return (
     <div
       data-slot="section-header"
@@ -52,6 +52,8 @@ function SectionHeader({
           className={cn(
             "[font:var(--ui-font-heading)] text-[color:var(--fill-primary)] m-0",
             level === "display" && "[font:var(--ui-font-display)]",
+            level === "overline" &&
+              "[font:var(--ui-font-overline)] text-[color:var(--fill-tertiary)] uppercase tracking-[var(--tracking-wide)]",
           )}
         >
           {title}

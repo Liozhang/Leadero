@@ -76,7 +76,7 @@ export function ConfirmButton({
   const variantMap = {
     solid: "default",
     outline: "outline",
-    subtle: "secondary",
+    subtle: "ghost", // v1.46：灰实心退役（用户裁决「立体灰按钮」禁令）
     ghost: "ghost",
   } as const;
   const sizeMap = {

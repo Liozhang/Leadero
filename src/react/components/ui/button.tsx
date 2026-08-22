@@ -22,7 +22,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { ICON } from "../../utils/iconSizes";
 
 const buttonVariants = cva(
-  "appearance-none box-border inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 active:scale-[0.97]",
+  // v1.43：active:scale-[0.97] 拟物按压微动效移除（Flat §19 反位移精神；反馈走 hover 背景叠层）
+  "appearance-none box-border inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-btn)] text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -30,20 +31,23 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
         outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          // v1.44 原子批：outline 去 shadow-xs（§19.1 法则 2 静态控件零投影）
+          "border bg-background hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        // v1.46 用户裁决「不满意各种立体灰按钮」：灰实心变体非法——secondary 重定义为 ghost 同形
+        // （语义槽位保留兼容存量引用，渲染退化为无边框文字钮）。
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-[color:var(--primary-text)] underline-offset-4 hover:underline",
       },
       size: {
         default: "h-8 px-3 has-[>svg]:px-2.5",
-        xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1.5 rounded-md px-2.5 has-[>svg]:px-2",
-        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
+        xs: "h-6 gap-1 rounded-[var(--radius-btn)] px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-7 gap-1.5 rounded-[var(--radius-btn)] px-2.5 has-[>svg]:px-2",
+        lg: "h-10 rounded-[var(--radius-btn)] px-6 has-[>svg]:px-4",
         icon: "size-8",
-        "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
+        "icon-xs": "size-6 rounded-[var(--radius-btn)] [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-7",
         "icon-lg": "size-10",
       },

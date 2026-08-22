@@ -48,7 +48,8 @@ const TONE_CLASS: Record<BadgeTone, string> = {
   // --accent-yellow-text（亮 #92400e / 暗 #fbbf24，tokens.css 带 AA 注释）
   warning: "bg-warning/10 text-[var(--accent-yellow-text)]",
   danger: "bg-destructive/10 text-destructive",
-  brand: "bg-primary/10 text-[color:var(--primary-text)]",
+  // v1.44：brand tone 改走品牌红 token（原 --primary tint 随单色化会变黑）
+  brand: "bg-[color:var(--leadero-brand-bg)] text-[color:var(--leadero-brand-text)]",
 };
 
 function Badge({
@@ -65,7 +66,8 @@ function Badge({
       data-slot="badge"
       title={title}
       className={cn(
-        "inline-flex max-w-full items-center gap-1 overflow-hidden rounded-full border border-transparent font-medium transition-colors",
+        // v1.44 原子批：徽章方角化（§19.3 sharp；状态/计数语义的盒装迁移随 Batch 4 逐页进行）
+        "inline-flex max-w-full items-center gap-1 overflow-hidden rounded-[var(--radius-sharp)] border border-transparent font-medium transition-colors",
         TONE_CLASS[tone],
         size === "sm"
           ? "px-2 py-0.5 text-[length:var(--text-3xs)]"
