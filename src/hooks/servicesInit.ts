@@ -702,6 +702,17 @@ export async function servicesInit(): Promise<void> {
     );
     await discussionStore.initialize();
     await discussionOrchestrator.recoverInterrupted();
+    // E2E 全链测试访问口（test/discussion-quickstart-e2e.spec.js）：
+    // 编排器/存储/事件总线 + 事件名常量，跑真实 quickStart→召集→路由→轮次链
+    const { agentEvents } = await import("../core/agent/AgentEventBus");
+    const { DISCUSSION_EVENTS } = await import("../types/discussion");
+    (Zotero as any).Leadero.testAccess = {
+      ...((Zotero as any).Leadero.testAccess ?? {}),
+      getDiscussionOrchestrator: () => discussionOrchestrator,
+      getDiscussionStore: () => discussionStore,
+      getAgentEventBus: () => agentEvents,
+      getDiscussionEvents: () => DISCUSSION_EVENTS,
+    };
   } catch (e) {
     Zotero.debug("[Leadero] DiscussionStore init failed: " + e);
   }
