@@ -310,7 +310,14 @@ class DiscussionOrchestrator {
 
   /** quickStart 的慢速后半段：召集 → 播报 → 路由第一轮（全部事件驱动） */
   private async finishQuickStart(sessionId: string, seedText: string): Promise<void> {
+    // 步骤遥测（discussion.* 前缀，Debug Output 可搜）：召集链哪一步停摆
+    // 一目了然——2026-08-21 用户现场"持续 Convening 无结果"定位用
+    logInfo("discussion.convoke.start", { sessionId });
     const convoked = await this.convokeInitial(seedText);
+    logInfo("discussion.convoke.picked", {
+      sessionId,
+      souls: convoked.join(","),
+    });
     const fresh = await discussionStore.getSession(sessionId);
     if (!fresh) return; // 用户已删除
     await discussionStore.updateSession(sessionId, { participants: convoked });
@@ -321,6 +328,7 @@ class DiscussionOrchestrator {
       fresh,
       getString("discussion-quickstart-convoked", { args: { names } }),
     );
+    logInfo("discussion.convoke.broadcast", { sessionId, names });
     await this.routeNextTurn(sessionId);
   }
 
@@ -399,6 +407,14 @@ ${poolText}`,
     if (!session) return;
     const room = this.getRoom(sessionId, session.turnState.turnIndexSeq);
     if (room.running || session.status === "ended" || session.participants.length === 0) {
+      logInfo("discussion.route.skip", {
+        sessionId,
+        reason: room.running
+          ? "running"
+          : session.status === "ended"
+            ? "ended"
+            : "empty_participants",
+      });
       return;
     }
     // 上下文：转写尾部 + 在场名单 + 候选池（未入场的可见 souls，≤12）
@@ -419,12 +435,17 @@ ${poolText}`,
       .join("\n");
 
     let speaker: string | null = null;
+    logInfo("discussion.route.llm_start", { sessionId });
     const raw = await this.facilitatorOneShot(
       tail,
       getString("discussion-router-decide", {
         args: { roster, pool: pool || "-" },
       }),
     );
+    logInfo("discussion.route.llm_done", {
+      sessionId,
+      ok: raw ? true : false,
+    });
     const fresh = await discussionStore.getSession(sessionId);
     if (!fresh) return;
 
@@ -509,6 +530,7 @@ ${poolText}`,
     await discussionStore.updateSession(sessionId, {
       turnState: { ...fresh.turnState, consecutiveSilent: 0 },
     });
+    logInfo("discussion.turn.dispatch", { sessionId, speaker });
     this.runTurn(sessionId, speaker).catch((e) => {
       logError(`[Discussion] routed turn crashed: ${e}`);
     });
@@ -649,6 +671,11 @@ ${poolText}`,
       phase,
       roundIndex: session.turnState.roundIndex,
     } satisfies DiscussionSpeakerStartPayload);
+    logInfo("discussion.turn.execute", {
+      sessionId,
+      speaker: speakerSoulId,
+      turnIndex,
+    });
 
     let outcome: "completed" | "error" | "cancelled" = "error";
     let errorMessage: string | undefined;
