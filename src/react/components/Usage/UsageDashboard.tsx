@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { LogIn, LogOut, Zap, Server } from "lucide-react";
 import { getString } from "../../utils/locale";
 import {
   ReadingStatsCards,
@@ -11,8 +10,7 @@ import { ProfileDashboard } from "./ProfileDashboard";
 import Button from "@/components/ui/button";
 import { TabBar } from "@/components/ui/tabs";
 import EmptyState from "@/components/ui/EmptyState";
-import StatCard from "@/components/ui/stat-card";
-import { SUMMARY_PALETTE, HeatmapView, getPairedColor } from "./chartConstants";
+import { HeatmapView, getPairedColor } from "./chartConstants";
 import { Heatmap, HeatmapDatum } from "./Heatmap";
 import {
   type UsageRange,
@@ -38,142 +36,17 @@ import {
 import type { HeatmapDay } from "../../../core/ai/TokenUsageStore";
 import { Spinner } from "@/components/ui/Spinner";
 import { ICON } from "../../utils/iconSizes";
+import { type DashboardTab, type UsageStats } from "./usageDashboardTypes";
+import { UsageStatsCards } from "./UsageStatsCards";
+import { UsageBreakdownSection } from "./UsageBreakdownSection";
 
-type DashboardTab = "stats" | "profile";
-type BreakdownView = "model" | "feature" | "soul" | "item" | "collection";
-
-interface ModelEntry {
-  modelId: string;
-  calls: number;
-  tokens: number;
-  inputTokens: number;
-  outputTokens: number;
-  cacheReadTokens: number;
-  reasoningTokens: number;
-}
-interface FeatureEntry {
-  feature: string;
-  calls: number;
-  tokens: number;
-  inputTokens: number;
-  outputTokens: number;
-  cacheReadTokens: number;
-  reasoningTokens: number;
-}
-interface SoulEntry {
-  soulId: string;
-  calls: number;
-  tokens: number;
-  inputTokens: number;
-  outputTokens: number;
-  cacheReadTokens: number;
-  reasoningTokens: number;
-}
-interface ItemEntry {
-  itemId: number;
-  calls: number;
-  tokens: number;
-  inputTokens: number;
-  outputTokens: number;
-  cacheReadTokens: number;
-  reasoningTokens: number;
-}
-interface CollectionEntry {
-  collectionId: number;
-  calls: number;
-  tokens: number;
-  inputTokens: number;
-  outputTokens: number;
-  cacheReadTokens: number;
-  reasoningTokens: number;
-}
-
-/** Union of all breakdown-row shapes (share tokens/calls/inputTokens/outputTokens). */
-type BreakdownRow =
-  | ModelEntry
-  | FeatureEntry
-  | SoulEntry
-  | ItemEntry
-  | CollectionEntry;
-interface UsageStats {
-  totalTokens: number;
-  totalCalls: number;
-  todayTokens: number;
-  totalInputTokens: number;
-  totalOutputTokens: number;
-  totalCacheReadTokens: number;
-  totalReasoningTokens: number;
-  byModel: ModelEntry[];
-  byFeature: FeatureEntry[];
-  bySoul: SoulEntry[];
-  byItem: ItemEntry[];
-  byCollection: CollectionEntry[];
-  monthOverMonth?: {
-    current: number;
-    previous: number;
-    changePercent: number;
-    direction: "up" | "down" | "flat";
-  };
-}
-
-const FEATURE_KEYS: Record<string, string> = {
-  chat: "usage-feature-chat",
-  agent: "usage-feature-agent",
-  brain: "usage-feature-brain",
-  embedding: "usage-feature-embedding",
-  metadata: "usage-feature-metadata",
-  summary: "usage-feature-summary",
-  profile: "usage-feature-profile",
-  research: "usage-feature-research",
-  vision: "usage-feature-vision",
-  translation: "usage-feature-translation",
-  subagent: "usage-feature-subagent",
-  unknown: "usage-feature-unknown",
-};
-
-function formatTokens(n: number): string {
-  if (!n || !Number.isFinite(n)) return "0";
-  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
-  if (n >= 1_000) return (n / 1_000).toFixed(1) + "K";
-  return String(n);
-}
-
-function resolveRowLabel(
-  row: any,
-  view: BreakdownView,
-  itemNames: Record<number, string>,
-  collectionNames: Record<number, string>,
-): string {
-  if (view === "feature")
-    return getString(FEATURE_KEYS[row.feature] || row.feature);
-  if (view === "item") return itemNames[row.itemId] || `#${row.itemId}`;
-  if (view === "collection")
-    return collectionNames[row.collectionId] || `#${row.collectionId}`;
-  return row.modelId || row.soulId || "\u2014";
-}
-
-interface BarSegment {
-  key: string;
-  value: number;
-  pct: number;
-}
-
-function getSegments(row: any, isCostView: boolean): BarSegment[] {
-  const input = row.inputTokens ?? 0;
-  const output = row.outputTokens ?? 0;
-  const cache = isCostView ? (row.cacheReadTokens ?? 0) : 0;
-  const total = input + output + cache;
-  if (total === 0) return [];
-  const segs: BarSegment[] = [
-    { key: "input", value: input, pct: (input / total) * 100 },
-    { key: "output", value: output, pct: (output / total) * 100 },
-  ];
-  if (isCostView) {
-    segs.push({ key: "cache", value: cache, pct: (cache / total) * 100 });
-  }
-  return segs.filter((s) => s.value > 0);
-}
-
+/**
+ * UsageDashboard — 统计页（统计 | 用户模型 双 tab）。
+ *
+ * 统计 tab：活动日历（双热图合并）+ 共享 range + 双列卡片（token/阅读）
+ * + token 分布（UsageBreakdownSection）+ 阅读分布。
+ * 类型/纯工具在 usageDashboardTypes；统计卡与分布区各自独立组件。
+ */
 export function UsageDashboard({
   initialTab,
   isActive = true,
@@ -187,7 +60,6 @@ export function UsageDashboard({
     return "stats";
   });
   const [range, setRange] = useState<UsageRange>("30d");
-  const [breakdownView, setBreakdownView] = useState<BreakdownView>("model");
   const [heatmapView, setHeatmapView] = useState<HeatmapView>("year");
   const { dayLabels, monthLabels } = useUsageHeatmapLabels();
   const { heatmapColor, changeColor, colorObj } = useHeatmapColorPref();
@@ -262,48 +134,6 @@ export function UsageDashboard({
       readingHeatmapFetchRef.current();
     }
   }, [isActive]);
-
-  // ── Derived data for breakdown section (hooks must be at top level) ──
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const currentRows = token.stats
-    ? ((breakdownView === "model"
-        ? token.stats.byModel
-        : breakdownView === "feature"
-          ? token.stats.byFeature
-          : breakdownView === "soul"
-            ? token.stats.bySoul
-            : breakdownView === "item"
-              ? (token.stats.byItem ?? [])
-              : (token.stats.byCollection ?? [])) as BreakdownRow[] | undefined)
-    : undefined;
-
-  const isCostView =
-    breakdownView === "model" ||
-    breakdownView === "feature" ||
-    breakdownView === "soul" ||
-    breakdownView === "item" ||
-    breakdownView === "collection";
-
-  const summaryData = useMemo(() => {
-    if (!currentRows || currentRows.length === 0) return [];
-    const totalTokens = currentRows.reduce(
-      (sum: number, r) => sum + (r.tokens || 0),
-      0,
-    );
-    if (totalTokens === 0) return [];
-    return currentRows
-      .map((row) => ({
-        label: resolveRowLabel(row, breakdownView, itemNames, collectionNames),
-        tokens: row.tokens || 0,
-        pct: ((row.tokens || 0) / totalTokens) * 100,
-      }))
-      .filter((d) => d.tokens > 0);
-  }, [currentRows, breakdownView, itemNames, collectionNames]);
-
-  const maxRowTokens = useMemo(() => {
-    if (!currentRows) return 0;
-    return Math.max(...currentRows.map((r) => r.tokens || 0));
-  }, [currentRows]);
 
   return (
     <div
@@ -468,185 +298,13 @@ export function UsageDashboard({
             </section>
           </div>
 
-          {/* ── 分布区（全宽）：数据就绪才渲染；分段器即节头 ── */}
+          {/* ── token 分布区（全宽）：数据就绪才渲染；分段器即节头 ── */}
           {token.stats != null && (
-            <>
-              {/* Breakdown toolbar */}
-              <div className="usage-breakdown-toolbar">
-                <SegmentedBar
-                  options={[
-                    {
-                      id: "model" as BreakdownView,
-                      labelKey: "usage-by-model",
-                    },
-                    {
-                      id: "feature" as BreakdownView,
-                      labelKey: "usage-by-feature",
-                    },
-                    { id: "soul" as BreakdownView, labelKey: "usage-by-soul" },
-                    { id: "item" as BreakdownView, labelKey: "usage-by-item" },
-                    {
-                      id: "collection" as BreakdownView,
-                      labelKey: "usage-by-collection",
-                    },
-                  ]}
-                  value={breakdownView}
-                  onChange={setBreakdownView}
-                />
-              </div>
-
-              {!currentRows || currentRows.length === 0 ? (
-                <EmptyState
-                  className="usage-empty-compact"
-                  desc={getString("usage-empty-tab")}
-                />
-              ) : (
-                <>
-                  {/* Summary proportion bar */}
-                  <div className="usage-summary-bar">
-                    {summaryData.map((d, i) => (
-                      <div
-                        key={i}
-                        className="usage-summary-segment"
-                        style={{
-                          flex: Math.max(d.pct, 0.5),
-                          background:
-                            SUMMARY_PALETTE[i % SUMMARY_PALETTE.length],
-                        }}
-                        title={`${d.label}: ${d.pct.toFixed(1)}% (${getString("usage-tokens-label", { count: d.tokens })})`}
-                      />
-                    ))}
-                  </div>
-
-                  {/* Individual rows — model 维度用表格(多维数值),其他 view 用条形图 */}
-                  {breakdownView === "model" ? (
-                    <div className="usage-model-table">
-                      <div className="usage-model-thead">
-                        <span>{getString("usage-by-model")}</span>
-                        <span>{getString("usage-col-calls")}</span>
-                        <span className="usage-num">
-                          {getString("usage-col-input")}
-                        </span>
-                        <span className="usage-num">
-                          {getString("usage-col-output")}
-                        </span>
-                        <span className="usage-num">
-                          {getString("usage-col-total")}
-                        </span>
-                      </div>
-                      {currentRows.map((row: any, i: number) => {
-                        const m = row as ModelEntry;
-                        const dotColor = [
-                          "var(--accent-blue)",
-                          "var(--accent-green)",
-                          "var(--accent-yellow-text)",
-                          "var(--accent-purple)",
-                          "var(--accent-red)",
-                        ][i % 5];
-                        return (
-                          <div key={i} className="usage-model-trow">
-                            <span
-                              className="usage-model-name"
-                              title={m.modelId}
-                            >
-                              <span
-                                className="usage-model-dot"
-                                style={{ background: dotColor }}
-                              />
-                              {m.modelId}
-                            </span>
-                            <span className="usage-num">
-                              {(m.calls ?? 0).toLocaleString()}
-                            </span>
-                            <span className="usage-num">
-                              {formatTokens(m.inputTokens)}
-                            </span>
-                            <span className="usage-num">
-                              {formatTokens(m.outputTokens)}
-                            </span>
-                            <span className="usage-num usage-num-strong">
-                              {formatTokens(m.tokens)}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="usage-bar-rows">
-                      {currentRows.map((row: any, i: number) => {
-                        const label = resolveRowLabel(
-                          row,
-                          breakdownView,
-                          itemNames,
-                          collectionNames,
-                        );
-                        const segments = getSegments(row, isCostView);
-                        const barWidthPct =
-                          maxRowTokens > 0
-                            ? ((row.tokens || 0) / maxRowTokens) * 100
-                            : 0;
-                        return (
-                          <div key={i} className="usage-bar-row">
-                            <div className="usage-bar-label-row">
-                              <span className="usage-bar-name" title={label}>
-                                {label}
-                              </span>
-                              <span
-                                className="usage-bar-meta"
-                                title={`${(row.calls ?? 0).toLocaleString()} · ${formatTokens(row.tokens)}`}
-                              >
-                                {(row.calls ?? 0).toLocaleString()}
-                                {" · "}
-                                {formatTokens(row.tokens)}
-                              </span>
-                            </div>
-                            <div
-                              className="usage-bar-track"
-                              style={{ width: `${barWidthPct}%` }}
-                              role="progressbar"
-                              aria-valuenow={Math.round(barWidthPct)}
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                              aria-label={`${label}: ${getString("usage-tokens-label", { count: row.tokens || 0 })}`}
-                            >
-                              {segments.map((seg, si) => (
-                                <div
-                                  key={si}
-                                  className="usage-bar-segment"
-                                  data-key={seg.key}
-                                  style={{ width: `${seg.pct}%` }}
-                                  title={`${getString(`usage-col-${seg.key}`)}: ${formatTokens(seg.value)} (${seg.pct.toFixed(1)}%)`}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Legend */}
-                  <div className="usage-bar-legend">
-                    <span className="usage-bar-legend-item">
-                      <span className="usage-bar-legend-swatch input" />
-                      {getString("usage-col-input")}
-                    </span>
-                    <span className="usage-bar-legend-item">
-                      <span className="usage-bar-legend-swatch output" />
-                      {getString("usage-col-output")}
-                    </span>
-                    {isCostView && (
-                      <>
-                        <span className="usage-bar-legend-item">
-                          <span className="usage-bar-legend-swatch cache" />
-                          {getString("usage-col-cache")}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </>
-              )}
-            </>
+            <UsageBreakdownSection
+              stats={token.stats}
+              itemNames={itemNames}
+              collectionNames={collectionNames}
+            />
           )}
 
           {/* 阅读分布（全宽）：与 token 分布区间隔 = 容器 gap-6 + margin-2 = 32
@@ -668,57 +326,3 @@ export function UsageDashboard({
     </div>
   );
 }
-
-/* ── Stats Cards ── */
-const UsageStatsCards = React.memo(function UsageStatsCards({
-  stats,
-}: {
-  stats: UsageStats;
-}): React.ReactElement {
-  // 缓存命中率 = cacheRead / (input + cacheRead)（读入总量里命中缓存的比例）
-  const denom = stats.totalInputTokens + stats.totalCacheReadTokens;
-  const hitRatePct =
-    denom > 0 ? Math.round((stats.totalCacheReadTokens / denom) * 100) : null;
-  const mom = stats.monthOverMonth;
-  return (
-    <div className="usage-stats-grid">
-      <StatCard
-        primary
-        label={getString("usage-input-tokens")}
-        value={formatTokens(stats.totalInputTokens)}
-        sub={
-          mom && (
-            <>
-              {mom.direction === "up"
-                ? "\u2191"
-                : mom.direction === "down"
-                  ? "\u2193"
-                  : ""}{" "}
-              {Math.abs(mom.changePercent).toFixed(0)}%{" "}
-              {getString("usage-trend-vs-last-month")}
-            </>
-          )
-        }
-        subTone="neutral"
-      />
-      <StatCard
-        label={getString("usage-output-tokens")}
-        value={formatTokens(stats.totalOutputTokens)}
-      />
-      <StatCard
-        label={getString("usage-cache-hit")}
-        value={formatTokens(stats.totalCacheReadTokens)}
-        sub={
-          hitRatePct != null
-            ? getString("usage-cache-hit-rate", { rate: hitRatePct })
-            : undefined
-        }
-        subTone="neutral"
-      />
-      <StatCard
-        label={getString("usage-total-calls")}
-        value={(stats.totalCalls ?? 0).toLocaleString()}
-      />
-    </div>
-  );
-});
