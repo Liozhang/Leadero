@@ -1520,7 +1520,7 @@ assistant 语义发言；用户 = 插话者）：
 | B8  | 命令面板项激活指示 = inset 3px 品牌色左条 + 灰底（与常驻导航的「品牌色文字」形态不同）   | `[MAY]` 浮层键盘导航语境，不与常驻导航构成不一致 |
 | B9  | sidebar lean 变体 `focus-visible:ring-0`：Firefox 引擎鼠标点击也匹配 :focus-visible，深环会残留在点过的导航项上——位置指示由 hub-bg-hover 背景 + 文字提亮承担 | `[MAY]` 环境适配（键盘可达性经背景变化保持） |
 | B10 | settings 左导航 `:focus-visible { box-shadow: none }` 同因（Firefox 点击残留）；同为文字提亮做位置指示 | `[MAY]` 同 B9 |
-| B12 | TSX 中 Tailwind `z-*` 工具类存量 5 处，未走 --z-* 语义阶梯 | `[~]` §22.4 [SHOULD]，按触点迁移 |
+| B12 | TSX 中 Tailwind `z-*` 工具类 | `[~]` §22.4 [SHOULD]：自有代码 2 处已迁 `z-[var(--z-base)]`（2026-08-22 v1.51：SearchInput 图标/Discussion 回底钮）；余 3 处为 official port（avatar/sidebar），registry 对齐保留 |
 
 ### 17-C 聊天层（对照业界基准）
 
@@ -1895,7 +1895,7 @@ tokens.css 12 级阶梯（刻意留间隔备扩展）自本条入法并冻结语
 | --z-topmost | 10000 | Toast、快捷键捕获 modal（必须高于 tooltip） |
 
 > [MUST] CSS 禁止裸 `z-index` 数字，必须消费 --z-*；新叠层先登记 token 再使用。
-> [SHOULD] TSX 中 Tailwind `z-*` 工具类按触点迁移到语义 token（存量 5 处，登记 §17-B12）。
+> [SHOULD] TSX 中 Tailwind `z-*` 工具类按触点迁移到语义 token（自有代码已清零，2026-08-22 v1.51；余 3 处 official port 保留，登记 §17-B12）。
 
 **法定执行点**（v1.37）：`check-z-conventions.cjs`——CSS 裸 z-index 硬检（[MUST]）+ TSX Tailwind `z-*` 信息级跟踪（[SHOULD]）。存量偏差登记见 §17-B11（已修复）/B12。
 
@@ -2001,5 +2001,5 @@ tokens.css 12 级阶梯（刻意留间隔备扩展）自本条入法并冻结语
 
 ## 附录 B: 修订记录
 
-> v1.0 → v1.50 全量修订史（47 条）已外档至 `docs/archive/component-spec-changelog.md`（2026-08-22 瘦身批）。
-> 当前版本：**v1.50**（2026-08-22，文档复杂度整理批）。后续修订继续追加至外档，并在本行同步当前版本号。
+> v1.0 → v1.51 全量修订史（48 条）已外档至 `docs/archive/component-spec-changelog.md`（2026-08-22 瘦身批）。
+> 当前版本：**v1.51**（2026-08-22，组件复杂度整理批）。后续修订继续追加至外档，并在本行同步当前版本号。
