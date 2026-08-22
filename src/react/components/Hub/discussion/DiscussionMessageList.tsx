@@ -157,7 +157,7 @@ export function DiscussionMessageList({
         <Button
           variant="outline"
           size="icon"
-          className="absolute bottom-[var(--space-3)] right-[var(--space-5)] z-10 size-8 rounded-full text-muted-foreground"
+          className="absolute bottom-[var(--space-3)] right-[var(--space-5)] z-[var(--z-base)] size-8 rounded-full text-muted-foreground"
           onClick={() => {
             stickToBottomRef.current = true;
             setShowScrollButton(false);

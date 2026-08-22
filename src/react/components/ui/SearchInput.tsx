@@ -52,7 +52,7 @@ function SearchInput({
       <SearchIcon
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 text-muted-foreground",
+          "pointer-events-none absolute top-1/2 left-3 z-[var(--z-base)] -translate-y-1/2 text-muted-foreground",
           spec.icon,
         )}
       />
