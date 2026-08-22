@@ -12,6 +12,10 @@
  *   (2026-08-21: regex extended from translate-only — scale-on-hover had
  *   silently passed in 4 places).
  *
+ *   RULE 1b — NO ACTIVE SQUEEZE (§19 v1.43): active:scale / active:translate
+ *   (press squeeze, e.g. button.tsx active:scale-[0.97]) is banned in TSX
+ *   Tailwind classes — same anti-skeuomorphic family as hover lift.
+ *
  *   RULE 2 — SHADOWS ARE TOKENIZED OR RINGS (§19.1-2): every box-shadow value
  *   must be `none`, a var(--shadow-*) token (overlays only), or ring geometry
  *   (`0 0 0 …` — focus rings and pulse indicators). Anything else is an
@@ -22,6 +26,9 @@
  *   v4 port — skeleton shimmer internals). Line whitelist below carries every
  *   documented functional exception (data-viz two-tone fills).
  *
+ * v1.43 scope extension (deep-sweep gap d'): scan also covers
+ * addon/content/css + addon/content/cron (XUL-side leadero CSS).
+ *
  * Usage: node scripts/check-flat-conventions.cjs
  * Exits 1 on violations, 0 otherwise.
  */
@@ -29,14 +36,37 @@
 const fs = require("fs");
 const path = require("path");
 
-const CSS_DIR = path.join(__dirname, "..", "addon", "content", "chat", "react");
+const CSS_DIRS = [
+  path.join(__dirname, "..", "addon", "content", "chat", "react"),
+  path.join(__dirname, "..", "addon", "content", "css"),
+  path.join(__dirname, "..", "addon", "content", "cron"),
+];
+const TSX_ROOT = path.join(__dirname, "..", "src", "react");
 
-// Generated bundles + official shadcn v4 port (skeleton shimmer internals).
-const SKIP_FILES = new Set(["tw.css", "baseui.css", "shadcn-utils.css"]);
+// Generated bundles + vendor ports (skeleton shimmer internals / KaTeX).
+const SKIP_FILES = new Set([
+  "tw.css",
+  "baseui.css",
+  "shadcn-utils.css",
+  "katex-bundled.css",
+]);
 
-const cssFiles = fs
-  .readdirSync(CSS_DIR)
-  .filter((f) => f.endsWith(".css") && !SKIP_FILES.has(f));
+const cssFiles = [];
+for (const dir of CSS_DIRS) {
+  for (const f of fs.readdirSync(dir)) {
+    if (f.endsWith(".css") && !SKIP_FILES.has(f)) cssFiles.push([dir, f]);
+  }
+}
+
+/** Recursively collect .tsx files under TSX_ROOT. */
+function collectTsx(dir, out) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory()) collectTsx(p, out);
+    else if (entry.name.endsWith(".tsx")) out.push(p);
+  }
+  return out;
+}
 
 /** Documented functional-gradient exceptions: [file, matched snippet, reason]. */
 const GRADIENT_WHITELIST = [
@@ -52,13 +82,12 @@ function stripComments(css) {
 }
 
 const hoverViolations = [];
+const activeSqueezeViolations = [];
 const shadowViolations = [];
 const gradientViolations = [];
 
-for (const file of cssFiles) {
-  const css = stripComments(
-    fs.readFileSync(path.join(CSS_DIR, file), "utf-8"),
-  );
+for (const [dir, file] of cssFiles) {
+  const css = stripComments(fs.readFileSync(path.join(dir, file), "utf-8"));
 
   // ── RULE 1: hover lift ──
   // Match any rule whose selector mentions hover (:hover, .hover\:, group-hover)
@@ -100,6 +129,16 @@ for (const file of cssFiles) {
   }
 }
 
+// ── RULE 1b: active squeeze in TSX Tailwind classes (§19 v1.43) ──
+for (const tsxPath of collectTsx(TSX_ROOT, [])) {
+  const rel = path.relative(TSX_ROOT, tsxPath);
+  const src = stripComments(fs.readFileSync(tsxPath, "utf-8"));
+  const squeezeRe = /["' ](active|hover):(scale|translate)-[0-9.[\]a-z%]+/g;
+  for (const m of src.matchAll(squeezeRe)) {
+    activeSqueezeViolations.push(`${rel}: ${m[0].trim()}`);
+  }
+}
+
 // ───────────────────────── report ─────────────────────────
 
 let failed = false;
@@ -120,6 +159,11 @@ report(
   "hover lift (§19.1-3)",
   hoverViolations,
   "feedback = --hub-bg-hover tint or border deepen; never translate/scale",
+);
+report(
+  "active squeeze in TSX (§19 v1.43)",
+  activeSqueezeViolations,
+  "press feedback = --hub-bg-hover tint; active:scale/active:translate is skeuomorphic",
 );
 report(
   "off-token box-shadow (§19.1-2)",

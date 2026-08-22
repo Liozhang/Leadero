@@ -37,13 +37,13 @@ const SURFACES = [
  * (e.g. a future inset material); dark-mode elevation greys are NOT here —
  * only the light block (first definition) is checked.
  *
- * 2026-08-21: --hub-bg-page = stone-50 (oklch(0.985)) to make border-only
- * cards visible against the page. Cards remain pure white (--hub-bg-elev) with
- * a single 1px border signal (Flat §19.1). This is a material uniformity
- * exception, not a return to the pre-Plan-A gray-page stack.
+ * v1.43 procedure (spec §19.2): every entry MUST cite a component-spec version
+ * in its reason string. The 2026-08-21 stone-50 deviation (a780109d) was
+ * revoked — it reversed the v1.41 gray-page fix via the exemption hatch with
+ * no spec amendment. No entries currently registered.
  */
 const ALLOWED_DEVIATIONS = new Map([
-  ["--hub-bg-page", "stone-50 page bg makes border-only cards visible (Flat §19.1 single signal)"],
+  // format: ["--token", "reason … (spec vX.YY)"]
 ]);
 
 function lightValue(token) {
