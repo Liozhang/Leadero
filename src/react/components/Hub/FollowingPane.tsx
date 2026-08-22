@@ -21,7 +21,7 @@ import { hubRequest } from "../../utils/hubBridge";
 import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import { TrackedEntitiesSection } from "./following/TrackedEntitiesSection";
 import { CronManagerPanel } from "./CronManagerPanel";
-import { ToggleField, NumberField } from "./settings/PrefFields";
+import { ToggleField, NumberField } from "./settings/shared/PrefFields";
 import { useHubResource } from "../../hooks/useHubResource";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
@@ -39,7 +39,7 @@ function parseConfig(raw: string): DomainConfig {
   try {
     return JSON.parse(raw);
   } catch (e) {
-    Zotero.debug("[Leadero] src\react\components\Hub\FollowingPane: " + e);
+    Zotero.debug("[Leadero] FollowingPane: " + e);
     return { cronEnabled: false, cronSchedule: "" };
   }
 }
