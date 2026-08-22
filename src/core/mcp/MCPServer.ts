@@ -235,7 +235,7 @@ export class MCPServer {
     try {
       this.socket?.close();
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\mcp\MCPServer: " + e);
+      Zotero.debug("[Leadero] MCPServer: " + e);
       /* already closed */
     }
     this.socket = null;
@@ -254,7 +254,7 @@ export class MCPServer {
       try {
         transport.close(Cr.NS_ERROR_ABORT);
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\mcp\MCPServer: " + e);
+        Zotero.debug("[Leadero] MCPServer: " + e);
         /* ignore */
       }
       return;
@@ -268,7 +268,7 @@ export class MCPServer {
       try {
         transport.close(Cr.NS_ERROR_ABORT);
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\mcp\MCPServer: " + e);
+        Zotero.debug("[Leadero] MCPServer: " + e);
         /* ignore */
       }
       return;
@@ -444,7 +444,7 @@ function safeJsonStringify(value: unknown): string {
   try {
     return JSON.stringify(value);
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\mcp\MCPServer: " + e);
+    Zotero.debug("[Leadero] MCPServer: " + e);
     return String(value);
   }
 }
@@ -527,13 +527,13 @@ class MCPConnection {
     try {
       this.pump?.cancel(Cr.NS_BINDING_ABORTED);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\mcp\MCPServer: " + e);
+      Zotero.debug("[Leadero] MCPServer: " + e);
       /* ignore */
     }
     try {
       this.transport.close(Cr.NS_OK);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\mcp\MCPServer: " + e);
+      Zotero.debug("[Leadero] MCPServer: " + e);
       /* ignore */
     }
     this.opts.onClose();
@@ -673,7 +673,7 @@ class MCPConnection {
     try {
       msg = JSON.parse(body);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\mcp\MCPServer: " + e);
+      Zotero.debug("[Leadero] MCPServer: " + e);
       return jsonRpcResponse(null, { code: -32700, message: "Parse error" });
     }
     if (

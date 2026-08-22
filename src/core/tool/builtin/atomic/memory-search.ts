@@ -50,7 +50,7 @@ export async function searchMemory(
       }));
     }
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\memory-search: " + e);
+    Zotero.debug("[Leadero] memory-search: " + e);
     // Fallback to keyword search
   }
 
@@ -119,7 +119,7 @@ async function keywordSearch(
         });
       }
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\tool\builtin\atomic\memory-search: " + e);
+      Zotero.debug("[Leadero] memory-search: " + e);
       // Skip malformed summary entries
     }
   }

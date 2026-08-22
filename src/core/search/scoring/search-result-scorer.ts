@@ -206,7 +206,7 @@ function extractDomain(url: string): string {
     if (domain.startsWith("www.")) domain = domain.slice(4);
     return domain;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\search\scoring\search-result-scorer: " + e);
+    Zotero.debug("[Leadero] search-result-scorer: " + e);
     return "";
   }
 }

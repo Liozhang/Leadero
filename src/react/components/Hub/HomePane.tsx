@@ -136,7 +136,7 @@ function ReadinessCard({
         const res = await hubRequest<ReadinessItem[]>("settings.readiness");
         if (!cancelled) setItems(res ?? []);
       } catch (e) {
-        Zotero.debug("[Leadero] src\react\components\Hub\HomePane: " + e);
+        Zotero.debug("[Leadero] HomePane: " + e);
         if (!cancelled) {
           setItems([]);
           setLoadFailed(true);

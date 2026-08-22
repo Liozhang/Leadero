@@ -458,7 +458,7 @@ NEVER use this format for concepts or non-numeric values. Only cite items whose 
 
       return parts.join("\n");
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\agent\ContextBuilder: " + e);
+      Zotero.debug("[Leadero] ContextBuilder: " + e);
       return "";
     }
   }

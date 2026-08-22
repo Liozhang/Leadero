@@ -454,7 +454,7 @@ const handlers = {
           suffix: props.suffix || undefined,
         });
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\notes\notes: " + e);
+        Zotero.debug("[Leadero] notes: " + e);
         // Malformed data-citation JSON — skip
       }
     }
@@ -510,7 +510,7 @@ const handlers = {
     try {
       itemData = Zotero.Utilities.Item.itemToCSLJSON(item);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\tool\builtin\handlers\notes\notes: " + e);
+      Zotero.debug("[Leadero] notes: " + e);
       return { success: false, error: `Cannot convert item ${args.itemId} to citation format` };
     }
 
@@ -585,7 +585,7 @@ const handlers = {
                 try {
                   ciItemData = Zotero.Utilities.Item.itemToCSLJSON(ciItem);
                 } catch (e) {
-                  Zotero.debug("[Leadero] src\core\tool\builtin\handlers\notes\notes: " + e);
+                  Zotero.debug("[Leadero] notes: " + e);
                   continue;
                 }
                 citationItemsByUri.set(u, { uris: [u], itemData: ciItemData });
@@ -593,7 +593,7 @@ const handlers = {
             }
           }
         }
-      } catch (e) {         Zotero.debug("[Leadero] src\core\tool\builtin\handlers\notes\notes: " + e);  /* skip malformed */ }
+      } catch (e) {         Zotero.debug("[Leadero] notes: " + e);  /* skip malformed */ }
     }
 
     // Set data-citation-items directly on the contentRoot element (the Schema v2 <div>)
@@ -657,6 +657,6 @@ function resolveCitationContent(content: string): string {
   // Render any remaining LaTeX that marked-katex missed
   try {
     result = MathRenderer.getInstance().renderText(result);
-  } catch (e) {     Zotero.debug("[Leadero] src\core\tool\builtin\handlers\notes\notes: " + e);  /* MathRenderer may not be initialized in all contexts */ }
+  } catch (e) {     Zotero.debug("[Leadero] notes: " + e);  /* MathRenderer may not be initialized in all contexts */ }
   return result;
 }

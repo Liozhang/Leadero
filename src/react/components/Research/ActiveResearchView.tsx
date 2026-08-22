@@ -139,7 +139,7 @@ export function ActiveResearchView({
         setCheckpoints(result);
       }
     } catch (e) {
-      Zotero.debug("[Leadero] src\react\components\Research\ActiveResearchView: " + e);
+      Zotero.debug("[Leadero] ActiveResearchView: " + e);
       // leave empty — dialog shows empty state
     }
   };

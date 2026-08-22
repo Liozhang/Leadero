@@ -362,7 +362,7 @@ class PaperAnalyzer {
       for (let end = jsonStr.length; end > 0; end--) {
         if (jsonStr[end - 1] !== "}") continue;
         shrinkAttempts++;
-        try { parsed = JSON.parse(jsonStr.slice(0, end)); break; } catch (e) {           Zotero.debug("[Leadero] src\core\brain\PaperAnalyzer: " + e);  /* shrink */ }
+        try { parsed = JSON.parse(jsonStr.slice(0, end)); break; } catch (e) {           Zotero.debug("[Leadero] PaperAnalyzer: " + e);  /* shrink */ }
       }
       if (!parsed) {
         Zotero.debug("[Leadero] PaperAnalyzer.parsePaperStructure: JSON.parse failed after " + shrinkAttempts + " shrink attempts");

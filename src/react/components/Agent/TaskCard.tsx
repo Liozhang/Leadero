@@ -89,7 +89,7 @@ export function TaskCard({
   try {
     statusLabel = getString(getStatusI18nKey(task.status));
   } catch (e) {
-    Zotero.debug("[Leadero] src\react\components\Agent\TaskCard: " + e);
+    Zotero.debug("[Leadero] TaskCard: " + e);
     statusLabel = task.status;
   }
 

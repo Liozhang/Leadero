@@ -56,7 +56,7 @@ export function PreHandler({ children }: any): React.ReactElement {
       try {
         return <>{renderCardInline(JSON.parse(code) as CardData)}</>;
       } catch (e) {
-        Zotero.debug("[Leadero] src\react\components\Markdown\components: " + e);
+        Zotero.debug("[Leadero] components: " + e);
         /* fall through */
       }
     }

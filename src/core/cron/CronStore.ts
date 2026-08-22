@@ -49,7 +49,7 @@ export async function list(): Promise<CronJob[]> {
     try {
       return JSON.parse(row.data) as CronJob;
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\cron\CronStore: " + e);
+      Zotero.debug("[Leadero] CronStore: " + e);
       return null;
     }
   }).filter(Boolean);
@@ -64,7 +64,7 @@ export async function get(id: string): Promise<CronJob | null> {
   try {
     return JSON.parse(rows[0].data) as CronJob;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\cron\CronStore: " + e);
+    Zotero.debug("[Leadero] CronStore: " + e);
     return null;
   }
 }
@@ -110,7 +110,7 @@ export async function listEnabled(): Promise<CronJob[]> {
     try {
       return JSON.parse(row.data) as CronJob;
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\cron\CronStore: " + e);
+      Zotero.debug("[Leadero] CronStore: " + e);
       return null;
     }
   }).filter(Boolean);

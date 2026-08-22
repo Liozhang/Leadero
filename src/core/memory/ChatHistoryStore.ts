@@ -203,7 +203,7 @@ class ChatHistoryStore {
       );
       this._ftsReady = !!(rows && rows.length > 0);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\memory\ChatHistoryStore: " + e);
+      Zotero.debug("[Leadero] ChatHistoryStore: " + e);
       this._ftsReady = false;
     }
     return this._ftsReady;

@@ -27,7 +27,7 @@ const handlers = {
           scoreMap.set(s.itemID, { score: newScore, strategy: "fulltext" });
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\recommendations: " + e);
+        Zotero.debug("[Leadero] recommendations: " + e);
         // FulltextSearch may fail if no index
       }
     }
@@ -69,7 +69,7 @@ const handlers = {
           scoreMap.set(paper.itemId, { score: newScore, strategy: "citation" });
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\recommendations: " + e);
+        Zotero.debug("[Leadero] recommendations: " + e);
         // CitationNetwork may not be available
       }
     }

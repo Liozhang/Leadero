@@ -114,7 +114,7 @@ export class LibraryContextBuilder {
         isValid: true,
       };
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\research\LibraryContext: " + e);
+      Zotero.debug("[Leadero] LibraryContext: " + e);
       return INVALID_CONTEXT;
     }
   }
@@ -175,7 +175,7 @@ export class LibraryContextBuilder {
         })
         .filter((name: string) => name.length > 1);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\research\LibraryContext: " + e);
+      Zotero.debug("[Leadero] LibraryContext: " + e);
       return [];
     }
   }

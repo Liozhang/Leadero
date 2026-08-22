@@ -732,7 +732,7 @@ For L1 concepts, use the format: "parameter_name=value" as the concept name, wit
         try {
           parsed = JSON.parse(fullText.slice(0, end));
           break;
-        } catch (e) {           Zotero.debug("[Leadero] src\core\brain\ConceptExtractor: " + e);  /* shorten and retry */ }
+        } catch (e) {           Zotero.debug("[Leadero] ConceptExtractor: " + e);  /* shorten and retry */ }
       }
       if (!parsed) {
         if (shrinkAttempts > 0) {

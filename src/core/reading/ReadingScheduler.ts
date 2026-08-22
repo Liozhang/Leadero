@@ -86,7 +86,7 @@ class ReadingScheduler {
           updatedAt: Date.now(),
         }));
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\reading\ReadingScheduler: " + e);
+      Zotero.debug("[Leadero] ReadingScheduler: " + e);
       return [];
     }
   }
@@ -136,7 +136,7 @@ class ReadingScheduler {
           };
         });
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\reading\ReadingScheduler: " + e);
+        Zotero.debug("[Leadero] ReadingScheduler: " + e);
         // Fallback: return first N items without AI ranking
         return summaries.slice(0, count).map((s) => ({
           itemId: s.itemId,

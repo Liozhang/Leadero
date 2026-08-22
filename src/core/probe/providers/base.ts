@@ -43,7 +43,7 @@ export abstract class ToolBackedAnchorProvider implements AnchorProvider {
       try {
         return JSON.parse(data);
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\probe\providers\base: " + e);
+        Zotero.debug("[Leadero] base: " + e);
         return data;
       }
     }

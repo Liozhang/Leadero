@@ -326,7 +326,7 @@ async function _scrubContextFields(
           });
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\memory\chat\SessionRepo: " + e);
+        Zotero.debug("[Leadero] SessionRepo: " + e);
         // Corrupted JSON — skip
       }
     }

@@ -57,7 +57,7 @@ export function PaperGraphSection({ itemId }: Props) {
       const pane = Zotero.getActiveZoteroPane();
       if (pane) pane.selectItem(nodeId);
     } catch (e) {
-      Zotero.debug("[Leadero] src\react\components\Graph\PaperGraphSection: " + e);
+      Zotero.debug("[Leadero] PaperGraphSection: " + e);
       /* no active pane */
     }
   }, []);

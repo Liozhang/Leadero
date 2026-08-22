@@ -271,8 +271,8 @@ const handlers = {
     try {
       queryEmbedding = await EmbeddingsManager.embedQuery(args.question);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\tool\builtin\handlers\research\research: " + e);
-      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {         Zotero.debug("[Leadero] src\core\tool\builtin\handlers\research\research: " + e);  /* ignore */ }
+      Zotero.debug("[Leadero] research: " + e);
+      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {         Zotero.debug("[Leadero] research: " + e);  /* ignore */ }
       useEmbedding = false;
     }
 
@@ -284,7 +284,7 @@ const handlers = {
        
       } catch (e: any) {
         Zotero.debug(`[Leadero] research getEmbeddingsForItems failed, falling back to keyword: ${e}`);
-        try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {           Zotero.debug("[Leadero] src\core\tool\builtin\handlers\research\research: " + e);  /* ignore */ }
+        try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {           Zotero.debug("[Leadero] research: " + e);  /* ignore */ }
       }
 
       if (stored.length > 0) {
@@ -366,7 +366,7 @@ const handlers = {
             });
           }
         }
-      } catch (e) {         Zotero.debug("[Leadero] src\core\tool\builtin\handlers\research\research: " + e);  /* skip */ }
+      } catch (e) {         Zotero.debug("[Leadero] research: " + e);  /* skip */ }
     }
 
     if (allAnnotations.length === 0) {
@@ -378,7 +378,7 @@ const handlers = {
       queryEmbedding = await EmbeddingsManager.embedQuery(args.query);
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (e: any) {
-      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {         Zotero.debug("[Leadero] src\core\tool\builtin\handlers\research\research: " + e);  /* ignore */ }
+      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {         Zotero.debug("[Leadero] research: " + e);  /* ignore */ }
       const keywords = args.query.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
       const matched = allAnnotations
         .map((ann) => {
@@ -409,9 +409,9 @@ const handlers = {
       }
       annEmbeddings = batched;
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\tool\builtin\handlers\research\research: " + e);
+      Zotero.debug("[Leadero] research: " + e);
       // Batch embedding failed entirely — fall back to keyword search
-      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {         Zotero.debug("[Leadero] src\core\tool\builtin\handlers\research\research: " + e);  /* ignore */ }
+      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {         Zotero.debug("[Leadero] research: " + e);  /* ignore */ }
       const keywords = args.query.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
       const matched = allAnnotations
         .map((ann) => {

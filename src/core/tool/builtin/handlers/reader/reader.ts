@@ -31,7 +31,7 @@ const handlers = {
           type: a.type,
         }));
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\reader\reader: " + e);
+        Zotero.debug("[Leadero] reader: " + e);
         // Non-critical: annotations are supplementary context
       }
     }

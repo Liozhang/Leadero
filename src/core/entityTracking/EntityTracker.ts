@@ -55,7 +55,7 @@ export class EntityTracker {
       try {
         return typeof entity.metadata === 'string' ? JSON.parse(entity.metadata) : entity.metadata;
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\entityTracking\EntityTracker: " + e);
+        Zotero.debug("[Leadero] EntityTracker: " + e);
         return {};
       }
     })();
@@ -159,7 +159,7 @@ export class EntityTracker {
           [new Date(maxDate).getTime(), entityId]
         );
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\entityTracking\EntityTracker: " + e);
+        Zotero.debug("[Leadero] EntityTracker: " + e);
         // Non-critical: metadata.tracking already captures the date
       }
     }
@@ -198,7 +198,7 @@ export class EntityTracker {
             enriched = { ...enriched, ...meta };
           }
         } catch (e) {
-          Zotero.debug("[Leadero] src\core\entityTracking\EntityTracker: " + e);
+          Zotero.debug("[Leadero] EntityTracker: " + e);
           // Non-critical: use basic info from ORCID
         }
       }

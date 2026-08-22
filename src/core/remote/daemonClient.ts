@@ -129,7 +129,7 @@ class DaemonClient {
     try {
       await this.request("POST", "/shutdown", {}, 5000);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\remote\daemonClient: " + e);
+      Zotero.debug("[Leadero] daemonClient: " + e);
       // best-effort
     }
   }

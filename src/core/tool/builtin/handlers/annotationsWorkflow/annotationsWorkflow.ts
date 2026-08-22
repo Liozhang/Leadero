@@ -123,7 +123,7 @@ const handlers = {
       // truncation silently drops tail sections (e.g. conclusion).
       markdown = await AICache.get<string>(CacheKeys.odlMarkdown(args.itemId, 'full'));
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\tool\builtin\handlers\annotationsWorkflow\annotationsWorkflow: " + e);
+      Zotero.debug("[Leadero] annotationsWorkflow: " + e);
       // Fall through to per-item fulltext
     }
 

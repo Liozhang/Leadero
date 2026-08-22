@@ -56,7 +56,7 @@ export class RemoteExecManager {
 
       const proc = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
       proc.init(nodeFile);
-      try { proc.startHidden = true; } catch (e) {         Zotero.debug("[Leadero] src\core\remote\RemoteExecManager: " + e);  /* older runtime */ }
+      try { proc.startHidden = true; } catch (e) {         Zotero.debug("[Leadero] RemoteExecManager: " + e);  /* older runtime */ }
 
       const observer = {
         observe: (_subject: any, topic: string) => {
@@ -116,14 +116,14 @@ export class RemoteExecManager {
 
     try {
       await daemonClient.shutdown();
-    } catch (e) {       Zotero.debug("[Leadero] src\core\remote\RemoteExecManager: " + e);  /* best-effort */ }
+    } catch (e) {       Zotero.debug("[Leadero] RemoteExecManager: " + e);  /* best-effort */ }
 
     if (this.processRef) {
       try {
         if (this.processRef.isRunning) {
           this.processRef.kill();
         }
-      } catch (e) {         Zotero.debug("[Leadero] src\core\remote\RemoteExecManager: " + e);  /* already exited */ }
+      } catch (e) {         Zotero.debug("[Leadero] RemoteExecManager: " + e);  /* already exited */ }
       this.processRef = null;
     }
   }
@@ -149,7 +149,7 @@ export class RemoteExecManager {
         try {
           file.initWithPath(candidate);
           if (file.exists() && file.isExecutable()) return candidate;
-        } catch (e) {           Zotero.debug("[Leadero] src\core\remote\RemoteExecManager: " + e);  /* skip */ }
+        } catch (e) {           Zotero.debug("[Leadero] RemoteExecManager: " + e);  /* skip */ }
       }
     }
     return null;

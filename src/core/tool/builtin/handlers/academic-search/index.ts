@@ -176,7 +176,7 @@ async function visitWebpage(args: { url: string; goal?: string; maxLength?: numb
           // Filter out ads / tracking pixels (tiny or irrelevant patterns)
           if (/ad[sx]?[/._-]|tracker|pixel|beacon|analytics/i.test(absolute)) return;
           pdfUrlSet.add(absolute);
-        } catch (e) {           Zotero.debug("[Leadero] src\core\tool\builtin\handlers\academic-search\index: " + e);  /* skip invalid URLs */ }
+        } catch (e) {           Zotero.debug("[Leadero] index: " + e);  /* skip invalid URLs */ }
       });
     }
     const pdfLinks = [...pdfUrlSet].slice(0, 10);
@@ -257,7 +257,7 @@ async function visitWebpage(args: { url: string; goal?: string; maxLength?: numb
           };
         }
       }
-    } catch (e) {       Zotero.debug("[Leadero] src\core\tool\builtin\handlers\academic-search\index: " + e);  /* JS rendering failed, fall back to static result */ }
+    } catch (e) {       Zotero.debug("[Leadero] index: " + e);  /* JS rendering failed, fall back to static result */ }
 
     return {
       url: args.url,

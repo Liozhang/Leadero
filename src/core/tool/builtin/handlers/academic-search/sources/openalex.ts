@@ -294,7 +294,7 @@ export async function searchOpenAlexByDoi(args: {
     const data = JSON.parse(result.body);
     return mapOpenAlexWork(data);
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\tool\builtin\handlers\academic-search\sources\openalex: " + e);
+    Zotero.debug("[Leadero] openalex: " + e);
     return null;
   }
 }
@@ -749,7 +749,7 @@ export async function searchPubMed(args: { query: string; maxResults?: number; y
         }
       }
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\tool\builtin\handlers\academic-search\sources\openalex: " + e);
+      Zotero.debug("[Leadero] openalex: " + e);
       // Non-critical: abstracts and journal info are supplementary
     }
 

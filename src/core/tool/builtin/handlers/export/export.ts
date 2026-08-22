@@ -213,7 +213,7 @@ const handlers = {
             t.setHandler("error", (_obj: any, _error: any) => resolve(null));
             t.translate();
           } catch (e) {
-            Zotero.debug("[Leadero] src\core\tool\builtin\handlers\export\export: " + e);
+            Zotero.debug("[Leadero] export: " + e);
             resolve(null);
           }
         });
@@ -221,7 +221,7 @@ const handlers = {
           return { success: true, bibtex: translation };
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\export\export: " + e);
+        Zotero.debug("[Leadero] export: " + e);
         // Fall through to manual generation
       }
 

@@ -58,7 +58,7 @@ const handlers = {
                 try {
                   uriParts = (Zotero as any).URI.getURIItemLibraryKey(obj);
                 } catch (e) {
-                  Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\relationshipGraph: " + e);
+                  Zotero.debug("[Leadero] relationshipGraph: " + e);
                   continue;
                 }
                 if (uriParts) {
@@ -75,7 +75,7 @@ const handlers = {
               }
             }
           } catch (e) {
-            Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\relationshipGraph: " + e);
+            Zotero.debug("[Leadero] relationshipGraph: " + e);
             // Relations may fail
           }
         }
@@ -111,7 +111,7 @@ const handlers = {
                 }
               }
             } catch (e) {
-              Zotero.debug("[Leadero] src\core\tool\builtin\handlers\analysis\relationshipGraph: " + e);
+              Zotero.debug("[Leadero] relationshipGraph: " + e);
               // Creator lookup may fail
             }
           }

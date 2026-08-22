@@ -114,7 +114,7 @@ export class CitationVerifier {
           CitationVerifier.extractIdsFromJsonObject(parsed, ids);
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\verification\CitationVerifier: " + e);
+        Zotero.debug("[Leadero] CitationVerifier: " + e);
         // Not JSON — already handled by regex patterns above
       }
 
@@ -126,7 +126,7 @@ export class CitationVerifier {
             ? JSON.parse(action.arguments)
             : action.arguments;
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\verification\CitationVerifier: " + e);
+        Zotero.debug("[Leadero] CitationVerifier: " + e);
         continue;
       }
       if (args) {
@@ -198,7 +198,7 @@ export class CitationVerifier {
           index.get(etAlKey)!.push(entry);
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\verification\CitationVerifier: " + e);
+        Zotero.debug("[Leadero] CitationVerifier: " + e);
         // Item may not be loaded in memory — skip
       }
     }
@@ -264,7 +264,7 @@ export class CitationVerifier {
             result.substring(cit.index + cit.raw.length);
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\verification\CitationVerifier: " + e);
+        Zotero.debug("[Leadero] CitationVerifier: " + e);
         // Zotero.Items.get threw — treat as invalid
         warnings.push({
           raw: cit.raw,

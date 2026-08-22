@@ -140,7 +140,7 @@ export async function getPdfPageCount(itemId: number): Promise<number> {
     const result = await getPdfFullText(attachmentId, null);
     return result.totalPages || result.pages.length;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\pdf-text-extractor: " + e);
+    Zotero.debug("[Leadero] pdf-text-extractor: " + e);
     return 0;
   }
 }

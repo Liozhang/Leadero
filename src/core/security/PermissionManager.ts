@@ -100,7 +100,7 @@ export class PermissionManager {
     try {
       return predicate(typeof argsJson === "string" ? JSON.parse(argsJson) : argsJson);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\security\PermissionManager: " + e);
+      Zotero.debug("[Leadero] PermissionManager: " + e);
       // Malformed args → be safe and confirm
       return true;
     }
@@ -247,7 +247,7 @@ export class PermissionManager {
       try {
         parsed = JSON.parse(whitelistRaw);
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\security\PermissionManager: " + e);
+        Zotero.debug("[Leadero] PermissionManager: " + e);
         // Corrupted whitelist — skip bypass, continue to normal decision chain
       }
       if (parsed?.includes(skillId)) {
@@ -285,7 +285,7 @@ export class PermissionManager {
           return true;
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\security\PermissionManager: " + e);
+        Zotero.debug("[Leadero] PermissionManager: " + e);
         // args parse failed, proceed to UI confirmation
       }
     }
@@ -325,7 +325,7 @@ export class PermissionManager {
           const args = JSON.parse(argsJson);
           this.getSessionCache().add(`${args.language}:*`);
         } catch (e) {
-          Zotero.debug("[Leadero] src\core\security\PermissionManager: " + e);
+          Zotero.debug("[Leadero] PermissionManager: " + e);
           /* ignore */
         }
       }
@@ -495,7 +495,7 @@ export class PermissionManager {
 
       return parts.length > 0 ? parts.join("\n") : argsJson.slice(0, 200);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\security\PermissionManager: " + e);
+      Zotero.debug("[Leadero] PermissionManager: " + e);
       return argsJson.slice(0, 200);
     }
   }
@@ -562,7 +562,7 @@ export class PermissionManager {
       const raw = (getPref("security.codeExec.whitelist") as string) || "[]";
       return JSON.parse(raw);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\security\PermissionManager: " + e);
+      Zotero.debug("[Leadero] PermissionManager: " + e);
       return [];
     }
   }

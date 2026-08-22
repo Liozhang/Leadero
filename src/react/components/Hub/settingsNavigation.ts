@@ -26,7 +26,7 @@ export function focusSettingsSection(sectionId: string): void {
     try {
       l(sectionId);
     } catch (e) {
-      Zotero.debug("[Leadero] src\react\components\Hub\settingsNavigation: " + e);
+      Zotero.debug("[Leadero] settingsNavigation: " + e);
       /* one broken listener must not break the rest */
     }
   });

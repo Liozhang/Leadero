@@ -161,7 +161,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
       if (argsRes.status === "fulfilled")
         setArguments(Array.isArray(argsRes.value) ? argsRes.value : []);
     } catch (e) {
-      Zotero.debug("[Leadero] src\react\components\Brain\tabs\BrainAnatomyTab: " + e);
+      Zotero.debug("[Leadero] BrainAnatomyTab: " + e);
       // 非致命：Dialog 仍然打开，只是显示空状态
     }
     setDetailLoading(false);
@@ -561,7 +561,7 @@ function ArgumentItem({
         );
         setChain(res || null);
       } catch (e) {
-        Zotero.debug("[Leadero] src\react\components\Brain\tabs\BrainAnatomyTab: " + e);
+        Zotero.debug("[Leadero] BrainAnatomyTab: " + e);
         // 非致命，但显式提示（旧代码静默，用户误判"无不确定性"）
         setChainError(true);
       }

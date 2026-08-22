@@ -59,7 +59,7 @@ const handlers = {
           try {
             item.setField(field, value);
           } catch (e) {
-            Zotero.debug("[Leadero] src\core\tool\builtin\handlers\library\createItem: " + e);
+            Zotero.debug("[Leadero] createItem: " + e);
             skipped.push(field);
           }
         };
@@ -75,21 +75,21 @@ const handlers = {
               fieldMode: c.firstName ? 0 : 1,
             });
           } catch (e) {
-            Zotero.debug("[Leadero] src\core\tool\builtin\handlers\library\createItem: " + e);
+            Zotero.debug("[Leadero] createItem: " + e);
             try {
               // creatorType mismatch: retry as plain author-like creator
               item.setCreator(idx, { firstName: c.firstName ?? "", lastName: c.lastName ?? c.name ?? "", fieldMode: c.firstName ? 0 : 1 });
             } catch (e) {
-              Zotero.debug("[Leadero] src\core\tool\builtin\handlers\library\createItem: " + e);
+              Zotero.debug("[Leadero] createItem: " + e);
               skipped.push(`creators[${idx}]`);
             }
           }
         });
         for (const tag of args.tags ?? []) {
-          try { item.addTag(tag); } catch (e) {             Zotero.debug("[Leadero] src\core\tool\builtin\handlers\library\createItem: " + e);  skipped.push(`tag:${tag}`); }
+          try { item.addTag(tag); } catch (e) {             Zotero.debug("[Leadero] createItem: " + e);  skipped.push(`tag:${tag}`); }
         }
         if (args.collectionId) {
-          try { item.setCollections([args.collectionId]); } catch (e) {             Zotero.debug("[Leadero] src\core\tool\builtin\handlers\library\createItem: " + e);  skipped.push("collectionId"); }
+          try { item.setCollections([args.collectionId]); } catch (e) {             Zotero.debug("[Leadero] createItem: " + e);  skipped.push("collectionId"); }
         }
         await item.saveTx();
 

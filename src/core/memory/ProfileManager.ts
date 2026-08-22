@@ -218,7 +218,7 @@ class ProfileManager {
 
         qualifyingSessions.push({ id: session.id, messages: dialogMessages });
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\memory\ProfileManager: " + e);
+        Zotero.debug("[Leadero] ProfileManager: " + e);
         // Skip sessions that fail to load
       }
     }
@@ -377,7 +377,7 @@ class ProfileManager {
       if (entries.length === 0) return null;
       return normalizeUserModel(JSON.parse(entries[0].content));
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\memory\ProfileManager: " + e);
+      Zotero.debug("[Leadero] ProfileManager: " + e);
       return null;
     }
   }
@@ -464,7 +464,7 @@ class ProfileManager {
         summaryExtracted: true,
       });
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\memory\ProfileManager: " + e);
+      Zotero.debug("[Leadero] ProfileManager: " + e);
       // Don't block session deletion on summary extraction failures.
     }
   }

@@ -79,7 +79,7 @@ export function registerItemTreeColumns(): void {
               break;
           }
         } catch (e) {
-          Zotero.debug("[Leadero] src\modules\itemTree: " + e);
+          Zotero.debug("[Leadero] itemTree: " + e);
           // Non-JSON data (legacy/external); fall back to plain text.
           span.textContent = data;
         }
@@ -120,7 +120,7 @@ export function registerItemTreeColumns(): void {
           keywords = parsed.k || [];
           total = parsed.n || 0;
         } catch (e) {
-          Zotero.debug("[Leadero] src\modules\itemTree: " + e);
+          Zotero.debug("[Leadero] itemTree: " + e);
           // Legacy plain-text fallback: split by ", ".
           keywords = data.split(", ");
           total = keywords.length;
@@ -228,7 +228,7 @@ export function registerItemTreeColumns(): void {
               if (parsed.w) span.dataset.warning = "true";
               span.title = `${getString("itemtree-quartile-label")}: ${parsed.q}`;
             } catch (e) {
-              Zotero.debug("[Leadero] src\modules\itemTree: " + e);
+              Zotero.debug("[Leadero] itemTree: " + e);
               // Fall back to raw text if not JSON (legacy/edited data).
               span.textContent = data;
             }
@@ -306,7 +306,7 @@ export function registerItemTreeColumns(): void {
                 span.dataset.cassQuartile = parsed.q;
                 span.title = `${parsed.q} — ${parsed.c || ""}`;
               } catch (e) {
-                Zotero.debug("[Leadero] src\modules\itemTree: " + e);
+                Zotero.debug("[Leadero] itemTree: " + e);
                 span.textContent = data;
               }
             }
@@ -347,7 +347,7 @@ export function registerItemTreeColumns(): void {
                 const year = parsed.y ?? "";
                 span.title = `${getString("itemtree-warning-label")} (${year})${reason ? ": " + reason : ""}`;
               } catch (e) {
-                Zotero.debug("[Leadero] src\modules\itemTree: " + e);
+                Zotero.debug("[Leadero] itemTree: " + e);
                 span.title = getString("itemtree-warning-label");
               }
             }
@@ -403,7 +403,7 @@ function triggerTreeRefresh(): void {
       try {
         itemsView.refresh();
       } catch (e) {
-        Zotero.debug("[Leadero] src\modules\itemTree: " + e);
+        Zotero.debug("[Leadero] itemTree: " + e);
         // itemsView may not have refresh in all contexts
       }
     }

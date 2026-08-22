@@ -115,7 +115,7 @@ export function parseKiprisXmlResponse(xml: string): PatentArticle[] {
     }
     return patents;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\tool\builtin\handlers\patent-search\sources\kipris: " + e);
+    Zotero.debug("[Leadero] kipris: " + e);
     return [];
   }
 }
@@ -199,7 +199,7 @@ export function mapKiprisToPatentArticle(el: Element): PatentArticle | null {
       legalStatus,
     };
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\tool\builtin\handlers\patent-search\sources\kipris: " + e);
+    Zotero.debug("[Leadero] kipris: " + e);
     return null;
   }
 }

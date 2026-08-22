@@ -194,7 +194,7 @@ class AutoAnalyzer {
         await engine.storeDiscovery(itemID, concepts, suggestedQueries);
       }
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\AutoAnalyzer: " + e);
+      Zotero.debug("[Leadero] AutoAnalyzer: " + e);
       // Concept extraction must never affect main analysis flow
     }
   }
@@ -485,7 +485,7 @@ Respond in JSON format:
         }
       }
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\AutoAnalyzer: " + e);
+      Zotero.debug("[Leadero] AutoAnalyzer: " + e);
       // OpenDataLoader PDF auto-watch should never crash the plugin
     }
   }

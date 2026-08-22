@@ -132,7 +132,7 @@ const handlers = {
           }));
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\deepAnalysis\deep-analysis: " + e);
+        Zotero.debug("[Leadero] deep-analysis: " + e);
         // Non-critical: captions are supplementary
       }
     }
@@ -267,7 +267,7 @@ Output only a JSON array: ["keyword1", "keyword2", ...]`;
           aiAttempted = true;
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\deepAnalysis\deep-analysis: " + e);
+        Zotero.debug("[Leadero] deep-analysis: " + e);
         aiAttempted = true;
       }
     }

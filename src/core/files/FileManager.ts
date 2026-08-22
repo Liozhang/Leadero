@@ -639,7 +639,7 @@ class FileManager {
       this.pathToFile(filePath);
       return true;
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\files\FileManager: " + e);
+      Zotero.debug("[Leadero] FileManager: " + e);
       return false;
     }
   }

@@ -72,7 +72,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
       setResults(items || []);
       setFocusedIndex(0);
     } catch (e) {
-      Zotero.debug("[Leadero] src\react\components\Input\ItemPicker: " + e);
+      Zotero.debug("[Leadero] ItemPicker: " + e);
       setResults([]);
     } finally {
       setLoading(false);

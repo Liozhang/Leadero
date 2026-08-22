@@ -280,7 +280,7 @@ export class EvidenceChain {
       };
       return JSON.stringify(state);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\research\EvidenceChain: " + e);
+      Zotero.debug("[Leadero] EvidenceChain: " + e);
       // Minimal fallback: empty state
       return JSON.stringify({ links: [], claims: [] });
     }
@@ -334,7 +334,7 @@ export class EvidenceChain {
       this.evictIfFull();
       return true;
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\research\EvidenceChain: " + e);
+      Zotero.debug("[Leadero] EvidenceChain: " + e);
       return false;
     }
   }

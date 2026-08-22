@@ -116,7 +116,7 @@ async function hasSelectionContext(guard: SelectionGuard): Promise<boolean> {
     const items = api?.zotero?.getSelectedItems?.();
     return Array.isArray(items) && items.length > 0;
   } catch (e) {
-    Zotero.debug("[Leadero] src\react\components\HomePage: " + e);
+    Zotero.debug("[Leadero] HomePage: " + e);
     return false;
   }
 }

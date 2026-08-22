@@ -3,7 +3,7 @@
  *
  * Free, no-API-key open-access sources queried in parallel during Phase 1.
  * Each function follows the PubMedCentralClient pattern:
- *   try { HTTP.request → JSON.parse → extract pdfURL → verifyPdfUrl } catch (e) {    Zotero.debug("[Leadero] src\core\metadata\PDFFinderAdditionalSources: " + e);  return null }
+ *   try { HTTP.request → JSON.parse → extract pdfURL → verifyPdfUrl } catch (e) {    Zotero.debug("[Leadero] PDFFinderAdditionalSources: " + e);  return null }
  */
 
 import { verifyPdfUrl, type PDFFinderResult } from "./types";
@@ -36,7 +36,7 @@ export async function queryEuropePMC(
 
     return { url: hit.pdfURL as string, source: "Europe PMC" };
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\metadata\PDFFinderAdditionalSources: " + e);
+    Zotero.debug("[Leadero] PDFFinderAdditionalSources: " + e);
     return null;
   }
 }
@@ -71,7 +71,7 @@ export async function queryCore(
 
     return { url: pdfUrl, source: "CORE" };
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\metadata\PDFFinderAdditionalSources: " + e);
+    Zotero.debug("[Leadero] PDFFinderAdditionalSources: " + e);
     return null;
   }
 }

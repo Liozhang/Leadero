@@ -116,7 +116,7 @@ export function registerNotifier() {
                 }
               }
             } catch (e) {
-              Zotero.debug("[Leadero] src\modules\basic: " + e);
+              Zotero.debug("[Leadero] basic: " + e);
               // item may be unloaded on delete
             }
           }
@@ -256,7 +256,7 @@ export function registerNotifier() {
                 try {
                   await EmbeddingStore.invalidateNoteEmbedding(numId);
                 } catch (e) {
-                  Zotero.debug("[Leadero] src\modules\basic: " + e);
+                  Zotero.debug("[Leadero] basic: " + e);
                   // best-effort; invalidate already logs internally
                 }
               }

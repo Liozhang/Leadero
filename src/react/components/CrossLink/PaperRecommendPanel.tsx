@@ -102,7 +102,7 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
         setLoading(true);
         sendToBackend("getRecommendations", {});
       } catch (e) {
-        Zotero.debug("[Leadero] src\react\components\CrossLink\PaperRecommendPanel: " + e);
+        Zotero.debug("[Leadero] PaperRecommendPanel: " + e);
         // Selection polling is best-effort; the panel keeps showing the
         // last known recommendations on failure.
       }

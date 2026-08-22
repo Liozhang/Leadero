@@ -542,12 +542,12 @@ class AgentEngine {
               }
             }
           } catch (e) {
-            Zotero.debug("[Leadero] src\core\agent\AgentEngine: " + e);
+            Zotero.debug("[Leadero] AgentEngine: " + e);
             // Summary generation must not throw to the caller
           }
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\agent\AgentEngine: " + e);
+        Zotero.debug("[Leadero] AgentEngine: " + e);
         // Cleanup must never throw to the caller
       } finally {
         this.pendingSessionReflection = false;

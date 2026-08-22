@@ -80,7 +80,7 @@ export class ORCIDClient {
       works.sort((a, b) => b.publicationDate.localeCompare(a.publicationDate));
       return works;
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\entityTracking\ORCIDClient: " + e);
+      Zotero.debug("[Leadero] ORCIDClient: " + e);
       return [];
     }
   }

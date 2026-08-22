@@ -81,7 +81,7 @@ async function fetchCitations(
     })) as Record<number, string> | null;
     return res ?? {};
   } catch (e) {
-    Zotero.debug("[Leadero] src\react\components\Markdown\MarkdownRenderer: " + e);
+    Zotero.debug("[Leadero] MarkdownRenderer: " + e);
     return {};
   }
 }
@@ -201,7 +201,7 @@ function showCitationToast(message: string): void {
     pw.show();
     pw.startCloseTimer(3500);
   } catch (e) {
-    Zotero.debug("[Leadero] src\react\components\Markdown\MarkdownRenderer: " + e);
+    Zotero.debug("[Leadero] MarkdownRenderer: " + e);
     // ProgressWindow unavailable — silent (click simply does nothing)
   }
 }
@@ -232,7 +232,7 @@ async function handleAuthorYearClick(
     }
     showCitationToast(getString("citation-author-year-none"));
   } catch (e) {
-    Zotero.debug("[Leadero] src\react\components\Markdown\MarkdownRenderer: " + e);
+    Zotero.debug("[Leadero] MarkdownRenderer: " + e);
     showCitationToast(getString("citation-author-year-error"));
   } finally {
     span.classList.remove("citation-resolving");

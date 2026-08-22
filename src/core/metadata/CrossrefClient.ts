@@ -56,7 +56,7 @@ export async function queryCrossref(doi: string): Promise<PDFFinderResult | null
 
     return null;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\metadata\CrossrefClient: " + e);
+    Zotero.debug("[Leadero] CrossrefClient: " + e);
     return null;
   }
 }

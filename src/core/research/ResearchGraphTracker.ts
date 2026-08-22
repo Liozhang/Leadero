@@ -167,7 +167,7 @@ export class ResearchGraphTracker {
   }
 
   private safeParseResult(result: string): any {
-    try { return JSON.parse(result); } catch (e) {       Zotero.debug("[Leadero] src\core\research\ResearchGraphTracker: " + e);  return null; }
+    try { return JSON.parse(result); } catch (e) {       Zotero.debug("[Leadero] ResearchGraphTracker: " + e);  return null; }
   }
 
   // --- Dimension mapping ---

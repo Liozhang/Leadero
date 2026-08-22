@@ -37,7 +37,7 @@ class RelationManager {
       if (!item) return null;
       return (Zotero as any).URI.getItemURI(item);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\relations\RelationManager: " + e);
+      Zotero.debug("[Leadero] RelationManager: " + e);
       return null;
     }
   }
@@ -54,7 +54,7 @@ class RelationManager {
         const item = Zotero.Items.getByLibraryAndKey(parsed.libraryID, parsed.key);
         if (item) return item.id;
       }
-    } catch (e) {       Zotero.debug("[Leadero] src\core\relations\RelationManager: " + e);  /* not a Zotero URI */ }
+    } catch (e) {       Zotero.debug("[Leadero] RelationManager: " + e);  /* not a Zotero URI */ }
 
     // Legacy format: zotero://items/N
     const legacyMatch = uri.match(/zotero:\/\/items\/(\d+)/);
@@ -364,7 +364,7 @@ class RelationManager {
         sampledItems: sample.length,
       };
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\relations\RelationManager: " + e);
+      Zotero.debug("[Leadero] RelationManager: " + e);
       return {
         citesEdges: 0,
         citedByEdges: 0,

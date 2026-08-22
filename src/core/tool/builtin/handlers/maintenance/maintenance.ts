@@ -121,7 +121,7 @@ const handlers = {
           result.orphans = orphanRows.map((r) => r.name);
           result.orphanCount = orphanRows.length;
         } catch (e) {
-          Zotero.debug("[Leadero] src\core\tool\builtin\handlers\maintenance\maintenance: " + e);
+          Zotero.debug("[Leadero] maintenance: " + e);
           result.orphans = [];
           result.orphanCount = 0;
         }
@@ -593,7 +593,7 @@ const handlers = {
         const brokenCount = brokenRows[0]?.count ?? 0;
         integrity -= Math.min(brokenCount * 2, 20);
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\maintenance\maintenance: " + e);
+        Zotero.debug("[Leadero] maintenance: " + e);
         // If the query fails, don't penalize
       }
 

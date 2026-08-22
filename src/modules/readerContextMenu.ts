@@ -113,7 +113,7 @@ async function handleGenerateCitation(
         citationText = content.text;
       }
     } catch (e) {
-      Zotero.debug("[Leadero] src\modules\readerContextMenu: " + e);
+      Zotero.debug("[Leadero] readerContextMenu: " + e);
       // Fallback: APA bibliography format
       try {
         const content = Zotero.QuickCopy.getContentFromItems(
@@ -124,7 +124,7 @@ async function handleGenerateCitation(
           citationText = content.text;
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\modules\readerContextMenu: " + e);
+        Zotero.debug("[Leadero] readerContextMenu: " + e);
         citationText = "Could not generate citation";
       }
     }

@@ -44,7 +44,7 @@ class PDFCache {
     try {
       return JSON.stringify(result).length * 2; // UTF-16
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\metadata\PDFCache: " + e);
+      Zotero.debug("[Leadero] PDFCache: " + e);
       return 256;
     }
   }

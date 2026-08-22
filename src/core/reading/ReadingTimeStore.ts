@@ -221,13 +221,13 @@ class ReadingTimeStore {
               );
               recovered++;
             } catch (e) {
-              Zotero.debug("[Leadero] src\core\reading\ReadingTimeStore: " + e);
+              Zotero.debug("[Leadero] ReadingTimeStore: " + e);
               // Skip this record
             }
           }
         });
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\reading\ReadingTimeStore: " + e);
+        Zotero.debug("[Leadero] ReadingTimeStore: " + e);
         // Transaction itself failed — cannot recover
       }
 
@@ -375,7 +375,7 @@ class ReadingTimeStore {
             batch,
           );
         }
-      } catch (e) {         Zotero.debug("[Leadero] src\core\reading\ReadingTimeStore: " + e);  /* table may not exist yet */ }
+      } catch (e) {         Zotero.debug("[Leadero] ReadingTimeStore: " + e);  /* table may not exist yet */ }
     });
   }
 
@@ -396,7 +396,7 @@ class ReadingTimeStore {
             batch,
           );
         }
-      } catch (e) {         Zotero.debug("[Leadero] src\core\reading\ReadingTimeStore: " + e);  /* table may not exist yet */ }
+      } catch (e) {         Zotero.debug("[Leadero] ReadingTimeStore: " + e);  /* table may not exist yet */ }
     });
   }
 
@@ -412,7 +412,7 @@ class ReadingTimeStore {
           [cutoff],
         );
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\reading\ReadingTimeStore: " + e);
+        Zotero.debug("[Leadero] ReadingTimeStore: " + e);
         // Table may not exist yet on first run
       }
     });
@@ -427,7 +427,7 @@ class ReadingTimeStore {
       try {
         await Zotero.DB.queryAsync("DELETE FROM leadero_reading_time");
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\reading\ReadingTimeStore: " + e);
+        Zotero.debug("[Leadero] ReadingTimeStore: " + e);
         // Table may not exist yet on first run
       }
     });

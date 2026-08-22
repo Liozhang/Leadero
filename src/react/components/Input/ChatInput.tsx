@@ -111,7 +111,7 @@ export function ChatInput({
           });
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\react\components\Input\ChatInput: " + e);
+        Zotero.debug("[Leadero] ChatInput: " + e);
         /* best-effort */
       }
     };
@@ -268,7 +268,7 @@ export function ChatInput({
         multiple: true,
       });
     } catch (e) {
-      Zotero.debug("[Leadero] src\react\components\Input\ChatInput: " + e);
+      Zotero.debug("[Leadero] ChatInput: " + e);
       // Picker rejected (e.g. host without filePicker) — nothing to do.
       return;
     }

@@ -27,7 +27,7 @@ async function ftsReady(): Promise<boolean> {
     );
     _ftsReady = !!(rows && rows.length > 0);
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\memory\chat\ChatSearch: " + e);
+    Zotero.debug("[Leadero] ChatSearch: " + e);
     _ftsReady = false;
   }
   return _ftsReady;

@@ -538,7 +538,7 @@ class MetadataExtractor {
             try {
               item.setField(field, value);
             } catch (e) {
-              Zotero.debug("[Leadero] src\core\metadata\MetadataExtractor: " + e);
+              Zotero.debug("[Leadero] MetadataExtractor: " + e);
               // Field name not valid for this itemType variant — skip silently
             }
           }

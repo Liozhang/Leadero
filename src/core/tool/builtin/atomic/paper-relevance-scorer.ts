@@ -47,9 +47,9 @@ export async function scoreRelevance(
 
       return { score: Math.round(similarity * 100), method: "embedding" };
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\tool\builtin\atomic\paper-relevance-scorer: " + e);
+      Zotero.debug("[Leadero] paper-relevance-scorer: " + e);
       // Fall through to keyword
-      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {         Zotero.debug("[Leadero] src\core\tool\builtin\atomic\paper-relevance-scorer: " + e);  /* ignore */ }
+      try { showProgressNotification("Leadero", "嵌入模型不可用，已降级为关键词搜索"); } catch (e) {         Zotero.debug("[Leadero] paper-relevance-scorer: " + e);  /* ignore */ }
     }
   }
 

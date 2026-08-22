@@ -70,7 +70,7 @@ class CitationAdvisor {
         });
         candidates = results.map((r) => ({ itemId: r.itemID, similarity: r.similarity }));
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\writing\CitationAdvisor: " + e);
+        Zotero.debug("[Leadero] CitationAdvisor: " + e);
         candidates = await this.keywordSearch(text);
       }
 
@@ -121,7 +121,7 @@ class CitationAdvisor {
           };
         });
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\writing\CitationAdvisor: " + e);
+        Zotero.debug("[Leadero] CitationAdvisor: " + e);
         // Fallback: return candidates with basic info
         return candidates.slice(0, maxSuggestions).map((c) => {
           const item = Zotero.Items.get(c.itemId);

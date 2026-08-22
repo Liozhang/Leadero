@@ -160,7 +160,7 @@ async function extractTranslatorMetadata(
 
     return Object.keys(meta).length > 0 ? meta : null;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\search\scoring\web-content-fetcher: " + e);
+    Zotero.debug("[Leadero] web-content-fetcher: " + e);
     return null;
   }
 }
@@ -268,7 +268,7 @@ export async function fetchFullTextWithMetadata(url: string): Promise<FetchResul
 
     return { text, metadata };
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\search\scoring\web-content-fetcher: " + e);
+    Zotero.debug("[Leadero] web-content-fetcher: " + e);
     return null;
   }
 }

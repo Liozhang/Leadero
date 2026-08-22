@@ -49,7 +49,7 @@ class ShimAbortSignal {
       try {
         listener({ type: "abort", target: this });
       } catch (e) {
-        Zotero.debug("[Leadero] src\polyfills\abortController: " + e);
+        Zotero.debug("[Leadero] abortController: " + e);
         // Listener errors must not break the abort chain
       }
     }
@@ -71,7 +71,7 @@ function installAbortController(): void {
   try {
     g.Components?.utils?.importGlobalProperties?.(["AbortController"]);
   } catch (e) {
-    Zotero.debug("[Leadero] src\polyfills\abortController: " + e);
+    Zotero.debug("[Leadero] abortController: " + e);
     /* not available in this scope — try next source */
   }
   if (typeof g.AbortController !== "undefined") return;
@@ -85,7 +85,7 @@ function installAbortController(): void {
       return;
     }
   } catch (e) {
-    Zotero.debug("[Leadero] src\polyfills\abortController: " + e);
+    Zotero.debug("[Leadero] abortController: " + e);
     /* fall through to shim */
   }
 

@@ -55,7 +55,7 @@ export async function verifyPdfUrl(
       }
     }
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\metadata\PDFFinder: " + e);
+    Zotero.debug("[Leadero] PDFFinder: " + e);
     // HEAD failed, try GET as fallback
   }
 
@@ -92,7 +92,7 @@ function resolveUrl(baseUrl: string, relative: string): string {
   try {
     return new URL(relative, baseUrl).href;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\metadata\PDFFinder: " + e);
+    Zotero.debug("[Leadero] PDFFinder: " + e);
     return relative;
   }
 }
@@ -157,7 +157,7 @@ class PDFFinder {
       if (pdfUrl) return { url: pdfUrl, source: "Unpaywall" };
       return null;
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\metadata\PDFFinder: " + e);
+      Zotero.debug("[Leadero] PDFFinder: " + e);
       return null;
     }
   }
@@ -186,7 +186,7 @@ class PDFFinder {
       if (pdfUrl) return { url: pdfUrl, source: "OpenAlex" };
       return null;
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\metadata\PDFFinder: " + e);
+      Zotero.debug("[Leadero] PDFFinder: " + e);
       return null;
     }
   }
@@ -226,7 +226,7 @@ class PDFFinder {
         if (pdfUrl) return { url: pdfUrl, source: "Semantic Scholar" };
         return null;
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\metadata\PDFFinder: " + e);
+        Zotero.debug("[Leadero] PDFFinder: " + e);
         if (attempt < maxRetries) {
           await sleep(5000 * (attempt + 1));
           continue;
@@ -285,7 +285,7 @@ class PDFFinder {
         source: "bioRxiv",
       };
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\metadata\PDFFinder: " + e);
+      Zotero.debug("[Leadero] PDFFinder: " + e);
       // API unreachable — fall back to URL construction without version
       return {
         url: `https://www.biorxiv.org/content/${doi}.full.pdf`,
@@ -377,7 +377,7 @@ class PDFFinder {
           }
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\metadata\PDFFinder: " + e);
+        Zotero.debug("[Leadero] PDFFinder: " + e);
         continue;
       }
 
@@ -418,7 +418,7 @@ class PDFFinder {
       sources = JSON.parse(sourcesStr);
       if (!Array.isArray(sources)) return null;
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\metadata\PDFFinder: " + e);
+      Zotero.debug("[Leadero] PDFFinder: " + e);
       return null;
     }
 

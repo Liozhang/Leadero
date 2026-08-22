@@ -177,7 +177,7 @@ export async function resolveArnumber(
     );
     return m?.[1];
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\metadata\PDFFinderPublishers: " + e);
+    Zotero.debug("[Leadero] PDFFinderPublishers: " + e);
     return undefined;
   }
 }
@@ -214,7 +214,7 @@ export async function tryPublisherDirect(
       const valid = await verifyPdfUrl(url, opts?.userContextId);
       if (valid) return { url, source: profile.name };
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\metadata\PDFFinderPublishers: " + e);
+      Zotero.debug("[Leadero] PDFFinderPublishers: " + e);
       // 单模板失败，尝试下一个
     }
   }

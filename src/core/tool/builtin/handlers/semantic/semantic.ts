@@ -93,7 +93,7 @@ const handlers = {
         // to run "Build Full-Text Index" rather than reporting "no
         // relevant papers".
         if (e?.code === "PDF_CHUNKS_NOT_INDEXED") {
-          try { showProgressNotification("Leadero", "PDF 内容尚未建立索引，语义搜索不可用"); } catch (e) {             Zotero.debug("[Leadero] src\core\tool\builtin\handlers\semantic\semantic: " + e);  /* ignore */ }
+          try { showProgressNotification("Leadero", "PDF 内容尚未建立索引，语义搜索不可用"); } catch (e) {             Zotero.debug("[Leadero] semantic: " + e);  /* ignore */ }
           return {
             scope: "fulltext",
             total: 0,

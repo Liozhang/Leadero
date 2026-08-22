@@ -144,7 +144,7 @@ class DuplicateAdapterClass {
         return (PathUtils as any).filename(filePath) || attachment.getField("title") || "";
       }
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\zotero\duplicateAdapter: " + e);
+      Zotero.debug("[Leadero] duplicateAdapter: " + e);
       // linked attachment may not have local file path
     }
     return attachment.getField("title") || "";

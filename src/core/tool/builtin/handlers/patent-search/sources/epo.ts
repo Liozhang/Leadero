@@ -96,7 +96,7 @@ export function parseEpoXmlResponse(xml: string): PatentArticle[] {
     }
     return patents;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\tool\builtin\handlers\patent-search\sources\epo: " + e);
+    Zotero.debug("[Leadero] epo: " + e);
     return [];
   }
 }
@@ -147,7 +147,7 @@ export function mapEpoDocToPatentArticle(el: Element): PatentArticle | null {
       legalStatus: "unknown",
     };
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\tool\builtin\handlers\patent-search\sources\epo: " + e);
+    Zotero.debug("[Leadero] epo: " + e);
     return null;
   }
 }

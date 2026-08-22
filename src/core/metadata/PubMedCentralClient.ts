@@ -40,7 +40,7 @@ export async function queryPubMedCentral(doi: string): Promise<PDFFinderResult |
 
     return { url: pdfUrl, source: "PubMed Central" };
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\metadata\PubMedCentralClient: " + e);
+    Zotero.debug("[Leadero] PubMedCentralClient: " + e);
     return null;
   }
 }

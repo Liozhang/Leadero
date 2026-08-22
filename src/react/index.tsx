@@ -83,7 +83,7 @@ try {
     twCss,
   );
 } catch (e) {
-  Zotero.debug("[Leadero] src\react\index: " + e);
+  Zotero.debug("[Leadero] index: " + e);
   /* non-critical */
 }
 
@@ -135,7 +135,7 @@ function mountDashboard(
     try {
       root.render(wrapped);
     } catch (e) {
-      Zotero.debug("[Leadero] src\react\index: " + e);
+      Zotero.debug("[Leadero] index: " + e);
       /* 容器可能已脱离 DOM（窗口关闭） */
     }
   };

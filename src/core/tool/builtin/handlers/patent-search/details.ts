@@ -254,7 +254,7 @@ export function parseEpoLegalStatusXml(
     }
     return events;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\tool\builtin\handlers\patent-search\details: " + e);
+    Zotero.debug("[Leadero] details: " + e);
     return [];
   }
 }

@@ -100,7 +100,7 @@ export function Toolbar(_props: ToolbarProps) {
           getStore().set(toolsAtom, list);
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\react\components\Input\Toolbar: " + e);
+        Zotero.debug("[Leadero] Toolbar: " + e);
         // fire-and-forget load; store stays stale and retries on next mount
       }
     }
@@ -130,7 +130,7 @@ export function Toolbar(_props: ToolbarProps) {
           getStore().set(promptTemplatesAtom, list);
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\react\components\Input\Toolbar: " + e);
+        Zotero.debug("[Leadero] Toolbar: " + e);
         // fire-and-forget load; store stays stale and retries on next mount
       }
     }

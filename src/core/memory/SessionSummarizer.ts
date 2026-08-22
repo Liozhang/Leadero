@@ -141,7 +141,7 @@ async function extractStructured(transcript: string): Promise<StructuredSessionS
       errors: Array.isArray(obj.errors) ? obj.errors : [],
     };
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\memory\SessionSummarizer: " + e);
+    Zotero.debug("[Leadero] SessionSummarizer: " + e);
     return null;
   }
 }

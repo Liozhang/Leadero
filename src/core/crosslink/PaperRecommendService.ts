@@ -86,7 +86,7 @@ function getSelectedItemId(): number | null {
     if (!selected?.length) return null;
     return selected[0].id;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\crosslink\PaperRecommendService: " + e);
+    Zotero.debug("[Leadero] PaperRecommendService: " + e);
     return null;
   }
 }
@@ -97,7 +97,7 @@ async function getItemDOI(itemId: number): Promise<string | undefined> {
     if (!item) return undefined;
     return (item as any).getField('DOI') || undefined;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\crosslink\PaperRecommendService: " + e);
+    Zotero.debug("[Leadero] PaperRecommendService: " + e);
     return undefined;
   }
 }
@@ -141,7 +141,7 @@ async function matchReferencesInLibrary(
           });
         }
       }
-    } catch (e) {       Zotero.debug("[Leadero] src\core\crosslink\PaperRecommendService: " + e);  /* search failed, continue with title matching */ }
+    } catch (e) {       Zotero.debug("[Leadero] PaperRecommendService: " + e);  /* search failed, continue with title matching */ }
   }
 
   // Pass 2: Title match for refs without DOI (or whose DOI didn't match)
@@ -176,7 +176,7 @@ async function matchReferencesInLibrary(
           });
         }
       }
-    } catch (e) {       Zotero.debug("[Leadero] src\core\crosslink\PaperRecommendService: " + e);  /* search failed, continue */ }
+    } catch (e) {       Zotero.debug("[Leadero] PaperRecommendService: " + e);  /* search failed, continue */ }
   }
 
   return matches;
@@ -205,7 +205,7 @@ async function s2Citations(doi: string): Promise<any | null> {
     if (resp.status !== 200) return null;
     return JSON.parse(resp.responseText ?? '');
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\crosslink\PaperRecommendService: " + e);
+    Zotero.debug("[Leadero] PaperRecommendService: " + e);
     return null;
   }
 }
@@ -303,7 +303,7 @@ export const PaperRecommendService = {
             const pub = item.getField('publicationTitle');
             if (pub) nameMap.set(paper.itemId!, pub);
           }
-        } catch (e) {           Zotero.debug("[Leadero] src\core\crosslink\PaperRecommendService: " + e);  /* skip */ }
+        } catch (e) {           Zotero.debug("[Leadero] PaperRecommendService: " + e);  /* skip */ }
       }
 
       if (nameMap.size === 0) {
@@ -324,7 +324,7 @@ export const PaperRecommendService = {
         }
       }
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\crosslink\PaperRecommendService: " + e);
+      Zotero.debug("[Leadero] PaperRecommendService: " + e);
       // Warning store not available — skip marking
     }
   },

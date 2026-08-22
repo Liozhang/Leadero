@@ -165,13 +165,13 @@ const handlers = {
             // executeTransaction commits, or the save races the COMMIT.
             await Zotero.DB.executeTransaction(async () => { await fresh.addItem(itemId); });
             added = true;
-          } catch (e) {             Zotero.debug("[Leadero] src\core\tool\builtin\handlers\collections\collections: " + e);  /* retry */ }
+          } catch (e) {             Zotero.debug("[Leadero] collections: " + e);  /* retry */ }
         } else {
           try {
             await Zotero.DB.executeTransaction(async () => { await collection.addItem(itemId); });
             added = true;
           } catch (e) {
-            Zotero.debug("[Leadero] src\core\tool\builtin\handlers\collections\collections: " + e);
+            Zotero.debug("[Leadero] collections: " + e);
             // Retry
           }
         }

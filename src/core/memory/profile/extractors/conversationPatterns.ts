@@ -107,7 +107,7 @@ export async function collectConversationPatternInput(): Promise<ConversationPat
       input.lastSessionAt = r.lastAt == null ? null : Number(r.lastAt);
     }
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\memory\profile\extractors\conversationPatterns: " + e);
+    Zotero.debug("[Leadero] conversationPatterns: " + e);
     // Chat history table absent.
   }
 
@@ -125,7 +125,7 @@ export async function collectConversationPatternInput(): Promise<ConversationPat
       }
     }
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\memory\profile\extractors\conversationPatterns: " + e);
+    Zotero.debug("[Leadero] conversationPatterns: " + e);
     // Chat messages table absent.
   }
 
@@ -147,7 +147,7 @@ export async function collectConversationPatternInput(): Promise<ConversationPat
       input.collectionContextSessions = Number(r.collectionCtx) || 0;
     }
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\memory\profile\extractors\conversationPatterns: " + e);
+    Zotero.debug("[Leadero] conversationPatterns: " + e);
     // json_extract unavailable on very old SQLite — mix degrades to freeform.
   }
 

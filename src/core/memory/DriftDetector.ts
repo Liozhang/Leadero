@@ -43,7 +43,7 @@ class DriftDetector {
           evidenceTexts.push(...userMessages);
         }
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\memory\DriftDetector: " + e);
+        Zotero.debug("[Leadero] DriftDetector: " + e);
         // Skip sessions that fail to load
       }
     }
@@ -98,7 +98,7 @@ class DriftDetector {
             [expiresAt, ...chunk],
           );
         } catch (e) {
-          Zotero.debug("[Leadero] src\core\memory\DriftDetector: " + e);
+          Zotero.debug("[Leadero] DriftDetector: " + e);
           // Batch write failed — remaining stale facts keep their current expiry.
         }
       }

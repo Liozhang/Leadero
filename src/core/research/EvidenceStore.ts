@@ -97,7 +97,7 @@ export class EvidenceStore {
 
     // Normalize args — onIteration may deliver raw JSON string before execution
     const resolvedArgs = typeof args === 'string'
-      ? (() => { try { return JSON.parse(args); } catch (e) {         Zotero.debug("[Leadero] src\core\research\EvidenceStore: " + e);  return {}; } })()
+      ? (() => { try { return JSON.parse(args); } catch (e) {         Zotero.debug("[Leadero] EvidenceStore: " + e);  return {}; } })()
       : args;
 
     const parsed = this.safeParse(rawResult);
@@ -318,7 +318,7 @@ export class EvidenceStore {
         collectedSearchQueries: this.queryCollector.serialize(),
       });
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\research\EvidenceStore: " + e);
+      Zotero.debug("[Leadero] EvidenceStore: " + e);
       // Minimal fallback — drop entries but preserve query collection
       try {
         return JSON.stringify({
@@ -327,7 +327,7 @@ export class EvidenceStore {
           collectedSearchQueries: this.queryCollector.serialize(),
         });
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\research\EvidenceStore: " + e);
+        Zotero.debug("[Leadero] EvidenceStore: " + e);
         return JSON.stringify({ entries: [], archivedKeys: [] });
       }
     }
@@ -354,7 +354,7 @@ export class EvidenceStore {
       this.queryCollector.deserialize(parsed.collectedSearchQueries);
       return true;
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\research\EvidenceStore: " + e);
+      Zotero.debug("[Leadero] EvidenceStore: " + e);
       return false;
     }
   }
@@ -365,7 +365,7 @@ export class EvidenceStore {
     try {
       return JSON.parse(raw);
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\research\EvidenceStore: " + e);
+      Zotero.debug("[Leadero] EvidenceStore: " + e);
       return null;
     }
   }

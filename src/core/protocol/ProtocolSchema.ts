@@ -30,7 +30,7 @@ class ProtocolSchema {
       );
       currentVersion = ((versionRows as unknown[])[0] as any)?.version ?? 0;
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\protocol\ProtocolSchema: " + e);
+      Zotero.debug("[Leadero] ProtocolSchema: " + e);
       currentVersion = 0;
     }
 

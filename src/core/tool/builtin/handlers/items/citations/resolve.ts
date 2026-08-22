@@ -70,7 +70,7 @@ const handlers = {
       try {
         linkSummary = await referenceExtractor.extractAndRelate(args.itemIds);
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\tool\builtin\handlers\items\citations\resolve: " + e);
+        Zotero.debug("[Leadero] resolve: " + e);
         // Non-critical: dc:relation creation failed but leadero:cites already exists
       }
     }

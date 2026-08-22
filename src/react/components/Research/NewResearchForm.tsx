@@ -95,7 +95,7 @@ export function NewResearchForm({
       // 正常路径 parent 早已切换视图卸载本表单，兜底几乎不触发。
       setTimeout(() => setStarting(false), 15000);
     } catch (e) {
-      Zotero.debug("[Leadero] src\react\components\Research\NewResearchForm: " + e);
+      Zotero.debug("[Leadero] NewResearchForm: " + e);
       setStarting(false);
     }
   }, [

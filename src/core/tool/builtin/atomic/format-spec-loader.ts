@@ -61,7 +61,7 @@ export async function loadFormatSpec(source: string): Promise<string | null> {
     });
     return (response.response as string) || null;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\tool\builtin\atomic\format-spec-loader: " + e);
+    Zotero.debug("[Leadero] format-spec-loader: " + e);
     return null;
   }
 }

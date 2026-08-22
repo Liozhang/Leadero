@@ -72,7 +72,7 @@ class ReadingTimeTracker {
         "leadero-reading-time-tracker",
       );
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\reading\ReadingTimeTracker: " + e);
+      Zotero.debug("[Leadero] ReadingTimeTracker: " + e);
       // Registration failure is non-fatal
     }
 
@@ -127,7 +127,7 @@ class ReadingTimeTracker {
       try {
         (Zotero as any).Notifier.unregisterObserver(this.observerID);
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\reading\ReadingTimeTracker: " + e);
+        Zotero.debug("[Leadero] ReadingTimeTracker: " + e);
         // Already unregistered or Zotero shutting down
       }
       this.observerID = null;

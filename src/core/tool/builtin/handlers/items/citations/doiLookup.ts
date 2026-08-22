@@ -31,7 +31,7 @@ export async function batchQueryDois(dois: string[]): Promise<Map<string, number
         doiToItemId.set((row as any).doi, (row as any).itemID);
       }
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\tool\builtin\handlers\items\citations\doiLookup: " + e);
+      Zotero.debug("[Leadero] doiLookup: " + e);
       // SQL not available — skip
     }
   }
@@ -62,7 +62,7 @@ export async function crossrefTitleToDoi(title: string): Promise<string | null> 
       }
       return null;
     } catch (e) {
-      Zotero.debug("[Leadero] src\core\tool\builtin\handlers\items\citations\doiLookup: " + e);
+      Zotero.debug("[Leadero] doiLookup: " + e);
       if (attempt < maxRetries) {
         await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
       }
@@ -100,7 +100,7 @@ export async function s2TitleToDoi(title: string, year?: string): Promise<string
     }
     return null;
   } catch (e) {
-    Zotero.debug("[Leadero] src\core\tool\builtin\handlers\items\citations\doiLookup: " + e);
+    Zotero.debug("[Leadero] doiLookup: " + e);
     return null;
   }
 }

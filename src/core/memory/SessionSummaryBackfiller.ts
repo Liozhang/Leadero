@@ -75,7 +75,7 @@ class BackgroundExtractor {
           summaryExtracted: true,
         });
       } catch (e) {
-        Zotero.debug("[Leadero] src\core\memory\SessionSummaryBackfiller: " + e);
+        Zotero.debug("[Leadero] SessionSummaryBackfiller: " + e);
         // Don't mark as extracted on error — retry next time
       }
     }

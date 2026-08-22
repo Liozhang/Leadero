@@ -45,7 +45,7 @@ function tryParseResult(result: any): any {
   try {
     return JSON.parse(trimmed);
   } catch (e) {
-    Zotero.debug("[Leadero] src\react\components\AgentRun\ToolCallDisplay\ResultDisplay: " + e);
+    Zotero.debug("[Leadero] ResultDisplay: " + e);
     return result;
   }
 }

@@ -84,7 +84,7 @@ function formatEventDetail(detail: unknown): string | null {
       if (s.length > 120) s = `${s.slice(0, 117)}...`;
       return s;
     } catch (e) {
-      Zotero.debug("[Leadero] src\react\components\Hub\following\TrackingEventsSection: " + e);
+      Zotero.debug("[Leadero] TrackingEventsSection: " + e);
       return null;
     }
   }

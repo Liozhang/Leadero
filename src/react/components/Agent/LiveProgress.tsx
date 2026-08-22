@@ -76,7 +76,7 @@ function parseArgs(args: string | undefined): Record<string, any> {
   try {
     return JSON.parse(args);
   } catch (e) {
-    Zotero.debug("[Leadero] src\react\components\Agent\LiveProgress: " + e);
+    Zotero.debug("[Leadero] LiveProgress: " + e);
     return { input: args };
   }
 }
