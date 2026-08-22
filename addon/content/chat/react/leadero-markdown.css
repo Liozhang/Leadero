@@ -108,7 +108,7 @@
   margin: 0;
   font-size: 85%;
   font-family: var(--font-mono);
-  background-color: var(--fill-senary);
+  background-color: transparent;
   border-radius: var(--radius-sm);
   word-break: break-all;
   overflow-wrap: break-word;
@@ -134,7 +134,7 @@
 .leadero-root .leadero-markdown .citation-link {
   font-size: 0.8em;
   margin-left: 0.15em;
-  background: var(--fill-senary);
+  background: transparent;
   padding: 0.05em 0.4em;
   border-radius: var(--radius-md);
   border: none;
@@ -143,7 +143,7 @@
   transition: background-color var(--transition-fast);
 }
 .leadero-root .leadero-markdown .citation-link:hover {
-  background-color: var(--fill-quinary);
+  background-color: var(--hub-bg-hover);
 }
 
 /* ── Verification chips (inline verifier markers) ──
@@ -175,7 +175,7 @@
 }
 .leadero-root .leadero-markdown .verification-tag-unverified {
   color: var(--fill-tertiary);
-  background: var(--fill-senary);
+  background: transparent;
   border-color: var(--fill-quinary);
 }
 .leadero-root .leadero-markdown .verification-tag-polarity {
@@ -223,7 +223,7 @@
   font: inherit;
   color: inherit;
 }
-.leadero-root .citation-picker-item:hover { background: var(--fill-quinary); }
+.leadero-root .citation-picker-item:hover { background: var(--hub-bg-hover); }
 .leadero-root .citation-picker-title {
   font-size: var(--text-xs);
   line-height: 1.3;
@@ -287,7 +287,7 @@
   height: var(--space-px);
   margin: var(--space-6) 0;
   padding: 0;
-  background-color: var(--fill-quinary);
+  background-color: transparent;
   border: 0;
 }
 
@@ -312,7 +312,7 @@
   border: 1px solid var(--fill-quinary) !important;
 }
 .leadero-root .leadero-markdown.prose table tr { border-top: 1px solid var(--fill-quinary) !important; }
-.leadero-root .leadero-markdown.prose table tr:nth-child(2n) { background-color: var(--fill-senary); }
+.leadero-root .leadero-markdown.prose table tr:nth-child(2n) { background-color: transparent; }
 
 /* ── KaTeX math（自带字体；oldstyle 数字继承在此复位）── */
 .leadero-root .leadero-markdown .katex {
@@ -340,7 +340,7 @@
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-md);
-  background-color: var(--fill-senary);
+  background-color: transparent;
 }
 /* Variant modifiers share the base shell above; explicit selectors kept for clarity. */
 .leadero-root .leadero-markdown .paper-card,
@@ -351,7 +351,7 @@
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-md);
-  background-color: var(--fill-senary);
+  background-color: transparent;
 }
 
 /* Card element typography */
@@ -389,7 +389,7 @@
 .leadero-root .leadero-markdown .sc-progress-bar {
   height: 6px;
   border-radius: var(--radius-xs);
-  background: var(--fill-quinary);
+  background: transparent;
   overflow: hidden;
   margin: var(--space-1) 0;
 }
@@ -440,7 +440,7 @@
   background-color: var(--doc-table-alt-bg);
 }
 .leadero-root .leadero-markdown table tr:hover {
-  background-color: var(--fill-senary);
+  background-color: var(--hub-bg-hover);
 }
 
 /* ── GFM task list ── */

@@ -133,16 +133,20 @@
   --text-2xl: 28px;   /* display numbers (StatCard large values) */
   --text-3xl: 40px;   /* hero numbers (Home insight hero value) */
 
-  /* ── Radius: official shadcn derivation（单源 --radius 驱动，2026-08-15 换血）──
-     来源 ui.shadcn.com v4 @theme inline 公式；--radius 基准 0.625rem(10px)。 */
-  --radius: 0.625rem;
-  --radius-xs: 3px;                        /* 保留档：checkbox/radio 指示器（官方无此档） */
-  --radius-sm: calc(var(--radius) * 0.6);  /* 6px */
-  --radius-md: calc(var(--radius) * 0.8);  /* 8px */
-  --radius-lg: var(--radius);              /* 10px */
-  --radius-xl: calc(var(--radius) * 1.4);  /* 14px */
-  --radius-pill: 999px;              /* pill 形状：chip/badge/进度轨胶囊 */
-  --radius-full: 50%;              /* 完美圆形：dot/avatar */
+  /* ── Radius: sharp 单源（v1.45 全档压平，spec §19.3/§23.6）──
+     基准 2px 近尖角；xs~xl 全档 = var(--radius) 单源联动（改基准即全站换形）；
+     tw-source.css 桥接使 Tailwind rounded-sm/md/lg/xl 工具类自动跟随。
+     pill/full 仅功能性几何豁免：状态点/开关滑块/圆形 spinner/进度轨道。 */
+  --radius: 2px;
+  --radius-btn: 8px;                   /* v1.46 用户裁决（2026-08-22「按钮还是应该用圆角」）：控件族圆角回归——按钮/按钮式 chip 用本档；表面族（卡/输入/徽章/菜单行）维持 2px */
+  --radius-xs: var(--radius);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);       /* v1.43 曾立法整档退役；压平后无独立值，别名保留兼容存量引用 */
+  --radius-pill: 999px;              /* pill 形状：仅功能性豁免场景（§19.3），按触点迁移中 */
+  --radius-full: 50%;                /* 完美圆形：状态点/几何指示器豁免族 */
+  --radius-sharp: var(--radius);     /* v1.43 首创档，压平后=基准别名（存量引用兼容） */
   /* Radius: semantic aliases for cards/chips */
 
   /* ── Spacing: 4px grid (Apple HIG compatible) ── */
@@ -296,13 +300,13 @@
   --accent-yellow-text: #92400e;
 
   /* ── Accent caramel (交互主色;主操作按钮/running 态) ──
-     2026-08-15 换血：别名指向官方 primary（amber-700 oklch，与 #b45309 同值），
-     单一来源；官方主题槽位见下方 shadcn 组。 */
+     v1.44 单色化（§21.1/§23）：--primary 已改近黑，本族 tint 中和为中性自适应档
+     （亮暗自动跟随 fill/hover 族）；别名 --accent-caramel 随 --primary 变黑。 */
   --accent-caramel: var(--primary);
-  --accent-caramel-bg: rgba(180, 83, 9, 0.08);
-  --accent-caramel-light: rgba(180, 83, 9, 0.12);
-  --accent-caramel-ring: rgba(180, 83, 9, 0.20);
-  --accent-caramel-faint: rgba(180, 83, 9, 0.03);
+  --accent-caramel-bg: var(--hub-bg-hover);
+  --accent-caramel-light: var(--fill-senary);
+  --accent-caramel-ring: var(--fill-quarternary);
+  --accent-caramel-faint: var(--hub-bg-hover);
 
   /* ── Accent: orange / teal / purple ── */
   --accent-orange: #d29922;
@@ -419,10 +423,9 @@
   --card-foreground: oklch(0.147 0.004 49.25);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.147 0.004 49.25);
-  --primary: oklch(0.555 0.163 48.998);        /* amber-700（=原 --accent-caramel） */
-  /* 琥珀文字档：作纯文字用时（链接/Badge brand），暗色 amber-700 仅 ~3.9:1 低于 AA——
-     提亮到 amber-400；实底填充（--primary + 白字）仍用本体，暗色有意不覆盖。 */
-  --primary-text: var(--primary);
+  --primary: oklch(0.216 0.006 56.043);        /* v1.44 单色制：近黑 stone-900（琥珀退役，§21.1/§23）；暗色反转为近白 */
+  /* v1.44：链接/强调文字随正文近黑（下划线承担链接语义）；品牌强调一律走 --leadero-brand 族 */
+  --primary-text: var(--foreground);
   --primary-foreground: oklch(0.985 0.001 106.423);
   --secondary: oklch(0.97 0.001 106.424);
   --secondary-foreground: oklch(0.216 0.006 56.043);
@@ -466,6 +469,7 @@
   --ui-font-body: 400 var(--text-md)/1.6 Newsreader, Georgia, serif;
   --ui-font-meta: 400 var(--text-xs)/1.4 system-ui, Inter, sans-serif;
   --ui-font-caption: 500 var(--text-3xs)/1.4 system-ui, Inter, sans-serif;
+  --ui-font-overline: 600 var(--text-xs)/1.3 system-ui, Inter, sans-serif; /* v1.45 §23.6：密集控制页节标签档（大写+宽字距由消费类补足，§22.2 两制式） */
 
   /* §20.2 Swiss 字体角色 — 纯字体族别名（供 font-family 使用）
      --ui-font-* 为 font 简写（含 size/weight/line-height），不可拆出用于 font-family。
@@ -592,7 +596,7 @@
 
   /* ── Message bubbles ── */
   --bubble-bg: color-mix(in srgb, var(--fill-senary) 40%, transparent);
-  --user-bubble-bg: var(--accent-blue-light);
+  --user-bubble-bg: var(--fill-senary); /* v1.48：用户气泡中性化（原蓝底撞单色制；蓝=数据可视化专属） */
   --user-bubble-hover: var(--accent-blue-soft);
   --user-bubble-text: var(--fill-primary);
 
@@ -681,10 +685,15 @@
      页面底 = 白（方案 A），卡片 = 白 + 1px 卡片边框。
      --hub-border-card 是"卡片容器描边"的语义通道：分隔线/输入框/表格行
      继续直用 fill-quinary，只有卡片容器挂它（v1.41：表面策略开关已退役）。 */
-  --hub-bg-page: oklch(0.985 0.001 106.423);          /* 主页面底 = stone-50（暖灰，与白卡形成背景差） */
+  --hub-bg-page: oklch(1 0 0);                    /* 主页面底 = 纯白（方案 A；v1.43 撤销 a780109d 的 stone-50 豁免——灰底白卡=抬升感） */
   --hub-bg-elev: oklch(1 0 0);                    /* 卡片 / 浮层 = 官方 card */
   --hub-bg-hover: rgba(0, 0, 0, 0.05);            /* 列表/按钮 hover 叠层 */
   --hub-border-card: var(--fill-quinary);         /* 卡片容器描边（默认=方案 A） */
+  --hub-hairline: var(--fill-quarternary);        /* 节间规则线（§23.6 两级线制·深档；暗色随 fill 族自动覆盖） */
+  --hub-row-divider: var(--fill-quinary);         /* 行分割线（§23.6 两级线制·浅档；语义通道，页面勿直用 fill-*） */
+  --hub-indicator-width: 2px;                     /* 选中/未读/发言中左条宽（§23.4 指示手法） */
+  --hub-indicator-color: var(--leadero-brand-text); /* 指示条色 = 品牌红文字档 */
+  --hub-dot-size: var(--space-1-5);               /* 状态色点直径 6px（§23.4 状态手法） */
 
   /* ── Hub gradients（克制使用：品牌标、头像、hero 光晕、外壳底色） ── */
 
@@ -730,7 +739,8 @@
     --card-foreground: oklch(0.985 0.001 106.423);
     --popover: oklch(0.216 0.006 56.043);
     --popover-foreground: oklch(0.985 0.001 106.423);
-    --primary-foreground: oklch(0.985 0.001 106.423);
+    --primary: oklch(0.922 0.003 48.717);      /* v1.44 单色制：暗色主操作反转 = 近白底 */
+    --primary-foreground: oklch(0.216 0.006 56.043);  /* 近白底配深字 */
     --secondary: oklch(0.268 0.007 34.298);
     --secondary-foreground: oklch(0.985 0.001 106.423);
     --muted: oklch(0.268 0.007 34.298);
@@ -833,7 +843,7 @@
     --accent-orange: #fbbf24;
     /* 品牌红 #b5343a 暗底约 2.5:1；文字/激活指示统一走提亮档（约 8:1）。 */
     --leadero-brand-text: #e58a8f;
-    --primary-text: #fbbf24;   /* amber-400（与 yellow-dark 同档） */
+    --primary-text: #e8e6e1;   /* v1.44 单色制：暗色链接文字近白（原 amber-400 退役） */
 
     /* Badge foregrounds 的 dark 覆盖已随 light 定义一并移除（Badge 迁移至 shadcn）。 */
 

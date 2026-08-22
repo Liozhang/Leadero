@@ -10,14 +10,14 @@
 /* search-bar / search-bar-icon: migrated. Kept: input (:focus), clear (:hover). */
 .leadero-root .search-bar-input {
   width: 100%; padding: var(--space-2) var(--space-8); border: 1px solid var(--fill-quarternary);
-  border-radius: var(--radius-md); background: var(--material-sidepane); color: var(--fill-primary);
+  border-radius: var(--radius-btn); background: var(--material-sidepane); color: var(--fill-primary);
   font-size: var(--text-base); outline: none; box-sizing: border-box;
 }
 .leadero-root .search-bar-input:focus { border-color: var(--accent-blue); box-shadow: var(--focus-ring-subtle); }
-.leadero-root .search-bar-clear { position: absolute; right: calc(var(--space-3) + var(--space-2)); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: var(--space-0-5); border-radius: var(--radius-full); }
-.leadero-root .search-bar-clear:hover { background-color: var(--fill-quinary); }
-.leadero-root .search-results-close { cursor: pointer; color: var(--fill-tertiary); padding: var(--space-0-5); border-radius: var(--radius-sm); display: flex; }
-.leadero-root .search-results-close:hover { background-color: var(--fill-quinary); }
+.leadero-root .search-bar-clear { position: absolute; right: calc(var(--space-3) + var(--space-2)); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: var(--space-0-5); border-radius: var(--radius-btn); }
+.leadero-root .search-bar-clear:hover { background-color: var(--hub-bg-hover); }
+.leadero-root .search-results-close { cursor: pointer; color: var(--fill-tertiary); padding: var(--space-0-5); border-radius: var(--radius-btn); display: flex; }
+.leadero-root .search-results-close:hover { background-color: var(--hub-bg-hover); }
 
 /* ==================== Overlay Card (shared base) ====================
    v1.33 V6/G5 完成：ApprovalCard / GrillCard / ReviewCard / ResearchResumeCard
@@ -43,9 +43,9 @@
 
 /* ==================== Research Cards ==================== */
 /* Siblings migrated. research-resume-item keeps :hover/:active. */
-.leadero-root .research-resume-item { padding: var(--space-1-5) var(--space-2); border: 1px solid var(--hub-border-card); background: var(--hub-bg-elev); border-radius: var(--radius-sm); cursor: pointer; }
-.leadero-root .research-resume-item:hover { background-color: var(--fill-quinary); }
-.leadero-root .research-resume-item:active { background-color: var(--fill-senary); }
+.leadero-root .research-resume-item { padding: var(--space-1-5) var(--space-2); border: 1px solid var(--hub-border-card); background: var(--hub-bg-elev); border-radius: var(--radius-btn); cursor: pointer; }
+.leadero-root .research-resume-item:hover { background-color: var(--hub-bg-hover); }
+.leadero-root .research-resume-item:active { background-color: var(--hub-bg-hover); }
 
 /* ==================== ResearchProgressView ==================== */
 /* 5-phase progress bar — interrelated state machine + spinner animation.
@@ -88,8 +88,8 @@
   min-width: 0;
   overflow: hidden;
 }
-.leadero-root .review-card-row:hover { background-color: var(--fill-quinary); }
-.leadero-root .review-card-row:active { background-color: var(--fill-senary); }
+.leadero-root .review-card-row:hover { background-color: var(--hub-bg-hover); }
+.leadero-root .review-card-row:active { background-color: var(--hub-bg-hover); }
 .leadero-root .review-checkbox {
   flex-shrink: 0; width: var(--space-4); height: var(--space-4); border-radius: var(--radius-sm);
   border: 1.5px solid var(--fill-quarternary); background: transparent;
@@ -121,7 +121,7 @@
 /* padding/border/border-radius/outline/focus/placeholder 由 shadcn Textarea 组件内置 */
 .leadero-root .grill-card-textarea {
   width: 100%; box-sizing: border-box; resize: vertical;
-  background: var(--fill-quinary);
+  background: transparent;
   color: var(--fill-primary); font-size: var(--text-base); font-family: var(--font-sans);
   line-height: var(--leading-normal);
 }
@@ -151,8 +151,8 @@
 
 .leadero-root .toast-message { flex: 1; color: var(--fill-primary); }
 .leadero-root .toast-action { color: var(--accent-blue); cursor: pointer; font-weight: var(--font-weight-medium); white-space: nowrap; }
-.leadero-root .toast-close { padding: var(--space-0-5); cursor: pointer; color: var(--fill-tertiary); display: flex; align-items: center; border-radius: var(--radius-sm); }
-.leadero-root .toast-close:hover { background-color: var(--fill-quinary); }
+.leadero-root .toast-close { padding: var(--space-0-5); cursor: pointer; color: var(--fill-tertiary); display: flex; align-items: center; border-radius: var(--radius-btn); }
+.leadero-root .toast-close:hover { background-color: var(--hub-bg-hover); }
 /* ==================== AgentStatusBar ==================== */
 /* AgentStatusBar (.chat-status / .status-* / .tool-badge / .tool-overflow) migrated
  * to inline Tailwind classes. The chat-status-generating / chat-status-approving
@@ -180,11 +180,11 @@
 .leadero-root .toolbar-select { position: relative; }
 .leadero-root .toolbar-select-trigger {
   display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--fill-quinary); border-radius: var(--radius-md);
+  border: 1px solid var(--fill-quinary); border-radius: var(--radius-btn);
   background: transparent; color: var(--fill-secondary); font-size: var(--text-xs);
   cursor: pointer; transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
 }
-.leadero-root .toolbar-select-trigger:hover { border-color: var(--accent-blue); color: var(--fill-primary); background-color: var(--fill-senary); }
+.leadero-root .toolbar-select-trigger:hover { border-color: var(--accent-blue); color: var(--fill-primary); background-color: var(--hub-bg-hover); }
 .leadero-root .toolbar-select-dropdown {
   min-width: 200px;
   background: var(--material-sidepane);
@@ -207,7 +207,7 @@
   user-select: none;
 }
 .leadero-root .toolbar-accordion-header:hover {
-  background-color: var(--fill-senary); color: var(--fill-primary);
+  background-color: var(--hub-bg-hover); color: var(--fill-primary);
 }
 .leadero-root .toolbar-accordion-header.expanded {
   color: var(--accent-caramel);
@@ -235,7 +235,7 @@
   padding: var(--space-1-5) var(--space-3); font-size: var(--text-xs); color: var(--fill-primary);
   cursor: pointer; transition: background-color var(--transition-fast); border-radius: var(--radius-sm);
 }
-.leadero-root .toolbar-option:hover { background-color: var(--fill-senary); }
+.leadero-root .toolbar-option:hover { background-color: var(--hub-bg-hover); }
 .leadero-root .toolbar-option.active { color: var(--accent-caramel); font-weight: var(--font-weight-semibold); }
 .leadero-root .toolbar-option.disabled { color: var(--fill-tertiary); cursor: default; opacity: 0.5; }
 .leadero-root .toolbar-option.disabled:hover { background-color: transparent; }
@@ -262,7 +262,7 @@
   cursor: pointer;
   max-width: 160px;
 }
-.leadero-root .model-quick-switch-btn:hover { color: var(--fill-secondary); background-color: var(--fill-senary); border-color: var(--fill-quinary); }
+.leadero-root .model-quick-switch-btn:hover { color: var(--fill-secondary); background-color: var(--hub-bg-hover); border-color: var(--fill-quinary); }
 .leadero-root .model-quick-switch-btn.switching { opacity: var(--opacity-loading); pointer-events: none; }
 .leadero-root .model-quick-switch-name {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -287,7 +287,7 @@
   border-radius: var(--radius-sm); text-align: left; background: transparent; border: none;
   transition: background-color var(--transition-fast);
 }
-.leadero-root .model-quick-switch-item:hover { background-color: var(--fill-senary); }
+.leadero-root .model-quick-switch-item:hover { background-color: var(--hub-bg-hover); }
 .leadero-root .model-quick-switch-item.selected { color: var(--accent-caramel); font-weight: var(--font-weight-medium); }
 .leadero-root .model-quick-switch-item-name {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -301,7 +301,7 @@
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: var(--fill-senary);
+  background: transparent;
   border: 1px solid var(--fill-quinary);
   border-radius: var(--radius-lg);
 }
@@ -373,8 +373,8 @@
   cursor: pointer; transition: color var(--transition-fast), background-color var(--transition-fast);
   position: relative; font: inherit; line-height: var(--leading-none); color: inherit;
 }
-.leadero-root .attachment-btn:hover { background-color: var(--fill-quinary); color: var(--fill-secondary); }
-.leadero-root .attachment-btn:active { background-color: var(--fill-senary); }
+.leadero-root .attachment-btn:hover { background-color: var(--hub-bg-hover); color: var(--fill-secondary); }
+.leadero-root .attachment-btn:active { background-color: var(--hub-bg-hover); }
 .leadero-root .attachment-btn.disabled { opacity: 0.5; pointer-events: none; }
 .leadero-root .undo-badge {
   position: absolute; top: var(--badge-offset); right: var(--badge-offset); min-width: var(--icon-base); height: var(--icon-base);
@@ -386,7 +386,7 @@
 
 .leadero-root .send-btn {
   flex-shrink: 0; width: var(--icon-xl); height: var(--icon-xl); display: flex; align-items: center;
-  justify-content: center; border-radius: var(--radius-full); background-color: var(--accent-caramel);
+  justify-content: center; border-radius: var(--radius-btn); background-color: var(--accent-caramel); /* v1.46：按钮族圆角回归+黑 */
   color: var(--text-on-accent); cursor: pointer; transition: background-color var(--transition-normal),
               filter var(--transition-normal), transform var(--transition-normal),
               opacity var(--transition-normal); border: none;
@@ -403,16 +403,10 @@
 
 /* Steering send button — uses accent color to distinguish from normal send */
 .leadero-root .send-btn.steer { background-color: var(--accent-orange); opacity: var(--opacity-loading); }
-/* UX-L25: glow 由无限循环改为 3 次 —— 保持「可插话」视觉提示但不常驻耗电 */
-.leadero-root .send-btn.steer.ready { opacity: 1; animation: leadero-send-glow-steer 2s ease-in-out 3; }
+/* v1.44 原子批：send-glow 装饰辉光删除（§23 融合——材质问不过：发光=装饰表面）。
+   ready 态以 opacity 提亮表达，不再辉光。 */
+.leadero-root .send-btn.steer.ready { opacity: 1; }
 .leadero-root .send-btn.steer.disabled { opacity: var(--opacity-extreme-disabled); pointer-events: none; }
-
-
-/* Send button ready glow pulse */
-
-.leadero-root .send-btn.ready {
-  animation: leadero-send-glow 2s ease-in-out 3;
-}
 
 /* ==================== AttachmentPreview ==================== */
 .leadero-root .attachment-preview-area {
@@ -424,7 +418,7 @@
 }
 .leadero-root .attachment-chip {
   display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-md); background-color: var(--fill-senary);
+  border-radius: var(--radius-md); background-color: transparent;
   font-size: var(--text-xs); color: var(--fill-secondary); max-width: min(200px, 100%);
   animation: leadero-attachment-in 0.2s var(--ease-spring);
 }
@@ -522,7 +516,7 @@
 }
 /* Overflow counter when >5 attachments */
 .leadero-root .overflow-chip {
-  background-color: var(--fill-quinary);
+  background-color: transparent;
   font-weight: var(--font-weight-medium);
   cursor: default;
   font-size: var(--text-xs);
@@ -582,12 +576,12 @@
 }
 .leadero-root .slash-menu-item:hover,
 .leadero-root .slash-menu-item.focused {
-  background-color: var(--fill-senary);
+  background-color: var(--hub-bg-hover);
   color: var(--fill-primary);
   border-left-color: var(--accent-caramel);
 }
 .leadero-root .slash-menu-item:active {
-  background-color: var(--fill-quinary);
+  background-color: var(--hub-bg-hover);
 }
 
 .leadero-root .slash-menu-item-icon {
@@ -664,7 +658,7 @@
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
-  background: var(--fill-quinary);
+  background: transparent;
   border: 1px solid var(--fill-quarternary);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
@@ -728,7 +722,8 @@
   margin: var(--space-15) auto var(--space-8); /* 60px: 欢迎卡 hero 顶部留白，刻度外一次性值（guard 白名单） */
   background-color: var(--material-sidepane);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  /* v1.43：背景遮罩已承担分离，剥离静态 shadow-md 换 1px 边框（方案 A 单一信号） */
+  border: 1px solid var(--fill-quinary);
   display: flex;
   flex-direction: column;
   max-height: 200px;
@@ -756,7 +751,7 @@
   border-radius: var(--radius-sm);
 }
 .leadero-root .item-picker-close:hover {
-  background: var(--fill-quinary);
+  background: var(--hub-bg-hover);
   color: var(--fill-primary);
 }
 .leadero-root .item-picker-search {
@@ -804,7 +799,7 @@
 }
 .leadero-root .item-picker-item:hover,
 .leadero-root .item-picker-item.focused {
-  background: var(--fill-senary);
+  background: var(--hub-bg-hover);
 }
 .leadero-root .item-picker-checkbox {
   width: var(--icon-md);
@@ -942,15 +937,6 @@
   padding: var(--space-px) 0;
 }
 
-/* Tool result container */
-.leadero-root .tool-call-result {
-  margin-top: var(--space-1);
-  padding: var(--space-1) 0;
-  font-size: var(--text-2xs);
-  max-height: 200px;
-  overflow-y: auto;
-}
-
 /* SearchResultDisplay */
 .leadero-root .tool-result-search {
   display: flex;
@@ -960,7 +946,7 @@
 .leadero-root .tool-result-search-item {
   padding: var(--space-1-5) var(--space-2);
   border-radius: var(--radius-sm);
-  background: var(--fill-quinary);
+  background: transparent;
 }
 .leadero-root .tool-result-search-item:hover {
   background: var(--fill-quarternary);
@@ -1007,7 +993,7 @@
   border-radius: var(--radius-sm);
 }
 .leadero-root .tool-result-search-more:hover {
-  background: var(--fill-quinary);
+  background: var(--hub-bg-hover);
 }
 
 /* Metrics card (C4 key numbers) */
@@ -1094,7 +1080,7 @@
 /* NotePreview */
 .leadero-root .tool-result-note {
   padding: var(--space-1-5) var(--space-2);
-  background: var(--fill-senary);
+  background: transparent;
   border-radius: var(--radius-sm);
 }
 .leadero-root .tool-result-note-title {
@@ -1365,7 +1351,7 @@
   padding: var(--space-px) var(--space-1);
 }
 .leadero-root .tool-result-image-btn:hover {
-  background: var(--fill-quinary);
+  background: var(--hub-bg-hover);
 }
 
 /* PaperImagesDisplay */
@@ -1383,7 +1369,7 @@
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
   color: var(--fill-secondary);
-  background: var(--fill-quinary);
+  background: transparent;
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-sm);
 }
@@ -1617,7 +1603,7 @@
   font-style: normal;
   color: var(--fill-secondary);
   text-align: left;
-  background: var(--fill-quinary);
+  background: transparent;
   border-radius: var(--radius-sm);
   padding: var(--space-1-5) var(--space-3);
   margin: var(--space-2) 0;

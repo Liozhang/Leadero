@@ -234,7 +234,7 @@
 .leadero-root .leadero-brain-activity-domain {
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
-  background: var(--fill-senary);
+  background: transparent;
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-sm);
 }
@@ -417,7 +417,7 @@
 
 .leadero-root .lens-contradiction-card.type-latent {
   /* v1.33 V5：latent（未显现冲突）用中性弱底，区别于三色类型编码 */
-  background-color: var(--fill-quinary);
+  background-color: transparent;
 }
 
 .leadero-root .lens-contradiction-header {
@@ -450,7 +450,7 @@
   border-radius: var(--radius-xs);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
-  background: var(--fill-quinary);
+  background: transparent;
   color: var(--fill-secondary);
 }
 
@@ -681,7 +681,7 @@
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2-5);
-  background: var(--fill-senary);
+  background: transparent;
   border-radius: var(--radius-pill);
   font-size: var(--text-xs);
   color: var(--fill-secondary);
@@ -804,7 +804,7 @@
 }
 
 .leadero-root .leadero-brain-cm-row:hover {
-  background: var(--fill-senary);
+  background: var(--hub-bg-hover);
 }
 
 .leadero-root .leadero-brain-cm-row.selected {
@@ -904,7 +904,7 @@
 }
 
 .leadero-root .leadero-brain-extraction-collection-item:hover {
-  background: var(--fill-senary);
+  background: var(--hub-bg-hover);
 }
 
 .leadero-root .leadero-brain-extraction-collection-item.selected {
@@ -986,7 +986,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1-5) var(--space-3);
-  background: var(--fill-senary);
+  background: transparent;
   border-radius: var(--radius-sm);
   font-size: var(--text-base);
   cursor: pointer;
@@ -994,7 +994,7 @@
 }
 
 .leadero-root .leadero-brain-relation-item:hover {
-  background: var(--fill-quinary);
+  background: var(--hub-bg-hover);
 }
 
 .leadero-root .leadero-brain-relation-type {
@@ -1082,7 +1082,7 @@
 
 /* New knowledge types: argument, result */
 .leadero-root .leadero-brain-concept-type.type-argument,
-.leadero-root .cm-type.type-argument { background: var(--fill-quinary); color: var(--fill-secondary); }
+.leadero-root .cm-type.type-argument { background: transparent; color: var(--fill-secondary); }
 .leadero-root .leadero-brain-concept-type.type-result,
 .leadero-root .cm-type.type-result { background: var(--fill-quarternary); color: var(--fill-secondary); }
 
@@ -1234,7 +1234,7 @@
 }
 
 .leadero-root .leadero-brain-force-btn:hover {
-  background: var(--fill-quinary);
+  background: var(--hub-bg-hover);
 }
 
 .leadero-root .leadero-brain-force-info {
@@ -1252,13 +1252,6 @@
 
 .leadero-root .leadero-brain-force-svg:active {
   cursor: grabbing;
-}
-
-.leadero-root .leadero-brain-force-node {
-  stroke: var(--fill-quinary);
-}
-.leadero-root .leadero-brain-force-node.hov {
-  stroke: var(--material-sidepane);
 }
 
 .leadero-root .leadero-brain-force-tooltip {

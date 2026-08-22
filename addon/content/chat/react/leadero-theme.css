@@ -47,13 +47,6 @@
   .leadero-root .leadero-brain-force-svg text {
     fill: var(--fill-primary);
   }
-  /* ForceGraph node stroke — brighter outline in dark mode */
-  .leadero-root .leadero-brain-force-node {
-    stroke: var(--fill-quinary);
-  }
-  .leadero-root .leadero-brain-force-node.hov {
-    stroke: var(--material-sidepane);
-  }
   /* ForceGraph container background */
   .leadero-root .leadero-brain-force-container {
     background: var(--material-sidepane);
@@ -306,16 +299,7 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes leadero-send-glow-steer {
-  0%, 100% { box-shadow: 0 0 0 0 var(--accent-orange-bg); }
-  50%      { box-shadow: 0 0 0 4px transparent; }
-}
-
-@keyframes leadero-send-glow {
-  0%, 100% { box-shadow: 0 0 0 0 var(--accent-caramel-ring); }
-  50%      { box-shadow: 0 0 0 4px transparent; }
-}
-
+/* v1.44：leadero-send-glow-steer 删除（消费点已移除，装饰辉光禁令） */
 @keyframes leadero-quote-pulse {
   0%   { box-shadow: 0 0 0 0 var(--accent-blue-medium); }
   50%  { box-shadow: 0 0 0 4px var(--accent-blue-ring); }
@@ -447,8 +431,9 @@
 
 /* ── Stat Card ──（容器规则统一在下方 Usage 区的唯一定义；此处仅保留变体） */
 .leadero-root .leadero-stat-card.primary {
-  background: var(--leadero-brand-bg);
-  border-color: var(--leadero-brand-light);
+  /* v1.45：primary 彩底变体退役（单色制；品牌身份不由底色承担） */
+  background: transparent;
+  border-color: transparent;
 }
 
 .leadero-root .leadero-stat-card .stat-label {
@@ -715,13 +700,14 @@
  * child rules use .leadero-stat-* prefix to avoid collision. Container padding
  * is identical (--space-4) so no visual conflict. */
 .leadero-root .leadero-stat-card {
-  border: 1px solid var(--hub-border-card);
-  border-radius: var(--radius-lg);
-  background: var(--hub-bg-elev);
+  /* v1.45 页面批：统计卡去盒（§23 融合——数字与标签直接站在页面上） */
+  border: none;
+  border-radius: 0;
+  background: transparent;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-4);
+  padding: 0;
   font-family: inherit;
   text-align: left;
   width: 100%;
@@ -836,7 +822,8 @@
     top: 0;
     bottom: 0;
     z-index: var(--z-dropdown);
-    box-shadow: var(--shadow-panel);
+    /* v1.43：浮层边缘配方走法定阶梯（--shadow-panel 方向性侧影为 §19.2 禁用技法） */
+    box-shadow: var(--shadow-lg);
   }
   /* narrow screen: enlarge close button for touch (44px target) */
   .leadero-root .leadero-detail-panel-close {
@@ -870,21 +857,4 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-/* ── hub-card / hub-row：单卡 + divider 行通用容器（hub-redesign 形态） ── */
-.leadero-root .hub-card {
-  border: 1px solid var(--hub-border-card);
-  border-radius: var(--radius-lg);
-  background: var(--hub-bg-elev);
-  overflow: hidden;
-}
-.leadero-root .hub-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 52px;
-  padding: var(--space-2) var(--space-4);
-}
-.leadero-root .hub-row.has-divider {
-  border-top: 1px solid var(--fill-quinary);
 }

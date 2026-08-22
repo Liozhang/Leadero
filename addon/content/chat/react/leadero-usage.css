@@ -88,10 +88,11 @@
 
 /* ── 合并统计页分节标题（kit SECTION 档：text-md semibold）── */
 .leadero-root .usage-section-title {
-  font-family: var(--font-sans);
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
+  /* v1.45 页面批：节标签统一 overline 制式（§22.2 两制式·密集页） */
+  font: var(--ui-font-overline);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--fill-tertiary);
   margin: 0;
 }
 /* 分节间距：容器 gap-6(24) + 此 margin-2(8) = 32（§18 页面分节节奏，
@@ -291,7 +292,7 @@
 .leadero-root .usage-summary-bar {
   height: var(--space-1);
   border-radius: var(--radius-pill);
-  background: var(--fill-quinary);
+  background: transparent;
   overflow: hidden;
   display: flex;
 }
@@ -341,7 +342,7 @@
   color: var(--fill-tertiary);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  background: var(--fill-senary);
+  background: transparent;
   border-bottom: 1px solid var(--fill-quinary);
 }
 .leadero-root .usage-model-trow {
@@ -382,7 +383,7 @@
   padding: var(--space-1) var(--space-2);
   transition: background-color var(--transition-fast);
 }
-.leadero-root .usage-bar-row:hover { background-color: var(--fill-senary); }
+.leadero-root .usage-bar-row:hover { background-color: var(--hub-bg-hover); }
 
 .leadero-root .usage-bar-label-row {
   display: grid;
@@ -669,7 +670,7 @@
   line-height: var(--leading-normal);
   color: var(--fill-primary);
   padding: var(--space-1-5) var(--space-2);
-  background: var(--fill-quinary);
+  background: transparent;
   border-radius: var(--radius-sm);
   word-break: break-word;
 }
@@ -704,7 +705,7 @@
 }
 .leadero-root .profile-feature {
   padding: var(--space-2) var(--space-3);
-  background: var(--fill-quinary);
+  background: transparent;
   border-radius: var(--radius-md);
 }
 .leadero-root .profile-feature-name {
@@ -750,7 +751,7 @@
 /* Dimension items */
 .leadero-root .profile-dimension {
   padding: var(--space-2) var(--space-3);
-  background: var(--fill-quinary);
+  background: transparent;
   border-radius: var(--radius-md);
   margin-bottom: var(--space-1-5);
 }
@@ -803,11 +804,6 @@
   margin-top: var(--space-3);
 }
 
-.leadero-root .profile-phase-label {
-  font-size: var(--text-lg);
-  color: var(--fill-secondary);
-  animation: le-profile-pulse 1.5s ease-in-out infinite;
-}
 .leadero-root .profile-phase-label-inline {
   font-size: var(--text-sm);
   color: var(--fill-secondary);
@@ -815,7 +811,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .leadero-root .profile-phase-label,
   .leadero-root .profile-phase-label-inline {
     animation: none;
   }

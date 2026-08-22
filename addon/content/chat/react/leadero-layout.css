@@ -34,6 +34,19 @@
   min-width: 0;
   overflow: hidden;
 }
+
+/* ── .hub-sections：无盒分节框架 utility（§22.2 + §23.6，v1.45）──
+ * 挂在 pane 滚动 body 上：分节不装盒，节间通栏 hairline（首节免）。
+ * 首个消费者 = Following 页（试点手写规则回收）；行分割线由各列表的
+ * .hub-section-rows 或页面行类用 --hub-row-divider 承担。 */
+.leadero-root .hub-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.leadero-root .hub-sections > * + * {
+  border-top: 1px solid var(--hub-hairline);
+}
 /* ≤1024px：细节面板并入主列（单列退化），与 §20.1 折叠条款一致 */
 @media (max-width: 1024px) {
   .leadero-root .hub-grid-detail {
@@ -281,7 +294,7 @@
   padding: var(--space-0-5);
   border-radius: 50%;
 }
-.leadero-root .search-history-remove:hover { background-color: var(--fill-quinary); }
+.leadero-root .search-history-remove:hover { background-color: var(--hub-bg-hover); }
 
 /* Search highlight animation */
 .leadero-root .search-highlight {
@@ -322,10 +335,10 @@
 }
 
 .leadero-root .leadero-scroll-down:hover {
-  background-color: var(--fill-quinary);
+  background-color: var(--hub-bg-hover);
 }
 .leadero-root .leadero-scroll-down:active {
-  background-color: var(--fill-senary);
+  background-color: var(--hub-bg-hover);
 }
 
 
@@ -348,7 +361,7 @@
   border-radius: var(--radius-sm); cursor: pointer; color: var(--fill-tertiary);
   border: none; background: transparent; transition: color var(--transition-fast), background var(--transition-fast);
 }
-.leadero-root .sidebar-icon-btn:hover { color: var(--fill-primary); background-color: var(--fill-quinary); }
+.leadero-root .sidebar-icon-btn:hover { color: var(--fill-primary); background-color: var(--hub-bg-hover); }
 
 /* ==================== Soul Selector ==================== */
 .leadero-root .sidebar-soul-selector { padding: 0 var(--space-3) var(--space-2); flex-shrink: 0; position: relative; }
@@ -373,7 +386,7 @@
   display: flex; flex-direction: column; gap: var(--space-0-5); padding: var(--space-1-5) var(--space-3); cursor: pointer;
   transition: background-color var(--transition-fast);
 }
-.leadero-root .soul-select-option:hover { background-color: var(--fill-quinary); }
+.leadero-root .soul-select-option:hover { background-color: var(--hub-bg-hover); }
 .leadero-root .soul-select-option.selected { color: var(--accent-caramel); }
 .leadero-root .soul-option-name { font-size: var(--text-base); font-weight: var(--font-weight-medium); }
 .leadero-root .soul-option-desc { font-size: var(--text-xs); color: var(--fill-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -384,7 +397,7 @@
 .leadero-root .sidebar-jump-input {
   width: 100%; padding: var(--space-1-5) var(--space-2); font-size: var(--text-xs);
   border: 1px solid var(--fill-quarternary); border-radius: var(--radius-md);
-  background: var(--fill-senary); color: var(--fill-primary);
+  background: transparent; color: var(--fill-primary);
   outline: none; box-sizing: border-box; transition: border-color var(--transition-fast);
 }
 .leadero-root .sidebar-jump-input:focus { border-color: var(--accent-blue); }
@@ -400,7 +413,7 @@
 }
 .leadero-root .sidebar-search-input:focus { border-color: var(--accent-blue); }
 .leadero-root .sidebar-search-clear { position: absolute; right: calc(var(--space-3) + var(--space-3-5)); top: 50%; transform: translateY(-50%); color: var(--fill-tertiary); cursor: pointer; display: flex; padding: var(--space-0-5); border-radius: 50%; }
-.leadero-root .sidebar-search-clear:hover { background-color: var(--fill-quinary); }
+.leadero-root .sidebar-search-clear:hover { background-color: var(--hub-bg-hover); }
 
 /* ==================== SessionItem ==================== */
 
@@ -411,8 +424,8 @@
   /* Fixed min-height so the virtualizer can estimate row sizes accurately. */
   min-height: 34px; box-sizing: border-box;
 }
-.leadero-root .session-item:hover { background-color: var(--fill-quinary); }
-.leadero-root .session-item:active { background-color: var(--fill-senary); }
+.leadero-root .session-item:hover { background-color: var(--hub-bg-hover); }
+.leadero-root .session-item:active { background-color: var(--hub-bg-hover); }
 .leadero-root .session-item.active { background-color: var(--fill-quarternary); }
 .leadero-root .session-item.pinned { background-color: var(--accent-yellow-bg); }
 .leadero-root .session-item:focus { outline: none; background-color: var(--accent-blue-bg); }
@@ -433,7 +446,7 @@
   border-radius: var(--radius-sm); cursor: pointer; color: var(--fill-tertiary);
   transition: color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast);
 }
-.leadero-root .session-action-btn:hover { color: var(--fill-primary); background-color: var(--fill-quinary); }
+.leadero-root .session-action-btn:hover { color: var(--fill-primary); background-color: var(--hub-bg-hover); }
 .leadero-root .session-action-btn:active { transform: scale(0.95); }
 .leadero-root .delete-btn:hover { color: var(--accent-red); background-color: var(--accent-red-bg); }
 /* pin-btn / export-btn: dead (0 consumers) — removed. */
@@ -574,7 +587,7 @@
   font-size: var(--text-xs); cursor: pointer; background: transparent;
   color: var(--fill-secondary); transition: background var(--transition-fast), color var(--transition-fast);
 }
-.leadero-root .batch-action-btn:hover { background: var(--fill-quinary); color: var(--fill-primary); }
+.leadero-root .batch-action-btn:hover { background: var(--hub-bg-hover); color: var(--fill-primary); }
 .leadero-root .batch-action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .leadero-root .batch-action-btn.danger {
   background: var(--accent-red); color: var(--text-on-accent); font-weight: var(--font-weight-medium);
@@ -627,7 +640,7 @@
   display: flex; align-items: center; gap: var(--space-1-5);
   padding: var(--space-1-5) var(--space-3);
   margin-bottom: var(--space-2);
-  background: var(--fill-senary);
+  background: transparent;
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
 }
@@ -724,7 +737,7 @@
 .leadero-root .recommend-panel-source { font-size: var(--text-xs); color: var(--fill-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leadero-root .recommend-panel-title { font-size: var(--text-lg); font-weight: var(--font-weight-semibold); color: var(--fill-primary); }
 .leadero-root .recommend-panel-close { border: none; background: none; cursor: pointer; color: var(--fill-tertiary); font-size: var(--text-xl); padding: var(--space-0-5) var(--space-1-5); border-radius: var(--radius-sm); transition: color var(--transition-fast), background var(--transition-fast); }
-.leadero-root .recommend-panel-close:hover { color: var(--fill-primary); background: var(--fill-quinary); }
+.leadero-root .recommend-panel-close:hover { color: var(--fill-primary); background: var(--hub-bg-hover); }
 .leadero-root .recommend-panel-content { flex: 1; overflow-y: auto; padding: var(--space-2) 0; }
 .leadero-root .recommend-panel-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--space-6) var(--space-5); gap: var(--space-3); color: var(--fill-tertiary); }
 .leadero-root .recommend-panel-loading-text { font-size: var(--text-base); }
@@ -735,10 +748,10 @@
 .leadero-root .recommend-category { margin-bottom: var(--space-2); }
 .leadero-root .recommend-category:last-child { margin-bottom: 0; }
 .leadero-root .recommend-category-header { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-2) var(--space-3); cursor: pointer; user-select: none; transition: background var(--transition-fast); }
-.leadero-root .recommend-category-header:hover { background: var(--fill-quinary); }
+.leadero-root .recommend-category-header:hover { background: var(--hub-bg-hover); }
 .leadero-root .recommend-category-arrow { font-size: var(--text-2xs); color: var(--fill-tertiary); width: var(--space-3); text-align: center; flex-shrink: 0; }
 .leadero-root .recommend-category-label { font-size: var(--text-base); font-weight: var(--font-weight-medium); color: var(--fill-primary); flex: 1; }
-.leadero-root .recommend-category-count { font-size: var(--text-2xs); color: var(--fill-tertiary); background: var(--fill-quinary); padding: var(--space-0-5) var(--space-2); border-radius: var(--radius-xl); flex-shrink: 0; }
+.leadero-root .recommend-category-count { font-size: var(--text-2xs); color: var(--fill-tertiary); background: transparent; padding: var(--space-0-5) var(--space-2); border-radius: var(--radius-xl); flex-shrink: 0; }
 .leadero-root .recommend-category-content { padding: 0 var(--space-3) var(--space-2) var(--space-3); }
 .leadero-root .recommend-category-loading { padding: var(--space-2) 0; display: flex; align-items: center; justify-content: center; }
 .leadero-root .recommend-category-error { padding: var(--space-1) 0; font-size: var(--text-2xs); color: var(--tag-red-primary); }
@@ -746,7 +759,7 @@
 /* ==================== Recommend Item ==================== */
 .leadero-root .recommend-item { padding: var(--space-1-5) 0; transition: background var(--transition-fast); border-radius: var(--radius-sm); }
 .leadero-root .recommend-item.clickable { cursor: pointer; }
-.leadero-root .recommend-item.clickable:hover { background: var(--fill-quinary); }
+.leadero-root .recommend-item.clickable:hover { background: var(--hub-bg-hover); }
 /* External papers (no intersection with the library) — dimmed vs. in-library primary color */
 .leadero-root .recommend-item.is-external { cursor: default; }
 .leadero-root .recommend-item.is-external .recommend-item-title { color: var(--fill-secondary); }
@@ -755,7 +768,7 @@
 .leadero-root .recommend-item-authors { font-size: var(--text-2xs); color: var(--fill-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: var(--layout-phase-label-max); }
 .leadero-root .recommend-item-year { font-size: var(--text-2xs); color: var(--fill-tertiary); flex-shrink: 0; }
 /* .recommend-item-badge / .in-library 已迁移到 .leadero-badge 基类 + modifier（见 leadero-shared.css） */
-.leadero-root .recommend-item-doi { font-size: var(--text-2xs); color: var(--fill-tertiary); background: var(--fill-quinary); padding: var(--space-0-5) var(--space-1); border-radius: var(--radius-xs); flex-shrink: 0; }
+.leadero-root .recommend-item-doi { font-size: var(--text-2xs); color: var(--fill-tertiary); background: transparent; padding: var(--space-0-5) var(--space-1); border-radius: var(--radius-xs); flex-shrink: 0; }
 
 /* ==================== SelectionActionBar（Reader 侧边栏选区快捷操作条）==================== */
 .leadero-root .leadero-selection-bar {
@@ -817,7 +830,7 @@
   width: var(--agent-rail-width);
   display: flex;
   flex-direction: column;
-  background: var(--fill-senary);
+  background: transparent;
   border-right: 1px solid var(--fill-quinary);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -861,7 +874,7 @@
   min-height: var(--space-7); /* 28px 点击目标 */
 }
 .leadero-root .leadero-agent-rail-item:hover {
-  background: var(--fill-quinary);
+  background: var(--hub-bg-hover);
   color: var(--fill-primary);
 }
 .leadero-root .leadero-agent-rail-item.is-active {
@@ -891,7 +904,7 @@
   width: var(--action-panel-width);
   display: flex;
   flex-direction: column;
-  background: var(--fill-senary);
+  background: transparent;
   border-left: 1px solid var(--fill-quinary);
   overflow: hidden;
 }
@@ -969,8 +982,8 @@
   z-index: var(--z-layout);
   border-left: none;
   border-top: 1px solid var(--fill-quinary);
-  background: var(--fill-senary);
-  box-shadow: var(--shadow-sm);
+  background: transparent;
+  /* v1.43：单一分离机制——顶边框已承担分隔，剥离冗余 shadow-sm */
   transition: height var(--transition-normal);
 }
 
@@ -1121,7 +1134,7 @@
   transition: background var(--transition-fast);
 }
 .leadero-root .leadero-bg-tasks-row:hover {
-  background: var(--fill-quinary);
+  background: var(--hub-bg-hover);
 }
 .leadero-root .leadero-bg-tasks-row-static {
   cursor: default;
