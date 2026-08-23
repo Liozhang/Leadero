@@ -69,7 +69,7 @@ const PX_WHITELIST = new Map([
  */
 const CONTRACT = [
   // ── Tab 行配方：space-4 顶 + page-content-padding 水平（0 底，内容自带 top padding）
-  // （stats pane 例外：由 .hub-stats-pane .usage-dashboard 的 padding 提供同值配方）
+  // v1.52b：独立壳 100vh 退役——配方移入 usage-dashboard 基座本身（覆盖规则已去重）
   [
     "leadero-hub.css",
     ".leadero-root .hub-search-seg",
@@ -82,11 +82,7 @@ const CONTRACT = [
   ],
 
   // ── pane 滚动内容配方：space-4 顶 + page-content-padding 水平
-  [
-    "leadero-hub.css",
-    ".leadero-root .hub-search-slot",
-    "padding: var(--space-4) var(--page-content-padding)",
-  ],
+  // v1.52b：hub-search-slot 契约退役——唯一消费点恒挂 is-self-scroll（视图自带滚动骨架），pane-scroll 由视图自身承担；slot 基座仅 flex 骨架。
   // Following 单页滚动体（2026-08-17 三 tab 合并，三节共用一个滚动容器）
   [
     "leadero-hub.css",
@@ -99,12 +95,12 @@ const CONTRACT = [
     "padding: var(--space-4) var(--page-content-padding)",
   ],
   [
-    "leadero-hub.css",
-    ".leadero-root .hub-stats-pane .usage-dashboard",
+    "leadero-usage.css",
+    ".leadero-root .usage-dashboard",
     "padding: var(--space-4) var(--page-content-padding)",
   ],
   [
-    "leadero-brain.css",
+    "leadero-hub.css",
     ".leadero-root .leadero-brain-content",
     "padding: var(--space-4) var(--page-content-padding)",
   ],
@@ -125,10 +121,11 @@ const CONTRACT = [
   ],
   //（v1.36 页头退役：PAGE 头→内容 gap-8 关系随 PageHeader 组件消亡；
   //  页面分节 gap-8 关系保留，见 spec §18.1。）
-  // 统计合并页分节：容器 gap-6(24) + 标题 margin-2(8) = 32（§18 页面分节节奏）
+  // 统计合并页分节：容器 gap-6(24) + 分节包装 margin-2(8) = 32（§18 页面分节节奏；
+  // v1.52：选择器改裸包装类——原复合形式永不匹配消费点，注册节奏曾静默失效）
   [
     "leadero-usage.css",
-    ".leadero-root .usage-section-title.usage-section-gap",
+    ".leadero-root .usage-section-gap",
     "margin-top: var(--space-2)",
   ],
   // 统计双列卡片区：duo gap-8（与 hub-home duo 同节奏）

@@ -70,8 +70,8 @@
 }
 /* Subtask list (dimensions / sections) — item/label/icon are state-coupled. */
 .leadero-root .research-subtask-item { display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) 0; font-size: var(--text-xs); color: var(--fill-secondary); }
-.leadero-root .research-subtask-item.completed .research-subtask-label { color: var(--accent-green); text-decoration: line-through; opacity: 0.7; }
-.leadero-root .research-subtask-item.active .research-subtask-label { color: var(--accent-caramel); font-weight: var(--font-weight-semibold); }
+.leadero-root .research-subtask-item.completed .research-subtask-label { color: var(--fill-tertiary); }
+.leadero-root .research-subtask-item.active .research-subtask-label { color: var(--fill-primary); font-weight: var(--font-weight-semibold); }
 .leadero-root .research-subtask-icon { width: var(--icon-base); text-align: center; flex-shrink: 0; font-size: var(--text-2xs); }
 .leadero-root .research-subtask-item.active .research-subtask-icon .research-phase-spinner { width: var(--icon-xs); height: var(--icon-xs); border-width: 1.5px; }
 

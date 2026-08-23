@@ -32,9 +32,29 @@
   margin-left: calc(-1 * var(--hub-indicator-width));
 }
 
-/* v1.33 V7：20px 徽章族单源（原 8 处复制：5 状态变体 + stage-tag/trail + semantic-badge；
-   height 20px = --space-5，结构唯一，变体只留配色） */
-.leadero-root .research-dash-task-status,
+/* v1.52（2026-08-22 审计批）状态手法立法执行：任务状态 = 6px 色点 + 纯文字
+   （§23.4 状态=点+文字，色语义只在点与文字；20px 徽章盒 + TintedIcon 彩圆双重编码退役） */
+.leadero-root .research-dash-task-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-size: var(--text-xs);
+  color: var(--fill-secondary);
+}
+.leadero-root .research-dash-task-status-dot {
+  width: var(--hub-dot-size);
+  height: var(--hub-dot-size);
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+  background: var(--fill-tertiary);
+}
+.leadero-root .research-dash-task-status-running .research-dash-task-status-dot { background: var(--accent-blue); }
+.leadero-root .research-dash-task-status-paused .research-dash-task-status-dot { background: var(--warning); }
+.leadero-root .research-dash-task-status-completed .research-dash-task-status-dot { background: var(--success); }
+.leadero-root .research-dash-task-status-failed .research-dash-task-status-dot { background: var(--destructive); }
+
+/* stage-tag/trail/semantic-badge 保留 20px 徽章族基座（stage 流 = §22.1 注册步进器几何；
+   semantic-badge 随 ActiveResearch 语义面板批次一并收编为点+文字） */
 .leadero-root .research-stage-tag,
 .leadero-root .research-stage-trail,
 .leadero-root .research-semantic-badge {
@@ -44,25 +64,11 @@
   height: var(--space-5);
   padding: 0 var(--space-1-5);
   border-radius: var(--radius-sm);
-  font-family: var(--font-sans);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-medium);
+  /* v1.53 S4 收尾：10px/500 = caption 档逐项命中（报告 Newsreader 环境内的
+     UI chip，family 手拼 --font-sans 收敛 --ui-family 单源） */
+  font: var(--ui-font-caption);
   background: transparent;
   color: var(--fill-secondary);
-}
-
-/* 状态配色（语义四件套 color-mix，shadcn 单一词汇） */
-.leadero-root .research-dash-task-status-running { background: color-mix(in oklab, var(--primary) 12%, transparent); color: var(--primary); }
-.leadero-root .research-dash-task-status-paused { background: color-mix(in oklab, var(--warning) 16%, transparent); color: var(--warning); }
-.leadero-root .research-dash-task-status-completed { background: color-mix(in oklab, var(--success) 14%, transparent); color: var(--success); }
-.leadero-root .research-dash-task-status-failed { background: color-mix(in oklab, var(--destructive) 12%, transparent); color: var(--destructive); }
-.leadero-root .research-dash-task-status-cancelled { background: transparent; color: var(--fill-secondary); }
-
-.leadero-root .research-dash-task-status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
 }
 
 .leadero-root .research-dash-task-question {
@@ -89,15 +95,18 @@
   margin-left: auto;
 }
 
-/* Compact method badge (2-letter code) in the meta row — overrides the
-   default pill padding so the abbreviation sits tightly with other meta items. */
+/* 方法缩写：纯文字 meta（2026-08-22 审计批：Badge 盒退役，§23.4 容器=无） */
+.leadero-root .research-dash-task-method {
+  font-size: var(--text-xs);
+  color: var(--fill-tertiary);
+}
 
 /* ── Task Card Delete Button ── */
 .leadero-root .research-dash-task-delete {
   position: absolute;
   top: var(--space-1);
   right: var(--space-1);
-  opacity: 0.25;
+  opacity: 0;
   background: none;
   border: none;
   padding: var(--space-0-5) var(--space-1);
@@ -115,14 +124,15 @@
 }
 
 .leadero-root .research-dash-task-delete:hover {
-  color: var(--accent-red-strong);
+  /* v1.52 S3：hover 灯罩单通道（红字变色退役；destructive 语义由 aria/title 承担） */
+  background: var(--hub-bg-hover);
 }
 
 /* ── Collection Link ── */
 
 /* ── New Research Form ── */
 .leadero-root .research-dash-form {
-  max-width: 600px;
+  max-width: var(--form-view-max-w); /* v1.52 S16：§22.1 登记常量 */
 }
 
 .leadero-root .research-dash-form-group {
@@ -132,11 +142,13 @@
 }
 
 /* ── Form controls: see leadero-form-* in leadero-shared.css ── */
-/* Label modifier: uppercase + muted color */
+/* Label modifier：v1.53 S4 收尾——基类 leadero-form-label(12/600) + 本修饰类
+   (大写/宽字距/tertiary) 逐项命中 overline 配方，散装手拼收敛单源 token。 */
 .leadero-root .research-dash-form-label {
-  color: var(--fill-tertiary);
+  font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .research-dash-form-actions {
@@ -169,6 +181,11 @@
   flex-direction: column;
   gap: var(--space-4);
 }
+.leadero-root .research-dash-active-aside.is-collapsed {
+  /* v1.52：折叠态布局收进 CSS 钩子（原 inline style） */
+  flex: 0 0 auto;
+  width: auto;
+}
 .leadero-root .research-dash-active-aside {
   flex: 0 0 var(--detail-aside-width); /* v1.33 V7 令牌化 */
   display: flex;
@@ -183,13 +200,11 @@
 }
 
 .leadero-root .research-dash-active-question {
-  font-family: var(--font-sans);
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.01em;
+  /* v1.53 S4 收尾：20px/600 = display 档逐项命中（稀疏展示页分节大标题，
+     §20.2）；手拼 font-sans + leading-tight(1.4) 收敛内建 1.2（多行更紧） */
+  font: var(--ui-font-display);
   color: var(--fill-primary);
-  margin-bottom: var(--space-1);
-  line-height: var(--leading-tight);
+  margin-bottom: var(--space-2); /* v1.52：头部节奏 title→meta 8 */
 }
 
 .leadero-root .research-dash-active-subtitle {
@@ -203,7 +218,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4); /* v1.52：头部→内容 16 */
 }
 
 .leadero-root .research-dash-active-actions {
@@ -225,7 +240,7 @@
   margin-top: var(--space-6);
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
-  text-align: center;
+  text-align: left; /* v1.52：§20.3 左对齐基线 */
 }
 
 /* ── Active: Card shells (flow / stage) ── */
@@ -263,8 +278,8 @@
 .leadero-root .research-detail-label { font-size: var(--text-2xs); color: var(--fill-tertiary); }
 .leadero-root .research-detail-value { font-size: var(--text-sm); color: var(--fill-primary); }
 .leadero-root .research-detail-value-mono { font-family: var(--font-mono); font-size: var(--text-xs); }
-.leadero-root .research-flow-title { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--font-weight-semibold); color: var(--fill-primary); }
-.leadero-root .research-flow-percent { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--font-weight-bold); color: var(--leadero-brand-text); }
+.leadero-root .research-flow-title { font: var(--ui-font-heading); color: var(--fill-primary); } /* v1.53 S4 收尾：15/600 方言 → heading 档（16/600，区块标题唯一档） */
+.leadero-root .research-flow-percent { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; color: var(--leadero-brand-text); } /* v1.53：补 tabular-nums（S11 数字制式）；15/700 无精确档暂保持，待重设计裁决 */
 .leadero-root .research-flow-body {
   padding: var(--space-4);
   /* safe center：阶段少时居中、阶段多溢出时从左起始可滚动（避免 center 导致左侧被裁）。
@@ -302,7 +317,7 @@
  * margin-top = 18 - 1 = 17px 让连接线穿过圆圈中线（而非 node 中线）。 */
 .leadero-root .research-phase-connector { width: var(--space-8); height: var(--space-0-5); margin-top: 17px; border-radius: var(--radius-pill); flex-shrink: 0; align-self: flex-start; }
 .leadero-root .research-phase-connector.completed { background: var(--success); }
-.leadero-root .research-phase-connector.active { background: linear-gradient(90deg, var(--accent-green) 50%, var(--fill-quarternary) 50%); }
+.leadero-root .research-phase-connector.active { background: var(--success); } /* v1.52：硬分半渐变退役（§19 装饰渐变禁令） */
 .leadero-root .research-phase-connector.pending { background: var(--fill-quarternary); }
 
 /* ── Active: stage card wall ── */
@@ -336,12 +351,10 @@
 }
 
 .leadero-root .research-dash-report-question {
-  font-family: var(--font-sans);
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.01em;
+  /* v1.53 S4 收尾：display 档单源；-0.01em 手拼字距按 S4 判例退役
+     （v1.52 hub-graph-detail-label 同款第三种标题配方） */
+  font: var(--ui-font-display);
   color: var(--fill-primary);
-  line-height: var(--leading-tight);
 }
 
 .leadero-root .research-dash-report-subtitle {
@@ -366,20 +379,15 @@
 
 /* ── Report Content ── */
 .leadero-root .research-dash-report-content {
-  border: 1px solid var(--hub-border-card);
-  border-radius: var(--radius-lg);
-  background: var(--hub-bg-elev);
-  /* 长篇研究报告内容：space-5 比 space-6 更紧凑，阅读时减少边缘留白、提升信息密度 */
-  padding: var(--space-5);
+  /* v1.52 审计批：报告正文去盒（§23.4 内容即界面）；限宽由 --readable-max-width-wide 承担 */
   line-height: var(--leading-loose);
   font-size: var(--text-base);
   color: var(--fill-primary);
-  min-height: 120px;
 }
 
 .leadero-root .research-dash-report-content h1 {
   font-size: var(--text-xl);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-semibold);
   font-family: var(--font-sans); /* v1.33 V7/G6：衬线清除；报告内容标题与 digest 同习语 */
   margin: 0 0 var(--space-3) 0;
 }
@@ -466,15 +474,15 @@
   line-height: var(--leading-normal);
 }
 .leadero-root .research-dash-confidence-high {
-  background: color-mix(in srgb, var(--accent-green) 12%, transparent);
+  /* v1.52 二轮：置信度 chip 盒退役——数据色只在文字（§23.4），mix 空间统一 oklab */
   color: var(--accent-green-dark);
 }
 .leadero-root .research-dash-confidence-medium {
-  background: color-mix(in srgb, var(--accent-orange) 12%, transparent);
+
   color: var(--accent-orange);
 }
 .leadero-root .research-dash-confidence-low {
-  background: color-mix(in srgb, var(--accent-red) 12%, transparent);
+
   color: var(--accent-red-strong);
 }
 .leadero-root .research-dash-bib-excerpt {
@@ -493,17 +501,7 @@
 .leadero-root .research-dash-empty-tip { font-size: var(--text-xs); color: var(--fill-tertiary); margin-top: var(--space-2); }
 .leadero-root .research-dash-empty-start-btn { margin-top: var(--space-4); }
 
-/* ── TintedIcon 状态 variants(Research TaskCard 四态 + pending) ── */
-.leadero-root .leadero-tinted-icon-running { background: var(--leadero-brand-bg); color: var(--leadero-brand); }
-.leadero-root .leadero-tinted-icon-completed { background: var(--accent-green-bg); color: var(--accent-green-dark); }
-.leadero-root .leadero-tinted-icon-failed { background: var(--accent-red-bg); color: var(--accent-red-strong); }
-.leadero-root .leadero-tinted-icon-paused { background: var(--accent-yellow-bg); color: var(--accent-yellow-text); }
-.leadero-root .leadero-tinted-icon-pending { background: transparent; color: var(--fill-tertiary); }
-.leadero-root .leadero-tinted-icon-cancelled { background: var(--fill-quarternary); color: var(--fill-secondary); }
-.leadero-root .research-dash-task-status-completed,
-.leadero-root .research-dash-task-status-pending {
-  display: inline-flex; align-items: center;
-}
+/* v1.52：TintedIcon 状态变体退役（状态=点+文字唯一制，双重编码清除） */
 
 /* ── Form Group Spacing ── */
 .leadero-root .research-dash-form-group-spaced { margin-top: var(--space-4); }
@@ -511,19 +509,18 @@
 /* ── Report Error ── */
 /* ── Warnings Panel (Active + Completed) ── */
 .leadero-root .research-dash-paused-banner {
+  /* v1.52 S13/S23：蓝 tint 盒退役——paused 状态走中性图标+文字（§23.4 无盒） */
   margin-top: var(--space-3);
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--accent-blue-bg);
+  padding: var(--space-2) 0;
   font-size: var(--text-xs);
   color: var(--fill-secondary);
   line-height: var(--leading-normal);
 }
 .leadero-root .research-dash-paused-banner-icon {
-  color: var(--accent-blue-dark);
+  color: var(--fill-tertiary);
   font-size: var(--text-sm);
   flex-shrink: 0;
 }
@@ -532,8 +529,6 @@
 }
 .leadero-root .research-dash-warnings {
   margin-top: var(--space-3);
-  border-radius: var(--radius-md);
-  overflow: hidden;
 }
 .leadero-root .research-dash-warnings-toggle {
   display: flex;
@@ -558,8 +553,6 @@
 }
 .leadero-root .research-dash-report-warnings {
   margin-bottom: var(--space-4);
-  border-radius: var(--radius-md);
-  overflow: hidden;
 }
 .leadero-root .research-dash-report-warnings-header {
   padding: var(--space-2) var(--space-3);
@@ -582,11 +575,10 @@
    changes the agent's planned tool batch. Collapsed by default. */
 
 .leadero-root .research-alt-path {
+  /* v1.52 S23：披露区去盒（§23.4）；节级 hairline 承担分离 */
   margin-top: var(--space-1-5);
-  border: 1px solid var(--hub-border-card);
-  border-radius: var(--radius-md);
-  background: var(--hub-bg-elev);
-  overflow: hidden;
+  border-top: 1px solid var(--hub-hairline);
+  padding-top: var(--space-1-5);
 }
 
 .leadero-root .research-alt-path-toggle {
@@ -605,7 +597,7 @@
 }
 
 .leadero-root .research-alt-path-toggle:hover {
-  background-color: var(--fill-quarternary);
+  background-color: var(--hub-bg-hover);
 }
 
 .leadero-root .research-alt-path-icon {
@@ -635,9 +627,7 @@
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
   line-height: var(--leading-tight);
-  padding: var(--space-1-5);
-  background: var(--fill-quarternary);
-  border-radius: var(--radius-sm);
+  padding: var(--space-1-5) 0;
 }
 
 .leadero-root .research-alt-path-columns {
@@ -676,18 +666,12 @@
 }
 
 .leadero-root .research-alt-path-item-chosen {
-  padding: var(--space-1-5);
-  background: var(--fill-quarternary);
-  border-radius: var(--radius-sm);
-  border-left: 2px solid var(--accent-green);
+  padding: var(--space-1-5) 0;
 }
 
 .leadero-root .research-alt-path-item-rejected {
-  padding: var(--space-1-5);
-  background: var(--fill-quarternary);
-  border-radius: var(--radius-sm);
-  border-left: 2px solid var(--accent-red);
-  opacity: 0.85;
+  padding: var(--space-1-5) 0;
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .research-alt-path-tool-name {
@@ -702,9 +686,6 @@
   display: block;
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
-  background: var(--fill-quinary);
-  padding: var(--space-0-5) var(--space-1);
-  border-radius: var(--radius-sm);
   margin-top: var(--space-0-5);
   white-space: pre-wrap;
   word-break: break-all;
@@ -791,7 +772,6 @@
 .leadero-root .research-dash-form-actions-buttons {
   display: flex;
   gap: var(--space-2);
-  margin-top: var(--space-2);
 }
 
 /* ==================== Semantic Progress (P2-11) ==================== */
@@ -799,13 +779,11 @@
    Accent color varies per direction so users can spot trouble at a glance. */
 
 .leadero-root .research-semantic {
-  border: 1px solid var(--hub-border-card);
-  border-radius: var(--radius-lg);
-  background: var(--hub-bg-elev);
+  /* v1.52 S23：语义面板去盒（§23.4 容器=无）；方向状态 = 点+文字（下方点色） */
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-1-5) var(--space-2);
+  padding: var(--space-1-5) 0;
   margin: var(--space-1-5) 0;
 }
 
@@ -850,42 +828,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Direction-specific accent colors (bg tint coding, no borders) */
-.leadero-root .research-semantic-on_track {
-  background: var(--accent-green-bg);
+/* 方向状态点色（v1.52 S1：整面 tint 染色退役；色语义只在点与文字） */
+.leadero-root .research-semantic-dot {
+  width: var(--hub-dot-size);
+  height: var(--hub-dot-size);
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
 }
-.leadero-root .research-semantic-on_track .research-semantic-badge {
-  background: var(--accent-green);
-}
-
-.leadero-root .research-semantic-exploring {
-  background: var(--accent-blue-bg);
-}
-.leadero-root .research-semantic-exploring .research-semantic-badge {
-  background: var(--accent-blue);
-}
-
-.leadero-root .research-semantic-narrowing {
-  background: var(--accent-blue-bg);
-}
-.leadero-root .research-semantic-narrowing .research-semantic-badge {
-  background: var(--accent-blue-dark);
-}
-
-.leadero-root .research-semantic-stuck {
-  background: var(--accent-red-bg);
-}
-.leadero-root .research-semantic-stuck .research-semantic-badge {
-  background: var(--accent-red);
-}
-
-.leadero-root .research-semantic-pivoting {
-  background: var(--accent-yellow-bg);
-}
-.leadero-root .research-semantic-pivoting .research-semantic-badge {
-  background: var(--accent-yellow);
-  color: var(--fill-primary);
-}
+.leadero-root .research-semantic-on_track .research-semantic-dot { background: var(--success); }
+.leadero-root .research-semantic-exploring .research-semantic-dot { background: var(--accent-blue); }
+.leadero-root .research-semantic-narrowing .research-semantic-dot { background: var(--accent-blue); }
+.leadero-root .research-semantic-stuck .research-semantic-dot { background: var(--destructive); }
+.leadero-root .research-semantic-pivoting .research-semantic-dot { background: var(--warning); }
 
 
 /* ── Evidence Map (Phase A list view) ── */
@@ -904,19 +858,15 @@
   flex-wrap: wrap;
 }
 .leadero-root .research-dash-evidence-map-stat {
-  border: 1px solid var(--hub-border-card);
-  border-radius: var(--radius-lg);
-  background: var(--hub-bg-elev);
+  /* v1.52 S23：统计去盒——字阶+留白承担（§23.4 容器=无） */
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: var(--space-3) var(--space-4);
-  min-width: var(--space-6);
 }
 .leadero-root .research-dash-evidence-map-stat-value {
   font-size: var(--text-xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--accent-blue-dark);
+  font-weight: var(--font-weight-semibold); /* display 档 20/600 */
+  color: var(--fill-primary);
   line-height: var(--leading-none);
   font-variant-numeric: tabular-nums;
 }
@@ -933,12 +883,12 @@
   flex-direction: column;
 }
 .leadero-root .research-dash-evidence-map-section-title {
-  font-family: var(--font-sans);
-  font-size: var(--text-md);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
+  /* v1.52 S4：节标题 overline 制式（§22.2 密集控制页唯一制式） */
+  font: var(--ui-font-overline);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--fill-tertiary);
   margin: 0 0 var(--space-2) 0;
-  /* v1.33 V7/D3：品牌色条移除，与报告 h2 同批 */
 }
 
 /* Evidence list */
@@ -950,7 +900,7 @@
   flex-direction: column;
 }
 .leadero-root .research-dash-evidence-map-item {
-  border-bottom: 1px solid var(--fill-quinary);
+  border-bottom: 1px solid var(--hub-row-divider); /* v1.53 S12 收尾 */
   padding: var(--space-3) 0;
 }
 .leadero-root .research-dash-evidence-map-item:last-child {
@@ -984,10 +934,7 @@
 }
 
 /* Contradictions section — restrained accent-red treatment */
-.leadero-root .research-dash-evidence-map-contradictions .research-dash-evidence-map-section-title {
-  color: var(--accent-red-strong);
-  background: var(--accent-red-bg);
-}
+/* v1.52 S4：三条彩色标题带退役——层级靠字阶，色彩不作装饰（§20/§21.1） */
 .leadero-root .research-dash-evidence-map-contradiction-list {
   list-style: none;
   margin: 0;
@@ -997,9 +944,7 @@
   gap: var(--space-2);
 }
 .leadero-root .research-dash-evidence-map-contradiction-item {
-  padding: var(--space-2) var(--space-3);
-  background: var(--accent-red-bg);
-  border-radius: var(--radius-sm);
+  padding: var(--space-2) 0;
   font-size: var(--text-sm);
   color: var(--fill-primary);
   line-height: var(--leading-normal);
@@ -1009,11 +954,7 @@
 .leadero-root .research-dash-coverage {
   align-items: center;
 }
-.leadero-root .research-dash-coverage .research-dash-evidence-map-section-title {
-  color: var(--accent-blue);
-  background: var(--accent-blue-bg);
-  align-self: stretch;
-}
+
 .leadero-root .research-dash-coverage-summary {
   font-size: var(--text-sm);
   color: var(--fill-secondary);
@@ -1074,10 +1015,7 @@
 }
 
 /* Other warnings section — restrained accent-yellow treatment */
-.leadero-root .research-dash-evidence-map-warnings .research-dash-evidence-map-section-title {
-  color: var(--accent-yellow-text);
-  background: var(--accent-yellow-bg);
-}
+
 .leadero-root .research-dash-evidence-map-warning-list {
   list-style: disc;
   padding-left: var(--space-5);
@@ -1109,18 +1047,17 @@
 }
 .leadero-root .research-dash-anatomy-stat-value {
   font-size: var(--text-3xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--accent-caramel);
+  font-weight: var(--font-weight-semibold);
+  color: var(--fill-primary);
 }
 .leadero-root .research-dash-anatomy-stat-label {
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
 }
 .leadero-root .research-dash-anatomy-warnings {
-  padding: var(--space-3);
-  background: var(--accent-red-faint);
-  border-radius: var(--radius-md);
+  padding: var(--space-3) 0;
   margin-bottom: var(--space-3);
+  border-top: 1px solid var(--hub-hairline);
 }
 .leadero-root .research-dash-anatomy-warnings h4 {
   font-size: var(--text-sm);
@@ -1139,15 +1076,10 @@
 .leadero-root .research-dash-anatomy-hint {
   font-size: var(--text-sm);
   color: var(--fill-tertiary);
-  padding: var(--space-3);
-  background: var(--fill-secondary-bg);
-  border-radius: var(--radius-md);
+  padding: var(--space-3) 0;
 }
 .leadero-root .research-dash-anatomy-hint code {
   font-family: var(--font-mono);
-  background: var(--fill-tertiary-bg);
-  padding: var(--stroke-thin) var(--space-1);
-  border-radius: var(--radius-sm);
   font-size: var(--text-xs);
 }
 
@@ -1167,15 +1099,10 @@
 .leadero-root .research-dash-arguments-action {
   font-size: var(--text-sm);
   color: var(--fill-tertiary);
-  padding: var(--space-3);
-  background: var(--fill-secondary-bg);
-  border-radius: var(--radius-md);
+  padding: var(--space-3) 0;
 }
 .leadero-root .research-dash-arguments-action code {
   font-family: var(--font-mono);
-  background: var(--fill-tertiary-bg);
-  padding: var(--stroke-thin) var(--space-1);
-  border-radius: var(--radius-sm);
   font-size: var(--text-xs);
 }
 
@@ -1186,31 +1113,24 @@
   margin-bottom: var(--space-3);
 }
 .leadero-root .research-dash-evidence-badge {
+  /* v1.52 S11：计数 = 右轨 tabular 纯数字（徽章盒退役；hover tooltip 不变） */
   position: absolute;
   top: var(--space-0-5);
   right: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--space-5);
-  height: var(--space-5);
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--fill-tertiary-bg);
-  color: var(--fill-secondary);
+  color: var(--fill-tertiary);
   font-size: var(--text-3xs);
-  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
   line-height: var(--leading-none);
   cursor: default;
 }
 .leadero-root .research-dash-evidence-tooltip {
   display: none;
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + var(--space-1-5));
   right: 0;
   z-index: var(--z-dropdown);
-  min-width: 220px;
-  max-width: 320px;
+  min-width: var(--tooltip-min-w);
+  max-width: var(--tooltip-max-w);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--fill-primary);
@@ -1228,6 +1148,6 @@
   padding: var(--space-0-5) 0;
 }
 .leadero-root .research-dash-evidence-tooltip-item:not(:last-child) {
-  border-bottom: 1px solid var(--fill-quarternary);
+  border-bottom: 1px solid var(--hub-row-divider); /* v1.53 S12 收尾 */
 }
 

@@ -68,8 +68,14 @@
   overflow: hidden;
 }
 @media (max-width: 1024px) {
+  /* v1.52 S15：兑现 §20.1 单列退化承诺——窄窗右栏并入主列
+     （原注释引用的 .discussion-controls-compact 从未实现，320px 右栏挤压不可达） */
   .leadero-root .hub-grid-discussion {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .leadero-root .hub-grid-discussion > aside {
+    border-top: 1px solid var(--hub-hairline);
+    max-height: var(--canvas-overlay-max-h);
   }
 }
 
@@ -431,6 +437,7 @@
 .leadero-root .session-item:focus { outline: none; background-color: var(--accent-blue-bg); }
 .leadero-root .session-item:focus .session-actions { display: flex; }
 .leadero-root .session-pin-icon { color: var(--accent-yellow); font-size: var(--text-2xs); flex-shrink: 0; margin-right: var(--space-1); }
+.leadero-root .session-unread-badge { margin-left: var(--space-1); flex-shrink: 0; }
 .leadero-root .session-title { font-size: var(--text-base); color: var(--fill-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .leadero-root .session-title-input {
   flex: 1; padding: var(--space-0-5) var(--space-1-5); border: 1px solid var(--accent-blue); border-radius: var(--radius-sm);
@@ -769,6 +776,7 @@
 .leadero-root .recommend-item-year { font-size: var(--text-2xs); color: var(--fill-tertiary); flex-shrink: 0; }
 /* .recommend-item-badge / .in-library 已迁移到 .leadero-badge 基类 + modifier（见 leadero-shared.css） */
 .leadero-root .recommend-item-doi { font-size: var(--text-2xs); color: var(--fill-tertiary); background: transparent; padding: var(--space-0-5) var(--space-1); border-radius: var(--radius-xs); flex-shrink: 0; }
+.leadero-root .recommend-item-context-hint { font-size: var(--text-2xs); color: var(--fill-tertiary); margin-top: var(--space-0-5); opacity: 0.8; }
 
 /* ==================== SelectionActionBar（Reader 侧边栏选区快捷操作条）==================== */
 .leadero-root .leadero-selection-bar {

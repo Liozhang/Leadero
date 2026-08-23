@@ -7,9 +7,12 @@
 
 /* ── Dashboard Layout (single-page) ── */
 .leadero-root .usage-dashboard {
+  /* v1.52 二轮：独立壳 100vh/自滚动退役（唯一消费点=Hub hub-stats-pane；
+     基座即 Hub 合法形态——flex 子项 + §18 滚动内容配方，覆盖规则不再需要） */
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   /* 居中容器：宽窗口下条形/卡片不再被拉满（对齐 mockup max-w-6xl 的可读性收益）；
      热图自带 overflow-x，窄窗口不受影响 */
@@ -20,8 +23,7 @@
   font-size: var(--text-base);
   color: var(--fill-primary);
   background: transparent;
-  overflow-y: auto; scrollbar-width: thin;
-  padding: var(--page-content-padding);
+  padding: var(--space-4) var(--page-content-padding);
   gap: var(--space-6);
 }
 
@@ -52,7 +54,7 @@
 /* 半宽列内卡片网格：固定 2×N（原 auto-fit minmax(180px) 在半宽会退化成单列） */
 .leadero-root .usage-cards-duo .usage-stats-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: var(--space-4); /* v1.52 S7：StatCard 网格 gap 全站统一 16 */
 }
 
 /* ── 活动日历（双序列合并热图）── */
@@ -96,8 +98,11 @@
   margin: 0;
 }
 /* 分节间距：容器 gap-6(24) + 此 margin-2(8) = 32（§18 页面分节节奏，
-   与 hub-home-pane gap-8 同值） */
-.leadero-root .usage-section-title.usage-section-gap {
+   与 hub-home-pane gap-8 同值）。2026-08-22 审计 P0 修复：选择器从
+   .usage-section-title.usage-section-gap 复合形式改为裸包装类——消费点
+   (UsageDashboard 阅读分布包装 div) 不携带 title 类，复合选择器永不匹配，
+   注册的 32px 节奏曾静默退化为 24px */
+.leadero-root .usage-section-gap {
   margin-top: var(--space-2);
 }
 
@@ -117,7 +122,7 @@
   border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-lg);
   background: var(--hub-bg-elev);
-  padding: var(--space-5);
+  padding: var(--space-4); /* v1.52 S7：纯内容卡内距 16（§18.1 卡片内部） */
 }
 
 .leadero-root .usage-heatmap-header {
@@ -128,9 +133,11 @@
 }
 
 .leadero-root .usage-heatmap-header span {
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
+  /* v1.52 S4：15px sentence 方言 → overline 制式（同页 usage-section-title） */
+  font: var(--ui-font-overline);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--fill-tertiary);
 }
 
 .leadero-root .usage-heatmap {
@@ -327,7 +334,7 @@
 }
 .leadero-root .usage-model-thead,
 .leadero-root .usage-model-trow {
-  border-bottom: 1px solid var(--fill-quinary);
+  border-bottom: 1px solid var(--hub-row-divider); /* v1.52 S12 */
   display: grid;
   /* minmax(0,...)：允许列宽收缩到内容宽度以下，让长模型名触发 ellipsis，
      否则首列 auto 撑开把最右侧 total 列挤出可视区（被 overflow:hidden 裁切）。 */
@@ -338,15 +345,16 @@
 }
 .leadero-root .usage-model-thead {
   font-size: var(--text-2xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-tertiary);
+  /* v1.52 二轮 S4：表头手拼 uppercase → overline 制式（同页节标签单源） */
+  font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
+  color: var(--fill-tertiary);
   background: transparent;
-  border-bottom: 1px solid var(--fill-quinary);
+  border-bottom: 1px solid var(--hub-row-divider); /* v1.52 S12 */
 }
 .leadero-root .usage-model-trow {
-  border-bottom: 1px solid var(--fill-quinary);
+  border-bottom: 1px solid var(--hub-row-divider); /* v1.52 S12 */
   font-size: var(--text-sm);
 }
 .leadero-root .usage-model-trow:last-child {
@@ -365,10 +373,11 @@
   width: var(--space-2); height: var(--space-2); border-radius: var(--radius-full); flex-shrink: 0;
 }
 .leadero-root .usage-num {
-  font-family: var(--font-mono);
+  /* v1.52 S11：数字制式统一 tabular-nums（mono 字形退役，§23.4 计数=tabular） */
   font-size: var(--text-xs);
   color: var(--fill-secondary);
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .leadero-root .usage-num-strong {
   font-weight: var(--font-weight-semibold);
@@ -403,6 +412,7 @@
 }
 
 .leadero-root .usage-bar-meta {
+  font-variant-numeric: tabular-nums; /* v1.52 S11 */
   font-size: var(--text-xs);
   color: var(--fill-tertiary);
   white-space: nowrap;
@@ -444,7 +454,7 @@
   padding: var(--space-2-5) var(--space-4);
 }
 .leadero-root .usage-paper-row + .usage-paper-row {
-  border-top: 1px solid var(--fill-quinary); /* 行间分隔线（结构线，不随卡片描边退场） */
+  border-top: 1px solid var(--hub-row-divider); /* 行间分隔线（v1.52 S12：row-divider 通道） */
 }
 .leadero-root .usage-paper-row:hover {
   background: var(--hub-bg-hover);
@@ -583,16 +593,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-4);
+  /* v1.52 S7：去 margin-bottom——父容器 gap 已承担节奏（原叠成意外 32） */
 }
-.leadero-root .profile-loaded-title {
-  font-family: var(--font-sans);
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.01em;
-  color: var(--fill-primary);
-  margin: 0;
-}
+/* v1.52：profile-loaded-title 规则退役（h2 门面移除） */
 .leadero-root .profile-loaded-actions {
   display: flex;
   gap: var(--space-2);
@@ -676,7 +679,7 @@
 }
 .leadero-root .profile-fact-key {
   font-weight: var(--font-weight-semibold);
-  color: var(--accent-blue);
+  color: var(--fill-primary); /* v1.52 S13：蓝作功能文字退役 */
 }
 
 /* Status bar in side-left */
@@ -704,9 +707,7 @@
   gap: var(--space-2) var(--space-4);
 }
 .leadero-root .profile-feature {
-  padding: var(--space-2) var(--space-3);
-  background: transparent;
-  border-radius: var(--radius-md);
+  padding: var(--space-2) 0; /* v1.52：透明壳残留退役（radius/padding 盒形无内容承载） */
 }
 .leadero-root .profile-feature-name {
   font-size: var(--text-base);
@@ -731,12 +732,11 @@
 
 /* Section title */
 .leadero-root .profile-section-title {
-  font-family: var(--font-sans);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--fill-secondary);
+  /* v1.52 S4：11px 第二方言 → overline 制式（与 stats tab 统一） */
+  font: var(--ui-font-overline);
   text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
+  letter-spacing: var(--tracking-wide);
+  color: var(--fill-tertiary);
   margin-bottom: var(--space-2-5);
 }
 
@@ -750,10 +750,8 @@
 
 /* Dimension items */
 .leadero-root .profile-dimension {
-  padding: var(--space-2) var(--space-3);
-  background: transparent;
-  border-radius: var(--radius-md);
-  margin-bottom: var(--space-1-5);
+  padding: var(--space-2) 0;
+  margin-bottom: var(--space-1-5); /* v1.52：透明壳残留退役 */
 }
 .leadero-root .profile-dim-header {
   display: flex;
@@ -773,13 +771,11 @@
 .leadero-root .profile-dim-score {
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
-  color: var(--accent-blue);
+  color: var(--fill-primary); /* v1.52 S13 */
 }
 .leadero-root .profile-score-bar {
   width: 80px;
-  height: var(--bar-height-sm);
-  /* 轨道必须比卡片底深一档：父级 .profile-dimension 已是 fill-quinary，
-     同底色时轨道不可见只剩蓝色填充条悬空。 */
+  height: var(--space-1); /* v1.52：进度条高度 4px 全站统一（§20.2） */
   background: var(--fill-quarternary);
   border-radius: var(--radius-xs);
   overflow: hidden;
@@ -797,12 +793,7 @@
   line-height: var(--leading-normal);
 }
 
-/* Status bar */
-.leadero-root .profile-status-bar {
-  font-size: var(--text-2xs);
-  color: var(--fill-secondary);
-  margin-top: var(--space-3);
-}
+/* v1.52：profile-status-bar 死规则退役（TSX 消费 profile-status-block） */
 
 .leadero-root .profile-phase-label-inline {
   font-size: var(--text-sm);

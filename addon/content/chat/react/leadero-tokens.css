@@ -352,14 +352,17 @@
   --edge-person-relation: #f97316;  --edge-academic: #0d9488;  --edge-tech-competition: #c026d3;
   --graph-node-default: #94a3b8;
 
-  /* ── Brain-specific semantic aliases ── */
+  /* ── Brain-specific semantic aliases（L1→L5 亮度阶梯补全，2026-08-22 审计 P0：L4 圆点/L5 全档零样式）── */
   --brain-dot-L1: var(--accent-blue-medium);
   --brain-dot-L2: var(--accent-blue-strong);
   --brain-dot-L3: var(--accent-blue-vivid);
+  --brain-dot-L4: var(--accent-blue);
+  --brain-dot-L5: var(--accent-blue-dark);
   --brain-level-L1-bg: var(--accent-blue-faint);     --brain-level-L1-text: var(--accent-blue-intense);
   --brain-level-L2-bg: var(--accent-blue-subtle);    --brain-level-L2-text: var(--accent-blue-vivid);
   --brain-level-L3-bg: var(--accent-blue-medium);    --brain-level-L3-text: var(--accent-blue-intense);
   --brain-level-L4-bg: var(--accent-blue-soft);       --brain-level-L4-text: var(--accent-blue-dark);
+  --brain-level-L5-bg: var(--accent-blue-strong);    --brain-level-L5-text: var(--text-on-accent);
   --brain-type-method: var(--type-method);     --brain-type-method-bg: var(--type-method-bg);
   --brain-type-theory: var(--type-theory);     --brain-type-theory-bg: var(--type-theory-bg);
   --brain-type-fact: var(--type-fact);         --brain-type-fact-bg: var(--type-fact-bg);
@@ -484,6 +487,7 @@
      单点定义以清除散布的硬编码 px；见 docs/visual-overhaul-plan-2026-08-20.md G3） */
   --row-height-md: 48px;      /* 48px 分隔线列表行（Home 活动/Following/Cron/Tracking） */
   --row-height-sm: 36px;      /* 36px 密集行（TaskContext 列表） */
+  --row-height-lg: 56px;      /* 56px 两行行（Home 讨论入口行；§22.1 登记补全 2026-08-22——曾消费未定义致静默失效） */
   --detail-aside-width: 240px;/* Research dash active 右侧 sticky 侧栏 */
   --splitter-width: 5px;      /* split-view resizer track */
   --cron-error-max-w: 320px;  /* cron job status error truncation */
@@ -492,6 +496,15 @@
   --discussion-panel-width: 320px; /* 讨论室右栏控制面板（§20.1 hub-grid-detail 衍生变体） */
   --stage-circle-md: 36px;    /* StageCard 相位圆 */
   --stage-circle-sm: 26px;    /* 阶段标签/轨迹小圆 */
+  /* ── §22.1 布局钳制常量登记（v1.52 2026-08-22 审计批 S16：未登记 >32px 钳制收编） ── */
+  --palette-max-w: 560px;         /* 命令面板最大宽（原 theme.css 裸值） */
+  --dialog-max-h: 80vh;           /* 表单类 Dialog 最大高（AddTracker/Cron 等） */
+  --dialog-body-max-h: 60vh;      /* Dialog 滚动 body 最大高（SetupDialog 等） */
+  --canvas-overlay-max-h: 40vh;   /* 画布浮层（图谱 legend/图层错误表）最大高 */
+  --form-view-max-w: 600px;       /* 研究新任务表单视图最大宽（原 research-dash 裸值） */
+  --filter-select-min-w: 7rem;    /* 筛选 Select 最小宽（TrackingEvents importance） */
+  --tooltip-min-w: 220px;         /* 证据 tooltip 最小宽（research-dash） */
+  --tooltip-max-w: 320px;         /* 证据 tooltip 最大宽 */
   /* §14 热图色阶（v1.33 令牌化：原 CoverageHeatmap TSX alpha 公式 0.08+ratio*0.47 的五档） */
   --heatmap-a1: 13%;
   --heatmap-a2: 22%;
@@ -702,7 +715,6 @@
   /* ── Hub side-nav sizes（全局左导航，替代顶部 tab） ── */
   --hub-nav-width: 208px;            /* 展开态宽度（统一左栏宽，见 --dash-nav-width 注） */
   --hub-nav-collapsed-width: 44px;   /* nav 固定为 44px 图标条（无展开态） */
-  --hub-nav-item-active-bar: 3px;    /* 选中项左侧品牌条宽度 */
 
   /* ── 旧名别名（2026-08-19 核实：以下别名均仍有消费点，保留至消费方迁移）──
      已删：--hub-backdrop-frost（topbar 用实底 --hub-bg-elev，无 backdrop-filter） */
