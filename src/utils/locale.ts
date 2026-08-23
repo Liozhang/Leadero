@@ -9,7 +9,7 @@ function initLocale() {
       ? Zotero.getGlobal("Localization")
       : Localization
   )([`${config.addonRef}-addon.ftl`, `${config.addonRef}-preferences.ftl`], true);
-  addon.data.locale = {
+    _globalThis.addon.data.locale = {
     current: l10n,
   };
 }
@@ -40,7 +40,7 @@ function _getString(
 ): string {
   const localStringWithPrefix = `${config.addonRef}-${localeString}`;
   const { branch, args, fallback } = options;
-  const pattern = addon.data.locale?.current.formatMessagesSync([
+    const pattern = _globalThis.addon.data.locale?.current.formatMessagesSync([
     { id: localStringWithPrefix, args },
   ])[0];
 
