@@ -44,7 +44,7 @@ shadcn 标准语义变量 (--color-primary / --color-background / --color-border
 | --------------- | ------------------------------- | ------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | **A. 原语**     | lowercase(`button.tsx`)         | 交互原语,直接封装 `@base-ui/react`,无业务逻辑,对齐 shadcn registry 可升级 | `@base-ui/react/*`      | `button` `dialog` `select` `tabs` `slider` `number-field` `tooltip` `toast` `menu` `combobox` `scroll-area` `sheet` `sidebar` … |
 | **B. molecule** | PascalCase(`ConfirmDialog.tsx`) | 叠在原语上的复合组件,允许业务语义,必须用 `cn()` 合并 className            | 原语 + `cn()`           | `ConfirmDialog`(dialog+button) `ErrorBanner`(alert) `Badge` `EmptyState` `SidebarPane` `DetailPanel` `TagInput` `ConfirmButton` `ThemeScope` |
-| **C. 视觉分子** | PascalCase                      | 纯展示/动画的 SVG+CSS 组件,功能性(非装饰),跨页复用                        | Tailwind + token,`cn()` | `Spinner` `GlobeSpinner` `OrbitRings` `TintedIcon` `Chip`                                                                            |
+| **C. 视觉分子** | PascalCase                      | 纯展示/动画的 SVG+CSS 组件,功能性(非装饰),跨页复用                        | Tailwind + token,`cn()` | `Spinner` `GlobeSpinner` `OrbitRings`                                                                            |
 
 **新组件决策树:**
 
@@ -126,7 +126,7 @@ Hub pane 的 `.tsx` 中 `overflow-auto` / `overflow-y-auto` 用法 = **0 处**,�
 
 ## 7. 组件归类决策(E1 结论)
 
-`GlobeSpinner` / `OrbitRings` / `TintedIcon` 曾被疑为"仅装饰、该移出 ui/"。核查后确认它们被 Chat / Research / Tracking / Agent / Stats **广泛复用**,是**功能性视觉分子**(加载指示、数据可视化、图标容器),**保留在 ui/**(归入上方第 2 节 C 层)。不强搬到 `branding/`。(`Donut` 于 2026-08-22 死档清除——零引用。)
+`GlobeSpinner` / `OrbitRings` 曾被疑为"仅装饰、该移出 ui/"。核查后确认它们被 Chat / Research / Tracking / Agent / Stats **广泛复用**,是**功能性视觉分子**(加载指示、数据可视化),**保留在 ui/**(归入上方第 2 节 C 层)。不强搬到 `branding/`。(`Donut` 于 2026-08-22 死档清除——零引用。)
 
 ---
 
@@ -150,3 +150,5 @@ Hub pane 的 `.tsx` 中 `overflow-auto` / `overflow-y-auto` 用法 = **0 处**,�
 - [ ] 消费端导入用 `@/components/ui/x`
 - [ ] 无原生 `<button>/<input>/<select>/<textarea>`(除非你是原语本身,在 ui/ 内)
 - [ ] `tsc -p tsconfig.react.json --noEmit` + `eslint` + `node scripts/check-ui-adoption.cjs` 全绿
+
+(`TintedIcon` 于 2026-08-22 v1.52 退役——状态表达收敛为 6px 色点+纯文字（§23.4），双重编码清除。)

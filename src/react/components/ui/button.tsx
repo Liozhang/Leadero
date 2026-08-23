@@ -32,13 +32,14 @@ const buttonVariants = cva(
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
         outline:
           // v1.44 原子批：outline 去 shadow-xs（§19.1 法则 2 静态控件零投影）
-          "border bg-background hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border bg-background hover:bg-[var(--hub-bg-hover)] dark:border-input dark:bg-input/30",
         // v1.46 用户裁决「不满意各种立体灰按钮」：灰实心变体非法——secondary 重定义为 ghost 同形
         // （语义槽位保留兼容存量引用，渲染退化为无边框文字钮）。
-        secondary:
-          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
-        ghost:
-          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
+        // v1.52（2026-08-22 审计批 S3）：ghost/outline hover 收敛 --hub-bg-hover 单通道
+        // （§23.4 反馈=灯罩唯一；原 bg-accent 实心 stone-100 与 5% 黑灯罩双制并存），
+        // token 自带暗色值（8% 白），dark: 覆盖不再需要。
+        secondary: "hover:bg-[var(--hub-bg-hover)]",
+        ghost: "hover:bg-[var(--hub-bg-hover)]",
         link: "text-[color:var(--primary-text)] underline-offset-4 hover:underline",
       },
       size: {
