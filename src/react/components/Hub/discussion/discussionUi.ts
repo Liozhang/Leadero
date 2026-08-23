@@ -2,25 +2,13 @@
  * discussionTypes — 讨论室 UI 侧共享类型与工具（React 层）。
  */
 
+import React from "react";
 import type { SoulConfig } from "../../../../types/soul";
 import type {
   DiscussionSession,
   DiscussionMessage,
   DiscussionPhase,
 } from "../../../../types/discussion";
-
-export interface DiscussionUiState {
-  session: DiscussionSession | null;
-  messages: DiscussionMessage[];
-  /** 当前发言中的 soulId（speaker_start → set，speaker_end → clear） */
-  speakingSoulId: string | null;
-  /** 待审批的工具请求（discussion:approval_request 事件） */
-  pendingApproval: {
-    approvalId: string;
-    toolId: string;
-    argsSummary: string;
-  } | null;
-}
 
 /** soulId → 显示名（facilitator/user 特判） */
 export function speakerLabel(
@@ -40,23 +28,13 @@ export function speakerInitial(label: string): string {
   return trimmed ? Array.from(trimmed)[0]!.toUpperCase() : "?";
 }
 
-/** 阶段 → TabBar pill id */
+/** 阶段 pill id（status string 拼接用；TabBar pill 本体已随群聊化移除） */
 export const PHASE_TAB_IDS: Record<DiscussionPhase, string> = {
   discussion: "open",
   ideation: "clash",
   summary: "close",
 };
 
-export function phaseFromTabId(tabId: string): DiscussionPhase {
-  switch (tabId) {
-    case "clash":
-      return "ideation";
-    case "close":
-      return "summary";
-    default:
-      return "discussion";
-  }
-}
 
 /** 各 soul 发言计数（从消息流推导，右栏参与者行显示） */
 export function countBySoul(messages: DiscussionMessage[]): Record<string, number> {
@@ -66,3 +44,4 @@ export function countBySoul(messages: DiscussionMessage[]): Record<string, numbe
   }
   return out;
 }
+

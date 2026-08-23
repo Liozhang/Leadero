@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import EmptyState from "@/components/ui/EmptyState";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Input } from "@/components/ui/input";
@@ -171,12 +172,12 @@ export function DiscussionSetupDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex max-h-[60vh] flex-col gap-[var(--space-4)] overflow-y-auto scrollbar px-[var(--space-4)] pb-[var(--space-3)]">
+        <div className="flex max-h-[var(--dialog-body-max-h)] flex-col gap-[var(--space-4)] overflow-y-auto scrollbar px-[var(--space-4)] pb-[var(--space-3)]">
           {/* paper 锚定（决策 3 批次 3：单选，选中后作为讨论锚点注入参与者上下文） */}
           <section className="flex flex-col gap-[var(--space-2)]">
             <label
               htmlFor="discussion-setup-item"
-              className="[font:var(--ui-font-caption)] uppercase tracking-wide text-muted-foreground"
+              className="hub-overline"
             >
               {getString("discussion-setup-topic-item")}
             </label>
@@ -202,7 +203,7 @@ export function DiscussionSetupDialog({
               </div>
             )}
             {!topicItemId && itemResults && (
-              <ul className="flex max-h-40 flex-col overflow-y-auto scrollbar">
+              <ul className="flex flex-col">
                 {itemResults.map((item) => (
                   <li key={item.id}>
                     <Button
@@ -220,8 +221,8 @@ export function DiscussionSetupDialog({
                   </li>
                 ))}
                 {itemResults.length === 0 && !itemSearching && (
-                  <li className="px-[var(--space-2)] py-[var(--space-2)] [font:var(--ui-font-meta)] text-muted-foreground">
-                    —
+                  <li>
+                    <EmptyState className="usage-empty-compact" desc={getString("hub-search-no-results")} />
                   </li>
                 )}
               </ul>
@@ -232,7 +233,7 @@ export function DiscussionSetupDialog({
           <section className="flex flex-col gap-[var(--space-2)]">
             <label
               htmlFor="discussion-setup-topic"
-              className="[font:var(--ui-font-caption)] uppercase tracking-wide text-muted-foreground"
+              className="hub-overline"
             >
               {getString("discussion-setup-topic")}
             </label>
@@ -248,7 +249,7 @@ export function DiscussionSetupDialog({
           <section className="flex min-h-0 flex-col gap-[var(--space-2)]">
             <label
               htmlFor="discussion-setup-search"
-              className="[font:var(--ui-font-caption)] uppercase tracking-wide text-muted-foreground"
+              className="hub-overline"
             >
               {getString("discussion-setup-participants")}（{selected.size}）
             </label>
@@ -259,7 +260,7 @@ export function DiscussionSetupDialog({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={getString("discussion-setup-search-placeholder")}
             />
-            <ul className="flex max-h-64 flex-col overflow-y-auto scrollbar">
+            <ul className="flex flex-col">
               {filtered.map((soul) => (
                 <li key={soul.id}>
                   <label className="flex min-h-[var(--row-height-md)] cursor-pointer items-center gap-[var(--space-2)] rounded-md px-[var(--space-2)] hover:bg-[color:var(--hub-bg-hover)]">
@@ -280,14 +281,14 @@ export function DiscussionSetupDialog({
                 </li>
               ))}
               {filtered.length === 0 && (
-                <li className="px-[var(--space-2)] py-[var(--space-3)] [font:var(--ui-font-meta)] text-muted-foreground">
-                  —
+                <li>
+                  <EmptyState className="usage-empty-compact" desc={getString("hub-search-no-results")} />
                 </li>
               )}
             </ul>
             {/* 临时角色内联创建（决策 2）：名字+一句人设，落库可跨讨论复用 */}
-            <div className="flex flex-col gap-[var(--space-2)] rounded-md border border-border p-[var(--space-2)]">
-              <span className="[font:var(--ui-font-heading)] text-foreground">
+            <div className="flex flex-col gap-[var(--space-2)] border-t border-[var(--hub-row-divider)] pt-[var(--space-2)]">
+              <span className="hub-overline">
                 {getString("discussion-new-soul")}
               </span>
               <div className="flex flex-col gap-[var(--space-1-5)]">

@@ -30,11 +30,12 @@ interface DiscussionMessageListProps {
   workingHint?: string | null;
 }
 
-function AvatarGlyph({ label }: { label: string }): React.ReactElement {
+/** 讨论室头像字形（§16.9 统一制式：20px sharp 透明底 + 灰字首字母；Panel/消息流共用） */
+export function AvatarGlyph({ label }: { label: string }): React.ReactElement {
   return (
     <span
       aria-hidden="true"
-      className="flex size-5 shrink-0 items-center justify-center rounded-[var(--radius-sharp)] bg-transparent text-[color:var(--text-3xs)] font-medium text-[color:var(--fill-tertiary)]"
+      className="flex size-5 shrink-0 items-center justify-center rounded-[var(--radius-sharp)] bg-transparent font-medium text-[color:var(--fill-tertiary)]"
     >
       {speakerInitial(label)}
     </span>
@@ -80,13 +81,13 @@ export function DiscussionMessageList({
         role="log"
         aria-live="polite"
       >
-        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-[var(--space-3)] pb-[var(--space-4)]">
+        <div className="mx-auto flex w-full max-w-[var(--readable-max-width)] flex-col gap-[var(--space-3)] pb-[var(--space-4)]">
           {messages.map((m) => {
             // 用户插话：右对齐气泡（§16.1 用户消息语义）
             if (m.role === "user") {
               return (
                 <div key={m.id} className="flex justify-end">
-                  <div className="discussion-user-bubble max-w-[85%] rounded-[var(--radius-btn)] bg-[var(--user-bubble-bg)] p-[var(--space-3)] [font:var(--ui-font-body)] leading-relaxed">
+                  <div className="max-w-[85%] rounded-[var(--radius-btn)] bg-[var(--user-bubble-bg)] p-[var(--space-3)] [font:var(--ui-font-body)] leading-relaxed">
                     {m.content}
                   </div>
                 </div>
@@ -107,6 +108,20 @@ export function DiscussionMessageList({
                 </div>
               );
             }
+            // 主持人 LLM 旁白（intervention）：轻形态——与模板播报同层次的
+            // 居中斜体，不带发言前缀行，扫一眼即知是房间声音而非参与者
+            // 观点（2026-08-23 用户裁决「现在就改轻形态」；纪要 kind=
+            // "summary" 与旧消息无标记者仍走下方 prose 形态）
+            if (m.role === "assistant" && m.metadata?.kind === "intervention") {
+              return (
+                <div
+                  key={m.id}
+                  className="px-[var(--space-4)] py-[var(--space-1)] text-center [font:var(--ui-font-meta)] italic text-muted-foreground"
+                >
+                  {getString("discussion-facilitator-name")}: {m.content}
+                </div>
+              );
+            }
             // 参与者/主持人 LLM 发言：无气泡左对齐 + 前缀行 + prose 正文（§16.9）
             const label = speakerLabel(m.soulId, souls, getString);
             return (
@@ -115,9 +130,6 @@ export function DiscussionMessageList({
                   <AvatarGlyph label={label} />
                   <span className="[font:var(--ui-font-meta)] text-foreground">
                     {label}
-                  </span>
-                  <span className="[font:var(--ui-font-caption)] text-muted-foreground">
-                    #{m.turnIndex}
                   </span>
                 </div>
                 <div className="min-w-0 pl-[calc(var(--space-5)+var(--space-1))]">
@@ -157,7 +169,7 @@ export function DiscussionMessageList({
         <Button
           variant="outline"
           size="icon"
-          className="absolute bottom-[var(--space-3)] right-[var(--space-5)] z-[var(--z-base)] size-8 rounded-full text-muted-foreground"
+          className="absolute bottom-[var(--space-3)] right-[var(--space-5)] z-[var(--z-base)] size-8 rounded-full text-muted-foreground shadow-md"
           onClick={() => {
             stickToBottomRef.current = true;
             setShowScrollButton(false);

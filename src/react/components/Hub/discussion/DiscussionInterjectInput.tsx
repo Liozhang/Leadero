@@ -49,7 +49,7 @@ export function DiscussionInterjectInput({
           {getString("discussion-interject-running-hint")}
         </p>
       )}
-      <div className="discussion-interject-shell rounded-[10px] border border-input px-[var(--space-2-5)] py-[var(--space-1-5)] transition-colors focus-within:border-[color:var(--accent-blue)] focus-within:ring-[3px] focus-within:ring-[color:var(--accent-blue-ring,var(--accent-blue))] focus-within:ring-opacity-30">
+      <div className="rounded-[var(--radius-btn)] border border-input px-[var(--space-2-5)] py-[var(--space-1-5)] transition-colors focus-within:border-[color:var(--fill-secondary)]">
         <Textarea
           ref={textareaRef}
           value={text}
@@ -59,7 +59,7 @@ export function DiscussionInterjectInput({
           rows={2}
           aria-label={getString("discussion-interject-placeholder")}
           placeholder={getString("discussion-interject-placeholder")}
-          className="min-h-[44px] w-full resize-none border-0 bg-transparent p-0 [font:var(--ui-font-meta)] leading-relaxed focus-visible:ring-0 focus-visible:outline-none"
+          className="min-h-[var(--row-height-md)] w-full resize-none border-0 bg-transparent p-0 [font:var(--ui-font-meta)] leading-relaxed focus-visible:ring-0 focus-visible:outline-none"
         />
       </div>
     </div>

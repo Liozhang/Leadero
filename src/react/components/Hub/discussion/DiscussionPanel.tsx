@@ -15,6 +15,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import EmptyState from "@/components/ui/EmptyState";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DashboardPanel } from "../DashboardPanel";
 import type { DashboardFocus } from "../../../atoms/dashboardAtom";
@@ -27,6 +28,7 @@ import type {
   DiscussionMessage,
 } from "../../../../types/discussion";
 import { speakerLabel, speakerInitial, countBySoul } from "./discussionUi";
+import { AvatarGlyph } from "./DiscussionMessageList";
 import {
   stagnationThreshold,
   formatTokenTotal,
@@ -153,7 +155,7 @@ export function DiscussionPanel({
   const statusText = getString(`discussion-status-${session.status}` as any);
 
   return (
-    <aside className="discussion-panel-aside flex min-h-0 flex-col overflow-y-auto scrollbar border-l border-border bg-background">
+    <aside className="flex min-h-0 flex-col overflow-y-auto scrollbar border-l border-[var(--hub-hairline)] bg-background">
       <div className="flex flex-col gap-[var(--space-4)] p-[var(--space-4)]">
         {/* 操作反馈（导出/复制/删除收尾等） */}
         {notice && (
@@ -186,6 +188,54 @@ export function DiscussionPanel({
             {getString("discussion-panel-view-dashboard")}
           </ToggleGroupItem>
         </ToggleGroup>
+        {/* 审批卡队列（§16.7 语义；多请求并排不覆盖）。渲染在舞台切换器
+            之下、视图分支之外——用户切到看板视图时审批请求仍可见，不会
+            300s 静默超时被 Block */}
+        {pendingApprovals.length > 0 && (
+          <section className="flex flex-col gap-[var(--space-2)]">
+            {pendingApprovals.map((ap) => (
+              <div
+                key={ap.approvalId}
+                className="flex flex-col gap-[var(--space-2)] rounded-lg border border-border p-[var(--space-3)]"
+              >
+                <div className="flex items-center justify-between gap-[var(--space-2)]">
+                  <h4 className="[font:var(--ui-font-heading)]">
+                    {getString("discussion-approval-title")}
+                  </h4>
+                  <ApprovalCountdown approvalId={ap.approvalId} />
+                </div>
+                <p className="min-w-0 break-words [font:var(--ui-font-meta)] text-muted-foreground">
+                  {ap.toolId}
+                  {ap.argsSummary ? ` — ${ap.argsSummary}` : ""}
+                </p>
+                <div className="flex flex-wrap gap-[var(--space-2)]">
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => onResolveApproval(ap.approvalId, "block")}
+                  >
+                    {getString("discussion-block")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onResolveApproval(ap.approvalId, "allow_once")}
+                  >
+                    {getString("discussion-approve-once")}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onResolveApproval(ap.approvalId, "allow_session")}
+                  >
+                    {getString("discussion-approve-session")}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
         {view === "dashboard" ? (
           <DashboardPanel focusOverride={dashboardFocus} />
         ) : (
@@ -245,55 +295,9 @@ export function DiscussionPanel({
           )}
         </section>
 
-        {/* 审批卡队列（§16.7 语义；多请求并排不覆盖） */}
-        {pendingApprovals.length > 0 && (
-          <section className="flex flex-col gap-[var(--space-2)]">
-            {pendingApprovals.map((ap) => (
-              <div
-                key={ap.approvalId}
-                className="flex flex-col gap-[var(--space-2)] rounded-lg border border-border p-[var(--space-3)]"
-              >
-                <div className="flex items-center justify-between gap-[var(--space-2)]">
-                  <h4 className="[font:var(--ui-font-heading)]">
-                    {getString("discussion-approval-title")}
-                  </h4>
-                  <ApprovalCountdown approvalId={ap.approvalId} />
-                </div>
-                <p className="min-w-0 break-words [font:var(--ui-font-meta)] text-muted-foreground">
-                  {ap.toolId}
-                  {ap.argsSummary ? ` — ${ap.argsSummary}` : ""}
-                </p>
-                <div className="flex flex-wrap gap-[var(--space-2)]">
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => onResolveApproval(ap.approvalId, "block")}
-                  >
-                    {getString("discussion-block")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onResolveApproval(ap.approvalId, "allow_once")}
-                  >
-                    {getString("discussion-approve-once")}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onResolveApproval(ap.approvalId, "allow_session")}
-                  >
-                    {getString("discussion-approve-session")}
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </section>
-        )}
-
         {/* 参与者列表（行阶梯 48px；hover ghost button 指定发言/移出；数值右对齐） */}
         <section className="flex flex-col gap-[var(--space-2)]">
-          <h3 className="[font:var(--ui-font-caption)] uppercase tracking-wide text-muted-foreground">
+          <h3 className="hub-overline">
             {getString("discussion-participants-title")}
           </h3>
           <ul className="flex flex-col">
@@ -306,17 +310,12 @@ export function DiscussionPanel({
                   key={soulId}
                   className="group flex min-h-[var(--row-height-md)] items-center gap-[var(--space-2)] rounded-md px-[var(--space-2)] hover:bg-[color:var(--hub-bg-hover)]"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary [font:var(--ui-font-caption)] font-medium text-secondary-foreground"
-                  >
-                    {speakerInitial(label)}
-                  </span>
+                  <AvatarGlyph label={label} />
                   <span className="min-w-0 flex-1 truncate [font:var(--ui-font-meta)] text-foreground">
                     {label}
                     {isMuted && (
                       <span className="ml-[var(--space-1)] [font:var(--ui-font-caption)] text-muted-foreground">
-                        ({getString("discussion-status-idle")})
+                        ({getString("discussion-muted")})
                       </span>
                     )}
                   </span>
@@ -324,7 +323,7 @@ export function DiscussionPanel({
                   {isSpeaking && (
                     <span
                       aria-hidden="true"
-                      className="h-[var(--row-height-md)] w-[2px] self-stretch border-l-2 border-[color:var(--leadero-brand)]"
+                      className="w-[var(--hub-indicator-width)] self-stretch bg-[color:var(--hub-indicator-color)]"
                     />
                   )}
                   <span className="shrink-0 text-right [font:var(--ui-font-caption)] tabular-nums text-muted-foreground">
@@ -399,7 +398,7 @@ export function DiscussionPanel({
                     placeholder={getString("discussion-setup-search-placeholder")}
                     aria-label={getString("discussion-setup-search-placeholder")}
                   />
-                  <ul className="flex max-h-40 flex-col overflow-y-auto scrollbar">
+                  <ul className="flex flex-col">
                     {candidates.map((soul) => (
                       <li
                         key={soul.id}
@@ -419,8 +418,8 @@ export function DiscussionPanel({
                       </li>
                     ))}
                     {candidates.length === 0 && (
-                      <li className="px-[var(--space-1)] py-[var(--space-1)] [font:var(--ui-font-caption)] text-muted-foreground">
-                        —
+                      <li>
+                        <EmptyState className="usage-empty-compact" desc={getString("hub-search-no-results")} />
                       </li>
                     )}
                   </ul>
@@ -454,14 +453,15 @@ export function DiscussionPanel({
           </div>
         </section>
 
-        {/* 纪要（决策 7 收敛产出 + 决策 10 双通道导出 + 复制讨论记录） */}
-        <section className="flex flex-col gap-[var(--space-2)] rounded-lg border border-border p-[var(--space-3)]">
-          <h3 className="[font:var(--ui-font-caption)] uppercase tracking-wide text-muted-foreground">
+        {/* 纪要（决策 7 收敛产出 + 决策 10 双通道导出 + 复制讨论记录）——
+            v1.52 二轮：装盒退役（§23.4 容器=无；§16.7 豁免只覆盖审批卡） */}
+        <section className="flex flex-col gap-[var(--space-2)] border-t border-[var(--hub-hairline)] pt-[var(--space-3)]">
+          <h3 className="hub-overline">
             {getString("discussion-summary-title")}
           </h3>
           {session.summary ? (
             <>
-              <div className="max-h-64 overflow-y-auto scrollbar [font:var(--ui-font-meta)] text-muted-foreground">
+              <div className="[font:var(--ui-font-meta)] text-muted-foreground">
                 <MarkdownRenderer content={session.summary} />
               </div>
               <div className="flex flex-wrap gap-[var(--space-2)]">

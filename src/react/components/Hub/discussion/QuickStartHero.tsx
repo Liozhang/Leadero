@@ -12,6 +12,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import EmptyState from "@/components/ui/EmptyState";
 import { Textarea } from "@/components/ui/textarea";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { useAutoResize } from "../../../hooks/useAutoResize";
@@ -121,7 +122,7 @@ export function QuickStartHero({
 
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
-      <div className="rounded-[10px] border border-input px-[var(--space-3)] py-[var(--space-2)] transition-colors focus-within:border-[color:var(--accent-blue)]">
+      <div className="rounded-[var(--radius-btn)] border border-input px-[var(--space-3)] py-[var(--space-2)] transition-colors focus-within:border-[color:var(--fill-secondary)]">
         <Textarea
           ref={textareaRef}
           value={text}
@@ -135,12 +136,12 @@ export function QuickStartHero({
           rows={3}
           aria-label={getString("discussion-quickstart-placeholder")}
           placeholder={getString("discussion-quickstart-placeholder")}
-          className="min-h-[66px] w-full resize-none border-0 bg-transparent p-0 [font:var(--ui-font-meta)] leading-relaxed focus-visible:ring-0 focus-visible:outline-none"
+          className="min-h-[var(--row-height-lg)] w-full resize-none border-0 bg-transparent p-0 [font:var(--ui-font-meta)] leading-relaxed focus-visible:ring-0 focus-visible:outline-none"
         />
       </div>
       {/* 论文锚定行：已锚定 chip（可清除）/ 未锚定「锚定文献」按钮 + 搜索兜底 */}
       {anchor ? (
-        <div className="flex items-center gap-[var(--space-2)] rounded-md border border-border px-[var(--space-2)] py-[var(--space-1)]">
+        <div className="flex items-center gap-[var(--space-2)] px-0 py-[var(--space-1)]">
           <span className="min-w-0 flex-1 truncate [font:var(--ui-font-meta)] text-foreground">
             {anchor.title}
           </span>
@@ -162,7 +163,7 @@ export function QuickStartHero({
             placeholder={getString("discussion-setup-item-placeholder")}
           />
           {anchorResults && (
-            <ul className="flex max-h-40 flex-col overflow-y-auto scrollbar">
+            <ul className="flex flex-col">
               {anchorResults.map((item) => (
                 <li key={item.id}>
                   <Button
@@ -177,8 +178,8 @@ export function QuickStartHero({
                 </li>
               ))}
               {anchorResults.length === 0 && !anchorSearching && (
-                <li className="px-[var(--space-2)] py-[var(--space-2)] [font:var(--ui-font-meta)] text-muted-foreground">
-                  —
+                <li>
+                  <EmptyState className="usage-empty-compact" desc={getString("hub-search-no-results")} />
                 </li>
               )}
             </ul>

@@ -135,13 +135,16 @@ export function useDiscussionPane(isActive: boolean) {
     void refreshList().then(() => setActiveId(seed));
   }, [isActive, discussSeed, setDiscussSeed, refreshList]);
 
-  // activeId 变化 → 加载会话 + 消息
+  // activeId 变化 → 加载会话 + 消息；切换时清掉上一场的审批队列与发言
+  // 指示（审批卡跨会话残留会指向已失效的 approvalId）
   useEffect(() => {
     if (!activeId) {
       setSession(null);
       setMessages([]);
       return;
     }
+    setPendingApprovals([]);
+    setSpeakingSoulId(null);
     void refreshSession(activeId);
     void loadMessages(activeId);
   }, [activeId, refreshSession, loadMessages]);
@@ -285,7 +288,14 @@ export function useDiscussionPane(isActive: boolean) {
       opts,
     );
     await refreshList();
-    if (created?.id) setActiveId(created.id);
+    if (created?.id) {
+      setActiveId(created.id);
+      // 向导建完直接开聊（对齐 hero「说了就开」心智，2026-08-23 用户裁决）：
+      // create 落 idle 态，这里补一次 proceed 让第一轮发言立即启动
+      void hubRequest("discussion.proceed", { sessionId: created.id }).catch(
+        () => {},
+      );
+    }
   };
 
   // 临时角色创建后刷新 souls 列表（新角色已在对话框内自动勾选）
@@ -465,15 +475,16 @@ export function useDiscussionPane(isActive: boolean) {
     );
   };
 
-  // 参与者中途增删（单写者经编排器 RPC；最少 2 位的守卫在面板侧）
+  // 参与者中途增删（后端读库-合并-写库原子操作：UI 拿本地旧名单拼接会把
+  // 路由 join 刚拉进来的人覆盖掉；最少 2 位的守卫在面板侧）
   const handleAddParticipant = (soulId: string) => {
     if (!activeId || !session || session.participants.includes(soulId)) return;
     safeAction(() =>
-      hubRequest("discussion.setParticipants", {
+      hubRequest<DiscussionSession>("discussion.addParticipant", {
         sessionId: activeId,
-        participants: [...session.participants, soulId],
+        soulId,
       }).then((fresh) => {
-        if (fresh) setSession(fresh as DiscussionSession);
+        if (fresh) setSession(fresh);
       }),
     );
   };
@@ -481,11 +492,11 @@ export function useDiscussionPane(isActive: boolean) {
   const handleRemoveParticipant = (soulId: string) => {
     if (!activeId || !session || session.participants.length <= 2) return;
     safeAction(() =>
-      hubRequest("discussion.setParticipants", {
+      hubRequest<DiscussionSession>("discussion.removeParticipant", {
         sessionId: activeId,
-        participants: session.participants.filter((p) => p !== soulId),
+        soulId,
       }).then((fresh) => {
-        if (fresh) setSession(fresh as DiscussionSession);
+        if (fresh) setSession(fresh);
       }),
     );
   };

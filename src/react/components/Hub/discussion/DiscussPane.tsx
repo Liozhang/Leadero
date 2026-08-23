@@ -13,6 +13,7 @@
 import React from "react";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/button";
+import { Banner } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -76,10 +77,11 @@ export function DiscussPane({
           <div className="mt-[var(--space-8)] flex flex-col gap-[var(--space-4)]">
             {/* 模型预检横幅（无模型时讨论无法开口——先引导配置再玩） */}
             {d.noModel && (
-              <div className="flex items-center justify-between gap-[var(--space-3)] shrink-0 py-[var(--space-2)] px-[var(--space-3)] border border-[var(--fill-quarternary)] rounded-[var(--radius-md)]">
-                <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-tight)]">
+              /* v1.52 S23：手写盒横幅 → Banner 组件（§21.2 通知横幅唯一形态） */
+              <Banner tone="info" className="shrink-0">
+                <span className="min-w-0 flex-1">
                   {getString("discussion-model-missing")}
-                </div>
+                </span>
                 <Button
                   variant="outline"
                   size="sm"
@@ -87,7 +89,7 @@ export function DiscussPane({
                 >
                   {getString("discussion-model-goto")}
                 </Button>
-              </div>
+              </Banner>
             )}
             {/* 群聊化入口：hero 输入框（零设置——说了就开） */}
             <QuickStartHero onSubmit={d.handleQuickStart} />
@@ -168,11 +170,11 @@ export function DiscussPane({
             </div>
             {/* 重启中断横幅（write-ahead 恢复入口） */}
             {d.session.status === "interrupted" && (
-              <div className="flex flex-wrap items-center gap-[var(--space-2)] border-b border-border px-[var(--space-3)] py-[var(--space-2)]">
+              <div className="flex flex-wrap items-center gap-[var(--space-2)] border-b border-[var(--hub-row-divider)] px-[var(--space-3)] py-[var(--space-2)]">
                 <p className="min-w-0 flex-1 [font:var(--ui-font-meta)] text-muted-foreground">
                   {getString("discussion-interrupted-banner")}
                 </p>
-                <Button size="sm" onClick={d.handleResume}>
+                <Button size="sm" variant="outline" onClick={d.handleResume}>
                   {getString("discussion-resume")}
                 </Button>
                 <Button size="sm" variant="outline" onClick={d.handleStop}>
@@ -180,15 +182,30 @@ export function DiscussPane({
                 </Button>
               </div>
             )}
+            {/* 召集失败死局面重召入口（paused + 空名单 + 有主题种子：
+                quickStart 召集链在 participants 落库前失败时，proceed 会因
+                无参与者静默拒绝——唯一出路是走 resume 的重召分支） */}
+            {d.session.status === "paused" &&
+              d.session.participants.length === 0 &&
+              d.session.topicText && (
+                <div className="flex flex-wrap items-center gap-[var(--space-2)] border-b border-[var(--hub-row-divider)] px-[var(--space-3)] py-[var(--space-2)]">
+                  <p className="min-w-0 flex-1 [font:var(--ui-font-meta)] text-muted-foreground">
+                    {getString("discussion-reconvene-banner")}
+                  </p>
+                  <Button size="sm" variant="outline" onClick={d.handleResume}>
+                    {getString("discussion-reconvene")}
+                  </Button>
+                </div>
+              )}
             <DiscussionMessageList
               messages={d.messages}
               speakingSoulId={d.speakingSoulId}
               souls={d.souls}
               workingHint={
-                d.session.status === "running" &&
-                !d.speakingSoulId &&
-                d.session.participants.length === 0
-                  ? getString("discussion-quickstart-busy")
+                d.session.status === "running" && !d.speakingSoulId
+                  ? d.session.participants.length === 0
+                    ? getString("discussion-quickstart-busy")
+                    : getString("discussion-routing-hint")
                   : null
               }
             />
