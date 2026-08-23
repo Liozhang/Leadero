@@ -143,13 +143,8 @@ export function UsageBreakdownSection({
               </div>
               {currentRows.map((row: any, i: number) => {
                 const m = row as ModelEntry;
-                const dotColor = [
-                  "var(--accent-blue)",
-                  "var(--accent-green)",
-                  "var(--accent-yellow-text)",
-                  "var(--accent-purple)",
-                  "var(--accent-red)",
-                ][i % 5];
+                // v1.52 二轮：与上方汇总条同源（原两套调色板编码同一行集）
+                const dotColor = SUMMARY_PALETTE[i % SUMMARY_PALETTE.length];
                 return (
                   <div key={i} className="usage-model-trow">
                     <span

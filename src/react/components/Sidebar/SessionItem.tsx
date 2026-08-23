@@ -12,6 +12,7 @@ import { formatRelativeTime, getString } from "../../utils/locale";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/input";
 import Button from "@/components/ui/button";
+import { Badge } from "@/components/ui/Badge";
 
 /** Session IDs with completions the user hasn't seen yet (UX-M8).
  *  Marked by useSessionManager when execution_end arrives for a non-active
@@ -151,19 +152,24 @@ export function SessionItemImpl({
       )}
 
       {isUnread && (
-        <span
-          className="session-unread-dot"
-          title={getString("ux3-chat-unread-messages")}
-          aria-label={getString("ux3-chat-unread-messages")}
-          role="status"
-          style={{
-            width: 7,
-            height: 7,
-            borderRadius: 9999,
-            backgroundColor: "var(--accent-blue)",
-            flexShrink: 0,
-          }}
-        />
+        <>
+          <span
+            className="session-unread-dot"
+            title={getString("ux3-chat-unread-messages")}
+            aria-label={getString("ux3-chat-unread-messages")}
+            role="status"
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: 9999,
+              backgroundColor: "var(--accent-blue)",
+              flexShrink: 0,
+            }}
+          />
+          <Badge tone="info" size="sm" className="session-unread-badge">
+            {getString("ux3-chat-unread-badge")}
+          </Badge>
+        </>
       )}
 
       {isEditing ? (

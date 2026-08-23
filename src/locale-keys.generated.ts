@@ -3064,6 +3064,7 @@ export const ALL_LOCALE_KEYS: readonly string[] = [
   "ux3-chat-new-session-failed",
   "ux3-chat-response-actions",
   "ux3-chat-unread-messages",
+  "ux3-chat-unread-badge",
   "ux3-input-codeblock-code",
   "ux3-input-link-open-failed",
   "ux3-interrupt-approve",

@@ -10,6 +10,7 @@ import type {
 } from "../../../types/memory";
 import Button from "@/components/ui/button";
 import EmptyState from "@/components/ui/EmptyState";
+import { LoadingState } from "@/components/ui/LoadingState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { UserIcon } from "../../utils/icons";
 import { usageRequest } from "./usageRequest";
@@ -149,7 +150,7 @@ export function ProfileDashboard({
   }, [confirm, toast]);
 
   if (phase === "loading") {
-    return <EmptyState icon={<Spinner size={ICON.md} />} busy />;
+    return <LoadingState />;
   }
 
   const dimensions = model?.dimensions || EMPTY_DIMS;
@@ -160,7 +161,7 @@ export function ProfileDashboard({
     <div className="profile-loaded">
       {/* Header */}
       <div className="profile-loaded-header">
-        <h2 className="profile-loaded-title">{getString("profile-title")}</h2>
+        /* v1.52：页级门面 h2 退役（§22.2）——profile tab 身份由顶部分段器承担 */
         <div className="profile-loaded-actions">
           {isExtracting ? (
             <>

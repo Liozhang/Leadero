@@ -8,6 +8,7 @@ import chatHistoryStore from "../../core/memory/ChatHistoryStore";
 import PermissionManager from "../../core/security/PermissionManager";
 import agentRouter from "../../core/routing/AgentRouter";
 import agentEngineFactory from "../../core/agent/AgentEngineFactory";
+import agentExecutionGate from "../../core/agent/agentExecutionGate";
 import { getString } from "../../utils/locale";
 import { friendlyErrorKey } from "../../utils/errorMessages";
 import { truncate } from "../../utils/truncate";
@@ -122,52 +123,58 @@ export async function executeAgent(
   // Callers filter history to 'user'|'assistant' roles, which is a valid
   // subset of AIMessage.role; cast to satisfy AgentInput typing.
   const conversationHistory = history as AIMessage[];
-  return engine.execute({
-    message,
-    soulId: routedSoulId || ctx.getState().soulId,
-    mode: "agent",
-    conversationHistory,
-    customInstructions: customInstructions || "",
-    context: {
-      ...agentContext,
-      sessionId: sid,
-      traceId: agentContext.traceId ?? sid,
-    },
-    feature: feature || "chat",
-    ...(images?.length ? { images } : {}),
-    ...(routedAllowedTools?.length ? { allowedTools: routedAllowedTools } : {}),
-    ...(routedAutoApprove?.length
-      ? { agentAutoApprove: routedAutoApprove }
-      : {}),
-    ...(routedAlwaysConfirm?.length
-      ? { agentAlwaysConfirm: routedAlwaysConfirm }
-      : {}),
-    ...(routedTemperature !== undefined
-      ? { agentTemperature: routedTemperature }
-      : {}),
-    onToolApproval: (
-      toolId: string,
-      argsSummary: string,
-      approvalId: string,
-    ) => {
-      requestApproval(ctx, toolId, argsSummary, approvalId, sid);
-    },
-    onContinuation: (iterations: number, continuationId: string) => {
-      requestContinuation(ctx, iterations, continuationId, sid);
-    },
-    onSteering: () => requestSteering(ctx),
-    onIteration: (iteration: number, info: any) => {
-      ctx.notify("progress", {
-        type: "iteration",
+  // 全局执行互斥（2026-08-23 讨论室审计 P1-8 用户裁决「加锁」）：chat 与
+  // discussion/research 的 engine.execute 共用 agentExecutionGate 串行链，
+  // 防止跨特性并发踩 provider registry/权限栈全局态。只锁 execute 本身，
+  // steering/审批回调不受阻塞
+  return agentExecutionGate.run(() =>
+    engine.execute({
+      message,
+      soulId: routedSoulId || ctx.getState().soulId,
+      mode: "agent",
+      conversationHistory,
+      customInstructions: customInstructions || "",
+      context: {
+        ...agentContext,
         sessionId: sid,
-        iteration,
-        info,
-      });
-    },
-    onStream: (event: any) => {
-      ctx.notify("stream", event);
-    },
-  });
+        traceId: agentContext.traceId ?? sid,
+      },
+      feature: feature || "chat",
+      ...(images?.length ? { images } : {}),
+      ...(routedAllowedTools?.length ? { allowedTools: routedAllowedTools } : {}),
+      ...(routedAutoApprove?.length
+        ? { agentAutoApprove: routedAutoApprove }
+        : {}),
+      ...(routedAlwaysConfirm?.length
+        ? { agentAlwaysConfirm: routedAlwaysConfirm }
+        : {}),
+      ...(routedTemperature !== undefined
+        ? { agentTemperature: routedTemperature }
+        : {}),
+      onToolApproval: (
+        toolId: string,
+        argsSummary: string,
+        approvalId: string,
+      ) => {
+        requestApproval(ctx, toolId, argsSummary, approvalId, sid);
+      },
+      onContinuation: (iterations: number, continuationId: string) => {
+        requestContinuation(ctx, iterations, continuationId, sid);
+      },
+      onSteering: () => requestSteering(ctx),
+      onIteration: (iteration: number, info: any) => {
+        ctx.notify("progress", {
+          type: "iteration",
+          sessionId: sid,
+          iteration,
+          info,
+        });
+      },
+      onStream: (event: any) => {
+        ctx.notify("stream", event);
+      },
+    }),
+  );
 }
 
 /** Format byte count as human-readable size (B/KB/MB). Not exported. */

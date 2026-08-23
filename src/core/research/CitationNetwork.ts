@@ -2,8 +2,10 @@
  * Citation Network - Build and analyze citation graphs
  *
  * Constructs citation graphs from Zotero items, finds citation paths,
- * and identifies influential papers in a research network.
+ * and finds influential papers in a research network.
  */
+
+import agentExecutionGate from "../agent/agentExecutionGate";
 
 export interface CitationNode {
   itemId: number;
@@ -123,14 +125,18 @@ class CitationNetwork {
         )
         .join("\n");
 
-      const result = await AgentEngine.execute({
-        message:
-          "Analyze the research lineage of this paper based on its citation network.\n" +
-          "Identify the intellectual heritage: what prior work it builds on, " +
-          "what methodological traditions it follows, and what research gaps it addresses.\n\n" +
-          "Paper: " + (item.getField("title") || "") + "\n\n" +
-          "Citation network:\n" + graphText,
-      });
+      // 全局执行互斥（2026-08-23 讨论室审计 P1-8）：与 chat/discussion 的
+      // execute 共用串行链，防止并发踩 provider 全局态
+      const result = await agentExecutionGate.run(() =>
+        AgentEngine.execute({
+          message:
+            "Analyze the research lineage of this paper based on its citation network.\n" +
+            "Identify the intellectual heritage: what prior work it builds on, " +
+            "what methodological traditions it follows, and what research gaps it addresses.\n\n" +
+            "Paper: " + (item.getField("title") || "") + "\n\n" +
+            "Citation network:\n" + graphText,
+        }),
+      );
 
       const lineage = graph.nodes.map((n) => ({
         itemId: n.itemId,

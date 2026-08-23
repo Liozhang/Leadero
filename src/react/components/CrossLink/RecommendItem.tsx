@@ -69,6 +69,7 @@ export function RecommendItem({
   // UX-M35: 库内条目 → 打开 reader；外部条目 → 打开 DOI/URL；
   // 两者皆无 → 不再假装可点（无 role=button/tabIndex/onClick，cursor 默认）。
   const isClickable = (paper.inLibrary && !!paper.itemId) || !!externalLink;
+  const hasContextActions = (paper.inLibrary && !!paper.itemId) || !!paper.doi;
 
   function handleClick() {
     if (paper.inLibrary && paper.itemId) {
@@ -132,6 +133,11 @@ export function RecommendItem({
       title={paper.doi ? `DOI: ${paper.doi}` : undefined}
     >
       <div className="recommend-item-title">{paper.title}</div>
+      {hasContextActions && (
+        <div className="recommend-item-context-hint">
+          {getString("recommend-item-context-hint")}
+        </div>
+      )}
       <div className="recommend-item-meta">
         {paper.authors && (
           <span className="recommend-item-authors">{paper.authors}</span>

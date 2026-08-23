@@ -10,6 +10,7 @@ import { ProfileDashboard } from "./ProfileDashboard";
 import Button from "@/components/ui/button";
 import { TabBar } from "@/components/ui/tabs";
 import EmptyState from "@/components/ui/EmptyState";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { HeatmapView, getPairedColor } from "./chartConstants";
 import { Heatmap, HeatmapDatum } from "./Heatmap";
 import {
@@ -34,7 +35,6 @@ import {
   AlertCircleIcon,
 } from "../../utils/icons";
 import type { HeatmapDay } from "../../../core/ai/TokenUsageStore";
-import { Spinner } from "@/components/ui/Spinner";
 import { ICON } from "../../utils/iconSizes";
 import { type DashboardTab, type UsageStats } from "./usageDashboardTypes";
 import { UsageStatsCards } from "./UsageStatsCards";
@@ -169,12 +169,19 @@ export function UsageDashboard({
               双序列斜切：左上三角 = token（可换色，选色器保留），
               右下三角 = 阅读时长（固定 accent-blue，位置+色相双重编码）。 */}
           {tokenHeatmap.loading || readingHeatmap.loading ? (
-            <div className="usage-loading">
-              <Spinner size={16} />
-              <span>{getString("common-loading")}</span>
-            </div>
+            <LoadingState inline title={getString("common-loading")} />
           ) : (
             <>
+              {/* v1.52 S22：视图控制行先于内容（原分段器在热图下方） */}
+              <SegmentedBar
+                options={[
+                  { id: "year", labelKey: "usage-heatmap-year" },
+                  { id: "month", labelKey: "usage-heatmap-month" },
+                ]}
+                value={heatmapView}
+                onChange={(v) => setHeatmapView(v as HeatmapView)}
+                ariaLabel={getString("usage-activity-calendar-title")}
+              />
               <Heatmap
                 data={heatmapData}
                 formatValue={(v) => v.toLocaleString()}
@@ -201,15 +208,6 @@ export function UsageDashboard({
                 }
                 view={heatmapView}
               />
-              <SegmentedBar
-                options={[
-                  { id: "year", labelKey: "usage-heatmap-year" },
-                  { id: "month", labelKey: "usage-heatmap-month" },
-                ]}
-                value={heatmapView}
-                onChange={(v) => setHeatmapView(v as HeatmapView)}
-                ariaLabel={getString("usage-activity-calendar-title")}
-              />
             </>
           )}
 
@@ -226,10 +224,7 @@ export function UsageDashboard({
                 {getString("usage-section-tokens")}
               </h3>
               {token.loading ? (
-                <div className="usage-loading">
-                  <Spinner size={16} />
-                  <span>{getString("common-loading")}</span>
-                </div>
+                <LoadingState inline title={getString("common-loading")} />
               ) : token.error ? (
                 <EmptyState
                   icon={<AlertCircleIcon size={ICON.xl} />}
@@ -262,10 +257,7 @@ export function UsageDashboard({
                 {getString("usage-section-reading")}
               </h3>
               {reading.loading ? (
-                <div className="usage-loading">
-                  <Spinner size={16} />
-                  <span>{getString("common-loading")}</span>
-                </div>
+                <LoadingState inline title={getString("common-loading")} />
               ) : reading.error ? (
                 <EmptyState
                   icon={<AlertCircleIcon size={ICON.xl} />}
