@@ -57,4 +57,6 @@
 | deep_research_whitebox_report.md | 调研 | 白盒实施报告，架构已落地 |
 | opendataloader-vs-split-translation.md | 对照分析 | ODL 与分屏翻译对照，结论并入架构记忆 |
 | performance-scalability.md | 分析 | 性能/扩展性分析快照 |
+| hub-visual-audit-2026-08-22.md | 审计报告 | Hub 视觉/布局审计（v1.52 修复批，13 P0 + 18 系统性病灶） |
+| hub-visual-audit-2026-08-23.md | 审计报告 | Hub 架构/复杂度审计（v1.52 验证 + 新 P1/P2 + 优秀实践） |
 | component-spec-changelog.md | 修订记录 | component-spec v1.3→v1.49 修订史外档（正文附录 B 指针） |

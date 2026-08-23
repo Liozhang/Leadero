@@ -13,7 +13,7 @@
 > - `[SHOULD]` — 推荐遵守，存在合理场景可偏离
 > - `[MAY]` — 可选，按语境自选
 >
-> **状态**: 当前 v1.49（2026-08-22）。修订记录外档：`docs/archive/component-spec-changelog.md`。
+> **状态**: 当前 v1.53b（2026-08-23）。修订记录外档：`docs/archive/component-spec-changelog.md`。
 
 ---
 
@@ -811,25 +811,13 @@ hub-settings-card
        └─ (form fields / buttons / etc.)
 ```
 
-| 属性         | 值                                                                 |
-| ------------ | ------------------------------------------------------------------ |
-| 边框         | `1px solid var(--stroke-thin)`                                     |
-| 圆角         | `var(--radius-lg)` (=8px)                                          |
-| 背景         | `var(--hub-bg-elev)`                                               |
-| 溢出         | `overflow: hidden`（圆角裁切）                                     |
-| 标题 padding | `var(--space-2-5) var(--space-3)`                                  |
-| 标题字号     | `var(--text-xs)`                                                   |
-| 标题字重     | `var(--font-weight-semibold)`                                      |
-| 标题颜色     | `var(--fill-secondary)`                                            |
-| 标题装饰     | `text-transform: uppercase; letter-spacing: var(--tracking-wider)` |
-| 标题背景     | `var(--hub-bg-page)`（与页面背景区分）                             |
-| 标题底边框   | `1px solid var(--stroke-thin)`                                     |
-| 内容 padding | `var(--space-2-5) var(--space-3)`                                  |
-| 操作区       | `hub-settings-actions` → `flex items-center justify-end gap-2`     |
-
-> **[MUST]** card-title 和 card-body 的 padding 必须一致（`var(--space-2-5) var(--space-3)`）。
+> **v1.45 压平修订 + v1.52 对齐**：上表 8px 盒壳描述已过期（实现为 v1.45 压平形态）。现行制式：
+> 卡壳 `border: none; background: transparent; radius 0`（无盒）；`hub-settings-card-title` =
+> overline 制式（`--ui-font-overline` 大写宽字距 + `--fill-tertiary`，标题→内容 `--space-4`）；
+> `hub-settings-card-body` 行间 `> * + *` 相邻 border-top `--hub-row-divider`。
 > **[MUST]** 标题区用 `hub-settings-card-title`，内容区用 `hub-settings-card-body`，不得混用。
-> **[SHOULD]** 操作按钮组使用 `hub-settings-actions` 容器，右对齐、gap-2。
+> **[SHOULD]** 操作按钮组使用 `hub-settings-actions` 容器，右对齐。
+> 历史盒壳参数见 changelog 外档 v1.45。
 
 ### 13.4 Dialog 内容布局（表单对话框）
 
@@ -1033,13 +1021,10 @@ legacy → shadcn 映射：`solid→default`、`subtle→secondary`、`solid+dan
 
 > **[MUST]** 点击不直接执行——先弹 `danger: true` 确认弹窗；`confirmLabel` 必填。
 
-### 14.13 TintedIcon（[MUST]）
+### 14.13 TintedIcon（组件已移除）
 
-**文件**: `src/react/components/ui/TintedIcon.tsx`
-
-`size`（px，默认 32）内联宽高；圆角方块 `leadero-tinted-icon`；配色由 `leadero-tinted-icon-${variant}` 页面 CSS 定义。
-
-> **[MUST]** 消费点必须在对应页面 CSS 定义 variant 的 background + color，否则无 tint。
+> v1.52（2026-08-22 审计修复批）退役：状态表达唯一制 = 6px 色点 + 纯文字（§23.4），
+> 彩底图标方块构成双重状态编码。TaskCard 四态已改点+文字。
 
 ### 14.14 SidebarPane（[MUST]）
 
@@ -1223,7 +1208,7 @@ fragment
 
 通用约定：读 `usePref`（跨窗口同步）；写经 `usePrefWriter`（try/catch + toast.error + 回滚）；
 `writeCase` 默认 `"settings.setGlobalParam"`（需 host reload 副作用的字段必须显式传对应 case）；
-行布局 `.hub-settings-form-row`（flex space-between gap-3）；搜索高亮 `useSettingsSearch().highlight`。
+行布局 `.hub-settings-form-row`（单行字段唯一形态；多行/textarea 用 `.hub-settings-form-field` 纵排，§15.2 不可混用）。
 
 **提交语义**：
 
@@ -1250,14 +1235,10 @@ fragment
 
 > **[MUST]** 所有 tab 切换 UI 统一用 TabBar，不得手写 tablist；`activeId` 必须对应 `tabs[].id`。
 
-### 15.4 SettingsSearch（[MUST]）
+### 15.4 SettingsSearch（组件已移除）
 
-**文件**: `src/react/components/Hub/settings/SettingsSearch.tsx`
-
-`SettingsSearchProvider` 挂 HubShellV2 顶层（tab 切换不卸载 → keep-alive 下搜索词持久）；
-query 经 `useDeferredValue` 延迟计算（防 25 个 section 同步重渲）。
-
-> **[MUST]** 子 section 只消费 `useSettingsSearch()`（只读）；输入/清空用 `useSettingsSearchInput()`。
+> 2026-08-17 移除（Hub 设置侧栏搜索栏退役；⌘K 命令面板承担跳转），v1.52 补墓碑。
+> 残留 API（ApiKeyInput isSearching/renderLabel）已随 v1.52 审计批清除。
 
 ### 15.5 ApiKeyInput（[MUST]）
 
@@ -1558,10 +1539,10 @@ assistant 语义发言；用户 = 插话者）：
 | 页面分节 ↔ 分节 | `var(--space-8)` (32) | 预览 `.page gap-8`；主页 pane gap = 设置 view gap |
 | 分节内 标题→内容 | `var(--space-4)` (16) | 预览 `.section gap-4` |
 | tab 行 | `padding: var(--space-4) var(--page-content-padding) 0` | 顶部 16 + 水平 24，底 0（内容自带 top）；v1.36 页头退役后全站统一（`.hub-search-seg` 恢复标准配方） |
-| pane 滚动内容 | `padding: var(--space-4) var(--page-content-padding)` | 全 Hub 唯一配方（stats 页由 `.hub-stats-pane .usage-dashboard` 提供同值；Home 页自补 Q 起由 HomePane tsx utility 承载，脱离 CSS 守卫覆盖，改动时人工对照本表） |
+| pane 滚动内容 | `padding: var(--space-4) var(--page-content-padding)` | 全 Hub 唯一配方（v1.52b：stats 页独立壳退役——`.usage-dashboard` 基座即本配方，hub-stats-pane 覆盖去重；Home 页自补 Q 起由 HomePane tsx utility 承载 `hub-home-body`，脱离 CSS 守卫覆盖，改动时人工对照本表；search pane 恒 is-self-scroll 由视图自管滚动，slot 基座仅 flex 骨架） |
 | 卡片内部 | 标题行 `12/16`（space-3/space-4）、纯内容卡 `16` | 全卡族 |
 | 行阶梯 | 48（标准）/ 56（两行） | 见 §13 尺度章 |
-| 统计合并页分节 | 容器 gap-6 + 节标题 margin-top-2 = 32 | 与页面分节节奏同值（§18.3 特例登记） |
+| 统计合并页分节 | 容器 gap-6 + 分节包装 margin-top-2 = 32 | 与页面分节节奏同值（§18.3 特例登记；v1.52：选择器改裸 `.usage-section-gap` 包装类——原 `.usage-section-title.usage-section-gap` 复合形式永不匹配消费点） |
 
 ### 18.2 裸 px 禁令与白名单
 
@@ -1816,9 +1797,16 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
 | token | 值 | 用途 | 登记 |
 |-------|----|------|------|
 | --row-height-md / --row-height-sm | 48 / 36px | 分隔线列表行（Home 活动 / Following / Cron / Tracking；TaskContext 密集行） | v1.33 |
+| --row-height-lg | 56px | 两行行（Home 讨论入口 / hero 输入壳）；v1.52 补登记——曾消费未定义静默失效 | v1.52 |
 | --detail-aside-width | 240px | Research dash active 右侧 sticky 栏 | v1.33 |
 | --discussion-panel-width | 320px | 讨论室右栏控制面板（§20.1 变体） | 2026-08-21 |
 | --stage-circle-md / --stage-circle-sm | 36 / 26px | StageCard 相位圆 | v1.33 |
+| --palette-max-w | 560px | 命令面板最大宽 | v1.52 |
+| --dialog-max-h / --dialog-body-max-h | 80vh / 60vh | 表单 Dialog 最大高 / Dialog 滚动 body | v1.52 |
+| --canvas-overlay-max-h | 40vh | 画布浮层（图谱 legend/图层错误表/讨论窄窗右栏） | v1.52 |
+| --form-view-max-w | 600px | 研究新任务表单视图宽 | v1.52 |
+| --filter-select-min-w | 7rem | 筛选控件最小宽 | v1.52 |
+| --tooltip-min-w / --tooltip-max-w | 220 / 320px | 证据 tooltip 宽度域 | v1.52 |
 
 （执行计划 `docs/archive/visual-overhaul-plan-2026-08-20.md` §10.3 豁免清单中的钳制值——min-w-[120px]×3、w-48、Workspace 320/560px、48px 折叠轨、max-height:150px / 40vh 等——自本条起转为「待登记候选」，口径由「留档不再追」升级为「按触点迁移」。）
 
@@ -1948,6 +1936,12 @@ tokens.css 12 级阶梯（刻意留间隔备扩展）自本条入法并冻结语
 | 容器 | 无（位置即容器；仅 Dialog/浮层/复杂子工具可盒） |
 | 交互反馈 | hover 灯罩（--hub-bg-hover 单一通道） |
 
+判例登记（v1.52 二轮，2026-08-22）：
+- **Cron 行禁用态 = 整行降不透明度**——Toggle 是状态控件本体（控件态豁免，
+  非状态指示），降透明是去强调而非状态表达；不另加点+文字。
+- **热图格 hover = 1px 外框 + 层内微抬**（usage.css 画布网格）——数据网格
+  的单元格不是交互控件，灯罩会污染数据色编码；外框属 §19.1 画布判例族。
+
 > [MUST] §19/§20/§21 的一切条款以本总纲为解释上限：与融合形态冲突的旧条款按 §23 让位。
 > 审计透镜从「违不违反 §19/§20/§21」升级为「三问是否全过」。
 
@@ -1990,8 +1984,8 @@ tokens.css 12 级阶梯（刻意留间隔备扩展）自本条入法并冻结语
 | 分组      | 组件                                                                                                                                                                                                                                                                                                                                        | 规格章节                                        |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | ui        | Button / Input / Textarea / Select / Checkbox / Switch / Dialog / Tabs / Sidebar / Badge / EmptyState / ErrorBanner / Spinner / Tooltip / Toast / ConfirmDialog                                                                                                                                                          | §2–11                                          |
-| ui        | Alert(Banner) / Avatar / Skeleton / Slider / ScrollArea / Sheet / DropdownMenu / NumberField / Progress / Separator / ConfirmButton / TintedIcon / SidebarPane / ErrorBoundary / TagInput / SearchableSelect(Combobox) / DetailPanel / ContextMenu / GlobeSpinner / OrbitRings / BackendEventToastBridge / PortalScope / SearchInput / LoadingState / ErrorState / SectionHeader | §14                                             |
-| Hub 复合  | SettingsSectionHeader / PrefFields / TabBar / SettingsSearch / ApiKeyInput / SectionLoading / QuickStartWizard / CommandPalette / MethodSelector / CronManagerPanel / TaskContextPanel / DashboardPanel / HubSidebar                                                                                                                        | §15                                             |
+| ui        | Alert(Banner) / Avatar / Skeleton / Slider / ScrollArea / Sheet / DropdownMenu / NumberField / Progress / Separator / ConfirmButton / SidebarPane / ErrorBoundary / TagInput / SearchableSelect(Combobox) / DetailPanel / ContextMenu / GlobeSpinner / OrbitRings / BackendEventToastBridge / PortalScope / SearchInput / LoadingState / ErrorState / SectionHeader | §14                                             |
+| Hub 复合  | SettingsSectionHeader / PrefFields / TabBar / ApiKeyInput / SectionLoading / QuickStartWizard / CommandPalette / MethodSelector / CronManagerPanel / TaskContextPanel / DashboardPanel / HubSidebar                                                                                                                        | §15                                             |
 | 容器      | HubShell / SettingsPane / Settings Card / Dialog 布局 / AutomationPane / Hub Pane Slot / 响应式断点                                                                                                                                                                                                                                         | §13                                             |
 | 聊天      | 消息区 / Markdown / Citation / 流式滚动 / 输入区 / 进度与 Thinking / 交互卡片 / 空态                                                                                                                                                                                                                                                        | §16                                             |
 | Hub 复合 | DiscussPane / DiscussionPanel / DiscussionMessageList / DiscussionSetupDialog / DiscussionInterjectInput / discussionUi | §16.9（2026-08-21 批次 1 登记） |
@@ -2002,4 +1996,4 @@ tokens.css 12 级阶梯（刻意留间隔备扩展）自本条入法并冻结语
 ## 附录 B: 修订记录
 
 > v1.0 → v1.51 全量修订史（48 条）已外档至 `docs/archive/component-spec-changelog.md`（2026-08-22 瘦身批）。
-> 当前版本：**v1.51**（2026-08-22，组件复杂度整理批）。后续修订继续追加至外档，并在本行同步当前版本号。
+> 当前版本：**v1.53b**（2026-08-23，相似代码审计收尾批——SettingsPane 收编 KeepAliveSlot / S12 线通道 12 处 / S4 制式 6 处 / lit Spinner 收编；chat 域 ≈80 处存量随重设计裁决）。后续修订继续追加至外档，并在本行同步当前版本号。
