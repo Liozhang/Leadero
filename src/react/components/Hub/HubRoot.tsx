@@ -1,14 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSetAtom } from 'jotai';
 import type { HubFunc } from './hubTypes';
-import { HUB_FUNCS } from './hubTypes';
 import { HubShellV2 } from './HubShellV2';
 import { ResearchHubProvider } from './research/ResearchHubContext';
-import { CommandPaletteProvider, useCommandPalette } from './CommandPalette';
-import { getBridge } from '../../utils/bridge';
+import { CommandPaletteProvider } from './CommandPalette';
 import { prefsGetDynamic } from '../../utils/prefsHelpers';
 import { focusSettingsSection } from './settingsNavigation';
-import { discussSeedAtom } from '../../atoms/discussion';
 
 export function HubRoot(): React.ReactElement {
   // 默认落地 home：仪表盘对新老用户都有全局概览价值，比直接进 search 更友好。
@@ -51,10 +47,13 @@ export function HubRoot(): React.ReactElement {
     setFunc(next);
   };
 
+  // ⌘K 监听与 hub.setActiveTab 深链订阅原先住在 HubRoot 与 Provider 之间的
+  // 内嵌 HubShell（只为拿到 useCommandPalette context 而存在的一层）；
+  // v1.53 扁平化：逻辑迁入 HubShellV2，壳层 4 → 3（HubRoot → HubShellV2 → panes）。
   return (
     <ResearchHubProvider>
       <CommandPaletteProvider onNavigate={handleSwitchFunc}>
-        <HubShell
+        <HubShellV2
           func={func}
           researchSeed={researchSeed}
           onSwitchFunc={handleSwitchFunc}
@@ -62,80 +61,5 @@ export function HubRoot(): React.ReactElement {
         />
       </CommandPaletteProvider>
     </ResearchHubProvider>
-  );
-}
-
-/**
- * HubShell — 实际渲染导航 + 主区的内部组件。
- * 拆出以便它能在 CommandPaletteProvider 内部调用 useCommandPalette（⌘K 监听），
- * 而 HubRoot 保持 Provider 挂载 + handleSwitchFunc 单一职责。
- */
-function HubShell({
-  func,
-  researchSeed,
-  onSwitchFunc,
-  onConsumeSeed,
-}: {
-  func: HubFunc;
-  researchSeed: string | null;
-  onSwitchFunc: (next: HubFunc, seed?: string) => void;
-  onConsumeSeed: () => void;
-}): React.ReactElement {
-  const palette = useCommandPalette();
-
-  // onSwitchFunc 每次渲染是新引用（非 useCallback），用 ref 避免事件订阅反复重建。
-  const onSwitchFuncRef = useRef(onSwitchFunc);
-  onSwitchFuncRef.current = onSwitchFunc;
-
-  // ⌘K / Ctrl+K 唤起命令面板。
-  // 平台感知：Mac 用 metaKey，Win/Linux 用 ctrlKey。
-  // 冲突核实：ShortcutManager 的 chat.search（control,k）只在 mainWindow 上监听，
-  // 不触及 Hub iframe（chrome:// iframe 有独立 window），故无冲突。
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      const isCmd = e.metaKey || e.ctrlKey;
-      if (isCmd && (e.key === 'k' || e.key === 'K')) {
-        e.preventDefault();
-        palette.open();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [palette]);
-
-  // 外部深链（如 ShortcutManager / preferences）：hub.setActiveTab notify。
-  // payload.tab → 切到指定功能区；payload.openPalette=true → 唤起命令面板；
-  // payload.section → 进入 settings 后聚焦到具体分区（如 ai-models 的向导）；
-  // payload.seedSessionId → discuss 深链 seed（融合 Stage 2：chat→discussion
-  // 升级流经 hub.open 落到指定会话，DiscussPane 激活时消费）。
-  const setDiscussSeed = useSetAtom(discussSeedAtom);
-  useEffect(() => {
-    const br = getBridge();
-    if (!br) return;
-    const unsub = br.on('hub.setActiveTab', (payload: { tab?: string; openPalette?: boolean; section?: string; seedSessionId?: string }) => {
-      if (payload?.openPalette) {
-        palette.open();
-        return;
-      }
-      if (payload?.tab && payload.tab in HUB_FUNCS) {
-        onSwitchFuncRef.current(payload.tab as HubFunc);
-        if (payload.tab === 'settings' && payload.section) {
-          focusSettingsSection(payload.section);
-        }
-        if (payload.tab === 'discuss' && payload.seedSessionId) {
-          setDiscussSeed(payload.seedSessionId);
-        }
-      }
-    });
-    return unsub;
-  }, [palette, setDiscussSeed]);
-
-  return (
-    <HubShellV2
-      func={func}
-      researchSeed={researchSeed}
-      onSwitchFunc={onSwitchFunc}
-      onConsumeSeed={onConsumeSeed}
-    />
   );
 }

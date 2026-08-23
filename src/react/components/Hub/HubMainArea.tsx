@@ -10,8 +10,10 @@ import { SettingsPane } from "./SettingsPane";
 import { Workspace } from "./Workspace";
 import { DiscussPane } from "./discussion/DiscussPane";
 import { TokenExplorer } from "../Dev/TokenExplorer";
+import { HubGalleryPane } from "./HubGalleryPane";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
+import { KeepAliveSlot } from "./KeepAliveSlot";
 
 export function HubMainArea({
   func,
@@ -30,11 +32,12 @@ export function HubMainArea({
   const { mounted } = useKeepAlive<HubFunc>(func);
 
   const slot = (active: boolean, children: React.ReactNode) => (
-    <div
-      className={`hub-pane-slot flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden${active ? "" : " hidden"}`}
+    <KeepAliveSlot
+      active={active}
+      className="hub-pane-slot flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden"
     >
       <ErrorBoundary>{children}</ErrorBoundary>
-    </div>
+    </KeepAliveSlot>
   );
 
   return (
@@ -97,6 +100,8 @@ export function HubMainArea({
             />,
           )}
         {mounted.has("tokens") && slot(func === "tokens", <TokenExplorer />)}
+        {mounted.has("gallery") &&
+          slot(func === "gallery", <HubGalleryPane />)}
         {mounted.has("settings") &&
           slot(
             func === "settings",

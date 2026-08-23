@@ -3,6 +3,7 @@
  * @module react/components/Hub/HubShellV2
  */
 import React from "react";
+import { useSetAtom } from "jotai";
 import type { HubFunc } from "./hubTypes";
 import { HUB_FUNCS } from "./hubTypes";
 import { getString } from "../../utils/locale";
@@ -10,6 +11,9 @@ import { navGroups, type HubCommand } from "./hubCommands";
 import { HubSidebar } from "./HubSidebar";
 import { HubMainArea } from "./HubMainArea";
 import { useCommandPalette } from "./CommandPalette";
+import { getBridge } from "../../utils/bridge";
+import { focusSettingsSection } from "./settingsNavigation";
+import { discussSeedAtom } from "../../atoms/discussion";
 import {
   Sidebar,
   SidebarContent,
@@ -55,6 +59,53 @@ export function HubShellV2({
   onConsumeSeed: () => void;
 }): React.ReactElement {
   const cfg = HUB_FUNCS[func];
+  const palette = useCommandPalette();
+
+  // ⌘K / Ctrl+K 唤起命令面板（v1.53 自 HubRoot 内嵌 HubShell 迁入，壳层扁平化）。
+  // 平台感知：Mac 用 metaKey，Win/Linux 用 ctrlKey。
+  // 冲突核实：ShortcutManager 的 chat.search（control,k）只在 mainWindow 上监听，
+  // 不触及 Hub iframe（chrome:// iframe 有独立 window），故无冲突。
+  // onSwitchFunc 每次渲染是新引用（非 useCallback），用 ref 避免事件订阅反复重建。
+  const onSwitchFuncRef = React.useRef(onSwitchFunc);
+  onSwitchFuncRef.current = onSwitchFunc;
+  React.useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      const isCmd = e.metaKey || e.ctrlKey;
+      if (isCmd && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        palette.open();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [palette]);
+
+  // 外部深链（如 ShortcutManager / preferences）：hub.setActiveTab notify。
+  // payload.tab → 切到指定功能区；payload.openPalette=true → 唤起命令面板；
+  // payload.section → 进入 settings 后聚焦到具体分区（如 ai-models 的向导）；
+  // payload.seedSessionId → discuss 深链 seed（融合 Stage 2：chat→discussion
+  // 升级流经 hub.open 落到指定会话，DiscussPane 激活时消费）。
+  const setDiscussSeed = useSetAtom(discussSeedAtom);
+  React.useEffect(() => {
+    const br = getBridge();
+    if (!br) return;
+    const unsub = br.on('hub.setActiveTab', (payload: { tab?: string; openPalette?: boolean; section?: string; seedSessionId?: string }) => {
+      if (payload?.openPalette) {
+        palette.open();
+        return;
+      }
+      if (payload?.tab && payload.tab in HUB_FUNCS) {
+        onSwitchFuncRef.current(payload.tab as HubFunc);
+        if (payload.tab === 'settings' && payload.section) {
+          focusSettingsSection(payload.section);
+        }
+        if (payload.tab === 'discuss' && payload.seedSessionId) {
+          setDiscussSeed(payload.seedSessionId);
+        }
+      }
+    });
+    return unsub;
+  }, [palette, setDiscussSeed]);
 
   // Hub 使用暖色调表面体系（--hub-bg-page / --hub-bg-elev）。
   // 注意两点（详见 leadero-hub.css 的 hub-surface-scope 规则）：
@@ -86,7 +137,7 @@ export function HubShellV2({
         className="h-full"
         style={
           {
-            "--sidebar-width": "calc(var(--spacing) * 52)",
+            "--sidebar-width": "var(--dash-nav-width)",
           } as React.CSSProperties
         }
       >
@@ -139,7 +190,7 @@ function HubAppSidebar({
         {GROUPS.map((group, gi) => (
           <SidebarGroup key={gi} className="gap-0 p-0">
             {group.labelKey && (
-              <SidebarGroupLabel className="h-auto px-2.5 pb-1.5 text-[length:var(--text-2xs)] font-medium text-muted-foreground/80 group-data-[collapsible=icon]:hidden">
+              <SidebarGroupLabel className="hub-overline h-auto px-2.5 pb-1.5 group-data-[collapsible=icon]:hidden">
                 {getString(group.labelKey)}
               </SidebarGroupLabel>
             )}
