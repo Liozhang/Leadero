@@ -324,6 +324,9 @@ class AgentEngine {
       idleTimer = setTimeout(() => {
         executionAborted = true;
         this.cancelToken = { aborted: true };
+        // 真正 abort 底层 HTTP 请求，否则 StreamingFetch 会 hanging 到 300s
+        // 网络超时——在此期间 agentExecutionGate 的槽位被永久占用。
+        this.cancelExecution();
       }, idleTimeoutMs);
       if (idleTimer.unref) idleTimer.unref();
     };

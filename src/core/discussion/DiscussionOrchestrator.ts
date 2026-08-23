@@ -25,12 +25,14 @@ import type {
   DiscussionSession,
   DiscussionMessage,
   DiscussionPhase,
+  DiscussionStatus,
   DiscussionTurnState,
   DiscussionSpeakerStartPayload,
 } from "../../types/discussion";
 import { DISCUSSION_EVENTS } from "../../types/discussion";
 import { agentEvents } from "../agent/AgentEventBus";
 import agentEngineFactory from "../agent/AgentEngineFactory";
+import agentExecutionGate from "../agent/agentExecutionGate";
 import discussionStore from "./DiscussionStore";
 import SoulManager from "../soul/SoulManager";
 import { getString } from "../../utils/locale";
@@ -63,6 +65,9 @@ const FACILITATOR_TIMEOUT_MS = 120000;
 /** 自动流动防失控上限：连续自动轮达此数暂停等你（用户插话/手动继续清零） */
 const MAX_AUTO_TURNS = 12;
 
+/** 主持人旁白频率抑制：距上次旁白不足此轮数时，路由器附带的引导语丢弃 */
+const FACILITATOR_ASIDE_MIN_GAP_ROUNDS = 3;
+
 /** 纪要式压缩间隔：距上次压缩 ≥ max(6, participants×2) 轮时在轮次边界生成快照 */
 function digestInterval(participantCount: number): number {
   return Math.max(6, participantCount * 2);
@@ -71,6 +76,9 @@ function digestInterval(participantCount: number): number {
 interface RoomRuntime {
   /** 是否有 turn 正在执行（isRunning 守卫，堵 busy 门 thinking 态的洞） */
   running: boolean;
+  /** 路由 LLM 进行中（防止路由等待期的插话/自动流动再触发一个并发路由，
+   *  造成双 turn 排队——2026-08-23 审计 P1-4） */
+  routing: boolean;
   /** cancelTurn 请求标志（区别于 stop：只取消当前发言，讨论继续） */
   cancelTurnRequested: boolean;
   /** stop 请求标志：当前 turn 结束后整个讨论进入 ended */
@@ -104,20 +112,11 @@ const PHASE_LABEL_KEY: Record<
 class DiscussionOrchestrator {
   private rooms = new Map<string, RoomRuntime>();
 
-  /** 全局执行锁（2026-08-21 发散排查 bug 修复）：串行约束此前只防了"单场
-   *  内并发"，多场讨论同时自动流动 = 多 engine 并发 execute = 踩 provider
-   *  registry / 权限栈全局态（压测红线）。所有 engine 执行（发言轮 + 主持
-   *  人一次性调用）跨会话排队。 */
-  private globalChain: Promise<unknown> = Promise.resolve();
-
+  /** 全局执行互斥：挂 agentExecutionGate（chat/discussion/research 共用同
+   *  一条串行链，2026-08-23 审计 P1-8 用户裁决「加锁」）。所有 engine
+   *  执行（发言轮 + 主持人一次性调用）跨会话、跨特性排队。 */
   private serialize<T>(task: () => Promise<T>): Promise<T> {
-    const run = this.globalChain.then(task, task);
-    // 失败不断链（后续排队任务照常执行）
-    this.globalChain = run.then(
-      () => undefined,
-      () => undefined,
-    );
-    return run;
+    return agentExecutionGate.run(task);
   }
 
   // ── Runtime access ──────────────────────────────────────
@@ -127,6 +126,7 @@ class DiscussionOrchestrator {
     if (!room) {
       room = {
         running: false,
+        routing: false,
         cancelTurnRequested: false,
         stopRequested: false,
         currentEngine: null,
@@ -425,17 +425,38 @@ ${poolText}`,
     const session = await discussionStore.getSession(sessionId);
     if (!session) return;
     const room = this.getRoom(sessionId, session.turnState.turnIndexSeq);
-    if (room.running || session.status === "ended" || session.participants.length === 0) {
+    if (
+      room.running ||
+      room.routing ||
+      session.status === "ended" ||
+      session.participants.length === 0
+    ) {
       logInfo("discussion.route.skip", {
         sessionId,
         reason: room.running
           ? "running"
-          : session.status === "ended"
-            ? "ended"
-            : "empty_participants",
+          : room.routing
+            ? "routing"
+            : session.status === "ended"
+              ? "ended"
+              : "empty_participants",
       });
       return;
     }
+    // routing 标志贯穿整个路由 LLM 等待期：期间触发的一切 routeNextTurn
+    // （插话/自动流动/召集收尾）在入口被挡，防止 TOCTOU 双 dispatch
+    room.routing = true;
+    try {
+      await this.routeNextTurnLocked(sessionId, session);
+    } finally {
+      room.routing = false;
+    }
+  }
+
+  private async routeNextTurnLocked(
+    sessionId: string,
+    session: DiscussionSession,
+  ): Promise<void> {
     // 上下文：转写尾部 + 在场名单 + 候选池（未入场的可见 souls，≤12）
     const messages = await discussionStore.getMessages(sessionId, 40);
     const tail = buildTranscriptHistory(
@@ -446,7 +467,12 @@ ${poolText}`,
     )
       .map((m) => m.content)
       .join("\n\n");
-    const roster = session.participants.join(getString("discussion-name-separator"));
+    // roster 必须带 id | 名字对照：转写前缀是显示名，而 decision.speaker
+    // 要校验的是 id——没有对照表 LLM 只能猜（自定义角色必猜不中，全部
+    // 降级 silent；2026-08-23 审计 P0-2）
+    const roster = session.participants
+      .map((p) => `${p} | ${this.soulName(p)}`)
+      .join(getString("discussion-name-separator"));
     const pool = SoulManager.listVisibleSouls()
       .filter((sc) => !session.participants.includes(sc.id))
       .slice(0, 12)
@@ -527,8 +553,21 @@ ${poolText}`,
     }
 
     if (decision.intervention) {
-      const withMsg = await discussionStore.getSession(sessionId);
-      if (withMsg) await this.saveFacilitatorMessage(withMsg, decision.intervention);
+      // 频率抑制（2026-08-23 用户裁决）：距上次旁白 <3 轮直接丢弃，防路由
+      // 器爱上旁白把消息流变啰嗦；用户点「主持人介入」不受此限（另一路径）
+      const since = fresh.turnState.roundIndex - (fresh.turnState.lastFacilitatorRound ?? -Infinity);
+      if (since >= FACILITATOR_ASIDE_MIN_GAP_ROUNDS) {
+        const withMsg = await discussionStore.getSession(sessionId);
+        if (withMsg) {
+          await this.saveFacilitatorMessage(withMsg, decision.intervention, "intervention");
+          await discussionStore.updateSession(sessionId, {
+            turnState: {
+              ...withMsg.turnState,
+              lastFacilitatorRound: withMsg.turnState.roundIndex,
+            },
+          });
+        }
+      }
     }
 
     if (!speaker) {
@@ -648,8 +687,19 @@ ${poolText}`,
   }
 
   private async runTurn(sessionId: string, speakerSoulId: string): Promise<void> {
-    // 先占位（isRunning 守卫防停顿/排队期被重复推进），再停顿再排队
     const room = this.getRoom(sessionId);
+    // 入口自查（2026-08-23 审计 P1-4）：dispatch 侧（proceed/routeNextTurn）
+    // 的检查与真正置位之间隔着 LLM 等待窗口，TOCTOU 放行的第二个 runTurn
+    // 在这里被挡——不会与排队中的第一个 turn 叠轮
+    if (room.running) {
+      logInfo("discussion.turn.skip", {
+        sessionId,
+        speaker: speakerSoulId,
+        reason: "already_running",
+      });
+      return;
+    }
+    // 先占位（isRunning 守卫防停顿/排队期被重复推进），再停顿再排队
     room.running = true;
     // 思考停顿：1.5~3.5s 随机（拟人节奏——轮与轮之间的"在想"间隙）。
     // 停顿在全局锁之外（多场讨论的间隙不叠加）；期间可被取消。
@@ -673,6 +723,20 @@ ${poolText}`,
     const session = await this.requireSession(sessionId);
     const room = this.getRoom(sessionId, session.turnState.turnIndexSeq);
     room.running = true;
+
+    // 排队等待全局锁期间复查（2026-08-23 审计 P1-6）：用户在等待期点的
+    // 取消/停止不能被吞——取消落 paused、停止落 ended，不再进入执行
+    // （原实现无条件清 cancelTurnRequested 后照常 execute，结束后还多
+    // 落一条发言）
+    if (room.cancelTurnRequested || room.stopRequested) {
+      const status: DiscussionStatus = room.stopRequested ? "ended" : "paused";
+      room.cancelTurnRequested = false;
+      room.stopRequested = false;
+      room.running = false;
+      await discussionStore.updateSession(sessionId, { status });
+      agentEvents.emit(DISCUSSION_EVENTS.STATUS_CHANGE, { sessionId, status });
+      return;
+    }
     room.cancelTurnRequested = false;
 
     const turnIndex = ++room.turnIndexSeq;
@@ -789,11 +853,10 @@ ${poolText}`,
 
     // ── Turn 后处理：失败跳过 / 取消不落库 / 状态推进 ──
     if (outcome === "error") {
-      // 批次 1 简化：失败即计入 failedSouls（selectNextSpeakerPure 会跳过），
-      // 阶段切换时清空。禁言阈值逻辑批次 2 随停滞检测一起做。
-      const failedSoFar = session.turnState.failedSouls.includes(speakerSoulId)
-        ? session.turnState.failedSouls
-        : [...session.turnState.failedSouls, speakerSoulId];
+      // 失败计入 failedSouls（selectNextSpeakerPure 会跳过，阶段切换清空）
+      // ——但合并基于执行后新读的 turnState（见下），不能在这里用 execute
+      // 前的旧 session 回写：execute 期间用户插话清零的计数、拨的开关会
+      // 被旧值覆盖回去（2026-08-23 审计 P1-7）
       await this.saveErrorMessage(
         session,
         getString("discussion-turn-skipped", {
@@ -805,15 +868,6 @@ ${poolText}`,
         soulId: speakerSoulId,
         errorMessage,
       });
-      if (session.status !== "ended") {
-        await discussionStore.updateSession(sessionId, {
-          turnState: {
-            ...session.turnState,
-            failedSouls: failedSoFar,
-            turnIndexSeq: room.turnIndexSeq,
-          },
-        });
-      }
     }
 
     const ended = room.stopRequested || session.status === "ended";
@@ -821,12 +875,22 @@ ${poolText}`,
     // 重新读库合并（saveErrorMessage 已推进 seq）
     const fresh = await discussionStore.getSession(sessionId);
     if (fresh) {
+      const failedSouls =
+        outcome === "error" && fresh.status !== "ended"
+          ? fresh.turnState.failedSouls.includes(speakerSoulId)
+            ? fresh.turnState.failedSouls
+            : [...fresh.turnState.failedSouls, speakerSoulId]
+          : fresh.turnState.failedSouls;
       const nextTurnState: DiscussionTurnState = {
         ...fresh.turnState,
+        failedSouls,
         phase,
         roundIndex: outcome === "completed" ? fresh.turnState.roundIndex + 1 : fresh.turnState.roundIndex,
         pausedOn: speakerSoulId,
-        nextSpeaker: undefined,
+        // null 而非 undefined：json_patch 落库时 undefined 键被 stringify
+        // 丢弃、旧值清不掉（审计 P0-3——残留会让逐步模式「继续」永远
+        // 选中同一人）；null 才按 RFC 7396 删键
+        nextSpeaker: null,
         turnIndexSeq: Math.max(fresh.turnState.turnIndexSeq, room.turnIndexSeq),
       };
       await discussionStore.updateSession(sessionId, {
@@ -841,6 +905,9 @@ ${poolText}`,
         });
       }
     }
+    // ended 已落库：清掉 stop 标志（房间可能复用，不能让陈旧 stop 把
+    // 后续新开的轮次直接判死）
+    room.stopRequested = false;
     agentEvents.emit(DISCUSSION_EVENTS.SPEAKER_END, {
       sessionId,
       soulId: speakerSoulId,
@@ -903,10 +970,13 @@ ${poolText}`,
             idleTimeoutMs: FACILITATOR_TIMEOUT_MS,
           }),
           new Promise<never>((_, reject) => {
-            timeoutHandle = setTimeout(
-              () => reject(new Error(`facilitator timeout (${FACILITATOR_TIMEOUT_MS / 1000}s)`)),
-              FACILITATOR_TIMEOUT_MS,
-            );
+            timeoutHandle = setTimeout(() => {
+              // 必须先取消底层 execute 再放弃等待（审计 P1-5）：race reject
+              // 后全局锁已放行下一个任务，不取消的话这次泄漏的调用会与
+              // 后续发言轮并发踩 provider registry 全局态
+              engine.cancelExecution();
+              reject(new Error(`facilitator timeout (${FACILITATOR_TIMEOUT_MS / 1000}s)`));
+            }, FACILITATOR_TIMEOUT_MS);
           }),
         ]),
       );
@@ -976,12 +1046,14 @@ ${poolText}`,
     }
     const decision = parseFacilitatorDecision(raw);
     if (decision.intervention) {
-      await this.saveFacilitatorMessage(fresh, decision.intervention);
+      await this.saveFacilitatorMessage(fresh, decision.intervention, "intervention");
     }
     await discussionStore.updateSession(sessionId, {
       turnState: {
         ...fresh.turnState,
         lastInterventionRound: fresh.turnState.roundIndex,
+        // 用户点介入不受频率抑制，但同样重置旁白计数（旁白确实发生了）
+        lastFacilitatorRound: fresh.turnState.roundIndex,
       },
     });
     if (
@@ -994,6 +1066,16 @@ ${poolText}`,
       sessionId,
       status: fresh.status,
     });
+    // 软点将（2026-08-23 用户裁决「可指定，也可参与者自由发挥」）：主持
+    // 人给了建议人且该人就在场时，自动推进一轮指定发言；没给建议或人不在
+    // 场则只发引导语，节奏交还路由器/用户。proceed 自带 running/ended 守卫
+    if (
+      decision.nextSpeaker &&
+      fresh.participants.includes(decision.nextSpeaker) &&
+      fresh.status !== "ended"
+    ) {
+      await this.proceed(sessionId, decision.nextSpeaker);
+    }
     return { ok: true, decision };
   }
 
@@ -1078,7 +1160,7 @@ ${poolText}`,
     const fresh = await discussionStore.getSession(sessionId);
     if (!fresh) return { ok: false, error: "session deleted" };
     await discussionStore.updateSession(sessionId, { summary: raw });
-    await this.saveFacilitatorMessage(fresh, raw);
+    await this.saveFacilitatorMessage(fresh, raw, "summary");
     return { ok: true, summary: raw };
   }
 
@@ -1148,6 +1230,9 @@ ${poolText}`,
       room.currentEngine?.cancelExecution();
     }
     if (!room?.running) {
+      // 无活跃 turn：直接落 ended 并清标志（残留的 stopRequested 会把
+      // 同房间后续轮次误判为已停止）
+      if (room) room.stopRequested = false;
       await discussionStore.updateSession(sessionId, { status: "ended" });
       agentEvents.emit(DISCUSSION_EVENTS.STATUS_CHANGE, {
         sessionId,
@@ -1180,6 +1265,44 @@ ${poolText}`,
     const session = await this.requireSession(sessionId);
     if (participants.length < 1) throw new Error("At least 1 participant required");
     await discussionStore.updateSession(sessionId, { participants });
+  }
+
+  /**
+   * 参与者原子增删（读库-合并-写库，主进程内完成）：UI 侧拿本地旧名单
+   * 拼接会覆盖掉路由 join 刚拉进来的人（审计 P2），增删必须以 DB 当前值
+   * 为基准。
+   */
+  async addParticipant(
+    sessionId: string,
+    soulId: string,
+  ): Promise<DiscussionSession | null> {
+    const session = await this.requireSession(sessionId);
+    if (session.participants.includes(soulId)) return session;
+    await discussionStore.updateSession(sessionId, {
+      participants: [...session.participants, soulId],
+    });
+    return discussionStore.getSession(sessionId);
+  }
+
+  async removeParticipant(
+    sessionId: string,
+    soulId: string,
+  ): Promise<DiscussionSession | null> {
+    const session = await this.requireSession(sessionId);
+    if (session.participants.length <= 1) {
+      throw new Error("At least 1 participant required");
+    }
+    await discussionStore.updateSession(sessionId, {
+      participants: session.participants.filter((p) => p !== soulId),
+    });
+    return discussionStore.getSession(sessionId);
+  }
+
+  /** 会话删除后的资源回收：房间运行时 + engine 实例（factory Map 只增
+   *  不减，不清理则每场讨论泄漏一个 AgentEngine；调用前须确认无活跃轮） */
+  cleanupRoom(sessionId: string): void {
+    this.rooms.delete(sessionId);
+    agentEngineFactory.destroy(sessionId);
   }
 
   /** 开关更新（自动推进 / 本场自动批准） */
@@ -1328,11 +1451,15 @@ ${poolText}`,
     return msg;
   }
 
-  /** 主持人 LLM 产出（介入引导/纪要）：assistant 角色 → 消息流带 prose 渲染
-   *  与前缀行（§16.9），区别于模板播报的 system 居中形态 */
+  /**
+   * 主持人 LLM 产出落库。kind 标记渲染形态（前端消费）：intervention =
+   * 旁白（轻形态居中斜体，区别于发言）；summary = 纪要（prose 正文）。
+   * 旧消息无 metadata.kind 时前端按 prose 兜底。
+   */
   private async saveFacilitatorMessage(
     session: DiscussionSession,
     content: string,
+    kind: "intervention" | "summary" = "intervention",
   ): Promise<DiscussionMessage> {
     const room = this.getRoom(session.id, session.turnState.turnIndexSeq);
     const turnIndex = ++room.turnIndexSeq;
@@ -1342,6 +1469,7 @@ ${poolText}`,
       role: "assistant",
       content,
       turnIndex,
+      metadata: { kind },
     });
     agentEvents.emit(DISCUSSION_EVENTS.MESSAGE_SAVED, {
       sessionId: session.id,

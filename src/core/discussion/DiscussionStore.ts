@@ -325,17 +325,22 @@ class DiscussionStore {
   }
 
   /**
-   * 读消息（ASC by turn_index — 唯一排序依据）。
+   * 读消息（返回仍按 turn_index ASC — 唯一排序依据）。
    * 压测场景 6：默认 limit 取大值（chat 侧 50 条上限是正确性 bug，讨论
    * 5 人×10 轮很快超限；调用方仍可显式传更大值）。
+   *
+   * 尾读语义（2026-08-23 审计 P0-1 修复）：SQL 取 turn_index **最新**的
+   * limit 条再倒回正序——原 `ASC LIMIT` 取的是最旧窗口，导致路由器拿到
+   * 开场转写、长讨论（>limit 条）的最新发言进不了任何 LLM 上下文/纪要。
+   * 超限截掉的旧消息由 turnState.digest 快照兜底（这正是 digest 的职责）。
    */
   async getMessages(sessionId: string, limit: number = 500): Promise<DiscussionMessage[]> {
     this.ensureReady();
     const rows = (await Zotero.DB.queryAsync(
-      "SELECT * FROM leadero_discussion_messages WHERE session_id = ? ORDER BY turn_index ASC LIMIT ?",
+      "SELECT * FROM leadero_discussion_messages WHERE session_id = ? ORDER BY turn_index DESC LIMIT ?",
       [sessionId, limit],
     )) as DiscussionMessageRow[];
-    return (rows || []).map(rowToMessage);
+    return (rows || []).map(rowToMessage).reverse();
   }
 
   /** 各 soul 发言计数（选人权重输入；从 DB 推导而非内存计数） */

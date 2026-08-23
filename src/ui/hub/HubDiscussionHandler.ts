@@ -155,6 +155,30 @@ export async function handleDiscussionRequest(
         break;
       }
 
+      case "discussion.addParticipant": {
+        if (!payload?.sessionId || !payload?.soulId) {
+          error = "discussion.addParticipant: sessionId + soulId required";
+          break;
+        }
+        result = await discussionOrchestrator.addParticipant(
+          payload.sessionId,
+          payload.soulId,
+        );
+        break;
+      }
+
+      case "discussion.removeParticipant": {
+        if (!payload?.sessionId || !payload?.soulId) {
+          error = "discussion.removeParticipant: sessionId + soulId required";
+          break;
+        }
+        result = await discussionOrchestrator.removeParticipant(
+          payload.sessionId,
+          payload.soulId,
+        );
+        break;
+      }
+
       case "discussion.setTurnOptions": {
         if (!payload?.sessionId) {
           error = "discussion.setTurnOptions: sessionId required";
@@ -276,6 +300,9 @@ export async function handleDiscussionRequest(
           break;
         }
         await discussionStore.deleteSession(payload.sessionId);
+        // 资源回收：房间运行时 + engine 实例（factory Map 只增不减，
+        // 不清理则每场讨论泄漏一个 AgentEngine）
+        discussionOrchestrator.cleanupRoom(payload.sessionId);
         result = { deleted: true };
         break;
       }

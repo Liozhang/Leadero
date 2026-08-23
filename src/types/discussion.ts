@@ -34,8 +34,14 @@ export interface DiscussionTurnState {
   phase: DiscussionPhase;
   /** 已完成的发言轮数（一次 participant 发言 = 1 轮） */
   roundIndex: number;
-  /** 算法预选的下一发言者（恢复时优先使用；可能与 pausedOn 相同） */
-  nextSpeaker?: string;
+  /**
+   * 算法预选的下一发言者（恢复时优先使用；可能与 pausedOn 相同）。
+   * 清除时必须写 null 而非 undefined：turnState 经 JSON.stringify 落库，
+   * undefined 键会被丢弃，而 updateSession 的 json_patch（RFC 7396）只
+   * 合并出现的键——undefined 清不掉旧值，null 才删键（2026-08-23 审计
+   * P0-3：残留会让逐步模式「继续」永远选中同一人）。
+   */
+  nextSpeaker?: string | null;
   /** 暂停时刚完成发言的 soulId（无则表示尚未开始过发言） */
   pausedOn?: string;
   /** turn_index 单调序号源：每条消息 +1，重启后从 DB 最大值重建 */
@@ -58,6 +64,10 @@ export interface DiscussionTurnState {
   lastInterventionRound?: number;
   /** 路由器连续 silent 裁决数（用户插话清零；≥2 时 UI 提示"没人接话"） */
   consecutiveSilent?: number;
+  /** 上次主持人旁白（路由器引导语）时的轮次——频率抑制：距此 <3 轮
+   *  丢弃路由器旁白，防话痨主持（2026-08-23 用户裁决）；用户点介入
+   *  不受限，但同样重置此计数 */
+  lastFacilitatorRound?: number;
   /** 自动流动连续轮数（防失控上限；用户插话/手动继续清零） */
   autoTurnsStreak?: number;
 }
