@@ -16,6 +16,7 @@ import { getString } from "../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { TabBar } from "@/components/ui/tabs";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
+import { KeepAliveSlot } from "./KeepAliveSlot";
 import { LiteratureSearchPage } from "./search/LiteratureSearchPage";
 import { JournalSearchDashboard } from "../JournalSearch/JournalSearchDashboard";
 import {
@@ -52,18 +53,17 @@ export function SearchPane({
   // slot: keep-alive wrapper. selfScroll=true —— 两视图均自带完整 scroll
   // 骨架（页级 flex column + 结果列表区滚动），slot 只负责显隐切换。
   const slot = (active: boolean, children: React.ReactNode) => (
-    <div
-      className={`hub-search-slot is-self-scroll${active ? "" : " hidden"}`}
-    >
+    <KeepAliveSlot active={active} className="hub-search-slot is-self-scroll">
       {children}
-    </div>
+    </KeepAliveSlot>
   );
 
   return (
     <ErrorBoundary>
       <div className="hub-search-pane">
-        {/* 视图切换（控制面 pill） */}
+        {/* 视图切换（控制面 pill）——v1.52 S18：显式 variant，原默认 underline 与注释/CSS 预期相悖 */}
         <TabBar
+          variant="pill"
           activeId={activeView}
           onChange={(id) => setActiveView(id as SearchPaneViewId)}
           tabs={SEARCH_PANE_VIEWS.map((v) => ({

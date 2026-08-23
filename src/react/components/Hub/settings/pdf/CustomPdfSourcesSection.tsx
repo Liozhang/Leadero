@@ -108,14 +108,14 @@ function SourceRowEditor({
 }): React.ReactElement {
   return (
     <div className="hub-source-row">
-      <span className="hub-mcp-server-enabled">
+      <span className="hub-source-row-enabled">
         <Toggle
           checked={row.enabled}
           onChange={(v) => onChange({ enabled: v })}
           ariaLabel={row.name.trim() || getString("ux3-settings-pdf-source")}
         />
       </span>
-      <div className="hub-mcp-server-field">
+      <div className="hub-source-row-field">
         <Input
           value={row.name}
           placeholder={getString("hub-custom-pdf-name-placeholder")}
@@ -123,10 +123,10 @@ function SourceRowEditor({
           aria-invalid={!!errors.name}
         />
         {errors.name && (
-          <span className="hub-mcp-field-error">{errors.name}</span>
+          <span className="hub-source-field-error">{errors.name}</span>
         )}
       </div>
-      <div className="hub-mcp-server-field">
+      <div className="hub-source-row-field">
         <Input
           value={row.urlTemplate}
           placeholder={getString("hub-custom-pdf-template-placeholder")}
@@ -134,7 +134,7 @@ function SourceRowEditor({
           aria-invalid={!!errors.urlTemplate}
         />
         {errors.urlTemplate && (
-          <span className="hub-mcp-field-error">{errors.urlTemplate}</span>
+          <span className="hub-source-field-error">{errors.urlTemplate}</span>
         )}
       </div>
       <BaseNumberField
@@ -278,9 +278,9 @@ export function CustomPdfSourcesSection(): React.ReactElement {
         />
         <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
-            <div className="hub-mcp-servers">
+            <div className="hub-source-list">
               {parseError && (
-                <div className="hub-mcp-field-error hub-mcp-parse-error">
+                <div className="hub-source-field-error hub-source-parse-error">
                   {getString("hub-custom-pdf-parse-error")}
                 </div>
               )}

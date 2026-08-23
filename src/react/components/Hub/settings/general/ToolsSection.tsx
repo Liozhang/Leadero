@@ -8,6 +8,7 @@
  * UI：按 category 分组的 checkbox 列表，工具名 + source 标签。
  */
 import { Card } from "@/components/ui/card";
+import { LoadingState } from "@/components/ui/LoadingState";
 import React, {
   useCallback,
   useEffect,
@@ -188,7 +189,7 @@ export function ToolsSection(): React.ReactElement {
                 aria-label={getString("hub-settings-refresh")}
               >
                 {reloading ? (
-                  <Spinner size={14} />
+                  <Spinner size={ICON.base} />
                 ) : (
                   <RefreshIconSvg size={ICON.base} />
                 )}
@@ -197,7 +198,7 @@ export function ToolsSection(): React.ReactElement {
           </div>
           <div className="hub-settings-card-body">
             {loading ? (
-              <EmptyState busy icon={<Spinner size={16} />} />
+              <LoadingState />
             ) : tools.length === 0 ? (
               <div className="hub-settings-empty-line">
                 {getString("hub-settings-no-tools")}

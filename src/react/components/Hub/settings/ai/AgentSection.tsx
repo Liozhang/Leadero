@@ -9,6 +9,7 @@
  * 这里只迁全局参数 + soul 选择这两个轻量字段。
  */
 import { Card } from "@/components/ui/card";
+import { LoadingState } from "@/components/ui/LoadingState";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -116,7 +117,11 @@ function AgentDetailPage({
           <ArrowLeftIconSvg size={ICON.base} />
           {getString("hub-settings-model-detail-back")}
         </Button>
-        <SettingsSectionHeader title={draft.name}>
+        {/* v1.52 S4：详情页嵌套标题降 heading 档（view 已有 display；原嵌套 display h2 = 三级标题违例） */}
+        <div className="flex items-center justify-between gap-[var(--space-2)]">
+          <h2 className="m-0 [font:var(--ui-font-heading)] text-foreground">
+            {draft.name}
+          </h2>
           <Button
             variant="ghost"
             size="sm"
@@ -126,13 +131,13 @@ function AgentDetailPage({
             <TrashIconSvg size={ICON.base} />
             {getString("hub-settings-delete")}
           </Button>
-        </SettingsSectionHeader>
+        </div>
         {draft.description && (
           <p className="hub-settings-view-desc">{draft.description}</p>
         )}
 
         <div className="hub-settings-form">
-          <label className="hub-settings-form-field">
+          <label className="hub-settings-form-row">
             <span className="hub-settings-form-label">
               {getString("pref-model-display-name-label")}
             </span>
@@ -148,7 +153,7 @@ function AgentDetailPage({
             />
             {savedField === "name" && <SaveMark />}
           </label>
-          <label className="hub-settings-form-field">
+          <label className="hub-settings-form-row">
             <span className="hub-settings-form-label">
               {getString("hub-settings-agent-description")}
             </span>
@@ -164,7 +169,7 @@ function AgentDetailPage({
             />
             {savedField === "description" && <SaveMark />}
           </label>
-          <label className="hub-settings-form-field">
+          <label className="hub-settings-form-row">
             <span className="hub-settings-form-label">
               {getString("hub-settings-section-soul")}
             </span>
@@ -176,7 +181,7 @@ function AgentDetailPage({
               onChange={(v) => commitField("soulId", v)}
             />
           </label>
-          <label className="hub-settings-form-field hub-settings-form-toggle">
+          <label className="hub-settings-form-row hub-settings-form-toggle">
             <span>{getString("hub-settings-agent-default")}</span>
             <Toggle
               checked={!!draft.default}
@@ -396,11 +401,9 @@ export function AgentSection(): React.ReactElement {
           </div>
           <div className="hub-settings-card-body">
             {loading ? (
-              <EmptyState busy icon={<Spinner size={16} />} />
+              <LoadingState />
             ) : visibleSouls.length === 0 ? (
-              <div className="hub-settings-empty-line">
-                {getString("hub-settings-no-souls")}
-              </div>
+              <EmptyState className="usage-empty-compact" desc={getString("hub-settings-no-souls")} />
             ) : (
               <div className="hub-soul-list">
                 {visibleSouls.map((soul) => {
@@ -449,9 +452,7 @@ export function AgentSection(): React.ReactElement {
                 onCommitField={commitAgentField}
               />
             ) : agents.length === 0 ? (
-              <div className="hub-settings-empty-line">
-                {getString("hub-settings-no-souls")}
-              </div>
+              <EmptyState className="usage-empty-compact" desc={getString("hub-settings-no-agents")} />
             ) : (
               <div className="hub-agent-list">
                 {visibleAgents.map((a) => (

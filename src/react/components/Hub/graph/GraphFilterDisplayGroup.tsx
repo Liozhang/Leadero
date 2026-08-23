@@ -10,7 +10,7 @@
 
 import React, { useMemo } from "react";
 import { getString } from "../../../utils/locale";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { Slider } from "@/components/ui/slider";
 import { NumberField } from "@/components/ui/number-field";
 import { Toggle as Switch } from "@/components/ui/switch";
@@ -201,15 +201,8 @@ export function GraphFilterDisplayGroup({
           >
             {presentEntityTypes.map((et) => (
               <ToggleGroupItem key={et} value={et} dotColor={entityTypeDot(et)}>
-                {[
-                  "item",
-                  "author",
-                  "tag",
-                  "journal",
-                  "publisher",
-                ].includes(et)
-                  ? et.charAt(0).toUpperCase() + et.slice(1)
-                  : getEntityTypeLabel(et)}
+                {/* v1.52 二轮：标签管道单源 getEntityTypeLabel（原手写大写分支双轨） */}
+                {getEntityTypeLabel(et)}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -270,8 +263,8 @@ export function GraphFilterDisplayGroup({
         <div className="hub-graph-filter-section-title">
           {getString("hub-graph-filter-keyword")}
         </div>
-        <Input
-          type="text"
+        <SearchInput
+          size="sm"
           className="hub-graph-filter-keyword"
           value={keywordInput}
           onChange={(e) => onKeywordInput(e.target.value)}

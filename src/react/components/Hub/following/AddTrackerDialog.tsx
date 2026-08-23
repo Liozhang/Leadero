@@ -24,12 +24,12 @@ import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
-import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { useToast } from "@/components/ui/Toast";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { TabBar } from "@/components/ui/tabs";
 
 /** 会议截止日预设：LLM 检测器的开箱提示词（custom 类型一键填充）。 */
@@ -246,7 +246,7 @@ export const AddTrackerDialog: React.FC<{
       modal
     >
       <DialogContent
-        className="w-[var(--form-dialog-width)] max-w-[90vw] max-h-[80vh] flex flex-col p-0 gap-0"
+        className="w-[var(--form-dialog-width)] max-w-[90vw] max-h-[var(--dialog-max-h)] flex flex-col p-0 gap-0"
         ariaLabel={getString("tracker-add-title")}
       >
         <div className="py-[var(--space-3-5)] px-[var(--space-4-5)] flex justify-between items-center">
@@ -258,19 +258,23 @@ export const AddTrackerDialog: React.FC<{
         <div className="flex-1 overflow-y-auto p-[var(--space-4-5)] flex flex-col gap-[var(--space-3-5)]">
           {/* 类型选择（注册表驱动 pill 行） */}
           {types.length > 0 && (
-            <TabBar
-              activeId={activeType}
-              tabs={types.map((t) => ({
-                id: t.type,
-                label: getString(t.labelKey),
-              }))}
-              onChange={(id) => {
-                const def = types.find((t) => t.type === id);
-                switchType(id, def?.defaultSchedule);
+            /* v1.52 二轮 §5.4：模式选择 = ToggleGroup filter（原 TabBar 当筛选器） */
+            <ToggleGroup
+              variant="filter"
+              value={[activeType]}
+              onValueChange={(v) => {
+                if (!v.length) return;
+                const def = types.find((t) => t.type === v[0]);
+                switchType(v[0], def?.defaultSchedule);
               }}
-              ariaLabel={getString("tracker-add-title")}
-              className="hub-tracker-type-pills"
-            />
+              aria-label={getString("tracker-add-title")}
+            >
+              {types.map((t) => (
+                <ToggleGroupItem key={t.type} value={t.type}>
+                  {getString(t.labelKey)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           )}
           {activeDef && (
             <p className="hub-tracker-type-desc">
@@ -293,7 +297,7 @@ export const AddTrackerDialog: React.FC<{
                   }}
                 />
                 <Button
-                  variant="default"
+                  variant="outline"
                   size="sm"
                   onClick={runSearch}
                   loading={searching}
@@ -338,18 +342,10 @@ export const AddTrackerDialog: React.FC<{
                               {c.subtitle}
                             </span>
                           )}
-                          <Badge
-                            tone={
-                              c.confidence >= 0.85
-                                ? "success"
-                                : c.confidence >= 0.6
-                                  ? "neutral"
-                                  : "warning"
-                            }
-                            size="sm"
-                          >
+                          {/* §23.4 计数=数字：置信度纯文字 tabular（Badge 盒退役） */}
+                          <span className="hub-tracker-candidate-confidence [font-variant-numeric:tabular-nums]">
                             {Math.round(c.confidence * 100)}%
-                          </Badge>
+                          </span>
                         </Button>
                       </li>
                     );
@@ -521,7 +517,7 @@ export const AddTrackerDialog: React.FC<{
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-border px-[var(--space-4)] py-[var(--space-3)]">
+        <DialogFooter className="border-t border-[var(--hub-hairline)] px-[var(--space-4)] py-[var(--space-3)]">
           <Button variant="outline" size="sm" onClick={onClose}>
             {getString("common-cancel")}
           </Button>
@@ -534,7 +530,7 @@ export const AddTrackerDialog: React.FC<{
           >
             {getString("tracker-add-confirm")}
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

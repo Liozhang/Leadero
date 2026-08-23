@@ -283,14 +283,12 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
                 {
                   value: "default",
                   label:
-                    getString("prefs-opendataloader-pdf-table-default") ||
-                    "Default",
+                    getString("prefs-opendataloader-pdf-table-default"),
                 },
                 {
                   value: "cluster",
                   label:
-                    getString("prefs-opendataloader-pdf-table-cluster") ||
-                    "Cluster",
+                    getString("prefs-opendataloader-pdf-table-cluster"),
                 },
               ]}
               disabled={isMineru}

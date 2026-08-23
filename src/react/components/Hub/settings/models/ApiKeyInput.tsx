@@ -44,9 +44,7 @@ export interface ApiKeyInputProps {
   value: string;
   badAscii: boolean;
   /** 当前是否在搜索态（搜索态下强制展开为可编辑 + 显示 label） */
-  isSearching: boolean;
   /** label 渲染函数（注入高亮）；不传时直接渲染纯文本。 */
-  renderLabel?: (text: string) => React.ReactNode;
   /** 只读（OAuth 等场景）：不显示 mask 编辑入口、不显示复制按钮的"添加"态。 */
   readOnly?: boolean;
   /** commit 回调（onBlur 或 Enter）。返回 Promise 以驱动"已保存"反馈。 */
@@ -75,8 +73,6 @@ export function ApiKeyInput({
   type,
   value,
   badAscii,
-  isSearching,
-  renderLabel,
   readOnly,
   onCommit,
 }: ApiKeyInputProps): React.ReactElement {
@@ -151,14 +147,14 @@ export function ApiKeyInput({
   //  - 其它：显示 input
   // readOnly 模式（OAuth）：跳过 mask summary，显示只读 input + readOnlyHint
   const showMaskSummary =
-    !readOnly && isPassword && isConfigured && !editing && !isSearching;
+    !readOnly && isPassword && isConfigured && !editing;
 
   return (
     <div
       className={`hub-api-key${isConfigured ? " is-configured" : ""}${badAscii ? " is-invalid" : ""}`}
     >
       <div className="hub-api-key-label">
-        {renderLabel ? renderLabel(label) : label}
+        {label}
       </div>
 
       <div className="hub-api-key-control">

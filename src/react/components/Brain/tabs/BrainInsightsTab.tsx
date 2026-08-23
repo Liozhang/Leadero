@@ -13,6 +13,7 @@ import {
 } from "../shared";
 import { useTypeName } from "../hooks/useTypeName";
 import EmptyState from "@/components/ui/EmptyState";
+import { LoadingState } from "@/components/ui/LoadingState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { Spinner } from "@/components/ui/Spinner";
 
@@ -204,6 +205,7 @@ export function BrainInsightsTab(): React.ReactElement {
         {/* 分组维度切换：TabBar pill——Hub 全域分段器唯一形态
             （原 ghost 按钮 + .active 自定义类，2026-08-15 收编；
             原按钮 tooltip 与 label 同文，去掉零信息损失） */}
+        <span className="hub-overline self-center">{getString("brain-group-by-label")}</span>
         <TabBar
           activeId={browserGroupBy}
           onChange={(id) =>
@@ -215,6 +217,7 @@ export function BrainInsightsTab(): React.ReactElement {
             { id: "domain", label: getString("brain-group-by-domain") },
           ]}
         />
+        <span className="hub-overline self-center">{getString("brain-time-range-label")}</span>
         <TabBar
           activeId={browserTimeRange}
           onChange={(id) => setBrowserTimeRange(id as "all" | "7d" | "30d")}
@@ -242,7 +245,7 @@ export function BrainInsightsTab(): React.ReactElement {
         />
       )}
       {digestLoading ? (
-        <EmptyState icon={<Spinner size={16} />} busy />
+        <LoadingState />
       ) : content ? (
         <>
           <MarkdownRenderer

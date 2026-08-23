@@ -25,6 +25,7 @@ import Banner from "@/components/ui/Banner";
 import Button from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
+import { LoadingState } from "@/components/ui/LoadingState";
 
 export function ResearchPane({
   isActive = true,
@@ -68,7 +69,7 @@ export function ResearchPane({
   }, [seed, view, onConsumeSeed, handleNewResearch]);
 
   if (loading) {
-    return <EmptyState busy icon={<Spinner size={16} />} />;
+    return <LoadingState />;
   }
 
   return (
@@ -120,10 +121,7 @@ export function ResearchPane({
         // 首个 progress 事件要等 afterInit 的 pre-search 完成）。
         // 不能兜底到 EmptyResearchState —— 否则用户以为没启动。
         <div className="hub-research-starting">
-          <Spinner size={16} />
-          <span className="hub-research-starting-text">
-            {getString("research-starting")}
-          </span>
+          <LoadingState inline title={getString("research-starting")} className="p-0" />
         </div>
       ) : view === "completed" && selectedSession ? (
         <CompletedResearchView

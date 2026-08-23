@@ -9,16 +9,13 @@ import { getString } from "../../utils/locale";
 import { formatTimeAgo } from "../../utils/formatTime";
 import type { ResearchSessionSummary } from "../../atoms/researchWindow";
 import { PHASE_ORDER } from "./SubtaskList";
-import { XIconSvg, CheckIconSvg, Icon, PauseIconSvg } from "../../utils/icons";
+import { XIconSvg, Icon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
-import { TintedIcon } from "@/components/ui/TintedIcon";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import {
-  methodBadgeTone,
   methodLabelKey,
   methodShortLabel,
 } from "../Hub/research/methodBadge";
-import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
 
 interface TaskCardProps {
@@ -125,52 +122,22 @@ export function TaskCard({
         <span
           className={`research-dash-task-status research-dash-task-status-${statusVariant(status)}`}
         >
-          {isRunning && (
-            <TintedIcon variant="running" size={ICON.md}>
-              <Spinner size={12} />
-            </TintedIcon>
+          {isRunning ? (
+            <Spinner size={12} />
+          ) : (
+            <span className="research-dash-task-status-dot" />
           )}
-          {isCompleted && (
-            <TintedIcon variant="completed" size={ICON.md}>
-              <CheckIconSvg size={ICON.xs} />
-            </TintedIcon>
-          )}
-          {isFailed && (
-            <TintedIcon variant="failed" size={ICON.md}>
-              <XIconSvg size={ICON.xs} />
-            </TintedIcon>
-          )}
-          {isPaused && (
-            <TintedIcon variant="paused" size={ICON.md}>
-              <PauseIconSvg size={ICON.xs} />
-            </TintedIcon>
-          )}
-          {isCancelled && (
-            <TintedIcon variant="cancelled" size={ICON.md}>
-              <XIconSvg size={ICON.xs} />
-            </TintedIcon>
-          )}
-          {!isRunning &&
-            !isPaused &&
-            !isCompleted &&
-            !isFailed &&
-            !isCancelled && (
-              <TintedIcon variant="pending" size={ICON.md}>
-                <Icon name="clock" size={ICON.xs} />
-              </TintedIcon>
-            )}
           <span className="research-dash-task-status-text">
             {getString(statusLabel(status))}
           </span>
         </span>
         {session.pipelineType && (
-          <Badge
-            tone={methodBadgeTone(session.pipelineType)}
-            size="sm"
+          <span
+            className="research-dash-task-method"
             title={getString(methodLabelKey(session.pipelineType))}
           >
             {methodShortLabel(session.pipelineType)}
-          </Badge>
+          </span>
         )}
         {isRunning &&
           session.currentPhaseIndex != null &&

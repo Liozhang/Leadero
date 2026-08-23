@@ -93,6 +93,10 @@ export function TranslationSection(): React.ReactElement {
           />
         )}
         <Card className="hub-settings-card">
+          {/* v1.52（2026-08-22 审计批）：单卡巨石 → 通用/引擎两卡拆节（v1.49 deferred 项） */}
+          <div className="hub-settings-card-title">
+            {getString("hub-settings-translation-card-general")}
+          </div>
           <div className="hub-settings-card-body">
             <ToggleField
               prefKey="translate.enabled"
@@ -111,6 +115,14 @@ export function TranslationSection(): React.ReactElement {
               step={100}
             />
 
+          </div>
+        </Card>
+
+        <Card className="hub-settings-card">
+          <div className="hub-settings-card-title">
+            {getString("pref-translate-engine-type")}
+          </div>
+          <div className="hub-settings-card-body">
             <SelectField
               prefKey="translate.engineType"
               labelKey="pref-translate-engine-type"
@@ -118,28 +130,26 @@ export function TranslationSection(): React.ReactElement {
               options={[
                 {
                   value: "ai",
-                  label: getString("pref-translate-engine-ai") || "AI Model",
+                  label: getString("pref-translate-engine-ai"),
                 },
                 {
                   value: "google",
                   label:
-                    getString("pref-translate-engine-google") ||
-                    "Google Translate",
+                    getString("pref-translate-engine-google"),
                 },
                 {
                   value: "bing",
                   label:
-                    getString("pref-translate-engine-bing") ||
-                    "Bing Translator",
+                    getString("pref-translate-engine-bing"),
                 },
                 {
                   value: "deepl",
-                  label: getString("pref-translate-engine-deepl") || "DeepL",
+                  label: getString("pref-translate-engine-deepl"),
                 },
                 {
                   value: "custom",
                   label:
-                    getString("pref-translate-engine-custom") || "Custom API",
+                    getString("pref-translate-engine-custom"),
                 },
                 {
                   value: "zotero-pdf-translate",
@@ -236,8 +246,7 @@ export function TranslationSection(): React.ReactElement {
 
             {engineType === "zotero-pdf-translate" && (
               <p className="hub-settings-hint">
-                {getString("pref-translate-engine-zotero-pdf-translate-desc") ||
-                  "Translation provided by zotero-pdf-translate plugin. Configure API keys and engines in its preferences."}
+                {getString("pref-translate-engine-zotero-pdf-translate-desc")}
               </p>
             )}
           </div>

@@ -83,8 +83,8 @@ export function ConceptDetailDialog({
               </Button>
             )}
             <Button
-              variant="outline"
-              className="leadero-brain-insights-tab"
+              variant="ghost"
+              className="leadero-brain-dialog-close"
               onClick={onClose}
               tooltip={getString("btn-close")}
             >

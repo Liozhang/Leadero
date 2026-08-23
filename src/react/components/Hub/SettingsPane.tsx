@@ -37,6 +37,7 @@ import { AutoAnalysisSection } from "./settings/automation/AutoAnalysisSection";
 import { AutoScanSection } from "./settings/pdf/AutoScanSection";
 import { AutoActionsSection } from "./settings/automation/AutoActionsSection";
 import { BrainSection } from "./settings/ai/BrainSection";
+import { KeepAliveSlot } from "./KeepAliveSlot";
 import { HooksSection } from "./settings/automation/HooksSection";
 import { PromptTemplatesSection } from "./settings/ai/PromptTemplatesSection";
 import { ToolsSection } from "./settings/general/ToolsSection";
@@ -51,6 +52,11 @@ import {
   MessageIconSvg,
   RefreshIconSvg,
   FileTextIconSvg,
+  FileDownIconSvg,
+  GlobeIconSvg,
+  PlayIconSvg,
+  QuoteIconSvg,
+  ImportIconSvg,
   TerminalIconSvg,
   BoltIconSvg,
   DownloadIconSvg,
@@ -170,7 +176,7 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
       {
         id: "scihub",
         labelKey: "hub-settings-section-scihub",
-        icon: BookIconSvg,
+        icon: GlobeIconSvg,
       },
     ],
   },
@@ -185,12 +191,12 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
       {
         id: "auto-scan",
         labelKey: "hub-settings-section-auto-scan",
-        icon: FileTextIconSvg,
+        icon: FileDownIconSvg,
       },
       {
         id: "auto-actions",
         labelKey: "hub-settings-section-auto-actions",
-        icon: BoltIconSvg,
+        icon: PlayIconSvg,
       },
       {
         id: "discovery",
@@ -213,11 +219,11 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
         labelKey: "hub-settings-section-tools",
         icon: TerminalIconSvg,
       },
-      { id: "mcp", labelKey: "pref-mcp-client", icon: LinkIconSvg },
+      { id: "mcp", labelKey: "hub-settings-section-mcp", icon: LinkIconSvg },
       {
         id: "prompt-templates",
         labelKey: "hub-settings-section-prompt-templates",
-        icon: FileTextIconSvg,
+        icon: QuoteIconSvg,
       },
     ],
   },
@@ -232,7 +238,7 @@ const NAV_GROUPS: { labelKey: string; items: SettingsCategory[] }[] = [
       {
         id: "backup",
         labelKey: "hub-settings-section-backup",
-        icon: DownloadIconSvg,
+        icon: ImportIconSvg,
       },
       {
         id: "security",
@@ -330,7 +336,7 @@ export function SettingsPane({
   // lazy mount：首次切到某分类才挂载对应 section，之后用 display 切换保留 state。
   const { mounted } = useKeepAlive<SettingsCategoryId>(activeCategory);
 
-  // 切换分类时清空搜索（避免上一个分类的 query 残留)
+
   const handleSelectCategory = (id: SettingsCategoryId) => {
     setActiveCategory(id);
   };
@@ -400,26 +406,21 @@ export function SettingsPane({
         <ErrorBoundary>
           <main className="hub-settings-content">
             {/* lazy mount + keep-alive：
-                  - 仅 activeCategory 可见，其余 mounted 的 slot hidden 保留 state */}
-            {SECTION_RENDERERS.map(({ id, Comp }) => {
-              const isVisible = activeCategory === id;
-              const isKeptAlive = mounted.has(id);
-              if (isVisible) {
-                return (
-                  <div key={id} className="hub-settings-section-slot">
-                    <Comp />
-                  </div>
-                );
-              }
-              if (isKeptAlive) {
-                return (
-                  <div key={id} className="hub-settings-section-slot hidden">
-                    <Comp />
-                  </div>
-                );
-              }
-              return null;
-            })}
+                  - 仅 activeCategory 可见，其余 mounted 的 slot hidden 保留 state
+                  - v1.53：双分支手写 hidden 切换收编 KeepAliveSlot（与 HubMainArea/
+                    SearchPane/BrainPane 同构；.hub-settings-section-slot.hidden
+                    显式覆盖约定由该组件的字符串拼接保持） */}
+            {SECTION_RENDERERS.map(({ id, Comp }) =>
+              mounted.has(id) ? (
+                <KeepAliveSlot
+                  key={id}
+                  active={activeCategory === id}
+                  className="hub-settings-section-slot"
+                >
+                  <Comp />
+                </KeepAliveSlot>
+              ) : null,
+            )}
           </main>
         </ErrorBoundary>
       </div>

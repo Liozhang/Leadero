@@ -4,6 +4,7 @@ import { toErrorMessage } from "../../../utils/error";
 import Button from "@/components/ui/button";
 import { TabBar } from "@/components/ui/tabs";
 import ErrorBanner from "@/components/ui/ErrorBanner";
+import EmptyState from "@/components/ui/EmptyState";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PlayFillIconSvg, StopCircleIconSvg } from "../../../utils/icons";
 import { ICON } from "../../../utils/iconSizes";
@@ -241,9 +242,10 @@ export function ExtractionPanel({
       {mode === "collections" && (
         <div className="leadero-brain-extraction-collections">
           {collections.length === 0 ? (
-            <div className="leadero-brain-extraction-empty">
-              {getString("brain-extraction-no-items")}
-            </div>
+            <EmptyState
+              className="usage-empty-compact"
+              desc={getString("brain-extraction-no-items")}
+            />
           ) : (
             collections.map((c) => (
               <label

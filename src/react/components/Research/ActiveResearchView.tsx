@@ -5,6 +5,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { getString } from "../../utils/locale";
+import EmptyState from "@/components/ui/EmptyState";
 import type { ResearchSessionSummary } from "../../atoms/researchWindow";
 import { researchRequest } from "./researchRequest";
 import { FlowCard, StageWall, ConfigCard, ResearchDetailPanel } from "./active";
@@ -241,9 +242,9 @@ export function ActiveResearchView({
           </div>
         )}
 
-        {/* Detail text */}
+        {/* Detail text（控制面 UI 用 sans——§20.2 衬线仅限 prose/研究报告/Brain digest 三栖身地） */}
         {progress.latestDetail && (
-          <div className="py-[var(--space-1-5)] [font:var(--ui-font-body)] text-[color:var(--fill-secondary)]">
+          <div className="py-[var(--space-1-5)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)]">
             <span className="leading-[var(--leading-tight)]">
               {progress.latestDetail}
             </span>
@@ -364,7 +365,6 @@ export function ActiveResearchView({
         className={`research-dash-active-aside${
           asideCollapsed ? " is-collapsed" : ""
         }`}
-        style={asideCollapsed ? { flex: "0 0 auto", width: "auto" } : undefined}
       >
         <Button
           variant="ghost"
@@ -450,7 +450,9 @@ function SemanticProgressBar({
   return (
     <div className={`research-semantic research-semantic-${hint}`}>
       <div className="research-semantic-header">
-        <span className="research-semantic-badge" aria-label={label}>
+        {/* §23.4 状态手法：6px 色点 + 纯文字（徽章盒/整面 tint 退役） */}
+        <span className="inline-flex items-center gap-[var(--space-1-5)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
+          <span className="research-semantic-dot" aria-hidden="true" />
           {label}
         </span>
         {description && (
@@ -646,9 +648,10 @@ function CheckpointListDialog({
         </DialogHeader>
         <div className="research-checkpoint-body">
           {checkpoints.length === 0 ? (
-            <div className="research-checkpoint-empty">
-              {getString("research-time-travel-empty")}
-            </div>
+            <EmptyState
+              className="usage-empty-compact"
+              desc={getString("research-time-travel-empty")}
+            />
           ) : (
             <ul className="research-checkpoint-list">
               {checkpoints.map((cp, i) => {

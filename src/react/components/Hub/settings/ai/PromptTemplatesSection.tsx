@@ -7,6 +7,7 @@
  * 浏览按钮走 prompts.browseDir bridge（host 侧 selectFolder，弹原生目录选择器)。
  */
 import { Card } from "@/components/ui/card";
+import EmptyState from "@/components/ui/EmptyState";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -116,7 +117,7 @@ export function PromptTemplatesSection(): React.ReactElement {
 
         <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
-            <span>{getString("pref-prompts-title")}</span>
+            <span>{getString("hub-settings-prompts-card-manage")}</span>
             <Button
               variant="ghost"
               size="icon"
@@ -131,9 +132,10 @@ export function PromptTemplatesSection(): React.ReactElement {
             {loading ? (
               <SectionLoading />
             ) : templates.length === 0 ? (
-              <div className="hub-settings-empty-line">
-                {getString("hub-settings-no-templates")}
-              </div>
+              <EmptyState
+                className="usage-empty-compact"
+                desc={getString("hub-settings-no-templates")}
+              />
             ) : (
               <div className="hub-prompt-list">
                 {visibleTemplates.map((tpl) => (

@@ -25,6 +25,7 @@ import { ToggleField, NumberField } from "./settings/shared/PrefFields";
 import { useHubResource } from "../../hooks/useHubResource";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
+import SectionHeader from "@/components/ui/SectionHeader";
 import Button from "@/components/ui/button";
 import { Toggle } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/Toast";
@@ -32,6 +33,7 @@ import { freqToCronOrDefault } from "../../../core/discovery/frequencyConfig";
 import type { ResearchDomain, DomainConfig } from "../../../types/discovery";
 import type { HubFunc } from "./hubTypes";
 import { Spinner } from "@/components/ui/Spinner";
+import { ICON } from "../../utils/iconSizes";
 
 // ── Helpers ─────────────────────────────────────────────
 
@@ -124,24 +126,26 @@ function DomainFollowingSection({
   return (
     <div className="hub-following-domain-section">
       {/* 节标题行：overline 制式（密集控制页，§22.2 两制式）+ 右轨 tabular 计数 */}
-      <div className="hub-following-domain-header">
-        <h2 className="hub-following-domain-title m-0">
-          {getString("hub-following-domains")}
-        </h2>
-        {domains.length > 0 && (
-          <span className="hub-section-count">{domains.length}</span>
-        )}
-      </div>
+      <SectionHeader
+        level="overline"
+        className="items-center gap-[var(--space-2)]"
+        title={getString("hub-following-domains")}
+        action={
+          domains.length > 0 ? (
+            <span className="hub-section-count">{domains.length}</span>
+          ) : undefined
+        }
+      />
       {error && <ErrorBanner message={error} onRetry={fetchDomains} />}
       {loading ? (
-        <EmptyState busy icon={<Spinner size={16} />} />
+        <EmptyState busy icon={<Spinner size={ICON.md} />} />
       ) : domains.length === 0 ? (
         <EmptyState
           title={getString("hub-following-empty")}
           desc={getString("hub-following-empty-desc")}
         >
           <Button
-            variant="default"
+            variant="outline"
             size="default"
             onClick={() => onSwitchFunc?.("graph")}
           >
@@ -202,8 +206,7 @@ function DomainFollowingSection({
                       >
                         {getString("hub-following-run-ago", {
                           args: { days: daysSince },
-                        })}
-                        {isStale && ` · ${getString("hub-following-stale")}`}
+                        })}{/* 状态由右列点+文字承担（v1.52：重复超期标签删除） */}
                       </span>
                     )}
                     {d.entityCount != null && (
@@ -226,6 +229,7 @@ function DomainFollowingSection({
                   </span>
                 ) : (
                   <span className="hub-following-status is-inactive">
+                    <span className="hub-following-status-dot" aria-hidden="true" />
                     {getString("hub-following-status-inactive")}
                   </span>
                 )}

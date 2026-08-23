@@ -123,6 +123,13 @@ export function BrainOverview({
         </div>
       )}
 
+      {!hasKnowledge && (
+        /* v1.52 二轮：首用引导（原首启无任何说明，直接一堆抽取控件——审计 P2） */
+        <EmptyState
+          title={getString("brain-no-knowledge-title")}
+          desc={getString("brain-no-knowledge-desc")}
+        />
+      )}
       <ExtractionPanel
         stats={s}
         status={extractionStatus}

@@ -233,7 +233,7 @@ export function ModelDialog({
         <div className="hub-model-dialog-form">
           {/* Provider (add only) */}
           {mode === "add" && (
-            <label className="hub-settings-form-row">
+            <label className="hub-settings-form-field">
               <span className="hub-settings-form-label">
                 {getString("hub-settings-section-providers")}
               </span>
@@ -247,7 +247,7 @@ export function ModelDialog({
           )}
 
           {/* Name */}
-          <label className="hub-settings-form-row">
+          <label className="hub-settings-form-field">
             <span className="hub-settings-form-label">
               {getString("pref-model-display-name-label")}
             </span>
@@ -262,7 +262,7 @@ export function ModelDialog({
           </label>
 
           {/* Model ID */}
-          <label className="hub-settings-form-row">
+          <label className="hub-settings-form-field">
             <span className="hub-settings-form-label">
               {getString("hub-settings-model-id")}
             </span>
@@ -277,7 +277,7 @@ export function ModelDialog({
           </label>
 
           {/* Temperature */}
-          <label className="hub-settings-form-row">
+          <label className="hub-settings-form-field">
             <span className="hub-settings-form-label">
               {getString("pref-model-temperature-label")}
             </span>
@@ -294,7 +294,7 @@ export function ModelDialog({
           </label>
 
           {/* Context Window */}
-          <label className="hub-settings-form-row">
+          <label className="hub-settings-form-field">
             <span className="hub-settings-form-label">
               {getString("pref-model-context-window-label")}
             </span>
@@ -311,7 +311,7 @@ export function ModelDialog({
           </label>
 
           {/* Max Output Tokens */}
-          <label className="hub-settings-form-row">
+          <label className="hub-settings-form-field">
             <span className="hub-settings-form-label">
               {getString("pref-model-max-output-tokens-label")}
             </span>
@@ -330,7 +330,7 @@ export function ModelDialog({
           </label>
 
           {/* Thinking Model */}
-          <label className="hub-settings-form-row">
+          <label className="hub-settings-form-field">
             <span className="hub-settings-form-label">
               {getString("pref-model-thinking-model-label")}
             </span>
@@ -345,7 +345,7 @@ export function ModelDialog({
           </label>
 
           {/* Thinking Enabled */}
-          <label className="hub-settings-form-row">
+          <label className="hub-settings-form-field">
             <span className="hub-settings-form-label">
               {getString("pref-model-thinking-enabled")}
             </span>
@@ -357,7 +357,7 @@ export function ModelDialog({
           </label>
 
           {/* Supports Vision */}
-          <label className="hub-settings-form-row">
+          <label className="hub-settings-form-field">
             <span className="hub-settings-form-label">
               {getString("pref-model-supports-vision-label")}
             </span>
@@ -409,7 +409,7 @@ export function ModelDialog({
             disabled={committing}
           >
             {committing ? (
-              <Spinner size={14} />
+              <Spinner size={ICON.base} />
             ) : (
               getString("hub-settings-save")
             )}

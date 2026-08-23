@@ -216,7 +216,6 @@ export function ApiKeysSection(): React.ReactElement | null {
                           field={field}
                           value={val}
                           badAscii={badAscii}
-                          isSearching={false}
                           onCommit={(v) => commitField(group, field, v)}
                         />
                       );

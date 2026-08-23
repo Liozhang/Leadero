@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { getString } from "../../utils/locale";
+import { LoadingState } from "../ui/LoadingState";
 import {
   NAV_ITEMS,
   bridge,
@@ -19,8 +20,8 @@ import { TabBar } from "@/components/ui/tabs";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { useKeepAlive } from "../../hooks/useKeepAlive";
+import { KeepAliveSlot } from "./KeepAliveSlot";
 import { useHubResource } from "../../hooks/useHubResource";
-import { Spinner } from "@/components/ui/Spinner";
 import { useSetAtom } from "jotai";
 import { brainDomainsAtom } from "../../atoms/brain";
 import type { HubFunc } from "./hubTypes";
@@ -119,16 +120,14 @@ export function BrainPane({
               避免 loading 翻回 true 时卸载 concepts/insights/lens/gaps 的 keep-alive
               slot、丢失用户搜索/分页等内部 state。 */}
           {loading && (
-            <div
+            <LoadingState
+              title={getString("common-loading")}
               className={
                 mounted.size > 0
                   ? "leadero-brain-loading-overlay"
                   : "leadero-brain-loading"
               }
-            >
-              <Spinner size={16} />
-              <span>{getString("common-loading")}</span>
-            </div>
+            />
           )}
           {/* overview 不 keep-alive（依赖 stats/extraction state，每次切回都需最新）。
               loading 时不渲染 overview（需 stats 数据），但 keep-alive slots 始终保留。 */}
@@ -147,39 +146,44 @@ export function BrainPane({
               用 .hidden className 而非内联 style —— 与 SearchPane/FollowingPane 的
               keep-alive slot 约定一致，便于 CSS 接管（如窄屏适配）。 */}
           {mounted.has("concepts") && (
-            <div
-              className={`leadero-brain-slot${view === "concepts" ? "" : " hidden"}`}
+            <KeepAliveSlot
+              active={view === "concepts"}
+              className="leadero-brain-slot"
             >
               <BrainConceptsTab onSwitchFunc={onSwitchFunc} />
-            </div>
+            </KeepAliveSlot>
           )}
           {mounted.has("insights") && (
-            <div
-              className={`leadero-brain-slot${view === "insights" ? "" : " hidden"}`}
+            <KeepAliveSlot
+              active={view === "insights"}
+              className="leadero-brain-slot"
             >
               <BrainInsightsTab />
-            </div>
+            </KeepAliveSlot>
           )}
           {mounted.has("lens") && (
-            <div
-              className={`leadero-brain-slot${view === "lens" ? "" : " hidden"}`}
+            <KeepAliveSlot
+              active={view === "lens"}
+              className="leadero-brain-slot"
             >
               <BrainLensTab />
-            </div>
+            </KeepAliveSlot>
           )}
           {mounted.has("gaps") && (
-            <div
-              className={`leadero-brain-slot${view === "gaps" ? "" : " hidden"}`}
+            <KeepAliveSlot
+              active={view === "gaps"}
+              className="leadero-brain-slot"
             >
               <BrainGapsTab isActive={view === "gaps"} />
-            </div>
+            </KeepAliveSlot>
           )}
           {mounted.has("anatomy") && (
-            <div
-              className={`leadero-brain-slot${view === "anatomy" ? "" : " hidden"}`}
+            <KeepAliveSlot
+              active={view === "anatomy"}
+              className="leadero-brain-slot"
             >
               <BrainAnatomyTab isActive={view === "anatomy"} />
-            </div>
+            </KeepAliveSlot>
           )}
         </div>
       </div>

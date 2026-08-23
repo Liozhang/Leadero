@@ -11,6 +11,10 @@
  * 双门控：BrainTriggers.isBrainAuthorized() 同时检查 enabled AND tokenWarningAccepted，
  * 防止通过 about:config 绕过 UI。所以即使 Hub UI bug 让 enabled=true 但 tokenAccepted=false，
  * 运行时仍不会触发 Brain。
+ *
+ * v1.52（2026-08-22 审计批）：13 字段单卡巨石 → 四卡拆节
+ * （门控/触发与来源/抽取参数/知识库管理；v1.49 登记 deferred 项落地）；
+ * token 警告不再挪用 RestartHint（语义通道 misuse）。
  */
 import { Card } from "@/components/ui/card";
 import React, { useCallback, useState } from "react";
@@ -27,7 +31,6 @@ import { usePref } from "../../../../hooks/usePref";
 import { hubRequest } from "../../../../utils/hubBridge";
 import { toErrorMessage } from "../../../../utils/error";
 import { useToast } from "@/components/ui/Toast";
-import { RestartHint } from "../shared/RestartHint";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 
@@ -130,10 +133,15 @@ export function BrainSection(): React.ReactElement {
           desc={getString("hub-settings-desc-brain")}
         />
 
-        {/* Token warning 文案 */}
-        <RestartHint>{getString("pref-brain-token-warning")}</RestartHint>
+        {/* Token warning 文案（提示语义，非重启提示——v1.52 语义通道修正） */}
+        <p className="hub-settings-hint m-0">
+          {getString("pref-brain-token-warning")}
+        </p>
 
         <Card className="hub-settings-card">
+          <div className="hub-settings-card-title">
+            {getString("hub-settings-brain-card-gate")}
+          </div>
           <div className="hub-settings-card-body">
             {/* Token accept */}
             <ToggleField
@@ -155,7 +163,14 @@ export function BrainSection(): React.ReactElement {
                 disabled={!tokenAccepted}
               />
             </label>
+          </div>
+        </Card>
 
+        <Card className="hub-settings-card">
+          <div className="hub-settings-card-title">
+            {getString("hub-settings-brain-card-triggers")}
+          </div>
+          <div className="hub-settings-card-body">
             {/* Trigger mode / sources（子项，gated by enabled） */}
             <ToggleField
               prefKey="brain.manualOnly"
@@ -198,7 +213,14 @@ export function BrainSection(): React.ReactElement {
               writeCase={writeCase}
               disabled={subDisabled}
             />
+          </div>
+        </Card>
 
+        <Card className="hub-settings-card">
+          <div className="hub-settings-card-title">
+            {getString("hub-settings-brain-card-params")}
+          </div>
+          <div className="hub-settings-card-body">
             {/* 数值参数 */}
             <NumberField
               prefKey="brain.batchLimit"
@@ -239,7 +261,14 @@ export function BrainSection(): React.ReactElement {
               writeCase={writeCase}
               disabled={subDisabled}
             />
+          </div>
+        </Card>
 
+        <Card className="hub-settings-card">
+          <div className="hub-settings-card-title">
+            {getString("hub-settings-brain-card-knowledge")}
+          </div>
+          <div className="hub-settings-card-body">
             {/* 知识库管理（迁移自原生面板） */}
             <div className="hub-settings-actions">
               <Button

@@ -77,7 +77,12 @@ export function LensAggregatesBar({
           // 仅 contradictions 已实现视图；其余为占位 tab，显示计数会误导用户以为有内容
           label:
             t.id === "contradictions"
-              ? `${getString(t.labelKey)} · ${t.count}`
+              ? (
+                  <span className="inline-flex items-center gap-[var(--space-1)]">
+                    {getString(t.labelKey)}
+                    <span className="[font-variant-numeric:tabular-nums] text-[color:var(--fill-tertiary)]">{t.count}</span>
+                  </span>
+                )
               : getString(t.labelKey),
         }))}
         ariaLabel={getString("lens-tab-title")}

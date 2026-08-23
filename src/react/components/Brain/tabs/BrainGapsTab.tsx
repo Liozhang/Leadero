@@ -75,7 +75,7 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
         {!loading && !disabled && gaps.length > 0 && (
           <span className="hub-section-count">{gaps.length}</span>
         )}
-        <span className="flex-1" />
+        <span className="leadero-brain-flex-1" />
         <Button variant="ghost" size="sm" onClick={refresh} loading={loading}>
           {getString("btn-refresh")}
         </Button>

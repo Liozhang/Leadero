@@ -12,6 +12,7 @@
  */
 
 import { getString } from "../../../utils/locale";
+import { LoadingState } from "../../ui/LoadingState";
 import { useResearchHubContext } from "./ResearchHubContext";
 import { TaskCard } from "../../Research/TaskCard";
 import Button from "@/components/ui/button";
@@ -44,12 +45,9 @@ export function ResearchTaskList(): React.ReactElement {
       </div>
       <div className="sb-list hub-research-tasks">
         {loading ? (
-          /* D18: 骨架占位条替代裸 spinner，更贴近最终列表形态、减少布局跳动 */
-          <>
-            <div className="hub-skeleton-row" />
-            <div className="hub-skeleton-row" />
-            <div className="hub-skeleton-row" />
-          </>
+          /* v1.52 S6：手写骨架退役（§21.2 加载=LoadingState 唯一）；
+             D18 减跳动的诉求由 inline 紧凑行承担 */
+          <LoadingState inline title={getString("common-loading")} />
         ) : sessions.length ===
           0 /* 空状态不渲染 EmptyState：主区的 EmptyResearchState 已是唯一引导，
            * 这里只保留 sb-head 的 + 按钮作为入口，避免双空状态冗余。 */ ? null : (

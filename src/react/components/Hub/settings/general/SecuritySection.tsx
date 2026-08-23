@@ -12,6 +12,7 @@
  * whitelist 列表与 ToolsSection 共用 tools.list bridge（按 category 分组 checkbox)。
  */
 import { Card } from "@/components/ui/card";
+import { LoadingState } from "@/components/ui/LoadingState";
 import React, {
   useCallback,
   useEffect,
@@ -25,6 +26,7 @@ import { SettingsSectionHeader } from "../shared/SectionHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
 import { Toggle } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   NumberField,
   ToggleField,
@@ -321,21 +323,22 @@ export function SecuritySection(): React.ReactElement {
               {bypassMode && bypassModeKind !== "all" && (
                 <div className="hub-bypass-whitelist">
                   {loadingTools ? (
-                    <EmptyState busy icon={<Spinner size={16} />} />
+                    <LoadingState />
                   ) : filteredGrouped.length === 0 ? (
-                    <div className="hub-settings-empty-line">
-                      {getString("hub-settings-no-tools")}
-                    </div>
+                    <EmptyState
+                      className="usage-empty-compact"
+                      desc={getString("hub-settings-no-tools")}
+                    />
                   ) : (
                     filteredGrouped.map(([category, items]) => (
                       <div className="hub-tools-group" key={category}>
                         <div className="hub-tools-group-label">{humanizeCategory(category)}</div>
                         {items.map((t) => (
                           <div className="hub-tools-item" key={t.id}>
-                            <Toggle
+                            <Checkbox
                               checked={whitelist.has(t.id)}
                               onChange={(v) => toggleWhitelistTool(t.id, v)}
-                              ariaLabel={t.name}
+                              aria-label={t.name}
                             />
                             <span className="hub-tools-item-name">
                               {t.name}

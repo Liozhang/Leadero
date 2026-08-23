@@ -59,7 +59,7 @@ import type {
 } from "./graph/unifiedGraphTypes";
 import { VIEW_MODES, LEGEND } from "./graph/graphPaneConfig";
 import type { HubFunc } from "./hubTypes";
-import { Spinner } from "@/components/ui/Spinner";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { ICON } from "../../utils/iconSizes";
 
 // ── Component ──────────────────────────────────────────────────────
@@ -370,11 +370,14 @@ export function GraphPane({
                 </Button>
               ))}
               {(selectedNode ? relatedNodes : recentNodes).length === 0 && (
-                <p className="hub-graph-nav-empty">
-                  {selectedNode
-                    ? getString("hub-graph-info-no-related")
-                    : getString("hub-graph-info-no-recent")}
-                </p>
+                <EmptyState
+                  className="usage-empty-compact"
+                  desc={
+                    selectedNode
+                      ? getString("hub-graph-info-no-related")
+                      : getString("hub-graph-info-no-recent")
+                  }
+                />
               )}
             </div>
           </SidebarPane>
@@ -387,8 +390,7 @@ export function GraphPane({
               already-rendered graph data. */}
           {loading && data.nodes.length === 0 && (
             <div className="hub-graph-loading">
-              <Spinner size={16} />
-              {getString("hub-graph-loading")}
+              <LoadingState inline title={getString("hub-graph-loading")} className="p-0" />
             </div>
           )}
           {!loading &&
@@ -483,9 +485,10 @@ export function GraphPane({
               )
             }
             empty={
-              <p className="hub-graph-detail-pending">
-                {getString("hub-graph-detail-pending")}
-              </p>
+              <EmptyState
+                className="usage-empty-compact"
+                desc={getString("hub-graph-detail-pending")}
+              />
             }
           >
             {selectedNode && (

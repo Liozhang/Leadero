@@ -7,6 +7,7 @@
  * 功能：列表/创建/启用禁用/删除/立即运行。
  */
 import React, { useEffect, useState } from "react";
+import ConfirmButton from "@/components/ui/ConfirmButton";
 import { bridgeRequest } from "../../utils/bridge";
 import { getString, formatRelativeTime } from "../../utils/locale";
 import {
@@ -22,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
+import SectionHeader from "@/components/ui/SectionHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/Toast";
@@ -169,31 +171,34 @@ export function CronManagerPanel(): React.ReactElement {
 
   return (
     <div className="hub-cron-manager">
-      <div className="hub-cron-header">
-        <h2 className="hub-cron-title m-0">{getString("cron-panel-title")}</h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="hub-cron-add"
-          onClick={() => setShowCreate(!showCreate)}
-          aria-label={getString("cron-btn-add")}
-          tooltip={getString("cron-btn-add")}
-        >
-          <PlusIconSvg size={ICON.sm} />
-        </Button>
-      </div>
+      <SectionHeader
+        level="overline"
+        className="items-center gap-[var(--space-2)]"
+        title={getString("cron-panel-title")}
+        action={
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setShowCreate(!showCreate)}
+            aria-label={getString("cron-btn-add")}
+            tooltip={getString("cron-btn-add")}
+          >
+            <PlusIconSvg size={ICON.sm} />
+          </Button>
+        }
+      />
 
       {showCreate && (
         <div className="hub-cron-create">
           <Input
             type="text"
-            className="hub-cron-input"
+           
             placeholder={getString("cron-name-placeholder")}
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
           />
           <Select
-            className="hub-cron-input"
+           
             value={scheduleKind}
             onChange={(v) => setScheduleKind(v as "cron" | "delay")}
             options={[
@@ -213,7 +218,7 @@ export function CronManagerPanel(): React.ReactElement {
           ) : (
             <Input
               type="number"
-              className="hub-cron-input"
+             
               placeholder="30"
               value={delayMinutes}
               onChange={(e) => setDelayMinutes(Number(e.target.value) || 0)}
@@ -222,14 +227,15 @@ export function CronManagerPanel(): React.ReactElement {
           )}
           <Input
             type="text"
-            className="hub-cron-input"
+           
             placeholder={getString("cron-message-placeholder")}
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
           />
           <Button
-            variant="default"
-            className="hub-cron-confirm"
+            variant="outline"
+            size="sm"
+           
             onClick={handleCreate}
             disabled={
               !newName.trim() ||
@@ -285,7 +291,7 @@ export function CronManagerPanel(): React.ReactElement {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="hub-cron-action-btn"
+                 
                   onClick={() => void handleRun(job.id)}
                   tooltip={getString("cron-run-now")}
                   aria-label={getString("cron-run-now")}
@@ -295,23 +301,25 @@ export function CronManagerPanel(): React.ReactElement {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="hub-cron-action-btn"
+                 
                   onClick={() => setEditingJob(job)}
                   tooltip={getString("cron-edit-title")}
                   aria-label={getString("cron-edit-title")}
                 >
                   <PencilIconSvg size={ICON.xs} />
                 </Button>
-                <Button
+                <ConfirmButton
                   variant="ghost"
                   size="icon"
-                  className="hub-cron-action-btn hub-cron-delete-btn"
-                  onClick={() => void handleDelete(job.id)}
-                  tooltip={getString("cron-btn-delete")}
+                 
+                  confirmMessage={getString("cron-delete-confirm", { args: { name: job.name } })}
+                  confirmLabel={getString("cron-btn-delete")}
+                  cancelLabel={getString("btn-cancel")}
+                  onConfirm={() => void handleDelete(job.id)}
                   aria-label={getString("cron-btn-delete")}
                 >
                   <TrashIconSvg size={ICON.xs} />
-                </Button>
+                </ConfirmButton>
               </div>
             </li>
           ))}
@@ -327,7 +335,7 @@ export function CronManagerPanel(): React.ReactElement {
         modal
       >
         <DialogContent
-          className="w-[var(--form-dialog-width)] max-w-[90vw] max-h-[80vh] flex flex-col p-0 gap-0"
+          className="w-[var(--form-dialog-width)] max-w-[90vw] max-h-[var(--dialog-max-h)] flex flex-col p-0 gap-0"
           ariaLabel={getString("cron-edit-title")}
         >
           <div className="py-[var(--space-3-5)] px-[var(--space-4-5)] flex justify-between items-center">
@@ -338,7 +346,7 @@ export function CronManagerPanel(): React.ReactElement {
           <div className="flex-1 overflow-y-auto p-[var(--space-4-5)] flex flex-col gap-[var(--space-3-5)]">
             <Input
               type="text"
-              className="hub-cron-input"
+             
               placeholder={getString("cron-name-placeholder")}
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
@@ -353,7 +361,7 @@ export function CronManagerPanel(): React.ReactElement {
             />
             <Input
               type="text"
-              className="hub-cron-input"
+             
               placeholder={getString("cron-message-placeholder")}
               value={editMessage}
               onChange={(e) => setEditMessage(e.target.value)}

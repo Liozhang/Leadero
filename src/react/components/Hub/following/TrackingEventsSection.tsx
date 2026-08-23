@@ -24,11 +24,11 @@ import { toErrorMessage } from "../../../utils/error";
 import { formatDate } from "../../../utils/format";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
+import SectionHeader from "@/components/ui/SectionHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
 import Button from "@/components/ui/button";
-import { TabBar } from "@/components/ui/tabs";
-import { Select } from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const IMPORTANCE_TONE: Record<
   string,
@@ -208,53 +208,62 @@ export const TrackingEventsSection: React.FC<{
 
   return (
     <div className="hub-tracking-events-section">
-      <div className="hub-tracking-events-header">
-        <h2 className="hub-tracking-events-title m-0">
-          {getString("tracking-events-title")}
-          {unreadCount > 0 && (
-            <span className="hub-section-count is-unread">{unreadCount}</span>
-          )}
-        </h2>
-        {!loading && events.length > 0 && (
-          <div className="flex items-center justify-end gap-2 flex-wrap">
-            <Select
-              ariaLabel="Importance"
-              className="w-auto min-w-[7rem]"
-              value={importanceFilter}
-              onChange={setImportanceFilter}
-              options={[
-                {
-                  value: "all",
-                  label: getString("tracking-events-filter-all"),
-                },
-                ...IMPORTANCE_OPTIONS.map((k) => ({
-                  value: k,
-                  label: k.charAt(0).toUpperCase() + k.slice(1),
-                })),
-              ]}
-            />
-            {/* 已读筛选：TabBar pill（原 ghost/secondary 按钮排，旧 SegmentedBar
-                习语的最后一处残留，2026-08-15 收编） */}
-            <TabBar
-              activeId={readFilter}
-              onChange={(id) => setReadFilter(id as "all" | "unread" | "read")}
-              tabs={[
-                { id: "all", label: getString("tracking-events-filter-all") },
-                {
-                  id: "unread",
-                  label: getString("tracking-events-filter-unread"),
-                },
-                { id: "read", label: getString("tracking-events-filter-read") },
-              ]}
-            />
+      <SectionHeader
+        level="overline"
+        className="items-center gap-[var(--space-2)]"
+        title={
+          <>
+            {getString("tracking-events-title")}
             {unreadCount > 0 && (
-              <Button variant="ghost" size="sm" onClick={handleMarkAllRead}>
-                {getString("tracking-events-mark-all-read")}
-              </Button>
+              <span className="hub-section-count is-unread">{unreadCount}</span>
             )}
-          </div>
-        )}
-      </div>
+          </>
+        }
+        action={
+          !loading && events.length > 0 ? (
+            <div className="flex items-center justify-end gap-[var(--space-2)] flex-wrap">
+              {/* v1.52 S18（§5.4）：筛选 = ToggleGroup filter 唯一形态
+                （原 Select + TabBar 双方言收编；importance 标签与原 Select 同源大写） */}
+              <ToggleGroup
+                variant="filter"
+                value={[importanceFilter]}
+                onValueChange={(v) => setImportanceFilter(v[0] ?? "all")}
+                aria-label={getString("tracking-events-importance")}
+              >
+                <ToggleGroupItem value="all">
+                  {getString("tracking-events-filter-all")}
+                </ToggleGroupItem>
+                {IMPORTANCE_OPTIONS.map((k) => (
+                  <ToggleGroupItem key={k} value={k}>
+                    {k.charAt(0).toUpperCase() + k.slice(1)}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <ToggleGroup
+                variant="filter"
+                value={[readFilter]}
+                onValueChange={(v) => setReadFilter((v[0] ?? "all") as "all" | "unread" | "read")}
+                aria-label={getString("tracking-events-filter-unread")}
+              >
+                <ToggleGroupItem value="all">
+                  {getString("tracking-events-filter-all")}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="unread">
+                  {getString("tracking-events-filter-unread")}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="read">
+                  {getString("tracking-events-filter-read")}
+                </ToggleGroupItem>
+              </ToggleGroup>
+              {unreadCount > 0 && (
+                <Button variant="ghost" size="sm" onClick={handleMarkAllRead}>
+                  {getString("tracking-events-mark-all-read")}
+                </Button>
+              )}
+            </div>
+          ) : undefined
+        }
+      />
 
       {/* 实体筛选提示条：过滤态必须可见（尤其该实体 0 事件时，
           否则用户不知道列表为何是空的）。去盒化：品牌红文字 chip + ghost 清除。 */}

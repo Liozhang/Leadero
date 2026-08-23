@@ -33,7 +33,6 @@ import {
 } from "@/components/ui/table";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
-import { Badge } from "@/components/ui/Badge";
 import Button from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -89,16 +88,6 @@ function modalityWeight(m: Modality | null | undefined): number {
   if (!m) return 4;
   return MODALITY_ORDER.indexOf(m);
 }
-
-/** 信号类型 → 显示用语气色。 */
-const SIGNAL_TONE: Record<string, "warning" | "danger" | "neutral" | "info"> = {
-  hedging: "neutral",
-  sample_size: "warning",
-  conflict: "danger",
-  bias: "warning",
-  limitation: "neutral",
-  reproducibility: "info",
-};
 
 // ── Main Component ──────────────────────────────────────
 
@@ -251,8 +240,8 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
                 {detailTarget.title}
               </h3>
               <Button
-                variant="outline"
-                className="leadero-brain-insights-tab"
+                variant="ghost"
+                className="leadero-brain-dialog-close"
                 onClick={closeDetail}
                 tooltip={getString("btn-close")}
               >
@@ -283,9 +272,9 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
                   defaultOpen
                   badge={
                     arguments_.length > 0 ? (
-                      <Badge tone="info" size="sm">
+                      <span className="hub-section-count">
                         {arguments_.length}
-                      </Badge>
+                      </span>
                     ) : undefined
                   }
                 >
@@ -414,14 +403,10 @@ function PmrSection({
             {structure.method}
           </span>
           {structure.methodType && (
-            <Badge tone="neutral" size="sm">
-              {structure.methodType}
-            </Badge>
+            <span className="leadero-brain-anatomy-tag">{structure.methodType}</span>
           )}
           {structure.designType && (
-            <Badge tone="neutral" size="sm">
-              {structure.designType}
-            </Badge>
+            <span className="leadero-brain-anatomy-tag">{structure.designType}</span>
           )}
         </div>
       )}
@@ -480,9 +465,7 @@ function PmrSection({
               </a>
             )}
             {structure.reproducibility.preregistered && (
-              <Badge tone="success" size="sm">
-                {getString("brain-anatomy-preregistered")}
-              </Badge>
+              <span className="leadero-brain-anatomy-tag">{getString("brain-anatomy-preregistered")}</span>
             )}
             {structure.reproducibility.seed && (
               <span className="leadero-brain-anatomy-muted">
@@ -589,9 +572,7 @@ function ArgumentItem({
         <div className="leadero-brain-anatomy-argument-badges">
           <ModalityBadge modality={argument.modality} />
           {argument.argumentType && (
-            <Badge tone="neutral" size="sm">
-              {argument.argumentType}
-            </Badge>
+            <span className="leadero-brain-anatomy-tag">{argument.argumentType}</span>
           )}
           {argument.confidence != null && (
             <span className="leadero-brain-anatomy-muted">
@@ -696,9 +677,7 @@ function UncertaintyList({
     <ul className="leadero-brain-anatomy-signals">
       {signals.map((sig) => (
         <li key={sig.id} className="leadero-brain-anatomy-signal">
-          <Badge tone={SIGNAL_TONE[sig.signalType] || "neutral"} size="sm">
-            {sig.signalType}
-          </Badge>
+          <span className="leadero-brain-anatomy-tag">{sig.signalType}</span>
           {sig.modality && <ModalityBadge modality={sig.modality} />}
           <span className="leadero-brain-anatomy-signal-reason">
             {sig.reason}

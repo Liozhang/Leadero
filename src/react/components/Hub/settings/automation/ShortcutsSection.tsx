@@ -15,14 +15,15 @@
  * 组合时 capture 收不到 keydown——这是浏览器限制，UI 上标注提示。
  */
 import { Card } from "@/components/ui/card";
+import { LoadingState } from "@/components/ui/LoadingState";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getString } from "../../../../utils/locale";
 import { RefreshIconSvg } from "../../../../utils/icons";
 import { ICON } from "../../../../utils/iconSizes";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "../shared/SectionHeader";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
+import EmptyState from "@/components/ui/EmptyState";
 import { hubRequest } from "../../../../utils/hubBridge";
 import { toErrorMessage } from "../../../../utils/error";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -42,7 +43,7 @@ interface ShortcutRow {
 
 /** 把 "control,shift,c" 格式解析为人类可读："Ctrl+Shift+C" */
 function formatKey(combo: string): string {
-  if (!combo) return getString("hub-settings-shortcut-not-set") || "Not set";
+  if (!combo) return getString("hub-settings-shortcut-not-set");
   const parts = combo
     .split(",")
     .map((p) => p.trim())
@@ -157,7 +158,7 @@ export function ShortcutsSection(): React.ReactElement {
       await refresh();
       toast.success(getString("hub-settings-saved"));
     } catch (e) {
-      toast.error(toErrorMessage(e, "Reset failed"));
+      toast.error(toErrorMessage(e, getString("hub-settings-shortcut-reset-failed")));
     }
   }, [confirm, refresh, toast]);
 
@@ -192,15 +193,13 @@ export function ShortcutsSection(): React.ReactElement {
         <Card className="hub-settings-card">
           <div className="hub-settings-card-body">
             {loading ? (
-              <EmptyState busy icon={<Spinner size={16} />} />
-            ) : shortcuts.length === 0 ? (
-              <div className="hub-settings-empty-line">
-                {getString("hub-settings-no-shortcuts")}
-              </div>
+              <LoadingState />
             ) : grouped.length === 0 ? (
-              <div className="hub-settings-empty-line">
-                {getString("hub-settings-no-shortcuts")}
-              </div>
+              /* v1.52 S6：双空分支合并（两条件渲染同一文案）+ EmptyState 收编 */
+              <EmptyState
+                className="usage-empty-compact"
+                desc={getString("hub-settings-no-shortcuts")}
+              />
             ) : (
               grouped.map(([category, items]) => (
                 <div className="hub-shortcuts-group" key={category}>

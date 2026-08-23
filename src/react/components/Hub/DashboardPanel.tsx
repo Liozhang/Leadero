@@ -199,7 +199,7 @@ export function DashboardPanel({
   // flex-1 + min-h 兜底，图谱画布需要可测高度），保留类型标题与来源工具名
   if (scoped) {
     return (
-      <div className="flex min-h-[320px] flex-1 flex-col">
+      <div className="flex min-h-[var(--layout-graph-min-h)] flex-1 flex-col">
         <div className="hub-dashboard-header">
           <span className="hub-dashboard-title">
             {focus?.type

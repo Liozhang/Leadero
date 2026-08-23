@@ -23,6 +23,7 @@ import {
 import { CoverageHeatmap } from "./CoverageHeatmap";
 import { useTypeName } from "../hooks/useTypeName";
 import EmptyState from "@/components/ui/EmptyState";
+import { LoadingState } from "@/components/ui/LoadingState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { Spinner } from "@/components/ui/Spinner";
 import { ModalityBadge, UncertaintyIndicator } from "../ModalityBadge";
@@ -45,8 +46,6 @@ export function BrainConceptsTab({
 
   return (
     <>
-      <CoverageHeatmap />
-
       {/* 搜索区两行结构：主行=搜索+条目/分类下拉；次行=领域+视图+显示隐藏。
           原单容器 flex-wrap 六控件随机断行（显示隐藏常被挤到孤行）。 */}
       <div className="leadero-brain-search-bar">
@@ -175,7 +174,7 @@ export function BrainConceptsTab({
       )}
 
       {c.loading ? (
-        <EmptyState icon={<Spinner size={ICON.md} />} busy />
+        <LoadingState />
       ) : c.items.length === 0 ? (
         <EmptyState
           title={getString("brain-no-concepts")}
@@ -189,16 +188,14 @@ export function BrainConceptsTab({
               key={item.id}
               className={`leadero-brain-concept-card ${item.isHidden ? "leadero-brain-concept-hidden" : ""}`}
             >
-              <div
-                className="leadero-brain-insights-close"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Checkbox
-                  checked={c.selected.has(item.id)}
-                  onChange={() => c.toggleSelect(item.id)}
-                />
-              </div>
+              {/* v1.52 二轮：勾选框移头行左端（原绝对右上与置信 pill 重叠——审计 P1） */}
               <div className="leadero-brain-concept-header">
+                <span onClick={(e) => e.stopPropagation()}>
+                  <Checkbox
+                    checked={c.selected.has(item.id)}
+                    onChange={() => c.toggleSelect(item.id)}
+                  />
+                </span>
                 <Button
                   variant="ghost"
                   className="leadero-brain-concept-name-btn"
@@ -256,7 +253,7 @@ export function BrainConceptsTab({
               >
                 <Button
                   size="default"
-                  variant="outline"
+                  variant="ghost"
                   onClick={() => c.handleToggleHidden(item.id, !item.isHidden)}
                 >
                   {item.isHidden
@@ -295,7 +292,7 @@ export function BrainConceptsTab({
                 />
                 <Button
                   variant="ghost"
-                  className="leadero-brain-concept-name-btn cm-name-btn"
+                  className="leadero-brain-concept-name-btn cm-name-btn flex-1"
                   onClick={() => c.openDetail(item)}
                 >
                   {item.concept}

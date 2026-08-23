@@ -13,6 +13,7 @@
  * 二次确认（破坏性)：restore / delete 都用 useConfirm（替代原生 Services.prompt.confirm)。
  */
 import { Card } from "@/components/ui/card";
+import { ICON } from "../../../../utils/iconSizes";
 import React, {
   useCallback,
   useEffect,
@@ -24,7 +25,7 @@ import { getString } from "../../../../utils/locale";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { SettingsSectionHeader } from "../shared/SectionHeader";
 import { Spinner } from "@/components/ui/Spinner";
-import { Toggle } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ToggleField } from "../shared/PrefFields";
 import { SectionLoading } from "../shared/SectionLoading";
 import EmptyState from "@/components/ui/EmptyState";
@@ -269,10 +270,10 @@ export function BackupSection(): React.ReactElement {
               <div className="hub-backup-groups">
                 {visibleGroups.map((g) => (
                   <label className="hub-backup-group" key={g.id}>
-                    <Toggle
+                    <Checkbox
                       checked={selected.has(g.id)}
                       onChange={(v) => toggleGroup(g.id, v)}
-                      ariaLabel={groupLabel(g.id)}
+                      aria-label={groupLabel(g.id)}
                     />
                     <span>{groupLabel(g.id)}</span>
                   </label>
@@ -282,13 +283,15 @@ export function BackupSection(): React.ReactElement {
           </div>
         </Card>
 
+        {/* v1.52 S22：进度行/动作行归入卡内（原游离两节之间无壳漂浮） */}
+        <Card className="hub-settings-card">
         {progress && (
           <div
             className="hub-backup-progress"
             role="status"
             aria-live="polite"
           >
-            {working && <Spinner size={14} />}
+            {working && <Spinner size={ICON.base} />}
             {progress.msg || progress.stage}
             {progress.pct != null ? ` (${progress.pct}%)` : ""}
           </div>
@@ -320,6 +323,7 @@ export function BackupSection(): React.ReactElement {
             {getString("pref-webdav-backup-delete")}
           </Button>
         </div>
+        </Card>
       </section>
     </ErrorBoundary>
   );

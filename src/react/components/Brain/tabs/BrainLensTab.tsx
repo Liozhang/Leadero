@@ -32,20 +32,8 @@ export function BrainLensTab(): React.ReactElement {
             {tab === "contradictions" && (
               <LensContradictionView inquiryId={inquiryId} />
             )}
-            {tab === "consensus" && (
-              <div className="lens-placeholder">
-                {getString("lens-coming-soon")}
-              </div>
-            )}
-            {tab === "open" && (
-              <div className="lens-placeholder">
-                {getString("lens-coming-soon")}
-              </div>
-            )}
-            {tab === "cross" && (
-              <div className="lens-placeholder">
-                {getString("lens-coming-soon")}
-              </div>
+            {(tab === "consensus" || tab === "open" || tab === "cross") && (
+              <EmptyState desc={getString("lens-coming-soon")} />
             )}
           </div>
         </>

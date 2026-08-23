@@ -23,6 +23,8 @@ import { useToast } from "@/components/ui/Toast";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import SectionHeader from "@/components/ui/SectionHeader";
 import EmptyState from "@/components/ui/EmptyState";
+import { LoadingState } from "@/components/ui/LoadingState";
+import { ErrorState } from "@/components/ui/ErrorState";
 import StatCard from "@/components/ui/stat-card";
 import Button from "@/components/ui/button";
 import { useHubResource } from "../../hooks/useHubResource";
@@ -129,6 +131,18 @@ function ReadinessCard({
   // UX-L15：RPC 失败时不再静默吞掉整张清单——新用户将完全失去配置指引。
   const [loadFailed, setLoadFailed] = useState(false);
 
+  const loadItems = React.useCallback(async () => {
+    try {
+      const res = await hubRequest<ReadinessItem[]>("settings.readiness");
+      setItems(res ?? []);
+      setLoadFailed(false);
+    } catch (e) {
+      Zotero.debug("[Leadero] HomePane: " + e);
+      setItems([]);
+      setLoadFailed(true);
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -152,10 +166,10 @@ function ReadinessCard({
   if (loadFailed) {
     return (
       <section className="flex flex-col gap-[var(--space-4)]">
-        <SectionHeader
-          title={getString("hub-readiness-title")}
-          desc={getString("ux3-settings-readiness-load-failed")}
-          descClassName="text-[color:var(--accent-red-strong)]"
+        <SectionHeader title={getString("hub-readiness-title")} />
+        <ErrorState
+          message={getString("ux3-settings-readiness-load-failed")}
+          onRetry={loadItems}
         />
       </section>
     );
@@ -180,7 +194,7 @@ function ReadinessCard({
               className={`flex items-center gap-[var(--space-3)] min-h-[var(--row-height-md)] py-[var(--space-1-5)] px-0${idx > 0 ? " border-t border-[var(--hub-row-divider)]" : ""}`}
             >
               <div
-                className="w-[var(--icon-lg)] h-[var(--icon-lg)] rounded-[var(--radius-xs)] border border-[var(--fill-quinary)] shrink-0"
+                className="w-[var(--icon-lg)] h-[var(--icon-lg)] rounded-[var(--radius-xs)] border border-[var(--hub-border-card)] shrink-0"
                 aria-hidden="true"
               />
               <div className="flex-1 min-w-0 flex flex-col gap-[var(--space-0-5)]">
@@ -298,9 +312,10 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
 
   if (items.length === 0) {
     return (
-      <p className="m-0 [font:var(--ui-font-meta)] text-[color:var(--fill-tertiary)]">
-        {getString("hub-home-activity-empty")}
-      </p>
+      <EmptyState
+        className="usage-empty-compact"
+        desc={getString("hub-home-activity-empty")}
+      />
     );
   }
   return (
@@ -398,7 +413,7 @@ export function HomePane({
     stats.trackedDomainsCount === 0;
 
   return (
-    <div className="flex-1 min-w-0 py-[var(--space-4)] px-[var(--page-content-padding)] overflow-y-auto [scrollbar-width:thin] flex flex-col gap-[var(--space-8)]">
+    <div className="hub-home-body flex-1 min-w-0 py-[var(--space-4)] px-[var(--page-content-padding)] overflow-y-auto [scrollbar-width:thin] flex flex-col gap-[var(--space-8)]">
       {/* 统计卡：4 等分网格，副行带环比/警示 */}
       {isEmpty ? (
         <section className="flex flex-col gap-[var(--space-4)]">
@@ -415,16 +430,8 @@ export function HomePane({
             desc={getString("hub-home-stats-desc")}
           />
           {loading ? (
-            /* 骨架与成品同用 leadero-stat-card 家族（原 hub-home-stat 家族
-               让加载→加载完成发生卡片形态跳变——审计 K 遗留项） */
-            <div className="grid grid-cols-2 md:grid-cols-[repeat(4,minmax(0,1fr))] gap-[var(--space-4)]">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="leadero-stat-card">
-                  <span className="stat-label">{"\u00A0"}</span>
-                  <div className="stat-value h-6 mt-[var(--space-2)] rounded-[var(--radius-sm)] bg-[linear-gradient(90deg,var(--fill-quinary)_0%,var(--fill-quarternary)_50%,var(--fill-quinary)_100%)] bg-[length:200%_100%] animate-[hub-home-skeleton-shimmer_1.4s_var(--ease-standard)_infinite] motion-reduce:animate-none" />
-                </div>
-              ))}
-            </div>
+            /* v1.52 S6：手写骨架退役（§21.2 加载=LoadingState 唯一） */
+            <LoadingState title={getString("common-loading")} />
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-[repeat(4,minmax(0,1fr))] gap-[var(--space-4)]">
               <StatCard
@@ -487,12 +494,13 @@ export function HomePane({
                 <Button
                   key={it.key}
                   variant="ghost"
-                  className={`flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-md)] px-0 text-left rounded-none min-w-0${idx > 0 ? " border-t border-[var(--hub-row-divider)]" : ""}`}
+                  className={`flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-md)] px-0 text-left min-w-0${idx > 0 ? " border-t border-[var(--hub-row-divider)]" : ""}`}
                   onClick={it.onClick}
                 >
                   <span
                     className={`hub-following-status is-${it.tone === "warning" ? "stale" : it.tone === "info" ? "info" : "ok"}`}
                     aria-hidden="true"
+                    title={getString(it.tone === "warning" ? "hub-following-stale" : it.tone === "info" ? "tracking-events-filter-unread" : "hub-following-health-ok")}
                   >
                     <span className="hub-following-status-dot" />
                   </span>
@@ -530,7 +538,7 @@ export function HomePane({
         <div>
           <Button
             variant="ghost"
-            className="flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-lg)] px-0 text-left rounded-none min-w-0"
+            className="flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-lg)] px-0 text-left min-w-0"
             onClick={() => onSwitchFunc?.("discuss")}
           >
             <MessagesSquare

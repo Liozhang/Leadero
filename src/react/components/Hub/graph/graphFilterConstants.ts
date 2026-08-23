@@ -123,7 +123,8 @@ export function entityTypeDot(et: string): string {
       case "author":
         return "var(--discovery-researcher)";
       case "tag":
-        return "var(--type-tool)";
+        /* v1.52 二轮：原 var(--type-tool) 与知识层 method/tool chip 撞色——标签=主题语义走 discovery 族 */
+        return "var(--discovery-technology)";
       case "journal":
         return "var(--discovery-journal)";
       case "publisher":

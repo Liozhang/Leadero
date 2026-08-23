@@ -13,6 +13,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { bridgeRequest } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
+import ErrorBanner from "@/components/ui/ErrorBanner";
 import { PlusIconSvg, CheckIconSvg, XIconSvg } from "../../utils/icons";
 import { Zap, Circle, RefreshCw, Diamond } from "lucide-react";
 import { ICON } from "../../utils/iconSizes";
@@ -51,6 +52,7 @@ export function TaskContextPanel(): React.ReactElement {
   const toast = useToast();
   const [contexts, setContexts] = useState<TaskContextItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [newLabel, setNewLabel] = useState("");
   const [newScale, setNewScale] = useState("short");
@@ -66,7 +68,7 @@ export function TaskContextPanel(): React.ReactElement {
       setContexts(list || []);
     } catch (e: unknown) {
       setContexts([]);
-      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
+      setError(toErrorMessage(e, getString("hub-settings-operation-failed")));
     } finally {
       setLoading(false);
     }
@@ -107,14 +109,15 @@ export function TaskContextPanel(): React.ReactElement {
 
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
+      {error && <ErrorBanner message={error} onDismiss={() => setError(null)} onRetry={load} />}
       <div className="flex items-center justify-between">
-        <h2 className="[font:var(--ui-font-caption)] text-[color:var(--fill-secondary)] uppercase tracking-[var(--tracking-wider)] m-0">
+        <h2 className="hub-overline m-0">
           {getString("taskcontext-title")}
         </h2>
         <Button
           variant="ghost"
           size="icon"
-          className="hub-taskcontext-add"
+         
           onClick={() => setShowCreate(!showCreate)}
           aria-label={getString("taskcontext-create")}
           tooltip={getString("taskcontext-create")}
@@ -137,7 +140,7 @@ export function TaskContextPanel(): React.ReactElement {
             autoFocus
           />
           <Select
-            className="hub-taskcontext-scale"
+           
             value={newScale}
             onChange={setNewScale}
             ariaLabel={getString("taskcontext-scale")}
@@ -163,7 +166,7 @@ export function TaskContextPanel(): React.ReactElement {
           <Button
             variant="ghost"
             size="icon"
-            className="hub-taskcontext-confirm"
+           
             onClick={handleCreate}
             disabled={!newLabel.trim() || creating}
             aria-label={getString("common-confirm")}

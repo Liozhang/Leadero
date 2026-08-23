@@ -19,6 +19,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { ICON } from "../../../utils/iconSizes";
 import { getString } from "../../../utils/locale";
 import {
   unifiedTrack,
@@ -28,6 +29,7 @@ import { toErrorMessage } from "../../../utils/error";
 import { formatDate } from "../../../utils/format";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
+import SectionHeader from "@/components/ui/SectionHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -246,19 +248,25 @@ export const TrackedEntitiesSection: React.FC<{
 
   return (
     <div className="hub-tracking-entities-section">
-      <div className="hub-tracking-entities-header">
-        <h2 className="hub-tracking-entities-title m-0">
-          {getString("tracking-entities-title")}
-          {totalCount > 0 && (
-            <span className="hub-section-count">{totalCount}</span>
-          )}
-        </h2>
-        {/* 全页唯一黑色实心主按钮（单色制：一个主动作一个黑按钮） */}
-        <Button variant="default" size="sm" onClick={() => setAddOpen(true)}>
-          <PlusIconSvg aria-hidden="true" />
-          {getString("tracker-add-title")}
-        </Button>
-      </div>
+      <SectionHeader
+        level="overline"
+        className="items-center gap-[var(--space-2)]"
+        title={
+          <>
+            {getString("tracking-entities-title")}
+            {totalCount > 0 && (
+              <span className="hub-section-count">{totalCount}</span>
+            )}
+          </>
+        }
+        action={
+          // 全页唯一黑色实心主按钮（单色制：一个主动作一个黑按钮）
+          <Button variant="default" size="sm" onClick={() => setAddOpen(true)}>
+            <PlusIconSvg size={ICON.sm} aria-hidden="true" />
+            {getString("tracker-add-title")}
+          </Button>
+        }
+      />
       <AddTrackerDialog
         open={addOpen}
         onClose={() => setAddOpen(false)}
@@ -314,7 +322,7 @@ export const TrackedEntitiesSection: React.FC<{
                             </div>
                             <div className="hub-tracking-entity-time-row">
                               {isPaused && (
-                                <span className="hub-following-status is-stale">
+                                <span className="hub-following-status is-inactive">
                                   <span
                                     className="hub-following-status-dot"
                                     aria-hidden="true"
@@ -340,12 +348,8 @@ export const TrackedEntitiesSection: React.FC<{
                                 <Button
                                   key={`${s.source}-${i}`}
                                   variant="ghost"
-                                  size="icon-xs"
-                                  className={`hub-tracking-source-badge${
-                                    s.source === "semantic_scholar_citations"
-                                      ? " is-brand"
-                                      : ""
-                                  }`}
+                                  size="sm"
+                                  className="hub-tracking-source-badge"
                                   disabled={!canUntrack}
                                   tooltip={
                                     canUntrack

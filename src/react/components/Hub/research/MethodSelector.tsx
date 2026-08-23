@@ -31,7 +31,6 @@ const METHODS: {
   descKey: string;
   enabled: boolean;
   icon: MethodIcon;
-  iconColor: string;
 }[] = [
   {
     id: "research-task",
@@ -39,7 +38,6 @@ const METHODS: {
     descKey: "hub-research-method-research-desc",
     enabled: true,
     icon: FlaskIconSvg,
-    iconColor: "var(--leadero-brand)",
   },
   {
     id: "literature-scan",
@@ -47,7 +45,6 @@ const METHODS: {
     descKey: "hub-research-method-scan-desc",
     enabled: false,
     icon: FileTextIconSvg,
-    iconColor: "var(--accent-blue)",
   },
   {
     id: "citation-trace",
@@ -55,7 +52,6 @@ const METHODS: {
     descKey: "hub-research-method-cite-desc",
     enabled: false,
     icon: ShareNetworkIconSvg,
-    iconColor: "var(--accent-green)",
   },
   {
     id: "gap-analysis",
@@ -63,7 +59,6 @@ const METHODS: {
     descKey: "hub-research-method-gap-desc",
     enabled: false,
     icon: BrainIconSvg,
-    iconColor: "var(--accent-purple)",
   },
 ];
 
@@ -93,12 +88,7 @@ export function MethodSelector({
               className={`hub-research-method-card${method === m.id ? " is-active" : ""}`}
               onClick={() => setMethod(m.id)}
             >
-              <span
-                className="hub-research-method-icon"
-                style={
-                  { "--method-icon-color": m.iconColor } as React.CSSProperties
-                }
-              >
+              <span className="hub-research-method-icon">
                 <EnabledIcon />
               </span>
               <span className="hub-research-method-name">
@@ -115,14 +105,14 @@ export function MethodSelector({
       {/* 即将上线：禁用方法缩为下方紧凑小字列表（muted），不占主视觉。
           名称 + middot 分隔，弱化样式让 research-task 保持主视觉焦点。 */}
       {upcomingMethods.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 [font:var(--ui-font-meta)] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-[var(--space-2)] [font:var(--ui-font-meta)] text-muted-foreground">
           <span className="font-medium">
             {getString("hub-research-method-upcoming")}
           </span>
           {upcomingMethods.map((m, i) => (
             <span
               key={m.id}
-              className="inline-flex items-center gap-1"
+              className="inline-flex items-center gap-[var(--space-1)]"
             >
               {i > 0 && <span aria-hidden="true">·</span>}
               <span className="opacity-80">{getString(m.labelKey)}</span>

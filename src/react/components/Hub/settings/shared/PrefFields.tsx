@@ -455,16 +455,16 @@ export function ToggleGroupField({
   const label = safeText(labelKey) || prefKey;
   const itemSizeClass =
     size === "sm"
-      ? "text-[length:var(--text-xs)] px-2 py-0.5"
-      : "text-[length:var(--text-sm)] px-3 py-1";
+      ? "text-[length:var(--text-xs)] px-[var(--space-2)] py-[var(--space-0-5)]"
+      : "text-[length:var(--text-sm)] px-[var(--space-3)] py-[var(--space-1)]";
 
   const content = (
     <ToggleGroup
+      variant="filter"
       multiple={false}
       value={currentValue ? [currentValue] : []}
       onValueChange={handleChange}
       disabled={disabled}
-      className="hub-settings-toggle-group"
     >
       {options.map((opt) => (
         <ToggleGroupItem

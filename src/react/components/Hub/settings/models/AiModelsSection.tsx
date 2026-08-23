@@ -114,7 +114,8 @@ export function AiModelsSection(): React.ReactElement {
           <div className="hub-settings-card-title">
             {getString("hub-settings-section-providers")}
             <Button
-              variant="default"
+              /* v1.52 S5：向导在场（providers 空）时降 outline——Finish 是唯一黑主钮 */
+              variant={m.providers.length === 0 ? "outline" : "default"}
               size="sm"
               disabled={m.providers.length === 0}
               onClick={() => {
@@ -133,9 +134,10 @@ export function AiModelsSection(): React.ReactElement {
           )}
           <div className="hub-settings-card-body">
             {m.providers.length > 0 && visibleProviders.length === 0 && (
-              <div className="hub-settings-empty-line">
-                {getString("hub-settings-no-providers")}
-              </div>
+              <EmptyState
+                className="usage-empty-compact"
+                desc={getString("hub-settings-no-providers")}
+              />
             )}
             {visibleProviders.length > 0 &&
               visibleProviders.map((p) => {
@@ -217,7 +219,6 @@ export function AiModelsSection(): React.ReactElement {
                             badAscii={
                               !!p.apiKey && /[^\x20-\x7E]/.test(p.apiKey)
                             }
-                            isSearching={false}
                             readOnly={isOAuth}
                             placeholderText={
                               isOAuth
@@ -230,9 +231,10 @@ export function AiModelsSection(): React.ReactElement {
 
                         {/* Models 列表（行可点击进详情) */}
                         {visibleModels.length === 0 ? (
-                          <div className="hub-settings-empty-line">
-                            {getString("hub-settings-no-models")}
-                          </div>
+                          <EmptyState
+                            className="usage-empty-compact"
+                            desc={getString("hub-settings-no-models")}
+                          />
                         ) : (
                           <div className="hub-model-list">
                             {visibleModels.map((model) => {

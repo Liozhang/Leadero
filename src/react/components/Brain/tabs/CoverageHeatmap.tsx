@@ -15,6 +15,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { brainRequest } from "../shared";
 import { getString } from "../../../utils/locale";
+import EmptyState from "@/components/ui/EmptyState";
 import type { CoverageMatrix, BrainLevel } from "../../../../types/brain";
 import type { DiscoveryCoverageMatrix } from "../../../../types/discovery";
 import { ChevronDownIcon } from "../../../utils/icons";
@@ -155,9 +156,10 @@ export function CoverageHeatmap(): React.ReactElement | null {
             <ErrorBanner message={getString("brain-coverage-load-failed")} />
           )}
           {error === "empty" && !loading && (
-            <div className="leadero-brain-coverage-empty">
-              {getString("brain-coverage-empty")}
-            </div>
+            <EmptyState
+              className="usage-empty-compact"
+              desc={getString("brain-coverage-empty")}
+            />
           )}
           {matrix && matrix.totalConcepts > 0 && (
             <div className="leadero-brain-coverage-table-wrap">

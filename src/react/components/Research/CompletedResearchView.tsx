@@ -15,7 +15,6 @@ import { getString } from "../../utils/locale";
 import { formatDateTime } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
 import ErrorBanner from "@/components/ui/ErrorBanner";
-import { Badge } from "@/components/ui/Badge";
 import type { ResearchSessionSummary } from "../../atoms/researchWindow";
 import { researchRequest } from "./researchRequest";
 import Button from "@/components/ui/button";
@@ -182,12 +181,12 @@ export function CompletedResearchView({
           {
             id: "anatomy" as const,
             label: (
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-[var(--space-1-5)]">
                 {getString("research-report-tab-anatomy")}
-                {/* UX-H14: 红色徽标计数 — 有证据收集失败时让用户一眼看到 */}
+                {/* UX-H14: 失败计数 — 语义红纯文字 + tabular（§23.4 计数=数字，徽标盒退役） */}
                 {(report?.evidenceErrors?.length ?? 0) > 0 && (
                   <span
-                    className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive/15 px-1 [font:var(--ui-font-caption)] font-semibold leading-none text-destructive"
+                    className="[font-variant-numeric:tabular-nums] text-destructive"
                     title={getString("research-anatomy-issues")}
                   >
                     {report!.evidenceErrors!.length}
@@ -228,17 +227,12 @@ export function CompletedResearchView({
           <ErrorBanner message={session.error} />
         )}
         <div className="research-dash-report-meta">
-          <Badge
-            tone={
-              session.status === "completed"
-                ? "success"
-                : session.status === "failed"
-                  ? "danger"
-                  : "neutral"
-            }
+          <span
+            className={`research-dash-task-status research-dash-task-status-${session.status === "completed" ? "completed" : session.status === "failed" ? "failed" : "cancelled"}`}
           >
+            <span className="research-dash-task-status-dot" />
             {getString(statusLabel(session.status))}
-          </Badge>
+          </span>
           {getString("research-report-date", {
             date: formatDateTime(session.updatedAt || session.createdAt),
           })}
