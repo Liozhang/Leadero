@@ -11,6 +11,7 @@ import { getString } from "../../utils/locale";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ZoteroItemAttachment } from "./AttachmentPreview";
+import { safeDebug } from "../../../utils/logger";
 
 interface SearchResult {
   id: number;
@@ -72,7 +73,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
       setResults(items || []);
       setFocusedIndex(0);
     } catch (e) {
-      Zotero.debug("[Leadero] ItemPicker: " + e);
+      safeDebug("[Leadero] ItemPicker: " + e);
       setResults([]);
     } finally {
       setLoading(false);

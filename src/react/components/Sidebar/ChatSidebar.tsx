@@ -28,6 +28,7 @@ import { ChatPane } from "./ChatPane";
 import { SessionPane } from "./SessionPane";
 import { PaperRecommendPanel } from "../CrossLink/PaperRecommendPanel";
 import Button from "@/components/ui/button";
+import { safeDebug } from "../../../utils/logger";
 
 export interface ChatSidebarProps {
   location: "library" | "reader";
@@ -68,7 +69,7 @@ export function ChatSidebar({
         soulId: activeSoulId || "default",
       });
     } catch (e) {
-      Zotero.debug("[Leadero] ChatSidebar: " + e);
+      safeDebug("[Leadero] ChatSidebar: " + e);
       /* startNewWorkspaceSession failed */
     }
   }, [activeSoulId]);
@@ -99,7 +100,7 @@ export function ChatSidebar({
           }
         }
       } catch (e) {
-        Zotero.debug("[Leadero] ChatSidebar: " + e);
+        safeDebug("[Leadero] ChatSidebar: " + e);
         /* detectReaderItem failed */
       }
       store.set(readerItemAtom, null);
@@ -156,7 +157,7 @@ export function ChatSidebar({
           soulId: activeSoulId || "default",
         });
       } catch (e) {
-        Zotero.debug("[Leadero] ChatSidebar: " + e);
+        safeDebug("[Leadero] ChatSidebar: " + e);
         /* initReaderSession failed */
       }
     }

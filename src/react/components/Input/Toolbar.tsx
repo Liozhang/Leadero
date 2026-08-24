@@ -36,6 +36,7 @@ import { getStore } from "../../store";
 import type { ToolInfo, PromptTemplate, AgentInfo } from "../../atoms/sidebar";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { useReuiPortal } from "@/components/ui/reui-portal";
+import { safeDebug } from "../../../utils/logger";
 
 /** Group items by their `category` field (defaults to 'General') */
 function groupByCategory<T extends { category?: string }>(
@@ -100,7 +101,7 @@ export function Toolbar(_props: ToolbarProps) {
           getStore().set(toolsAtom, list);
         }
       } catch (e) {
-        Zotero.debug("[Leadero] Toolbar: " + e);
+        safeDebug("[Leadero] Toolbar: " + e);
         // fire-and-forget load; store stays stale and retries on next mount
       }
     }
@@ -130,7 +131,7 @@ export function Toolbar(_props: ToolbarProps) {
           getStore().set(promptTemplatesAtom, list);
         }
       } catch (e) {
-        Zotero.debug("[Leadero] Toolbar: " + e);
+        safeDebug("[Leadero] Toolbar: " + e);
         // fire-and-forget load; store stays stale and retries on next mount
       }
     }

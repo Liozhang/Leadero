@@ -18,6 +18,7 @@ import { sessionsAtom, sidebarChatSessionIdAtom } from "../../atoms/sidebar";
 import { useAgentSwitch } from "../../hooks/useAgentSwitch";
 import type { ChatSession } from "../../../types/chat";
 import type { LeaderoAPI } from "../../../bridge/types";
+import { safeDebug } from "../../../utils/logger";
 
 export interface UseSessionActionsArgs {
   sessions: ChatSession[];
@@ -128,7 +129,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
         }
       }
     } catch (e) {
-      Zotero.debug("[Leadero] " + e);
+      safeDebug("[Leadero] " + e);
       // Revert optimistic removal
       if (sessionToRemove) {
         setSessions((prev) => {
@@ -166,7 +167,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
         prev.map((s) => (s.id === id ? { ...s, pinned } : s)),
       );
     } catch (e) {
-      Zotero.debug("[Leadero] " + e);
+      safeDebug("[Leadero] " + e);
       // Revert optimistic toggle
       setSessions((prev) =>
         prev.map((s) => (s.id === id ? { ...s, pinned: oldPinned } : s)),
@@ -189,7 +190,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
     try {
       await apiRef.current.chat.updateSessionTitle(id, title);
     } catch (e) {
-      Zotero.debug("[Leadero] " + e);
+      safeDebug("[Leadero] " + e);
       // Revert title
       setSessions((prev) =>
         prev.map((s) => (s.id === id ? { ...s, title: oldTitle } : s)),
@@ -204,7 +205,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
     try {
       sendToBackend("exportChat", { sessionId: id, format: "markdown" });
     } catch (e) {
-      Zotero.debug("[Leadero] " + e);
+      safeDebug("[Leadero] " + e);
       zoteroNotify(getString("sidebar-error-export"));
     }
   }
@@ -213,7 +214,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
     try {
       sendToBackend("attachItems");
     } catch (e) {
-      Zotero.debug("[Leadero] " + e);
+      safeDebug("[Leadero] " + e);
       zoteroNotify(getString("sidebar-error-import"));
     }
   }

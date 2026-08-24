@@ -16,6 +16,7 @@ import { ICON } from "../../utils/iconSizes";
 import Spinner from "@/components/ui/Spinner";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { safeDebug } from "../../../utils/logger";
 
 type TranslateStatus = "idle" | "loading" | "success" | "error";
 
@@ -37,7 +38,7 @@ function getPdfSelectionText(): string {
       }
     }
   } catch (e) {
-    Zotero.debug("[Leadero] TranslatePanel: " + e);
+    safeDebug("[Leadero] TranslatePanel: " + e);
     /* get reader selection failed */
   }
   return "";
@@ -49,7 +50,7 @@ function getPref(key: string): boolean {
     if (!pref) return false;
     return pref.get(`extensions.leadero.${key}`, true) ?? false;
   } catch (e) {
-    Zotero.debug("[Leadero] TranslatePanel: " + e);
+    safeDebug("[Leadero] TranslatePanel: " + e);
     return false;
   }
 }

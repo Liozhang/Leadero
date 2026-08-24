@@ -17,6 +17,7 @@ import { ICON } from "../../utils/iconSizes";
 import { getString } from "../../utils/locale";
 import Button from "@/components/ui/button";
 import { useToast } from "@/components/ui/Toast";
+import { safeDebug } from "../../../utils/logger";
 
 interface ModelEntry {
   modelId: string;
@@ -66,7 +67,7 @@ export function ModelQuickSwitch() {
         const current = await api?.config?.getModelForFeature?.("agent");
         if (!cancelled && current) setCurrentModelId(current);
       } catch (e) {
-        Zotero.debug("[Leadero] ModelQuickSwitch: " + e);
+        safeDebug("[Leadero] ModelQuickSwitch: " + e);
         // Models unavailable — component will render nothing
       }
     }
@@ -117,7 +118,7 @@ export function ModelQuickSwitch() {
         3000,
       );
     } catch (e) {
-      Zotero.debug("[Leadero] ModelQuickSwitch: " + e);
+      safeDebug("[Leadero] ModelQuickSwitch: " + e);
       setCurrentModelId(prevId);
       toast.error(getString("model-switch-error"), 4000);
     } finally {

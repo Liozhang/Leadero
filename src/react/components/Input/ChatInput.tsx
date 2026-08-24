@@ -43,6 +43,7 @@ import { ChatInputToolbar } from "./ChatInputToolbar";
 import Button from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { SendOptions } from "../../../types/chat";
+import { safeDebug } from "../../../utils/logger";
 
 export interface ChatInputProps {
   onSend: (content: string, options?: SendOptions) => void;
@@ -111,7 +112,7 @@ export function ChatInput({
           });
         }
       } catch (e) {
-        Zotero.debug("[Leadero] ChatInput: " + e);
+        safeDebug("[Leadero] ChatInput: " + e);
         /* best-effort */
       }
     };
@@ -265,7 +266,7 @@ export function ChatInput({
         multiple: true,
       });
     } catch (e) {
-      Zotero.debug("[Leadero] ChatInput: " + e);
+      safeDebug("[Leadero] ChatInput: " + e);
       // Picker rejected (e.g. host without filePicker) — nothing to do.
       return;
     }

@@ -8,6 +8,7 @@ import { sessionsAtom } from "../../atoms/sidebar";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import type { ChatSession } from "../../../types/chat";
 import type { LeaderoAPI } from "../../../bridge/types";
+import { safeDebug } from "../../../utils/logger";
 
 export interface UseBatchOperationsArgs {
   sessions: ChatSession[];
@@ -95,7 +96,7 @@ export function useBatchOperations(args: UseBatchOperationsArgs) {
         deletedIds.push(ids[i]);
         progress.addLine(`Deleted: ${ids[i]}`);
       } catch (e) {
-        Zotero.debug("[Leadero] " + e);
+        safeDebug("[Leadero] " + e);
         failCount++;
       }
     }

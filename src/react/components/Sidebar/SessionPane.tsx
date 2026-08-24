@@ -52,6 +52,7 @@ import { useSessionActions } from "./useSessionActions";
 import { useBatchOperations } from "./useBatchOperations";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useToast } from "@/components/ui/Toast";
+import { safeDebug } from "../../../utils/logger";
 
 export interface SessionPaneProps {
   location?: "library" | "reader";
@@ -132,7 +133,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
         setHasMoreSessions(items.length < total);
         getStore().set(sessionsLoadedAtom, true);
       } catch (e) {
-        Zotero.debug("[Leadero] SessionPane: " + e);
+        safeDebug("[Leadero] SessionPane: " + e);
         toast.error(getString("chat-error-load-sessions"), 4000);
       } finally {
         setLoading(false);
@@ -170,7 +171,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
       setSessionsOffset((prev) => prev + items.length);
       setHasMoreSessions(offsetRef.current + items.length < total);
     } catch (e) {
-      Zotero.debug("[Leadero] SessionPane: " + e);
+      safeDebug("[Leadero] SessionPane: " + e);
       // Silently skip — the user can scroll/retry.
     } finally {
       setIsLoadingMore(false);
@@ -219,7 +220,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
         setSidebarChatSession(id);
       }
     } catch (e) {
-      Zotero.debug("[Leadero] SessionPane: " + e);
+      safeDebug("[Leadero] SessionPane: " + e);
       toast.error(getString("chat-error-create-session"), 4000);
     }
   }
@@ -342,13 +343,13 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
             onValueChange={(vals) => setGroupBy(vals[0] as SessionGroupBy)}
             className="h-auto"
           >
-            <ToggleGroupItem value="date" isSelected={groupBy === "date"}>
+            <ToggleGroupItem value="date">
               {getString("chat-sidebar-group-date")}
             </ToggleGroupItem>
-            <ToggleGroupItem value="soul" isSelected={groupBy === "soul"}>
+            <ToggleGroupItem value="soul">
               {getString("chat-sidebar-group-soul")}
             </ToggleGroupItem>
-            <ToggleGroupItem value="none" isSelected={groupBy === "none"}>
+            <ToggleGroupItem value="none">
               {getString("common-all")}
             </ToggleGroupItem>
           </ToggleGroup>

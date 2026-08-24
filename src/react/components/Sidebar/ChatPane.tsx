@@ -49,6 +49,7 @@ import { AgentRail } from "./AgentRail";
 import { ActionPanel } from "./ActionPanel";
 import { BackgroundTasksSection } from "./BackgroundTasksSection";
 import { SessionOutputSection } from "./SessionOutputSection";
+import { safeDebug } from "../../../utils/logger";
 
 export interface ChatPaneProps {
   sessionId: string;
@@ -181,7 +182,7 @@ export function ChatPane({
                 try {
                   api?.config?.openPreferences?.();
                 } catch (e) {
-                  Zotero.debug("[Leadero] ChatPane: " + e);
+                  safeDebug("[Leadero] ChatPane: " + e);
                   /* best-effort */
                 }
               }}

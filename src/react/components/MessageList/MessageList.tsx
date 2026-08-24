@@ -49,6 +49,7 @@ import { countMatches } from "../../utils/highlight";
 import type { ApprovalDecision } from "../../atoms/agent";
 import { useToast } from "@/components/ui/Toast";
 import type { ArticleResult } from "../../atoms/agent";
+import { safeDebug } from "../../../utils/logger";
 
 export interface MessageListProps {
   sessionId: string;
@@ -62,7 +63,6 @@ export interface MessageListProps {
   hideOverlay?: boolean;
 }
 
-/* ==================== OverlayCards ==================== */
 
 /**
  * 审批/续轮/文献导入/追问卡片。订阅 approvalState/continuation/review/grill 等 atom。
@@ -96,7 +96,7 @@ export function OverlayCards() {
               });
               setApprovalState(DEFAULT_APPROVAL_STATE);
             } catch (e) {
-              Zotero.debug("[Leadero] MessageList: " + e);
+              safeDebug("[Leadero] MessageList: " + e);
               toast.error(getString("chat-error-generic"), 4000);
             }
           }}
@@ -114,7 +114,7 @@ export function OverlayCards() {
                 shouldContinue,
               });
             } catch (e) {
-              Zotero.debug("[Leadero] MessageList: " + e);
+              safeDebug("[Leadero] MessageList: " + e);
               toast.error(getString("chat-error-generic"), 4000);
             }
           }}
@@ -129,7 +129,7 @@ export function OverlayCards() {
             try {
               sendToBackend("importArticles", { articles: selected });
             } catch (e) {
-              Zotero.debug("[Leadero] MessageList: " + e);
+              safeDebug("[Leadero] MessageList: " + e);
               toast.error(getString("chat-error-generic"), 4000);
             }
           }}
@@ -172,7 +172,6 @@ export function OverlayCards() {
   );
 }
 
-/* ==================== Main Component ==================== */
 
 export function MessageList({
   sessionId,

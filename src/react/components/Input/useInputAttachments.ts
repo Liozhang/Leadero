@@ -13,6 +13,7 @@ import { useDragDrop, type DragType } from '../../hooks/useDragDrop';
 import type { ImageAttachment, ZoteroItemAttachment, FileAttachment } from './AttachmentPreview';
 import type { QuoteData } from '../../types/quote';
 import { useToast } from '@/components/ui/Toast';
+import { safeDebug } from "../../../utils/logger";
 
 const MAX_IMAGES = 4;
 const MAX_TEXT_FILE_SIZE = 100_000; // 100KB limit for dropped text files
@@ -235,7 +236,7 @@ export function useInputAttachments(
         return [...prev, ...newItems.filter((i) => !existingIds.has(i.id))];
       });
     } catch (e) {
-      Zotero.debug("[Leadero] " + e);
+      safeDebug("[Leadero] " + e);
       toast.error(getString('chat-error-drop-items'), 4000);
     } finally {
       setItemsLoading(false);
