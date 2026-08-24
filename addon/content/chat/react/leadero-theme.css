@@ -385,6 +385,28 @@
   /* --transition-normal 值内已含 easing，shorthand 再拼第二个会非法（IACVT 整条失效）——拆写 */
   animation: hub-palette-enter 0.2s var(--ease-decelerate);
 }
+/* v1.53 审计批 B3：选项行单源类（原 523 字符内联 utility 链提取）。
+   group/flex/items-center 留在 TSX——子元素图标依赖 group-hover/group-data 修饰符。
+   hover 与聚焦态灯罩单通道（同 hub 列表行配方）；聚焦=左侧品牌指示条。 */
+.leadero-root .hub-palette-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  min-height: var(--row-height-sm);
+  padding: var(--space-1) var(--space-4);
+  cursor: pointer;
+  font: var(--ui-font-meta);
+  color: var(--fill-secondary);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+.leadero-root .hub-palette-option:hover,
+.leadero-root .hub-palette-option[data-focused="true"] {
+  background: var(--hub-bg-hover);
+  color: var(--fill-primary);
+}
+.leadero-root .hub-palette-option[data-focused="true"] {
+  box-shadow: inset var(--hub-indicator-width) 0 0 var(--hub-indicator-color);
+}
 /*
  * leadero-shared.css
  * Shared component styles — single source of truth for cross-Dashboard components.

@@ -694,33 +694,9 @@
   color: var(--leadero-brand-text);
   font-weight: var(--font-weight-semibold);
 }
-/* v1.43b 状态 = 色点 + 纯文字（去盒化：语义色只出现在 6px 点与文字） */
-.leadero-root .hub-following-status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  font-size: var(--text-xs);
-  color: var(--fill-secondary);
-  white-space: nowrap;
-}
-.leadero-root .hub-following-status-dot {
-  width: var(--hub-dot-size);
-  height: var(--hub-dot-size);
-  border-radius: var(--radius-full); /* 状态点=几何指示器，§19.3 full 例外族 */
-  background: var(--fill-quarternary);
-  flex-shrink: 0;
-}
-.leadero-root .hub-following-status.is-ok .hub-following-status-dot { background: var(--accent-green); }
-.leadero-root .hub-following-status.is-ok { color: var(--fill-secondary); }
-.leadero-root .hub-following-status.is-stale .hub-following-status-dot { background: var(--accent-yellow); }
-.leadero-root .hub-following-status.is-stale { color: var(--accent-yellow-text, var(--accent-yellow)); }
-.leadero-root .hub-following-status.is-inactive { color: var(--fill-tertiary); }
-.leadero-root .hub-following-status.is-brand .hub-following-status-dot { background: var(--leadero-brand); }
-.leadero-root .hub-following-status.is-danger .hub-following-status-dot { background: var(--accent-red-strong, var(--accent-red)); }
-.leadero-root .hub-following-status.is-danger { color: var(--accent-red-strong, var(--accent-red)); }
-/* v1.52 S1（2026-08-22 审计批）：status 家族文字制式统一——warn/danger 报警档染文字，
-   ok/info/brand 中性文字（色语义只在点与文字；brand 红不作文字装饰） */
-.leadero-root .hub-following-status.is-info .hub-following-status-dot { background: var(--accent-blue); }
+/* v1.43b 状态 = 色点 + 纯文字（去盒化：语义色只出现在 6px 点与文字）。
+   v1.52 S1 迁移收尾（2026-08-24 审计批 A）：旧并行状态类（is-* 修饰符体系，
+   following 前缀）已全量迁移至下方 hub-status[data-tone] 并删除，禁再使用（守卫拦截）。 */
 
 /* v1.52（2026-08-22 审计批 S4）节标签/分组标签单源类：overline 制式
    （§22.2 密集控制页唯一制式）。消费点一律用此类，禁止再手拼
@@ -757,6 +733,9 @@
 .leadero-root .hub-status[data-tone="danger"] { color: var(--accent-red-strong, var(--accent-red)); }
 .leadero-root .hub-status[data-tone="info"] .hub-status-dot { background: var(--accent-blue); }
 .leadero-root .hub-status[data-tone="brand"] .hub-status-dot { background: var(--leadero-brand); }
+/* v1.52 S1 迁移收尾（2026-08-24 审计批 A）：inactive 态文字降级 tertiary，点保持默认灰。
+   承接旧 is-inactive 规则；旧类已全量迁移删除，禁再使用。 */
+.leadero-root .hub-status[data-tone="inactive"] { color: var(--fill-tertiary); }
 
 /* ---- 统一追踪事件流（阶段 1:修复断裂 1） ---- */
 .leadero-root .hub-tracking-events-section {
@@ -1745,26 +1724,34 @@
  * 无需 !important；item 的默认 selected/hover 类同理。
  */
 .leadero-root [data-slot="toggle-group"][data-variant="filter"] {
-  /* v1.45 组件批（§23 融合）：容器去边框去灰底——筛选组不再装盒；
-     选中态改黑底白字（单色制，原品牌红实底退役） */
+  /* v1.45 组件批（§23 融合）：组容器去边框去灰底——筛选组不装盒；
+     选中态黑底白字（单色制，原品牌红实底退役）。
+     v1.54 用户裁决「裸 chip 不合理」：chip 本体加描边可供性（组容器仍无盒）。
+     v1.57 用户裁决「多选容器必须支持换行」：容器加 flex-wrap（原型参照）；
+     组内间距 2→4px 对齐原型。多选组条目多时换行，不横向溢出/裁切。 */
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   border-radius: var(--radius-md);
   border: none;
   background: transparent;
   padding: 0;
   color: var(--text-secondary);
-  gap: var(--space-0-5);
+  gap: var(--space-1);
 }
 .leadero-root [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"] {
-  /* §19.3 v1.46b 控件族：按钮式 chip 圆角 = --radius-btn（2026-08-22 审计批 S9 落法） */
+  /* §19.3 v1.46b 控件族：按钮式 chip 圆角 = --radius-btn（2026-08-22 审计批 S9 落法）。
+     v1.54 描边 chip：边线 = var(--input)——与 Input/Select 触发器同源（暗色自动跟随）。
+     v1.55 用户裁决「对齐 button」：水平内距 6→8px（--space-2，Button xs 档 0.67em）；
+     min-height 24px 归位控件高度阶梯 xs 档（此前渲染高 22px 落在 24/28/32 阶梯外）。
+     契约三处同步：本规则 + spec §18.1 + check-spacing-conventions CONTRACT */
   border-radius: var(--radius-btn);
-  padding: var(--space-0-5) var(--space-1-5);
+  padding: var(--space-0-5) var(--space-2);
+  min-height: 24px;
   font-size: var(--text-xs);
-  border: none;
+  border: 1px solid var(--input);
   background: transparent;
   color: inherit;
-  min-height: 0;
 }
 .leadero-root [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"]:hover {
   background: var(--hub-bg-hover);
@@ -1773,6 +1760,7 @@
 .leadero-root [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"][aria-pressed="true"] {
   background: var(--fill-primary);
   color: var(--background);
+  border-color: var(--fill-primary); /* 边框融合同色（尺寸与未选中档一致） */
   box-shadow: none;
 }
 /* dot 指示器（知识类型/层级等） */
@@ -2967,7 +2955,9 @@
   min-width: var(--layout-sidebar-min);
   max-width: var(--layout-sidebar-max);
   overflow: hidden;
-  background: var(--fill-primary-bg);
+  /* v1.53 审计批 B4：--fill-primary-bg → --hub-bg-elev（值等价：浅=纯白/暗=官方 card，
+     纯 token 语义归位——Hub 区域一律走 hub-* 表面体系；内嵌 chat root 自绘同值） */
+  background: var(--hub-bg-elev);
   /* preflight 关闭无全局 border-box：双边框下 content-box 会让占位变成 40%+2px */
   box-sizing: border-box;
   /* 与 sidenav 的分隔由 sidenav 自身 border-right 承担（相邻再画即 2px 双线）。
@@ -2990,7 +2980,8 @@
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  background: var(--fill-primary-bg);
+  /* v1.53 审计批 B4：同 hub-workspace-left，token 语义归位 */
+  background: var(--hub-bg-elev);
 }
 .leadero-root .hub-dashboard-panel.is-collapsed {
   flex: 0 0 var(--row-height-md); /* v1.52：48px 裸值 → 行阶梯 token */
