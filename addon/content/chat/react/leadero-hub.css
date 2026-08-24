@@ -2207,7 +2207,7 @@
 
 .leadero-root .hub-settings-caps-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: var(--space-2);
 }
 
@@ -2301,7 +2301,7 @@
   border: 1px solid var(--hub-border-card); /* v1.52 S12 */
   border-radius: var(--radius-btn); /* v1.52 S9：与编辑态 Input 同形（原两态 2px/8px 翻转） */
   background: var(--hub-bg-page);
-  cursor: text;
+  cursor: pointer;
   font: inherit;
   text-align: left;
   color: var(--fill-primary);
@@ -2348,7 +2348,7 @@
   gap: var(--space-1);
 }
 /* 编辑态下 input 撑满，actions 浮在右侧上方（input 给右内边距留位） */
-.leadero-root .hub-api-key-control > .hub-api-key-input {
+.leadero-root .hub-api-key-control.has-actions > .hub-api-key-input {
   flex: 1;
   padding-right: 64px; /* 给 toggle + copy + 余量 留位 */
 }

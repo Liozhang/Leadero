@@ -451,10 +451,9 @@
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
-.leadero-root .leadero-brain-concept-card:hover {
-  /* v1.52 S3：hover 单通道 --hub-bg-hover（border 变色退役） */
-  background: var(--hub-bg-hover);
-}
+/* v1.53 2026-08-24 审计 P2：整卡不可点击（详情入口=概念名钮），卡片 hover
+   底色与 18:42 批移除的 cursor:pointer 同属虚假暗示，规则退役删除。
+   可交互区（名钮/勾选框/显隐钮）自带 hover。 */
 
 .leadero-root .leadero-brain-concept-card.leadero-brain-concept-hidden,
 .leadero-root .leadero-brain-cm-row.leadero-brain-concept-hidden {
@@ -737,15 +736,12 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-1-5) var(--space-3);
-  border-radius: var(--radius-sm);
   background: transparent;
   font-size: var(--text-base);
-  transition: background-color var(--transition-fast);
-  cursor: pointer;
-}
-
-.leadero-root .leadero-brain-cm-row:hover {
-  background: var(--hub-bg-hover);
+  /* v1.53 2026-08-24 审计 P3：行不可整体点击（只有概念名钮/勾选框是控件），
+     移除 hover/cursor/border-radius 三项虚假可点暗示；radius 移除后
+     selected 2px 左条不再与圆角冲突（左直右圆消除），行制式对齐
+     hub-tracking-event-item 判例（方角 + 负 margin 左条）。 */
 }
 
 .leadero-root .leadero-brain-cm-row.selected {

@@ -127,6 +127,7 @@
 
 .leadero-root .usage-heatmap-header {
   display: flex;
+  min-width: 0;
   justify-content: space-between;
   align-items: center;
   margin-bottom: var(--space-3);
@@ -155,21 +156,8 @@
   color: var(--fill-tertiary);
 }
 
-.leadero-root .usage-heatmap-months--centered {
-  text-align: center;
-  min-width: auto;
-  margin-left: 0;
-  margin-bottom: var(--space-2);
-  font-weight: var(--font-weight-medium);
-}
-
 .leadero-root .usage-heatmap-body {
   display: flex;
-}
-
-.leadero-root .usage-heatmap-body--month {
-  flex-direction: column;
-  align-items: center;
 }
 
 .leadero-root .usage-heatmap-labels {
@@ -184,16 +172,6 @@
 
 .leadero-root .usage-heatmap-labels span {
   height: var(--heatmap-cell-size);
-}
-
-.leadero-root .usage-heatmap-body--month .usage-heatmap-labels {
-  flex-direction: row;
-  margin-right: 0;
-  margin-bottom: var(--space-1-5);
-}
-
-.leadero-root .usage-heatmap-grid--month {
-  grid-auto-flow: row;
 }
 
 .leadero-root .usage-heatmap-grid {
@@ -486,6 +464,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
 .leadero-root .usage-paper-meta {
   font-size: var(--text-2xs);
