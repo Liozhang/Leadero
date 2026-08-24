@@ -32,3 +32,28 @@ export function countMatches(text: string, query: string): number {
   const matches = text.match(new RegExp(escaped, 'gi'));
   return matches ? matches.length : 0;
 }
+
+export interface HighlightSegment {
+  text: string;
+  /** true = 该段命中查询词（调用方负责套高亮样式） */
+  hit: boolean;
+}
+
+/**
+ * Split `text` into plain segments around `query` matches — the React-node
+ * counterpart of highlightText (which returns an HTML string). Use when the
+ * consumer renders children (no dangerouslySetInnerHTML), e.g. result titles
+ * with brand-colored hit words.
+ */
+export function highlightSegments(text: string, query: string): HighlightSegment[] {
+  if (!query || !text) return [{ text, hit: false }];
+  const escaped = escapeRegex(query);
+  // String.split 带捕获组：偶数下标 = 未命中文本，奇数下标 = 命中片段。
+  // 空串跳过但保留原始下标判定奇偶（查询词命中开头/结尾时会产生空段）；
+  // 不要用 g 正则的 test() 判定 —— lastIndex 状态会串段。
+  const segs: HighlightSegment[] = [];
+  text.split(new RegExp(`(${escaped})`, 'gi')).forEach((p, i) => {
+    if (p !== '') segs.push({ text: p, hit: i % 2 === 1 });
+  });
+  return segs;
+}
