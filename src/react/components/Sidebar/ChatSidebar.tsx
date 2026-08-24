@@ -27,7 +27,6 @@ import { createSession } from "../../utils/sessionHelpers";
 import { ChatPane } from "./ChatPane";
 import { SessionPane } from "./SessionPane";
 import { PaperRecommendPanel } from "../CrossLink/PaperRecommendPanel";
-import { ToastContainer } from "../Toast/ToastContainer";
 import Button from "@/components/ui/button";
 
 export interface ChatSidebarProps {
@@ -244,7 +243,6 @@ export function ChatSidebar({
     return (
       <>
         <ChatPane sessionId={sessionId!} soulId={soulId!} isWindow />
-        <ToastContainer />
       </>
     );
   }
@@ -264,7 +262,6 @@ export function ChatSidebar({
         >
           {getString("ux3-rec-back-to-chat")}
         </Button>
-        <ToastContainer />
       </>
     );
   }
@@ -281,7 +278,6 @@ export function ChatSidebar({
       ) : (
         <SessionPane location={location} />
       )}
-      <ToastContainer />
     </>
   );
 }

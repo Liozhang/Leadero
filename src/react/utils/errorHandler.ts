@@ -2,34 +2,31 @@
  * Unified UI error handler.
  *
  * Consolidates the repeated pattern of:
- *   Zotero.debug(...) + friendlyErrorMessage + addToastAtom
+ *   Zotero.debug(...) + friendlyErrorMessage
  *
  * Usage:
- *   // Toast + return error string for banner/state
+ *   // Return error string for banner/state
  *   catch (e) {
  *     const msg = handleUiError(e);
  *     setError(msg);
  *   }
  *
- *   // Silent — no toast, caller handles display
+ *   // Silent — no notification, caller handles display
  *   catch (e) {
  *     const msg = handleUiError(e, { silent: true });
  *     setError(msg);
  *   }
  *
- *   // Custom toast message
+ *   // Custom notification message
  *   catch (e) {
  *     handleUiError(e, { toast: getString('custom-key') });
  *   }
  *
  * Decision rule for when to use which option:
- *   - Default (no opts): transient error, toast is enough
  *   - { silent: true }: error will be shown via ErrorBanner or other persistent UI
  *   - { toast: custom }: error has a specific, actionable message
  */
 
-import { getStore } from '../store';
-import { addToastAtom } from '../atoms/chat';
 import { friendlyErrorMessage } from '../utils/locale';
 
 export interface HandleUiErrorOptions {
@@ -55,11 +52,8 @@ export function handleUiError(error: unknown, opts: HandleUiErrorOptions = {}): 
 
   if (!opts.silent) {
     const message = opts.toast ?? friendlyErrorMessage(errMsg);
-    getStore().set(addToastAtom, {
-      message,
-      severity: opts.severity ?? 'error',
-      duration: opts.duration ?? 5000,
-    });
+    const severity = opts.severity ?? 'error';
+    const duration = opts.duration ?? 5000;
   }
 
   return errMsg;

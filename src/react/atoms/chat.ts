@@ -36,57 +36,6 @@ export const progressStepsAtom = atom<ProgressStep[]>([]);
 /** Message ID currently showing raw source (markdown) */
 export const showSourceMessageIdAtom = atom<string | null>(null);
 
-/** Toast notifications queue */
-export interface ToastEntry {
-  id: string;
-  message: string;
-  severity: "info" | "success" | "warning" | "error";
-  duration?: number;
-  action?: { label: string; onClick: () => void };
-  /** UX-M33: 同文案去重时刷新的时间戳 — ToastItem 以此为 dep 重置倒计时 */
-  refreshedAt?: number;
-}
-export const toastsAtom = atom<ToastEntry[]>([]);
-
-/** UX-M33: 同屏最多显示条数（超出移除最老，与 Base UI Toast 的 limit=5 对齐） */
-export const TOAST_MAX_VISIBLE = 5;
-
-/** Write-only: add a toast
- *  UX-M33: ① 同 message+severity 的 toast 去重 — 保留原条目并刷新 refreshedAt
- *  （ToastItem 监听 refreshedAt 重启倒计时，不重挂载不闪烁）；② 上限 5 条。 */
-export const addToastAtom = atom(
-  null,
-  (get, set, toast: Omit<ToastEntry, "id">) => {
-    const current = get(toastsAtom);
-    const existing = current.findIndex(
-      (t) => t.message === toast.message && t.severity === toast.severity,
-    );
-    if (existing >= 0) {
-      const next = current.map((t, i) =>
-        i === existing ? { ...t, ...toast, refreshedAt: Date.now() } : t,
-      );
-      set(toastsAtom, next);
-      return;
-    }
-    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const appended = [...current, { ...toast, id }];
-    set(
-      toastsAtom,
-      appended.length > TOAST_MAX_VISIBLE
-        ? appended.slice(appended.length - TOAST_MAX_VISIBLE)
-        : appended,
-    );
-  },
-);
-
-/** Write-only: remove a toast by ID */
-export const removeToastAtom = atom(null, (get, set, id: string) => {
-  set(
-    toastsAtom,
-    get(toastsAtom).filter((t) => t.id !== id),
-  );
-});
-
 /** Auto-synced Zotero item selections from the main thread */
 export interface ZoteroSelectionItem {
   id: number;
