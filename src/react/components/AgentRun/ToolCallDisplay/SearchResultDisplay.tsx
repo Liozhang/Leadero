@@ -56,7 +56,6 @@ export const SearchResultDisplay: React.FC<SearchResultDisplayProps> = ({
   );
 };
 
-/* ==================== SearchResultItem ==================== */
 
 interface SearchResultItemProps {
   item: any;

@@ -19,6 +19,7 @@ import { getString } from "../../utils/locale";
 import Button from "@/components/ui/button";
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from "../graphConstants";
 import { useForceGraphInteraction } from "../../hooks/useForceGraphInteraction";
+import { safeDebug } from "../../../utils/logger";
 
 // ── Inlined year-color utilities (moved from core/citation/CitationGraphBuilder) ──
 
@@ -98,7 +99,7 @@ function cssVar(varName: string): string {
     const el = root || document.documentElement;
     return getComputedStyle(el).getPropertyValue(varName).trim();
   } catch (e) {
-    Zotero.debug("[Leadero] PaperGraph.cssVar fallback for " + varName + ": " + e);
+    safeDebug("[Leadero] PaperGraph.cssVar fallback for " + varName + ": " + e);
     return "#999";
   }
 }

@@ -22,6 +22,7 @@ import { getString } from "../../utils/locale";
 import { TaskCard } from "./TaskCard";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import type { SubAgentTaskState } from "../../../core/agent/TaskState";
+import { safeDebug } from "../../../utils/logger";
 
 // ── 可测纯函数（提取出来便于单元测试，不依赖 React） ──
 
@@ -144,7 +145,7 @@ export function TaskListPanel({
           try {
             unsubscribe();
           } catch (e) {
-            Zotero.debug("[Leadero] TaskListPanel: " + e);
+            safeDebug("[Leadero] TaskListPanel: " + e);
             /* ignore: best-effort cleanup */
           }
         }
@@ -158,7 +159,7 @@ export function TaskListPanel({
           try {
             unsubscribe();
           } catch (e) {
-            Zotero.debug("[Leadero] TaskListPanel: " + e);
+            safeDebug("[Leadero] TaskListPanel: " + e);
             /* ignore */
           }
         }
@@ -248,7 +249,7 @@ export function TaskListPanel({
         prev.map((t) => (t.id === taskId ? { ...t, notified: true } : t)),
       );
     } catch (e) {
-      Zotero.debug("[Leadero] TaskListPanel: " + e);
+      safeDebug("[Leadero] TaskListPanel: " + e);
       /* best-effort: 失败不影响主流程 */
     }
   };

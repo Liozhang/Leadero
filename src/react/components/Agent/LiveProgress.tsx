@@ -15,6 +15,7 @@ import { CheckIcon, CancelIcon, ChevronDownIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { OrbitRings } from "@/components/ui/OrbitRings";
 import Button from "@/components/ui/button";
+import { safeDebug } from "../../../utils/logger";
 
 /**
  * ThinkingBlock — Expandable thinking step with full Markdown rendering.
@@ -76,7 +77,7 @@ function parseArgs(args: string | undefined): Record<string, any> {
   try {
     return JSON.parse(args);
   } catch (e) {
-    Zotero.debug("[Leadero] LiveProgress: " + e);
+    safeDebug("[Leadero] LiveProgress: " + e);
     return { input: args };
   }
 }

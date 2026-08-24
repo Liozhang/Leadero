@@ -28,7 +28,6 @@ export const ArgumentDisplay: React.FC<ArgumentDisplayProps> = ({ args }) => {
   );
 };
 
-/* ==================== ArgRow ==================== */
 
 interface ArgRowProps {
   name: string;

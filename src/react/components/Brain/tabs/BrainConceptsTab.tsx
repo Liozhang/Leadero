@@ -193,12 +193,10 @@ export function BrainConceptsTab({
                 >
                   {/* v1.52 二轮：勾选框移头行左端（原绝对右上与置信 pill 重叠——审计 P1） */}
                   <div className="leadero-brain-concept-header">
-                    <span onClick={(e) => e.stopPropagation()}>
-                      <Checkbox
-                        checked={c.selected.has(item.id)}
-                        onChange={() => c.toggleSelect(item.id)}
-                      />
-                    </span>
+                    <Checkbox
+                      checked={c.selected.has(item.id)}
+                      onChange={() => c.toggleSelect(item.id)}
+                    />
                     <Button
                       variant="ghost"
                       className="leadero-brain-concept-name-btn"
@@ -250,10 +248,8 @@ export function BrainConceptsTab({
                       </span>
                     )}
                   </div>
-                  <div
-                    className="leadero-brain-concept-actions"
-                    onClick={(e) => e.stopPropagation()}
-                  >
+                  {/* stopPropagation 已随卡片 onClick 一起退役（卡不可点，v1.53 审计 P2） */}
+                  <div className="leadero-brain-concept-actions">
                     <Button
                       size="default"
                       variant="ghost"

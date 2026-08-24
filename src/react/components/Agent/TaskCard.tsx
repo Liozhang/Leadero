@@ -24,6 +24,7 @@ import { isTerminalStatus } from "../../../core/agent/TaskState";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import Button from "@/components/ui/button";
 import { useToast } from "@/components/ui/Toast";
+import { safeDebug } from "../../../utils/logger";
 
 export interface TaskCardProps {
   task: SubAgentTaskState;
@@ -88,7 +89,7 @@ export function TaskCard({
   try {
     statusLabel = getString(getStatusI18nKey(task.status));
   } catch (e) {
-    Zotero.debug("[Leadero] TaskCard: " + e);
+    safeDebug("[Leadero] TaskCard: " + e);
     statusLabel = task.status;
   }
 

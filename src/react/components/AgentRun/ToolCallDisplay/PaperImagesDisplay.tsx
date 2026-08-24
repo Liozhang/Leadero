@@ -10,6 +10,7 @@ import React, { useState, useCallback } from "react";
 import { runningInIframe } from "../../../utils/bridge";
 import { getString } from "../../../utils/locale";
 import Button from "@/components/ui/button";
+import { safeDebug } from "../../../../utils/logger";
 
 interface PaperImage {
   dataUrl: string;
@@ -58,7 +59,7 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({
         }
       }
     } catch (e) {
-      Zotero.debug("[Leadero] PaperImagesDisplay: openInSystem failed: " + e);
+      safeDebug("[Leadero] PaperImagesDisplay: openInSystem failed: " + e);
     }
   }, []);
 
@@ -81,7 +82,7 @@ export const PaperImagesDisplay: React.FC<PaperImagesDisplayProps> = ({
         }
       }
     } catch (e) {
-      Zotero.debug("[Leadero] PaperImagesDisplay: saveToFile failed: " + e);
+      safeDebug("[Leadero] PaperImagesDisplay: saveToFile failed: " + e);
     }
   }, []);
 

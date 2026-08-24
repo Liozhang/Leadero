@@ -32,8 +32,8 @@ import {
 import { messagesAtom } from "../../atoms/chat";
 import Button from "@/components/ui/button";
 import { useToast } from "@/components/ui/Toast";
+import { safeDebug } from "../../../utils/logger";
 
-/* ==================== Inline edit state (UX-H12) ==================== */
 
 /** Message ID whose bubble is currently in inline-edit mode (null = none).
  *  Replaces the old window.prompt flow — iframe hosts may block prompt()
@@ -59,7 +59,6 @@ async function updateMessageContent(
   await api.chat.updateMessage(messageId, newContent);
 }
 
-/* ==================== UserRequestEditor (UX-H12) ==================== */
 
 /** Inline textarea editor replacing the user bubble while editing.
  *  Save keeps context as-is; "Save & Regenerate" also re-runs the agent from
@@ -101,7 +100,7 @@ function UserRequestEditor({ message }: { message: ChatMessage }) {
       setEditingMessageId(null);
       if (andRegenerate) regenerateFromHere();
     } catch (e) {
-      Zotero.debug("[Leadero] UserRequest: " + e);
+      safeDebug("[Leadero] UserRequest: " + e);
       toast.error(getString("chat-error-edit-message"), 4000);
     } finally {
       setSaving(false);
@@ -152,7 +151,6 @@ function UserRequestEditor({ message }: { message: ChatMessage }) {
   );
 }
 
-/* ==================== UserRequestView ==================== */
 
 export function UserRequestView({
   message,
@@ -199,7 +197,6 @@ export function UserRequestView({
   );
 }
 
-/* ==================== MessageQuoteChip (reuses QuoteChip, read-only) ==================== */
 
 export function MessageQuoteChip({
   attachment,
@@ -210,7 +207,7 @@ export function MessageQuoteChip({
   try {
     quote = JSON.parse(attachment.content);
   } catch (e) {
-    Zotero.debug("[Leadero] UserRequest: " + e);
+    safeDebug("[Leadero] UserRequest: " + e);
     /* corrupted data — show fallback */
   }
   if (!quote?.text) {
@@ -238,7 +235,6 @@ export function MessageQuoteChip({
   );
 }
 
-/* ==================== MessageAttachmentChip (non-quote types) ==================== */
 
 export function MessageAttachmentChip({
   attachment,
@@ -284,7 +280,6 @@ export function MessageAttachmentChip({
   );
 }
 
-/* ==================== UserRequestActions (below bubble) ==================== */
 
 interface UserRequestActionsProps {
   message: ChatMessage;

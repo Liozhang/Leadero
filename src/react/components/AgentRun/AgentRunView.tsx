@@ -41,7 +41,6 @@ export interface AgentRunViewProps {
   searchQuery?: string;
 }
 
-/* ==================== TimestampGap ==================== */
 
 export function TimestampGap({ timestamp }: { timestamp: number }) {
   const text = formatRelativeTime(timestamp);
@@ -53,7 +52,6 @@ export function TimestampGap({ timestamp }: { timestamp: number }) {
   );
 }
 
-/* ==================== Main Component ==================== */
 
 export const AgentRunView = React.memo(function AgentRunView({
   userMessage,

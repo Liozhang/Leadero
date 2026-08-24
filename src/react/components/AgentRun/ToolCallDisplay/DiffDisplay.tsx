@@ -23,7 +23,6 @@ function truncate(text: string, maxLen: number): string {
   return truncateText(stripped, maxLen);
 }
 
-/* ==================== replace-in-note ==================== */
 
 function ReplaceDiff({ args }: { args: Record<string, any> }) {
   const search = truncate(args.search || '', 200);
@@ -40,7 +39,6 @@ function ReplaceDiff({ args }: { args: Record<string, any> }) {
   );
 }
 
-/* ==================== replace-note-content ==================== */
 
 function UpdateNoteDiff({ preState, result }: { preState: any; result: Record<string, any> }) {
   const before = typeof preState === 'string' ? preState : '';
@@ -68,7 +66,6 @@ function UpdateNoteDiff({ preState, result }: { preState: any; result: Record<st
   );
 }
 
-/* ==================== append-to-note ==================== */
 
 function AppendDiff({ args }: { args: Record<string, any> }) {
   const content = truncate(args.content || '', 300);
@@ -85,7 +82,6 @@ function AppendDiff({ args }: { args: Record<string, any> }) {
   );
 }
 
-/* ==================== insert-at-heading ==================== */
 
 function InsertAtHeadingDiff({ args }: { args: Record<string, any> }) {
   const heading = args.heading || '(untitled)';
@@ -106,7 +102,6 @@ function InsertAtHeadingDiff({ args }: { args: Record<string, any> }) {
   );
 }
 
-/* ==================== mark-pdf-text ==================== */
 
 function MarkPdfTextDiff({ args, result }: { args: Record<string, any>; result: Record<string, any> }) {
   const type = args.type || result?.type || 'note';
@@ -127,7 +122,6 @@ function MarkPdfTextDiff({ args, result }: { args: Record<string, any>; result: 
   );
 }
 
-/* ==================== update-annotation ==================== */
 
 function UpdateAnnotationDiff({ args, preState }: { args: Record<string, any>; preState: any }) {
   if (!preState || typeof preState !== 'object') {
@@ -173,7 +167,6 @@ function UpdateAnnotationDiff({ args, preState }: { args: Record<string, any>; p
   );
 }
 
-/* ==================== delete-annotation ==================== */
 
 function DeleteAnnotationDiff({ preState }: { preState: any }) {
   const items: Array<{ id: number; text?: string; comment?: string }> = Array.isArray(preState) ? preState : [];
@@ -199,7 +192,6 @@ function DeleteAnnotationDiff({ preState }: { preState: any }) {
   );
 }
 
-/* ==================== Main DiffDisplay ==================== */
 
 export const DiffDisplay: React.FC<DiffDisplayProps> = ({ toolName, args, result, preState }) => {
   switch (toolName) {

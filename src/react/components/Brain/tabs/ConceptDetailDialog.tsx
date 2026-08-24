@@ -157,7 +157,13 @@ export function ConceptDetailDialog({
                 <Button
                   key={r.id}
                   className="leadero-brain-relation-item"
-                  aria-label={r.conceptName}
+                  /* v1.53 审计 P2：裸概念名读屏用户无法得知点击后果，补导航语义 */
+                  aria-label={getString("brain-open-concept-detail", {
+                    name: r.conceptName,
+                  })}
+                  title={getString("brain-open-concept-detail", {
+                    name: r.conceptName,
+                  })}
                   onClick={() =>
                     onOpenRelation({
                       id: r.sourceId === target.id ? r.targetId : r.sourceId,

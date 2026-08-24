@@ -14,6 +14,7 @@ import { ImageResultDisplay } from './ImageResultDisplay';
 import { PaperImagesDisplay } from './PaperImagesDisplay';
 import { DiffDisplay } from './DiffDisplay';
 import { MetricsDisplay } from './MetricsDisplay';
+import { safeDebug } from "../../../../utils/logger";
 
 interface ResultDisplayProps {
   toolName: string;
@@ -45,7 +46,7 @@ function tryParseResult(result: any): any {
   try {
     return JSON.parse(trimmed);
   } catch (e) {
-    Zotero.debug("[Leadero] ResultDisplay: " + e);
+    safeDebug("[Leadero] ResultDisplay: " + e);
     return result;
   }
 }

@@ -12,6 +12,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { runningInIframe } from "../../../utils/bridge";
 import { getString } from "../../../utils/locale";
 import Button from "@/components/ui/button";
+import { safeDebug } from "../../../../utils/logger";
 
 interface ImageData {
   base64?: string;
@@ -74,7 +75,7 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({
       try {
         data = JSON.parse(data);
       } catch (e) {
-        Zotero.debug(
+        safeDebug(
           "[Leadero] ImageResultDisplay: parse result JSON failed: " + e,
         );
       }
@@ -127,7 +128,7 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({
         }
       }
     } catch (e) {
-      Zotero.debug("[Leadero] ImageResultDisplay: openInSystem failed: " + e);
+      safeDebug("[Leadero] ImageResultDisplay: openInSystem failed: " + e);
     }
   }, [image]);
 
@@ -153,7 +154,7 @@ export const ImageResultDisplay: React.FC<ImageResultDisplayProps> = ({
         }
       }
     } catch (e) {
-      Zotero.debug("[Leadero] ImageResultDisplay: saveToFile failed: " + e);
+      safeDebug("[Leadero] ImageResultDisplay: saveToFile failed: " + e);
     }
   }, [image]);
 

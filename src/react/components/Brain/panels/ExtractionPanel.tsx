@@ -17,6 +17,7 @@ import {
   type ExtractionResult,
   type ExtractionStatus,
 } from "../shared";
+import { safeDebug } from "../../../../utils/logger";
 
 /** Extraction control panel: pick scope, start/cancel, observe progress. */
 export function ExtractionPanel({
@@ -154,7 +155,7 @@ export function ExtractionPanel({
     try {
       await brainRequest("brain.cancelExtraction");
     } catch (e) {
-      Zotero.debug("[Leadero] ExtractionPanel: " + e);
+      safeDebug("[Leadero] ExtractionPanel: " + e);
       setExtractionError(getString("brain-extraction-cancel-failed"));
     }
   };

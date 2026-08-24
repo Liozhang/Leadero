@@ -36,7 +36,6 @@ import { TokenUsageDisplay } from "./TokenUsageDisplay";
 import Button from "@/components/ui/button";
 import { useToast } from "@/components/ui/Toast";
 
-/* ==================== normalizeSteps (lazy migration) ==================== */
 
 /**
  * Convert persisted metadata into a unified ProgressStep[] for LiveProgress.
@@ -109,7 +108,6 @@ function sortStepsByTime(steps: ProgressStep[]): ProgressStep[] {
   });
 }
 
-/* ==================== ModelResponseView ==================== */
 
 interface ModelResponseViewProps {
   message: ChatMessage;
@@ -171,7 +169,6 @@ export function ModelResponseView({
   );
 }
 
-/* ==================== renderContent ==================== */
 
 export function renderContent(
   message: ChatMessage,
@@ -192,7 +189,6 @@ export function renderContent(
   );
 }
 
-/* ==================== renderTokenFooter ==================== */
 
 export function renderTokenFooter(message: ChatMessage, sessionId: string) {
   if (!message.metadata?.tokens) return null;
@@ -206,7 +202,6 @@ export function renderTokenFooter(message: ChatMessage, sessionId: string) {
   );
 }
 
-/* ==================== ModelResponseActions (outside bubble) ==================== */
 
 interface ModelResponseActionsProps {
   message: ChatMessage;
