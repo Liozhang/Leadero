@@ -17,10 +17,11 @@
 
 import { useCallback } from "react";
 import { useSetAtom } from "jotai";
-import { addToastAtom, activeSoulIdAtom } from "../atoms/chat";
+import { activeSoulIdAtom } from "../atoms/chat";
 import { selectedAgentIdAtom } from "../atoms/sidebar";
 import { sendToBackend } from "../utils/bridge";
 import { getString } from "../utils/locale";
+import { zoteroNotify } from "../utils/zoteroNotification";
 
 export interface UseAgentSwitchOptions {
   /** 切换期间置 busy（如 SessionPane 的 switchingSoul 状态） */
@@ -32,7 +33,6 @@ export interface UseAgentSwitchOptions {
 export function useAgentSwitch(opts: UseAgentSwitchOptions = {}) {
   const setActiveSoul = useSetAtom(activeSoulIdAtom);
   const setSelectedAgentId = useSetAtom(selectedAgentIdAtom);
-  const addToast = useSetAtom(addToastAtom);
   const { onSwitching, onSelected } = opts;
 
   const selectAgent = useCallback(
@@ -49,15 +49,12 @@ export function useAgentSwitch(opts: UseAgentSwitchOptions = {}) {
         Zotero.debug("[Leadero] useAgentSwitch: " + e);
         setActiveSoul(prev ?? "default");
         setSelectedAgentId(undefined);
-        addToast({
-          message: getString("sidebar-error-switch-soul"),
-          severity: "error",
-        });
+        zoteroNotify(getString("sidebar-error-switch-soul"));
       } finally {
         onSwitching?.(false);
       }
     },
-    [setActiveSoul, setSelectedAgentId, addToast, onSwitching, onSelected],
+    [setActiveSoul, setSelectedAgentId, onSwitching, onSelected],
   );
 
   return { selectAgent };

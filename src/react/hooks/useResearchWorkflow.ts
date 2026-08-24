@@ -9,13 +9,14 @@
 import { useEffect, useState, useRef } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { researchStateAtom } from '../atoms/research';
-import { activeSessionIdAtom, activeSoulIdAtom, messagesAtom, addToastAtom } from '../atoms/chat';
+import { activeSessionIdAtom, activeSoulIdAtom, messagesAtom } from '../atoms/chat';
 import { readerPendingActionAtom, readerItemAtom } from '../atoms/reader';
 import { sidebarChatSessionIdAtom } from '../atoms/sidebar';
 import { useLeaderoAPI } from './useLeaderoAPI';
 import { sendToBackend } from '../utils/bridge';
 import { getStore } from '../store';
 import { getString } from '../utils/locale';
+import { zoteroNotify } from '../utils/zoteroNotification';
 import type { PausedSession } from '../components/Cards/ResearchResumeCard';
 
 // M-30: reader items whose "navigate to latest session" has already run once.
@@ -150,8 +151,8 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
       setMessages((prev) => [...prev, msg]);
     } catch (e) {
       Zotero.debug("[Leadero] useResearchWorkflow: " + e);
-      // DB write failed — show via toast so user still sees the message
-      getStore().set(addToastAtom, { message: content, severity: 'info' });
+      // DB write failed — show via zoteroNotify so user still sees the message
+      zoteroNotify(content);
     }
   }
 

@@ -8,13 +8,13 @@ import { useEffect, useCallback, useRef } from "react";
 import { runningInIframe } from "../utils/bridge";
 import { getString } from "../utils/locale";
 import { getStore } from "../store";
+import { zoteroNotify } from "../utils/zoteroNotification";
 import {
   messagesAtom,
   isExecutingAtom,
   progressStepsAtom,
   zoteroSelectionAtom,
   zoteroCollectionAtom,
-  addToastAtom,
   activeSessionIdAtom,
   activeSoulIdAtom,
   streamingContentAtom,
@@ -601,27 +601,18 @@ export function useProgressEvents(sessionId: string) {
       }
 
       case "undo_success": {
-        store.set(addToastAtom, {
-          message: info?.description || getString("undo-success"),
-          severity: "success",
-        });
+        zoteroNotify(info?.description || getString("undo-success"));
         reloadMessages(store, sessionIdRef.current);
         break;
       }
 
       case "undo_failed": {
-        store.set(addToastAtom, {
-          message: info?.message || getString("undo-failed"),
-          severity: "error",
-        });
+        zoteroNotify(info?.message || getString("undo-failed"));
         break;
       }
 
       case "undo_empty": {
-        store.set(addToastAtom, {
-          message: getString("undo-nothing"),
-          severity: "info",
-        });
+        zoteroNotify(getString("undo-nothing"));
         store.set(undoStateAtom, { depth: 0, description: null });
         break;
       }
@@ -635,10 +626,7 @@ export function useProgressEvents(sessionId: string) {
 
       case "execution_cancelled": {
         // User cancelled during streaming — notify that partial content is not saved
-        store.set(addToastAtom, {
-          message: getString("chat-execution-cancelled"),
-          severity: "info",
-        });
+        zoteroNotify(getString("chat-execution-cancelled"));
         break;
       }
 
@@ -840,26 +828,8 @@ async function reloadMessages(
     // Clear pending placeholder — the real message is now in messagesAtom
     store.set(pendingAssistantAtom, null);
   } catch (err: any) {
-    // Surface reload errors via toast so they're visible
-    try {
-      const { getStore: gs } = await import("../store");
-      const s = gs();
-      const { toastsAtom } = await import("../atoms/chat");
-      const id = `reload-err-${Date.now()}`;
-      s.set(toastsAtom, [
-        ...(s.get(toastsAtom) || []),
-        {
-          id,
-          message: `Failed to reload messages: ${(err.message || String(err)).slice(0, 80)}`,
-          severity: "error" as const,
-          duration: 5000,
-        },
-      ]);
-    } catch (e) {
-      Zotero.debug(
-        "[Leadero] useProgressEvents: show reload error toast failed: " + e,
-      );
-    }
+    // Surface reload errors via zoteroNotify so they're visible
+    zoteroNotify(`Failed to reload messages: ${(err.message || String(err)).slice(0, 80)}`);
     // Clear pending placeholder on failure to avoid stale display
     store.set(pendingAssistantAtom, null);
   }

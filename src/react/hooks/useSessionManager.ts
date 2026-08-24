@@ -16,7 +16,6 @@ import {
   streamingContentAtom,
   isStreamingAtom,
   pendingAssistantAtom,
-  addToastAtom,
 } from "../atoms/chat";
 import {
   executionStateAtom,
@@ -65,7 +64,7 @@ import { toErrorMessage } from "../../utils/error";
 import { truncate } from "../../utils/truncate";
 import { runSlashCommand } from "./sessionManagerCommands";
 import { useResearchAlignment } from "./useResearchAlignment";
-
+import { zoteroNotify } from "../utils/zoteroNotification";
 import type { ChatMessage, SendOptions } from "../../types/chat";
 
 /** Number of sessions fetched per page (must match SessionPane's page size). */
@@ -223,10 +222,7 @@ export function useSessionManager(
       } catch (e) {
         Zotero.debug("[Leadero] useSessionManager: " + e);
         if (!cancelled)
-          getStore().set(addToastAtom, {
-            message: getString("chat-error-load-messages"),
-            severity: "error",
-          });
+          zoteroNotify(getString("chat-error-load-messages"));
       } finally {
         if (!cancelled) setLoadingMessages(false);
       }
@@ -252,10 +248,7 @@ export function useSessionManager(
         getStore().set(sessionsLoadedAtom, true);
       } catch (e) {
         Zotero.debug("[Leadero] useSessionManager: " + e);
-        getStore().set(addToastAtom, {
-          message: getString("chat-error-load-sessions"),
-          severity: "error",
-        });
+        zoteroNotify(getString("chat-error-load-sessions"));
       }
     };
     load();
@@ -276,10 +269,7 @@ export function useSessionManager(
       } catch (e) {
         Zotero.debug("[Leadero] useSessionManager: " + e);
         if (!cancelled) {
-          getStore().set(addToastAtom, {
-            message: getString("chat-error-load-sessions"),
-            severity: "error",
-          });
+          zoteroNotify(getString("chat-error-load-sessions"));
         }
       }
     })();
@@ -346,10 +336,7 @@ export function useSessionManager(
       } else if (detail.type === "message_delete_failed") {
         // UX-M4: backend delete failed after optimistic removal — restore the
         // view from the DB and surface the error.
-        getStore().set(addToastAtom, {
-          message: getString("ux3-chat-error-delete-message"),
-          severity: "error",
-        });
+        zoteroNotify(getString("ux3-chat-error-delete-message"));
         api?.chat
           .getMessages(activeSessionRef.current)
           .then(setMessages)
@@ -511,10 +498,7 @@ export function useSessionManager(
     } catch (e) {
       Zotero.debug("[Leadero] useSessionManager: " + e);
       // UX-M6: surface clear failures instead of silently swallowing them.
-      getStore().set(addToastAtom, {
-        message: getString("chat-error-clear-messages"),
-        severity: "error",
-      });
+      zoteroNotify(getString("chat-error-clear-messages"));
     }
   };
 
@@ -560,10 +544,7 @@ export function useSessionManager(
     } catch (e) {
       Zotero.debug("[Leadero] useSessionManager: " + e);
       // UX-M6: surface new-session failures instead of silently swallowing them.
-      getStore().set(addToastAtom, {
-        message: getString("ux3-chat-new-session-failed"),
-        severity: "error",
-      });
+      zoteroNotify(getString("ux3-chat-new-session-failed"));
     }
   };
 
@@ -609,22 +590,13 @@ export function useSessionManager(
 
       const ok = await copy(cleanContent);
       if (ok) {
-        getStore().set(addToastAtom, {
-          message: getString("copy-success"),
-          severity: "success",
-        });
+        zoteroNotify(getString("copy-success"));
       } else {
-        getStore().set(addToastAtom, {
-          message: getString("copy-failed"),
-          severity: "error",
-        });
+        zoteroNotify(getString("copy-failed"));
       }
     } catch (e) {
       Zotero.debug("[Leadero] useSessionManager: " + e);
-      getStore().set(addToastAtom, {
-        message: getString("copy-failed"),
-        severity: "error",
-      });
+      zoteroNotify(getString("copy-failed"));
     }
   };
 
@@ -658,16 +630,10 @@ export function useSessionManager(
     // path showed "success" before (and regardless of) the backend result.
     try {
       await api.zotero.saveNote(msg.content, parentId);
-      getStore().set(addToastAtom, {
-        message: getString("save-note-success"),
-        severity: "success",
-      });
+      zoteroNotify(getString("save-note-success"));
     } catch (e) {
       Zotero.debug("[Leadero] useSessionManager: " + e);
-      getStore().set(addToastAtom, {
-        message: getString("chat-error-save-note"),
-        severity: "error",
-      });
+      zoteroNotify(getString("chat-error-save-note"));
     }
   };
 
@@ -738,10 +704,7 @@ export function useSessionManager(
       );
     } catch (e) {
       Zotero.debug("[Leadero] useSessionManager: " + e);
-      getStore().set(addToastAtom, {
-        message: getString("chat-error-rename-session"),
-        severity: "error",
-      });
+      zoteroNotify(getString("chat-error-rename-session"));
     }
   };
 
@@ -755,10 +718,7 @@ export function useSessionManager(
       }
     } catch (e) {
       Zotero.debug("[Leadero] useSessionManager: " + e);
-      getStore().set(addToastAtom, {
-        message: getString("chat-error-toggle-pin"),
-        severity: "error",
-      });
+      zoteroNotify(getString("chat-error-toggle-pin"));
     }
   };
 

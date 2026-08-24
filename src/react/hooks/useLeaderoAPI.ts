@@ -7,7 +7,6 @@
  *
  * In legacy mode: returns window.leaderoAPI directly.
  */
-/* eslint-disable @typescript-eslint/no-require-imports -- require() used for lazy-loading store modules in toast callbacks */
 
 import { useMemo } from 'react';
 import type { LeaderoAPI } from '../../bridge/types';
@@ -71,39 +70,6 @@ const SINGLE_ARG: Record<string, string> = {
   'tasks.cancel': 'taskId',
   'tasks.markNotified': 'taskId',
 };
-
-// ── Exception: groups handled locally (no bridge roundtrip) ──
-function createToast() {
-  return {
-    show: (message: string, options?: { severity?: string; duration?: number }) => {
-      try {
-        const { getStore } = require('../store');
-        const { addToastAtom } = require('../atoms/chat');
-        getStore().set(addToastAtom, { message, severity: options?.severity, duration: options?.duration });
-      } catch (e) {
-        Zotero.debug('[Leadero] useLeaderoAPI: toast.show failed: ' + e);
-      }
-    },
-    success: (message: string) => {
-      try {
-        const { getStore } = require('../store');
-        const { addToastAtom } = require('../atoms/chat');
-        getStore().set(addToastAtom, { message, severity: 'success' });
-      } catch (e) {
-        Zotero.debug('[Leadero] useLeaderoAPI: toast.success failed: ' + e);
-      }
-    },
-    error: (message: string) => {
-      try {
-        const { getStore } = require('../store');
-        const { addToastAtom } = require('../atoms/chat');
-        getStore().set(addToastAtom, { message, severity: 'error' });
-      } catch (e) {
-        Zotero.debug('[Leadero] useLeaderoAPI: toast.error failed: ' + e);
-      }
-    },
-  };
-}
 
 const RENDER_STUBS = {
   markdownToHtml: (t: string) => t,
@@ -290,10 +256,6 @@ function createIframeAPI(): LeaderoAPI {
   };
 
   const api = wrap(spec);
-
-  // ── Inject special groups (bypass auto-wrap) ──
-  api.render = RENDER_STUBS;
-  api.toast = createToast();
 
   // ── Override exception methods ──
   api.agent.execute = () => Promise.reject(new Error('agent.execute not available in iframe'));
