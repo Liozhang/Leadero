@@ -3,14 +3,13 @@
  */
 
 import React, { useState } from "react";
-import { useSetAtom } from "jotai";
 import type { ArticleResult } from "../../atoms/agent";
-import { addToastAtom } from "../../atoms/chat";
 import { getString } from "../../utils/locale";
 import { formatAuthors } from "../../utils/formatAuthors";
 import { ImportIcon, NoteIcon, CloseIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import Button from "@/components/ui/button";
+import { zoteroNotify } from "@/utils/zoteroNotification";
 
 export interface ReviewCardProps {
   articles: ArticleResult[];
@@ -29,7 +28,6 @@ export function ReviewCard({
   const [importing, setImporting] = useState(false);
   const [importProgress, setImportProgress] = useState("");
   const [failedItems, setFailedItems] = useState<string[]>([]);
-  const addToast = useSetAtom(addToastAtom);
 
   function toggleSelect(index: number) {
     setSelected((prev) => {
@@ -69,10 +67,7 @@ export function ReviewCard({
     setImporting(false);
     if (failed.length === items.length) {
       setImportProgress(getString("review-card-import-failed"));
-      addToast({
-        message: getString("review-card-import-failed"),
-        severity: "error",
-      });
+      zoteroNotify(getString("review-card-import-failed"));
     } else {
       const successCount = items.length - failed.length;
       setImportProgress(
@@ -81,19 +76,17 @@ export function ReviewCard({
         }),
       );
       if (failed.length > 0) {
-        addToast({
-          message: getString("review-card-import-summary", {
+        zoteroNotify(
+          getString("review-card-import-summary", {
             args: { success: successCount, total: items.length },
           }),
-          severity: "warning",
-        });
+        );
       } else {
-        addToast({
-          message: getString("review-card-import-summary", {
+        zoteroNotify(
+          getString("review-card-import-summary", {
             args: { success: successCount, total: items.length },
           }),
-          severity: "success",
-        });
+        );
       }
     }
   }

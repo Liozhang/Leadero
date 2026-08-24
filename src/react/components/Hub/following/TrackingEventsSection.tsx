@@ -26,17 +26,17 @@ import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Spinner } from "@/components/ui/Spinner";
-import { useToast } from "@/components/ui/Toast";
+import { zoteroNotify } from "@/utils/zoteroNotification";
 import Button from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-const IMPORTANCE_TONE: Record<
-  string,
-  "neutral" | "info" | "success" | "warning" | "danger"
-> = {
+/** 事件重要性 → hub-status data-tone（high=红 / medium=蓝 / low·未知=undefined=默认灰）。
+ *  v1.52 S1 迁移收尾（2026-08-24）：旧词表的 success/warning 在旧 CSS 本无规则
+ *  （渲染为默认灰），故此处不产生对应 tone，维持现状。 */
+const IMPORTANCE_TONE: Record<string, "danger" | "info" | undefined> = {
   high: "danger",
   medium: "info",
-  low: "neutral",
+  low: undefined,
 };
 
 /** Importance values offered in the filter (IMPORTANCE_TONE keys). */
@@ -115,7 +115,6 @@ export const TrackingEventsSection: React.FC<{
   const [readFilter, setReadFilter] = useState<"all" | "unread" | "read">(
     "all",
   );
-  const toast = useToast();
 
   const filteredEvents = useMemo(() => {
     if (importanceFilter === "all" && readFilter === "all") return events;
@@ -172,10 +171,10 @@ export const TrackingEventsSection: React.FC<{
         );
         setUnreadCount((c) => Math.max(0, c - 1));
       } catch (e: unknown) {
-        toast.error(toErrorMessage(e));
+        zoteroNotify(toErrorMessage(e));
       }
     },
-    [toast],
+    [],
   );
 
   const handleMarkAllRead = useCallback(async () => {
@@ -184,9 +183,9 @@ export const TrackingEventsSection: React.FC<{
       setEvents((prev) => prev.map((e) => ({ ...e, read: true })));
       setUnreadCount(0);
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e));
+      zoteroNotify(toErrorMessage(e));
     }
-  }, [toast]);
+  }, []);
 
   const loadMore = useCallback(async () => {
     setLoadingMore(true);
@@ -200,11 +199,11 @@ export const TrackingEventsSection: React.FC<{
       setEvents((prev) => [...prev, ...next]);
       if (next.length < 50) setHasMore(false);
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e));
+      zoteroNotify(toErrorMessage(e));
     } finally {
       setLoadingMore(false);
     }
-  }, [focusEntityId, events.length, toast]);
+  }, [focusEntityId, events.length]);
 
   return (
     <div className="hub-tracking-events-section">
@@ -269,8 +268,8 @@ export const TrackingEventsSection: React.FC<{
           否则用户不知道列表为何是空的）。去盒化：品牌红文字 chip + ghost 清除。 */}
       {focusEntityId != null && (
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="hub-following-status is-brand">
-            <span className="hub-following-status-dot" aria-hidden="true" />
+          <span className="hub-status" data-tone="brand">
+            <span className="hub-status-dot" aria-hidden="true" />
             {getString("tracking-events-filtered-by", {
               args: { name: focusEntityName ?? String(focusEntityId) },
             })}
@@ -349,10 +348,11 @@ export const TrackingEventsSection: React.FC<{
                     <div className="hub-tracking-event-meta">
                       {/* 事件类型 = 色点 + 文字（去盒化；语义色点按重要度） */}
                       <span
-                        className={`hub-following-status is-${IMPORTANCE_TONE[evt.importance] ?? "neutral"}`}
+                        className="hub-status"
+                        data-tone={IMPORTANCE_TONE[evt.importance]}
                       >
                         <span
-                          className="hub-following-status-dot"
+                          className="hub-status-dot"
                           aria-hidden="true"
                         />
                         {getString(`tracking-change-type-${evt.changeType}`)}

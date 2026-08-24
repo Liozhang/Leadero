@@ -18,6 +18,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { getString } from '../../utils/locale';
 import { handleUiError } from '../../utils/errorHandler';
 import { semanticRequest } from '../../utils/semanticBridge';
+import { zoteroNotify } from '@/utils/zoteroNotification';
 import {
   SearchResult,
   DuplicateGroup,
@@ -363,7 +364,8 @@ export function useSemanticSearchState(isActive = true): SemanticSearchState {
 
   const handleOpenItem = useCallback((itemID: number) => {
     semanticRequest('semantic.openItem', { itemID }).catch((e: unknown) => {
-      handleUiError(e);
+      const errMsg = handleUiError(e);
+      zoteroNotify(errMsg);
     });
   }, []);
 

@@ -22,13 +22,13 @@ import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import { TrackedEntitiesSection } from "./following/TrackedEntitiesSection";
 import { CronManagerPanel } from "./CronManagerPanel";
 import { ToggleField, NumberField } from "./settings/shared/PrefFields";
-import { useHubResource } from "../../hooks/useHubResource";
+import { useHubResource, HUB_RESOURCE_TIMEOUT_MS } from "../../hooks/useHubResource";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import SectionHeader from "@/components/ui/SectionHeader";
 import Button from "@/components/ui/button";
 import { Toggle } from "@/components/ui/switch";
-import { useToast } from "@/components/ui/Toast";
+import { zoteroNotify } from "@/utils/zoteroNotification";
 import { freqToCronOrDefault } from "../../../core/discovery/frequencyConfig";
 import type { ResearchDomain, DomainConfig } from "../../../types/discovery";
 import type { HubFunc } from "./hubTypes";
@@ -74,7 +74,6 @@ function DomainFollowingSection({
   isActive: boolean;
   onSwitchFunc?: (func: HubFunc) => void;
 }): React.ReactElement {
-  const toast = useToast();
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   // useHubResource: 统一 fetch/loading/error/stale-guard/refresh-on-activate。
@@ -85,7 +84,7 @@ function DomainFollowingSection({
     refresh: fetchDomains,
   } = useHubResource<ResearchDomain[]>("discovery.listDomains", {
     isActive,
-    timeoutMs: 6000,
+    timeoutMs: HUB_RESOURCE_TIMEOUT_MS,
   });
   const domains = Array.isArray(domainsRaw) ? domainsRaw : [];
 
@@ -98,7 +97,7 @@ function DomainFollowingSection({
           await hubRequest("discovery.disableTracking", {
             domainId: domain.id,
           });
-          toast.success(getString("hub-following-toggle-off-done"));
+          zoteroNotify(getString("hub-following-toggle-off-done"));
         } else {
           const cronExpr = freqToCronOrDefault(cfg.followFrequency);
           const job = await hubRequest("discovery.enableTracking", {
@@ -106,21 +105,21 @@ function DomainFollowingSection({
             cronExpr,
           });
           if (!job) {
-            toast.error(getString("hub-following-toggle-error"));
+            zoteroNotify(getString("hub-following-toggle-error"));
             return;
           }
-          toast.success(getString("hub-following-toggle-on-done"));
+          zoteroNotify(getString("hub-following-toggle-on-done"));
         }
         await fetchDomains();
       } catch (e: unknown) {
-        toast.error(
+        zoteroNotify(
           toErrorMessage(e) || getString("hub-following-toggle-error"),
         );
       } finally {
         setTogglingId(null);
       }
     },
-    [fetchDomains, toast],
+    [fetchDomains],
   );
 
   return (
@@ -220,16 +219,17 @@ function DomainFollowingSection({
                 {/* 健康状态：色点 + 纯文字（去盒化，语义色只出现在点与文字） */}
                 {isFollowing ? (
                   <span
-                    className={`hub-following-status is-${isStale ? "stale" : "ok"}`}
+                    className="hub-status"
+                    data-tone={isStale ? "warn" : "ok"}
                   >
-                    <span className="hub-following-status-dot" aria-hidden="true" />
+                    <span className="hub-status-dot" aria-hidden="true" />
                     {isStale
                       ? getString("hub-following-stale")
                       : getString("hub-following-health-ok")}
                   </span>
                 ) : (
-                  <span className="hub-following-status is-inactive">
-                    <span className="hub-following-status-dot" aria-hidden="true" />
+                  <span className="hub-status" data-tone="inactive">
+                    <span className="hub-status-dot" aria-hidden="true" />
                     {getString("hub-following-status-inactive")}
                   </span>
                 )}

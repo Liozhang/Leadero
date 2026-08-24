@@ -31,7 +31,7 @@ import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Spinner } from "@/components/ui/Spinner";
-import { useToast } from "@/components/ui/Toast";
+import { zoteroNotify } from "@/utils/zoteroNotification";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
   UserIconSvg,
@@ -134,7 +134,6 @@ export const TrackedEntitiesSection: React.FC<{
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const toast = useToast();
   const confirm = useConfirm();
 
   // Only show the loading spinner on the very first mount. Keep-alive
@@ -169,16 +168,15 @@ export const TrackedEntitiesSection: React.FC<{
     async (entityId: number, name: string) => {
       try {
         await unifiedTrack.checkNow(entityId);
-        toast.success(
+        zoteroNotify(
           getString("tracking-entities-check-sent", { args: { name } }),
         );
-        // Check Now 后滚动到事件流节看结果（旧代码 fire-and-forget 无反馈链路）
         onFocusEvents?.(entityId, name);
       } catch (e: unknown) {
-        toast.error(toErrorMessage(e));
+        zoteroNotify(toErrorMessage(e));
       }
     },
-    [toast, onFocusEvents],
+    [onFocusEvents],
   );
 
   const handleTogglePause = useCallback(
@@ -189,17 +187,17 @@ export const TrackedEntitiesSection: React.FC<{
           entity.id,
           paused ? "active" : "paused",
         );
-        toast.success(
+        zoteroNotify(
           getString(paused ? "tracker-resumed" : "tracker-paused", {
             args: { name: entity.name },
           }),
         );
         await refresh();
       } catch (e: unknown) {
-        toast.error(toErrorMessage(e));
+        zoteroNotify(toErrorMessage(e));
       }
     },
-    [toast, refresh],
+    [refresh],
   );
 
   const handleDelete = useCallback(
@@ -214,15 +212,15 @@ export const TrackedEntitiesSection: React.FC<{
       if (!ok) return;
       try {
         await unifiedTrack.deleteTracker(entity.id);
-        toast.success(
+        zoteroNotify(
           getString("tracker-deleted", { args: { name: entity.name } }),
         );
         await refresh();
       } catch (e: unknown) {
-        toast.error(toErrorMessage(e, getString("tracker-delete-failed")));
+        zoteroNotify(toErrorMessage(e, getString("tracker-delete-failed")));
       }
     },
-    [confirm, toast, refresh],
+    [confirm, refresh],
   );
 
   /** 卸载单条策略（≥2 条时可用；最后一条走删除，避免实体变成不可见孤儿）。 */
@@ -230,17 +228,17 @@ export const TrackedEntitiesSection: React.FC<{
     async (entity: UnifiedEntity, strategyId: string, sourceLabel: string) => {
       try {
         await unifiedTrack.untrackEntity(entity.id, strategyId);
-        toast.success(
+        zoteroNotify(
           getString("tracker-source-removed", {
             args: { source: sourceLabel },
           }),
         );
         await refresh();
       } catch (e: unknown) {
-        toast.error(toErrorMessage(e));
+        zoteroNotify(toErrorMessage(e));
       }
     },
-    [toast, refresh],
+    [refresh],
   );
 
   const groups = useMemo(() => groupByKind(entities), [entities]);
@@ -322,9 +320,9 @@ export const TrackedEntitiesSection: React.FC<{
                             </div>
                             <div className="hub-tracking-entity-time-row">
                               {isPaused && (
-                                <span className="hub-following-status is-inactive">
+                                <span className="hub-status" data-tone="inactive">
                                   <span
-                                    className="hub-following-status-dot"
+                                    className="hub-status-dot"
                                     aria-hidden="true"
                                   />
                                   {getString("tracker-state-paused")}

@@ -26,7 +26,7 @@ import ErrorBanner from "@/components/ui/ErrorBanner";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
-import { useToast } from "@/components/ui/Toast";
+import { zoteroNotify } from "@/utils/zoteroNotification";
 import { toErrorMessage } from "../../utils/error";
 import { useHubResource } from "../../hooks/useHubResource";
 
@@ -44,7 +44,6 @@ interface CronJob {
 }
 
 export function CronManagerPanel(): React.ReactElement {
-  const toast = useToast();
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
   const [newSchedule, setNewSchedule] = useState("0 * * * *");
@@ -98,7 +97,7 @@ export function CronManagerPanel(): React.ReactElement {
       setShowCreate(false);
       await load();
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
+      zoteroNotify(toErrorMessage(e, getString("hub-settings-operation-failed")));
     } finally {
       setCreating(false);
     }
@@ -112,7 +111,7 @@ export function CronManagerPanel(): React.ReactElement {
       });
       await load();
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
+      zoteroNotify(toErrorMessage(e, getString("hub-settings-operation-failed")));
     }
   };
 
@@ -121,16 +120,16 @@ export function CronManagerPanel(): React.ReactElement {
       await bridgeRequest("cron.delete", { id });
       await load();
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
+      zoteroNotify(toErrorMessage(e, getString("hub-settings-operation-failed")));
     }
   };
 
   const handleRun = async (id: string) => {
     try {
       await bridgeRequest("cron.run", { id });
-      toast.success(getString("cron-run-now-done"));
+      zoteroNotify(getString("cron-run-now-done"));
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
+      zoteroNotify(toErrorMessage(e, getString("hub-settings-operation-failed")));
     }
   };
 
@@ -163,7 +162,7 @@ export function CronManagerPanel(): React.ReactElement {
       setEditingJob(null);
       await load();
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
+      zoteroNotify(toErrorMessage(e, getString("hub-settings-operation-failed")));
     } finally {
       setSaving(false);
     }

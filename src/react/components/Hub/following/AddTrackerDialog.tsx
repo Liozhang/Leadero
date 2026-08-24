@@ -28,7 +28,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import EmptyState from "@/components/ui/EmptyState";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import ErrorBanner from "@/components/ui/ErrorBanner";
-import { useToast } from "@/components/ui/Toast";
+import { zoteroNotify } from "@/utils/zoteroNotification";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { TabBar } from "@/components/ui/tabs";
 
@@ -61,7 +61,6 @@ export const AddTrackerDialog: React.FC<{
   /** 打开时预选的类型（如 Automation 入口预选 custom）。 */
   initialType?: string;
 }> = ({ open, onClose, onAdded, initialType }) => {
-  const toast = useToast();
 
   // ── 注册表元数据（类型 pill 行） ──
   const [types, setTypes] = useState<TrackableTypeMeta[]>([]);
@@ -206,15 +205,14 @@ export const AddTrackerDialog: React.FC<{
       });
       const addedName =
         name.trim() || selected?.name || identifier.trim() || activeDef.type;
-      toast.success(
+      zoteroNotify(
         getString("tracker-add-success", { args: { name: addedName } }),
       );
       onAdded?.(addedName);
       onClose();
-      // 关闭后重置，下次打开是干净状态
       setTimeout(resetInput, 0);
     } catch (e) {
-      toast.error(toErrorMessage(e, getString("tracker-add-failed")));
+      zoteroNotify(toErrorMessage(e, getString("tracker-add-failed")));
     } finally {
       setAdding(false);
     }
@@ -228,7 +226,6 @@ export const AddTrackerDialog: React.FC<{
     detector,
     detectorPrompt,
     schedule,
-    toast,
     onAdded,
     onClose,
     resetInput,

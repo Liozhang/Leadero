@@ -32,7 +32,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { hubRequest } from "../../../../utils/hubBridge";
 import { toErrorMessage } from "../../../../utils/error";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { useToast } from "@/components/ui/Toast";
+import { zoteroNotify } from "@/utils/zoteroNotification";
 import { prefsGetDynamic } from "../../../../utils/prefsHelpers";
 import { getBridge } from "../../../../utils/bridge";
 import Button from "@/components/ui/button";
@@ -82,7 +82,6 @@ export function BackupSection(): React.ReactElement {
   } | null>(null);
   const [working, setWorking] = useState(false);
   const confirm = useConfirm();
-  const toast = useToast();
 
   // 拉组列表 + 当前 selectedGroups
   useEffect(() => {
@@ -102,8 +101,7 @@ export function BackupSection(): React.ReactElement {
         setSelected(new Set(sel.length > 0 ? sel : ALL_GROUP_DEFAULTS));
         setLoadError(null);
       } catch (e) {
-        if (!toast) return;
-        setLoadError(toErrorMessage(e, getString("hub-settings-load-failed")));
+        zoteroNotify(toErrorMessage(e, getString("hub-settings-save-failed")));
       } finally {
         setLoading(false);
       }
@@ -148,10 +146,10 @@ export function BackupSection(): React.ReactElement {
         // 写入失败：回滚到 prev（原代码无 try/catch，reject 变成未处理 Promise rejection)（修 #7)。
         selectedRef.current = prev;
         setSelected(prev);
-        toast.error(toErrorMessage(e, getString("hub-settings-save-failed")));
+        zoteroNotify(toErrorMessage(e, getString("hub-settings-save-failed")));
       }
     },
-    [toast],
+    [],
   );
 
   const handleBackup = useCallback(async () => {
@@ -166,21 +164,21 @@ export function BackupSection(): React.ReactElement {
         error?: string;
       }>("backup.now", { groups: Array.from(selectedRef.current) });
       if (res?.success) {
-        toast.success(
+        zoteroNotify(
           getString("hub-settings-backup-success", {
             tables: String(res.tableCount ?? "?"),
           }),
         );
       } else {
-        toast.error(res?.error || getString("ux3-settings-backup-failed"));
+        zoteroNotify(res?.error || getString("ux3-settings-backup-failed"));
       }
     } catch (e) {
-      toast.error(toErrorMessage(e, getString("ux3-settings-backup-failed")));
+      zoteroNotify(toErrorMessage(e, getString("ux3-settings-backup-failed")));
     } finally {
       setWorking(false);
       setProgress(null);
     }
-  }, [toast]);
+  }, []);
 
   const handleRestore = useCallback(async () => {
     const ok = await confirm({
@@ -198,18 +196,17 @@ export function BackupSection(): React.ReactElement {
         { groups: Array.from(selectedRef.current) },
       );
       if (res?.success) {
-        // 恢复成功用专用文案（之前误用"已保存"，修 UX-L11)
-        toast.success(getString("hub-settings-backup-restored"));
+        zoteroNotify(getString("hub-settings-backup-restored"));
       } else {
-        toast.error(res?.error || getString("ux3-settings-restore-failed"));
+        zoteroNotify(res?.error || getString("ux3-settings-restore-failed"));
       }
     } catch (e) {
-      toast.error(toErrorMessage(e, getString("ux3-settings-restore-failed")));
+      zoteroNotify(toErrorMessage(e, getString("ux3-settings-restore-failed")));
     } finally {
       setWorking(false);
       setProgress(null);
     }
-  }, [confirm, toast]);
+  }, [confirm]);
 
   const handleDelete = useCallback(async () => {
     const ok = await confirm({
@@ -225,17 +222,16 @@ export function BackupSection(): React.ReactElement {
         "backup.delete",
       );
       if (res?.success) {
-        // 删除成功用专用文案（之前误用"已保存"，修 UX-L11)
-        toast.success(getString("hub-settings-backup-deleted"));
+        zoteroNotify(getString("hub-settings-backup-deleted"));
       } else {
-        toast.error(res?.error || getString("ux3-settings-delete-failed"));
+        zoteroNotify(res?.error || getString("ux3-settings-delete-failed"));
       }
     } catch (e) {
-      toast.error(toErrorMessage(e, getString("ux3-settings-delete-failed")));
+      zoteroNotify(toErrorMessage(e, getString("ux3-settings-delete-failed")));
     } finally {
       setWorking(false);
     }
-  }, [confirm, toast]);
+  }, [confirm]);
 
   return (
     <ErrorBoundary>
