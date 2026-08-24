@@ -2,9 +2,9 @@
 import { useCallback, useRef } from "react";
 import { useSetAtom } from "jotai";
 import { getString } from "../../utils/locale";
+import { zoteroNotify } from "../../utils/zoteroNotification";
 import { sendToBackend } from "../../utils/bridge";
 import {
-  addToastAtom,
   activeSessionIdAtom,
   isExecutingAtom,
   progressStepsAtom,
@@ -55,7 +55,6 @@ export function useSessionActions(args: UseSessionActionsArgs) {
   const setSessions = useSetAtom(sessionsAtom);
   const setActiveSessionId = useSetAtom(activeSessionIdAtom);
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
-  const addToast = useSetAtom(addToastAtom);
 
   // 共享 agent 切换实现（三入口单源，见 useAgentSwitch）
   const { selectAgent } = useAgentSwitch({
@@ -111,10 +110,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
     setDeletingId(id);
     try {
       await apiRef.current.chat.deleteSession(id);
-      addToast({
-        message: getString("session-batch-delete-success", { count: 1 }),
-        severity: "success",
-      });
+      zoteroNotify(getString("session-batch-delete-success", { count: 1 }));
       if (activeSessionIdRef.current === id) {
         const remaining = cur.filter((s) => s.id !== id);
         if (remaining.length > 0) {
@@ -145,10 +141,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
           return next;
         });
       }
-      addToast({
-        message: getString("chat-error-delete-session"),
-        severity: "error",
-      });
+      zoteroNotify(getString("chat-error-delete-session"));
     } finally {
       setDeletingId(null);
     }
@@ -178,10 +171,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
       setSessions((prev) =>
         prev.map((s) => (s.id === id ? { ...s, pinned: oldPinned } : s)),
       );
-      addToast({
-        message: getString("chat-error-toggle-pin"),
-        severity: "error",
-      });
+      zoteroNotify(getString("chat-error-toggle-pin"));
     } finally {
       setPinningId(null);
     }
@@ -204,10 +194,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
       setSessions((prev) =>
         prev.map((s) => (s.id === id ? { ...s, title: oldTitle } : s)),
       );
-      addToast({
-        message: getString("chat-error-rename-session"),
-        severity: "error",
-      });
+      zoteroNotify(getString("chat-error-rename-session"));
     } finally {
       setRenamingId(null);
     }
@@ -218,10 +205,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
       sendToBackend("exportChat", { sessionId: id, format: "markdown" });
     } catch (e) {
       Zotero.debug("[Leadero] " + e);
-      addToast({
-        message: getString("sidebar-error-export"),
-        severity: "error",
-      });
+      zoteroNotify(getString("sidebar-error-export"));
     }
   }
 
@@ -230,10 +214,7 @@ export function useSessionActions(args: UseSessionActionsArgs) {
       sendToBackend("attachItems");
     } catch (e) {
       Zotero.debug("[Leadero] " + e);
-      addToast({
-        message: getString("sidebar-error-import"),
-        severity: "error",
-      });
+      zoteroNotify(getString("sidebar-error-import"));
     }
   }
 

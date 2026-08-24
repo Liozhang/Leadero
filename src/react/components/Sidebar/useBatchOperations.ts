@@ -2,7 +2,8 @@
 import type React from "react";
 import { useSetAtom } from "jotai";
 import { getString } from "../../utils/locale";
-import { addToastAtom, activeSessionIdAtom } from "../../atoms/chat";
+import { zoteroProgressStart } from "../../utils/zoteroNotification";
+import { activeSessionIdAtom } from "../../atoms/chat";
 import { sessionsAtom } from "../../atoms/sidebar";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import type { ChatSession } from "../../../types/chat";
@@ -35,7 +36,6 @@ export function useBatchOperations(args: UseBatchOperationsArgs) {
 
   const setSessions = useSetAtom(sessionsAtom);
   const setActiveSessionId = useSetAtom(activeSessionIdAtom);
-  const addToast = useSetAtom(addToastAtom);
   const confirm = useConfirm();
 
   function handleToggleBatchMode() {
@@ -81,6 +81,7 @@ export function useBatchOperations(args: UseBatchOperationsArgs) {
     const deletedIds: string[] = [];
     let failCount = 0;
     let aborted = false;
+    const progress = zoteroProgressStart(getString("session-batch-delete-title") || "Batch Delete");
 
     for (let i = 0; i < ids.length; i++) {
       if (abortBatchRef.current) {
@@ -92,6 +93,7 @@ export function useBatchOperations(args: UseBatchOperationsArgs) {
         if (!api?.chat?.deleteSession) continue;
         await api.chat.deleteSession(ids[i]);
         deletedIds.push(ids[i]);
+        progress.addLine(`Deleted: ${ids[i]}`);
       } catch (e) {
         Zotero.debug("[Leadero] " + e);
         failCount++;
@@ -114,29 +116,13 @@ export function useBatchOperations(args: UseBatchOperationsArgs) {
     }
 
     if (aborted) {
-      addToast({
-        message: getString("session-batch-delete-aborted", {
-          count: deletedIds.length,
-        }),
-        severity: "warning",
-      });
+      progress.addLine(getString("session-batch-delete-aborted", { count: deletedIds.length }));
     } else if (failCount === 0) {
-      addToast({
-        message: getString("session-batch-delete-success", {
-          count: deletedIds.length,
-        }),
-        severity: "success",
-      });
+      progress.addLine(getString("session-batch-delete-success", { count: deletedIds.length }));
     } else {
-      addToast({
-        message: getString("session-batch-delete-partial", {
-          success: deletedIds.length,
-          total: ids.length,
-          failed: failCount,
-        }),
-        severity: "warning",
-      });
+      progress.addLine(getString("session-batch-delete-partial", { success: deletedIds.length, total: ids.length, failed: failCount }));
     }
+    progress.close();
 
     // Exit batch mode
     setBatchMode(false);
