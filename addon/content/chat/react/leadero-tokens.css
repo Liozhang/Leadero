@@ -112,7 +112,6 @@
   --text-md:  15px;   /* section titles, dialog headings (Zotero: pref/dialog title tier) */
   --text-lg:  16px;   /* subheadings (Zotero: $font-size-h2) */
   --text-xl:  20px;   /* headings (Zotero: $font-size-h1) */
-  --text-2xl: 28px;   /* display numbers（2026-08-24 对齐批注：StatCard 大字立法=20px/--text-xl，
                          见 spec §1.3；本档退役候选，勿新增消费） */
   --text-3xl: 40px;   /* hero numbers (Home insight hero value) */
 
@@ -163,7 +162,6 @@
   /* ── Opacity ── */
   --opacity-disabled: 0.5;   /* v1.62 用户裁决：禁用整行统一 0.5（此前三处三值——设置行 0.8/cron 行 0.6/原型+spec 法条 0.5）；消费：settings/cron 禁用行、loading 遮罩、tag 移除钮、热图 level2 档 */
   --opacity-secondary: 0.8;  /* 轻淡态（read-only 输入、按压反馈、未聚焦图标）——非禁用语义，保留 0.8 */
-  --opacity-batch-disabled: 0.4;
   --opacity-loading: 0.5;
   --opacity-extreme-disabled: 0.2;
   --fill-opacity-subtle: 0.18;  /* SVG coverage shape */
@@ -176,7 +174,6 @@
   --layout-content-max: 420px;       /* settings form / wizard field max-width */
   --layout-tool-name-min: 140px;     /* tools list tool name min-width */
   --layout-graph-min-h: 300px;       /* dashboard graph min-height */
-  --layout-bypass-max-h: 360px;      /* bypass whitelist max-height */
   --layout-api-key-right: 88px;      /* API key saved feedback right offset */
   --layout-phase-label-max: 64px;    /* research phase label max-width */
   --layout-model-switch-max: 280px;  /* model quick switch dropdown max-width */
@@ -184,12 +181,9 @@
   /* ── Shadows: flat single-layer（设计红线 2026-08-18：反多层立体）──
      法则：静态内容卡片零投影（border-only）；阴影只属于浮层（下拉 md /
      dialog·modal lg）；sm 及以下供微浮层。全部单层、小扩散。 */
-  --shadow-xs: 0 1px 2px rgba(0,0,0,0.05);
   --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
   --shadow-md: 0 2px 6px rgba(0,0,0,0.08);
   --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
-  --shadow-panel: -4px 0 16px rgba(0, 0, 0, 0.06);
-  --shadow-vignette: inset 0 0 80px 0 var(--fill-senary); /* academia edge-fade on force-graph canvases */
 
   /* ── Easing curves ── */
   --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);   /* entrance: fast start, soft landing */
@@ -200,7 +194,6 @@
   --transition-instant: 0.05s var(--ease-standard);
   --transition-fast: 0.12s var(--ease-decelerate);
   --transition-normal: 0.2s var(--ease-decelerate);
-  --transition-spring: 0.35s var(--ease-spring);
 
   /* ── Z-index scale (intentional gaps for future layers) ── */
   --z-base: 1;
@@ -269,7 +262,6 @@
   --accent-blue-dark: #0d6fa5;
 
   /* ── Accent red (base: #dc2626) ── */
-  --accent-red-faint:   rgba(220, 38, 38, 0.08);  /* 警示面板浅底（research-dash other-warnings，原 alpha 恢复）*/
   --accent-red-bg:     rgba(220, 38, 38, 0.10);
   --accent-red-ring:   rgba(220, 38, 38, 0.20);
   --accent-red: var(--color-red-600);
@@ -308,7 +300,6 @@
 
   /* ── Accent: orange / teal / purple ── */
   --accent-orange: #d29922;
-  --accent-orange-bg: rgba(210, 153, 34, 0.10);
   --accent-teal: #59adc4;
   --accent-purple: #8b5cf6;
   --accent-purple-bg: rgba(139, 92, 246, 0.06);
@@ -319,15 +310,12 @@
      实底填充（background + 白字）仍用 --leadero-brand 本体。 */
   --leadero-brand-text: var(--leadero-brand);
   --leadero-brand-bg: rgba(181, 52, 58, 0.08);
-  --leadero-brand-light: rgba(181, 52, 58, 0.12);
 
   /* ── Legacy aliases ── */
   --color-error: var(--accent-red);
 
   /* ── Fill background aliases (semantic surface tiers from Zotero fill scale) ──
-     --fill-primary-bg: 主面板/卡片背景（最亮面层，与 --card-bg 同源）。
      --fill-secondary-bg: 次级表面（浅灰底，用于输入框/表头/chip/列表项底色）。 */
-  --fill-primary-bg: var(--material-sidepane);
   --fill-secondary-bg: var(--fill-senary);
 
   /* ── Fill-tertiary AA 覆盖 ──
@@ -421,41 +409,21 @@
   --background: oklch(1 0 0);
   --foreground: oklch(0.147 0.004 49.25);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.147 0.004 49.25);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.147 0.004 49.25);
   --primary: oklch(0.216 0.006 56.043);        /* v1.44 单色制：近黑 stone-900（琥珀退役，§21.1/§23）；暗色反转为近白 */
   /* v1.44：链接/强调文字随正文近黑（下划线承担链接语义）；品牌强调一律走 --leadero-brand 族 */
   --primary-text: var(--foreground);
-  --primary-foreground: oklch(0.985 0.001 106.423);
-  --secondary: oklch(0.97 0.001 106.424);
-  --secondary-foreground: oklch(0.216 0.006 56.043);
-  --muted: oklch(0.97 0.001 106.424);
   --muted-foreground: oklch(0.553 0.013 58.071);
-  --accent: oklch(0.97 0.001 106.424);
-  --accent-foreground: oklch(0.216 0.006 56.043);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.923 0.003 48.717);
   --input: oklch(0.923 0.003 48.717);
-  --ring: oklch(0.709 0.01 56.259);
   /* chart 槽位沿用 leadero 10 色（本就是 Tailwind 官方 600/400 档，见 Layer 2） */
-  --sidebar: oklch(1 0 0);              /* v1.38: 方案 A 全白边框制——侧栏与页面同材质，仅 border-r 分隔（暖灰 0.985 退役） */
-  --sidebar-foreground: oklch(0.147 0.004 49.25);
   --sidebar-accent: oklch(0.97 0.001 106.424);
-  --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
   --sidebar-border: oklch(0.923 0.003 48.717);
-  --sidebar-ring: oklch(0.709 0.01 56.259);
   /* ReUI 语义扩展（官方核心无此三色；取 Tailwind v4 官方色阶 600 档） */
   --success: oklch(0.627 0.194 149.214);   /* green-600 */
   --warning: oklch(0.666 0.179 58.318);    /* yellow-600 */
-  --info: oklch(0.546 0.245 262.881);      /* blue-600 */
 
   /* §1.2.1 Minimalism 语义桥接层（组件消费颜色推荐入口） */
-  --color-surface: var(--background);
-  --color-surface-raised: var(--card);
-  --color-text-primary: var(--foreground);
-  --color-text-secondary: var(--muted-foreground);
-  --color-border-subtle: var(--border);
 
   /* §20.2 Swiss 字体角色（CSS 自定义属性，供需要字体族的场景使用）
     命名空间前缀 ui- 避免与既有 --font-display / --font-body / --font-serif 碰撞。
@@ -476,10 +444,8 @@
      --ui-font-* 为 font 简写（含 size/weight/line-height），不可拆出用于 font-family。
      本组仅提取字体族，与 --ui-font-* 一一对应，供仅需切换字体族的场景使用。 */
   --ui-family-display: system-ui, Inter, sans-serif;
-  --ui-family-heading: system-ui, Inter, sans-serif;
   --ui-family-body: "Newsreader", Georgia, serif;
   --ui-family-meta: system-ui, Inter, sans-serif;
-  --ui-family-caption: system-ui, Inter, sans-serif;
 
   /* §1.3.1 v1.33 换装批组件常量（行高/宽度/几何是组件规格，不是 §18 间距配方，
      单点定义以清除散布的硬编码 px；见 docs/visual-overhaul-plan-2026-08-20.md G3） */
@@ -500,7 +466,6 @@
   --dialog-body-max-h: 60vh;      /* Dialog 滚动 body 最大高（SetupDialog 等） */
   --canvas-overlay-max-h: 40vh;   /* 画布浮层（图谱 legend/图层错误表）最大高 */
   --form-view-max-w: 600px;       /* 研究新任务表单视图最大宽（原 research-dash 裸值） */
-  --filter-select-min-w: 7rem;    /* 筛选 Select 最小宽（TrackingEvents importance） */
   --tooltip-min-w: 220px;         /* 证据 tooltip 最小宽（research-dash） */
   --tooltip-max-w: 320px;         /* 证据 tooltip 最大宽 */
   /* §14 热图色阶（v1.33 令牌化：原 CoverageHeatmap TSX alpha 公式 0.08+ratio*0.47 的五档） */
@@ -632,7 +597,6 @@
 
   /* ── Paper Graph Window ── */
   --pg-right-width: 320px;
-  --bar-height-sm: 6px;
 
   /* ── Container sizes ── */
   --graph-force-height: 500px;
@@ -646,7 +610,6 @@
   --cm-level-col-width: 60px;
   --cm-type-col-width: 70px;
   --hub-graph-year-field-width: 6.5rem;
-  --list-max-height-sm: 200px;
   --dialog-detail-max-width: 520px;
 
   /* ── Page content padding ──
@@ -684,13 +647,11 @@
 
   /* ── Hub layout sizes ── */
   --hub-method-grid-max: 400px;       /* method selector grid max-width */
-  --hub-skeleton-row-height: 56px;     /* skeleton loading row height */
 
   /* ── Hub page background ── */
   /* 方案 A（2026-08-18 扁平化裁决）：页面底 = 纯白，与卡片同底，卡片靠
      1px 边框划区（单一分离机制，Linear/Primer 式）。暖色温保留在 Stone
      色相里（背景/边框/文字仍带暖灰），撤的只是"灰纸托白卡"的层次堆叠。 */
-  --hub-page-bg: var(--hub-bg-page);
 
   /* ── Hub surfaces ──
      页面底 = 白（方案 A），卡片 = 白 + 1px 卡片边框。
@@ -720,7 +681,6 @@
   --text-primary: var(--fill-primary);
   --text-secondary: var(--fill-secondary);
   --accent-primary: var(--accent-blue);
-  --fill-tertiary-bg: var(--fill-senary);
   --tag-red-primary: var(--accent-red);
   --leading-snug: var(--leading-tight);
   --action-panel-width: 280px;
@@ -746,31 +706,16 @@
     --background: oklch(0.147 0.004 49.25);
     --foreground: oklch(0.985 0.001 106.423);
     --card: oklch(0.216 0.006 56.043);
-    --card-foreground: oklch(0.985 0.001 106.423);
-    --popover: oklch(0.216 0.006 56.043);
-    --popover-foreground: oklch(0.985 0.001 106.423);
     --primary: oklch(0.922 0.003 48.717);      /* v1.44 单色制：暗色主操作反转 = 近白底 */
-    --primary-foreground: oklch(0.216 0.006 56.043);  /* 近白底配深字 */
-    --secondary: oklch(0.268 0.007 34.298);
-    --secondary-foreground: oklch(0.985 0.001 106.423);
-    --muted: oklch(0.268 0.007 34.298);
     --muted-foreground: oklch(0.709 0.01 56.259);
-    --accent: oklch(0.268 0.007 34.298);
-    --accent-foreground: oklch(0.985 0.001 106.423);
     --destructive: oklch(0.704 0.191 22.216);
     /* 官方暗色边框惯例：白色透明度（暗背景上阴影不可见，边框承担层级） */
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.553 0.013 58.071);
-    --sidebar: oklch(0.216 0.006 56.043);
-    --sidebar-foreground: oklch(0.985 0.001 106.423);
     --sidebar-accent: oklch(0.268 0.007 34.298);
-    --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
     --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.553 0.013 58.071);
     --success: oklch(0.723 0.219 149.579);   /* green-400 */
     --warning: oklch(0.828 0.189 84.429);    /* yellow-400 */
-    --info: oklch(0.707 0.165 254.624);      /* blue-400 */
 
     /* ── fill/material 暗色遮蔽（官方 Stone 暗阶；海拔=亮度）── */
     --fill-primary: oklch(0.985 0.001 106.423);   /* 主文字 stone-50 */
@@ -829,8 +774,6 @@
 
     /* 阴影暗色：单层扁平（与浅色同法则；暗色下阴影弱可见，层级由
        白透明边框承担，阴影仅给浮层辅助）。sm/md/lg 见文件末尾重声明。 */
-    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-panel: -4px 0 16px rgba(0, 0, 0, 0.28);
     --doc-table-alt-bg: rgba(255, 255, 255, 0.03);
 
     /* Hub surfaces dark 与 fill-tertiary 暗色值已并入上方官方 Stone 暗色组。 */
