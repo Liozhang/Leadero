@@ -13,7 +13,7 @@
 > - `[SHOULD]` — 推荐遵守，存在合理场景可偏离
 > - `[MAY]` — 可选，按语境自选
 >
-> **状态**: 当前 v1.57（2026-08-24）。修订记录外档：`docs/archive/component-spec-changelog.md`。
+> **状态**: 当前 v1.59（2026-08-24）。修订记录外档：`docs/archive/component-spec-changelog.md`。
 
 ---
 
@@ -691,8 +691,8 @@ group-data-[collapsible=icon]:p-2!
 | 边框     | `border border-border`              |
 | 圆角     | `rounded-lg`                        |
 | 阴影     | `shadow-lg`                         |
-| 内边距   | `px-4 py-3`                         |
-| 最大宽度 | `max-w-md`（448px）                 |
+| 内边距   | `p-4`（16px，官方 port 形态）        |
+| 最大宽度 | `--toast-max-width`（340px，§22.1）  |
 | 图标     | `size-4`，成功绿 / 错误红 / 信息蓝  |
 | 关闭按钮 | `size-6` icon button，`-mr-1 -mt-1` |
 
@@ -1283,8 +1283,8 @@ fragment
 | ------ | ------------------------------------------------------------------------------------------------ |
 | 面板   | fixed top 12vh 居中，`width: min(560px, 92vw)`，`max-height: 70vh`，`--radius-lg`，z `--z-modal` |
 | 输入行 | p-3/4 + 底部 1px 分隔；input 透明 `--text-md`                                                    |
-| 组标题 | `--text-3xs` uppercase bold `--fill-tertiary`                                                    |
-| 命令项 | flex gap-2.5 p-2/4 `--text-base`；hover/`.is-focused` bg `--hub-bg-hover` + 品牌色左侧细条       |
+| 组标题 | `.hub-overline` 单源类：12px/600 大写宽字距 `--fill-tertiary`（v1.45 §23.6 立法、v1.52 S4 收编；2026-08-24 对齐批修正本表滞后的 --text-3xs 口径） |
+| 命令项 | flex gap-2.5 p-2/4 `--text-base`；hover/`.is-focused` bg `--hub-bg-hover` + 品牌色左侧细条（2026-08-24 对齐批：真机自 meta(12px) 回归正文档） |
 | 图标   | `--icon-md` stroke-width 1.7                                                                     |
 | footer | kbd 键帽 min 18px、radius-sm、font-mono                                                          |
 

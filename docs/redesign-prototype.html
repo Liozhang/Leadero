@@ -61,6 +61,16 @@
   --hm: #16a34a;   /* 热图主色：真实系统为用户偏好运行时注入，无静态源 */
   --s10: 40px;     /* 间距刻度真源止于 --space-8(32px) */
 }
+/* ── 2026-08-24 回写批：真机演进认账（IA 对齐 v1.43+ 批次）── */
+.brand-col { display: grid; line-height: 1.25; }
+.brand-sub { font-size: 10px; color: var(--text-3); letter-spacing: 0.02em; }
+.proto-mini { display: flex; gap: var(--s3); padding: var(--s2); font-size: 10.5px; color: var(--text-3); border-top: 1px solid var(--line); margin-top: var(--s2); }
+.nav-badge { margin-left: auto; font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--brand); font-weight: 600; }
+/* 设置双栏（真机 SettingsPane 左导航+右内容） */
+.settings-layout { display: grid; grid-template-columns: 172px 1fr; gap: var(--s8); align-items: start; }
+.set-rail { display: flex; flex-direction: column; gap: 1px; position: sticky; top: 0; }
+.set-rail .set-group { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); padding: var(--s4) var(--s2) var(--s1); }
+.adapter-chip { font-size: 10px; font-family: var(--mono); color: var(--text-3); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html { -webkit-font-smoothing: antialiased; }
 body {
@@ -86,11 +96,11 @@ body {
   padding: var(--s1) var(--s2) var(--s5);
 }
 .brand-mark {
-  width: 22px; height: 22px; background: var(--brand);
+  width: 28px; height: 28px; background: var(--brand);
   border-radius: var(--r-btn);
-  color: #fff; font-weight: 700; font-size: 12px;
+  color: #fff; font-weight: 700; font-size: 13px;
   display: grid; place-items: center;
-}
+} /* 真机 size-7(28px) rounded-md */
 .brand-name { font-weight: 600; font-size: 13px; letter-spacing: 0.02em; }
 .nav { display: flex; flex-direction: column; gap: 1px; }
 .nav-label {
@@ -131,7 +141,7 @@ body {
 }
 .overline .count {
   font-variant-numeric: tabular-nums; font-weight: 400;
-  color: var(--text-3); margin-left: var(--s1);
+  color: var(--text-3); margin-left: 6px; /* v1.53：--space-1-5 */
 }
 .overline .spacer { flex: 1; }
 .display-title { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
@@ -139,8 +149,8 @@ body {
 /* 行：flush 左轨 + 行分割线 */
 .row {
   display: flex; align-items: center; gap: var(--s3);
-  min-height: 44px; padding: var(--s2) 0;
-}
+  min-height: 48px; padding: var(--s2) 0;
+} /* v1.33 立法 --row-height-md=48（行阶梯 36/48/56） */
 .row + .row { border-top: 1px solid var(--line); }
 .row .grow { flex: 1; min-width: 0; }
 .row-title { font-size: 13px; font-weight: 500; color: var(--ink-strong); }
@@ -153,17 +163,17 @@ body {
 .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); }
 .dot.brand { background: var(--brand); } .dot.info { background: var(--info); }
 .num { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--text-2); }
-.num.hero { font-size: 28px; font-weight: 600; color: var(--ink-strong); letter-spacing: -0.01em; line-height: 1.2; }
+.num.hero { font-size: 20px; font-weight: 600; color: var(--ink-strong); letter-spacing: -0.01em; line-height: 1.2; } /* v1.34 立法：display 大字 28→20 */
 .delta { font-size: 11px; color: var(--text-3); margin-top: 2px; }
 .delta b { color: var(--ok); font-weight: 500; }
 
 /* 头像：透明 + 字 */
 .avatar {
-  width: 28px; height: 28px; border-radius: var(--r);
+  width: 32px; height: 32px; border-radius: var(--r);
   display: grid; place-items: center;
-  font-size: 10px; font-weight: 600; color: var(--text-2);
+  font-size: 11px; font-weight: 600; color: var(--text-2);
   border: 1px solid var(--line); flex-shrink: 0;
-}
+} /* §14.2 Avatar=size-8(32px)、v1.44 方角化、font=--text-2xs(11) */
 
 /* 控件族（几何/字号对齐真机阶梯：32/28/24 + text-sm 14） */
 .btn {
@@ -190,15 +200,15 @@ body {
 .input:focus { border-color: var(--ink); }
 .input::placeholder { color: var(--text-3); }
 
-/* 开关（功能性圆几何；对齐真机 32×18.4 ≈ 32×18 / 滑块 15 / 平移 14） */
+/* 开关（功能性圆几何；v1.4 官方 port：32×18.4 轨 / 滑块 16 / 平移 14） */
 .switch {
   width: 32px; height: 18px; border-radius: 999px;
   background: var(--line-strong); position: relative;
   cursor: pointer; transition: background 0.15s; flex-shrink: 0; border: none;
 }
 .switch::after {
-  content: ""; position: absolute; top: 1.5px; left: 1.5px;
-  width: 15px; height: 15px; border-radius: 50%; background: #fff;
+  content: ""; position: absolute; top: 1px; left: 1px;
+  width: 16px; height: 16px; border-radius: 50%; background: #fff;
   transition: transform 0.15s;
 }
 .switch.on { background: var(--ink); }
@@ -208,12 +218,12 @@ body {
 svg { display: block; }
 
 /* ═══════════ 页1 · 首页 ═══════════ */
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s6); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s4); } /* §18.1 分节内容 gap=16 */
 .stat { padding-block: var(--s2); }
 .stat-label {
-  font-size: 11px; font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.06em; color: var(--text-3); margin-bottom: var(--s2);
-}
+  font-size: 12px; font-weight: 400; text-transform: none;
+  letter-spacing: 0; color: var(--text-3); margin-bottom: var(--s2);
+} /* v1.52 S4：禁 caption+bold/11px 方言，meta 档 12px/400 不大写 */
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s10); align-items: start; }
 .chev { color: var(--text-3); flex-shrink: 0; }
 
@@ -258,8 +268,8 @@ svg { display: block; }
 }
 .provider-head {
   display: flex; align-items: center; gap: var(--s3);
-  padding: var(--s2) var(--s3); min-height: 44px;
-}
+  padding: 4px 6px; min-height: 28px;
+} /* v1.39/§2.1 控件高度锁：ghost sm=h-7(28)，44 不在阶梯 */
 .provider-head + .provider-body { border-top: 1px solid var(--line); }
 .provider-body { padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2); }
 .provider + .provider { margin-top: var(--s2); }
@@ -349,9 +359,10 @@ svg { display: block; }
 .slider-row .track-label { font-size: 12px; color: var(--text-2); min-width: 72px; }
 .slider-row .val { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--text-2); }
 
-/* kbd 键帽 */
-.kbd { font-family: var(--mono); font-size: 10.5px; color: var(--text-2);
-  border: 1px solid var(--line-strong); border-radius: 4px; padding: 1px 5px; background: transparent; }
+/* kbd 键帽（v1.31 radius-sm / v1.45 压平 / UX-L25 caption 10px semibold） */
+.kbd { font-family: var(--mono); font-size: 10px; font-weight: 600; color: var(--text-2);
+  border: 1px solid var(--line-strong); border-radius: 2px; padding: 2px 5px; background: transparent;
+  min-width: 20px; min-height: 20px; display: inline-flex; align-items: center; justify-content: center; }
 
 /* Tooltip（浮层 · 深底白字） */
 .has-tip { position: relative; }
@@ -363,10 +374,10 @@ svg { display: block; }
 
 /* Toast（浮层卡 · 4px 色左边线） */
 .toast-zone { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 300; }
-.toast { background: #fff; border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--r);
-  box-shadow: var(--shadow-pop); padding: 10px 14px; font-size: 14px; color: var(--ink);
-  display: flex; align-items: center; gap: 10px; min-width: 280px; max-width: 360px;
-  animation: toast-in .18s ease-out; }
+.toast { background: #fff; border: 1px solid var(--line); border-left-width: 4px; border-radius: 2px;
+  box-shadow: var(--shadow-pop); padding: 16px; font-size: 14px; color: var(--ink);
+  display: flex; align-items: center; gap: 10px; max-width: 340px;
+  animation: toast-in .18s ease-out; } /* v1.4 port p-4 / --toast-max-width 340 */
 .toast.t-ok { border-left-color: var(--ok); } .toast.t-err { border-left-color: var(--danger); }
 .toast.t-warn { border-left-color: var(--warn); } .toast.t-info { border-left-color: var(--info); }
 .toast .x { margin-left: auto; border: none; background: none; color: var(--text-3); cursor: pointer; font-size: 13px; padding: 0 2px; }
@@ -388,7 +399,7 @@ svg { display: block; }
 .empty .e-title { font-size: 13px; font-weight: 500; color: var(--ink-strong); }
 .empty .e-desc { font-size: 12px; color: var(--text-3); max-width: 36ch; }
 .load-inline { display: flex; align-items: center; gap: 8px; padding: 10px 0; font-size: 12.5px; color: var(--text-2); }
-.err-hint { font-size: 11.5px; color: var(--danger); }
+.err-hint { font-size: 11px; color: var(--danger); } /* --text-2xs 角标档（§20.2 禁半像素值） */
 .errorbox { border: 1.5px dashed var(--danger); border-radius: var(--r); padding: 16px;
   display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--danger); font-size: 12.5px; text-align: center; }
 
@@ -396,7 +407,7 @@ svg { display: block; }
 .pbar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; min-width: 120px; flex: 1; }
 .pbar > i { display: block; height: 100%; background: var(--ink); border-radius: 2px; }
 .pct-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); }
-.savemark { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--ok); white-space: nowrap; }
+.savemark { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--ok); white-space: nowrap; }
 
 /* 堆叠条（用量分解） */
 .sbar { display: flex; height: 8px; border-radius: 2px; overflow: hidden; background: var(--line); min-width: 140px; flex: 1; }
@@ -441,16 +452,16 @@ svg { display: block; }
   align-items: center; justify-content: center; z-index: 200; }
 .overlay.open { display: flex; }
 .dlg { background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-pop);
-  width: min(600px, 92vw); max-height: 82vh; display: flex; flex-direction: column; }
+  width: min(440px, 92vw); max-height: 80vh; display: flex; flex-direction: column; } /* 真机 --form-dialog-width 440 / 80vh */
 .dlg.sm { width: min(420px, 92vw); }
-.dlg-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.dlg-title { font-size: 14px; font-weight: 600; flex: 1; }
-.dlg-body { padding: 2px 16px 12px; overflow-y: auto; }
-.dlg-foot { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); }
+.dlg-head { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.dlg-title { font-size: 16px; font-weight: 600; flex: 1; } /* v1.33 G1：Dialog 标题=heading 档 */
+.dlg-body { padding: 2px 18px 12px; overflow-y: auto; }
+.dlg-foot { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-top: 1px solid var(--line); }
 .dlg-foot .grow { flex: 1; }
-.zone-sep { border: none; border-top: 1px solid var(--line-strong); margin: 10px -16px; }
+.zone-sep { border: none; border-top: 1px solid var(--line-strong); margin: 10px -18px; }
 .fgroup { padding: 8px 0; }
-.fgroup + .fgroup { border-top: 1px solid var(--line); }
+/* v1.43 §22.2 无盒分节：弹窗内 section 之间无线靠留白；仅区级（zone-sep）保留线 */
 .fgroup .g-label { font-size: 12px; color: var(--text-2); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
 .fgroup .g-label .grow { flex: 1; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -461,15 +472,16 @@ svg { display: block; }
 .switch-row .grow { flex: 1; }
 
 .palette-wrap { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; justify-content: center;
-  z-index: 210; padding-top: 14vh; }
+  z-index: 210; padding-top: 12vh; } /* §15.8 立法 12vh */
 .palette-wrap.open { display: flex; }
 .palette { width: min(560px, 92vw); background: #fff; border: 1px solid var(--line); border-radius: var(--r);
-  box-shadow: var(--shadow-pop); overflow: hidden; align-self: flex-start; }
+  box-shadow: var(--shadow-pop); overflow: hidden; align-self: flex-start; max-height: 70vh;
+  display: flex; flex-direction: column; } /* §15.8：容器限高 70vh，列表区滚动 */
 .palette-input { width: 100%; border: none; outline: none; font: inherit; font-size: 14px; padding: 13px 16px;
   border-bottom: 1px solid var(--line); }
-.palette-list { max-height: 320px; overflow-y: auto; padding: 6px 0; }
-.p-group { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
-  color: var(--text-3); padding: 8px 16px 4px; }
+.palette-list { flex: 1; overflow-y: auto; padding: 6px 0; }
+.p-group { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--text-3); padding: 8px 16px 4px; } /* v1.45/v1.52 S4：overline 制式 12px */
 .p-row { display: flex; align-items: center; gap: 10px; padding: 7px 16px 7px 14px; font-size: 13px;
   color: var(--text-2); cursor: pointer; min-height: 36px; border-left: 2px solid transparent; }
 .p-row:hover, .p-row.focus { background: var(--hover); color: var(--ink); border-left-color: var(--brand); }
@@ -568,7 +580,7 @@ svg { display: block; }
 /* 设置表单族 */
 .form-row.disabled { opacity: .5; pointer-events: none; }
 .input.invalid { border-color: var(--danger); }
-.rhint { display: flex; gap: 8px; font-size: 12px; color: var(--warn); align-items: center; }
+.rhint { display: flex; gap: 8px; font-size: 12px; color: #92400e; align-items: center; } /* v1.49：--accent-yellow-text 琥珀棕，非亮黄 */
 /* OrbitRings（convening 装饰加载） */
 .orbit { position: relative; width: 22px; height: 22px; flex-shrink: 0; }
 .orbit::before, .orbit::after { content: ""; position: absolute; inset: 0; border: 1.5px dashed var(--text-3);
@@ -611,90 +623,117 @@ svg { display: block; }
 </head>
 <body>
 
-<!-- ═════════ 侧栏 ═════════ -->
+<!-- ═════════ 侧栏（2026-08-24 回写：与真机 HubShellV2 对齐——三组 9 项 + footer 三件套） ═════════ -->
 <aside class="sidebar">
   <div class="brand">
     <div class="brand-mark">L</div>
-    <span class="brand-name">Leadero</span>
+    <div class="brand-col">
+      <span class="brand-name">LeadeRo</span>
+      <span class="brand-sub">研究助手</span>
+    </div>
   </div>
   <nav class="nav">
-    <div class="nav-label">工作台</div>
+    <div class="nav-label">概览</div>
     <button class="nav-item active" data-page="home">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12L9 6M9 6v12M9 6l6 6 6-6"/></svg>首页
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12L9 6M9 6v12M9 6l6 6 6-6"/></svg>主页
+    </button>
+    <button class="nav-item" data-page="__none" title="真机功能页（原型未绘制）">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M5 16l3-6 4 3 4-8 3 11"/></svg>统计
+    </button>
+    <div class="nav-label">知识</div>
+    <button class="nav-item" data-page="__none" title="真机功能页（原型未绘制）">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="10" cy="19" r="2"/><path d="M7.5 7.5 16 8M8 17l8-8"/></svg>图谱
+    </button>
+    <button class="nav-item" data-page="__none" title="真机功能页（原型未绘制）">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3a4 4 0 0 0-4 4v1a3 3 0 0 0 0 6v1a4 4 0 0 0 4 4h1V3H9zM15 3a4 4 0 0 1 4 4v1a3 3 0 0 1 0 6v1a4 4 0 0 1-4 4h-1V3h1z"/></svg>学术脑
     </button>
     <button class="nav-item" data-page="search">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>文献搜索
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>搜索
+    </button>
+    <div class="nav-label">工作</div>
+    <button class="nav-item" data-page="__none" title="真机功能页（原型未绘制）">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6l1 3h4v14H4V6h4l1-3z"/></svg>深度研究
     </button>
     <button class="nav-item" data-page="following">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/></svg>关注
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/></svg>关注<span class="nav-badge">7</span>
     </button>
-    <div class="nav-label">系统</div>
-    <button class="nav-item" data-page="settings">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 19 12z"/></svg>设置 · AI 模型
+    <button class="nav-item" data-page="__none" title="真机功能页（原型未绘制）">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>工作区
     </button>
-    <div class="nav-label">原型</div>
-    <button class="nav-item" data-page="kit">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>组件库
-    </button>
-    <button class="nav-item" data-page="lang">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 8h6M3 16h6M15 5h6M15 12h6M15 19h6"/></svg>设计语言
+    <button class="nav-item" data-page="__none" title="真机功能页（原型未绘制）">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>讨论室
     </button>
   </nav>
   <div class="sidebar-foot">
+    <div class="proto-mini"><span>组件库 · 设计语言</span><span style="margin-left:auto">palette-only</span></div>
     <button class="nav-item" data-open="palette">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>搜索… <span class="kbd" style="margin-left:auto">⌘K</span>
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>在文献库中搜索… <span class="kbd" style="margin-left:auto">Ctrl+K</span>
+    </button>
+    <button class="nav-item" data-page="settings">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 19 12z"/></svg>设置
     </button>
   </div>
 </aside>
 
 <main class="main">
 
-<!-- ═════════ 页 1 · 首页 ═════════ -->
+<!-- ═════════ 页 1 · 首页（2026-08-24 回写：两列=需要关注+完成初始配置，动态独立节） ═════════ -->
 <section class="page active" id="home">
   <div class="section" style="padding-top: 0;">
+    <div class="overline">文献库概览</div>
     <div class="stats">
-      <div class="stat"><div class="stat-label">文献库</div><div class="num hero">2,847</div><div class="delta"><b>+12</b> 本周新增</div></div>
-      <div class="stat"><div class="stat-label">知识概念</div><div class="num hero">1,063</div><div class="delta"><b>+38</b> 本周提取</div></div>
+      <div class="stat"><div class="stat-label">文献库</div><div class="num hero">2,847</div><div class="delta">本周 <b>+12</b></div></div>
+      <div class="stat"><div class="stat-label">知识概念</div><div class="num hero">1,063</div><div class="delta">本周 <b>+38</b></div></div>
       <div class="stat"><div class="stat-label">进行中研究</div><div class="num hero">2</div><div class="delta">深度研究运行中</div></div>
-      <div class="stat"><div class="stat-label">关注领域</div><div class="num hero">4</div><div class="delta">1 个超期未更新</div></div>
+      <div class="stat"><div class="stat-label">关注领域</div><div class="num hero">4</div><div class="delta">1 个已超期</div></div>
     </div>
-  </div>
-
-  <div class="section">
-    <div class="overline">需要关注 <span class="count">3</span><span class="spacer"></span></div>
-    <div class="row"><span class="status"><span class="dot warn"></span></span><span class="row-title">AI Safety 领域 9 天未更新</span><span class="spacer" style="flex:1"></span><span class="num">9 天</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
-    <div class="row"><span class="status"><span class="dot info"></span></span><span class="row-title">2 个研究任务等待审批</span><span style="flex:1"></span><span class="num">2 项</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
-    <div class="row"><span class="status"><span class="dot ok"></span></span><span class="row-title">本周新增 38 个概念待复核</span><span style="flex:1"></span><span class="num">38 个</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
   </div>
 
   <div class="section">
     <div class="two-col">
       <div>
-        <div class="overline">配置待完成 <span class="count">2</span></div>
-        <div class="row">
-          <span class="grow"><div class="row-title">连接 PDF 解析服务</div><div class="row-meta">未配置任何解析后端，翻译与深度阅读不可用</div></span>
-          <button class="btn btn-ghost">去配置</button>
-        </div>
-        <div class="row">
-          <span class="grow"><div class="row-title">选择默认对话模型</div><div class="row-meta">当前使用系统默认，建议指定常用模型</div></span>
-          <button class="btn btn-ghost">去配置</button>
-        </div>
+        <div class="overline">需要关注 <span class="count">3</span><span class="spacer"></span></div>
+        <div class="row"><span class="status"><span class="dot warn"></span></span><span class="grow row-title">需要重新挖掘的领域</span><span class="num">1</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
+        <div class="row"><span class="status"><span class="dot info"></span></span><span class="grow row-title">正在进行的研究</span><span class="num">2</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
+        <div class="row"><span class="status"><span class="dot ok"></span></span><span class="grow row-title">本周新增概念</span><span class="num">38</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
       </div>
       <div>
-        <div class="overline">最近动态</div>
-        <div class="row"><span class="grow row-title" style="font-weight:400">「Transformer 效率综述」研究已完成</span><span class="num">2 小时前</span></div>
-        <div class="row"><span class="grow row-title" style="font-weight:400">Yann LeCun 发表新论文 3 篇</span><span class="num">6 小时前</span></div>
-        <div class="row"><span class="grow row-title" style="font-weight:400">提取了 38 个新概念</span><span class="num">昨天</span></div>
+        <div class="overline">完成初始配置 <span class="count">2</span></div>
+        <!-- 真机：readiness RPC 驱动，全绿自动隐藏；失败转 ErrorBanner -->
+        <div class="row">
+          <span class="avatar" aria-hidden="true"></span>
+          <span class="grow"><div class="row-title">连接 PDF 解析服务</div><div class="row-meta">未配置任何解析后端，翻译与深度阅读不可用</div></span>
+          <button class="btn btn-ghost btn-sm">去配置</button>
+        </div>
+        <div class="row">
+          <span class="avatar" aria-hidden="true"></span>
+          <span class="grow"><div class="row-title">选择默认对话模型</div><div class="row-meta">当前使用系统默认，建议指定常用模型</div></span>
+          <button class="btn btn-ghost btn-sm">去配置</button>
+        </div>
       </div>
     </div>
   </div>
 
   <div class="section">
+    <div class="overline">最近动态</div>
+    <div class="row"><span class="status"><span class="spinner sm"></span></span><span class="grow row-title" style="font-weight:400">「Transformer 效率综述」研究已完成</span><span class="num">2 小时前</span></div>
+    <div class="row"><span class="status"><span class="dot ok"></span></span><span class="grow row-title" style="font-weight:400">Yann LeCun 发表新论文 3 篇</span><span class="num">6 小时前</span></div>
+    <div class="row"><span class="status"><span class="dot info"></span></span><span class="grow row-title" style="font-weight:400">提取了 38 个新概念</span><span class="num">昨天</span></div>
+  </div>
+
+  <div class="section">
     <div class="overline">讨论室</div>
-    <div class="row">
+    <!-- 真机：独立入口卡，min-h 56（--row-height-lg）+ 图标列 + 两行文本 -->
+    <div class="row" style="min-height:56px; align-items:center">
+      <span class="avatar" aria-hidden="true"></span>
       <span class="grow"><div class="row-title">与研究助手讨论这篇论文</div><div class="row-meta">与多个 AI 专家就同一文献展开圆桌讨论</div></span>
       <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
     </div>
+  </div>
+
+  <div class="section">
+    <div class="overline">任务面板 · 写作与分析</div>
+    <div class="row-meta">真机：TaskContextPanel 任务捆绑区 + 「写作与分析」助手 chip 入口 ×3（原型不绘制）</div>
   </div>
 </section>
 
@@ -705,74 +744,76 @@ svg { display: block; }
       <input class="input" placeholder="搜索 2.8 亿篇文献：标题、摘要、关键词…">
       <button class="btn btn-primary" style="height:32px;">搜索</button>
     </div>
+    <!-- 2026-08-24 回写：filter chips = 来源多选（库内 + 外部库），原查询过滤维度移入高级筛选行内面板 -->
     <div class="filter-row">
-      <button class="chip on">全部</button>
-      <button class="chip">开放获取</button>
-      <button class="chip">有全文</button>
-      <button class="chip">2024 至今</button>
-      <button class="chip">被引 &gt; 50</button>
+      <button class="chip on">库内</button>
+      <button class="chip on">OpenAlex</button>
+      <button class="chip on">Semantic Scholar</button>
+      <button class="chip">Crossref</button>
+      <button class="chip">arXiv</button>
+      <button class="chip">PubMed</button>
       <span style="flex:1"></span>
-      <button class="icon-btn sm has-tip" data-tip="高级筛选" data-open="dlg-filter" aria-label="高级筛选">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
-      </button>
-      <span class="num">1,204 条结果 · 0.42 秒</span>
+      <button class="btn btn-link" style="height:28px; font-size:12px;">显示高级筛选 ▾</button>
+      <button class="btn btn-ghost btn-sm">清空</button>
     </div>
+    <!-- 高级筛选 = 行内展开面板：年份范围 / 排序 / 最大结果数 / 作者过滤 -->
+    <div class="row-meta" style="margin-bottom:var(--s2)">检索中计数在结果头右轨：「共 N 条 · 库内 x · 外部 y」（无耗时字段）</div>
   </div>
 
   <div class="section">
+    <!-- 真机双视图分段器：文献 / 期刊（JournalSearchDashboard，原型不绘制期刊版式） -->
+    <div class="seg" style="margin-bottom:var(--s4)">
+      <button class="seg-item on">文献</button>
+      <button class="seg-item">期刊</button>
+    </div>
+    <!-- 结果卡化：库内=描边圆角卡+相似度；外部=左边框 accent 卡（选中左红/已导入左绿） -->
     <div class="result">
       <div class="result-title">Efficient Attention for <span class="q">Long-Context</span> Language Models: A Survey</div>
-      <div class="result-meta"><span class="tag">arXiv · 2025-06</span><span class="tag">被引 127</span><span class="tag">OA</span><span class="tag">有 PDF</span></div>
+      <div class="result-meta"><span class="tag">作者行 · 最多两行截断</span><span class="tag">期刊斜体 (2025)</span><span class="tag">IF 黄字</span><span class="tag">被引 127</span></div>
       <div class="result-abs">长上下文建模的效率问题已成为大语言模型落地的核心瓶颈。本综述系统梳理了 2022 年以来的四类主流方案——稀疏注意力、线性注意力、状态空间模型与层次化记忆——并在统一评测协议下比较了各自的吞吐-质量权衡……</div>
-      <div style="display:flex; gap:8px; margin-top:10px;">
-        <button class="btn btn-ghost" style="height:28px; font-size:12px;">导入文献库</button>
-        <button class="btn btn-ghost" style="height:28px; font-size:12px;">找相似</button>
+      <div style="display:flex; gap:8px; margin-top:10px; align-items:center;">
+        <!-- 摘要默认折叠，点标题展开为浅蓝面板（衬线正文）；翻译按钮在面板内 -->
+        <button class="btn btn-outline btn-sm">导入</button>
+        <span class="row-meta">勾选列支持批量导入 / 导出 CSV；「找相似」= 全局锚点工具（作用于选中库内条目）</span>
       </div>
     </div>
     <div class="result selected">
       <div class="result-title">Retrieval-Augmented Generation with Structured <span class="q">Long-Context</span> Memory</div>
-      <div class="result-meta"><span class="tag">Semantic Scholar · 2025-03</span><span class="tag">被引 89</span><span class="tag">OA</span></div>
+      <div class="result-meta"><span class="tag">Semantic Scholar · 2025-03</span><span class="tag">Q1</span><span class="tag">OA</span></div>
       <div class="result-abs">本文提出将外部记忆组织为结构化图以便检索时按需展开的 RAG 变体。在三个长文档问答基准上，该方法以 1/4 的上下文长度达到可比性能……</div>
-      <div style="display:flex; gap:8px; margin-top:10px;">
-        <button class="btn btn-ghost" style="height:28px; font-size:12px;">导入文献库</button>
-        <button class="btn btn-ghost" style="height:28px; font-size:12px;">找相似</button>
-      </div>
     </div>
     <div class="result">
       <div class="result-title">Scaling Laws for Retrieval in <span class="q">Long-Context</span> Windows</div>
       <div class="result-meta"><span class="tag">PubMed · 2024-11</span><span class="tag">被引 41</span></div>
       <div class="result-abs">我们经验性地刻画了检索段数量、长度与排序策略对下游问答准确率的标度关系，发现检索质量在 64 段后进入对数平台期……</div>
-      <div style="display:flex; gap:8px; margin-top:10px;">
-        <button class="btn btn-ghost" style="height:28px; font-size:12px;">导入文献库</button>
-        <button class="btn btn-ghost" style="height:28px; font-size:12px;">找相似</button>
-      </div>
     </div>
     <div style="display:flex; justify-content:center; padding-top:var(--s6);">
-      <button class="btn btn-ghost">加载更多</button>
+      <button class="btn btn-ghost btn-sm">加载更多（剩余 30 条）</button>
     </div>
   </div>
 </section>
 
 <!-- ═════════ 页 3 · 关注 ═════════ -->
 <section class="page" id="following">
+  <!-- 2026-08-24 回写：领域 meta 四段式（频率·上次挖掘日期·上次运行 N 天前·实体数）；状态文案=已超期/健康/未关注 -->
   <div class="section" style="padding-top: 0;">
     <div class="overline">领域 <span class="count">4</span></div>
     <div class="row">
       <span class="avatar">AS</span>
-      <span class="grow"><div class="row-title">AI Safety</div><div class="row-meta">每日 · 上次运行 9 天前 · 142 个实体</div></span>
-      <span class="status"><span class="dot warn"></span>超期</span>
+      <span class="grow"><div class="row-title">AI Safety</div><div class="row-meta">每日 · 上次挖掘 2026-08-12 · 上次运行 <b style="color:var(--warn)">9 天前</b> · 142 个实体</div></span>
+      <span class="status"><span class="dot warn"></span>已超期</span>
       <button class="switch on" aria-label="关注开关"></button>
     </div>
     <div class="row">
       <span class="avatar">LM</span>
-      <span class="grow"><div class="row-title">Language Models</div><div class="row-meta">每 7 天 · 上次运行 3 天前 · 96 个实体</div></span>
-      <span class="status"><span class="dot ok"></span>正常</span>
+      <span class="grow"><div class="row-title">Language Models</div><div class="row-meta">每 7 天 · 上次挖掘 2026-08-20 · 上次运行 3 天前 · 96 个实体</div></span>
+      <span class="status"><span class="dot ok"></span>健康</span>
       <button class="switch on" aria-label="关注开关"></button>
     </div>
     <div class="row">
       <span class="avatar">CV</span>
-      <span class="grow"><div class="row-title">Computer Vision</div><div class="row-meta">每月 · 上次运行 12 天前 · 58 个实体</div></span>
-      <span class="status"><span class="dot ok"></span>正常</span>
+      <span class="grow"><div class="row-title">Computer Vision</div><div class="row-meta">每月 · 上次挖掘 2026-08-01 · 上次运行 12 天前 · 58 个实体</div></span>
+      <span class="status"><span class="dot ok"></span>健康</span>
       <button class="switch on" aria-label="关注开关"></button>
     </div>
     <div class="row">
@@ -783,87 +824,134 @@ svg { display: block; }
     </div>
   </div>
 
+  <!-- 追踪对象：kind 注册表分组（学者/作品/期刊会议/主题…），引用监控论文归「作品」；行无字母头像；时间=绝对日期 -->
   <div class="section">
     <div class="overline">追踪对象 <span class="count">12</span><span class="spacer"></span><button class="btn btn-primary" style="height:28px;font-size:12px;">+ 添加</button></div>
     <div class="overline" style="font-size:10px; margin-bottom:6px;">学者 · 3</div>
     <div class="row">
-      <span class="avatar">YL</span>
-      <span class="grow"><div class="row-title">Yann LeCun</div><div class="row-meta">OpenAlex · Semantic Scholar</div></span>
-      <span class="num">6 小时前</span>
-      <button class="btn btn-ghost" style="height:28px;font-size:12px;">立即检查</button>
+      <span class="grow"><div class="row-title">Yann LeCun</div><div class="row-meta">2026-08-24 · <button class="btn btn-ghost btn-sm" style="height:auto;padding:0">OpenAlex ×</button> Semantic Scholar</div></span>
+      <button class="btn btn-ghost btn-sm">立即检查</button>
+      <button class="icon-btn sm has-tip" data-tip="暂停追踪" aria-label="暂停"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 4H6v16h4zM14 4h4v16h-4z"/></svg></button>
+      <button class="icon-btn sm has-tip" data-tip="删除（两步确认）" aria-label="删除"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
     </div>
+    <div class="overline" style="font-size:10px; margin:var(--s4) 0 6px;">作品 · 9</div>
     <div class="row">
-      <span class="avatar">FE</span>
-      <span class="grow"><div class="row-title">Fei-Fei Li</div><div class="row-meta">OpenAlex</div></span>
-      <span class="num">2 天前</span>
-      <button class="btn btn-ghost" style="height:28px;font-size:12px;">立即检查</button>
-    </div>
-    <div class="overline" style="font-size:10px; margin:var(--s4) 0 6px;">论文引用 · 9</div>
-    <div class="row">
-      <span class="grow"><div class="row-title" style="font-weight:400;font-family:var(--serif);font-size:13.5px">Attention Is All You Need</div><div class="row-meta">引用监控 · 当前 112,847</div></span>
-      <span class="num">+31 本周</span>
-      <button class="btn btn-ghost" style="height:28px;font-size:12px;">立即检查</button>
+      <span class="grow"><div class="row-title">Attention Is All You Need</div><div class="row-meta">引用监控 · 2026-08-18</div></span>
+      <button class="btn btn-ghost btn-sm">立即检查</button>
     </div>
   </div>
 
+  <!-- Cron 区块（真机独有整节，位于追踪对象与事件流之间） -->
   <div class="section">
-    <div class="overline">事件流 <span class="count" style="color:var(--brand);font-weight:600">7 未读</span><span class="spacer"></span>
-      <button class="chip">全部</button><button class="chip on">未读</button>
+    <div class="overline">定时检查 <span class="spacer"></span><button class="switch on" aria-label="启用 cron"></button></div>
+    <div class="cron-row">
+      <span class="grow"><span class="row-title" style="font-size:12.5px">晨间文献速递</span><div class="row-meta">每天 09:00 · 下次 09:00</div></span>
+      <input class="input mono" style="width:130px;height:26px;font-size:11px" value="0 9 * * 1-5">
+      <button class="icon-btn sm has-tip" data-tip="立即运行"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg></button>
+      <button class="icon-btn sm has-tip" data-tip="编辑"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>
+    </div>
+  </div>
+
+  <!-- 事件流：两组筛选（重要度 高/中/低 + 读态 全部/未读/已读 默认全部）；未读计数纯数字；
+       未读行=brand 点+左条（is-unread 语义），已读行无点灰字 -->
+  <div class="section">
+    <div class="overline">事件流 <span class="count" style="color:var(--brand);font-weight:600">7</span><span class="spacer"></span>
+      <button class="chip on">全部</button><button class="chip">高</button><button class="chip">中</button><button class="chip">低</button>
+      <span style="width:var(--s3)"></span>
+      <button class="chip on">全部</button><button class="chip">未读</button><button class="chip">已读</button>
+      <button class="btn btn-ghost btn-sm">全部已读</button>
     </div>
     <div class="row selected">
       <span class="status"><span class="dot brand"></span></span>
-      <span class="grow"><div class="row-title" style="font-weight:500">Yann LeCun 发表新论文「World Models v3」</div><div class="row-meta">新论文 · 6 小时前</div></span>
-      <button class="btn btn-ghost" style="height:28px;font-size:12px;">标记已读</button>
+      <span class="grow"><div class="row-title">Yann LeCun 发表新论文「World Models v3」<div class="row-meta">新论文 · 2026-08-24 · 摘要行最多 200 字符截断，批量事件附论文子列表 ≤5 条</div></div></span>
+      <button class="btn btn-ghost btn-sm">标记已读</button>
     </div>
     <div class="row">
       <span class="status"><span class="dot brand"></span></span>
       <span class="grow"><div class="row-title">Attention Is All You Need 被引 +31</div><div class="row-meta">引用变化 · 昨天</div></span>
-      <button class="btn btn-ghost" style="height:28px;font-size:12px;">标记已读</button>
+      <button class="btn btn-ghost btn-sm">标记已读</button>
     </div>
     <div class="row">
-      <span class="status"><span class="dot ok"></span></span>
-      <span class="grow"><div class="row-title" style="color:var(--text-2)">AI Safety 领域例行扫描完成，新增 3 篇</div><div class="row-meta">领域扫描 · 2 天前</div></span>
+      <span class="status"><span class="dot" style="background:var(--info)"></span></span>
+      <span class="grow"><div class="row-title" style="color:var(--text-2)">AI Safety 领域例行扫描完成，新增 3 篇</div><div class="row-meta">领域扫描 · 2026-08-22</div></span>
       <span class="num"></span>
+    </div>
+    <div style="display:flex; justify-content:center; padding-top:var(--s4);">
+      <button class="btn btn-ghost btn-sm">加载更多</button>
     </div>
   </div>
 </section>
 
-<!-- ═════════ 页 4 · 设置（AI 模型）═════════ -->
+<!-- ═════════ 页 4 · 设置（2026-08-24 回写：真机 SettingsPane = 左导航 + 右内容双栏，7 组 25 节；
+     本页绘制 ai-models 默认分区。温度已改每模型属性（ModelDialog 内）。═════════ -->
 <section class="page" id="settings">
-  <div class="section" style="padding-top:0;">
-    <div class="display-title" style="margin-bottom:var(--s6)">AI 模型</div>
+  <div class="settings-layout">
+    <!-- 设置导航 rail（7 组；≤1024 折 44px 图标条，≤768 转顶部横滚） -->
+    <nav class="set-rail" aria-label="设置分区">
+      <div class="set-group">模型</div>
+      <button class="nav-item active">AI 模型</button>
+      <div class="set-group">功能</div>
+      <button class="nav-item">对话</button>
+      <button class="nav-item">翻译 · 研究 · 学术脑</button>
+      <div class="set-group">PDF 处理</div>
+      <button class="nav-item">解析器 · 下载 · Sci-Hub</button>
+      <div class="set-group">自动化</div>
+      <button class="nav-item">自动分析 · 扫描 · MCP · 快捷键</button>
+      <div class="set-group">扩展</div>
+      <button class="nav-item">Agent · 工具 · 提示词模板</button>
+      <div class="set-group">数据与安全</div>
+      <button class="nav-item">API Keys · 备份 · 安全</button>
+      <div class="set-group">界面与系统</div>
+      <button class="nav-item">高级 · 关于</button>
+    </nav>
 
-    <div class="overline">全局参数</div>
-    <div class="form-row">
-      <div><div class="form-label">对话温度</div><div class="form-desc">值越高回答越发散，0 为确定性输出</div></div>
-      <input class="input mini-input" value="0.7">
+    <div>
+    <div class="section" style="padding-top:0;">
+      <div class="display-title" style="margin-bottom:var(--s6)">AI 模型</div>
+
+      <div class="overline">全局参数</div>
+      <!-- 温度不在全局：每模型属性，在「添加/编辑模型」弹窗内设置 -->
+      <div class="form-row">
+        <div><div class="form-label">视觉分析</div></div>
+        <button class="switch on" style="justify-self:start"></button>
+      </div>
+      <div class="form-row">
+        <div><div class="form-label">工具并发数</div><div class="form-desc">1–10，默认 3</div></div>
+        <input class="input mini-input" value="3">
+      </div>
+      <div class="form-row">
+        <div><div class="form-label">最大迭代次数</div><div class="form-desc">1–200，默认 100</div></div>
+        <input class="input mini-input" value="100">
+      </div>
     </div>
-    <div class="form-row">
-      <div><div class="form-label">视觉分析</div><div class="form-desc">允许模型读取论文图表内容</div></div>
-      <button class="switch on" style="justify-self:start"></button>
-    </div>
-  </div>
 
   <div class="section">
+    <!-- 模型服务：head 序 = chevron→名称→adapter 徽章→状态(仅 OAuth 显示)→计数→删除钮；
+         body 首行 ApiKeyInput（掩码/眼睛/复制/saved），模型行=整行点击进详情（无行内开关），caps=Badge 芯片 -->
     <div class="overline">模型服务 <span class="count">3</span><span class="spacer"></span><button class="btn btn-primary" style="height:28px;font-size:12px;">+ 添加模型</button></div>
 
     <div class="provider">
       <div class="provider-head">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>
         <span class="row-title">ModelScope</span>
+        <span class="adapter-chip">openai</span>
         <span class="status"><span class="dot ok"></span>已连接</span>
         <span style="flex:1"></span>
-        <span class="num">4 个模型</span>
+        <button class="icon-btn sm has-tip" data-tip="删除服务商（两步确认）" aria-label="删除"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>
       </div>
       <div class="provider-body">
-        <div class="model-row"><span class="grow">deepseek-v3</span><span class="caps"><span>128K</span><span>工具</span><span>视觉</span></span><button class="switch on"></button></div>
-        <div class="model-row"><span class="grow">qwen-max</span><span class="caps"><span>32K</span><span>工具</span></span><button class="switch on"></button></div>
-        <div class="model-row"><span class="grow">glm-4.7</span><span class="caps"><span>128K</span><span>工具</span><span>视觉</span></span><button class="switch"></button></div>
+        <div class="apikey"><span>••••••••f4a2</span><button class="icon-btn sm" aria-label="显示"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="icon-btn sm" aria-label="复制"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><span class="savemark">✓ 已保存</span></div>
+        <!-- 行点击进 ModelDialog 详情页（温度/能力/参数在详情内编辑）；★=对话默认 -->
+        <div class="model-row"><span class="grow">deepseek-v3</span><span class="caps"><span class="chip on" style="min-height:20px;padding:0 6px">128K</span><span class="chip on" style="min-height:20px;padding:0 6px">工具</span></span></div>
+        <div class="model-row"><span class="grow">qwen-max</span><span class="caps"><span class="chip on" style="min-height:20px;padding:0 6px">32K</span></span></div>
+        <div class="model-row"><span class="grow">glm-4.7</span><span class="caps"><span class="chip on" style="min-height:20px;padding:0 6px">128K</span><span class="chip on" style="min-height:20px;padding:0 6px">视觉</span></span></div>
       </div>
     </div>
 
     <div class="provider">
       <div class="provider-head">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         <span class="row-title">本地推理 · 127.0.0.1:8080</span>
         <span class="status" style="color:var(--text-3)">未连接</span>
         <span style="flex:1"></span>
@@ -871,21 +959,33 @@ svg { display: block; }
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
       </div>
     </div>
+    <div class="row-meta" style="margin-top:var(--s2)">真机另有：embedding 本地 ONNX 模型下载/删除卡；providers 为空时「+ 添加」降级 outline 并让位 QuickStart 向导</div>
   </div>
 
   <div class="section">
+    <!-- 功能映射：5 项交互 Select（translation/chat/agent/vision/embedding）；未指定=选项「无」 -->
     <div class="overline">功能映射</div>
     <div class="form-row">
       <div><div class="form-label">对话模型</div></div>
-      <span class="row-title" style="font-size:12.5px">deepseek-v3 · ModelScope</span>
+      <button class="sel"><span class="sel-wrap-label">deepseek-v3</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
     <div class="form-row">
       <div><div class="form-label">翻译模型</div></div>
-      <span class="row-title" style="font-size:12.5px">qwen-max · ModelScope</span>
+      <button class="sel"><span class="sel-wrap-label">qwen-max</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
     <div class="form-row">
-      <div><div class="form-label">深度研究模型</div></div>
-      <span class="row-title" style="font-size:12.5px;color:var(--text-3)">未指定 — 使用对话模型</span>
+      <div><div class="form-label">Agent 模型</div></div>
+      <button class="sel"><span class="sel-wrap-label" style="color:var(--text-3)">无</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+    <div class="form-row">
+      <div><div class="form-label">视觉分析模型</div></div>
+      <button class="sel"><span class="sel-wrap-label" style="color:var(--text-3)">无</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+    <div class="form-row">
+      <div><div class="form-label">嵌入模型</div></div>
+      <button class="sel"><span class="sel-wrap-label">[本地] e5-small</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+  </div>
     </div>
   </div>
 </section>
@@ -894,7 +994,7 @@ svg { display: block; }
 <section class="page" id="kit">
   <div class="section" style="padding-top:0;">
     <div class="display-title" style="margin-bottom:var(--s4)">组件库</div>
-    <p class="note" style="margin-bottom:0">Hub 需要的全部控件形态，按「触发 / 输入 / 选择 / 反馈 / 浮层 / 数据 / 结构 / 侧边栏 / 设置表单」九类陈列。全部可交互：弹窗、命令面板（⌘K）、下拉、多选、开关、折叠均可点。<strong>本页为探索草稿——组件形态的零漂移终审在真机：Hub 内 ⌘K 打开「Component Gallery」（渲染真实组件与真实壳层）。</strong></p>
+    <p class="note" style="margin-bottom:0">Hub 需要的全部控件形态，按「触发 / 输入 / 选择 / 反馈 / 浮层 / 数据 / 结构 / 侧边栏 / 设置表单」九类陈列。全部可交互：弹窗、命令面板（⌘K）、下拉、多选、开关、折叠均可点。<strong>本页为探索草稿——组件形态的零漂移终审在真机：Hub 内 ⌘K 打开「Component Gallery」（2026-08-24 对齐批起画廊已扩为同类九节，与本页逐节对照）。</strong></p>
   </div>
 
   <!-- ── 1 触发 ── -->
@@ -1557,18 +1657,20 @@ svg { display: block; }
 
 </main>
 
-<!-- ═════════ 浮层 1 · 图谱筛选弹窗（双区制全解剖） ═════════ -->
+<!-- ═════════ 浮层 1 · 图谱筛选弹窗（2026-08-24 回写：即时生效制——无「应用」钮，footer=取消/重置+实时计数右置；
+     双区加组标签；真机另有 集合/标签/种子条目/关系类型/实体类型/边类型/领域/最小共现/阅读状态 九组筛选项） ═════════ -->
 <div class="overlay" id="dlg-filter">
   <div class="dlg" role="dialog" aria-label="图谱筛选">
-    <div class="dlg-head">
+    <div class="dlg-head" style="border-bottom:none">
       <span class="dlg-title">图谱筛选</span>
       <button class="icon-btn sm" data-close aria-label="关闭">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
     </div>
     <div class="dlg-body">
+      <div class="overline" style="font-size:10px">数据范围 · 更改即重取数</div>
       <div class="fgroup">
-        <div class="g-label">时间范围<span class="grow"></span><span class="num" style="font-size:10.5px">更改后重新取数</span></div>
+        <div class="g-label">时间范围</div>
         <div class="chips">
           <button class="chip">7 天</button>
           <button class="chip on">30 天</button>
@@ -1578,33 +1680,39 @@ svg { display: block; }
         </div>
       </div>
       <div class="fgroup">
+        <div class="g-label">集合 / 标签（多选 · 异步加载带计数）</div>
+        <div class="chips" data-multi>
+          <button class="chip on">待读集 (128)</button>
+          <button class="chip">方法论文 (54)</button>
+        </div>
+      </div>
+      <div class="fgroup">
         <div class="g-label">最大节点数</div>
         <div class="slider-row">
-          <span class="track-label">节点</span>
-          <input type="range" class="slider" style="flex:1" min="50" max="2048" step="50" value="600">
-          <span class="val">600</span>
+          <input type="range" class="slider" style="flex:1" min="50" max="2048" step="50" value="150">
+          <span class="val">150</span>
         </div>
       </div>
       <div class="fgroup">
-        <div class="g-label">条目类型（多选）</div>
+        <div class="g-label">条目类型（Zotero 类型 · 多选）</div>
         <div class="chips" data-multi>
-          <button class="chip on">文献</button>
-          <button class="chip on">概念</button>
-          <button class="chip">学者</button>
-          <button class="chip">期刊</button>
+          <button class="chip on">期刊论文</button>
+          <button class="chip on">会议论文</button>
+          <button class="chip">预印本</button>
+          <button class="chip">学位论文</button>
         </div>
       </div>
       <div class="fgroup">
-        <div class="g-label">关联深度</div>
+        <div class="g-label">关联深度（仅 relationship 层显示）</div>
         <div class="slider-row">
-          <span class="track-label">跳数</span>
           <input type="range" class="slider" style="flex:1" min="1" max="3" step="1" value="2">
           <span class="val">2</span>
         </div>
       </div>
       <hr class="zone-sep">
+      <div class="overline" style="font-size:10px">显示过滤 · 客户端压暗</div>
       <div class="fgroup">
-        <div class="g-label">知识类型<span class="grow"></span><span class="num" style="font-size:10.5px">客户端过滤 · 压暗</span></div>
+        <div class="g-label">知识类型</div>
         <div class="chips" data-multi>
           <button class="chip on"><span class="cdot" style="background:var(--t-method)"></span>方法</button>
           <button class="chip on"><span class="cdot" style="background:var(--t-theory)"></span>理论</button>
@@ -1625,45 +1733,42 @@ svg { display: block; }
         </div>
       </div>
       <div class="fgroup">
-        <div class="g-label">发表年份</div>
-        <div class="d-row" style="margin-bottom:8px">
-          <div class="range-pair">
-            <input class="input mini-input" type="number" value="2022" style="width:88px">
-            <span class="dash">—</span>
-            <input class="input mini-input" type="number" value="2025" style="width:88px">
-          </div>
-          <div class="chips">
-            <button class="chip on">近 5 年</button>
-            <button class="chip">近 10 年</button>
-            <button class="chip">全部</button>
-          </div>
+        <div class="g-label">发表年份（数字对与预设上下两段）</div>
+        <div class="range-pair" style="margin-bottom:8px">
+          <input class="input mini-input" type="number" value="2022" style="width:88px">
+          <span class="dash">—</span>
+          <input class="input mini-input" type="number" value="2025" style="width:88px">
+        </div>
+        <div class="chips">
+          <button class="chip on">近 5 年</button>
+          <button class="chip">近 10 年</button>
+          <button class="chip">全部</button>
         </div>
       </div>
       <div class="fgroup">
         <div class="g-label">关键词</div>
         <div class="searchwrap">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-          <input class="input" placeholder="按节点标签过滤…" style="width:260px">
+          <input class="input" placeholder="按节点标签过滤…" style="width:100%">
         </div>
       </div>
       <div class="fgroup">
         <div class="g-label">最低置信度</div>
         <div class="slider-row">
-          <span class="track-label">置信度</span>
-          <input type="range" class="slider" style="flex:1" min="0" max="100" step="5" value="45">
-          <span class="val">45%</span>
+          <input type="range" class="slider" style="flex:1" min="0" max="100" step="5" value="0">
+          <span class="val">关</span>
         </div>
       </div>
       <div class="fgroup">
-        <div class="switch-row"><span class="grow">仅显示含批注的文献</span><button class="switch" aria-label="仅含批注"></button></div>
+        <!-- 开关在前、文字在后（真机制式） -->
+        <div class="switch-row"><button class="switch" aria-label="仅含批注"></button><span class="grow">仅显示含批注的文献</span></div>
       </div>
     </div>
     <div class="dlg-foot">
       <button class="btn btn-ghost btn-sm" data-close>取消</button>
       <button class="btn btn-outline btn-sm">重置</button>
       <span class="grow"></span>
-      <span class="num">1,204 / 2,847 节点</span>
-      <button class="btn btn-primary btn-sm" data-close>应用</button>
+      <span class="num">显示 1,204 / 共 2,847 个节点</span>
     </div>
   </div>
 </div>
@@ -1703,25 +1808,27 @@ svg { display: block; }
   </div>
 </div>
 
-<!-- ═════════ 浮层 3 · 命令面板 ═════════ -->
+<!-- ═════════ 浮层 3 · 命令面板（2026-08-24 回写：分组=导航注册表镜像 概览/知识/工作/设置） ═════════ -->
 <div class="palette-wrap" id="palette">
   <div class="palette" role="dialog" aria-label="命令面板">
-    <input class="palette-input" placeholder="输入命令或搜索…">
+    <input class="palette-input" placeholder="搜索或跳转至…">
     <div class="palette-list">
-      <div class="p-group">审查</div>
-      <div class="p-row focus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>打开最近研究报告</div>
-      <div class="p-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>继续「Transformer 效率综述」</div>
-      <div class="p-group">发现</div>
-      <div class="p-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="10" cy="19" r="2"/><path d="M7.5 7.5 16 8M8 17l8-8"/></svg>新建深度研究</div>
+      <div class="p-group">概览</div>
+      <div class="p-row focus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12L9 6M9 6v12M9 6l6 6 6-6"/></svg>主页</div>
+      <div class="p-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M5 16l3-6 4 3 4-8 3 11"/></svg>统计</div>
+      <div class="p-group">知识</div>
+      <div class="p-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="10" cy="19" r="2"/><path d="M7.5 7.5 16 8M8 17l8-8"/></svg>图谱筛选</div>
+      <div class="p-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>搜索</div>
+      <div class="p-group">工作</div>
+      <div class="p-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6l1 3h4v14H4V6h4l1-3z"/></svg>新建深度研究</div>
       <div class="p-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>发起讨论室</div>
       <div class="p-group">设置</div>
       <div class="p-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 19 12z"/></svg>AI 模型设置</div>
-      <div class="p-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>图谱筛选</div>
     </div>
     <div class="palette-foot">
-      <span><span class="kbd">↑</span> <span class="kbd">↓</span> 导航</span>
+      <span><span class="kbd">↑↓</span> 移动</span>
       <span><span class="kbd">↵</span> 选择</span>
-      <span><span class="kbd">esc</span> 关闭</span>
+      <span><span class="kbd">esc</span> 取消</span>
       <span class="hint">Leadero 命令面板</span>
     </div>
   </div>
@@ -1731,14 +1838,17 @@ svg { display: block; }
 <div class="toast-zone" id="toasts"></div>
 
 <script>
-// ── 导航切换 ──
+// ── 导航切换（__none = 真机功能页、原型未绘制：只切 active 不切页） ──
 document.querySelectorAll('.nav-item[data-page]').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    document.getElementById(btn.dataset.page).classList.add('active');
-    document.querySelector('.main').scrollTop = 0;
+    const page = document.getElementById(btn.dataset.page);
+    if (page) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      page.classList.add('active');
+      document.querySelector('.main').scrollTop = 0;
+    }
   });
 });
 // ── 开关 ──
