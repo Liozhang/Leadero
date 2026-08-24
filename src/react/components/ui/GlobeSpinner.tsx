@@ -11,7 +11,6 @@
 import React, { useRef, useEffect, useMemo } from "react";
 import { CONTINENTS } from "../../data/continents";
 import { getString } from "../../utils/locale";
-import { OrbitRings } from "./OrbitRings";
 
 interface GlobeSpinnerProps {
   size?: number;
@@ -237,7 +236,41 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
           </mask>
         </defs>
 
-        <OrbitRings size={size} stroke={stroke} animated={animatedEffective} />
+        {/* OrbitRings — inline SVG, preserved from original GlobeSpinner animation */}
+        <g style={{ transformOrigin: `${cx}px ${cy}px` }}>
+          <circle
+            cx={cx}
+            cy={cy}
+            r={r * 1.2}
+            fill="none"
+            stroke={stroke}
+            strokeWidth={1.2}
+            strokeDasharray={`${(2 * Math.PI * r * 1.2 * 75) / 360} ${(2 * Math.PI * r * 1.2 * 45) / 360}`}
+            strokeLinecap="round"
+            opacity={0.25}
+            style={{
+              animation: `${animatedEffective ? "spin-orbit 6s linear infinite, le-breathe 4s ease-in-out infinite" : ""}`,
+              transformOrigin: `${cx}px ${cy}px`,
+              animationPlayState: animatedEffective ? "running" : "paused",
+            }}
+          />
+          <circle
+            cx={cx}
+            cy={cy}
+            r={r * 1.1}
+            fill="none"
+            stroke={stroke}
+            strokeWidth={0.8}
+            strokeDasharray={`${(2 * Math.PI * r * 1.1 * 50) / 360} ${(2 * Math.PI * r * 1.1 * 40) / 360}`}
+            strokeLinecap="round"
+            opacity={0.15}
+            style={{
+              animation: `${animatedEffective ? "spin-orbit-reverse 9s linear infinite, le-breathe 4s ease-in-out infinite" : ""}`,
+              transformOrigin: `${cx}px ${cy}px`,
+              animationPlayState: animatedEffective ? "running" : "paused",
+            }}
+          />
+        </g>
 
         {/* Globe group — 23.5° axial tilt */}
         <g

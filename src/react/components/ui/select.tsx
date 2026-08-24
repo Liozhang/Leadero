@@ -95,7 +95,7 @@ function Select({
         >
           <SelectPrimitive.Popup
             data-slot="select-content"
-            className="relative z-dropdown max-h-96 min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md outline-none"
+            className="relative z-dropdown max-h-96 min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-[var(--r)] border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-pop)] outline-none"
           >
             <SelectPrimitive.List>
               {options.map((opt) => (

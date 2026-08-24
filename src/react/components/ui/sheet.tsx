@@ -73,7 +73,7 @@ function SheetContent({
         data-slot="sheet-content"
         data-side={side}
         className={cn(
-          "fixed z-modal flex flex-col gap-4 bg-background shadow-lg outline-none",
+          "fixed z-modal flex flex-col gap-4 bg-background shadow-[var(--shadow-pop)] outline-none",
           "transition-[opacity,transform] duration-300 ease-in-out motion-reduce:transition-none",
           "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
           side === "right" &&

@@ -70,7 +70,7 @@ const ToggleGroupItem = React.forwardRef<
         data-slot="toggle-group-item"
         disabled={disabled}
         className={cn(
-          "inline-flex items-center justify-center whitespace-nowrap rounded-[var(--radius-btn)] px-3 py-1 text-sm font-medium transition-all",
+          "inline-flex items-center justify-center gap-[var(--space-1-5)] whitespace-nowrap rounded-[var(--radius-btn)] px-3 py-1 text-sm font-medium transition-all",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           "disabled:pointer-events-none disabled:opacity-50",
           isSelected
@@ -82,7 +82,7 @@ const ToggleGroupItem = React.forwardRef<
       >
         {dotColor && (
           <span
-            className="w-2 h-2 rounded-full shrink-0"
+            className="size-[var(--hub-dot-size)] rounded-full shrink-0"
             style={{ backgroundColor: dotColor }}
           />
         )}
