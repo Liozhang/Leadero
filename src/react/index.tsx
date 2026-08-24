@@ -17,7 +17,7 @@ import { HubRoot } from "./components/Hub/HubRoot";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { ConfirmProvider } from "./components/ui/ConfirmDialog";
 import { ToastProvider } from "./components/ui/Toast";
-import { BackendEventToastBridge } from "./components/ui/BackendEventToastBridge";
+import { BackendEventNotifier } from "./components/ui/BackendEventNotifier";
 import { PortalScopeRoot } from "./components/ui/portal-scope";
 import { loadKatexStyles } from "./utils/loadKatexStyles";
 
@@ -113,11 +113,11 @@ function mountDashboard(
       <PortalScopeRoot>
         <ConfirmProvider>
           <ToastProvider>
-            <BackendEventToastBridge>
+            <BackendEventNotifier>
               <ErrorBoundary fallbackMessage={fallbackMessage}>
                 {element}
               </ErrorBoundary>
-            </BackendEventToastBridge>
+            </BackendEventNotifier>
           </ToastProvider>
         </ConfirmProvider>
       </PortalScopeRoot>
@@ -194,7 +194,7 @@ function mountElement(
       <PortalScopeRoot>
         <ConfirmProvider>
           <ToastProvider>
-            <BackendEventToastBridge>{element}</BackendEventToastBridge>
+            <BackendEventNotifier>{element}</BackendEventNotifier>
           </ToastProvider>
         </ConfirmProvider>
       </PortalScopeRoot>

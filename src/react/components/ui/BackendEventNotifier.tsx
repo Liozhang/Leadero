@@ -1,5 +1,5 @@
 /**
- * BackendEventToastBridge —— 订阅后端通知事件并以 Zotero 原生通知呈现。
+ * BackendEventNotifier —— 订阅后端通知事件并以 Zotero 原生通知呈现。
  *
  * 当前处理：
  *   - navigateToPdfFailed：点击 `[[itemId:N]]` 引用后，后端找不到对应文献
@@ -9,7 +9,7 @@
  *
  * 设计为 children 透传，便于在挂载点包裹一次即可。
  *
- * @module react/components/ui/BackendEventToastBridge
+ * @module react/components/ui/BackendEventNotifier
  */
 
 import React, { useEffect } from "react";
@@ -17,7 +17,7 @@ import { onBackendEvent } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import { zoteroNotify } from "@/utils/zoteroNotification";
 
-export function BackendEventToastBridge({
+export function BackendEventNotifier({
   children,
 }: {
   children: React.ReactNode;
