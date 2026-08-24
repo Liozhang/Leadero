@@ -27,6 +27,13 @@ import { Select } from "@/components/ui/select";
 import { Toggle } from "@/components/ui/switch";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
   TrashIconSvg,
   CheckIconSvg,
   PencilIconSvg,

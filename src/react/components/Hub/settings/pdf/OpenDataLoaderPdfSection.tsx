@@ -14,6 +14,7 @@ import { SettingsSectionHeader } from "../shared/SectionHeader";
 import {
   ToggleField,
   NumberField,
+  ToggleGroupField,
   SelectField,
   TextField,
 } from "../shared/PrefFields";
