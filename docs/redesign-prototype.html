@@ -459,7 +459,7 @@ svg { display: block; }
 .dlg.sm { width: min(420px, 92vw); }
 .dlg-head { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
 .dlg-title { font-size: 16px; font-weight: 600; flex: 1; } /* v1.33 G1：Dialog 标题=heading 档 */
-.dlg-body { padding: 2px 18px 12px; overflow-y: auto; }
+.dlg-body { padding: 2px 18px 12px; overflow-y: auto; flex: 1; }
 .dlg-foot { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-top: 1px solid var(--line); }
 .dlg-foot .grow { flex: 1; }
 .zone-sep { border: none; border-top: 1px solid var(--line-strong); margin: 10px -18px; }
@@ -671,6 +671,9 @@ svg { display: block; }
     <div class="proto-mini"><span>组件库 · 设计语言</span><span style="margin-left:auto">palette-only</span></div>
     <button class="nav-item" data-open="palette">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>在文献库中搜索… <span class="kbd" style="margin-left:auto">Ctrl+K</span>
+    </button>
+    <button class="nav-item" data-page="lang">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>设计语言
     </button>
     <button class="nav-item" data-page="kit">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>组件库
