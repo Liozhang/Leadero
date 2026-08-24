@@ -13,7 +13,7 @@
 > - `[SHOULD]` — 推荐遵守，存在合理场景可偏离
 > - `[MAY]` — 可选，按语境自选
 >
-> **状态**: 当前 v1.53b（2026-08-23）。修订记录外档：`docs/archive/component-spec-changelog.md`。
+> **状态**: 当前 v1.57（2026-08-24）。修订记录外档：`docs/archive/component-spec-changelog.md`。
 
 ---
 
@@ -507,6 +507,8 @@ shadcn Input/Textarea 不会被重置击穿。消费点不得移除该保护。
 | 开关（布尔设置/启用禁用） | Switch（ui/switch `Toggle`） | **禁止用 Checkbox 表达开关**（v1.19 收编三处违规：全文检索/显示隐藏/cron 启用） |
 | 批量选择对象 | Checkbox | 仅用于"对列表对象做批量操作"的选择 |
 | 长列表过滤（>6 选项） | Select 下拉 | 领域/分类等长选项集 |
+
+**filter chip 形态（v1.54 用户裁决「裸 chip 不合理」）**：chip 本体 = **描边控件**——透明底 + `1px solid var(--input)`（与 Input/Select 触发器同源边线，暗色自动跟随）+ `--radius-btn`；hover 灯罩；选中 = 黑底白字、边框融合同色（保持尺寸一致）；dotColor 色点嵌于边框内。**组容器仍无盒**（不装盒、无组背景——v1.45 拆盒立法不回滚，回退的只是 chip 本体的可供性）。**v1.55（用户裁决「对齐 button」）**：水平内距 `--space-2`（8px = Button xs 档 px-2，0.67em）+ `min-height: 24px` 归位控件高度阶梯 xs 档（此前渲染高 22px 落在 24/28/32 阶梯之外）；垂直内距维持 `--space-0-5`；内距入 §18.1 契约 + 守卫 CONTRACT（三处同步）。**v1.57（用户裁决「多选容器必须支持换行」）**：组容器 `flex-wrap: wrap`（条目多时换行，不横向溢出/裁切——原型为参照，真机此前 inline-flex 无 wrap）；组内间距 2→4px（`--space-1`，对齐原型）。
 
 ui/Chip 原语已于 v1.21 删除（收编筛选两处后 0 消费者）；展示型 chip（QuoteChip/CollectionChip 等各自组件）**禁止用作筛选控件**。
 
@@ -1543,6 +1545,7 @@ assistant 语义发言；用户 = 插话者）：
 | 卡片内部 | 标题行 `12/16`（space-3/space-4）、纯内容卡 `16` | 全卡族 |
 | 行阶梯 | 48（标准）/ 56（两行） | 见 §13 尺度章 |
 | 统计合并页分节 | 容器 gap-6 + 分节包装 margin-top-2 = 32 | 与页面分节节奏同值（§18.3 特例登记；v1.52：选择器改裸 `.usage-section-gap` 包装类——原 `.usage-section-title.usage-section-gap` 复合形式永不匹配消费点） |
+| 控件内距 · filter chip | `padding: var(--space-0-5) var(--space-2)`（2/8）+ 高度 24 | v1.55 用户裁决「对齐 button」：水平 8 = Button xs 档（0.67em，原 6px 为全族最紧的 0.5em）；min-height 24 归位控件高度阶梯 xs 档（形态详见 §5.4 filter chip 段；守卫 CONTRACT 首条控件内距条目） |
 
 ### 18.2 裸 px 禁令与白名单
 
@@ -1996,4 +1999,4 @@ tokens.css 12 级阶梯（刻意留间隔备扩展）自本条入法并冻结语
 ## 附录 B: 修订记录
 
 > v1.0 → v1.51 全量修订史（48 条）已外档至 `docs/archive/component-spec-changelog.md`（2026-08-22 瘦身批）。
-> 当前版本：**v1.53b**（2026-08-23，相似代码审计收尾批——SettingsPane 收编 KeepAliveSlot / S12 线通道 12 处 / S4 制式 6 处 / lit Spinner 收编；chat 域 ≈80 处存量随重设计裁决）。后续修订继续追加至外档，并在本行同步当前版本号。
+> 当前版本：**v1.57**（2026-08-24，chip 组容器换行裁决——flex-wrap + 组距 4px 对齐原型；v1.56 间距审计收尾 / v1.55 chip 对齐 / v1.54 描边 chip）。后续修订继续追加至外档，并在本行同步当前版本号。

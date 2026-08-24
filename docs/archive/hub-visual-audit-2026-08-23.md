@@ -31,7 +31,7 @@
 
 | 分类 | 数量 | 严重度 |
 |------|------|--------|
-| **新 P0 bug** | 1 | BrainPane 跨页 CSS 误用（HomePane 双重 fetch 已核实为误判） |
+| **新 P0 问题** | 1 | 状态指示器双体系（`hub-following-status` ×27 处 vs 立法类 `hub-status`，迁移未完成；修复方案 §11.1） |
 | **新 P1 问题** | ~8 | 架构复杂度、跨页 CSS 误用、代码重复 |
 | **新 P2 问题** | ~4 | 维护性优化（原始 ~11 条，剔除假问题+降级后） |
 | **v1.52 修复确认** | 13 P0 | 全部修复已落地 |
@@ -145,16 +145,17 @@ HubShellV2 (SidebarProvider + SidebarInset)
 
 ## 4. 风格冲突与新发现问题
 
-### 4.1 跨页 CSS 误用（新 P1）
+### 4.1 状态指示器双体系（新 P0，2026-08-24 再核实修正定性）
 
-**BrainPane 偷用 Following 状态类**
-- 位置：`BrainPane.tsx:105`
-- 现象：抽取进度条使用 `hub-following-status is-info` 类
-- 问题：语义错位。`hub-following-status` 是关注页状态指示器，不应出现在 Brain 页。
-  应使用通用 `hub-status` 类（hub.css:751）或 Brain 专属类。
-- 影响：当前恰好样式兼容（点+文字结构相同），但属于跨页耦合，后续任一侧修改
-  都会意外影响另一侧。
-- 建议：新增 `brain-status` 类或复用 `hub-status[data-tone="info"]`。
+**BrainPane 等使用 `hub-following-status`**
+- 位置：`BrainPane.tsx:106` 等 **11 个文件 / 27 处**（Brain tabs、HomePane、tracking
+  两节、settings 5 个 section、FollowingPane 本体）
+- 再核实：v1.52 S1 已立法通用单源类 `hub-status`（hub.css:738-759，
+  `data-tone` 修饰符），但迁移未执行——仅 2 文件使用新类，27 处仍用旧类
+  `hub-following-status`（hub.css:698-723，`is-*` 修饰符）
+- 问题：两套并行实现，视觉规格等价但修饰符语法不同；旧类名字带 "following"
+  却被全站使用，语义误导（本审计初版即被此误导定性为「偷用」）
+- 修复：见 §11.1 批次 A——全量迁移 + 删旧 CSS + 守卫禁用防复发
 
 ### 4.2 内联样式与 CSS 类混用（新 P2）
 
@@ -459,7 +460,7 @@ return onSettingsSectionFocus((sectionId) => { /* 后续深链 */ });
 - 注释质量高，v1.52 修复历史完整记录
 
 **潜在风险**：
-- leadero-hub.css 已达 3267 行，继续增长将难以维护
+- leadero-hub.css 已达 3226 行（较审计时减少 41 行），继续增长将难以维护
 - 建议：按 pane 拆分为 `hub-{pane}.css` 文件，在 hub.css 中 @import
 - 当前 settings CSS 已散布 L1881-L2951（~1088 行），可独立为 `hub-settings.css`
 
@@ -471,7 +472,7 @@ return onSettingsSectionFocus((sectionId) => { /* 后续深链 */ });
 
 | 序号 | 问题 | 位置 | 建议 |
 |------|------|------|------|
-| 1 | BrainPane 跨页 CSS 误用 | BrainPane.tsx:105 | 改用 hub-status 或 brain-status |
+| 1 | 状态指示器双体系（迁移未完成） | 11 文件 27 处 + hub.css:698-723 | 批次 A（§11.1）：全量迁移 hub-status + 删旧 CSS + 守卫防复发 |
 
 ### P1 批次（架构质量）
 
@@ -516,10 +517,120 @@ return onSettingsSectionFocus((sectionId) => { /* 后续深链 */ });
 | P1 数量 | ~65 | ~9（含 1 条从 P0 降级的 ReadinessCard 重复代码） |
 | 深度 | 逐 CSS 规则审查 | 逐组件架构审查 + 数据流分析 |
 | 优秀设计 | 未系统评估 | 6 项标杆实践 |
-| 复杂度 | 提及但未深挖 | 5 个复杂度热点分析 |
+| 复杂度 | 提及但未挖深 | 5 个复杂度热点分析 |
 | 结论 | 问题总账，需全面修复 | 修复成效显著，当前主攻架构健康度 |
 
 ---
 
-*审计完成于 2026-08-23。基于代码静态审查，未运行应用验证。建议对 P0/P1 项进行
-实际运行确认（尤其是 BrainPane 状态类跨页效果）。*
+## 11. 修复方案（2026-08-24 再核实后制定）
+
+> **再核实关键发现**：逐项复核时发现 P0 #1 定性需要修正——BrainPane 不是「偷用」
+> Following 的类，而是 **v1.52 S1 立法的迁移根本没有完成**。以下方案按此更新。
+
+### 11.0 再核实修正（定性与新证据）
+
+| 原结论 | 再核实结果 |
+|--------|-----------|
+| BrainPane 偷用 `hub-following-status` | 该类被 **11 个文件 / 27 处**跨页使用（Brain tabs、HomePane、tracking 两节、settings 5 个 section）。v1.52 S1 已立法 `hub-status`（`data-tone` 修饰符，hub.css:738-759）为单源类，但只有 2 个文件迁移。真问题是**两套并行状态类实现**（hub.css:698-723 vs 738-759，视觉规格几乎相同，仅修饰符语法不同） |
+| Workspace 色系割裂「可能是 stone-900 极深」 | `--fill-primary-bg` ≡ `--hub-bg-elev`（浅色均纯白；暗色均 oklch(0.216 0.006 56.043)）。**值等价，无视觉 bug**，只是跨域 token 语义问题。且 `hub-workspace-left` 的 bg 与内嵌 `.leadero-chat-root` 自身 bg（同为 material-sidepane）双重绘制 |
+| GraphPane 双渲染器「切换条件不透明」 | 来源已明确：`useGraphData.ts:53` 滞回（>320 切 canvas、<280 切 svg）。两文件共享**完全相同的物理常数**（LINK_DIST=130 / CHARGE=-280 / MIN_ZOOM=0.3 / MAX_ZOOM=3 / RECT_HEIGHT_FACTOR=1.4 / 全部 opacity 常数）——重复的是参数与仿真配置，不是渲染管线本身 |
+| DiscussPane「应创建 DiscussionContext」 | 项目内已有成熟先例：`research/ResearchHubContext.tsx`（26 行，`ReturnType<typeof useX>` + Provider + hook 三件套），照抄即可 |
+
+### 11.1 批次 A — hub-status 单源类迁移收尾（P0，立法落地）
+
+**目标**：完成 v1.52 S1 未竟迁移，删除并行实现，锁定单源。
+
+**步骤**：
+1. hub.css 补齐 `hub-status` 缺失 tone：
+   `.hub-status[data-tone="inactive"] { color: var(--fill-tertiary); }`
+   （对应旧 `is-inactive`；`is-neutral` 无 CSS 规则=默认外观，迁移时不加 data-tone）
+2. 迁移 11 文件 27 处，机械替换规则：
+   - `className="hub-following-status is-X"` → `className="hub-status" data-tone="X"`
+   - tone 映射：`ok→ok`、`stale→warn`、`inactive→inactive`、`danger→danger`、`info→info`、`brand→brand`、`neutral→（去掉）`
+   - `hub-following-status-dot` → `hub-status-dot`
+3. 删除 hub.css:697-723 的 `hub-following-status` 全部规则
+4. 守卫同步：在 CSS 检查脚本中禁用 `hub-following-status`（防复发，同 hub-overline 立法模式）
+
+**上下游影响**：11 个消费文件全部视觉不变（规格等价）；check-css-orphans 守卫在
+CSS 删除与 TSX 迁移同 PR 完成后自然通过。
+
+**验证**：vitest 全量 + rebuild + 手检 Following/Brain/Home/settings 状态点。
+
+### 11.2 批次 B — 低风险机械修复（P1，零行为变化）
+
+| # | 修复 | 文件 | 具体操作 |
+|---|------|------|----------|
+| B1 | ReadinessCard 重复 fetch | HomePane.tsx:134-163 | 删除 useEffect 内 IIFE，改为 `useEffect(() => { void loadItems(); }, [loadItems])`。注意保留 cancelled 语义：loadItems 自身无 stale-guard，需把 `setItems` 包进 cancelled 检查或接受简化（组件卸载后 setState 无害，React 18 已不警告） |
+| B2 | timeoutMs 常量 | useHubResource.ts + 4 调用点 | hook 内导出 `HUB_RESOURCE_TIMEOUT_MS = 6000`，HomePane 3 处 + FollowingPane 1 处引用。BrainGapsTab 的 30000 保留显式值（长任务合理） |
+| B3 | CommandPalette 长 className | CommandPalette.tsx:329 + leadero-theme.css | 在 `.hub-command-palette` 旁新增 `.hub-palette-option`（静态）+ `.hub-palette-option[data-focused="true"]`（聚焦态），TSX 保留 `group flex items-center` 3 个布局词 |
+| B4 | Workspace token 替换 | leadero-hub.css:2970,2993 | `--fill-primary-bg` → `--hub-bg-elev`（值等价，纯语义归位）。顺带可去掉 `hub-workspace-left` 的 background（内嵌 chat root 自绘同色）——保守起见保留显式声明 |
+
+### 11.3 批次 C — 架构提取（P1，有先例可循）
+
+**C1：DiscussPane context 化**（照 ResearchHubContext 三件套）
+```
+discussion/DiscussionContext.tsx   ← 26 行：Provider 包 useDiscussionPane + hook
+DiscussPane.tsx                    ← 顶层 Provider；DiscussionPanel 改 consumeContext
+DiscussionPanel.tsx                ← props 从 20 → 2（session 数据仍可走 props 便于纯渲染测试）
+```
+分两步提交：① 建 context + DiscussPane 接线（DiscussionPanel 暂不变，行为零变化）
+② DiscussionPanel 逐组改 consumeContext。回滚粒度=单步。
+
+**C2：SettingsPane registry 提取**
+```
+settings/settingsRegistry.tsx  ← NAV_GROUPS + SECTION_RENDERERS + 图标 import 全部下沉
+                                 派生 export type SettingsCategoryId = typeof …
+SettingsPane.tsx               ← 只剩布局/搜索/keep-alive/深链，目标 ≤200 行
+```
+三处同步收敛为一处。`ALL_NAV_ITEMS` 导出点随迁（⌘K 命令注册是唯一外部消费者，
+hubCommands.ts 改 import 路径）。
+
+### 11.4 批次 D — 长期/策略项（P1-P2，不阻塞）
+
+| # | 项 | 方案 | 理由 |
+|---|-----|------|------|
+| D1 | GraphPane 双渲染器 | 不合并。提取 `graph/rendererShared.ts`（物理常数 + 仿真配置 factory + tooltipSubtitle 等纯函数），两渲染器 import；在文件头注释写明策略：SVG<300 节点（清晰文字/CSS 主题/a11y）、Canvas≥300（性能），滞回 280-320 防抖 | 重复的是参数不是管线；合并是伪收益，参数单源化消除真实风险（两边常数漂移） |
+| D2 | HomePane 拆分 | 590 行/5 section 属「可接受偏大」。若 Swiss 重设计落地 Home 页重写，届时按新形态拆；现在拆是双重浪费 | 与 Swiss redo pivot 冲突，等待裁决 |
+| D3 | leadero-hub.css 拆分 | 3226 行按 pane 切为 `hub-settings.css`（~1088 行，L1881-2951）等，index.tsx 按原顺序插入 import 保级联；**同步更新 check-spacing-conventions.cjs 等 6 道守卫的文件清单**（引用文件名 7 处） | 机械但涉及级联顺序与守卫清单，独立 PR 专项做 |
+| D4 | 图标库双系统 | 不迁移存量（214 处 IconSvg）。立法：新代码一律 lucide `<Icon>`；IconSvg 冻结不再新增 | 存量迁移收益低风险高 |
+| D5 | Bridge 命名 | 在 `utils/bridge.ts` 头注释补术语表：transport（RPC 请求/响应）vs event bus（br.on 订阅）。不改 API | 文档级澄清够了 |
+
+### 11.5 批次依赖与验证矩阵
+
+```
+A（状态类迁移）── 独立，先行
+B1-B4 ── 各自独立，可并行
+C1 ── 依赖无；C2 ── 依赖无
+D3（css 拆分）── 建议在 A 之后（A 会删 CSS 块，先拆再改多一道同步）
+```
+
+每批统一验证门：`vitest 全量 + npm run build + rebuild + 六道 CSS 守卫`，
+A/C1 额外手检对应 pane 渲染。
+
+### 11.6 执行记录（2026-08-24 落地）
+
+用户裁决：A 全量执行 / B1+B2 全做 / C2 现在提取 / B3+B4+C1+D1 全做；
+D2 维持等 Swiss 重设计，D3/D4/D5 未动。执行结果：
+
+| 批次 | 结果 | 明细 |
+|------|------|------|
+| A | ✅ | 11 文件 27 处迁移至 `hub-status[data-tone]`；hub.css 删 27 行旧规则 + 补 inactive tone；check-css-orphans.cjs 加 deny-list 守卫（正则边界放过 locale 键 `hub-following-status-inactive`）；TrackingEventsSection 的 IMPORTANCE_TONE 词表同步改造（success/warning 旧 CSS 本无规则→undefined 维持默认灰） |
+| B1 | ✅ | ReadinessCard 合并为单一 loadItems 入口，删 IIFE；cancelled 守卫省略（keep-alive 不卸载 + React 18 不警告） |
+| B2 | ✅ | useHubResource 导出 `HUB_RESOURCE_TIMEOUT_MS=6000`；HomePane 3 处 + FollowingPane 1 处改引用 |
+| B3 | ✅ | `.hub-palette-option` + `[data-focused]` 落 leadero-theme.css；TSX 523 字符→3 词（group 保留：子图标依赖 group-hover） |
+| B4 | ✅ | hub-workspace-left / hub-dashboard-panel 的 `--fill-primary-bg`→`--hub-bg-elev`（值等价，视觉零变化） |
+| C1 | ✅ | 新建 DiscussionContext.tsx（Provider+hook 三件套）；DiscussPane 拆 Provider/Body；DiscussionPanel 20 props→0（解构重命名 + 外壳 null 守卫保 rules-of-hooks），interface 与 4 个悬空类型引用删除 |
+| C2 | ✅ | 新建 settings/settingsRegistry.tsx（305 行：25 section + 22 图标 + 类型单源）；SettingsPane 429→136 行；hubCommands.ts import 改路径 |
+| D1 | ✅ | 新建 graph/rendererShared.ts（物理常数/透明度/SimNode 模型/tooltipSubtitle——两份实现逐字节一致已核实）；两渲染器改 import + 文件头补策略注释 |
+
+**验证门全绿**：10 道 CSS 守卫（scope/orphans+deny/tokens/dark/spacing/ui-adoption/
+flat/z/surface/control-ladder/continents）✓；双 tsc 树 ✓；vitest **752 passed** ✓；
+`npm run build` 全链 ✓（仅既有 bundle 体积警告）。
+
+**残留**：D2（HomePane 拆分，等 Swiss 重设计裁决）、D3（hub.css 按 pane 拆文件，
+独立专项）、D4（图标库立法，政策级）、D5（bridge 术语表注释）。手检建议：开 Zotero
+扫 Following/Brain/Home/settings 状态点 + 讨论室全功能 + Graph 大小图切换。
+
+---
+
+*审计完成于 2026-08-23，修复批次 A/B/C1/C2/D1 于 2026-08-24 执行完毕（§11.6）。*
