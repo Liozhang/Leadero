@@ -71,15 +71,6 @@ const SINGLE_ARG: Record<string, string> = {
   'tasks.markNotified': 'taskId',
 };
 
-const RENDER_STUBS = {
-  markdownToHtml: (t: string) => t,
-  renderLatex: (h: string) => h,
-  renderMermaidAsync: async (c: string) => c,
-  renderDiagram: async (c: string) => c,
-  isMathReady: () => false,
-  isDiagramReady: () => false,
-};
-
 // ── Auto-generated Proxy infrastructure ──
 function createIframeAPI(): LeaderoAPI {
   const getBridge = () => (window as any).__bridge;
@@ -188,8 +179,6 @@ function createIframeAPI(): LeaderoAPI {
     model: { list: null },
     tools: { list: null },
     prompts: { list: null },
-    // render injected below (local stubs)
-    // toast injected below (local Jotai)
     zotero: {
       getSelectedItems: null,
       saveNote: (content: string, parentId?: number) =>

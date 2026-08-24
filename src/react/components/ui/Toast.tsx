@@ -5,7 +5,6 @@
  * （show/success/error/info/warning），消费端零改动。内部用 Base UI
  * Toast.Provider + useToastManager + Viewport（portal 到 .leadero-root 内）。
  *
- * 由原 baseui/Toast.tsx 迁移而来：usePortalScope → useReuiPortal，
  * 视觉用 Tailwind 工具类（rounded-lg（token 10px），cn-toast 已退役）。
  *
  * 行为增强（Base UI 自带）：
@@ -77,7 +76,7 @@ const DEFAULT_DURATION: Record<ToastTone, number> = {
  * 暴露 leadero 风格的 useToast() API。
  *
  * Viewport portal 到 .leadero-root 内的 portal-layer（与其他浮层一致），
- * 复用现有 .leadero-toast-container / .leadero-toast* CSS。
+ * 视觉样式全量使用 Tailwind 工具类，无专用 .leadero-toast* CSS。
  */
 export function ToastProvider({
   children,
@@ -140,7 +139,7 @@ function ToastApiBridge({
 
 /**
  * ToastViewport —— 渲染 Toast 容器（portal 到 portal-layer）。
- * 遍历 toasts，每个用 Base UI Toast.Root/Content 渲染，复用 leadero 视觉 CSS。
+ * 遍历 toasts，每个用 Base UI Toast.Root/Content 渲染，样式全量 Tailwind 工具类。
  *
  * portalContainer 可能为 null（useReuiPortal 无 Provider 时回退），此时 Base UI
  * Portal 回退到 document.body。

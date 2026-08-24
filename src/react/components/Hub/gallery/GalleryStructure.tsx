@@ -12,6 +12,7 @@
 import * as React from "react";
 import { ArrowDown, File as FileIcon, BookOpen, Network, X } from "lucide-react";
 import Button from "@/components/ui/button";
+import Textarea from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/switch";
 import { TabBar } from "@/components/ui/tabs";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
@@ -167,7 +168,7 @@ export function ComposerDemo(): React.ReactElement {
   return (
     <div className="flex w-full max-w-[380px] flex-col gap-[var(--space-2)]">
       <div className="flex flex-col gap-[var(--space-2)] rounded-[var(--radius-btn)] border border-input p-[var(--space-2)] transition-colors focus-within:border-ring">
-        <textarea
+        <Textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Discuss this paper with the assistant… (Enter to send)"
@@ -181,14 +182,15 @@ export function ComposerDemo(): React.ReactElement {
               <span className="min-w-0 truncate [font:var(--ui-font-body)]">
                 {anchor}
               </span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon"
+                ariaLabel="Remove anchor"
                 onClick={() => setAnchor(null)}
-                aria-label="Remove anchor"
                 className="shrink-0 cursor-pointer rounded-sm p-[var(--space-0-5)] text-muted-foreground hover:text-foreground"
               >
                 <X className="size-[var(--icon-xs)]" aria-hidden="true" />
-              </button>
+              </Button>
             </span>
           ) : (
             <span className="[font:var(--ui-font-caption)] text-muted-foreground">
@@ -271,31 +273,33 @@ const NAV_ROW =
 export function NavOutlineDemo(): React.ReactElement {
   return (
     <div className="w-[230px] flex flex-col gap-0.5">
-      <button className={NAV_ROW} type="button">Regular (hover scrim)</button>
-      <button
+      <Button variant="ghost" className={NAV_ROW} type="button">Regular (hover scrim)</Button>
+      <Button
+        variant="ghost"
         className={`${NAV_ROW} shadow-[inset_0_0_0_1px_var(--hub-hairline)] opacity-100`}
         type="button"
       >
         Outline variant
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="ghost"
         className="relative flex h-8 w-full items-center gap-2 rounded-[var(--radius-btn)] px-2.5 text-left text-sm font-medium opacity-100"
         type="button"
       >
         {/* 激活态立法 = 中性字 + 2px 品牌红左条（leadero-hub.css 单源） */}
         Active (indicator bar)
         <span className="pointer-events-none absolute left-0 top-[var(--space-1-5)] bottom-[var(--space-1-5)] w-[var(--hub-indicator-width)] rounded-full bg-[var(--hub-indicator-color)]" />
-      </button>
+      </Button>
     </div>
   );
 }
 
 export function NavBadgeDemo(): React.ReactElement {
   return (
-    <button className="flex h-8 w-[230px] items-center gap-2 rounded-[var(--radius-btn)] px-2.5 text-left text-sm hover:bg-[var(--hub-bg-hover)]" type="button">
-      Following
-      <span className="hub-section-count is-unread ml-auto">7</span>
-    </button>
+      <Button variant="ghost" className="flex h-8 w-[230px] items-center gap-2 rounded-[var(--radius-btn)] px-2.5 text-left text-sm hover:bg-[var(--hub-bg-hover)]" type="button">
+        Following
+        <span className="hub-section-count is-unread ml-auto">7</span>
+      </Button>
   );
 }
 
