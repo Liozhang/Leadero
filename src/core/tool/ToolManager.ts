@@ -562,7 +562,7 @@ export class ToolManager {
 
   /**
    * Vision tools that require a vision-capable provider.
-   * Gated by vision.enabled + ai.selection.vision — hidden when no vision provider configured.
+   * Gated by ai.selection.vision — hidden when no vision provider configured.
    */
   private static readonly VISION_GATED_TOOL_IDS = new Set([
     "analyze-image-deep",
@@ -640,9 +640,9 @@ export class ToolManager {
 
   /**
    * Check whether a vision-capable provider is configured.
+   * Gated by ai.selection.vision feature routing.
    */
   private isVisionAvailable(): boolean {
-    if (!getPrefDynamic("vision.enabled")) return false;
     return !!AIProviderRegistry.getProviderForFeature("vision");
   }
 

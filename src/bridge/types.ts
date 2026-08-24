@@ -163,9 +163,7 @@ export interface LeaderoAPI {
         temperature: number;
         contextWindow: number;
         thinkingEnabled: boolean;
-        thinkingModel: string;
         maxOutputTokens?: number;
-        supportsVision?: boolean;
         capabilities?: string[];
       }>
     >;

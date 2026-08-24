@@ -46,11 +46,8 @@ export interface ModelConfig {
   temperature: number;
   contextWindow: number;
   thinkingEnabled: boolean;
-  thinkingModel: string;
   /** Maximum output tokens per response */
   maxOutputTokens?: number;
-  /** Whether this model supports vision/image input */
-  supportsVision?: boolean;
   /** Capabilities: which AI features this model can serve (values from AIFeature) */
   capabilities?: string[];
 }

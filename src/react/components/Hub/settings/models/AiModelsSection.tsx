@@ -3,7 +3,7 @@
  *
  * 改进（vs 旧版)：
  *  - 顶部用 sticky header 显示分类标题
- *  - Global Parameters 用独立卡片，vision.enabled 用 Toggle（vs 裸 checkbox)
+ *  - Global Parameters 用独立卡片
  *  - Provider 用堆叠卡片（每张卡片含 Provider 信息 + apiKey 编辑 + 该 provider 的 models 列表)
  *  - Model 列表行：点击整行进入详情页（vs 旧版的行内 5 input 挤一行)
  *  - Model 详情页：完整参数表单，顶部"返回"按钮，全程在同一右侧内容区切换（非弹窗/抽屉)
@@ -80,16 +80,6 @@ export function AiModelsSection(): React.ReactElement {
             {getString("hub-settings-section-global")}
           </div>
           <div className="hub-settings-card-body">
-            <label className="hub-settings-form-row">
-              <span className="hub-settings-form-label">
-                {getString("pref-vision-enabled-label")}
-              </span>
-              <Toggle
-                checked={m.visionEnabled}
-                onChange={(v) => m.setGlobalParam("vision.enabled", v)}
-                ariaLabel={getString("pref-vision-enabled-label")}
-              />
-            </label>
             <NumberField
               prefKey="ai.toolConcurrency"
               labelKey="pref-tool-concurrency-label"

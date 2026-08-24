@@ -15,14 +15,13 @@ export type ModelRegistryEntry = {
   readonly contextWindow: number;
   readonly maxOutputTokens?: number;
   readonly supportsToolCalling?: boolean;
-  readonly supportsVision?: boolean;
 };
 
 const ENTRIES: ReadonlyArray<{ readonly pattern: string; readonly entry: ModelRegistryEntry }> = [
   // OpenAI
-  { pattern: "gpt-4o", entry: { provider: "openai", contextWindow: 128_000, supportsToolCalling: true, supportsVision: true } },
-  { pattern: "gpt-4o-mini", entry: { provider: "openai", contextWindow: 128_000, supportsToolCalling: true, supportsVision: true } },
-  { pattern: "gpt-4-turbo", entry: { provider: "openai", contextWindow: 128_000, supportsToolCalling: true, supportsVision: true } },
+  { pattern: "gpt-4o", entry: { provider: "openai", contextWindow: 128_000, supportsToolCalling: true } },
+  { pattern: "gpt-4o-mini", entry: { provider: "openai", contextWindow: 128_000, supportsToolCalling: true } },
+  { pattern: "gpt-4-turbo", entry: { provider: "openai", contextWindow: 128_000, supportsToolCalling: true } },
   { pattern: "gpt-4.1", entry: { provider: "openai", contextWindow: 1_047_576, supportsToolCalling: true } },
   { pattern: "o1", entry: { provider: "openai", contextWindow: 200_000, supportsToolCalling: true } },
   { pattern: "o3", entry: { provider: "openai", contextWindow: 200_000, supportsToolCalling: true } },
@@ -34,10 +33,10 @@ const ENTRIES: ReadonlyArray<{ readonly pattern: string; readonly entry: ModelRe
   { pattern: "claude-3-5-haiku", entry: { provider: "anthropic", contextWindow: 200_000, supportsToolCalling: true } },
   { pattern: "claude-3-opus", entry: { provider: "anthropic", contextWindow: 200_000, supportsToolCalling: true } },
   // Google
-  { pattern: "gemini-2.5-pro", entry: { provider: "google", contextWindow: 1_048_576, supportsToolCalling: true, supportsVision: true } },
-  { pattern: "gemini-2.5-flash", entry: { provider: "google", contextWindow: 1_048_576, supportsToolCalling: true, supportsVision: true } },
-  { pattern: "gemini-2.0-flash", entry: { provider: "google", contextWindow: 1_048_576, supportsToolCalling: true, supportsVision: true } },
-  { pattern: "gemini-2.0-pro", entry: { provider: "google", contextWindow: 128_000, supportsToolCalling: true, supportsVision: true } },
+  { pattern: "gemini-2.5-pro", entry: { provider: "google", contextWindow: 1_048_576, supportsToolCalling: true } },
+  { pattern: "gemini-2.5-flash", entry: { provider: "google", contextWindow: 1_048_576, supportsToolCalling: true } },
+  { pattern: "gemini-2.0-flash", entry: { provider: "google", contextWindow: 1_048_576, supportsToolCalling: true } },
+  { pattern: "gemini-2.0-pro", entry: { provider: "google", contextWindow: 128_000, supportsToolCalling: true } },
   // DeepSeek
   { pattern: "deepseek-chat", entry: { provider: "deepseek", contextWindow: 64_000, supportsToolCalling: true } },
   { pattern: "deepseek-reasoner", entry: { provider: "deepseek", contextWindow: 64_000, supportsToolCalling: true } },

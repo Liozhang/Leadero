@@ -2810,7 +2810,6 @@ hub-settings-delete = Delete
 hub-settings-reset-to-default = Reset to default
 hub-settings-need-restart = Requires Zotero restart to take effect.
 pref-model-display-name-label = Display name
-pref-model-supports-vision-label = Supports vision input
 
 # === Hub Settings Part B1: section titles ===
 hub-settings-section-chat = Chat

@@ -73,7 +73,6 @@ export function useAiModels() {
     });
   }, []);
 
-  const [visionEnabled] = usePref<boolean>("vision.enabled", false);
   const confirm = useConfirm();
   const toast = useToast();
 
@@ -378,7 +377,6 @@ export function useAiModels() {
     embeddingBusy,
     embeddingProgress,
     embeddingTarget,
-    visionEnabled,
     // 动作
     refresh,
     setGlobalParam,

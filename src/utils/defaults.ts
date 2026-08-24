@@ -105,10 +105,6 @@ export const DEFAULT_PREFS: Readonly<
   // Reader sidebar
   "reader.sidebar.width": 400,
 
-  // Vision
-  "vision.enabled": false,
-  "vision.maxImageSizeKB": 5120,
-
   // Tools
   "tools.disabled": "[]",
 

@@ -11,8 +11,8 @@
  * prompt keeps it verbatim through translation.
  *
  * Uses the same channel as ImageAnalyzer.deepAnalysis:
- *   AIProviderRegistry.getProviderForFeature("vision"), gated by
- *   vision.enabled + ai.selection.vision. Calls provider.execute directly with an
+ *   AIProviderRegistry.getProviderForFeature("vision") + ai.selection.vision.
+ *   Calls provider.execute directly with an `images` field — NOT onStream
  *   `images` field — NOT onStream (the streaming path drops images; see
  *   AIProviderRegistry.convertMessagesForStreaming).
  *
@@ -37,8 +37,6 @@ Rules:
  * rather than abort the whole translation).
  */
 function resolveVisionProvider() {
-  const enabled = (getPref("vision.enabled") as boolean) || false;
-  if (!enabled) return null;
   return AIProviderRegistry.getProviderForFeature("vision") ?? null;
 }
 
@@ -63,7 +61,7 @@ export async function extractFormulaLatex(
   const provider = resolveVisionProvider();
   if (!provider) {
     throw new Error(
-      "公式视觉提取不可用：未启用视觉模型（vision.enabled）或未为 vision 功能配置模型。",
+      "公式视觉提取不可用：未为 vision 功能配置模型。",
     );
   }
 

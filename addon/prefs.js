@@ -63,10 +63,6 @@ pref("advanced.timeout", 300000);
 // Reader sidebar settings
 pref("reader.sidebar.width", 400);
 
-// Vision settings
-pref("vision.enabled", false);
-pref("vision.maxImageSizeKB", 5120);
-
 // Tools settings
 pref("tools.disabled", "[]");
 

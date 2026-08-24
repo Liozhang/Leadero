@@ -134,7 +134,6 @@ export class AIProviderRegistry {
         ?? getContextWindow(model.id)
         ?? 0;
       instance.modelThinkingEnabled = model.thinkingEnabled;
-      instance.modelThinkingModel = model.thinkingModel;
       instance.modelMaxOutputTokens = model.maxOutputTokens ?? 0;
       instance.structuredOutputs = provider.structuredOutputs ?? false;
 

@@ -83,7 +83,6 @@ pref-auto-actions-citation-resolve-label = 新建条目时自动解析参考文�
 pref-auto-actions-delay = 操作延迟 (ms)
 
 # 语义搜索
-pref-vision-enabled-label = 启用视觉分析（图像输入）
 
 # 本地 Embedding 模型
 pref-embedding-config-title = Embedding 配置
@@ -189,8 +188,6 @@ pref-model-contextwindow-label = 上下文窗口
 pref-tool-concurrency-label = 工具并发数
 pref-max-iterations-label = 最大迭代次数
 pref-model-thinking-enabled = 启用深度思考
-pref-model-thinking-model-label = 思考模型
-pref-model-thinking-model-placeholder = 例如：thinking
 # ========== 多供应商功能分配 ==========
 pref-ai-feature-chat-label = 聊天 (Chat)
 pref-ai-feature-chat-desc = 对话与通用文本任务：解释、总结、结构化提取

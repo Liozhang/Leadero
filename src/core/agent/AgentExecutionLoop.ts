@@ -80,12 +80,6 @@ export class AgentExecutionLoop {
 
     const soulId = input.soulId || SoulManager.getActiveSoulId();
 
-    // Select model based on thinking mode (if enabled)
-    let modelOverride: string | undefined;
-    if (thinking && modelConfig?.thinkingModel) {
-      modelOverride = modelConfig.thinkingModel;
-    }
-
     // Select tools — always use full tool set (agent mode)
     // Set reader sidebar context for tool gating
     toolManager.setReaderSidebarMode(!!input.context?.itemId);
@@ -260,7 +254,7 @@ export class AgentExecutionLoop {
               messages: [...messages],
               tools: tools.length > 0 ? tools : undefined,
               temperature: input.agentTemperature ?? getPref("ai.temperature"),
-              model: modelOverride,
+              thinking,
               systemBlocks,
               onStream: wrappedOnStream ?? input.onStream,
               feature: input.feature || "agent",
@@ -972,11 +966,10 @@ export class AgentExecutionLoop {
                       input.agentTemperature ?? getPref("ai.temperature"),
                     // A2/A4/A5: this call was a stripped-down copy of the main
                     // execute (L250-265) and dropped systemBlocks (→ lost the
-                    // entire system prompt: persona, format rules, language),
-                    // modelOverride (→ thinking model not used for the final
-                    // answer), and wrappedOnStream (→ MESSAGE_DELTA/END events
+                    // entire system prompt: persona, format rules, language)
+                    // and wrappedOnStream (→ MESSAGE_DELTA/END events
                     // never emitted for the final answer).
-                    model: modelOverride,
+                    thinking,
                     systemBlocks,
                     onStream: wrappedOnStream ?? input.onStream,
                     feature: input.feature || "agent",

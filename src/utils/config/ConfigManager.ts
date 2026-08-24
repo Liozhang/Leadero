@@ -112,7 +112,6 @@ class ConfigManagerClass {
           }
           if (!model.capabilities) {
             model.capabilities = [];
-            if (model.supportsVision) model.capabilities.push("vision");
             needsSave = true;
           }
         }

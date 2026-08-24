@@ -79,7 +79,6 @@ const handlers: Record<string, SettingsActionHandler> = {
       temperature: typeof payload?.temperature === "number" ? payload.temperature : 0.7,
       contextWindow: typeof payload?.contextWindow === "number" ? payload.contextWindow : 128000,
       thinkingEnabled: false,
-      thinkingModel: "",
       capabilities: Array.isArray(payload?.capabilities) ? payload.capabilities : ["chat", "agent"],
     });
     return { success: true, id: `${providerId}:${modelId}` };

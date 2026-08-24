@@ -325,6 +325,13 @@ export class UnifiedAIProvider implements IAIProvider {
         ...(request.maxTokens ? { maxTokens: request.maxTokens } : {}),
         tools: Object.keys(tools).length > 0 ? tools : undefined,
         maxRetries: 0,
+        ...(request.thinking && this.providerType === 'google' ? {
+          settings: {
+            generationConfig: {
+              thinkingConfig: { thinkingBudget: 8192 },
+            },
+          },
+        } : {}),
       };
 
       // Use structured system blocks for prefix caching when available
@@ -459,6 +466,15 @@ export class UnifiedAIProvider implements IAIProvider {
     };
     if (request.temperature !== undefined) bodyObj.temperature = request.temperature;
     if (request.maxTokens) bodyObj.max_tokens = request.maxTokens;
+
+    // Inject provider-specific extended thinking config
+    if (request.thinking) {
+      if (this.providerType === 'anthropic') {
+        bodyObj.thinking = { type: 'enabled', budget_tokens: 10000 };
+      } else if (this.providerType === 'google') {
+        bodyObj.generationConfig = { thinkingConfig: { thinkingBudget: 8192 } };
+      }
+    }
 
     // Convert messages
     if (request.systemBlocks) {
@@ -830,13 +846,4 @@ export class UnifiedAIProvider implements IAIProvider {
     return this.supportedModels.some(m => m.supportsToolCalling);
   }
 
-  getCapabilities(): {
-    toolCalling: boolean;
-    vision: boolean;
-  } {
-    return {
-      toolCalling: this.supportsToolCalling(),
-      vision: this.supportedModels.some(m => m.supportsVision || false),
-    };
-  }
 }

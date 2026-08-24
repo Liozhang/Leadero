@@ -2785,7 +2785,6 @@ hub-settings-delete = 刪除
 hub-settings-reset-to-default = 還原預設
 hub-settings-need-restart = 需要重啟 Zotero 才能生效。
 pref-model-display-name-label = 顯示名稱
-pref-model-supports-vision-label = 支援視覺輸入
 
 # === Hub Settings Part B1: section 標題 ===
 hub-settings-section-chat = 聊天

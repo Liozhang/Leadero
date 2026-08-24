@@ -137,9 +137,8 @@ const handlers = {
       }
     }
 
-    // Resolve provider through ImageAnalyzer — centralizes vision.enabled master
-    // switch + ai.selection.vision feature routing in one place (same path as
-    // analyzeImageDeep). Avoids bypassing the user's vision toggle.
+    // Resolve provider through ImageAnalyzer — centralizes ai.selection.vision
+    // feature routing in one place (same path as analyzeImageDeep).
     const { ImageAnalyzer } = await import("../../../../vision/ImageAnalyzer");
     const analyzer = new ImageAnalyzer();
     let provider;

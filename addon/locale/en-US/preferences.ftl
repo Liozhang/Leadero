@@ -83,7 +83,6 @@ pref-auto-actions-citation-resolve-label = Auto-resolve citations for new items 
 pref-auto-actions-delay = Action delay (ms)
 
 # Semantic
-pref-vision-enabled-label = Enable vision analysis (image input)
 
 # Local Embedding Model
 pref-embedding-config-title = Embedding Configuration
@@ -188,8 +187,6 @@ pref-model-contextwindow-label = Context Limit
 pref-tool-concurrency-label = Tool Concurrency
 pref-max-iterations-label = Max Iterations
 pref-model-thinking-enabled = Enable Deep Thinking
-pref-model-thinking-model-label = Thinking Model
-pref-model-thinking-model-placeholder = e.g. thinking
 
 # ========== Multi-Provider Feature Assignment ==========
 pref-ai-feature-chat-label = Chat

@@ -4,7 +4,7 @@
  * Provides vision capabilities for analyzing images via the configured
  * vision-capable AI provider.
  *
- * Gated by `vision.enabled` preference + `ai.selection.vision` feature routing.
+ * Gated by `ai.selection.vision` feature routing.
  */
 
 import AIProviderRegistry from '../ai/AIProviderRegistry';
@@ -80,35 +80,24 @@ Summarize image type, core structure, key entities and coordinates, core relatio
  * Image Analyzer
  * Provides AI-powered deep image understanding via vision-capable providers.
  *
- * Gated by `vision.enabled` (master switch) and `ai.selection.vision`
+ * Gated by `ai.selection.vision` feature routing.
  * (feature routing). Both must be configured for any vision call to proceed.
  */
 export class ImageAnalyzer {
-  /**
-   * Read vision.enabled dynamically so user changes take effect immediately.
-   */
-  private isVisionEnabled(): boolean {
-    return (getPref('vision.enabled') as boolean) || false;
-  }
-
   /**
    * Resolve the vision provider fresh from the registry on each call.
    * AIProviderRegistry caches internally and invalidates on config change,
    * so this is fast and always reflects the current user configuration.
    */
   private resolveProvider(): IAIProvider | null {
-    if (!this.isVisionEnabled()) return null;
     return AIProviderRegistry.getProviderForFeature("vision") ?? null;
   }
 
   /**
    * Ensure a vision provider is available, resolving it dynamically.
-   * Throws if vision is disabled or no provider is configured.
+   * Throws if no provider is configured.
    */
   async ensureProvider(): Promise<IAIProvider> {
-    if (!this.isVisionEnabled()) {
-      throw new Error('Vision features are disabled in preferences');
-    }
     const provider = this.resolveProvider();
     if (!provider) {
       throw new Error('No vision-capable provider configured. Please set ai.selection.vision in preferences.');

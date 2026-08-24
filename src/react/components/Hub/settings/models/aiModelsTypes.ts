@@ -31,8 +31,6 @@ export interface ModelRow {
   contextWindow: number;
   maxOutputTokens?: number;
   thinkingEnabled: boolean;
-  thinkingModel: string;
-  supportsVision: boolean;
   capabilities: string[];
 }
 

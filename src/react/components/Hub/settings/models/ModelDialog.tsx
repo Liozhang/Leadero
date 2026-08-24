@@ -42,8 +42,6 @@ export interface ModelRow {
   contextWindow: number;
   maxOutputTokens?: number;
   thinkingEnabled: boolean;
-  thinkingModel: string;
-  supportsVision: boolean;
   capabilities: string[];
 }
 
@@ -127,8 +125,6 @@ export function ModelDialog({
       contextWindow: 8192,
       maxOutputTokens: undefined,
       thinkingEnabled: false,
-      thinkingModel: "",
-      supportsVision: false,
       capabilities: ["chat"],
     };
   }, [mode, model, defaultProviderId, providers]);
@@ -329,21 +325,6 @@ export function ModelDialog({
             {savedField === "maxOutputTokens" && <SaveMark />}
           </label>
 
-          {/* Thinking Model */}
-          <label className="hub-settings-form-field">
-            <span className="hub-settings-form-label">
-              {getString("pref-model-thinking-model-label")}
-            </span>
-            <Input
-              value={draft.thinkingModel}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, thinkingModel: e.target.value }))
-              }
-              onBlur={() => commitField({ thinkingModel: draft.thinkingModel })}
-            />
-            {savedField === "thinkingModel" && <SaveMark />}
-          </label>
-
           {/* Thinking Enabled */}
           <label className="hub-settings-form-field">
             <span className="hub-settings-form-label">
@@ -353,18 +334,6 @@ export function ModelDialog({
               checked={!!draft.thinkingEnabled}
               onChange={(v) => commitField({ thinkingEnabled: v })}
               ariaLabel={getString("pref-model-thinking-enabled")}
-            />
-          </label>
-
-          {/* Supports Vision */}
-          <label className="hub-settings-form-field">
-            <span className="hub-settings-form-label">
-              {getString("pref-model-supports-vision-label")}
-            </span>
-            <Toggle
-              checked={!!draft.supportsVision}
-              onChange={(v) => commitField({ supportsVision: v })}
-              ariaLabel={getString("pref-model-supports-vision-label")}
             />
           </label>
 

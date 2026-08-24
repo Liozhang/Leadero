@@ -23,6 +23,8 @@ export interface AIRequest {
   /** Session and soul IDs for persistent token usage tracking */
   sessionId?: string;
   soulId?: string;
+  /** Whether to enable extended thinking / reasoning mode (provider-specific). */
+  thinking?: boolean;
   /** Item/collection the AI was operating on (from session context) */
   itemId?: number;
   collectionId?: number;
@@ -83,19 +85,11 @@ export interface AIUsage {
   reasoningTokens?: number;
 }
 
-export interface ProviderCapabilities {
-  /** Supports vision/image input */
-  vision: boolean;
-  /** Supports function calling */
-  toolCalling: boolean;
-}
-
 export interface AIModel {
   id: string;
   name: string;
   maxContextTokens: number;
   supportsToolCalling: boolean;
-  supportsVision?: boolean;
 }
 
 export interface IAIProvider {
@@ -106,11 +100,6 @@ export interface IAIProvider {
 
   configure(config: Record<string, string>): void | Promise<void>;
   execute(request: AIRequest): Promise<AIResponse>;
-
-  /**
-   * Get provider capabilities (optional)
-   */
-  getCapabilities?(): ProviderCapabilities;
 
   /**
    * Generate a structured object from AI response.

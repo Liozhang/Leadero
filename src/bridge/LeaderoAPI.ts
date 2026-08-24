@@ -506,9 +506,7 @@ export function buildLeaderoAPI(): LeaderoAPI {
           temperature: m.temperature,
           contextWindow: m.contextWindow,
           thinkingEnabled: m.thinkingEnabled,
-          thinkingModel: m.thinkingModel,
           maxOutputTokens: m.maxOutputTokens,
-          supportsVision: m.supportsVision,
           capabilities: m.capabilities,
         }));
       },

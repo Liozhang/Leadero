@@ -174,7 +174,7 @@ function applyCronRuntimeToggle(key: string, value: any): void {
 }
 
 /**
- * 写一个通用 pref（如 vision.enabled / ai.toolConcurrency / ai.maxIterations）。
+ * 写一个通用 pref（如 ai.toolConcurrency / ai.maxIterations）。
  * 用于全局参数这类不涉及 ConfigManager 缓存的简单 pref。
  */
 export function setGlobalParam(key: string, value: any): PrefWriteResult {
@@ -243,10 +243,8 @@ const MODEL_FIELDS = new Set([
   "contextWindow",
   "maxOutputTokens",
   "thinkingEnabled",
-  "thinkingModel",
   "capabilities",
   "name",
-  "supportsVision",
 ]);
 
 /**
