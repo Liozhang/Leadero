@@ -157,10 +157,11 @@ function DiscussionPanelBody({
           </section>
         )}
 
-        {view === "dashboard" ? (
-          <DashboardPanel focusOverride={dashboardFocus} />
-        ) : (
-        <>
+        <div key={view} className="discussion-view-switch">
+          {view === "dashboard" ? (
+            <DashboardPanel focusOverride={dashboardFocus} />
+          ) : (
+            <>
 
         {/* 状态行（群聊模型：阶段结构隐式，由路由器内部把握） */}
         <section className="flex flex-col gap-[var(--space-1)]">
@@ -428,8 +429,9 @@ function DiscussionPanelBody({
             </div>
           )}
         </section>
-        </>
-        )}
+            </>
+          )}
+        </div>
       </div>
     </aside>
   );

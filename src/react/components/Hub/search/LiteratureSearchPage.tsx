@@ -372,8 +372,8 @@ export function LiteratureSearchPage({
           §23.4 状态手法：6px 色点 + 纯文字（2026-08-22 审计批：描边胶囊盒退役） */}
       {showEngineStrip && (
         <div className="hub-search-engine-strip flex flex-wrap items-center gap-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)]">
-          {libStatus && (
-            <span className="hub-search-engine-status inline-flex items-center gap-[var(--space-1-5)]">
+        {libStatus && (
+          <span className="hub-search-engine-status inline-flex items-center gap-[var(--space-1-5)]">
               {libStatus.tone === "busy" ? (
                 <Spinner size={12} />
               ) : (

@@ -345,7 +345,7 @@ function HealthIndicator(): React.ReactElement | null {
   return (
     <div className="flex justify-center px-1 py-1.5">
       <div
-        className="size-2.5 rounded-full"
+        className="size-[var(--hub-dot-size)] rounded-full"
         style={{ backgroundColor: dotColor }}
         title={tooltipText}
         role="status"

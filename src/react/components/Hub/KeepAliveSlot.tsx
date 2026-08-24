@@ -18,16 +18,27 @@ import type * as React from "react";
 export function KeepAliveSlot({
   active,
   className,
+  animationClassName,
   children,
 }: {
   /** 当前是否为激活视图；false 时仅隐藏（不卸载）。 */
   active: boolean;
   /** 布局类（含页面约定的 slot 基类，如 hub-pane-slot / hub-search-slot）。 */
   className?: string;
+  /** 入场动画类；active 时应用，hidden 时也保留（恢复显示时动画重播）。 */
+  animationClassName?: string;
   children: React.ReactNode;
 }): React.ReactElement {
+  const base = className ?? "";
+  const anim = animationClassName ?? "";
   return (
-    <div className={active ? className : `${className ?? ""} hidden`}>
+    <div
+      className={
+        active
+          ? `${base} ${anim}`.trim()
+          : `${base} hidden ${anim}`.trim()
+      }
+    >
       {children}
     </div>
   );

@@ -106,7 +106,7 @@ export function BrainPane({
             <span className="hub-status" data-tone="info" aria-busy="true">
               <span className="hub-status-dot" />
               {extractionProgress.total > 0
-                ? `${extractionProgress.done}/${extractionProgress.total}`
+                ? `${Math.round((extractionProgress.done / extractionProgress.total) * 100)}% · ${extractionProgress.done}/${extractionProgress.total}`
                 : getString("common-loading")}
             </span>
           )}
