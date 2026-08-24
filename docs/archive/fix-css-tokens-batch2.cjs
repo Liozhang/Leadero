@@ -1,4 +1,12 @@
 /**
+ * ⚠️ 2026-08-21 一次性迁移脚本；仅作考古存档，严禁重跑。
+ *
+ * 此脚本曾将 16 个 layout token 误插入 Newsreader @font-face 块内
+ *（addon/content/chat/react/leadero-tokens.css），导致全部 --layout-*
+ * 在 chrome:// 协议下静默失效（自定义属性在 @font-face 内不生效）。
+ * 根因：fallback 正则锚点打偏，命中的是 @font-face 闭括号而非 :root 末尾。
+ * 修复见 addon/content/chat/react/leadero-tokens.css 2026-08-24 批注。
+ *
  * Batch 2: Add new tokens for layout-specific dimensions + replace remaining hardcoded values.
  */
 
