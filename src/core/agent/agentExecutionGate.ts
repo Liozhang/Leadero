@@ -30,7 +30,7 @@ class AgentExecutionGate {
   /** 最大并发槽位 */
   private maxConcurrent: number;
 
-  constructor(maxConcurrent = 3) {
+  constructor(maxConcurrent = 1) {
     this.maxConcurrent = maxConcurrent;
   }
 

@@ -313,10 +313,8 @@ export function useDiscussionPane(isActive: boolean) {
     safeAction(() =>
       hubRequest("discussion.intervene", { sessionId: activeId }).then(
         () => {
-          if (activeIdRef.current) {
-            void refreshSession(activeIdRef.current);
-            void loadMessages(activeIdRef.current);
-          }
+          // 会话刷新由 DISCUSSION_EVENTS.MESSAGE_SAVED + STATUS_CHANGE 事件驱动，
+          // 此处不重复触发（避免竞态双刷）
         },
       ),
     );

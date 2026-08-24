@@ -81,6 +81,9 @@ interface RoomRuntime {
   /** 路由 LLM 进行中（防止路由等待期的插话/自动流动再触发一个并发路由，
    *  造成双 turn 排队——2026-08-23 审计 P1-4） */
   routing: boolean;
+  /** 主持人介入 LLM 调用进行中（防止与 proceed/routeNextTurn 穿插；
+   *  2026-08-24 复审 P0-1：requestIntervention 整段必须原子化） */
+  intervening: boolean;
   /** cancelTurn 请求标志（区别于 stop：只取消当前发言，讨论继续） */
   cancelTurnRequested: boolean;
   /** stop 请求标志：当前 turn 结束后整个讨论进入 ended */
@@ -129,6 +132,7 @@ class DiscussionOrchestrator {
       room = {
         running: false,
         routing: false,
+        intervening: false,
         cancelTurnRequested: false,
         stopRequested: false,
         currentEngine: null,
@@ -430,6 +434,7 @@ ${poolText}`,
     if (
       room.running ||
       room.routing ||
+      room.intervening ||
       session.status === "ended" ||
       session.participants.length === 0
     ) {
@@ -459,6 +464,7 @@ ${poolText}`,
     sessionId: string,
     session: DiscussionSession,
   ): Promise<void> {
+    const room = this.getRoom(sessionId, session.turnState.turnIndexSeq);
     // 上下文：转写尾部 + 在场名单 + 候选池（未入场的可见 souls，≤12）
     const messages = await discussionStore.getMessages(sessionId, 40);
     const tail = buildTranscriptHistory(
@@ -537,18 +543,20 @@ ${poolText}`,
         isNewFace = true;
       }
       if (joinId) {
-        await discussionStore.updateSession(sessionId, {
-          participants: [...fresh.participants, joinId],
-        });
-        await this.saveSystemMessage(
-          fresh,
-          getString(
-            isNewFace
-              ? "discussion-join-announcement-new"
-              : "discussion-join-announcement",
-            { args: { name: this.soulName(joinId) } },
-          ),
-        );
+        // 用原子 addParticipant（内部 read-modify-write）避免路由 LLM 等待期
+        // 用户通过 addParticipant/removeParticipant 改名单导致的全量覆写覆盖
+        const addedSession = await this.addParticipant(sessionId, joinId);
+        if (addedSession) {
+          await this.saveSystemMessage(
+            addedSession,
+            getString(
+              isNewFace
+                ? "discussion-join-announcement-new"
+                : "discussion-join-announcement",
+              { args: { name: this.soulName(joinId) } },
+            ),
+          );
+        }
         speaker = joinId;
       } else if (resolvedSpeaker) {
         speaker = resolvedSpeaker;
@@ -571,6 +579,7 @@ ${poolText}`,
           const withAside = {
             ...withMsg.turnState,
             lastFacilitatorRound: withMsg.turnState.roundIndex,
+            turnIndexSeq: room.turnIndexSeq,
           };
           await discussionStore.updateSession(sessionId, {
             turnState: withAside,
@@ -667,6 +676,9 @@ ${poolText}`,
   ): Promise<{ accepted: boolean; speaker?: string; reason?: string }> {
     const session = await this.requireSession(sessionId);
     const room = this.getRoom(sessionId, session.turnState.turnIndexSeq);
+    if (room.intervening) {
+      return { accepted: false, reason: "intervening" };
+    }
     if (room.running) {
       return { accepted: false, reason: "already_running" };
     }
@@ -871,13 +883,15 @@ ${poolText}`,
     }
 
     // ── Turn 后处理：失败跳过 / 取消不落库 / 状态推进 ──
-    if (outcome === "error") {
+    // 重新读库合并（saveErrorMessage 已推进 seq；必须用执行后 fresh，避免旧快照 turnIndexSeq）
+    const fresh = await discussionStore.getSession(sessionId);
+    if (outcome === "error" && fresh) {
       // 失败计入 failedSouls（selectNextSpeakerPure 会跳过，阶段切换清空）
       // ——但合并基于执行后新读的 turnState（见下），不能在这里用 execute
       // 前的旧 session 回写：execute 期间用户插话清零的计数、拨的开关会
       // 被旧值覆盖回去（2026-08-23 审计 P1-7）
       await this.saveErrorMessage(
-        session,
+        fresh,
         getString("discussion-turn-skipped", {
           args: { name: this.soulName(speakerSoulId), reason: errorMessage ?? "unknown" },
         }),
@@ -889,10 +903,8 @@ ${poolText}`,
       });
     }
 
-    const ended = room.stopRequested || session.status === "ended";
+    const ended = room.stopRequested || (fresh?.status ?? session.status) === "ended";
     const nextStatus = ended ? "ended" : "paused";
-    // 重新读库合并（saveErrorMessage 已推进 seq）
-    const fresh = await discussionStore.getSession(sessionId);
     // 自动流动连转计数必须并入下面这一次写入：若单独二次 updateSession 且
     // 展开本轮执行前的 fresh 快照，json_patch 键级合并会把 roundIndex+1 /
     // nextSpeaker:null / pausedOn / failedSouls 全部回滚（复审 2026-08-24
@@ -1065,78 +1077,81 @@ ${poolText}`,
     decision?: import("./discussionPure").FacilitatorDecision;
   }> {
     const session = await this.requireSession(sessionId);
-    // routing 期同样拒绝：路由 LLM 等待窗口内点介入会派生第二个主持人
-    // 调用（复审 2026-08-24 P1；串行队列下只是排队变慢，但决策基于的
-    // 转写不含正在生成的路由结果，语义混乱）
-    if (this.isRunning(sessionId) || this.rooms.get(sessionId)?.routing) {
+    const room = this.getRoom(sessionId);
+    if (this.isRunning(sessionId) || room.routing || room.intervening) {
       return { ok: false };
     }
-    const messages = await discussionStore.getMessages(sessionId, HISTORY_LIMIT);
-    const transcript = buildTranscriptHistory(
-      messages,
-      "__nobody__",
-      (id) => this.soulName(id),
-      getString("discussion-user-label"),
-    )
-      .map((m) => m.content)
-      .join("\n\n");
-    const names = session.participants
-      .map((p) => `${this.soulName(p)} (${p})`)
-      .join(getString("discussion-name-separator"));
+    room.intervening = true;
+    try {
+      const messages = await discussionStore.getMessages(sessionId, HISTORY_LIMIT);
+      const transcript = buildTranscriptHistory(
+        messages,
+        "__nobody__",
+        (id) => this.soulName(id),
+        getString("discussion-user-label"),
+      )
+        .map((m) => m.content)
+        .join("\n\n");
+      const names = session.participants
+        .map((p) => `${this.soulName(p)} (${p})`)
+        .join(getString("discussion-name-separator"));
 
-    const { content: raw, error: interventionError } =
-      await this.facilitatorOneShot(
-        transcript,
-        [
-          getString("discussion-facilitator-framing", { args: { names } }),
-          getString("discussion-facilitator-decide"),
-        ].join("\n\n"),
-      );
-    const fresh = await discussionStore.getSession(sessionId);
-    if (!fresh) return { ok: false };
+      const { content: raw, error: interventionError } =
+        await this.facilitatorOneShot(
+          transcript,
+          [
+            getString("discussion-facilitator-framing", { args: { names } }),
+            getString("discussion-facilitator-decide"),
+          ].join("\n\n"),
+        );
+      const fresh = await discussionStore.getSession(sessionId);
+      if (!fresh) return { ok: false };
 
-    if (!raw) {
-      await this.saveSystemMessage(
-        fresh,
-        getString("discussion-intervention-failed", {
-          args: { reason: interventionError ?? "unknown" },
-        }),
-      );
-      return { ok: false };
+      if (!raw) {
+        await this.saveSystemMessage(
+          fresh,
+          getString("discussion-intervention-failed", {
+            args: { reason: interventionError ?? "unknown" },
+          }),
+        );
+        return { ok: false };
+      }
+      const decision = parseFacilitatorDecision(raw);
+      if (decision.intervention) {
+        await this.saveFacilitatorMessage(fresh, decision.intervention, "intervention");
+      }
+      await discussionStore.updateSession(sessionId, {
+        turnState: {
+          ...fresh.turnState,
+          lastInterventionRound: fresh.turnState.roundIndex,
+          // 用户点介入不受频率抑制，但同样重置旁白计数（旁白确实发生了）
+          lastFacilitatorRound: fresh.turnState.roundIndex,
+        },
+      });
+      if (
+        decision.suggestedPhaseTransition &&
+        decision.suggestedPhaseTransition !== fresh.turnState.phase
+      ) {
+        await this.transitionPhase(sessionId, decision.suggestedPhaseTransition);
+      }
+      agentEvents.emit(DISCUSSION_EVENTS.STATUS_CHANGE, {
+        sessionId,
+        status: fresh.status,
+      });
+      // 软点将（2026-08-23 用户裁决「可指定，也可参与者自由发挥」）：主持
+      // 人给了建议人且该人就在场时，自动推进一轮指定发言；没给建议或人不在
+      // 场则只发引导语，节奏交还路由器/用户。proceed 自带 running/ended 守卫
+      if (
+        decision.nextSpeaker &&
+        fresh.participants.includes(decision.nextSpeaker) &&
+        fresh.status !== "ended"
+      ) {
+        await this.proceed(sessionId, decision.nextSpeaker);
+      }
+      return { ok: true, decision };
+    } finally {
+      room.intervening = false;
     }
-    const decision = parseFacilitatorDecision(raw);
-    if (decision.intervention) {
-      await this.saveFacilitatorMessage(fresh, decision.intervention, "intervention");
-    }
-    await discussionStore.updateSession(sessionId, {
-      turnState: {
-        ...fresh.turnState,
-        lastInterventionRound: fresh.turnState.roundIndex,
-        // 用户点介入不受频率抑制，但同样重置旁白计数（旁白确实发生了）
-        lastFacilitatorRound: fresh.turnState.roundIndex,
-      },
-    });
-    if (
-      decision.suggestedPhaseTransition &&
-      decision.suggestedPhaseTransition !== fresh.turnState.phase
-    ) {
-      await this.transitionPhase(sessionId, decision.suggestedPhaseTransition);
-    }
-    agentEvents.emit(DISCUSSION_EVENTS.STATUS_CHANGE, {
-      sessionId,
-      status: fresh.status,
-    });
-    // 软点将（2026-08-23 用户裁决「可指定，也可参与者自由发挥」）：主持
-    // 人给了建议人且该人就在场时，自动推进一轮指定发言；没给建议或人不在
-    // 场则只发引导语，节奏交还路由器/用户。proceed 自带 running/ended 守卫
-    if (
-      decision.nextSpeaker &&
-      fresh.participants.includes(decision.nextSpeaker) &&
-      fresh.status !== "ended"
-    ) {
-      await this.proceed(sessionId, decision.nextSpeaker);
-    }
-    return { ok: true, decision };
   }
 
   /**
