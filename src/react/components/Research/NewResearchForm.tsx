@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import TagInput from "@/components/ui/TagInput";
+import { safeDebug } from "../../../utils/logger";
 
 interface NewResearchFormProps {
   onStart: (config: ResearchConfig) => void | Promise<void>;
@@ -95,9 +96,8 @@ export function NewResearchForm({
       // 正常路径 parent 早已切换视图卸载本表单，兜底几乎不触发。
       setTimeout(() => setStarting(false), 15000);
     } catch (e) {
-      if (typeof Zotero !== "undefined" && Zotero.debug) {
-        Zotero.debug("[Leadero] NewResearchForm: " + e);
-      }
+        safeDebug("[Leadero] NewResearchForm: " + e);
+
       setStarting(false);
     }
   }, [

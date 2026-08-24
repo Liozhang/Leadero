@@ -16,6 +16,7 @@ import { ChevronDownIconSvg, ChevronRightIconSvg, ChevronUpIconSvg } from "../..
 import { ShuffleIcon, TimerIcon } from "lucide-react";
 import { ICON } from "../../utils/iconSizes";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { safeDebug } from "../../../utils/logger";
 
 interface PhaseEventData {
   phase: {
@@ -140,9 +141,8 @@ export function ActiveResearchView({
         setCheckpoints(result);
       }
     } catch (e) {
-      if (typeof Zotero !== "undefined" && Zotero.debug) {
-        Zotero.debug("[Leadero] ActiveResearchView: " + e);
-      }
+        safeDebug("[Leadero] ActiveResearchView: " + e);
+
       // leave empty — dialog shows empty state
     }
   };

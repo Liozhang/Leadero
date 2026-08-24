@@ -23,6 +23,7 @@ import {
   AVAILABLE_SOURCES,
 } from "./types";
 import { useClipboard } from "@/hooks/useClipboard";
+import { safeDebug } from "../../../utils/logger";
 
 /** UX-M41: windowing page size for the results list (module const: stable dep). */
 export const VISIBLE_STEP = 30;
@@ -210,7 +211,7 @@ export function useLiteratureSearch() {
     try {
       await semanticRequest("literature.searchCancel", undefined, 5000);
     } catch (e) {
-      Zotero.debug("[Leadero] " + e);
+      safeDebug("[Leadero] " + e);
       /* UI already stopped; cancel failure is non-blocking */
     }
   }, []);
@@ -494,7 +495,7 @@ export function useLiteratureSearch() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      Zotero.debug("[Leadero] " + e);
+      safeDebug("[Leadero] " + e);
       toast.error(getString("ux3-lit-export-failed"));
     }
   }, [results, toast]);

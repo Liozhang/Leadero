@@ -223,7 +223,6 @@ export function EvidenceMapTab({
   );
 }
 
-/* ==================== CoverageRadar ==================== */
 
 /**
  * Pure-SVG radar chart for per-dimension coverage. No chart-lib dependency.

@@ -11,7 +11,7 @@ import Button from "@/components/ui/button";
 import { TabBar } from "@/components/ui/tabs";
 import EmptyState from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { HeatmapView, getPairedColor } from "./chartConstants";
+import { getPairedColor } from "./chartConstants";
 import { Heatmap, HeatmapDatum } from "./Heatmap";
 import {
   type UsageRange,
@@ -60,7 +60,6 @@ export function UsageDashboard({
     return "stats";
   });
   const [range, setRange] = useState<UsageRange>("30d");
-  const [heatmapView, setHeatmapView] = useState<HeatmapView>("year");
   const { dayLabels, monthLabels } = useUsageHeatmapLabels();
   const { heatmapColor, changeColor, colorObj } = useHeatmapColorPref();
   const token = useUsageStats<UsageStats>({ stats: "usage.getStats" }, range);
@@ -172,16 +171,6 @@ export function UsageDashboard({
             <LoadingState inline title={getString("common-loading")} />
           ) : (
             <>
-              {/* v1.52 S22：视图控制行先于内容（原分段器在热图下方） */}
-              <SegmentedBar
-                options={[
-                  { id: "year", labelKey: "usage-heatmap-year" },
-                  { id: "month", labelKey: "usage-heatmap-month" },
-                ]}
-                value={heatmapView}
-                onChange={(v) => setHeatmapView(v as HeatmapView)}
-                ariaLabel={getString("usage-activity-calendar-title")}
-              />
               <Heatmap
                 data={heatmapData}
                 formatValue={(v) => v.toLocaleString()}
@@ -201,12 +190,7 @@ export function UsageDashboard({
                   getString("usage-section-tokens"),
                   getString("usage-section-reading"),
                 ]}
-                windowNote={
-                  heatmapView === "year"
-                    ? getString("usage-activity-calendar-note")
-                    : getString("usage-heatmap-month-note")
-                }
-                view={heatmapView}
+                windowNote={getString("usage-activity-calendar-note")}
               />
             </>
           )}

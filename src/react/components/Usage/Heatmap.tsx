@@ -4,7 +4,6 @@ import { getString } from "../../utils/locale";
 import {
   HEATMAP_COLORS,
   HEATMAP_CELL_PX,
-  type HeatmapView,
 } from "./chartConstants";
 import Button from "@/components/ui/button";
 /** Standardized heatmap data point (callers pre-map domain fields to this shape). */
@@ -49,8 +48,6 @@ export interface HeatmapProps {
   /** 标题旁的窗口注释（如「近一年」）——后端热图窗口固定 53 周，
    *  与页面 range 选择器无关，必须显式标注避免误导。 */
   windowNote?: string;
-  /** 视图模式：年（53 周固定窗口）或月（当月日历网格）。 */
-  view?: HeatmapView;
 }
 
 const Heatmap = React.memo(function Heatmap({
@@ -66,7 +63,6 @@ const Heatmap = React.memo(function Heatmap({
   formatValue2,
   seriesNames,
   windowNote,
-  view = "year",
 }: HeatmapProps): React.ReactElement {
   const dual = color2 != null;
   // 浮动 tooltip：事件委托 + ref 直写 DOM（371 格 mousemove 不触发 React 重渲染）。
@@ -96,24 +92,10 @@ const Heatmap = React.memo(function Heatmap({
   let startDate: Date;
   let endDate: Date;
 
-  if (view === "month") {
-    // 月视图：当月 1 号所在周的周日 → 当月最后一天所在周的周六
-    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-    const firstDow = firstDay.getDay();
-    startDate = new Date(firstDay);
-    startDate.setDate(firstDay.getDate() - firstDow);
-    const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-    const lastDow = lastDay.getDay();
-    endDate = new Date(lastDay);
-    endDate.setDate(lastDay.getDate() + (6 - lastDow));
-  } else {
-    // 年视图：固定 53 周窗口（与 range 选择器无关）
-    endDate = new Date(today);
-    startDate = new Date(endDate);
-    startDate.setDate(startDate.getDate() - (52 * 7 + todayDow));
-  }
-
-  const isMonthView = view === "month";
+  // 年视图：固定 53 周窗口（与 range 选择器无关）
+  endDate = new Date(today);
+  startDate = new Date(endDate);
+  startDate.setDate(startDate.getDate() - (52 * 7 + todayDow));
 
   const dayMap = new Map<
     string,
@@ -273,46 +255,24 @@ const Heatmap = React.memo(function Heatmap({
       </div>
 
       <div className="usage-heatmap">
-        <div
-          className={
-            isMonthView
-              ? "usage-heatmap-months usage-heatmap-months--centered"
-              : "usage-heatmap-months"
-          }
-        >
-          {isMonthView ? (
-            <span>
-              {monthLabels[today.getMonth()]} {today.getFullYear()}
+        <div className="usage-heatmap-months">
+          {monthPositions.map((m, i) => (
+            <span
+              key={i}
+              style={{ position: "absolute", left: m.col * HEATMAP_CELL_PX }}
+            >
+              {m.label}
             </span>
-          ) : (
-            monthPositions.map((m, i) => (
-              <span
-                key={i}
-                style={{ position: "absolute", left: m.col * HEATMAP_CELL_PX }}
-              >
-                {m.label}
-              </span>
-            ))
-          )}
+          ))}
         </div>
-        <div
-          className={
-            isMonthView
-              ? "usage-heatmap-body usage-heatmap-body--month"
-              : "usage-heatmap-body"
-          }
-        >
+        <div className="usage-heatmap-body">
           <div className="usage-heatmap-labels">
             {dayLabels.map((label, i) => (
               <span key={i}>{label}</span>
             ))}
           </div>
           <div
-            className={
-              isMonthView
-                ? "usage-heatmap-grid usage-heatmap-grid--month"
-                : "usage-heatmap-grid"
-            }
+            className="usage-heatmap-grid"
             role="img"
             aria-label={heatmapAriaLabel}
           >

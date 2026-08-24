@@ -40,11 +40,10 @@ export function getPairedColor(primaryId: string): string {
   return HEATMAP_COLOR_PAIR[primaryId]?.color ?? "var(--accent-blue)";
 }
 
-/** Heatmap cell width in pixels */
-export const HEATMAP_CELL_PX = 15;
-
-/** Heatmap view mode */
-export type HeatmapView = "year" | "month";
+/** Heatmap cell width in pixels — must match CSS grid column step
+ *  (--heatmap-cell-size + grid gap) so month label absolute positioning
+ *  stays aligned with the rendered columns. */
+export const HEATMAP_CELL_PX = 17;
 
 /** Heatmap 周/月标签 locale 键（空串 = 隔行不标注；两仪表盘共享）。 */
 export const DAY_KEYS = [
