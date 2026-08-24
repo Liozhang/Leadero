@@ -134,3 +134,10 @@ export function log(...args: any[]) {
 export function logError(...args: any[]) {
   rawDebug(`[Leadero ERROR] ${args.map(String).join(" ")}`, 2);
 }
+
+/** Iframe/standalone-safe debug logger. Unlike the legacy direct `Zotero.debug(...)`
+ * calls scattered in core modules, this never throws when the Zotero global is
+ * absent — it falls through the same try/catch as the structured logger. */
+export function safeDebug(message: string): void {
+  rawDebug(message);
+}
