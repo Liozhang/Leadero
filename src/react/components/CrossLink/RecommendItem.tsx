@@ -16,15 +16,14 @@
  */
 
 import React, { useState } from "react";
-import { useSetAtom } from "jotai";
 import type { RecommendedPaper } from "../../../core/crosslink/PaperRecommendService";
-import { addToastAtom } from "../../atoms/chat";
 import { sendToBackend } from "../../utils/bridge";
 import { getString } from "../../utils/locale";
 import { openExternalLink as sharedOpenExternalLink } from "../../utils/openExternalLink";
 import { Badge } from "@/components/ui/Badge";
 import { ContextMenu, type ContextMenuItem } from "@/components/ui/ContextMenu";
 import Button from "@/components/ui/button";
+import { zoteroNotify } from "@/utils/zoteroNotification";
 
 interface RecommendItemProps {
   paper: RecommendedPaper;
@@ -46,12 +45,10 @@ export function resolveExternalLink(paper: RecommendedPaper): string | null {
 
 function openExternalLink(
   href: string,
-  addToast: (t: {
-    message: string;
-    severity: "info" | "success" | "warning" | "error";
-  }) => void,
 ): void {
-  sharedOpenExternalLink(href, addToast, getString("ux3-rec-open-link-failed", { url: href }));
+  sharedOpenExternalLink(href, (t) => {
+    zoteroNotify(t.message);
+  }, getString("ux3-rec-open-link-failed", { url: href }));
 }
 
 export function RecommendItem({
@@ -60,7 +57,6 @@ export function RecommendItem({
   onDismiss,
 }: RecommendItemProps) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const addToast = useSetAtom(addToastAtom);
   // Menu items are captured at right-click time in a ref, so the rendered
   // ContextMenu receives the latest items without extra render state.
   const menuItemsRef = React.useRef<ContextMenuItem[]>([]);
@@ -76,7 +72,7 @@ export function RecommendItem({
       sendToBackend("navigateToPdf", { itemId: paper.itemId });
       return;
     }
-    if (externalLink) openExternalLink(externalLink, addToast);
+    if (externalLink) openExternalLink(externalLink);
   }
 
   function handleContextMenu(e: React.MouseEvent) {

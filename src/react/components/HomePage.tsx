@@ -6,6 +6,7 @@
  */
 
 import React, { useState } from "react";
+import { useAtomValue } from "jotai";
 import { ChatInput } from "./Input/ChatInput";
 import { Toolbar } from "./Input/Toolbar";
 import { GlobeSpinner } from "@/components/ui/GlobeSpinner";
@@ -14,10 +15,9 @@ import { SearchIcon, NoteIcon, CodeIcon, BoltIcon } from "../utils/icons";
 import { ICON } from "../utils/iconSizes";
 import { getString } from "../utils/locale";
 import { getBridge, runningInIframe } from "../utils/bridge";
-import { getStore } from "../store";
-import { addToastAtom } from "../atoms/chat";
 import { readerItemAtom } from "../atoms/reader";
 import type { SendOptions } from "../../types/chat";
+import { zoteroNotify } from "@/utils/zoteroNotification";
 
 interface HomePageProps {
   onSendMessage: (content: string, options?: SendOptions) => void;
@@ -101,26 +101,6 @@ const READER_ACTION_CARDS: {
  * When the context is missing, warn instead of sending a prompt whose
  * referent doesn't exist.
  */
-async function hasSelectionContext(guard: SelectionGuard): Promise<boolean> {
-  if (guard === "reader-item") {
-    return getStore().get(readerItemAtom) != null;
-  }
-  try {
-    if (runningInIframe()) {
-      const bridge = getBridge();
-      if (!bridge) return false;
-      const res = await bridge.request("zotero.getSelectedItems");
-      return Array.isArray(res?.data) && res.data.length > 0;
-    }
-    const api = (window as any).leaderoAPI;
-    const items = api?.zotero?.getSelectedItems?.();
-    return Array.isArray(items) && items.length > 0;
-  } catch (e) {
-    Zotero.debug("[Leadero] HomePage: " + e);
-    return false;
-  }
-}
-
 const HomePage: React.FC<HomePageProps> = ({
   onSendMessage,
   onCancel,
@@ -128,6 +108,27 @@ const HomePage: React.FC<HomePageProps> = ({
   globeAnimated = true,
 }) => {
   const [openSlash, setOpenSlash] = useState(false);
+  const readerItem = useAtomValue(readerItemAtom);
+
+  async function hasSelectionContext(guard: SelectionGuard): Promise<boolean> {
+    if (guard === "reader-item") {
+      return readerItem != null;
+    }
+    try {
+      if (runningInIframe()) {
+        const bridge = getBridge();
+        if (!bridge) return false;
+        const res = await bridge.request("zotero.getSelectedItems");
+        return Array.isArray(res?.data) && res.data.length > 0;
+      }
+      const api = (window as any).leaderoAPI;
+      const items = api?.zotero?.getSelectedItems?.();
+      return Array.isArray(items) && items.length > 0;
+    } catch (e) {
+      Zotero.debug("[Leadero] HomePage: " + e);
+      return false;
+    }
+  }
 
   async function handleActionClick(card: {
     promptKey: string;
@@ -135,10 +136,7 @@ const HomePage: React.FC<HomePageProps> = ({
   }) {
     const hasContext = await hasSelectionContext(card.guard);
     if (!hasContext) {
-      getStore().set(addToastAtom, {
-        message: getString("common-no-selection"),
-        severity: "warning",
-      });
+      zoteroNotify(getString("common-no-selection"));
       return;
     }
     onSendMessage(getString(card.promptKey));

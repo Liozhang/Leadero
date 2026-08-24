@@ -15,8 +15,6 @@
 
 import React from "react";
 import { runningInIframe } from "../../utils/bridge";
-import { getStore } from "../../store";
-import { addToastAtom } from "../../atoms/chat";
 import { getString } from "../../utils/locale";
 import { openExternalLink as sharedOpenExternalLink } from "../../utils/openExternalLink";
 import { CodeBlock } from "./CodeBlock";
@@ -25,20 +23,11 @@ import { SvgBlock } from "./blocks/SvgBlock";
 import { renderCardInline, CardData } from "./cards";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { zoteroNotify } from "@/utils/zoteroNotification";
 
 // Re-export for backward compatibility (external code may import these from here).
 export { MermaidErrorDisplay, mermaidToolbarLabel } from "./mermaidShared";
 
-/**
- * UX-L9: window.open can return null (iframe host blocked popups, no opener
- * available, etc.). Detect the failure, copy the address to the clipboard so
- * the user can open it manually, and surface a toast.
- */
-function openExternalLink(href: string): void {
-  sharedOpenExternalLink(href, (t) => getStore().set(addToastAtom, t), getString("ux3-input-link-open-failed", { args: { url: href } }));
-}
-
-/** Shared pre handler: detects mermaid/card language classes and renders accordingly */
 export function PreHandler({ children }: any): React.ReactElement {
   if (React.isValidElement(children) && children.type === "code") {
     const codeProps = children.props as {
@@ -107,24 +96,29 @@ export function InputHandler({
  * because XUL sanitizer strips them. SVG elements are suppressed entirely.
  */
 export function getComponents(): Record<string, React.FC<any>> {
+  const failedMessage = getString("ux3-input-link-open-failed");
   if (runningInIframe()) {
     // Iframe mode: use native HTML elements (standard HTML document)
     return {
-      a: ({ href, children }: any) => (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => {
-            if (href) {
-              e.preventDefault();
-              openExternalLink(href);
-            }
-          }}
-        >
-          {children}
-        </a>
-      ),
+      a: ({ href, children }: any) => {
+        return (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => {
+              if (href) {
+                e.preventDefault();
+                sharedOpenExternalLink(href, (t) => {
+                  zoteroNotify(t.message);
+                }, failedMessage);
+              }
+            }}
+          >
+            {children}
+          </a>
+        );
+      },
       pre: PreHandler,
       input: InputHandler,
     };
@@ -145,15 +139,19 @@ export function getComponents(): Record<string, React.FC<any>> {
     ellipse: () => null,
     g: ({ children }: any) => <>{children}</>,
     text: ({ children }: any) => <>{children}</>,
-    a: ({ href, children }: any) => (
-      <span
-        className="citation-link"
-        role="link"
-        onClick={() => href && openExternalLink(href)}
-      >
-        {children}
-      </span>
-    ),
+    a: ({ href, children }: any) => {
+      return (
+        <span
+          className="citation-link"
+          role="link"
+          onClick={() => href && sharedOpenExternalLink(href, (t) => {
+            zoteroNotify(t.message);
+          }, failedMessage)}
+        >
+          {children}
+        </span>
+      );
+    },
     pre: PreHandler,
     input: InputHandler,
   };
