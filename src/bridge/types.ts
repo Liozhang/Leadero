@@ -2,7 +2,8 @@
  * Bridge API types — Interface between esbuild main bundle and React UI bundle.
  *
  * The main bundle exposes `window.leaderoAPI` for React to call backend modules.
- * React dispatches `CustomEvent` on the window for actions that mutate state.
+ * React → main：postMessage leadero-req；main → React：leadero-res /
+ * leadero-notify / leadero-progress（见 PostMessageBridge.ts）。
  */
 
 import type {
@@ -216,14 +217,6 @@ export interface LeaderoAPI {
     isDiagramReady(): boolean;
     /** Batch-resolve in-text citations → { itemId: formattedString }. */
     citations(itemIds: number[], style?: string): Promise<Record<number, string>>;
-  };
-  toast: {
-    show(
-      message: string,
-      options?: { severity?: string; duration?: number },
-    ): void;
-    success(message: string): void;
-    error(message: string): void;
   };
   zotero: {
     getSelectedItems(): Array<{ id: number; title: string; data: any }>;

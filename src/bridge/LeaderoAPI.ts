@@ -620,37 +620,6 @@ export function buildLeaderoAPI(): LeaderoAPI {
         return resolveAuthorYear(author, year);
       },
     },
-    toast: {
-      show: (
-        message: string,
-        options?: { severity?: string; duration?: number },
-      ) => {
-        // Dispatch toast event for React to pick up
-        window.dispatchEvent(
-          new CustomEvent("leadero:toast", {
-            detail: {
-              message,
-              severity: options?.severity || "info",
-              duration: options?.duration,
-            },
-          }),
-        );
-      },
-      success: (message: string) => {
-        window.dispatchEvent(
-          new CustomEvent("leadero:toast", {
-            detail: { message, severity: "success" },
-          }),
-        );
-      },
-      error: (message: string) => {
-        window.dispatchEvent(
-          new CustomEvent("leadero:toast", {
-            detail: { message, severity: "error" },
-          }),
-        );
-      },
-    },
     zotero: {
       getSelectedItems: () => {
         try {

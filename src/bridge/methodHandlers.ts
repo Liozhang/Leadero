@@ -212,23 +212,6 @@ export const METHOD_HANDLERS: Record<string, MethodHandler> = {
     return { marked: true };
   },
 
-  // ── toast — 转发到 iframe（独立窗口）─ 无 iframe 时静默（侧栏 toast 由宿主走 toast 系统）
-  toast: async (payload, _api, ctx) => {
-    if (ctx.iframeWin) {
-      try {
-        ctx.iframeWin.postMessage(
-          { type: "leadero-toast", payload: replaceUndefined(payload) },
-          "*",
-        );
-      } catch (e) {
-        Zotero.debug(
-          "[Leadero] ChatWindowBridge: forward toast to iframe failed: " + e,
-        );
-      }
-    }
-    return { success: true };
-  },
-
   // ── datasource.* ──
   "datasource.pickFile": async (p, api) => api.datasource.pickFile(p),
 
