@@ -1,5 +1,5 @@
 /**
- * Zotero 8 ItemTreeManager Integration
+ * Zotero ItemTreeManager Integration
  *
  * Adds custom columns to item tree for AI status display
  */

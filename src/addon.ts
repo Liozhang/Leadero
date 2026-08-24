@@ -10,9 +10,9 @@ class Addon {
     locale?: {
       current: any;
       /**
-       * 全量 locale 缓存快照，由 onStartup 预热一次（resolveAllLocaleKeys 同步结果）。
-       * 子窗口的 bridge 调用 resolveAllLocaleKeys 时优先返回此快照，
-       * 避免每次打开 dashboard 都重新加载 FTL + 解析 2290 个 key。
+       * Locale 缓存快照，惰性构建于首次子窗口 resolveAllLocaleKeys 调用时
+       *（cache miss 时写回）。早期版本曾由 onStartup 同步预热全部 ~3068 个 key，
+       * 后为避免主线程阻塞改为按需加载。
        */
       cacheSnapshot?: Record<string, string>;
     };

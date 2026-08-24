@@ -15,7 +15,6 @@ const registeredPaneIDs: string[] = [];
 /** Track pending polls per body element so onDestroy can abort them. */
 const pendingPolls = new WeakMap<HTMLElement, () => void>();
 
-// Use Zotero built-in accent colors to match native pane icon style
 const SECTION_COLORS: Record<string, string> = {
   'leadero-translate': 'var(--accent-azure)',
   'leadero-paper-graph': 'var(--tag-purple)',

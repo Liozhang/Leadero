@@ -822,7 +822,7 @@ export async function servicesInit(): Promise<void> {
     }
   }, 30_000);
 
-  // 6.6 Initialize additional Zotero 8 APIs
+  // 6.6 Initialize additional Zotero APIs
   // (pdfRecognizer, readerStateManager, attachmentConverter initialized on demand)
 
   // 6.10 Initialize Agent Router (after SoulManager)
@@ -952,7 +952,6 @@ export async function servicesInit(): Promise<void> {
     // The legacy built-in translation path (registerSplitTranslateMenu) is
     // DISABLED — it required an ONNX runtime that cannot load in Zotero's
     // SpiderMonkey. OpenDataLoader replaces it.
-    // registerSplitTranslateMenu();
     // OpenDataLoader path: the DEFAULT translation path (no ORT, no Python,
     // no external runtime beyond Java + the Leadero-configured model).
     registerOpenDataLoaderMenu();

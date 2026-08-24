@@ -1,5 +1,5 @@
 /**
- * Zotero 8 Note Template Integration
+ * Zotero Note Template Integration
  *
  * AI-powered note templates for structured knowledge capture
  */

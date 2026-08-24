@@ -74,7 +74,6 @@ async function onShortcuts(type: string) {
   }
 }
 
-// Export hooks object for addon
 export default {
   onStartup,
   onShutdown,
