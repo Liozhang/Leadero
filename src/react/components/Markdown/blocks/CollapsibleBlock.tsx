@@ -1,6 +1,6 @@
 /**
  * CollapsibleBlock — wraps children and auto-collapses when rendered height
- * exceeds COLLAPSE_HEIGHT. Shows a gradient fade + "Expand full text" toggle.
+ * exceeds COLLAPSE_HEIGHT. Shows a "Expand full text" toggle.
  * One-time measurement on mount.
  *
  * Extracted from MarkdownRenderer.tsx.
@@ -26,7 +26,6 @@ export function CollapsibleBlock({
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
-    // Skip height measurement during streaming to avoid layout thrashing
     if (streaming) return;
     const el = innerRef.current;
     if (el && el.scrollHeight > COLLAPSE_HEIGHT) {
@@ -40,11 +39,7 @@ export function CollapsibleBlock({
     <div
       className={`leadero-collapsible-wrapper${expanded ? " expanded" : ""}`}
     >
-      <div
-        ref={innerRef}
-        className="leadero-collapsible-content relative"
-        style={expanded ? undefined : { maxHeight: COLLAPSE_HEIGHT }}
-      >
+      <div ref={innerRef} className="leadero-collapsible-content">
         {children}
       </div>
       {!expanded && (

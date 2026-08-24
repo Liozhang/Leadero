@@ -18,13 +18,11 @@ export function ScrollToBottomButton({
   visible,
   onClick,
 }: ScrollToBottomButtonProps) {
-  if (!visible) return null;
-
   return (
     <Button
       variant="ghost"
       size="icon"
-      className="leadero-scroll-down"
+      className={`leadero-scroll-down${visible ? "" : " leadero-scroll-down-hidden"}`}
       onClick={onClick}
       tooltip={getString("btn-scroll-to-bottom")}
       ariaLabel={getString("btn-scroll-to-bottom")}
