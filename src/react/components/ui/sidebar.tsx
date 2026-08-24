@@ -526,16 +526,14 @@ const sidebarMenuButtonVariants = cva(
         default: "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         outline:
           "bg-background shadow-[0_0_0_1px_var(--sidebar-border)] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_var(--sidebar-accent)]",
-        // leadero 扩展：菜单项形态（HubShellV2 导航用）——不是"按钮"：
-        // 无 hover 盒底、无圆角盒子，激活 = 品牌色文字 + medium。
-        // tailwind-merge 让 lean 的覆盖项赢过 baseline 的同名状态类。
-        // hover 语义 = 预览形态：颜色不变（sidebar-foreground），只把
-        // 不透明度 .72→1（纯提亮，不做 accent 色偏——那会反向降低对比）。
         // leadero 扩展：菜单项形态（HubShellV2 导航用）——扁平但有形：
-        // rounded-[var(--radius-btn)] 圆角 + hover/键盘聚焦 = --hub-bg-hover 扁平灰底（不升阴影、
-        // 不做 accent 色偏），激活 = 品牌色文字 + medium（静止无底）。
+        // rounded 圆角 + hover/键盘聚焦 = --hub-bg-hover 扁平灰底（不升阴影、
+        // 不做 accent 色偏）。激活态立法在 leadero-hub.css（v1.52 审计批 S2；
+        // 2026-08-24 单源化）：中性字 + 2px 品牌红左条，层级靠左条+字重。
+        // 此处只负责透明底 / 字重 medium / 不透明度回满；
+        // data-active 红字 utility 已删除，勿再在此叠加激活态颜色（防两层打架）。
         // tailwind-merge 让 lean 的覆盖项赢过 baseline 的同名状态类。
-        lean: "rounded-[var(--radius-btn)] bg-transparent px-2.5 opacity-75 hover:bg-[var(--hub-bg-hover)] hover:text-sidebar-foreground hover:opacity-100 focus-visible:bg-[var(--hub-bg-hover)] focus-visible:ring-0 focus-visible:opacity-100 active:bg-[var(--hub-bg-hover)] active:text-sidebar-foreground active:opacity-100 aria-expanded:hover:bg-[var(--hub-bg-hover)] data-open:hover:bg-[var(--hub-bg-hover)] data-active:bg-transparent data-active:text-[color:var(--leadero-brand-text)] data-active:font-medium data-active:opacity-100",
+        lean: "rounded-[var(--radius-btn)] bg-transparent px-2.5 opacity-75 hover:bg-[var(--hub-bg-hover)] hover:text-sidebar-foreground hover:opacity-100 focus-visible:bg-[var(--hub-bg-hover)] focus-visible:ring-0 focus-visible:opacity-100 active:bg-[var(--hub-bg-hover)] active:text-sidebar-foreground active:opacity-100 aria-expanded:hover:bg-[var(--hub-bg-hover)] data-open:hover:bg-[var(--hub-bg-hover)] data-active:bg-transparent data-active:font-medium data-active:opacity-100",
       },
       size: {
         default: "h-8 text-sm",

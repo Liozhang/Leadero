@@ -38,9 +38,12 @@ const buttonVariants = cva(
         // v1.52（2026-08-22 审计批 S3）：ghost/outline hover 收敛 --hub-bg-hover 单通道
         // （§23.4 反馈=灯罩唯一；原 bg-accent 实心 stone-100 与 5% 黑灯罩双制并存），
         // token 自带暗色值（8% 白），dark: 覆盖不再需要。
-        secondary: "hover:bg-[var(--hub-bg-hover)]",
-        ghost: "hover:bg-[var(--hub-bg-hover)]",
-        link: "text-[color:var(--primary-text)] underline-offset-4 hover:underline",
+        // v1.58 实证修复：补显式 bg-transparent——preflight 关闭 + layout reset 曾排除
+        // data-slot，裸 <button> 渲染 UA 灰色按钮面（实机截图铁证）；layout 层已同步修复，
+        // 此处显式声明为双保险。
+        secondary: "bg-transparent hover:bg-[var(--hub-bg-hover)]",
+        ghost: "bg-transparent hover:bg-[var(--hub-bg-hover)]",
+        link: "bg-transparent text-[color:var(--primary-text)] underline-offset-4 hover:underline",
       },
       size: {
         default: "h-8 px-3 has-[>svg]:px-2.5",

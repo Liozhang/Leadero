@@ -9,7 +9,7 @@
  *   <Banner tone="success" onDismiss={...} onRetry={...}>消息</Banner>
  *   <ErrorBanner message="出错" onDismiss={...} onRetry={...} />
  *
- * 表面度量对齐官方 v4 Alert（rounded-lg / px-4 py-3 / text-sm）；tone 三态
+ * 表面度量对齐官方 v4 Alert（rounded-lg / px-4 py-3 / text-sm）；tone 四态
  * 着色为 leadero 扩展（官方只有 default/destructive），API 冻结。
  * 保留 Banner 的 role/aria-live 语义 + ErrorBanner 的键盘 Enter/Space 关闭。
  *
@@ -21,13 +21,15 @@ import { cn } from "@/lib/utils";
 import { getString } from "../../utils/locale";
 import { Button } from "./button";
 
-export type BannerTone = "success" | "error" | "info";
+export type BannerTone = "success" | "error" | "info" | "warn";
 
-// tone → Tailwind 颜色映射（与原 leadero-banner-<tone> 视觉一致）
+// tone → Tailwind 颜色映射（与原 leadero-banner-<tone> 视觉一致；
+// warn 为 v1.5x 画廊批新增——文字档对齐 Badge.warning 的 --accent-yellow-text）
 const TONE_CLASS: Record<BannerTone, string> = {
   success: "bg-success/10 text-success border-success/30",
   error: "bg-destructive/10 text-destructive border-destructive/30",
   info: "bg-info/10 text-info border-info/30",
+  warn: "bg-warning/10 text-[color:var(--accent-yellow-text)] border-warning/30",
 };
 
 interface BannerProps {
@@ -35,7 +37,7 @@ interface BannerProps {
   children?: React.ReactNode;
   /** 消息文本（ErrorBanner 兼容：优先于 children） */
   message?: string;
-  /** 语义色调：success=绿、error=红、info=蓝 */
+  /** 语义色调：success=绿、error=红、info=蓝、warn=黄 */
   tone?: BannerTone;
   /** 提供则渲染关闭按钮，点击调此回调 */
   onDismiss?: () => void;

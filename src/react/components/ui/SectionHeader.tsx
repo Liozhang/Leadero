@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 interface SectionHeaderProps {
   /** 区块标题 */
   title: React.ReactNode;
+  /** 标题右侧分节计数（v1.43b overline+count 制式；渲染 .hub-section-count） */
+  count?: React.ReactNode;
   /** 可选描述行 */
   desc?: React.ReactNode;
   /** 描述行额外 class（如错误态换 destructive 色） */
@@ -32,6 +34,7 @@ interface SectionHeaderProps {
 
 function SectionHeader({
   title,
+  count,
   desc,
   descClassName,
   action,
@@ -55,9 +58,12 @@ function SectionHeader({
             level === "overline" &&
               "[font:var(--ui-font-overline)] text-[color:var(--fill-tertiary)] uppercase tracking-[var(--tracking-wide)]",
           )}
-        >
-          {title}
-        </h2>
+          >
+            {title}
+            {count != null && (
+              <span className="hub-section-count">{count}</span>
+            )}
+          </h2>
         {desc && (
           <p
             data-slot="section-desc"

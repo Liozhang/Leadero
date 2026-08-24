@@ -135,12 +135,20 @@ export function ConfirmDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange} modal>
       <DialogContent
-        className="leadero-confirm-dialog"
+        className="leadero-confirm-dialog w-full gap-0 p-0 sm:max-w-[420px]"
         ariaLabel={title || message}
       >
-        {title && <DialogTitle render={<h3 />}>{title}</DialogTitle>}
-        <p>{message}</p>
-        <div className="flex gap-[var(--space-2)] justify-end">
+        {title && (
+          <div className="flex items-center border-b border-border py-[var(--space-3)] pr-10 pl-4">
+            <DialogTitle render={<h3 />} className="text-sm">
+              {title}
+            </DialogTitle>
+          </div>
+        )}
+        <p className="px-4 py-[var(--space-3)] text-[length:var(--text-sm)] text-[color:var(--fill-secondary)]">
+          {message}
+        </p>
+        <div className="flex justify-end gap-[var(--space-2)] border-t border-border px-4 py-[var(--space-3)]">
           <Button variant="ghost" size="default" onClick={onCancel}>
             {cancelLabel || getString("common-cancel")}
           </Button>
