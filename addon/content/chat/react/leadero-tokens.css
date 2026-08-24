@@ -16,7 +16,7 @@
  *   1. THIS FILE (Layer 1–3 static definitions)
  *   2. leadero-theme-fallback.css (standalone-window fallbacks)
  *   3. ZOTERO NATIVE — authoritative contract in scripts/zotero-vars.json,
- *      dumped from Zotero 7's scss/themes/_light.scss + _dark.scss +
+ *      dumped from Zotero 原生 scss（_light.scss + _dark.scss +
  *      derive-colors() mixin + base/_base.scss. When upgrading the Zotero
  *      target, re-run the dump and verify no removed vars are still
  *      referenced here.
@@ -54,24 +54,6 @@
   font-weight: 400;
   font-display: swap;
   src: url("chrome://leadero/content/chat/fonts/newsreader-latin-400-normal.woff2") format("woff2");
-
-  /* ── Layout dimensions (modal / sidebar / form / graph) ── */
-  --layout-modal-sm: 360px;          /* shortcut capture modal min-width */
-  --layout-modal-md: 480px;          /* shortcut capture / checkpoint dialog max-width */
-  --layout-sidebar-min: 320px;       /* workspace left pane min-width */
-  --layout-sidebar-max: 560px;       /* workspace left pane max-width */
-  --layout-content-max: 420px;       /* settings form / wizard field max-width */
-  --layout-tool-name-min: 140px;     /* tools list tool name min-width */
-  --layout-graph-min-h: 300px;       /* dashboard graph min-height */
-  --layout-bypass-max-h: 360px;      /* bypass whitelist max-height */
-  --layout-api-key-right: 88px;      /* API key saved feedback right offset */
-  --layout-phase-label-max: 64px;    /* research phase label max-width */
-  --layout-model-switch-max: 280px;  /* model quick switch dropdown max-width */
-  --space-15: 60px;                  /* item picker hero top margin */
-
-  /* ── SVG / fill opacity ── */
-  --fill-opacity-subtle: 0.18;       /* coverage shape */
-
 }
 @font-face {
   font-family: "Newsreader";
@@ -167,6 +149,7 @@
   --space-6: 24px;
   --space-7: 28px;   /* 点击目标标准尺寸：图标按钮容器（≥28px 满足紧凑控件下限） */
   --space-8: 32px;
+  --space-15: 60px;  /* item picker hero top margin */
 
   /* ── Icon sizes ── */
   --icon-xs: 10px;    /* micro: status indicators, inline close */
@@ -178,11 +161,25 @@
   --icon-2xl: 48px;   /* hero: empty states */
 
   /* ── Opacity ── */
-  --opacity-disabled: 0.6;
-  --opacity-secondary: 0.8;
+  --opacity-disabled: 0.5;   /* v1.62 用户裁决：禁用整行统一 0.5（此前三处三值——设置行 0.8/cron 行 0.6/原型+spec 法条 0.5）；消费：settings/cron 禁用行、loading 遮罩、tag 移除钮、热图 level2 档 */
+  --opacity-secondary: 0.8;  /* 轻淡态（read-only 输入、按压反馈、未聚焦图标）——非禁用语义，保留 0.8 */
   --opacity-batch-disabled: 0.4;
   --opacity-loading: 0.5;
   --opacity-extreme-disabled: 0.2;
+  --fill-opacity-subtle: 0.18;  /* SVG coverage shape */
+
+  /* ── Layout dimensions (modal / sidebar / form / graph) ── */
+  --layout-modal-sm: 360px;          /* shortcut capture modal min-width */
+  --layout-modal-md: 480px;          /* shortcut capture / checkpoint dialog max-width */
+  --layout-sidebar-min: 320px;       /* workspace left pane min-width */
+  --layout-sidebar-max: 560px;       /* workspace left pane max-width */
+  --layout-content-max: 420px;       /* settings form / wizard field max-width */
+  --layout-tool-name-min: 140px;     /* tools list tool name min-width */
+  --layout-graph-min-h: 300px;       /* dashboard graph min-height */
+  --layout-bypass-max-h: 360px;      /* bypass whitelist max-height */
+  --layout-api-key-right: 88px;      /* API key saved feedback right offset */
+  --layout-phase-label-max: 64px;    /* research phase label max-width */
+  --layout-model-switch-max: 280px;  /* model quick switch dropdown max-width */
 
   /* ── Shadows: flat single-layer（设计红线 2026-08-18：反多层立体）──
      法则：静态内容卡片零投影（border-only）；阴影只属于浮层（下拉 md /
