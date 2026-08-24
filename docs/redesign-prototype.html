@@ -70,7 +70,10 @@
 .settings-layout { display: grid; grid-template-columns: 172px 1fr; gap: var(--s8); align-items: start; }
 .set-rail { display: flex; flex-direction: column; gap: 1px; position: sticky; top: 0; }
 .set-rail .set-group { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); padding: var(--s4) var(--s2) var(--s1); }
-.adapter-chip { font-size: 10px; font-family: var(--mono); color: var(--text-3); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+.hover-reveal { opacity: .25; transition: opacity .12s; }
+.d-row:hover .hover-reveal, .demo-box:hover .hover-reveal, .provider-head:hover .hover-reveal { opacity: 1; } /* v1.60：低频破坏性动作悬停显影制式 */
+.adapter-chip { font-size: 11px; font-weight: 500; color: var(--text-3); } /* 真机 hub-provider-card-adapter：名称的灰色文字后缀（v1.60 徽章盒退役） */
+.caps-badge { display:inline-flex; align-items:center; padding:1px 8px; border-radius:2px; font-size:10px; font-weight:500; background:var(--hover); color:var(--text-2); } /* 真机 Badge neutral：bg-muted 方角 10px */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html { -webkit-font-smoothing: antialiased; }
 body {
@@ -356,7 +359,7 @@ svg { display: block; }
 /* Slider（原生 range · accent 单色化） */
 .slider { accent-color: var(--ink); cursor: pointer; }
 .slider-row { display: flex; align-items: center; gap: 12px; }
-.slider-row .track-label { font-size: 12px; color: var(--text-2); min-width: 72px; }
+/* v1.59：track-label 退役——滑杆标签并入节标题（真机制式） */
 .slider-row .val { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--text-2); }
 
 /* kbd 键帽（v1.31 radius-sm / v1.45 压平 / UX-L25 caption 10px semibold） */
@@ -856,9 +859,9 @@ svg { display: block; }
        未读行=brand 点+左条（is-unread 语义），已读行无点灰字 -->
   <div class="section">
     <div class="overline">事件流 <span class="count" style="color:var(--brand);font-weight:600">7</span><span class="spacer"></span>
-      <button class="chip on">全部</button><button class="chip">高</button><button class="chip">中</button><button class="chip">低</button>
+      <span class="chips" style="display:inline-flex"><button class="chip on">全部</button><button class="chip">高</button><button class="chip">中</button><button class="chip">低</button></span>
       <span style="width:var(--s3)"></span>
-      <button class="chip on">全部</button><button class="chip">未读</button><button class="chip">已读</button>
+      <span class="chips" style="display:inline-flex"><button class="chip on">全部</button><button class="chip">未读</button><button class="chip">已读</button></span>
       <button class="btn btn-ghost btn-sm">全部已读</button>
     </div>
     <div class="row selected">
@@ -926,26 +929,28 @@ svg { display: block; }
     </div>
 
   <div class="section">
-    <!-- 模型服务：head 序 = chevron→名称→adapter 徽章→状态(仅 OAuth 显示)→计数→删除钮；
-         body 首行 ApiKeyInput（掩码/眼睛/复制/saved），模型行=整行点击进详情（无行内开关），caps=Badge 芯片 -->
+    <!-- 模型服务（v1.60 对齐）：head 序 = chevron→名称·adapter后缀→状态(全类型显示 配置完成度)→悬停显影删除钮；
+         body = ApiKeyInput 行 →「模型 · N」overline 节标签 → 模型行（整行进详情，无行内开关，caps=Badge neutral） -->
     <div class="overline">模型服务 <span class="count">3</span><span class="spacer"></span><button class="btn btn-primary" style="height:28px;font-size:12px;">+ 添加模型</button></div>
 
     <div class="provider">
       <div class="provider-head">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>
-        <span class="row-title">ModelScope</span>
-        <span class="adapter-chip">openai</span>
-        <span class="status"><span class="dot ok"></span>已连接</span>
+        <span class="row-title">ModelScope <span class="adapter-chip">· openai</span></span>
         <span style="flex:1"></span>
+        <span class="status"><span class="dot ok"></span>已配置</span>
         <button class="icon-btn sm has-tip" data-tip="删除服务商（两步确认）" aria-label="删除"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>
       </div>
       <div class="provider-body">
         <div class="apikey"><span>••••••••f4a2</span><button class="icon-btn sm" aria-label="显示"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="icon-btn sm" aria-label="复制"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><span class="savemark">✓ 已保存</span></div>
-        <!-- 行点击进 ModelDialog 详情页（温度/能力/参数在详情内编辑）；★=对话默认 -->
-        <div class="model-row"><span class="grow">deepseek-v3</span><span class="caps"><span class="chip on" style="min-height:20px;padding:0 6px">128K</span><span class="chip on" style="min-height:20px;padding:0 6px">工具</span></span></div>
-        <div class="model-row"><span class="grow">qwen-max</span><span class="caps"><span class="chip on" style="min-height:20px;padding:0 6px">32K</span></span></div>
-        <div class="model-row"><span class="grow">glm-4.7</span><span class="caps"><span class="chip on" style="min-height:20px;padding:0 6px">128K</span><span class="chip on" style="min-height:20px;padding:0 6px">视觉</span></span></div>
+        <div class="overline" style="font-size:10px; margin-bottom:0;">模型 <span class="count">3</span></div>
+        <!-- 行点击进 ModelDialog 详情页（温度/能力/参数在详情内编辑）；★=对话默认；caps=Badge neutral 灰底方角。
+             v1.61 裁决注记：详情弹窗内能力区=无盒可编辑开关格（overline 题+通栏行线分隔）；
+             只读 Badge 方案已否决——该区是四能力唯一编辑入口，本页模型行徽章不受影响 -->
+        <div class="model-row"><span class="grow">deepseek-v3</span><span class="caps"><span class="caps-badge">128K</span><span class="caps-badge">工具</span></span></div>
+        <div class="model-row"><span class="grow">qwen-max</span><span class="caps"><span class="caps-badge">32K</span></span></div>
+        <div class="model-row"><span class="grow">glm-4.7</span><span class="caps"><span class="caps-badge">128K</span><span class="caps-badge">视觉</span></span></div>
       </div>
     </div>
 
@@ -953,10 +958,8 @@ svg { display: block; }
       <div class="provider-head">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
         <span class="row-title">本地推理 · 127.0.0.1:8080</span>
-        <span class="status" style="color:var(--text-3)">未连接</span>
         <span style="flex:1"></span>
-        <span class="num">1 个模型</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        <span class="status" style="color:var(--text-3)">未配置</span>
       </div>
     </div>
     <div class="row-meta" style="margin-top:var(--s2)">真机另有：embedding 本地 ONNX 模型下载/删除卡；providers 为空时「+ 添加」降级 outline 并让位 QuickStart 向导</div>
@@ -1029,6 +1032,7 @@ svg { display: block; }
           <button class="icon-btn has-tip" data-tip="导出 JSON"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button>
           <button class="icon-btn sm has-tip" data-tip="小号 24px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg></button>
           <button class="icon-btn on" aria-label="卡片视图"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+          <button class="icon-btn hover-reveal has-tip" data-tip="删除（悬停显影·v1.60）" aria-label="删除（悬停显影）"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
           <button class="icon-btn" aria-label="列表视图"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
         </div>
       </div>
@@ -1086,15 +1090,13 @@ svg { display: block; }
         </div>
       </div>
       <div>
-        <div class="d-label">滑杆 + 右轨读数 · 年份区间</div>
+        <div class="d-label">滑杆 + 右轨读数 · 年份区间（标签并入节标题，v1.59 溯源）</div>
         <div class="field-stack" style="gap:12px">
           <div class="slider-row">
-            <span class="track-label">最大节点</span>
             <input type="range" class="slider" style="flex:1" min="50" max="2048" step="50" value="600">
             <span class="val">600</span>
           </div>
           <div class="slider-row">
-            <span class="track-label">置信度</span>
             <input type="range" class="slider" style="flex:1" min="0" max="100" step="5" value="45">
             <span class="val">45%</span>
           </div>
@@ -1620,6 +1622,25 @@ svg { display: block; }
           </div>
         </div>
       </div>
+      <div class="wide">
+        <div class="d-label">Provider 卡解剖（v1.60 · 设置域唯一合法盒面；真机 = AiModelsSection hub-provider-card 族）</div>
+        <div class="provider" style="max-width:520px">
+          <div class="provider-head">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>
+            <span class="row-title">ModelScope <span class="adapter-chip">· openai</span></span>
+            <span style="flex:1"></span>
+            <span class="status"><span class="dot ok"></span>已配置</span>
+            <button class="icon-btn sm hover-reveal" aria-label="删除"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
+          </div>
+          <div class="provider-body">
+            <div class="apikey"><span>••••••••f4a2</span><span class="savemark">✓ 已保存</span></div>
+            <div class="overline" style="font-size:10px; margin-bottom:0;">模型 <span class="count">2</span></div>
+            <div class="model-row"><span class="grow">deepseek-v3</span><span class="caps"><span class="caps-badge">128K</span><span class="caps-badge">工具</span></span></div>
+            <div class="model-row"><span class="grow">qwen-max</span><span class="caps"><span class="caps-badge">32K</span></span></div>
+          </div>
+        </div>
+        <div class="row-meta" style="margin-top:8px">头行状态=全类型（key 有无判定，未配置灰点）；adapter=名称灰色后缀非徽章；删除钮悬停显影（触屏恒显）；模型行整行进详情、modelId 只在详情弹窗</div>
+      </div>
       <div>
         <div class="d-label">RestartHint（黄字行内提示）</div>
         <div class="rhint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>修改后需重启 Zotero 生效</div>
@@ -1964,10 +1985,13 @@ document.querySelectorAll('.hm-dots').forEach(g => {
     d.classList.add('on');
   }));
 });
-// ── 可折叠分节（provider 盒）──
+// ── 可折叠分节（provider 盒；点击内部按钮（删除等）不触发折叠） ──
 document.querySelectorAll('.provider-head').forEach(h => {
   h.style.cursor = 'pointer';
-  h.addEventListener('click', () => h.closest('.provider').classList.toggle('closed'));
+  h.addEventListener('click', (e) => {
+    if (e.target.closest('button')) return;
+    h.closest('.provider').classList.toggle('closed');
+  });
 });
 // ── 滑杆右轨读数 ──
 document.querySelectorAll('input.slider').forEach(s => {

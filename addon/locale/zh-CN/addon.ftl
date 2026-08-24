@@ -2687,8 +2687,9 @@ hub-settings-section-features = 功能 → 模型映射
 hub-settings-tab-apikeys = API 密钥
 hub-settings-tab-ai-models = AI 模型
 hub-settings-copilot-oauth-hint = OAuth 登录需要前往 Zotero 偏好面板（Phase 3 将迁入 Hub）。
-hub-settings-oauth-connected = OAuth 已连接
-hub-settings-oauth-disconnected = OAuth 未连接
+hub-settings-provider-configured = 已配置
+hub-settings-models-label = 模型
+
 hub-settings-oauth-login = OAuth 登录
 hub-settings-oauth-logout = 登出
 hub-settings-oauth-checking = 检测中…

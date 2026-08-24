@@ -60,3 +60,10 @@
 | hub-visual-audit-2026-08-22.md | 审计报告 | Hub 视觉/布局审计（v1.52 修复批，13 P0 + 18 系统性病灶） |
 | hub-visual-audit-2026-08-23.md | 审计报告 | Hub 架构/复杂度审计（v1.52 验证 + 新 P1/P2 + 优秀实践） |
 | component-spec-changelog.md | 修订记录 | component-spec v1.3→v1.49 修订史外档（正文附录 B 指针） |
+| fix-css-tokens.cjs | 一次性脚本 | 2026-08-21 CSS token 批量替换（首轮），已被 `scripts/` 守卫链取代 |
+| fix-css-tokens-batch1.cjs | 一次性脚本 | 2026-08-21 CSS token 第二批，含硬编码绝对路径 |
+| fix-css-tokens-batch2.cjs | 一次性脚本 | 2026-08-21 CSS token 第三批；⚠️ 曾致 `@font-face` 嵌入 bug（layout 16 个 token 误入字体块），**严禁重跑** |
+| fix-css-tokens-final.cjs | 一次性脚本 | 2026-08-21 CSS token 终轮，含对不存在 token 的替换映射（产出已部分回退） |
+| fix-css-tokens-missed.cjs | 一次性脚本 | 2026-08-21 CSS token 漏网清理，含绝对路径 |
+| scan-all-css.cjs | 一次性脚本 | 2026-08-21 CSS 硬编码扫描，功能已被 `scripts/check-*.cjs` 取代 |
+| scan-css-summary.cjs | 一次性脚本 | 2026-08-21 CSS 扫描汇总，同上 |

@@ -13,7 +13,7 @@
 > - `[SHOULD]` — 推荐遵守，存在合理场景可偏离
 > - `[MAY]` — 可选，按语境自选
 >
-> **状态**: 当前 v1.59（2026-08-24）。修订记录外档：`docs/archive/component-spec-changelog.md`。
+> **状态**: 当前 v1.62（2026-08-24）。修订记录外档：`docs/archive/component-spec-changelog.md`。
 
 ---
 

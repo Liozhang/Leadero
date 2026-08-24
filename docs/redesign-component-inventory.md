@@ -132,6 +132,11 @@
 - §9 设置表单族：PrefFields 六件套行制式解剖 + RestartHint。
   ⚠ 六件套本体是 pref 绑定真件，画廊用同款 `.hub-settings-form-row` 制式 +
   真实 ui 原语复刻（零副作用），见 gallery/GalleryPrefForms.tsx 头注。
+- **设置域组合件收官（v1.60/61 后）**：Provider 卡全形态解剖（真实 hub-provider-*
+  立法类 + 受控 ApiKeyInput，删除钮悬停显影由 CSS 法条自动生效）；QuickStartWizard
+  向导等形复刻（真实组件发 RPC 不可挂载）；ModelDialog 表单弹窗解剖（含 v1.61 去盒后
+  caps 区：通栏透明底 + 行线分隔 + overline 制式标题 + 4 能力可编辑 Toggle）。
+  两组合件均零副作用（本地受控 state，无 pref 写入/RPC）。
 
 仍未演示的仅剩：
 
