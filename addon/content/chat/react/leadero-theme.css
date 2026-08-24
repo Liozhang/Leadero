@@ -395,7 +395,11 @@
   min-height: var(--row-height-sm);
   padding: var(--space-1) var(--space-4);
   cursor: pointer;
-  font: var(--ui-font-meta);
+  /* 2026-08-24 对齐批（溯源 #2 走样回归）：命令行 = UI 正文档 --text-base(13px)
+     （spec §15.8 明文）；v1.53 B3 类提取时误绑 meta(12px) 档，此处回归。
+     家族用 --font-sans（UI 正文 sans），勿用 --ui-font-body（那是衬线 prose 档）。 */
+  font-size: var(--text-base);
+  font-family: var(--font-sans);
   color: var(--fill-secondary);
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }

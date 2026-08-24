@@ -52,9 +52,10 @@
   min-height: 0;
 }
 
-/* v1.52（2026-08-22 审计批 S2 指示收一）：主侧栏 lean 选中态补 2px 品牌红左条
-   （§23.4 指示=左条唯一手法），文字回中性——层级靠左条+字重，不靠红字。
-   ::before 绝对定位不占布局；作用域覆盖 lean variant 的 data-active 红字 utility。 */
+/* v1.52（2026-08-22 审计批 S2 指示收一）：主侧栏 lean 选中态 = 2px 品牌红左条
+   （§23.4 指示=左条唯一手法）+ 中性字——层级靠左条+字重，不靠红字。
+   2026-08-24 单源化：sidebar.tsx lean 变体的 data-active 红字 utility 已删除，
+   本规则是激活态文字色与指示条的唯一定义点，勿再叠加同层覆盖。 */
 .leadero-root [data-slot="sidebar-menu-button"][data-active="true"] {
   position: relative;
   color: var(--sidebar-foreground);
@@ -2455,7 +2456,6 @@
 .leadero-root .hub-model-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-0-5);
   margin-top: var(--space-1);
 }
 
@@ -2464,7 +2464,11 @@
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  padding: var(--space-1-5) var(--space-2);
+  /* 2026-08-24 对齐批（溯源 #20 走样回归）：行高锁 --row-height-sm(36，
+     §22.1 行阶梯)；相邻行补 row-divider（§23.6 两级线制的行分割通道）。
+     原 gap+无 min-height 版本无立法记录，行高随内容漂移。 */
+  min-height: var(--row-height-sm);
+  padding: var(--space-1) var(--space-2);
   background: transparent;
   cursor: pointer;
   font: inherit;
@@ -2472,6 +2476,10 @@
   color: var(--fill-primary);
   border-radius: var(--radius-sm);
   transition: background var(--transition-fast);
+}
+
+.leadero-root .hub-model-list-row + .hub-model-list-row {
+  border-top: 1px solid var(--hub-row-divider);
 }
 
 .leadero-root .hub-model-list-row:hover { background-color: var(--hub-bg-hover); }

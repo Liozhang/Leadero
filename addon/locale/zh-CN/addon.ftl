@@ -2480,6 +2480,7 @@ hub-palette-placeholder = 搜索或跳转至…
 hub-palette-empty = 没有匹配的命令
 hub-palette-navigate = 移动
 hub-palette-select = 选择
+hub-palette-hint = Leadero 命令面板
 hub-brand-sub = 研究助手
 hub-health-tooltip-error = 启动异常：{ $services }
 hub-health-tooltip-warning = 部分启动异常：{ $services }

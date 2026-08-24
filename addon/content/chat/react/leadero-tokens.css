@@ -130,7 +130,8 @@
   --text-md:  15px;   /* section titles, dialog headings (Zotero: pref/dialog title tier) */
   --text-lg:  16px;   /* subheadings (Zotero: $font-size-h2) */
   --text-xl:  20px;   /* headings (Zotero: $font-size-h1) */
-  --text-2xl: 28px;   /* display numbers (StatCard large values) */
+  --text-2xl: 28px;   /* display numbers（2026-08-24 对齐批注：StatCard 大字立法=20px/--text-xl，
+                         见 spec §1.3；本档退役候选，勿新增消费） */
   --text-3xl: 40px;   /* hero numbers (Home insight hero value) */
 
   /* ── Radius: sharp 单源（v1.45 全档压平，spec §19.3/§23.6）──

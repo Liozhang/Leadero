@@ -2465,6 +2465,7 @@ hub-palette-placeholder = Search or jump to…
 hub-palette-empty = No matching command
 hub-palette-navigate = Navigate
 hub-palette-select = Select
+hub-palette-hint = Leadero Command Palette
 hub-nav-mode-review = Overview
 hub-nav-mode-discover = Knowledge
 hub-nav-mode-work = Work
