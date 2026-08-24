@@ -7,6 +7,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { prefsGetDynamic, prefsSetDynamic } from '../utils/prefsHelpers';
 import type { SearchHistoryEntry } from '../atoms/search';
+import { safeDebug } from "../../utils/logger";
 
 const MAX_HISTORY = 20;
 const PREF_KEY = 'chat.search.history';
@@ -28,7 +29,7 @@ export function useSearchHistory() {
           }
         }
       } catch (e) {
-        Zotero.debug("[Leadero] useSearchHistory: " + e);
+        safeDebug("[Leadero] useSearchHistory: " + e);
         // Prefs not available
       }
     })();

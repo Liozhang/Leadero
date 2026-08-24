@@ -1,3 +1,4 @@
+import { safeDebug } from "../../utils/logger";
 /**
  * clipboard — 跨环境剪贴板复制（纯函数实现）。
  *
@@ -18,7 +19,7 @@ export async function copyText(text: string): Promise<boolean> {
       return true;
     }
   } catch (e) {
-    Zotero.debug("[Leadero] " + e);
+    safeDebug("[Leadero] " + e);
     // Not in Zotero context
   }
 
@@ -29,7 +30,7 @@ export async function copyText(text: string): Promise<boolean> {
       return true;
     }
   } catch (e) {
-    Zotero.debug("[Leadero] " + e);
+    safeDebug("[Leadero] " + e);
     // Clipboard API may fail in non-secure contexts
   }
 
@@ -45,7 +46,7 @@ export async function copyText(text: string): Promise<boolean> {
     document.body.removeChild(textarea);
     return ok;
   } catch (e) {
-    Zotero.debug("[Leadero] " + e);
+    safeDebug("[Leadero] " + e);
     return false;
   }
 }

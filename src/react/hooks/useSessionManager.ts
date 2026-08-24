@@ -66,6 +66,7 @@ import { runSlashCommand } from "./sessionManagerCommands";
 import { useResearchAlignment } from "./useResearchAlignment";
 import { zoteroNotify } from "../utils/zoteroNotification";
 import type { ChatMessage, SendOptions } from "../../types/chat";
+import { safeDebug } from "../../utils/logger";
 
 /** Number of sessions fetched per page (must match SessionPane's page size). */
 const SESSIONS_PAGE_SIZE = 100;
@@ -220,7 +221,7 @@ export function useSessionManager(
         const msgs = await api.chat.getMessages(activeSession);
         if (!cancelled) setMessages(msgs);
       } catch (e) {
-        Zotero.debug("[Leadero] useSessionManager: " + e);
+        safeDebug("[Leadero] useSessionManager: " + e);
         if (!cancelled)
           zoteroNotify(getString("chat-error-load-messages"));
       } finally {
@@ -247,7 +248,7 @@ export function useSessionManager(
         setHasMoreSessions(items.length < total);
         getStore().set(sessionsLoadedAtom, true);
       } catch (e) {
-        Zotero.debug("[Leadero] useSessionManager: " + e);
+        safeDebug("[Leadero] useSessionManager: " + e);
         zoteroNotify(getString("chat-error-load-sessions"));
       }
     };
@@ -267,7 +268,7 @@ export function useSessionManager(
           setHasMoreSessions(items.length < total);
         }
       } catch (e) {
-        Zotero.debug("[Leadero] useSessionManager: " + e);
+        safeDebug("[Leadero] useSessionManager: " + e);
         if (!cancelled) {
           zoteroNotify(getString("chat-error-load-sessions"));
         }
@@ -290,7 +291,7 @@ export function useSessionManager(
         getStore().set(soulsAtom, soulList);
         getStore().set(agentsAtom, agentList);
       } catch (e) {
-        Zotero.debug("[Leadero] useSessionManager: " + e);
+        safeDebug("[Leadero] useSessionManager: " + e);
         // Souls/agents loading failure is non-critical, no toast needed
       }
     };
@@ -311,7 +312,7 @@ export function useSessionManager(
         ]);
         if (!modelForChat || !modelForAgent) setNoChatModel(true);
       } catch (e) {
-        Zotero.debug(
+        safeDebug(
           "[Leadero] useSessionManager: check chat model config failed: " + e,
         );
         setNoChatModel(true);
@@ -496,7 +497,7 @@ export function useSessionManager(
       setMessages([]);
       handleSystemMessage(getString("chat-cleared"));
     } catch (e) {
-      Zotero.debug("[Leadero] useSessionManager: " + e);
+      safeDebug("[Leadero] useSessionManager: " + e);
       // UX-M6: surface clear failures instead of silently swallowing them.
       zoteroNotify(getString("chat-error-clear-messages"));
     }
@@ -542,7 +543,7 @@ export function useSessionManager(
       // Sync bridge sessionId so progress events route correctly
       sendToBackend("loadSession", { sessionId: id });
     } catch (e) {
-      Zotero.debug("[Leadero] useSessionManager: " + e);
+      safeDebug("[Leadero] useSessionManager: " + e);
       // UX-M6: surface new-session failures instead of silently swallowing them.
       zoteroNotify(getString("ux3-chat-new-session-failed"));
     }
@@ -574,7 +575,7 @@ export function useSessionManager(
                 resolved.set(id, `(${author}${year ? ", " + year : ""})`);
               }
             } catch (e) {
-              Zotero.debug("[Leadero] useSessionManager: " + e);
+              safeDebug("[Leadero] useSessionManager: " + e);
               /* skip unresolvable items */
             }
           }),
@@ -595,7 +596,7 @@ export function useSessionManager(
         zoteroNotify(getString("copy-failed"));
       }
     } catch (e) {
-      Zotero.debug("[Leadero] useSessionManager: " + e);
+      safeDebug("[Leadero] useSessionManager: " + e);
       zoteroNotify(getString("copy-failed"));
     }
   };
@@ -632,7 +633,7 @@ export function useSessionManager(
       await api.zotero.saveNote(msg.content, parentId);
       zoteroNotify(getString("save-note-success"));
     } catch (e) {
-      Zotero.debug("[Leadero] useSessionManager: " + e);
+      safeDebug("[Leadero] useSessionManager: " + e);
       zoteroNotify(getString("chat-error-save-note"));
     }
   };
@@ -691,7 +692,7 @@ export function useSessionManager(
         setMessages(msgs);
       }
     } catch (e) {
-      Zotero.debug("[Leadero] useSessionManager: " + e);
+      safeDebug("[Leadero] useSessionManager: " + e);
       // Session load failure handled by loadSession event
     }
   };
@@ -703,7 +704,7 @@ export function useSessionManager(
         prev.map((s) => (s.id === id ? { ...s, title } : s)),
       );
     } catch (e) {
-      Zotero.debug("[Leadero] useSessionManager: " + e);
+      safeDebug("[Leadero] useSessionManager: " + e);
       zoteroNotify(getString("chat-error-rename-session"));
     }
   };
@@ -717,7 +718,7 @@ export function useSessionManager(
         );
       }
     } catch (e) {
-      Zotero.debug("[Leadero] useSessionManager: " + e);
+      safeDebug("[Leadero] useSessionManager: " + e);
       zoteroNotify(getString("chat-error-toggle-pin"));
     }
   };

@@ -7,6 +7,7 @@
  */
 
 import type { PostMessageBridge } from "../../bridge/PostMessageBridge";
+import { safeDebug } from "../../utils/logger";
 
 interface BridgeLike {
   request<T = any>(
@@ -131,7 +132,7 @@ export async function bridgeNotify(
   try {
     await bridgeRequest(method, payload, timeoutMs);
   } catch (e) {
-    Zotero.debug("[Leadero] " + e);
+    safeDebug("[Leadero] " + e);
     /* fire-and-forget */
   }
 }

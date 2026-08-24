@@ -2,7 +2,7 @@
  * Unified UI error handler.
  *
  * Consolidates the repeated pattern of:
- *   Zotero.debug(...) + friendlyErrorMessage
+ *   safeDebug(...) + friendlyErrorMessage
  *
  * Usage:
  *   // Return error string for banner/state
@@ -22,6 +22,7 @@
  */
 
 import { friendlyErrorMessage } from '../utils/locale';
+import { safeDebug } from "../../utils/logger";
 
 export interface HandleUiErrorOptions {
   /** Suppress toast — caller handles display */
@@ -36,7 +37,7 @@ export interface HandleUiErrorOptions {
  */
 export function handleUiError(error: unknown, opts: HandleUiErrorOptions = {}): string {
   const errMsg = error instanceof Error ? error.message : String(error);
-  Zotero.debug(`[Leadero] ${errMsg}`);
+  safeDebug(`[Leadero] ${errMsg}`);
 
   return errMsg;
 }

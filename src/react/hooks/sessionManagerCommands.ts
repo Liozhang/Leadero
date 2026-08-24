@@ -13,6 +13,7 @@ import { sendToBackend, bridgeRequest } from "../utils/bridge";
 import type { ChatMessage } from "../../types/chat";
 import type { LeaderoAPI } from "../../bridge/types";
 import type { ResearchAlignmentHandle } from "./useResearchAlignment";
+import { safeDebug } from "../../utils/logger";
 
 export interface CommandContext {
   api: LeaderoAPI;
@@ -87,7 +88,7 @@ export function runSlashCommand(
             });
           }
         } catch (e) {
-          Zotero.debug("[Leadero] /discuss upgrade failed: " + e);
+          safeDebug("[Leadero] /discuss upgrade failed: " + e);
           ctx.handleSystemMessage(getString("discussion-upgrade-failed"));
         }
       })();
@@ -136,7 +137,7 @@ async function handleContextInfo(ctx: CommandContext): Promise<void> {
     ];
     ctx.handleSystemMessage(lines.join("\n"));
   } catch (e) {
-    Zotero.debug("[Leadero] sessionManagerCommands: " + e);
+    safeDebug("[Leadero] sessionManagerCommands: " + e);
     ctx.handleSystemMessage(getString("context-error"));
   }
 }

@@ -12,6 +12,7 @@ import { useEffect, useRef } from "react";
 import { getStore } from "../store";
 import { pendingQuotesAtom, latestQuoteAtom } from "../atoms/reader";
 import type { QuoteData } from "../types/quote";
+import { safeDebug } from "../../utils/logger";
 
 /** Cache item titles to avoid repeated Zotero.Items.get() calls */
 const titleCache = new Map<number, string>();
@@ -25,7 +26,7 @@ function getItemTitle(itemId: number): string {
     titleCache.set(itemId, title);
     return title;
   } catch (e) {
-    Zotero.debug("[Leadero] useReaderTextSelection: " + e);
+    safeDebug("[Leadero] useReaderTextSelection: " + e);
     return "";
   }
 }
@@ -39,7 +40,7 @@ function getPageLabel(reader: any, pageIndex: number): string {
       return String(labels[pageIndex]);
     }
   } catch (e) {
-    Zotero.debug("[Leadero] useReaderTextSelection: getPageLabel failed: " + e);
+    safeDebug("[Leadero] useReaderTextSelection: getPageLabel failed: " + e);
   }
   // Fallback mirrors Zotero's own _getPageLabel: the physical page number.
   return String(pageIndex + 1);
@@ -133,7 +134,7 @@ export function useReaderTextSelection(enabled?: boolean): void {
                   }),
                 );
               } catch (e) {
-                Zotero.debug(
+                safeDebug(
                   "[Leadero] useReaderTextSelection: dispatch quote failed: " +
                     e,
                 );
@@ -201,7 +202,7 @@ export function useReaderTextSelection(enabled?: boolean): void {
         try {
           (Zotero as any).Notifier.unregisterObserver(observerId);
         } catch (e) {
-          Zotero.debug(
+          safeDebug(
             "[Leadero] useReaderTextSelection: unregister Notifier observer failed: " +
               e,
           );

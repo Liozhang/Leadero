@@ -247,7 +247,6 @@ export class MCPServer {
     ]);
   }
 
-  /* ==================== connection handling ==================== */
 
   private handleConnection(transport: any): void {
     if (this.destroyed) {
@@ -285,7 +284,6 @@ export class MCPServer {
     conn.begin();
   }
 
-  /* ==================== JSON-RPC dispatch ==================== */
 
   private dispatchRpc(
     req: JsonRpcRequest,
@@ -415,7 +413,6 @@ export class MCPServer {
     return tracked;
   }
 
-  /* ==================== tool listing ==================== */
 
   private buildToolList(): McpToolInfo[] {
     if (this.toolListCache) return this.toolListCache;
@@ -449,7 +446,6 @@ function safeJsonStringify(value: unknown): string {
   }
 }
 
-/* ==================== single-connection HTTP handling ==================== */
 
 /**
  * One MCPConnection per accepted socket. Accumulates raw bytes, parses a
@@ -746,7 +742,6 @@ class MCPConnection {
   }
 }
 
-/* ==================== HTTP helpers ==================== */
 
 export function findHeaderEnd(raw: Uint8Array, from = 0): number {
   for (let i = Math.max(0, from); i + 3 < raw.length; i++) {

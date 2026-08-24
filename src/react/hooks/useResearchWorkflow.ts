@@ -18,6 +18,7 @@ import { getStore } from '../store';
 import { getString } from '../utils/locale';
 import { zoteroNotify } from '../utils/zoteroNotification';
 import type { PausedSession } from '../components/Cards/ResearchResumeCard';
+import { safeDebug } from "../../utils/logger";
 
 // M-30: reader items whose "navigate to latest session" has already run once.
 const AUTO_NAV_DONE = new Set<number>();
@@ -80,7 +81,7 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
         store.set(sidebarChatSessionIdAtom, session.id);
         sendToBackend('loadSession', { sessionId: session.id, soulId: session.soulId || 'default' });
       } catch (e) {
-        Zotero.debug('[Leadero] useResearchWorkflow: auto-navigate to latest session failed: ' + e);
+        safeDebug('[Leadero] useResearchWorkflow: auto-navigate to latest session failed: ' + e);
       }
     })();
 
@@ -150,7 +151,7 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
       const msg = await api.chat.addMessage(activeSession, activeSoul, 'system', content);
       setMessages((prev) => [...prev, msg]);
     } catch (e) {
-      Zotero.debug("[Leadero] useResearchWorkflow: " + e);
+      safeDebug("[Leadero] useResearchWorkflow: " + e);
       // DB write failed — show via zoteroNotify so user still sees the message
       zoteroNotify(content);
     }
@@ -172,7 +173,7 @@ export function useResearchWorkflow(location?: 'library' | 'reader'): UseResearc
         addSystemMessage(getString('research-usage'));
       }
     } catch (e) {
-      Zotero.debug("[Leadero] useResearchWorkflow: " + e);
+      safeDebug("[Leadero] useResearchWorkflow: " + e);
       addSystemMessage(getString('research-usage'));
     }
   }

@@ -1,3 +1,4 @@
+import { safeDebug } from "../../utils/logger";
 // zoteroShim — chrome:// iframe 中的 Zotero 全局变量防御性补丁。
 //
 // Hub 运行在 chrome:// iframe 中，window.Zotero 可能未定义，
@@ -47,7 +48,7 @@ if (typeof window !== "undefined" && typeof (window as any).Zotero === "undefine
       configurable: true,
     });
   } catch (e) {
-    Zotero.debug("[Leadero] " + e);
+    safeDebug("[Leadero] " + e);
     (window as unknown as Record<string, unknown>).Zotero = shim;
   }
 }
@@ -78,7 +79,7 @@ if (typeof window !== "undefined") {
       configurable: true,
     });
   } catch (e) {
-    Zotero.debug("[Leadero] " + e);
+    safeDebug("[Leadero] " + e);
     // 如果 defineProperty 失败（已 frozen），直接赋值
     (window as unknown as Record<string, unknown>).getComputedStyle = patched;
   }

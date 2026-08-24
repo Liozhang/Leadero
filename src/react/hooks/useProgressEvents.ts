@@ -50,6 +50,7 @@ import { researchStateAtom, researchProgressAtom, researchUsageAtom, interruptRe
 import { sessionsAtom, sidebarVisibleAtom } from "../atoms/sidebar";
 import type { ResearchProgressSummary } from "../atoms/research";
 import type { ChatMessage } from "../../types/chat";
+import { safeDebug } from "../../utils/logger";
 
 export function useProgressEvents(sessionId: string) {
   const store = getStore();
@@ -121,7 +122,7 @@ export function useProgressEvents(sessionId: string) {
               const parsed = JSON.parse(whitelist ?? "[]");
               active = Array.isArray(parsed) && parsed.length > 0;
             } catch (e) {
-              Zotero.debug("[Leadero] useProgressEvents: " + e);
+              safeDebug("[Leadero] useProgressEvents: " + e);
               active = false;
             }
             store.set(bypassModeActiveAtom, active);

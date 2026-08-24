@@ -6,6 +6,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { prefsGetDynamic, prefsSetDynamic } from '../utils/prefsHelpers';
+import { safeDebug } from "../../utils/logger";
 
 const MAX_HISTORY = 50;
 const MAX_ENTRY_LENGTH = 500;
@@ -31,7 +32,7 @@ export function useInputHistory() {
           }
         }
       } catch (e) {
-        Zotero.debug("[Leadero] useInputHistory: " + e);
+        safeDebug("[Leadero] useInputHistory: " + e);
         // Prefs not available yet
       }
     })();

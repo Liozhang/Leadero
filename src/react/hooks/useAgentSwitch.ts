@@ -22,6 +22,7 @@ import { selectedAgentIdAtom } from "../atoms/sidebar";
 import { sendToBackend } from "../utils/bridge";
 import { getString } from "../utils/locale";
 import { zoteroNotify } from "../utils/zoteroNotification";
+import { safeDebug } from "../../utils/logger";
 
 export interface UseAgentSwitchOptions {
   /** 切换期间置 busy（如 SessionPane 的 switchingSoul 状态） */
@@ -46,7 +47,7 @@ export function useAgentSwitch(opts: UseAgentSwitchOptions = {}) {
         await sendToBackend("switchSoul", { soulId });
         onSelected?.();
       } catch (e) {
-        Zotero.debug("[Leadero] useAgentSwitch: " + e);
+        safeDebug("[Leadero] useAgentSwitch: " + e);
         setActiveSoul(prev ?? "default");
         setSelectedAgentId(undefined);
         zoteroNotify(getString("sidebar-error-switch-soul"));
