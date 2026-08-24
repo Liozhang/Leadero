@@ -365,6 +365,7 @@ function CommandPaletteOverlay({
             esc
           </kbd>
           <span>{getString("common-cancel")}</span>
+          <span className="ml-auto">{getString("hub-palette-hint")}</span>
         </div>
       </DialogContent>
     </Dialog>

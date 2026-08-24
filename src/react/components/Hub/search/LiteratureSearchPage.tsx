@@ -584,6 +584,7 @@ export function LiteratureSearchPage({
                   key={`art-${key}`}
                   article={article}
                   articleKey={key}
+                  query={lit.query}
                   isSelected={lit.selectedIds.has(key)}
                   isImporting={lit.importingIds.has(key)}
                   isImported={!!lit.importResults.get(key)?.imported}

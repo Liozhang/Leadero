@@ -30,6 +30,12 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { SettingsIconSvg, SearchIconSvg } from "../../utils/icons";
+import { unifiedTrack } from "../../utils/trackingBridge";
+
+/** 命令面板键帽文案（原型 §侧栏 footer ⌘K 条款；Windows/Linux 显示 Ctrl+K）。 */
+const IS_MAC =
+  typeof navigator !== "undefined" && /Mac|iP(hone|ad|od)/.test(navigator.platform);
+const PALETTE_KBD = IS_MAC ? "⌘K" : "Ctrl+K";
 import { ThemeScope } from "@/components/ui/ThemeScope";
 import appStateManager from "../../../core/state/AppStateManager";
 import { Badge } from "@/components/ui/Badge";
@@ -161,6 +167,25 @@ export function HubShellV2({
 }
 
 
+/**
+ * nav-badge 数据源（原型 §8 nav-badge 立法的真机落地）：
+ * 关注未读事件数。挂载时与每次 func 切换后重取（轻量 RPC，5000ms 超时）——
+ * 从关注页标记已读返回时计数自然回落。失败静默为 0（徽章是增强，不是承诺）。
+ */
+function useFollowingUnreadBadge(active: HubFunc): number {
+  const [count, setCount] = React.useState(0);
+  const fetchCount = React.useCallback(() => {
+    unifiedTrack
+      .unreadCount()
+      .then((r) => setCount(r?.count ?? 0))
+      .catch(() => setCount(0));
+  }, []);
+  React.useEffect(() => {
+    fetchCount();
+  }, [fetchCount, active]);
+  return count;
+}
+
 function HubAppSidebar({
   active,
   onChange,
@@ -169,6 +194,7 @@ function HubAppSidebar({
   onChange: (f: HubFunc) => void;
 }): React.ReactElement {
   const palette = useCommandPalette();
+  const followingUnread = useFollowingUnreadBadge(active);
   return (
     <Sidebar collapsible="icon">
       {/* 品牌区 + 折叠 trigger：折叠态文字隐藏，logo 居中于 48px 轨道。 */}
@@ -228,6 +254,14 @@ function HubAppSidebar({
                       >
                         {Icon && <Icon className="size-4" />}
                         <span>{labelText}</span>
+                        {item.func === "following" && followingUnread > 0 && (
+                          <span
+                            className="hub-section-count is-unread ml-auto shrink-0 group-data-[collapsible=icon]:hidden"
+                            aria-label={getString("tracking-events-filter-unread")}
+                          >
+                            {followingUnread > 99 ? "99+" : followingUnread}
+                          </span>
+                        )}
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   );
@@ -249,6 +283,9 @@ function HubAppSidebar({
             >
               <SearchIconSvg className="size-4" />
               <span>{getString("hub-topbar-search-placeholder")}</span>
+              <kbd className="ml-auto inline-flex items-center justify-center min-w-[var(--space-5)] h-[var(--space-5)] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)] group-data-[collapsible=icon]:hidden">
+                {PALETTE_KBD}
+              </kbd>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>

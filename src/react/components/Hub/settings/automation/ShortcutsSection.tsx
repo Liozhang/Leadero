@@ -307,9 +307,25 @@ function ShortcutCaptureModal({
       >
         <div className="hub-shortcut-capture-title">{shortcut.name}</div>
         <div className="hub-shortcut-capture-prompt">
-          {captured
-            ? formatKey(captured)
-            : getString("hub-settings-shortcut-capture-prompt")}
+          {captured ? (
+            /* 原型 dlg-capture cap-combo 制式：逐键 kbd 大号组合，+ 连接 */
+            <span className="flex items-center justify-center gap-[var(--space-2)]">
+              {formatKey(captured)
+                .split("+")
+                .map((k, i, arr) => (
+                  <React.Fragment key={i}>
+                    <kbd className="inline-flex items-center justify-center min-h-[var(--space-6)] px-[var(--space-2-5)] rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] font-[family-name:var(--font-mono)] text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)]">
+                      {k}
+                    </kbd>
+                    {i < arr.length - 1 && (
+                      <span className="text-[color:var(--fill-tertiary)]">+</span>
+                    )}
+                  </React.Fragment>
+                ))}
+            </span>
+          ) : (
+            getString("hub-settings-shortcut-capture-prompt")
+          )}
         </div>
         <div className="hub-shortcut-capture-hint">
           {getString("hub-settings-shortcut-capture-hint")}

@@ -25,6 +25,44 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Badge } from "@/components/ui/Badge";
 import { Banner } from "@/components/ui/alert";
 import {
+  UsageTableDemo,
+  StackedBarDemo,
+  HeatmapDemo,
+  SubtasksDemo,
+  FlowDemo,
+  TaskCardsDemo,
+  ApprovalCardDemo,
+  EngineRowsDemo,
+  PagerDemo,
+  CronRowDemo,
+  HotkeyRowDemo,
+  QuartileDemo,
+  GraphLegendLineDemo,
+  ZoomClusterDemo,
+  RadarSvgDemo,
+  AvatarStackDemo,
+  SkeletonDemo,
+} from "./gallery/GalleryDataDisplay";
+import {
+  TabsIconsDemo,
+  RightRailPanelDemo,
+  ComposerDemo,
+  FabDemo,
+  MessageFormsDemo,
+  NavOutlineDemo,
+  NavBadgeDemo,
+  IconRailDemo,
+} from "./gallery/GalleryStructure";
+import {
+  ToggleRowDemo,
+  DisabledNumberRowDemo,
+  InvalidTextRowDemo,
+  ChipGroupRowDemo,
+  SelectRowDemo,
+  TextAreaStackedDemo,
+  RestartHintDemo,
+} from "./gallery/GalleryPrefForms";
+import {
   Card,
   CardHeader,
   CardTitle,
@@ -523,6 +561,110 @@ export function HubGalleryPane(): React.ReactElement {
               </Card>
             </Field>
           </div>
+        </section>
+
+        {/* ── 6b Data display · business forms（§6 补齐批：真实业务组件挂 mock props） ── */}
+        <section className="mt-[var(--space-8)]">
+          <SectionHeader title="Data Display · business forms" />
+          <Field label="Usage table">
+            <UsageTableDemo />
+          </Field>
+          <Field label="Stacked bar · legend">
+            <StackedBarDemo />
+          </Field>
+          <Field label="Heatmap">
+            <HeatmapDemo />
+          </Field>
+          <Field label="Subtask rows">
+            <SubtasksDemo />
+          </Field>
+          <Field label="Stage flow chain">
+            <FlowDemo />
+          </Field>
+          <Field label="Task cards">
+            <TaskCardsDemo />
+          </Field>
+          <Field label="Approval card (300s countdown)">
+            <ApprovalCardDemo />
+          </Field>
+          <Field label="Engine status rows">
+            <EngineRowsDemo />
+          </Field>
+          <Field label="Pager">
+            <PagerDemo />
+          </Field>
+          <Field label="Cron row · hotkey row">
+            <CronRowDemo />
+            <HotkeyRowDemo />
+          </Field>
+          <Field label="Quartile badges">
+            <QuartileDemo />
+          </Field>
+          <Field label="Graph legend · line samples">
+            <GraphLegendLineDemo />
+          </Field>
+          <Field label="Zoom cluster (+/−/1:1)">
+            <ZoomClusterDemo />
+          </Field>
+          <Field label="Radar SVG">
+            <RadarSvgDemo />
+          </Field>
+          <Field label="Avatar stack">
+            <AvatarStackDemo />
+          </Field>
+          <Field label="Skeleton rows">
+            <SkeletonDemo />
+          </Field>
+        </section>
+
+        {/* ── 6c Structure · navigation · discussion（§7；形态原语 demo，非讨论室页面） ── */}
+        <section className="mt-[var(--space-8)]">
+          <SectionHeader title="Structure · Navigation · Discussion" />
+          <Field label="Tab underline · icons · trailing count">
+            <TabsIconsDemo />
+          </Field>
+          <Field label="Right rail panel · speaking indicator">
+            <RightRailPanelDemo />
+          </Field>
+          <Field label="Composer · anchor chip">
+            <ComposerDemo />
+          </Field>
+          <Field label="Scroll-to-bottom fab">
+            <FabDemo />
+          </Field>
+          <Field label="Message forms (serif participant / user bubble)">
+            <MessageFormsDemo />
+          </Field>
+        </section>
+
+        {/* ── 6d Sidebar · nav components（§8） ── */}
+        <section className="mt-[var(--space-8)]">
+          <SectionHeader title="Sidebar · Nav components" />
+          <Field label="Nav variants (outline / active indicator)">
+            <NavOutlineDemo />
+          </Field>
+          <Field label="nav-badge (unread count)">
+            <NavBadgeDemo />
+          </Field>
+          <Field label="Icon rail (collapsed 48px)">
+            <IconRailDemo />
+          </Field>
+        </section>
+
+        {/* ── 6e Settings form family · PrefFields anatomy（§9；行制式复刻零副作用） ── */}
+        <section className="mt-[var(--space-8)] mb-[var(--space-2)]">
+          <SectionHeader title="Settings Form Family · PrefFields anatomy" />
+          <div className="mt-[var(--space-2)] flex flex-col gap-[var(--space-3)]">
+            <ToggleRowDemo />
+            <DisabledNumberRowDemo />
+            <InvalidTextRowDemo />
+            <ChipGroupRowDemo />
+            <SelectRowDemo />
+            <TextAreaStackedDemo />
+          </div>
+          <Field label="RestartHint (amber inline)">
+            <RestartHintDemo />
+          </Field>
         </section>
 
         {/* ── 7 Single-source idioms ── */}

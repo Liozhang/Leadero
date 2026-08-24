@@ -222,7 +222,7 @@ export const TrackingEventsSection: React.FC<{
           !loading && events.length > 0 ? (
             <div className="flex items-center justify-end gap-[var(--space-2)] flex-wrap">
               {/* v1.52 S18（§5.4）：筛选 = ToggleGroup filter 唯一形态
-                （原 Select + TabBar 双方言收编；importance 标签与原 Select 同源大写） */}
+                （原 Select + TabBar 双方言收编；importance 标签走 locale 高/中/低） */}
               <ToggleGroup
                 variant="filter"
                 value={[importanceFilter]}
@@ -234,7 +234,7 @@ export const TrackingEventsSection: React.FC<{
                 </ToggleGroupItem>
                 {IMPORTANCE_OPTIONS.map((k) => (
                   <ToggleGroupItem key={k} value={k}>
-                    {k.charAt(0).toUpperCase() + k.slice(1)}
+                    {getString(`tracking-events-importance-${k}`)}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>

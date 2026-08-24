@@ -18,6 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
 import { ICON } from "../../utils/iconSizes";
+import { highlightSegments } from "../../utils/highlight";
 import type { ArticleResult, ImportResult } from "./types";
 
 /* lit-tag 配方（原 leadero-literature-search.css 全量迁移，文件已删除）：
@@ -43,6 +44,8 @@ export interface LiteratureResultCardProps {
   article: ArticleResult;
   /** Stable identity key (doi / title / positional) — computed by the caller. */
   articleKey: string;
+  /** 当前检索词——标题命中片段以品牌红呈现（原型 .q 条款）。缺省不高亮。 */
+  query?: string;
   isSelected: boolean;
   isImporting: boolean;
   isImported: boolean;
@@ -64,6 +67,7 @@ export interface LiteratureResultCardProps {
 export function LiteratureResultCard({
   article,
   articleKey: key,
+  query,
   isSelected,
   isImporting,
   isImported,
@@ -104,7 +108,19 @@ export function LiteratureResultCard({
                 : undefined
             }
           >
-            {article.title}
+            {highlightSegments(article.title, query ?? "").map(
+              (seg, i) =>
+                seg.hit ? (
+                  <span
+                    key={i}
+                    className="text-[color:var(--leadero-brand-text)]"
+                  >
+                    {seg.text}
+                  </span>
+                ) : (
+                  <React.Fragment key={i}>{seg.text}</React.Fragment>
+                ),
+            )}
             {article.abstract && (
               <span className="lit-expand-icon text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] flex-shrink-0">
                 {isExpanded ? (
@@ -200,7 +216,7 @@ export function LiteratureResultCard({
               <div className="lit-abstract-label text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] uppercase tracking-[var(--tracking-wider)] font-[var(--font-weight-semibold)] mb-[var(--space-1)]">
                 {getString("lit-abstract-label")}
               </div>
-              <div className="lit-abstract-text text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] whitespace-pre-wrap break-words">
+              <div className="lit-abstract-text font-[family-name:var(--font-serif)] text-[length:var(--text-base)] text-[color:var(--fill-secondary)] leading-[1.65] max-w-[68ch] whitespace-pre-wrap break-words">
                 {article.abstract}
               </div>
               <div className="lit-abstract-actions mt-[var(--space-2)]">

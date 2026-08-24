@@ -476,7 +476,10 @@ export function HomePane({
       <div className="grid grid-cols-1 lg:grid-cols-[repeat(2,minmax(0,1fr))] gap-[var(--space-8)] items-start">
         {!loading && focusItems.length > 0 && (
           <section className="flex flex-col gap-[var(--space-4)]">
-            <SectionHeader title={getString("hub-home-focus-title")} />
+            <SectionHeader
+              title={getString("hub-home-focus-title")}
+              count={focusItems.length}
+            />
             <div>
               {focusItems.map((it, idx) => (
                 <Button

@@ -12,7 +12,7 @@
  * - 面板静态卡 border-only 零投影（§19.2）
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -31,25 +31,7 @@ import {
   formatTokenTotal,
 } from "../../../../core/discussion/discussionPure";
 import { getString } from "../../../utils/locale";
-
-/** §16.7 ApprovalCard 的 300s 倒计时（引擎侧同值超时自动 Block） */
-function ApprovalCountdown({ approvalId }: { approvalId: string }): React.ReactElement {
-  const [left, setLeft] = useState(300);
-  useEffect(() => {
-    setLeft(300);
-    const timer = setInterval(() => {
-      setLeft((v) => (v > 0 ? v - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [approvalId]);
-  const mm = String(Math.floor(left / 60)).padStart(2, "0");
-  const ss = String(left % 60).padStart(2, "0");
-  return (
-    <span className="[font:var(--ui-font-caption)] tabular-nums text-muted-foreground">
-      {mm}:{ss}
-    </span>
-  );
-}
+import { ApprovalCard } from "./ApprovalCard";
 
 function isStalled(session: DiscussionSession): boolean {
   const threshold = stagnationThreshold(session.participants.length);
@@ -166,44 +148,11 @@ function DiscussionPanelBody({
         {pendingApprovals.length > 0 && (
           <section className="flex flex-col gap-[var(--space-2)]">
             {pendingApprovals.map((ap) => (
-              <div
+              <ApprovalCard
                 key={ap.approvalId}
-                className="flex flex-col gap-[var(--space-2)] rounded-lg border border-border p-[var(--space-3)]"
-              >
-                <div className="flex items-center justify-between gap-[var(--space-2)]">
-                  <h4 className="[font:var(--ui-font-heading)]">
-                    {getString("discussion-approval-title")}
-                  </h4>
-                  <ApprovalCountdown approvalId={ap.approvalId} />
-                </div>
-                <p className="min-w-0 break-words [font:var(--ui-font-meta)] text-muted-foreground">
-                  {ap.toolId}
-                  {ap.argsSummary ? ` — ${ap.argsSummary}` : ""}
-                </p>
-                <div className="flex flex-wrap gap-[var(--space-2)]">
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => onResolveApproval(ap.approvalId, "block")}
-                  >
-                    {getString("discussion-block")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onResolveApproval(ap.approvalId, "allow_once")}
-                  >
-                    {getString("discussion-approve-once")}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onResolveApproval(ap.approvalId, "allow_session")}
-                  >
-                    {getString("discussion-approve-session")}
-                  </Button>
-                </div>
-              </div>
+                approval={ap}
+                onResolve={onResolveApproval}
+              />
             ))}
           </section>
         )}
