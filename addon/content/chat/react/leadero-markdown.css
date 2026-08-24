@@ -14,7 +14,7 @@
    实测（docs/editorial-academic-ui-research-2026-08-15.md）。
 
    仅排版（标题/段落/列表/表格/引用/KaTeX/结构化卡片）+ GFM 增强。
-   代码块在 leadero-md-code-block.css；主题 fallback 在 leadero-theme-fallback.css。
+   代码块高亮样式在本文件；主题变量 fallback 见 leadero-tokens.css / leadero-theme.css。
    ================================================================ */
 
 /* ── Base（学术正文：衬线 15px/1.75 + 三级墨色 + oldstyle 数字）── */

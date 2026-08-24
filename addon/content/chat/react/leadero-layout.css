@@ -238,7 +238,8 @@
 /* Focus Visible — non-shadcn primitives only.
  * shadcn 组件有 data-slot + 自带 focus-visible:ring，不适用本规则。
  * 无层规则恒胜 @layer utilities，若加 :not([data-slot]) 会与原语
- * 自带的 ring 叠加产生双重焦点指示器（同 leadero-shared.css 的约定）。 */
+ * 自带的 ring 叠加产生双重焦点指示器（旧版 leadero-shared.css 同约定，
+ * 现已内聚于本文件）。 */
 .leadero-root :focus-visible:not([data-slot]) {
   outline: 2px solid var(--accent-blue);
   outline-offset: 2px;
@@ -778,7 +779,7 @@
 .leadero-root .recommend-item-meta { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-0-5); flex-wrap: wrap; }
 .leadero-root .recommend-item-authors { font-size: var(--text-2xs); color: var(--fill-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: var(--layout-phase-label-max); }
 .leadero-root .recommend-item-year { font-size: var(--text-2xs); color: var(--fill-tertiary); flex-shrink: 0; }
-/* .recommend-item-badge / .in-library 已迁移到 .leadero-badge 基类 + modifier（见 leadero-shared.css） */
+/* .recommend-item-badge / .in-library 已迁移到 .leadero-badge 基类 + modifier */
 .leadero-root .recommend-item-doi { font-size: var(--text-2xs); color: var(--fill-tertiary); background: transparent; padding: var(--space-0-5) var(--space-1); border-radius: var(--radius-xs); flex-shrink: 0; }
 .leadero-root .recommend-item-context-hint { font-size: var(--text-2xs); color: var(--fill-tertiary); margin-top: var(--space-0-5); opacity: 0.8; }
 

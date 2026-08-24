@@ -1,6 +1,7 @@
 /* ================================================================
-   leadero-theme-fallback.css — 非 Zotero 上下文的变量 fallback + 暗色修复
-   拆分自 leadero-utilities.css。
+   leadero-theme.css — Zotero 上下文主题变量 + 暗色适配 + 容器级联块
+   （合并自 leadero-theme-fallback.css / leadero-hub-palette.css /
+    leadero-animations.css / leadero-shared.css 等，v1.33 后多轮合并）。
 
    2026-08-15 设计换血后的职责收敛：
    - 表面/文字/边框（fill & material 系列）已永久定义于 leadero-tokens.css
@@ -266,8 +267,9 @@
   50%      { opacity: 0; }
 }
 
-/* Toast 入场（此前 input.css 引用不存在的 leadero-toast-in，2026-08-19 改引现存 le-toast-in）。
-   This duplicate (translateY) removed to avoid keyframes name collision. */
+/* Toast 入场 keyframes：原 leadero-toast-in 随 Jotai toast 删除；
+   le-toast-in 引用仍存在于 leadero-components.css:149，但本文件未定义该 @keyframes。
+   TODO：补定义 le-toast-in 或移除 animation 引用（当前静默失效）。 */
 
 @keyframes leadero-attachment-in {
   from { opacity: 0; transform: scale(0.85); }
@@ -320,7 +322,6 @@
   from { opacity: 0; transform: translateY(-8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-
 /* 骨架 shimmer（原 leadero-hub-home.css，补 Q 迁入；渐变底色在消费点 utility 里） */
 /* v1.52：hub-home skeleton keyframe 退役（手写骨架改 LoadingState） */
 
@@ -341,7 +342,7 @@
   50%      { opacity: 0.45; }
 }
 /*
- * leadero-hub-palette.css — ⌘K 命令面板（CommandPalette）容器级联块。
+ * 命令面板容器级联块（原 leadero-hub-palette.css，v1.33 合并至此）。
  *
  * 2026-08-18 补 O：内件样式（input 行/分组列表/命令项/空态/底部栏/kbd）
  * 已全量迁移 CommandPalette.tsx utility（data-[focused] 变体驱动焦点态），
@@ -412,8 +413,7 @@
   box-shadow: inset var(--hub-indicator-width) 0 0 var(--hub-indicator-color);
 }
 /*
- * leadero-shared.css
- * Shared component styles — single source of truth for cross-Dashboard components.
+ * 跨 Dashboard 共享组件样式（原 leadero-shared.css，v1.33 合并至此）。
  * Loaded by all Leadero interfaces (Brain, Discovery, Extract, Graph, Usage, Research).
  *
  * Design system: token-driven, accent-blue single-hue,
@@ -699,7 +699,7 @@
 
 /* ── Toast（auto-dismissing notification）── */
 /* Toast (.leadero-toast* / .leadero-toast--{tone}) migrated to inline Tailwind
- * classes (baseui/Toast.tsx). The @keyframes leadero-toast-in is removed with it. */
+ * classes (ui/Toast.tsx). The @keyframes leadero-toast-in is removed with it. */
 
 /* ── Tab / TabBar (shared tab molecule with 3 weight variants) ── */
 /* TabBar (.leadero-tabbar / --pill / --solid / --underline / .leadero-tab) migrated

@@ -2,29 +2,13 @@
  * leadero-brain.css
  * Academic Brain Dashboard — main structural styles + concept cards + force graph
  *
- * 合并自：
+ * 合并自三文件（v1.33, 2026-08-20）：
  *   - leadero-brain.css          (main dashboard, heatmap, stats, progress, activity)
  *   - leadero-brain-concept.css  (concept cards, detail dialog, extraction panel, lens)
  *   - leadero-brain-graph.css    (force graph toolbar, paper graph toolbar, tooltip)
  *
- * v1.33 merge 2026-08-20
- */
-
-/* ── 1. Main Dashboard ──────────────────────────────────────────────── */
-/*
- * leadero-brain.css
- * Academic Brain Dashboard — main structural styles.
- * Aligned with Leadero design system: token-driven, accent-blue single-hue,
- * surface + shadow hierarchy, --transition-fast interactions.
- *
- * This file holds the dashboard content styles: content area, stats cards,
- * progress bar, activity list, search/filter bar, searchable select, CTA,
- * section labels, view toggle, network list, lens tab, and generic inline
- * style helpers. (The standalone dashboard shell + left nav + graph dashboard
- * were removed when the Brain UI moved into the Hub layout.)
- *
- * Concept-related styles live in leadero-brain-concept.css.
- * Force/PaperGraph styles live in leadero-brain-graph.css.
+ * 本文件按 Sections 1-2-3 组织：1=Main Dashboard, 2=Concept Cards & Dialogs,
+ * 3=Force Graph / Paper Graph Toolbar。旧文件名引用见各节头注。
  */
 
 /* ── Content Area：权威定义在 leadero-hub.css .leadero-brain-content（含 min/min/relative 完整链）；
@@ -267,7 +251,7 @@
   width: auto;
 }
 
-/* ── Searchable Select (combo-box): see leadero-shared.css ── */
+/* ── Searchable Select (combo-box): form controls in this file / leadero-hub.css ── */
 
 /* ── Total count (replaces inline style) ── */
 .leadero-root .leadero-brain-total-count {
@@ -431,7 +415,7 @@
 
 /* ── 2. Concept Cards & Dialogs ─────────────────────────────────────── */
 /*
- * leadero-brain-concept.css
+ * 本节原独立文件 leadero-brain-concept.css（v1.33 合并至此）。
  * Academic Brain — concept cards, knowledge-type badges, seed chips,
  * chip row, content manager (toolbar/header/list/row), extraction panel
  * (header/modes/collections/progress), digest view, concept detail dialog,
@@ -1059,10 +1043,7 @@
   color: var(--type-problem);
 }
 
-/* Dark mode adjustments
- * token 化的三色由 tokens.css 暗色分支统一提亮（--type-*-bg 0.18 + 浅色字），
- * 此处仅保留无 token 可用的 possible。 */
-/* v1.33 V5：暗色改由 tokens.css 同名覆盖（--modality-possible-* 本体切换），本块删除 */
+/* Dark mode adjustments: token 化的三色由 tokens.css 暗色分支统一提亮（--type-*-bg 0.18 + 浅色字）。 */
 
 /* Evidence strength bar */
 .leadero-root .leadero-evidence-strength {
@@ -1093,8 +1074,8 @@
 }
 
 /* ── PaperGraph compact mini toolbar (UX-L24) ──
- * 常规 toolbar 样式在 leadero-brain-graph.css；compact 版本按 UX-L25 修复范围
- * 落在本文件（该文件不在本轮允许清单）。视觉语言与 force-toolbar 保持一致。 */
+ * 常规 toolbar 样式在 Section 3（本文件同文件后续）；compact 版本按 UX-L25 修复范围
+ * 落在本节。视觉语言与 force-toolbar 保持一致。 */
 .leadero-root .leadero-brain-force-compact-bar {
   position: absolute;
   top: var(--space-2);
@@ -1119,8 +1100,7 @@
 
 /* ── 3. Force Graph / Paper Graph Toolbar ───────────────────────────── */
 /*
- * leadero-brain-graph.css
- * Academic Brain — force graph, network graph toolbar, seed section,
+ * Section 3（本文件后续）：force graph, network graph toolbar, seed section,
  * and PaperGraph toolbar legend helpers.
  * All rules are scoped under `.leadero-root` for iframe/Legacy parity.
  */

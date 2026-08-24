@@ -1,5 +1,5 @@
 /*
- * leadero-cards.css
+ * Section A — 原 leadero-cards.css（v1.33 合并至此）。
  * Search, approval cards, setup wizard, chevron toggle, research cards, research progress, message item.
  *
  * 残留规则：仅保留带状态/伪类/动画/后代选择器的类。简单单元素类已迁移至
@@ -126,7 +126,7 @@
   line-height: var(--leading-normal);
 }
 /*
- * leadero-input.css
+ * Section B — 原 leadero-input.css（v1.33 合并至此）。
  * Toolbar, chat input, send button, attachment preview, toasts, agent status bar.
  * Custom instructions editor, slash hint, model quick switch.
  */
@@ -868,7 +868,7 @@
   }
 }
 /*
- * leadero-tool-display.css
+ * Section C — 原 leadero-tool-display.css（v1.33 合并至此）。
  * Tool call display (rich), diff display, search/key-value/note/image/code/PDF result displays.
  */
 
@@ -1511,7 +1511,7 @@
 }
 
 /*
- * leadero-timeline.css
+ * Section D — 原 leadero-timeline.css（v1.33 合并至此）。
  * Message rendering: document feel, collapsible content, shimmer, user request
  * view, model response, thinking parts, tool call parts, scroll down badge,
  * pending actions bar.
@@ -1696,12 +1696,12 @@
   }
 }
 /*
- * leadero-thread.css — 搜索高亮 <mark> 注入样式（唯一残余）。
+ * Section E — 原 leadero-thread.css（v1.33 合并至此，仅保留 <mark> 高亮规则）。
  *
- * 补 R：其余规则全部迁出——overlay 浮层卡 chrome（pointer-events/margin/
+ * 其余规则全部迁出：overlay 浮层卡 chrome（pointer-events/margin/
  * shadow/bg）内联到 ApprovalCard/ContinuationCard 的 className（两者的
  * 唯一渲染上下文就是 .leadero-overlay-zone）；新内容条 spinner 内联
- * MessageList（reduced-motion 由 shared.css 全局毛毯接管；原 1.5s 慢速
+ * MessageList（reduced-motion 由全局毛毯接管；原 1.5s 慢速
  * 覆盖从未生效——毛毯 !important 恒胜非 important 媒体查询）；
  * .review-card / .continuation-card 两个选择器确证死码（根类分别是
  * leadero-overlay-card / approval-card）随删。

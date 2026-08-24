@@ -4,9 +4,10 @@
  * Token-driven, accent-blue single-hue, aligned with Brain Dashboard design language.
  * All selectors scoped under .leadero-root.
  *
- * Reuses: .leadero-spinner (from leadero-shared.css)
+ * Reuses: .leadero-spinner, .leadero-badge, .leadero-form-* (now defined in this file
+ *         or leadero-hub.css after 2026-08 CSS consolidation)
  * Reuses: .research-progress, .research-phase-*, .research-subtask-*, .research-detail
- *         .research-progress-meta (from leadero-cards.css)
+ *         .research-progress-meta
  */
 
 /* ── Task List ── */
@@ -141,7 +142,7 @@
   gap: var(--space-1);
 }
 
-/* ── Form controls: see leadero-form-* in leadero-shared.css ── */
+/* ── Form controls: leadero-form-* defined in this file / leadero-hub.css ── */
 /* Label modifier：v1.53 S4 收尾——基类 leadero-form-label(12/600) + 本修饰类
    (大写/宽字距/tertiary) 逐项命中 overline 配方，散装手拼收敛单源 token。 */
 .leadero-root .research-dash-form-label {

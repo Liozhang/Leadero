@@ -1,13 +1,12 @@
 /*
  * leadero-hub.css
- * Hub 窗口骨架布局样式（P1 Task 8）+ 图谱视图样式（P2 Task 6）
- * + 研究功能区样式（P3 Task 7）。
+ * Hub 窗口骨架布局样式 + 图谱视图样式 + 研究功能区样式。
  *
- * 参考 tmp/hub-mockup.html v7 的视觉意图：Hub 骨架类（标题栏 / 功能 Tab /
- * 主窗 / 侧栏外壳 / 面包屑 / 工具栏 / 内容容器 / 占位）按 mockup 提取；
- * 图谱视图类（hub-graph-*）按 GraphPane / UnifiedGraphCanvas 实际结构重新
- * 设计（mockup 用 .graph-pane 等不同类名，未直接复用）；研究功能区类
- * （hub-research-*）为 ResearchPane / MethodSelector / ResearchTaskList 的
+ * 本文件合并了原 discovery-forms.css / leadero-shared.css 的部分内容。
+ * 参考 docs/hub-design-spec.md 的视觉意图：Hub 骨架类（标题栏 / 功能 Tab /
+ * 主窗 / 侧栏外壳 / 面包屑 / 工具栏 / 内容容器 / 占位）按规范提取；
+ * 图谱视图类（hub-graph-*）按 GraphPane / UnifiedGraphCanvas 实际结构设计；
+ * 研究功能区类（hub-research-*）为 ResearchPane / MethodSelector / ResearchTaskList 的
  * 容器布局与 method-card / notification 样式，TaskCard / 表单等子组件复用
  * leadero-research-dash.css 已有样式，此处不重复定义。其余功能模块的内容
  * 样式（stat-card / phase / track-row / bubble / dialog / set-card 等）属于 P2b-P5。
@@ -164,7 +163,7 @@
   overflow: hidden;
 }
 
-/* 左侧导航面板：稳定 220px（= --dash-nav-width），由 SidebarPane 组件渲染壳。
+/* 左侧导航面板：稳定 208px（= --dash-nav-width），由 SidebarPane 组件渲染壳。
    内容随选中状态上下文替换：未选中=最近节点列表 / 选中=关联节点列表。 */
 .leadero-root .hub-graph-nav {
   flex-shrink: 0;
@@ -234,9 +233,9 @@
 }
 
 /* DetailPanel 作为 canvas 右侧浮层（始终 overlay，不再受 ≤1024px 断点门控）。
-   此前 .leadero-detail-panel.open 仅在 max-width:1024px 时转 absolute（见
-   leadero-shared.css），导致 1025–1400px 中宽屏仍占 320px 列挤压画布。
-   canvas-wrap 已 position:relative，此处强制 absolute 锚定画布右缘。 */
+   此处规则已内聚于本文件；旧版 leadero-shared.css 中的 .leadero-detail-panel.open
+   在 1025–1400px 中宽屏仍占 320px 列挤压画布的问题已由本文件 :236 的
+   absolute 锚定修复。 */
 .leadero-root .hub-graph-canvas-wrap .leadero-detail-panel.open {
   position: absolute;
   right: 0;
@@ -524,12 +523,6 @@
   color: var(--fill-tertiary);
 }
 
-/*
- * D18 骨架占位条：列表 loading 时替代裸 spinner，减少布局跳动。
- * 高度近似一行 TaskCard，pulse 动画在两种灰阶间循环（暗色自动跟随 token）。
- * 非完整 skeleton 系统——仅给关键列表场景用，复用性强、零依赖。
- */
-
 /* 方法选择器（MethodSelector）容器：
    表单区（NewResearchForm）自带 research-dash-form 样式，此处只做 grid + spacing。 */
 .leadero-root .hub-research-method-selector {
@@ -648,10 +641,8 @@
 }
 
 /* profile tab 的 header 含 extract/clear 操作按钮（ProfileDashboard profile-loaded-actions），
-   不能整体隐藏。只藏 profile-loaded-title，保留 actions；
-   header 的 space-between 使 actions 靠右对齐。
-   Hub-scoped，不影响独立 Usage 窗口。 */
-/* v1.52：profile-loaded-title 藏匿规则退役（h2 已从 TSX 移除） */
+   不能整体隐藏。v1.52：profile-loaded-title 藏匿规则退役（h2 已从 TSX 移除），
+   本段仅保留 actions 右对齐的 space-between 说明。 */
 
 /* ==================== Following Pane（单页三节：领域 / 追踪对象 / 事件流） ====================
  * 2026-08-17 三 tab 合并为单滚动页（stats/search 合并先例）：页头固定，
@@ -1047,8 +1038,8 @@
 }
 
 /* 卡片本身不可点击（仅内嵌 Toggle 是交互元素），故不施加 lift/press 这类
-   "我是按钮"的虚假可点击暗示——保留克制的 border/shadow hover 即可。 */
-/* hub-following-card 容器已删（tsx 只消费 -name/-meta/-stale 子类，容器用 .hub-card）；2026-08-18 扁平化批次 */
+   浮层暗示（旧版 hub-following-card 容器曾给 "我是按钮"的虚假可点击暗示）。 */
+/* 2026-08-18 扁平化批次：hub-following-card 容器已删（tsx 只消费 -name/-meta/-stale 子类，容器用 .hub-card）。 */
 
 .leadero-root .hub-following-card-name {
   /* v1.52 S4：display 家族行级泄漏退役 → 行标题规范 text-sm/600（display 只归节标签/数据大字） */
@@ -1608,7 +1599,7 @@
 
 /* ==================== Responsive ==================== */
 /* Graph detail panel responsive (floating drawer ≤1024, sidebar hide ≤768) is
-   handled by the DetailPanel + SidebarPane components in leadero-shared.css.
+   handled by the DetailPanel + SidebarPane components.
    No Hub-specific responsive overrides needed here. */
 
 /* ══════════════════════════════════════════════════════════════
@@ -2117,10 +2108,14 @@
 
 .leadero-root .hub-settings-form-row {
   display: grid;
-  grid-template-columns: minmax(120px, 200px) minmax(0, 420px);
+  /* v1.61 用户裁决（2026-08-24，v1.59 溯源存疑三参数拍板）：向原型回归——
+     标签列固定 220px、列距 --space-4(16)、行最小高 40px（原型 .form-row 法值；
+     40 不在 --row-height 阶梯 36/48/56 内，字面量登记）。第二列 420px 上限
+     是真机自有约束、不在争议范围，维持。 */
+  grid-template-columns: 220px minmax(0, 420px);
   align-items: center;
-  gap: var(--space-3);
-  min-height: var(--space-8);
+  gap: var(--space-4);
+  min-height: 40px;
 }
 
 .leadero-root .hub-settings-form-label {
@@ -2151,18 +2146,23 @@
 
 /* ---- Capability toggle grid（model 详情页） ---- */
 .leadero-root .hub-settings-caps {
-  padding: var(--space-3);
-  border: 1px solid var(--hub-border-card);
-  border-radius: var(--radius-lg);
-  background: var(--hub-bg-elev);
+  /* v1.61 用户裁决（2026-08-24）：盒壳退役（§23 去盒化，先例 v1.52 S23 hub-api-group）。
+     原型「只读 Badge 芯片」方案否决——本区是模型能力唯一编辑入口，保可编辑开关格；
+     已移出两列字段网格通栏放置，与上方字段栈以行线分隔（§23.6 行线制）。
+     Card 默认 border/bg 由本规则压平（同 .hub-settings-card 制）。 */
+  border: none;
+  border-top: 1px solid var(--hub-row-divider);
+  border-radius: 0;
+  background: transparent;
+  padding: var(--space-3) 0 0;
 }
 
 .leadero-root .hub-settings-caps-title {
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--fill-secondary);
+  /* v1.61：手拼 uppercase 小标题 → overline 单源制式（v1.52 S4 批判例同款） */
+  font: var(--ui-font-overline);
   text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
+  letter-spacing: var(--tracking-wide);
+  color: var(--fill-tertiary);
   margin-bottom: var(--space-2);
 }
 
@@ -2389,6 +2389,19 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-0-5);
+  /* v1.60：破坏性删除低频动作——卡片悬停才显影（防误触降噪）；
+     键盘聚焦路径 focus-within 保可达；触屏无 hover 恒显。先例 attachment-remove。 */
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+.leadero-root .hub-provider-card-head:hover .hub-provider-card-actions,
+.leadero-root .hub-provider-card-head:focus-within .hub-provider-card-actions {
+  opacity: 1;
+}
+@media (hover: none) {
+  .leadero-root .hub-provider-card-actions {
+    opacity: 1;
+  }
 }
 
 .leadero-root .hub-provider-card-chevron {
@@ -2407,21 +2420,20 @@
 }
 
 .leadero-root .hub-provider-card-adapter {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: var(--space-5);
-  padding: 0 var(--space-1-5);
-  border-radius: var(--radius-sm);
+  /* v1.60：徽章盒退役——adapter 降为名称的灰色文字后缀（§23 去盒化；分隔点 ::before 承担） */
+  display: inline;
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-medium);
-  background: transparent;
-  color: var(--fill-secondary);
-  flex-shrink: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--fill-tertiary);
+}
+.leadero-root .hub-provider-card-adapter::before {
+  content: "·";
+  margin: 0 var(--space-1);
+}
+
+/* v1.60：卡内模型节标签（§23.6 overline 制式，单源类 hub-overline + count） */
+.leadero-root .hub-provider-models-label {
+  margin-top: var(--space-0-5);
 }
 
 /* Badges inside provider card head: shrink before adapter/name overflow */
@@ -2502,11 +2514,7 @@
   display: inline-flex;
 }
 
-.leadero-root .hub-model-list-meta {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-}
+/* v1.60：hub-model-list-meta 退役——modelId 移出列表行（详情弹窗 Model ID 字段承载） */
 
 .leadero-root .hub-model-list-caps {
   display: inline-flex;
@@ -2603,7 +2611,9 @@
 /* is-disabled 状态（gating 子项） */
 .leadero-root .hub-settings-form-row.is-disabled,
 .leadero-root .hub-settings-form-field.is-disabled {
-  opacity: var(--opacity-secondary);
+  /* v1.62 用户裁决：禁用整行统一 0.5——从 --opacity-secondary(0.8) 换挂 --opacity-disabled；
+     与 cron 行 .is-disabled 同档（spec §15.10 法条 0.5 就此归位） */
+  opacity: var(--opacity-disabled);
   pointer-events: none;
 }
 
@@ -2909,7 +2919,8 @@
 
 /* Security bypass options */
 .leadero-root .hub-bypass-options.is-disabled {
-  opacity: var(--opacity-secondary);
+  /* v1.62：禁用整行统一 0.5（同 settings/cron 行制） */
+  opacity: var(--opacity-disabled);
   pointer-events: none;
 }
 
