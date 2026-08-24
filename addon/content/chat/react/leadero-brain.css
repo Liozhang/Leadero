@@ -235,19 +235,19 @@
 .leadero-root .leadero-brain-filter-search {
   flex: 1 1 240px;
   width: auto;
-  min-width: 200px;
+  min-width: 180px;
 }
 
 /* 条目/分类下拉（SearchableSelect 的 wrapper div） */
 .leadero-root .leadero-brain-filter-combo {
-  flex: 0 1 220px;
-  min-width: 180px;
+  flex: 0 1 180px;
+  min-width: 150px;
 }
 
 /* 领域下拉（覆盖官方 w-full → 固定弹性宽；size=default 与同行控件等高） */
 .leadero-root .leadero-brain-filter-domain {
-  flex: 0 1 200px;
-  min-width: 160px;
+  flex: 0 1 160px;
+  min-width: 140px;
   width: auto;
 }
 
@@ -424,6 +424,15 @@
  */
 
 /* ── Concept Cards ── */
+.leadero-root .leadero-brain-view-switch {
+  animation: hub-pane-enter 0.2s var(--ease-decelerate);
+}
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .leadero-brain-view-switch {
+    animation: none;
+  }
+}
+
 .leadero-root .leadero-brain-concept-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -440,7 +449,6 @@
   flex-direction: column;
   gap: var(--space-2);
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
-  cursor: pointer;
 }
 
 .leadero-root .leadero-brain-concept-card:hover {
@@ -519,7 +527,7 @@
 
 .leadero-root .leadero-brain-concept-level {
   font-size: var(--text-2xs);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   padding: var(--btn-padding-compact);
   border-radius: var(--radius-pill);
   white-space: nowrap;
@@ -766,6 +774,20 @@
   width: var(--cm-type-col-width);
   flex-shrink: 0;
 }
+.leadero-root .leadero-brain-cm-header .cmh-modality {
+  width: var(--cm-modality-col-width);
+}
+.leadero-root .leadero-brain-cm-header .cmh-uncertainty {
+  width: var(--cm-uncertainty-col-width);
+}
+.leadero-root .leadero-brain-cm-row .cm-modality {
+  width: var(--cm-modality-col-width);
+  flex-shrink: 0;
+}
+.leadero-root .leadero-brain-cm-row .cm-uncertainty {
+  width: var(--cm-uncertainty-col-width);
+  flex-shrink: 0;
+}
 
 /* ── Extraction Panel ── */
 .leadero-root .leadero-brain-extraction-panel {
@@ -894,10 +916,14 @@
 /* ── Concept Detail Dialog ── */
 .leadero-root .leadero-brain-detail-dialog {
   max-width: var(--dialog-detail-max-width);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .leadero-root .leadero-brain-anatomy-dialog {
   max-width: var(--dialog-detail-max-width);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .leadero-root .leadero-brain-relation-list {

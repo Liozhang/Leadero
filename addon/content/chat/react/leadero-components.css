@@ -131,28 +131,6 @@
  * Custom instructions editor, slash hint, model quick switch.
  */
 
-/* ==================== Toast ==================== */
-.leadero-root .toast-container {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
-  z-index: var(--z-modal);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  max-width: var(--toast-max-width);
-}
-.leadero-root .toast {
-  display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3);
-  border-radius: var(--radius-md); font-size: var(--text-base);
-  background-color: var(--material-sidepane); border: 1px solid var(--fill-quarternary);
-  box-shadow: var(--shadow-md); animation: le-toast-in 0.35s var(--ease-spring);
-}
-
-.leadero-root .toast-message { flex: 1; color: var(--fill-primary); }
-.leadero-root .toast-action { color: var(--accent-blue); cursor: pointer; font-weight: var(--font-weight-medium); white-space: nowrap; }
-.leadero-root .toast-close { padding: var(--space-0-5); cursor: pointer; color: var(--fill-tertiary); display: flex; align-items: center; border-radius: var(--radius-btn); }
-.leadero-root .toast-close:hover { background-color: var(--hub-bg-hover); }
 /* ==================== AgentStatusBar ==================== */
 /* AgentStatusBar (.chat-status / .status-* / .tool-badge / .tool-overflow) migrated
  * to inline Tailwind classes. The chat-status-generating / chat-status-approving
@@ -1577,6 +1555,34 @@
 }
 .leadero-root .leadero-collapsible-toggle:hover {
   color: var(--fill-primary);
+}
+
+/* CollapsibleBlock grid height transition（v1.53）：展开/收起走 grid-template-rows，
+   替代原先 maxHeight 硬切。0fr/1fr 在 Chrome 107+/Firefox 114+/Safari 16+ 全支持。 */
+.leadero-root .leadero-collapsible-wrapper {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s var(--ease-standard);
+}
+.leadero-root .leadero-collapsible-wrapper.expanded {
+  grid-template-rows: 1fr;
+}
+.leadero-root .leadero-collapsible-content {
+  overflow: hidden;
+  min-height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .leadero-collapsible-wrapper {
+    transition: none;
+  }
+}
+
+/* Card hover feedback（v1.53）：平地红线内仅加背景色过渡，不加阴影。 */
+.leadero-root [data-slot="card"] {
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+.leadero-root [data-slot="card"]:hover {
+  background-color: var(--hub-bg-hover);
 }
 
 /* Running state — opacity override depends on a base rule elsewhere; compound

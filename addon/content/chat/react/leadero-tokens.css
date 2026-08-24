@@ -112,8 +112,7 @@
   --text-md:  15px;   /* section titles, dialog headings (Zotero: pref/dialog title tier) */
   --text-lg:  16px;   /* subheadings (Zotero: $font-size-h2) */
   --text-xl:  20px;   /* headings (Zotero: $font-size-h1) */
-                         见 spec §1.3；本档退役候选，勿新增消费） */
-  --text-3xl: 40px;   /* hero numbers (Home insight hero value) */
+  --text-3xl:  40px;   /* hero numbers (Home insight hero value) */
 
   /* ── Radius: sharp 单源（v1.45 全档压平，spec §19.3/§23.6）──
      基准 2px 近尖角；xs~xl 全档 = var(--radius) 单源联动（改基准即全站换形）；
@@ -409,6 +408,8 @@
   --background: oklch(1 0 0);
   --foreground: oklch(0.147 0.004 49.25);
   --card: oklch(1 0 0);
+  --popover: oklch(1 0 0);
+  --sidebar: oklch(1 0 0);
   --primary: oklch(0.216 0.006 56.043);        /* v1.44 单色制：近黑 stone-900（琥珀退役，§21.1/§23）；暗色反转为近白 */
   /* v1.44：链接/强调文字随正文近黑（下划线承担链接语义）；品牌强调一律走 --leadero-brand 族 */
   --primary-text: var(--foreground);
@@ -609,6 +610,8 @@
   --cm-domain-col-width: 80px;
   --cm-level-col-width: 60px;
   --cm-type-col-width: 70px;
+  --cm-modality-col-width: 90px;
+  --cm-uncertainty-col-width: 36px;
   --hub-graph-year-field-width: 6.5rem;
   --dialog-detail-max-width: 520px;
 
@@ -706,6 +709,8 @@
     --background: oklch(0.147 0.004 49.25);
     --foreground: oklch(0.985 0.001 106.423);
     --card: oklch(0.216 0.006 56.043);
+    --popover: oklch(0.216 0.006 56.043);
+    --sidebar: oklch(0.216 0.006 56.043);
     --primary: oklch(0.922 0.003 48.717);      /* v1.44 单色制：暗色主操作反转 = 近白底 */
     --muted-foreground: oklch(0.709 0.01 56.259);
     --destructive: oklch(0.704 0.191 22.216);

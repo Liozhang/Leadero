@@ -79,6 +79,16 @@
   }
 }
 
+/* 讨论室视图切换（议程 | 看板）：每次切换重播 fade-up。 */
+.leadero-root .discussion-view-switch {
+  animation: hub-pane-enter 0.2s var(--ease-decelerate);
+}
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .discussion-view-switch {
+    animation: none;
+  }
+}
+
 /* Sizing */
 .leadero-root .h-full, .leadero-root.h-full { height: 100%; }
 .leadero-root .w-full, .leadero-root.w-full { width: 100%; }
@@ -341,8 +351,16 @@
   cursor: pointer;
   z-index: var(--z-layout);
   color: var(--fill-secondary);
+  opacity: 1;
+  transform: translateY(0);
   transition: background-color var(--transition-normal), box-shadow var(--transition-normal),
-              color var(--transition-normal);
+              color var(--transition-normal), opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.leadero-root .leadero-scroll-down-hidden {
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
 }
 
 .leadero-root .leadero-scroll-down:hover {
@@ -350,6 +368,17 @@
 }
 .leadero-root .leadero-scroll-down:active {
   background-color: var(--hub-bg-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .leadero-scroll-down {
+    transition: background-color var(--transition-normal), box-shadow var(--transition-normal),
+                color var(--transition-normal);
+  }
+  .leadero-root .leadero-scroll-down-hidden {
+    opacity: 0;
+    transform: none;
+  }
 }
 
 

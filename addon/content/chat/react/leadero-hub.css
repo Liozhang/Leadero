@@ -111,10 +111,8 @@
   display: none;
 }
 
-/* 面板切换进场动画（阶段 1 感知提升）。
-   动画绑在 .hub-pane-slot 基础类上：keep-alive 模式下 slot 只在首次访问时挂载，
-   故动画仅在"首次进入"播放一次。后续 func 切换只是 toggle .hidden + display，
-   slot 元素不卸载不重挂，动画不会重播——避免已渲染的重面板每次切回都闪烁淡入。 */
+/* 面板切换进场动画：绑在 animationClassName 上（由 KeepAliveSlot 传入），
+   每次切换重播（slot 不卸载，仅 hidden toggle，animation 在恢复显示时重新触发）。 */
 .leadero-root .hub-pane-slot {
   animation: hub-pane-enter 0.2s var(--ease-decelerate);
 }
@@ -454,7 +452,8 @@
 }
 
 /* FAB: bottom-right "Start New Research" — replaces top-right bar (v1.52 S7).
- * Swiss/flat: no shadow, pure color circle (§19). */
+ * Swiss/flat: no shadow, pure color circle (§19).
+ * Layering: --z-setup (same level as other floating utility UI). */
 .leadero-root .hub-research-fab {
   position: fixed;
   bottom: var(--space-6);
@@ -462,7 +461,7 @@
   width: 48px !important;
   height: 48px !important;
   border-radius: 50% !important;
-  z-index: 50;
+  z-index: var(--z-setup);
 }
 
 /* Hub 内研究报告：让 report 参与 flex 高度传播，content 区独立滚动，
@@ -1122,9 +1121,15 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  animation: hub-pane-enter 0.2s var(--ease-decelerate);
 }
 .leadero-root .hub-search-slot.hidden {
   display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .hub-search-slot {
+    animation: none;
+  }
 }
 
 /* 文献页（hub-lit-page）：自带完整 scroll 骨架（h-full + overflow:hidden +
@@ -1219,10 +1224,17 @@
   background: var(--hub-bg-elev);
 }
 
-/* keep-alive slot（concepts/insights/lens）：普通块级容器，leadero-brain-content 已提供
- * 统一滚动 + padding。display 用 .hidden 切换，与 SearchPane/FollowingPane 范式一致。 */
+/* keep-alive slot（concepts/insights/lens/gaps/anatomy）：display 切换 + 进场动画。 */
+.leadero-root .leadero-brain-slot {
+  animation: hub-pane-enter 0.2s var(--ease-decelerate);
+}
 .leadero-root .leadero-brain-slot.hidden {
   display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .leadero-brain-slot {
+    animation: none;
+  }
 }
 
 /* ---- BrainGapsTab（A4 研究空白分析） ---- */
@@ -1682,24 +1694,42 @@
   border-top-width: var(--stroke-edge);
 }
 
-/* 弹窗：复用 discovery-form-dialog，宽度走 form-dialog-width */
+/* 弹窗：复用 discovery-form-dialog，宽度走 form-dialog-width。
+   v1.60 视觉对齐批：覆盖 Base UI 默认 shadow-lg/rounded-lg，回归 §19 扁平语言。 */
 .leadero-root .hub-graph-filter-dialog {
   width: var(--form-dialog-width);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 .leadero-root .hub-graph-filter-body {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
 }
 .leadero-root .hub-graph-filter-body-content {
   padding: var(--space-4-5);
 }
 
+/* header / footer 细线（对齐原型 dlg-head / dlg-foot border） */
+.leadero-root .hub-graph-filter-header {
+  border-bottom: 1px solid var(--hub-hairline);
+}
+/* 关闭按钮：28×28 正方形图标按钮（对齐原型 .icon-btn.sm） */
+.leadero-root .hub-graph-filter-close {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* 弹窗内两区分隔：「数据范围」与「显示过滤」。两区各自一组 section，
-   区间用 border-top 分隔，区标签用 uppercase 小字提示分区语义。 */
-.leadero-root .hub-graph-filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+   区间用 border-top 分隔，区标签用 uppercase 小字提示分区语义。
+   v1.60：Separator 负边距 breakout 到全宽（对齐原型 zone-sep）。 */
+.leadero-root .hub-graph-filter-body-content > [data-slot="separator"] {
+  margin: var(--space-3) calc(-1 * var(--space-4-5));
 }
 .leadero-root .hub-graph-filter-group-label {
   /* v1.52 S4：11px 方言 → overline 制式（同对话框内与节标题统一为两级以内） */
@@ -1981,9 +2011,15 @@
 .leadero-root .hub-settings-section-slot {
   max-width: var(--readable-max-width);
   margin: 0 auto;
+  animation: hub-pane-enter 0.2s var(--ease-decelerate);
 }
 .leadero-root .hub-settings-section-slot.hidden {
   display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .leadero-root .hub-settings-section-slot {
+    animation: none;
+  }
 }
 
 /* ---- View（一个分类的根容器） ---- */
@@ -2880,7 +2916,7 @@
   padding: var(--space-5) var(--space-6);
   min-width: var(--layout-modal-sm);
   max-width: var(--layout-modal-md);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

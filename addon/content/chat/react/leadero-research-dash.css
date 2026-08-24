@@ -726,6 +726,8 @@
 /* ==================== Whitebox L4-2: Time-Travel Checkpoint Dialog ==================== */
 .leadero-root .research-checkpoint-dialog {
   max-width: var(--layout-modal-md);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 .leadero-root .research-checkpoint-body {
   max-height: 60vh;
