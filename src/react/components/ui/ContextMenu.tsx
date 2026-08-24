@@ -76,7 +76,7 @@ export function ContextMenu({
     >
       <div
         data-slot="context-menu-content"
-        className="z-dropdown min-w-[10rem] overflow-x-hidden overflow-y-auto rounded-[var(--r)] border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-pop)] outline-none"
+        className="z-dropdown min-w-[10rem] overflow-x-hidden overflow-y-auto rounded-[var(--radius-lg)] border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-md)] outline-none"
       >
         {items.map((item, index) => (
           <div

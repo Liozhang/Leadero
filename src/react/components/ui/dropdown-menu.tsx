@@ -59,7 +59,7 @@ function MenuDropdown({
         >
           <MenuPrimitive.Popup
             data-slot="dropdown-menu-content"
-            className="z-dropdown min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-[var(--r)] border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-pop)] outline-none"
+            className="z-dropdown min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-[var(--radius-lg)] border bg-popover p-1 text-popover-foreground shadow-[var(--shadow-md)] outline-none"
           >
             {items.map((item, index) => (
               <MenuPrimitive.Item

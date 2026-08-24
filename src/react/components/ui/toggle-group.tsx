@@ -49,7 +49,10 @@ interface ToggleGroupItemProps extends Omit<
   "value" | "onPressedChange" | "onClick"
 > {
   value: string;
-  /** 仅用于选中态样式的提示；真正的选中状态来自 group value 经 context 下发。 */
+  /** @deprecated 选中视觉已由 Base UI 的 data-pressed 属性单源驱动
+   *  （v1.53 2026-08-24 审计：isSelected 冗余——受控组的 value 经 context
+   *  下发即决定 pressed，再手传一份是双轨状态）。仅为未迁移调用点保留，
+   *  新代码勿传。 */
   isSelected?: boolean;
   /** 可选圆点指示器颜色（CSS var 或 hex），用于知识类型/层级等带色彩语义的筛选。 */
   dotColor?: string;
@@ -73,9 +76,8 @@ const ToggleGroupItem = React.forwardRef<
           "inline-flex items-center justify-center gap-[var(--space-1-5)] whitespace-nowrap rounded-[var(--radius-btn)] px-3 py-1 text-sm font-medium transition-all",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           "disabled:pointer-events-none disabled:opacity-50",
-          isSelected
-            ? "bg-background text-foreground"
-            : "hover:bg-muted hover:text-foreground",
+          "data-pressed:bg-background data-pressed:text-foreground hover:data-pressed:bg-background",
+          isSelected ? "bg-background text-foreground" : "hover:bg-muted hover:text-foreground",
           className,
         )}
         {...props}

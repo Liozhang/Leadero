@@ -162,7 +162,7 @@ function ToastViewport({
             key={t.id}
             toast={t}
             className={cn(
-              "pointer-events-auto rounded-[var(--r)] flex w-full items-center justify-between gap-3 border border-border bg-background p-4 text-foreground shadow-[var(--shadow-pop)]",
+              "pointer-events-auto rounded-[var(--radius-lg)] flex w-full items-center justify-between gap-3 border border-border bg-background p-4 text-foreground shadow-[var(--shadow-md)]",
               t.type === "success" && "border-l-4 border-l-success",
               t.type === "error" && "border-l-4 border-l-destructive",
               t.type === "warning" && "border-l-4 border-l-warning",

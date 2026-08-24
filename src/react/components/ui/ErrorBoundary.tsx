@@ -10,6 +10,7 @@
 import React from "react";
 import { getString } from "../../utils/locale";
 import Button from "./button";
+import { safeDebug } from "../../../utils/logger";
 
 interface Props {
   children: React.ReactNode;
@@ -36,14 +37,14 @@ export class ErrorBoundary extends React.Component<Props, State> {
     // this, a rendering crash is shown to the user but never recorded, making
     // reproduction impossible. componentStack identifies which subtree failed.
     try {
-      Zotero.debug(`[Leadero] ErrorBoundary caught: ${error.message}`);
+      safeDebug(`[Leadero] ErrorBoundary caught: ${error.message}`);
       if (info?.componentStack) {
-        Zotero.debug(
+        safeDebug(
           `[Leadero] ErrorBoundary componentStack: ${info.componentStack}`,
         );
       }
     } catch (e) {
-      Zotero.debug("[Leadero] " + e);
+      safeDebug("[Leadero] " + e);
       // Zotero may be unavailable in test contexts — swallow.
     }
   }
