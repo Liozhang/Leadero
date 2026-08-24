@@ -182,7 +182,7 @@ function renderErrorCard(data: CardData): string {
  * this produces standard HTML suitable for Zotero's note editor:
  *   <strong>, <em>, <h1>-<h6>, etc.
  *
- * NOTE: Zotero 7 uses ProseMirror (not CKEditor 5) and fully supports
+ * NOTE: Zotero uses ProseMirror (not CKEditor 5) and fully supports
  * <table> via prosemirror-tables. GFM tables are converted normally.
  *
  * Raw HTML in the source is escaped (safe but not rendered),

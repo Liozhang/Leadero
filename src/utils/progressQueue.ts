@@ -1,7 +1,7 @@
 /**
- * Zotero 8 ProgressQueue Integration
+ * ProgressQueue Integration
  *
- * Manages long-running task progress using Z8's ProgressQueue API
+ * Manages long-running task progress using Zotero's ProgressQueue API
  */
 
 import { getString } from "./locale";

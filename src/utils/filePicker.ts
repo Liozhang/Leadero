@@ -1,5 +1,5 @@
 /**
- * File Picker Integration for Zotero 8
+ * File Picker Integration
  *
  * Wraps Zotero's FilePicker class (chrome://zotero/content/modules/filePicker.mjs).
  * Zotero.FilePicker is a class — use `new` + `init()` + `show()`, not static methods.
@@ -40,7 +40,7 @@ let _FPLoaded = false;
 
 /**
  * Get Zotero's FilePicker class.
- * Zotero 8 exposes it via ChromeUtils.importESModule.
+ * Zotero exposes it via ChromeUtils.importESModule.
  * It is a class with prototype constants (modeOpen, returnOK, etc.)
  * and an async show() method that returns a promise.
  */
