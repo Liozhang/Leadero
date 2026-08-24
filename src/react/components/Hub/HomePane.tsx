@@ -40,6 +40,7 @@ import type { FluentMessageId } from "../../../../typings/i10n";
 import { TaskContextPanel } from "./TaskContextPanel";
 import { focusSettingsSection } from "./settingsNavigation";
 import { ICON } from "../../utils/iconSizes";
+import { safeDebug } from "../../../utils/logger";
 
 interface HomeStats {
   totalPapers: number;
@@ -137,7 +138,7 @@ function ReadinessCard({
       setItems(res ?? []);
       setLoadFailed(false);
     } catch (e) {
-      Zotero.debug("[Leadero] HomePane: " + e);
+      safeDebug("[Leadero] HomePane: " + e);
       setItems([]);
       setLoadFailed(true);
     }

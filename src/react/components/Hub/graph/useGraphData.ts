@@ -33,6 +33,7 @@ import {
   RelationshipGraphPayload,
   EMPTY_DATA,
 } from "./graphPaneConfig";
+import { safeDebug } from "../../../../utils/logger";
 
 export function useGraphData({
   activeLayers,
@@ -248,7 +249,7 @@ export function useGraphData({
       const parts = results.filter((r): r is UnifiedGraphData => r !== null);
       setData(parts.length ? mergeLayers(...parts) : EMPTY_DATA);
     } catch (e) {
-      Zotero.debug("[Leadero] GraphPane fetchData: " + e);
+      safeDebug("[Leadero] GraphPane fetchData: " + e);
       // 外层 catch 兜底同步异常（如 mergeLayers 抛错）；降级为空数据，
       // 由 empty 状态文案给用户可见反馈。
       if (myId !== reqIdRef.current) return;

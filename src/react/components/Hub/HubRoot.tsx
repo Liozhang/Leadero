@@ -5,6 +5,7 @@ import { ResearchHubProvider } from './research/ResearchHubContext';
 import { CommandPaletteProvider } from './CommandPalette';
 import { prefsGetDynamic } from '../../utils/prefsHelpers';
 import { focusSettingsSection } from './settingsNavigation';
+import { safeDebug } from "../../../utils/logger";
 
 export function HubRoot(): React.ReactElement {
   // 默认落地 home：仪表盘对新老用户都有全局概览价值，比直接进 search 更友好。
@@ -35,7 +36,7 @@ export function HubRoot(): React.ReactElement {
           focusSettingsSection('ai-models');
         }
       } catch (e) {
-        Zotero.debug("[Leadero] HubRoot firstRun check: " + e);
+        safeDebug("[Leadero] HubRoot firstRun check: " + e);
         /* 检测失败保持默认落地 home */
       }
     })();

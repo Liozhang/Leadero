@@ -61,6 +61,7 @@ import {
   type GraphSimNode as CanvasSimNode,
   type GraphSimEdge as CanvasSimEdge,
 } from "./rendererShared";
+import { safeDebug } from "../../../../utils/logger";
 
 // ── CSS 变量解析缓存 ────────────────────────────────────────────────
 // Canvas 不能直接用 var()，需要解析为实际颜色值。缓存避免每帧 getComputedStyle。
@@ -90,7 +91,7 @@ function resolveCSSVar(varExpr: string): string {
     cssVarCache.set(varExpr, resolved);
     return resolved;
   } catch (e) {
-    Zotero.debug("[Leadero] CanvasGraphCanvas: " + e);
+    safeDebug("[Leadero] CanvasGraphCanvas: " + e);
     cssVarCache.set(varExpr, varExpr);
     return varExpr;
   }

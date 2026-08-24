@@ -29,6 +29,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { zoteroNotify } from "@/utils/zoteroNotification";
 import Button from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { safeDebug } from "../../../../utils/logger";
 
 /** 事件重要性 → hub-status data-tone（high=红 / medium=蓝 / low·未知=undefined=默认灰）。
  *  v1.52 S1 迁移收尾（2026-08-24）：旧词表的 success/warning 在旧 CSS 本无规则
@@ -84,7 +85,7 @@ function formatEventDetail(detail: unknown): string | null {
       if (s.length > 120) s = `${s.slice(0, 117)}...`;
       return s;
     } catch (e) {
-      Zotero.debug("[Leadero] TrackingEventsSection: " + e);
+      safeDebug("[Leadero] TrackingEventsSection: " + e);
       return null;
     }
   }

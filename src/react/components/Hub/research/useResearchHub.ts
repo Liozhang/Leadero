@@ -24,6 +24,7 @@ import type {
   ResearchConfig,
   ResearchReport,
 } from "../../../../core/research/types";
+import { safeDebug } from "../../../../utils/logger";
 
 const getActiveBridge = (): any => {
   const b = getBridge();
@@ -331,9 +332,8 @@ export function useResearchHub() {
           return;
         }
       } catch (e) {
-        if (typeof Zotero !== "undefined" && Zotero.debug) {
-          Zotero.debug("[Leadero] " + e);
-        }
+          safeDebug("[Leadero] " + e);
+
         /* preflight is best-effort — let research.start surface real errors */
       }
       try {
@@ -458,9 +458,8 @@ export function useResearchHub() {
       a.click();
       notify("success", getString("research-export-success"));
     } catch (e) {
-      if (typeof Zotero !== "undefined" && Zotero.debug) {
-        Zotero.debug("[Leadero] " + e);
-      }
+        safeDebug("[Leadero] " + e);
+
       notify("error", getString("research-export-failed"));
     }
   }, [selectedSession, notify]);

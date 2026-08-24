@@ -37,6 +37,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Toolbar } from "@base-ui/react/toolbar";
 import { GraphFilterScopeGroup } from "./GraphFilterScopeGroup";
 import { GraphFilterDisplayGroup } from "./GraphFilterDisplayGroup";
+import { safeDebug } from "../../../../utils/logger";
 
 interface Props {
   open: boolean;
@@ -102,7 +103,7 @@ export function GraphFilterDialog({
           );
         }
       } catch (e) {
-        Zotero.debug("[Leadero] GraphFilterDialog loadOptions: " + e);
+        safeDebug("[Leadero] GraphFilterDialog loadOptions: " + e);
         // 降级：空列表
       }
     }

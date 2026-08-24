@@ -34,6 +34,7 @@ import type { ResearchDomain, DomainConfig } from "../../../types/discovery";
 import type { HubFunc } from "./hubTypes";
 import { Spinner } from "@/components/ui/Spinner";
 import { ICON } from "../../utils/iconSizes";
+import { safeDebug } from "../../../utils/logger";
 
 // ── Helpers ─────────────────────────────────────────────
 
@@ -41,7 +42,7 @@ function parseConfig(raw: string): DomainConfig {
   try {
     return JSON.parse(raw);
   } catch (e) {
-    Zotero.debug("[Leadero] FollowingPane: " + e);
+    safeDebug("[Leadero] FollowingPane: " + e);
     return { cronEnabled: false, cronSchedule: "" };
   }
 }
