@@ -48,6 +48,12 @@ export interface UseHubResourceResult<T> {
   refresh: () => Promise<void>;
 }
 
+/**
+ * Hub 列表/统计类 RPC 的标准超时（v1.53 审计批 B2：原 6000 魔数散布 4 处）。
+ * 长任务（如 brain 抽取轮询）应显式传更大的 timeoutMs，勿改此常量。
+ */
+export const HUB_RESOURCE_TIMEOUT_MS = 6000;
+
 export function useHubResource<T = any>(
   rpcMethod: string,
   options: UseHubResourceOptions = {},

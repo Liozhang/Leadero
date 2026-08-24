@@ -26,7 +26,6 @@ import { ICON } from "../../utils/iconSizes";
 import {
   showSourceMessageIdAtom,
   messagesAtom,
-  addToastAtom,
 } from "../../atoms/chat";
 import { sendToBackend } from "../../utils/bridge";
 import { LiveProgress } from "../Agent/LiveProgress";
@@ -35,6 +34,7 @@ import { VerificationPanel } from "./VerificationPanel";
 import { getString } from "../../utils/locale";
 import { TokenUsageDisplay } from "./TokenUsageDisplay";
 import Button from "@/components/ui/button";
+import { useToast } from "@/components/ui/Toast";
 
 /* ==================== normalizeSteps (lazy migration) ==================== */
 
@@ -220,7 +220,7 @@ export function ModelResponseActions({
   const showSourceId = useAtomValue(showSourceMessageIdAtom);
   const setShowSourceId = useSetAtom(showSourceMessageIdAtom);
   const setMessages = useSetAtom(messagesAtom);
-  const addToast = useSetAtom(addToastAtom);
+  const toast = useToast();
   const isSourceMode = showSourceId === message.id;
 
   /** UX-M4: optimistic delete — same recovery path as UserRequestActions. */
@@ -230,10 +230,7 @@ export function ModelResponseActions({
       messageId: message.id,
       sessionId: message.sessionId,
     });
-    addToast({
-      message: getString("ux3-chat-message-deleted"),
-      severity: "success",
-    });
+    toast.success(getString("ux3-chat-message-deleted"), 3000);
   }
 
   return (

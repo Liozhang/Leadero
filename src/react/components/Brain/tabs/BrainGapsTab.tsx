@@ -111,8 +111,8 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
             return (
               <li className="leadero-brain-gap-item" key={`${gap.type}-${i}`}>
                 <div className="leadero-brain-gap-head">
-                  <span className={`hub-following-status is-${tone === "danger" ? "danger" : tone === "info" ? "info" : tone === "warning" ? "stale" : "inactive"}`}>
-                    <span className="hub-following-status-dot" />
+                  <span className="hub-status" data-tone={tone === "danger" ? "danger" : tone === "info" ? "info" : tone === "warning" ? "warn" : "inactive"}>
+                    <span className="hub-status-dot" />
                     {getString(labelKey)}
                   </span>
                 </div>

@@ -16,11 +16,12 @@ import {
 } from "../utils/icons";
 import { ICON } from "../utils/iconSizes";
 import { getString } from "../utils/locale";
-import { messagesAtom, activeSessionIdAtom, addToastAtom } from "../atoms/chat";
+import { messagesAtom, activeSessionIdAtom } from "../atoms/chat";
 import Button from "@/components/ui/button";
 import { exportToMarkdown, downloadMarkdown } from "../utils/exportChat";
 import { useLeaderoAPI } from "../hooks/useLeaderoAPI";
 import { useAtomValue, useSetAtom } from "jotai";
+import { useToast } from "@/components/ui/Toast";
 
 interface HeaderProps {
   onNewSession?: () => void;
@@ -38,7 +39,7 @@ const Header: React.FC<HeaderProps> = ({
 }) => {
   const messages = useAtomValue(messagesAtom);
   const sessionId = useAtomValue(activeSessionIdAtom);
-  const addToast = useSetAtom(addToastAtom);
+  const toast = useToast();
   const api = useLeaderoAPI();
 
   const handleExport = useCallback(() => {
@@ -50,20 +51,12 @@ const Header: React.FC<HeaderProps> = ({
         getString("chat-session-title-prefix") + " " + sessionId.slice(0, 8);
       const md = exportToMarkdown({ messages, sessionTitle: title });
       downloadMarkdown(md, filename.replace(/"/g, ""));
-      addToast({
-        message: getString("export-success"),
-        severity: "success",
-        duration: 3000,
-      });
+      toast.success(getString("export-success"), 3000);
     } catch (e) {
       Zotero.debug("[Leadero] Header: " + e);
-      addToast({
-        message: getString("export-error"),
-        severity: "error",
-        duration: 4000,
-      });
+      toast.error(getString("export-error"), 4000);
     }
-  }, [messages, sessionId, addToast]);
+  }, [messages, sessionId, toast]);
   // Cmd/Ctrl+N: new session (disabled while creating)
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {

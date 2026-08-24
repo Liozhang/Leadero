@@ -10,7 +10,6 @@ import { useAtomValue, useSetAtom, useAtom } from "jotai";
 import {
   messagesAtom,
   isExecutingAtom,
-  addToastAtom,
   streamingContentAtom,
   visibleMessageCountAtom,
   pendingAssistantAtom,
@@ -48,6 +47,7 @@ import { ICON } from "../../utils/iconSizes";
 import { getString } from "../../utils/locale";
 import { countMatches } from "../../utils/highlight";
 import type { ApprovalDecision } from "../../atoms/agent";
+import { useToast } from "@/components/ui/Toast";
 import type { ArticleResult } from "../../atoms/agent";
 
 export interface MessageListProps {
@@ -77,7 +77,7 @@ export function OverlayCards() {
   const continuationState = useAtomValue(continuationStateAtom);
   const setApprovalState = useSetAtom(setApprovalStateAtom);
   const reviewCard = useAtomValue(reviewCardStateAtom);
-  const addToast = useSetAtom(addToastAtom);
+  const toast = useToast();
   const interruptRequest = useAtomValue(interruptRequestAtom);
 
   return (
@@ -97,10 +97,7 @@ export function OverlayCards() {
               setApprovalState(DEFAULT_APPROVAL_STATE);
             } catch (e) {
               Zotero.debug("[Leadero] MessageList: " + e);
-              addToast({
-                message: getString("chat-error-generic"),
-                severity: "error",
-              });
+              toast.error(getString("chat-error-generic"), 4000);
             }
           }}
         />
@@ -118,10 +115,7 @@ export function OverlayCards() {
               });
             } catch (e) {
               Zotero.debug("[Leadero] MessageList: " + e);
-              addToast({
-                message: getString("chat-error-generic"),
-                severity: "error",
-              });
+              toast.error(getString("chat-error-generic"), 4000);
             }
           }}
         />
@@ -136,10 +130,7 @@ export function OverlayCards() {
               sendToBackend("importArticles", { articles: selected });
             } catch (e) {
               Zotero.debug("[Leadero] MessageList: " + e);
-              addToast({
-                message: getString("chat-error-generic"),
-                severity: "error",
-              });
+              toast.error(getString("chat-error-generic"), 4000);
             }
           }}
           onSaveAsNote={(selected: ArticleResult[]) => {

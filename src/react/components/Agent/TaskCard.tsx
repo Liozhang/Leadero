@@ -14,8 +14,6 @@
  */
 
 import { useState } from "react";
-import { useSetAtom } from "jotai";
-import { addToastAtom } from "../../atoms/chat";
 import { getString } from "../../utils/locale";
 import type {
   SubAgentTaskState,
@@ -25,6 +23,7 @@ import { copyText } from "../../utils/clipboard";
 import { isTerminalStatus } from "../../../core/agent/TaskState";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import Button from "@/components/ui/button";
+import { useToast } from "@/components/ui/Toast";
 
 export interface TaskCardProps {
   task: SubAgentTaskState;
@@ -80,7 +79,7 @@ export function TaskCard({
   const terminal = isTerminalStatus(task.status);
   const unread = terminal && task.notified === false;
   const cancellable = isRunning || isPending;
-  const addToast = useSetAtom(addToastAtom);
+  const toast = useToast();
   // UX-M28: 失败详情展开态（完整 error + 复制按钮）
   const [errorExpanded, setErrorExpanded] = useState(false);
 
@@ -101,12 +100,14 @@ export function TaskCard({
   const handleCopyError = async () => {
     if (!task.error) return;
     const ok = await copyText(task.error);
-    addToast({
-      message: getString(
-        ok ? "ux3-task-error-copied" : "ux3-task-error-copy-failed",
-      ),
-      severity: ok ? "success" : "error",
-    });
+    const msg = getString(
+      ok ? "ux3-task-error-copied" : "ux3-task-error-copy-failed",
+    );
+    if (ok) {
+      toast.success(msg, 3000);
+    } else {
+      toast.error(msg, 4000);
+    }
   };
 
   // 原 leadero-task-card.css 全量迁移 utility（文件已删除）：

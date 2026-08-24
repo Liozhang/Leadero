@@ -29,8 +29,9 @@ import {
   bridgeRequest,
   runningInIframe,
 } from "../../utils/bridge";
-import { messagesAtom, addToastAtom } from "../../atoms/chat";
+import { messagesAtom } from "../../atoms/chat";
 import Button from "@/components/ui/button";
+import { useToast } from "@/components/ui/Toast";
 
 /* ==================== Inline edit state (UX-H12) ==================== */
 
@@ -68,7 +69,7 @@ function UserRequestEditor({ message }: { message: ChatMessage }) {
   const [saving, setSaving] = useState(false);
   const setEditingMessageId = useSetAtom(editingMessageIdAtom);
   const setMessages = useSetAtom(messagesAtom);
-  const addToast = useSetAtom(addToastAtom);
+  const toast = useToast();
 
   const trimmed = draft.trim();
   const rows = Math.min(12, Math.max(3, draft.split("\n").length + 1));
@@ -101,10 +102,7 @@ function UserRequestEditor({ message }: { message: ChatMessage }) {
       if (andRegenerate) regenerateFromHere();
     } catch (e) {
       Zotero.debug("[Leadero] UserRequest: " + e);
-      addToast({
-        message: getString("chat-error-edit-message"),
-        severity: "error",
-      });
+      toast.error(getString("chat-error-edit-message"), 4000);
     } finally {
       setSaving(false);
     }
@@ -298,7 +296,7 @@ export function UserRequestActions({
   onAction,
 }: UserRequestActionsProps) {
   const setMessages = useSetAtom(messagesAtom);
-  const addToast = useSetAtom(addToastAtom);
+  const toast = useToast();
 
   /** UX-M4: optimistic delete — removed from view immediately; the backend
    *  handler broadcasts message_delete_failed on DB error, which triggers a
@@ -309,10 +307,7 @@ export function UserRequestActions({
       messageId: message.id,
       sessionId: message.sessionId,
     });
-    addToast({
-      message: getString("ux3-chat-message-deleted"),
-      severity: "success",
-    });
+    toast.success(getString("ux3-chat-message-deleted"), 3000);
   }
 
   return (

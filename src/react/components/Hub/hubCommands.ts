@@ -15,7 +15,7 @@
 import type React from "react";
 import type { HubFunc } from "./hubTypes";
 import type { FluentMessageId } from "../../../../typings/i10n";
-import { ALL_NAV_ITEMS } from "./SettingsPane";
+import { ALL_NAV_ITEMS } from "./settings/settingsRegistry";
 import {
   HomeIconSvg,
   ShareNetworkIconSvg,
