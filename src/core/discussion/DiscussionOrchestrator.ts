@@ -43,6 +43,7 @@ import {
   parseFacilitatorDecision,
   parseRouterDecision,
   parseConvokeResult,
+  resolveRouterSpeaker,
   stagnationThreshold,
 } from "./discussionPure";
 import { getSession as getChatSession } from "../memory/chat/SessionRepo";
@@ -510,15 +511,25 @@ ${poolText}`,
       return;
     }
     const decision = parseRouterDecision(raw);
+    // 裁决的 speaker/joinSoul 先归一化（精确 id > 忽略大小写 > 显示名）：
+    // roster 是「id | 名字」对照表，LLM 回显展示名是高频形态——不归一则
+    // 有效裁决全部落空成冷场（2026-08-24 协议失配批）
+    const resolvedSpeaker = resolveRouterSpeaker(
+      decision.speaker,
+      fresh.participants,
+      (id) => this.soulName(id),
+    );
     if (decision.action === "join") {
       let joinId: string | null = null;
       let isNewFace = false;
       if (decision.joinSoul) {
-        const valid = SoulManager.listVisibleSouls().some(
-          (sc) => sc.id === decision.joinSoul,
+        const joinResolved = resolveRouterSpeaker(
+          decision.joinSoul,
+          SoulManager.listVisibleSouls().map((sc) => sc.id),
+          (id) => this.soulName(id),
         );
-        if (valid && !fresh.participants.includes(decision.joinSoul)) {
-          joinId = decision.joinSoul;
+        if (joinResolved && !fresh.participants.includes(joinResolved)) {
+          joinId = joinResolved;
         }
       } else if (decision.joinCreate) {
         // 现场造人：话题转向且池中无人对口 → 按人设草稿直接造一位
@@ -539,45 +550,52 @@ ${poolText}`,
           ),
         );
         speaker = joinId;
-      } else if (
-        decision.speaker &&
-        fresh.participants.includes(decision.speaker)
-      ) {
-        speaker = decision.speaker;
+      } else if (resolvedSpeaker) {
+        speaker = resolvedSpeaker;
       }
-    } else if (
-      decision.action === "reply" &&
-      decision.speaker &&
-      fresh.participants.includes(decision.speaker)
-    ) {
-      speaker = decision.speaker;
+    } else if (decision.action === "reply" && resolvedSpeaker) {
+      speaker = resolvedSpeaker;
     }
 
+    // 旁白落库会推进 lastFacilitatorRound——之后的写库必须以此为基底展开，
+    // 否则旁白前的旧快照会把刚写的轮次抹回去（与 runTurnLocked 轮末双写同款）
+    let base = fresh.turnState;
     if (decision.intervention) {
       // 频率抑制（2026-08-23 用户裁决）：距上次旁白 <3 轮直接丢弃，防路由
       // 器爱上旁白把消息流变啰嗦；用户点「主持人介入」不受此限（另一路径）
-      const since = fresh.turnState.roundIndex - (fresh.turnState.lastFacilitatorRound ?? -Infinity);
+      const since = base.roundIndex - (base.lastFacilitatorRound ?? -Infinity);
       if (since >= FACILITATOR_ASIDE_MIN_GAP_ROUNDS) {
         const withMsg = await discussionStore.getSession(sessionId);
         if (withMsg) {
           await this.saveFacilitatorMessage(withMsg, decision.intervention, "intervention");
+          const withAside = {
+            ...withMsg.turnState,
+            lastFacilitatorRound: withMsg.turnState.roundIndex,
+          };
           await discussionStore.updateSession(sessionId, {
-            turnState: {
-              ...withMsg.turnState,
-              lastFacilitatorRound: withMsg.turnState.roundIndex,
-            },
+            turnState: withAside,
           });
+          base = withAside;
         }
       }
     }
 
     if (!speaker) {
+      // 裁决没落到任何合法参与者。可能是真实冷场（silent 等你插话），也可
+      // 能是输出格式失配——原文摘要留 Debug Output（搜
+      // discussion.route.unresolved）即可区分两种情况
+      logInfo("discussion.route.unresolved", {
+        sessionId,
+        action: decision.action,
+        said: decision.speaker ?? decision.joinSoul,
+        rawHead: raw.slice(0, 240),
+      });
       // silent：冷场等你；连续 silent 计数供 UI 提示
       await discussionStore.updateSession(sessionId, {
         status: "paused",
         turnState: {
-          ...fresh.turnState,
-          consecutiveSilent: (fresh.turnState.consecutiveSilent ?? 0) + 1,
+          ...base,
+          consecutiveSilent: (base.consecutiveSilent ?? 0) + 1,
         },
       });
       agentEvents.emit(DISCUSSION_EVENTS.STATUS_CHANGE, {
@@ -585,7 +603,7 @@ ${poolText}`,
         status: "paused",
       });
       // 后台通知：首次冷场（等用户输入）——讨论可能在别的页面/窗口跑着
-      if ((fresh.turnState.consecutiveSilent ?? 0) === 0) {
+      if ((base.consecutiveSilent ?? 0) === 0) {
         this.notifyBackground(
           getString("discussion-notify-silent-title"),
           getString("discussion-notify-silent-body", {
@@ -596,7 +614,7 @@ ${poolText}`,
       return;
     }
     await discussionStore.updateSession(sessionId, {
-      turnState: { ...fresh.turnState, consecutiveSilent: 0 },
+      turnState: { ...base, consecutiveSilent: 0 },
     });
     logInfo("discussion.turn.dispatch", { sessionId, speaker });
     this.runTurn(sessionId, speaker).catch((e) => {
@@ -875,6 +893,12 @@ ${poolText}`,
     const nextStatus = ended ? "ended" : "paused";
     // 重新读库合并（saveErrorMessage 已推进 seq）
     const fresh = await discussionStore.getSession(sessionId);
+    // 自动流动连转计数必须并入下面这一次写入：若单独二次 updateSession 且
+    // 展开本轮执行前的 fresh 快照，json_patch 键级合并会把 roundIndex+1 /
+    // nextSpeaker:null / pausedOn / failedSouls 全部回滚（复审 2026-08-24
+    // P0：每完成一轮自动流动就回退一次，digest 与旁白频率抑制随之失灵）
+    const isAutoFlow =
+      outcome === "completed" && !ended && fresh?.turnState.autoAdvance === true;
     if (fresh) {
       const failedSouls =
         outcome === "error" && fresh.status !== "ended"
@@ -882,6 +906,9 @@ ${poolText}`,
             ? fresh.turnState.failedSouls
             : [...fresh.turnState.failedSouls, speakerSoulId]
           : fresh.turnState.failedSouls;
+      const autoStreak = isAutoFlow
+        ? (fresh.turnState.autoTurnsStreak ?? 0) + 1
+        : undefined;
       const nextTurnState: DiscussionTurnState = {
         ...fresh.turnState,
         failedSouls,
@@ -893,6 +920,7 @@ ${poolText}`,
         // 选中同一人）；null 才按 RFC 7396 删键
         nextSpeaker: null,
         turnIndexSeq: Math.max(fresh.turnState.turnIndexSeq, room.turnIndexSeq),
+        ...(autoStreak !== undefined ? { autoTurnsStreak: autoStreak } : {}),
       };
       await discussionStore.updateSession(sessionId, {
         status: nextStatus,
@@ -926,19 +954,13 @@ ${poolText}`,
     // 防失控上限：路由器连续 reply 会无限烧 token——连续 MAX_AUTO_TURNS 轮
     // 无用户参与即强制暂停（状态已 paused，"等待你"）
     if (
-      outcome === "completed" &&
-      !ended &&
-      fresh?.turnState.autoAdvance === true
+      isAutoFlow &&
+      fresh &&
+      (fresh.turnState.autoTurnsStreak ?? 0) + 1 < MAX_AUTO_TURNS
     ) {
-      const streak = (fresh.turnState.autoTurnsStreak ?? 0) + 1;
-      await discussionStore.updateSession(sessionId, {
-        turnState: { ...fresh.turnState, autoTurnsStreak: streak },
+      this.routeNextTurn(sessionId).catch((e) => {
+        logError(`[Discussion] auto-flow routing failed: ${e}`);
       });
-      if (streak < MAX_AUTO_TURNS) {
-        this.routeNextTurn(sessionId).catch((e) => {
-          logError(`[Discussion] auto-flow routing failed: ${e}`);
-        });
-      }
     }
   }
 
@@ -1043,7 +1065,10 @@ ${poolText}`,
     decision?: import("./discussionPure").FacilitatorDecision;
   }> {
     const session = await this.requireSession(sessionId);
-    if (this.isRunning(sessionId)) {
+    // routing 期同样拒绝：路由 LLM 等待窗口内点介入会派生第二个主持人
+    // 调用（复审 2026-08-24 P1；串行队列下只是排队变慢，但决策基于的
+    // 转写不含正在生成的路由结果，语义混乱）
+    if (this.isRunning(sessionId) || this.rooms.get(sessionId)?.routing) {
       return { ok: false };
     }
     const messages = await discussionStore.getMessages(sessionId, HISTORY_LIMIT);

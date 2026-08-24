@@ -13,6 +13,7 @@ import {
   selectNextSpeakerPure,
   buildTranscriptHistory,
   parseRouterDecision,
+  resolveRouterSpeaker,
   parseFacilitatorDecision,
   parseConvokeResult,
   stagnationThreshold,
@@ -199,6 +200,54 @@ describe("parseRouterDecision", () => {
     expect(parseRouterDecision("no json here").action).toBe("silent");
     expect(parseRouterDecision('{"broken":').action).toBe("silent");
     expect(parseRouterDecision("").action).toBe("silent");
+  });
+
+  it("旧主持人协议别名：nextSpeaker 视为 speaker、缺 action 视为 reply（冷场根因兼容）", () => {
+    const d = parseRouterDecision(
+      '{"nextSpeaker":"peer-reviewer","reason":"wants to respond"}',
+    );
+    expect(d.action).toBe("reply");
+    expect(d.speaker).toBe("peer-reviewer");
+  });
+
+  it("显式 silent 优先于 nextSpeaker 别名（矛盾输出尊重 explicit）", () => {
+    const d = parseRouterDecision(
+      '{"action":"silent","nextSpeaker":"peer-reviewer"}',
+    );
+    expect(d.action).toBe("silent");
+  });
+});
+
+describe("resolveRouterSpeaker", () => {
+  const names: Record<string, string> = {
+    "peer-reviewer": "Peer Reviewer",
+    "lab-senior": "Lab Senior",
+  };
+  const soulName = (id: string) => names[id] ?? id;
+  const participants = ["peer-reviewer", "lab-senior"];
+
+  it("精确 id 直接命中", () => {
+    expect(resolveRouterSpeaker("lab-senior", participants, soulName)).toBe(
+      "lab-senior",
+    );
+  });
+
+  it("忽略大小写命中 id", () => {
+    expect(resolveRouterSpeaker("Peer-Reviewer", participants, soulName)).toBe(
+      "peer-reviewer",
+    );
+  });
+
+  it("展示名回显映射到 id", () => {
+    expect(resolveRouterSpeaker("Peer Reviewer", participants, soulName)).toBe(
+      "peer-reviewer",
+    );
+  });
+
+  it("未知名返回 undefined（调用方走冷场/降级）", () => {
+    expect(resolveRouterSpeaker("ghost", participants, soulName)).toBeUndefined();
+    expect(resolveRouterSpeaker(undefined, participants, soulName)).toBeUndefined();
+    expect(resolveRouterSpeaker("  ", participants, soulName)).toBeUndefined();
   });
 });
 

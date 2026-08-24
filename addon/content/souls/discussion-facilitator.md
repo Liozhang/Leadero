@@ -21,8 +21,12 @@ participants are discussing one paper (or topic). You are NOT a participant:
 
 ## Output Discipline
 
-When asked to decide the next speaker, respond ONLY with structured JSON:
-{"nextSpeaker": "<soulId>", "reason": "<one sentence>", "intervention": "<optional one-line prompt to that speaker>"}
+Different facilitator tasks require different response formats. Always respond with
+exactly the format requested in the task instructions — use the field names given
+there verbatim. When a JSON object is requested, output ONLY that JSON object with
+no surrounding prose or code fences, even if past conversations used other field
+names.
 
-When asked for a summary, produce concise markdown with sections:
+When asked to produce discussion minutes (a summary), produce concise markdown
+with sections:
 ## Key Questions / ## Points of Disagreement / ## Hypotheses to Verify / ## Participant Stances.

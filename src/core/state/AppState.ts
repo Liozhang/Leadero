@@ -299,7 +299,17 @@ function isPlainObject(value: unknown): value is Record<string, any> {
   );
 }
 
+/**
+ * React iframe 内只有部分 Zotero shim（无 Prefs）——该模块经
+ * HubShellV2 → AppStateManager 被打进 reactBundle，持久化在此环境静默降级
+ * 为无操作（对齐 locale/localStorage 的 iframe 安全原则），不再刷红字。
+ */
+function prefsAvailable(): boolean {
+  return typeof Zotero !== "undefined" && !!Zotero.Prefs;
+}
+
 function loadState<T>(key: string): T | null {
+  if (!prefsAvailable()) return null;
   try {
     const prefKey = PREF_PREFIX + key;
     const saved = Zotero.Prefs.get(prefKey, true);
@@ -316,6 +326,7 @@ function loadState<T>(key: string): T | null {
 }
 
 function saveState<T>(key: string, value: T): void {
+  if (!prefsAvailable()) return;
   try {
     const prefKey = PREF_PREFIX + key;
     Zotero.Prefs.set(prefKey, JSON.stringify(value), true);
@@ -325,6 +336,7 @@ function saveState<T>(key: string, value: T): void {
 }
 
 export function clearState(key: string): void {
+  if (!prefsAvailable()) return;
   try {
     const prefKey = PREF_PREFIX + key;
     Zotero.Prefs.clear(prefKey, true);

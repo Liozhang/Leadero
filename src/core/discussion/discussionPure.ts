@@ -182,6 +182,11 @@ export interface RouterDecision {
  * 解析路由器 LLM 裁决（群聊式自主应答模型）。容错同 parseFacilitatorDecision：
  * 围栏/裸 JSON 提取，解析失败或字段非法时安全降级为 silent（宁可冷场也不
  * 让无效 speaker 进编排器）。
+ *
+ * 兼容旧主持人协议形状（2026-08-24 冷场根因）：facilitator 人设曾长期教模型
+ * 用 {"nextSpeaker": id} 回应「决定下一位发言者」类任务——路由调用挂着同一
+ * 人设，模型会惯性输出该字段名。nextSpeaker 视为 speaker 别名；模型没写
+ * action 但给了 speaker 时视为 reply 意图（显式 silent 仍优先）。
  */
 export function parseRouterDecision(raw: string): RouterDecision {
   const text = (raw ?? "").trim();
@@ -198,7 +203,16 @@ export function parseRouterDecision(raw: string): RouterDecision {
         if (obj.action === "reply" || obj.action === "silent" || obj.action === "join") {
           out.action = obj.action;
         }
-        if (typeof obj.speaker === "string" && obj.speaker) out.speaker = obj.speaker;
+        const speakerField =
+          typeof obj.speaker === "string" && obj.speaker
+            ? obj.speaker
+            : typeof obj.nextSpeaker === "string" && obj.nextSpeaker
+              ? obj.nextSpeaker
+              : undefined;
+        if (speakerField) {
+          out.speaker = speakerField;
+          if (!obj.action) out.action = "reply";
+        }
         if (typeof obj.joinSoul === "string" && obj.joinSoul) out.joinSoul = obj.joinSoul;
         if (
           obj.joinCreate &&
@@ -222,6 +236,25 @@ export function parseRouterDecision(raw: string): RouterDecision {
     }
   }
   return { action: "silent" };
+}
+
+/**
+ * 路由裁决的 speaker/joinSoul 字符串 → 合法 id：精确 id > 忽略大小写 id >
+ * 显示名匹配。roster 是「id | 名字」对照表，LLM 回显展示名而非 id 是高频
+ * 形态——不归一会让有效裁决全部落空成冷场（与协议别名同类的失配防护）。
+ */
+export function resolveRouterSpeaker(
+  candidate: string | undefined,
+  participants: string[],
+  soulName: (id: string) => string,
+): string | undefined {
+  const c = (candidate ?? "").trim();
+  if (!c) return undefined;
+  if (participants.includes(c)) return c;
+  const lower = c.toLowerCase();
+  const byLower = participants.find((p) => p.toLowerCase() === lower);
+  if (byLower) return byLower;
+  return participants.find((p) => soulName(p).trim() === c);
 }
 
 export interface GuestSoulDraft {

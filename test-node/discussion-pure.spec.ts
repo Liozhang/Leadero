@@ -334,11 +334,12 @@ describe("parseRouterDecision", () => {
     expect(d.joinSoul).toBe("lab-senior");
   });
 
-  it("degrades to silent on unparseable / missing action", () => {
+  it("degrades to silent on unparseable; speaker without action = reply (2026-08-24 冷场根因兼容)", () => {
     expect(parseRouterDecision("no json at all")).toEqual({ action: "silent" });
-    // 缺 action 时字段保留但 action 落 silent——调用方只在 action=reply 时消费 speaker
+    // 缺 action 但给了 speaker：视为 reply 意图——旧主持人协议形状
+    // （{"nextSpeaker": ...} / {"speaker": ...}）不该落成冷场
     expect(parseRouterDecision('{"speaker":"x"}')).toEqual({
-      action: "silent",
+      action: "reply",
       speaker: "x",
     });
     expect(parseRouterDecision("")).toEqual({ action: "silent" });

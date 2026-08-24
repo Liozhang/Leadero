@@ -1,25 +1,19 @@
 /**
- * agentExecutionGate — 并发 agent 执行调度器（信号量模式）。
+ * agentExecutionGate — 全局 agent 执行队列（FIFO 串行；失败不断队）。
  *
- * 背景（2026-08-23 讨论室全链条审计 P1-8 + 用户 2026-08-23 裁决）：
- * - 旧实现为单链 Promise 队列：任何 engine.execute() hang 住，整条链永久阻塞，
- *   导致讨论室 / 聊天 / research 全部卡死。
- * - 根因不是模型不支持并发（OpenAI/Claude API 均支持多请求并行），而是
- *   LeadeRo 自己把所有 agent 执行收敛成单链。
- * - 并发时会踩坏共享态（AIProviderRegistry.activeProviderId、
- *   permissionManager 的 agent 权限栈 / setActiveSession），因此不能简单去锁，
- *   而是要做"带资源隔离的并发调度器"。
+ * 为什么是串行而不是并发（2026-08-24 复审裁决，推翻此前的并发 3 设计）：
+ * AgentEngine.execute() 对共享全局态是「快照 → 改写 → finally 恢复」模式
+ * （registry.setActive / permissionManager.setActiveSession），该模式只在
+ * 严格串行下正确——两个 execute 交错时后者快照到前者改过的值，恢复链走完
+ * 全局态停在错误值；执行循环中途还会经 AIProviderRegistry.getActive() 读
+ * 全局选模型。曾试过放宽为信号量并发 3，前提是「execute 自身负责隔离」，
+ * 复审证实该前提不成立（AgentEngine.ts outer try/finally 只是快照恢复，
+ * 不是并发隔离），已回退。hang 风险由三层超时兜底：讨论轮 idleTimeoutMs、
+ * 主持人一次性调用超时+cancelExecution、聊天引擎 idle 计时器。
  *
- * 设计：
- * - 信号量（semaphore）控制最大并发槽位，默认 3（对齐 RequestQueue 默认
- *   getSubAgentMaxConcurrent）；不同功能（chat / research / discussion）以及
- *   不同讨论室之间共享同一组槽位。
- * - 每个槽位执行前/后由 AgentEngine.execute() 自身负责 snapshot/restore
- *   AIProviderRegistry.activeProviderId 与 permissionManager 栈态（见
- *   AgentEngine.execute() outer try/finally）。
- * - 失败的任务只释放自身槽位，不阻塞其他槽位（失败不断链）。
- * - 同一 discussion room 内的 turn 仍由 room.running 守卫串行化（对话流
- *   逻辑顺序）；不同 room 之间通过信号量自然并发。
+ * 若未来要做真并发，前置条件是资源隔离改造：provider 局部解析贯穿执行链、
+ * 权限栈按调用传 session、reader sidebar 状态移出共享 finally——在那之前
+ * maxConcurrent 必须保持 1（setMaxConcurrent 仅留给隔离改造完成后使用）。
  */
 
 class AgentExecutionGate {
@@ -84,16 +78,17 @@ class AgentExecutionGate {
           item.reject(e);
         } finally {
           this.running--;
-          // 用 queueMicrotask 而非 setTimeout，避免不必要的宏任务延迟；
-          // 同时避免在 finally 同步阶段重入 drain 导致的栈溢出风险。
-          queueMicrotask(() => this.drain());
+          // 直接近位补位而非 queueMicrotask：Zotero 引导作用域没有该全局
+          // （2026-08-24 实机 ReferenceError ×3）。重入安全：每个任务的同步
+          // 段到首个 await 即挂起，drain 的重入深度有界，不会栈溢出
+          this.drain();
         }
       })();
     }
   }
 }
 
-/** 全局单例：chat / research / discussion 共用同一组并发槽。 */
-const agentExecutionGate = new AgentExecutionGate(3);
+/** 全局单例：chat / research / discussion 共用同一条执行队列（见头注释）。 */
+const agentExecutionGate = new AgentExecutionGate(1);
 export default agentExecutionGate;
 export { agentExecutionGate, AgentExecutionGate };
