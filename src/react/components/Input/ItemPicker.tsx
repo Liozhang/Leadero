@@ -145,7 +145,7 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
 
   // Scroll focused item into view
   useEffect(() => {
-    const el = document.querySelector('[data-picker-focused="true"]');
+    const el = document.querySelector('[data-picker-focused]');
     el?.scrollIntoView({ block: "nearest" });
   }, [focusedIndex]);
 

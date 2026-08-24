@@ -239,7 +239,7 @@ function CommandPaletteOverlay({
 
   // 焦点项滚入视口
   useEffect(() => {
-    const el = listRef.current?.querySelector('[data-focused="true"]');
+    const el = listRef.current?.querySelector('[data-focused]');
     el?.scrollIntoView({ block: "nearest" });
   }, [focusedIndex]);
 

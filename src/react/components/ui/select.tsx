@@ -9,7 +9,8 @@
  *
  * leadero 偏离（登记 spec §17）：
  *   - 保留受控 options/value/onChange(string) API（消费点冻结）
- *   - trigger 默认 size="sm"（h-8，与原 h-8 行高一致）且 w-full（表单布局）
+ *   - 默认 size="default"（h-8，与 Input 等高）；size="sm"（h-7）仅用于
+ *     紧凑非表单场景（消费端按需 opt-in）
  *
  * @module react/components/ui/select
  */
@@ -52,7 +53,7 @@ function Select({
   ariaLabel,
   disabled,
   placeholder,
-  size = "sm",
+  size = "default",
 }: SelectProps): React.ReactElement {
   const portalContainer = useReuiPortal();
 

@@ -59,7 +59,17 @@ function _getString(
   } else {
     // pattern.value can be empty string for multi-line FTL values; treat as missing if so
     const value = pattern.value;
-    return value ? value : fallback || localStringWithPrefix;
+    if (value) return value;
+    // FTL messages may store placeholder text in a .placeholder attribute when
+    // the message value is intentionally left empty (e.g. pref-*-placeholder keys).
+    if (pattern.attributes) {
+      for (const attr of pattern.attributes) {
+        if (attr.name === "placeholder") {
+          return attr.value;
+        }
+      }
+    }
+    return fallback || localStringWithPrefix;
   }
 }
 

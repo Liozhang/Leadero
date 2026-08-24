@@ -14,7 +14,6 @@ import { SettingsSectionHeader } from "../shared/SectionHeader";
 import {
   ToggleField,
   NumberField,
-  ToggleGroupField,
   SelectField,
   TextField,
 } from "../shared/PrefFields";
@@ -231,7 +230,7 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
             {getString("hub-settings-pdf-backend-title")}
           </div>
           <div className="hub-settings-card-body">
-            <ToggleGroupField
+            <SelectField
               prefKey="pdfParser.backend"
               labelKey="prefs-pdf-backend-priority"
               defaultValue="opendataloader"

@@ -27,7 +27,6 @@ import { Select } from "@/components/ui/select";
 import { Toggle } from "@/components/ui/switch";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
-  ArrowLeftIconSvg,
   TrashIconSvg,
   CheckIconSvg,
   PencilIconSvg,
@@ -67,7 +66,6 @@ function SaveMark(): React.ReactElement {
 interface AgentDetailPageProps {
   agent: AgentRow;
   souls: SoulConfig[];
-  onBack: () => void;
   onDelete: () => void;
   onCommitField: (agent: AgentRow, field: string, value: any) => Promise<void>;
 }
@@ -75,7 +73,6 @@ interface AgentDetailPageProps {
 function AgentDetailPage({
   agent,
   souls,
-  onBack,
   onDelete,
   onCommitField,
 }: AgentDetailPageProps): React.ReactElement {
@@ -106,37 +103,8 @@ function AgentDetailPage({
   }, [souls]);
 
   return (
-    <ErrorBoundary>
-      <section className="hub-settings-agent-detail">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="hub-settings-back"
-          onClick={onBack}
-        >
-          <ArrowLeftIconSvg size={ICON.base} />
-          {getString("hub-settings-model-detail-back")}
-        </Button>
-        {/* v1.52 S4：详情页嵌套标题降 heading 档（view 已有 display；原嵌套 display h2 = 三级标题违例） */}
-        <div className="flex items-center justify-between gap-[var(--space-2)]">
-          <h2 className="m-0 [font:var(--ui-font-heading)] text-foreground">
-            {draft.name}
-          </h2>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="hub-settings-delete-btn"
-            onClick={onDelete}
-          >
-            <TrashIconSvg size={ICON.base} />
-            {getString("hub-settings-delete")}
-          </Button>
-        </div>
-        {draft.description && (
-          <p className="hub-settings-view-desc">{draft.description}</p>
-        )}
-
-        <div className="hub-settings-form">
+    <div className="hub-settings-agent-detail">
+      <div className="hub-settings-form">
           <label className="hub-settings-form-row">
             <span className="hub-settings-form-label">
               {getString("pref-model-display-name-label")}
@@ -219,9 +187,8 @@ function AgentDetailPage({
             {savedField === "tools" && <SaveMark />}
           </label>
         </div>
-      </section>
-    </ErrorBoundary>
-  );
+      </div>
+    );
 }
 
 export function AgentSection(): React.ReactElement {
@@ -442,16 +409,49 @@ export function AgentSection(): React.ReactElement {
             {getString("hub-settings-section-agent")}
           </div>
           <div className="hub-settings-card-body">
-            {editingAgent ? (
-              <AgentDetailPage
-                key={editingAgent.id}
-                agent={editingAgent}
-                souls={souls}
-                onBack={() => setEditingAgentId(null)}
-                onDelete={() => deleteAgent(editingAgent)}
-                onCommitField={commitAgentField}
-              />
-            ) : agents.length === 0 ? (
+            <Dialog
+              open={!!editingAgent}
+              onOpenChange={(open) => !open && setEditingAgentId(null)}
+            >
+              <DialogContent className="max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>
+                    {editingAgent
+                      ? editingAgent.name
+                      : getString("hub-settings-section-agent")}
+                  </DialogTitle>
+                </DialogHeader>
+                {editingAgent && (
+                  <AgentDetailPage
+                    key={editingAgent.id}
+                    agent={editingAgent}
+                    souls={souls}
+                    onDelete={() => deleteAgent(editingAgent)}
+                    onCommitField={commitAgentField}
+                  />
+                )}
+                <DialogFooter>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditingAgentId(null)}
+                  >
+                    {getString("common-cancel")}
+                  </Button>
+                  {editingAgent && (
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => deleteAgent(editingAgent)}
+                    >
+                      <TrashIconSvg size={ICON.base} />
+                      {getString("hub-settings-delete")}
+                    </Button>
+                  )}
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            {agents.length === 0 ? (
               <EmptyState className="usage-empty-compact" desc={getString("hub-settings-no-agents")} />
             ) : (
               <div className="hub-agent-list">

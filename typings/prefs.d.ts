@@ -38,8 +38,6 @@ declare namespace _ZoteroTypes {
       "advanced.debugLog": boolean;
       "advanced.timeout": number;
       "reader.sidebar.width": number;
-      "vision.enabled": boolean;
-      "vision.maxImageSizeKB": number;
       "tools.disabled": string;
       "prompts.customDir": string;
       "scihub.mirrors": string;

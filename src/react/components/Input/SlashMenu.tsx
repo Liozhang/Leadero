@@ -117,7 +117,7 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({
   }, [isOpen]);
 
   useEffect(() => {
-    const el = menuRef.current?.querySelector('[data-focused="true"]');
+    const el = menuRef.current?.querySelector('[data-focused]');
     el?.scrollIntoView({ block: "nearest" });
   }, [focusedIndex]);
 
