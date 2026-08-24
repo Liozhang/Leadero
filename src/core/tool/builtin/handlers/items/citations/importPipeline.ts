@@ -171,7 +171,6 @@ const handlers = {
       if (addedRelationKeys.has(targetItem.key)) return true;
       await Zotero.DB.executeTransaction(async () => {
         sourceItem.addRelatedItem(targetItem);
-        // Use save() not saveTx() — we're already inside executeTransaction
         await sourceItem.save();
       });
       addedRelationKeys.add(targetItem.key);
@@ -249,7 +248,6 @@ const handlers = {
             continue;
           }
 
-          // Import via MetadataExtractor
           const metadata = await MetadataExtractor.extract("doi", doi);
           if (!metadata.success) {
             results.push({ text: ref.text, success: false, error: metadata.error || "Failed to extract metadata", doi });

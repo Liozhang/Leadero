@@ -1,8 +1,7 @@
 /**
  * ToolRegistry — Phase-aware tool allowlists for pipeline presets.
  *
- * Replaces hardcoded PHASE_ALLOWED_TOOLS in ResearchOrchestrator and
- * tool configs in legacy engine. Each phase returns its tool set,
+ * Each phase returns its tool set,
  * optionally parameterized by mode (task/project, quick-scan/deep-mining).
  */
 

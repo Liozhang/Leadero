@@ -2,7 +2,6 @@ import type { ToolConfig } from "../../../../types/tool";
 
 const definitions: ToolConfig[] = [
 
-      // === Collection Management ===
       {
         id: "manage-collections",
         name: "Manage Collections",

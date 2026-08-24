@@ -62,7 +62,6 @@ export async function parsePdfWithFallback(
 
   const onProgress = options?.onProgress ?? (() => {});
 
-  // 1. Try primary backend.
   try {
     const analysis = await tryBackend(primary as PdfBackend, filePath, options);
     return { analysis, backend: primary as PdfBackend, fellBack: false };
@@ -81,7 +80,6 @@ export async function parsePdfWithFallback(
       `${primaryLabel} 解析失败（${errorMessage(e)}），正在切换到 ${secondaryLabel}…`,
     );
 
-    // Check if secondary is available before trying.
     if (!(await isBackendAvailable(secondary))) {
       throw new Error(
         `${primaryLabel} 失败（${errorMessage(e)}），且 ${secondaryLabel} 不可用`,
@@ -89,7 +87,6 @@ export async function parsePdfWithFallback(
       );
     }
 
-    // 2. Try fallback backend.
     try {
       const analysis = await tryBackend(secondary, filePath, options);
       return { analysis, backend: secondary, fellBack: true };
@@ -102,7 +99,6 @@ export async function parsePdfWithFallback(
   }
 }
 
-// ─── Backend dispatch ────────────────────────────────────────────────────
 
 async function tryBackend(
   backend: PdfBackend,
@@ -173,7 +169,6 @@ async function tryMinerU(
   return analysis;
 }
 
-// ─── Availability check ──────────────────────────────────────────────────
 
 async function isBackendAvailable(backend: PdfBackend): Promise<boolean> {
   if (backend === "mineru") {
@@ -191,7 +186,6 @@ async function isBackendAvailable(backend: PdfBackend): Promise<boolean> {
   }
 }
 
-// ─── Error classification ────────────────────────────────────────────────
 
 /**
  * Determine whether an error is an "infrastructure" error that should
@@ -255,7 +249,6 @@ function classifyOdlRuntimeError(error: string): PdfParseError {
   return new PdfParseError("parse-failed", error);
 }
 
-// ─── Utilities ───────────────────────────────────────────────────────────
 
 function backendLabel(backend: PdfBackend): string {
   return backend === "mineru" ? "MinerU" : "OpenDataLoader";

@@ -8,7 +8,6 @@
 import { SAFE_BATCH_SIZE as BATCH_SIZE } from "../../utils/constants";
 
 export class BrainQueryStore {
-  // ─── Processing Log ──────────────────────────────────────────────
 
   async logProcessing(
     itemId: number | null,
@@ -58,7 +57,6 @@ export class BrainQueryStore {
     }
   }
 
-  // ─── Batch Queries ───────────────────────────────────────────────
 
   /**
    * Get all successfully processed item IDs (no filter).
@@ -227,7 +225,7 @@ export class BrainQueryStore {
   async getAllLibraryPaperIds(): Promise<number[]> {
     try {
       // Use lightweight SQL query first — avoids loading all item objects into memory.
-      // Zotero 7 itemTypes: 14=attachment, 1=note, 42=annotation
+      // Item type IDs (stable across Zotero versions): 14=attachment, 1=note, 42=annotation
       const EXCLUDED_ITEM_TYPE_IDS = [14, 1, 42];
       const rows = await Zotero.DB.queryAsync(
         `SELECT itemID FROM items WHERE libraryID = ? AND itemTypeID NOT IN (${EXCLUDED_ITEM_TYPE_IDS.join(",")})`,
@@ -256,7 +254,6 @@ export class BrainQueryStore {
     }
   }
 
-  // ─── Cleanup ──────────────────────────────────────────────────────
 
   /**
    * Remove processing_log entries where status='success' but concepts_extracted=0.
@@ -288,7 +285,6 @@ export class BrainQueryStore {
   async cleanupForItems(itemIds: number[]): Promise<void> {
     if (itemIds.length === 0) return;
     try {
-      // 1. Delete processing_log entries
       for (let i = 0; i < itemIds.length; i += BATCH_SIZE) {
         const batch = itemIds.slice(i, i + BATCH_SIZE);
         const placeholders = batch.map(() => "?").join(",");
@@ -298,7 +294,6 @@ export class BrainQueryStore {
         );
       }
 
-      // 2. Remove item IDs from source_item_ids JSON arrays
       // Fetch all rows that have any source_item_ids and filter in application layer
       // (avoids LIKE '%id%' false positives)
       const allRows: any[] = await Zotero.DB.queryAsync(

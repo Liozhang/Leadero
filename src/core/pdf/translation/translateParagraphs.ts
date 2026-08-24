@@ -6,9 +6,9 @@
  *
  * Two key behaviors from converter.py:
  *   - Pure-formula paragraphs (`{v3}` only, no surrounding text) are skipped —
- *     never sent to the translator (converter.py:351 `re.match(r"^\{v\d+\}$", s)`).
+ *     never sent to the translator (converter.py `re.match(r"^\{v\d+\}$", s)`).
  *   - The translator MUST return `{vn}` tokens verbatim. converter.py relies on
- *     this; the C stage re-parses them with a tolerant regex (converter.py:410-411
+ *     this; the C stage re-parses them with a tolerant regex (converter.py
  *     `\{\s*v([\d\s]+)\}`). We reinforce this in the system prompt.
  *
  * @module core/pdf/translation/translateParagraphs
@@ -16,7 +16,6 @@
 
 import { Semaphore } from "../../../utils/Semaphore";
 
-// ─── Types ───────────────────────────────────────────────────────────
 
 /** Result of translating a single paragraph. */
 export interface ParagraphTranslation {
@@ -41,7 +40,6 @@ export type ParagraphTranslator = (
   sourceLanguage?: string,
 ) => Promise<string>;
 
-// ─── Public API ──────────────────────────────────────────────────────
 
 /**
  * Translate a list of paragraph texts, preserving `{vn}` formula placeholders.
@@ -116,7 +114,6 @@ export async function translateParagraphs(
   return { results, status };
 }
 
-// ─── Prompt helper ───────────────────────────────────────────────────
 
 /**
  * Build a system prompt that instructs the model to preserve `{vn}` formula
@@ -139,7 +136,6 @@ export function formulaPreservingPrompt(targetLangDesc: string, sourceLangDesc: 
   );
 }
 
-// ─── Batch translation (LLM-native, multiple paragraphs per call) ─────
 
 /**
  * Result of a single batch translation call.
@@ -298,7 +294,6 @@ export async function translateAllPagesBatched(
   const concurrency = options.concurrency ?? 4;
   const expansionFactor = expansionFactorForTarget(options.targetLanguage);
 
-  // 1. Flatten all pages into a global task list. Skip empty + pure-formula.
   const pureFormulaRe = /^\{v\d+\}$/;
   const tasks: FlatTask[] = [];
   for (let p = 0; p < pageTexts.length; p++) {
@@ -317,7 +312,6 @@ export async function translateAllPagesBatched(
     };
   }
 
-  // 2. Chunk by token budget (order-preserving, cross-page).
   const chunks = planTranslationChunks(
     tasks,
     options.inputBudgetChars,
@@ -327,7 +321,6 @@ export async function translateAllPagesBatched(
 
   onProgress(`正在批量翻译（${tasks.length} 段，分 ${chunks.length} 块）…`);
 
-  // 3. Translate chunks with bounded concurrency.
   const translated = new Map<string, string>(); // `${pageIdx}:${paraIdx}` → text
   const failedKeys = new Set<string>();
   let completed = 0;
@@ -373,7 +366,6 @@ export async function translateAllPagesBatched(
     }),
   );
 
-  // 4. Scatter back to per-page arrays.
   const translatedSets: string[][] = pageTexts.map((page, p) =>
     page.map((origText, j) => {
       const key = `${p}:${j}`;

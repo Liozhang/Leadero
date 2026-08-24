@@ -1,8 +1,7 @@
 /**
  * PipelineEngine — Generic multi-phase research workflow executor
  *
- * Extracted from ResearchOrchestrator patterns. Runs any PipelinePreset
- * with checkpoint/resume, evidence persistence, tool restrictions,
+ * Runs any PipelinePreset with checkpoint/resume, evidence persistence, tool restrictions,
  * and user intervention points.
  *
  * Execution model:
@@ -174,9 +173,7 @@ class PipelineEngine {
     }
   }
 
-  // ────────────────────────────────────────────
   // Public API
-  // ────────────────────────────────────────────
 
   /** Check if a pipeline is currently running. */
   isRunning(sessionId?: string): boolean {
@@ -614,7 +611,6 @@ class PipelineEngine {
       }
 
       // E5: mirror startPipeline's error handling —
-      // 1. I8: wrap saveSession in try/catch (don't let persistence failure mask original error)
       try {
         await saveSession(sessionId, {
           status: isCancelled ? "paused" : "failed",
@@ -633,7 +629,6 @@ class PipelineEngine {
           isCancelled ? "Paused — resumable" : "Resumed pipeline failed",
         );
 
-      // 2. C2: signal status so bridge can route the correct notification
       onProgress?.({
         pipelineType,
         stage: isCancelled ? "paused" : "error",
@@ -642,7 +637,6 @@ class PipelineEngine {
         sessionId,
       });
 
-      // 3. Return real pipelineType (was hardcoded "")
       return {
         sessionId,
         pipelineType,
@@ -713,9 +707,7 @@ class PipelineEngine {
     }
   }
 
-  // ────────────────────────────────────────────
   // Helpers (used by extracted runners)
-  // ────────────────────────────────────────────
 
   checkCancel(sessionId: string): void {
     const token = this.cancelTokens.get(sessionId);

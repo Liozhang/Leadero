@@ -25,7 +25,6 @@ import type { FusionPaper } from "./searchTypes";
 import { SAFE_BATCH_SIZE } from "../../utils/constants";
 import { parseJsonFromMarkdown } from "../../utils/json";
 
-// ==================== Types ====================
 
 export interface SearchPipelineConfig {
   query: string;
@@ -61,12 +60,10 @@ export interface PipelineResult {
   };
 }
 
-// ==================== Constants ====================
 
 const DEFAULT_SOURCES = ["openalex", "semantic-scholar", "crossref", "arxiv", "europe-pmc", "pubmed"];
 const QUERIES_PER_ROUND = 5;
 
-// ==================== Pipeline ====================
 
 class SearchPipeline {
   private config: SearchPipelineConfig;
@@ -95,15 +92,12 @@ class SearchPipeline {
   async run(): Promise<PipelineResult> {
     const { query, maxRounds } = this.config;
 
-    // 0. Hydrate search learning from previous sessions
     await this.searchLearning.hydrate();
 
-    // 1. Query expansion
     const { expandedQueries, concepts } = await discoveryEngine.expandQueryWithAI(query);
     this.checkAbort();
     const initialQueries = [query, ...expandedQueries].slice(0, QUERIES_PER_ROUND + 1);
 
-    // 2. Build exclusion operators from quality memory
     const excludedDomains = qualityMemory.getExcludedDomains();
     qualityMemory.prune();
 
@@ -124,7 +118,6 @@ class SearchPipeline {
     // not re-added when Phase B retrieves the same paper without type filtering.
     const seenPaperKeys = new Set<string>();
 
-    // ==================== Phase A: Review/Survey Search ====================
     // Comprehensive review-paper retrieval to seed dimension discovery.
     // Uses API type filters (openalex/crossref/europe-pmc/pubmed) + review-oriented
     // query adaptation. Review papers are high-value for landscape mapping because
@@ -160,7 +153,6 @@ class SearchPipeline {
         }
       }
 
-      // Add review papers to allPapers and register their dedup keys.
       for (const p of reviewPapers) {
         const key = this.paperDedupKey(p);
         if (key && !seenPaperKeys.has(key)) {
@@ -170,12 +162,9 @@ class SearchPipeline {
         }
       }
 
-      // Extract enriched queries from review papers to seed Phase B.
       enrichedQueriesFromReviews = this.extractEnrichedQueriesFromReviews(reviewPapers, query);
     }
 
-    // ==================== Phase B: Academic Search ====================
-    // Start from round 1 (or skip if Phase A consumed it)
     const startRound = 1;
     const academicRounds = maxRounds;
     let currentQueries = enrichedQueriesFromReviews.length > 0
@@ -183,7 +172,6 @@ class SearchPipeline {
       : initialQueries;
 
     for (let round = startRound; round <= academicRounds; round++) {
-      // Filter out already-used queries
       const freshQueries = currentQueries.filter((q) => !usedQueries.has(q.toLowerCase().trim()));
       if (freshQueries.length === 0) break;
 
@@ -191,7 +179,6 @@ class SearchPipeline {
       queriesByRound.push([...freshQueries]);
       actualRounds = round;
 
-      // Check total cap
       if (allPapers.length >= this.config.maxTotalResults) break;
 
       // --- Search phase ---
@@ -397,7 +384,6 @@ class SearchPipeline {
     };
   }
 
-  // ==================== Internal Methods ====================
 
   // ── Phase A: Review/Survey Search ──
 
@@ -431,7 +417,6 @@ class SearchPipeline {
 
     const searchPromises = reviewQueries.flatMap((q, qi) => {
       return sources!.map(async (source) => {
-        // Use the review-oriented adapter (independent cache key).
         const adapted = await this.getReviewAdaptedQuery(q, source);
         const reviewOnly = SearchPipeline.REVIEW_FILTER_SOURCES.has(source);
         return academicSearchHandlers
@@ -660,7 +645,6 @@ class SearchPipeline {
       }
     }
 
-    // Filter: keep articles whose DOI is NOT in library
     const filtered = withDoi.filter(
       (a) => !existingDois.has(String(a.doi).toLowerCase().trim()),
     );
@@ -674,7 +658,6 @@ class SearchPipeline {
   private async fetchFullTexts(articles: any[]): Promise<Array<{ article: any; fullText: string | null }>> {
     const results: Array<{ article: any; fullText: string | null }> = [];
 
-    // Process in parallel batches of 3 to avoid overwhelming
     const batchSize = 3;
     for (let i = 0; i < articles.length; i += batchSize) {
       const batch = articles.slice(i, i + batchSize);
@@ -893,7 +876,6 @@ ${langInstruction}
 
 }
 
-// ==================== Export ====================
 
 /**
  * Run the deep search pipeline.

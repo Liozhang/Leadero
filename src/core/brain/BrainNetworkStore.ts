@@ -10,7 +10,6 @@ import { SAFE_BATCH_SIZE as BATCH_SIZE } from "../../utils/constants";
 import { BrainKnowledgeStore } from "./BrainKnowledgeStore";
 
 export class BrainNetworkStore extends BrainKnowledgeStore {
-  // ─── Network Graph ───────────────────────────────────────────────
 
   async getNetworkGraph(
     seedIds: number[],
@@ -231,7 +230,6 @@ export class BrainNetworkStore extends BrainKnowledgeStore {
     return { nodes, edges };
   }
 
-  // ─── Helpers ──────────────────────────────────────────────────────
 
   protected chunkArray<T>(arr: T[], size: number): T[][] {
     const chunks: T[][] = [];

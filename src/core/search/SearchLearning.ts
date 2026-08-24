@@ -11,7 +11,6 @@ import MemoryStore from "../memory/MemoryStore";
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 import { parseJsonFromMarkdown } from "../../utils/json";
 
-// ==================== Types ====================
 
 export interface SearchLearningEntry {
   query: string;
@@ -26,7 +25,6 @@ interface DiscoverResult {
   newDomains: string[];
 }
 
-// ==================== Constants ====================
 
 const SOUL_ID = "search-learning";
 const TIER = "facts";
@@ -37,11 +35,9 @@ const EFFECTIVE_COUNT_THRESHOLD = 3;
 const INEFFECTIVE_AVG_THRESHOLD = 30;
 const HIGH_QUALITY_SCORE_THRESHOLD = 70;
 
-// ==================== JSON Parsing Utility ====================
 // parseJsonFromMarkdown now imported from ../../utils/json (shared with
 // SearchPipeline and DiscoveryEngine).
 
-// ==================== SearchLearning ====================
 
 export class SearchLearning {
   private entries: SearchLearningEntry[] = [];
@@ -60,7 +56,6 @@ export class SearchLearning {
     const avgScore =
       scores.reduce((sum, s) => sum + s, 0) / scores.length;
 
-    // Extract domains from URLs
     const domainMap = new Map<string, number>();
     for (const paper of results) {
       const domain = this.extractDomain(paper.url);
@@ -81,7 +76,6 @@ export class SearchLearning {
       timestamp: Date.now(),
     };
 
-    // Merge with existing entry for the same query.
     const existingIdx = this.entries.findIndex(
       (e) => e.query === normalizedQuery,
     );
@@ -152,7 +146,6 @@ export class SearchLearning {
       }
     }
 
-    // Filter: only domains where associated average score >= 60
     const result = new Map<string, number>();
     for (const [domain, stats] of domainScores) {
       const domainAvgScore = stats.total / stats.count;
@@ -161,7 +154,6 @@ export class SearchLearning {
       }
     }
 
-    // Sort by frequency descending
     const sorted = Array.from(result.entries()).sort(
       (a, b) => b[1] - a[1],
     );
@@ -192,7 +184,6 @@ export class SearchLearning {
     );
     if (highQuality.length === 0) return empty;
 
-    // Build summary: up to 10 papers, ~200 chars each
     const summaries = highQuality.slice(0, 10).map((p, i) => {
       const tags = (p.tags || []).join(", ");
       const abstract = (p.abstract || "").slice(0, 200);
@@ -280,7 +271,6 @@ ${Array.from(this.getHighQualityDomains().entries())
 
         const existing = await MemoryStore.getByKey(SOUL_ID, key, TIER);
         if (existing) {
-          // Update only if new entry has better score
           const existingData: SearchLearningEntry = JSON.parse(
             existing.content,
           );
@@ -301,7 +291,6 @@ ${Array.from(this.getHighQualityDomains().entries())
         }
       }
 
-      // Update in-memory to pruned set
       this.entries = toKeep;
       this.dirty = false;
     } catch (e) {

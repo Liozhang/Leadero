@@ -50,7 +50,6 @@ class QualityMemory {
     const normalized = domain.toLowerCase().trim();
     const records = this.load();
 
-    // Remove existing entry for same domain
     const filtered = records.filter((r) => r.domain !== normalized);
     filtered.push({
       domain: normalized,
@@ -96,7 +95,6 @@ class QualityMemory {
     const normalized = domain.toLowerCase().trim();
     const records = this.loadHigh();
 
-    // Remove existing entry for same domain
     const filtered = records.filter((r) => r.domain !== normalized);
     filtered.push({
       domain: normalized,

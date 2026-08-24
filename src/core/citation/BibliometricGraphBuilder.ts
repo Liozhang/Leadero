@@ -8,9 +8,7 @@
 import { MAX_NODES_LIMIT } from "./CitationGraphBuilder";
 import relationManager from "../relations/RelationManager";
 
-// ==============================
 // Inline Kleinberg Burst Detection
-// ==============================
 
 /**
  * Inline implementation of Kleinberg's burst detection algorithm.
@@ -199,22 +197,17 @@ export class BibliometricGraphBuilder {
   ): Promise<BibliometricGraphData> {
     const { minCoOccurrence, maxTagNodes, maxAuthorNodes } = this.resolveOptions(options);
 
-    // 1. Fetch items in scope (reuse Zotero search primitives).
     const items = await this.fetchItemsInScope(scope);
 
-    // 2. Build tag co-occurrence network (+ collect time series for burst detection).
     const tagResult = this.buildTagNetwork(items, minCoOccurrence, maxTagNodes);
 
     // 2.5 Detect bursty tags (Kleinberg) — runs on the top-N tag time series.
     const tagBursts = this.detectTagBursts(tagResult.tagTimeSeries);
 
-    // 3. Build author collaboration network.
     const authorResult = this.buildAuthorNetwork(items, maxAuthorNodes);
 
-    // 4. Build citation network (cites / cited-by) from Leadero relation store.
     const citationResult = await this.buildCitationNetwork(items);
 
-    // 5. Merge edges (tag + author + citation).
     const edges: BibEdge[] = [
       ...tagResult.edges,
       ...authorResult.edges,

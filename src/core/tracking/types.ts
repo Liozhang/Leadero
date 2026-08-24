@@ -156,17 +156,13 @@ export interface TrackingEvent {
   digested: boolean;
 }
 
-// ─────────────────────────────────────────────────────────────────────
-// @deprecated Legacy Item-Tracker types.
+// @deprecated Legacy Item-Tracker types (dual-track with new system).
 //
-// These back the soon-to-be-retired ChangeTracker / TrackingStore, which T5
-// (TrackingScheduler) replaces. They are kept here only so the legacy modules
-// still compile during the phase-1 transition. New code MUST NOT use them.
-//
-// TrackingFrequency / ChangeType / FieldChange above are reused by legacy code
-// (the new ChangeType is a superset of the legacy 'metadata'|'content'|'release',
-// so legacy assignments stay type-safe).
-// ─────────────────────────────────────────────────────────────────────
+// These back the existing ChangeTracker / TrackingStore path, which coexists
+// with T5 (TrackingScheduler) and the new TrackedEntity + TrackingStrategy.
+// They are kept here so legacy modules and ~5 AI tracking tools still compile.
+// New code MUST use TrackedEntity + TrackingStrategy; these types remain
+// only as a compatibility shim during the gradual migration.
 
 /** @deprecated legacy — replaced by TrackedEntity + TrackingStrategy */
 export type MonitoringMode = 'active' | 'passive';

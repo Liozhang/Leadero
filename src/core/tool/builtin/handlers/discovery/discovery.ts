@@ -66,7 +66,6 @@ const handlers = {
       let keywords: string[] = [];
       try { keywords = JSON.parse(domain.seed_keywords || '[]'); } catch { /* use empty */ }
 
-      // Build search query from domain keywords + user query
       const searchQuery = `${keywords.slice(0, 3).join(' ')} ${args.query}`.trim();
       const maxResults = args.maxResults || 15;
 
@@ -140,13 +139,11 @@ const handlers = {
     try {
       const { default: store } = await import("../../../../discovery/DomainEntityStore");
 
-      // Check for existing entity with same type+name+domain
       const existing = await store.searchEntities(args.domainId, args.name);
       const duplicate = existing.find(
         e => e.entity_type === args.entityType && e.name.toLowerCase() === args.name.toLowerCase()
       );
       if (duplicate) {
-        // Update existing entity if new info has higher confidence
         if ((args.confidence ?? 0.8) > duplicate.confidence) {
           await store.updateEntity(duplicate.id, {
             description: args.description || duplicate.description,

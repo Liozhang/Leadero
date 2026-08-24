@@ -43,16 +43,13 @@ export async function buildContextInfo(
   const modelId = active ? (active as any).modelId || '' : '';
   const providerId = active ? (active as any).providerId || '' : '';
 
-  // 1. System prompt
   const systemPrompt = await contextBuilder.buildSystemPrompt(soulId, 'agent');
   const systemChars = systemPrompt.length;
 
-  // 2. Tool definitions
   const tools = toolManager.getEnabledTools();
   const toolDefsJson = tools.map(s => JSON.stringify(s)).join('\n');
   const toolChars = toolDefsJson.length;
 
-  // 3. Conversation history (from DB)
   const messages = await chatHistoryStore.getMessages(sessionId, 200);
   const historyChars = messages.reduce((sum, m) => sum + (m.content?.length ?? 0), 0);
   const messageCount = messages.length;

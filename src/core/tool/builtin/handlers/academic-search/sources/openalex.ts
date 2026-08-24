@@ -59,7 +59,6 @@ export async function searchOpenAlex(args: {
 }): Promise<any> {
   const maxResults = Math.min(args.maxResults ?? 10, 25);
   try {
-    // Build filter parts
     const filterParts: string[] = [];
     if (args.year) {
       const yearNum = parseInt(args.year, 10);
@@ -124,7 +123,6 @@ export async function searchOpenAlex(args: {
   }
 }
 
-// ─── OpenAlex: Author Works (by ID) ─────────────────────────────────
 
 export async function searchOpenAlexByAuthor(args: {
   authorId: string;
@@ -162,7 +160,6 @@ export async function searchOpenAlexByAuthor(args: {
   }
 }
 
-// ─── OpenAlex: Institution Works (by ID) ─────────────────────────────
 
 export async function searchOpenAlexWorksByInstitution(args: {
   institutionId: string;
@@ -197,7 +194,6 @@ export async function searchOpenAlexWorksByInstitution(args: {
   }
 }
 
-// ─── OpenAlex: Institution Search (name → candidates) ────────────────
 
 /** Minimal institution shape for tracking resolvers (small select). */
 export interface OpenAlexInstitutionCandidate {
@@ -240,7 +236,6 @@ export async function searchOpenAlexInstitutions(args: {
   }
 }
 
-// ─── OpenAlex: Venue Works (new articles of a journal/source) ─────────
 
 export async function searchOpenAlexWorksBySource(args: {
   sourceId: string;           // OpenAlex source id, e.g. "S137030680"
@@ -277,7 +272,6 @@ export async function searchOpenAlexWorksBySource(args: {
   }
 }
 
-// ─── OpenAlex: Single Work by DOI ─────────────────────────────────────
 
 export async function searchOpenAlexByDoi(args: {
   doi: string;
@@ -299,7 +293,6 @@ export async function searchOpenAlexByDoi(args: {
   }
 }
 
-// ─── arXiv ──────────────────────────────────────────────────────────
 
 export async function searchArxiv(args: { query: string; maxResults?: number; author?: string; sort?: string }): Promise<any> {
   const maxResults = Math.min(args.maxResults ?? 10, 25);
@@ -375,7 +368,6 @@ export async function searchArxiv(args: { query: string; maxResults?: number; au
   }
 }
 
-// ─── bioRxiv (via OpenAlex source filter) ───────────────────────────
 
 export async function searchBiorxiv(args: { query: string; maxResults?: number }): Promise<any> {
   const maxResults = Math.min(args.maxResults ?? 10, 25);
@@ -450,7 +442,6 @@ export async function searchBiorxiv(args: { query: string; maxResults?: number }
   }
 }
 
-// ─── CORE ───────────────────────────────────────────────────────────
 
 export async function searchCORE(args: { query: string; maxResults?: number }): Promise<any> {
   const maxResults = Math.min(args.maxResults ?? 10, 20);
@@ -525,7 +516,6 @@ export async function searchCORE(args: { query: string; maxResults?: number }): 
   return { error: `CORE search failed after retries: ${lastError}`, total: 0, articles: [], source: "core" };
 }
 
-// ─── Europe PMC ─────────────────────────────────────────────────────
 
 export async function searchEuropePMC(args: { query: string; maxResults?: number; reviewOnly?: boolean }): Promise<any> {
   const maxResults = Math.min(args.maxResults ?? 10, 25);
@@ -594,7 +584,6 @@ export async function searchEuropePMC(args: { query: string; maxResults?: number
   }
 }
 
-// ─── Dimensions ─────────────────────────────────────────────────────
 
 export async function searchDimensions(args: { query: string; maxResults?: number }): Promise<any> {
   const maxResults = Math.min(args.maxResults ?? 10, 25);
@@ -660,7 +649,6 @@ export async function searchDimensions(args: { query: string; maxResults?: numbe
   }
 }
 
-// ─── PubMed ─────────────────────────────────────────────────────────
 
 export async function searchPubMed(args: { query: string; maxResults?: number; year?: string; reviewOnly?: boolean }): Promise<any> {
   const maxResults = Math.min(args.maxResults ?? 10, 25);
@@ -727,7 +715,6 @@ export async function searchPubMed(args: { query: string; maxResults?: number; y
             }
             abstractMap.set(pmid, parts.join(" "));
           }
-          // Extract journal info from XML
           const journalEl = articleEl.getElementsByTagName("Journal")[0];
           if (journalEl) {
             const jTitle = journalEl.getElementsByTagName("Title")[0]?.textContent || "";
@@ -757,7 +744,6 @@ export async function searchPubMed(args: { query: string; maxResults?: number; y
       const item = result[pmid];
       if (!item) return null;
 
-      // Extract DOI from articleids array
       const doiEntry = (item.articleids || []).find((a: any) => a.idtype === "doi");
       const pmcEntry = (item.articleids || []).find((a: any) => a.idtype === "pmc");
 
@@ -788,7 +774,6 @@ export async function searchPubMed(args: { query: string; maxResults?: number; y
   }
 }
 
-// ─── GitHub ─────────────────────────────────────────────────────────
 
 export async function searchGithub(query: string, year?: string, limit?: number): Promise<any> {
   const maxResults = limit ?? 10;
@@ -855,7 +840,6 @@ export async function searchGithub(query: string, year?: string, limit?: number)
   }
 }
 
-// ─── OpenAlex Sources (journal-level) ───────────────────────────────
 // Unlike searchOpenAlex above (which hits /works for articles), this hits the
 // /sources endpoint to retrieve journal-level metadata. Used by the Journal
 // Search feature (mode 'discover' and the 'metric' fallback).

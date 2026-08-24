@@ -101,7 +101,6 @@ export const duplicateTools = {
   ): Promise<ToolResult> {
     const { primaryItemID, secondaryItemID, mergeAttachments, mergeNotes, mergeTags } = args;
 
-    // Validate
     if (!primaryItemID || !secondaryItemID) {
       return {
         success: false,

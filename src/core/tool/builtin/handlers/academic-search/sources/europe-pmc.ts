@@ -73,5 +73,4 @@ export async function searchEuropePMC(args: { query: string; maxResults?: number
   }
 }
 
-// ─── Dimensions ─────────────────────────────────────────────────────
 

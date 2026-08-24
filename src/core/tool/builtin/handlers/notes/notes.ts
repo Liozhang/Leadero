@@ -110,7 +110,6 @@ const handlers = {
       throw new Error(`Item ${args.noteId} is not a note`);
     }
 
-    // Save version before modifying
     const currentContent = note.getNote() || "";
     if (currentContent) {
       await noteVersionStore.saveVersion(
@@ -143,7 +142,6 @@ const handlers = {
       throw new Error(`Item ${args.noteId} is not a note`);
     }
 
-    // Save version before modifying
     const currentContent = note.getNote() || "";
     if (currentContent) {
       await noteVersionStore.saveVersion(
@@ -191,7 +189,6 @@ const handlers = {
       return { success: false, error: "Search text not found", replacements: 0, newLength: html.length };
     }
 
-    // Save version before modifying
     await noteVersionStore.saveVersion(
       args.noteId,
       html,
@@ -317,7 +314,6 @@ const handlers = {
 
     const html = note.getNote() || "";
 
-    // Save version before modifying
     if (html) {
       await noteVersionStore.saveVersion(
         args.noteId,
@@ -331,7 +327,6 @@ const handlers = {
     const { doc, contentRoot } = parseNoteHtml(html);
     const sections = extractSections(contentRoot);
 
-    // Find heading by fuzzy match
     const lowerQuery = args.afterHeading.toLowerCase();
     const match = sections.find(s => s.title.toLowerCase().includes(lowerQuery));
     if (!match) {
@@ -341,7 +336,6 @@ const handlers = {
     const position = args.position || "after";
     const safeContent = resolveCitationContent(args.content);
 
-    // Parse the insertion content into DOM nodes
     const tempDiv = doc.createElement("div");
     tempDiv.innerHTML = safeContent;
     const insertNodes = Array.from(tempDiv.childNodes).filter((n): n is Node => n !== null);
@@ -354,7 +348,6 @@ const handlers = {
 
       while (sibling) {
         const tag = sibling.tagName;
-        // Stop at a heading of same or higher level (lower number)
         if (tag === "H1" && headingLevel >= 1) break;
         if (tag === "H2" && headingLevel >= 2) break;
         if (tag === "H3" && headingLevel >= 3) break;
@@ -366,12 +359,10 @@ const handlers = {
         el.remove();
       }
 
-      // Insert new content right after the heading
       for (const node of insertNodes) {
         match.headingNode.after(node);
       }
     } else if (position === "before") {
-      // Insert content before the heading element
       for (const node of insertNodes) {
         match.headingNode.before(node);
       }
@@ -439,7 +430,6 @@ const handlers = {
           }
         }
 
-        // Extract locator from properties
         const props = citation.properties || {};
         const locator = props.locator
           ? `${props.label || "p."} ${props.locator}`.trim()
@@ -488,7 +478,6 @@ const handlers = {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) throw new Error(`Item ${args.itemId} not found`);
 
-    // Save version before modifying
     const currentHtml = note.getNote() || "";
     if (currentHtml) {
       await noteVersionStore.saveVersion(
@@ -500,7 +489,6 @@ const handlers = {
       );
     }
 
-    // Build citation JSON
     const uri = Zotero.URI.getItemURI(item);
     if (!uri) {
       return { success: false, error: "Cannot generate URI for item" };
@@ -533,12 +521,10 @@ const handlers = {
       properties,
     }) || (item.getField("title") || "").slice(0, 30);
 
-    // Build citation span element
     const citationHtml = `<span class="citation" data-citation="${encoded}">${formatted}</span>`;
 
     const { doc, contentRoot } = parseNoteHtml(currentHtml);
 
-    // Insert at specified position
     const position = args.position || "end";
     if (position === "after-heading" && args.heading) {
       const sections = extractSections(contentRoot);
@@ -547,7 +533,6 @@ const handlers = {
       if (!match) {
         return { success: false, error: `Heading "${args.heading}" not found` };
       }
-      // Insert after the heading element
       const tempDiv = doc.createElement("div");
       tempDiv.innerHTML = citationHtml;
       for (const node of Array.from(tempDiv.childNodes)) {
@@ -654,7 +639,6 @@ function resolveCitationContent(content: string): string {
   } else {
     result = noteMarkdownToHtml(content);
   }
-  // Render any remaining LaTeX that marked-katex missed
   try {
     result = MathRenderer.getInstance().renderText(result);
   } catch (e) {     Zotero.debug("[Leadero] notes: " + e);  /* MathRenderer may not be initialized in all contexts */ }

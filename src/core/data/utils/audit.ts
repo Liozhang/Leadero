@@ -290,12 +290,10 @@ export async function pruneSnapshots(opts?: {
   const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
 
   return Zotero.DB.executeTransaction(async () => {
-    // 1. Delete by age
     await Zotero.DB.queryAsync(
       `DELETE FROM leadero_datasource_snapshots WHERE timestamp < ?`,
       [cutoff],
     );
-    // 2. Delete excess per table (keep most recent N)
     const tables = await Zotero.DB.queryAsync(
       `SELECT DISTINCT table_name FROM leadero_datasource_snapshots`,
     );

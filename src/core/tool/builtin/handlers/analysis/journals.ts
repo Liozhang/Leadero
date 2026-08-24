@@ -1,6 +1,5 @@
 /** Analysis handlers — journal recommendation and metrics. */
 
-// ==================== Journal Helpers ====================
 
 async function analyzeLibraryJournals(): Promise<Array<{ journal: string; count: number }>> {
   const journalCount = new Map<string, number>();
@@ -162,7 +161,6 @@ async function getJournalMetrics(args: {
   return result;
 }
 
-// ==================== Handlers ====================
 
 const handlers = {
   async recommendJournals(args: {

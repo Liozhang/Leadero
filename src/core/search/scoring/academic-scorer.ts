@@ -198,7 +198,6 @@ export function scoreAcademicArticle(
 ): AcademicScorerResult {
   const factors: ScoreFactor[] = [];
 
-  // 1. Citation Impact (0-30)
   const s1 = citationScore(meta.citationCount);
   factors.push({
     name: "Citation Impact",
@@ -208,7 +207,6 @@ export function scoreAcademicArticle(
     note: `${meta.citationCount} citations`,
   });
 
-  // 2. Journal Tier (0-30)
   const s2 = journalTierScore(meta.containerTitle, meta.source, jcrQuartileMap, cassQuartileMap, warningSet);
   factors.push({
     name: "Journal Tier",
@@ -220,7 +218,6 @@ export function scoreAcademicArticle(
       : meta.containerTitle ?? meta.source,
   });
 
-  // 3. Recency (0-15)
   const s3 = recencyScore(meta.year);
   factors.push({
     name: "Recency",
@@ -230,7 +227,6 @@ export function scoreAcademicArticle(
     note: `${meta.year}`,
   });
 
-  // 4. Peer Review Status (0-15)
   const s4 = peerReviewScore(meta.publicationType, meta.doi);
   factors.push({
     name: "Peer Review",

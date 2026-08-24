@@ -148,7 +148,6 @@ export const trackingHandlers = {
       const cap = Math.min(args.limit ?? 50, 500);
       const limited = filtered.slice(0, cap);
 
-      // Enrich with Zotero Item info (batched ≤999).
       const infos = await batchedGetItemsInfo(limited.map((t) => t.itemId));
 
       // Apply itemType filter after enrichment.

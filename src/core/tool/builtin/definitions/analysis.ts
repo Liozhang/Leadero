@@ -1,7 +1,6 @@
 import type { ToolConfig } from "../../../../types/tool";
 
 const definitions: ToolConfig[] = [
-      // === Analysis & Recommendation ===
       {
         id: "suggest-tags",
         name: "Suggest Tags",
@@ -137,7 +136,6 @@ const definitions: ToolConfig[] = [
         updatedAt: Date.now(),
       },
 
-      // === Deep Paper Analysis ===
       {
         id: "analyze-paper-figures",
         name: "Analyze Paper Figures",

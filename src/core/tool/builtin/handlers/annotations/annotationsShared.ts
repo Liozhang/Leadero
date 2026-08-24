@@ -1,6 +1,5 @@
 /** Shared types, constants, and helpers for annotation handlers. */
 
-// ─── Types ─────────────────────────────────────────────────────────
 
 export interface AnnotationRow {
   id: number;
@@ -20,7 +19,6 @@ export interface AnnotationRow {
   authorName: string;
 }
 
-// ─── Constants ──────────────────────────────────────────────────────
 
 export const ANNOTATION_TYPE_MAP: Readonly<Record<number, string>> = {
   1: "highlight",
@@ -41,7 +39,6 @@ export const ANNOTATION_COLOR_LABEL: Readonly<Record<string, string>> = {
   "#ffffff": "White",
 } as const;
 
-// ─── Helpers ───────────────────────────────────────────────────────
 
 /** Filter a parent item's attachments to only PDF ones. */
 export function getPdfAttachmentIds(item: any): number[] {
@@ -80,7 +77,6 @@ export function escapeMarkdownCell(value: string): string {
   return String(value ?? "").replace(/\|/g, "\\|");
 }
 
-// ─── Core collection ──────────────────────────────────────────────
 
 export interface ListAnnotationsOptions {
   /** Include image annotations (default: false) */

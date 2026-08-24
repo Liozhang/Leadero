@@ -80,5 +80,4 @@ export async function searchArxiv(args: { query: string; maxResults?: number; au
   }
 }
 
-// ─── bioRxiv (via OpenAlex source filter) ───────────────────────────
 

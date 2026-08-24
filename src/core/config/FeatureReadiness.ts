@@ -29,7 +29,6 @@ import {
 import ConfigManager from "../../utils/config/ConfigManager";
 import { getPrefDynamic } from "../../utils/prefs";
 
-// ==================== Types ====================
 
 /** Features a user can aim to enable (broader than AIFeature: includes pipelines). */
 export type ReadinessFeatureId =
@@ -67,7 +66,6 @@ export interface ReadinessContext {
   getPref(key: string): unknown;
 }
 
-// ==================== AI feature resolution ====================
 
 /**
  * Stepwise diagnosis of the feature → model → provider → key chain.
@@ -114,7 +112,6 @@ function checkAIFeature(
   return [];
 }
 
-// ==================== Per-feature checks ====================
 
 function checkTranslation(ctx: ReadinessContext): MissingStep[] {
   const engine = String(
@@ -207,7 +204,6 @@ function checkPdfParse(ctx: ReadinessContext): MissingStep[] {
   return [];
 }
 
-// ==================== Public API ====================
 
 /** Compute readiness for one feature. Pure: no pref writes, no side effects. */
 export function checkFeatureReadiness(

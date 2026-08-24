@@ -37,7 +37,6 @@ export async function rewriteQuery(query: string): Promise<string> {
   const enabled = getPrefDynamic("search.queryRewrite") as boolean;
   if (enabled === false) return query;
 
-  // Check session cache
   const key = query.toLowerCase().trim();
   if (sessionCache.has(key)) return sessionCache.get(key)!;
 

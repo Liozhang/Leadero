@@ -1,7 +1,6 @@
 /**
  * Shared Hooks — Phase 1-2 common logic for both task and project presets.
  *
- * Extracted from ResearchOrchestrator's executePhase onIteration callback.
  * Covers:
  *   - Exploration buildMessage + parseOutput (with parseDimensions)
  *   - Investigation (deep-dive) buildMessage + parseOutput
@@ -40,8 +39,7 @@ const LEARNING_SLICE = 300;
 
 /**
  * R3: Truncate text at paragraph boundaries instead of mid-sentence.
- * Extracted from ResearchOrchestrator.smartTruncate so preset hooks can use it
- * without a class instance.
+ * Extracted as a pure helper so preset hooks can use it without a class instance.
  */
 export function smartTruncate(content: string, budget: number): string {
   if (!content || content.length <= budget) return content;
@@ -551,7 +549,6 @@ function createCommonToolResultHandler(options?: {
   return (toolName, args, result, success, state) => {
     if (!success) return;
 
-    // 1. Structured learnings from search tools only (Orchestrator pattern).
     //    Avoids noise from non-search tools (visit-webpage, read-document, etc.)
     //    and captures query→finding mapping for cross-dimension feedback.
     if (SEARCH_TOOLS_FOR_LEARNINGS.has(toolName)) {
@@ -563,7 +560,6 @@ function createCommonToolResultHandler(options?: {
             ? JSON.parse(result || "{}")
             : result || {};
         const query = argsObj?.query || "";
-        // Extract findings from result items/articles/data
         const items =
           resultObj?.results ||
           resultObj?.items ||
@@ -591,7 +587,6 @@ function createCommonToolResultHandler(options?: {
     }
     const text = typeof result === "string" ? result : JSON.stringify(result);
 
-    // 2. GraphTracker update
     // Forward an explicit dimensionIndex when the sub-task set one (parallel
     // investigation path — each sub-task's mutable._currentDimensionIndex is its
     // own). Sequential path leaves it undefined and the tracker falls back to
@@ -604,7 +599,6 @@ function createCommonToolResultHandler(options?: {
       researchGraphTracker.update(toolName, args, result, success, 0);
     }
 
-    // 3. Evidence archival
     const adapter = state.mutable._evidence as any;
     if (adapter?.archive) {
       try {
@@ -624,7 +618,6 @@ function createCommonToolResultHandler(options?: {
       }
     }
 
-    // 4. CitationNetwork metadata relations (task mode, create-item)
     if (!options?.isProject && toolName === "create-item") {
       try {
         const parsed = JSON.parse(text);
@@ -658,7 +651,6 @@ function createCommonToolResultHandler(options?: {
       }
     }
 
-    // 5. BrainTriggers — fire-and-forget on create-item
     if (toolName === "create-item") {
       try {
         const parsed = JSON.parse(text);
@@ -672,7 +664,6 @@ function createCommonToolResultHandler(options?: {
       }
     }
 
-    // 6. Project mode: track recent entity IDs for evidence linking
     if (options?.isProject) {
       if (
         (toolName === "discover-add-entity" ||
@@ -837,7 +828,6 @@ export async function runPreSearch(
       );
     }
 
-    // Build landscape summary
     const summary = buildLandscapeSummary(papers, metadata);
     state.mutable.preSearchSummary = summary;
     return summary;

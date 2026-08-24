@@ -219,7 +219,6 @@ export const TOOL_FEATURE_MAP: Record<string, AIFeature> = {
   "discover-related-papers": "chat",
   "generate-research-suggestions": "chat",
 
-  // Format Review: paper format compliance checking
   "format-review": "chat",
 
   // Deep Search: multi-round iterative pipeline

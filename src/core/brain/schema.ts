@@ -39,7 +39,6 @@ class BrainSchema {
 
     try {
       await Zotero.DB.executeTransaction(async () => {
-        // === leadero_academic_knowledge ===
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_academic_knowledge (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -76,7 +75,6 @@ class BrainSchema {
           ON leadero_academic_knowledge(confidence)
         `);
 
-        // === leadero_knowledge_relations ===
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_knowledge_relations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -100,7 +98,6 @@ class BrainSchema {
           ON leadero_knowledge_relations(target_id)
         `);
 
-        // === leadero_knowledge_processing_log ===
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_knowledge_processing_log (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -155,9 +152,7 @@ class BrainSchema {
           );
         }
 
-        // === Paper Anatomy: three new tables (v7) ===
 
-        // 1. Toulmin arguments (claim-level)
         // H-5: source_item_id is NOT NULL DEFAULT 0 (0 = "no source item").
         // The previous nullable column made UNIQUE(claim_id, source_item_id)
         // a no-op for pipeline-written rows (SQLite NULLs are pairwise
@@ -249,7 +244,6 @@ class BrainSchema {
           );
         }
 
-        // 2. Paper structures — PMR four-tuple (paper-level singleton)
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_paper_structures (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -275,7 +269,6 @@ class BrainSchema {
           "CREATE INDEX IF NOT EXISTS idx_pmr_design ON leadero_paper_structures(method_type)"
         );
 
-        // 3. Uncertainty signals (claim / concept / result level)
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_uncertainty_signals (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

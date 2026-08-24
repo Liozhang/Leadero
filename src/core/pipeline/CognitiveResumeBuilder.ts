@@ -48,31 +48,24 @@ export function build(state: RunState): string {
 
   parts.push('[Research Resume Context]');
 
-  // 1. Current phase
   const phaseInfo = buildPhaseInfo(state);
   if (phaseInfo) parts.push(phaseInfo);
 
-  // 2. Dimensions progress
   const dimsInfo = buildDimensionsInfo(state);
   if (dimsInfo) parts.push(dimsInfo);
 
-  // 3. Key findings
   const findingsInfo = buildKeyFindings(state);
   if (findingsInfo) parts.push(findingsInfo);
 
-  // 4. Evidence archive status
   const evidenceInfo = buildEvidenceInfo(state);
   if (evidenceInfo) parts.push(evidenceInfo);
 
-  // 5. Outline status (if applicable)
   const outlineInfo = buildOutlineInfo(state);
   if (outlineInfo) parts.push(outlineInfo);
 
-  // 6. Writing progress (if applicable)
   const writingInfo = buildWritingInfo(state);
   if (writingInfo) parts.push(writingInfo);
 
-  // 7. Warnings accumulated so far
   const warningsInfo = buildWarningsInfo(state);
   if (warningsInfo) parts.push(warningsInfo);
 
@@ -94,7 +87,6 @@ function buildPhaseInfo(state: RunState): string | null {
   const phases = state.definition.phases;
   if (!phases?.length) return null;
 
-  // Find the last completed phase from phaseOutputs
   const completedPhases = phases.filter(p => state.phaseOutputs[p.id]);
   const lastCompleted = completedPhases[completedPhases.length - 1];
 
@@ -199,7 +191,6 @@ function buildWarningsInfo(state: RunState): string | null {
 
   if (warnings.length === 0) return null;
 
-  // Show up to 3 most recent warnings
   const recent = warnings.slice(-3);
   return `## Active Warnings (${warnings.length} total):\n${recent.map(w => `- ${w}`).join('\n')}`;
 }

@@ -1,7 +1,6 @@
 /**
  * Research Task Preset — 5-phase deep research for one-shot reports.
  *
- * Migrated from ResearchOrchestrator.ts. Uses PipelineEngine as executor.
  * Phases: exploration → investigation(dim×N) → outline → writing(sec×N) → review
  *
  * Hook implementations are split across sibling files in this directory:
@@ -661,7 +660,6 @@ export const researchTaskPreset: PipelinePreset = {
     // Reset singletons for this session
     researchGraphTracker.reset();
 
-    // Load contexts
     const { libraryContext, brainContext } = await loadContexts(config);
     if (libraryContext) initialState.libraryContext = libraryContext;
     if (brainContext) initialState.brainContext = brainContext;
@@ -818,12 +816,10 @@ export const researchTaskPreset: PipelinePreset = {
 
       state.report(`Pre-search: ${papers.length} papers in ${metadata.rounds} rounds`);
 
-      // 1. Archive papers (domain-grouped) + full texts
       adapter.setPhaseLabel('pre-search');
       adapter.archiveBatchFromPipeline(papers, config.question);
       adapter.archiveFullTexts(papers);
 
-      // 2. Collect pipeline queries for the final keywords index note
       const queriesByRound: string[][] = metadata.queriesByRound;
       for (let roundIdx = 0; roundIdx < queriesByRound.length; roundIdx++) {
         const meta = roundIdx === 0 ? {
@@ -837,7 +833,6 @@ export const researchTaskPreset: PipelinePreset = {
         }
       }
 
-      // 3. Push synthetic action for resume replay (so GraphTracker can rebuild)
       state.actionLog.push({
         toolCallId: 'deep-search-pipeline',
         toolName: 'deep-search-pipeline',
@@ -849,7 +844,6 @@ export const researchTaskPreset: PipelinePreset = {
         success: true,
       } as any);
 
-      // 4. Feed GraphTracker with pipeline queries
       try {
         await researchGraphTracker.feedFromPipeline(
           queriesByRound,
@@ -859,7 +853,6 @@ export const researchTaskPreset: PipelinePreset = {
         Zotero.debug(`[Leadero] afterInit: GraphTracker feed failed: ${e}`);
       }
 
-      // 5. Build landscape summary and inject into Phase 1 via mutable
       const summary = buildLandscapeSummary(papers, metadata);
       if (summary) state.mutable.preSearchSummary = summary;
     } catch (e) {

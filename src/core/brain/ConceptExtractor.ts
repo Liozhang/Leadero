@@ -93,7 +93,6 @@ Return a JSON object with exactly this structure:
   ]
 }`;
 
-// ─── Content Segment Types ──────────────────────────────────────────
 
 interface ContentSegment {
   source: 'metadata' | 'pdf' | 'annotations' | 'notes' | 'snapshot' | 'attachment';
@@ -103,7 +102,6 @@ interface ContentSegment {
   priority: number;
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────
 
 function splitIntoPages(text: string, totalPages: number): Array<{ pageNumber: number; text: string }> {
   const charsPerPage = text.length / totalPages;
@@ -119,10 +117,8 @@ function splitIntoPages(text: string, totalPages: number): Array<{ pageNumber: n
   return pages;
 }
 
-// ─── ConceptExtractor ────────────────────────────────────────────────
 
 class ConceptExtractor {
-  // ─── Paper Extraction (entry point) ──────────────────────────────
 
   /**
    * Extract concepts from a Zotero paper item.
@@ -132,14 +128,12 @@ class ConceptExtractor {
     const item = await Zotero.Items.getAsync(itemId);
     if (!item) return { concepts: [], relations: [], tokensUsed: 0 };
 
-    // 1. Gather all content from all sources
     const { segments, metadataText, diag } = await this.gatherAllContent(itemId, signal);
 
     if (segments.length === 0) {
       return { concepts: [], relations: [], tokensUsed: 0, _diagnostic: `no content [${diag.join(',')}]` } as ExtractResult & { _diagnostic?: string };
     }
 
-    // 2. Resolve token budget from model configuration
     const { maxOutput, contextWindow } = await this.resolveTokenBudget();
     const SYSTEM_TOKENS = 600; // EXTRACTION_PROMPT approximate tokens
     const outputReserve = Math.min(maxOutput, 4096); // reserve for JSON output
@@ -147,11 +141,9 @@ class ConceptExtractor {
     const charsPerToken = 2.5; // conservative estimate
     const inputBudgetChars = Math.floor(inputBudget * charsPerToken);
 
-    // 3. Calculate total content size
     const totalContentChars = segments.reduce((sum, s) => sum + s.charCount, 0);
     const totalWithMetaChars = totalContentChars + metadataText.length;
 
-    // 4. Single call or multi-segment
     if (totalWithMetaChars <= inputBudgetChars) {
       // Single call: everything fits
       const text = [metadataText, ...segments.map(s => s.text)].join('\n\n');
@@ -169,7 +161,6 @@ class ConceptExtractor {
     return this.extractMultiSegment(segmentTexts, diag);
   }
 
-  // ─── Content Gathering ───────────────────────────────────────────
 
   /**
    * Gather ALL available text content for an item from all sources.
@@ -186,7 +177,6 @@ class ConceptExtractor {
 
     const { default: handlers } = await import('../tool/builtin/handlers/items');
 
-    // 1. Metadata (priority=10) — title, abstract, tags, DOI
     try {
       const meta = await handlers.getItem({ itemId });
       const parts: string[] = [];
@@ -201,7 +191,6 @@ class ConceptExtractor {
       diag.push('metadata:fail');
     }
 
-    // 2. Notes (priority=8) — all child notes, no truncation
     try {
       const notesResult = await handlers.getItemNotes({ itemId });
       if (Array.isArray(notesResult)) {
@@ -228,7 +217,6 @@ class ConceptExtractor {
       diag.push('notes:fail');
     }
 
-    // 3. Annotations (priority=7) — all annotations, no limit
     try {
       const annResult = await handlers.getAnnotations({ itemId });
       if (annResult.annotations?.length > 0) {
@@ -256,7 +244,6 @@ class ConceptExtractor {
       diag.push('annotations:fail');
     }
 
-    // 4. PDF full text (priority=5) — all pages, grouped in 5-page chunks
     try {
       const { getPdfFullText, getFirstPdfAttachment } = await import('../pdf/PdfTextProvider');
       const attId = getFirstPdfAttachment(itemId);
@@ -298,7 +285,6 @@ class ConceptExtractor {
       diag.push('pdf:fail');
     }
 
-    // 5. Webpage snapshots & other text attachments (priority=4/3) — NEW
     try {
       const snapshotSegments = await this.gatherAttachmentContent(itemId);
       for (const seg of snapshotSegments) {
@@ -380,7 +366,6 @@ class ConceptExtractor {
     return segments;
   }
 
-  // ─── Segment Splitting ───────────────────────────────────────────
 
   /**
    * Split content segments into text chunks that fit within charBudget.
@@ -438,7 +423,6 @@ class ConceptExtractor {
     return results;
   }
 
-  // ─── Multi-Segment Extraction ────────────────────────────────────
 
   /**
    * Extract concepts from multiple text segments and merge results.
@@ -516,7 +500,6 @@ class ConceptExtractor {
     };
   }
 
-  // ─── Token Budget ────────────────────────────────────────────────
 
   /**
    * Resolve output token budget from model configuration.
@@ -541,7 +524,6 @@ class ConceptExtractor {
     return { maxOutput: 8192, contextWindow: 128000 };
   }
 
-  // ─── Other Source Extraction ─────────────────────────────────────
 
   /**
    * Extract concepts from a Zotero note
@@ -571,7 +553,6 @@ class ConceptExtractor {
     return this.extract(parts.join('\n\n'), 'conversation');
   }
 
-  // ─── Core AI Extraction ──────────────────────────────────────────
 
   /**
    * Core extraction using AI. No hardcoded maxTokens — uses model config.
@@ -661,7 +642,6 @@ class ConceptExtractor {
     }
   }
 
-  // ─── Language Resolution ─────────────────────────────────────────
 
   /**
    * Resolve output language instruction based on user preference.
@@ -702,7 +682,6 @@ The user has enabled instance-level extraction. In addition to L2-L5 concepts, e
 For L1 concepts, use the format: "parameter_name=value" as the concept name, with a brief description of its role in the experiment.`;
   }
 
-  // ─── Response Parsing ────────────────────────────────────────────
 
   /**
    * Parse AI response into structured extraction result
@@ -810,7 +789,6 @@ For L1 concepts, use the format: "parameter_name=value" as the concept name, wit
     }
   }
 
-  // ─── Utility Methods ─────────────────────────────────────────────
 
   /** Strip HTML tags and decode common entities */
   private stripHtml(html: string): string {

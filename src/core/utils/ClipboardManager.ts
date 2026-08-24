@@ -233,7 +233,6 @@ export class ClipboardManager {
   }
 }
 
-// Export convenience functions
 export async function readClipboard(): Promise<string | null> {
   return ClipboardManager.getInstance().readText();
 }

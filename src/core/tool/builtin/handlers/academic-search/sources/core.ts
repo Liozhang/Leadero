@@ -80,5 +80,4 @@ export async function searchCORE(args: { query: string; maxResults?: number }): 
   return { error: `CORE search failed after retries: ${lastError}`, total: 0, articles: [], source: "core" };
 }
 
-// ─── Europe PMC ─────────────────────────────────────────────────────
 

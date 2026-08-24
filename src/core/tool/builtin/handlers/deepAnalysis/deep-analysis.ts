@@ -166,7 +166,6 @@ const handlers = {
 
     const paperContext = `Paper: ${item.getField("title") || "Untitled"}\nAbstract: ${item.getField("abstractNote") || "N/A"}`;
 
-    // Build per-page caption queue so each figure gets a unique caption
     const captionsByPage = new Map<number, Array<{ label: string; caption: string }>>();
     for (const c of captions) {
       const queue = captionsByPage.get(c.pageNumber) || [];

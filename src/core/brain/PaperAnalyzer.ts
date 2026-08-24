@@ -70,23 +70,19 @@ class PaperAnalyzer {
     const item = await Zotero.Items.getAsync(itemId);
     if (!item) return { ...empty, diagnostic: "item not found" };
 
-    // 1. Gather content segments
     const { segments, metadataText, diag } = await this.gatherContent(itemId);
     if (segments.length === 0) {
       return { ...empty, diagnostic: `no content [${diag.join(",")}]` };
     }
 
-    // 2. Resolve token budget
     const { contextWindow, maxOutput } = await this.resolveTokenBudget();
     const outputReserve = Math.min(maxOutput, OUTPUT_RESERVE);
     const inputBudget = contextWindow - SYSTEM_TOKENS - outputReserve;
     const inputBudgetChars = Math.floor(inputBudget * CHARS_PER_TOKEN);
 
-    // 3. Split into chunks
     const chunks = this.splitIntoChunks(segments, metadataText, inputBudgetChars);
     Zotero.debug(`[Leadero] PaperAnalyzer: ${chunks.length} chunk(s) for item ${itemId} (budget ${inputBudgetChars} chars)`);
 
-    // 4. Extract from each chunk
     const perChunkResults: ChunkResult[] = [];
     let totalTokens = 0;
     for (let i = 0; i < chunks.length; i++) {
@@ -95,17 +91,14 @@ class PaperAnalyzer {
       totalTokens += (result as any)._tokens || 0;
     }
 
-    // 5. Merge results
     const merged = this.mergeResults(perChunkResults, itemId);
 
-    // 6. Clamp modalities by PMR methodType
     if (merged.pmr.methodType) {
       for (const arg of merged.arguments) {
         arg.modality = clampModality(arg.modality, merged.pmr.methodType);
       }
     }
 
-    // 7. Store
     await this.store(itemId, merged);
 
     return {
@@ -130,7 +123,6 @@ class PaperAnalyzer {
 
     const { default: handlers } = await import("../tool/builtin/handlers/items");
 
-    // 1. Metadata
     try {
       const meta = await handlers.getItem({ itemId });
       const parts: string[] = [];
@@ -146,7 +138,6 @@ class PaperAnalyzer {
       diag.push("metadata:fail");
     }
 
-    // 2. Notes (priority 8)
     try {
       const notesResult = await handlers.getItemNotes({ itemId });
       if (Array.isArray(notesResult)) {
@@ -165,7 +156,6 @@ class PaperAnalyzer {
       diag.push("notes:fail");
     }
 
-    // 3. Annotations (priority 7)
     try {
       const annResult = await handlers.getAnnotations({ itemId });
       if (Array.isArray(annResult)) {
@@ -180,7 +170,6 @@ class PaperAnalyzer {
       diag.push("annotations:fail");
     }
 
-    // 4. PDF full text (priority 5) — split into page-chunks
     try {
       const pdfResult = await handlers.getPdfText({ itemId, maxPages: 50 });
       if (pdfResult?.text && pdfResult.text.length > 100) {

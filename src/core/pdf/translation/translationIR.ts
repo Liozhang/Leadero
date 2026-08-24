@@ -12,12 +12,11 @@
  * @module core/pdf/translation/translationIR
  */
 
-// ─── Paragraph geometry (converter.py:119-128 Paragraph class) ───────
 
 /**
  * Geometry of one assembled paragraph. Fields map 1:1 to converter.py's
  * Paragraph. `brk` is the line-break guard consumed by the C-stage wrap logic
- * (converter.py:454 — wrap only happens when `brk && x+adv > x1+0.1*size`).
+ * (converter.py — wrap only happens when `brk && x+adv > x1+0.1*size`).
  */
 export interface Paragraph {
   /** Initial vertical position of the paragraph (baseline region). */
@@ -37,7 +36,7 @@ export interface Paragraph {
   /**
    * True when the source paragraph contained a line break (detected when a
    * later character's right edge retreats behind the previous char's left
-   * edge — converter.py:287-289). Gates C-stage wrapping.
+   * edge — converter.py). Gates C-stage wrapping.
    */
   brk: boolean;
   // ─── Style hints (optional, all default to legacy behaviour when absent) ──
@@ -60,7 +59,6 @@ export interface Paragraph {
   backgroundColor?: { r: number; g: number; b: number };
 }
 
-// ─── Character / line proxies (pdfminer LTChar / LTLine stand-ins) ────
 
 /**
  * Minimal view of a character as needed by the assembler. pdfminer's LTChar
@@ -97,7 +95,6 @@ export interface LtLineLike {
   linewidth: number;
 }
 
-// ─── Formula groups (converter.py var/varl/varf/vlen) ────────────────
 
 /**
  * One formula group, referenced from paragraph text via the `{vn}` placeholder.
@@ -110,11 +107,10 @@ export interface FormulaGroup {
   lines: LtLineLike[];
   /** Vertical offset correction (baseline alignment with adjacent text). */
   fix: number;
-  /** Precomputed formula width (converter.py:339-342). */
+  /** Precomputed formula width (converter.py). */
   width: number;
 }
 
-// ─── Assembly result (A-stage output) ─────────────────────────────────
 
 /**
  * One raster image to be placed back onto the rendered page, at its original

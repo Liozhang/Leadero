@@ -26,7 +26,6 @@ import type {
 import { getPrefDynamic } from "../../utils/prefs";
 import { parseJsonFromMarkdown } from "../../utils/json";
 
-// ─── Types ───────────────────────────────────────────────────────────
 
 export type TranslationEngineType = "ai" | "google" | "bing" | "deepl" | "custom" | "zotero-pdf-translate";
 
@@ -50,7 +49,6 @@ export interface CustomTranslateOptions {
   model?: string;
 }
 
-// ─── Language code mapping ───────────────────────────────────────────
 
 /**
  * Map Zotero locale codes to ISO-639-1 codes used by translation APIs.
@@ -80,7 +78,6 @@ function toDeepLTargetLang(code: string): string {
   return toApiTargetLang(code).toUpperCase();
 }
 
-// ─── HTTP helpers ────────────────────────────────────────────────────
 
 async function httpPost(url: string, headers: Record<string, string>, body: string): Promise<Response> {
   const resp = await fetch(url, {
@@ -123,7 +120,6 @@ async function httpGet(url: string): Promise<Response> {
   return resp;
 }
 
-// ─── Engine implementations ──────────────────────────────────────────
 
 /**
  * Google Translate.
@@ -350,7 +346,6 @@ async function translateWithZoteroPdfTranslate(
   }
 }
 
-// ─── Engine dispatcher ───────────────────────────────────────────────
 
 export interface EngineConfig {
   engineType: TranslationEngineType;
@@ -562,7 +557,6 @@ function createAITranslator(
   };
 }
 
-// ─── Batch translation (LLM-native, multiple paragraphs per call) ─────
 
 /**
  * Zod schema for the batch translation response. `generateObject` uses this to
@@ -639,7 +633,6 @@ function sanitizeTranslations(
   return { translations: out, failedIndices };
 }
 
-// ─── Idle-timeout + cancel helpers ───────────────────────────────────
 
 /** Sentinel message for user-initiated cancellation. */
 const CANCELLED = "translation_cancelled";

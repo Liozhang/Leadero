@@ -26,7 +26,6 @@ export async function parseItemPdfToMarkdown(
   itemId: number,
   options?: { startPage?: number; endPage?: number; signal?: AbortSignal },
 ): Promise<OpenDataLoaderPdfParseResult> {
-  // Check if opendataloader-pdf is enabled
   const enabled = getPref("pdfParser.opendataloader.enabled") as boolean;
   if (!enabled) {
     return {
@@ -39,7 +38,6 @@ export async function parseItemPdfToMarkdown(
     };
   }
 
-  // Get Zotero item
   const item = await Zotero.Items.getAsync(itemId);
   if (!item) {
     return {
@@ -51,7 +49,6 @@ export async function parseItemPdfToMarkdown(
     };
   }
 
-  // Find PDF attachment
   const attachmentIds = item.getAttachments().filter((id: number) => {
     const att = Zotero.Items.get(id);
     return att && att.isPDFAttachment();

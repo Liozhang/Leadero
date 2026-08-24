@@ -71,7 +71,6 @@ class PDFRecognizer {
       };
     }
 
-    // Check if item is a PDF attachment
     if (!item.isPDFAttachment?.()) {
       return {
         success: false,
@@ -170,7 +169,6 @@ class PDFRecognizer {
       const parentItem = parentID ? Zotero.Items.get(parentID) : null;
 
 
-      // Check if item already has metadata
       const title = item.getField("title") || parentItem?.getField("title");
       const rawCreators = item.getCreators?.() || parentItem?.getCreators?.() || [];
       const creators = rawCreators.map((c: any) => ({
@@ -233,7 +231,6 @@ class PDFRecognizer {
     const item = Zotero.Items.get(itemID);
     if (!item) return false;
 
-    // Check if it's a PDF attachment
     if (!item.isPDFAttachment?.()) {
       return false;
     }

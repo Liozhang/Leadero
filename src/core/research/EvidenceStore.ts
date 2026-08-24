@@ -38,7 +38,6 @@ export class EvidenceStore {
     this.queryCollector = new QueryCollector();
   }
 
-  // ==================== Public archive API ====================
 
   setPhaseLabel(label: string, dimension?: string): void {
     this.queryCollector.setPhaseLabel(label, dimension);
@@ -241,7 +240,6 @@ export class EvidenceStore {
     return noteId;
   }
 
-  // ==================== State / lifecycle ====================
 
   /**
    * Wait for all pending Zotero note saves to complete.
@@ -304,7 +302,6 @@ export class EvidenceStore {
     return this.queryCollector.archiveAllCollectedKeywords(originalQuery, saveNote, this.subCollectionId);
   }
 
-  // ==================== Hydration / serialization ====================
 
   /**
    * Serialize the store's full state for fine-grained checkpointing.
@@ -359,7 +356,6 @@ export class EvidenceStore {
     }
   }
 
-  // ==================== Private helpers ====================
 
   private safeParse(raw: string): any {
     try {

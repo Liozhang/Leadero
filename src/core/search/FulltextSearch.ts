@@ -59,11 +59,9 @@ class FulltextSearch {
         return this.searchTextBySQL(effectiveQuery, options, maxResults);
       }
 
-      // Use Zotero's indexed search to find matching items efficiently
       const search = new Zotero.Search();
       (search as any).libraryID = Zotero.Libraries.userLibraryID;
 
-      // Split the query into individual words/terms for fulltextWord search
       const terms = effectiveQuery
         .split(/\s+/)
         .filter(t => t.length > 1);
@@ -89,7 +87,6 @@ class FulltextSearch {
 
       const matchedIDs: number[] = await search.search();
 
-      // Extract snippets from matched items only
       for (const id of matchedIDs) {
         const numericID = typeof id === "number" ? id : parseInt(id);
         if (isNaN(numericID)) continue;
@@ -119,7 +116,6 @@ class FulltextSearch {
       let sql = `SELECT fic.itemID, fic.content FROM fulltextItemContent fic`;
       const params: any[] = [];
 
-      // Join with items to filter by collection if needed
       if (options.collectionID && options.collectionID.length > 0) {
         sql += ` JOIN collectionItems ci ON fic.itemID = ci.itemID`;
         const placeholders = options.collectionID.map(() => '?').join(',');
@@ -284,7 +280,6 @@ class FulltextSearch {
       return [];
     }
 
-    // Extract key terms from content
     const terms = this.extractKeyTerms(content);
 
     // Search for items containing these terms
@@ -311,7 +306,6 @@ class FulltextSearch {
       }
     }
 
-    // Sort by similarity and return top results
     return similarities
       .sort((a, b) => b.similarity - a.similarity)
       .slice(0, maxResults);

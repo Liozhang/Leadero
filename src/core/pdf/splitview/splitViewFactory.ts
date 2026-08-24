@@ -38,7 +38,6 @@ function zoteroDebug(msg: string): void {
   }
 }
 
-// ─── Sync helpers (exported for unit testing) ─────────────────────────
 
 /**
  * Convert a content-realm onChangeViewState payload into the internal
@@ -87,11 +86,9 @@ export function statesDiffer(
   return false;
 }
 
-// ─── Module state: one entry per open split-view tab ──────────────────
 
 const stateMap = new Map<string, SplitTabState>();
 
-// ─── Scroll sync: fraction-based mirror (two-tier) ────────────────────
 //
 // WHY MIRROR scrollTop (not _setState): the page+offset approach went through
 // pdf.js _setState → scrollPageIntoView, which (a) runs a SMOOTH-SCROLL
@@ -369,7 +366,6 @@ function makeSyncTrigger(state: SplitTabState): (viewState: any) => void {
   };
 }
 
-// ─── Tracked-resource helpers (avoid XUL event/timeout leaks) ─────────
 
 function addTrackedListener(
   state: SplitTabState,
@@ -392,7 +388,6 @@ function trackTimeout(
   return id;
 }
 
-// ─── Public API ───────────────────────────────────────────────────────
 
 /**
  * Open a split view showing leftItem and rightItem side by side in a new tab.
@@ -592,7 +587,6 @@ async function populateSplitPanes(
   installResizer(state);
 }
 
-// ─── Resizer (splitView.ts:670-707) ───────────────────────────────────
 
 /** Wire the 5px resizer box to drag-adjust the split ratio. */
 function installResizer(state: SplitTabState): void {
@@ -636,7 +630,6 @@ function installResizer(state: SplitTabState): void {
   addTrackedListener(state, state.win, "mouseup", onMouseUp);
 }
 
-// ─── Menu registration (reader context menu) ──────────────────────────
 
 /**
  * Register a "Split View" item in the reader's blank-area context menu.
@@ -1150,7 +1143,6 @@ export function unregisterOpenDataLoaderMenu(): void {
   }
 }
 
-// ─── Cleanup ──────────────────────────────────────────────────────────
 
 /**
  * Tear down a split-view tab: stop sync, remove all tracked listeners/timeouts,
@@ -1209,7 +1201,6 @@ export function cleanupTabResources(tabID: string): void {
   state.leftTriggerCleanup = null;
   state.rightTriggerCleanup = null;
 
-  // Remove tracked listeners + timeouts (avoids post-close callback fires).
   for (const { target, type, listener, options } of state.eventListeners) {
     try {
       target.removeEventListener(type, listener, options);

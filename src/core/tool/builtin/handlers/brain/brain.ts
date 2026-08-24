@@ -77,13 +77,11 @@ const handlers = {
 
       for (const itemId of itemIds) {
         try {
-          // Skip already-processed items if requested (unless forceReindex)
           if (args.skipProcessed && !args.forceReindex) {
             const alreadyProcessed = await academicBrainStore.isProcessed(itemId, 'paper');
             if (alreadyProcessed) continue;
           }
 
-          // Extract concepts from paper
           const result = await conceptExtractor.extractFromPaper(itemId);
 
           if (result.concepts.length === 0) {
@@ -446,7 +444,6 @@ const handlers = {
         },
       };
 
-      // Fetch related concepts for standard/comprehensive depth
       const depth = args.depth || 'standard';
       if (depth === 'standard' || depth === 'comprehensive' || args.includeRelated) {
         const relations = await academicBrainStore.getRelationsForConcept(match.id);
@@ -505,7 +502,6 @@ const handlers = {
           return { success: true, deletedCount: 0 };
         }
       } else {
-        // Accept both single conceptId and array conceptIds
         const ids: number[] = [];
         if (args.conceptId != null) ids.push(args.conceptId);
         if (args.conceptIds?.length) ids.push(...args.conceptIds);
@@ -679,7 +675,6 @@ const handlers = {
   }> {
     const raw = (args.scope || 'all').toLowerCase().trim();
 
-    // Normalize aliases → canonical scopes
     let scopes: string[];
     if (raw === 'all') {
       scopes = ['brain', 'token', 'research', 'orphans'];
@@ -1190,7 +1185,6 @@ const handlers = {
       const tags = (item.getTags?.() || []).map((t: any) => t.tag || "");
       const sourceTier = classifySourceTier(item.itemType, tags);
 
-      // Check retraction status
       let retracted = false;
       let retractionReason: string | undefined;
       try {

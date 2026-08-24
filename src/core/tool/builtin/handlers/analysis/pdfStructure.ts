@@ -1,6 +1,5 @@
 /** Analysis handlers — PDF structure extraction. */
 
-// ==================== PDF Helpers ====================
 
 export async function parsePaperStructureImpl(args: {
   itemId: number;
@@ -11,7 +10,6 @@ export async function parsePaperStructureImpl(args: {
 
   const { default: AICache, CacheKeys } = await import("../../../../cache/AICache");
 
-  // Check cache
   const cached = await AICache.get<any>(CacheKeys.paperStructure(args.itemId, "heading"));
   if (cached) return cached;
 
@@ -38,7 +36,6 @@ export async function parsePaperStructureImpl(args: {
     totalPages = Math.ceil(markdown.length / 3000);
   }
 
-  // Parse structure
   const { parseStructureFromMarkdown } = await import("../../atomic/paper-structure-parser");
   const structure = await parseStructureFromMarkdown(
     args.itemId,

@@ -73,7 +73,6 @@ class CollectionIndexer {
           continue;
         }
 
-        // Check if abstract already indexed
         const existingEmbedding = await EmbeddingStore.getEmbedding(
           item.id,
           EmbeddingsManager.getModelInfo().name,
@@ -112,7 +111,6 @@ class CollectionIndexer {
 
             if (!attachment.isPDFAttachment()) continue;
 
-            // Get annotations for this attachment
             const annotations = attachment.getAnnotations();
 
             for (const annotation of annotations) {
@@ -126,7 +124,6 @@ class CollectionIndexer {
                 if (!annotationText.trim()) continue;
 
                 const annId = annotation.id;
-                // Use composite key for annotation embeddings
                 const _embedId = `ann_${annId}`;
                 const existing = await EmbeddingStore.getEmbedding(
                   annId,

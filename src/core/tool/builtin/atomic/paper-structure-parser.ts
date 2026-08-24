@@ -135,7 +135,6 @@ function splitMarkdownBySections(
     const heading = detectedHeadings[h];
     const nextHeading = h + 1 < detectedHeadings.length ? detectedHeadings[h + 1] : null;
 
-    // Extract text between this heading and the next
     const startLine = heading.lineIndex + 1;
     const endLine = nextHeading ? nextHeading.lineIndex : lines.length;
     const sectionLines = lines.slice(startLine, endLine);
@@ -224,7 +223,6 @@ function heuristicSplit(markdown: string, totalPages: number): PaperSection[] {
     currentCharOffset += lines[i].length + 1;
   }
 
-  // Add references section
   if (refsFound) {
     const bodySection = sections.find(s => s.id === "body");
     if (bodySection) {

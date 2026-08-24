@@ -24,13 +24,9 @@ export interface FetchResult {
  * Ported from spider_article/src/parser/extractor.py _pre_clean_html.
  */
 function preCleanHtml(html: string): string {
-  // Remove inline SVG
   html = html.replace(/<svg[^>]*>[\s\S]*?<\/svg>/gi, "");
-  // Remove <style> tag contents
   html = html.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "");
-  // Remove template placeholders (Angular/Vue style)
   html = html.replace(/\{\{[^}]*\}\}/g, "");
-  // Remove common data-* attribute noise
   html = html.replace(/\sdata-[a-zA-Z-]+="[^"]*"/g, "");
   return html;
 }
@@ -233,7 +229,6 @@ export async function fetchFullTextWithMetadata(url: string): Promise<FetchResul
     const parser = new DOMParser();
     const doc = parser.parseFromString(cleanedHtml, "text/html");
 
-    // Extract metadata before removing elements
     const metadata = extractPageMetadata(doc);
 
     // Enhance metadata with Zotero web translator if available
@@ -245,13 +240,11 @@ export async function fetchFullTextWithMetadata(url: string): Promise<FetchResul
       if (translatorMeta.description) metadata.description = translatorMeta.description;
     }
 
-    // Remove boilerplate
     const removeSelectors = ["script", "nav", "footer", "header", "aside", "iframe", "noscript", ".ad", ".sidebar", ".comment"];
     for (const sel of removeSelectors) {
       doc.querySelectorAll(sel).forEach((el: Element) => el.remove());
     }
 
-    // Extract main content using text density algorithm
     const contentEl = findBestContent(doc);
 
     if (!contentEl) return null;
@@ -284,11 +277,9 @@ function postCleanContent(text: string): string {
   text = text.replace(/@media[^{]*\{[^}]*\}/g, "");
   text = text.replace(/\.cls-\d+\{[^}]*\}/g, "");
 
-  // Remove template variable residue
   text = text.replace(/\{\{[^}]*\}\}/g, "");
   text = text.replace(/\{\{[^}]*$/gm, "");
 
-  // Remove lines that are pure CSS/JS (only special characters)
   const lines = text.split(/\n/);
   const cleanedLines: string[] = [];
   for (const line of lines) {
@@ -297,7 +288,6 @@ function postCleanContent(text: string): string {
       cleanedLines.push("");
       continue;
     }
-    // Filter pure CSS/JS lines
     if (/^[.#@{};:()\s\dpxem%-]+$/.test(stripped)) {
       continue;
     }

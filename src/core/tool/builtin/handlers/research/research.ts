@@ -58,7 +58,6 @@ const handlers = {
     };
   },
 
-  // === Research & Discovery ===
 
   async getCitationChain(args: {
     doi?: string;
@@ -156,7 +155,6 @@ const handlers = {
         }
       }
 
-      // Check which papers already exist in the Zotero library
       const allDois = [
         ...(result.references || []).map((r: any) => r.doi),
         ...(result.citations || []).map((r: any) => r.doi),
@@ -483,7 +481,6 @@ const handlers = {
       };
     }).filter((p): p is NonNullable<typeof p> => p !== null);
 
-    // Extract common themes from tags
     const tagCounts: Record<string, number> = {};
     for (const paper of papers) {
       for (const tag of paper.tags) {
@@ -556,7 +553,6 @@ const handlers = {
       }
     }
 
-    // Find rare tags (potential gaps) vs dominant tags (well-covered areas)
     const wellCovered = Object.entries(tagCounts)
       .filter(([, count]) => count >= 3)
       .sort((a, b) => b[1] - a[1])
@@ -583,7 +579,6 @@ const handlers = {
     };
   },
 
-  // ==================== Discovery Engine ====================
 
   async discoverRelatedPapers(args: {
     itemId: number;

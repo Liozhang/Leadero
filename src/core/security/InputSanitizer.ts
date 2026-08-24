@@ -46,21 +46,16 @@ export function sanitizeExternalContent(text: string): string {
 
   let result = text;
 
-  // 1. Strip zero-width characters
   result = result.replace(ZERO_WIDTH_RE, "");
 
-  // 2. Remove role-switching patterns
   for (const [re] of ROLE_SWITCH_PATTERNS) {
     result = result.replace(re, "");
   }
 
-  // 3. Remove fake delimiter tags
   result = result.replace(FAKE_TAG_RE, "");
 
-  // 4. Normalize section dividers to a safe alternative
   result = result.replace(SECTION_DIVIDER_RE, "---");
 
-  // 5. Collapse 3+ consecutive blank lines into 2
   result = result.replace(/\n{3,}/g, "\n\n");
 
   return result.trim();

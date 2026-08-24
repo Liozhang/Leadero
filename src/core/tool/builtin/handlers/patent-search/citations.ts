@@ -24,7 +24,6 @@ import type { PatentArticle } from "../../../../patent/PatentArticle";
 import { epoDocId, firstText } from "./utils";
 import { mapLensToPatentArticle } from "./sources";
 
-// === Phase 2: Citation Chain =====================================
 // Forward: who cites this patent. Backward: what this patent cites.
 // Lens.org preferred (richer citation data); EPO bibliography fallback (backward only).
 
@@ -284,7 +283,6 @@ export function extractEpoReferences(
   }
 }
 
-// === Phase 3: Patent ↔ Scholarly Linkage (Lens.org exclusive) ====
 // Lens.org uniquely maps patents ↔ scholarly works (cited papers, citing patents).
 // No other free API provides this bridge — this is leadero's differentiation.
 

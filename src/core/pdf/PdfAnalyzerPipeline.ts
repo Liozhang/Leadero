@@ -63,7 +63,6 @@ export async function analyzePdf(
 }
 
 function isInfraError(e: any): boolean {
-  // Import dynamically to avoid circular deps — simple name check instead.
   const name = e?.name || "";
   const msg = String(e?.message || e);
 

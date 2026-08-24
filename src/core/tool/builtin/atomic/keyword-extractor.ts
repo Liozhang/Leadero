@@ -48,7 +48,6 @@ const STOPWORDS = new Set([
 function extractNgrams(text: string, maxN: number = 3): Map<string, number> {
   const frequencies = new Map<string, number>();
 
-  // Normalize: lowercase, replace non-word with space
   const normalized = text
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
@@ -57,14 +56,11 @@ function extractNgrams(text: string, maxN: number = 3): Map<string, number> {
 
   const words = normalized.split(" ").filter(w => w.length > 1 && !STOPWORDS.has(w));
 
-  // Extract n-grams
   for (let n = 1; n <= maxN; n++) {
     for (let i = 0; i <= words.length - n; i++) {
       const phrase = words.slice(i, i + n).join(" ");
-      // Skip if any word is a stopword
       const phraseWords = phrase.split(" ");
       if (phraseWords.some(w => STOPWORDS.has(w))) continue;
-      // Skip very short phrases
       if (phrase.length < 4) continue;
 
       frequencies.set(phrase, (frequencies.get(phrase) ?? 0) + 1);
@@ -88,7 +84,6 @@ function scorePhrases(frequencies: Map<string, number>): ExtractedKeyword[] {
 
   const scored: ExtractedKeyword[] = [];
   for (const [phrase, freq] of frequencies) {
-    // Normalize frequency 0-1
     const normalizedFreq = freq / maxFreq;
 
     // Length bonus: longer phrases are more specific

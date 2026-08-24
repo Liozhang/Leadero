@@ -115,7 +115,6 @@ export function pickAuthoritativeSnapshot(
     return { events: [], maxCursor, anyChanged: false };
   }
 
-  // Sort changed by authority descending; pick the highest.
   changed.sort((a, b) => b.authority - a.authority);
   const best = changed[0];
 

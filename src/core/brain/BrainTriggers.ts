@@ -28,7 +28,6 @@ class BrainTriggers {
   /** Whether the automatic processing queue is active. */
   get isAutoProcessing(): boolean { return this.isProcessing; }
 
-  // ─── Lifecycle ────────────────────────────────────────────────────
 
   /**
    * Register the Zotero Notifier observer.
@@ -86,7 +85,6 @@ class BrainTriggers {
     this.isProcessing = false;
   }
 
-  // ─── Authorization ────────────────────────────────────────────────
 
   /** Brain requires both brain.enabled AND brain.tokenWarningAccepted.
    *  The prefs UI couples them, but we re-check tokenWarningAccepted here
@@ -97,7 +95,6 @@ class BrainTriggers {
     return !!(getPref('brain.enabled') && getPref('brain.tokenWarningAccepted'));
   }
 
-  // ─── Notifier Handler ─────────────────────────────────────────────
 
   private async handleNotify(
     event: string,
@@ -155,7 +152,6 @@ class BrainTriggers {
     }
   }
 
-  // ─── Scheduling & Throttling ──────────────────────────────────────
 
   private scheduleProcessing(itemId: number, sourceType: BrainSourceType): void {
     const key = `brain-${sourceType}-${itemId}`;
@@ -196,7 +192,6 @@ class BrainTriggers {
     }
   }
 
-  // ─── Core Processing ──────────────────────────────────────────────
 
   /**
    * Process a single Zotero item for concept extraction.
@@ -364,7 +359,6 @@ class BrainTriggers {
     }
   }
 
-  // ─── Batch Extraction (UI-driven) ────────────────────────────────
 
   /**
    * Extract concepts from multiple items. Called from Brain Dashboard UI.
@@ -475,7 +469,6 @@ class BrainTriggers {
     return true;
   }
 
-  // ─── Helpers ───────────────────────────────────────────────────────
 
   private determineSourceType(item: Zotero.Item): BrainSourceType | null {
     if (item.isAnnotation()) return 'annotation';

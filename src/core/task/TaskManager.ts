@@ -22,8 +22,6 @@ import type {
   TaskBatchResult,
 } from "../../types/task";
 
-// ============================================================================
-// ============================================================================
 
 class TaskManager {
   private initialized = false;
@@ -49,8 +47,6 @@ class TaskManager {
     return SoulManager.getActiveSoulId();
   }
 
-  // ========================================================================
-  // ========================================================================
 
   async create(options: TaskCreateOptions): Promise<TaskData> {
     await this.ensureInitialized();
@@ -111,8 +107,6 @@ class TaskManager {
     return TaskStore.getStats(soulId || this.getDefaultSoulId());
   }
 
-  // ========================================================================
-  // ========================================================================
 
   async start(id: string): Promise<TaskData | null> {
     return this.update(id, { status: "in_progress" });
@@ -142,8 +136,6 @@ class TaskManager {
     return this.update(id, { status: "cancelled" });
   }
 
-  // ========================================================================
-  // ========================================================================
 
   async createBatch(options: TaskCreateOptions[]): Promise<TaskBatchResult> {
     const result: TaskBatchResult = {
@@ -214,8 +206,6 @@ class TaskManager {
     return result;
   }
 
-  // ========================================================================
-  // ========================================================================
 
   /**
    * Execute a task with progress tracking
@@ -251,9 +241,7 @@ class TaskManager {
     }
   }
 
-  // ========================================================================
   // Task Search & Filter
-  // ========================================================================
 
   async search(query: string, soulId?: string): Promise<TaskData[]> {
     return this.list({
@@ -295,8 +283,6 @@ class TaskManager {
     });
   }
 
-  // ========================================================================
-  // ========================================================================
 
   async addTags(taskId: string, tags: string[]): Promise<TaskData | null> {
     const task = await this.get(taskId);
@@ -325,8 +311,6 @@ class TaskManager {
     return Array.from(tagSet).sort();
   }
 
-  // ========================================================================
-  // ========================================================================
 
   private validateStatusTransition(from: TaskStatus, to: TaskStatus): void {
     const validTransitions: Record<TaskStatus, TaskStatus[]> = {
@@ -349,7 +333,5 @@ class TaskManager {
   }
 }
 
-// ============================================================================
-// ============================================================================
 
 export default new TaskManager();

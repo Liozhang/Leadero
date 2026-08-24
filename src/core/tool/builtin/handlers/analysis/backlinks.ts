@@ -22,7 +22,6 @@ const handlers = {
       const sourceItem = await Zotero.Items.getAsync(row.itemID);
       if (!sourceItem || sourceItem.isNote() || sourceItem.isAttachment()) continue;
 
-      // Find which predicate links to us
       const rels = sourceItem.getRelations();
       let relationType = "dc:relation";
       for (const [pred, objs] of Object.entries(rels)) {

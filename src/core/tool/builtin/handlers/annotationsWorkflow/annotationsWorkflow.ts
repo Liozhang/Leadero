@@ -115,7 +115,6 @@ const handlers = {
     const attId = getFirstPdfAttachment(args.itemId);
     if (!attId) return { error: "No PDF attachment found" };
 
-    // Get markdown for structure parsing: ODL cache → fulltext cache
     let markdown: string | null = null;
     try {
       const { default: AICache, CacheKeys } = await import("../../../../cache/AICache");

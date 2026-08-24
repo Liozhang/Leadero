@@ -17,8 +17,6 @@ import type {
 } from "../../types/task";
 import { getExternalDb, migrateTableFromMainDb } from "./externalDb";
 
-// ============================================================================
-// ============================================================================
 
 const SCHEMA = `
 -- Tasks table
@@ -59,8 +57,6 @@ CREATE INDEX IF NOT EXISTS idx_tasks_due_date ON tasks(due_date);
 CREATE INDEX IF NOT EXISTS idx_tasks_created_at ON tasks(created_at);
 `;
 
-// ============================================================================
-// ============================================================================
 
 class TaskStore {
   private initialized = false;
@@ -149,8 +145,6 @@ class TaskStore {
     return `task-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
   }
 
-  // ========================================================================
-  // ========================================================================
 
   async create(options: TaskCreateOptions & { soulId: string }): Promise<TaskData> {
     await this.ensureInitialized();
@@ -583,7 +577,5 @@ class TaskStore {
   }
 }
 
-// ============================================================================
-// ============================================================================
 
 export default new TaskStore();

@@ -71,7 +71,6 @@ export async function searchGithub(query: string, year?: string, limit?: number)
   }
 }
 
-// ─── OpenAlex Sources (journal-level) ───────────────────────────────
 // Unlike searchOpenAlex above (which hits /works for articles), this hits the
 // /sources endpoint to retrieve journal-level metadata. Used by the Journal
 // Search feature (mode 'discover' and the 'metric' fallback).

@@ -144,9 +144,7 @@ class DomainEntityStore {
     this.initialized = true;
   }
 
-  // ═══════════════════════════════════════════════════════════════
   // Domain CRUD
-  // ═══════════════════════════════════════════════════════════════
 
   async listDomains(): Promise<ResearchDomain[]> {
     try {
@@ -277,9 +275,7 @@ class DomainEntityStore {
     });
   }
 
-  // ═══════════════════════════════════════════════════════════════
   // Entity CRUD
-  // ═══════════════════════════════════════════════════════════════
 
   async getEntities(
     domainId: string,
@@ -406,9 +402,7 @@ class DomainEntityStore {
     });
   }
 
-  // ═══════════════════════════════════════════════════════════════
   // Relations
-  // ═══════════════════════════════════════════════════════════════
 
   async getRelationsForEntity(entityId: number): Promise<EntityRelation[]> {
     const entity = await this.getEntity(entityId);
@@ -581,9 +575,7 @@ class DomainEntityStore {
     return { nodes, edges };
   }
 
-  // ═══════════════════════════════════════════════════════════════
   // Coverage Matrix (C18 Discovery dimension)
-  // ═══════════════════════════════════════════════════════════════
 
   /**
    * Discovery coverage matrix (C18) — domain × entity_type grid.
@@ -674,9 +666,7 @@ class DomainEntityStore {
     }
   }
 
-  // ═══════════════════════════════════════════════════════════════
   // Activities
-  // ═══════════════════════════════════════════════════════════════
 
   async getActivities(
     domainId: string,
@@ -738,9 +728,7 @@ class DomainEntityStore {
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
   // Evidence CRUD
-  // ═══════════════════════════════════════════════════════════════
 
   async addEvidence(evidence: {
     entityId: number;
@@ -826,9 +814,7 @@ class DomainEntityStore {
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
   // Mining Runs
-  // ═══════════════════════════════════════════════════════════════
 
   async createMiningRun(run: {
     id: string;
@@ -888,9 +874,7 @@ class DomainEntityStore {
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
   // Entity Counts per Domain
-  // ═══════════════════════════════════════════════════════════════
 
   async getDomainEntityCounts(domainId: string): Promise<Record<string, number>> {
     const rows = await queryPlain(
@@ -923,9 +907,7 @@ class DomainEntityStore {
     };
   }
 
-  // ═══════════════════════════════════════════════════════════════
   // Library Cross-Reference
-  // ═══════════════════════════════════════════════════════════════
 
   async checkLibrary(
     entityNames: string[],
@@ -956,9 +938,7 @@ class DomainEntityStore {
     return results;
   }
 
-  // ═══════════════════════════════════════════════════════════════
   // Domain Stats
-  // ═══════════════════════════════════════════════════════════════
 
   async getStats(): Promise<{
     totalDomains: number;
@@ -977,13 +957,10 @@ class DomainEntityStore {
     };
   }
 
-  // ═══════════════════════════════════════════════════════════════
   // Cross-System: Unified Item View (Brain + Discovery + Evidence)
-  // ═══════════════════════════════════════════════════════════════
 
   // ── Evidence Entries ─────────────────────────────────────────
   // Cleanup: remove item references from entities
-  // ═══════════════════════════════════════════════════════════════
 
   /**
    * Remove the given item IDs from all entities' related_item_ids JSON arrays.

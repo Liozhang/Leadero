@@ -761,7 +761,6 @@ export class AgentExecutionLoop {
           // Check cancel before expensive context management
           if (this.engine.isCancelled()) break;
 
-          // === Context management: compression + force answer ===
           {
             let totalChars = 0;
             for (const m of messages) {

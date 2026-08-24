@@ -74,7 +74,6 @@ const handlers = {
       }
     }
 
-    // Sort and return
     const sorted = [...scoreMap.entries()]
       .sort((a, b) => b[1].score - a[1].score)
       .slice(0, maxResults);

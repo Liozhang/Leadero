@@ -6,7 +6,6 @@
  * this module stays testable as a standalone unit.
  */
 
-// ─── Kinsoku (禁則) character sets ────────────────────────────────────
 
 /**
  * Characters that must NOT begin a line (CJK 禁則 — 避頭點).
@@ -62,7 +61,6 @@ export function looksLikeUrlOrToken(s: string): boolean {
   return false;
 }
 
-// ─── Line wrapping ────────────────────────────────────────────────────
 
 /**
  * Mixed CJK/Latin line wrapper — the fix for the Phase 1 bug where CJK text

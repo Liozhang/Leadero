@@ -154,7 +154,6 @@ export function mapLensToPatentArticle(p: any): PatentArticle | null {
   };
 }
 
-// === PQAI (Phase 1.5) ============================================
 //
 // PQAI semantic prior-art search. Endpoint verified live 2026-06:
 // GET https://api.projectpq.ai/search/102/?q=...&n=...&type=patent&token=...
@@ -162,4 +161,3 @@ export function mapLensToPatentArticle(p: any): PatentArticle | null {
 // Per the 35 USC §102 prior-art search route. Returns JSON {results:[...]}.
 // Patent detail: GET /patents/{pn}?token=...
 
-// ─── Helpers ─────────────────────────────────────────────────────────────

@@ -9,7 +9,6 @@
 import { getPref, setPref } from "../../utils/prefs";
 import { getString } from "../../utils/locale";
 
-// ─── Data Groups ────────────────────────────────────────────────────────
 
 export const TABLE_GROUPS: Record<string, string[]> = {
   chat: ["leadero_chat_sessions", "leadero_chat_messages"],
@@ -52,7 +51,6 @@ export const TABLE_GROUPS: Record<string, string[]> = {
 const ALL_GROUP_IDS = Object.keys(TABLE_GROUPS);
 const DEFAULT_GROUPS = ALL_GROUP_IDS.filter((g) => g !== "embeddings");
 
-// ─── Types ────────────────────────────────────────────────────────────
 
 interface WebDAVConfig {
   baseUrl: string; // contains credentials, do not log
@@ -80,7 +78,6 @@ export interface BackupStatus {
 
 type ProgressCallback = (phase: string, detail: string) => void;
 
-// ─── WebDAV Credential & Auth ─────────────────────────────────────────
 
 let _authHeader: string | null = null;
 
@@ -132,7 +129,6 @@ function authHeaders(): Record<string, string> {
   return _authHeader ? { Authorization: _authHeader } : {};
 }
 
-// ─── Temp File Helpers ────────────────────────────────────────────────
 
 function getTempPath(suffix: string): string {
   return (
@@ -167,7 +163,6 @@ function cleanupTempFiles(): void {
   }
 }
 
-// ─── Zip Operations ──────────────────────────────────────────────────
 
 async function createZip(
   entries: { path: string; data: object }[],
@@ -221,7 +216,6 @@ async function createZip(
   }
 }
 
-// ─── Data Export / Import ────────────────────────────────────────────
 
 async function resolveTablesForGroups(
   groups: string[],
@@ -317,7 +311,6 @@ async function importTableData(
   });
 }
 
-// ─── MD5 Helper ───────────────────────────────────────────────────────
 
 async function computeMd5(filePath: string): Promise<string> {
   // Zotero.Utilities.Internal.md5 works on file content
@@ -335,7 +328,6 @@ async function computeMd5(filePath: string): Promise<string> {
   }
 }
 
-// ─── Main Backup Manager ─────────────────────────────────────────────
 
 class WebDAVBackupManager {
   private _initialized = false;
@@ -376,7 +368,6 @@ class WebDAVBackupManager {
     return !!this._config;
   }
 
-  // ─── Backup ────────────────────────────────────────────────────
 
   async backup(options: {
     groups?: string[];
@@ -506,7 +497,6 @@ class WebDAVBackupManager {
     return { mainSize, embSize, tableCount: tables.length };
   }
 
-  // ─── Restore ───────────────────────────────────────────────────
 
   async restore(options: {
     groups?: string[];
@@ -709,7 +699,6 @@ class WebDAVBackupManager {
     return { importedTables };
   }
 
-  // ─── Auto Backup (sync finish) ─────────────────────────────────
 
   async autoBackup(): Promise<void> {
     if (!(await this.init())) return;
@@ -737,7 +726,6 @@ class WebDAVBackupManager {
     }
   }
 
-  // ─── Delete Remote Backup ───────────────────────────────────────
 
   async deleteRemoteBackup(): Promise<void> {
     if (!(await this.init())) return;
@@ -766,7 +754,6 @@ class WebDAVBackupManager {
     });
   }
 
-  // ─── Get Remote Manifest ───────────────────────────────────────
 
   async getManifest(): Promise<BackupManifest | null> {
     if (!this._config) return null;
@@ -779,7 +766,6 @@ class WebDAVBackupManager {
     }
   }
 
-  // ─── Status Helpers ───────────────────────────────────────────
 
   getLastStatus(): BackupStatus {
     try {
@@ -804,7 +790,6 @@ class WebDAVBackupManager {
     setPref("backup.lastStatus", JSON.stringify(status) as any);
   }
 
-  // ─── Low-level WebDAV Operations ────────────────────────────────
 
   private async ensureDirectory(): Promise<void> {
     if (this._leaderoDirExists) return;

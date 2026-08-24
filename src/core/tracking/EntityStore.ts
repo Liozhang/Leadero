@@ -181,7 +181,6 @@ class EntityStore {
       s => !(s.source === strategy.source && s.identifier === strategy.identifier),
     );
     without.push(strategy);
-    // Sort by priority (lower first); stable for ties.
     without.sort((a, b) => a.priority - b.priority);
     await this.setStrategies(id, without);
     entity.strategies = without;

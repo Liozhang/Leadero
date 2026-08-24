@@ -10,9 +10,7 @@
 
 import { toErrorMessage } from '../../utils/error';
 
-// ────────────────────────────────────────────────────────────
 // 纯函数(不依赖 Zotero global,可单测)
-// ────────────────────────────────────────────────────────────
 
 /** 文件大小可识别的项(attachment 子集) */
 export interface HasFileSize {
@@ -113,9 +111,7 @@ export function partitionAnnotationsByConflict(
   return { migrated, skipped };
 }
 
-// ────────────────────────────────────────────────────────────
 // 类型:扫描结果
-// ────────────────────────────────────────────────────────────
 
 /** 单组重复 PDF 的迁移计划 */
 export interface DedupePlanSet {
@@ -139,9 +135,7 @@ export interface DedupePlan {
   sets: DedupePlanSet[];
 }
 
-// ────────────────────────────────────────────────────────────
 // 扫描(副作用,调用 Zotero API)
-// ────────────────────────────────────────────────────────────
 
 const Z = (globalThis as any).Zotero;
 
@@ -268,9 +262,7 @@ migrated=${migrated.length} skipped=${skipped.length}
   return plan;
 }
 
-// ────────────────────────────────────────────────────────────
 // 执行(副作用:迁移标注 + trash PDF)
-// ────────────────────────────────────────────────────────────
 
 /**
  * 执行 DedupePlan:迁移标注 + trash 新 PDF。
@@ -303,7 +295,6 @@ export async function executeDedupePlan(
           await annot.save();
         }
 
-        // 2. trash 新 PDF — 跳过的标注随 PDF 进回收站,可恢复
         //    必须在所有标注迁移完成后才 trash(CASCADE 否则误删)
         //    用 deleted=true + save() 而非 Zotero.Items.trash,以便在同一事务内
         set.remove.deleted = true;

@@ -64,7 +64,6 @@ export function extractCaptionsFromPage(
         ? rawCaption.slice(0, 500).trim()
         : rawCaption;
 
-      // Extract label (Figure 1, Fig. 2, etc.)
       const labelMatch = fullMatch.match(/(Fig(?:ure)?\.?\s*\d+[a-zA-Z]?|图\s*\d+[a-zA-Z]?)/i);
       const label = labelMatch ? labelMatch[0] : `Figure ${captions.length + 1}`;
 
@@ -77,7 +76,6 @@ export function extractCaptionsFromPage(
     }
   }
 
-  // Sort by position in text
   captions.sort((a, b) => a.startPos - b.startPos);
 
   return captions;

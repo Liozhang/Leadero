@@ -17,7 +17,6 @@
 import { getPrefDynamic } from "../../utils/prefs";
 import * as quotaStore from "./MinerUQuotaStore";
 
-// ─── Error types ─────────────────────────────────────────────────────────
 
 /** Infrastructure error — auth/network/timeout/quota. Triggers fallback. */
 export class MinerUInfraError extends Error {
@@ -35,7 +34,6 @@ export class MinerUContentError extends Error {
   }
 }
 
-// ─── Config ──────────────────────────────────────────────────────────────
 
 export interface MinerUConfig {
   mode: "cloud" | "local";
@@ -60,7 +58,6 @@ export function loadMinerUConfig(): MinerUConfig {
   };
 }
 
-// ─── Result ──────────────────────────────────────────────────────────────
 
 export interface MinerUParseResult {
   /** layout.json (middle.json) — hierarchical page→block→line→span with raw PDF bbox */
@@ -75,7 +72,6 @@ export interface MinerUParseResult {
   pageCount: number;
 }
 
-// ─── Public API ──────────────────────────────────────────────────────────
 
 export async function parsePdfWithMinerU(
   filePath: string,
@@ -99,7 +95,6 @@ export async function parsePdfWithMinerU(
   return parseLocal(filePath, config, options);
 }
 
-// ─── Cloud path ──────────────────────────────────────────────────────────
 
 async function parseCloud(
   filePath: string,
@@ -109,7 +104,6 @@ async function parseCloud(
   const onProgress = options?.onProgress ?? (() => {});
   const signal = options?.signal;
 
-  // 1. Request pre-signed upload URLs via the batch endpoint.
   onProgress("正在向 MinerU 云端申请上传地址…");
   const fileName = filePath.split(/[\\/]/).pop() || "document.pdf";
 
@@ -139,7 +133,6 @@ async function parseCloud(
     );
   }
 
-  // 2. Upload the PDF to the pre-signed URL (PUT, no Content-Type).
   // M-20: cancellation must NOT be a MinerUInfraError — the backend selector
   // would treat it as infra and re-parse via the fallback backend.
   if (signal?.aborted) {
@@ -158,11 +151,9 @@ async function parseCloud(
     );
   }
 
-  // 3. Poll the batch result until done.
   onProgress("MinerU 正在解析，请稍候…");
   const result = await pollBatchResult(batchId, config.apiToken, signal, onProgress);
 
-  // 4. Download and extract the ZIP.
   onProgress("正在下载解析结果…");
   const zipUrl: string | undefined =
     result?.extract_result?.[0]?.full_zip_url;
@@ -172,7 +163,6 @@ async function parseCloud(
 
   const zipResult = await downloadAndExtractZip(zipUrl, signal);
 
-  // 5. Track quota.
   const pageCount = zipResult.layoutJson?.pdf_info?.length ?? 0;
   trackPagesUsed(pageCount);
 
@@ -230,7 +220,6 @@ async function pollBatchResult(
   throw new MinerUInfraError("MinerU 解析超时（5 分钟）");
 }
 
-// ─── Local path ──────────────────────────────────────────────────────────
 
 async function parseLocal(
   filePath: string,
@@ -303,7 +292,6 @@ async function parseLocal(
   };
 }
 
-// ─── Health check ────────────────────────────────────────────────────────
 
 export interface MinerUHealthResult {
   healthy: boolean;
@@ -321,7 +309,6 @@ export async function checkMinerUHealth(): Promise<MinerUHealthResult> {
       return { healthy: false, mode: "cloud", error: "API Token 未配置" };
     }
     try {
-      // Use a lightweight batch request (0 files) to validate the token.
       const resp = await fetchJson(`${CLOUD_BASE}/file-urls/batch`, {
         method: "POST",
         headers: {
@@ -380,7 +367,6 @@ async function checkLocalHealth(
   }
 }
 
-// ─── Quota tracking ──────────────────────────────────────────────────────
 // Counter lives in MinerUQuotaStore (JSON state file under the data dir) —
 // internal runtime state, deliberately out of the user pref system.
 
@@ -392,7 +378,6 @@ function trackPagesUsed(pageCount: number): void {
   void quotaStore.trackPagesUsed(pageCount); // write-through, failure-tolerant
 }
 
-// ─── ZIP extraction ──────────────────────────────────────────────────────
 
 interface ExtractedZip {
   layoutJson: any;
@@ -538,7 +523,6 @@ function readZipEntryBytes(zipReader: any, entryName: string): Uint8Array {
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
-  // Use btoa on binary string — available in Zotero 7 (Firefox-based).
   let binary = "";
   for (let i = 0; i < bytes.length; i++) {
     binary += String.fromCharCode(bytes[i]);
@@ -546,7 +530,6 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-// ─── Utilities ───────────────────────────────────────────────────────────
 
 async function fetchJson(
   url: string,

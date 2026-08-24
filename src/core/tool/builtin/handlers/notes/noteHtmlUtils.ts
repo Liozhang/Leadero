@@ -64,7 +64,6 @@ export function serializeNoteHtml(doc: Document): string {
   const serializer = new XMLSerializer();
   const body = doc.body!;
   const raw = serializer.serializeToString(body);
-  // Remove <body ...> opening tag and </body> closing tag
   return raw.replace(/^<body[^>]*>/, "").replace(/<\/body>$/, "");
 }
 
@@ -215,7 +214,6 @@ export function extractSections(root: Element): NoteSection[] {
         (tag === "H2" && level >= 2) ||
         (tag === "H3" && level >= 3)
       ) {
-        // Stop at next heading of same or higher level
         if (
           (tag === "H1" && level <= 1) ||
           (tag === "H2" && level <= 2) ||
@@ -262,7 +260,6 @@ export function sanitizeNoteHtml(html: string): string {
   ]);
 
   function cleanNode(node: Element): void {
-    // Remove disallowed tags entirely (blacklist)
     const DISALLOWED_TAGS = new Set([
       "script", "style", "iframe", "object", "embed",
       "form", "input", "textarea", "select", "button",
@@ -274,7 +271,6 @@ export function sanitizeNoteHtml(html: string): string {
       return;
     }
 
-    // Remove dangerous attributes
     const attrs = Array.from(node.attributes);
     for (const attr of attrs) {
       const attrName = attr.name.toLowerCase();
@@ -290,7 +286,6 @@ export function sanitizeNoteHtml(html: string): string {
         continue;
       }
 
-      // Remove dangerous standalone attributes
       if (attrName === "srcdoc" || attrName === "formaction") {
         node.removeAttribute(attr.name);
         continue;
@@ -301,7 +296,6 @@ export function sanitizeNoteHtml(html: string): string {
         continue;
       }
 
-      // Validate href protocol
       if (attrName === "href") {
         const value = attr.value.trim().toLowerCase();
         if (
@@ -314,7 +308,6 @@ export function sanitizeNoteHtml(html: string): string {
         continue;
       }
 
-      // Allow whitelisted attributes; strip everything else
       if (!ALLOWED_ATTRS.has(attrName)) {
         node.removeAttribute(attr.name);
       }

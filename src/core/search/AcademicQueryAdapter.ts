@@ -7,7 +7,6 @@
 
 import AIProviderRegistry from "../ai/AIProviderRegistry";
 
-// ==================== Types ====================
 
 export interface AdaptedQueries {
   openalex: string;
@@ -18,7 +17,6 @@ export interface AdaptedQueries {
   "europe-pmc": string;
 }
 
-// ==================== MeSH Mapping ====================
 
 /** High-frequency MeSH mapping table (keys normalized to lowercase), covering common biomedical / CS terms */
 const MESH_MAP: Readonly<Record<string, string[]>> = {
@@ -84,7 +82,6 @@ const MESH_MAP: Readonly<Record<string, string[]>> = {
   "x-ray crystallography": ["X-Ray Crystallography", "Crystallography, X-Ray"],
 };
 
-// ==================== Stop Words ====================
 
 const STOP_WORDS = new Set([
   // English noise
@@ -109,7 +106,6 @@ const ARXIV_NOISE = new Set([
   "performance", "comparison", "evaluation", "survey",
 ]);
 
-// ==================== LLM Prompt ====================
 
 const ADAPT_PROMPT = `You are an expert in biomedical and computer science literature retrieval. Convert the user's web search query into optimized queries for each academic search engine.
 
@@ -149,7 +145,6 @@ Pure JSON — one optimized query string per engine:
 - Output exactly ONE query per engine, not multiple
 - Output ONLY JSON, no markdown, no explanation`;
 
-// ==================== Review-Focused LLM Prompt ====================
 
 const REVIEW_ADAPT_PROMPT = `You are an expert in biomedical and computer science literature retrieval. The goal is to find REVIEW/SURVEYY/SYSTEMATIC REVIEW papers for the given topic. Convert the user's query into optimized review-oriented queries for each academic search engine.
 
@@ -181,7 +176,6 @@ Pure JSON — one optimized query string per engine:
 - Output exactly ONE query per engine
 - Output ONLY JSON, no markdown, no explanation`;
 
-// ==================== Adapter ====================
 
 export class AcademicQueryAdapter {
   /**
@@ -409,7 +403,6 @@ export class AcademicQueryAdapter {
       return JSON.parse(content.trim());
     } catch (e) { Zotero.debug("[Leadero] AcademicQueryAdapter.parseJSON direct failed: " + e); /* fall through */ }
 
-    // Extract first JSON object
     const jsonMatch = content.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       try {

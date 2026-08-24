@@ -38,7 +38,6 @@ function splitSentences(text: string): string[] {
     const char = raw[i];
 
     if (char === "." || char === "!" || char === "?") {
-      // Check if this is likely a sentence end (not an abbreviation)
       const nextChar = raw[i + 1];
       if (!nextChar || nextChar === " " || nextChar === "\n") {
         const trimmed = current.trim();
@@ -50,7 +49,6 @@ function splitSentences(text: string): string[] {
     }
   }
 
-  // Handle remaining text
   const remaining = current.trim();
   if (remaining.length > 15 && remaining.split(/\s+/).length >= 4) {
     sentences.push(remaining);
@@ -66,7 +64,6 @@ function scoreSentence(sentence: string, index: number, total: number): number {
   let score = 0;
   const lower = sentence.toLowerCase();
 
-  // 1. Claim/methodology signals (+2 each)
   for (const signal of CLAIM_SIGNALS) {
     if (lower.includes(signal)) score += 2;
   }
@@ -76,18 +73,14 @@ function scoreSentence(sentence: string, index: number, total: number): number {
   if (index === total - 1) score += 1.0;
   if (index <= 2) score += 0.5;
 
-  // 3. Length preference: medium-length sentences (15-50 words)
   const wordCount = sentence.split(/\s+/).length;
   if (wordCount >= 15 && wordCount <= 50) score += 1.0;
   else if (wordCount >= 8 && wordCount <= 80) score += 0.3;
 
-  // 4. Citation context: sentences near citations are often key claims
   if (/\(\d{4}\)/.test(sentence) || /\[[\d,]+\]/.test(sentence)) score += 0.5;
 
-  // 5. Numerical evidence: sentences with specific numbers/stats
   if (/\d+\.?\d*%/.test(sentence) || /p\s*[<>=]\s*0\.0\d/.test(sentence)) score += 1.0;
 
-  // 6. Negation/contrast signals
   if (/^(however|but|in contrast|nevertheless|conversely)/i.test(sentence)) score += 0.5;
 
   return score;

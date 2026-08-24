@@ -15,7 +15,6 @@ import { computeGlobalBodyFontSize } from "./utils/fontSize";
 import { classifyBlock, type BlockRole } from "./layout/SectionDetector";
 import { analyzePdf } from "./PdfAnalyzerPipeline";
 
-// ─── Types ────────────────────────────────────────────────────────
 
 export interface SectionNode {
   /** Auto-generated or heading-derived ID */
@@ -55,7 +54,6 @@ export interface SectionTree {
   confidence: number;
 }
 
-// ─── Internal types ────────────────────────────────────────────────
 
 interface ClassifiedBlock {
   block: PdfTextBlock;
@@ -65,7 +63,6 @@ interface ClassifiedBlock {
   confidence: number;
 }
 
-// ─── Block classification ─────────────────────────────────────────
 
 /**
  * Classify all text blocks across all pages.
@@ -96,7 +93,6 @@ function classifyAllBlocks(
   return classified;
 }
 
-// ─── Section node construction ───────────────────────────────────
 
 /**
  * Build flat section list from classified blocks.
@@ -149,7 +145,6 @@ function buildFlatSections(blocks: ClassifiedBlock[]): SectionNode[] {
   return sections;
 }
 
-// ─── Post-processing filters ───────────────────────────────────────
 
 /**
  * Extract abstract from flat sections.
@@ -206,7 +201,6 @@ function filterFalsePositives(sections: SectionNode[]): SectionNode[] {
   for (let i = 0; i < sections.length; i++) {
     const sec = sections[i];
 
-    // Check body text amount
     if (sec.charCount < 50) {
       // Keep well-known academic section headings even if empty (e.g. References, Acknowledgements)
       const knownPattern = /^(references|bibliography|acknowledge|appendix|supplementary|supplemental|declaration|conflict|data.availability|author.contributions|funding|ethics)/i;
@@ -242,7 +236,6 @@ function filterFalsePositives(sections: SectionNode[]): SectionNode[] {
   return filtered;
 }
 
-// ─── Tree construction ────────────────────────────────────────────
 
 /**
  * Build parent-child hierarchy from flat section list based on heading levels.
@@ -255,13 +248,11 @@ function buildHierarchy(flatSections: SectionNode[]): SectionNode[] {
   const stack: SectionNode[] = []; // ancestor chain
 
   for (const sec of flatSections) {
-    // Pop stack until we find a parent with lower level number
     while (stack.length > 0 && stack[stack.length - 1].level >= sec.level) {
       stack.pop();
     }
 
     if (stack.length > 0) {
-      // Add as child of current top of stack
       stack[stack.length - 1].children.push(sec);
     } else {
       // No parent — root level
@@ -299,7 +290,6 @@ function mergeBodyParagraphs(tree: SectionNode[]): void {
   }
 }
 
-// ─── Metadata extraction ──────────────────────────────────────────
 
 function formatCreators(item: any): string {
   const creators = item.getCreators?.() ?? [];
@@ -328,7 +318,6 @@ function extractMetadata(itemId: number): Pick<SectionTree, "title" | "authors" 
   }
 }
 
-// ─── Main API ────────────────────────────────────────────────────
 
 /**
  * Build a SectionTree from a Zotero item's PDF attachment.
@@ -356,29 +345,24 @@ export async function buildSectionTree(itemId: number): Promise<SectionTree> {
     };
   }
 
-  // Compute global body font size
   const bodyFontSize = computeGlobalBodyFontSize(analysis.pages);
 
   // Classify all blocks
   const classified = classifyAllBlocks(analysis.pages, bodyFontSize);
 
-  // Build flat section list
   let flatSections = buildFlatSections(classified);
 
   // Post-processing pipeline
   flatSections = removeFrontMatter(flatSections);
   flatSections = filterFalsePositives(flatSections);
 
-  // Extract abstract separately
   const { abstract, remaining } = extractAbstract(flatSections);
 
-  // Build hierarchy
   const sections = buildHierarchy(remaining);
 
   // Clean up paragraph breaks
   mergeBodyParagraphs(sections);
 
-  // Compute confidence
   const totalSections = sections.length;
   const avgConfidence = totalSections > 0
     ? sections.reduce((sum, s) => sum + s.confidence, 0) / totalSections
@@ -395,7 +379,6 @@ export async function buildSectionTree(itemId: number): Promise<SectionTree> {
   };
 }
 
-// ─── Section lookup helpers ───────────────────────────────────────
 
 /**
  * Find a section by heading text (fuzzy match, case-insensitive).

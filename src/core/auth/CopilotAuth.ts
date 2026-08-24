@@ -16,7 +16,6 @@ const MODELS_URL = "https://api.githubcopilot.com/models";
 const GITHUB_TOKEN_PREF = "extensions.zotero.leadero.ai.copilot.githubToken";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
-// ==================== Token Persistence ====================
 
 function getStoredGithubToken(): string {
   return Zotero.Prefs.get(GITHUB_TOKEN_PREF, true) as string || "";
@@ -34,7 +33,6 @@ export function isCopilotLoggedIn(): boolean {
   return !!getStoredGithubToken();
 }
 
-// ==================== JWT Cache ====================
 
 let cachedJwt: { token: string; expiresAt: number } | null = null;
 let pendingJwt: Promise<string> | null = null;
@@ -44,7 +42,6 @@ export function clearJwtCache(): void {
   pendingJwt = null;
 }
 
-// ==================== Device Flow ====================
 
 export type DeviceFlowResult = {
   device_code: string;
@@ -155,7 +152,6 @@ export async function pollDeviceAuth(params: {
   throw new Error("Login expired. Please try again.");
 }
 
-// ==================== JWT Management ====================
 
 /**
  * Fetch Copilot JWT from GitHub token.
@@ -224,7 +220,6 @@ export async function getValidJwt(): Promise<string> {
   return fetchJwt(githubToken);
 }
 
-// ==================== Headers ====================
 
 /**
  * Build Copilot-specific headers for API requests.
@@ -239,7 +234,6 @@ export function buildCopilotHeaders(jwt: string): Record<string, string> {
   };
 }
 
-// ==================== Model List ====================
 
 type CopilotModelEntry = {
   id?: string;

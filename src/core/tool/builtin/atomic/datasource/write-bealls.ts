@@ -404,7 +404,6 @@ export async function beallsExport(args: {
       });
       return { success: true, ...result };
     }
-    // Export all three tables.
     const all: Record<string, unknown> = {};
     for (const t of ['journals', 'publishers', 'metrics'] as BeallsTable[]) {
       all[t] = await store.exportData(t, {

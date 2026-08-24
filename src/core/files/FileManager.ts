@@ -46,8 +46,6 @@ class FileManager {
     this.initialized = true;
   }
 
-  // ========================================
-  // ========================================
 
   async getContentsAsync(filePath: string): Promise<string> {
     const File = (Zotero as any).File;
@@ -85,8 +83,6 @@ class FileManager {
     return file;
   }
 
-  // ========================================
-  // ========================================
 
   async putContentsAsync(filePath: string, content: string): Promise<void> {
     const File = (Zotero as any).File;
@@ -138,8 +134,6 @@ class FileManager {
     }
   }
 
-  // ========================================
-  // ========================================
 
   exists(filePath: string): boolean {
     try {
@@ -248,8 +242,6 @@ class FileManager {
     }
   }
 
-  // ========================================
-  // ========================================
 
   async openFileDialog(options: OpenFileDialogOptions = {}): Promise<string | null> {
     try {
@@ -310,9 +302,7 @@ class FileManager {
     }
   }
 
-  // ========================================
   // Import/Export Operations
-  // ========================================
 
   async importFromFile(filters?: FileFilter[]): Promise<FileImportResult | null> {
     try {
@@ -382,8 +372,6 @@ class FileManager {
     return await this.exportToFile(content, defaultName, [FileFilters.JSON]);
   }
 
-  // ========================================
-  // ========================================
 
   private async readContentsLegacy(filePath: string): Promise<string> {
     const file = this.pathToFile(filePath);

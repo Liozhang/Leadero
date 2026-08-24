@@ -88,7 +88,6 @@ export class AIProviderRegistry {
     return models;
   }
 
-  // ==================== Multi-Provider Extensions ====================
 
   /**
    * Get provider for a specific model (dynamic creation with cache)

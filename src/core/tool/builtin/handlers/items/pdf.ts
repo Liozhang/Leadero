@@ -26,7 +26,6 @@ const pdf = {
     for (const attId of attachmentIds) {
       const att = Zotero.Items.get(attId);
       if (!att) continue;
-      // Use direct API instead of Zotero.Search for efficiency
       const annotItems = att.getAnnotations();
       for (const annotation of annotItems) {
         if (!annotation) continue;

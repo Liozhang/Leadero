@@ -20,7 +20,6 @@ class DomainSchema {
 
     try {
       await Zotero.DB.executeTransaction(async () => {
-        // === leadero_domains ===
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_domains (
             id            TEXT PRIMARY KEY,
@@ -36,7 +35,6 @@ class DomainSchema {
           )
         `);
 
-        // === leadero_domain_entities ===
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_domain_entities (
             id                INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -72,7 +70,6 @@ class DomainSchema {
           ON leadero_domain_entities(entity_type)
         `);
 
-        // === leadero_entity_relations ===
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_entity_relations (
             id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -94,7 +91,6 @@ class DomainSchema {
           ON leadero_entity_relations(domain_id)
         `);
 
-        // === leadero_domain_activities ===
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_domain_activities (
             id                  INTEGER PRIMARY KEY AUTOINCREMENT,

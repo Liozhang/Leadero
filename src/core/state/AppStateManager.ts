@@ -14,9 +14,7 @@ import { createStore, Store, clearState } from "./AppState";
 import type { AppState, AIState, ChatState, UIState } from "./AppState";
 import { defaultState } from "./AppState";
 
-// ============================================================================
 // Service Registry
-// ============================================================================
 
 type ServiceStatus = "healthy" | "degraded" | "failed";
 
@@ -27,8 +25,6 @@ const CRITICAL_SERVICES = new Set([
   "SoulManager",
 ]);
 
-// ============================================================================
-// ============================================================================
 
 class AppStateManager {
   private static instance: AppStateManager | null = null;
@@ -50,8 +46,6 @@ class AppStateManager {
     return this.instance;
   }
 
-  // ========================================================================
-  // ========================================================================
 
   getAIProvider(): string {
     return this.app.getState().ai.currentProvider;
@@ -82,9 +76,7 @@ class AppStateManager {
     }));
   }
 
-  // ========================================================================
   // Chat State Convenience Methods
-  // ========================================================================
 
   getCurrentSessionId(): string | null {
     return this.app.getState().chat.currentSessionId;
@@ -169,8 +161,6 @@ class AppStateManager {
     return this.app.getState().chat.sessions;
   }
 
-  // ========================================================================
-  // ========================================================================
 
   getActivePanel(): AppState["ui"]["activePanel"] {
     return this.app.getState().ui.activePanel;
@@ -210,9 +200,7 @@ class AppStateManager {
     }));
   }
 
-  // ========================================================================
   // Progress State Convenience Methods
-  // ========================================================================
 
   addActiveOperation(operationId: string): void {
     this.app.setState((state) => ({
@@ -240,9 +228,7 @@ class AppStateManager {
     return this.app.getState().progress.activeOperations.length > 0;
   }
 
-  // ========================================================================
   // Config State Convenience Methods
-  // ========================================================================
 
   setAutoSave(enabled: boolean): void {
     this.app.setState((state) => ({
@@ -265,9 +251,7 @@ class AppStateManager {
     }));
   }
 
-  // ========================================================================
   // Service Registry
-  // ========================================================================
 
   /**
    * Register a service with "healthy" status by default.
@@ -301,9 +285,7 @@ class AppStateManager {
     return true;
   }
 
-  // ========================================================================
   // General
-  // ========================================================================
 
   reset(): void {
     // We need to access the internal setState, so we'll use the store directly
@@ -371,7 +353,5 @@ class AppStateManager {
   }
 }
 
-// ============================================================================
-// ============================================================================
 
 export default AppStateManager.getInstance();

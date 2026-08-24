@@ -33,7 +33,6 @@ class SectionTreeCache {
     const inFlight = this.building.get(itemId);
     if (inFlight) return inFlight;
 
-    // Start building and store the Promise for coalescing
     const buildPromise = this._doBuild(itemId);
     this.building.set(itemId, buildPromise);
 

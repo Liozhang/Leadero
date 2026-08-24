@@ -53,7 +53,6 @@ class ItemMetricsTracker {
   private backfilled = false;
   private _flushInProgress = false;
 
-  // ─── Public: read from memory cache ──────────────────────────
 
   getCached(itemID: number): ItemMetrics | undefined {
     return memoryCache.get(itemID);
@@ -76,7 +75,6 @@ class ItemMetricsTracker {
     } catch (e) {       Zotero.debug("[Leadero] ItemMetricsTracker: " + e);  /* ignore */ }
   }
 
-  // ─── Lifecycle ───────────────────────────────────────────────
 
   async initialize(): Promise<void> {
     if (this.observerID) return;
@@ -132,7 +130,6 @@ class ItemMetricsTracker {
     memoryCache.clear();
   }
 
-  // ─── Event handlers ──────────────────────────────────────────
 
   private onItemsAdded(ids: number[]): void {
     for (const id of ids) {
@@ -148,7 +145,6 @@ class ItemMetricsTracker {
     }
   }
 
-  // ─── Debounced flush ─────────────────────────────────────────
 
   private scheduleFlush(): void {
     // If a flush is already in progress, don't schedule a new timer.
@@ -192,7 +188,6 @@ class ItemMetricsTracker {
     }
   }
 
-  // ─── Backfill ────────────────────────────────────────────────
 
   /**
    * Find items that have JCR data but are missing CASS/warning fields (v2 migration).
@@ -314,7 +309,6 @@ class ItemMetricsTracker {
     }
   }
 
-  // ─── Helpers ─────────────────────────────────────────────────
 
   private async batchWrite(entries: Array<{
     itemID: number;
@@ -563,7 +557,6 @@ class ItemMetricsTracker {
 
     await this.batchWrite(entries);
 
-    // ─── Phase 4: Citation count refresh (network IO, throttled) ───────
     // Must run AFTER batchWrite so UPDATE finds the row.
     // batchWrite creates the row via INSERT OR REPLACE; Phase 4 then UPDATEs citation fields.
     try {

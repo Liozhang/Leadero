@@ -11,13 +11,13 @@ import type { AIMessage } from "../../types/ai";
 import type { AgentMode } from "../../types/agent";
 import type { AgentConfig } from "../routing/types";
 
-// Fix #2: Removed conflicting "You are a user cognitive analyst" role definition.
-// Fix #7: Reduced from ~150 tokens to ~30 tokens. Detailed dimensions moved to
-// memory tool descriptions where they're only consumed on tool calls.
-// Fix #8: Removed "periodically" that contradicted MEMORY_TOOLS_REMINDER.
+// ADAPTIVE_RESPONSE intentionally omits a "You are a user cognitive analyst" role
+// (would conflict with SoulManager persona). Kept brief (~30 tokens); detailed
+// dimension guidance lives in memory tool descriptions.
 const ADAPTIVE_RESPONSE = `Always respond in the same language the user uses. If the user writes in Chinese, respond in Chinese. If in English, respond in English. Adapt response format and detail level based on the user's stated preferences (language, citation style, output format). Respect explicit preferences the user has expressed. Do not silently judge or evaluate the user.`;
 
-// Reduced from full paragraph to single sentence — detailed guidance lives in individual tool descriptions.
+// MEMORY_TOOLS_REMINDER intentionally avoids "periodically" — that contradicted
+// the explicit "only when requested" semantics.
 const MEMORY_TOOLS_REMINDER = `Use memory tools only when the user's request requires personal context.`;
 
 // Output efficiency: when to use tools, brevity, and output focus.
@@ -32,7 +32,6 @@ const ACTION_CAREFULNESS = `Operations fall into three tiers with different caut
 [Destructive/irreversible] (deleting items/annotations/notes, batch metadata changes, clearing collections): MUST first present a complete plan — what will change, scope of impact (how many items affected), potential risks, and alternatives — then wait for explicit user approval before executing.
 When a tool call fails, diagnose the root cause before retrying — do not repeat the same call blindly. If you discover unexpected state (duplicate items, missing attachments), investigate before taking action — it may represent the user's intentional work. Do not use destructive operations as shortcuts to bypass obstacles.`;
 
-// Claim strength calibration: match hedge level to evidence strength.
 const CLAIM_STRENGTH_CALIBRATION = `Match claim strength to evidence strength — never overstate weak evidence. Use this calibrated hedge ladder:
 - "demonstrates" / "establishes" — only when multiple independent sources converge AND you have actually read them
 - "suggests" / "indicates" — evidence is strong but not conclusive, or only a single reliable source

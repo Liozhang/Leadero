@@ -24,7 +24,6 @@ export async function executeCodeSkill(
 ): Promise<ExecutionResult & { displayCommand: string }> {
   const { language, code } = args;
 
-  // 1. Master switch
   const enabled = getPref("security.codeExec.enabled") as boolean;
   if (!enabled) {
     return {
@@ -39,10 +38,8 @@ export async function executeCodeSkill(
     };
   }
 
-  // 2. Build display command (first line, truncated)
   const displayCommand = buildDisplayCommand(language, code);
 
-  // 3. Execute (permission already checked by AgentEngine via inline approval card)
   // H-9: clamp the LLM-supplied timeout to a hard 10-minute ceiling — the
   // guard-timer kill dialog was previously delayable indefinitely (e.g.
   // timeout: 2e9) while the hidden process kept running with full OS rights.

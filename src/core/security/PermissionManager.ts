@@ -122,17 +122,14 @@ export class PermissionManager {
     command: string,
     displayCommand: string,
   ): Promise<{ allowed: boolean; decision: PermissionDecision }> {
-    // 1. Whitelist check
     if (this.isWhitelisted(language, command)) {
       return { allowed: true, decision: "allow_once" };
     }
 
-    // 2. Session cache check
     if (this.isSessionAllowed(language, command)) {
       return { allowed: true, decision: "allow_session" };
     }
 
-    // 3. Show confirmation dialog
     const decision = this.showConfirmDialog(language, displayCommand);
 
     if (decision === "allow_session") {
@@ -227,7 +224,6 @@ export class PermissionManager {
       argsSummary: string,
     ) => Promise<PermissionDecision>,
   ): Promise<boolean> {
-    // 0. Bypass mode — user-configured, skips all subsequent checks.
     // Semantics is driven by security.bypassModeKind:
     //   - "all":       bypass every tool (whitelist is irrelevant, kept empty)
     //   - "whitelist": bypass only tools listed in security.bypassWhitelist
@@ -261,7 +257,6 @@ export class PermissionManager {
 
     const cacheKey = `tool:${skillId}`;
 
-    // 1. ALWAYS_CONFIRM enforcement — these bypass session cache
     const isAlwaysConfirm =
       PermissionManager.ALWAYS_CONFIRM_PATTERNS.some((re) =>
         re.test(skillId),
@@ -269,12 +264,10 @@ export class PermissionManager {
       PermissionManager.isAlwaysConfirmAction(skillId, argsJson) ||
       this.agentAlwaysConfirm?.has(skillId) === true;
 
-    // 2. Session cache (exact match) — skip if always-confirm
     if (!isAlwaysConfirm && this.getSessionCache().has(cacheKey)) {
       return true;
     }
 
-    // 3. Code execution whitelist check (persistent rules from preferences)
     if (skillId === "execute-code") {
       try {
         const args = JSON.parse(argsJson);
@@ -290,7 +283,6 @@ export class PermissionManager {
       }
     }
 
-    // 4. Global rule-based auto-approve for read operations
     const autoApprove = getPref("security.autoApproveReadOps") !== false;
     if (autoApprove !== false) {
       const isAutoApproved = PermissionManager.AUTO_APPROVE_PATTERNS.some(
@@ -301,12 +293,10 @@ export class PermissionManager {
       }
     }
 
-    // 5. Agent-specific auto-approve (from AgentConfig.permissions.autoApprove)
     if (this.agentAutoApprove?.has(skillId)) {
       return true;
     }
 
-    // 6. Show confirmation — use in-chat UI or native dialog
     let decision: PermissionDecision;
     if (uiCallback) {
       decision = await uiCallback(

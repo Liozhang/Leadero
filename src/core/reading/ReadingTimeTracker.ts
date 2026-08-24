@@ -42,7 +42,6 @@ class ReadingTimeTracker {
   private observerID: string | null = null;
   private destroyed = false;
 
-  // ─── Lifecycle ────────────────────────────────────────────────────
 
   /**
    * Initialize the tracker. Called once during plugin startup.
@@ -151,7 +150,6 @@ class ReadingTimeTracker {
     Zotero.debug("[Leadero] ReadingTimeTracker destroyed");
   }
 
-  // ─── Tab Notification Handler ─────────────────────────────────────
 
   private handleTabNotify(
     event: string,
@@ -223,7 +221,6 @@ class ReadingTimeTracker {
     }
   }
 
-  // ─── Window Listeners ─────────────────────────────────────────────
 
   private attachWindowListeners(win: Window): void {
     if (this.windowListeners.has(win)) return;
@@ -295,7 +292,6 @@ class ReadingTimeTracker {
     session.lastActivityTime = Date.now();
   }
 
-  // ─── Idle Check ───────────────────────────────────────────────────
 
   private checkIdle(): void {
     if (this.destroyed) return;
@@ -314,7 +310,6 @@ class ReadingTimeTracker {
     }
   }
 
-  // ─── Flush ────────────────────────────────────────────────────────
 
   private flushSession(session: ReadingSession): void {
     const elapsed = Date.now() - session.startTime;

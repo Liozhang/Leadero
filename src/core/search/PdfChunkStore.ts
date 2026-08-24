@@ -96,8 +96,9 @@ class PdfChunkStoreClass {
       // NOTE: the in-memory index is NOT created here. Its dimension is
       // inferred from the first real embedding (storeChunks) or from the
       // DB rows (loadIndexFromDB). This avoids depending on
-      // EmbeddingsManager.getModelInfo().dimension, which is currently
-      // hard-coded to 1536 and would break for users on other models.
+      // EmbeddingsManager.getModelInfo().dimension, which is looked up per
+      // model (LOCAL_MODEL_DIMENSIONS / API_MODEL_DIMENSIONS tables, default
+      // 384) and may be unavailable during config transitions.
       this.initialized = true;
     } catch (e) {
       Zotero.debug(`[Leadero] PdfChunkStore initialize error: ${e}`);
@@ -182,7 +183,8 @@ class PdfChunkStoreClass {
     if (!rows || rows.length === 0) return;
 
     // Dimension is inferred from DB rows (authoritative source), NOT from
-    // EmbeddingsManager.getModelInfo() which is hard-coded to 1536.
+    // EmbeddingsManager.getModelInfo() which is looked up per model and may
+    // be 0 during config transitions.
     const dim: number = rows[0].dimension;
     this.dimension = dim;
 

@@ -37,7 +37,6 @@ const handlers = {
       return await crossPaperQAKeywordFallback(args.question, childIds, topK);
     }
 
-    // Get embeddings for collection items
     const model = EmbeddingsManager.getModelInfo().name;
     let stored: Awaited<ReturnType<typeof EmbeddingStore.getEmbeddingsForItems>> = [];
     try {
@@ -181,7 +180,6 @@ const handlers = {
       clusters.splice(bestJ, 1);
     }
 
-    // Build result with enriched annotations
     const result = clusters.map((cluster, idx) => {
       const clusterAnns = cluster.indices.map((i) => {
         const v = valid[i];
@@ -361,7 +359,6 @@ const handlers = {
         2000,   // history estimate
       );
 
-      // Merge section data into papers
       for (const paper of papers) {
         const sectionResult = sectionData.find(s => s.itemId === paper.itemId);
         paper.sections = sectionResult?.sections || [];
@@ -382,8 +379,6 @@ const handlers = {
     return result;
   },
 
-  // ========================================================================
-  // ========================================================================
 
 
 };

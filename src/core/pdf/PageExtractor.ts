@@ -54,7 +54,6 @@ export async function getCurrentPageText(signal?: AbortSignal): Promise<PageCont
     }
   } catch (e) {
     Zotero.debug("[Leadero] PageExtractor: " + e);
-    // Use default page 1
   }
 
   if (signal?.aborted) return null;

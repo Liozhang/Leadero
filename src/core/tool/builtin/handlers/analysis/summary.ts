@@ -17,7 +17,6 @@ const handlers = {
     const date = item.getField("date") || "";
 
     if (mode === "extractive") {
-      // Extract key sentences from abstract based on keyword scoring
       const sentences = abstract.split(/(?<=[.!?])\s+/).filter(s => s.length > 20);
       if (sentences.length === 0) {
         return { itemId: args.itemId, mode, summary: abstract.substring(0, maxLength) || "No abstract available" };

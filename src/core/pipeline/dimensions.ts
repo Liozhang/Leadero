@@ -1,8 +1,7 @@
 /**
  * dimensions.ts — Generalized dimension parser.
  *
- * Upgraded from ResearchOrchestrator's parseDimensions (5-strategy fallback).
- * Now annotates each parsed dimension with an inferred entity type,
+ * Annotates each parsed dimension with an inferred entity type,
  * enabling the pipeline to route dimensions to the correct entity type.
  *
  * Used by shared-hooks.ts Phase 1 (exploration) parseOutput.
@@ -54,7 +53,7 @@ export function parseDimensions(
   });
 }
 
-// ── Title extraction (from ResearchOrchestrator) ──
+// ── Title extraction ──
 
 function extractDimensionTitles(content: string): string[] {
   // Strategy 1: numbered ### headers
@@ -214,7 +213,6 @@ function findMatchingDimension(
   for (const dim of existing) {
     if (dim.label.toLowerCase() === lower) return dim;
     if (dim.id === slugify(title)) return dim;
-    // Check if title matches sub-types
     if (dim.subTypes?.some((st) => lower.includes(st.toLowerCase())))
       return dim;
   }

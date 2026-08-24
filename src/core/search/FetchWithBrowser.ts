@@ -154,7 +154,6 @@ export async function fetchWithBrowser(url: string, maxLength: number): Promise<
   // Availability check
   if (!isHiddenBrowserAvailable()) return null;
 
-  // Acquire semaphore slot
   const release = await browserSemaphore.acquire();
 
   let hiddenBrowser: any = null;
@@ -179,7 +178,6 @@ export async function fetchWithBrowser(url: string, maxLength: number): Promise<
         // Short delay for SPA hydration to complete (simple strategy; future optimization: DOM stability detection)
         await sleep(2000);
 
-        // Get rendered page data
         const pageData = await hiddenBrowser.getPageData(["title", "bodyText", "documentHTML"]);
 
         let text: string;
@@ -203,7 +201,6 @@ export async function fetchWithBrowser(url: string, maxLength: number): Promise<
             title = doc.querySelector("title")?.textContent?.trim() || "";
           }
 
-          // Remove distracting elements
           const removeSelectors = [
             "script", "style", "nav", "footer", "header", "aside",
             "iframe", "noscript", ".ad", ".advertisement", ".sidebar",

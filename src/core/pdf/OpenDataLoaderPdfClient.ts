@@ -18,7 +18,6 @@ import { Semaphore } from "../../utils/Semaphore";
  *  Each JVM consumes ~200-400MB RSS; 2 is a safe ceiling for typical machines. */
 const JVM_SEMAPHORE = new Semaphore(2);
 
-// ─── Types ────────────────────────────────────────────────────────────────
 
 export interface OpenDataLoaderPdfConfig {
   tableMethod: string;
@@ -75,7 +74,6 @@ interface HealthResult {
   error?: string;
 }
 
-// ─── Config loader ────────────────────────────────────────────────────────
 
 function loadConfig(): OpenDataLoaderPdfConfig {
   const rawTable = getPref("pdfParser.opendataloader.tableEnable");
@@ -102,7 +100,6 @@ function loadConfig(): OpenDataLoaderPdfConfig {
   };
 }
 
-// ─── Health check ─────────────────────────────────────────────────────────
 
 /**
  * Check whether Java is available on PATH.
@@ -139,7 +136,6 @@ export async function checkHealth(): Promise<HealthResult> {
     return { healthy: false, error: result.stderr || "java -version failed" };
   }
 
-  // Parse version from stderr (e.g., "openjdk version \"17.0.1\"")
   const versionMatch =
     result.stderr.match(/version "([^"]+)"/) ||
     result.stderr.match(/Java\(TM\) SE Runtime Environment.*"([^"]+)"/);
@@ -167,7 +163,6 @@ export async function checkHealth(): Promise<HealthResult> {
   return { healthy: true, version };
 }
 
-// ─── Executable resolution ────────────────────────────────────────────────
 
 /**
  * Resolve the `java` executable using the same PATH search as CodeExecutor.
@@ -177,7 +172,6 @@ function resolveJavaExecutable(): string | null {
   const Ci = (Components as any).interfaces;
   const Services = (globalThis as any).Services as any;
 
-  // 0. Plugin-managed JRE (downloaded by JavaRuntimeManager). checkHealth()
   //    refreshes this cache on each health probe; if a managed JRE exists it
   //    wins over system PATH so the user never needs to touch PATH/restart.
   const managed = getCachedManagedJavaExe();
@@ -211,7 +205,6 @@ function resolveJavaExecutable(): string | null {
   const extensions = isWindows ? [".exe", ".cmd", ".bat", ""] : [""];
   const separator = isWindows ? ";" : ":";
 
-  // 1. Absolute path fallback (common install locations)
   // L-22: a developer-machine path ("D:\IGV_2.17.3\jdk-17\bin\java.exe") used
   // to sit FIRST in this list and shadow PATH on any machine that happened to
   // have it — removed; only standard install locations are probed.
@@ -228,7 +221,6 @@ function resolveJavaExecutable(): string | null {
     if (file && file.exists() && file.isExecutable()) return candidate;
   }
 
-  // 2. Search PATH
   const env = Cc["@mozilla.org/process/environment;1"]?.getService(
     Ci.nsIEnvironment,
   );
@@ -248,7 +240,6 @@ function resolveJavaExecutable(): string | null {
   return null;
 }
 
-// ─── Process execution ────────────────────────────────────────────────────
 
 interface ExecResult {
   exitCode: number;
@@ -306,8 +297,6 @@ async function getJarPath(): Promise<string> {
   // ── Resolve the addon's install root ──────────────────────────────────────
   // Priority:
   //  1. Zotero.getAddonDirectory(addonID)        — legacy API, may be removed
-  //  2. Zotero.getAddon(addonID).getInstallPath() — Zotero 7+ API
-  //  3. globalThis.addon.rootURI                 — bootstrap startup context,
   //                                               always available in-process
   let rawDir =
     (Zotero as any).getAddonDirectory?.(addonID) ||
@@ -348,7 +337,6 @@ async function getJarPath(): Promise<string> {
   // DataLoader.ts) — globalThis.addon has NO rootURI property, so reading
   // `addon?.rootURI` always yields undefined and must not gate this block.
   if (!rawDir) {
-    // 1. Unpacked install (deploy.js / dev): rootURI is
     //    "file:///C:/.../extensions/<addonID>/" — convert directly via
     //    nsIFileURL to the addon directory.
     try {
@@ -366,7 +354,6 @@ async function getJarPath(): Promise<string> {
       Zotero.debug("[Leadero] OpenDataLoaderPdfClient: " + e);
       /* not a file: URI — fall through to the profile scan */
     }
-    // 2. Packed / other installs: scan <profile>/extensions/ for an entry
     //    named "<addonID>" (dir) or "<addonID>.xpi". ProfD is the real profile
     //    root (Zotero.DataDirectory.dir is the <profile>/zotero data subdir);
     //    nsIFile.append() keeps platform-native separators — string concat
@@ -428,7 +415,6 @@ async function getJarPath(): Promise<string> {
   }
 
   // M-22: nsIFile.initWithPath on Windows rejects mixed or forward-slash paths.
-  // Normalize fallback candidates to the platform-native separator.
   const isWin = (Zotero as any).isWin;
   const normalize = (p: string) =>
     isWin ? p.replace(/[/\\]+/g, "\\") : p.replace(/[/\\]+/g, "/");
@@ -656,7 +642,6 @@ function runProcess(
       };
 
       if (isWindows) {
-        // Build a .bat file to avoid nsIProcess.assembleCmdLine quoting issues
         const batContent = buildBatContent(
           resolvedExe,
           args,
@@ -860,7 +845,6 @@ function writeTempFile(content: string, ext: string): string {
   return file.path;
 }
 
-// ─── Temp dir helpers ─────────────────────────────────────────────────────
 
 function createTempDir(): string {
   const Cc = (Components as any).classes;
@@ -926,7 +910,6 @@ function removePath(path: string): Promise<void> {
   });
 }
 
-// ─── Image extraction ─────────────────────────────────────────────────────
 
 /**
  * Extract embedded base64 images from markdown.
@@ -970,7 +953,6 @@ function extractImagesFromMarkdown(markdown: string): Record<string, string> {
   return images;
 }
 
-// ─── Main parse entry point ───────────────────────────────────────────────
 
 /**
  * Shared runner: invoke the OpenDataLoader JAR and return the raw output

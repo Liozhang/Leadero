@@ -7,7 +7,6 @@ const handlers = {
     const includeOrphans = args.includeOrphans ?? true;
 
     try {
-      // 1. Get all tags with counts — exclude attachments (itemTypeID=14) and notes (itemTypeID=1)
       const tagSql = `
         SELECT t.name, COUNT(it.itemID) as count
         FROM tags t
@@ -21,7 +20,6 @@ const handlers = {
       `;
       const tagRows = await Zotero.DB.queryAsync(tagSql, [libraryID]) as Array<{ name: string; count: number }>;
 
-      // 2. Normalize tags and find similar groups
       const normalize = (tag: string): string => {
         return tag
           .toLowerCase()
@@ -56,10 +54,8 @@ const handlers = {
         }
       }
 
-      // Sort similar groups by total impact (most items affected first)
       similarGroups.sort((a, b) => b.totalItems - a.totalItems);
 
-      // 3. Find singleton tags (count = 1)
       const singletons: string[] = [];
       for (const row of tagRows) {
         if (row.count === 1) {
@@ -67,7 +63,6 @@ const handlers = {
         }
       }
 
-      // 4. Detect noisy patterns
       const noisy: string[] = [];
       for (const row of tagRows) {
         const name = row.name;
@@ -88,7 +83,6 @@ const handlers = {
         }
       }
 
-      // 5. Build tags list with normalized forms
       const tags = tagRows.map((row) => ({
         name: row.name,
         count: row.count,
@@ -104,7 +98,6 @@ const handlers = {
         timestamp: Date.now(),
       };
 
-      // 6. Optionally include orphan tags (tags not attached to any non-deleted item)
       if (includeOrphans) {
         const orphanSql = `
           SELECT t.name
@@ -287,7 +280,6 @@ const handlers = {
     const libraryID = args.libraryID ?? 0;
 
     try {
-      // 1. Total items count (exclude notes=1 and attachments=14)
       const totalSql = `
         SELECT COUNT(*) as count
         FROM items i
@@ -298,7 +290,6 @@ const handlers = {
       const totalRows = await Zotero.DB.queryAsync(totalSql, [libraryID]) as Array<{ count: number }>;
       const totalItems = totalRows[0]?.count ?? 0;
 
-      // 2. Items by type
       const typeSql = `
         SELECT it.typeName, COUNT(*) as count
         FROM items i
@@ -311,7 +302,6 @@ const handlers = {
       `;
       const typeRows = await Zotero.DB.queryAsync(typeSql, [libraryID]) as Array<{ typeName: string; count: number }>;
 
-      // 3. Year distribution (last 10 years)
       const currentYear = new Date().getFullYear();
       const yearSql = `
         SELECT
@@ -332,7 +322,6 @@ const handlers = {
       `;
       const yearRows = await Zotero.DB.queryAsync(yearSql, [libraryID, currentYear - 9]) as Array<{ year: number; count: number }>;
 
-      // 4. Items with/without DOI, abstract, PDF
       const doiSql = `
         SELECT COUNT(*) as count
         FROM items i
@@ -376,7 +365,6 @@ const handlers = {
       const pdfRows = await Zotero.DB.queryAsync(pdfSql, [libraryID]) as Array<{ count: number }>;
       const itemsWithPDF = pdfRows[0]?.count ?? 0;
 
-      // 5. Collection coverage (items in at least one collection)
       const collCovSql = `
         SELECT COUNT(DISTINCT ci.itemID) as count
         FROM collectionItems ci
@@ -388,7 +376,6 @@ const handlers = {
       const collCovRows = await Zotero.DB.queryAsync(collCovSql, [libraryID]) as Array<{ count: number }>;
       const itemsInCollections = collCovRows[0]?.count ?? 0;
 
-      // 6. Total tags and collections counts
       const tagCountSql = `
         SELECT COUNT(DISTINCT t.name) as count
         FROM tags t
@@ -409,7 +396,6 @@ const handlers = {
       const collCountRows = await Zotero.DB.queryAsync(collCountSql, [libraryID]) as Array<{ count: number }>;
       const totalCollections = collCountRows[0]?.count ?? 0;
 
-      // 7. Top 10 authors by paper count
       const authorSql = `
         SELECT c.lastName, c.firstName, COUNT(*) as count
         FROM creators c
@@ -429,7 +415,6 @@ const handlers = {
         count: number;
       }>;
 
-      // 8. Top 10 journals / publications by paper count
       const journalSql = `
         SELECT idv.value as journal, COUNT(*) as count
         FROM items i
@@ -495,7 +480,6 @@ const handlers = {
     const _skipRetraction = args.skipRetraction ?? true;
 
     try {
-      // 1. Gather library stats
       const statsResult = await this.libraryGetStats({ libraryID });
       if (statsResult.error) {
         return {
@@ -516,7 +500,6 @@ const handlers = {
         };
       }
 
-      // 2. Count duplicates (by normalized title)
       const dupSql = `
         SELECT LOWER(TRIM(idv.value)) as normTitle, COUNT(*) as count
         FROM items i
@@ -539,7 +522,6 @@ const handlers = {
       const duplicateGroups = dupRows.length;
       const duplicateItems = dupRows.reduce((sum, r) => sum + r.count, 0);
 
-      // 3. Compute health scores
 
       // --- Completeness (0-100) ---
       // Weighted: DOI=30%, Abstract=35%, PDF=35%
@@ -607,10 +589,8 @@ const handlers = {
         integrity * 0.25
       );
 
-      // 4. Generate improvement suggestions (top 3)
       const suggestions: string[] = [];
 
-      // Find the weakest dimension
       const dimensions = [
         { name: "completeness", score: completeness },
         { name: "consistency", score: consistency },
@@ -718,7 +698,6 @@ const handlers = {
     try {
       const { LEADERO_AI_TAG } = await import("../../../../../modules/noteTemplate");
 
-      // Find all notes carrying the AI-generated tag.
       const tag = Zotero.Tags.getID(LEADERO_AI_TAG);
       if (!tag) {
         return {
@@ -730,7 +709,6 @@ const handlers = {
         };
       }
 
-      // Get all items linked to this tag that are notes.
       const taggedItemIDs = await Zotero.Tags.getTagItems(libraryID, tag);
       const notes: Array<{ noteId: number; parentItemId?: number; parentTitle?: string; snippet: string }> = [];
 
@@ -749,7 +727,6 @@ const handlers = {
         });
       }
 
-      // Build a markdown declaration suitable for journal submissions.
       const lines: string[] = [
         '## AI Usage Declaration',
         '',

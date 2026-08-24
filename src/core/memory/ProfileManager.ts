@@ -200,7 +200,6 @@ class ProfileManager {
     const contextWindow = provider.getContextWindow?.() ?? 128000;
     const chunkCharLimit = Math.floor(contextWindow * CHUNK_CONTEXT_RATIO * CHARS_PER_TOKEN);
 
-    // 1. Get and filter sessions
     const allSessions = await chatHistoryStore.listSessions();
     const qualifyingSessions: Array<{ id: string; messages: Array<{ role: string; content: string }> }> = [];
 
@@ -229,7 +228,6 @@ class ProfileManager {
 
     onProgress?.('scanning');
 
-    // 2. Build transcript
     const transcriptParts: string[] = [];
     for (const s of qualifyingSessions) {
       transcriptParts.push(`--- Session ${s.id} ---`);
@@ -241,7 +239,6 @@ class ProfileManager {
     }
     const fullTranscript = transcriptParts.join("\n");
 
-    // 3. Split into chunks
     let chunks: string[];
     if (fullTranscript.length <= chunkCharLimit) {
       chunks = [fullTranscript];
@@ -268,7 +265,6 @@ class ProfileManager {
       // No action needed — remaining is simply discarded.
     }
 
-    // 4. Per-chunk extraction
     const chunkResults: string[] = [];
     const chunkErrors: string[] = [];
     let previousSummary = "";
@@ -309,7 +305,6 @@ class ProfileManager {
       throw new Error(`All extraction attempts failed.${detail}`);
     }
 
-    // 5. Final aggregation
     let finalResult: UserModelResult;
 
     onProgress?.('generating');
@@ -352,7 +347,6 @@ class ProfileManager {
       };
     }
 
-    // 6. Gate agent output through code, preserve code-computed features,
     //    then persist (upsert).
     const gated = gateAgentModel(finalResult);
     const existing = await this.getModel();

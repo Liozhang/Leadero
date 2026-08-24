@@ -349,25 +349,21 @@ class CitationResolver {
    * Priority: DOI exact match → arXiv exact match → Title exact match → Title fuzzy match.
    */
   matchReferenceLocally(ref: ExtractedReference): { itemId: number; confidence: number } | null {
-    // 1. Try DOI exact match
     if (ref.doi) {
       const itemId = doiIndex.findByDOI(ref.doi);
       if (itemId) return { itemId, confidence: 1.0 };
     }
 
-    // 2. Try arXiv exact match
     if (ref.arxivId) {
       const itemId = doiIndex.findByArxiv(ref.arxivId);
       if (itemId) return { itemId, confidence: 0.9 };
     }
 
-    // 3. Try title exact match
     if (ref.title) {
       const itemId = doiIndex.findByTitle(ref.title);
       if (itemId) return { itemId, confidence: 0.95 };
     }
 
-    // 4. Try title fuzzy match
     if (ref.title) {
       const result = doiIndex.findFuzzyByTitle(ref.title, 0.6);
       if (result) return { itemId: result.itemId, confidence: result.score * 0.8 };

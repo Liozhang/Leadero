@@ -204,8 +204,6 @@ class AttachmentConverter {
     }
 
     // For manual conversion, we would need to:
-    // 1. Copy the file to a location outside Zotero storage
-    // 2. Update the attachment to be linked
     // This is complex and may not be fully supported
 
     return {

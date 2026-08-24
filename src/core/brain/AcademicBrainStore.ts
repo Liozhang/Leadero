@@ -42,7 +42,6 @@ class AcademicBrainStore {
     this.initialized = true;
   }
 
-  // ─── Knowledge CRUD ──────────────────────────────────────────────
 
   async storeKnowledge(entry: {
     concept: string;
@@ -106,7 +105,6 @@ class AcademicBrainStore {
     return this.knowledge.updateAnatomy(id, fields);
   }
 
-  // ─── Relations ───────────────────────────────────────────────────
 
   async storeRelation(
     sourceId: number,
@@ -122,7 +120,6 @@ class AcademicBrainStore {
     return this.relations.getRelationsForConcept(id);
   }
 
-  // ─── Network Graph ───────────────────────────────────────────────
 
   async getNetworkGraph(
     seedIds: number[],
@@ -139,7 +136,6 @@ class AcademicBrainStore {
     return this.network.getRecentConceptGraph(sinceMs, maxNodes);
   }
 
-  // ─── Processing Log ──────────────────────────────────────────────
 
   async logProcessing(
     itemId: number | null,
@@ -165,7 +161,6 @@ class AcademicBrainStore {
     return this.queries.getProcessedItemIds(itemIds, sourceType);
   }
 
-  // ─── Collection Stats ────────────────────────────────────────────
 
   async getCollectionStats(
     collectionId: number,
@@ -192,7 +187,6 @@ class AcademicBrainStore {
     return this.queries.getAllLibraryPaperIds();
   }
 
-  // ─── Cleanup ─────────────────────────────────────────────────────
 
   async cleanupEmptyProcessingLogs(itemIds: number[]): Promise<void> {
     return this.queries.cleanupEmptyProcessingLogs(itemIds);
@@ -206,7 +200,6 @@ class AcademicBrainStore {
     return this.knowledge.cleanupOrphans(olderThanDays);
   }
 
-  // ─── Statistics ───────────────────────────────────────────────────
 
   async getStats(): Promise<BrainStats> {
     return this.knowledge.getStats();

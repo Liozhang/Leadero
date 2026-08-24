@@ -278,7 +278,6 @@ class AgentRouter {
     this.initialized = false;
   }
 
-  // ==================== Agent CRUD ====================
 
   async addAgent(config: AgentConfig): Promise<void> {
     await AgentStore.saveAgent(config);
@@ -339,13 +338,11 @@ class AgentRouter {
     return Array.from(this.agents.values()).filter((a) => a.level !== "system");
   }
 
-  // ==================== Private ====================
 
   private async seedDefaults(): Promise<void> {
     await SoulManager.initialize();
     const now = Date.now();
 
-    // === System agents (level: "system") ===
     const systemAgentDefs = [
       { id: "default", name: "Leadero Assistant", isDefault: true },
       { id: "user-memory", name: "Memory Assistant", isDefault: false },
@@ -368,7 +365,6 @@ class AgentRouter {
       });
     }
 
-    // === Preset agents with team config (level: "preset") ===
 
     // Patent tools injected conditionally (see patentTools() at top of file).
     const patentToolIds = patentTools();
@@ -536,7 +532,6 @@ class AgentRouter {
       });
     }
 
-    // === Preset agents with domain-scoped tools (level: "preset") ===
     const PRESET_BASE = [
       // Shared: read paper metadata, search library, notes, user memory
       "get-item",
@@ -834,7 +829,6 @@ class AgentRouter {
       });
     }
 
-    // === Datasource Manager preset agent ===
     // Registered last so its tool whitelist + permission matrix are defined in
     // isolation (presets/datasource-manager.ts). Dynamic import avoids a static
     // dependency cycle: the preset module imports routing/types only, but

@@ -11,7 +11,6 @@
 
 import type { PdfTextBlock } from "../PdfIR";
 
-// ─── Configuration ───────────────────────────────────────────────────
 
 /** Minimum font size ratio (heading / body) to be considered a heading */
 const HEADING_SIZE_RATIO = 1.2;
@@ -20,7 +19,6 @@ const MIN_HEADING_FONT_SIZE = 11;
 /** Text blocks per page needed for reliable body font size estimation */
 const _MIN_BLOCKS_FOR_STATS = 4;
 
-// ─── Section heading patterns (multilingual) ─────────────────────────
 
 const SECTION_HEADING_PATTERNS: Array<{ pattern: RegExp; level: number }> = [
   // Major sections (## level)
@@ -50,7 +48,6 @@ const SECTION_HEADING_PATTERNS: Array<{ pattern: RegExp; level: number }> = [
   { pattern: /^(abstract|introduction|method(s|ology)?|result(s)?|discussion|conclusion|reference(s)?)\s/i, level: 2 },
 ];
 
-// ─── Figure / table caption patterns ─────────────────────────────────
 
 const FIGURE_CAPTION_PATTERNS: RegExp[] = [
   /^(fig\.?\s*\d+|figure\s*\d+|图\s*\d+)/i,
@@ -58,7 +55,6 @@ const FIGURE_CAPTION_PATTERNS: RegExp[] = [
   /^(scheme\s*\d+|scheme\s)/i,
 ];
 
-// ─── Public types ────────────────────────────────────────────────────
 
 export type BlockRole = "heading" | "subheading" | "caption" | "body";
 
@@ -85,7 +81,6 @@ export interface SectionDetectionResult {
   bodyFontSize: number;
 }
 
-// ─── Font size statistics ────────────────────────────────────────────
 
 /**
  * Compute the mode (most frequent) font size from text blocks.
@@ -115,7 +110,6 @@ function computeBodyFontSize(blocks: PdfTextBlock[]): number {
   return bestSize;
 }
 
-// ─── Heading detection ───────────────────────────────────────────────
 
 function detectHeading(
   block: PdfTextBlock,
@@ -165,7 +159,6 @@ function detectHeading(
   return null;
 }
 
-// ─── Caption detection ───────────────────────────────────────────────
 
 function detectCaption(block: PdfTextBlock): DetectedCaption | null {
   const text = block.text.trim();
@@ -179,7 +172,6 @@ function detectCaption(block: PdfTextBlock): DetectedCaption | null {
       if (raw.startsWith("table") || raw.startsWith("表")) captionType = "table";
       else if (raw.startsWith("scheme")) captionType = "scheme";
 
-      // Extract number
       const numMatch = raw.match(/(\d+\w?)/);
       const number = numMatch ? numMatch[1] : "0";
 
@@ -196,7 +188,6 @@ function detectCaption(block: PdfTextBlock): DetectedCaption | null {
   return null;
 }
 
-// ─── Main API ────────────────────────────────────────────────────────
 
 /**
  * Detect section headings and figure captions in a page's text blocks.
@@ -210,7 +201,6 @@ export function detectSections(blocks: PdfTextBlock[]): SectionDetectionResult {
   const captions: DetectedCaption[] = [];
 
   for (let i = 0; i < blocks.length; i++) {
-    // Check for caption first (higher priority than heading)
     const caption = detectCaption(blocks[i]);
     if (caption) {
       caption.blockIndex = i;
@@ -218,7 +208,6 @@ export function detectSections(blocks: PdfTextBlock[]): SectionDetectionResult {
       continue;
     }
 
-    // Check for heading
     const heading = detectHeading(blocks[i], bodyFontSize);
     if (heading) {
       heading.blockIndex = i;

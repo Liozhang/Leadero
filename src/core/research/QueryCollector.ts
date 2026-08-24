@@ -183,7 +183,6 @@ export class QueryCollector {
     return this.collectedSearchQueries.length;
   }
 
-  // ==================== Serialization ====================
 
   serialize(): CollectedQuery[] {
     return this.collectedSearchQueries;

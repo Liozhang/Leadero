@@ -30,7 +30,6 @@
  * @module core/pdf/platform
  */
 
-// ─── OS detection ─────────────────────────────────────────────────────
 
 /** True on Windows. Triple-fallback so it's correct even if one source is off. */
 export function isWindows(): boolean {
@@ -83,7 +82,6 @@ function windowsDir(): string {
   return "C:\\Windows";
 }
 
-// ─── Per-language font path tables ────────────────────────────────────
 
 /**
  * Language/script category used to pick the right system font family.
@@ -235,7 +233,6 @@ export function systemChineseFontPaths(): string[] {
   return systemFontPathsForLang("zh");
 }
 
-// ─── Font byte reading ────────────────────────────────────────────────
 
 /**
  * Read the first existing font file for a language from the system path list.

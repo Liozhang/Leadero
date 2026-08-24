@@ -275,15 +275,12 @@ export const researchProjectPreset: PipelinePreset = {
       const domain = await domainManager.startMining(domainId);
       initialState._domainName = domain?.name || '';
 
-      // Load dimensions from registry
       const dimensions = await dimensionRegistry.load(domainId);
       initialState.existingDimensions = dimensions;
 
-      // Load entity counts
       const counts = await domainEntityStore.getDomainEntityCounts(domainId);
       initialState._entityCounts = counts;
 
-      // Create mining run
       await domainEntityStore.createMiningRun({
         id: miningRunId,
         domainId,
@@ -297,7 +294,6 @@ export const researchProjectPreset: PipelinePreset = {
         toolResultCache.clear();
       } catch { /* non-blocking */ }
 
-      // Load contexts
       const { libraryContext, brainContext } = await loadContexts(config);
       if (libraryContext) initialState.libraryContext = libraryContext;
       if (brainContext) initialState.brainContext = brainContext;
@@ -393,7 +389,6 @@ export const researchProjectPreset: PipelinePreset = {
     const synthesisContent = state.phaseOutputs['domain-synthesis'] || '';
     const domainId = state.mutable._domainId || state.sessionId;
 
-    // Get final entity counts
     let entityCounts: Record<string, number> = {};
     try {
       entityCounts = await domainEntityStore.getDomainEntityCounts(domainId);
@@ -643,13 +638,11 @@ Summarize what changed since last mining. Record with discover-log-activity.`;
       const domain = await domainManager.startMining(domainId);
       initialState._domainName = domain?.name || '';
 
-      // Build incremental context
       if (domain) {
         const incrementalCtx = await buildIncrementalContext(domain);
         initialState._incrementalContext = incrementalCtx;
       }
 
-      // Create mining run
       await domainEntityStore.createMiningRun({
         id: miningRunId,
         domainId,

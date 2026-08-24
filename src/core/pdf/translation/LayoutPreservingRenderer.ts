@@ -31,7 +31,7 @@ import type { AssemblyResult, Paragraph } from "./translationIR";
 import { embedDataUri, compositeFormulas } from "./ImageCompositor";
 import { wrapTextMixed, isCJK } from "./TextWrapper";
 
-// ─── Line-height presets (converter.py:377-381 LANG_LINEHEIGHT_MAP) ──
+// ─── Line-height presets (converter.py LANG_LINEHEIGHT_MAP) ──
 
 const LANG_LINEHEIGHT_MAP: Record<string, number> = {
   "zh-cn": 1.4,
@@ -135,10 +135,9 @@ export function clampParagraph(
   return { ...p, x0, x1, y0, y1, x: x0, y: y0 };
 }
 
-// ─── Public API ──────────────────────────────────────────────────────
 
 export interface RenderOptions {
-  /** Target language code, used to pick line-height preset (converter.py:381). */
+  /** Target language code, used to pick line-height preset (converter.py). */
   targetLanguage: string;
   /** Page dimensions in points (must match the source page). */
   pageWidth: number;
@@ -350,7 +349,6 @@ export async function renderLayoutPreserving(
   return { bytes, stats };
 }
 
-// ─── Overlay mode: translate all pages in one source document ─────────
 
 /**
  * Overlay-mode batch renderer: LOADS the source PDF once, overlays translated
@@ -493,7 +491,6 @@ export async function renderOverlayTranslated(
   return { bytes, stats };
 }
 
-// ─── Font variants + paragraph rendering ─────────────────────────────
 
 /**
  * A set of font variants for one family. The renderer picks among them per
@@ -586,7 +583,7 @@ async function buildFontSet(
 
 /**
  * Render one paragraph, adapting font size AND line height to fit the original
- * paragraph's bounding box. converter.py:513-516 only shrank line height; the
+ * paragraph's bounding box. converter.py only shrank line height; the
  * TS renderer now also shrinks the font size (down to 60% of source) before
  * giving up, which is what stops translated text from vertically overflowing
  * into the next paragraph / table row.
@@ -601,7 +598,6 @@ function renderParagraph(
   stats: { overflowed: number },
 ): void {
   const font = pickFont(fonts, p);
-  // Start at the source font size; shrink if needed to fit vertically.
   let size = p.size;
   const maxWidth = Math.max(10, p.x1 - p.x0); // wrap width = paragraph right - left boundary
   const height = Math.max(size, p.y1 - p.y0); // original paragraph height
@@ -643,7 +639,7 @@ function renderParagraph(
     size -= 0.5;
     lines = wrapForRender(safe, maxWidth, font, size);
   }
-  // Then shrink line height as a second lever (converter.py:513-516 behaviour).
+  // Then shrink line height as a second lever (converter.py behaviour).
   while (lines.length * size * lh > height && lh >= 1) {
     lh -= 0.05;
   }
@@ -685,7 +681,6 @@ function renderParagraph(
   let linesClipped = 0;
   for (let li = 0; li < lines.length; li++) {
     const line = lines[li];
-    // Stop after the first line if this line's baseline is at/below p.y0.
     if (li > 0 && baselineY <= p.y0) {
       linesClipped = lines.length - li;
       break;
@@ -773,7 +768,6 @@ function wrapForRender(
     : [safe];
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────
 
 /**
  * Replace glyphs the font cannot encode with '?'. pdf-lib's StandardFonts throw
@@ -800,7 +794,7 @@ function sanitizeForFont(text: string, font: PDFFont): string {
 
 /**
  * Tolerant formula-placeholder stripper. converter.py uses the same regex on the
- * consume side (converter.py:410-411) — `\{\s*v[\d\s]+\}`, case-insensitive — so
+ * consume side (converter.py) — `\{\s*v[\d\s]+\}`, case-insensitive — so
  * even if the translator mangled spacing, we still recognize and drop the token.
  * Phase 1 drops formulas entirely (no vector re-render); Phase 2 will emit them.
  */

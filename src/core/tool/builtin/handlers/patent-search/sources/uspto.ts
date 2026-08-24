@@ -26,7 +26,6 @@ export async function searchUspto(
     const max = Math.min(args.maxResults || 25, 50);
 
     // ODP application search uses simple query params.
-    // Build a combined text query for keyword + assignee + inventor.
     const queryParts: string[] = [];
     if (args.query) queryParts.push(args.query);
     if (args.assignee) queryParts.push(`assignee:${args.assignee}`);
@@ -166,7 +165,6 @@ export function mapUsptoToPatentArticle(p: any): PatentArticle | null {
   };
 }
 
-// === EPO OPS (OAuth2 + XML) ======================================
 //
 // Global coverage (1.5B+ patents). Requires free OAuth2 credentials
 // (https://developers.epo.org). Returns XML exchange documents parsed

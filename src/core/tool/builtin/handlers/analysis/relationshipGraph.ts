@@ -27,7 +27,6 @@ const handlers = {
       }
     }
 
-    // Add seed nodes
     for (const id of seeds) {
       const item = Zotero.Items.get(id);
       if (item) {
@@ -44,7 +43,6 @@ const handlers = {
         const item = Zotero.Items.get(itemId);
         if (!item) continue;
 
-        // 1. Zotero relations
         if (types.includes("relation")) {
           try {
             const rels = item.getRelations();
@@ -80,7 +78,6 @@ const handlers = {
           }
         }
 
-        // 2. Author co-occurrence
         if (types.includes("author-cooccurrence")) {
           const creators = item.getCreators();
           for (const c of creators) {
@@ -90,7 +87,6 @@ const handlers = {
             addNode(authorKey, authorName, "author");
             addEdge(`item-${itemId}`, authorKey, "authored-by");
 
-            // Find other items by this author
             try {
               const creatorID = await (Zotero as any).Creators.getIDFromData(
                 { firstName: c.firstName || "", lastName: c.lastName || "", fieldMode: c.fieldMode ?? 0 },
@@ -117,7 +113,6 @@ const handlers = {
           }
         }
 
-        // 3. Tag co-occurrence
         if (types.includes("tag-cooccurrence")) {
           for (const t of item.getTags()) {
             const tagName = (t as any).tag || t;
@@ -126,7 +121,6 @@ const handlers = {
           }
         }
 
-        // 4. Publication / Journal
         if (types.includes("publication")) {
           const pub = item.getField("publicationTitle");
           if (pub) {
@@ -135,7 +129,6 @@ const handlers = {
           }
         }
 
-        // 5. Publisher
         if (types.includes("publisher")) {
           const publisher = item.getField("publisher");
           if (publisher) {

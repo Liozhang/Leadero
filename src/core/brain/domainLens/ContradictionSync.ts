@@ -103,7 +103,7 @@ class ContradictionSync {
         return { type: 'medium', severity: 0.5 };
       case 'temporal':
         // Time-based tension — underlying disagreement not yet direct opposition.
-        // Treat as latent (researchers' most-valued contradiction type per spec §13).
+        // Treat as latent (the most common contradiction type in longitudinal studies).
         return { type: 'latent', severity: 0.6 };
       default:
         return { type: 'direct', severity: 0.85 };

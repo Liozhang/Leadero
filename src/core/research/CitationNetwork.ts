@@ -179,7 +179,6 @@ class CitationNetwork {
     return relations.sort((a, b) => b.score - a.score);
   }
 
-  // ==================== Private ====================
 
   private computeMetadataScore(a: any, b: any): number {
     let score = 0;

@@ -39,7 +39,6 @@ class DomainLensStore {
     this.initialized = true;
   }
 
-  // ─── inquiries ──────────────────────────────────────────────────
 
   async createInquiry(input: {
     question: string;
@@ -152,7 +151,6 @@ class DomainLensStore {
     }
   }
 
-  // ─── external_sources ───────────────────────────────────────────
 
   async addExternalSource(input: {
     sourceKind: ExternalSourceKind;
@@ -235,7 +233,6 @@ class DomainLensStore {
     };
   }
 
-  // ─── contradictions ─────────────────────────────────────────────
 
   async addContradiction(input: {
     inquiryId: number | null;
@@ -386,7 +383,6 @@ class DomainLensStore {
     }
   }
 
-  // ─── property_annotations ───────────────────────────────────────
 
   async addAnnotation(input: {
     inquiryId: number;

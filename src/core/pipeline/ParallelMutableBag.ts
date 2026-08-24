@@ -169,7 +169,6 @@ export function createIsolatedBag(
  *   to the LOCAL mutable, so we must copy them back here).
  */
 export function mergeBag(parentState: RunState, bag: ParallelMutableBag, _subIndex: number): void {
-  // 1. Learnings — replay ONLY this sub-task's NEW learnings (entries at/after
   //    localLearningsStart). Entries before that index are the phase-pre seed
   //    copied from the parent at bag creation; they're already in the parent,
   //    so replaying them would just trip dedup and add nothing. Use the PARENT
@@ -178,7 +177,6 @@ export function mergeBag(parentState: RunState, bag: ParallelMutableBag, _subInd
     appendStructuredLearning(parentState, bag.learnings[i]);
   }
 
-  // 2. actionLog — concat in order, then enforce the same 500-entry trim the
   //    serial runner applies (PipelinePhaseRunner.ts:73-75).
   if (bag.actionLog.length > 0) {
     parentState.actionLog.push(...bag.actionLog);
@@ -187,7 +185,6 @@ export function mergeBag(parentState: RunState, bag: ParallelMutableBag, _subInd
     }
   }
 
-  // 3. Evidence errors — concat with the same 20-entry cap (shared-hooks.ts:129).
   if (bag.evidenceErrors.length > 0) {
     if (!parentState.mutable._evidenceErrors) parentState.mutable._evidenceErrors = [];
     parentState.mutable._evidenceErrors.push(...bag.evidenceErrors);
@@ -196,13 +193,11 @@ export function mergeBag(parentState: RunState, bag: ParallelMutableBag, _subInd
     }
   }
 
-  // 4. Recent entity IDs (project mode) — concat.
   if (bag.recentEntityIds.length > 0) {
     if (!parentState.mutable._recentEntityIds) parentState.mutable._recentEntityIds = [];
     parentState.mutable._recentEntityIds.push(...bag.recentEntityIds);
   }
 
-  // 5. Per-dimension summary fields written into the local mutable by
   //    onSubTaskStart/onSubTaskComplete (e.g. _iterationSummaries[subIndex+1],
   //    _stagnation[subIndex]). Copy any keys the sub-task set locally that
   //    aren't the isolation redirects themselves.

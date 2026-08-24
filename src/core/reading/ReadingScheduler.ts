@@ -65,7 +65,6 @@ class ReadingScheduler {
     }));
   }
 
-  // ==================== Private ====================
 
   private async getUntrackedItems(excludeIds: Set<number>): Promise<ReadingProgressEntry[]> {
     try {

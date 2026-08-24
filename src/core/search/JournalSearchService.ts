@@ -61,7 +61,6 @@ class JournalSearchService {
     }
   }
 
-  // ─── mode 'metric' ────────────────────────────────────────────────
 
   private async searchMetric(
     payload: JournalSearchPayload,
@@ -286,7 +285,6 @@ class JournalSearchService {
     };
   }
 
-  // ─── mode 'discover' ──────────────────────────────────────────────
 
   private async searchDiscover(
     payload: JournalSearchPayload,
@@ -328,7 +326,6 @@ class JournalSearchService {
     return { mode: "discover", list: items, total: oa.total };
   }
 
-  // ─── mode 'library' ───────────────────────────────────────────────
 
   private async searchLibrary(
     payload: JournalSearchPayload,
@@ -403,7 +400,6 @@ class JournalSearchService {
     }
   }
 
-  // ─── shared enrichment ────────────────────────────────────────────
 
   /**
    * Mutate a list of journal items in place, attaching any local quality

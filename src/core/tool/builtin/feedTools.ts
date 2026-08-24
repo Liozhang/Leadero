@@ -256,7 +256,6 @@ export const feedTools = {
         };
       }
 
-      // Check HTTP status
       if (response.status >= 400) {
         return {
           success: false,
@@ -266,11 +265,9 @@ export const feedTools = {
 
       const html = response.responseText || response.response || "";
 
-      // Parse HTML
       const parser = new DOMParser();
       const doc = parser.parseFromString(html, "text/html");
 
-      // Find feed link elements
       const feedLinks = doc.querySelectorAll(
         'link[rel="alternate"][type="application/rss+xml"],' +
         'link[rel="alternate"][type="application/atom+xml"],' +
@@ -292,7 +289,6 @@ export const feedTools = {
         if (!href) continue;
 
         try {
-          // Convert relative URL to absolute
           const absoluteUrl = new URL(href, url).href;
           feeds.push({
             url: absoluteUrl,
@@ -360,10 +356,8 @@ export const feedTools = {
         return { success: true, data: { total: 0, items: [] } };
       }
 
-      // Build query embedding
       let queryText = args.query || "";
       if (!queryText) {
-        // Build profile from library top tags + recent titles
         const tagCount = new Map<string, number>();
         const recentTitles: string[] = [];
         try {

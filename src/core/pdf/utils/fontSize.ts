@@ -28,7 +28,6 @@ export function computeGlobalBodyFontSize(pages: PdfPageAnalysis[]): number {
 
   if (allSizes.length === 0) return 10;
 
-  // Compute median
   allSizes.sort((a, b) => a - b);
   const mid = Math.floor(allSizes.length / 2);
   const median = allSizes.length % 2 !== 0

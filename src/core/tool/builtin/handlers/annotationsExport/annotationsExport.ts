@@ -27,7 +27,6 @@ const handlers = {
 
     for (const itemId of args.itemIds) {
       const rows = listAnnotationsByItem(itemId, { includeImage: false });
-      // Filter out annotations with no text and no comment
       const annotations = rows.filter(r => r.text || r.comment);
       if (annotations.length === 0) continue;
 
@@ -153,7 +152,6 @@ const handlers = {
       }));
     }
 
-    // Map columns from AnnotationRow
     const colMapper: Record<string, (r: AnnotationRow) => string> = {
       itemTitle: r => r.itemTitle,
       firstCreator: r => r.firstCreator,

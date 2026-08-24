@@ -19,7 +19,6 @@ export function buildUndoScheduling(): Record<string, (ctx: import("./undoShared
       return {
         description: `Update task "${oldTask.title || taskId}"`,
         revert: async () => {
-          // Use TaskStore.update directly to bypass validateStatusTransition
           const taskStore = (await import("../../../../task/TaskStore")).default;
           await taskStore.update(taskId, {
             title: oldTask.title, description: oldTask.description,
@@ -38,7 +37,6 @@ export function buildUndoScheduling(): Record<string, (ctx: import("./undoShared
       return {
         description: `Delete task "${oldTask.title || ctx.args.taskId}"`,
         revert: async () => {
-          // Bypass TaskManager.create to preserve original id and status
           const { getExternalDb } = await import("../../../../task/externalDb");
           const db = getExternalDb("leadero_tasks.sqlite");
           await db.queryAsync(

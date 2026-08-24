@@ -167,7 +167,6 @@ export function getTreeByMode(mode: string): QuestionTree | undefined {
   return QUESTION_TREES.find(t => t.mode === mode) ?? PLAN_TREE;
 }
 
-// ─── Batch helpers ─────────────────────────────────────────────────
 
 /** Questions per batch when pushing to the user. */
 export const GRILL_BATCH_SIZE = 3;

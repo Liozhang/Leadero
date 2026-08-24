@@ -258,9 +258,6 @@ export class CodeExecutor {
     if (!nodeExe) return null;
 
     // Build a self-contained Node.js script that:
-    //   1. Evaluates user code inside an EMPTY vm realm (its own intrinsics)
-    //   2. Passes args as a JSON literal — no host-realm object ever crosses
-    //   3. Prints the result to stdout (JSON-encoded)
     // C-2 security model: the previous version injected host-realm objects
     // (JSON/Math/console:{…}) into the context AND referenced `sandbox`
     // inside the vm (always ReferenceError → the whole Node path was dead).

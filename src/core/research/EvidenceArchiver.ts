@@ -68,7 +68,6 @@ export class EvidenceArchiver {
     return "low";
   }
 
-  // ==================== Tracking / Imported ====================
 
   /**
    * Archive tracking-injected events as citable evidence.
@@ -107,7 +106,6 @@ export class EvidenceArchiver {
     }
   }
 
-  // ==================== PDF / Webpage / Academic / Deep-search ====================
 
   /**
    * Archive a PDF's full text as a Zotero child note.
@@ -518,7 +516,6 @@ export class EvidenceArchiver {
     }
   }
 
-  // ==================== Dedup / trackSave ====================
 
   /**
    * Track a pending saveNote and register auto-cleanup.
@@ -571,7 +568,6 @@ export class EvidenceArchiver {
     return `${entry.type}:${entry.source}`;
   }
 
-  // ==================== State accessors ====================
 
   getEntries(): EvidenceEntry[] {
     return this.entries;

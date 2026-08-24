@@ -26,7 +26,6 @@ class LensSchema {
     // (see BrainSchema for the canonical pattern).
     try {
       await Zotero.DB.executeTransaction(async () => {
-        // === leadero_lens_inquiries ===
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_lens_inquiries (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -39,7 +38,6 @@ class LensSchema {
           )
         `);
 
-        // === leadero_brain_property_annotations ===
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_brain_property_annotations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -65,7 +63,6 @@ class LensSchema {
           `CREATE INDEX IF NOT EXISTS idx_lens_anno_target ON leadero_brain_property_annotations(target_type, target_id)`,
         );
 
-        // === leadero_external_sources ===
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_external_sources (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -77,7 +74,6 @@ class LensSchema {
           )
         `);
 
-        // === leadero_brain_contradictions ===
         await Zotero.DB.queryAsync(`
           CREATE TABLE IF NOT EXISTS leadero_brain_contradictions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

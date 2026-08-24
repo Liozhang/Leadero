@@ -93,9 +93,7 @@ const RENDER_FN_SOURCE = `
 })
 `;
 
-// ─── Public API ──────────────────────────────────────────────────────
 
-// ─── Region rasterization (formula-figure OCR path) ──────────────────
 
 /**
  * Render fn for region cropping. Renders the full page to one canvas, then blits

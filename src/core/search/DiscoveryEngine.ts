@@ -58,7 +58,6 @@ class DiscoveryEngine {
     return this.getProvider() !== null;
   }
 
-  // ==================== Layer 1: AI Concept Extraction ====================
 
   /**
    * AI extracts related concepts and generates search queries from a paper.
@@ -117,7 +116,6 @@ Tags: ${tags || "None"}
     }
   }
 
-  // ==================== Layer 2: AI Discovery Search ====================
 
   /**
    * Discover related papers using AI-generated queries + AI evaluation.
@@ -204,7 +202,6 @@ Tags: ${tags || "None"}
     };
   }
 
-  // ==================== Layer 3: AI Research Advisor ====================
 
   /**
    * AI analyzes the entire library's concept landscape,
@@ -264,7 +261,6 @@ ${topConcepts}
     }
   }
 
-  // ==================== Memory Storage ====================
 
   /**
    * Store extracted concepts into memory for accumulated learning.
@@ -297,7 +293,6 @@ ${topConcepts}
     }
   }
 
-  // ==================== Blacklist / Whitelist ====================
 
   getBlacklist(): DiscoveryBlacklist {
     return this.blacklist;
@@ -334,7 +329,6 @@ ${topConcepts}
     };
   }
 
-  // ==================== Search Pipeline Extensions ====================
 
   /**
    * Expand a single query into 5-8 specialized subqueries.
@@ -349,7 +343,6 @@ ${topConcepts}
     return expandQueryWithAIImpl(provider, query);
   }
 
-  // ==================== Helpers ====================
 
   private async isInLibrary(doi: string): Promise<boolean> {
     return isInLibraryImpl(doi);
@@ -359,7 +352,6 @@ ${topConcepts}
     return deduplicateImpl(articles);
   }
 
-  // ==================== Roundup Decomposition ====================
 
   /**
    * Decompose roundup (multi-event) articles into sub-events with search queries.

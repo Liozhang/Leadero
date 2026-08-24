@@ -367,7 +367,6 @@ export class PipelineSubTaskRunner {
 
           state.subTaskOutputs[phase.id][i] = currentDraft;
 
-          // Update prevDraftEnding for section-to-section continuity
           const draftParagraphs = currentDraft.split("\n\n").filter(Boolean);
           const draftTail =
             draftParagraphs.length > 1

@@ -70,11 +70,9 @@ export function ruleBasedExpand(query: string): { expandedQueries: string[]; con
   const expanded: string[] = [query];
   const concepts: string[] = [];
 
-  // Extract English keywords (>=4 chars, exclude stop words)
   const enKeywords = (query.match(/[a-zA-Z][a-zA-Z0-9-]{3,}/g) || [])
     .filter((w) => !QUERY_EXPANSION_STOP_WORDS.has(w.toLowerCase()));
 
-  // Extract Chinese bigrams
   const zhChars = query.match(/[\u4e00-\u9fff]+/g) || [];
   const zhBigrams: string[] = [];
   for (const segment of zhChars) {

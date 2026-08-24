@@ -40,7 +40,6 @@ export async function initialize(): Promise<void> {
   });
 }
 
-// ==================== Agent CRUD ====================
 
 export async function listAgents(): Promise<AgentConfig[]> {
   const rows = await (Zotero.DB as any).queryAsync(

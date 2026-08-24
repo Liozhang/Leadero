@@ -35,17 +35,14 @@ import {
   cleanCaption,
 } from "./figure-caption-extractor";
 
-// ─── Filtering thresholds ────────────────────────────────────────────
 
 const MIN_IMAGE_DIMENSION = 50;
 const MIN_IMAGE_SIZE_BYTES = 1024; // 1KB
 const MAX_ASPECT_RATIO = 10;
 const MAX_DECOMPRESSED_SIZE = 50 * 1024 * 1024; // 50MB — prevent OOM from small compressed payload
 
-// Export for testing
 export { isDecorativeImage, encodePng };
 
-// ─── Public types ────────────────────────────────────────────────────
 
 export interface ExtractedImage {
   /** Image as base64 data URL (e.g., data:image/jpeg;base64,...) */
@@ -91,7 +88,6 @@ export interface ExtractImagesResult {
   };
 }
 
-// ─── Internal image data during extraction ───────────────────────────
 
 interface ImageEntry {
   width: number;
@@ -104,7 +100,6 @@ interface ImageEntry {
   _src: any;
 }
 
-// ─── PNG encoding ────────────────────────────────────────────────────
 
 /**
  * Encode raw pixel data as a PNG file.
@@ -143,7 +138,6 @@ function encodePng(
 
   const compressed = pako.deflate(rawData);
 
-  // Build PNG
   const chunks: Uint8Array[] = [signature];
   chunks.push(makeChunk("IHDR", ihdr));
   chunks.push(makeChunk("IDAT", compressed));
@@ -201,7 +195,6 @@ function crc32(buf: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-// ─── Decorative image filter ─────────────────────────────────────────
 
 function isDecorativeImage(width: number, height: number, size: number): boolean {
   if (width < MIN_IMAGE_DIMENSION && height < MIN_IMAGE_DIMENSION) return true;
@@ -213,7 +206,6 @@ function isDecorativeImage(width: number, height: number, size: number): boolean
   return false;
 }
 
-// ─── PDF dict helpers ────────────────────────────────────────────────
 
 /**
  * Normalize Filter entry to an array of filter name strings.
@@ -295,7 +287,6 @@ function resolveColorSpace(dict: any): string {
   }
 }
 
-// ─── FlateDecode pixel decoding ──────────────────────────────────────
 
 interface DecodedFlate {
   pixels: Uint8Array;
@@ -396,7 +387,6 @@ function decodeFlatePixels(
           pixels[dstOffset + x] = val & 0xff;
         }
 
-        // Save current row for next iteration
         prevRow.set(pixels.subarray(dstOffset, dstOffset + rowBytes));
       }
     } else {
@@ -445,7 +435,6 @@ function cmykToRgb(cmyk: Uint8Array, width: number, height: number): Uint8Array 
   return rgb;
 }
 
-// ─── Main extraction function ────────────────────────────────────────
 
 /**
  * Extract images from a PDF attachment.
@@ -466,7 +455,6 @@ export async function extractImagesFromPdf(
     return { success: false, itemId, totalImages: 0, images: [], error: "Item not found" };
   }
 
-  // Find PDF attachment — support both parent item and direct attachment ID
   let attachmentIds: number[];
   if (item.isPDFAttachment?.() && item.getFilePath()) {
     attachmentIds = [itemId];
@@ -496,7 +484,6 @@ export async function extractImagesFromPdf(
     const { default: fileManager } = await import("../../../files/FileManager");
     const pdfBytes = await fileManager.getBinaryContentsAsync(filePath);
 
-    // Load PDF with pdf-lib
     const pdfDoc = await PDFDocument.load(pdfBytes as any, { ignoreEncryption: true });
     const ctx = pdfDoc.context;
 
@@ -738,7 +725,6 @@ export async function extractImagesFromPdf(
           size: imgData.size,
         });
 
-        // Remove from map to avoid duplicates
         imageMap.delete(refTag);
       }
     }
@@ -776,7 +762,6 @@ export async function extractImagesFromPdf(
       images: extracted,
     };
 
-    // Include diagnostics when no images were extracted via XObject matching
     if (extracted.length === 0) {
       result.diagnostics = {
         totalObjects: diagTotalObjects,

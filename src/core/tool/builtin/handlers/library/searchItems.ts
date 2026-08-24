@@ -37,7 +37,6 @@ export interface SearchItemsArgs {
 
 const handlers = {
   async searchItems(args: SearchItemsArgs): Promise<any> {
-    // 1. Diagnostic filter: items without a PDF (collection/year-scoped)
     if (args.missingPdfOnly) {
       return (itemsHandlers as any).listMissingPdfs({
         collectionId: args.collectionId,
@@ -48,7 +47,6 @@ const handlers = {
       });
     }
 
-    // 2. Rank path: re-rank a GIVEN set of items by query relevance
     //    (absorbs rank-items-by-relevance)
     if (args.itemIds?.length && args.query) {
       return (researchHandlers as any).sortItemsByRelevance({
@@ -58,7 +56,6 @@ const handlers = {
       });
     }
 
-    // 3. Semantic mode: embedding similarity over metadata or fulltext index
     //    (absorbs semantic-search-library) — checked before the implicit-list
     //    rule so that mode=semantic without a query hits the validation error
     //    instead of silently enumerating
@@ -74,7 +71,6 @@ const handlers = {
       });
     }
 
-    // 4. List mode: enumerate item IDs (absorbs list-library-items).
     //    Explicit mode=list, or implicit when nothing searchable was given.
     if (args.mode === "list" || (!args.mode && !args.query && !args.itemIds?.length)) {
       if (args.query) {
@@ -86,7 +82,6 @@ const handlers = {
       });
     }
 
-    // 5. Default: keyword search (absorbs search-library)
     if (!args.query) {
       throw new Error(
         "query is required for keyword mode (or pass mode=list to enumerate, " +

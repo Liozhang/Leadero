@@ -128,7 +128,6 @@ export async function validateData(args: ValidateDataArgs): Promise<ValidateData
   const rejected: ValidateDataResult['rejected'] = [];
 
   for (const rawRow of args.rows) {
-    // 1. Apply column alias mapping (custom overrides built-in)
     const row: Record<string, unknown> = { ...rawRow };
     const aliasMap = { ...(rule.columnAliases ?? {}), ...(args.columnMapping ?? {}) };
     for (const [alias, canonical] of Object.entries(aliasMap)) {
@@ -137,7 +136,6 @@ export async function validateData(args: ValidateDataArgs): Promise<ValidateData
       }
     }
 
-    // 2. Required fields check
     let rejectedReason: string | null = null;
     for (const col of rule.requiredColumns) {
       const v = row[col];
@@ -164,7 +162,6 @@ export async function validateData(args: ValidateDataArgs): Promise<ValidateData
       }
     }
 
-    // 4. Year range check
     if (rule.yearColumn && rule.validYearRange) {
       const y = Number(row[rule.yearColumn]);
       const [min, max] = rule.validYearRange;
@@ -178,7 +175,6 @@ export async function validateData(args: ValidateDataArgs): Promise<ValidateData
       }
     }
 
-    // 5. needConfirmChecks
     let pendingConfirm: ValidateDataResult['needConfirm'][number] | null = null;
     for (const check of rule.needConfirmChecks ?? []) {
       if (check.check(row[check.column], row)) {
@@ -195,7 +191,6 @@ export async function validateData(args: ValidateDataArgs): Promise<ValidateData
       continue;
     }
 
-    // 6. Final routing
     if (fixes.length > 0) {
       autoFixed.push({ row, fixes });
     } else {

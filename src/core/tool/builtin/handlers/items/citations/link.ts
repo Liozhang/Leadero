@@ -97,7 +97,6 @@ export async function linkCitations(args: {
             sourceItem.addRelatedItem(target);
           }
         }
-        // Use save() not saveTx() — we're already inside executeTransaction
         await sourceItem.save();
       });
       totalLinked += links.filter((l) => l.isNew).length;

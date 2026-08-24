@@ -49,7 +49,6 @@ export async function rememberFact(
   const expiresAt = ttl ? (Date.now() + (parseTTL(ttl) ?? 0)) : undefined;
   const validCategory = category as MemoryCategory || undefined;
 
-  // Check for existing fact with same key
   const existing = await MemoryManager.getFactByKey(key);
   if (existing) {
     const similarity = textSimilarity(content, existing.content);

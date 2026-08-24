@@ -17,7 +17,6 @@ import {
 import { epoDocId, firstText } from "./utils";
 import { mapUsptoToPatentArticle, parseEpoXmlResponse } from "./sources";
 
-// === Get Patent Details ==========================================
 
 export async function getPatentDetails(args: {
   patentNumber: string;
@@ -136,7 +135,6 @@ export async function getEpoPatentDetails(parsed: {
   }
 }
 
-// === Phase 2: Patent Family (EPO OPS) ============================
 // EPO family API returns all jurisdiction members of a simple/extended family.
 
 export async function getPatentFamily(args: {
@@ -182,7 +180,6 @@ export async function getPatentFamily(args: {
   }
 }
 
-// === Phase 2: Legal Status (EPO OPS) =============================
 // EPO legal-status endpoint returns event history (renewal, transfer, lapse...).
 
 export async function getPatentLegalStatus(args: {

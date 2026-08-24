@@ -112,11 +112,9 @@ export class SemanticSearch {
         const items = collection ? await collection.getChildItems() : [];
         itemIDs = items.map(item => item.id);
       } else {
-        // Use asIDs=true to avoid loading full item objects
         itemIDs = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID, false, false, true) as number[];
       }
 
-      // Find similar items using embeddings
       const similarItems = await this.embeddings.findSimilarItems(
         effectiveQuery,
         itemIDs,
@@ -235,7 +233,6 @@ export class SemanticSearch {
 
       if (ranked.length === 0) return [];
 
-      // Fetch chunk snippets in one batch
       const chunkIds = ranked.map(([, v]) => v.chunkId);
       const chunks = await PdfChunkStore.getChunksByIds(chunkIds);
       const chunkMap = new Map(chunks.map((c) => [c.id, c]));
@@ -303,10 +300,8 @@ export class SemanticSearch {
         return [];
       }
 
-      // Create search text from item metadata
       const searchText = this.createItemSearchText(refItem);
 
-      // Get item IDs in the same library without loading full objects
       let candidateIDs = await Zotero.Items.getAll(Zotero.Libraries.userLibraryID, false, false, true) as number[];
 
       if (excludeSelf) {
@@ -459,7 +454,6 @@ export class SemanticSearch {
       // report "no duplicates" even when duplicates existed.
       const model = this.embeddings.getModelInfo().name;
 
-      // Get total count first to plan batches
       const totalCount = await EmbeddingStore.getEmbeddingCount(model);
       if (totalCount === 0) return results;
 

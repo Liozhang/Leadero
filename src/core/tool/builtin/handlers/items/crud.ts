@@ -178,7 +178,6 @@ const crud = {
       tags: item.getTags().map((t) => t.tag),
       collections: item.getCollections(),
     };
-    // Include related items (dc:relation) if any
     const relatedKeys = item.relatedItems || [];
     if (relatedKeys.length > 0) {
       result.relatedItems = relatedKeys.slice(0, 20).map((key: string) => {
@@ -277,7 +276,6 @@ const crud = {
       "pages", "series", "seriesTitle", "place", "publisher",
     ];
 
-    // Use Zotero native validation when available, fallback to whitelist
     const fieldValid = (Zotero as any).ItemFields
       ? (Zotero as any).ItemFields.isValidForType(args.field, item.itemTypeID)
       : validFields.includes(args.field);

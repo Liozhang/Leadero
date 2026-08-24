@@ -33,7 +33,6 @@ export async function searchEpo(
     const token = await getEpoAccessToken();
     const max = Math.min(args.maxResults || 25, 50);
 
-    // Build CQL query
     const cqlParts: string[] = [];
     if (args.query) {
       cqlParts.push(`(ti="${args.query}" or ab="${args.query}")`);

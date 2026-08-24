@@ -236,17 +236,13 @@ export async function updateSessionTimestamp(id: string): Promise<void> {
   );
 }
 
-// ─── Item/Collection delete cleanup ────────────────────────────────
 //
 // When a Zotero item or collection is deleted, scrub its ID from chat
 // session context JSON. We delete only the specific field(s) — context
 // as a whole is preserved (selectedText, customInstructions, etc.).
 //
 // Strategy:
-//   1. Construct OR-of-LIKEs across (field x id) combinations — cheap prefilter
 //      on TEXT column, narrows candidate rows before JSON parse
-//   2. Application-layer JSON parse + delete specific field
-//   3. UPDATE only changed rows in a transaction
 //   4. Corrupted JSON rows are skipped (we don't try to fix user data)
 
 const CONTEXT_ITEM_FIELDS = ['itemId', 'paperItemId'] as const;

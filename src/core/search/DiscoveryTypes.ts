@@ -79,7 +79,6 @@ export interface DiscoveryFilterConfig {
   };
 }
 
-// ==================== Defaults ====================
 
 export const DEFAULT_BLACKLIST: DiscoveryBlacklist = {
   domains: [

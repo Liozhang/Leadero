@@ -71,7 +71,6 @@ export async function searchPubMed(args: { query: string; maxResults?: number; y
             }
             abstractMap.set(pmid, parts.join(" "));
           }
-          // Extract journal info from XML
           const journalEl = articleEl.getElementsByTagName("Journal")[0];
           if (journalEl) {
             const jTitle = journalEl.getElementsByTagName("Title")[0]?.textContent || "";
@@ -101,7 +100,6 @@ export async function searchPubMed(args: { query: string; maxResults?: number; y
       const item = result[pmid];
       if (!item) return null;
 
-      // Extract DOI from articleids array
       const doiEntry = (item.articleids || []).find((a: any) => a.idtype === "doi");
       const pmcEntry = (item.articleids || []).find((a: any) => a.idtype === "pmc");
 
@@ -132,5 +130,4 @@ export async function searchPubMed(args: { query: string; maxResults?: number; y
   }
 }
 
-// ─── GitHub ─────────────────────────────────────────────────────────
 

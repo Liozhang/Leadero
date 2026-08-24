@@ -233,7 +233,6 @@ const handlers = {
         const key = `${match.sessionId}:${match.timestamp}`;
         if (seen.has(key)) continue;
 
-        // Get context messages around the match
         const ctx = await chatHistoryStore.getMessagesAround(
           match.sessionId,
           match.timestamp,
@@ -241,7 +240,6 @@ const handlers = {
           contextSize,
         );
 
-        // Build exchange
         const allMessages: ExchangeMessage[] = [
           ...ctx.before.map(m => ({
             id: m.id,
@@ -275,11 +273,9 @@ const handlers = {
           seen.add(`${m.sessionId}:${m.timestamp}`);
         }
 
-        // Get session title
         const session = await chatHistoryStore.getSession(match.sessionId);
         const sessionTitle = session?.title || "Untitled Session";
 
-        // Build snippet from the match
         const snippet = extractSnippet(centerMsg.content, args.query);
 
         exchanges.push({

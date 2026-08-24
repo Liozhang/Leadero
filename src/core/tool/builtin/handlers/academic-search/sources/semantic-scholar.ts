@@ -65,5 +65,4 @@ export async function searchSemanticScholar(
   };
 }
 
-// ─── CrossRef ───────────────────────────────────────────────────────
 

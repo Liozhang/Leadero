@@ -61,7 +61,6 @@ export async function analyzePdfStructure(
   try {
     const analysis: PdfDocumentAnalysis = await analyzePdf(itemId, options);
 
-    // Build summary
     const tables = analysis.allTables.map((t) => ({
       pageNumber: t.pageNumber,
       caption: t.caption,

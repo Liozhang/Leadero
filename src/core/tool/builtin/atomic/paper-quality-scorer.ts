@@ -126,7 +126,6 @@ export async function heuristicScorePaper(
   const factors: ScoreFactor[] = [];
   const doi = item.getField("DOI") || "";
 
-  // Fetch metadata from APIs (cached)
   let meta = { s2CitationCount: 0, s2OpenAccess: false, oaJournalCitations: 0, timestamp: 0 };
   if (doi) {
     const cached = paperMetaCache.get(doi);
@@ -323,14 +322,12 @@ export async function aiScorePaper(
     throw new Error(`Item ${itemId} not found`);
   }
 
-  // Get paper content
   const title = item.getField("title") || "";
   const abstract = item.getField("abstractNote") || "";
   const authors = item.getField("firstCreator") || "";
   const date = item.getField("date") || "";
   const itemType = item.itemType;
 
-  // Extract text from first few pages
   const { extractPdfTextByPage } = await import("./pdf-text-extractor");
   const pdfResult = await extractPdfTextByPage(itemId, 5); // First 5 pages only for scoring
   const paperExcerpt = pdfResult.success
@@ -392,7 +389,6 @@ Output JSON format:
       maxTokens: 500,
     });
 
-    // Parse JSON from response
     const jsonMatch = result.content.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
       throw new Error("Failed to parse AI response");
@@ -400,7 +396,6 @@ Output JSON format:
 
     const scores = JSON.parse(jsonMatch[0]);
 
-    // Build factors from AI reasoning
     const factors: ScoreFactor[] = [
       {
         name: "AI Assessment",

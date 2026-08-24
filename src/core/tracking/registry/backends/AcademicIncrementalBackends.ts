@@ -141,7 +141,6 @@ export class OrcidBackend implements UnifiedBackend {
       const filtered = sinceDate
         ? works.filter(w => !w.publicationDate || w.publicationDate > sinceDate)
         : works;
-      // Enrich with OpenAlex metadata where possible (best-effort).
       const enriched = [];
       for (const w of filtered.slice(0, 5)) {
         let paper: any = {

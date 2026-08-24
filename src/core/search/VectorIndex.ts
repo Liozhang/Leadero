@@ -213,7 +213,6 @@ export class InMemoryMatrixIndex implements VectorIndex {
       }
     }
 
-    // Emit the survivors in descending score order.
     heap.sort((a, b) => scores[b] - scores[a]);
     const results: VectorSearchResult[] = [];
     for (let i = 0; i < heap.length; i++) {
@@ -293,7 +292,6 @@ export class InMemoryMatrixIndex implements VectorIndex {
 
     const bytes = await IOUtils.read(path);
 
-    // Validate header before touching any DataView field
     if (bytes.byteLength < 8) {
       throw new Error(
         `Invalid index file: too short (${bytes.byteLength} bytes, need >= 8)`,

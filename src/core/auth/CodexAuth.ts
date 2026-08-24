@@ -20,7 +20,6 @@ const PREF_ACCESS_TOKEN = "extensions.zotero.leadero.ai.codex.accessToken";
 const PREF_REFRESH_TOKEN = "extensions.zotero.leadero.ai.codex.refreshToken";
 import { LEADERO_HTTP_HEADERS } from "../../utils/httpHeaders";
 
-// ==================== Token Persistence (Zotero Prefs) ====================
 
 function getStoredRefreshToken(): string {
   return Zotero.Prefs.get(PREF_REFRESH_TOKEN, true) as string || "";
@@ -40,7 +39,6 @@ export function isCodexLoggedIn(): boolean {
   return !!getStoredRefreshToken();
 }
 
-// ==================== Access Token Cache ====================
 
 let cachedAccessToken: { token: string; expiresAt: number } | null = null;
 let pendingTokenRefresh: Promise<string> | null = null;
@@ -50,7 +48,6 @@ export function clearTokenCache(): void {
   pendingTokenRefresh = null;
 }
 
-// ==================== Device Code Flow ====================
 
 export type CodexDeviceFlowResult = {
   device_auth_id: string;
@@ -198,7 +195,6 @@ export async function pollDeviceAuth(params: {
   throw new Error("Device code expired. Please try again.");
 }
 
-// ==================== Token Refresh ====================
 
 /**
  * Refresh access_token using refresh_token via form-urlencoded POST.
@@ -251,7 +247,6 @@ async function refreshAccessToken(): Promise<{ accessToken: string; refreshToken
   return { accessToken, refreshToken: newRefresh };
 }
 
-// ==================== Public API ====================
 
 /**
  * Get a valid access token, refreshing if needed.
@@ -298,7 +293,6 @@ export async function getValidAccessToken(): Promise<string> {
   return pendingTokenRefresh;
 }
 
-// ==================== Fallback: ~/.codex/auth.json ====================
 
 type CodexAuthJson = {
   tokens?: { access_token?: string; refresh_token?: string };

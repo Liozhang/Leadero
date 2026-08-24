@@ -77,7 +77,6 @@ const handlers = {
         }
         const oldParentID = collection.parentID;
         if (args.parentCollectionId == null) {
-          // Move to library root
           (collection as any).parentID = false;
         } else {
           const parent = await Zotero.Collections.getAsync(args.parentCollectionId);

@@ -19,7 +19,6 @@ import type {
 import { SAFE_BATCH_SIZE as BATCH_SIZE } from "../../utils/constants";
 
 export class BrainKnowledgeStore {
-  // ─── Knowledge CRUD ──────────────────────────────────────────────
 
   async storeKnowledge(entry: {
     concept: string;
@@ -440,7 +439,6 @@ export class BrainKnowledgeStore {
     }
   }
 
-  // ─── Helpers ──────────────────────────────────────────────────────
 
   protected rowToKnowledge(row: any): BrainKnowledge {
     // P3-#14: status column is added by the v6 schema migration. Older rows
@@ -501,7 +499,6 @@ export class BrainKnowledgeStore {
     return chunks;
   }
 
-  // ─── Statistics ───────────────────────────────────────────────────
 
   async getStats(): Promise<BrainStats> {
     try {
@@ -691,7 +688,6 @@ export class BrainKnowledgeStore {
     }
   }
 
-  // ─── Bulk Operations ─────────────────────────────────────────────
 
   async clearAll(): Promise<void> {
     await Zotero.DB.executeTransaction(async () => {
@@ -757,7 +753,6 @@ export class BrainKnowledgeStore {
     }
   }
 
-  // ─── Cleanup ──────────────────────────────────────────────────────
 
   async cleanupOrphans(olderThanDays: number = 30): Promise<number> {
     try {

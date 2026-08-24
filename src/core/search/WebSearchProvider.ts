@@ -509,7 +509,6 @@ class WebSearchProvider {
 
   // --- archive.org (web archive search) ---
   private async searchArchive(query: string, maxResults: number) {
-    // Escape Lucene special characters
     const safeQuery = query.replace(/([+\-&|!(){}[\]^"~*?:\\/])/g, "\\$1");
     const fields = "identifier,title,description,year,mediatype";
     const url = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(safeQuery)}&fl=${fields}&output=json&rows=${maxResults}`;
@@ -568,7 +567,6 @@ class WebSearchProvider {
           const href = linkEl.getAttribute("href") || "";
           const title = linkEl.textContent?.trim() || "";
           if (href.startsWith("http") && title.length > 5) {
-            // Get snippet from adjacent cell
             const cells = row.querySelectorAll("td");
             let snippet = "";
             for (const cell of cells) {

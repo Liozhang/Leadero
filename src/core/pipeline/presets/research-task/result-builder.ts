@@ -117,7 +117,6 @@ export async function buildResult(
     .replace(/<!-- claim-evidence-links -->[\s\S]*?<!-- \/claim-evidence-links -->\s*/g, '')
     .replace(/<!-- self-review:\s*\w+\s*-->\s*/g, '');
 
-  // Build bibliography from evidence entries (Orchestrator parity)
   const evidenceEntries = getEvidenceEntries(state);
   const bibliography = evidenceEntries.map((e: any) => {
     if (e.parentItemId) {
@@ -486,7 +485,6 @@ export async function buildResult(
       }
 
       if (highRiskClaims.length > 0) {
-        // Sort by score descending, take top 5
         highRiskClaims.sort((a, b) => b.score - a.score);
         const top = highRiskClaims.slice(0, 5);
         const lines = top.map(

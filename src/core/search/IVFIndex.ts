@@ -138,7 +138,6 @@ export class IVFIndex implements VectorIndex {
           changed = true;
         }
       }
-      // Update step: centroid = mean of assigned vectors.
       const sums = Array.from({ length: actualK }, () => new Float32Array(this.dimension));
       const counts = new Array(actualK).fill(0);
       for (let i = 0; i < n; i++) {
@@ -156,7 +155,6 @@ export class IVFIndex implements VectorIndex {
       if (!changed && iter > 0) break; // converged
     }
 
-    // Build inverted lists.
     this.invertedLists = Array.from({ length: actualK }, () => []);
     for (let i = 0; i < n; i++) {
       const c = assignments[i];

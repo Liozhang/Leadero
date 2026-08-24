@@ -48,7 +48,6 @@ export async function readFile(args: ReadFileArgs): Promise<ReadFileResult> {
     };
   }
 
-  // Reject xlsx explicitly
   const lower = path.toLowerCase();
   if (lower.endsWith(".xlsx") || lower.endsWith(".xls")) {
     return {

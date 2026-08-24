@@ -395,7 +395,6 @@ export function checkDimensionCoverage(
 
   const ratio = covered / dims.length;
 
-  // Compute source-tier breakdown for the evidence map UI.
   let sourceTiers: { primary: number; secondary: number; tertiary: number } | undefined;
   try {
     const items = Zotero.Items.get([...citedItemIds]) || [];

@@ -349,7 +349,6 @@ class AgentEngine {
         _traceId,
       );
 
-      // === Feature-based provider selection ===
       const _mode: AgentMode = input.mode || "agent";
       const feature: AIFeature = "agent";
       const modelId = ConfigManager.getModelForFeature(feature);

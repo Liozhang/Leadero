@@ -258,7 +258,6 @@ Respond in JSON format:
     };
   }
 
-  // ==================== Auto-Scan Methods ====================
 
   private scheduleAutoScan(itemID: number): void {
     const key = `autoscan-${itemID}`;
@@ -403,9 +402,7 @@ Respond in JSON format:
     }
   }
 
-  // ==================== End Auto-Scan ====================
 
-  // ==================== OpenDataLoader PDF Auto-Watch ====================
 
   private scheduleOpenDataLoaderPdf(itemID: number): void {
     const key = `odl-${itemID}`;
@@ -490,7 +487,6 @@ Respond in JSON format:
     }
   }
 
-  // ==================== End OpenDataLoader PDF Auto-Watch ====================
 
   cancelAnalysis(itemID: number): void {
     const key = `analysis-${itemID}`;

@@ -29,7 +29,6 @@ import {
 export { MarkdownToDocConverter };
 
 // marked library version differences make Token types unstable;
-// use a plain interface with the properties we actually access.
 interface TokenWithDepth {
   type: string;
   raw?: string;

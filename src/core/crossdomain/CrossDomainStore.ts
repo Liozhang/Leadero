@@ -90,7 +90,6 @@ export class CrossDomainStore extends VersionedStore {
     // Future migrations here
   }
 
-  // === Session CRUD ===
 
   async createSession(session: {
     id: string;
@@ -173,7 +172,6 @@ export class CrossDomainStore extends VersionedStore {
     });
   }
 
-  // === Message CRUD ===
 
   async addMessage(msg: {
     id: string; sessionId: string; role: string;
@@ -210,7 +208,6 @@ export class CrossDomainStore extends VersionedStore {
     }));
   }
 
-  // === Report CRUD ===
 
   async saveReport(report: CrossDomainReport): Promise<void> {
     await this.ensureReady();
@@ -244,7 +241,6 @@ export class CrossDomainStore extends VersionedStore {
     };
   }
 
-  // === Entity CRUD ===
 
   async createEntity(entity: {
     id: string; sessionId: string; name: string; domain: string;

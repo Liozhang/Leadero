@@ -18,7 +18,6 @@ const handlers = {
       nearbyAnnotations: [] as unknown[],
     };
 
-    // Get annotations from the same page if pageLabel provided
     if (args.pageLabel) {
       try {
         const annResult = await itemsHandlers.getAnnotations({ itemId: args.itemId });
@@ -66,13 +65,11 @@ const handlers = {
     };
   },
 
-  // ==================== Cross-Paper Synthesis ====================
 
   /**
    * Answer a question using semantic search across papers in a collection.
    */
 
-  // ==================== Reading Progress ====================
 
   async getReadingProgress(args: {
     itemId?: number;

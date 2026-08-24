@@ -7,7 +7,6 @@
  * to convert a text search into precise annotation rects — without loading pdfjs-dist.
  */
 
-// ─── Types from Zotero Reader's pdfPages structure ──────────────────────
 
 export interface ReaderChar {
   c: string;
@@ -24,7 +23,6 @@ export interface PdfPageData {
   viewBox: number[];
 }
 
-// ─── Replicated from Zotero selection.js ───────────────────────────────
 
 function getTextFromChars(chars: ReaderChar[]): string {
   const parts: string[] = [];
@@ -110,13 +108,11 @@ function getSortIndex(
   ].join("|");
 }
 
-// ─── Normalization ──────────────────────────────────────────────────────
 
 function normalize(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-// ─── Public API ────────────────────────────────────────────────────────
 
 export interface ResolvedRects {
   pageIndex: number;
@@ -155,7 +151,6 @@ export function resolveTextRectsFromReader(
     if (pos === -1) continue;
 
     // Map normalized text position back to char indices
-    // Build mapping: normalized char index → raw char index
     let normIdx = 0;
     let startChar = -1;
     let endChar = -1;

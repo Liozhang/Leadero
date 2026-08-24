@@ -79,5 +79,4 @@ export async function searchBiorxiv(args: { query: string; maxResults?: number }
   }
 }
 
-// ─── CORE ───────────────────────────────────────────────────────────
 

@@ -198,7 +198,6 @@ class AgentSessionStore {
     });
   }
 
-  // ==================== Session CRUD ====================
 
   /**
    * Create a new sub-agent session
@@ -515,7 +514,6 @@ class AgentSessionStore {
     return toDelete.length;
   }
 
-  // ==================== Permission CRUD ====================
 
   /**
    * Create a permission request record
@@ -627,7 +625,6 @@ class AgentSessionStore {
     return toExpire.length;
   }
 
-  // ==================== Helpers ====================
 
   private async ensureInitialized(): Promise<void> {
     if (!this.initialized) {

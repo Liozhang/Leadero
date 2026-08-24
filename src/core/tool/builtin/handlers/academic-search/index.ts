@@ -27,7 +27,6 @@ import {
   searchGithub,
 } from "./sources";
 
-// ─── importArticle ──────────────────────────────────────────────────
 
 async function importArticle(args: {
   identifiers: string[];
@@ -51,7 +50,6 @@ async function importArticle(args: {
       }
 
       let extractedId = id;
-      // Normalize identifiers
       if (type === "doi") {
         extractedId = id.replace(/^https?:\/\/doi\.org\//, "");
       } else if (type === "arxiv") {
@@ -117,7 +115,6 @@ async function importArticle(args: {
   };
 }
 
-// ─── searchWeb ──────────────────────────────────────────────────────
 
 async function searchWeb(args: { query: string; provider?: string; maxResults?: number }): Promise<any> {
   try {
@@ -128,7 +125,6 @@ async function searchWeb(args: { query: string; provider?: string; maxResults?: 
   }
 }
 
-// ─── visitWebpage ───────────────────────────────────────────────────
 
 async function visitWebpage(args: { url: string; goal?: string; maxLength?: number }): Promise<any> {
   // When a research goal is provided, increase effective maxLength by 50% to capture more context
@@ -173,7 +169,6 @@ async function visitWebpage(args: { url: string; goal?: string; maxLength?: numb
         if (!raw) return;
         try {
           const absolute = new URL(raw, args.url).href;
-          // Filter out ads / tracking pixels (tiny or irrelevant patterns)
           if (/ad[sx]?[/._-]|tracker|pixel|beacon|analytics/i.test(absolute)) return;
           pdfUrlSet.add(absolute);
         } catch (e) {           Zotero.debug("[Leadero] index: " + e);  /* skip invalid URLs */ }
@@ -197,13 +192,11 @@ async function visitWebpage(args: { url: string; goal?: string; maxLength?: numb
       generatorMeta: (doc.querySelector('meta[name="generator"]')?.getAttribute("content") || "").toLowerCase(),
     };
 
-    // Remove boilerplate elements
     const removeSelectors = ["script", "style", "nav", "footer", "header", "aside", "iframe", "noscript", ".ad", ".advertisement", ".sidebar", ".comment", ".comments", "#comments"];
     for (const sel of removeSelectors) {
       doc.querySelectorAll(sel).forEach((el: Element) => el.remove());
     }
 
-    // Extract main content: try semantic elements first, then largest div
     const candidates: Element[] = [];
     const article = doc.querySelector("article");
     const main = doc.querySelector("main");
@@ -227,7 +220,6 @@ async function visitWebpage(args: { url: string; goal?: string; maxLength?: numb
     const source = candidates[0] || doc.body;
     let text = (source.textContent || "").replace(/\s+/g, " ").trim();
 
-    // Extract section headings
     const sections: string[] = [];
     source.querySelectorAll("h1, h2, h3").forEach((h: Element) => {
       const t = (h.textContent || "").trim();
@@ -273,7 +265,6 @@ async function visitWebpage(args: { url: string; goal?: string; maxLength?: numb
   }
 }
 
-// ─── Unified dispatcher ─────────────────────────────────────────────
 
 async function callSearchAPI(
   source: string,
@@ -297,7 +288,6 @@ async function callSearchAPI(
   }
 }
 
-// ─── Deduplication ──────────────────────────────────────────────────
 
 function deduplicateArticles(articles: any[]): any[] {
   const seen = new Map<string, any>();
@@ -325,7 +315,6 @@ function deduplicateArticles(articles: any[]): any[] {
   return Array.from(seen.values());
 }
 
-// ─── Barrel default export ──────────────────────────────────────────
 
 const handlers = {
   // Per-source search handlers (re-exported for direct callers)

@@ -195,7 +195,6 @@ export class ToolManager {
     // Register builtin tools
     this.registerBuiltinTools();
 
-    // Load builtin workflows (multi-step workflows)
     this.loadWorkflows();
 
     this.initialized = true;
@@ -264,7 +263,6 @@ export class ToolManager {
     await this.initialize();
   }
 
-  // Load all tools (used after importing from external config)
   async loadTools(): Promise<void> {
     await this.reload();
   }
@@ -955,7 +953,6 @@ export class ToolManager {
     const toolArgs = toolCall.function.arguments;
     const isWrite = ToolManager.isWriteTool(toolName);
 
-    // 1. Check cache for non-write tools
     if (!isWrite) {
       const cached = toolResultCache.get(toolName, toolArgs);
       if (cached) return cached;
@@ -1013,7 +1010,6 @@ export class ToolManager {
         // Auto-fill is best-effort; let validation catch missing params
       }
 
-      // Validate parameters before dispatching handler
       const validation = validateToolArgs(tool.parameters, args);
       if (!validation.valid) {
         const errorType = validation.errorType || "invalid_arguments";
@@ -1026,7 +1022,6 @@ export class ToolManager {
       }
 
       if (tool.handler && (this._resolveExecTool() as any)[tool.handler]) {
-        // === Feature-based provider switching ===
         // Determine which AI feature this tool belongs to
         let feature: AIFeature = this._resolveFeatureMap()[tool.id] || "chat";
         // Mode-aware downgrade: search-items maps to "embedding" for its
@@ -1132,7 +1127,6 @@ export class ToolManager {
             }
           }
 
-          // 2. Cache successful non-write results
           if (!isWrite) {
             toolResultCache.set(toolName, toolArgs, executionResult, false);
           }

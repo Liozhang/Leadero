@@ -209,7 +209,6 @@ class ChatHistoryStore {
     return this._ftsReady;
   }
 
-  // ==================== Session Operations ====================
 
   async findLatestSessionByItemId(
     itemId: number,
@@ -298,7 +297,6 @@ class ChatHistoryStore {
     return SessionRepo.updateSessionTimestamp(id);
   }
 
-  // ==================== Message Operations ====================
 
   async addMessage(
     sessionId: string,
@@ -415,13 +413,11 @@ class ChatHistoryStore {
     );
   }
 
-  // ==================== Statistics ====================
 
   async getStats(): Promise<ChatHistoryStats> {
     return ChatStats.getStats();
   }
 
-  // ==================== Export / Import ====================
 
   async exportSession(
     sessionId: string,
@@ -449,7 +445,6 @@ class ChatHistoryStore {
     return ChatExport.importSessions(jsonString);
   }
 
-  // ==================== Cleanup ====================
 
   async clearSoulHistory(soulId: string): Promise<void> {
     return ChatCleanup.clearSoulHistory(soulId);

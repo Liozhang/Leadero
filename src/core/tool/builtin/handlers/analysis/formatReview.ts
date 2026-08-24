@@ -2,7 +2,6 @@
 
 import { parsePaperStructureImpl } from "./pdfStructure";
 
-// ==================== Handlers ====================
 
 const handlers = {
   async formatReview(args: {
@@ -14,7 +13,6 @@ const handlers = {
     const item = await Zotero.Items.getAsync(args.itemId);
     if (!item) return { error: `Item ${args.itemId} not found` };
 
-    // Check PDF attachment
     const { getFirstPdfAttachment } = await import("../../../../pdf/PdfTextProvider");
     const pdfAtt = await getFirstPdfAttachment(args.itemId);
     if (!pdfAtt) {
@@ -31,7 +29,6 @@ const handlers = {
     const authors = item.getCreators?.()?.map((c: any) => c.lastName || c.name || "").join(", ") || "";
     const doi = item.getField("DOI") || "";
 
-    // Load format specification
     const specSource = args.specSource || "";
     let specText: string;
 
@@ -82,7 +79,6 @@ const handlers = {
       };
     }
 
-    // Get paper structure via shared helper
     let sections: any[] = [];
     try {
       const structure = await parsePaperStructureImpl({ itemId: args.itemId });

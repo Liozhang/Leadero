@@ -18,7 +18,6 @@
 import type { ReaderPaneAdapter, ReaderPaneAttachOptions } from "./types";
 import { buildReaderConfig, cloneIntoConfig } from "./readerConfig";
 
-// ─── Browser creation (zoteroReaderAdapter.ts:70-82) ─────────────────
 
 /**
  * Create a <browser> pointing at Zotero's reader.html. Each browser is an
@@ -38,7 +37,6 @@ export function createReaderBrowser(win: Window): any {
   return browser;
 }
 
-// ─── Adapter ─────────────────────────────────────────────────────────
 
 export class ReaderPane implements ReaderPaneAdapter {
   readonly item: any;

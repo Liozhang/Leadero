@@ -14,7 +14,6 @@ export async function searchCrossRef(
 ): Promise<any> {
   const maxResults = limit ?? 10;
 
-  // Build filter parts
   const filterParts: string[] = [];
   if (year) {
     const yearNum = parseInt(year, 10);
@@ -81,7 +80,6 @@ export async function searchCrossRef(
   };
 }
 
-// ─── OpenAlex ───────────────────────────────────────────────────────
 
 function mapOpenAlexWork(work: any): any {
   const authors = (work.authorships || [])

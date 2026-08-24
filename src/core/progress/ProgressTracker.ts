@@ -15,8 +15,6 @@
  * @module core/progress/ProgressTracker
  */
 
-// ============================================================================
-// ============================================================================
 
 import { getString } from "../../utils/locale";
 
@@ -53,8 +51,6 @@ export type ProgressEvent =
 
 export type ProgressListener = (event: ProgressEvent) => void;
 
-// ============================================================================
-// ============================================================================
 
 class ProgressTracker {
   private static instance: ProgressTracker | null = null;
@@ -82,8 +78,6 @@ class ProgressTracker {
     return this.instance;
   }
 
-  // ========================================================================
-  // ========================================================================
 
   /**
    * Start tracking a new operation
@@ -255,8 +249,6 @@ class ProgressTracker {
     this.cleanupTimers.clear();
   }
 
-  // ========================================================================
-  // ========================================================================
 
   private emit(event: ProgressEvent): void {
     for (const listener of this.listeners) {
@@ -287,7 +279,5 @@ class ProgressTracker {
   }
 }
 
-// ============================================================================
-// ============================================================================
 
 export default ProgressTracker.getInstance();

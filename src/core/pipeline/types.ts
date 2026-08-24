@@ -2,7 +2,6 @@
  * Pipeline Engine — Type Definitions
  *
  * Generic pipeline orchestration for multi-phase autonomous tasks.
- * Extracted from ResearchOrchestrator patterns.
  */
 
 import type { AgentAction } from '../../types/agent';
@@ -405,8 +404,8 @@ export interface PipelinePreset {
   /** phaseId → hooks mapping */
   hooks: Record<string, PhaseHooks>;
   /**
-   * Pre-pipeline hook (corresponds to ResearchOrchestrator.startResearch setup).
-   * Runs before AgentEngine creation. Can create Zotero collections, run pre-search, etc.
+   * Pre-pipeline hook. Runs before AgentEngine creation.
+   * Can create Zotero collections, run pre-search, etc.
    */
   beforePipeline?: (config: PipelineConfig, sessionId: string) => Promise<{
     /** Pre-processing message prefix (prepended to Phase 1's buildMessage result) */

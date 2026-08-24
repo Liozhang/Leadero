@@ -63,7 +63,6 @@ const handlers = {
       }
     }
 
-    // Sort by relevance (snippet length and question keyword overlap)
     const questionTerms = new Set(args.question.toLowerCase().split(/\s+/).filter(w => w.length > 2));
     passages.sort((a, b) => {
       const aScore = questionTerms.size > 0

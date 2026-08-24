@@ -48,7 +48,6 @@ const handlers = {
     };
   },
 
-  // === Export Functions ===
 
   async batchNormalizeMetadata(args: {
     itemIds: number[];
@@ -72,7 +71,6 @@ const handlers = {
     const ruleFns: Record<string, (v: string) => string> = {
       "strip-doi-prefix": (v) => v.replace(/^https?:\/\/doi\.org\//i, ""),
       "normalize-date": (v) => {
-        // Extract YYYY, YYYY-MM, or YYYY-MM-DD patterns
         const m = v.match(/(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/);
         if (!m) return v;
         const parts = [m[1]];
@@ -260,7 +258,6 @@ const handlers = {
         const changedCreators: string[] = [];
 
         for (const c of creators) {
-          // Filter by creatorType if specified
           if (args.creatorTypes && args.creatorTypes.length > 0) {
             let typeName: string | undefined;
             try {
@@ -344,7 +341,6 @@ const handlers = {
             .replace(/\{year\}/g, year)
             .replace(/\{title\}/g, title);
 
-          // Get file extension
           const currentPath = await att.getFilePathAsync();
           if (!currentPath) {
             results.push({ itemId, attachmentId: attId, success: false, error: "File path not found" });
@@ -574,14 +570,12 @@ const handlers = {
               results.push({ itemId, attachmentId: attId, success: false, error: "No base directory configured. Set baseAttachmentPath preference." });
               continue;
             }
-            // Copy file to base directory
             const fileName = oldPath.includes("/") ? oldPath.slice(oldPath.lastIndexOf("/") + 1) :
                              oldPath.slice(oldPath.lastIndexOf("\\") + 1);
             const targetPath = baseDir + (baseDir.endsWith("/") || baseDir.endsWith("\\") ? "" : "/") + fileName;
             const File = (Zotero as any).File;
             if (File && File.copyToUnique) {
               const destPath = await File.copyToUnique(oldPath, targetPath);
-              // Create new linked attachment
               const newAtt = await Attachments.linkFromFile({
                 file: destPath,
                 title: att.getField("title") || fileName,
@@ -603,7 +597,6 @@ const handlers = {
                     await child.saveTx();
                   }
                 }
-                // Remove old stored attachment
                 await att.eraseTx();
                 results.push({ itemId, attachmentId: attId, success: true, newAttachmentId: newAtt.id, newPath: destPath });
               } else {
@@ -627,7 +620,6 @@ const handlers = {
               results.push({ itemId, attachmentId: attId, success: false, error: "No attachment path" });
               continue;
             }
-            // Extract relative part or filename
             let relativePath = currentPath;
             if (currentPath.startsWith("attachments:")) {
               relativePath = currentPath.replace("attachments:", "");

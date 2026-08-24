@@ -49,7 +49,6 @@ const handlers = {
     }
 
     try {
-      // Open Reader or find existing one
       let reader: any = await (Zotero.Reader as any).open(attId);
       if (!reader) {
         reader = (Zotero.Reader as any)._readers?.find((r: any) => r.itemID === attId);
@@ -59,7 +58,6 @@ const handlers = {
       }
 
       await reader._initPromise;
-      // Wait for primary view initialization
       if (reader._internalReader?._primaryView?.initializedPromise) {
         await reader._internalReader._primaryView.initializedPromise;
       }
@@ -128,7 +126,6 @@ const handlers = {
         sortIndex = result.sortIndex;
       }
 
-      // Build annotation object
       const json: any = {
         key,
         type: args.type,
@@ -147,7 +144,6 @@ const handlers = {
       // Persist via Zotero API (main process)
       await Zotero.Annotations.saveFromJSON(att, json);
 
-      // Find the created annotation item
       const annItems = att.getAnnotations();
       let created: any = null;
       for (const ann of annItems) {

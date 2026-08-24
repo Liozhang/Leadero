@@ -70,5 +70,4 @@ export async function searchDimensions(args: { query: string; maxResults?: numbe
   }
 }
 
-// ─── PubMed ─────────────────────────────────────────────────────────
 

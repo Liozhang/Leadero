@@ -83,7 +83,6 @@ async function extractFromDocx(filePath: string): Promise<string> {
     const localFile = Zotero.File.pathToFile(filePath);
     zipReader.open(localFile);
 
-    // Extract word/document.xml
     const entry = "word/document.xml";
     if (!zipReader.hasEntry(entry)) {
       zipReader.close();
@@ -106,7 +105,6 @@ async function extractFromDocx(filePath: string): Promise<string> {
     inputStream.close();
     zipReader.close();
 
-    // Parse XML and extract text content from <w:t> elements
     return parseDocxXml(raw);
   } catch (e) {
     Zotero.debug("[Leadero] attachment-text-extractor: " + e);

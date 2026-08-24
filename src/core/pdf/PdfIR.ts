@@ -6,7 +6,6 @@
  * which is then consumed by AI features (translation, context, structure).
  */
 
-// ─── Core coordinate type ────────────────────────────────────────────
 
 export interface BBox {
   x: number; // PDF points from left
@@ -15,7 +14,6 @@ export interface BBox {
   height: number;
 }
 
-// ─── Text element ─────────────────────────────────────────────────────
 
 export interface PdfTextBlock {
   text: string;
@@ -33,7 +31,6 @@ export interface PdfTextBlock {
   textColor?: string;
 }
 
-// ─── Layout role classification ──────────────────────────────────────
 
 export type LayoutRole =
   | "body"
@@ -62,7 +59,6 @@ export interface LayoutRegion {
   content?: PdfTextBlock[];
 }
 
-// ─── Table IR ────────────────────────────────────────────────────────
 
 export interface PdfTable {
   pageNumber: number;
@@ -93,7 +89,6 @@ export interface PdfTableCell {
   textColor?: string;
 }
 
-// ─── Chart / vector graphic area ─────────────────────────────────────
 
 export type ChartType =
   | "bar-chart"
@@ -114,7 +109,6 @@ export interface PdfChartArea {
   imageDataUri?: string;
 }
 
-// ─── Formula ─────────────────────────────────────────────────────────
 
 export interface PdfFormula {
   pageNumber: number;
@@ -126,7 +120,6 @@ export interface PdfFormula {
   confidence: number;
 }
 
-// ─── Header / footer / page-number ───────────────────────────────────
 
 export type RepeatedRegionType =
   | "header"
@@ -143,7 +136,6 @@ export interface RepeatedElement {
   occurrences: number;
 }
 
-// ─── Citation ────────────────────────────────────────────────────────
 
 export interface PdfCitation {
   /** Raw citation string (e.g., "[1]", "(Smith, 2020)") */
@@ -154,7 +146,6 @@ export interface PdfCitation {
   style: "numeric" | "author-year" | "superscript" | "unknown";
 }
 
-// ─── Page-level analysis result ──────────────────────────────────────
 
 export interface PdfPageAnalysis {
   pageNumber: number;
@@ -169,7 +160,6 @@ export interface PdfPageAnalysis {
   citations: PdfCitation[];
 }
 
-// ─── Document-level analysis result ──────────────────────────────────
 
 export interface PdfDocumentAnalysis {
   source: "tier2-opendataloader-pdf" | "tier2-mineru-api";
@@ -192,7 +182,6 @@ export interface PdfDocumentAnalysis {
   processingMs: number;
 }
 
-// ─── Pipeline options ────────────────────────────────────────────────
 
 export interface AnalyzeOptions {
   maxPages?: number;

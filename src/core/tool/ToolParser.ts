@@ -52,11 +52,9 @@ function _parseRawYaml(raw: string): Record<string, any> {
       value = value.slice(1, -1);
     }
 
-    // Convert booleans (but not for type-like fields)
     if (value === "true") value = true;
     if (value === "false") value = false;
 
-    // Start collecting array items for next key
     if (value === "" || value === undefined) {
       currentArrayKey = key;
       currentArray = [];
@@ -80,7 +78,6 @@ export function parseAllowedTools(raw: any): string[] {
   if (!raw) return [];
   if (Array.isArray(raw)) return raw.map(String).filter(Boolean);
   if (typeof raw === "string") {
-    // Handle [a, b, c] format
     if (raw.startsWith("[") && raw.endsWith("]")) {
       return raw
         .slice(1, -1)
@@ -88,7 +85,6 @@ export function parseAllowedTools(raw: any): string[] {
         .map((s) => s.trim().replace(/['"]/g, ""))
         .filter(Boolean);
     }
-    // Handle "a, b, c" format
     return raw.split(",").map((s) => s.trim()).filter(Boolean);
   }
   return [];
@@ -113,7 +109,6 @@ export function parseToolMarkdown(content: string): ParsedTool {
     );
   }
 
-  // Extract code block from body (for code-based custom tools)
   let code: string | undefined;
   const codeBlockMatch = body.match(/```(\w+)\n([\s\S]*?)```/);
   if (codeBlockMatch) {
@@ -132,7 +127,6 @@ function parseToolFrontmatter(raw: string): ToolFrontmatter {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
 
-    // Check if we're in an array (indented items)
     if (trimmed.startsWith("- ") && currentArrayKey) {
       const item = parseArrayItem(trimmed.slice(2));
       currentArray.push(item);
@@ -158,7 +152,6 @@ function parseToolFrontmatter(raw: string): ToolFrontmatter {
       value = value.slice(1, -1);
     }
 
-    // Convert booleans - but keep as string for type field
     if (key !== "type" && value === "true") value = true;
     if (key !== "type" && value === "false") value = false;
 
@@ -233,7 +226,6 @@ function parseWorkflowFrontmatter(raw: string): WorkflowFrontmatter {
       const item: Record<string, any> = {};
       const content = trimmed.slice(2);
 
-      // Parse key: value pairs within array items
       const colonIndex = content.indexOf(":");
       if (colonIndex !== -1) {
         const key = content.slice(0, colonIndex).trim();

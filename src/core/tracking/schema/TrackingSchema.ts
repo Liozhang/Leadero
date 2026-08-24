@@ -46,7 +46,6 @@ class TrackingSchema {
 
     try {
       await Zotero.DB.executeTransaction(async () => {
-        // === leadero_entities ===
         // Unified tracked subject. `kind` distinguishes Zotero Items ('item', with
         // metadata.zoteroItemId) from discovered entities ('researcher', etc.).
         // `strategies` is a JSON array of TrackingStrategy[] (multi-source fallback).
@@ -75,7 +74,6 @@ class TrackingSchema {
           `CREATE INDEX IF NOT EXISTS idx_entities_status ON leadero_entities(status)`
         );
 
-        // === leadero_tracking_events ===
         // Unified event stream. `digested` is the research-backflow anchor:
         // injectIncrementalEvidence reads undigested events and marks them
         // consumed so they are not re-injected on the next research run.
@@ -104,7 +102,6 @@ class TrackingSchema {
           `CREATE INDEX IF NOT EXISTS idx_events_undigested ON leadero_tracking_events(digested, detected_at)`
         );
 
-        // === leadero_themes ===
         // View-only grouping of entities. Does NOT own tracking strategies
         // (entities are global; themes only filter which activities to show).
         // `last_research_at` is the backflow time cursor.
@@ -123,7 +120,6 @@ class TrackingSchema {
           )
         `);
 
-        // === leadero_theme_entities ===
         // Many-to-many association. `is_key` marks key entities (anchors) that
         // receive priority in research backflow. Entities are shared globally;
         // detaching a theme-entity link does NOT delete the entity or stop tracking.

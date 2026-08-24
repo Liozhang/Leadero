@@ -226,7 +226,6 @@ function pageToAssembly(
   };
 }
 
-// ─── Formula detection ───────────────────────────────────────────────
 
 /**
  * Characters/sequences that strongly indicate a formula. ODL folds formulas into

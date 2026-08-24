@@ -112,7 +112,6 @@ export class TranslatorBackend implements ResourceBackend {
       const loaded = await browser.load(item.url);
       if (!loaded) return null;
 
-    // Wait for the document to be ready
     await browser.waitForDocument({ allowInteractiveAfter: 2000 });
     // SPA hydration delay — some sites populate content after DOMContentLoaded
     // (React/Vue hydration). Without this, getDocument() captures pre-hydration DOM.
@@ -132,7 +131,6 @@ export class TranslatorBackend implements ResourceBackend {
 
     translate.setTranslator(translators[0]);
 
-    // Handle "select" callback for translators that return multiple items
     translate.setHandler('select', (_trans: any, items: any[], callback: any) => {
       for (const i in items) {
         const obj: Record<string, any> = {};

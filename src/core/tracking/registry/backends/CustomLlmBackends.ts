@@ -51,7 +51,6 @@ function isSafeUrl(url: string): boolean {
 /** Validate a CSS selector is syntactically plausible (not a full validator). */
 function isValidSelector(selector: string | undefined): boolean {
   if (!selector) return true; // empty = whole page
-  // Reject obviously dangerous patterns; allow standard CSS selectors.
   if (/[<>]/.test(selector)) return false;
   if (selector.length > 500) return false;
   return true;
@@ -216,7 +215,6 @@ export class LlmBackend implements UnifiedBackend {
       });
 
       const content = result.content || '';
-      // Extract JSON from the response (providers may wrap it).
       const jsonMatch = content.match(/\{[\s\S]*\}/);
       if (!jsonMatch) return null;
       const parsed = JSON.parse(jsonMatch[0]);

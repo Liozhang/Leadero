@@ -65,8 +65,6 @@ export type AISearchResult = {
   snippet?: string;
 };
 
-// ============================================================================
-// ============================================================================
 
 class AICacheManager {
   public cache: Map<string, CacheEntry> = new Map();
@@ -299,7 +297,6 @@ class AICacheManager {
     return total > 0 ? this.stats.hits / total : 0;
   }
 
-  // ─── O(1) LRU doubly-linked list helpers ───────────────────────────
   // head.next = most-recently-used, tail.prev = least-recently-used (victim).
 
   /** Detach a node from the list (does not touch the Map). */
@@ -500,8 +497,6 @@ class AICacheManager {
   }
 }
 
-// ============================================================================
-// ============================================================================
 
 export const CacheKeys = {
   analysis: (itemID: number, model: string) => `ai:analysis:${itemID}:${model}`,
@@ -610,8 +605,6 @@ export function getCacheDiagnostics(): {
   };
 }
 
-// ============================================================================
-// ============================================================================
 
 const cache = new AICacheManager();
 

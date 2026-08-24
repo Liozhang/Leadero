@@ -95,7 +95,6 @@ export function mapPqaiToPatentArticle(p: any): PatentArticle | null {
   };
 }
 
-// === JPO (Phase 1.5 — stub, no public search API available) ======
 //
 // JPO (Japan Patent Office, https://www.jpo.go.jp) does NOT expose a
 // public REST search API for J-PlatPat. As of 2026-06:
@@ -111,4 +110,3 @@ export function mapPqaiToPatentArticle(p: any): PatentArticle | null {
 //   - Lens.org (configure apis.lens.token) — covers JP filings.
 //   - Google Patents Public Datasets (BigQuery, not REST) — bulk only.
 
-// ─── Helpers ─────────────────────────────────────────────────────────────

@@ -38,7 +38,6 @@ import type {
 import { PdfParseError } from "./PdfParseError";
 import { parsePdfWithMinerU } from "./MinerUApiClient";
 
-// ─── Types (minimal view of MinerU layout.json) ──────────────────────────
 
 interface MinerUPage {
   page_idx: number;
@@ -85,7 +84,6 @@ interface MinerULayout {
   _version_name?: string;
 }
 
-// ─── Public: pure adapter ────────────────────────────────────────────────
 
 /**
  * Convert MinerU layout.json → PdfDocumentAnalysis.
@@ -118,7 +116,6 @@ export function adaptMinerULayout(
     const repeatedElements: RepeatedElement[] = [];
     const regions: LayoutRegion[] = [];
 
-    // Process para_blocks (content blocks)
     for (const block of muPage.para_blocks || []) {
       const bbox = flipBBox(block.bbox, pageHeight);
       const text = extractBlockText(block);
@@ -203,7 +200,6 @@ export function adaptMinerULayout(
       }
     }
 
-    // Process discarded_blocks (headers / footers / page numbers)
     for (const block of muPage.discarded_blocks || []) {
       const text = extractBlockText(block);
       if (!text) continue;
@@ -249,7 +245,6 @@ export function adaptMinerULayout(
   };
 }
 
-// ─── Public: Zotero-item wrapper ─────────────────────────────────────────
 
 /**
  * Analyze a Zotero PDF attachment using the MinerU API.
@@ -264,7 +259,6 @@ export async function analyzePdfFromMinerU(
     throw new PdfParseError("no-attachment");
   }
 
-  // Find the first PDF attachment (same pattern as opendataloader-pdf-parser).
   const attachmentIds = item
     .getAttachments()
     .filter((id: number) => Zotero.Items.get(id)?.isPDFAttachment());
@@ -290,7 +284,6 @@ export async function analyzePdfFromMinerU(
   return analysis;
 }
 
-// ─── Internal helpers ────────────────────────────────────────────────────
 
 /** Convert MinerU [x0, y0, x1, y1] (top-left, y-down) → PdfIR BBox (bottom-left, y-up). */
 function flipBBox(
@@ -315,7 +308,6 @@ function extractBlockText(block: MinerUBlock): string {
       if (span.type === "image") continue;
       const content = span.content || "";
       if (content) {
-        // Wrap inline equations in $...$ for markdown fidelity.
         if (span.type === "inline_equation") {
           parts.push(`$${content}$`);
         } else {
@@ -323,7 +315,6 @@ function extractBlockText(block: MinerUBlock): string {
         }
       }
     }
-    // Join spans within a line with space, lines with newline.
     if (parts.length > 0 && parts[parts.length - 1] !== "\n") {
       parts.push("\n");
     }
@@ -388,7 +379,6 @@ function mapDiscardedType(
   }
 }
 
-// ─── Table adapter ───────────────────────────────────────────────────────
 
 function adaptMinerUTable(
   block: MinerUBlock,
@@ -399,7 +389,6 @@ function adaptMinerUTable(
   const caption = block.table_caption?.[0] || "";
   const rows: PdfTableRow[] = [];
 
-  // Parse HTML table_body into rows/cells.
   const html = block.table_body || "";
   const trMatches = html.match(/<tr[^>]*>([\s\S]*?)<\/tr>/gi);
   if (trMatches) {
@@ -408,7 +397,6 @@ function adaptMinerUTable(
       const tdMatches = tr.match(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi);
       if (tdMatches) {
         for (const td of tdMatches) {
-          // Extract colspan/rowspan
           const colspan = parseInt(
             td.match(/colspan\s*=\s*["']?(\d+)/i)?.[1] || "1",
           );
@@ -460,4 +448,3 @@ function tableToMarkdown(table: PdfTable): string {
   return lines.join("\n");
 }
 
-// ─── Utilities ───────────────────────────────────────────────────────────

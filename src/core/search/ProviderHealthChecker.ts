@@ -370,7 +370,6 @@ const providerHealthChecker = {
       }
 
       const tests = PROVIDER_TESTS.map(async (config) => {
-        // Skip if any required pref key is empty
         const keys: Record<string, string> = {};
         for (const prefKey of config.prefKeys) {
           const val = (getPrefDynamic(prefKey) as string)?.trim();

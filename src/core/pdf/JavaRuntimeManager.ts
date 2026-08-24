@@ -13,7 +13,7 @@
  * Pattern is ported from earlier standalone binary-download logic, adapted for:
  *   - cross-platform (Win + macOS + Linux), not Windows-only
  *   - Adoptium's binary API instead of GitHub Releases
- *   - .tar.gz on Unix (PythonEnvManager used unzip for .zip)
+ *   - .tar.gz on Unix (zip handling differs from the legacy Python manager)
  *
  * Adoptium API (verified):
  *   GET https://api.adoptium.net/v3/binary/latest/{feature}/ga/{os}/{arch}/jre/hotspot/normal/eclipse
@@ -22,7 +22,6 @@
  * @module core/pdf/JavaRuntimeManager
  */
 
-// ─── Types ────────────────────────────────────────────────────────────
 
 export interface JavaStatus {
   /** A usable java executable path was resolved (managed JRE or system). */
@@ -42,7 +41,6 @@ export interface DownloadProgress {
 }
 export type ProgressCallback = (p: DownloadProgress) => void;
 
-// ─── Platform detection ──────────────────────────────────────────────
 
 function isWindows(): boolean {
   if (Zotero.isWin) return true;
@@ -83,7 +81,6 @@ function isMacArm64(): boolean {
   return false;
 }
 
-// ─── Path helpers ────────────────────────────────────────────────────
 
 function getDataDir(): string {
   return (Zotero as any).DataDirectory?.dir as string;
@@ -154,7 +151,6 @@ export async function getManagedJavaExe(): Promise<string | null> {
   return null;
 }
 
-// ─── File helpers ─────────────────────────────────────────────────────
 
 async function pathExists(p: string): Promise<boolean> {
   try {
@@ -169,7 +165,7 @@ function basename(p: string): string {
   return p.split(/[/\\]/).pop() || p;
 }
 
-// ─── nsIProcess execution (ported from PythonEnvManager.execCommand) ──
+// ─── nsIProcess execution ──
 
 interface ExecResult {
   exitCode: number;
@@ -204,7 +200,6 @@ async function execCommand(
   let wrapperArgs: string[];
 
   if (isWin) {
-    // Build a .bat wrapper so redirection works (nsIProcess can't redirect).
     const batLines = [
       `@"${exePath}" ${args.map((a) => `"${a}"`).join(" ")}`,
       `> "${stdoutFile.path}" 2> "${stderrFile.path}"`,
@@ -378,7 +373,6 @@ function runProcessWithObserver(
   });
 }
 
-// ─── Adoptium API ─────────────────────────────────────────────────────
 
 interface AdoptiumAsset {
   url: string;
@@ -416,7 +410,6 @@ function resolveAdoptiumAsset(featureVersion: number): AdoptiumAsset {
   return { url, filename, archive };
 }
 
-// ─── Extraction ───────────────────────────────────────────────────────
 
 /**
  * Extract a downloaded JRE archive into the managed runtime dir.
@@ -474,7 +467,6 @@ async function extractArchive(
   }
 }
 
-// ─── Public API: download ─────────────────────────────────────────────
 
 /**
  * Download and extract a portable Temurin JRE. Returns the absolute path to
@@ -536,7 +528,6 @@ export async function downloadJRE(
 
   await IOUtils.write(tmpArchive, new Uint8Array(response.response));
 
-  // Extract.
   onProgress?.({ percent: 100, phase: "extracting", message: "解压中…" });
   try {
     await extractArchive(tmpArchive, runtimeDir, asset.archive);
@@ -616,7 +607,6 @@ function findSystemJava(): string | null {
   return null;
 }
 
-// ─── Public API: status ───────────────────────────────────────────────
 
 /**
  * Resolve a usable java, preferring the managed JRE. Returns a status object

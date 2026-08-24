@@ -168,7 +168,6 @@ function extractURL(text: string): string | undefined {
   const match = text.match(URL_PATTERN);
   if (!match) return undefined;
   const url = match[0].replace(/[.,;:!?)\]]+$/, "");
-  // Skip DOI URLs (already handled by extractDOI)
   if (url.includes("doi.org/")) return undefined;
   return url || undefined;
 }
@@ -222,7 +221,6 @@ function joinEntryLines(lines: string[]): string {
  * Usually between authors and year/source.
  */
 function extractTitle(text: string): string | undefined {
-  // Remove leading reference number
   const cleaned = stripRefNumber(text);
 
   // Try to extract title between authors and year
@@ -263,7 +261,6 @@ function extractTitle(text: string): string | undefined {
  *   "Smith, John, and Jones, Alice..."
  */
 function extractAuthors(text: string): string | undefined {
-  // Remove leading reference number
   const cleaned = stripRefNumber(text).trim();
 
   // Pattern 1: Authors before (Year) — "Smith, J., & Jones, A. (2020)."
@@ -297,7 +294,6 @@ function extractAuthors(text: string): string | undefined {
  * Typically the last meaningful segment or follows the title.
  */
 function extractSource(text: string): string | undefined {
-  // Remove leading reference number
   const cleaned = stripRefNumber(text).trim();
   const _cjkClass = "[A-Z\u4e00-\u9fff]";
 
@@ -370,7 +366,6 @@ function extractSource(text: string): string | undefined {
  */
 function resplitLongLines(fullText: string): string[] {
   // Split on patterns that typically indicate reference entries or section headers.
-  // Insert a newline before each match so they start their own line.
   const splitPattern =
     /(?=\s*(?:\[\d+\]|\d+\.\s+\w|\(\d{4}\)\s+\w|【\d+】|\d+\)\s+\w)(?:\s|$))/g;
   const resplit = fullText.replace(splitPattern, "\n");
@@ -413,7 +408,6 @@ export function extractReferences(
   for (let i = bibStart; i < lines.length; i++) {
     const line = lines[i].trim();
 
-    // Skip empty lines between entries
     if (!line && currentEntry.length > 0) {
       const raw = joinEntryLines(currentEntry);
       if (raw.length > 30) {
@@ -434,7 +428,6 @@ export function extractReferences(
     }
 
     if (isReferenceEntryStart(line) && currentEntry.length > 0) {
-      // Save previous entry
       const raw = joinEntryLines(currentEntry);
       if (raw.length > 30) {
         references.push({
@@ -542,7 +535,6 @@ export function scanFullTextSupplementary(
       const doi = match[0].replace(/[.,;:!?)\]]+$/, "");
       if (!doi || knownDois.has(doi.toLowerCase())) continue;
       knownDois.add(doi.toLowerCase());
-      // Find surrounding context (up to 200 chars)
       const start = Math.max(0, i - 2);
       const contextLines = lines
         .slice(start, Math.min(i + 3, lines.length))
@@ -575,12 +567,10 @@ export function scanFullTextSupplementary(
   }
 
   // --- Layer 2: Mid-paper References/Bibliography sections ---
-  // Find all bibliography headers in the full text (not just the last one)
   const tailBibStart = findBibliographyStart(lines);
   const midSections: number[] = [];
 
   for (let i = 0; i < lines.length - 5; i++) {
-    // Skip the tail bibliography section (already handled by main extractor)
     if (tailBibStart !== -1 && i >= tailBibStart - 1) break;
 
     if (isBibliographyHeader(lines[i])) {

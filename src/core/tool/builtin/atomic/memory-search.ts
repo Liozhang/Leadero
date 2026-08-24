@@ -120,11 +120,9 @@ async function keywordSearch(
       }
     } catch (e) {
       Zotero.debug("[Leadero] memory-search: " + e);
-      // Skip malformed summary entries
     }
   }
 
-  // Sort by score descending, return top N
   results.sort((a, b) => b.score - a.score);
   return results.slice(0, limit);
 }

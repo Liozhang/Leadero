@@ -8,7 +8,6 @@ import type { BrainRelation } from "../../types/brain";
 import { SAFE_BATCH_SIZE as BATCH_SIZE } from "../../utils/constants";
 
 export class BrainRelationStore {
-  // ─── Relations ───────────────────────────────────────────────────
 
   async storeRelation(
     sourceId: number,
@@ -46,7 +45,6 @@ export class BrainRelationStore {
     }
   }
 
-  // ─── Helpers ──────────────────────────────────────────────────────
 
   protected rowToRelation(row: any): BrainRelation {
     return {

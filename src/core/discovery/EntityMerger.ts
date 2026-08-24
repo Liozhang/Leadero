@@ -111,7 +111,6 @@ export async function mergeEntities(
   }
 
   await Zotero.DB.executeTransaction(async () => {
-    // 1. Update relations: point source_name references to target_name (batch UPDATEs)
     const relations = await domainEntityStore.getRelationsForEntity(sourceId);
     // Batch update source side
     const sourceRelIds = relations
@@ -142,13 +141,11 @@ export async function mergeEntities(
       }
     }
 
-    // 2. Merge evidence: reassign to target entity
     await Zotero.DB.queryAsync(
       `UPDATE leadero_entity_evidence SET entity_id = ? WHERE entity_id = ?`,
       [targetId, sourceId],
     );
 
-    // 3. Merge aliases: add source name + aliases to target
     let targetAliases: string[] = [];
     try { targetAliases = JSON.parse(target.aliases || '[]'); } catch (e) {       Zotero.debug("[Leadero] EntityMerger: " + e);  /* empty */ }
     let sourceAliases: string[] = [];
@@ -160,14 +157,12 @@ export async function mergeEntities(
       aliases: JSON.stringify([...allAliases]),
     } as any);
 
-    // 4. Clean up self-referencing relations (A→A after merge)
     await Zotero.DB.queryAsync(
       `DELETE FROM leadero_entity_relations
        WHERE source_name = ? AND target_name = ? AND source_type = ? AND target_type = ? AND domain_id = ?`,
       [target.name, target.name, target.entity_type, target.entity_type, domainId],
     );
 
-    // 5. Delete source entity — orphaned by now (steps 1-3 transferred its
     // relations/evidence/aliases to target). Avoids duplicate display.
     // (is_hidden soft-delete was removed: discovery queries never filtered on
     // it, so soft-deleted sources were still returned.)

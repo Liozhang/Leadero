@@ -85,7 +85,6 @@ Only output papers with s>=40, sorted by s descending. i=original index, s=score
     const evaluations = parseJsonFromMarkdown(response.content);
     if (!Array.isArray(evaluations)) return [];
 
-    // Import scoring functions for fusion
     const { heuristicScoreSearchResult } = await import("./scoring/search-result-scorer");
     const { fuseScores } = await import("./scoring/score-fusion");
 
@@ -191,7 +190,6 @@ export function filterByDomain(papers: any[], config: DiscoveryFilterConfig): an
 export function filterByTitleKeywords(papers: any[], query: string): any[] {
   if (!query || papers.length <= 1) return papers;
 
-  // Extract keywords from query
   const keywords: string[] = [];
   const enWords = query.match(/[a-zA-Z]{4,}/g) || [];
   keywords.push(...enWords.map((w) => w.toLowerCase()));
@@ -200,7 +198,6 @@ export function filterByTitleKeywords(papers: any[], query: string): any[] {
 
   if (keywords.length === 0) return papers;
 
-  // Build regex pattern: keyword1|keyword2|...
   const pattern = keywords
     .map((kw) => kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
     .join("|");

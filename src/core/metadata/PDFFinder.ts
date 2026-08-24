@@ -337,18 +337,13 @@ class PDFFinder {
           { re: /<embed[^>]+src=["']([^"']+\.pdf[^"']*)/i },
           // 2. <iframe src="...pdf...">
           { re: /<iframe[^>]+src=["']([^"']+\.pdf[^"']*)/i },
-          // 3. href="/downloads/..."
           { re: /href=["']([^"']*\/downloads\/[^"']+)/i },
-          // 4. location.href = '...pdf...'
           { re: /location\.href\s*=\s*["']([^"']+\.pdf[^"']*)/i },
-          // 5. button onclick containing .pdf URL
           { re: /onclick=["'][^"']*\.pdf[^"']*["']/i,
             extract: (m) => (m[0].match(/https?:\/\/[^"']+\.pdf[^"']*/i) || [])[1] || "" },
-          // 6. redirect()/open()/window.location function calls
           { re: /(?:redirect|open|window\.location)\s*\(\s*["']([^"']+\.pdf[^"']*)["']\s*\)/i },
           // 7. <meta refresh> redirect
           { re: /<meta[^>]+content=["']\d+;\s*url=([^"']+\.pdf[^"']*)["']/i },
-          // 8. JS variable assignment var/let/const x = "...pdf..."
           { re: /(?:var|let|const)\s+\w+\s*=\s*["']([^"']+\.pdf[^"']*)["']/i },
           // 9. fallback href with .pdf (must contain download/pdf context to avoid nav links)
           { re: /href=["']([^"']+\.pdf[^"']*)["']/i },
@@ -494,7 +489,6 @@ class PDFFinder {
       if (cached) return { result: cached, diagnostics: diag };
     }
 
-    // ========== Phase 1: Parallel (no rate limits, no config) ==========
     const parallelTasks: Promise<PDFFinderResult | null>[] = [];
 
     if (doi) {
@@ -531,7 +525,6 @@ class PDFFinder {
       await sleep(300);
     }
 
-    // ========== Phase 2: Sequential (needs config or rate-limited) ==========
     // Custom sources (user-defined, verified)
     if (doi) {
       const result = await this._trace(diag, "Custom", this.queryCustomSources(doi));

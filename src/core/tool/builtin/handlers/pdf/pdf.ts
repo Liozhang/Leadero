@@ -110,7 +110,6 @@ const handlers = {
         return { success: false, reason, itemId, doi };
       }
 
-      // Validate URL protocol
       if (!result.url.startsWith("http://") && !result.url.startsWith("https://")) {
         return { success: false, reason: "Invalid PDF URL protocol", itemId };
       }
@@ -211,7 +210,6 @@ const handlers = {
         throw new Error(`HTTP ${resp.status}: Failed to fetch ${args.url}`);
       }
 
-      // Derive filename from URL
       let filename = "snapshot.html";
       try {
         const urlObj = new URL(args.url);
@@ -277,7 +275,6 @@ async function downloadWithHeaders(
       timeout: 60000,
     } as any);
 
-    // Validate PDF signature (Zotero.HTTP.download does not check Content-Type)
     const sample = await Zotero.File.getContentsAsync(tmpFile.path, null, 5);
     if (!sample || !sample.startsWith("%PDF-")) {
       throw new Error("TDM response is not a valid PDF");

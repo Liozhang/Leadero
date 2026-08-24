@@ -26,7 +26,6 @@ export class RemoteExecutor {
   async execute(options: RemoteExecOptions): Promise<ExecResult> {
     const { machineId, tags, language, code, timeout, workingDir } = options;
 
-    // 1. Resolve target machine
     const machine = await this.resolveMachine(machineId, tags);
     if (!machine) {
       return {
@@ -48,13 +47,10 @@ export class RemoteExecutor {
       };
     }
 
-    // 2. Fetch credentials from LoginManager
     const credentials = await this.getCredentials(machine);
 
-    // 3. Build exec request
     const execTimeout = timeout ?? (getPref("remote.timeout" as any) as number) ?? 120;
 
-    // 4. Delegate to daemon
     const result = await daemonClient.exec({
       machineId: machine.id,
       language,

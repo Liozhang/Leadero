@@ -61,7 +61,6 @@ import {
   readFontBytesForLang,
 } from "../platform";
 
-// ─── Types ───────────────────────────────────────────────────────────
 
 export interface OdlSplitOptions {
   sourceItem: any;
@@ -76,7 +75,6 @@ export interface OdlSplitResult {
   splitTabID: string | null;
 }
 
-// ─── Font resolution (per target language + Latin) ───────────────────
 
 /**
  * Resolve the CJK font for a translation target language, preferring a
@@ -91,7 +89,6 @@ async function resolveCjkFont(
   targetLanguage: string,
   assetsFilename: string,
 ): Promise<ArrayBuffer | null> {
-  // 1. User-placed override in the assets dir.
   const IOUtils = (globalThis as any).IOUtils;
   if (IOUtils) {
     try {
@@ -108,7 +105,6 @@ async function resolveCjkFont(
       /* ignore */
     }
   }
-  // 2. System-default font for this language's script (zh/ja/ko).
   const lang = fontLangForTarget(targetLanguage);
   return readFontBytesForLang(lang);
 }
@@ -182,7 +178,6 @@ function makeTranslator(
   };
 }
 
-// ─── Main entry ──────────────────────────────────────────────────────
 
 /**
  * Translate a source PDF via OpenDataLoader + Leadero's translation model and
@@ -228,7 +223,6 @@ export async function translateAndSplitWithOpenDataLoader(
   // extraction step (Step 3) that ODL needs.
   const skipFormulaVLM = backend === "mineru";
 
-  // 2. Adapt analysis → per-page AssemblyResult (ODL
   //    already sliced paragraphs with geometry in the right coordinate space).
   const { assemblies, pageSizes, formulaBlocks } = odlAnalysisToAssembly(analysis);
   const totalPages = assemblies.length;
@@ -240,7 +234,6 @@ export async function translateAndSplitWithOpenDataLoader(
     throw new Error("解析完成但未提取到任何文本段落（PDF 可能是纯图片）");
   }
 
-  // 3. Formula extraction: ODL folds formula characters into ordinary text,
   //    which the translator would corrupt. When a vision model is configured,
   //    crop each formula-bearing paragraph's bbox and ask the VLM for LaTeX,
   //    then splice the LaTeX back into the paragraph text (protected from
@@ -264,7 +257,6 @@ export async function translateAndSplitWithOpenDataLoader(
     }
   }
 
-  // 4. Resolve target language (from pref, default zh-CN) and load CJK font +
   //    Resolve the CJK font for the target script (zh/ja/ko) + a Latin font for
   //    English runs, plus optional Bold/Italic variants. Warn loudly if the CJK
   //    font is missing for a CJK target — without it every glyph becomes '?'.
@@ -300,7 +292,6 @@ export async function translateAndSplitWithOpenDataLoader(
     );
   }
 
-  // 5. Translate. Prefer the batched path (cross-page, token-budgeted, one LLM
   //    call per chunk) for AI engines — it gives the model cross-paragraph
   //    context and cuts call count ~25-50×. Fall back to per-page per-paragraph
   //    for traditional MT engines (Google/Bing/DeepL) which are stateless.
@@ -350,7 +341,6 @@ export async function translateAndSplitWithOpenDataLoader(
     throw new Error("翻译已取消");
   }
 
-  // 6. Render. Prefer overlay mode (load source PDF, overlay translations on
   //    every page) — this preserves ALL original vector content (figures, charts,
   //    table lines) at full fidelity. Fall back to white-page mode if the source
   //    bytes can't be read.
@@ -425,7 +415,6 @@ export async function translateAndSplitWithOpenDataLoader(
     title,
   );
 
-  // 7. Open split view: LEFT = original, RIGHT = translated.
   onProgress("正在打开分屏…");
   const win = (Zotero as any).getMainWindow?.() || null;
   let splitTabID: string | null = null;
@@ -452,7 +441,6 @@ export async function translateAndSplitWithOpenDataLoader(
   };
 }
 
-// ─── Formula extraction helper ───────────────────────────────────────
 
 /**
  * Wait for a freshly-opened reader's pdf.js to be ready (PDFViewerApplication +
@@ -646,7 +634,6 @@ async function captureFormulaScreenshots(
           bbox: fb.bbox,
         });
         if (dataUrl) {
-          // Initialize the placedFormulas array if the assembler didn't.
           if (!assembly.placedFormulas) assembly.placedFormulas = [];
           assembly.placedFormulas.push({
             bbox: {
