@@ -7,6 +7,7 @@
 
 import { escapeHtml } from "../../utils/escapeHtml";
 import { toErrorMessage } from "../../utils/error";
+import { safeDebug } from "../../utils/logger";
 
 /**
  * Build evidence note HTML.
@@ -54,7 +55,7 @@ export async function saveNote(
     }
     return note.id;
   } catch (e) {
-    Zotero.debug(`[Leadero] EvidenceStore: saveNote failed: ${toErrorMessage(e)}`);
+    safeDebug(`[Leadero] EvidenceStore: saveNote failed: ${toErrorMessage(e)}`);
     return null;
   }
 }
@@ -67,6 +68,6 @@ export async function addToCollection(noteId: number, collectionId: number): Pro
     const collection = Zotero.Collections.get(collectionId);
     if (collection) await Zotero.DB.executeTransaction(async () => { collection.addItem(noteId); });
   } catch (e) {
-    Zotero.debug(`[Leadero] EvidenceStore: addToCollection(${noteId}) failed: ${toErrorMessage(e)}`);
+    safeDebug(`[Leadero] EvidenceStore: addToCollection(${noteId}) failed: ${toErrorMessage(e)}`);
   }
 }

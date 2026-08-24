@@ -21,6 +21,7 @@ import type {
   EvidenceChainState,
   EvidenceSummary,
 } from './evidenceChainTypes';
+import { safeDebug } from "../../utils/logger";
 
 const MAX_LINKS = 1000; // LRU cap
 
@@ -280,7 +281,7 @@ export class EvidenceChain {
       };
       return JSON.stringify(state);
     } catch (e) {
-      Zotero.debug("[Leadero] EvidenceChain: " + e);
+      safeDebug("[Leadero] EvidenceChain: " + e);
       // Minimal fallback: empty state
       return JSON.stringify({ links: [], claims: [] });
     }
@@ -334,7 +335,7 @@ export class EvidenceChain {
       this.evictIfFull();
       return true;
     } catch (e) {
-      Zotero.debug("[Leadero] EvidenceChain: " + e);
+      safeDebug("[Leadero] EvidenceChain: " + e);
       return false;
     }
   }

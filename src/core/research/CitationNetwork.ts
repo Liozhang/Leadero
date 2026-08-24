@@ -6,6 +6,7 @@
  */
 
 import agentExecutionGate from "../agent/agentExecutionGate";
+import { safeDebug } from "../../utils/logger";
 
 export interface CitationNode {
   itemId: number;
@@ -307,7 +308,7 @@ class CitationNetwork {
         related.push(...ids.slice(0, 5));
       }
     } catch (e) {
-      Zotero.debug('[Leadero] CitationNetwork: tag-based related search failed: ' + e);
+      safeDebug('[Leadero] CitationNetwork: tag-based related search failed: ' + e);
     }
 
     return [...new Set(related)];

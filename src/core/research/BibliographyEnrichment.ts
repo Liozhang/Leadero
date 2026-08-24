@@ -14,7 +14,7 @@
  */
 
 import type { BibliographyEntry } from "./types";
-import { logError } from "../../utils/logger";
+import { logError, safeDebug } from "../../utils/logger";
 
 // ---------------------------------------------------------------------------
 // 字段抽取
@@ -45,7 +45,7 @@ function itemTypeName(item: Zotero.Item): string {
       return (Zotero as any).ItemTypes.getName(id) || "journalArticle";
     }
   } catch (e) {
-    Zotero.debug("[Leadero] BibliographyEnrichment: " + e);
+    safeDebug("[Leadero] BibliographyEnrichment: " + e);
     /* fall through */
   }
   return "journalArticle";
@@ -136,13 +136,13 @@ export function resolveLayer2Fields(parentItemId: number): Partial<BibliographyE
       const csl = (Zotero as any).Utilities?.Item?.itemToCSLJSON?.(item);
       if (csl && typeof csl === "object") out.csljson = csl;
     } catch (e) {
-      Zotero.debug("[Leadero] BibliographyEnrichment: " + e);
+      safeDebug("[Leadero] BibliographyEnrichment: " + e);
       /* csljson 非必需，跳过 */
     }
     const bibtex = generateBibtexEntry(item);
     if (bibtex) out.bibtex = bibtex;
   } catch (e) {
-    Zotero.debug("[Leadero] BibliographyEnrichment: " + e);
+    safeDebug("[Leadero] BibliographyEnrichment: " + e);
     /* 整条降级为空 Layer 2 */
   }
   return out;
@@ -223,7 +223,7 @@ export async function computeBoundaryHash(content: string): Promise<string> {
         .join("");
       return `sha256:${hex}`;
     } catch (e) {
-      Zotero.debug("[Leadero] BibliographyEnrichment: " + e);
+      safeDebug("[Leadero] BibliographyEnrichment: " + e);
       /* fall through to djb2 */
     }
   }
@@ -323,7 +323,7 @@ export function enrichCitationMarkers(content: string): string {
       const extraPart = extra ? `:${extra}` : "";
       return `[[itemId:${id}${extraPart}|${blob}]]`;
     } catch (e) {
-      Zotero.debug("[Leadero] BibliographyEnrichment: " + e);
+      safeDebug("[Leadero] BibliographyEnrichment: " + e);
       return match; // 单条失败不阻塞
     }
   });

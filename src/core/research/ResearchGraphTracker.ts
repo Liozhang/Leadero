@@ -52,6 +52,9 @@ function tokenizeForMatch(text: string): string[] {
   return tokens;
 }
 
+const MAX_EXPLORATION_SEARCHES = 200;
+const MAX_DIMENSION_QUERIES = 50;
+
 export class ResearchGraphTracker {
   private state: GraphState = {
     dimensionNodes: [],
@@ -94,6 +97,9 @@ export class ResearchGraphTracker {
           success: true,
           iteration: -(queriesByRound.length - roundIdx),
         });
+        if (this.state.explorationSearches.length > MAX_EXPLORATION_SEARCHES) {
+          this.state.explorationSearches.shift();
+        }
       }
     }
   }
@@ -167,7 +173,12 @@ export class ResearchGraphTracker {
   }
 
   private safeParseResult(result: string): any {
-    try { return JSON.parse(result); } catch (e) {       Zotero.debug("[Leadero] ResearchGraphTracker: " + e);  return null; }
+    try { return JSON.parse(result); } catch (e: any) {
+      if (typeof Zotero !== 'undefined' && Zotero.debug) {
+        Zotero.debug("[Leadero] ResearchGraphTracker: " + (e?.message || e));
+      }
+      return null;
+    }
   }
 
   // --- Dimension mapping ---
@@ -186,6 +197,9 @@ export class ResearchGraphTracker {
         const dim = this.dimensionNodes[dimIdx];
         dim.searchCount++;
         dim.queries.push({ query, toolName, iteration });
+        if (dim.queries.length > MAX_DIMENSION_QUERIES) {
+          dim.queries.shift();
+        }
         dim.iterStart = Math.min(dim.iterStart, iteration);
         dim.iterEnd = Math.max(dim.iterEnd, iteration);
         this.state.dimensionNodes = [...this.dimensionNodes];
@@ -200,6 +214,9 @@ export class ResearchGraphTracker {
       success: true,
       iteration,
     });
+    if (this.state.explorationSearches.length > MAX_EXPLORATION_SEARCHES) {
+      this.state.explorationSearches.shift();
+    }
   }
 
   private mapReadingToDimension(iteration: number, dimensionIndex?: number): void {
@@ -252,6 +269,9 @@ export class ResearchGraphTracker {
         const dim = this.dimensionNodes[dimIdx];
         dim.searchCount++;
         dim.queries.push({ query: search.query, toolName: search.toolName, iteration: search.iteration });
+        if (dim.queries.length > MAX_DIMENSION_QUERIES) {
+          dim.queries.shift();
+        }
         dim.iterStart = Math.min(dim.iterStart, search.iteration);
         dim.iterEnd = Math.max(dim.iterEnd, search.iteration);
       } else {

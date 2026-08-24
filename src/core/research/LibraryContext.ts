@@ -13,6 +13,7 @@
  */
 
 import semanticSearch from '../search/SemanticSearch';
+import { safeDebug } from '../../utils/logger';
 
 export interface LibraryContext {
   /** Related items from embedding search */
@@ -114,7 +115,7 @@ export class LibraryContextBuilder {
         isValid: true,
       };
     } catch (e) {
-      Zotero.debug("[Leadero] LibraryContext: " + e);
+      safeDebug("[Leadero] LibraryContext: " + e);
       return INVALID_CONTEXT;
     }
   }
@@ -175,7 +176,7 @@ export class LibraryContextBuilder {
         })
         .filter((name: string) => name.length > 1);
     } catch (e) {
-      Zotero.debug("[Leadero] LibraryContext: " + e);
+      safeDebug("[Leadero] LibraryContext: " + e);
       return [];
     }
   }

@@ -8,6 +8,7 @@
 
 import { escapeHtml } from "../../utils/escapeHtml";
 import { toErrorMessage } from "../../utils/error";
+import { safeDebug } from "../../utils/logger";
 import type { EvidenceEntry } from "./types";
 import { buildNoteHtml, saveNote } from "./EvidenceNoteBuilder";
 import { scoreZoteroItem, isRetracted, isSuspectedPredatory } from "./SourceProvenance";
@@ -174,11 +175,11 @@ export class EvidenceArchiver {
             title: pageTitle,
           });
         } catch (e) {
-          Zotero.debug(`[Leadero] EvidenceStore: snapshot attachment failed (${url}): ${toErrorMessage(e)}`);
+          safeDebug(`[Leadero] EvidenceStore: snapshot attachment failed (${url}): ${toErrorMessage(e)}`);
         }
         return await saveNote(html, this.subCollectionId, webItem.id);
       } catch (e) {
-        Zotero.debug(`[Leadero] EvidenceStore: webpage item creation failed (${url}): ${toErrorMessage(e)}`);
+        safeDebug(`[Leadero] EvidenceStore: webpage item creation failed (${url}): ${toErrorMessage(e)}`);
         // Fallback: save note without parent item (no confidence, no item to score)
         return await saveNote(html);
       }
@@ -285,7 +286,7 @@ export class EvidenceArchiver {
               entry.source = this.mergedAcademicQueries.join("|");
             }
           }).catch((e) => {
-            Zotero.debug(`[Leadero] EvidenceStore: append to academic search note failed: ${toErrorMessage(e)}`);
+            safeDebug(`[Leadero] EvidenceStore: append to academic search note failed: ${toErrorMessage(e)}`);
             rollbackQuery();
           });
           // Auto-cleanup from pendingSaves on completion (same pattern as trackSave)
@@ -296,7 +297,7 @@ export class EvidenceArchiver {
           const tracked: Promise<void> = appendPromise.then(cleanup, cleanup);
           this.pendingSaves.push(tracked);
         }
-      } catch (e) { Zotero.debug(`[Leadero] EvidenceStore: archiveAcademicSearch append failed: ${toErrorMessage(e)}`); }
+      } catch (e) { safeDebug(`[Leadero] EvidenceStore: archiveAcademicSearch append failed: ${toErrorMessage(e)}`); }
     }
   }
 
@@ -511,7 +512,7 @@ export class EvidenceArchiver {
         // no manual add needed; on failure it cleans up the same key.
         this.trackSave(entry, saveNote(html, this.subCollectionId));
       } catch (e) {
-        Zotero.debug(`[EvidenceStore] Failed to archive full text for: ${p.title}: ${e}`);
+        safeDebug(`[EvidenceStore] Failed to archive full text for: ${p.title}: ${e}`);
       }
     }
   }
@@ -538,7 +539,7 @@ export class EvidenceArchiver {
       if (idx >= 0) this.pendingSaves.splice(idx, 1);
     };
     const removeStaleEntry = () => {
-      Zotero.debug(`[Leadero] EvidenceStore: trackSave failed for "${entry.title}" — removing stale entry`);
+      safeDebug(`[Leadero] EvidenceStore: trackSave failed for "${entry.title}" — removing stale entry`);
       const idx = this.entries.indexOf(entry);
       if (idx >= 0) this.entries.splice(idx, 1);
       // Clear dedup key so the same source can be retried later
@@ -643,7 +644,7 @@ export class EvidenceArchiver {
 
       return true;
     } catch (e) {
-      Zotero.debug("[Leadero] EvidenceArchiver: " + e);
+      safeDebug("[Leadero] EvidenceArchiver: " + e);
       return false;
     }
   }

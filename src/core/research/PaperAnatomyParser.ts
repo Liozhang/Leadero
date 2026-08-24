@@ -14,6 +14,7 @@ import type { ExtractedArgument, ArgumentType, Modality, UncertaintySignalType }
 import { MODALITY_ORDER } from "../../types/paperAnatomy";
 import { hashClaim } from "./claimIdHash";
 import { toErrorMessage } from "../../utils/error";
+import { safeDebug } from "../../utils/logger";
 
 // ── Validators ──
 
@@ -177,13 +178,13 @@ export function parsePaperAnatomy(markdown: string): ParsedAnatomy {
   try {
     parsed = JSON.parse(jsonString);
   } catch (e) {
-    Zotero.debug("[Leadero] PaperAnatomyParser: " + e);
+    safeDebug("[Leadero] PaperAnatomyParser: " + e);
     for (let end = jsonString.length; end > 0; end--) {
       if (jsonString[end - 1] !== "}") continue;
-      try { parsed = JSON.parse(jsonString.slice(0, end)); break; } catch (e) {         Zotero.debug("[Leadero] PaperAnatomyParser: " + e);  /* shrink */ }
+      try { parsed = JSON.parse(jsonString.slice(0, end)); break; } catch (e) {         safeDebug("[Leadero] PaperAnatomyParser: " + e);  /* shrink */ }
     }
     if (!parsed) {
-      Zotero.debug(`[Leadero] PaperAnatomyParser: malformed JSON: ${toErrorMessage(new Error("parse failed"))}`);
+      safeDebug(`[Leadero] PaperAnatomyParser: malformed JSON: ${toErrorMessage(new Error("parse failed"))}`);
       return empty;
     }
   }
