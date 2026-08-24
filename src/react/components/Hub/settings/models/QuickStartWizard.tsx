@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/Toast";
+import { safeDebug } from "../../../../../utils/logger";
 
 interface PresetProvider {
   id: string;
@@ -58,7 +59,7 @@ export function QuickStartWizard({
           if (list?.length) setProviderId(list[0].id);
         }
       } catch (e) {
-        Zotero.debug("[Leadero] QuickStartWizard: " + e);
+        safeDebug("[Leadero] QuickStartWizard: " + e);
         /* empty preset list → custom path still usable */
       } finally {
         if (!cancelled) setPresetsLoaded(true);
@@ -103,7 +104,7 @@ export function QuickStartWizard({
         setOAuthStatus(loggedIn);
         if (loggedIn) setTested(true);
       } catch (e) {
-        Zotero.debug("[Leadero] QuickStartWizard: " + e);
+        safeDebug("[Leadero] QuickStartWizard: " + e);
         if (!cancelled) setOAuthStatus(null);
       }
     })();
@@ -316,6 +317,7 @@ export function QuickStartWizard({
               type="password"
               value={apiKey}
               placeholder={getString("hub-wizard-key-placeholder")}
+              className="hub-settings-form-input"
               onChange={(e) => {
                 setApiKey(e.target.value);
                 setTested(false);

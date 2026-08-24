@@ -198,6 +198,7 @@ export function TranslationSection(): React.ReactElement {
               <TextField
                 prefKey="translate.google.apiKey"
                 labelKey="pref-translate-engine-google-key"
+                password
               />
             )}
 
@@ -206,6 +207,7 @@ export function TranslationSection(): React.ReactElement {
                 <TextField
                   prefKey="translate.bing.apiKey"
                   labelKey="pref-translate-engine-bing-key"
+                  password
                 />
                 <TextField
                   prefKey="translate.bing.region"
@@ -219,6 +221,7 @@ export function TranslationSection(): React.ReactElement {
                 <TextField
                   prefKey="translate.deepl.apiKey"
                   labelKey="pref-translate-engine-deepl-key"
+                  password
                 />
                 <ToggleField
                   prefKey="translate.deepl.useFree"
@@ -236,6 +239,7 @@ export function TranslationSection(): React.ReactElement {
                 <TextField
                   prefKey="translate.custom.apiKey"
                   labelKey="pref-translate-engine-custom-key"
+                  password
                 />
                 <TextField
                   prefKey="translate.custom.model"

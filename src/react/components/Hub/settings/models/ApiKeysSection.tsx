@@ -35,6 +35,7 @@ import { SectionLoading } from "../shared/SectionLoading";
 import { ChevronDownIconSvg, ChevronUpIconSvg } from "../shared/icons";
 import Button from "@/components/ui/button";
 import { ICON } from "../../../../utils/iconSizes";
+import { safeDebug } from "../../../../../utils/logger";
 
 const NON_ASCII = /[^\x20-\x7E]/;
 
@@ -76,7 +77,7 @@ export function ApiKeysSection(): React.ReactElement | null {
           setLoading(false);
         }
       } catch (e) {
-        Zotero.debug("[Leadero] ApiKeysSection: " + e);
+        safeDebug("[Leadero] ApiKeysSection: " + e);
         if (!cancelled) setLoading(false);
       }
     })();
@@ -104,7 +105,7 @@ export function ApiKeysSection(): React.ReactElement | null {
             const v = String((await prefsGetDynamic(key)) ?? "");
             setValues((prev) => ({ ...prev, [key]: v }));
           } catch (e) {
-            Zotero.debug("[Leadero] ApiKeysSection: " + e);
+            safeDebug("[Leadero] ApiKeysSection: " + e);
             /* 读取失败保持旧值 */
           }
         })();

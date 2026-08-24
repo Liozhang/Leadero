@@ -33,6 +33,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { prefsGetDynamic } from "../../../../utils/prefsHelpers";
 import { createSerialPrefWriter } from "../../../../utils/serialPrefWriter";
+import { safeDebug } from "../../../../../utils/logger";
 
 /** FIFO 序列化 pref 写入：快速连续编辑时保证写入顺序（压测 H3 修复）。 */
 const writePref = createSerialPrefWriter();
@@ -69,7 +70,7 @@ function parseServers(raw: string | undefined | null): {
     }));
     return { servers, parseError: null };
   } catch (e) {
-    Zotero.debug("[Leadero] McpSection: " + e);
+    safeDebug("[Leadero] McpSection: " + e);
     return { servers: [], parseError: "invalid-json" };
   }
 }
@@ -86,7 +87,7 @@ function validateRow(row: McpServerRow): FieldErrors {
       const u = new URL(url);
       if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error();
     } catch (e) {
-      Zotero.debug("[Leadero] McpSection: " + e);
+      safeDebug("[Leadero] McpSection: " + e);
       errors.url = getString("hub-mcp-url-invalid");
     }
   }

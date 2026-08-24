@@ -29,6 +29,7 @@ import { prefsGetDynamic } from "../../../../utils/prefsHelpers";
 import { RefreshIconSvg } from "../../../../utils/icons";
 import Button from "@/components/ui/button";
 import { ICON } from "../../../../utils/iconSizes";
+import { safeDebug } from "../../../../../utils/logger";
 
 interface ToolRow {
   id: string;
@@ -68,7 +69,7 @@ export function ToolsSection(): React.ReactElement {
       try {
         arr = JSON.parse(String(disabledRaw || "[]"));
       } catch (e) {
-        Zotero.debug("[Leadero] ToolsSection: " + e);
+        safeDebug("[Leadero] ToolsSection: " + e);
         /* ignore */
       }
       setTools(list ?? []);

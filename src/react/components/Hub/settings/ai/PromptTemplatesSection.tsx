@@ -23,6 +23,7 @@ import { SectionLoading } from "../shared/SectionLoading";
 import { FolderIconSvg, RefreshIconSvg } from "../../../../utils/icons";
 import Button from "@/components/ui/button";
 import { ICON } from "../../../../utils/iconSizes";
+import { safeDebug } from "../../../../../utils/logger";
 
 interface PromptTemplate {
   id: string;
@@ -42,7 +43,7 @@ export function PromptTemplatesSection(): React.ReactElement {
       const list = await hubRequest<PromptTemplate[]>("prompts.list");
       setTemplates(list ?? []);
     } catch (e) {
-      Zotero.debug("[Leadero] PromptTemplatesSection: " + e);
+      safeDebug("[Leadero] PromptTemplatesSection: " + e);
       // prompts.list 失败（如 PromptTemplateManager 未就绪) 静默处理
     } finally {
       setLoading(false);

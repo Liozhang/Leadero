@@ -24,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { prefsGetDynamic } from "../../../../utils/prefsHelpers";
 import { AlertCircleIconSvg } from "../../../../utils/icons";
 import { ICON } from "../../../../utils/iconSizes";
+import { safeDebug } from "../../../../../utils/logger";
 
 interface BlacklistData {
   domains: string[];
@@ -38,7 +39,7 @@ function parseBlacklist(raw: string): BlacklistData {
       journals: Array.isArray(parsed.journals) ? parsed.journals : [],
     };
   } catch (e) {
-    Zotero.debug("[Leadero] DiscoverySection: " + e);
+    safeDebug("[Leadero] DiscoverySection: " + e);
     return { domains: [], journals: [] };
   }
 }

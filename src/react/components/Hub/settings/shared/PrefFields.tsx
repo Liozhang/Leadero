@@ -34,6 +34,14 @@ import { NumberField as BaseNumberField } from "@/components/ui/number-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import Button from "@/components/ui/button";
+import {
+  EyeIconSvgIfPresent,
+  EyeOffIconSvgIfPresent,
+  CheckIconSvg,
+} from "../shared/icons";
+import { ICON } from "../../../../utils/iconSizes";
+import { safeDebug } from "../../../../../utils/logger";
 
 /** 可用的写入 case（对应 HubPrefWriter 的不同副作用路径)。 */
 export type PrefWriteCase =
@@ -214,14 +222,14 @@ export function NumberField({
   );
 }
 
-// ==================== TextField（含 ASCII 校验选项)====================
+// ==================== TextField（含 ASCII 校验 + 密码显示切换)====================
 
 export interface TextFieldProps {
   prefKey: string;
   labelKey: string;
   defaultValue?: string;
   placeholderKey?: string;
-  /** password 模式（含 ASCII 校验提示)。 */
+  /** password 模式（含 ASCII 校验提示 + 显示/隐藏切换 + 行内保存反馈)。 */
   password?: boolean;
   /** 是否做 ASCII 校验（password 字段默认 true)。 */
   asciiCheck?: boolean;
@@ -230,6 +238,8 @@ export interface TextFieldProps {
   width?: "full" | "sm";
   writeCase?: PrefWriteCase;
 }
+
+type SaveState = "idle" | "saving" | "saved";
 
 export function TextField({
   prefKey,
@@ -253,44 +263,113 @@ export function TextField({
   const [draft, setDraft] = useState<string>(value ?? defaultValue);
   // editing 守卫：防止外部 pref 变更在用户编辑中途覆盖 draft（修 #3)。
   const [editing, setEditing] = useState(false);
+  // revealed：password 模式下的显示/隐藏切换
+  const [revealed, setRevealed] = useState(false);
+  // saveState：保存反馈（saving → saved → idle）
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  useEffect(() => {
+    if (saveState !== "saved") return;
+    const t = setTimeout(() => setSaveState("idle"), 1200);
+    return () => clearTimeout(t);
+  }, [saveState]);
+
   useEffect(() => {
     if (!editing) setDraft(value ?? defaultValue);
   }, [value, defaultValue, editing]);
 
   const commit = useCallback(() => {
     setEditing(false);
-    // 写入失败时回滚 draft 到当前 pref 值（修 #6/#22)。
+    setSaveState("saving");
     write(prefKey, draft).then((ok) => {
       if (!ok) setDraft(value ?? defaultValue);
+      setSaveState("saved");
+    }).catch(() => {
+      // 写入失败：回滚 draft + 复位 saveState，避免卡死在 "saving"
+      setDraft(value ?? defaultValue);
+      setSaveState("idle");
     });
   }, [draft, prefKey, write, value, defaultValue]);
 
   const badAscii = doAsciiCheck && !!draft && /[^\x20-\x7E]/.test(draft);
+  const hasActions = password; // password 模式下显示 toggle；后续可扩展 copy 按钮
+  const widthClass = width === "sm" ? " hub-settings-form-input--sm" : "";
+
+  const inputElement = (
+    <Input
+      className={`hub-settings-form-input${widthClass}`}
+      type={password && !revealed ? "password" : "text"}
+      value={draft}
+      placeholder={placeholder}
+      spellCheck={false}
+      autoComplete="off"
+      disabled={disabled}
+      onChange={(e) => {
+        setEditing(true);
+        setDraft(e.target.value);
+      }}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          (e.target as HTMLInputElement).blur();
+        }
+      }}
+    />
+  );
+
   return (
     <label
       className={`hub-settings-form-row${disabled ? " is-disabled" : ""}${badAscii ? " is-invalid" : ""}`}
     >
       <span className="hub-settings-form-label">{label}</span>
-      <Input
-        className={`hub-settings-form-input${width === "sm" ? " hub-settings-form-input--sm" : ""}`}
-        type={password ? "password" : "text"}
-        value={draft}
-        placeholder={placeholder}
-        spellCheck={false}
-        autoComplete="off"
-        disabled={disabled}
-        onChange={(e) => {
-          setEditing(true);
-          setDraft(e.target.value);
-        }}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            (e.target as HTMLInputElement).blur();
-          }
-        }}
-      />
+      {password ? (
+        <span className="hub-api-key-control" style={{ position: "relative", display: "flex", flex: 1, gap: "var(--space-1)" }}>
+          <Input
+            className={`hub-settings-form-input${widthClass} hub-api-key-input`}
+            style={{ paddingRight: hasActions ? 64 : undefined }}
+            type={password && !revealed ? "password" : "text"}
+            value={draft}
+            placeholder={placeholder}
+            spellCheck={false}
+            autoComplete="off"
+            disabled={disabled}
+            onChange={(e) => {
+              setEditing(true);
+              setDraft(e.target.value);
+            }}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                (e.target as HTMLInputElement).blur();
+              }
+            }}
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hub-api-key-toggle"
+            aria-label={revealed ? getString("hub-settings-key-hide") : getString("hub-settings-key-show")}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setRevealed((r) => !r)}
+            disabled={disabled}
+          >
+            {revealed ? (
+              <EyeOffIconSvgIfPresent size={ICON.base} />
+            ) : (
+              <EyeIconSvgIfPresent size={ICON.base} />
+            )}
+          </Button>
+          {saveState !== "idle" && (
+            <span className="hub-field-saved" role="status">
+              <CheckIconSvg size={ICON.sm} />
+              {getString("hub-settings-saved")}
+            </span>
+          )}
+        </span>
+      ) : (
+        inputElement
+      )}
       {badAscii && (
         <span className="hub-api-key-warn">
           {getString("hub-settings-bad-ascii")}
@@ -355,7 +434,7 @@ export function TextAreaField({
       try {
         JSON.parse(draft);
       } catch (e) {
-        Zotero.debug("[Leadero] PrefFields: " + e);
+        safeDebug("[Leadero] PrefFields: " + e);
         skipNextDraftSyncRef.current = true;
         setEditing(false);
         return;
@@ -375,7 +454,7 @@ export function TextAreaField({
       JSON.parse(draft);
       return false;
     } catch (e) {
-      Zotero.debug("[Leadero] PrefFields: " + e);
+      safeDebug("[Leadero] PrefFields: " + e);
       return true;
     }
   }, [jsonValidate, draft]);
@@ -470,7 +549,6 @@ export function ToggleGroupField({
         <ToggleGroupItem
           key={opt.value}
           value={opt.value}
-          isSelected={opt.value === currentValue}
           aria-label={opt.label}
           className={itemSizeClass}
         >

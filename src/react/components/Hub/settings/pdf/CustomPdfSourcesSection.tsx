@@ -30,6 +30,7 @@ import { Toggle } from "@/components/ui/switch";
 import { NumberField as BaseNumberField } from "@/components/ui/number-field";
 import { prefsGetDynamic } from "../../../../utils/prefsHelpers";
 import { createSerialPrefWriter } from "../../../../utils/serialPrefWriter";
+import { safeDebug } from "../../../../../utils/logger";
 
 /** FIFO 序列化 pref 写入：快速连续编辑时保证写入顺序（压测 H3 修复）。 */
 const writePref = createSerialPrefWriter();
@@ -69,7 +70,7 @@ function parseSources(raw: string | undefined | null): {
     }));
     return { sources, parseError: null };
   } catch (e) {
-    Zotero.debug("[Leadero] CustomPdfSourcesSection: " + e);
+    safeDebug("[Leadero] CustomPdfSourcesSection: " + e);
     return { sources: [], parseError: "invalid-json" };
   }
 }
@@ -88,7 +89,7 @@ function validateRow(row: CustomPdfSourceRow): FieldErrors {
       const u = new URL(tpl);
       if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error();
     } catch (e) {
-      Zotero.debug("[Leadero] CustomPdfSourcesSection: " + e);
+      safeDebug("[Leadero] CustomPdfSourcesSection: " + e);
       errors.urlTemplate = getString("hub-custom-pdf-template-invalid");
     }
   }

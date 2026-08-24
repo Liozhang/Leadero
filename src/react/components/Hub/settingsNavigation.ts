@@ -1,3 +1,4 @@
+import { safeDebug } from "../../../utils/logger";
 /**
  * settingsNavigation — in-iframe deep-linking into a specific Settings
  * section.
@@ -26,7 +27,7 @@ export function focusSettingsSection(sectionId: string): void {
     try {
       l(sectionId);
     } catch (e) {
-      Zotero.debug("[Leadero] settingsNavigation: " + e);
+      safeDebug("[Leadero] settingsNavigation: " + e);
       /* one broken listener must not break the rest */
     }
   });

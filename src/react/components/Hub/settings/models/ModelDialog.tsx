@@ -132,6 +132,8 @@ export function ModelDialog({
   const [draft, setDraft] = useState<ModelRow>(getInitialDraft);
   const [savedField, setSavedField] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
+  const draftRef = React.useRef(draft);
+  React.useEffect(() => { draftRef.current = draft; }, [draft]);
 
   // draft 随 model/defaultProviderId 变化重置
   useEffect(() => {
@@ -147,8 +149,9 @@ export function ModelDialog({
   const commitField = useCallback(
     async (patch: Partial<ModelRow>) => {
       if (committing) return;
-      const prev = { ...draft };
-      const next = { ...draft, ...patch };
+      const prev = { ...draftRef.current };
+      const next = { ...draftRef.current, ...patch };
+      draftRef.current = next;
       setDraft(next);
       if (mode === "add") return; // Add mode: local draft only, backend commit on Confirm
       setCommitting(true);
@@ -160,13 +163,14 @@ export function ModelDialog({
         );
         setSavedField(Object.keys(patch)[0]);
       } catch (e) {
+        draftRef.current = prev;
         setDraft(prev); // rollback
         throw e;
       } finally {
         setCommitting(false);
       }
     },
-    [draft, onCommitField, mode],
+    [committing, onCommitField, mode],
   );
 
   const handleAdd = useCallback(async () => {
@@ -201,14 +205,21 @@ export function ModelDialog({
     onClose();
   }, [onDelete, onClose]);
 
-  const toggleCap = useCallback((feat: string, on: boolean) => {
-    setDraft((prev) => {
+  const toggleCap = useCallback(
+    async (feat: string, on: boolean) => {
+      const prev = draftRef.current;
       const caps = new Set(prev.capabilities ?? []);
       if (on) caps.add(feat);
       else caps.delete(feat);
-      return { ...prev, capabilities: Array.from(caps) };
-    });
-  }, []);
+      const next = Array.from(caps);
+      const patch = { capabilities: next };
+      const nextDraft = { ...prev, ...patch };
+      draftRef.current = nextDraft;
+      setDraft(nextDraft);
+      await commitField(patch);
+    },
+    [commitField],
+  );
 
   const providerOptions = providers.map((p) => ({
     value: p.id,
@@ -280,7 +291,7 @@ export function ModelDialog({
             <NumberField
               value={draft.temperature}
               onChange={(v: number | undefined) =>
-                commitField({ temperature: Number(v) })
+                commitField({ temperature: v != null ? Number(v) : 0.7 })
               }
               min={0}
               max={2}
@@ -297,7 +308,7 @@ export function ModelDialog({
             <NumberField
               value={draft.contextWindow}
               onChange={(v: number | undefined) =>
-                commitField({ contextWindow: Number(v) })
+                commitField({ contextWindow: v != null ? Number(v) : 8192 })
               }
               min={1024}
               max={2000000}

@@ -142,6 +142,9 @@ export function ApiKeyInput({
 
   const inputType = isPassword && !revealed ? "password" : "text";
 
+  // hasActions：inline 态下右侧有按钮（toggle / copy / saved）时需给 input 留右内边距
+  const hasActions = isPassword || hasValue || saveState !== "idle";
+
   // 渲染策略：
   //  - 已配置 + 非编辑 + 非搜索 + password：显示 mask summary（点击进入编辑）
   //  - 其它：显示 input
@@ -157,7 +160,7 @@ export function ApiKeyInput({
         {label}
       </div>
 
-      <div className="hub-api-key-control">
+      <div className={`hub-api-key-control${hasActions ? " has-actions" : ""}`}>
         {showMaskSummary ? (
           // 外层用 div role=button（HTML 不允许 button 嵌套 button），内层 eye/copy
           // 仍是 button。键盘：Enter/Space 在 mask 上 = 进入编辑（与外层 click 等价）。

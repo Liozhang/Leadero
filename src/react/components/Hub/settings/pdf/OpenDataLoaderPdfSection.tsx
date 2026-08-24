@@ -23,6 +23,7 @@ import { hubRequest } from "../../../../utils/hubBridge";
 import { toErrorMessage } from "../../../../utils/error";
 import { useToast } from "@/components/ui/Toast";
 import Button from "@/components/ui/button";
+import { safeDebug } from "../../../../../utils/logger";
 
 // ─── Java runtime status (existing) ──────────────────────────────────────
 
@@ -143,7 +144,7 @@ function MinerUHealthCheck(): React.ReactElement {
       );
       setQuotaUsed(q?.usedToday ?? 0);
     } catch (e) {
-      Zotero.debug("[Leadero] OpenDataLoaderPdfSection: " + e);
+      safeDebug("[Leadero] OpenDataLoaderPdfSection: " + e);
       /* informational only */
     }
   }, []);

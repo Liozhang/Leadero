@@ -40,6 +40,7 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { prefsGetDynamic } from "../../../../utils/prefsHelpers";
 import { getBridge } from "../../../../utils/bridge";
+import { safeDebug } from "../../../../../utils/logger";
 
 interface ToolRow {
   id: string;
@@ -80,7 +81,7 @@ export function SecuritySection(): React.ReactElement {
         try {
           arr = JSON.parse(String(whitelistRaw || "[]"));
         } catch (e) {
-          Zotero.debug("[Leadero] SecuritySection: " + e);
+          safeDebug("[Leadero] SecuritySection: " + e);
           /* ignore */
         }
         setTools(list ?? []);
@@ -110,7 +111,7 @@ export function SecuritySection(): React.ReactElement {
             const raw = await prefsGetDynamic("security.bypassWhitelist");
             arr = JSON.parse(String(raw || "[]"));
           } catch (e) {
-            Zotero.debug("[Leadero] SecuritySection: " + e);
+            safeDebug("[Leadero] SecuritySection: " + e);
             /* ignore */
           }
           setWhitelist(new Set(Array.isArray(arr) ? arr : []));
