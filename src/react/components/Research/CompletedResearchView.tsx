@@ -142,7 +142,9 @@ export function CompletedResearchView({
         pw.show();
         pw.startCloseTimer(4000);
       } catch (e) {
-        Zotero.debug("[Leadero] CompletedResearchView addToFollowing: " + e);
+        if (typeof Zotero !== "undefined" && Zotero.debug) {
+          Zotero.debug("[Leadero] CompletedResearchView addToFollowing: " + e);
+        }
         // ProgressWindow unavailable — fail silently (error already in console via React)
       }
     }

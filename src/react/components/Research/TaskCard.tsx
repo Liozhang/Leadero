@@ -25,26 +25,30 @@ interface TaskCardProps {
   onDelete: () => void;
 }
 
+import type { ResearchStatus } from "../../../core/research/types";
+
 /** Map session status to display label key */
-function statusLabel(status: string): string {
+function statusLabel(status: ResearchStatus): string {
   switch (status) {
     case "executing":
       return "research-status-running";
     case "paused":
-      return "status-paused";
+      return "research-status-paused";
     case "completed":
-      return "status-completed";
+      return "research-status-completed";
     case "failed":
       return "research-status-failed";
     case "cancelled":
-      return "status-cancelled";
+      return "research-status-cancelled";
+    case "planning":
+      return "research-status-planning";
     default:
-      return "research-status-" + status;
+      return exhaustive(status);
   }
 }
 
 /** Map session status to the CSS color-modifier suffix for the status container. */
-function statusVariant(status: string): string {
+function statusVariant(status: ResearchStatus): string {
   switch (status) {
     case "executing":
       return "running";
@@ -56,9 +60,17 @@ function statusVariant(status: string): string {
       return "failed";
     case "cancelled":
       return "cancelled";
-    default:
+    case "planning":
       return "pending";
+    default:
+      return exhaustive(status);
   }
+}
+
+/** Exhaustiveness check — TypeScript will error here if a new ResearchStatus
+ * is added but not handled in the switch above. */
+function exhaustive(x: never): never {
+  throw new Error(`Unhandled research status: ${String(x)}`);
 }
 
 export function TaskCard({

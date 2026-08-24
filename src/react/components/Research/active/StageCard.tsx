@@ -14,6 +14,7 @@ import React from "react";
 import { getString } from "../../../utils/locale";
 import { SubtaskList } from "../SubtaskList";
 import { Progress } from "@/components/ui/progress";
+import { formatCompactDuration } from "../../../../utils/formatDuration";
 
 export interface StageTag {
   label: string;
@@ -47,10 +48,7 @@ interface StageCardProps {
 /** Format ms as compact duration: "45s" / "4m 15s". Empty string when undefined. */
 function formatDuration(ms?: number): string {
   if (ms == null) return "";
-  if (ms < 60000) return `${Math.floor(ms / 1000)}s`;
-  const m = Math.floor(ms / 60000);
-  const s = Math.floor((ms % 60000) / 1000);
-  return `${m}m ${s}s`;
+  return formatCompactDuration(ms);
 }
 
 /**
@@ -79,7 +77,7 @@ export function StageCard(p: StageCardProps): React.ReactElement {
     sectionTotal > 0 ? Math.round((writingDone / sectionTotal) * 100) : 0;
 
   return (
-    <div className="research-stage-card">
+    <div className={`research-stage-card${p.status === "active" ? " active" : ""}`}>
       <div className="research-stage-header">
         <div className="research-stage-left">
           <div className={`research-stage-number ${p.status}`}>

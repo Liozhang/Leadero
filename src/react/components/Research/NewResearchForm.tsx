@@ -95,7 +95,9 @@ export function NewResearchForm({
       // 正常路径 parent 早已切换视图卸载本表单，兜底几乎不触发。
       setTimeout(() => setStarting(false), 15000);
     } catch (e) {
-      Zotero.debug("[Leadero] NewResearchForm: " + e);
+      if (typeof Zotero !== "undefined" && Zotero.debug) {
+        Zotero.debug("[Leadero] NewResearchForm: " + e);
+      }
       setStarting(false);
     }
   }, [
@@ -192,34 +194,32 @@ export function NewResearchForm({
         />
       </div>
 
-      {/* Collection — UX-L21: 加载失败时显示轻量提示行（选择器隐藏，范围回退全库） */}
-      {collections.length > 0 && (
-        <div className="research-dash-form-group research-dash-form-group-spaced">
-          <label className="leadero-form-label research-dash-form-label">
-            {getString("research-form-collection")}
-          </label>
-          <Select
-            className="leadero-form-select"
-            value={collectionId != null ? String(collectionId) : ""}
-            onChange={(v) => setCollectionId(v ? Number(v) : undefined)}
-            options={[
-              { value: "", label: getString("research-form-collection-all") },
-              ...collections.map((c) => ({
-                value: String(c.id),
-                label: c.name,
-              })),
-            ]}
-          />
-        </div>
-      )}
-      {collections.length === 0 && collectionsFailed && (
-        <div
-          className="research-dash-form-group research-dash-form-group-spaced [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)]"
-          role="status"
-        >
-          {getString("ux3-research-form-collections-failed")}
-        </div>
-      )}
+      {/* Collection — always show the selector so users understand the field exists.
+          When loading fails or returns empty, render a disabled selector with an
+          inline error notice; the research scope falls back to the entire library. */}
+      <div className="research-dash-form-group research-dash-form-group-spaced">
+        <label className="leadero-form-label research-dash-form-label">
+          {getString("research-form-collection")}
+        </label>
+        <Select
+          className="research-dash-form-select"
+          value={collectionId != null ? String(collectionId) : ""}
+          onChange={(v) => setCollectionId(v ? Number(v) : undefined)}
+          disabled={collectionsFailed || collections.length === 0}
+          options={[
+            { value: "", label: getString("research-form-collection-all") },
+            ...collections.map((c) => ({
+              value: String(c.id),
+              label: c.name,
+            })),
+          ]}
+        />
+        {(collectionsFailed || collections.length === 0) && (
+          <div className="research-dash-form-hint" role="status">
+            {getString("ux3-research-form-collections-failed")}
+          </div>
+        )}
+      </div>
 
       {/* Hint & Actions */}
       <div className="research-dash-form-actions">

@@ -8,7 +8,7 @@ import { getString } from "../../utils/locale";
 import EmptyState from "@/components/ui/EmptyState";
 import type { ResearchSessionSummary } from "../../atoms/researchWindow";
 import { researchRequest } from "./researchRequest";
-import { FlowCard, StageWall, ConfigCard, ResearchDetailPanel } from "./active";
+import { StageWall, ConfigCard, ResearchDetailPanel } from "./active";
 import { PHASE_ORDER } from "./SubtaskList";
 import Button from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -140,7 +140,9 @@ export function ActiveResearchView({
         setCheckpoints(result);
       }
     } catch (e) {
-      Zotero.debug("[Leadero] ActiveResearchView: " + e);
+      if (typeof Zotero !== "undefined" && Zotero.debug) {
+        Zotero.debug("[Leadero] ActiveResearchView: " + e);
+      }
       // leave empty — dialog shows empty state
     }
   };
@@ -195,9 +197,8 @@ export function ActiveResearchView({
             {session.question}
           </div>
         )}
-        {/* UX-M31: 总览条 — 已完成阶段数/总阶段数 + 总已耗时（mm:ss，createdAt
-            起算，复用上方 elapsed 逻辑）。FlowCard 的百分比只覆盖阶段完成度，
-            此行给出"进行到哪 + 跑了多久"的一眼总览。 */}
+        {/* UX-M31: 总览条 — 百分比 + 已完成阶段数/总阶段数 + 总已耗时（mm:ss，createdAt
+            起算，复用上方 elapsed 逻辑）。FlowCard 已移除，百分比并入此处。 */}
         <div className="research-dash-elapsed" role="timer">
           <TimerIcon aria-hidden="true" size={ICON.xs} className="align-middle" />{" "}
           {getString("ux3-research-overall-progress", {
@@ -205,12 +206,10 @@ export function ActiveResearchView({
             total: PHASE_ORDER.length,
             elapsed: createdAt != null ? formatMMSS(elapsedMs) : "—",
           })}
+          <span className="research-elapsed-percent">
+            · {Math.round((phaseState.completedNames.size / PHASE_ORDER.length) * 100)}%
+          </span>
         </div>
-
-        <FlowCard
-          completedNames={phaseState.completedNames}
-          activeName={phaseState.latestPhase?.name}
-        />
 
         <StageWall
           completedNames={phaseState.completedNames}
@@ -655,16 +654,18 @@ function CheckpointListDialog({
               {checkpoints.map((cp, i) => {
                 const date = new Date(cp.savedAt);
                 const timeStr = date.toLocaleTimeString();
-                const phaseLabel = `Phase ${cp.phaseIndex + 1}`;
-                const subLabel = cp.subIndex > 0 ? `· Subtask ${cp.subIndex}` : "";
+                const phaseLabel = `${cp.phaseIndex + 1}`;
+                const subLabel = cp.subIndex > 0 ? `${cp.subIndex}` : "";
                 return (
                   <li key={i} className="research-checkpoint-item">
                     <div className="research-checkpoint-header">
                       <span className="research-checkpoint-phase">
-                        {getString("research-time-travel-phase", {
-                          phase: phaseLabel,
-                          sub: subLabel,
-                        })}
+                        {subLabel
+                          ? getString("research-time-travel-phase", {
+                              phase: phaseLabel,
+                              sub: subLabel,
+                            })
+                          : phaseLabel}
                       </span>
                       <span className="research-checkpoint-time">
                         {getString("research-time-travel-time", {

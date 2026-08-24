@@ -46,8 +46,13 @@ function statusToView(status: string): ResearchDashView {
       return "active";
     case "completed":
       return "completed";
-    default:
+    case "failed":
       return "completed";
+    case "cancelled":
+      return "completed";
+    default:
+      console.warn(`[Leadero] statusToView: unknown status "${status}", falling back to empty view`);
+      return "empty";
   }
 }
 
@@ -326,7 +331,9 @@ export function useResearchHub() {
           return;
         }
       } catch (e) {
-        Zotero.debug("[Leadero] " + e);
+        if (typeof Zotero !== "undefined" && Zotero.debug) {
+          Zotero.debug("[Leadero] " + e);
+        }
         /* preflight is best-effort — let research.start surface real errors */
       }
       try {
@@ -360,6 +367,10 @@ export function useResearchHub() {
 
   const handleResume = useCallback(async () => {
     if (!selectedId) return;
+    // P0: clear the first-load marker so the resumed session gets a fresh
+    // loadSessions() on its next progress event (the Set previously prevented
+    // this because the id was already recorded from the earlier run).
+    sessionFirstLoadDoneRef.current.delete(selectedId);
     try {
       await researchRequest("research.resume", { sessionId: selectedId });
     } catch (e: unknown) {
@@ -378,13 +389,16 @@ export function useResearchHub() {
         }
         notify("success", getString("research-delete-success"));
       } catch (e: unknown) {
+        // P0: rollback optimistic update by reloading from backend so the user
+        // does not lose the session visually after a failed delete.
+        await loadSessions();
         notify(
           "error",
           toErrorMessage(e) || getString("research-delete-failed"),
         );
       }
     },
-    [selectedId, notify],
+    [selectedId, notify, loadSessions],
   );
 
   const handleRetry = useCallback(async () => {
@@ -438,11 +452,15 @@ export function useResearchHub() {
       const a = document.createElement("a");
       a.href = url;
       a.download = `research-${selectedSession?.sessionId || Date.now()}.md`;
+      // P0: revoke after a short delay so the browser can finish the async
+      // download; immediate revoke in the original code caused flaky exports.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       a.click();
-      URL.revokeObjectURL(url);
       notify("success", getString("research-export-success"));
     } catch (e) {
-      Zotero.debug("[Leadero] " + e);
+      if (typeof Zotero !== "undefined" && Zotero.debug) {
+        Zotero.debug("[Leadero] " + e);
+      }
       notify("error", getString("research-export-failed"));
     }
   }, [selectedSession, notify]);

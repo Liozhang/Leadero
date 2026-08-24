@@ -6,6 +6,7 @@
  */
 
 import React from 'react';
+import { formatCompactDuration } from '../../../utils/formatDuration';
 
 export const PHASE_ORDER = ['exploration', 'deep-dive', 'outline', 'writing', 'review'];
 
@@ -16,14 +17,6 @@ export const PHASE_LABELS: Record<string, string> = {
   writing: 'research-phase-writing',
   review: 'research-phase-review',
 };
-
-function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms}ms`;
-  if (ms < 60000) return `${(ms / 1000).toFixed(0)}s`;
-  const m = Math.floor(ms / 60000);
-  const s = Math.floor((ms % 60000) / 1000);
-  return `${m}m ${s}s`;
-}
 
 export function SubtaskList({ title, items, subIndex, durations }: {
   title: string;
@@ -49,7 +42,7 @@ export function SubtaskList({ title, items, subIndex, durations }: {
             </span>
             <span className="research-subtask-label">{item}</span>
             {duration != null && (
-              <span className="ml-auto [font:var(--ui-font-caption)] [font-variant-numeric:tabular-nums] text-[color:var(--fill-tertiary)] shrink-0">{formatDuration(duration)}</span>
+              <span className="ml-auto [font:var(--ui-font-caption)] [font-variant-numeric:tabular-nums] text-[color:var(--fill-tertiary)] shrink-0">{formatCompactDuration(duration)}</span>
             )}
           </div>
         );

@@ -3,7 +3,7 @@
  * Separate from chat's research atoms to avoid polluting chat state.
  */
 
-import type { ResearchReport } from '../../core/research/types';
+import type { ResearchReport, ResearchStatus } from '../../core/research/types';
 
 /** Dashboard view modes */
 export type ResearchDashView = 'empty' | 'new' | 'active' | 'completed';
@@ -12,7 +12,7 @@ export type ResearchDashView = 'empty' | 'new' | 'active' | 'completed';
 export interface ResearchSessionSummary {
   sessionId: string;
   question: string;
-  status: string;
+  status: ResearchStatus;
   /** Pipeline type (research-task / literature-scan / citation-trace / gap-analysis) — for method-badge */
   pipelineType?: string;
   createdAt: number;
