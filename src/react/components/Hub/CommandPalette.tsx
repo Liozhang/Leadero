@@ -323,10 +323,12 @@ function CommandPaletteOverlay({
                   const isFocused = idx === focusedIndex;
                   const optionId = `hub-palette-opt-${idx}`;
                   return (
+                    /* v1.53 审计批 B3：视觉规则提取至 .hub-palette-option（theme.css）；
+                       className 里 group 必须保留——子图标依赖 group-hover/group-data 修饰符 */
                     <div
                       id={optionId}
                       key={it.cmd.settingsSectionId ?? it.cmd.func}
-                      className="group flex items-center gap-[var(--space-2-5)] min-h-[var(--row-height-sm)] py-[var(--space-1)] px-[var(--space-4)] cursor-pointer [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)] transition-[background-color,color] duration-[var(--transition-fast)] hover:bg-[var(--hub-bg-hover)] hover:text-[color:var(--fill-primary)] data-[focused=true]:bg-[var(--hub-bg-hover)] data-[focused=true]:text-[color:var(--fill-primary)] data-[focused=true]:shadow-[inset_var(--hub-indicator-width)_0_0_var(--hub-indicator-color)]"
+                      className="group flex items-center hub-palette-option"
                       data-focused={isFocused}
                       role="option"
                       aria-selected={isFocused}

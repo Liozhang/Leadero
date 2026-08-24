@@ -18,62 +18,19 @@ import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/EmptyState";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DashboardPanel } from "../DashboardPanel";
-import type { DashboardFocus } from "../../../atoms/dashboardAtom";
 import { Toggle as Switch } from "@/components/ui/switch";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
 import { SearchInput } from "@/components/ui/SearchInput";
-import type { SoulConfig } from "../../../../types/soul";
-import type {
-  DiscussionSession,
-  DiscussionMessage,
-} from "../../../../types/discussion";
+import type { DiscussionSession } from "../../../../types/discussion";
 import { speakerLabel, speakerInitial, countBySoul } from "./discussionUi";
+import { useDiscussionPaneContext } from "./DiscussionContext";
+import { useDiscussionPane } from "./useDiscussionPane";
 import { AvatarGlyph } from "./DiscussionMessageList";
 import {
   stagnationThreshold,
   formatTokenTotal,
 } from "../../../../core/discussion/discussionPure";
 import { getString } from "../../../utils/locale";
-
-interface PendingApproval {
-  approvalId: string;
-  toolId: string;
-  argsSummary: string;
-}
-
-interface DiscussionPanelProps {
-  session: DiscussionSession;
-  messages: DiscussionMessage[];
-  souls: SoulConfig[];
-  speakingSoulId: string | null;
-  /** 审批队列（一次 turn 可能产生多个请求，逐卡渲染不覆盖） */
-  pendingApprovals: PendingApproval[];
-  onContinue: () => void;
-  onPickSpeaker: (soulId: string) => void;
-  /** 与该角色单独继续：打开 Chat 窗口（纪要种子自动发送） */
-  onContinueSolo: (soulId: string) => void;
-  /** 看板舞台数据（融合 Stage 2 T2.4：TURN_PROGRESS → mapToolToFocus 产物） */
-  dashboardFocus: DashboardFocus | null;
-  onCancelTurn: () => void;
-  onStop: () => void;
-  onResolveApproval: (
-    approvalId: string,
-    decision: "block" | "allow_once" | "allow_session",
-  ) => void;
-  onToggleAutoApprove: (next: boolean) => void;
-  onToggleAutoAdvance: (next: boolean) => void;
-  onIntervene: () => void;
-  onGenerateSummary: () => void;
-  onExportSummary: (format: "note" | "markdown") => void;
-  onCopyTranscript: () => void;
-  onAddParticipant: (soulId: string) => void;
-  onRemoveParticipant: (soulId: string) => void;
-  summaryGenerating: boolean;
-  /** 导出/复制等操作的即时反馈（父层 2.5s 自动清除） */
-  notice: { text: string; tone: "ok" | "error" } | null;
-  /** 本场发言 token 累计（参与者轮次；主持人调用未计） */
-  tokenTotal: number;
-}
 
 /** §16.7 ApprovalCard 的 300s 倒计时（引擎侧同值超时自动 Block） */
 function ApprovalCountdown({ approvalId }: { approvalId: string }): React.ReactElement {
@@ -102,31 +59,46 @@ function isStalled(session: DiscussionSession): boolean {
   return since >= threshold;
 }
 
-export function DiscussionPanel({
-  session,
-  messages,
-  souls,
-  speakingSoulId,
-  pendingApprovals,
-  onContinue,
-  onPickSpeaker,
-  onContinueSolo,
-  dashboardFocus,
-  onCancelTurn,
-  onStop,
-  onResolveApproval,
-  onToggleAutoApprove,
-  onToggleAutoAdvance,
-  onIntervene,
-  onGenerateSummary,
-  onExportSummary,
-  onCopyTranscript,
-  onAddParticipant,
-  onRemoveParticipant,
-  summaryGenerating,
-  notice,
-  tokenTotal,
-}: DiscussionPanelProps): React.ReactElement {
+export function DiscussionPanel(): React.ReactElement | null {
+  const d = useDiscussionPaneContext();
+  // 调用点不变量：DiscussPane 仅在 session 存在时挂载本面板（三元的右支）。
+  // 守卫放在本层唯一 hook 之后、内部组件 hooks 之前，rules-of-hooks 安全。
+  if (!d.session) return null;
+  // 属性收窄不传导到对象类型，显式重绑定 session 让 Body 拿到非空
+  return <DiscussionPanelBody d={{ ...d, session: d.session }} />;
+}
+
+function DiscussionPanelBody({
+  d,
+}: {
+  d: ReturnType<typeof useDiscussionPane> & { session: DiscussionSession };
+}): React.ReactElement {
+  // v1.53 审计批 C1：20+ props → context 解构（handler 按原 prop 名重命名，body 零改动）
+  const {
+    session,
+    messages,
+    souls,
+    speakingSoulId,
+    pendingApprovals,
+    dashboardFocus,
+    summaryGenerating,
+    notice,
+    tokenTotal,
+    handleContinue: onContinue,
+    handlePickSpeaker: onPickSpeaker,
+    handleContinueSolo: onContinueSolo,
+    handleCancelTurn: onCancelTurn,
+    handleStop: onStop,
+    handleResolveApproval: onResolveApproval,
+    handleToggleAutoApprove: onToggleAutoApprove,
+    handleToggleAutoAdvance: onToggleAutoAdvance,
+    handleIntervene: onIntervene,
+    handleGenerateSummary: onGenerateSummary,
+    handleExportSummary: onExportSummary,
+    handleCopyTranscript: onCopyTranscript,
+    handleAddParticipant: onAddParticipant,
+    handleRemoveParticipant: onRemoveParticipant,
+  } = d;
   const running = session.status === "running";
   const ended = session.status === "ended";
   const counts = countBySoul(messages);

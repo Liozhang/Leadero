@@ -31,6 +31,8 @@ import {
 } from "@/components/ui/sidebar";
 import { SettingsIconSvg, SearchIconSvg } from "../../utils/icons";
 import { ThemeScope } from "@/components/ui/ThemeScope";
+import appStateManager from "../../../core/state/AppStateManager";
+import { Badge } from "@/components/ui/Badge";
 
 const GROUPS = navGroups();
 // UX-L24: 侧栏折叠态的描述性 tooltip（标签 + 功能说明）。此前 tooltip 只是重复标签
@@ -236,6 +238,7 @@ function HubAppSidebar({
         ))}
       </SidebarContent>
       <SidebarFooter className="gap-0 border-t border-sidebar-border p-2">
+        <HealthIndicator />
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
@@ -262,5 +265,55 @@ function HubAppSidebar({
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
+  );
+}
+
+function HealthIndicator(): React.ReactElement | null {
+  const [health, setHealth] = React.useState<{
+    ready: boolean;
+    failed: string[];
+  } | null>(null);
+
+  React.useEffect(() => {
+    let alive = true;
+    function read() {
+      try {
+        const ready = appStateManager.isCriticalReady();
+        const failed = appStateManager.getFailedServices();
+        if (alive) setHealth({ ready, failed });
+      } catch {
+        if (alive) setHealth(null);
+      }
+    }
+    read();
+    const timer = setInterval(read, 30000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, []);
+
+  if (!health || (health.ready && health.failed.length === 0)) return null;
+
+  const dotColor = !health.ready
+    ? "var(--accent-red)"
+    : "var(--accent-yellow)";
+  const tooltipKey = !health.ready
+    ? "hub-health-tooltip-error"
+    : "hub-health-tooltip-warning";
+  const tooltipText = health.failed.length > 0
+    ? getString(tooltipKey, { args: { services: health.failed.join(", ") } })
+    : getString(tooltipKey);
+
+  return (
+    <div className="flex justify-center px-1 py-1.5">
+      <div
+        className="size-2.5 rounded-full"
+        style={{ backgroundColor: dotColor }}
+        title={tooltipText}
+        role="status"
+        aria-label={tooltipText}
+      />
+    </div>
   );
 }

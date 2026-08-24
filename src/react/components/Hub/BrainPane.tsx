@@ -103,8 +103,8 @@ export function BrainPane({
           />
           {extractionStatus === "running" && (
             /* v1.45 页面批：运行态 = 色点+文字（Badge 盒退役），计数 tabular */
-            <span className="hub-following-status is-info" aria-busy="true">
-              <span className="hub-following-status-dot" />
+            <span className="hub-status" data-tone="info" aria-busy="true">
+              <span className="hub-status-dot" />
               {extractionProgress.total > 0
                 ? `${extractionProgress.done}/${extractionProgress.total}`
                 : getString("common-loading")}

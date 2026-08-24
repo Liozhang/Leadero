@@ -27,7 +27,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import StatCard from "@/components/ui/stat-card";
 import Button from "@/components/ui/button";
-import { useHubResource } from "../../hooks/useHubResource";
+import { useHubResource, HUB_RESOURCE_TIMEOUT_MS } from "../../hooks/useHubResource";
 import { formatCount } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
 import {
@@ -143,24 +143,12 @@ function ReadinessCard({
     }
   }, []);
 
+  // v1.53 审计批 B1：原 mount 时 useEffect 内 IIFE 与 loadItems 重复同一 fetch 逻辑
+  // （DRY 违反），合并为单一入口。卸载后 setState 在 keep-alive 下无实害
+  // （pane 只隐藏不卸载；React 18 亦不再警告），故省去 cancelled 守卫。
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await hubRequest<ReadinessItem[]>("settings.readiness");
-        if (!cancelled) setItems(res ?? []);
-      } catch (e) {
-        Zotero.debug("[Leadero] HomePane: " + e);
-        if (!cancelled) {
-          setItems([]);
-          setLoadFailed(true);
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void loadItems();
+  }, [loadItems]);
 
   if (!items) return null;
   if (loadFailed) {
@@ -257,7 +245,7 @@ const RESEARCH_STATUS_LABEL: Record<string, FluentMessageId> = {
 function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
   const { data: sessions } = useHubResource<ResearchSessionLite[]>(
     "research.listSessions",
-    { isActive, timeoutMs: 6000 },
+    { isActive, timeoutMs: HUB_RESOURCE_TIMEOUT_MS },
   );
   const { data: events } = useHubResource<{
     items: Array<{
@@ -268,7 +256,7 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
   }>("unifiedTracking.getEvents", {
     payload: { limit: 3 },
     isActive,
-    timeoutMs: 6000,
+    timeoutMs: HUB_RESOURCE_TIMEOUT_MS,
   });
 
   const items = useMemo<ActivityItem[]>(() => {
@@ -350,7 +338,7 @@ export function HomePane({
     error,
   } = useHubResource<HomeStats>("hub.getHomeStats", {
     isActive,
-    timeoutMs: 6000,
+    timeoutMs: HUB_RESOURCE_TIMEOUT_MS,
   });
 
   const focusItems: FocusItem[] = stats
@@ -498,11 +486,12 @@ export function HomePane({
                   onClick={it.onClick}
                 >
                   <span
-                    className={`hub-following-status is-${it.tone === "warning" ? "stale" : it.tone === "info" ? "info" : "ok"}`}
+                    className="hub-status"
+                    data-tone={it.tone === "warning" ? "warn" : it.tone === "info" ? "info" : "ok"}
                     aria-hidden="true"
                     title={getString(it.tone === "warning" ? "hub-following-stale" : it.tone === "info" ? "tracking-events-filter-unread" : "hub-following-health-ok")}
                   >
-                    <span className="hub-following-status-dot" />
+                    <span className="hub-status-dot" />
                   </span>
                   <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font:var(--ui-font-meta)] text-[color:var(--fill-primary)]">
                     {getString(it.labelKey)}

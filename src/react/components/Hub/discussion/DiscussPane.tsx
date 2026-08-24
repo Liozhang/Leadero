@@ -26,7 +26,7 @@ import { DiscussionMessageList } from "./DiscussionMessageList";
 import { DiscussionPanel } from "./DiscussionPanel";
 import { DiscussionInterjectInput } from "./DiscussionInterjectInput";
 import { QuickStartHero } from "./QuickStartHero";
-import { useDiscussionPane } from "./useDiscussionPane";
+import { useDiscussionPaneContext, DiscussionPaneProvider } from "./DiscussionContext";
 
 interface DiscussionPaneProps {
   isActive?: boolean;
@@ -38,7 +38,20 @@ export function DiscussPane({
   isActive = true,
   onSwitchFunc,
 }: DiscussionPaneProps): React.ReactElement {
-  const d = useDiscussionPane(isActive);
+  // v1.53 审计批 C1：状态源上提 Provider（keep-alive 下持久），body 经 context 取数
+  return (
+    <DiscussionPaneProvider isActive={isActive}>
+      <DiscussPaneBody onSwitchFunc={onSwitchFunc} />
+    </DiscussionPaneProvider>
+  );
+}
+
+function DiscussPaneBody({
+  onSwitchFunc,
+}: {
+  onSwitchFunc?: (func: HubFunc) => void;
+}): React.ReactElement {
+  const d = useDiscussionPaneContext();
 
   // ── 渲染 ──────────────────────────────────────────────────
 
@@ -216,32 +229,8 @@ export function DiscussPane({
             />
           </div>
 
-          {/* 右栏：控制面板 */}
-          <DiscussionPanel
-            session={d.session}
-            messages={d.messages}
-            souls={d.souls}
-            speakingSoulId={d.speakingSoulId}
-            pendingApprovals={d.pendingApprovals}
-            onContinue={d.handleContinue}
-            onPickSpeaker={d.handlePickSpeaker}
-            onContinueSolo={d.handleContinueSolo}
-            dashboardFocus={d.dashboardFocus}
-            onCancelTurn={d.handleCancelTurn}
-            onStop={d.handleStop}
-            onResolveApproval={d.handleResolveApproval}
-            onToggleAutoApprove={d.handleToggleAutoApprove}
-            onToggleAutoAdvance={d.handleToggleAutoAdvance}
-            onIntervene={d.handleIntervene}
-            onGenerateSummary={d.handleGenerateSummary}
-            onExportSummary={(f) => void d.handleExportSummary(f)}
-            onCopyTranscript={() => void d.handleCopyTranscript()}
-            onAddParticipant={d.handleAddParticipant}
-            onRemoveParticipant={d.handleRemoveParticipant}
-            summaryGenerating={d.summaryGenerating}
-            notice={d.notice}
-            tokenTotal={d.tokenTotal}
-          />
+          {/* 右栏：控制面板（v1.53 审计批 C1：20+ props 隧道 → context 供给） */}
+          <DiscussionPanel />
         </div>
       )}
 

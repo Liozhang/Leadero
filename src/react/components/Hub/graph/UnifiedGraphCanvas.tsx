@@ -1,12 +1,13 @@
 /**
- * UnifiedGraphCanvas — 统一图谱画布。
+ * UnifiedGraphCanvas — 统一图谱画布（SVG 渲染器）。
  *
  * 复用 useForceGraphInteraction（pan/zoom/drag/hover/tooltip 都由 hook 提供），
  * 按 GraphLayer 选节点形状/颜色/大小（concept=circle / paper=rect / cross=diamond）。
  * 渲染策略委托 nodeRender 模块；数据模型用 UnifiedGraphData（Task 1）。
  *
- * 与 ForceGraph 的差异：泛型 id 为 string、3 种节点形状、按 layer 着色/取大小；
- * 其余（simulation 初始化、交互绑定、tooltip、缩放按钮）跟随 ForceGraph 范式。
+ * 双渲染器策略（v1.53 审计批 D1，详见 rendererShared.ts）：本组件负责 ≤300 节点
+ * （文字清晰/CSS 主题直染/a11y）；≥300 由 CanvasGraphCanvas 承接（性能）。
+ * 共享物理参数/透明度/节点模型/tooltip 在 rendererShared，改一处两边同步。
  *
  * @module react/components/Hub/graph/UnifiedGraphCanvas
  */
@@ -19,20 +20,31 @@ import {
   forceCenter,
   forceCollide,
 } from "d3-force";
-import type {
-  Simulation,
-  SimulationNodeDatum,
-  SimulationLinkDatum,
-} from "d3-force";
+import type { Simulation } from "d3-force";
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from "../../graphConstants";
 import { useForceGraphInteraction } from "../../../hooks/useForceGraphInteraction";
 import { getString } from "../../../utils/locale";
-import { formatCount } from "../../../utils/format";
 import type {
   UnifiedGraphData,
   UnifiedGraphNode,
-  UnifiedGraphEdge,
 } from "./unifiedGraphTypes";
+import {
+  LINK_DIST,
+  CHARGE,
+  MIN_ZOOM,
+  MAX_ZOOM,
+  RECT_HEIGHT_FACTOR,
+  EDGE_OPACITY_FILTER_DIM,
+  EDGE_OPACITY_HOVER_DIM,
+  EDGE_OPACITY_NORMAL,
+  NODE_FILL_FILTER_DIM,
+  NODE_FILL_HOVER_DIM,
+  EMPTY_STR_SET,
+  EMPTY_NUM_SET,
+  tooltipSubtitle,
+  type GraphSimNode as UnifiedSimNode,
+  type GraphSimEdge as UnifiedSimEdge,
+} from "./rendererShared";
 import {
   getNodeShape,
   getNodeColorVar,
@@ -44,30 +56,10 @@ import {
 } from "./nodeRender";
 import Button from "@/components/ui/button";
 
-// ── Types ──────────────────────────────────────────────────────────
-
-/** 节点 simulation 节点：携带原始 UnifiedGraphNode 数据 */
-interface UnifiedSimNode extends SimulationNodeDatum {
-  id: string;
-  data: UnifiedGraphNode;
-}
-
-/** 边 simulation 节点：source/target 由 SimulationLinkDatum 提供（存 string id） */
-interface UnifiedSimEdge extends SimulationLinkDatum<UnifiedSimNode> {
-  data: UnifiedGraphEdge;
-}
-
 // ── Visual Config ──────────────────────────────────────────────────
 
-const LINK_DIST = 130;
-const CHARGE = -280;
 /** hover ring 相对节点半径的额外间距 */
 const HOVER_RING_GAP = 5;
-const MIN_ZOOM = 0.3;
-const MAX_ZOOM = 3;
-
-/** paper 矩形高度系数（宽=2r，高=1.4r） */
-const RECT_HEIGHT_FACTOR = 1.4;
 
 // ── SVG Visual Constants ──────────────────────────────
 const HOVER_RING_STROKE_WIDTH = 2;
@@ -75,49 +67,6 @@ const HOVER_RING_STROKE_OPACITY = 0.35;
 const NODE_HOVER_STROKE_WIDTH = 2.5;
 /** 选中节点持久描边宽度（略粗于 hover，区分两种状态） */
 const NODE_SELECTED_STROKE_WIDTH = 2.5;
-const EDGE_OPACITY_FILTER_DIM = 0.08;
-const EDGE_OPACITY_HOVER_DIM = 0.15;
-const EDGE_OPACITY_NORMAL = 0.8;
-const NODE_FILL_FILTER_DIM = 0.08;
-const NODE_FILL_HOVER_DIM = 0.25;
-
-/** 共享空 Set：dimmed* props 缺省时复用，has() 恒为 false（无过滤），零分配 */
-const EMPTY_STR_SET: Set<string> = new Set();
-const EMPTY_NUM_SET: Set<number> = new Set();
-
-// ── Helpers ────────────────────────────────────────────────────────
-
-/** Tooltip 副信息：按 layer 选有代表性的属性展示 */
-function tooltipSubtitle(node: UnifiedGraphNode): string {
-  switch (node.layer) {
-    case "concept": {
-      const parts: string[] = [];
-      if (node.knowledgeType) parts.push(node.knowledgeType);
-      if (node.level) parts.push(`L${node.level}`);
-      if (node.confidence != null)
-        parts.push(`${Math.round(node.confidence * 100)}%`);
-      return parts.join(" · ");
-    }
-    case "paper": {
-      const parts: string[] = [];
-      if (node.year) parts.push(String(node.year));
-      if (node.citationCount != null)
-        parts.push(
-          `${getString("recommend-category-citations")} ${formatCount(node.citationCount)}`,
-        );
-      return parts.join(" · ");
-    }
-    case "cross": {
-      const parts: string[] = [];
-      if (node.entityType) parts.push(node.entityType);
-      if (node.confidence != null)
-        parts.push(`${Math.round(node.confidence * 100)}%`);
-      return parts.join(" · ");
-    }
-    default:
-      return "";
-  }
-}
 
 // ── Component ──────────────────────────────────────────────────────
 

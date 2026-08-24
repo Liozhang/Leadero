@@ -2,7 +2,8 @@
  * CanvasGraphCanvas — Canvas 2D 渲染的图谱画布。
  *
  * 与 UnifiedGraphCanvas（SVG）接受相同 Props（GraphCanvasProps），在节点数
- * 超过 CANVAS_SWITCH_THRESHOLD（300）时由 GraphPane 自动切换使用。
+ * 超过 CANVAS_SWITCH_THRESHOLD（300）时由 GraphPane 自动切换使用
+ * （useGraphData 滞回：>320 切入 / <280 切出，中间保持——防阈值抖动）。
  *
  * 性能策略：
  * - 单一 <canvas> 元素替代 N 个 SVG DOM 节点 → DOM 与节点数无关
@@ -12,6 +13,7 @@
  * - 高 DPI 适配：devicePixelRatio 缩放，文字不模糊
  *
  * 共享层：
+ * - rendererShared（物理参数/透明度/节点模型/tooltip——两渲染器同源，v1.53 D1）
  * - D3 force simulation（同 SVG 渲染器）
  * - useForceGraphInteraction（pan/zoom/drag/hover/tooltip）
  * - nodeRender（形状/颜色/大小/边样式编码）
@@ -27,14 +29,9 @@ import {
   forceCenter,
   forceCollide,
 } from "d3-force";
-import type {
-  Simulation,
-  SimulationNodeDatum,
-  SimulationLinkDatum,
-} from "d3-force";
+import type { Simulation, SimulationNodeDatum } from "d3-force";
 import { useForceGraphInteraction } from "../../../hooks/useForceGraphInteraction";
 import { getString } from "../../../utils/locale";
-import { formatCount } from "../../../utils/format";
 import { TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y } from "../../graphConstants";
 import {
   getNodeShape,
@@ -46,40 +43,24 @@ import {
   getEdgeStrokeWidth,
 } from "./nodeRender";
 import Button from "@/components/ui/button";
-import type {
-  UnifiedGraphNode,
-  UnifiedGraphEdge,
-} from "./unifiedGraphTypes";
 import type { GraphCanvasProps } from "./IGraphRenderer";
-
-// ── Types ──────────────────────────────────────────────────────────
-
-interface CanvasSimNode extends SimulationNodeDatum {
-  id: string;
-  data: UnifiedGraphNode;
-}
-
-interface CanvasSimEdge extends SimulationLinkDatum<CanvasSimNode> {
-  data: UnifiedGraphEdge;
-}
-
-// ── Visual Config（与 UnifiedGraphCanvas 一致） ────────────────────
-
-const LINK_DIST = 130;
-const CHARGE = -280;
-const MIN_ZOOM = 0.3;
-const MAX_ZOOM = 3;
-const RECT_HEIGHT_FACTOR = 1.4;
-
-// 透明度常量（与 SVG 渲染器一致）
-const EDGE_OPACITY_FILTER_DIM = 0.08;
-const EDGE_OPACITY_HOVER_DIM = 0.15;
-const EDGE_OPACITY_NORMAL = 0.8;
-const NODE_FILL_FILTER_DIM = 0.08;
-const NODE_FILL_HOVER_DIM = 0.25;
-
-const EMPTY_STR_SET: Set<string> = new Set();
-const EMPTY_NUM_SET: Set<number> = new Set();
+import {
+  LINK_DIST,
+  CHARGE,
+  MIN_ZOOM,
+  MAX_ZOOM,
+  RECT_HEIGHT_FACTOR,
+  EDGE_OPACITY_FILTER_DIM,
+  EDGE_OPACITY_HOVER_DIM,
+  EDGE_OPACITY_NORMAL,
+  NODE_FILL_FILTER_DIM,
+  NODE_FILL_HOVER_DIM,
+  EMPTY_STR_SET,
+  EMPTY_NUM_SET,
+  tooltipSubtitle,
+  type GraphSimNode as CanvasSimNode,
+  type GraphSimEdge as CanvasSimEdge,
+} from "./rendererShared";
 
 // ── CSS 变量解析缓存 ────────────────────────────────────────────────
 // Canvas 不能直接用 var()，需要解析为实际颜色值。缓存避免每帧 getComputedStyle。
@@ -175,40 +156,7 @@ class SpatialIndex<T extends SimulationNodeDatum & { id: string }> {
 }
 
 // ── Component ──────────────────────────────────────────────────────
-
-/**
- * tooltip 副信息：按 layer 选有代表性的属性展示（与 SVG 一致）。
- */
-function tooltipSubtitle(node: UnifiedGraphNode): string {
-  switch (node.layer) {
-    case "concept": {
-      const parts: string[] = [];
-      if (node.knowledgeType) parts.push(node.knowledgeType);
-      if (node.level) parts.push(`L${node.level}`);
-      if (node.confidence != null)
-        parts.push(`${Math.round(node.confidence * 100)}%`);
-      return parts.join(" · ");
-    }
-    case "paper": {
-      const parts: string[] = [];
-      if (node.year) parts.push(String(node.year));
-      if (node.citationCount != null)
-        parts.push(
-          `${getString("recommend-category-citations")} ${formatCount(node.citationCount)}`,
-        );
-      return parts.join(" · ");
-    }
-    case "cross": {
-      const parts: string[] = [];
-      if (node.entityType) parts.push(node.entityType);
-      if (node.confidence != null)
-        parts.push(`${Math.round(node.confidence * 100)}%`);
-      return parts.join(" · ");
-    }
-    default:
-      return "";
-  }
-}
+// tooltipSubtitle 已上移 rendererShared（与 SVG 渲染器同源，v1.53 D1）。
 
 export default function CanvasGraphCanvas({
   data,
