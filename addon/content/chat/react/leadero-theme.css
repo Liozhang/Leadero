@@ -405,11 +405,11 @@
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 .leadero-root .hub-palette-option:hover,
-.leadero-root .hub-palette-option[data-focused="true"] {
+.leadero-root .hub-palette-option[data-focused] {
   background: var(--hub-bg-hover);
   color: var(--fill-primary);
 }
-.leadero-root .hub-palette-option[data-focused="true"] {
+.leadero-root .hub-palette-option[data-focused] {
   box-shadow: inset var(--hub-indicator-width) 0 0 var(--hub-indicator-color);
 }
 /*

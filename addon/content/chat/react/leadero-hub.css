@@ -51,23 +51,20 @@
   min-height: 0;
 }
 
-/* v1.52（2026-08-22 审计批 S2 指示收一）：主侧栏 lean 选中态 = 2px 品牌红左条
-   （§23.4 指示=左条唯一手法）+ 中性字——层级靠左条+字重，不靠红字。
-   2026-08-24 单源化：sidebar.tsx lean 变体的 data-active 红字 utility 已删除，
-   本规则是激活态文字色与指示条的唯一定义点，勿再叠加同层覆盖。 */
-.leadero-root [data-slot="sidebar-menu-button"][data-active="true"] {
+/* 激活态回归原型（docs/redesign-prototype.html .nav-item.active）：
+   品牌红字 + 图标不透明 + 字重 medium——纯排印信号，无装饰条。
+   v1.52 审计批 S2 曾改为左条+中性字，但左条视觉不合理；此处回归原型。
+   图标不透明度由本规则单源控制，button 级 opacity 已从 lean 变体移除。 */
+.leadero-root [data-slot="sidebar-menu-button"][data-active] {
   position: relative;
-  color: var(--sidebar-foreground);
+  color: var(--leadero-brand-text);
+  background: transparent;
 }
-.leadero-root [data-slot="sidebar-menu-button"][data-active="true"]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: var(--space-1-5);
-  bottom: var(--space-1-5);
-  width: var(--hub-indicator-width);
-  border-radius: var(--radius-full);
-  background: var(--hub-indicator-color);
+.leadero-root [data-slot="sidebar-menu-button"] svg {
+  opacity: 0.75;
+}
+.leadero-root [data-slot="sidebar-menu-button"][data-active] svg {
+  opacity: 1;
 }
 /* Variant: Research task-list sidebar (semantic hook — inherits .hub-sidebar shell).
    不设 overflow-y:auto：内部 .sb-list.hub-research-tasks 已是唯一滚动容器，
@@ -456,11 +453,16 @@
   background: transparent;
 }
 
-/* ResearchPane "New Research" entry bar */
-.leadero-root .hub-research-newbar {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: var(--space-4); /* v1.52 S7：工具行→内容 = 16 */
+/* FAB: bottom-right "Start New Research" — replaces top-right bar (v1.52 S7).
+ * Swiss/flat: no shadow, pure color circle (§19). */
+.leadero-root .hub-research-fab {
+  position: fixed;
+  bottom: var(--space-6);
+  right: var(--space-6);
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 50% !important;
+  z-index: 50;
 }
 
 /* Hub 内研究报告：让 report 参与 flex 高度传播，content 区独立滚动，
@@ -493,10 +495,13 @@
 /* Active research view (deep research)：在 Hub 里没有 research-dash-content 父级
  * 提供滚动（独立窗口有），active-main 需自己成为滚动容器，否则长内容
  * (FlowCard + StageWall + detail + actions) 会溢出 hub-research-pane
- * (overflow:hidden)，底部操作按钮永久不可达。 */
+ * (overflow:hidden)，底部操作按钮永久不可达。
+ * P2 fix: align-self:stretch 让主栏拉伸到父级高度，否则 flex-start 下
+ * 主栏高度由内容决定，overflow-y:auto 永远不会触发。 */
 .leadero-root .hub-research-pane .research-dash-active-main {
   overflow-y: auto; scrollbar-width: thin;
   padding: var(--space-4) var(--page-content-padding);
+  align-self: stretch;
 }
 
 /* 任务列表容器：flex:1 + overflow，sb-list 已给基础 padding，
@@ -2121,9 +2126,7 @@
 .leadero-root .hub-settings-form-label {
   font: var(--ui-font-meta);
   color: var(--fill-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* MCP 编辑器的字段标签（McpSection；语义同 hub-settings-form-label） */

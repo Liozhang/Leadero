@@ -84,21 +84,20 @@ export function ResearchPane({
         </Banner>
       )}
 
-      {/* 常驻"新建研究"入口：active/completed/starting 视图下主区无新建入口，
-          且窄屏（<768px）侧栏被隐藏（leadero-hub.css:95），唯一 + 按钮不可达。
+      {/* FAB: bottom-right "Start New Research" — replaces top-right bar.
+          窄屏（<768px）侧栏被隐藏时仍可达；active/completed/starting 视图显示。
           empty/new 视图已有各自入口，此处不重复渲染。 */}
       {view !== "empty" && view !== "new" && (
-        <div className="hub-research-newbar">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleNewResearch}
-            tooltip={getString("research-start-new")}
-          >
-            <PlusIconSvg size={ICON.sm} />
-            {getString("research-start-new")}
-          </Button>
-        </div>
+        <Button
+          variant="default"
+          size="icon-lg"
+          className="hub-research-fab"
+          onClick={handleNewResearch}
+          tooltip={getString("research-start-new")}
+          ariaLabel={getString("research-start-new")}
+        >
+          <PlusIconSvg size={ICON.lg} />
+        </Button>
       )}
 
       {view === "empty" ? (

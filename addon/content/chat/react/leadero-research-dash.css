@@ -152,6 +152,12 @@
   color: var(--fill-tertiary);
 }
 
+/* Form controls: research-dash-form-select 是 NewResearchForm collection
+   选择器的专属钩子，保证与同组 Input/Textarea 的宽度/间距一致。 */
+.leadero-root .research-dash-form-select {
+  width: 100%;
+}
+
 .leadero-root .research-dash-form-actions {
   display: flex;
   justify-content: flex-end;
@@ -221,6 +227,9 @@
   color: var(--fill-tertiary);
   margin-bottom: var(--space-4); /* v1.52：头部→内容 16 */
 }
+.leadero-root .research-elapsed-percent {
+  color: var(--leadero-brand-text);
+}
 
 .leadero-root .research-dash-active-actions {
   display: flex;
@@ -245,15 +254,16 @@
 }
 
 /* ── Active: Card shells (flow / stage) ── */
-.leadero-root .research-flow-card,
-.leadero-root .research-stage-card,
-.leadero-root .research-config-card,
-.leadero-root .research-detail-card {
-  /* v1.47 卡片批：研究页四类卡壳退役（§23 容器=无；分节靠 hairline/留白） */
+.leadero-root .research-stage-card {
   border: none;
   border-radius: 0;
   background: transparent;
   overflow: visible;
+}
+/* Active phase: left accent border + faint brand tint (§19 flat: no shadow). */
+.leadero-root .research-stage-card.active {
+  border-left: 2px solid var(--leadero-brand);
+  background: color-mix(in srgb, var(--leadero-brand) 4%, transparent);
 }
 .leadero-root .research-flow-header,
 .leadero-root .research-stage-header {
@@ -341,6 +351,18 @@
 /* research-stage-tag 结构已并入 20px 徽章族共享基座（v1.33 V7） */
 .leadero-root .research-stage-progress { height: var(--space-1); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary) 20%, transparent); overflow: hidden; }
 .leadero-root .research-stage-trail { font-family: var(--font-mono); } /* v1.33 V7：结构并入共享基座，仅留 mono 差异 */
+
+/* P2: narrow-screen resilience — StageWall/StageCard and FlowCard naturally
+   shrink via flex-wrap / horizontal scroll, but extremely small viewports
+   (<480px) benefit from stacking the phase nodes and capping section trails
+   so the layout never overflows the pane. */
+@media (max-width: 480px) {
+  .leadero-root .research-flow-body { gap: var(--space-1); }
+  .leadero-root .research-phase-node { min-width: 48px; }
+  .leadero-root .research-phase-label-sm { font-size: var(--text-3xs); max-width: 48px; }
+  .leadero-root .research-phase-connector { width: var(--space-4); }
+  .leadero-root .research-stage-trail { max-height: 4.5em; overflow: hidden; }
+}
 
 /* ── Completed Report View ── */
 .leadero-root .research-dash-report {
