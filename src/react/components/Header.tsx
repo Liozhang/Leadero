@@ -22,6 +22,7 @@ import { exportToMarkdown, downloadMarkdown } from "../utils/exportChat";
 import { useLeaderoAPI } from "../hooks/useLeaderoAPI";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useToast } from "@/components/ui/Toast";
+import { safeDebug } from "../../utils/logger";
 
 interface HeaderProps {
   onNewSession?: () => void;
@@ -53,7 +54,7 @@ const Header: React.FC<HeaderProps> = ({
       downloadMarkdown(md, filename.replace(/"/g, ""));
       toast.success(getString("export-success"), 3000);
     } catch (e) {
-      Zotero.debug("[Leadero] Header: " + e);
+      safeDebug("[Leadero] Header: " + e);
       toast.error(getString("export-error"), 4000);
     }
   }, [messages, sessionId, toast]);
@@ -143,7 +144,7 @@ const Header: React.FC<HeaderProps> = ({
             try {
               api?.config?.openPreferences?.();
             } catch (e) {
-              Zotero.debug("[Leadero] Header: " + e);
+              safeDebug("[Leadero] Header: " + e);
               /* best-effort */
             }
           }}

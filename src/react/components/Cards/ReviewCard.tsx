@@ -10,6 +10,7 @@ import { ImportIcon, NoteIcon, CloseIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import Button from "@/components/ui/button";
 import { zoteroNotify } from "@/utils/zoteroNotification";
+import { safeDebug } from "../../../utils/logger";
 
 export interface ReviewCardProps {
   articles: ArticleResult[];
@@ -59,7 +60,7 @@ export function ReviewCard({
       try {
         await onImport([items[i]]);
       } catch (e) {
-        Zotero.debug("[Leadero] ReviewCard: " + e);
+        safeDebug("[Leadero] ReviewCard: " + e);
         failed.push(items[i].title || getString("common-untitled"));
       }
     }

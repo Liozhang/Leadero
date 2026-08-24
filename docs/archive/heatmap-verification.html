@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Heatmap Month Label Verification</title>
+<style>
+  .heatmap-grid {
+    display: grid;
+    grid-template-rows: repeat(7, 13px);
+    grid-auto-flow: column;
+    gap: 4px;
+    background: #eee;
+    padding: 4px;
+  }
+  .heatmap-cell {
+    width: 13px;
+    height: 13px;
+    background: #ddd;
+    border-radius: 2px;
+  }
+  .heatmap-months {
+    position: relative;
+    height: 20px;
+    min-width: calc(53 * 13px - 2px);
+    margin-left: 32px;
+    margin-bottom: 4px;
+    background: #f5f5f5;
+  }
+  .heatmap-months span {
+    position: absolute;
+    top: 0;
+    font-size: 10px;
+    background: rgba(255,255,0,0.4);
+    padding: 1px 3px;
+    white-space: nowrap;
+  }
+  .verification {
+    font-family: monospace;
+    font-size: 12px;
+    margin-top: 20px;
+    background: #f9f9f9;
+    padding: 12px;
+    border: 1px solid #ccc;
+  }
+  .verification table {
+    border-collapse: collapse;
+    margin-top: 8px;
+  }
+  .verification td, .verification th {
+    border: 1px solid #999;
+    padding: 3px 8px;
+    text-align: right;
+  }
+  .verification th {
+    background: #e0e0e0;
+  }
+  .drift {
+    color: red;
+    font-weight: bold;
+  }
+  .ok {
+    color: green;
+  }
+</style>
+</head>
+<body>
+<h2>Heatmap Month Label Position Verification</h2>
+<p>JS constant HEATMAP_CELL_PX = 15 vs CSS token --heatmap-cell-size = 13px</p>
+
+<div class="heatmap-months" id="months"></div>
+<div class="heatmap-grid" id="grid"></div>
+
+<div class="verification" id="table"></div>
+
+<script>
+  const JS_CELL = 15;
+  const CSS_CELL = 13;
+  const GAP = 4;
+  const WEEKS = 53;
+  const COLS = WEEKS;
+  const ROWS = 7;
+
+  // Approximate month start weeks (0-indexed from Jan 1)
+  const monthStartWeeks = [0, 4, 8, 13, 17, 21, 26, 30, 34, 39, 43, 47];
+  const monthLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  // Render grid cells (7 rows x 53 cols = 371 cells, ~53 weeks)
+  const grid = document.getElementById('grid');
+  for (let i = 0; i < COLS * ROWS; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'heatmap-cell';
+    grid.appendChild(cell);
+  }
+
+  // Render month labels using JS positioning (the bug)
+  const months = document.getElementById('months');
+  monthStartWeeks.forEach((week, i) => {
+    const span = document.createElement('span');
+    span.textContent = monthLabels[i];
+    span.style.left = (week * JS_CELL) + 'px';
+    months.appendChild(span);
+  });
+
+  // Verification table
+  const table = document.getElementById('table');
+  let html = `<table>
+    <tr><th>Month</th><th>Week Col</th><th>CSS Col Left</th><th>JS Label Left</th><th>Delta (JS - CSS)</th><th>Status</th></tr>`;
+  
+  monthStartWeeks.forEach((week, i) => {
+    const cssLeft = week * (CSS_CELL + GAP);
+    const jsLeft = week * JS_CELL;
+    const delta = jsLeft - cssLeft;
+    const status = Math.abs(delta) <= 2 ? '<span class="ok">OK</span>' : `<span class="drift">DRIFT ${delta}px</span>`;
+    html += `<tr>
+      <td>${monthLabels[i]}</td>
+      <td>${week}</td>
+      <td>${cssLeft}px</td>
+      <td>${jsLeft}px</td>
+      <td class="${Math.abs(delta) > 2 ? 'drift' : 'ok'}">${delta}px</td>
+      <td>${status}</td>
+    </tr>`;
+  });
+  
+  html += `<tr style="font-weight:bold;background:#e8e8e8;">
+    <td colspan="2">Totals</td>
+    <td>${COLS * CSS_CELL + (COLS-1) * GAP}px (grid)</td>
+    <td>${(WEEKS-1) * JS_CELL}px (last label)</td>
+    <td>${((WEEKS-1) * JS_CELL) - (COLS * CSS_CELL + (COLS-1) * GAP)}px</td>
+    <td>grid vs label</td>
+  </tr>`;
+  html += `</table>`;
+  
+  html += `<p style="margin-top:12px;"><strong>Conclusion:</strong> `;
+  html += `JS positions labels at n×15px but CSS grid columns are at n×17px (13px cell + 4px gap). `;
+  html += `Labels progressively drift LEFT by 2n px. By December (week 47), drift = 94px. `;
+  html += `The last column (week 52) is off by 104px. This is a confirmed visual misalignment bug.</p>`;
+  
+  table.innerHTML = html;
+
+  // Draw alignment guide lines on the grid
+  // Visualize where columns actually are vs where labels think they are
+  const guide = document.createElement('div');
+  guide.style.marginTop = '20px';
+  guide.style.fontSize = '11px';
+  guide.innerHTML = `
+    <strong>Visual Guide:</strong>
+    <ul>
+      <li>Yellow labels = where JS places month names</li>
+      <li>Gray cells = actual CSS grid columns (13px wide, 4px gap = 17px per column)</li>
+      <li>Notice how labels drift left as months progress</li>
+    </ul>
+    <p><strong>Fixes to try:</strong></p>
+    <ul>
+      <li>Option A: Change HEATMAP_CELL_PX from 15 to 17 (match CSS grid step)</li>
+      <li>Option B: Change --heatmap-cell-size from 13px to 15px and update grid-template-rows accordingly</li>
+      <li>Option C: Change grid gap to 2px (so step = 13+2 = 15, matching JS)</li>
+    </ul>
+  `;
+  table.appendChild(guide);
+</script>
+</body>
+</html>

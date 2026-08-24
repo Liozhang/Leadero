@@ -18,6 +18,7 @@ import { getBridge, runningInIframe } from "../utils/bridge";
 import { readerItemAtom } from "../atoms/reader";
 import type { SendOptions } from "../../types/chat";
 import { zoteroNotify } from "@/utils/zoteroNotification";
+import { safeDebug } from "../../utils/logger";
 
 interface HomePageProps {
   onSendMessage: (content: string, options?: SendOptions) => void;
@@ -125,7 +126,7 @@ const HomePage: React.FC<HomePageProps> = ({
       const items = api?.zotero?.getSelectedItems?.();
       return Array.isArray(items) && items.length > 0;
     } catch (e) {
-      Zotero.debug("[Leadero] HomePage: " + e);
+      safeDebug("[Leadero] HomePage: " + e);
       return false;
     }
   }

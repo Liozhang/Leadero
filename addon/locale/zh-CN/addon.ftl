@@ -1992,6 +1992,7 @@ brain-group-by-domain = 按领域
 brain-detail-title = 概念详情
 brain-detail-keywords = 关键词
 brain-detail-relations = 关联概念
+brain-open-concept-detail = 查看概念详情：{$name}
 brain-detail-created = 创建时间
 brain-detail-no-relations = 暂无关联概念
 

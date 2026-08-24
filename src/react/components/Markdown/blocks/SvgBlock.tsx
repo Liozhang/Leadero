@@ -20,6 +20,7 @@ import { runningInIframe } from "../../../utils/bridge";
 import { sanitizeSvgHtml } from "../../../../utils/sanitizeSvgHtml";
 import { MermaidErrorDisplay, mermaidToolbarLabel } from "../mermaidShared";
 import Button from "@/components/ui/button";
+import { safeDebug } from "../../../../utils/logger";
 
 /**
  * Renders an SVG code block. Dispatches to Iframe vs Legacy implementation
@@ -117,7 +118,7 @@ function SvgBlockIframe({ code }: { code: string }) {
               setCopied("code");
               setTimeout(() => setCopied(null), 1500);
             } else {
-              Zotero.debug("[Leadero] SvgBlock: copy code to clipboard failed");
+              safeDebug("[Leadero] SvgBlock: copy code to clipboard failed");
             }
           }}
         >
@@ -136,7 +137,7 @@ function SvgBlockIframe({ code }: { code: string }) {
                 setCopied("svg");
                 setTimeout(() => setCopied(null), 1500);
               } else {
-                Zotero.debug("[Leadero] SvgBlock: copy svg to clipboard failed");
+                safeDebug("[Leadero] SvgBlock: copy svg to clipboard failed");
               }
             }}
           >
@@ -260,7 +261,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
           iframe.style.height = Math.ceil(h * zoomRef.current + 24) + "px";
         }
       } catch (e) {
-        Zotero.debug(
+        safeDebug(
           "[Leadero] SvgBlock: onLoad adjust iframe height failed: " + e,
         );
       }
@@ -301,7 +302,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
         iframe.style.height = Math.ceil(h * zoom + 24) + "px";
       }
     } catch (e) {
-      Zotero.debug("[Leadero] SvgBlock: zoom update transform failed: " + e);
+      safeDebug("[Leadero] SvgBlock: zoom update transform failed: " + e);
     }
   }, [zoom]);
 
@@ -311,7 +312,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
       setCopied(key);
       setTimeout(() => setCopied(null), 1500);
     } else {
-      Zotero.debug("[Leadero] SvgBlock: copy fallback failed");
+      safeDebug("[Leadero] SvgBlock: copy fallback failed");
     }
   };
 
@@ -329,7 +330,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
         return;
       }
     } catch (e) {
-      Zotero.debug("[Leadero] SvgBlock: FilePicker save svg failed: " + e);
+      safeDebug("[Leadero] SvgBlock: FilePicker save svg failed: " + e);
     }
 
     // Fallback: download via iframe blob URL
@@ -349,7 +350,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
         setCopied("download");
         setTimeout(() => setCopied(null), 1500);
       } catch (e) {
-        Zotero.debug(
+        safeDebug(
           "[Leadero] SvgBlock: blob URL download fallback failed: " + e,
         );
       }

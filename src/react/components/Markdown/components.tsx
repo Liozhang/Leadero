@@ -24,6 +24,7 @@ import { renderCardInline, CardData } from "./cards";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { zoteroNotify } from "@/utils/zoteroNotification";
+import { safeDebug } from "../../../utils/logger";
 
 // Re-export for backward compatibility (external code may import these from here).
 export { MermaidErrorDisplay, mermaidToolbarLabel } from "./mermaidShared";
@@ -45,7 +46,7 @@ export function PreHandler({ children }: any): React.ReactElement {
       try {
         return <>{renderCardInline(JSON.parse(code) as CardData)}</>;
       } catch (e) {
-        Zotero.debug("[Leadero] components: " + e);
+        safeDebug("[Leadero] components: " + e);
         /* fall through */
       }
     }

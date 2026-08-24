@@ -18,6 +18,7 @@ import {
 import { getString } from "../../utils/locale";
 import Button from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
+import { safeDebug } from "../../../utils/logger";
 
 interface PaperRecommendPanelProps {
   onClose: () => void;
@@ -102,7 +103,7 @@ export function PaperRecommendPanel({ onClose }: PaperRecommendPanelProps) {
         setLoading(true);
         sendToBackend("getRecommendations", {});
       } catch (e) {
-        Zotero.debug("[Leadero] PaperRecommendPanel: " + e);
+        safeDebug("[Leadero] PaperRecommendPanel: " + e);
         // Selection polling is best-effort; the panel keeps showing the
         // last known recommendations on failure.
       }

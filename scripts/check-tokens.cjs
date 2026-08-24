@@ -5,7 +5,7 @@
  * Three guarantees:
  *   1. REFERENCE VALIDITY (fail) — every `var(--xxx)` reference resolves to a
  *      definition in one of these four sources:
- *        a. leadero-tokens.css / leadero-theme-fallback.css (static)
+ *        a. leadero-tokens.css / leadero-theme.css (static)
  *        b. Zotero native vars  (scripts/zotero-vars.json contract)
  *        c. Runtime-injected    (injectThemeVars() allowlist below)
  *        d. A chain reference to another token that itself resolves
@@ -275,6 +275,68 @@ for (const dir of SRC_DIRS) {
 const isValid = (tok) =>
   allDefinitions.has(tok) || zoteroVars.has(tok) || RUNTIME_INJECTED.has(tok);
 
+// ─────────────────────────────────────────────────────────────
+// 2b. Compiled Tailwind output (tw.css): validate final var() targets
+// ─────────────────────────────────────────────────────────────
+// tw.css is skipped as a *subject* above (generated bundle, --tw-* internals),
+// but its compiled utilities resolve to leadero/shadcn bridge tokens, e.g.
+// `.bg-accent{background-color:var(--accent)}`. A bridge token referenced
+// there but defined nowhere is the --r/--shadow-pop bug class (2026-08-24
+// audit: 13 such slots lived silently broken; the bridge source
+// tw-source.css is also skipped, so Check 1 never saw them). Validate tw.css
+// references against: tw.css's own @layer theme definitions + isValid.
+//
+// Excluded from the FAIL check:
+//   - `--tw-*` runtime internals (registered via @property by Tailwind)
+//   - refs carrying an inline fallback (`var(--x, …)` — slot-by-design,
+//     e.g. --shimmer-* from shadcn-utils @utility shimmer)
+//   - RUNTIME_SET below (set per-element/per-app by JS, no static definition)
+const TW_CSS_PATH = path.join(
+  __dirname,
+  "..",
+  "addon",
+  "content",
+  "chat",
+  "react",
+  "tw.css",
+);
+// Vars assigned at runtime via element.style / CSSOM — never statically
+// defined. Keep in sync with their setters:
+//   sidebar.tsx SidebarProvider (style block) → --sidebar-width(-icon),
+//   sidebar.tsx SidebarSkeleton (inline style) → --skeleton-width,
+//   Base UI Positioner (popover transform origin) → --transform-origin.
+const RUNTIME_SET = new Set([
+  "--sidebar-width",
+  "--sidebar-width-icon",
+  "--skeleton-width",
+  "--transform-origin",
+]);
+const twUnresolved = [];
+const twReferenced = new Set(); // all non-internal refs (dead-suppression)
+if (fs.existsSync(TW_CSS_PATH)) {
+  const twSrc = fs
+    .readFileSync(TW_CSS_PATH, "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  const twDefined = new Set();
+  const twDefRe = /(--[a-zA-Z][a-zA-Z0-9-]*)\s*:(?!:)/g;
+  let tm;
+  while ((tm = twDefRe.exec(twSrc)) !== null) twDefined.add(tm[1]);
+  // $2 === ")" → no fallback → must resolve; $2 === "," → slot-by-design
+  const twRefRe = /var\((--[a-zA-Z][a-zA-Z0-9-]*)(,|\))/g;
+  while ((tm = twRefRe.exec(twSrc)) !== null) {
+    if (tm[1].startsWith("--tw-")) continue;
+    twReferenced.add(tm[1]);
+    if (
+      tm[2] === ")" &&
+      !twDefined.has(tm[1]) &&
+      !RUNTIME_SET.has(tm[1]) &&
+      !isValid(tm[1])
+    ) {
+      twUnresolved.push(tm[1]);
+    }
+  }
+}
+
 // Check 1: reference validity (FAIL)
 const unresolvedRefs = [];
 for (const [tok, files] of allReferences) {
@@ -289,8 +351,14 @@ for (const [tok, defFiles] of allDefinitions) {
   // Skip tokens that are also Zotero-native or runtime-injected
   // (those are contractually provided even if leadero never uses them)
   if (zoteroVars.has(tok) || RUNTIME_INJECTED.has(tok)) continue;
-  // A token counts as "used" if referenced from CSS OR JS (inline styles).
-  if (!allReferences.has(tok) && !jsReferences.has(tok)) {
+  // A token counts as "used" if referenced from CSS, JS (inline styles), or
+  // compiled tw.css utilities (bridge tokens like --accent are consumed
+  // only there — utility class names, not var(), appear in TSX source).
+  if (
+    !allReferences.has(tok) &&
+    !jsReferences.has(tok) &&
+    !twReferenced.has(tok)
+  ) {
     deadTokens.push({ token: tok, definedIn: [...defFiles] });
   }
 }
@@ -337,6 +405,20 @@ if (unresolvedRefs.length > 0) {
   console.log(
     `${GREEN}✓ check-tokens: all ${allReferences.size} referenced tokens resolve${RESET}`,
   );
+}
+
+if (twUnresolved.length > 0) {
+  console.error(
+    `${RED}✖ check-tokens: ${twUnresolved.length} token(s) referenced by compiled tw.css utilities but defined nowhere (shadcn @theme bridge gap):${RESET}`,
+  );
+  for (const tok of twUnresolved.sort()) {
+    console.error(`  ${RED}${tok}${RESET} ${DIM}← tw.css utilities (bridge: tw-source.css @theme)${RESET}`);
+  }
+  console.error(
+    `\n  Utilities like bg-accent / ring-ring resolve these to var() and silently cascade to unset.`,
+  );
+  console.error(`  Define them in leadero-tokens.css (light + dark) or remove the bridge entry.`);
+  exitCode = 1;
 }
 
 if (deadTokens.length > 0) {

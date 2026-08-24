@@ -41,12 +41,12 @@ import { preprocessVerificationTags } from "./preprocess/verificationTags";
 import { processPartialContent } from "./preprocess/partialContent";
 import { getComponents } from "./components";
 import { CollapsibleBlock } from "./blocks/CollapsibleBlock";
+import { safeDebug } from "../../../utils/logger";
 
 // Re-export public components so existing imports from this path keep working.
 export { MermaidBlock } from "./blocks/MermaidBlock";
 export { SvgBlock } from "./blocks/SvgBlock";
 
-/* ==================== Markdown Theme (official prose) ==================== */
 
 /**
  * 2026-08-15 内容区换血：github.css/markdown-body 主题退役，改用官方
@@ -58,7 +58,6 @@ function useMarkdownTheme(): string {
   return "prose";
 }
 
-/* ==================== CSL in-text citation cache ==================== */
 
 /**
  * Process-wide cache of resolved CSL in-text citations, keyed by `${style}:${itemId}`.
@@ -81,12 +80,11 @@ async function fetchCitations(
     })) as Record<number, string> | null;
     return res ?? {};
   } catch (e) {
-    Zotero.debug("[Leadero] MarkdownRenderer: " + e);
+    safeDebug("[Leadero] MarkdownRenderer: " + e);
     return {};
   }
 }
 
-/* ==================== (Author, Year) click resolution ==================== */
 
 interface AuthorYearMatch {
   itemId: number;
@@ -201,7 +199,7 @@ function showCitationToast(message: string): void {
     pw.show();
     pw.startCloseTimer(3500);
   } catch (e) {
-    Zotero.debug("[Leadero] MarkdownRenderer: " + e);
+    safeDebug("[Leadero] MarkdownRenderer: " + e);
     // ProgressWindow unavailable — silent (click simply does nothing)
   }
 }
@@ -232,14 +230,13 @@ async function handleAuthorYearClick(
     }
     showCitationToast(getString("citation-author-year-none"));
   } catch (e) {
-    Zotero.debug("[Leadero] MarkdownRenderer: " + e);
+    safeDebug("[Leadero] MarkdownRenderer: " + e);
     showCitationToast(getString("citation-author-year-error"));
   } finally {
     span.classList.remove("citation-resolving");
   }
 }
 
-/* ==================== MarkdownRenderer ==================== */
 
 interface MarkdownRendererProps {
   content: string;

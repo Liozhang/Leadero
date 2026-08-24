@@ -9,6 +9,7 @@
 
 import type { EntityType } from '../../../types/discovery';
 import { getString } from '../../utils/locale';
+import { safeDebug } from "../../../utils/logger";
 
 // ── Entity type definitions ────────────────────────────────────
 
@@ -126,7 +127,7 @@ export function getEntityColor(type: string): string {
       _colorCache.set(type, val);
       return val;
     }
-  } catch (e) {     Zotero.debug("[Leadero] constants: " + e);  /* ignore */ }
+  } catch (e) {     safeDebug("[Leadero] constants: " + e);  /* ignore */ }
   const fallback = TYPE_COLORS_FALLBACK[type] || '#94a3b8';
   _colorCache.set(type, fallback);
   return fallback;

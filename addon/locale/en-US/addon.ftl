@@ -2026,6 +2026,7 @@ brain-group-by-domain = By Domain
 brain-detail-title = Concept Detail
 brain-detail-keywords = Keywords
 brain-detail-relations = Related Concepts
+brain-open-concept-detail = View concept details: {$name}
 brain-detail-created = Created
 brain-detail-no-relations = No related concepts found
 

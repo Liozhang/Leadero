@@ -13,6 +13,7 @@ import PaperGraph from "../Brain/PaperGraph";
 import Spinner from "@/components/ui/Spinner";
 import Button from "@/components/ui/button";
 import type { PaperGraphData } from "../../../core/citation/CitationGraphBuilder";
+import { safeDebug } from "../../../utils/logger";
 
 type Status = "idle" | "building" | "done" | "error";
 
@@ -57,7 +58,7 @@ export function PaperGraphSection({ itemId }: Props) {
       const pane = Zotero.getActiveZoteroPane();
       if (pane) pane.selectItem(nodeId);
     } catch (e) {
-      Zotero.debug("[Leadero] PaperGraphSection: " + e);
+      safeDebug("[Leadero] PaperGraphSection: " + e);
       /* no active pane */
     }
   }, []);
