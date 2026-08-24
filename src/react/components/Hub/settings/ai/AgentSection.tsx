@@ -423,8 +423,8 @@ export function AgentSection(): React.ReactElement {
                         </span>
                       )}
                       {isActive && (
-                        <span className="hub-following-status is-brand">
-                          <span className="hub-following-status-dot" aria-hidden="true" />
+                        <span className="hub-status" data-tone="brand">
+                          <span className="hub-status-dot" aria-hidden="true" />
                           {getString("hub-settings-soul-active")}
                         </span>
                       )}

@@ -183,9 +183,10 @@ function MinerUHealthCheck(): React.ReactElement {
         </Button>
         {status && (
           <span
-            className={`hub-following-status is-${status.healthy ? "ok" : "stale"}`}
+            className="hub-status"
+            data-tone={status.healthy ? "ok" : "warn"}
           >
-            <span className="hub-following-status-dot" aria-hidden="true" />
+            <span className="hub-status-dot" aria-hidden="true" />
             {status.healthy
               ? mode === "cloud"
                 ? getString("prefs-mineru-health-online")

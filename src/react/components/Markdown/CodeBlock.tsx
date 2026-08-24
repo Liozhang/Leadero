@@ -8,9 +8,8 @@ import { CopyIcon, CheckIcon, ChevronDownIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { getString } from "../../utils/locale";
 import { copyText } from "../../utils/clipboard";
-import { getStore } from "../../store";
-import { addToastAtom } from "../../atoms/chat";
 import Button from "@/components/ui/button";
+import { useToast } from "@/components/ui/Toast";
 
 interface CodeBlockProps {
   children: string;
@@ -27,6 +26,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const toast = useToast();
 
   const lang = useMemo(() => {
     if (!className) return language || "";
@@ -45,16 +45,13 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
   const handleCopy = useCallback(() => {
     void copyText(children).then((ok) => {
       if (!ok) {
-        getStore().set(addToastAtom, {
-          message: getString("copy-failed"),
-          severity: "error",
-        });
+        toast.error(getString("copy-failed"), 4000);
         return;
       }
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
-  }, [children]);
+  }, [children, toast]);
 
   return (
     <div className="relative my-[var(--space-4)]">

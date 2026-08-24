@@ -4,7 +4,6 @@ import { useAtomValue, useSetAtom, useAtom } from 'jotai';
 import {
   zoteroSelectionAtom,
   zoteroCollectionAtom,
-  addToastAtom,
   type ZoteroCollectionContext,
 } from '../../atoms/chat';
 import { pendingQuotesAtom } from '../../atoms/reader';
@@ -13,6 +12,7 @@ import { getString } from '../../utils/locale';
 import { useDragDrop, type DragType } from '../../hooks/useDragDrop';
 import type { ImageAttachment, ZoteroItemAttachment, FileAttachment } from './AttachmentPreview';
 import type { QuoteData } from '../../types/quote';
+import { useToast } from '@/components/ui/Toast';
 
 const MAX_IMAGES = 4;
 const MAX_TEXT_FILE_SIZE = 100_000; // 100KB limit for dropped text files
@@ -68,7 +68,7 @@ export function useInputAttachments(
   const [newQuoteIds, setNewQuoteIds] = useState<Set<string>>(new Set());
 
   const [pendingQuotes, setPendingQuotes] = useAtom(pendingQuotesAtom);
-  const addToast = useSetAtom(addToastAtom);
+  const toast = useToast();
 
   // Track pending image reads so we can disable send while images are loading
   const pendingImageCount = useRef(0);
@@ -160,11 +160,11 @@ export function useInputAttachments(
           pendingImageCount.current = 0;
           setImagesLoading(false);
         }
-        addToast({ message: getString('chat-error-load-image'), severity: 'error' });
+        toast.error(getString('chat-error-load-image'), 4000);
       };
       reader.readAsDataURL(file);
     });
-  }, [addToast]);
+  }, [toast]);
 
   const handleDropPdfFiles = useCallback((pdfFiles: File[]) => {
     setFiles((prev) => [
@@ -189,7 +189,7 @@ export function useInputAttachments(
   const handleDropTextFiles = useCallback((textFiles: File[]) => {
     textFiles.forEach((file) => {
       if (file.size > MAX_TEXT_FILE_SIZE) {
-        addToast({ message: getString('chat-error-file-too-large', { size: `${MAX_TEXT_FILE_SIZE / 1000}KB` }), severity: 'warning' });
+        toast.warning(getString('chat-error-file-too-large', { size: `${MAX_TEXT_FILE_SIZE / 1000}KB` }), 4000);
         return;
       }
 
@@ -199,11 +199,11 @@ export function useInputAttachments(
         setText((prev) => prev + (prev ? '\n\n' : '') + content);
       };
       reader.onerror = () => {
-        addToast({ message: getString('chat-error-generic'), severity: 'error' });
+        toast.error(getString('chat-error-generic'), 4000);
       };
       reader.readAsText(file);
     });
-  }, [addToast, setText]);
+  }, [toast, setText]);
 
   const handleDropZoteroItems = useCallback(async (itemIds: number[]) => {
     setItemsLoading(true);
@@ -236,11 +236,11 @@ export function useInputAttachments(
       });
     } catch (e) {
       Zotero.debug("[Leadero] " + e);
-      addToast({ message: getString('chat-error-drop-items'), severity: 'error' });
+      toast.error(getString('chat-error-drop-items'), 4000);
     } finally {
       setItemsLoading(false);
     }
-  }, [addToast]);
+  }, [toast]);
 
   const { isDragging, dragType, dragItemCount, handlers: dragHandlers } = useDragDrop({
     onImages: handleDropImages,
@@ -354,7 +354,7 @@ export function useInputAttachments(
           pendingImageCount.current = 0;
           setImagesLoading(false);
         }
-        addToast({ message: getString('chat-error-load-image'), severity: 'error' });
+        toast.error(getString('chat-error-load-image'), 4000);
       };
       reader.readAsDataURL(file);
     }

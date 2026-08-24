@@ -11,13 +11,12 @@
  */
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { useSetAtom } from "jotai";
-import { addToastAtom } from "../../atoms/chat";
 import { useLeaderoAPI } from "../../hooks/useLeaderoAPI";
 import { BrainIcon, ChevronDownIcon } from "../../utils/icons";
 import { ICON } from "../../utils/iconSizes";
 import { getString } from "../../utils/locale";
 import Button from "@/components/ui/button";
+import { useToast } from "@/components/ui/Toast";
 
 interface ModelEntry {
   modelId: string;
@@ -41,7 +40,7 @@ function groupByProvider(models: ModelEntry[]): Map<string, ModelEntry[]> {
 
 export function ModelQuickSwitch() {
   const api = useLeaderoAPI();
-  const addToast = useSetAtom(addToastAtom);
+  const toast = useToast();
 
   const [models, setModels] = useState<ModelEntry[]>([]);
   const [currentModelId, setCurrentModelId] = useState<string>("");
@@ -111,16 +110,16 @@ export function ModelQuickSwitch() {
     try {
       await api?.config?.setModelForFeature?.("agent", modelId);
       const selected = models.find((m) => m.modelId === modelId);
-      addToast({
-        message: getString("model-switch-success", {
+      toast.success(
+        getString("model-switch-success", {
           name: selected?.name || modelId,
         }),
-        severity: "success",
-      });
+        3000,
+      );
     } catch (e) {
       Zotero.debug("[Leadero] ModelQuickSwitch: " + e);
       setCurrentModelId(prevId);
-      addToast({ message: getString("model-switch-error"), severity: "error" });
+      toast.error(getString("model-switch-error"), 4000);
     } finally {
       setSwitching(false);
     }

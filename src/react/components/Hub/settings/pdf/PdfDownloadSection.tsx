@@ -188,12 +188,12 @@ export function PdfDownloadSection(): React.ReactElement {
                   />
                   <div className="hub-institutional-actions">
                     {isIn ? (
-                      <span className="hub-following-status is-ok">
-                        <span className="hub-following-status-dot" aria-hidden="true" />
+                      <span className="hub-status" data-tone="ok">
+                        <span className="hub-status-dot" aria-hidden="true" />
                         {getString("hub-settings-instutional-status-in")}
                       </span>
                     ) : (
-                      <span className="hub-following-status is-inactive">
+                      <span className="hub-status" data-tone="inactive">
                         {getString("hub-settings-instutional-status-out")}
                       </span>
                     )}

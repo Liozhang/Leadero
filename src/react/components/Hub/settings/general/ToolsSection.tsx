@@ -231,7 +231,7 @@ export function ToolsSection(): React.ReactElement {
                         <span className="hub-tools-item-name">{t.name}</span>
                         {t.source && <span className="hub-section-count">{t.source}</span>}
                         {gateKey && (
-                          <span className="hub-following-status is-stale"><span className="hub-following-status-dot" aria-hidden="true" />{getString(gateKey)}</span>
+                          <span className="hub-status" data-tone="warn"><span className="hub-status-dot" aria-hidden="true" />{getString(gateKey)}</span>
                         )}
                         {t.description && (
                           <span className="hub-tools-item-desc">

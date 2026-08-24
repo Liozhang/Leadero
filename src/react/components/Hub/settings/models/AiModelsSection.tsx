@@ -175,9 +175,9 @@ export function AiModelsSection(): React.ReactElement {
                         </span>
                         {isOAuth && (
                           /* v1.48：OAuth 状态 = 色点+文字；模型计数 = tabular 数字（徽章盒退役） */
-                          <span className={`hub-following-status is-${p.apiKey ? "ok" : "inactive"}`}>
+                          <span className="hub-status" data-tone={p.apiKey ? "ok" : "inactive"}>
                             {p.apiKey && (
-                              <span className="hub-following-status-dot" aria-hidden="true" />
+                              <span className="hub-status-dot" aria-hidden="true" />
                             )}
                             {p.apiKey
                               ? getString("hub-settings-oauth-connected")

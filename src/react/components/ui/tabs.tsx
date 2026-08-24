@@ -71,11 +71,12 @@ function TabBar({
   }
 
   // 官方 TabsList 形态：pill=官方 default（bg-muted 容器），underline=官方 line。
+  // v1.56：容器内距 p-[3px] → --space-0-75（同值 token 化，§18.2 裸 px 收口；official port 偏离登记）
   const listClass = {
     underline:
-      "inline-flex w-fit items-center gap-1 rounded-none bg-transparent p-[3px] text-muted-foreground",
+      "inline-flex w-fit items-center gap-1 rounded-none bg-transparent p-[var(--space-0-75)] text-muted-foreground",
     solid: "inline-flex items-center gap-1.5",
-    pill: "inline-flex w-fit items-center justify-center gap-1 rounded-lg bg-muted p-[3px] text-muted-foreground",
+    pill: "inline-flex w-fit items-center justify-center gap-1 rounded-lg bg-muted p-[var(--space-0-75)] text-muted-foreground",
   }[variant];
 
   // 官方 TabsTrigger 基线（data-[state=active] → Base UI data-[active]）：

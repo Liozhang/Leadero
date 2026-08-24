@@ -46,12 +46,12 @@ import {
   createSession,
   loadSessionsFirstPage,
 } from "../../utils/sessionHelpers";
-import { addToastAtom } from "../../atoms/chat";
 import { SessionList } from "./SessionList";
 import { SessionSearch } from "./SessionSearch";
 import { useSessionActions } from "./useSessionActions";
 import { useBatchOperations } from "./useBatchOperations";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useToast } from "@/components/ui/Toast";
 
 export interface SessionPaneProps {
   location?: "library" | "reader";
@@ -82,7 +82,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
   const setActiveSessionId = useSetAtom(activeSessionIdAtom);
   const setSidebarView = useSetAtom(sidebarViewAtom);
   const setSidebarChatSession = useSetAtom(sidebarChatSessionIdAtom);
-  const addToast = useSetAtom(addToastAtom);
+  const toast = useToast();
   const api = useLeaderoAPI();
 
   const [agentMap, setAgentMap] = useState<
@@ -133,17 +133,14 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
         getStore().set(sessionsLoadedAtom, true);
       } catch (e) {
         Zotero.debug("[Leadero] SessionPane: " + e);
-        addToast({
-          message: getString("chat-error-load-sessions"),
-          severity: "error",
-        });
+        toast.error(getString("chat-error-load-sessions"), 4000);
       } finally {
         setLoading(false);
       }
     }
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setSessions, setHasMoreSessions, setSessionsOffset, addToast]);
+  }, [setSessions, setHasMoreSessions, setSessionsOffset, toast]);
 
   // Load the next page of sessions (appends to the atom). Guarded against
   // concurrent calls and no-more-pages. Uses refs for guard values so the
@@ -223,10 +220,7 @@ export function SessionPane({ onSelectSession }: SessionPaneProps) {
       }
     } catch (e) {
       Zotero.debug("[Leadero] SessionPane: " + e);
-      addToast({
-        message: getString("chat-error-create-session"),
-        severity: "error",
-      });
+      toast.error(getString("chat-error-create-session"), 4000);
     }
   }
 

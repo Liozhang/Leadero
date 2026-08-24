@@ -61,7 +61,8 @@ function Checkbox({
         data-slot="checkbox-indicator"
         className="grid place-content-center text-current transition-none"
       >
-        <CheckIcon className="size-3.5" strokeWidth={3} />
+        {/* v1.56：勾 14→12px——14px 在 16px 盒内四边仅 1px 呼吸（顶格）；12px 恢复 2px/边 */}
+        <CheckIcon className="size-3" strokeWidth={3} />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );

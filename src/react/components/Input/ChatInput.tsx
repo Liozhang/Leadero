@@ -15,7 +15,6 @@ import {
   activeSessionIdAtom,
   inputTextAtom,
   hasSeenSlashHintAtom,
-  addToastAtom,
 } from "../../atoms/chat";
 import { undoStateAtom, bypassModeActiveAtom } from "../../atoms/agent";
 import {
@@ -31,6 +30,7 @@ import { AttachmentPreview } from "./AttachmentPreview";
 import { QuoteChip } from "./QuoteChip";
 import { CollectionChip } from "./CollectionChip";
 import { DragDropOverlay } from "./DragDropOverlay";
+import { useToast } from "@/components/ui/Toast";
 import { SlashMenu } from "./SlashMenu";
 import { ItemPicker } from "./ItemPicker";
 import { useSlashMenu } from "../../hooks/useSlashMenu";
@@ -80,7 +80,7 @@ export function ChatInput({
   const bypassActive = useAtomValue(bypassModeActiveAtom);
   const slashMenu = useSlashMenu(textareaRef);
   const setUndoState = useSetAtom(undoStateAtom);
-  const addToast = useSetAtom(addToastAtom);
+  const toast = useToast();
 
   const [hasSeenSlashHint, setHasSeenSlashHint] = useAtom(hasSeenSlashHintAtom);
   const [showItemPicker, setShowItemPicker] = useState(false);
@@ -250,10 +250,7 @@ export function ChatInput({
   const onOpenFilePathPicker = useCallback(async () => {
     const datasource = (window as any)?.leaderoAPI?.datasource;
     if (!datasource?.pickFile) {
-      addToast({
-        message: getString("chat-file-picker-unavailable"),
-        severity: "warning",
-      });
+      toast.warning(getString("chat-file-picker-unavailable"), 4000);
       return;
     }
     let result: string | string[] | null;
@@ -401,12 +398,12 @@ export function ChatInput({
               if (truncated) {
                 if (!truncationWarnedRef.current) {
                   truncationWarnedRef.current = true;
-                  addToast({
-                    message: getString("chat-input-truncated", {
+                  toast.warning(
+                    getString("chat-input-truncated", {
                       args: { limit: MAX_INPUT_LENGTH.toLocaleString() },
                     }),
-                    severity: "warning",
-                  });
+                    4000,
+                  );
                 }
               } else {
                 truncationWarnedRef.current = false;
