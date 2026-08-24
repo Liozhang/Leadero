@@ -67,7 +67,7 @@ export function BrainConceptsTab({
             }))}
             value={c.filterItemId}
             onChange={(v) => {
-              c.setFilterItemId(v as number | undefined);
+              c.setFilterItemId(typeof v === "number" ? v : undefined);
               c.setFilterCollectionId(undefined);
               c.setPage(1);
             }}
@@ -78,7 +78,7 @@ export function BrainConceptsTab({
             options={c.collections.map((col) => ({ id: col.id, label: col.name }))}
             value={c.filterCollectionId}
             onChange={(v) => {
-              c.setFilterCollectionId(v as number | undefined);
+              c.setFilterCollectionId(typeof v === "number" ? v : undefined);
               c.setFilterItemId(undefined);
               c.setPage(1);
             }}
@@ -180,142 +180,153 @@ export function BrainConceptsTab({
           title={getString("brain-no-concepts")}
           desc={getString("brain-no-concepts-desc")}
         />
-      ) : viewMode === "card" ? (
-        /* ── Card View ── */
-        <div className="leadero-brain-concept-grid">
-          {c.items.map((item) => (
-            <Card
-              key={item.id}
-              className={`leadero-brain-concept-card ${item.isHidden ? "leadero-brain-concept-hidden" : ""}`}
-            >
-              {/* v1.52 二轮：勾选框移头行左端（原绝对右上与置信 pill 重叠——审计 P1） */}
-              <div className="leadero-brain-concept-header">
-                <span onClick={(e) => e.stopPropagation()}>
+      ) : (
+        /* ── View switch wrapper (card ↔ table) ── */
+        <div key={viewMode} className="leadero-brain-view-switch">
+          {viewMode === "card" ? (
+            /* ── Card View ── */
+            <div className="leadero-brain-concept-grid">
+              {c.items.map((item) => (
+                <Card
+                  key={item.id}
+                  className={`leadero-brain-concept-card ${item.isHidden ? "leadero-brain-concept-hidden" : ""}`}
+                >
+                  {/* v1.52 二轮：勾选框移头行左端（原绝对右上与置信 pill 重叠——审计 P1） */}
+                  <div className="leadero-brain-concept-header">
+                    <span onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        checked={c.selected.has(item.id)}
+                        onChange={() => c.toggleSelect(item.id)}
+                      />
+                    </span>
+                    <Button
+                      variant="ghost"
+                      className="leadero-brain-concept-name-btn"
+                      onClick={() => c.openDetail(item)}
+                    >
+                      {item.concept}
+                    </Button>
+                    {item.confidence != null && (
+                      <span
+                        className="leadero-brain-concept-weight"
+                        title={getString("brain-confidence")}
+                      >
+                        {item.confidence.toFixed(2)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="leadero-brain-concept-tags">
+                    <span
+                      className={`leadero-brain-concept-level ${item.level || DEFAULT_LEVEL}`}
+                      title={LEVEL_TOOLTIPS[item.level || DEFAULT_LEVEL] || item.level}
+                    >
+                      {item.level || DEFAULT_LEVEL}
+                    </span>
+                    {item.knowledgeType && (
+                      <span
+                        className={`leadero-brain-concept-type type-${item.knowledgeType}`}
+                        title={getTypeName(item.knowledgeType)}
+                      >
+                        {getTypeName(item.knowledgeType)}
+                      </span>
+                    )}
+                    <ModalityBadge modality={item.modality} />
+                    <UncertaintyIndicator score={item.uncertaintyScore} />
+                  </div>
+                  {item.description && (
+                    <div className="leadero-brain-concept-desc">
+                      {item.description}
+                    </div>
+                  )}
+                  <div className="leadero-brain-concept-meta">
+                    {item.domain && (
+                      <span className="leadero-brain-concept-domain">
+                        {item.domain}
+                      </span>
+                    )}
+                    {item.sourceTitle && (
+                      <span className="leadero-brain-concept-source">
+                        {getString("common-source")}: {item.sourceTitle}
+                      </span>
+                    )}
+                  </div>
+                  <div
+                    className="leadero-brain-concept-actions"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Button
+                      size="default"
+                      variant="ghost"
+                      onClick={() => c.handleToggleHidden(item.id, !item.isHidden)}
+                    >
+                      {item.isHidden
+                        ? getString("brain-unhide")
+                        : getString("common-hide")}
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            /* ── Table View ── */
+            <>
+              <div className="leadero-brain-cm-header">
+                <span className="cmh-check">
                   <Checkbox
-                    checked={c.selected.has(item.id)}
-                    onChange={() => c.toggleSelect(item.id)}
+                    checked={c.selected.size === c.items.length && c.items.length > 0}
+                    onChange={c.toggleAll}
                   />
                 </span>
-                <Button
-                  variant="ghost"
-                  className="leadero-brain-concept-name-btn"
-                  onClick={() => c.openDetail(item)}
-                >
-                  {item.concept}
-                </Button>
-                {item.confidence != null && (
-                  <span
-                    className="leadero-brain-concept-weight"
-                    title={getString("brain-confidence")}
+                <span className="cmh-name">{getString("brain-col-concept")}</span>
+                <span className="cmh-domain">{getString("brain-col-domain")}</span>
+                <span className="cmh-level">{getString("brain-col-level")}</span>
+                <span className="cmh-type">{getString("brain-col-type")}</span>
+                <span className="cmh-modality">{getString("brain-col-modality")}</span>
+                <span className="cmh-uncertainty">{getString("brain-col-uncertainty")}</span>
+              </div>
+              <div className="leadero-brain-cm-list">
+                {c.items.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`leadero-brain-cm-row ${c.selected.has(item.id) ? "selected" : ""} ${item.isHidden ? "leadero-brain-concept-hidden" : ""}`}
                   >
-                    {item.confidence.toFixed(2)}
-                  </span>
-                )}
+                    <Checkbox
+                      checked={c.selected.has(item.id)}
+                      onChange={() => c.toggleSelect(item.id)}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                    <Button
+                      variant="ghost"
+                      className="leadero-brain-concept-name-btn cm-name-btn flex-1"
+                      onClick={() => c.openDetail(item)}
+                    >
+                      {item.concept}
+                    </Button>
+                    <span className="cm-domain">{item.domain || "—"}</span>
+                    <span
+                      className="cm-level"
+                      title={LEVEL_TOOLTIPS[item.level || DEFAULT_LEVEL] || item.level}
+                    >
+                      {item.level || DEFAULT_LEVEL}
+                    </span>
+                    <span
+                      className={`cm-type type-${item.knowledgeType || DEFAULT_TYPE}`}
+                      title={getTypeName(item.knowledgeType || DEFAULT_TYPE)}
+                    >
+                      {getTypeName(item.knowledgeType || DEFAULT_TYPE)}
+                    </span>
+                    <span className="cm-modality">
+                      <ModalityBadge modality={item.modality} />
+                    </span>
+                    <span className="cm-uncertainty">
+                      <UncertaintyIndicator score={item.uncertaintyScore} />
+                    </span>
+                  </div>
+                ))}
               </div>
-              <div className="leadero-brain-concept-tags">
-                <span
-                  className={`leadero-brain-concept-level ${item.level || DEFAULT_LEVEL}`}
-                  title={LEVEL_TOOLTIPS[item.level || DEFAULT_LEVEL] || item.level}
-                >
-                  {item.level || DEFAULT_LEVEL}
-                </span>
-                {item.knowledgeType && (
-                  <span
-                    className={`leadero-brain-concept-type type-${item.knowledgeType}`}
-                    title={getTypeName(item.knowledgeType)}
-                  >
-                    {getTypeName(item.knowledgeType)}
-                  </span>
-                )}
-                <ModalityBadge modality={item.modality} />
-                <UncertaintyIndicator score={item.uncertaintyScore} />
-              </div>
-              {item.description && (
-                <div className="leadero-brain-concept-desc">
-                  {item.description}
-                </div>
-              )}
-              <div className="leadero-brain-concept-meta">
-                {item.domain && (
-                  <span className="leadero-brain-concept-domain">
-                    {item.domain}
-                  </span>
-                )}
-                {item.sourceTitle && (
-                  <span className="leadero-brain-concept-source">
-                    {getString("common-source")}: {item.sourceTitle}
-                  </span>
-                )}
-              </div>
-              <div
-                className="leadero-brain-concept-actions"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Button
-                  size="default"
-                  variant="ghost"
-                  onClick={() => c.handleToggleHidden(item.id, !item.isHidden)}
-                >
-                  {item.isHidden
-                    ? getString("brain-unhide")
-                    : getString("common-hide")}
-                </Button>
-              </div>
-            </Card>
-          ))}
+            </>
+          )}
         </div>
-      ) : (
-        /* ── Table View ── */
-        <>
-          <div className="leadero-brain-cm-header">
-            <span className="cmh-check">
-              <Checkbox
-                checked={c.selected.size === c.items.length && c.items.length > 0}
-                onChange={c.toggleAll}
-              />
-            </span>
-            <span className="cmh-name">{getString("brain-col-concept")}</span>
-            <span className="cmh-domain">{getString("brain-col-domain")}</span>
-            <span className="cmh-level">{getString("brain-col-level")}</span>
-            <span className="cmh-type">{getString("brain-col-type")}</span>
-          </div>
-          <div className="leadero-brain-cm-list">
-            {c.items.map((item) => (
-              <div
-                key={item.id}
-                className={`leadero-brain-cm-row ${c.selected.has(item.id) ? "selected" : ""} ${item.isHidden ? "leadero-brain-concept-hidden" : ""}`}
-              >
-                <Checkbox
-                  checked={c.selected.has(item.id)}
-                  onChange={() => c.toggleSelect(item.id)}
-                  onClick={(e) => e.stopPropagation()}
-                />
-                <Button
-                  variant="ghost"
-                  className="leadero-brain-concept-name-btn cm-name-btn flex-1"
-                  onClick={() => c.openDetail(item)}
-                >
-                  {item.concept}
-                </Button>
-                <span className="cm-domain">{item.domain || "—"}</span>
-                <span
-                  className="cm-level"
-                  title={LEVEL_TOOLTIPS[item.level || DEFAULT_LEVEL] || item.level}
-                >
-                  {item.level || DEFAULT_LEVEL}
-                </span>
-                <span
-                  className={`cm-type type-${item.knowledgeType || DEFAULT_TYPE}`}
-                  title={getTypeName(item.knowledgeType || DEFAULT_TYPE)}
-                >
-                  {getTypeName(item.knowledgeType || DEFAULT_TYPE)}
-                </span>
-                <ModalityBadge modality={item.modality} />
-                <UncertaintyIndicator score={item.uncertaintyScore} />
-              </div>
-            ))}
-          </div>
-        </>
       )}
 
       {c.totalPages > 1 && (

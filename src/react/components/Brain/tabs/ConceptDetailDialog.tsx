@@ -157,6 +157,7 @@ export function ConceptDetailDialog({
                 <Button
                   key={r.id}
                   className="leadero-brain-relation-item"
+                  aria-label={r.conceptName}
                   onClick={() =>
                     onOpenRelation({
                       id: r.sourceId === target.id ? r.targetId : r.sourceId,

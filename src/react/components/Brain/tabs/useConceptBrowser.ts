@@ -80,8 +80,13 @@ export function useConceptBrowser() {
         if (result) {
           setItems(result.items || []);
           setTotal(result.total || 0);
+        } else {
+          setItems([]);
+          setTotal(0);
         }
       } catch (e: any) {
+        setItems([]);
+        setTotal(0);
         toast.error(
           toErrorMessage(e) || getString("brain-insights-load-failed"),
         );
@@ -213,14 +218,8 @@ export function useConceptBrowser() {
       );
       if (res) {
         setSelected(new Set());
-        search(
-          query,
-          domain,
-          page,
-          filterItemId,
-          filterCollectionId,
-          showHidden,
-        );
+        setPage(1);
+        await search(query, domain, 1, filterItemId, filterCollectionId, showHidden);
       }
     } catch (e: any) {
       setActionError(toErrorMessage(e) || getString("brain-stats-load-failed"));
