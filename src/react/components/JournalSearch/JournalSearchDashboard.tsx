@@ -2,7 +2,7 @@
  * JournalSearchDashboard — Hub "Journal" tab. Single input box + 3-way mode
  * segmented control (lookup / discover / library).
  *
- * Self-contained like LiteratureSearchDashboard: owns its own state and bridge
+ * Self-contained: owns its own state and bridge
  * calls. All async work happens in JournalSearchService (main script); this
  * component only renders results and guards request races.
  *

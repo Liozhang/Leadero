@@ -44,7 +44,7 @@ export function useAiModels() {
   // 是否正在"添加 model"弹窗
   const [isAddingModel, setIsAddingModel] = useState(false);
 
-  // ---- Local embedding download/delete（迁移自原生 prefEmbedding.ts)----
+  // ---- Local embedding download/delete ----
   const [embeddingBusy, setEmbeddingBusy] = useState<
     "download" | "delete" | null
   >(null);

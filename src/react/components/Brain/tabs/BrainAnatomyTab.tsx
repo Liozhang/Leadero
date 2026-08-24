@@ -218,7 +218,6 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
         )}
       </div>
 
-      {/* ── Paper Anatomy Detail Dialog ── */}
       {detailTarget && (
         <Dialog
           open
@@ -231,7 +230,6 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
             className="leadero-brain-anatomy-dialog"
             ariaLabel={detailTarget.title}
           >
-            {/* Header */}
             <div className="leadero-brain-row-between">
               <h3
                 className="leadero-brain-flex-1 leadero-brain-anatomy-dialog-title"
@@ -249,7 +247,6 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
               </Button>
             </div>
 
-            {/* Body */}
             {detailLoading ? (
               <div className="leadero-brain-anatomy-dialog-loading">
                 <Spinner size={16} />

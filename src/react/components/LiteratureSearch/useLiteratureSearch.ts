@@ -1,7 +1,6 @@
 /**
  * useLiteratureSearch — stateful core of the literature (external databases)
- * search, extracted from LiteratureSearchDashboard so the Hub merged search
- * page can drive it alongside the semantic engine.
+ * search, driving the Hub merged search page alongside the semantic engine.
  *
  * Owns: search request lifecycle (race-guard + cancel + elapsed ticker),
  * filters (sources / year / sort / max / author), selection & import maps

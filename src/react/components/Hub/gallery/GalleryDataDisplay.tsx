@@ -37,9 +37,8 @@ import {
   MONTH_KEYS,
   HEATMAP_COLORS,
   getPairedColor,
-  type HeatmapDatum,
 } from "../../Usage/chartConstants";
-import type { HeatmapLabels } from "../../Usage/Heatmap";
+import type { HeatmapDatum, HeatmapLabels } from "../../Usage/Heatmap";
 import { SubtaskList } from "../../Research/SubtaskList";
 import { FlowCard } from "../../Research/active/FlowCard";
 import { TaskCard } from "../../Research/TaskCard";

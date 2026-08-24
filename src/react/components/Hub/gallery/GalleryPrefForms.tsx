@@ -11,12 +11,23 @@
  */
 
 import * as React from "react";
+import { ChevronUp, Trash2 } from "lucide-react";
+import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { NumberField } from "@/components/ui/number-field";
 import { Toggle } from "@/components/ui/switch";
 import { Select } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ApiKeyInput } from "../settings/models/ApiKeyInput";
 import { RestartHint } from "../settings/shared/RestartHint";
 
 function Row({
@@ -123,4 +134,225 @@ export function TextAreaStackedDemo(): React.ReactElement {
 
 export function RestartHintDemo(): React.ReactElement {
   return <RestartHint>Restart Zotero to apply changes</RestartHint>;
+}
+
+/* ── §9+ Provider 卡解剖（v1.60 形态；真实 hub-provider-* 立法类 + 受控真件）──
+   ApiKeyInput 为受控组件（onCommit noop 零副作用）；删除钮显影由
+   .hub-provider-card-head:hover CSS 立法承担——悬停本卡即见。 */
+
+export function ProviderCardAnatomyDemo(): React.ReactElement {
+  const [apiKey] = React.useState("sk-demo-00000000f4a2");
+  return (
+    <div className="hub-provider-card w-full max-w-[420px]">
+      <div className="hub-provider-card-head">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="hub-provider-card-collapse"
+          tabIndex={-1}
+          aria-expanded={true}
+        >
+          <span className="hub-provider-card-chevron">
+            <ChevronUp size={14} />
+          </span>
+          <span className="hub-provider-card-name">
+            ModelScope
+            <span className="hub-provider-card-adapter">openai</span>
+          </span>
+        </Button>
+        <span className="hub-status" data-tone="ok">
+          <span className="hub-status-dot" aria-hidden="true" />
+          Configured
+        </span>
+        <div className="hub-provider-card-actions">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-destructive hover:text-destructive"
+            tooltip="Delete (hover reveal)"
+            ariaLabel="delete provider demo"
+          >
+            <Trash2 size={14} />
+          </Button>
+        </div>
+      </div>
+      <div className="hub-provider-card-body">
+        <div className="hub-provider-apikey-row">
+          <ApiKeyInput labelText="API Key" value={apiKey} badAscii={false} onCommit={() => {}} />
+        </div>
+        <div className="hub-overline hub-provider-models-label">
+          Models
+          <span className="hub-section-count">2</span>
+        </div>
+        <div className="hub-model-list">
+          {[
+            { name: "deepseek-v3", caps: ["128K", "Tools"] },
+            { name: "qwen-max", caps: ["32K"] },
+          ].map((m) => (
+            <Button
+              key={m.name}
+              variant="ghost"
+              size="sm"
+              className="hub-model-list-row"
+              tabIndex={-1}
+              aria-label={m.name}
+            >
+              <span className="hub-model-list-name">{m.name}</span>
+              <span className="hub-model-list-caps">
+                {m.caps.map((c) => (
+                  <Badge key={c} tone="neutral">
+                    {c}
+                  </Badge>
+                ))}
+              </span>
+            </Button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── §9+ QuickStartWizard 解剖（v1.60 入画；真实组件会发 RPC 不可挂载——
+      hub-wizard-* 立法类 + 真实原语等形复刻，本地 state 零写入） ── */
+
+export function QuickStartWizardDemo(): React.ReactElement {
+  const [providerId, setProviderId] = React.useState("modelscope");
+  const [modelId, setModelId] = React.useState("deepseek-v3");
+  return (
+    <div className="hub-wizard w-full max-w-[420px]">
+      <h3 className="hub-wizard-title">QuickStart · first-run wizard</h3>
+      <p className="hub-wizard-sub">One screen wires provider + key + model.</p>
+      <label className="hub-wizard-field">
+        <span className="hub-wizard-label">Provider</span>
+        <Select
+          ariaLabel="provider"
+          value={providerId}
+          onChange={(v) => setProviderId(v)}
+          options={[
+            { value: "modelscope", label: "ModelScope" },
+            { value: "openai", label: "OpenAI" },
+            { value: "copilot", label: "Copilot (OAuth)" },
+          ]}
+        />
+      </label>
+      <label className="hub-wizard-field">
+        <span className="hub-wizard-label">Base URL</span>
+        <Input defaultValue="https://api.modelscope.cn/v1" aria-label="base url" />
+      </label>
+      <label className="hub-wizard-field">
+        <span className="hub-wizard-label">Model</span>
+        <Select
+          ariaLabel="model"
+          value={modelId}
+          onChange={(v) => setModelId(v)}
+          options={[
+            { value: "deepseek-v3", label: "deepseek-v3" },
+            { value: "qwen-max", label: "qwen-max" },
+          ]}
+        />
+      </label>
+      <div className="hub-wizard-actions">
+        <Button variant="outline" size="sm">Test connection</Button>
+        <Button size="sm">Finish</Button>
+      </div>
+    </div>
+  );
+}
+
+/* ── §9+ ModelDialog 解剖（v1.61 去盒后形态：caps 区通栏、透明底+行线分隔、
+      overline 制式标题、4 能力可编辑 Toggle；v1.60 modelId 行在弹窗内）。
+      Dialog 本地受控，零 pref 写入。 ── */
+
+export function ModelDialogAnatomyDemo(): React.ReactElement {
+  const [open, setOpen] = React.useState(false);
+  const [caps, setCaps] = React.useState<string[]>(["chat", "translation"]);
+  const [temperature, setTemperature] = React.useState<number | null>(0.7);
+  const [context, setContext] = React.useState<number | null>(128000);
+  const toggleCap = (c: string, on: boolean) =>
+    setCaps((prev) =>
+      on ? [...prev, c] : prev.filter((x) => x !== c),
+    );
+  return (
+    <>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+        Open ModelDialog anatomy
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen} modal>
+        <DialogContent className="max-w-lg" ariaLabel="ModelDialog anatomy">
+          <DialogTitle className="text-sm">ModelDialog anatomy</DialogTitle>
+          <div className="hub-model-dialog-form">
+            <label className="hub-settings-form-field">
+              <span className="hub-settings-form-label">Provider</span>
+              <Select
+                ariaLabel="provider"
+                value="modelscope"
+                onChange={() => {}}
+                options={[{ value: "modelscope", label: "ModelScope" }]}
+              />
+            </label>
+            <label className="hub-settings-form-field">
+              <span className="hub-settings-form-label">Display name</span>
+              <Input defaultValue="deepseek-v3" aria-label="display name" />
+            </label>
+            <label className="hub-settings-form-field">
+              <span className="hub-settings-form-label">Model ID</span>
+              <Input defaultValue="deepseek-v3" aria-label="model id" />
+            </label>
+            <label className="hub-settings-form-field">
+              <span className="hub-settings-form-label">Temperature</span>
+              <NumberField
+                value={temperature}
+                onChange={(v) => setTemperature(v ?? null)}
+                min={0}
+                max={2}
+                step={0.1}
+                aria-label="temperature"
+              />
+            </label>
+            <label className="hub-settings-form-field">
+              <span className="hub-settings-form-label">Context window</span>
+              <NumberField
+                value={context}
+                onChange={(v) => setContext(v ?? null)}
+                min={0}
+                max={2000000}
+                step={1024}
+                aria-label="context window"
+              />
+            </label>
+          </div>
+          {/* v1.61 去盒形态：caps 区通栏、透明底 + 顶部行线、overline 制式标题 */}
+          <Card className="hub-settings-caps">
+            <div className="hub-settings-caps-title">Capabilities</div>
+            <div className="hub-settings-caps-grid">
+              {[
+                { id: "chat", label: "Chat" },
+                { id: "translation", label: "Translation" },
+                { id: "agent", label: "Agent" },
+                { id: "vision", label: "Vision" },
+              ].map((f) => (
+                <label key={f.id} className="hub-settings-cap">
+                  <span>{f.label}</span>
+                  <Toggle
+                    checked={caps.includes(f.id)}
+                    onChange={(on) => toggleCap(f.id, on)}
+                    ariaLabel={f.label}
+                  />
+                </label>
+              ))}
+            </div>
+          </Card>
+          <DialogFooter>
+            <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button size="sm" onClick={() => setOpen(false)}>
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 }

@@ -71,7 +71,6 @@ const Header: React.FC<HeaderProps> = ({
 
   return (
     <div className="flex flex-row items-center py-[var(--space-2)] px-[var(--space-3)] shrink-0 bg-transparent">
-      {/* Left section */}
       <div className="flex-1 min-w-0 flex flex-wrap column-gap-[var(--space-4)] row-gap-[var(--space-3)] items-center max-sm:column-gap-[var(--space-1)]">
         <Button
           variant="ghost"
@@ -111,7 +110,6 @@ const Header: React.FC<HeaderProps> = ({
         </Button>
       </div>
 
-      {/* Right section */}
       <div className="flex flex-wrap justify-end column-gap-[var(--space-4)] row-gap-[var(--space-3)] items-center max-sm:column-gap-[var(--space-1)]">
         {onToggleSearch && (
           <Button

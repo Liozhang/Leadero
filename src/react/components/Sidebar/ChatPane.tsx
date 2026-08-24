@@ -191,7 +191,6 @@ export function ChatPane({
           </div>
         )}
 
-        {/* Content area */}
         <div
           className="leadero-content display-flex flex-col flex-1 min-h-0 relative overflow-hidden"
           data-state={

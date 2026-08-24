@@ -368,25 +368,27 @@ export function ModelDialog({
             />
           </label>
 
-          {/* Capabilities */}
-          <Card className="hub-settings-caps">
-            <div className="hub-settings-caps-title">
-              {getString("hub-settings-model-capabilities")}
-            </div>
-            <div className="hub-settings-caps-grid">
-              {CAPABILITY_FEATURES.map((feat) => (
-                <label key={feat} className="hub-settings-cap">
-                  <span>{capabilityLabel(feat)}</span>
-                  <Toggle
-                    checked={(draft.capabilities ?? []).includes(feat)}
-                    onChange={(v) => toggleCap(feat, v)}
-                    ariaLabel={getString(FEATURE_LABEL_KEY[feat])}
-                  />
-                </label>
-              ))}
-            </div>
-          </Card>
         </div>
+
+        {/* Capabilities — 字段栈网格之外通栏放置：能力区是独立子节（v1.61 去盒，
+          行线分隔），不占两列表格的单元格 */}
+        <Card className="hub-settings-caps">
+          <div className="hub-settings-caps-title">
+            {getString("hub-settings-model-capabilities")}
+          </div>
+          <div className="hub-settings-caps-grid">
+            {CAPABILITY_FEATURES.map((feat) => (
+              <label key={feat} className="hub-settings-cap">
+                <span>{capabilityLabel(feat)}</span>
+                <Toggle
+                  checked={(draft.capabilities ?? []).includes(feat)}
+                  onChange={(v) => toggleCap(feat, v)}
+                  ariaLabel={getString(FEATURE_LABEL_KEY[feat])}
+                />
+              </label>
+            ))}
+          </div>
+        </Card>
 
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={onClose}>

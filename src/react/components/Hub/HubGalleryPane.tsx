@@ -61,6 +61,9 @@ import {
   SelectRowDemo,
   TextAreaStackedDemo,
   RestartHintDemo,
+  ProviderCardAnatomyDemo,
+  QuickStartWizardDemo,
+  ModelDialogAnatomyDemo,
 } from "./gallery/GalleryPrefForms";
 import {
   Card,
@@ -163,7 +166,6 @@ export function HubGalleryPane(): React.ReactElement {
           desc="Zero-drift ground truth: every control below is a real primitive in the real shell. The HTML prototype (docs/redesign-prototype.html) is the exploration draft; this page is the referee. Inventory contract: docs/redesign-component-inventory.md"
         />
 
-        {/* ── 1 Triggers ── */}
         <section className="mt-[var(--space-8)]">
           <SectionHeader title="Triggers" />
           <Field label="Button · variants">
@@ -226,7 +228,6 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        {/* ── 2 Inputs ── */}
         <section className="mt-[var(--space-8)]">
           <SectionHeader title="Inputs" />
           <Field label="Input · Textarea">
@@ -296,7 +297,6 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        {/* ── 3 Selection ── */}
         <section className="mt-[var(--space-8)]">
           <SectionHeader title="Selection" />
           <Field label="ToggleGroup · filter (single)">
@@ -415,7 +415,6 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        {/* ── 4 Feedback ── */}
         <section className="mt-[var(--space-8)]">
           <SectionHeader title="Feedback" />
           <Field label="Banner · tones">
@@ -473,7 +472,6 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        {/* ── 5 Overlays ── */}
         <section className="mt-[var(--space-8)]">
           <SectionHeader title="Overlays (shadow lives only here)" />
           <Field label="Dialog anatomy">
@@ -491,7 +489,6 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        {/* ── 6 Display ── */}
         <section className="mt-[var(--space-8)]">
           <SectionHeader title="Display" />
           <div className="grid grid-cols-3 gap-[var(--space-6)] mt-[var(--space-2)]">
@@ -563,7 +560,6 @@ export function HubGalleryPane(): React.ReactElement {
           </div>
         </section>
 
-        {/* ── 6b Data display · business forms（§6 补齐批：真实业务组件挂 mock props） ── */}
         <section className="mt-[var(--space-8)]">
           <SectionHeader title="Data Display · business forms" />
           <Field label="Usage table">
@@ -617,7 +613,6 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        {/* ── 6c Structure · navigation · discussion（§7；形态原语 demo，非讨论室页面） ── */}
         <section className="mt-[var(--space-8)]">
           <SectionHeader title="Structure · Navigation · Discussion" />
           <Field label="Tab underline · icons · trailing count">
@@ -637,7 +632,6 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        {/* ── 6d Sidebar · nav components（§8） ── */}
         <section className="mt-[var(--space-8)]">
           <SectionHeader title="Sidebar · Nav components" />
           <Field label="Nav variants (outline / active indicator)">
@@ -651,7 +645,6 @@ export function HubGalleryPane(): React.ReactElement {
           </Field>
         </section>
 
-        {/* ── 6e Settings form family · PrefFields anatomy（§9；行制式复刻零副作用） ── */}
         <section className="mt-[var(--space-8)] mb-[var(--space-2)]">
           <SectionHeader title="Settings Form Family · PrefFields anatomy" />
           <div className="mt-[var(--space-2)] flex flex-col gap-[var(--space-3)]">
@@ -661,13 +654,20 @@ export function HubGalleryPane(): React.ReactElement {
             <ChipGroupRowDemo />
             <SelectRowDemo />
             <TextAreaStackedDemo />
+            {/* v1.60：Provider 卡解剖（真实 hub-provider-* 类 + 受控 ApiKeyInput） */}
+            <ProviderCardAnatomyDemo />
           </div>
+          <Field label="QuickStart wizard (first-run)">
+            <QuickStartWizardDemo />
+          </Field>
+          <Field label="ModelDialog · form dialog (v1.61 caps)">
+            <ModelDialogAnatomyDemo />
+          </Field>
           <Field label="RestartHint (amber inline)">
             <RestartHintDemo />
           </Field>
         </section>
 
-        {/* ── 7 Single-source idioms ── */}
         <section className="mt-[var(--space-8)] mb-[var(--space-8)]">
           <SectionHeader title="Single-source idioms" />
           <Field label="hub-status · data-tone">

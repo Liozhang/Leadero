@@ -161,7 +161,6 @@ export function GraphFilterDialog({
         ariaLabel={getString("hub-graph-filter-title")}
         showCloseButton={false}
       >
-        {/* Header */}
         <Toolbar.Root className="py-[var(--space-3)] px-[var(--space-4-5)] flex justify-between items-center">
           <span className="[font:var(--ui-font-heading)] text-[color:var(--fill-primary)] m-0">
             {getString("hub-graph-filter-title")}
@@ -174,7 +173,6 @@ export function GraphFilterDialog({
           </DialogClose>
         </Toolbar.Root>
 
-        {/* Body */}
         <ScrollArea className="hub-graph-filter-body">
           <div className="hub-graph-filter-body-content">
             {/* ═══ 数据范围（Level 1：修改后重新加载）═══ */}
@@ -201,7 +199,6 @@ export function GraphFilterDialog({
           </div>
         </ScrollArea>
 
-        {/* Footer */}
         <Toolbar.Root className="hub-graph-filter-footer">
           <Toolbar.Group>
             <Button

@@ -158,7 +158,6 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
         onClick={onClose}
       />
       <div className="item-picker-panel" onKeyDown={handleKeyDown}>
-        {/* Header */}
         <div className="item-picker-header">
           <span className="item-picker-title">
             {getString("item-picker-title")}
@@ -235,7 +234,6 @@ export function ItemPicker({ open, onSelect, onClose }: ItemPickerProps) {
             })}
         </div>
 
-        {/* Footer */}
         <div className="item-picker-footer">
           <span className="item-picker-selected-count">
             {selected.size > 0

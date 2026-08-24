@@ -226,7 +226,6 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
           desc={getString("prefs-pdf-backend-desc")}
         />
 
-        {/* ── Backend priority + fallback ── */}
         <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("hub-settings-pdf-backend-title")}
@@ -256,7 +255,6 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
           </div>
         </Card>
 
-        {/* ── OpenDataLoader config ── */}
         <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("prefs-pdf-section-pdf-parser")}
@@ -298,7 +296,6 @@ export function OpenDataLoaderPdfSection(): React.ReactElement {
           </div>
         </Card>
 
-        {/* ── MinerU config ── */}
         <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("prefs-pdf-section-mineru")}

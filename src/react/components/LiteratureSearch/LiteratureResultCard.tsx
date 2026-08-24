@@ -1,10 +1,9 @@
 /**
  * LiteratureResultCard — one external-database article result card.
  *
- * Extracted from LiteratureSearchDashboard so the Hub merged search page can
- * render external hits (this card) and library hits (Semantic ResultItem) in
- * one interleaved list. Purely presentational: all per-key state (selection /
- * import / expand / translate) arrives via props keyed by the caller.
+ * Presentational component for external hits in the Hub merged search page
+ * (interleaved with library hits from Semantic ResultItem).
+ * All per-key state (selection / expand / translate) arrives via props.
  *
  * @module react/components/LiteratureSearch/LiteratureResultCard
  */

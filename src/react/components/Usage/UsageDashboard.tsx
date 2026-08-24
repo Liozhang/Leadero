@@ -290,7 +290,6 @@ export function UsageDashboard({
             </section>
           </div>
 
-          {/* ── token 分布区（全宽）：数据就绪才渲染；分段器即节头 ── */}
           {token.stats != null && (
             <UsageBreakdownSection
               stats={token.stats}

@@ -279,7 +279,6 @@ export const AddTrackerDialog: React.FC<{
             </p>
           )}
 
-          {/* ── search 模式：检索 + 候选列表 ── */}
           {mode === "search" && (
             <>
               <div className="hub-tracker-search-row">
@@ -381,7 +380,6 @@ export const AddTrackerDialog: React.FC<{
             </>
           )}
 
-          {/* ── query 模式（主题） ── */}
           {mode === "query" && (
             <>
               <label className="hub-tracker-field">
@@ -419,7 +417,6 @@ export const AddTrackerDialog: React.FC<{
             </label>
           )}
 
-          {/* ── form 模式（自定义网页） ── */}
           {mode === "form" && (
             <>
               <label className="hub-tracker-field">

@@ -136,7 +136,6 @@ export function LiteratureSearchPage({
 
   return (
     <div className="hub-lit-page flex flex-col h-full py-[var(--space-4)] px-[var(--page-content-padding)] gap-[var(--space-4)] overflow-hidden">
-      {/* ── Input row ─────────────────────────────────────────────────── */}
       <div className="flex gap-[var(--space-2)] items-center relative">
         <SearchInput
           placeholder={getString("hub-search-placeholder")}
@@ -165,7 +164,6 @@ export function LiteratureSearchPage({
         </Button>
       </div>
 
-      {/* ── Source chips + advanced toggle ────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-[var(--space-1-5)]">
         {/* 库内来源开关收编为单项 ToggleGroup filter——与右侧外部来源组
             同一视觉语言（原散排 Chip 与 ToggleGroup 同行两形态并存）。 */}
@@ -204,7 +202,6 @@ export function LiteratureSearchPage({
         </Button>
       </div>
 
-      {/* ── Semantic engine controls (only when 库内 participates) ────── */}
       {includeLibrary && (
         <div className="flex flex-col gap-[var(--space-2)]">
           <div className="flex flex-wrap items-center gap-[var(--space-2-5)]">
@@ -307,7 +304,6 @@ export function LiteratureSearchPage({
         </div>
       )}
 
-      {/* ── Advanced filters ──────────────────────────────────────────── */}
       {showAdvanced && (
         <div className="flex flex-col gap-[var(--space-3)] py-[var(--space-2)] border-t border-[var(--hub-hairline)]">
           <div className="flex flex-col gap-[var(--space-1)]">
@@ -448,7 +444,6 @@ export function LiteratureSearchPage({
         />
       )}
 
-      {/* ── Results area ──────────────────────────────────────────────── */}
       {resultsView === "similar" || resultsView === "duplicates" ? (
         <ToolResultsView view={resultsView} sem={sem} onBack={backToSearch} />
       ) : isAnySearching && mixed.merged.length === 0 ? (

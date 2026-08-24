@@ -325,7 +325,6 @@ export function McpSection(): React.ReactElement {
           </div>
         </Card>
 
-        {/* ── MCP Server: expose Leadero tools to external agents ── */}
         <Card className="hub-settings-card">
           <div className="hub-settings-card-title">
             {getString("hub-settings-mcp-server-title")}

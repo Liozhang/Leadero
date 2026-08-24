@@ -144,6 +144,9 @@ export function AiModelsSection(): React.ReactElement {
                 const isOAuth =
                   p.authMode === "oauth" ||
                   (OAUTH_PROVIDER_IDS.has(p.id) && p.authMode !== "api");
+                // v1.60：配置状态统一——key 有无即配置与否（ApiKeyInput hasValue 同语义），
+                // API-key 型不再无状态指示；OAuth 专属文案退役。
+                const configured = !!(p.apiKey && p.apiKey.trim());
                 const providerModels = m.models.filter(
                   (mm) => mm.providerId === p.id,
                 );
@@ -169,23 +172,23 @@ export function AiModelsSection(): React.ReactElement {
                             <ChevronUpIconSvg size={ICON.base} />
                           )}
                         </span>
-                        <span className="hub-provider-card-name">{p.name}</span>
-                        <span className="hub-provider-card-adapter">
-                          {p.adapter}
-                        </span>
-                        {isOAuth && (
-                          /* v1.48：OAuth 状态 = 色点+文字；模型计数 = tabular 数字（徽章盒退役） */
-                          <span className="hub-status" data-tone={p.apiKey ? "ok" : "inactive"}>
-                            {p.apiKey && (
-                              <span className="hub-status-dot" aria-hidden="true" />
-                            )}
-                            {p.apiKey
-                              ? getString("hub-settings-oauth-connected")
-                              : getString("hub-settings-oauth-disconnected")}
+                        <span className="hub-provider-card-name">
+                          {p.name}
+                          {/* v1.60：adapter 降为名称的灰色文字后缀（徽章盒退役，§23 去盒化） */}
+                          <span className="hub-provider-card-adapter">
+                            {p.adapter}
                           </span>
-                        )}
-                        <span className="hub-section-count">
-                          {providerModels.length}
+                        </span>
+                        <span
+                          className="hub-status"
+                          data-tone={configured ? "ok" : "inactive"}
+                        >
+                          {configured && (
+                            <span className="hub-status-dot" aria-hidden="true" />
+                          )}
+                          {configured
+                            ? getString("hub-settings-provider-configured")
+                            : getString("hub-settings-key-empty")}
                         </span>
                       </Button>
                       <div className="hub-provider-card-actions">
@@ -229,7 +232,13 @@ export function AiModelsSection(): React.ReactElement {
                           />
                         </div>
 
-                        {/* Models 列表（行可点击进详情) */}
+                        {/* v1.60：模型节标签（§23.6 overline 制式）——头行裸计数移除后，计数在此承载 */}
+                        <div className="hub-overline hub-provider-models-label">
+                          {getString("hub-settings-models-label")}
+                          <span className="hub-section-count">
+                            {providerModels.length}
+                          </span>
+                        </div>
                         {visibleModels.length === 0 ? (
                           <EmptyState
                             className="usage-empty-compact"
@@ -262,9 +271,7 @@ export function AiModelsSection(): React.ReactElement {
                                       </span>
                                     )}
                                   </span>
-                                  <span className="hub-model-list-meta">
-                                    {model.modelId}
-                                  </span>
+                                  {/* v1.60：modelId 移出列表行——详情弹窗已有 Model ID 字段，行上只留名称+能力 */}
                                   <span className="hub-model-list-caps">
                                     {(model.capabilities ?? [])
                                       .slice(0, 3)

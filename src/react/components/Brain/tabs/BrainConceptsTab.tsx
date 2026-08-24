@@ -342,7 +342,6 @@ export function BrainConceptsTab({
         </div>
       )}
 
-      {/* ── Concept Detail Dialog ── */}
       {c.detailTarget && (
         <ConceptDetailDialog
           target={c.detailTarget}

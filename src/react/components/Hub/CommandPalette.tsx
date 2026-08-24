@@ -352,7 +352,8 @@ function CommandPaletteOverlay({
           )}
         </div>
 
-        <div className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-4)] border-t border-[var(--hub-hairline)] [font:var(--ui-font-caption)] text-[color:var(--fill-tertiary)] shrink-0">
+        {/* v1.62 用户裁决：页脚条目间距 6→14px(--space-3-5)、内距对齐原型 8/14（.palette-foot 法值） */}
+        <div className="flex items-center gap-[var(--space-3-5)] py-[var(--space-2)] px-[var(--space-3-5)] border-t border-[var(--hub-hairline)] [font:var(--ui-font-caption)] text-[color:var(--fill-tertiary)] shrink-0">
           <kbd className="inline-flex items-center justify-center min-w-[var(--space-5)] h-[var(--space-5)] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
             ↑↓
           </kbd>

@@ -181,8 +181,6 @@ export function ActiveResearchView({
   }, [progress.phaseEvents]);
 
   // subIndex is forwarded to StageWall → StageCard → SubtaskList (active subtask marker).
-  // activePhaseName was previously used for the inline deep-dive/writing SubtaskList blocks;
-  // StageWall derives it from phaseState.latestPhase?.name internally now.
   const subIndex = phaseState.latestPhase?.subIndex;
 
   return (
