@@ -16,7 +16,7 @@ export function registerNotifier() {
       extraData: { [key: string]: any },
     ) => {
       try {
-      if (!addon?.data.alive) {
+      if (!_globalThis.addon?.data.alive) {
         Zotero.Notifier.unregisterObserver(_notifierID);
         return;
       }
@@ -275,7 +275,7 @@ export function registerNotifier() {
         }
       }
 
-      addon.hooks.onNotify(event, type, ids, extraData);
+      _globalThis.addon.hooks.onNotify(event, type, ids, extraData);
       } catch (e) {
         Zotero.debug(`[Leadero] Notifier callback error: ${e}`);
       }

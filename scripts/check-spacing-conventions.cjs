@@ -134,6 +134,13 @@ const CONTRACT = [
     ".leadero-root .usage-cards-duo",
     "gap: var(--space-8)",
   ],
+  // 控件内距 · filter chip（v1.55 用户裁决「对齐 button」：水平 8 = Button xs 档；
+  // 高度 24 归位控件阶梯 xs。首条控件内距契约条目，§5.4 形态段 + §18.1 同步）
+  [
+    "leadero-hub.css",
+    '.leadero-root [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"]',
+    "padding: var(--space-0-5) var(--space-2)",
+  ],
 ];
 
 // ───────────────────────── helpers ─────────────────────────

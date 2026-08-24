@@ -70,6 +70,31 @@ for (const cssRel of cssFiles) {
   }
 }
 
+/**
+ * v1.52 S1 迁移收尾（2026-08-24 审计批 A）：退役类 deny-list。
+ * hub-following-status 家族已全量迁移至 hub-status[data-tone]，源码/CSS 再出现即 fail。
+ * (?![-\w]) 边界：放过 locale 键 hub-following-status-inactive（文案键，非类名）。
+ */
+const BANNED_CLASS_REGEX = /hub-following-status(?![-\w])/;
+let bannedFound = false;
+for (let i = 0; i < sourceFiles.length; i++) {
+  if (BANNED_CLASS_REGEX.test(sourceContents[i])) {
+    console.error(`\x1b[31m✖ check-css-orphans: banned class "hub-following-status" in ${sourceFiles[i]}\x1b[0m`);
+    console.error('  已于 v1.52 S1 迁移收尾退役，请改用 hub-status + data-tone（见 hub.css 单源类注释）');
+    bannedFound = true;
+  }
+}
+for (const cssRel of cssFiles) {
+  const content = fs.readFileSync(path.join(CSS_ROOT, cssRel), 'utf8');
+  if (BANNED_CLASS_REGEX.test(content)) {
+    console.error(`\x1b[31m✖ check-css-orphans: banned class "hub-following-status" in ${cssRel}\x1b[0m`);
+    console.error('  已于 v1.52 S1 迁移收尾退役，请改用 hub-status + data-tone（见 hub.css 单源类注释）');
+    bannedFound = true;
+  }
+}
+
+if (bannedFound) process.exit(1);
+
 if (orphans.length > 0) {
   console.error('\x1b[31m✖ check-css-orphans: orphan CSS files (not imported anywhere):\x1b[0m');
   for (const o of orphans) {

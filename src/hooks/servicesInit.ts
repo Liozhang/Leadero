@@ -814,7 +814,7 @@ export async function servicesInit(): Promise<void> {
   // idempotent (see AutoActions.runCitationBackfill).
   (globalThis as any).setTimeout(() => {
     try {
-      if (addon?.data.alive) {
+      if (_globalThis.addon?.data.alive) {
         void AutoActions.runCitationBackfill(50);
       }
     } catch (e) {

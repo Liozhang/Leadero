@@ -342,12 +342,18 @@ export class UnifiedAIProvider implements IAIProvider {
         generateOptions.system = systemMessage;
       }
 
-      // Streaming path: when onStream is provided and provider supports it,
-      // use StreamingFetch (XHR + SSE) for token-by-token delivery.
-      // Fallback: generateText() for non-streaming or unsupported providers.
+      // Streaming path: openai/anthropic-compatible providers ALWAYS use
+      // StreamingFetch (XHR + SSE), even when the caller wants no token
+      // stream (onStream absent — e.g. discussion turns, facilitator
+      // one-shots, citation analysis). Many OpenAI-compatible gateways
+      // only implement stream:true and return an EMPTY body for
+      // non-streaming requests, which surfaced as "Invalid JSON response:
+      // Text: ." on every discussion-room LLM call while chat (which passes
+      // onStream) worked fine (2026-08-23). executeStreaming treats
+      // onStream as optional.
       const supportsStreaming = this.providerType === 'openai' || this.providerType === 'anthropic';
 
-      if (request.onStream && supportsStreaming) {
+      if (supportsStreaming) {
         const streamResp = await this.executeStreaming(request, generateOptions);
         await this.recordTokenUsage(request, streamResp.usage);
         return streamResp;
@@ -393,7 +399,8 @@ export class UnifiedAIProvider implements IAIProvider {
       return response;
     } catch (error: any) {
       // If streaming failed, try falling back to non-streaming generateText
-      if (request.onStream && (this.providerType === 'openai' || this.providerType === 'anthropic')) {
+      // (SSE parsing hiccups / gateway quirks) — same provider family only
+      if (this.providerType === 'openai' || this.providerType === 'anthropic') {
         Zotero.debug('[Leadero] Streaming failed, falling back to generateText: ' + error.message);
         // Retry without streaming — remove onStream to force generateText path
         const nonStreamRequest: AIRequest = { ...request, onStream: undefined };
@@ -494,10 +501,10 @@ export class UnifiedAIProvider implements IAIProvider {
       body,
       providerType: this.providerType as 'openai' | 'anthropic',
       onChunk: (token) => {
-        request.onStream!({ type: 'content_delta', token });
+        request.onStream?.({ type: 'content_delta', token });
       },
       onToolCallDelta: (tc) => {
-        request.onStream!({ type: 'tool_call_delta', toolCall: tc });
+        request.onStream?.({ type: 'tool_call_delta', toolCall: tc });
       },
       signal,
     });
@@ -506,7 +513,7 @@ export class UnifiedAIProvider implements IAIProvider {
     }
 
     // Signal stream end
-    request.onStream!({ type: 'stream_end' });
+    request.onStream?.({ type: 'stream_end' });
 
     // Convert result to AIResponse
     const toolCalls: AIToolCall[] = streamResult.toolCalls.map(tc => ({

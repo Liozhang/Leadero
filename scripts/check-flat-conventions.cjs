@@ -109,7 +109,11 @@ for (const [dir, file] of cssFiles) {
       value === "none" ||
       /^var\(--shadow/.test(value) ||
       /^var\(--focus-ring/.test(value) ||
-      /^0\s+0\s+0\b/.test(value);
+      /^0\s+0\s+0\b/.test(value) ||
+      // v1.56 白名单：扁平 inset 指示条（§23.4 判例，v1.52 命令面板聚焦条立法）——
+      // `inset <x> 0 0 <color>` 零模糊零扩散，几何上不可能表达抬升，是 2px 指示条的
+      // 无布局影响实现（border-left 需 margin 补偿）。仅允许 blur=0 且 spread=0 形态。
+      /^inset\s+\S+\s+0\s+0\b/.test(value);
     if (!ok) {
       shadowViolations.push(`${file}: box-shadow: ${value.slice(0, 80)}`);
     }

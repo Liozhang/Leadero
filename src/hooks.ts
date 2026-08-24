@@ -2,7 +2,6 @@ import { initLocale } from "./utils/locale";
 import { config } from "../package.json";
 import { registerCaptchaHandlers } from "./core/metadata/CaptchaRegistration";
 import appStateManager from "./core/state/AppStateManager";
-import progressWindowManager from "./core/progress/ProgressWindowManager";
 import AIProviderRegistry from "./core/ai/AIProviderRegistry";
 import ConfigManager from "./utils/config/ConfigManager";
 
@@ -46,13 +45,6 @@ async function onStartup() {
   if (!appStateManager.isCriticalReady()) {
     const failed = appStateManager.getFailedServices();
     Zotero.debug(`[Leadero] Startup completed with critical init failures: ${failed.join(", ")} — initialized = false`);
-    try {
-      const pwId = progressWindowManager.create({ title: "Leadero" });
-      progressWindowManager.addLines(pwId, [
-        { type: "error", text: `Critical services failed: ${failed.join(", ")}` },
-        { type: "default", text: "Plugin functionality may be limited. Please restart Zotero." },
-      ]);
-    } catch (_) { /* progressWindow may not be available during early startup */ }
   } else {
     _globalThis.addon.data.initialized = true;
     const failedNonCritical = appStateManager.getFailedServices();

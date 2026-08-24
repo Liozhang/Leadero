@@ -47,6 +47,7 @@ import {
 } from "./discussionPure";
 import { getSession as getChatSession } from "../memory/chat/SessionRepo";
 import { getMessages as getChatMessages } from "../memory/chat/MessageRepo";
+import { isRecoverableError, getRetryDelay } from "../agent/agentErrors";
 import type { GuestSoulDraft } from "./discussionPure";
 import progressWindowManager from "../progress/ProgressWindowManager";
 import type { AIMessage } from "../../types/ai";
@@ -947,51 +948,85 @@ ${poolText}`,
    * 主持人一次性 LLM 调用（CrossSoulValidator 模式：隔离 engine + 空历史 +
    * 超时竞速）。绝不 throw；失败经返回值携带**真实原因**（2026-08-22 用户
    * 裁决：不静默兜底——调用方必须把 error 落成可见错误消息后再降级）。
+   *
+   * 可恢复错误自动重试 ≤2 次（2026-08-23 用户裁决：空响应/超时/网络抖动
+   * 不该一次就废掉召集/路由/纪要；AgentExecutionLoop 的发言轮本就有
+   * MAX_RETRIES=3，这里补齐主持人侧）。重试期间仍受全局执行锁保护。
    */
   private async facilitatorOneShot(
     message: string,
     customInstructions: string,
   ): Promise<{ content: string | null; error: string | null }> {
     const { AgentEngine: AgentEngineClass } = await import("../agent/AgentEngine");
-    const engine = new AgentEngineClass();
-    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
-    try {
-      // 进全局锁：隔离 engine 与任何在场发言轮并发同样踩全局态
-      const result = await this.serialize(() =>
-        Promise.race([
-          engine.execute({
-          message,
-          soulId: "discussion-facilitator",
-          conversationHistory: [],
-          customInstructions,
-          context: { traceId: "discussion-facilitator" },
-          feature: "discussion",
-          disableVerification: true,
-            idleTimeoutMs: FACILITATOR_TIMEOUT_MS,
-          }),
-          new Promise<never>((_, reject) => {
-            timeoutHandle = setTimeout(() => {
-              // 必须先取消底层 execute 再放弃等待（审计 P1-5）：race reject
-              // 后全局锁已放行下一个任务，不取消的话这次泄漏的调用会与
-              // 后续发言轮并发踩 provider registry 全局态
-              engine.cancelExecution();
-              reject(new Error(`facilitator timeout (${FACILITATOR_TIMEOUT_MS / 1000}s)`));
-            }, FACILITATOR_TIMEOUT_MS);
-          }),
-        ]),
-      );
-      if (result?.error) return { content: null, error: String(result.error) };
-      if (result?.cancelled) {
-        return { content: null, error: "cancelled" };
+    const MAX_ONE_SHOT_ATTEMPTS = 3; // 1 + 2 retries
+    for (let attempt = 1; attempt <= MAX_ONE_SHOT_ATTEMPTS; attempt++) {
+      const engine = new AgentEngineClass();
+      let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+      let timedOut = false;
+      try {
+        // 进全局锁：隔离 engine 与任何在场发言轮并发同样踩全局态
+        const result = await this.serialize(() =>
+          Promise.race([
+            engine.execute({
+              message,
+              soulId: "discussion-facilitator",
+              conversationHistory: [],
+              customInstructions,
+              context: { traceId: "discussion-facilitator" },
+              feature: "discussion",
+              disableVerification: true,
+              idleTimeoutMs: FACILITATOR_TIMEOUT_MS,
+            }),
+            new Promise<never>((_, reject) => {
+              timeoutHandle = setTimeout(() => {
+                // 必须先取消底层 execute 再放弃等待（审计 P1-5）：race reject
+                // 后全局锁已放行下一个任务，不取消的话这次泄漏的调用会与
+                // 后续发言轮并发踩 provider registry 全局态
+                engine.cancelExecution();
+                timedOut = true;
+                reject(new Error(`facilitator timeout (${FACILITATOR_TIMEOUT_MS / 1000}s)`));
+              }, FACILITATOR_TIMEOUT_MS);
+            }),
+          ]),
+        );
+        if (result?.error) {
+          if (attempt < MAX_ONE_SHOT_ATTEMPTS && isRecoverableError(new Error(result.error))) {
+            await this.retryDelay(result.error, attempt);
+            continue;
+          }
+          return { content: null, error: String(result.error) };
+        }
+        if (result?.cancelled) {
+          return { content: null, error: "cancelled" };
+        }
+        const content = (result?.content ?? "").trim();
+        return content.length > 0
+          ? { content, error: null }
+          : { content: null, error: "empty response" };
+      } catch (e) {
+        const err = new Error(String((e as any)?.message ?? e));
+        if (
+          attempt < MAX_ONE_SHOT_ATTEMPTS &&
+          (timedOut || isRecoverableError(err))
+        ) {
+          await this.retryDelay(err.message, attempt);
+          continue;
+        }
+        return { content: null, error: err.message };
+      } finally {
+        if (timeoutHandle) clearTimeout(timeoutHandle);
       }
-      const content = (result?.content ?? "").trim();
-      return content.length > 0
-        ? { content, error: null }
-        : { content: null, error: "empty response" };
-    } catch (e) {
-      return { content: null, error: String((e as any)?.message ?? e) };
-    } finally {
-      if (timeoutHandle) clearTimeout(timeoutHandle);
+    }
+    return { content: null, error: "retries exhausted" };
+  }
+
+  /** 可恢复错误的重试间隔（AgentExecutionLoop 同款退避；可被取消打断） */
+  private async retryDelay(reason: string, attempt: number): Promise<void> {
+    const waitMs = getRetryDelay({ message: reason }, attempt);
+    logInfo("discussion.facilitator.retry", { attempt, waitMs, reason });
+    const steps = Math.ceil(waitMs / 1000);
+    for (let s = 0; s < steps; s++) {
+      await new Promise((r) => setTimeout(r, 1000));
     }
   }
 
