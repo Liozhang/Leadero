@@ -18,6 +18,11 @@
  * - useForceGraphInteraction（pan/zoom/drag/hover/tooltip）
  * - nodeRender（形状/颜色/大小/边样式编码）
  *
+ * 已知取舍（2026-08-25 审计，用户裁决暂缓）：canvas 节点仅鼠标可达——
+ * <canvas> 无逐节点 DOM，键盘导航需虚拟焦点管理。大图定位节点请走
+ * GraphPane 侧栏导航列表（SVG 版同款，完整键盘支持）；补齐 canvas 键盘
+ * 属后续专项。
+ *
  * @module react/components/Hub/graph/CanvasGraphCanvas
  */
 

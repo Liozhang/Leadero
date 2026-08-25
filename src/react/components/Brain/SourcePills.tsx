@@ -9,10 +9,17 @@
 import React from "react";
 import Button from "@/components/ui/button";
 import { getString } from "../../utils/locale";
+import { semanticRequest } from "../../utils/semanticBridge";
+import { handleUiError } from "../../utils/errorHandler";
+import { zoteroNotify } from "@/utils/zoteroNotification";
 
+/* 定位条目走后端桥（semantic.openItem，与 useSemanticSearchState.handleOpenItem
+   同一通道）。此前直取 window.Zotero——React iframe 无该全局，点击在 Hub 内
+   静默失效（2026-08-25 审计批 D）；失败经 zoteroNotify 反馈。 */
 function openInZotero(pid: number): void {
-  const z = (window as any).Zotero;
-  z?.getActiveZoteroPane?.()?.selectItem?.(pid);
+  semanticRequest("semantic.openItem", { itemID: pid }).catch((e: unknown) => {
+    zoteroNotify(handleUiError(e));
+  });
 }
 
 export function SourcePills({

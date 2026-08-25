@@ -165,6 +165,12 @@ export function HubGalleryPane(): React.ReactElement {
           title="Component Gallery"
           desc="Zero-drift ground truth: every control below is a real primitive in the real shell. The HTML prototype (docs/redesign-prototype.html) is the exploration draft; this page is the referee. Inventory contract: docs/redesign-component-inventory.md"
         />
+        {/* 2026-08-25 审计批 D：陈列室控件大量为展示性 no-op，页头顶部显式
+            声明，防止被误读为故障按钮（用户裁决：加提示条）。 */}
+        <Banner
+          tone="info"
+          message="Style showcase — controls on this page are intentionally inert and not wired to real data."
+        />
 
         <section className="mt-[var(--space-8)]">
           <SectionHeader title="Triggers" />
