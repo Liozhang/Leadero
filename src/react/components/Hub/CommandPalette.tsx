@@ -85,17 +85,21 @@ interface FlatItem {
 
 export interface CommandPaletteProviderProps {
   onNavigate: (func: HubFunc) => void;
+  onAction?: (action: string) => void;
   children: React.ReactNode;
 }
 
 export function CommandPaletteProvider({
   onNavigate,
+  onAction,
   children,
 }: CommandPaletteProviderProps): React.ReactElement {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const onNavigateRef = useRef(onNavigate);
   onNavigateRef.current = onNavigate;
+  const onActionRef = useRef(onAction);
+  onActionRef.current = onAction;
 
   const openPalette = useCallback(() => {
     setQuery("");
@@ -109,14 +113,18 @@ export function CommandPaletteProvider({
   );
 
   const handleSelect = useCallback(
-    (func: HubFunc, settingsSectionId?: string) => {
+    (func: HubFunc, settingsSectionId?: string, action?: string) => {
       closePalette();
-      onNavigateRef.current(func);
-      // UX-M20：设置分区命令——切到 settings 后深链激活对应分区。
-      // focusSettingsSection 与切换顺序无关（listener + pending 槽位双保险，
-      // 见 settingsNavigation 注释）。
-      if (func === "settings" && settingsSectionId) {
-        focusSettingsSection(settingsSectionId);
+      if (action) {
+        onActionRef.current?.(action);
+      } else {
+        onNavigateRef.current(func);
+        // UX-M20：设置分区命令——切到 settings 后深链激活对应分区。
+        // focusSettingsSection 与切换顺序无关（listener + pending 槽位双保险，
+        // 见 settingsNavigation 注释）。
+        if (func === "settings" && settingsSectionId) {
+          focusSettingsSection(settingsSectionId);
+        }
       }
     },
     [closePalette],
@@ -140,7 +148,7 @@ export function CommandPaletteProvider({
 interface CommandPaletteOverlayProps {
   query: string;
   onQueryChange: (q: string) => void;
-  onSelect: (func: HubFunc, settingsSectionId?: string) => void;
+  onSelect: (func: HubFunc, settingsSectionId?: string, action?: string) => void;
   onClose: () => void;
 }
 
@@ -333,7 +341,11 @@ function CommandPaletteOverlay({
                       role="option"
                       aria-selected={isFocused}
                       onClick={() =>
-                        onSelect(it.cmd.func, it.cmd.settingsSectionId)
+                        onSelect(
+                        it.cmd.func,
+                        it.cmd.settingsSectionId,
+                        it.cmd.action,
+                      )
                       }
                       onMouseEnter={() => {
                         focusedRef.current = idx;

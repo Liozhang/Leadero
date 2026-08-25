@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import type { HubFunc } from './hubTypes';
 import { HubShellV2 } from './HubShellV2';
 import { ResearchHubProvider } from './research/ResearchHubContext';
@@ -51,9 +51,21 @@ export function HubRoot(): React.ReactElement {
   // ⌘K 监听与 hub.setActiveTab 深链订阅原先住在 HubRoot 与 Provider 之间的
   // 内嵌 HubShell（只为拿到 useCommandPalette context 而存在的一层）；
   // v1.53 扁平化：逻辑迁入 HubShellV2，壳层 4 → 3（HubRoot → HubShellV2 → panes）。
+  /** palette action：当前仅 graph-filter（打开图谱筛选弹窗）。 */
+  const handlePaletteAction = useCallback((action: string) => {
+    if (action === "graph-filter") {
+      window.dispatchEvent(new CustomEvent("hub:palette-action", {
+        detail: { action },
+      }));
+    }
+  }, []);
+
   return (
     <ResearchHubProvider>
-      <CommandPaletteProvider onNavigate={handleSwitchFunc}>
+      <CommandPaletteProvider
+        onNavigate={handleSwitchFunc}
+        onAction={handlePaletteAction}
+      >
         <HubShellV2
           func={func}
           researchSeed={researchSeed}

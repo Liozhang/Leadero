@@ -28,6 +28,7 @@ import {
   SparklesIconSvg,
   PaletteIconSvg,
   DiscussionIconSvg,
+  FunnelIconSvg,
 } from "../../utils/icons";
 
 type IconType = React.ComponentType<React.SVGProps<SVGSVGElement>>;
@@ -52,6 +53,11 @@ export interface HubCommand {
    * settings 外，还会激活对应分区（修 UX-M20——26 个设置分区一个搜不到）。
    */
   settingsSectionId?: string;
+  /**
+   * palette 动作指令（不导航，仅在当前 pane 内触发动作）。
+   * 当前支持：graph-filter = 打开图谱筛选弹窗。
+   */
+  action?: string;
 }
 
 /**
@@ -93,6 +99,15 @@ export const HUB_COMMANDS: HubCommand[] = [
     labelKey: "hub-tab-graph",
     icon: ShareNetworkIconSvg,
     groupKey: "hub-nav-mode-discover",
+  },
+  // palette-only：当前图谱页内打开筛选弹窗（不导航，仅动作）
+  {
+    func: "graph",
+    labelKey: "hub-graph-filter-title",
+    icon: FunnelIconSvg,
+    groupKey: "hub-nav-mode-discover",
+    action: "graph-filter",
+    hideFromNav: true,
   },
   {
     func: "brain",

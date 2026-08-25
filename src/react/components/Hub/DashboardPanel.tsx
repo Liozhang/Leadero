@@ -23,6 +23,7 @@ import { EyeIconSvg, EyeOffIconSvg, PinIconSvg } from "../../utils/icons";
 import UnifiedGraphCanvas from "./graph/UnifiedGraphCanvas";
 import { brainToUnified, relationshipToUnified } from "./graph/adapters";
 import { SearchResultDisplay } from "../AgentRun/ToolCallDisplay/SearchResultDisplay";
+import { MarkdownRenderer } from "../Markdown/MarkdownRenderer";
 import Button from "@/components/ui/button";
 import EmptyState from "@/components/ui/EmptyState";
 import { ICON } from "../../utils/iconSizes";
@@ -167,6 +168,20 @@ export function DashboardPanel({
                 </li>
               ))}
             </ul>
+          </div>
+        );
+      }
+
+      case "html": {
+        const html = focus.data.html || "";
+        if (!html) {
+          return (
+            <EmptyState title={getString("dashboard-no-data")} className="h-full" />
+          );
+        }
+        return (
+          <div className="hub-dashboard-html">
+            <MarkdownRenderer content={html} />
           </div>
         );
       }

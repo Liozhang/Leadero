@@ -18,6 +18,7 @@ export type DashboardFocusType =
   | 'search-results'   // search-online-papers / search-items
   | 'paper-card'       // summarize-paper / extract-paper-metrics
   | 'gap-list'         // brain-find-gaps
+  | 'html'             // read-note / render-note / get-note-sections / any tool returning { html }
   | null;              // no visualizable tool called yet
 
 export interface DashboardFocus {
@@ -125,7 +126,25 @@ export function mapToolToFocus(
       }
       return null;
 
+    // get-note-sections：每个 section.content 是 Zotero 笔记 HTML 片段，
+    // 拼接后由 DashboardPanel 的 html case 用 MarkdownRenderer 安全渲染。
+    case 'get-note-sections':
+      if (Array.isArray(result.sections) && result.sections.length > 0) {
+        const joined = result.sections
+          .map((s: any) => s.content)
+          .filter((c: any): c is string => typeof c === 'string' && c.length > 0)
+          .join('\n\n');
+        if (joined) {
+          return { type: 'html', data: { html: joined }, toolName, timestamp: now };
+        }
+      }
+      return null;
+
     default:
+      // Any tool that returns { html: string } can be rendered as HTML.
+      if (typeof result.html === 'string' && result.html.length > 0) {
+        return { type: 'html', data: result, toolName, timestamp: now };
+      }
       return null;
   }
 }
