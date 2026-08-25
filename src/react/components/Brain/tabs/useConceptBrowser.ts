@@ -27,6 +27,9 @@ export function useConceptBrowser() {
   const [filterCollectionId, setFilterCollectionId] = useState<
     number | undefined
   >(undefined);
+  // v1.53 2026-08-24：KT/LEVEL 色点 chip 筛选（复用 Graph graphFilterConstants + filter ToggleGroup）
+  const [filterTypes, setFilterTypes] = useState<string[]>([]);
+  const [filterLevels, setFilterLevels] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [items, setItems] = useState<any[]>([]);
@@ -53,14 +56,17 @@ export function useConceptBrowser() {
   const [loading, setLoading] = useState(false);
 
   const search = useCallback(
-    async (
-      q: string,
-      d: string,
-      p: number,
-      fItemId?: number,
-      fColId?: number,
-      hidden?: boolean,
-    ) => {
+    async (opts: {
+      q: string;
+      d: string;
+      p: number;
+      fItemId?: number;
+      fColId?: number;
+      hidden?: boolean;
+      types?: string[];
+      levels?: string[];
+    }) => {
+      const { q, d, p, fItemId, fColId, hidden, types, levels } = opts;
       setLoading(true);
       try {
         const filters: Record<string, any> = {};
@@ -68,6 +74,8 @@ export function useConceptBrowser() {
         if (fItemId != null) filters.itemId = fItemId;
         if (fColId != null) filters.collectionId = fColId;
         if (hidden) filters.showHidden = true;
+        if (types && types.length > 0) filters.knowledgeTypes = types;
+        if (levels && levels.length > 0) filters.levels = levels;
         const result = await brainRequest<{ items: any[]; total: number }>(
           "brain.searchKnowledge",
           {
@@ -122,7 +130,16 @@ export function useConceptBrowser() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      search(query, domain, page, filterItemId, filterCollectionId, showHidden);
+      search({
+        q: query,
+        d: domain,
+        p: page,
+        fItemId: filterItemId,
+        fColId: filterCollectionId,
+        hidden: showHidden,
+        types: filterTypes,
+        levels: filterLevels,
+      });
     }, 300);
     return () => clearTimeout(timer);
   }, [
@@ -131,6 +148,8 @@ export function useConceptBrowser() {
     page,
     filterItemId,
     filterCollectionId,
+    filterTypes,
+    filterLevels,
     showHidden,
     search,
   ]);
@@ -219,7 +238,16 @@ export function useConceptBrowser() {
       if (res) {
         setSelected(new Set());
         setPage(1);
-        await search(query, domain, 1, filterItemId, filterCollectionId, showHidden);
+        await search({
+          q: query,
+          d: domain,
+          p: 1,
+          fItemId: filterItemId,
+          fColId: filterCollectionId,
+          hidden: showHidden,
+          types: filterTypes,
+          levels: filterLevels,
+        });
       }
     } catch (e: any) {
       setActionError(toErrorMessage(e) || getString("brain-stats-load-failed"));
@@ -262,6 +290,8 @@ export function useConceptBrowser() {
     domain, setDomain,
     filterItemId, setFilterItemId,
     filterCollectionId, setFilterCollectionId,
+    filterTypes, setFilterTypes,
+    filterLevels, setFilterLevels,
     page, setPage,
     total, totalPages,
     items,

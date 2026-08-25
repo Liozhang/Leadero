@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getString } from "../../../utils/locale";
 import { toErrorMessage } from "../../../utils/error";
 import Button from "@/components/ui/button";
-import { TabBar } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -160,8 +160,6 @@ export function ExtractionPanel({
     }
   };
 
-  const unprocessedCount = stats.totalLibraryItems - stats.processedItems;
-
   const isRunning = status === "running";
 
   return (
@@ -185,43 +183,27 @@ export function ExtractionPanel({
       </div>
 
       <div className="leadero-brain-extraction-controls">
-        {/* 模式分段器：Hub 控制面唯一形态 TabBar pill（原自绘 radio 胶囊，
-            spec v1.8 收编的最后一处）；count 并入 label 小字 */}
-        <TabBar
-          activeId={mode}
-          onChange={(id) => setMode(id as ExtractionMode)}
-          tabs={[
-            {
-              id: "all",
-              label: (
-                <>
-                  {getString("brain-extraction-mode-all")}
-                  <span className="leadero-brain-extraction-count">
-                    {stats.processedItems}/{stats.totalLibraryItems}
-                  </span>
-                </>
-              ),
-              disabled: isRunning,
-            },
-            {
-              id: "unprocessed",
-              label: (
-                <>
-                  {getString("brain-extraction-mode-unprocessed")}
-                  <span className="leadero-brain-extraction-count">
-                    {unprocessedCount}
-                  </span>
-                </>
-              ),
-              disabled: isRunning,
-            },
-            {
-              id: "collections",
-              label: getString("brain-extraction-mode-collection"),
-              disabled: isRunning,
-            },
-          ]}
-        />
+        {/* v1.63 批2-G1：模式选择按原型改判为描边 chip（kit §3：筛选选择 =
+            chip 容器无盒；.seg 分段器只留页级视图切换）；「TabBar pill =
+            控制面唯一形态」旧裁决废止。批1-B4：tab 内嵌计数删除——与 header
+            meta「N/M processed」双显，原型计数唯一位置是节标题 count。 */}
+        <ToggleGroup
+          variant="filter"
+          value={[mode]}
+          onValueChange={(v) => {
+            if (v.length) setMode(v[0] as ExtractionMode);
+          }}
+        >
+          <ToggleGroupItem value="all" disabled={isRunning}>
+            {getString("brain-extraction-mode-all")}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="unprocessed" disabled={isRunning}>
+            {getString("brain-extraction-mode-unprocessed")}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="collections" disabled={isRunning}>
+            {getString("brain-extraction-mode-collection")}
+          </ToggleGroupItem>
+        </ToggleGroup>
         {isRunning ? (
           <Button size="default" variant="outline" onClick={handleCancel}>
             <StopCircleIconSvg size={ICON.sm} />

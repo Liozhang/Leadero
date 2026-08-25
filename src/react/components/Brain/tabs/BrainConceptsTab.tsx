@@ -9,7 +9,6 @@ import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { SearchInput } from "@/components/ui/SearchInput";
 import Button from "@/components/ui/button";
 import ConfirmButton from "@/components/ui/ConfirmButton";
-import { TabBar } from "@/components/ui/tabs";
 import {
   GridViewIconSvg,
   ListViewIconSvg,
@@ -27,6 +26,8 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { Spinner } from "@/components/ui/Spinner";
 import { ModalityBadge, UncertaintyIndicator } from "../ModalityBadge";
+import { KT_CHIPS, LEVEL_CHIPS } from "../../Hub/graph/graphFilterConstants";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useConceptBrowser } from "./useConceptBrowser";
 import { ConceptDetailDialog } from "./ConceptDetailDialog";
 
@@ -61,6 +62,7 @@ export function BrainConceptsTab({
           />
           <SearchableSelect
             className="leadero-brain-filter-combo"
+            inputClassName="w-full"
             options={c.processedItems.map((item) => ({
               id: item.id,
               label: item.title,
@@ -75,6 +77,7 @@ export function BrainConceptsTab({
           />
           <SearchableSelect
             className="leadero-brain-filter-combo"
+            inputClassName="w-full"
             options={c.collections.map((col) => ({ id: col.id, label: col.name }))}
             value={c.filterCollectionId}
             onChange={(v) => {
@@ -99,23 +102,31 @@ export function BrainConceptsTab({
               ...c.domains.map((d) => ({ value: d, label: d })),
             ]}
           />
-          <TabBar
-            activeId={viewMode}
-            onChange={(id) => setViewMode(id as "card" | "table")}
-            tabs={[
-              {
-                id: "card",
-                label: <GridViewIconSvg size={ICON.sm} />,
-                icon: undefined,
-              },
-              {
-                id: "table",
-                label: <ListViewIconSvg size={ICON.sm} />,
-                icon: undefined,
-              },
-            ]}
-            ariaLabel={getString("brain-view-card")}
-          />
+          {/* v1.63 批2-G2：卡/表视图切换对齐原型 .icon-btn.on 制式——
+              选中 = ink 实底白图标（Button default），未选 = ghost 透明；
+              原 TabBar 塞图标只有细下划线指示，截图审计「几乎分不出选中」。 */}
+          <div
+            className="leadero-brain-view-toggle"
+            role="group"
+            aria-label={getString("brain-view-card")}
+          >
+            <Button
+              variant={viewMode === "card" ? "default" : "ghost"}
+              size="icon"
+              aria-pressed={viewMode === "card"}
+              onClick={() => setViewMode("card")}
+              ariaLabel={getString("brain-view-card")}
+              icon={<GridViewIconSvg size={ICON.sm} />}
+            />
+            <Button
+              variant={viewMode === "table" ? "default" : "ghost"}
+              size="icon"
+              aria-pressed={viewMode === "table"}
+              onClick={() => setViewMode("table")}
+              ariaLabel={getString("brain-view-table")}
+              icon={<ListViewIconSvg size={ICON.sm} />}
+            />
+          </div>
           <label className="leadero-brain-checkbox-label leadero-brain-show-hidden-toggle">
             <Toggle
               checked={c.showHidden}
@@ -127,6 +138,66 @@ export function BrainConceptsTab({
             />
             {getString("brain-show-hidden")}
           </label>
+        </div>
+        {/* v1.53 2026-08-24：KT/LEVEL 色点 chip 筛选（对齐 Graph 图层筛选语言，
+            复用 graphFilterConstants + filter ToggleGroup；补齐 Concepts 同维度筛选缺口） */}
+        <div className="leadero-brain-filter-row leadero-brain-filter-row--chips">
+          <div className="leadero-brain-chip-group">
+            <span className="leadero-brain-chip-group-label">
+              {getString("brain-col-type")}
+            </span>
+            <ToggleGroup
+              variant="filter"
+              multiple
+              value={c.filterTypes}
+              onValueChange={(vals) => {
+                c.setFilterTypes((prev) => {
+                  let next = prev;
+                  for (const v of vals) {
+                    next = next.includes(v)
+                      ? next.filter((x) => x !== v)
+                      : [...next, v];
+                  }
+                  return next;
+                });
+                c.setPage(1);
+              }}
+            >
+              {KT_CHIPS.map((k) => (
+                <ToggleGroupItem key={k.value} value={k.value} dotColor={k.dot}>
+                  {getString(k.labelKey)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+          <div className="leadero-brain-chip-group">
+            <span className="leadero-brain-chip-group-label">
+              {getString("brain-col-level")}
+            </span>
+            <ToggleGroup
+              variant="filter"
+              multiple
+              value={c.filterLevels}
+              onValueChange={(vals) => {
+                c.setFilterLevels((prev) => {
+                  let next = prev;
+                  for (const v of vals) {
+                    next = next.includes(v)
+                      ? next.filter((x) => x !== v)
+                      : [...next, v];
+                  }
+                  return next;
+                });
+                c.setPage(1);
+              }}
+            >
+              {LEVEL_CHIPS.map((k) => (
+                <ToggleGroupItem key={k.value} value={k.value} dotColor={k.dot}>
+                  {getString(k.labelKey)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
         </div>
       </div>
       {c.selected.size > 0 && (

@@ -3,7 +3,7 @@ import { getString } from "../../../utils/locale";
 import { useBrainDomains } from "../../../atoms/brain";
 import Button from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { TabBar } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { MarkdownRenderer } from "../../Markdown/MarkdownRenderer";
 import {
   brainRequest,
@@ -16,6 +16,8 @@ import EmptyState from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import { Spinner } from "@/components/ui/Spinner";
+import { ShareNetworkIconSvg } from "../../../utils/icons";
+import { ICON } from "../../../utils/iconSizes";
 
 const DIGEST_PAGE_SIZE = 50;
 
@@ -201,30 +203,42 @@ export function BrainInsightsTab(): React.ReactElement {
             ]}
           />
         )}
-        {/* 分组维度切换：TabBar pill——Hub 全域分段器唯一形态
-            （原 ghost 按钮 + .active 自定义类，2026-08-15 收编；
-            原按钮 tooltip 与 label 同文，去掉零信息损失） */}
+        {/* 分组维度 + 时间范围：v1.63 批2-G1 按原型改判为描边 chip
+            （kit §3「筛选选择 = chip 容器无盒；.seg 分段器只留页级视图切换」；
+            原 TabBar pill「控制面唯一形态」旧裁决废止，选中态细下划线不可辨识）。
+            单选制式同 LiteratureSearchPage 语义筛选：忽略空选（点选中项不反选）。 */}
         <span className="hub-overline self-center">{getString("brain-group-by-label")}</span>
-        <TabBar
-          activeId={browserGroupBy}
-          onChange={(id) =>
-            setBrowserGroupBy(id as "level" | "domain" | "type")
-          }
-          tabs={[
-            { id: "level", label: getString("brain-group-by-level") },
-            { id: "type", label: getString("brain-group-by-type") },
-            { id: "domain", label: getString("brain-group-by-domain") },
-          ]}
-        />
+        <ToggleGroup
+          variant="filter"
+          value={[browserGroupBy]}
+          onValueChange={(v) => {
+            if (v.length) setBrowserGroupBy(v[0] as "level" | "domain" | "type");
+          }}
+        >
+          <ToggleGroupItem value="level">
+            {getString("brain-group-by-level")}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="type">
+            {getString("brain-group-by-type")}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="domain">
+            {getString("brain-group-by-domain")}
+          </ToggleGroupItem>
+        </ToggleGroup>
         <span className="hub-overline self-center">{getString("brain-time-range-label")}</span>
-        <TabBar
-          activeId={browserTimeRange}
-          onChange={(id) => setBrowserTimeRange(id as "all" | "7d" | "30d")}
-          tabs={TIME_RANGE_OPTIONS.map((opt) => ({
-            id: opt.id,
-            label: getString(opt.labelKey),
-          }))}
-        />
+        <ToggleGroup
+          variant="filter"
+          value={[browserTimeRange]}
+          onValueChange={(v) => {
+            if (v.length) setBrowserTimeRange(v[0] as "all" | "7d" | "30d");
+          }}
+        >
+          {TIME_RANGE_OPTIONS.map((opt) => (
+            <ToggleGroupItem key={opt.id} value={opt.id}>
+              {getString(opt.labelKey)}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
         <span className="leadero-brain-flex-1" />
         <Button
           size="default"
@@ -276,7 +290,13 @@ export function BrainInsightsTab(): React.ReactElement {
           )}
         </>
       ) : (
+        /* 空态制式沿原型 .empty（图标+标题+描述），但不含主动作按钮——
+           「生成摘要」入口常驻控制行，空态再放一个是同屏重复（2026-08-25 裁决，
+           收回批1-B2 的 CTA 对齐；原型示例把动作放进空态是因为该动作无别的常驻入口）。
+           原文案 "Select type" 指向不存在的控件——digest 类型由 RANGE 隐式派生
+           （7d/30d→weekly，all→domain_overview），标题改为陈述式。 */
         <EmptyState
+          icon={<ShareNetworkIconSvg size={ICON.xl} />}
           title={getString("brain-digest-empty-title")}
           desc={getString("brain-digest-empty-desc")}
         />

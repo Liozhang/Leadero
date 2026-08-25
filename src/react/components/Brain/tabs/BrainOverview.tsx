@@ -124,8 +124,10 @@ export function BrainOverview({
       )}
 
       {!hasKnowledge && (
-        /* v1.52 二轮：首用引导（原首启无任何说明，直接一堆抽取控件——审计 P2） */
+        /* v1.52 二轮：首用引导（原首启无任何说明，直接一堆抽取控件——审计 P2）。
+           v1.63 批1-B2 顺带：补 e-ico 图标对齐原型 .empty 制式（图标+标题+描述）。 */
         <EmptyState
+          icon={<BrainIcon size={ICON.xl} />}
           title={getString("brain-no-knowledge-title")}
           desc={getString("brain-no-knowledge-desc")}
         />

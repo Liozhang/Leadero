@@ -73,7 +73,11 @@ export const BrainGapsTab: React.FC<{ isActive?: boolean }> = ({
     <div className="leadero-brain-gaps">
       <div className="leadero-brain-gaps-toolbar">
         {!loading && !disabled && gaps.length > 0 && (
-          <span className="hub-section-count">{gaps.length}</span>
+          /* v1.63 批1-B3：裸数字计数形似渲染残留——改为「N 个研究空白」
+             带名词计数（原型 overline count 制式：tabular 数字挂语义标签）。 */
+          <span className="hub-section-count">
+            {getString("brain-gaps-count", { n: gaps.length })}
+          </span>
         )}
         <span className="leadero-brain-flex-1" />
         <Button variant="ghost" size="sm" onClick={refresh} loading={loading}>
