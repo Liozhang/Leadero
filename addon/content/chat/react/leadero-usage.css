@@ -13,6 +13,13 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  /* 2026-08-25 排查批补位：v1.52b 删 overflow-y 时接棒的 hub-stats-pane 是
+     overflow:hidden，滚动职责悬空——内容高于视口时底部被裁且不可达
+     （§18.1「pane 滚动内容」的滚动面归本基座，与 hub-home-body 同款）。 */
+  overflow-y: auto;
+  /* 页级最后防线：行级裁切全部失效时也不再出现整页横向滚动条（右缘裁切）。 */
+  overflow-x: hidden;
+  scrollbar-width: thin;
   width: 100%;
   /* 居中容器：宽窗口下条形/卡片不再被拉满（对齐 mockup max-w-6xl 的可读性收益）；
      热图自带 overflow-x，窄窗口不受影响 */
@@ -149,7 +156,9 @@
 .leadero-root .usage-heatmap-months {
   position: relative;
   height: var(--space-4);
-  min-width: calc(53 * var(--heatmap-cell-size) - 2px);
+  /* 列步距 = cell + gap：53 列含 52 条缝（原公式漏算 gap，比格子区窄 104px）。
+     绝对定位的月份标签由 TSX 按 col×(cell+gap) 摆放，见 chartConstants HEATMAP_CELL_PX。 */
+  min-width: calc(53 * (var(--heatmap-cell-size) + var(--space-0-5)) - var(--space-0-5));
   margin-left: var(--space-8);
   margin-bottom: var(--space-1);
   font-size: var(--text-2xs);
@@ -164,7 +173,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-0-5);
-  margin-right: var(--space-1-5);
+  /* 固定宽日标签列（= months 行的 margin-left）：让月份行与格子区左缘在
+     任何 locale（中文一字 ~17px / 英文 Mon ~31px）下精确同轨。
+     原内容宽+margin-right 随 locale 漂移，中文下月份整体右偏 ~15px。 */
+  width: var(--space-8);
+  flex-shrink: 0;
   font-size: var(--text-2xs);
   color: var(--fill-tertiary);
   line-height: var(--heatmap-cell-size);
@@ -298,6 +311,7 @@
 .leadero-root .usage-bar-rows {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: var(--space-2);
 }
 
@@ -366,6 +380,8 @@
   border-radius: var(--radius-sm);
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
   gap: var(--space-0-5);
   padding: var(--space-1) var(--space-2);
   transition: background-color var(--transition-fast);
@@ -374,7 +390,9 @@
 
 .leadero-root .usage-bar-label-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  /* 2026-08-25：1fr→minmax(0,1fr)——轨道级显式解除 auto 最小宽，
+     长条目名（by item / by soul 的英文长 id）不再依赖条目级 min-width:0 生效 */
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2);
   align-items: baseline;
   font-size: var(--text-base);
@@ -396,6 +414,8 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0; /* 2026-08-25：auto 轨道兜底（meta 短，纯保险） */
+  max-width: 40%;
 }
 
 .leadero-root .usage-bar-track {
@@ -416,10 +436,16 @@
   opacity: 0.75;
 }
 
-/* ── Paper List（阅读分布 item 视图的富列表行；collection 视图保持条形行）── */
+/* ── Paper List（阅读分布 item 视图的富列表行；collection 视图保持条形行）──
+   2026-08-25 超宽排查批：By Paper 行链路逐层加锁。nowrap 标题的全宽
+   （162 字符英文题名 ≈1050px > 内容区）只要任一层缺 min-width:0/裁切，
+   就会参与布局把行推出右缘——list→row→main→title 四级各自可收缩+可裁切，
+   与模型表格 minmax(0,…) 注释同族缺陷的系统性补防。 */
 .leadero-root .usage-paper-list {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
   border: 1px solid var(--hub-border-card);
   border-radius: var(--radius-md);
   background: var(--hub-bg-elev);
@@ -429,6 +455,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-width: 0;
+  overflow: hidden;
   padding: var(--space-2-5) var(--space-4);
 }
 .leadero-root .usage-paper-row + .usage-paper-row {
@@ -672,7 +700,9 @@
 /* Full-width dimensions grid */
 .leadero-root .profile-details-fullwidth .profile-dimensions-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* 2026-08-25：1fr→minmax(0,1fr)——hasData 才渲染的面板，
+     长维度摘要/工具名不再以 auto 最小宽顶开网格 */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-2) var(--space-4);
 }
 .leadero-root .profile-details-fullwidth .profile-dimension {
@@ -682,7 +712,7 @@
 /* Quantified features grid (code-computed layer) */
 .leadero-root .profile-features-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); /* 2026-08-25：同上，防长 token 顶开 */
   gap: var(--space-2) var(--space-4);
 }
 .leadero-root .profile-feature {

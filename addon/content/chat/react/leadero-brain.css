@@ -231,6 +231,33 @@
   flex-wrap: wrap;
 }
 
+/* v1.63 批2-G2：卡/表视图切换钮簇（原型 .icon-btn 对排，组内 8px；
+   选中态由 Button variant=default（ink 实底）单源承担，此处只管布局） */
+.leadero-root .leadero-brain-view-toggle {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* v1.53 2026-08-24：KT/LEVEL 色点 chip 筛选组（第三行）——对齐 Graph 图层
+   筛选语言（spec §5.4 filter ToggleGroup 唯一法定形态），组标签用 meta 档 */
+.leadero-root .leadero-brain-filter-row--chips {
+  row-gap: var(--space-2);
+}
+
+.leadero-root .leadero-brain-chip-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.leadero-root .leadero-brain-chip-group-label {
+  font: var(--ui-font-meta);
+  color: var(--fill-tertiary);
+  white-space: nowrap;
+}
+
 /* 搜索输入（覆盖官方 w-full → flex 弹性伸展） */
 .leadero-root .leadero-brain-filter-search {
   flex: 1 1 240px;
@@ -238,10 +265,13 @@
   min-width: 180px;
 }
 
-/* 条目/分类下拉（SearchableSelect 的 wrapper div） */
+/* 条目/分类下拉（SearchableSelect 的 wrapper div）。
+   v1.63 批2-C1：min-width 150→190 对齐原型 .comb（placeholder「Filter by
+   Collection」在 150px 下截断，截图审计 P1）；值超宽走 line-clamp-1（input
+   内建），触发器不随内容无限膨胀。 */
 .leadero-root .leadero-brain-filter-combo {
-  flex: 0 1 180px;
-  min-width: 150px;
+  flex: 0 1 190px;
+  min-width: 190px;
 }
 
 /* 领域下拉（覆盖官方 w-full → 固定弹性宽；size=default 与同行控件等高） */
@@ -816,23 +846,14 @@
   white-space: nowrap;
 }
 
-/* 模式分段器 + 启动按钮同一行（TabBar pill + spacer + Button） */
+/* 模式 chip + 启动按钮同一行（filter ToggleGroup + spacer + Button；
+   v1.63 批2-G1 由 TabBar pill 改判为描边 chip） */
 .leadero-root .leadero-brain-extraction-controls {
   display: flex;
   gap: var(--space-2);
   align-items: center;
   flex-wrap: wrap;
   margin-bottom: var(--space-3);
-}
-
-/* pill label 内的数量小字（12/57、37） */
-.leadero-root .leadero-brain-extraction-count {
-  font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
-  font-variant-numeric: tabular-nums;
-  padding-left: var(--space-1);
-  margin-left: var(--space-0-5);
-  border-left: 1px solid var(--hub-row-divider); /* v1.52 S12 */
 }
 
 .leadero-root .leadero-brain-extraction-collections {

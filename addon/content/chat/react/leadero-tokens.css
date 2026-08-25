@@ -486,6 +486,7 @@
   --form-view-max-w: 600px;       /* 研究新任务表单视图最大宽（原 research-dash 裸值） */
   --tooltip-min-w: 220px;         /* 证据 tooltip 最小宽（research-dash） */
   --tooltip-max-w: 320px;         /* 证据 tooltip 最大宽 */
+  --chip-max-w: 240px;            /* filter chip 单枚最大宽（v1.53 2026-08-24：长中文集合名防撑破弹窗；溢出 ellipsis） */
   /* §14 热图色阶（v1.33 令牌化：原 CoverageHeatmap TSX alpha 公式 0.08+ratio*0.47 的五档） */
   --heatmap-a1: 13%;
   --heatmap-a2: 22%;

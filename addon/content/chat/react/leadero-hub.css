@@ -90,6 +90,7 @@
 /* ==================== Content Container ==================== */
 .leadero-root .hub-content {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   overflow: hidden;
@@ -1070,16 +1071,44 @@
   color: var(--accent-yellow-text);
   font-weight: var(--font-weight-semibold);
 }
-/* ── Cron section (merged from AutomationPane) ── */
-.leadero-root .hub-following-cron-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4); /* v1.52 S7：标题→内容 = 16（§18.1） */
-}.leadero-root .hub-following-cron-prefs {
+/* ── Cron section (merged from AutomationPane) ──
+   v1.63（2026-08-24 Following 页截图审计批）：独立节包装（.hub-following-cron-section）退役——
+   两个 pref 行并入 .hub-cron-manager 节（CronManagerPanel），CSS 随迁。 */
+.leadero-root .hub-following-cron-prefs {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   padding: 0 0 var(--space-2);
+}
+/* pref 行在本页覆写 Settings 表单网格（220px 标签列 + 420px 控件列）：
+   Following 行式列表的控件纪律是"靠右缘"（与域行 Toggle/任务行图标组同列），
+   固定 220px 标签列会把开关/输入框钉在左中段、脱出右网格。 */
+.leadero-root .hub-following-cron-prefs .hub-settings-form-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: var(--row-height-sm);
+}
+.leadero-root .hub-following-cron-prefs .hub-settings-form-row > :nth-child(2) {
+  justify-self: end;
+}
+
+/* 单行空态提示条（v1.63）：稀疏页的空节不再用居中大块 EmptyState，
+   压成一行"标题（主）+ 描述（次）"，左对齐、flush 左轨（与节行同一网格线）。 */
+.leadero-root .hub-empty-slim {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: var(--row-height-sm);
+  padding: var(--space-2) 0;
+}
+.leadero-root .hub-empty-slim-title {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--fill-secondary);
+}
+.leadero-root .hub-empty-slim-desc {
+  font: var(--ui-font-meta);
+  color: var(--fill-tertiary);
 }
 
 /* v1.45：v1.43b 试点覆盖块已整块移除——button/switch/card 的方角、黑主按钮、
@@ -1727,9 +1756,16 @@
 
 /* 弹窗内两区分隔：「数据范围」与「显示过滤」。两区各自一组 section，
    区间用 border-top 分隔，区标签用 uppercase 小字提示分区语义。
-   v1.60：Separator 负边距 breakout 到全宽（对齐原型 zone-sep）。 */
+   v1.60：Separator 负边距 breakout 到全宽（对齐原型 zone-sep）。
+   v1.53 2026-08-24：Base UI Separator 是无头组件零默认样式——此前只有边距
+   规则，区线实际零高度不可见（截图审计「组头/节标题层级不可辨」的根因）。
+   §22.2 弹窗例外：节间无线靠留白，仅区级 zone-sep 保留线；边距 12→16px
+   拉出比节间更强的章节节拍。 */
 .leadero-root .hub-graph-filter-body-content > [data-slot="separator"] {
-  margin: var(--space-3) calc(-1 * var(--space-4-5));
+  margin: var(--space-4) calc(-1 * var(--space-4-5));
+  height: 1px;
+  border: none;
+  background: var(--hub-hairline);
 }
 .leadero-root .hub-graph-filter-group-label {
   /* v1.52 S4：11px 方言 → overline 制式（同对话框内与节标题统一为两级以内） */
@@ -1755,10 +1791,17 @@
      选中态黑底白字（单色制，原品牌红实底退役）。
      v1.54 用户裁决「裸 chip 不合理」：chip 本体加描边可供性（组容器仍无盒）。
      v1.57 用户裁决「多选容器必须支持换行」：容器加 flex-wrap（原型参照）；
-     组内间距 2→4px 对齐原型。多选组条目多时换行，不横向溢出/裁切。 */
+     组内间距 2→4px 对齐原型。多选组条目多时换行，不横向溢出/裁切。
+     v1.53 2026-08-24：补 justify-content——wrapper 自带 justify-center 工具类，
+     多行 wrap 时会把每行居中（Tool 单独成行居中悬浮 / L4-L5 整体右移，
+     截图审计发现）；左轨 flush 是 §22.2 单一对齐纪律。
+     v1.63 同族修：补 height:auto——wrapper 基线工具类 h-9(36px) 脱
+     24/28/32/40 控件阶梯，容器无盒化后仍以 36px 隐形壳撑高 chip 行。 */
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-start;
+  height: auto;
   border-radius: var(--radius-md);
   border: none;
   background: transparent;
@@ -1779,6 +1822,9 @@
   border: 1px solid var(--input);
   background: transparent;
   color: inherit;
+  /* v1.53 2026-08-24：长标签防御（中文集合名可极长）——单枚封顶 §22.1 登记
+     --chip-max-w，溢出走 ellipsis（wrapper 的 truncate span）+ hover title */
+  max-width: var(--chip-max-w);
 }
 .leadero-root [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"]:hover {
   background: var(--hub-bg-hover);

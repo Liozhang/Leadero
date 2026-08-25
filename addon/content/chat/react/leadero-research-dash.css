@@ -91,9 +91,26 @@
   color: var(--fill-tertiary);
 }
 
+/* 元信息单元不折行（P0：'3 hours ago' 被挤成两行）——状态/方法/时间固定，
+   空间不足时只有运行阶段标签截断（见 .research-dash-task-phase） */
+.leadero-root .research-dash-task-status,
+.leadero-root .research-dash-task-method,
+.leadero-root .research-dash-task-time {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* Time pushed to the right edge of the meta row. */
 .leadero-root .research-dash-task-time {
   margin-left: auto;
+}
+
+/* 运行阶段标签：meta 行中唯一可让步的单元，窄卡下省略号截断 */
+.leadero-root .research-dash-task-phase {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 /* 方法缩写：纯文字 meta（2026-08-22 审计批：Badge 盒退役，§23.4 容器=无） */
@@ -577,20 +594,23 @@
 .leadero-root .research-dash-report-warnings {
   margin-bottom: var(--space-4);
 }
-.leadero-root .research-dash-report-warnings-header {
-  padding: var(--space-2) var(--space-3);
-  background: transparent;
-  font-size: var(--text-xs);
+/* WarningsPanel（Active/Completed 共用）：默认折叠一行摘要，展开后列表样式同 research-dash-warnings-list */
+
+/* ── 警告明细（机器模板解析后的结构化渲染；§23.4 数据色只在文字） ── */
+.leadero-root .research-warning-type {
   font-weight: var(--font-weight-medium);
   color: var(--fill-secondary);
 }
-.leadero-root .research-dash-report-warnings-list {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
+.leadero-root .research-warning-sev-critical { color: var(--accent-red-strong); }
+.leadero-root .research-warning-sev-major { color: var(--accent-orange); }
+.leadero-root .research-warning-sev-minor { color: var(--fill-secondary); }
+.leadero-root .research-warning-sublist {
+  margin: var(--space-1) 0 0 0;
+  padding-left: var(--space-4);
   list-style: disc;
-  font-size: var(--text-xs);
-  color: var(--fill-tertiary);
-  line-height: var(--leading-comfortable);
+}
+.leadero-root .research-warning-action {
+  margin-top: var(--space-0-5);
 }
 
 /* ==================== Whitebox L2-2: Alternative Path Banner ==================== */
@@ -777,7 +797,6 @@
 }
 
 /* ==================== Semantic Progress (P2-11) ==================== */
-.leadero-root .research-dash-delete-auto { margin-left: auto; }
 
 /* ── Following Success State ── */
 .leadero-root .research-dash-following-success {
