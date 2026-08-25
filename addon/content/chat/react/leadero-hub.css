@@ -1308,7 +1308,7 @@
 .leadero-root .leadero-brain-gap-source {
   font-size: var(--text-2xs);
   padding: var(--space-0-5) var(--space-1);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   border: 1px solid var(--hub-border-card); /* v1.52 S12+S11（mono→tabular 同批） */
   background: transparent;
   color: var(--leadero-brand-text);
@@ -1668,7 +1668,7 @@
   /* 实底卡片背景 + 阴影，文字保持实色可读。§19.1 单一分离机制：浮层用
      shadow 分离（同 tooltip/zoom 控件），去 border。 */
   background: var(--hub-bg-elev);
-  border-radius: var(--radius-sm);
+  border-radius: var(--card-radius);
   box-shadow: var(--shadow-sm);
   font-size: var(--text-2xs);
   color: var(--text-secondary);
@@ -2576,7 +2576,7 @@
   font: inherit;
   text-align: left;
   color: var(--text-primary);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   transition: background var(--transition-fast);
 }
 
@@ -2966,7 +2966,7 @@
 .leadero-root { --dialog-bg: var(--card-bg); }
 .leadero-root .hub-shortcut-capture-modal {
   background: var(--dialog-bg);
-  border-radius: var(--radius-lg); /* 对话框档：xl 保留给未来大浮层 */
+  border-radius: var(--card-radius); /* v1.65 矩阵 ⑮：对话框=卡片档 6px */
   padding: var(--space-5) var(--space-6);
   min-width: var(--layout-modal-sm);
   max-width: var(--layout-modal-md);

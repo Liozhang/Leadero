@@ -24,9 +24,7 @@
   --pagination-active-bg: var(--action-primary-bg);
   --pagination-active-fg: var(--action-primary);
   --taginput-border: var(--border-subtle);
-  --taginput-radius: var(--radius-md);
-  --taginput-chip-bg: var(--data-blue-bg);
-  --taginput-chip-fg: var(--data-blue);
+  --taginput-radius: var(--radius-btn);
   --scrollbar-width: 6px;
   --scrollbar-thumb: var(--border-subtle);
   --scrollbar-thumb-hover: var(--border-strong);
@@ -612,44 +610,46 @@
 /* ── Section Title (shared across dashboards) ── */
 
 /* ── Tag Input ── */
+/* v1.65 矩阵 ⑩（2026-08-25 裁决，原型 .tagin/.tc）：外壳 8px/min-h 32/内距 6-8；
+   chip 无色描边（蓝 chip 退役，顺带修单色制违规）；焦点近黑边。chip 字号原型
+   11.5px 不在字阶上，就近取 --text-2xs(11px)。 */
 .leadero-root .leadero-tag-input {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-1-5);
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-2);
   border: 1px solid var(--taginput-border);
   border-radius: var(--taginput-radius);
   background: var(--card-bg);
-  min-height: 36px;
+  min-height: 32px;
   align-items: center;
   transition: border-color var(--transition-fast);
 }
 .leadero-root .leadero-tag-input:focus-within {
-  border-color: var(--data-blue);
+  border-color: var(--primary);
 }
 .leadero-root .leadero-tag-input-chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-0-5);
-  padding: var(--space-px) var(--space-1-5);
-  background: var(--taginput-chip-bg);
-  color: var(--taginput-chip-fg);
+  padding: var(--space-0-5) var(--space-1) var(--space-0-5) var(--space-1-5);
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
+  font-size: var(--text-2xs);
 }
 .leadero-root .leadero-tag-input-remove {
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--data-blue);
-  opacity: var(--opacity-disabled);
+  color: var(--text-tertiary);
   padding: 0;
   font-size: var(--text-sm);
   line-height: 1.1;
 }
 .leadero-root .leadero-tag-input-remove:hover {
-  opacity: 1;
+  color: var(--text-primary);
 }
 .leadero-root .leadero-tag-input-field {
   border: none;

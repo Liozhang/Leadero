@@ -98,7 +98,7 @@
 .leadero-root .review-card-select-all:hover { text-decoration: underline; }
 .leadero-root .review-card-row {
   display: flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-1-5) var(--space-2); border-radius: var(--radius-sm); cursor: pointer;
+  padding: var(--space-1-5) var(--space-2); border-radius: var(--radius); cursor: pointer;
   transition: background-color var(--transition-fast);
   min-width: 0;
   overflow: hidden;
@@ -226,7 +226,7 @@
 
 .leadero-root .toolbar-option {
   padding: var(--space-1-5) var(--space-3); font-size: var(--text-xs); color: var(--text-primary);
-  cursor: pointer; transition: background-color var(--transition-fast); border-radius: var(--radius-sm);
+  cursor: pointer; transition: background-color var(--transition-fast); border-radius: var(--radius-btn);
 }
 .leadero-root .toolbar-option:hover { background-color: var(--hub-bg-hover); }
 .leadero-root .toolbar-option.active { color: var(--action-primary); font-weight: var(--font-weight-semibold); }
@@ -362,7 +362,7 @@
 
 .leadero-root .attachment-btn {
   flex-shrink: 0; width: var(--space-7); height: var(--space-7); display: flex; align-items: center;
-  justify-content: center; border-radius: var(--radius-sm); color: var(--text-tertiary);
+  justify-content: center; border-radius: var(--radius-btn); color: var(--text-tertiary);
   cursor: pointer; transition: color var(--transition-fast), background-color var(--transition-fast);
   position: relative; font: inherit; line-height: var(--leading-none); color: inherit;
 }
@@ -741,7 +741,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-1);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-btn);
 }
 .leadero-root .item-picker-close:hover {
   background: var(--hub-bg-hover);
@@ -938,7 +938,7 @@
 }
 .leadero-root .tool-result-search-item {
   padding: var(--space-1-5) var(--space-2);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   background: transparent;
 }
 .leadero-root .tool-result-search-item:hover {
@@ -983,7 +983,7 @@
   color: var(--data-blue);
   font-size: var(--text-2xs);
   cursor: pointer;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-btn);
 }
 .leadero-root .tool-result-search-more:hover {
   background: var(--hub-bg-hover);
@@ -1074,7 +1074,7 @@
 .leadero-root .tool-result-note {
   padding: var(--space-1-5) var(--space-2);
   background: transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
 }
 .leadero-root .tool-result-note-title {
   font-weight: var(--font-weight-semibold);
@@ -1165,7 +1165,7 @@
 .leadero-root .diff-deleted-block {
   background: var(--signal-red-bg);
   padding: var(--space-1) var(--space-1-5);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   color: var(--text-secondary);
   font-size: var(--text-2xs);
   white-space: pre-wrap;
@@ -1177,7 +1177,7 @@
 .leadero-root .diff-added-block {
   background: var(--signal-green-bg);
   padding: var(--space-1) var(--space-1-5);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   color: var(--text-secondary);
   font-size: var(--text-2xs);
   white-space: pre-wrap;
@@ -1288,7 +1288,7 @@
 .leadero-root .tool-result-code-output {
   padding: var(--space-1-5) var(--space-2);
   background: var(--surface-tint);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   white-space: pre-wrap;
@@ -1340,7 +1340,7 @@
   color: var(--data-blue);
   font-size: var(--text-2xs);
   cursor: pointer;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-btn);
   padding: var(--space-px) var(--space-1);
 }
 .leadero-root .tool-result-image-btn:hover {
@@ -1372,7 +1372,7 @@
   gap: var(--space-1-5);
 }
 .leadero-root .tool-result-paper-images-card {
-  border-radius: var(--radius-sm);
+  border-radius: var(--card-radius);
   overflow: hidden;
   cursor: pointer;
   transition: opacity var(--transition-fast);
@@ -1625,7 +1625,7 @@
   color: var(--text-secondary);
   text-align: left;
   background: transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   padding: var(--space-1-5) var(--space-3);
   margin: var(--space-2) 0;
 }

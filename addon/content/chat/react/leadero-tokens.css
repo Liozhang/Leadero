@@ -106,14 +106,17 @@
   --text-xl:  20px;   /* headings (Zotero: $font-size-h1) */
   --text-3xl:  40px;   /* hero numbers (Home insight hero value) */
 
-  /* ── Radius: sharp 单源（v1.45 全档压平，spec §19.3/§23.6）──
-     基准 2px 近尖角；xs~xl 全档 = var(--radius) 单源联动（改基准即全站换形）；
+  /* ── Radius: 四级梯子（2026-08-25 组件矩阵裁决 ②⑮，与原型对齐）──
+     8 = 控件族（--radius-btn）；6 = 卡片/面板（--card-radius）；
+     4 = 小件中间档（--radius-sm：菜单项/tooltip/骨架条/徽标/勾选框/色块 chip）；
+     2 = 基准（--radius）：其余表面/大区块。
+     xs/md/lg/xl 仍 = var(--radius) 别名（压平批语义，改基准即全站换形）；
      tw-source.css 桥接使 Tailwind rounded-sm/md/lg/xl 工具类自动跟随。
-     pill/full 仅功能性几何豁免：状态点/开关滑块/圆形 spinner/进度轨道。 */
+     pill/full 仅功能性几何豁免：状态点/开关滑块/圆形 spinner。 */
   --radius: 2px;
-  --radius-btn: 8px;                   /* v1.46 用户裁决（2026-08-22「按钮还是应该用圆角」）：控件族圆角回归——按钮/按钮式 chip 用本档；表面族（卡/输入/徽章/菜单行）维持 2px */
+  --radius-btn: 8px;                   /* v1.46 用户裁决（2026-08-22「按钮还是应该用圆角」）：控件族圆角回归——按钮/按钮式 chip 用本档 */
   --radius-xs: var(--radius);
-  --radius-sm: var(--radius);
+  --radius-sm: 4px;                    /* v1.65 恢复中间档（2026-08-25 矩阵 ②）：小件族——菜单项/tooltip/骨架/徽标/勾选框/chip */
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
   --radius-xl: var(--radius);       /* v1.43 曾立法整档退役；压平后无独立值，别名保留兼容存量引用 */
@@ -515,7 +518,7 @@
   /* ── Cards ── */
   /* card-bg 已上移至「文字/边框/表面 token」组直接纳值（原 var(--card-bg) 链退役）；
      卡片描边直用 --border-strong（--card-border 纯转发节点已清退，2026-08-25）。 */
-  --card-radius: var(--radius-lg);
+  --card-radius: 6px;                  /* v1.65 卡片档（2026-08-25 矩阵 ⑮，原型 --r-card=6px）：卡片/面板/弹窗/横幅表面 */
 
   /* ── Hub tabs ── */
   /* hub-tab-height 已移除（Hub tabs 迁移至 shadcn Tabs）。 */
@@ -553,7 +556,7 @@
   /* ── Message bubbles ── */
   /* --bubble-bg 已下放消费文件本地（2026-08-25 审计批）；user-bubble 三档
      为跨文件聊天语义，保留。 */
-  --user-bubble-bg: var(--surface-tint); /* v1.48：用户气泡中性化（原蓝底撞单色制；蓝=数据可视化专属） */
+  --user-bubble-bg: var(--hub-bg-hover); /* v1.65 矩阵 ⑫：灰灯罩底（原型 .msg-u var(--hover)；v1.48 中性化方向保留，仅底色从实色 tint 换灯罩） */
   --user-bubble-hover: var(--data-blue-soft);
   --user-bubble-text: var(--text-primary);
 

@@ -993,13 +993,13 @@
 /* ── Concept Detail Dialog ── */
 .leadero-root .leadero-brain-detail-dialog {
   max-width: var(--dialog-detail-max-width);
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
   box-shadow: var(--shadow-md);
 }
 
 .leadero-root .leadero-brain-anatomy-dialog {
   max-width: var(--dialog-detail-max-width);
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
   box-shadow: var(--shadow-md);
 }
 
@@ -1019,7 +1019,7 @@
   gap: var(--space-2);
   padding: var(--space-1-5) var(--space-3);
   background: transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   font-size: var(--text-base);
   cursor: pointer;
   transition: background-color var(--transition-fast);
@@ -1241,7 +1241,7 @@
   min-width: var(--space-7);
   padding: var(--space-0-5) var(--space-2);
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-btn);
   background: transparent;
   color: var(--text-secondary);
   font-size: var(--text-base);
@@ -1332,7 +1332,7 @@
 .leadero-root .leadero-brain-force-year-bar {
   width: 100px;
   height: var(--space-2);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
 }
 
 .leadero-root .leadero-brain-force-edge-legend {

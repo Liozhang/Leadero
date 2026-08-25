@@ -521,7 +521,7 @@
   color: var(--text-secondary);
   font-style: italic;
   margin: var(--space-3) 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
 }
 
 /* ── Status Badge ── */
@@ -784,7 +784,7 @@
 /* ==================== Whitebox L4-2: Time-Travel Checkpoint Dialog ==================== */
 .leadero-root .research-checkpoint-dialog {
   max-width: var(--layout-modal-md);
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
   box-shadow: var(--shadow-md);
 }
 .leadero-root .research-checkpoint-body {

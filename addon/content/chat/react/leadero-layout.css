@@ -385,7 +385,7 @@
 .leadero-root .sidebar-action-btns { display: flex; gap: var(--space-1); }
 .leadero-root .sidebar-icon-btn {
   display: flex; align-items: center; justify-content: center; padding: var(--space-1);
-  border-radius: var(--radius-sm); cursor: pointer; color: var(--text-tertiary);
+  border-radius: var(--radius-btn); cursor: pointer; color: var(--text-tertiary);
   border: none; background: transparent; transition: color var(--transition-fast), background var(--transition-fast);
 }
 .leadero-root .sidebar-icon-btn:hover { color: var(--text-primary); background-color: var(--hub-bg-hover); }
@@ -394,7 +394,7 @@
 .leadero-root .sidebar-soul-selector { padding: 0 var(--space-3) var(--space-2); flex-shrink: 0; position: relative; }
 .leadero-root .soul-select-trigger {
   display: flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1-5) var(--space-2);
-  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-btn);
   background: var(--card-bg); cursor: pointer; font-size: var(--text-xs);
   transition: border-color var(--transition-fast);
 }
@@ -461,7 +461,7 @@
 .leadero-root .session-unread-badge { margin-left: var(--space-1); flex-shrink: 0; }
 .leadero-root .session-title { font-size: var(--text-base); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .leadero-root .session-title-input {
-  flex: 1; padding: var(--space-0-5) var(--space-1-5); border: 1px solid var(--data-blue); border-radius: var(--radius-sm);
+  flex: 1; padding: var(--space-0-5) var(--space-1-5); border: 1px solid var(--data-blue); border-radius: var(--radius);
   font-size: var(--text-base); background: var(--card-bg); color: var(--text-primary); outline: none;
 }
 .leadero-root .session-meta { font-size: var(--text-xs); color: var(--text-tertiary); flex-shrink: 0; margin-left: var(--space-2); }
@@ -471,7 +471,7 @@
 .leadero-root .session-item:hover .session-actions { display: flex; }
 .leadero-root .session-action-btn {
   display: flex; align-items: center; justify-content: center; padding: var(--space-1) var(--space-1-5);
-  border-radius: var(--radius-sm); cursor: pointer; color: var(--text-tertiary);
+  border-radius: var(--radius-btn); cursor: pointer; color: var(--text-tertiary);
   transition: color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast);
 }
 .leadero-root .session-action-btn:hover { color: var(--text-primary); background-color: var(--hub-bg-hover); }
@@ -611,7 +611,7 @@
 .leadero-root .batch-action-left { display: flex; gap: var(--space-1); }
 .leadero-root .batch-action-right { display: flex; align-items: center; gap: var(--space-2); }
 .leadero-root .batch-action-btn {
-  padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); border: none;
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-btn); border: none;
   font-size: var(--text-xs); cursor: pointer; background: transparent;
   color: var(--text-secondary); transition: background var(--transition-fast), color var(--transition-fast);
 }
@@ -655,7 +655,7 @@
 }
 .leadero-root .translate-panel-refresh-btn {
   display: inline-flex; align-items: center; gap: var(--space-0-5);
-  padding: var(--space-0-5) var(--space-1-5); border-radius: var(--radius-sm);
+  padding: var(--space-0-5) var(--space-1-5); border-radius: var(--radius-btn);
   border: none; background: transparent;
   color: var(--data-blue); font-size: var(--text-2xs);
   cursor: pointer; font-weight: var(--font-weight-medium);
@@ -682,7 +682,7 @@
   flex: 1; min-width: 0;
   padding: var(--space-0-5) var(--space-2);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   background: var(--card-bg);
   font-size: var(--text-xs);
   color: var(--text-primary);
@@ -764,7 +764,7 @@
 .leadero-root .recommend-panel-heading { display: flex; flex-direction: column; min-width: 0; gap: var(--space-0-5); }
 .leadero-root .recommend-panel-source { font-size: var(--text-xs); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leadero-root .recommend-panel-title { font-size: var(--text-lg); font-weight: var(--font-weight-semibold); color: var(--text-primary); }
-.leadero-root .recommend-panel-close { border: none; background: none; cursor: pointer; color: var(--text-tertiary); font-size: var(--text-xl); padding: var(--space-0-5) var(--space-1-5); border-radius: var(--radius-sm); transition: color var(--transition-fast), background var(--transition-fast); }
+.leadero-root .recommend-panel-close { border: none; background: none; cursor: pointer; color: var(--text-tertiary); font-size: var(--text-xl); padding: var(--space-0-5) var(--space-1-5); border-radius: var(--radius-btn); transition: color var(--transition-fast), background var(--transition-fast); }
 .leadero-root .recommend-panel-close:hover { color: var(--text-primary); background: var(--hub-bg-hover); }
 .leadero-root .recommend-panel-content { flex: 1; overflow-y: auto; padding: var(--space-2) 0; }
 .leadero-root .recommend-panel-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--space-6) var(--space-5); gap: var(--space-3); color: var(--text-tertiary); }
@@ -785,7 +785,7 @@
 .leadero-root .recommend-category-error { padding: var(--space-1) 0; font-size: var(--text-2xs); color: var(--tag-red-primary); }
 
 /* ==================== Recommend Item ==================== */
-.leadero-root .recommend-item { padding: var(--space-1-5) 0; transition: background var(--transition-fast); border-radius: var(--radius-sm); }
+.leadero-root .recommend-item { padding: var(--space-1-5) 0; transition: background var(--transition-fast); border-radius: var(--radius); }
 .leadero-root .recommend-item.clickable { cursor: pointer; }
 .leadero-root .recommend-item.clickable:hover { background: var(--hub-bg-hover); }
 /* External papers (no intersection with the library) — dimmed vs. in-library primary color */
@@ -1023,7 +1023,7 @@
   width: var(--space-8);
   height: var(--space-1);
   margin: var(--space-1-5) auto;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   background: var(--text-tertiary);
   opacity: 0.4;
 }
@@ -1153,7 +1153,7 @@
   padding: var(--space-1) var(--space-1-5);
   border: none;
   background: transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   color: var(--text-secondary);
   font: inherit;
   font-size: var(--text-xs);
