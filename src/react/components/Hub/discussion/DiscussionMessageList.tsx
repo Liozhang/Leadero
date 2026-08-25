@@ -87,7 +87,7 @@ export function DiscussionMessageList({
             if (m.role === "user") {
               return (
                 <div key={m.id} className="flex justify-end">
-                  <div className="max-w-[85%] rounded-[var(--radius-btn)] bg-[var(--user-bubble-bg)] p-[var(--space-3)] [font:var(--ui-font-body)] leading-relaxed">
+                  <div className="max-w-[75%] rounded-[var(--radius-btn)] bg-[var(--user-bubble-bg)] py-[var(--space-2)] px-[var(--space-3)] [font:var(--ui-font-body)] leading-relaxed">
                     {m.content}
                   </div>
                 </div>

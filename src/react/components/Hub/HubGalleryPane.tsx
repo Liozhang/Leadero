@@ -77,6 +77,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogBody,
   DialogTitle,
   DialogDescription,
   DialogFooter,
@@ -704,29 +705,31 @@ export function HubGalleryPane(): React.ReactElement {
 
       {/* Dialog demo (full anatomy) */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen} modal>
-        <DialogContent className="max-w-lg">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Dialog anatomy</DialogTitle>
             <DialogDescription>
               Header → scrollable body → footer. Shadows are legal only in this layer.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-[var(--space-3)]">
-            <Input placeholder="Field one…" />
-            <div className="flex items-center gap-[var(--space-2)]">
-              <NumberField value={number} onChange={(v) => setNumber(v ?? null)} min={0} max={2} step={0.1} aria-label="field two" />
-              <ToggleGroup
-                variant="filter"
-                value={[seg]}
-                onValueChange={(v) => setSeg(v[0] ?? "a")}
-                aria-label="dialog segmenter"
-              >
-                <ToggleGroupItem value="a">All</ToggleGroupItem>
-                <ToggleGroupItem value="b">Some</ToggleGroupItem>
-              </ToggleGroup>
+          <DialogBody>
+            <div className="flex flex-col gap-[var(--space-3)]">
+              <Input placeholder="Field one…" />
+              <div className="flex items-center gap-[var(--space-2)]">
+                <NumberField value={number} onChange={(v) => setNumber(v ?? null)} min={0} max={2} step={0.1} aria-label="field two" />
+                <ToggleGroup
+                  variant="filter"
+                  value={[seg]}
+                  onValueChange={(v) => setSeg(v[0] ?? "a")}
+                  aria-label="dialog segmenter"
+                >
+                  <ToggleGroupItem value="a">All</ToggleGroupItem>
+                  <ToggleGroupItem value="b">Some</ToggleGroupItem>
+                </ToggleGroup>
+              </div>
+              <Slider value={slider} onChange={setSlider} min={50} max={2048} step={50} ariaLabel="dialog slider" />
             </div>
-            <Slider value={slider} onChange={setSlider} min={50} max={2048} step={50} ariaLabel="dialog slider" />
-          </div>
+          </DialogBody>
           <DialogFooter>
             <Button variant="ghost" size="sm" onClick={() => setDialogOpen(false)}>
               Cancel

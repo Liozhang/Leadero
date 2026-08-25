@@ -110,7 +110,7 @@ export function StackedBarDemo(): React.ReactElement {
             </span>
           </div>
           {/* 数据色禁令：分解条只用灰阶，色相留给图例点以外的场景 */}
-          <div className="flex h-[6px] w-full overflow-hidden rounded-[var(--radius-sm)]">
+          <div className="flex h-[6px] w-full overflow-hidden rounded-[var(--radius)]">
             {r.seg.map((f, i) => (
               <i key={i} style={{ flex: f, background: segColors[i] }} />
             ))}

@@ -187,7 +187,7 @@ export function ComposerDemo(): React.ReactElement {
                 size="icon"
                 ariaLabel="Remove anchor"
                 onClick={() => setAnchor(null)}
-                className="shrink-0 cursor-pointer rounded-sm p-[var(--space-0-5)] text-muted-foreground hover:text-foreground"
+                className="shrink-0 cursor-pointer rounded-[var(--radius-btn)] p-[var(--space-0-5)] text-muted-foreground hover:text-foreground"
               >
                 <X className="size-[var(--icon-xs)]" aria-hidden="true" />
               </Button>
@@ -256,7 +256,7 @@ export function MessageFormsDemo(): React.ReactElement {
       </div>
       {/* msg-u：用户插话气泡 */}
       <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-[var(--radius-btn)] bg-[var(--user-bubble-bg)] p-[var(--space-3)] [font:var(--ui-font-body)] leading-relaxed">
+        <div className="max-w-[75%] rounded-[var(--radius-btn)] bg-[var(--user-bubble-bg)] py-[var(--space-2)] px-[var(--space-3)] [font:var(--ui-font-body)] leading-relaxed">
           Can you expand on the evaluation protocol details?
         </div>
       </div>

@@ -30,6 +30,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogBody,
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
@@ -422,7 +423,7 @@ export function AgentSection(): React.ReactElement {
               open={!!editingAgent}
               onOpenChange={(open) => !open && setEditingAgentId(null)}
             >
-              <DialogContent className="max-w-lg">
+              <DialogContent>
                 <DialogHeader>
                   <DialogTitle>
                     {editingAgent
@@ -431,13 +432,15 @@ export function AgentSection(): React.ReactElement {
                   </DialogTitle>
                 </DialogHeader>
                 {editingAgent && (
-                  <AgentDetailPage
-                    key={editingAgent.id}
-                    agent={editingAgent}
-                    souls={souls}
-                    onDelete={() => deleteAgent(editingAgent)}
-                    onCommitField={commitAgentField}
-                  />
+                  <DialogBody>
+                    <AgentDetailPage
+                      key={editingAgent.id}
+                      agent={editingAgent}
+                      souls={souls}
+                      onDelete={() => deleteAgent(editingAgent)}
+                      onCommitField={commitAgentField}
+                    />
+                  </DialogBody>
                 )}
                 <DialogFooter>
                   <Button

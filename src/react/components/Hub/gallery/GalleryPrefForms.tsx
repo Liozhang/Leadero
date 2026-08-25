@@ -24,6 +24,7 @@ import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
+  DialogBody,
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -279,8 +280,9 @@ export function ModelDialogAnatomyDemo(): React.ReactElement {
         Open ModelDialog anatomy
       </Button>
       <Dialog open={open} onOpenChange={setOpen} modal>
-        <DialogContent className="max-w-lg" ariaLabel="ModelDialog anatomy">
+        <DialogContent ariaLabel="ModelDialog anatomy">
           <DialogTitle className="text-sm">ModelDialog anatomy</DialogTitle>
+          <DialogBody>
           <div className="hub-model-dialog-form">
             <label className="hub-settings-form-field">
               <span className="hub-settings-form-label">Provider</span>
@@ -343,6 +345,7 @@ export function ModelDialogAnatomyDemo(): React.ReactElement {
               ))}
             </div>
           </Card>
+          </DialogBody>
           <DialogFooter>
             <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
               Cancel
