@@ -211,11 +211,11 @@ export function LiteratureFilterDialog({
         showCloseButton={false}
       >
         <Toolbar.Root className="hub-graph-filter-header py-[var(--space-3)] px-[var(--space-4-5)] flex justify-between items-center">
-          <span className="[font:var(--ui-font-heading)] text-[color:var(--fill-primary)] m-0">
+          <span className="[font:var(--ui-font-heading)] text-[color:var(--text-primary)] m-0">
             {getString("hub-lit-filter-title")}
           </span>
           <DialogClose
-            className="hub-graph-filter-close bg-transparent border-none cursor-pointer text-[color:var(--fill-secondary)] py-[var(--space-0-5)] px-[var(--space-1-5)] leading-[var(--leading-none)] transition-colors duration-[var(--transition-fast)] hover:text-[color:var(--fill-primary)]"
+            className="hub-graph-filter-close bg-transparent border-none cursor-pointer text-[color:var(--text-secondary)] py-[var(--space-0-5)] px-[var(--space-1-5)] leading-[var(--leading-none)] transition-colors duration-[var(--transition-fast)] hover:text-[color:var(--text-primary)]"
             aria-label={getString("btn-close")}
           >
             <CloseIcon size={ICON.md} />
@@ -263,7 +263,7 @@ export function LiteratureFilterDialog({
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>
-                <div className="[font:var(--ui-font-caption)] text-[color:var(--fill-tertiary)]">
+                <div className="[font:var(--ui-font-caption)] text-[color:var(--text-tertiary)]">
                   {getString("hub-lit-filter-sources-hint")}
                 </div>
               </section>

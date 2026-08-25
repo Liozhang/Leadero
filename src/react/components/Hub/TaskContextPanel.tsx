@@ -21,6 +21,7 @@ import { Select } from "@/components/ui/select";
 import Button from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import EmptyState from "@/components/ui/EmptyState";
+import SectionHeader from "@/components/ui/SectionHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
 import { toErrorMessage } from "../../utils/error";
@@ -89,7 +90,9 @@ export function TaskContextPanel(): React.ReactElement {
       setShowCreate(false);
       await load();
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
+      toast.error(
+        toErrorMessage(e, getString("hub-settings-operation-failed")),
+      );
     } finally {
       setCreating(false);
     }
@@ -103,28 +106,35 @@ export function TaskContextPanel(): React.ReactElement {
       });
       await load();
     } catch (e: unknown) {
-      toast.error(toErrorMessage(e, getString("hub-settings-operation-failed")));
+      toast.error(
+        toErrorMessage(e, getString("hub-settings-operation-failed")),
+      );
     }
   };
 
   return (
-    <div className="flex flex-col gap-[var(--space-2)]">
-      {error && <ErrorBanner message={error} onDismiss={() => setError(null)} onRetry={load} />}
-      <div className="flex items-center justify-between">
-        <h2 className="hub-overline m-0">
-          {getString("taskcontext-title")}
-        </h2>
-        <Button
-          variant="ghost"
-          size="icon"
-         
-          onClick={() => setShowCreate(!showCreate)}
-          aria-label={getString("taskcontext-create")}
-          tooltip={getString("taskcontext-create")}
-        >
-          <PlusIconSvg size={ICON.sm} />
-        </Button>
-      </div>
+    <div className="flex flex-col gap-[var(--space-4)]">
+      {error && (
+        <ErrorBanner
+          message={error}
+          onDismiss={() => setError(null)}
+          onRetry={load}
+        />
+      )}
+      <SectionHeader
+        title={getString("taskcontext-title")}
+        action={
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setShowCreate(!showCreate)}
+            aria-label={getString("taskcontext-create")}
+            tooltip={getString("taskcontext-create")}
+          >
+            <PlusIconSvg size={ICON.sm} />
+          </Button>
+        }
+      />
 
       {showCreate && (
         <div className="flex gap-[var(--space-1)] items-center">
@@ -140,7 +150,6 @@ export function TaskContextPanel(): React.ReactElement {
             autoFocus
           />
           <Select
-           
             value={newScale}
             onChange={setNewScale}
             ariaLabel={getString("taskcontext-scale")}
@@ -166,7 +175,6 @@ export function TaskContextPanel(): React.ReactElement {
           <Button
             variant="ghost"
             size="icon"
-           
             onClick={handleCreate}
             disabled={!newLabel.trim() || creating}
             aria-label={getString("common-confirm")}
@@ -177,9 +185,16 @@ export function TaskContextPanel(): React.ReactElement {
       )}
 
       {loading ? (
-        <EmptyState busy icon={<Spinner size={16} />} />
+        <EmptyState
+          busy
+          icon={<Spinner size={16} />}
+          className="usage-empty-compact"
+        />
       ) : contexts.length === 0 ? (
-        <EmptyState title={getString("taskcontext-empty")} />
+        <EmptyState
+          title={getString("taskcontext-empty")}
+          className="usage-empty-compact"
+        />
       ) : (
         <ul className="list-none m-0 p-0">
           {contexts.map((ctx) => (
@@ -188,12 +203,12 @@ export function TaskContextPanel(): React.ReactElement {
               className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-0 min-h-[var(--row-height-sm)] not-first:border-t not-first:border-[var(--hub-row-divider)]"
             >
               <span
-                className="text-[color:var(--fill-tertiary)] shrink-0"
+                className="text-[color:var(--text-tertiary)] shrink-0"
                 title={getString(`taskcontext-scale-${ctx.scale}`)}
               >
                 <ScaleIcon scale={ctx.scale} />
               </span>
-              <span className="flex-1 [font:var(--ui-font-meta)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
+              <span className="flex-1 [font:var(--ui-font-meta)] text-[color:var(--text-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
                 {ctx.label}
               </span>
               <Button

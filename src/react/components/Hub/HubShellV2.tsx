@@ -118,8 +118,8 @@ export function HubShellV2({
   // Hub 使用暖色调表面体系（--hub-bg-page / --hub-bg-elev）。
   // 注意两点（详见 leadero-hub.css 的 hub-surface-scope 规则）：
   // 1. tw-source.css 的 @theme inline 让工具类直接内联底层变量
-  //    （.bg-background → var(--material-sidepane)），覆盖 --color-* 无效；
-  //    必须覆盖底层变量 --material-sidepane。
+  //    （.bg-background → var(--card-bg)），覆盖 --color-* 无效；
+  //    必须覆盖底层变量 --card-bg。
   // 2. portal 层（.leadero-portal-layer）是本组件的兄弟节点，子树内联
   //    style 到不了 Dialog/Select/DropdownMenu 等浮层。因此这里给 iframe
   //    内所有 .leadero-root（应用根 + portal 层）挂 scope 类，由 CSS
@@ -283,7 +283,7 @@ function HubAppSidebar({
             >
               <SearchIconSvg className="size-4" />
               <span>{getString("hub-topbar-search-placeholder")}</span>
-              <kbd className="ml-auto inline-flex items-center justify-center min-w-[var(--space-5)] h-[var(--space-5)] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)] group-data-[collapsible=icon]:hidden">
+              <kbd className="ml-auto inline-flex items-center justify-center min-w-[var(--space-5)] h-[var(--space-5)] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--border-subtle)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--text-secondary)] group-data-[collapsible=icon]:hidden">
                 {PALETTE_KBD}
               </kbd>
             </SidebarMenuButton>
@@ -333,8 +333,8 @@ function HealthIndicator(): React.ReactElement | null {
   if (!health || (health.ready && health.failed.length === 0)) return null;
 
   const dotColor = !health.ready
-    ? "var(--accent-red)"
-    : "var(--accent-yellow)";
+    ? "var(--signal-red)"
+    : "var(--signal-yellow)";
   const tooltipKey = !health.ready
     ? "hub-health-tooltip-error"
     : "hub-health-tooltip-warning";

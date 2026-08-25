@@ -162,7 +162,7 @@ export function SessionItemImpl({
               width: 7,
               height: 7,
               borderRadius: 9999,
-              backgroundColor: "var(--accent-blue)",
+              backgroundColor: "var(--data-blue)",
               flexShrink: 0,
             }}
           />

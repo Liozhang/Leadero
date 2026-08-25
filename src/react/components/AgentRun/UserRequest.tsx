@@ -108,7 +108,7 @@ function UserRequestEditor({ message }: { message: ChatMessage }) {
   }
 
   return (
-    <div className="leadero-user-request-edit relative w-full min-w-0 flex flex-col gap-[var(--space-1)] p-[var(--space-2)] rounded-[var(--radius-lg)] border border-[var(--accent-blue-ring)] bg-[var(--user-bubble-bg)] text-[color:var(--user-bubble-text)]">
+    <div className="leadero-user-request-edit relative w-full min-w-0 flex flex-col gap-[var(--space-1)] p-[var(--space-2)] rounded-[var(--radius-lg)] border border-[var(--data-blue-ring)] bg-[var(--user-bubble-bg)] text-[color:var(--user-bubble-text)]">
       <Textarea
         className="w-full resize-y min-h-[80px] max-h-[40vh] px-[var(--space-1)] py-[var(--space-0-5)] text-[length:var(--text-base)] leading-[var(--leading-normal)] bg-transparent text-[color:var(--user-bubble-text)] border-none outline-none"
         value={draft}
@@ -212,7 +212,7 @@ export function MessageQuoteChip({
   }
   if (!quote?.text) {
     return (
-      <div className="msg-att-chip quote-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)]">
+      <div className="msg-att-chip quote-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--text-secondary)] max-w-[min(220px,100%)]">
         <span className="msg-att-chip-text overflow-hidden text-ellipsis whitespace-nowrap flex-1 min-w-0">
           {attachment.name || getString("attachment-quote")}
         </span>
@@ -243,8 +243,8 @@ export function MessageAttachmentChip({
 }) {
   if (attachment.type === "image") {
     return (
-      <div className="msg-att-chip image-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)] border border-[var(--fill-quinary)]">
-        <span className="msg-att-chip-icon flex-shrink-0 text-[color:var(--fill-tertiary)]">
+      <div className="msg-att-chip image-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--text-secondary)] max-w-[min(220px,100%)] border border-[var(--border-subtle)]">
+        <span className="msg-att-chip-icon flex-shrink-0 text-[color:var(--text-tertiary)]">
           <ImageIcon size={ICON.xs} />
         </span>
         <span className="msg-att-chip-text overflow-hidden text-ellipsis whitespace-nowrap flex-1 min-w-0">
@@ -256,8 +256,8 @@ export function MessageAttachmentChip({
 
   if (attachment.type === "zotero-item") {
     return (
-      <div className="msg-att-chip item-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)] border border-[var(--fill-quinary)]">
-        <span className="msg-att-chip-icon flex-shrink-0 text-[color:var(--fill-tertiary)]">
+      <div className="msg-att-chip item-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--text-secondary)] max-w-[min(220px,100%)] border border-[var(--border-subtle)]">
+        <span className="msg-att-chip-icon flex-shrink-0 text-[color:var(--text-tertiary)]">
           <FileTextIcon size={ICON.xs} />
         </span>
         <span className="msg-att-chip-text overflow-hidden text-ellipsis whitespace-nowrap flex-1 min-w-0">
@@ -269,8 +269,8 @@ export function MessageAttachmentChip({
 
   // file, pdf, text-file
   return (
-    <div className="msg-att-chip file-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] max-w-[min(220px,100%)] border border-[var(--fill-quinary)]">
-      <span className="msg-att-chip-icon flex-shrink-0 text-[color:var(--fill-tertiary)]">
+    <div className="msg-att-chip file-att-chip inline-flex items-center gap-[var(--space-1)] px-[var(--space-2)] py-[var(--space-0-5)] rounded-[var(--radius-sm)] text-[length:var(--text-2xs)] text-[color:var(--text-secondary)] max-w-[min(220px,100%)] border border-[var(--border-subtle)]">
+      <span className="msg-att-chip-icon flex-shrink-0 text-[color:var(--text-tertiary)]">
         <FileTextIcon size={ICON.xs} />
       </span>
       <span className="msg-att-chip-text overflow-hidden text-ellipsis whitespace-nowrap flex-1 min-w-0">

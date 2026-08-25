@@ -24,12 +24,12 @@ import { Button } from "./button";
 export type BannerTone = "success" | "error" | "info" | "warn";
 
 // tone → Tailwind 颜色映射（与原 leadero-banner-<tone> 视觉一致；
-// warn 为 v1.5x 画廊批新增——文字档对齐 Badge.warning 的 --accent-yellow-text）
+// warn 为 v1.5x 画廊批新增——文字档对齐 Badge.warning 的 --signal-yellow-text）
 const TONE_CLASS: Record<BannerTone, string> = {
   success: "bg-success/10 text-success border-success/30",
   error: "bg-destructive/10 text-destructive border-destructive/30",
   info: "bg-info/10 text-info border-info/30",
-  warn: "bg-warning/10 text-[color:var(--accent-yellow-text)] border-warning/30",
+  warn: "bg-warning/10 text-[color:var(--signal-yellow-text)] border-warning/30",
 };
 
 interface BannerProps {

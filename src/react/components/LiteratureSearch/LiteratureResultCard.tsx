@@ -26,17 +26,17 @@ const TAG_BASE =
   "text-[length:var(--text-2xs)] py-px px-[var(--space-1-5)] rounded-[var(--radius-xs)] font-medium uppercase tracking-[var(--tracking-wide)]";
 /* 键 = "1".."4"（jcrQuartile "Q1".slice(1) / cassQuartile 原值） */
 const QUARTILE_STYLE: Record<string, string> = {
-  "1": "bg-[var(--accent-blue)] text-[color:var(--text-on-accent)]",
-  "2": "bg-[var(--accent-blue-strong)] text-[color:var(--accent-blue-dark)]",
-  "3": "bg-[var(--accent-blue-medium)] text-[color:var(--accent-blue-dark)]",
-  "4": "bg-[var(--accent-blue-soft)] text-[color:var(--accent-blue-dark)]",
+  "1": "bg-[var(--data-blue)] text-[color:var(--text-on-accent)]",
+  "2": "bg-[var(--data-blue-strong)] text-[color:var(--data-blue-dark)]",
+  "3": "bg-[var(--data-blue-medium)] text-[color:var(--data-blue-dark)]",
+  "4": "bg-[var(--data-blue-soft)] text-[color:var(--data-blue-dark)]",
 };
 const TAG_KIND: Record<string, string> = {
-  warning: "bg-[var(--accent-red-bg)] text-[color:var(--accent-red-strong)]",
-  top: "bg-[var(--accent-yellow-bg)] text-[color:var(--accent-yellow-text)]",
-  pdf: "bg-[var(--accent-green-bg)] text-[color:var(--accent-green-dark)]",
-  oa: "bg-[var(--accent-blue-bg)] text-[color:var(--accent-blue-dark)]",
-  source: "bg-[var(--fill-quarternary)] text-[color:var(--fill-secondary)]",
+  warning: "bg-[var(--signal-red-bg)] text-[color:var(--signal-red-strong)]",
+  top: "bg-[var(--signal-yellow-bg)] text-[color:var(--signal-yellow-text)]",
+  pdf: "bg-[var(--signal-green-bg)] text-[color:var(--signal-green-dark)]",
+  oa: "bg-[var(--data-blue-bg)] text-[color:var(--data-blue-dark)]",
+  source: "bg-[var(--border-strong)] text-[color:var(--text-secondary)]",
 };
 
 export interface LiteratureResultCardProps {
@@ -81,7 +81,7 @@ export function LiteratureResultCard({
 }: LiteratureResultCardProps): React.ReactElement {
   return (
     <Card
-      className={`lit-result-card box-border bg-transparent border-[var(--hub-border-card)] border-l-[2px] border-l-transparent rounded-none px-0 py-[var(--space-2)] transition-colors duration-[var(--transition-fast)] hover:bg-[var(--hub-bg-hover)]${isSelected ? " !border-l-[var(--leadero-brand)]" : ""}${isImported ? " !border-l-[var(--accent-green-dark)]" : ""}`}
+      className={`lit-result-card box-border bg-transparent border-[var(--hub-border-card)] border-l-[2px] border-l-transparent rounded-none px-0 py-[var(--space-2)] transition-colors duration-[var(--transition-fast)] hover:bg-[var(--hub-bg-hover)]${isSelected ? " !border-l-[var(--leadero-brand)]" : ""}${isImported ? " !border-l-[var(--signal-green-dark)]" : ""}`}
     >
       <div className="lit-result-main flex items-start gap-[var(--space-3)]">
         <Checkbox
@@ -92,7 +92,7 @@ export function LiteratureResultCard({
         />
         <div className="lit-result-content flex-1 min-w-0">
           <div
-            className={`lit-result-title text-[length:var(--text-base)] font-[var(--font-weight-semibold)] font-[family-name:var(--ui-family-display)] text-[color:var(--accent-blue-dark)] leading-[var(--leading-tight)] mb-[var(--space-1)] break-words${article.abstract ? " expandable cursor-pointer flex items-baseline gap-[var(--space-1)] hover:opacity-85" : ""}`}
+            className={`lit-result-title text-[length:var(--text-base)] font-[var(--font-weight-semibold)] font-[family-name:var(--ui-family-display)] text-[color:var(--data-blue-dark)] leading-[var(--leading-tight)] mb-[var(--space-1)] break-words${article.abstract ? " expandable cursor-pointer flex items-baseline gap-[var(--space-1)] hover:opacity-85" : ""}`}
             onClick={article.abstract ? () => onToggleExpand(key) : undefined}
             role={article.abstract ? "button" : undefined}
             tabIndex={article.abstract ? 0 : undefined}
@@ -121,7 +121,7 @@ export function LiteratureResultCard({
                 ),
             )}
             {article.abstract && (
-              <span className="lit-expand-icon text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] flex-shrink-0">
+              <span className="lit-expand-icon text-[length:var(--text-xs)] text-[color:var(--text-secondary)] flex-shrink-0">
                 {isExpanded ? (
                   <Icon name="chevronDown" size={ICON.sm} />
                 ) : (
@@ -130,10 +130,10 @@ export function LiteratureResultCard({
               </span>
             )}
           </div>
-          <div className="lit-result-authors text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] mb-[var(--space-1)] [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical] overflow-hidden">
+          <div className="lit-result-authors text-[length:var(--text-sm)] text-[color:var(--text-secondary)] mb-[var(--space-1)] [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical] overflow-hidden">
             {article.authors || "—"}
           </div>
-          <div className="lit-result-meta flex items-center gap-[var(--space-2)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] mb-[var(--space-1)] opacity-80">
+          <div className="lit-result-meta flex items-center gap-[var(--space-2)] text-[length:var(--text-xs)] text-[color:var(--text-secondary)] mb-[var(--space-1)] opacity-80">
             <span className="lit-result-journal italic">
               {article.journal || "—"}
             </span>
@@ -145,13 +145,13 @@ export function LiteratureResultCard({
             {article.jif != null && (
               <span className="lit-result-if font-[var(--font-weight-medium)]">
                 {getString("lit-if-label")}{" "}
-                <strong className="text-[color:var(--fill-primary)] font-[var(--font-weight-semibold)]">
+                <strong className="text-[color:var(--text-primary)] font-[var(--font-weight-semibold)]">
                   {article.jif.toFixed(1)}
                 </strong>
               </span>
             )}
             {article.citationCount != null && (
-              <span className="lit-result-citations text-[color:var(--accent-yellow-text)]">
+              <span className="lit-result-citations text-[color:var(--signal-yellow-text)]">
                 {getString("lit-citations", {
                   args: { count: article.citationCount },
                 })}
@@ -191,43 +191,43 @@ export function LiteratureResultCard({
                 </span>
               )}
               {article.cassCategory && (
-                <span className="lit-result-category text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] opacity-[var(--opacity-secondary)]">
+                <span className="lit-result-category text-[length:var(--text-xs)] text-[color:var(--text-secondary)] opacity-[var(--opacity-secondary)]">
                   {article.cassCategory}
                 </span>
               )}
             </div>
           )}
           {article.doi && (
-            <div className="lit-result-doi text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] opacity-60 font-[var(--font-mono)] mb-[var(--space-1-5)] [overflow-wrap:anywhere]">
+            <div className="lit-result-doi text-[length:var(--text-xs)] text-[color:var(--text-secondary)] opacity-60 font-[var(--font-mono)] mb-[var(--space-1-5)] [overflow-wrap:anywhere]">
               {getString("common-doi")}:{" "}
               <a
                 href={`https://doi.org/${article.doi}`}
                 target="_blank"
                 rel="noreferrer"
-                className="lit-result-doi-link text-[color:var(--accent-blue-dark)] no-underline hover:underline"
+                className="lit-result-doi-link text-[color:var(--data-blue-dark)] no-underline hover:underline"
               >
                 {article.doi}
               </a>
             </div>
           )}
           {isExpanded && article.abstract && (
-            <div className="lit-result-abstract mt-[var(--space-2)] px-[var(--space-3)] py-[var(--space-2-5)] bg-[var(--accent-blue-faint)] rounded-[var(--radius-sm)]">
-              <div className="lit-abstract-label text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] uppercase tracking-[var(--tracking-wider)] font-[var(--font-weight-semibold)] mb-[var(--space-1)]">
+            <div className="lit-result-abstract mt-[var(--space-2)] px-[var(--space-3)] py-[var(--space-2-5)] bg-[var(--data-blue-faint)] rounded-[var(--radius-sm)]">
+              <div className="lit-abstract-label text-[length:var(--text-2xs)] text-[color:var(--text-secondary)] uppercase tracking-[var(--tracking-wider)] font-[var(--font-weight-semibold)] mb-[var(--space-1)]">
                 {getString("lit-abstract-label")}
               </div>
-              <div className="lit-abstract-text font-[family-name:var(--font-serif)] text-[length:var(--text-base)] text-[color:var(--fill-secondary)] leading-[1.65] max-w-[68ch] whitespace-pre-wrap break-words">
+              <div className="lit-abstract-text font-[family-name:var(--font-serif)] text-[length:var(--text-base)] text-[color:var(--text-secondary)] leading-[1.65] max-w-[68ch] whitespace-pre-wrap break-words">
                 {article.abstract}
               </div>
               <div className="lit-abstract-actions mt-[var(--space-2)]">
                 {isTranslating ? (
-                  <span className="lit-translating inline-flex items-center gap-[var(--space-1)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
+                  <span className="lit-translating inline-flex items-center gap-[var(--space-1)] text-[length:var(--text-xs)] text-[color:var(--text-secondary)]">
                     <Spinner size={12} /> {getString("lit-translating")}
                   </span>
                 ) : (
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="lit-translate-btn bg-transparent border-none text-[color:var(--accent-blue-dark)] text-[length:var(--text-xs)] cursor-pointer py-[var(--space-0-5)] font-[var(--font-sans)] hover:underline"
+                    className="lit-translate-btn bg-transparent border-none text-[color:var(--data-blue-dark)] text-[length:var(--text-xs)] cursor-pointer py-[var(--space-0-5)] font-[var(--font-sans)] hover:underline"
                     onClick={() => onTranslate(article, key)}
                   >
                     {getString("lit-translate-btn")}
@@ -236,18 +236,18 @@ export function LiteratureResultCard({
               </div>
               {translation?.status === "success" && (
                 <div className="lit-translation mt-[var(--space-3)] pt-[var(--space-2)]">
-                  <div className="lit-translation-text text-[length:var(--text-sm)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] whitespace-pre-wrap break-words">
+                  <div className="lit-translation-text text-[length:var(--text-sm)] text-[color:var(--text-secondary)] leading-[var(--leading-normal)] whitespace-pre-wrap break-words">
                     {translation.translatedText}
                   </div>
                   {translation.truncated && (
-                    <div className="lit-translation-truncated mt-[var(--space-1)] text-[length:var(--text-2xs)] text-[color:var(--accent-yellow-text)]">
+                    <div className="lit-translation-truncated mt-[var(--space-1)] text-[length:var(--text-2xs)] text-[color:var(--signal-yellow-text)]">
                       {getString("lit-translate-truncated")}
                     </div>
                   )}
                 </div>
               )}
               {translation?.status === "error" && (
-                <div className="lit-translation-error mt-[var(--space-2)] px-[var(--space-2)] py-[var(--space-1-5)] bg-[var(--accent-red-bg)] text-[color:var(--accent-red-strong)] rounded-[var(--radius-xs)] text-[length:var(--text-xs)]">
+                <div className="lit-translation-error mt-[var(--space-2)] px-[var(--space-2)] py-[var(--space-1-5)] bg-[var(--signal-red-bg)] text-[color:var(--signal-red-strong)] rounded-[var(--radius-xs)] text-[length:var(--text-xs)]">
                   {translation.error}
                 </div>
               )}
@@ -290,7 +290,7 @@ export function LiteratureResultCard({
         </div>
       </div>
       {importResult?.error && (
-        <div className="lit-result-error mt-[var(--space-2)] p-[var(--space-2)] bg-[var(--accent-red-bg)] text-[color:var(--accent-red-strong)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)]">
+        <div className="lit-result-error mt-[var(--space-2)] p-[var(--space-2)] bg-[var(--signal-red-bg)] text-[color:var(--signal-red-strong)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)]">
           {importResult.error}
         </div>
       )}

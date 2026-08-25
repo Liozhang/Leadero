@@ -120,7 +120,7 @@ export function RecommendCategory({
           <Button
             variant="ghost"
             size="sm"
-            className="flex-shrink-0 text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] underline underline-offset-2"
+            className="flex-shrink-0 text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)] underline underline-offset-2"
             onClick={(e) => {
               e.stopPropagation();
               setDismissedKeys(new Set());

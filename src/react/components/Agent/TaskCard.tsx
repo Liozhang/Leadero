@@ -62,11 +62,11 @@ export function getStatusI18nKey(status: TaskStatus): string {
 
 /** 状态色（原 .task-card-status--* 五态；cancelled 纯中性） */
 const STATUS_COLOR: Record<TaskStatus, string> = {
-  running: "text-[color:var(--accent-caramel)]",
-  completed: "text-[color:var(--accent-green)]",
-  failed: "text-[color:var(--accent-red)]",
-  pending: "text-[color:var(--accent-yellow-text)]",
-  cancelled: "text-[color:var(--fill-tertiary)]",
+  running: "text-[color:var(--brand-caramel)]",
+  completed: "text-[color:var(--signal-green)]",
+  failed: "text-[color:var(--signal-red)]",
+  pending: "text-[color:var(--signal-yellow-text)]",
+  cancelled: "text-[color:var(--text-tertiary)]",
 };
 
 export function TaskCard({
@@ -129,20 +129,20 @@ export function TaskCard({
       <div className="flex items-center gap-[var(--space-2)]">
         {unread && (
           <span
-            className="inline-block w-[var(--space-1)] h-[var(--space-1)] rounded-full bg-[var(--accent-caramel)] shrink-0 animate-[le-task-pulse_1.6s_ease-in-out_infinite]"
+            className="inline-block w-[var(--space-1)] h-[var(--space-1)] rounded-full bg-[var(--brand-caramel)] shrink-0 animate-[le-task-pulse_1.6s_ease-in-out_infinite]"
             aria-label={getString("ux3-task-unread")}
           />
         )}
 
         {isRunning && (
           <span
-            className="inline-block w-[var(--icon-sm)] h-[var(--icon-sm)] rounded-full border-2 border-[var(--fill-quinary)] border-t-[color:var(--accent-caramel)] shrink-0 animate-[le-spin_0.8s_linear_infinite]"
+            className="inline-block w-[var(--icon-sm)] h-[var(--icon-sm)] rounded-full border-2 border-[var(--border-subtle)] border-t-[color:var(--brand-caramel)] shrink-0 animate-[le-spin_0.8s_linear_infinite]"
             aria-label={getString("common-loading")}
           />
         )}
 
         <span
-          className="flex-1 text-[length:var(--text-base)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap"
+          className="flex-1 text-[length:var(--text-base)] text-[color:var(--text-primary)] overflow-hidden text-ellipsis whitespace-nowrap"
           title={task.description}
         >
           {truncateDescription(task.description)}
@@ -155,7 +155,7 @@ export function TaskCard({
           <span
             className={`inline-block w-[var(--space-1)] h-[var(--space-1)] rounded-full shrink-0 ${
               task.status === "cancelled"
-                ? "bg-[var(--fill-tertiary)]"
+                ? "bg-[var(--text-tertiary)]"
                 : "bg-current"
             }`}
           />
@@ -180,8 +180,8 @@ export function TaskCard({
         )}
       </div>
 
-      <div className="flex gap-[var(--space-3)] mt-[var(--space-0-5)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
-        <span className="font-semibold text-[color:var(--fill-primary)]">
+      <div className="flex gap-[var(--space-3)] mt-[var(--space-0-5)] text-[length:var(--text-xs)] text-[color:var(--text-secondary)]">
+        <span className="font-semibold text-[color:var(--text-primary)]">
           {task.agentConfigName}
         </span>
 
@@ -217,7 +217,7 @@ export function TaskCard({
           Orchestrator.dispatch 未暴露到前端），降级为"查看错误详情"展开：
           完整 error 文本 + 复制按钮。 */}
       {task.status === "failed" && task.error && (
-        <div className="mt-[var(--space-1)] py-[var(--space-1)] px-[var(--space-1-5)] text-[length:var(--text-xs)] text-[color:var(--accent-red)] bg-[var(--accent-red-bg)] rounded-[var(--radius-sm)] overflow-hidden text-ellipsis whitespace-nowrap">
+        <div className="mt-[var(--space-1)] py-[var(--space-1)] px-[var(--space-1-5)] text-[length:var(--text-xs)] text-[color:var(--signal-red)] bg-[var(--signal-red-bg)] rounded-[var(--radius-sm)] overflow-hidden text-ellipsis whitespace-nowrap">
           <span className="overflow-hidden text-ellipsis" title={task.error}>
             {task.error}
           </span>
@@ -245,8 +245,8 @@ export function TaskCard({
         </div>
       )}
       {task.status === "failed" && task.error && errorExpanded && (
-        <div className="mt-[var(--space-0-5)] px-[var(--space-1-5)] pb-[var(--space-1)] text-[color:var(--accent-red)]">
-          <pre className="m-0 max-h-[160px] overflow-y-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--accent-red-bg)] p-[var(--space-1)] font-[var(--font-mono)] text-[length:var(--text-2xs)] leading-[var(--leading-tight)]">
+        <div className="mt-[var(--space-0-5)] px-[var(--space-1-5)] pb-[var(--space-1)] text-[color:var(--signal-red)]">
+          <pre className="m-0 max-h-[160px] overflow-y-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--signal-red-bg)] p-[var(--space-1)] font-[var(--font-mono)] text-[length:var(--text-2xs)] leading-[var(--leading-tight)]">
             {task.error}
           </pre>
         </div>

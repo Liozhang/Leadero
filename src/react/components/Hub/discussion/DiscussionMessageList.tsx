@@ -35,7 +35,7 @@ export function AvatarGlyph({ label }: { label: string }): React.ReactElement {
   return (
     <span
       aria-hidden="true"
-      className="flex size-5 shrink-0 items-center justify-center rounded-[var(--radius-sharp)] bg-transparent font-medium text-[color:var(--fill-tertiary)]"
+      className="flex size-5 shrink-0 items-center justify-center rounded-[var(--radius-sharp)] bg-transparent font-medium text-[color:var(--text-tertiary)]"
     >
       {speakerInitial(label)}
     </span>

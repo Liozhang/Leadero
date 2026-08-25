@@ -250,7 +250,7 @@ export function MessageList({
         {runs.length > visibleCount && (
           <Button
             variant="ghost"
-            className="w-full flex items-center justify-center gap-[var(--space-1)] py-[var(--space-1)] text-xs text-muted-foreground border-t border-[var(--fill-quarternary)] my-[var(--space-1)] hover:text-[color:var(--accent-blue)] hover:bg-[var(--fill-quinary)]"
+            className="w-full flex items-center justify-center gap-[var(--space-1)] py-[var(--space-1)] text-xs text-muted-foreground border-t border-[var(--border-strong)] my-[var(--space-1)] hover:text-[color:var(--data-blue)] hover:bg-[var(--surface-subtle)]"
             onClick={() => {
               const container = containerRef.current;
               const topRun = container?.querySelector("[data-run-id]");
@@ -273,7 +273,7 @@ export function MessageList({
         {runs.length > visibleCount + 50 && (
           <Button
             variant="ghost"
-            className="w-full flex items-center justify-center gap-[var(--space-1)] py-[var(--space-0-5)] text-xs text-muted-foreground hover:text-[color:var(--accent-blue)]"
+            className="w-full flex items-center justify-center gap-[var(--space-1)] py-[var(--space-0-5)] text-xs text-muted-foreground hover:text-[color:var(--data-blue)]"
             onClick={() => setVisibleCount(runs.length)}
           >
             {getString("ux3-chat-load-all", { count: runs.length })}
@@ -288,7 +288,7 @@ export function MessageList({
             return (
               <div
                 key={run.id}
-                className="leadero-system-message py-[var(--space-1-5)] px-[var(--space-4)] text-xs italic text-[color:var(--fill-tertiary)] text-center"
+                className="leadero-system-message py-[var(--space-1-5)] px-[var(--space-4)] text-xs italic text-[color:var(--text-tertiary)] text-center"
               >
                 <MarkdownRenderer
                   content={run.assistantMessages[0].content}
@@ -307,7 +307,7 @@ export function MessageList({
             return (
               <div
                 key={run.id}
-                className={`leadero-system-message py-[var(--space-1-5)] px-[var(--space-4)] text-xs italic text-[color:var(--fill-tertiary)] text-center${isCompactSummary ? " leadero-compact-boundary" : ""}`}
+                className={`leadero-system-message py-[var(--space-1-5)] px-[var(--space-4)] text-xs italic text-[color:var(--text-tertiary)] text-center${isCompactSummary ? " leadero-compact-boundary" : ""}`}
               >
                 <MarkdownRenderer
                   content={run.userMessage.content}
@@ -360,10 +360,10 @@ export function MessageList({
       {(isExecuting || pending) && userScrolledUp && (
         <Button
           variant="ghost"
-          className="absolute bottom-[calc(var(--space-3)+2.5rem)] left-1/2 -translate-x-1/2 z-[var(--z-layout)] flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-3)] rounded-[var(--radius-xl)] bg-background border border-[var(--fill-quarternary)] shadow-md cursor-pointer text-xs text-muted-foreground whitespace-nowrap max-w-[80%] overflow-hidden hover:bg-[var(--fill-quinary)] hover:text-foreground"
+          className="absolute bottom-[calc(var(--space-3)+2.5rem)] left-1/2 -translate-x-1/2 z-[var(--z-layout)] flex items-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-3)] rounded-[var(--radius-xl)] bg-background border border-[var(--border-strong)] shadow-md cursor-pointer text-xs text-muted-foreground whitespace-nowrap max-w-[80%] overflow-hidden hover:bg-[var(--surface-subtle)] hover:text-foreground"
           onClick={scrollToBottom}
         >
-          <span className="inline-block w-[var(--icon-sm)] h-[var(--icon-sm)] rounded-full border-[1.5px] border-[var(--fill-quinary)] border-t-[color:var(--accent-blue)] shrink-0 animate-[le-spin_0.8s_linear_infinite]" />
+          <span className="inline-block w-[var(--icon-sm)] h-[var(--icon-sm)] rounded-full border-[1.5px] border-[var(--border-subtle)] border-t-[color:var(--data-blue)] shrink-0 animate-[le-spin_0.8s_linear_infinite]" />
           <span className="truncate">
             {streamingContent.length > 0
               ? streamingContent.slice(-60) +

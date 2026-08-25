@@ -34,13 +34,13 @@ export function ContinuationCard({
 
   return (
     <Card
-      className="approval-card pointer-events-auto my-[var(--space-2)] mx-[var(--space-3)] shadow-[var(--shadow-md)] bg-[var(--material-sidepane)]"
+      className="approval-card pointer-events-auto my-[var(--space-2)] mx-[var(--space-3)] shadow-[var(--shadow-md)] bg-[var(--card-bg)]"
       id="continuation-card-active"
     >
-      <div className="text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)] mb-[var(--space-1-5)] font-[var(--font-mono)] break-words overflow-wrap-break-word">
+      <div className="text-[length:var(--text-base)] font-bold text-[color:var(--text-primary)] mb-[var(--space-1-5)] font-[var(--font-mono)] break-words overflow-wrap-break-word">
         {getString("continuation-card-title")}
       </div>
-      <div className="text-[length:var(--text-base)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] mb-[var(--space-3)] break-words">
+      <div className="text-[length:var(--text-base)] text-[color:var(--text-secondary)] leading-[var(--leading-normal)] mb-[var(--space-3)] break-words">
         {getString("continuation-card-desc", { args: { iterations } })}
       </div>
       <div className="flex flex-wrap gap-[var(--space-2)] justify-end">

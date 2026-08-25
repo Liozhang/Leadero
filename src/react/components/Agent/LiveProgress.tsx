@@ -40,17 +40,17 @@ const ThinkingBlock = React.memo(function ThinkingBlock({
       </span>
       <div className="lpv2-thinking-body flex-1 flex flex-col gap-[var(--space-0-5)] min-w-0">
         <div
-          className={`lpv2-thinking-content flex-1 relative overflow-hidden text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] transition-[max-height] duration-[0.2s]${expanded ? " max-h-none" : " max-h-[calc(2*var(--text-xs)*1.5)]"}`}
+          className={`lpv2-thinking-content flex-1 relative overflow-hidden text-[length:var(--text-xs)] text-[color:var(--text-tertiary)] transition-[max-height] duration-[0.2s]${expanded ? " max-h-none" : " max-h-[calc(2*var(--text-xs)*1.5)]"}`}
         >
           <MarkdownRenderer content={content} />
         </div>
-        {isLast && <OrbitRings size={ICON.sm} stroke="var(--accent-blue)" />}
+        {isLast && <OrbitRings size={ICON.sm} stroke="var(--data-blue)" />}
       </div>
       {hasContent && (
         <Button
           variant="ghost"
           size="sm"
-          className="lpv2-thinking-toggle bg-transparent border-none text-[color:var(--fill-secondary)] text-[length:var(--text-xs)] cursor-pointer py-[var(--space-1)] flex-shrink-0"
+          className="lpv2-thinking-toggle bg-transparent border-none text-[color:var(--text-secondary)] text-[length:var(--text-xs)] cursor-pointer py-[var(--space-1)] flex-shrink-0"
           onClick={() => setExpanded((p) => !p)}
           aria-expanded={expanded}
         >
@@ -131,21 +131,21 @@ const LiveToolCard = React.memo(function LiveToolCard({
 
   return (
     <div
-      className={`inline-tool-call${failed ? " failed" : ""} border rounded-[var(--radius-md)] bg-[var(--timeline-tool-bg)] overflow-hidden ${failed ? "border-[var(--accent-red-ring)]" : "border-[var(--timeline-tool-border)]"}`}
+      className={`inline-tool-call${failed ? " failed" : ""} border rounded-[var(--radius-md)] bg-[var(--timeline-tool-bg)] overflow-hidden ${failed ? "border-[var(--signal-red-ring)]" : "border-[var(--timeline-tool-border)]"}`}
     >
       <Button
         variant="ghost"
-        className="inline-tool-call-header flex flex-col gap-[var(--space-0-5)] px-[var(--space-2)] py-[var(--space-1)] cursor-pointer select-none transition-colors hover:bg-[var(--fill-quinary)]"
+        className="inline-tool-call-header flex flex-col gap-[var(--space-0-5)] px-[var(--space-2)] py-[var(--space-1)] cursor-pointer select-none transition-colors hover:bg-[var(--border-subtle)]"
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
       >
         <span className="inline-tool-call-header-row flex items-center gap-[var(--space-1)] w-full">
           <ToolIcon size={ICON.sm} />
-          <span className="inline-tool-call-name flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-[var(--font-weight-medium)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
+          <span className="inline-tool-call-name flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-[var(--font-weight-medium)] text-[length:var(--text-xs)] text-[color:var(--text-secondary)]">
             {label}
           </span>
           <span
-            className={`inline-tool-call-status flex-shrink-0 ${failed ? "text-[color:var(--accent-red)]" : "text-[color:var(--accent-green)]"}`}
+            className={`inline-tool-call-status flex-shrink-0 ${failed ? "text-[color:var(--signal-red)]" : "text-[color:var(--signal-green)]"}`}
           >
             {failed ? (
               <CancelIcon size={ICON.xs} />
@@ -154,7 +154,7 @@ const LiveToolCard = React.memo(function LiveToolCard({
             )}
           </span>
           {step.duration != null && (
-            <span className="flex-shrink-0 text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] tabular-nums">
+            <span className="flex-shrink-0 text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)] tabular-nums">
               {step.duration < 1000 ? "<1s" : `${(step.duration / 1000).toFixed(1)}s`}
             </span>
           )}
@@ -165,7 +165,7 @@ const LiveToolCard = React.memo(function LiveToolCard({
         </span>
         {description && (
           <span
-            className="inline-tool-call-desc pl-[var(--indent-tool-icon)] whitespace-nowrap overflow-hidden text-ellipsis font-normal text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)]"
+            className="inline-tool-call-desc pl-[var(--indent-tool-icon)] whitespace-nowrap overflow-hidden text-ellipsis font-normal text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)]"
             title={description}
           >
             {description}
@@ -185,7 +185,7 @@ const LiveToolCard = React.memo(function LiveToolCard({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="w-full bg-transparent border-none text-[color:var(--fill-tertiary)] text-[length:var(--text-2xs)] py-[var(--space-0-5)] cursor-pointer"
+                  className="w-full bg-transparent border-none text-[color:var(--text-tertiary)] text-[length:var(--text-2xs)] py-[var(--space-0-5)] cursor-pointer"
                   aria-expanded={subExpanded}
                   onClick={() => setSubExpanded((prev) => !prev)}
                 >
@@ -272,9 +272,9 @@ export function LiveProgress({
       {showHeader && (
         <div className="live-progress-v2-header flex items-center gap-[var(--space-2)] py-[var(--space-1)] mb-[var(--space-1)]">
           {!isLastStepDone && (
-            <span className="inline-block w-[var(--icon-sm)] h-[var(--icon-sm)] border-2 border-[var(--fill-quinary)] border-t-[var(--accent-blue)] rounded-full flex-shrink-0 animate-[le-spin_0.8s_linear_infinite]" />
+            <span className="inline-block w-[var(--icon-sm)] h-[var(--icon-sm)] border-2 border-[var(--border-subtle)] border-t-[var(--data-blue)] rounded-full flex-shrink-0 animate-[le-spin_0.8s_linear_infinite]" />
           )}
-          <span className="live-progress-v2-label text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] font-[var(--font-weight-medium)]">
+          <span className="live-progress-v2-label text-[length:var(--text-xs)] text-[color:var(--text-secondary)] font-[var(--font-weight-medium)]">
             {isLastStepDone
               ? getString("common-done")
               : getString("live-progress-running")}
@@ -307,28 +307,28 @@ export function LiveProgress({
                   key={i}
                   className="live-progress-v2-step tool flex items-start gap-[var(--space-1-5)] py-[var(--space-0-5)] text-[length:var(--text-xs)]"
                 >
-                  <span className="lpv2-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)] text-[color:var(--accent-blue)]">
+                  <span className="lpv2-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)] text-[color:var(--data-blue)]">
                     <ToolIcon
                       size={ICON.sm}
-                      className="text-[color:var(--accent-green)]"
+                      className="text-[color:var(--signal-green)]"
                     />
                   </span>
-                  <span className="lpv2-text flex-1 min-w-0 text-[color:var(--fill-secondary)] leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap">
-                    <span className="lpv2-tool-name font-[var(--font-mono)] font-[var(--font-weight-medium)] text-[color:var(--fill-primary)]">
+                  <span className="lpv2-text flex-1 min-w-0 text-[color:var(--text-secondary)] leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap">
+                    <span className="lpv2-tool-name font-[var(--font-mono)] font-[var(--font-weight-medium)] text-[color:var(--text-primary)]">
                       {/* M-26: JSX text children are auto-escaped — wrapping in
                           escapeHtml() double-escaped, rendering `&amp;` etc. */}
                       {label}
                     </span>
                     {description && (
                       <span
-                        className="lpv2-tool-desc block text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] whitespace-nowrap overflow-hidden text-ellipsis mt-[var(--space-0-5)]"
+                        className="lpv2-tool-desc block text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)] whitespace-nowrap overflow-hidden text-ellipsis mt-[var(--space-0-5)]"
                         title={description}
                       >
                         {description}
                       </span>
                     )}
                   </span>
-                  <OrbitRings size={ICON.sm} stroke="var(--accent-blue)" />
+                  <OrbitRings size={ICON.sm} stroke="var(--data-blue)" />
                 </div>
               );
             }
@@ -353,10 +353,10 @@ export function LiveProgress({
               key={i}
               className="live-progress-v2-step system flex items-start gap-[var(--space-1-5)] py-[var(--space-0-5)] text-[length:var(--text-xs)]"
             >
-              <span className="lpv2-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)] text-[color:var(--accent-yellow)]">
+              <span className="lpv2-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)] text-[color:var(--signal-yellow)]">
                 &#x26A1;
               </span>
-              <span className="lpv2-text flex-1 min-w-0 text-[color:var(--fill-tertiary)] italic leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap">
+              <span className="lpv2-text flex-1 min-w-0 text-[color:var(--text-tertiary)] italic leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap">
                 {step.content}
               </span>
             </div>
@@ -367,14 +367,14 @@ export function LiveProgress({
             <span className="lpv2-icon thinking-icon flex-shrink-0 w-[var(--icon-md)] h-[var(--icon-md)] flex items-center justify-center rounded-full text-[length:var(--text-2xs)] mt-[var(--space-px)]">
               &#x1F9E0;
             </span>
-            <div className="lpv2-thinking-content flex-1 relative overflow-hidden text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] max-h-[calc(2*var(--text-xs)*1.5)]">
-              <OrbitRings size={ICON.sm} stroke="var(--accent-blue)" />
+            <div className="lpv2-thinking-content flex-1 relative overflow-hidden text-[length:var(--text-xs)] text-[color:var(--text-tertiary)] max-h-[calc(2*var(--text-xs)*1.5)]">
+              <OrbitRings size={ICON.sm} stroke="var(--data-blue)" />
             </div>
           </div>
         )}
       </div>
       {hasStream && (
-        <div className="live-progress-v2-streaming mt-[var(--space-2)] pt-[var(--space-2)] border-t border-t-[var(--fill-quarternary)]">
+        <div className="live-progress-v2-streaming mt-[var(--space-2)] pt-[var(--space-2)] border-t border-t-[var(--border-strong)]">
           <MarkdownRenderer content={streamingText} streaming={isStreaming} />
           {isStreaming && <span className="streaming-cursor" />}
         </div>

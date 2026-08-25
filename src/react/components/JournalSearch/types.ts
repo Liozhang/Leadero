@@ -59,11 +59,11 @@ export function normalizeQuartile(quartile: number | string | undefined | null):
  */
 export function getQuartileColor(quartile: number | string | undefined | null): string {
   const q = normalizeQuartile(quartile);
-  if (q === 1) return 'var(--accent-green)';
-  if (q === 2) return 'var(--accent-teal)';
-  if (q === 3) return 'var(--accent-yellow)';
-  if (q === 4) return 'var(--accent-orange)';
-  return 'var(--fill-secondary)';
+  if (q === 1) return 'var(--signal-green)';
+  if (q === 2) return 'var(--signal-teal)';
+  if (q === 3) return 'var(--signal-yellow)';
+  if (q === 4) return 'var(--signal-orange)';
+  return 'var(--text-secondary)';
 }
 
 /** Format a quartile value for display: numeric 1 → "Q1", "Q1" → "Q1". */

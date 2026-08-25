@@ -14,7 +14,7 @@ export function BrainLensTab(): React.ReactElement {
   const [tab, setTab] = useState<Tab>("contradictions");
 
   return (
-    <div className="leadero-brain-lens-tab">
+    <div className="leadero-brain-lens-tab flex flex-col flex-1 min-h-0">
       <LensInquirySelector selectedId={inquiryId} onSelect={setInquiryId} />
       {inquiryId === null ? (
         <EmptyState

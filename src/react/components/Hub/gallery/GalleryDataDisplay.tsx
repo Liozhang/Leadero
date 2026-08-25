@@ -97,7 +97,7 @@ export function StackedBarDemo(): React.ReactElement {
     { label: "Deep research", pct: "48%", seg: [6, 3, 1] },
     { label: "Chat", pct: "31%", seg: [4, 5, 2] },
   ] as const;
-  const segColors = ["var(--fill-primary)", "var(--fill-tertiary)", "var(--fill-quinary)"];
+  const segColors = ["var(--text-primary)", "var(--text-tertiary)", "var(--border-subtle)"];
   const legend = ["Input", "Output", "Cache read"];
   return (
     <div className="flex w-[260px] flex-col gap-[var(--space-2-5)]">
@@ -349,7 +349,7 @@ export function CronRowDemo(): React.ReactElement {
 
 function Kbd({ children }: { children: React.ReactNode }): React.ReactElement {
   return (
-    <kbd className="inline-flex min-w-[var(--space-5)] items-center justify-center h-[var(--space-5)] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
+    <kbd className="inline-flex min-w-[var(--space-5)] items-center justify-center h-[var(--space-5)] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--border-subtle)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--text-secondary)]">
       {children}
     </kbd>
   );
@@ -376,7 +376,7 @@ export function HotkeyRowDemo(): React.ReactElement {
 export function QuartileDemo(): React.ReactElement {
   // class 与 JournalMetricCard jif/cass quartile 徽标逐字一致
   const qClass =
-    "font-semibold text-[length:var(--text-sm)] data-[quartile='1']:text-[color:var(--accent-green)] data-[quartile='2']:text-[color:var(--accent-teal)] data-[quartile='3']:text-[color:var(--accent-yellow)] data-[quartile='4']:text-[color:var(--accent-orange)]";
+    "font-semibold text-[length:var(--text-sm)] data-[quartile='1']:text-[color:var(--signal-green)] data-[quartile='2']:text-[color:var(--signal-teal)] data-[quartile='3']:text-[color:var(--signal-yellow)] data-[quartile='4']:text-[color:var(--signal-orange)]";
   return (
     <div className="flex items-center gap-[var(--space-3)]">
       {[1, 2, 3, 4].map((q) => (
@@ -396,7 +396,7 @@ export function GraphLegendLineDemo(): React.ReactElement {
       entries={[
         { type: "cites", label: "Citation", color: "var(--chart-c1)", dashed: false, layer: "demo" },
         { type: "co-occur", label: "Co-occurrence", color: "var(--chart-c3)", dashed: true, layer: "demo" },
-        { type: "weak", label: "Weak link", color: "var(--fill-tertiary)", dashed: true, layer: "demo" },
+        { type: "weak", label: "Weak link", color: "var(--text-tertiary)", dashed: true, layer: "demo" },
       ]}
     />
   );
@@ -447,7 +447,7 @@ export function RadarSvgDemo(): React.ReactElement {
       aria-label="Radar chart shape demo"
       style={{ overflow: "visible" }}
     >
-      <g stroke="var(--fill-quinary)" fill="none">
+      <g stroke="var(--border-subtle)" fill="none">
         <polygon points={ring(1)} />
         <polygon points={ring(0.66)} />
         <polygon points={ring(0.33)} />
@@ -460,13 +460,13 @@ export function RadarSvgDemo(): React.ReactElement {
         points={dataPoly}
         strokeWidth="1.5"
         style={{
-          fill: "color-mix(in srgb, var(--accent-blue) 18%, transparent)",
-          stroke: "var(--accent-blue)",
+          fill: "color-mix(in srgb, var(--data-blue) 18%, transparent)",
+          stroke: "var(--data-blue)",
         }}
       />
       {RADAR_SCORES.map((s, i) => {
         const [x, y] = pt(i, R * s);
-        return <circle key={i} cx={x} cy={y} r="2.5" style={{ fill: "var(--accent-blue)" }} />;
+        return <circle key={i} cx={x} cy={y} r="2.5" style={{ fill: "var(--data-blue)" }} />;
       })}
       {RADAR_DIMS.map((label, i) => {
         const [x, y] = pt(i, R + 13);
@@ -477,7 +477,7 @@ export function RadarSvgDemo(): React.ReactElement {
             y={y}
             textAnchor="middle"
             dominantBaseline="middle"
-            style={{ fontSize: "var(--text-2xs)", fill: "var(--fill-secondary)" }}
+            style={{ fontSize: "var(--text-2xs)", fill: "var(--text-secondary)" }}
           >
             {label}
           </text>

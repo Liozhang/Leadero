@@ -94,10 +94,10 @@ export function ApprovalCard({
       className="leadero-overlay-card approval-card pointer-events-auto"
       id="approval-card-active"
     >
-      <div className="text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)] mb-[var(--space-1-5)] font-[var(--font-mono)] break-words overflow-wrap-break-word">
+      <div className="text-[length:var(--text-base)] font-bold text-[color:var(--text-primary)] mb-[var(--space-1-5)] font-[var(--font-mono)] break-words overflow-wrap-break-word">
         {skillId}
       </div>
-      <div className="text-[length:var(--text-base)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] mb-[var(--space-3)] break-words">
+      <div className="text-[length:var(--text-base)] text-[color:var(--text-secondary)] leading-[var(--leading-normal)] mb-[var(--space-3)] break-words">
         {argsSummary}
       </div>
       <div className="flex flex-wrap gap-[var(--space-2)] justify-end">
@@ -116,7 +116,7 @@ export function ApprovalCard({
           </Button>
         ))}
       </div>
-      <div className="mt-[var(--space-2)] text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] text-right tabular-nums">
+      <div className="mt-[var(--space-2)] text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)] text-right tabular-nums">
         {getString("approval-card-auto-reject-hint")} ({countdown})
       </div>
     </Card>

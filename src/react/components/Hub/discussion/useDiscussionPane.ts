@@ -258,15 +258,14 @@ export function useDiscussionPane(isActive: boolean) {
 
   // 群聊化入口：一句话快速开始（自动建场 + 召集 + 路由器接管）。
   // 返回错误文案给 hero 持久显示（区别于面板 2.5s notice——入口失败必须
-  // 一直可见，否则用户只看到"毫无动作"）；topicItemId = hero 锚定的论文
+  // 一直可见，否则用户只看到"毫无动作"）
   const handleQuickStart = async (
     text: string,
-    topicItemId?: number,
   ): Promise<string | undefined> => {
     try {
       const created = await hubRequest<DiscussionSession>(
         "discussion.quickStart",
-        { text, topicItemId },
+        { text },
         20000,
       );
       await refreshList();

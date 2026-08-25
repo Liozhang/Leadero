@@ -369,7 +369,7 @@ if (
                 flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
-                color: "var(--accent-red)",
+                color: "var(--signal-red)",
                 fontFamily: "var(--font-sans)",
                 padding: "var(--space-5)",
               }}

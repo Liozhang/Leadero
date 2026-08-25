@@ -5,11 +5,11 @@
  * 并自动适配亮/暗主题。
  */
 export const HEATMAP_COLORS = [
-  { id: 'green', color: 'var(--accent-green)', labelKey: 'usage-color-green' },
-  { id: 'blue', color: 'var(--accent-blue)', labelKey: 'usage-color-blue' },
-  { id: 'purple', color: 'var(--accent-purple)', labelKey: 'usage-color-purple' },
-  { id: 'orange', color: 'var(--accent-orange)', labelKey: 'usage-color-orange' },
-  { id: 'red', color: 'var(--accent-red)', labelKey: 'usage-color-red' },
+  { id: 'green', color: 'var(--signal-green)', labelKey: 'usage-color-green' },
+  { id: 'blue', color: 'var(--data-blue)', labelKey: 'usage-color-blue' },
+  { id: 'purple', color: 'var(--signal-purple)', labelKey: 'usage-color-purple' },
+  { id: 'orange', color: 'var(--signal-orange)', labelKey: 'usage-color-orange' },
+  { id: 'red', color: 'var(--signal-red)', labelKey: 'usage-color-red' },
 ] as const;
 
 /**
@@ -37,14 +37,8 @@ export const HEATMAP_COLOR_PAIR: Record<string, (typeof HEATMAP_COLORS)[number]>
 };
 
 export function getPairedColor(primaryId: string): string {
-  return HEATMAP_COLOR_PAIR[primaryId]?.color ?? "var(--accent-blue)";
+  return HEATMAP_COLOR_PAIR[primaryId]?.color ?? "var(--data-blue)";
 }
-
-/** Heatmap cell width in pixels — must match CSS grid column step
- *  (--heatmap-cell-size 13px + --space-0-5 gap 2px = 15) so month label
- *  absolute positioning stays aligned with the rendered columns.
- *  2026-08-25：17 是格子 15px 时代的旧值，逐列右漂 2px、年末漂 ~104px。 */
-export const HEATMAP_CELL_PX = 15;
 
 /** Heatmap 周/月标签 locale 键（空串 = 隔行不标注；两仪表盘共享）。 */
 export const DAY_KEYS = [

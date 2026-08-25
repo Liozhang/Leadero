@@ -100,7 +100,7 @@ export function ReviewCard({
 
   return (
     <div className="leadero-overlay-card">
-      <div className="flex items-center justify-between mb-[var(--space-3)] text-[length:var(--text-base)] font-semibold text-[color:var(--fill-primary)]">
+      <div className="flex items-center justify-between mb-[var(--space-3)] text-[length:var(--text-base)] font-semibold text-[color:var(--text-primary)]">
         {getString("review-card-title")} ({articles.length})
         <Button
           variant="ghost"
@@ -149,10 +149,10 @@ export function ReviewCard({
               }}
             />
             <div className="flex-1 min-w-0">
-              <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap min-w-0 flex-1">
+              <div className="text-[length:var(--text-base)] text-[color:var(--text-primary)] leading-[var(--leading-tight)] overflow-hidden text-ellipsis whitespace-nowrap min-w-0 flex-1">
                 {article.title || getString("common-untitled")}
               </div>
-              <div className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] mt-[var(--space-0-5)] overflow-hidden text-ellipsis whitespace-nowrap">
+              <div className="text-[length:var(--text-xs)] text-[color:var(--text-tertiary)] mt-[var(--space-0-5)] overflow-hidden text-ellipsis whitespace-nowrap">
                 {[formatAuthors(article.authors), article.year, article.source]
                   .filter(Boolean)
                   .join(" \u00B7 ")}

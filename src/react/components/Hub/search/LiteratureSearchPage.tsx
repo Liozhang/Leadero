@@ -230,7 +230,7 @@ export function LiteratureSearchPage({
         <div className="flex flex-col gap-[var(--space-2)]">
           {/* §23.4 状态手法：6px 色点 + 纯文字 */}
           {showEngineStrip && (
-            <div className="hub-search-engine-strip flex flex-wrap items-center gap-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)]">
+            <div className="hub-search-engine-strip flex flex-wrap items-center gap-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--text-secondary)]">
               {libStatus && (
                 <span className="hub-search-engine-status inline-flex items-center gap-[var(--space-1-5)]">
                   {libStatus.tone === "busy" ? (
@@ -244,7 +244,7 @@ export function LiteratureSearchPage({
                             ? "var(--destructive)"
                             : libStatus.tone === "warn"
                               ? "var(--warning)"
-                              : "var(--fill-tertiary)",
+                              : "var(--text-tertiary)",
                       }}
                     />
                   )}
@@ -274,7 +274,7 @@ export function LiteratureSearchPage({
                       background:
                         extStatus.tone === "error"
                           ? "var(--destructive)"
-                          : "var(--fill-tertiary)",
+                          : "var(--text-tertiary)",
                     }}
                   />
                 )}
@@ -289,7 +289,7 @@ export function LiteratureSearchPage({
 
           {/* 构建进度 */}
           {sem.buildProgress && (
-            <span className="[font:var(--ui-font-caption)] text-[color:var(--fill-secondary)]">
+            <span className="[font:var(--ui-font-caption)] text-[color:var(--text-secondary)]">
               {getString("semantic-building", { args: sem.buildProgress })}
             </span>
           )}
@@ -319,7 +319,7 @@ export function LiteratureSearchPage({
                 variant="ghost"
                 size="sm"
                 aria-expanded={showBuildResult}
-                className="bg-transparent border-none text-[color:var(--fill-secondary)] [font:var(--ui-font-meta)] cursor-pointer py-[var(--space-0-5)] font-[var(--font-sans)] hover:underline hover:text-[color:var(--fill-primary)]"
+                className="bg-transparent border-none text-[color:var(--text-secondary)] [font:var(--ui-font-meta)] cursor-pointer py-[var(--space-0-5)] font-[var(--font-sans)] hover:underline hover:text-[color:var(--text-primary)]"
                 onClick={() => setShowBuildResult((v) => !v)}
               >
                 {showBuildResult ? "▾" : "▸"}{" "}
@@ -353,40 +353,46 @@ export function LiteratureSearchPage({
 
       {resultsView === "similar" || resultsView === "duplicates" ? (
         <ToolResultsView view={resultsView} sem={sem} onBack={backToSearch} />
-      ) : isAnySearching && mixed.merged.length === 0 ? (
-        <EmptyState
-          icon={<Spinner size={16} />}
-          busy
-          title={getString("hub-search-searching-title", {
-            args: { count: lit.searchSourceCount },
-          })}
-          desc={getString("progress-duration-seconds", {
-            args: { seconds: lit.searchElapsed },
-          })}
-        >
-          {/* Indeterminate bar — neither engine reports per-source progress. */}
-          <div
-            className="w-48 h-[var(--space-1)] rounded-full overflow-hidden"
-            aria-hidden="true"
-          >
-            <div className="h-full w-1/2 rounded-full bg-[var(--leadero-brand)] animate-pulse motion-reduce:animate-none" />
-          </div>
-        </EmptyState>
-      ) : mixed.merged.length === 0 ? (
-        hasSearched ? (
-          <EmptyState
-            icon={<SearchIconSvg size={ICON.xl} />}
-            desc={getString("semantic-no-results")}
-          />
-        ) : (
-          <EmptyState desc={getString("lit-initial-hint")} />
-        )
       ) : (
-        <div className="relative flex flex-col flex-1 min-h-0 gap-[var(--space-2)]">
+        <>
+          {isAnySearching && mixed.merged.length === 0 ? (
+            <div className="flex-1 min-h-0 flex flex-col items-center justify-center">
+              <EmptyState
+                icon={<Spinner size={16} />}
+                busy
+                title={getString("hub-search-searching-title", {
+                  args: { count: lit.searchSourceCount },
+                })}
+                desc={getString("progress-duration-seconds", {
+                  args: { seconds: lit.searchElapsed },
+                })}
+              >
+                {/* Indeterminate bar — neither engine reports per-source progress. */}
+                <div
+                  className="w-48 h-[var(--space-1)] rounded-full overflow-hidden"
+                  aria-hidden="true"
+                >
+                  <div className="h-full w-1/2 rounded-full bg-[var(--leadero-brand)] animate-pulse motion-reduce:animate-none" />
+                </div>
+              </EmptyState>
+            </div>
+          ) : mixed.merged.length === 0 ? (
+            <div className="flex-1 min-h-0 flex flex-col items-center justify-center">
+              {hasSearched ? (
+                <EmptyState
+                  icon={<SearchIconSvg size={ICON.xl} />}
+                  desc={getString("semantic-no-results")}
+                />
+              ) : (
+                <EmptyState desc={getString("lit-initial-hint")} />
+              )}
+            </div>
+          ) : (
+            <div className="relative flex flex-col flex-1 min-h-0 gap-[var(--space-2)]">
           {/* UX-M25: refresh overlay — previous results stay visible, greyed
               and inert, until the new ones land. */}
           {isAnySearching && (
-            <div className="flex items-center justify-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)] bg-transparent border-t border-[var(--hub-hairline)]">
+            <div className="flex items-center justify-center gap-[var(--space-1-5)] py-[var(--space-1)] px-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--text-secondary)] bg-transparent border-t border-[var(--hub-hairline)]">
               <Spinner size={12} />
               {getString("ux3-lit-refreshing")}
             </div>
@@ -437,7 +443,7 @@ export function LiteratureSearchPage({
                 })}
               </Button>
             </div>
-            <span className="flex items-center gap-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)] font-[var(--font-weight-medium)] [font-variant-numeric:tabular-nums] ml-auto">
+            <span className="flex items-center gap-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--text-secondary)] font-[var(--font-weight-medium)] [font-variant-numeric:tabular-nums] ml-auto">
               {getString("hub-search-results-count", {
                 args: {
                   count: mixed.merged.length,
@@ -456,7 +462,7 @@ export function LiteratureSearchPage({
           </div>
           {/* Import status footer */}
           {lit.importCount > 0 && (
-            <div className="[font:var(--ui-font-meta)] text-[color:var(--accent-green-dark)] py-[var(--space-1)]">
+            <div className="[font:var(--ui-font-meta)] text-[color:var(--signal-green-dark)] py-[var(--space-1)]">
               {getString("lit-imported-count", {
                 args: { count: lit.importCount },
               })}
@@ -516,6 +522,9 @@ export function LiteratureSearchPage({
             )}
           </ScrollArea>
         </div>
+          )
+        }
+        </>
       )}
 
       {/* ═══ 筛选弹窗：页面全部过滤与选择器的唯一面（改动即时上抛、下次搜索生效） ═══ */}
@@ -565,12 +574,16 @@ function ToolResultsView({
       </div>
       {view === "similar" ? (
         sem.isFindingSimilar ? (
-          <EmptyState icon={<Spinner size={ICON.md} />} busy />
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center">
+            <EmptyState icon={<Spinner size={ICON.md} />} busy />
+          </div>
         ) : sem.similarResults.length === 0 ? (
-          <EmptyState
-            icon={<SearchIconSvg size={ICON.xl} />}
-            desc={getString("common-no-selection")}
-          />
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center">
+            <EmptyState
+              icon={<SearchIconSvg size={ICON.xl} />}
+              desc={getString("common-no-selection")}
+            />
+          </div>
         ) : (
           <div className="flex flex-col gap-[var(--space-2)]">
             {sem.similarResults.map((r) => (
@@ -602,12 +615,16 @@ function ToolResultsView({
           })}
         />
       ) : sem.duplicateResults.length === 0 && !sem.hasScanned ? (
-        <EmptyState desc={getString("semantic-scan-desc")} />
+        <div className="flex-1 min-h-0 flex flex-col items-center justify-center">
+          <EmptyState desc={getString("semantic-scan-desc")} />
+        </div>
       ) : sem.duplicateResults.length === 0 && sem.hasScanned ? (
-        <EmptyState desc={getString("semantic-no-duplicates")} />
+        <div className="flex-1 min-h-0 flex flex-col items-center justify-center">
+          <EmptyState desc={getString("semantic-no-duplicates")} />
+        </div>
       ) : (
         <div className="flex flex-col gap-[var(--space-2)]">
-          <div className="[font:var(--ui-font-meta)] [font-variant-numeric:tabular-nums] text-[color:var(--fill-secondary)]">
+          <div className="[font:var(--ui-font-meta)] [font-variant-numeric:tabular-nums] text-[color:var(--text-secondary)]">
             {getString("semantic-duplicate-groups", {
               args: { count: sem.duplicateResults.length },
             })}

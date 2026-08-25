@@ -160,7 +160,7 @@ const HomePage: React.FC<HomePageProps> = ({
 
         {/* Tagline */}
         <div className="text-center pt-[var(--space-1)] pb-[var(--space-3)]">
-          <span className="text-[length:var(--text-base)] font-medium text-[color:var(--fill-secondary)] tracking-[var(--tracking-wide)]">
+          <span className="text-[length:var(--text-base)] font-medium text-[color:var(--text-secondary)] tracking-[var(--tracking-wide)]">
             {location === "reader"
               ? getString("homepage-tagline-reader")
               : getString("homepage-tagline")}
@@ -177,7 +177,7 @@ const HomePage: React.FC<HomePageProps> = ({
               <Button
                 key={card.labelKey}
                 variant="ghost"
-                className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-3)] rounded-[var(--radius-md)] cursor-pointer text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] transition-[background-color,color] duration-[0.12s] hover:bg-[var(--fill-quinary)] hover:text-[color:var(--fill-primary)] active:bg-[var(--fill-quarternary)]"
+                className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-3)] rounded-[var(--radius-md)] cursor-pointer text-[length:var(--text-xs)] text-[color:var(--text-secondary)] transition-[background-color,color] duration-[0.12s] hover:bg-[var(--surface-subtle)] hover:text-[color:var(--text-primary)] active:bg-[var(--border-strong)]"
                 onClick={() => handleActionClick(card)}
               >
                 {card.icon}
@@ -193,7 +193,7 @@ const HomePage: React.FC<HomePageProps> = ({
           {/* Command palette trigger — exposes all slash commands */}
           <Button
             variant="ghost"
-            className="flex items-center justify-center gap-[var(--space-1-5)] py-[var(--space-2)] px-[var(--space-3)] rounded-[var(--radius-md)] border border-dashed border-[var(--fill-quinary)] text-[color:var(--fill-tertiary)] text-[length:var(--text-xs)] cursor-pointer transition-[background-color,color,border-color] duration-[0.12s] mx-auto hover:bg-[var(--fill-quinary)] hover:text-[color:var(--fill-secondary)] hover:border-[var(--fill-quarternary)] active:bg-[var(--fill-quarternary)] [&_kbd]:font-sans [&_kbd]:text-[length:var(--text-2xs)] [&_kbd]:py-px [&_kbd]:px-[var(--space-1-5)] [&_kbd]:rounded-[var(--radius-sm)] [&_kbd]:bg-[var(--fill-quinary)] [&_kbd]:border [&_kbd]:border-[var(--fill-quarternary)] [&_kbd]:text-[color:var(--fill-secondary)] [&_kbd]:leading-[1.4]"
+            className="flex items-center justify-center gap-[var(--space-1-5)] py-[var(--space-2)] px-[var(--space-3)] rounded-[var(--radius-md)] border border-dashed border-[var(--border-subtle)] text-[color:var(--text-tertiary)] text-[length:var(--text-xs)] cursor-pointer transition-[background-color,color,border-color] duration-[0.12s] mx-auto hover:bg-[var(--surface-subtle)] hover:text-[color:var(--text-secondary)] hover:border-[var(--border-strong)] active:bg-[var(--border-strong)] [&_kbd]:font-sans [&_kbd]:text-[length:var(--text-2xs)] [&_kbd]:py-px [&_kbd]:px-[var(--space-1-5)] [&_kbd]:rounded-[var(--radius-sm)] [&_kbd]:bg-[var(--surface-subtle)] [&_kbd]:border [&_kbd]:border-[var(--border-strong)] [&_kbd]:text-[color:var(--text-secondary)] [&_kbd]:leading-[1.4]"
             onClick={() => setOpenSlash(true)}
           >
             <SearchIcon size={ICON.sm} />
@@ -213,7 +213,7 @@ const HomePage: React.FC<HomePageProps> = ({
             <span
               style={{
                 fontSize: "var(--text-xs)",
-                color: "var(--fill-tertiary)",
+                color: "var(--text-tertiary)",
               }}
             >
               {getString("ux3-misc-sidebar-agents-hint")}

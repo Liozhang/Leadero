@@ -3,11 +3,12 @@
  *
  * 背景:shadcn 组件消费的语义变量由 tw-source.css 的 @theme inline 映射到
  * leadero 底层 token。⚠️ 重要:@theme inline 会让编译出的工具类直接内联
- * 底层变量(如 .bg-background → var(--material-sidepane)),因此在子树根
+ * 底层变量(如 .bg-background → var(--card-bg)),因此在子树根
  * 覆盖 --color-* 语义名是 **无效的** ——必须覆盖底层变量:
  *
- *   ✅ <ThemeScope tokens={{ '--material-sidepane': 'var(--hub-bg-page)' }} />
- *   ❌ <ThemeScope tokens={{ '--color-background': 'var(--hub-bg-page)' }} />
+ *   ✅ <ThemeScope tokens={{ '--card-bg': 'var(--hub-bg-page)' }} />
+ *   ❌ <ThemeScope tokens={{ '--color-xxx 语义名': 'var(--hub-bg-page)' }} />
+ *      （@theme inline 已把语义名编译进工具类，运行时覆盖语义名无效）
  *
  * 另一个限制:Base UI 浮层(Dialog/Select/DropdownMenu)portal 到
  * .leadero-portal-layer,是本组件子树的 **兄弟节点**,子树内联覆盖到不了
@@ -25,7 +26,7 @@ import { cn } from "@/lib/utils";
 
 export interface ThemeScopeProps {
   /**
-   * shadcn 语义 token 覆盖:键为 CSS 变量名(如 '--color-background'),
+   * shadcn 语义 token 覆盖:键为 CSS 变量名(如 '--color-x'),
    * 值为 CSS 颜色字符串(建议 leadero token 或 var() 表达式)。
    */
   tokens?: Record<string, string>;

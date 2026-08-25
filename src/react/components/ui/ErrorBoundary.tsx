@@ -61,19 +61,19 @@ export class ErrorBoundary extends React.Component<Props, State> {
         ? String(this.state.error.message)
         : "";
       return (
-        <div className="error-boundary flex-1 flex flex-col items-center justify-center p-[var(--space-8)] text-center text-[var(--fill-secondary)] font-[var(--font-sans)]">
+        <div className="error-boundary flex-1 flex flex-col items-center justify-center p-[var(--space-8)] text-center text-[var(--text-secondary)] font-[var(--font-sans)]">
           <div className="error-boundary-message text-[length:var(--text-lg)] font-[var(--font-weight-medium)] text-[var(--color-error)] mb-[var(--space-2)]">
             {message}
           </div>
           {detail && (
-            <div className="error-boundary-detail text-[length:var(--text-xs)] text-[var(--fill-tertiary)] mb-[var(--space-4)] max-w-[400px] break-words">
+            <div className="error-boundary-detail text-[length:var(--text-xs)] text-[var(--text-tertiary)] mb-[var(--space-4)] max-w-[400px] break-words">
               {detail}
             </div>
           )}
           <Button
             variant="outline"
             size="default"
-            className="error-boundary-retry rounded-[var(--radius-md)] border border-solid border-[var(--accent-caramel)] bg-[var(--accent-caramel)] text-[var(--text-on-accent)] cursor-pointer text-[length:var(--text-base)]"
+            className="error-boundary-retry rounded-[var(--radius-md)] border border-solid border-[var(--brand-caramel)] bg-[var(--brand-caramel)] text-[var(--text-on-accent)] cursor-pointer text-[length:var(--text-base)]"
             onClick={this.handleRetry}
           >
             {getString("btn-retry")}

@@ -58,7 +58,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
       {/* Header always renders so the copy button is available even for
           unlabeled short blocks (models frequently emit bare fences). */}
       <div className="flex justify-between items-center py-[var(--space-1)] px-[var(--space-3)] border-none rounded-t-[var(--radius-md)]">
-        <span className="font-[var(--font-mono)] text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] uppercase tracking-[var(--tracking-wider)]">
+        <span className="font-[var(--font-mono)] text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)] uppercase tracking-[var(--tracking-wider)]">
           {lang || getString("ux3-input-codeblock-code")}
         </span>
         <div className="flex gap-[var(--space-1)]">
@@ -66,7 +66,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
             <Button
               variant="ghost"
               size="sm"
-              className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--fill-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--fill-primary)]"
+              className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--text-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--text-primary)]"
               onClick={() => setCollapsed(!collapsed)}
             >
               <ChevronDownIcon
@@ -81,7 +81,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
           <Button
             variant="ghost"
             size="sm"
-            className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--fill-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--fill-primary)]"
+            className="flex items-center gap-[var(--space-0-75)] py-[var(--space-0-5)] px-[var(--space-1-5)] border-none rounded-sm bg-transparent text-[color:var(--text-tertiary)] text-[length:var(--text-2xs)] cursor-pointer leading-[var(--leading-tight)] transition-colors hover:text-[color:var(--text-primary)]"
             onClick={handleCopy}
           >
             {copied ? (

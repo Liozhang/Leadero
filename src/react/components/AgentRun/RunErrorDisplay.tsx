@@ -33,28 +33,28 @@ export const RunErrorDisplay: React.FC<RunErrorDisplayProps> = ({
   }
 
   return (
-    <div className="run-error-display rounded-[var(--radius-md)] border border-[var(--accent-red-ring)] overflow-hidden mt-[var(--space-1)]">
+    <div className="run-error-display rounded-[var(--radius-md)] border border-[var(--signal-red-ring)] overflow-hidden mt-[var(--space-1)]">
       <Button
         variant="ghost"
-        className="run-error-header flex items-center gap-[var(--space-1-5)] w-full px-[var(--space-3)] py-[var(--space-1-5)] bg-transparent border-none text-[length:var(--text-xs)] cursor-pointer text-[color:var(--fill-primary)] hover:bg-[var(--fill-senary)]"
+        className="run-error-header flex items-center gap-[var(--space-1-5)] w-full px-[var(--space-3)] py-[var(--space-1-5)] bg-transparent border-none text-[length:var(--text-xs)] cursor-pointer text-[color:var(--text-primary)] hover:bg-[var(--surface-tint)]"
         onClick={toggle}
       >
-        <span className="run-error-icon flex items-center text-[color:var(--accent-red)] flex-shrink-0">
+        <span className="run-error-icon flex items-center text-[color:var(--signal-red)] flex-shrink-0">
           <AlertIcon size={ICON.base} />
         </span>
         <span className="font-color-red">
           {getString("chat-msg-role-error")}
         </span>
         <span
-          className={`run-error-chevron${isExpanded ? " expanded" : ""} ml-auto flex items-center text-[color:var(--fill-tertiary)]`}
+          className={`run-error-chevron${isExpanded ? " expanded" : ""} ml-auto flex items-center text-[color:var(--text-tertiary)]`}
         >
           <ChevronDownIcon size={ICON.sm} />
         </span>
       </Button>
 
       {isExpanded && (
-        <div className="run-error-content px-[var(--space-3)] py-[var(--space-2)] border-t border-t-[var(--fill-senary)]">
-          <p className="run-error-message m-0 text-[length:var(--text-xs)] leading-[var(--leading-normal)] text-[color:var(--fill-secondary)] break-words">
+        <div className="run-error-content px-[var(--space-3)] py-[var(--space-2)] border-t border-t-[var(--surface-tint)]">
+          <p className="run-error-message m-0 text-[length:var(--text-xs)] leading-[var(--leading-normal)] text-[color:var(--text-secondary)] break-words">
             {friendlyErrorMessage(message)}
           </p>
           {/* UX-L20: retry is available on any historical error run, not just

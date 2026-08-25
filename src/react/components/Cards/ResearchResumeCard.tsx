@@ -34,19 +34,19 @@ export function ResearchResumeCard({
 
   return (
     <div className="leadero-overlay-card">
-      <div className="flex items-center gap-[var(--space-2)] mb-[var(--space-3)] text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)]">
+      <div className="flex items-center gap-[var(--space-2)] mb-[var(--space-3)] text-[length:var(--text-base)] font-bold text-[color:var(--text-primary)]">
         {getString("research-resume-title")}
       </div>
       <div className="flex flex-col gap-[var(--space-1)] max-h-[200px] overflow-y-auto">
         {sessions.map((s) => (
           <div key={s.sessionId} className="research-resume-item">
-            <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
+            <div className="text-[length:var(--text-base)] text-[color:var(--text-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
               {s.question}
             </div>
-            <div className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] mt-[var(--space-0-5)] flex items-center gap-[var(--space-2)]">
+            <div className="text-[length:var(--text-xs)] text-[color:var(--text-tertiary)] mt-[var(--space-0-5)] flex items-center gap-[var(--space-2)]">
               {formatRelativeTime(s.timestamp)}
               {s.currentPhaseIndex != null && s.currentPhaseIndex > 0 && (
-                <span className="text-[color:var(--fill-secondary)]">
+                <span className="text-[color:var(--text-secondary)]">
                   {getString("research-completed-phases", {
                     phase: s.currentPhaseIndex,
                   })}

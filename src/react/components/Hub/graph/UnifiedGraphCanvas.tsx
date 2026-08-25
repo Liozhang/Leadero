@@ -256,7 +256,7 @@ export default function UnifiedGraphCanvas({
             markerHeight="7"
             orient="auto"
           >
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-blue)" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-blue)" />
           </marker>
           <marker
             id="hub-arrow-cited-by"
@@ -267,7 +267,7 @@ export default function UnifiedGraphCanvas({
             markerHeight="7"
             orient="auto"
           >
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent-red)" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--signal-red)" />
           </marker>
         </defs>
         <g transform={`translate(${tx},${ty}) scale(${k})`}>
@@ -446,7 +446,7 @@ const GraphNode = React.memo(function GraphNode({
       }
     : isHovered
       ? {
-          stroke: "var(--accent-blue)" as const,
+          stroke: "var(--data-blue)" as const,
           strokeWidth: NODE_HOVER_STROKE_WIDTH,
         }
       : undefined;

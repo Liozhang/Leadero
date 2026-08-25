@@ -63,7 +63,7 @@ export const RunStatusIndicator: React.FC = () => {
       <div className="run-status-indicator flex flex-col min-w-0 rounded-[var(--radius-md)] border border-transparent py-[var(--space-0-5)] -mt-1">
         <Button
           variant="ghost"
-          className="disabled-but-styled inline-flex items-center gap-[var(--space-1-5)] px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] bg-transparent border-none rounded-[var(--radius-md)] cursor-default"
+          className="disabled-but-styled inline-flex items-center gap-[var(--space-1-5)] px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-xs)] text-[color:var(--text-tertiary)] bg-transparent border-none rounded-[var(--radius-md)] cursor-default"
           disabled
           aria-busy="true"
           aria-live="polite"
@@ -75,7 +75,7 @@ export const RunStatusIndicator: React.FC = () => {
           {/* aria-hidden: keep the per-second updates out of the polite
               live region so screen readers are not spammed. */}
           <span
-            className="text-[length:var(--text-2xs)] tabular-nums text-[color:var(--fill-tertiary)]"
+            className="text-[length:var(--text-2xs)] tabular-nums text-[color:var(--text-tertiary)]"
             aria-hidden="true"
           >
             {formatElapsed(elapsed)}

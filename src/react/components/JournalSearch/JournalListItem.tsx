@@ -33,7 +33,7 @@ export function JournalListItemView({
 
   return (
     <Card
-      className="flex flex-col gap-[var(--space-1)] py-[var(--space-2)] px-[var(--space-2-5)] rounded-[var(--radius-md)] bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] cursor-pointer transition-[background-color,border-color] duration-[0.12s] hover:bg-[var(--hub-bg-hover)] hover:border-[var(--fill-quarternary)]"
+      className="flex flex-col gap-[var(--space-1)] py-[var(--space-2)] px-[var(--space-2-5)] rounded-[var(--radius-md)] bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] cursor-pointer transition-[background-color,border-color] duration-[0.12s] hover:bg-[var(--hub-bg-hover)] hover:border-[var(--border-strong)]"
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
       onClick={onClick ? () => onClick(item.name, item.issn) : undefined}
@@ -49,13 +49,13 @@ export function JournalListItemView({
       }
     >
       <div className="flex items-center justify-between gap-[var(--space-2)]">
-        <span className="font-[family-name:var(--ui-family-display)] font-semibold text-[color:var(--fill-primary)] text-[length:var(--text-base)]">
+        <span className="font-[family-name:var(--ui-family-display)] font-semibold text-[color:var(--text-primary)] text-[length:var(--text-base)]">
           {item.name}
         </span>
         <span className="inline-flex items-center gap-[var(--space-1-5)] shrink-0">
           {item.jifQuartile && (
             <span
-              className="font-semibold text-[length:var(--text-sm)] data-[quartile='1']:text-[color:var(--accent-green)] data-[quartile='2']:text-[color:var(--accent-teal)] data-[quartile='3']:text-[color:var(--accent-yellow)] data-[quartile='4']:text-[color:var(--accent-orange)] data-[quartile='']:text-[color:var(--fill-secondary)]"
+              className="font-semibold text-[length:var(--text-sm)] data-[quartile='1']:text-[color:var(--signal-green)] data-[quartile='2']:text-[color:var(--signal-teal)] data-[quartile='3']:text-[color:var(--signal-yellow)] data-[quartile='4']:text-[color:var(--signal-orange)] data-[quartile='']:text-[color:var(--text-secondary)]"
               data-quartile={normalizeQuartile(item.jifQuartile) ?? ""}
             >
               {getString("journal-jif-label").slice(0, 1)}
@@ -64,25 +64,25 @@ export function JournalListItemView({
           )}
           {item.cassQuartile != null && (
             <span
-              className="font-semibold text-[length:var(--text-sm)] data-[quartile='1']:text-[color:var(--accent-green)] data-[quartile='2']:text-[color:var(--accent-teal)] data-[quartile='3']:text-[color:var(--accent-yellow)] data-[quartile='4']:text-[color:var(--accent-orange)] data-[quartile='']:text-[color:var(--fill-secondary)]"
+              className="font-semibold text-[length:var(--text-sm)] data-[quartile='1']:text-[color:var(--signal-green)] data-[quartile='2']:text-[color:var(--signal-teal)] data-[quartile='3']:text-[color:var(--signal-yellow)] data-[quartile='4']:text-[color:var(--signal-orange)] data-[quartile='']:text-[color:var(--text-secondary)]"
               data-quartile={normalizeQuartile(item.cassQuartile) ?? ""}
             >
               {formatQuartile(item.cassQuartile)}
             </span>
           )}
           {item.cassIsTop && (
-            <span className="text-[color:var(--accent-yellow-text)] text-[length:var(--text-sm)]">
+            <span className="text-[color:var(--signal-yellow-text)] text-[length:var(--text-sm)]">
               ★
             </span>
           )}
           {item.warningLevel && (
-            <span className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)] font-semibold bg-[var(--accent-yellow-bg)] text-[color:var(--accent-yellow-text)]">
+            <span className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)] font-semibold bg-[var(--signal-yellow-bg)] text-[color:var(--signal-yellow-text)]">
               {getString("journal-warning-label")}
             </span>
           )}
           {item.isPredatory && (
             <span
-              className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)] font-semibold bg-[var(--accent-red-bg)] text-[color:var(--accent-red-strong)]"
+              className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)] font-semibold bg-[var(--signal-red-bg)] text-[color:var(--signal-red-strong)]"
               title={getString("journal-predatory-data-year")}
             >
               {getString("journal-predatory-label")}
@@ -90,7 +90,7 @@ export function JournalListItemView({
           )}
         </span>
       </div>
-      <div className="flex items-center gap-[var(--space-2-5)] flex-wrap text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
+      <div className="flex items-center gap-[var(--space-2-5)] flex-wrap text-[length:var(--text-xs)] text-[color:var(--text-secondary)]">
         {item.issn && <span className="tabular-nums">ISSN: {item.issn}</span>}
         {item.jif != null && (
           <span>

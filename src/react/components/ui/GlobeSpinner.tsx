@@ -184,7 +184,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
   const cx = size / 2;
   const cy = size / 2;
   const r = size * 0.35;
-  const stroke = "var(--fill-tertiary)";
+  const stroke = "var(--text-tertiary)";
 
   return (
     <div
@@ -217,17 +217,17 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
           <radialGradient id="globe-edge-fade">
             <stop
               offset="0%"
-              stopColor="var(--material-sidepane)"
+              stopColor="var(--card-bg)"
               stopOpacity="1"
             />
             <stop
               offset="50%"
-              stopColor="var(--material-sidepane)"
+              stopColor="var(--card-bg)"
               stopOpacity="1"
             />
             <stop
               offset="100%"
-              stopColor="var(--fill-primary)"
+              stopColor="var(--text-primary)"
               stopOpacity="1"
             />
           </radialGradient>
@@ -292,7 +292,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
               cx={cx}
               cy={cy}
               r={r}
-              fill="var(--material-sidepane)"
+              fill="var(--card-bg)"
               stroke={stroke}
               strokeWidth={1}
             />
@@ -353,7 +353,7 @@ export const GlobeSpinner: React.FC<GlobeSpinnerProps> = ({
               cx={cx - r * 0.25}
               cy={cy - r * 0.25}
               r={r * 0.15}
-              fill="var(--material-sidepane)"
+              fill="var(--card-bg)"
               opacity={0.15}
             />
           </g>

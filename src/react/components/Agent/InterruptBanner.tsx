@@ -69,24 +69,24 @@ export function InterruptBanner({
       data-slot="interrupt-banner"
       role="alert"
       aria-label={getString("ux3-interrupt-title")}
-      className="mx-[var(--space-3)] mb-[var(--space-2)] rounded-md border border-[color:var(--accent-yellow)] p-[var(--space-3)]"
+      className="mx-[var(--space-3)] mb-[var(--space-2)] rounded-md border border-[color:var(--signal-yellow)] p-[var(--space-3)]"
     >
       <div className="flex items-center gap-[var(--space-2)]">
         <TriangleAlertIcon
           aria-hidden="true"
           size={ICON.base}
-          className="shrink-0 text-[color:var(--accent-yellow-text)]"
+          className="shrink-0 text-[color:var(--signal-yellow-text)]"
         />
-        <span className="text-sm font-medium text-[color:var(--fill-primary)]">
+        <span className="text-sm font-medium text-[color:var(--text-primary)]">
           {getString("ux3-interrupt-title")}
         </span>
-        <span className="ml-auto text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)]">
+        <span className="ml-auto text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)]">
           {getString("ux3-interrupt-timeout-hint", { time: `${mm}:${ss}` })}
         </span>
       </div>
 
       {request.reason && (
-        <div className="mt-[var(--space-1-5)] text-xs text-[color:var(--fill-tertiary)]">
+        <div className="mt-[var(--space-1-5)] text-xs text-[color:var(--text-tertiary)]">
           {request.reason}
         </div>
       )}
@@ -96,7 +96,7 @@ export function InterruptBanner({
           {request.toolCalls.map((tc) => (
             <span
               key={tc.id}
-              className="inline-flex items-center gap-[var(--space-0-5)] rounded-sm border border-[var(--fill-quarternary)] bg-[var(--material-sidepane)] px-[var(--space-1)] py-[var(--space-0-5)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)]"
+              className="inline-flex items-center gap-[var(--space-0-5)] rounded-sm border border-[var(--border-strong)] bg-[var(--card-bg)] px-[var(--space-1)] py-[var(--space-0-5)] text-[length:var(--text-2xs)] text-[color:var(--text-secondary)]"
               title={tc.arguments}
             >
               <WrenchIcon aria-hidden="true" size={ICON.xs} />

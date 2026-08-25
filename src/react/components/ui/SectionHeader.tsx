@@ -53,10 +53,10 @@ function SectionHeader({
         <h2
           data-slot="section-title"
           className={cn(
-            "[font:var(--ui-font-heading)] text-[color:var(--fill-primary)] m-0",
+            "[font:var(--ui-font-heading)] text-[color:var(--text-primary)] m-0",
             level === "display" && "[font:var(--ui-font-display)]",
             level === "overline" &&
-              "[font:var(--ui-font-overline)] text-[color:var(--fill-tertiary)] uppercase tracking-[var(--tracking-wide)]",
+              "[font:var(--ui-font-overline)] text-[color:var(--text-tertiary)] uppercase tracking-[var(--tracking-wide)]",
           )}
           >
             {title}
@@ -68,7 +68,7 @@ function SectionHeader({
           <p
             data-slot="section-desc"
             className={cn(
-              "text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] m-0",
+              "text-[length:var(--text-xs)] text-[color:var(--text-tertiary)] m-0",
               descClassName,
             )}
           >

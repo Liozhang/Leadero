@@ -175,7 +175,7 @@ export const BrainAnatomyTab: React.FC<{ isActive?: boolean }> = ({
   // ── Render ──
   return (
     <>
-      <div className="leadero-brain-anatomy">
+      <div className="leadero-brain-anatomy flex flex-col flex-1 min-h-0">
         {/* 搜索 + 刷新同一工具行（原 search 独占左侧 320px、刷新挤在标题行） */}
         <div className="leadero-brain-anatomy-toolbar">
           <SearchInput

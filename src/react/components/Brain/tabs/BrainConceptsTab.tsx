@@ -31,6 +31,18 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useConceptBrowser } from "./useConceptBrowser";
 import { ConceptDetailDialog } from "./ConceptDetailDialog";
 
+/** Brain 域 Level chip 色点：--brain-dot-L* 蓝亮度阶梯（与本页卡片 L 标签、
+ *  活动流圆点同族）。LEVEL_CHIPS 自带的是 Graph 图例色 --level-L*（红橙蓝紫青），
+ *  与 KT 六色相邻排布时跨组撞色（红=Problem 也是 L1、紫=Theory 也是 L4，
+ *  2026-08-25 截图审计），故本页覆盖；Graph 筛选弹窗继续用原 dot 作节点图例。 */
+const BRAIN_LEVEL_DOTS: Record<string, string> = {
+  L1: "var(--brain-dot-L1)",
+  L2: "var(--brain-dot-L2)",
+  L3: "var(--brain-dot-L3)",
+  L4: "var(--brain-dot-L4)",
+  L5: "var(--brain-dot-L5)",
+};
+
 /** Concepts Tab (merged Concept Browser + Content Manager): search, filter,
  *  browse (card / table), select, hide, export, and inspect concept detail.
  *
@@ -45,12 +57,26 @@ export function BrainConceptsTab({
   const [viewMode, setViewMode] = useState<"card" | "table">("card");
   const c = useConceptBrowser();
 
+  /* 真空库判定（2026-08-25 审计）：无任何筛选生效且计数为 0 → 收起整个筛选区。
+     空列表上 17 个可交互控件全是死重，让空态引导独占首屏；筛选生效时保留
+     控制区（用户需要看清并清除条件）。total 是过滤后计数，故必须叠加
+     「无筛选」守卫才能证明库本身为空。 */
+  const noFiltersActive =
+    !c.query &&
+    !c.domain &&
+    c.filterItemId == null &&
+    c.filterCollectionId == null &&
+    c.filterTypes.length === 0 &&
+    c.filterLevels.length === 0;
+  const libraryEmpty = noFiltersActive && c.total === 0 && !c.loading;
+
   return (
     <>
       {/* 搜索区两行结构：主行=搜索+条目/分类下拉；次行=领域+视图+显示隐藏。
           原单容器 flex-wrap 六控件随机断行（显示隐藏常被挤到孤行）。 */}
-      <div className="leadero-brain-search-bar">
-        <div className="leadero-brain-filter-row">
+      {!libraryEmpty && (
+        <div className="leadero-brain-search-bar">
+        <div className="leadero-brain-filter-row leadero-brain-filter-row--main">
           <SearchInput
             className="leadero-brain-filter-search"
             placeholder={getString("common-search-placeholder")}
@@ -192,14 +218,19 @@ export function BrainConceptsTab({
               }}
             >
               {LEVEL_CHIPS.map((k) => (
-                <ToggleGroupItem key={k.value} value={k.value} dotColor={k.dot}>
+                <ToggleGroupItem
+                  key={k.value}
+                  value={k.value}
+                  dotColor={BRAIN_LEVEL_DOTS[k.value] ?? k.dot}
+                >
                   {getString(k.labelKey)}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
           </div>
         </div>
-      </div>
+        </div>
+      )}
       {c.selected.size > 0 && (
         <div className="leadero-brain-cm-toolbar">
           <label className="leadero-brain-checkbox-label">
@@ -247,10 +278,21 @@ export function BrainConceptsTab({
       {c.loading ? (
         <LoadingState />
       ) : c.items.length === 0 ? (
-        <EmptyState
-          title={getString("brain-no-concepts")}
-          desc={getString("brain-no-concepts-desc")}
-        />
+        /* 空态分两支（2026-08-25 审计）：真空库=收起筛选区+积累引导独占首屏；
+           筛后为空=保留筛选区，「No Concepts Yet」在此场景是误导（库不为空）。 */
+        <div className="flex-1 min-h-0 flex flex-col items-center justify-center">
+          {libraryEmpty ? (
+            <EmptyState
+              title={getString("brain-no-concepts")}
+              desc={getString("brain-no-concepts-desc")}
+            />
+          ) : (
+            <EmptyState
+              title={getString("brain-no-concepts-filtered")}
+              desc={getString("brain-no-concepts-filtered-desc")}
+            />
+          )}
+        </div>
       ) : (
         /* ── View switch wrapper (card ↔ table) ── */
         <div key={viewMode} className="leadero-brain-view-switch">

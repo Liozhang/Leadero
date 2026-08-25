@@ -242,7 +242,7 @@ export function ActiveResearchView({
 
         {/* Detail text（控制面 UI 用 sans——§20.2 衬线仅限 prose/研究报告/Brain digest 三栖身地） */}
         {progress.latestDetail && (
-          <div className="py-[var(--space-1-5)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)]">
+          <div className="py-[var(--space-1-5)] [font:var(--ui-font-meta)] text-[color:var(--text-secondary)]">
             <span className="leading-[var(--leading-tight)]">
               {progress.latestDetail}
             </span>
@@ -427,7 +427,7 @@ function SemanticProgressBar({
     <div className={`research-semantic research-semantic-${hint}`}>
       <div className="research-semantic-header">
         {/* §23.4 状态手法：6px 色点 + 纯文字（徽章盒/整面 tint 退役） */}
-        <span className="inline-flex items-center gap-[var(--space-1-5)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
+        <span className="inline-flex items-center gap-[var(--space-1-5)] text-[length:var(--text-xs)] text-[color:var(--text-secondary)]">
           <span className="research-semantic-dot" aria-hidden="true" />
           {label}
         </span>

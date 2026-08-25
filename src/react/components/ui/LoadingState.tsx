@@ -42,7 +42,7 @@ function LoadingState({
         role="status"
         aria-busy="true"
         className={cn(
-          "flex items-center gap-[var(--space-2)] p-[var(--space-4)] text-[color:var(--fill-tertiary)]",
+          "flex items-center gap-[var(--space-2)] p-[var(--space-4)] text-[color:var(--text-tertiary)]",
           className,
         )}
       >

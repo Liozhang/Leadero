@@ -314,11 +314,11 @@ function ShortcutCaptureModal({
                 .split("+")
                 .map((k, i, arr) => (
                   <React.Fragment key={i}>
-                    <kbd className="inline-flex items-center justify-center min-h-[var(--space-6)] px-[var(--space-2-5)] rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] font-[family-name:var(--font-mono)] text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)]">
+                    <kbd className="inline-flex items-center justify-center min-h-[var(--space-6)] px-[var(--space-2-5)] rounded-[var(--radius-sm)] border border-[var(--border-subtle)] font-[family-name:var(--font-mono)] text-[length:var(--text-md)] font-semibold text-[color:var(--text-primary)]">
                       {k}
                     </kbd>
                     {i < arr.length - 1 && (
-                      <span className="text-[color:var(--fill-tertiary)]">+</span>
+                      <span className="text-[color:var(--text-tertiary)]">+</span>
                     )}
                   </React.Fragment>
                 ))}

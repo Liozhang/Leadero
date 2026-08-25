@@ -28,6 +28,7 @@ export function ExtractionPanel({
   onSetStatus,
   onSetProgress,
   onSetResult,
+  className,
 }: {
   stats: BrainStats;
   status: ExtractionStatus;
@@ -38,6 +39,7 @@ export function ExtractionPanel({
   onSetResult: (
     r: { processed: number; failed: number; newConcepts: number } | null,
   ) => void;
+  className?: string;
 }): React.ReactElement {
   const [mode, setMode] = useState<ExtractionMode>("all");
   const [collections, setCollections] = useState<
@@ -163,7 +165,7 @@ export function ExtractionPanel({
   const isRunning = status === "running";
 
   return (
-    <div className="leadero-brain-extraction-panel">
+    <div className={`leadero-brain-extraction-panel${className ? ` ${className}` : ""}`}>
       {extractionError && (
         <ErrorBanner
           message={extractionError}

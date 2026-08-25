@@ -3,7 +3,6 @@ import React from "react";
 import { getString } from "../../utils/locale";
 import {
   HEATMAP_COLORS,
-  HEATMAP_CELL_PX,
 } from "./chartConstants";
 import Button from "@/components/ui/button";
 /** Standardized heatmap data point (callers pre-map domain fields to this shape). */
@@ -259,7 +258,7 @@ const Heatmap = React.memo(function Heatmap({
           {monthPositions.map((m, i) => (
             <span
               key={i}
-              style={{ position: "absolute", left: m.col * HEATMAP_CELL_PX }}
+              style={{ position: "absolute", left: `calc(${m.col} * (var(--heatmap-cell-size) + var(--space-0-5)))` }}
             >
               {m.label}
             </span>
@@ -320,7 +319,7 @@ const Heatmap = React.memo(function Heatmap({
                     className="usage-heatmap-legend-cell"
                     style={{
                       background:
-                        level === 0 ? "var(--fill-quinary)" : series.c,
+                        level === 0 ? "var(--border-subtle)" : series.c,
                       opacity: level === 0 ? 1 : level * 0.25 || 0.25,
                     }}
                   />
@@ -337,7 +336,7 @@ const Heatmap = React.memo(function Heatmap({
                 key={level}
                 className="usage-heatmap-legend-cell"
                 style={{
-                  background: level === 0 ? "var(--fill-quinary)" : color,
+                  background: level === 0 ? "var(--border-subtle)" : color,
                   opacity: level === 0 ? 1 : level * 0.25 || 0.25,
                 }}
               />

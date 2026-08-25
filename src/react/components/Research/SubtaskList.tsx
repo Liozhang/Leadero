@@ -42,7 +42,7 @@ export function SubtaskList({ title, items, subIndex, durations }: {
             </span>
             <span className="research-subtask-label">{item}</span>
             {duration != null && (
-              <span className="ml-auto [font:var(--ui-font-caption)] [font-variant-numeric:tabular-nums] text-[color:var(--fill-tertiary)] shrink-0">{formatCompactDuration(duration)}</span>
+              <span className="ml-auto [font:var(--ui-font-caption)] [font-variant-numeric:tabular-nums] text-[color:var(--text-tertiary)] shrink-0">{formatCompactDuration(duration)}</span>
             )}
           </div>
         );

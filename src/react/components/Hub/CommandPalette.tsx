@@ -278,7 +278,7 @@ function CommandPaletteOverlay({
           <Input
             ref={inputRef}
             type="text"
-            className="w-full h-auto px-0 py-0 bg-transparent border-none shadow-none text-[color:var(--fill-primary)] placeholder:text-[color:var(--fill-tertiary)] focus-visible:ring-0 focus-visible:border-none"
+            className="w-full h-auto px-0 py-0 bg-transparent border-none shadow-none text-[color:var(--text-primary)] placeholder:text-[color:var(--text-tertiary)] focus-visible:ring-0 focus-visible:border-none"
             placeholder={getString("hub-palette-placeholder")}
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
@@ -353,16 +353,16 @@ function CommandPaletteOverlay({
         </div>
 
         {/* v1.62 用户裁决：页脚条目间距 6→14px(--space-3-5)、内距对齐原型 8/14（.palette-foot 法值） */}
-        <div className="flex items-center gap-[var(--space-3-5)] py-[var(--space-2)] px-[var(--space-3-5)] border-t border-[var(--hub-hairline)] [font:var(--ui-font-caption)] text-[color:var(--fill-tertiary)] shrink-0">
-          <kbd className="inline-flex items-center justify-center min-w-[var(--space-5)] h-[var(--space-5)] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
+        <div className="flex items-center gap-[var(--space-3-5)] py-[var(--space-2)] px-[var(--space-3-5)] border-t border-[var(--hub-hairline)] [font:var(--ui-font-caption)] text-[color:var(--text-tertiary)] shrink-0">
+          <kbd className="inline-flex items-center justify-center min-w-[var(--space-5)] h-[var(--space-5)] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--border-subtle)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--text-secondary)]">
             ↑↓
           </kbd>
           <span>{getString("hub-palette-navigate")}</span>
-          <kbd className="inline-flex items-center justify-center min-w-[var(--space-5)] h-[var(--space-5)] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
+          <kbd className="inline-flex items-center justify-center min-w-[var(--space-5)] h-[var(--space-5)] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--border-subtle)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--text-secondary)]">
             ↵
           </kbd>
           <span>{getString("hub-palette-select")}</span>
-          <kbd className="inline-flex items-center justify-center min-w-[var(--space-5)] h-[var(--space-5)] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--fill-secondary)]">
+          <kbd className="inline-flex items-center justify-center min-w-[var(--space-5)] h-[var(--space-5)] px-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--border-subtle)] font-[family-name:var(--font-mono)] text-[length:var(--text-3xs)] font-semibold text-[color:var(--text-secondary)]">
             esc
           </kbd>
           <span>{getString("common-cancel")}</span>

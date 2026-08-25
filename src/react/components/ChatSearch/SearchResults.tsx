@@ -36,7 +36,7 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
 
   return (
     <div className="flex-1 overflow-hidden flex flex-col">
-      <div className="flex items-center justify-between py-[var(--space-2)] px-[var(--space-3)] text-[length:var(--text-xs)] font-semibold text-[color:var(--fill-secondary)] shrink-0">
+      <div className="flex items-center justify-between py-[var(--space-2)] px-[var(--space-3)] text-[length:var(--text-xs)] font-semibold text-[color:var(--text-secondary)] shrink-0">
         <span>
           {matchIndex >= 0
             ? `${matchIndex + 1}/${results.length}`
@@ -58,14 +58,14 @@ export function SearchResults({ onNavigate, onClose }: SearchResultsProps) {
             key={`${r.sessionId}-${r.messageId}`}
             variant="ghost"
             data-active={i === matchIndex}
-            className="w-full justify-start gap-[var(--space-2)] px-[var(--space-3)] py-[var(--space-2)] text-left rounded-sm border-b border-[var(--fill-senary)] hover:bg-[var(--fill-quinary)] data-[active]:bg-[var(--fill-quinary)]"
+            className="w-full justify-start gap-[var(--space-2)] px-[var(--space-3)] py-[var(--space-2)] text-left rounded-sm border-b border-[var(--surface-tint)] hover:bg-[var(--border-subtle)] data-[active]:bg-[var(--border-subtle)]"
             onClick={() => onNavigate(r.messageId)}
           >
-            <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] leading-[var(--leading-tight)]">
+            <div className="text-[length:var(--text-base)] text-[color:var(--text-primary)] leading-[var(--leading-tight)]">
               {r.matchSnippet}
             </div>
-            <div className="flex items-center gap-[var(--space-2)] mt-[var(--space-1)] text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
-              <span className="text-[color:var(--fill-secondary)] font-medium">
+            <div className="flex items-center gap-[var(--space-2)] mt-[var(--space-1)] text-[length:var(--text-xs)] text-[color:var(--text-tertiary)]">
+              <span className="text-[color:var(--text-secondary)] font-medium">
                 {r.sessionTitle}
               </span>
               <span className="px-[var(--space-1-5)] py-[var(--space-px)] rounded-sm text-[length:var(--text-2xs)] uppercase">

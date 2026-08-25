@@ -123,7 +123,7 @@ function Field({
 }): React.ReactElement {
   return (
     <div className="grid grid-cols-[200px_1fr] items-center gap-[var(--space-4)] min-h-[40px] py-[var(--space-2)] border-t border-[var(--hub-row-divider)] first:border-t-0">
-      <span className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
+      <span className="text-[length:var(--text-xs)] text-[color:var(--text-secondary)]">
         {label}
       </span>
       <div className="flex flex-wrap items-center gap-[var(--space-2)] min-w-0">
@@ -291,7 +291,7 @@ export function HubGalleryPane(): React.ReactElement {
               ariaLabel="max nodes"
               className="w-[200px]"
             />
-            <span className="tabular-nums text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
+            <span className="tabular-nums text-[length:var(--text-xs)] text-[color:var(--text-secondary)]">
               {slider}
             </span>
           </Field>
@@ -328,10 +328,10 @@ export function HubGalleryPane(): React.ReactElement {
               onValueChange={setMulti}
               aria-label="colored dots"
             >
-              <ToggleGroupItem value="method" dotColor="var(--accent-blue)">
+              <ToggleGroupItem value="method" dotColor="var(--data-blue)">
                 Method
               </ToggleGroupItem>
-              <ToggleGroupItem value="theory" dotColor="var(--accent-green)">
+              <ToggleGroupItem value="theory" dotColor="var(--signal-green)">
                 Theory
               </ToggleGroupItem>
             </ToggleGroup>

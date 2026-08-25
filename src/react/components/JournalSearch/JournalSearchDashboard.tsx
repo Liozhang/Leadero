@@ -251,7 +251,7 @@ export function JournalSearchDashboard(): React.ReactElement {
       {/* UX-L21: explain why the input is disabled in library mode — it scans
           the local Zotero library automatically and needs no keywords. */}
       {isLibraryMode && (
-        <div className="journal-library-hint text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] mt-[calc(var(--space-1)*-1)]">
+        <div className="journal-library-hint text-[length:var(--text-xs)] text-[color:var(--text-secondary)] mt-[calc(var(--space-1)*-1)]">
           {getString("ux3-journal-library-hint")}
         </div>
       )}

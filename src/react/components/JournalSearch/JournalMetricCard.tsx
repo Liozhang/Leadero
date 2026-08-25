@@ -52,13 +52,13 @@ export function JournalMetricCard({
     <Card className="flex flex-col gap-[var(--space-2-5)] p-[var(--space-3)] bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)]">
       <div className="grid grid-cols-[1fr_auto] gap-[var(--space-2)] items-baseline">
         <span
-          className="font-[family-name:var(--ui-family-display)] text-[length:var(--text-lg)] font-semibold text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap min-w-0"
+          className="font-[family-name:var(--ui-family-display)] text-[length:var(--text-lg)] font-semibold text-[color:var(--text-primary)] overflow-hidden text-ellipsis whitespace-nowrap min-w-0"
           title={metric.name}
         >
           {metric.name}
         </span>
         <span
-          className={`inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)] font-medium ${isLocal ? "bg-[var(--accent-green-bg)] text-[color:var(--accent-green-dark)]" : "bg-[var(--accent-blue-bg)] text-[color:var(--accent-blue-dark)]"}`}
+          className={`inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)] font-medium ${isLocal ? "bg-[var(--signal-green-bg)] text-[color:var(--signal-green-dark)]" : "bg-[var(--data-blue-bg)] text-[color:var(--data-blue-dark)]"}`}
         >
           {getString(
             isLocal ? "journal-source-local" : "journal-source-openalex",
@@ -67,7 +67,7 @@ export function JournalMetricCard({
       </div>
 
       {(metric.issn || metric.eissn || metric.publisher) && (
-        <div className="flex gap-[var(--space-2-5)] flex-wrap text-[length:var(--text-sm)] text-[color:var(--fill-secondary)]">
+        <div className="flex gap-[var(--space-2-5)] flex-wrap text-[length:var(--text-sm)] text-[color:var(--text-secondary)]">
           {metric.issn && <span>ISSN: {metric.issn}</span>}
           {metric.eissn && <span>eISSN: {metric.eissn}</span>}
           {metric.publisher && (
@@ -81,14 +81,14 @@ export function JournalMetricCard({
           {/* Research scope — the closest thing to a "description". */}
           {hasTopics && (
             <div className="flex flex-col gap-[var(--space-1)]">
-              <span className="text-[color:var(--fill-secondary)]">
+              <span className="text-[color:var(--text-secondary)]">
                 {getString("journal-topics-label")}
               </span>
               <div className="flex flex-wrap gap-[var(--space-1)]">
                 {metric.topics!.map((t, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-pill)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]"
+                    className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-pill)] text-[length:var(--text-xs)] text-[color:var(--text-secondary)]"
                   >
                     {t.displayName}
                     {t.field ? ` · ${t.field}` : ""}
@@ -130,7 +130,7 @@ export function JournalMetricCard({
           )}
           {/* Publishing metadata. */}
           {hasPublishingMeta && (
-            <div className="flex flex-wrap items-center gap-[var(--space-1-5)] text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
+            <div className="flex flex-wrap items-center gap-[var(--space-1-5)] text-[length:var(--text-xs)] text-[color:var(--text-secondary)]">
               {metric.countryCode && <span>{metric.countryCode}</span>}
               {metric.firstPublicationYear != null && (
                 <span>
@@ -147,12 +147,12 @@ export function JournalMetricCard({
                 </span>
               )}
               {metric.isOpenAccess && (
-                <span className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-pill)] bg-[var(--accent-green-bg)] text-[color:var(--accent-green-dark)] font-medium">
+                <span className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-pill)] bg-[var(--signal-green-bg)] text-[color:var(--signal-green-dark)] font-medium">
                   {getString("journal-oa-label")}
                 </span>
               )}
               {metric.isInDoaj && (
-                <span className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-pill)] bg-[var(--accent-green-bg)] text-[color:var(--accent-green-dark)] font-medium">
+                <span className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-pill)] bg-[var(--signal-green-bg)] text-[color:var(--signal-green-dark)] font-medium">
                   {getString("journal-doaj-label")}
                 </span>
               )}
@@ -161,7 +161,7 @@ export function JournalMetricCard({
           {metric.homepageUrl && (
             <div className="grid grid-cols-[auto_1fr] gap-[var(--space-2)] items-center text-[length:var(--text-sm)]">
               <a
-                className="text-[length:var(--text-sm)] text-[color:var(--accent-blue-dark)] no-underline break-all hover:underline"
+                className="text-[length:var(--text-sm)] text-[color:var(--data-blue-dark)] no-underline break-all hover:underline"
                 href={metric.homepageUrl}
                 target="_blank"
                 rel="noreferrer"
@@ -198,7 +198,7 @@ export function JournalMetricCard({
               label={getString("journal-quartile-label")}
               value={
                 <span
-                  className="font-semibold text-[length:var(--text-sm)] data-[quartile='1']:text-[color:var(--accent-green)] data-[quartile='2']:text-[color:var(--accent-teal)] data-[quartile='3']:text-[color:var(--accent-yellow)] data-[quartile='4']:text-[color:var(--accent-orange)] data-[quartile='']:text-[color:var(--fill-secondary)]"
+                  className="font-semibold text-[length:var(--text-sm)] data-[quartile='1']:text-[color:var(--signal-green)] data-[quartile='2']:text-[color:var(--signal-teal)] data-[quartile='3']:text-[color:var(--signal-yellow)] data-[quartile='4']:text-[color:var(--signal-orange)] data-[quartile='']:text-[color:var(--text-secondary)]"
                   data-quartile={normalizeQuartile(metric.jifQuartile) ?? ""}
                 >
                   {formatQuartile(metric.jifQuartile)}
@@ -234,7 +234,7 @@ export function JournalMetricCard({
               label={getString("journal-cass-quartile-label")}
               value={
                 <span
-                  className="font-semibold text-[length:var(--text-sm)] data-[quartile='1']:text-[color:var(--accent-green)] data-[quartile='2']:text-[color:var(--accent-teal)] data-[quartile='3']:text-[color:var(--accent-yellow)] data-[quartile='4']:text-[color:var(--accent-orange)] data-[quartile='']:text-[color:var(--fill-secondary)]"
+                  className="font-semibold text-[length:var(--text-sm)] data-[quartile='1']:text-[color:var(--signal-green)] data-[quartile='2']:text-[color:var(--signal-teal)] data-[quartile='3']:text-[color:var(--signal-yellow)] data-[quartile='4']:text-[color:var(--signal-orange)] data-[quartile='']:text-[color:var(--text-secondary)]"
                   data-quartile={normalizeQuartile(metric.cassQuartile) ?? ""}
                 >
                   {formatQuartile(metric.cassQuartile)}
@@ -254,14 +254,14 @@ export function JournalMetricCard({
           {metric.cassMinorCategories &&
             metric.cassMinorCategories.length > 0 && (
               <div className="flex flex-col gap-[var(--space-1)]">
-                <span className="text-[color:var(--fill-secondary)]">
+                <span className="text-[color:var(--text-secondary)]">
                   {getString("journal-minor-categories-label")}
                 </span>
                 <div className="flex flex-col gap-[var(--space-0-5)]">
                   {metric.cassMinorCategories.map((m, idx) => (
                     <span
                       key={idx}
-                      className="text-[length:var(--text-sm)] text-[color:var(--fill-primary)]"
+                      className="text-[length:var(--text-sm)] text-[color:var(--text-primary)]"
                     >
                       <span data-quartile={normalizeQuartile(m.quartile) ?? ""}>
                         {formatQuartile(m.quartile)}
@@ -279,12 +279,12 @@ export function JournalMetricCard({
         <MetricSection title={getString("journal-risk-section")}>
           {metric.warningLevel && (
             <div className="flex items-center gap-[var(--space-2)] flex-wrap">
-              <span className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)] font-semibold bg-[var(--accent-yellow-bg)] text-[color:var(--accent-yellow-text)]">
+              <span className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)] font-semibold bg-[var(--signal-yellow-bg)] text-[color:var(--signal-yellow-text)]">
                 {getString("journal-warning-label")}
                 {metric.warningLevel ? `: ${metric.warningLevel}` : ""}
               </span>
               {metric.warningReason && (
-                <span className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)]">
+                <span className="text-[length:var(--text-xs)] text-[color:var(--text-secondary)]">
                   {metric.warningReason}
                 </span>
               )}
@@ -293,7 +293,7 @@ export function JournalMetricCard({
           {metric.isPredatory && (
             <div className="flex items-center gap-[var(--space-2)] flex-wrap">
               <span
-                className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)] font-semibold bg-[var(--accent-red-bg)] text-[color:var(--accent-red-strong)]"
+                className="inline-flex items-center py-[var(--space-0-5)] px-[var(--space-1-5)] rounded-[var(--radius-sm)] text-[length:var(--text-xs)] font-semibold bg-[var(--signal-red-bg)] text-[color:var(--signal-red-strong)]"
                 title={getString("journal-predatory-data-year")}
               >
                 {getString("journal-predatory-label")}
@@ -318,7 +318,7 @@ function MetricSection({
 }): React.ReactElement {
   return (
     <Card className="flex flex-col gap-[var(--space-1-5)] py-[var(--space-2)] px-[var(--space-2-5)] bg-[var(--hub-bg-elev)] border-[var(--hub-border-card)] rounded-[var(--radius-md)]">
-      <div className="font-[family-name:var(--ui-family-display)] text-[length:var(--text-sm)] font-semibold text-[color:var(--fill-primary)] uppercase tracking-[0.04em]">
+      <div className="font-[family-name:var(--ui-family-display)] text-[length:var(--text-sm)] font-semibold text-[color:var(--text-primary)] uppercase tracking-[0.04em]">
         {title}
       </div>
       {children}
@@ -335,8 +335,8 @@ function MetricRow({
 }): React.ReactElement {
   return (
     <div className="grid grid-cols-[auto_1fr] gap-[var(--space-2)] items-center text-[length:var(--text-sm)]">
-      <span className="text-[color:var(--fill-secondary)]">{label}</span>
-      <span className="text-[color:var(--fill-primary)] font-medium text-right overflow-hidden text-ellipsis whitespace-nowrap min-w-0">
+      <span className="text-[color:var(--text-secondary)]">{label}</span>
+      <span className="text-[color:var(--text-primary)] font-medium text-right overflow-hidden text-ellipsis whitespace-nowrap min-w-0">
         {value}
       </span>
     </div>

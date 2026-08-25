@@ -276,8 +276,8 @@ export function getEdgeColorVar(edge: UnifiedGraphEdge): string {
   if (edge.layer === 'paper') {
     // 引文方向编码：cites(主动引用)→蓝，cited-by(被引)→红，similar→灰（虚线 isEdgeDashed 处理）
     switch (edge.type) {
-      case 'cites':    return 'var(--accent-blue)';
-      case 'cited-by': return 'var(--accent-red)';
+      case 'cites':    return 'var(--data-blue)';
+      case 'cited-by': return 'var(--signal-red)';
       default:         return 'var(--edge-related)';
     }
   }
@@ -307,8 +307,8 @@ export function getEdgeColorVar(edge: UnifiedGraphEdge): string {
     switch (edge.type) {
       case 'co-occurs':   return 'var(--edge-academic)';
       case 'co-authors':  return 'var(--edge-person-relation)';
-      case 'cites':       return 'var(--accent-blue)';
-      case 'cited-by':    return 'var(--accent-red)';
+      case 'cites':       return 'var(--data-blue)';
+      case 'cited-by':    return 'var(--signal-red)';
       default:            return 'var(--edge-related)';
     }
   }

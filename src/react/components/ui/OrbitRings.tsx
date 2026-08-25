@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 interface OrbitRingsProps {
   /** Overall pixel size of the component (default 16, matches --icon-sm). */
   size?: number;
-  /** Stroke color (default var(--fill-tertiary)). */
+  /** Stroke color (default var(--text-tertiary)). */
   stroke?: string;
   /** Whether animations run (default true). Set false to freeze. */
   animated?: boolean;
@@ -20,7 +20,7 @@ interface OrbitRingsProps {
 
 export const OrbitRings: React.FC<OrbitRingsProps> = ({
   size = 16,
-  stroke = "var(--fill-tertiary)",
+  stroke = "var(--text-tertiary)",
   animated = true,
   className = "",
 }) => {

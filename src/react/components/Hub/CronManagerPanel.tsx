@@ -354,7 +354,7 @@ export function CronManagerPanel(): React.ReactElement {
           ariaLabel={getString("cron-edit-title")}
         >
           <div className="py-[var(--space-3-5)] px-[var(--space-4-5)] flex justify-between items-center">
-            <span className="[font:var(--ui-font-heading)] text-[color:var(--fill-primary)] m-0">
+            <span className="[font:var(--ui-font-heading)] text-[color:var(--text-primary)] m-0">
               {getString("cron-edit-title")}
             </span>
           </div>

@@ -61,9 +61,9 @@ function metadataStatus(
 }
 
 const STATUS_DOT: Record<LayerStatus, string> = {
-  clean: "bg-[color:var(--accent-green)]",
-  flagged: "bg-[color:var(--accent-red)]",
-  skipped: "bg-[color:var(--fill-tertiary)]",
+  clean: "bg-[color:var(--signal-green)]",
+  flagged: "bg-[color:var(--signal-red)]",
+  skipped: "bg-[color:var(--text-tertiary)]",
 };
 
 const MAX_MISMATCH_ROWS = 5;
@@ -161,7 +161,7 @@ export function VerificationPanel({
         : getString("verification-panel-clean");
 
   return (
-    <div className="leadero-verification-panel mt-[var(--space-1)] rounded-[var(--radius-md)] border border-[color:var(--fill-quinary)] text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)] overflow-hidden">
+    <div className="leadero-verification-panel mt-[var(--space-1)] rounded-[var(--radius-md)] border border-[color:var(--border-subtle)] text-[length:var(--text-2xs)] text-[color:var(--text-secondary)] overflow-hidden">
       <Button
         variant="ghost"
         className="flex w-full items-center justify-start gap-[var(--space-1)] rounded-sm px-[var(--space-2)] py-[var(--space-1)] text-left text-[length:var(--text-2xs)] font-[var(--font-weight-normal)] hover:bg-[var(--hub-bg-hover)]"
@@ -181,12 +181,12 @@ export function VerificationPanel({
         {hasIssues ? (
           <AlertCircleIconSvg
             size={ICON.xs}
-            className="shrink-0 text-[color:var(--accent-red-strong)]"
+            className="shrink-0 text-[color:var(--signal-red-strong)]"
           />
         ) : ranAny ? (
           <ShieldCheckIconSvg
             size={ICON.xs}
-            className="shrink-0 text-[color:var(--accent-green-dark)]"
+            className="shrink-0 text-[color:var(--signal-green-dark)]"
           />
         ) : (
           <ShieldCheckIconSvg size={ICON.xs} className="shrink-0 opacity-50" />
@@ -215,7 +215,7 @@ export function VerificationPanel({
           ))}
 
           {report?.degraded?.length ? (
-            <div className="pt-[var(--space-0-5)] text-[color:var(--accent-yellow-text)]">
+            <div className="pt-[var(--space-0-5)] text-[color:var(--signal-yellow-text)]">
               <div className="font-[var(--font-weight-semibold)]">
                 {getString("verification-degraded-title")}
               </div>
@@ -229,7 +229,7 @@ export function VerificationPanel({
 
           {mismatches?.length ? (
             <div className="pt-[var(--space-0-5)]">
-              <div className="font-[var(--font-weight-semibold)] text-[color:var(--accent-red-strong)]">
+              <div className="font-[var(--font-weight-semibold)] text-[color:var(--signal-red-strong)]">
                 {getString("verification-mismatch-title")}
               </div>
               {mismatches.slice(0, MAX_MISMATCH_ROWS).map((m, i) => (

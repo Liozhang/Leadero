@@ -104,10 +104,10 @@ function cssVar(varName: string): string {
   }
 }
 
-const accentBlue = () => cssVar("--accent-blue");
-const accentRed = () => cssVar("--accent-red");
-const accentGreen = () => cssVar("--accent-green");
-const edgeGray = () => cssVar("--fill-quarternary");
+const accentBlue = () => cssVar("--data-blue");
+const accentRed = () => cssVar("--signal-red");
+const accentGreen = () => cssVar("--signal-green");
+const edgeGray = () => cssVar("--border-strong");
 
 function getEdgeStyle(type: string): {
   color: string;
@@ -565,7 +565,7 @@ export default function PaperGraph({
                   fontWeight={isHov ? 600 : 400}
                   className="leadero-brain-force-node-label"
                   style={{
-                    fill: dim ? "var(--fill-tertiary)" : "var(--fill-primary)",
+                    fill: dim ? "var(--text-tertiary)" : "var(--text-primary)",
                   }}
                 >
                   {trunc(node.title, labelTruncLen)}

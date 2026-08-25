@@ -448,7 +448,7 @@ export default function CanvasGraphCanvas({
         ctx.strokeStyle = resolveCSSVar("var(--leadero-brand)");
         ctx.lineWidth = 2.5 * k;
       } else if (isHov) {
-        ctx.strokeStyle = resolveCSSVar("var(--accent-blue)");
+        ctx.strokeStyle = resolveCSSVar("var(--data-blue)");
         ctx.lineWidth = 2.5 * k;
       }
 

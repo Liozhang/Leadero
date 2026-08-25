@@ -145,7 +145,7 @@ export function ConfirmDialog({
             </DialogTitle>
           </div>
         )}
-        <p className="px-4 py-[var(--space-3)] text-[length:var(--text-sm)] text-[color:var(--fill-secondary)]">
+        <p className="px-4 py-[var(--space-3)] text-[length:var(--text-sm)] text-[color:var(--text-secondary)]">
           {message}
         </p>
         <div className="flex justify-end gap-[var(--space-2)] border-t border-border px-4 py-[var(--space-3)]">

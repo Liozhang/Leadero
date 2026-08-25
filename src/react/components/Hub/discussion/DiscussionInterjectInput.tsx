@@ -54,7 +54,7 @@ export function DiscussionInterjectInput({
           {getString("discussion-interject-running-hint")}
         </p>
       )}
-      <div className="rounded-[var(--radius-btn)] border border-input px-[var(--space-2-5)] py-[var(--space-1-5)] transition-colors focus-within:border-[color:var(--fill-secondary)]">
+      <div className="rounded-[var(--radius-btn)] border border-input px-[var(--space-2-5)] py-[var(--space-1-5)] transition-colors focus-within:border-[color:var(--text-secondary)]">
         <Textarea
           ref={textareaRef}
           value={text}

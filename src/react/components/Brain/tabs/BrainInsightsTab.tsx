@@ -187,7 +187,7 @@ export function BrainInsightsTab(): React.ReactElement {
   const totalDigestPages = Math.ceil(totalCount / DIGEST_PAGE_SIZE);
 
   return (
-    <>
+    <div className="flex flex-col flex-1 min-h-0">
       {/* 控制行单行并联：领域 + 分组维度 pill + 时间范围 pill + spacer + 生成按钮
           （原两行布局，两个分段器分居两行浪费纵向空间） */}
       <div className="leadero-brain-controls-row">
@@ -301,6 +301,6 @@ export function BrainInsightsTab(): React.ReactElement {
           desc={getString("brain-digest-empty-desc")}
         />
       )}
-    </>
+    </div>
   );
 }

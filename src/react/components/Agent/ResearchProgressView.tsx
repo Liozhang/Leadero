@@ -78,21 +78,21 @@ export function ResearchProgressView() {
   const activePhaseName = phaseState.latestPhase?.name;
 
   return (
-    <Card className="my-[var(--space-2)] p-[var(--space-3)] border-[var(--fill-quarternary)] bg-[var(--material-sidepane)]">
+    <Card className="my-[var(--space-2)] p-[var(--space-3)] border-[var(--border-strong)] bg-[var(--card-bg)]">
       <div className="flex items-center gap-[var(--space-2)] mb-[var(--space-3)]">
         <span className="text-[length:var(--text-lg)]">
           <MicroscopeIcon size={ICON.base} />
         </span>
-        <span className="text-[length:var(--text-base)] font-semibold text-[color:var(--fill-primary)]">
+        <span className="text-[length:var(--text-base)] font-semibold text-[color:var(--text-primary)]">
           {getString("research-progress-title")}
         </span>
         {summary.toolCallCount > 0 && (
-          <span className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
+          <span className="text-[length:var(--text-xs)] text-[color:var(--text-tertiary)]">
             {getString("research-tool-calls", { count: summary.toolCallCount })}
           </span>
         )}
         {/* UX-M31: 阶段 x/5 + 已耗时 一行总览 */}
-        <span className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)]">
+        <span className="text-[length:var(--text-xs)] text-[color:var(--text-tertiary)]">
           {getString("ux3-research-phase-progress", {
             index: Math.min(
               phaseState.latestPhase?.index ?? 1,
@@ -142,7 +142,7 @@ export function ResearchProgressView() {
 
       {/* Detail text */}
       {detailText && (
-        <div className="py-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--fill-secondary)]">
+        <div className="py-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--text-secondary)]">
           <span className="leading-[var(--leading-tight)]">{detailText}</span>
         </div>
       )}

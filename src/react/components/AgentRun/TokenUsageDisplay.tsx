@@ -23,7 +23,7 @@ export const TokenUsageDisplay: React.FC<TokenUsageDisplayProps> = ({
   if (!tokens || tokens.total === 0) return null;
 
   return (
-    <span className="text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)]">
+    <span className="text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)]">
       {getString('token-usage-format', { input: formatTokens(tokens.prompt), output: formatTokens(tokens.completion) })}
     </span>
   );

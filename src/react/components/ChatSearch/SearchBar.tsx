@@ -100,7 +100,7 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
         />
         <SearchIcon
           size={ICON.base}
-          className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--fill-tertiary)] flex pointer-events-none"
+          className="absolute left-[var(--space-3)] top-1/2 -translate-y-1/2 text-[color:var(--text-tertiary)] flex pointer-events-none"
         />
         {query && (
           <Button
@@ -136,7 +136,7 @@ export function SearchBar({ onSearch, onClose }: SearchBarProps) {
             <Button
               key={entry.query}
               variant="ghost"
-              className="w-full justify-start gap-[var(--space-2)] px-[var(--space-3)] py-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--fill-primary)] rounded-sm hover:bg-[var(--fill-quinary)]"
+              className="w-full justify-start gap-[var(--space-2)] px-[var(--space-3)] py-[var(--space-1-5)] text-[length:var(--text-base)] text-[color:var(--text-primary)] rounded-sm hover:bg-[var(--border-subtle)]"
               onClick={() => handleHistorySelect(entry.query)}
             >
               <SearchIcon size={ICON.sm} />

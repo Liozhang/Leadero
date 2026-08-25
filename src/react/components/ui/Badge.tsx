@@ -44,9 +44,9 @@ const TONE_CLASS: Record<BadgeTone, string> = {
   neutral: "bg-muted text-muted-foreground",
   info: "bg-info/10 text-info",
   success: "bg-success/10 text-success",
-  // warning 特例：--accent-yellow 直接做文字在浅底仅 ~2.2:1，用专用的
-  // --accent-yellow-text（亮 #92400e / 暗 #fbbf24，tokens.css 带 AA 注释）
-  warning: "bg-warning/10 text-[var(--accent-yellow-text)]",
+  // warning 特例：--signal-yellow 直接做文字在浅底仅 ~2.2:1，用专用的
+  // --signal-yellow-text（亮 #92400e / 暗 #fbbf24，tokens.css 带 AA 注释）
+  warning: "bg-warning/10 text-[var(--signal-yellow-text)]",
   danger: "bg-destructive/10 text-destructive",
   // v1.44：brand tone 改走品牌红 token（原 --primary tint 随单色化会变黑）
   brand: "bg-[color:var(--leadero-brand-bg)] text-[color:var(--leadero-brand-text)]",

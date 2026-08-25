@@ -48,7 +48,7 @@ const GROUP_ORDER: [string, RegExp][] = [
   ["z", /^--z-/],
   [
     "color",
-    /^--accent-|--fill-|--material-|--chart-|--hub-bg|--hub-border|--leadero-brand|--type-|--graph-node|--discovery-|--badge-|--text-on-|--card-|--popover-|--sidebar-|--success|--warning|--info|^--background$|^--foreground$|^--primary|^--secondary|^--muted|^--destructive|^--border$|^--input$|^--ring$/,
+    /^--data-|^--signal-|^--brand-|^--border-|^--surface-|^--page-|^--overlay-mix|^--chart-|--hub-bg|--hub-border|--leadero-brand|--type-|--graph-node|--discovery-|--badge-|--text-on-|--card-|--popover-|--sidebar-|--success|--warning|--info|^--background$|^--foreground$|^--primary|^--secondary|^--muted|^--destructive|^--border$|^--input$|^--ring$/,
   ],
 ];
 
@@ -128,14 +128,14 @@ export function TokenExplorer(): React.ReactElement {
         title={`${decl}${res && res !== decl ? ` → ${res}` : ""}`}
         className="h-auto py-0 px-[var(--space-1)] items-baseline gap-[var(--space-2)] text-left"
       >
-        <code className="text-[length:var(--text-xs)] text-[color:var(--accent-blue-dark)]">
+        <code className="text-[length:var(--text-xs)] text-[color:var(--data-blue-dark)]">
           {copied === name ? "✓" : name}
         </code>
-        <span className="text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] truncate font-normal">
+        <span className="text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)] truncate font-normal">
           {decl}
         </span>
         {darkMap.has(name) && (
-          <span className="text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)]">
+          <span className="text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)]">
             ☾
           </span>
         )}
@@ -153,10 +153,10 @@ export function TokenExplorer(): React.ReactElement {
     children: React.ReactNode;
   }) => (
     <section className="flex flex-col gap-[var(--space-3)]">
-      <h2 className="text-[length:var(--text-md)] font-semibold text-[color:var(--fill-primary)] m-0">
+      <h2 className="text-[length:var(--text-md)] font-semibold text-[color:var(--text-primary)] m-0">
         {title}
         {count != null && (
-          <span className="ml-[var(--space-2)] text-[length:var(--text-xs)] font-normal text-[color:var(--fill-tertiary)]">
+          <span className="ml-[var(--space-2)] text-[length:var(--text-xs)] font-normal text-[color:var(--text-tertiary)]">
             {count}
           </span>
         )}
@@ -171,10 +171,10 @@ export function TokenExplorer(): React.ReactElement {
       className="flex flex-col gap-[var(--space-8)] p-[var(--space-4)] px-[var(--page-content-padding)] overflow-y-auto h-full"
     >
       <header className="flex flex-col gap-[var(--space-0-5)]">
-        <h1 className="text-[length:var(--text-xl)] font-semibold text-[color:var(--fill-primary)] m-0">
+        <h1 className="text-[length:var(--text-xl)] font-semibold text-[color:var(--text-primary)] m-0">
           Design Tokens
         </h1>
-        <p className="text-[length:var(--text-sm)] text-[color:var(--fill-tertiary)] m-0">
+        <p className="text-[length:var(--text-sm)] text-[color:var(--text-tertiary)] m-0">
           {lightMap.size + darkMap.size} declarations · resolved{" "}
           {dark ? "dark" : "light"} · {getString("hub-tab-tokens")}
         </p>
@@ -200,14 +200,14 @@ export function TokenExplorer(): React.ReactElement {
                 className="justify-start gap-[var(--space-2)] p-[var(--space-1-5)] rounded-[var(--radius-md)] bg-[var(--hub-bg-elev)] h-auto"
               >
                 <span
-                  className="w-8 h-8 rounded-[var(--radius-sm)] border border-[var(--fill-quinary)] shrink-0"
+                  className="w-8 h-8 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] shrink-0"
                   style={{ background: res }}
                 />
                 <span className="flex flex-col min-w-0">
-                  <code className="text-[length:var(--text-2xs)] text-[color:var(--fill-primary)] truncate">
+                  <code className="text-[length:var(--text-2xs)] text-[color:var(--text-primary)] truncate">
                     {copied === name ? "✓ copied" : name}
                   </code>
-                  <span className="text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] truncate">
+                  <span className="text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)] truncate">
                     {res}
                   </span>
                 </span>
@@ -234,10 +234,10 @@ export function TokenExplorer(): React.ReactElement {
               >
                 <Row name={name} />
                 <span
-                  className="h-3 rounded-[var(--radius-xs)] bg-[var(--accent-blue-medium)]"
+                  className="h-3 rounded-[var(--radius-xs)] bg-[var(--data-blue-medium)]"
                   style={{ width: `${Math.min(px * 4, 320)}px` }}
                 />
-                <span className="text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)]">
+                <span className="text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)]">
                   {resolved[name]}
                 </span>
               </div>
@@ -257,10 +257,10 @@ export function TokenExplorer(): React.ReactElement {
                 className="flex flex-col items-center gap-[var(--space-1)]"
               >
                 <span
-                  className="w-12 h-12 bg-[var(--accent-blue-bg)] border border-[var(--accent-blue-medium)]"
+                  className="w-12 h-12 bg-[var(--data-blue-bg)] border border-[var(--data-blue-medium)]"
                   style={{ borderRadius: res }}
                 />
-                <code className="text-[length:var(--text-2xs)] text-[color:var(--fill-secondary)]">
+                <code className="text-[length:var(--text-2xs)] text-[color:var(--text-secondary)]">
                   {name}
                 </code>
               </div>
@@ -284,7 +284,7 @@ export function TokenExplorer(): React.ReactElement {
                 {px != null && (
                   <span
                     style={{ fontSize: res }}
-                    className="text-[color:var(--fill-primary)]"
+                    className="text-[color:var(--text-primary)]"
                   >
                     Aa 字例 128
                   </span>

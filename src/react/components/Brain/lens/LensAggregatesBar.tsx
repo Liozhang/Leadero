@@ -80,7 +80,7 @@ export function LensAggregatesBar({
               ? (
                   <span className="inline-flex items-center gap-[var(--space-1)]">
                     {getString(t.labelKey)}
-                    <span className="[font-variant-numeric:tabular-nums] text-[color:var(--fill-tertiary)]">{t.count}</span>
+                    <span className="[font-variant-numeric:tabular-nums] text-[color:var(--text-tertiary)]">{t.count}</span>
                   </span>
                 )
               : getString(t.labelKey),

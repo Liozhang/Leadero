@@ -56,7 +56,7 @@ export function BrainOverview({
   const hasKnowledge = s.totalKnowledge > 0;
 
   return (
-    <>
+    <div className="flex flex-col flex-1 min-h-0">
       {hasKnowledge && (
         <div className="leadero-brain-stats-grid">
           <StatCard
@@ -140,8 +140,9 @@ export function BrainOverview({
         onSetStatus={onSetExtractionStatus}
         onSetProgress={onSetExtractionProgress}
         onSetResult={onSetExtractionResult}
+        className="mt-auto"
       />
-    </>
+    </div>
   );
 }
 

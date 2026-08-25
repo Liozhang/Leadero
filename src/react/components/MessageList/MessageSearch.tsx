@@ -127,16 +127,16 @@ export function MessageSearch() {
   if (!active) return null;
 
   return (
-    <div className="shrink-0 py-[var(--space-1)] px-[var(--space-3)] border-b border-[var(--fill-quarternary)] bg-background">
+    <div className="shrink-0 py-[var(--space-1)] px-[var(--space-3)] border-b border-[var(--border-strong)] bg-background">
       <div className="relative flex items-center gap-[var(--space-1)]">
         <SearchIcon
           size={ICON.sm}
-          className="shrink-0 pointer-events-none text-[color:var(--fill-tertiary)]"
+          className="shrink-0 pointer-events-none text-[color:var(--text-tertiary)]"
         />
         <Input
           ref={inputRef}
           type="text"
-          className="flex-1 min-w-0 box-border py-[var(--space-1)] px-[var(--space-2)] border border-[var(--fill-quarternary)] rounded-[var(--radius-md)] bg-background text-foreground text-[length:var(--text-base)] outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--focus-ring-subtle)]"
+          className="flex-1 min-w-0 box-border py-[var(--space-1)] px-[var(--space-2)] border border-[var(--border-strong)] rounded-[var(--radius-md)] bg-background text-foreground text-[length:var(--text-base)] outline-none focus:border-[var(--data-blue)] focus:shadow-[var(--focus-ring-subtle)]"
           value={inputValue}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
@@ -148,7 +148,7 @@ export function MessageSearch() {
           </span>
         )}
         {count === 0 && query && (
-          <span className="shrink-0 text-center text-xs text-[color:var(--fill-tertiary)] whitespace-nowrap px-[var(--space-1)] min-w-[3em]">
+          <span className="shrink-0 text-center text-xs text-[color:var(--text-tertiary)] whitespace-nowrap px-[var(--space-1)] min-w-[3em]">
             {getString("common-no-results")}
           </span>
         )}
@@ -156,7 +156,7 @@ export function MessageSearch() {
           <Button
             variant="ghost"
             size="icon"
-            className="flex items-center justify-center p-0 border-none bg-transparent text-muted-foreground cursor-pointer rounded-[var(--radius-xs)] w-[var(--space-7)] h-[var(--space-7)] hover:enabled:bg-[var(--fill-quinary)] hover:enabled:text-foreground disabled:opacity-30 disabled:cursor-default"
+            className="flex items-center justify-center p-0 border-none bg-transparent text-muted-foreground cursor-pointer rounded-[var(--radius-xs)] w-[var(--space-7)] h-[var(--space-7)] hover:enabled:bg-[var(--border-subtle)] hover:enabled:text-foreground disabled:opacity-30 disabled:cursor-default"
             onClick={handlePrev}
             disabled={count === 0}
             tooltip={getString("chat-search-prev")}
@@ -167,7 +167,7 @@ export function MessageSearch() {
           <Button
             variant="ghost"
             size="icon"
-            className="flex items-center justify-center p-0 border-none bg-transparent text-muted-foreground cursor-pointer rounded-[var(--radius-xs)] w-[var(--space-7)] h-[var(--space-7)] hover:enabled:bg-[var(--fill-quinary)] hover:enabled:text-foreground disabled:opacity-30 disabled:cursor-default"
+            className="flex items-center justify-center p-0 border-none bg-transparent text-muted-foreground cursor-pointer rounded-[var(--radius-xs)] w-[var(--space-7)] h-[var(--space-7)] hover:enabled:bg-[var(--border-subtle)] hover:enabled:text-foreground disabled:opacity-30 disabled:cursor-default"
             onClick={handleNext}
             disabled={count === 0}
             tooltip={getString("chat-search-next")}
@@ -179,7 +179,7 @@ export function MessageSearch() {
         <Button
           variant="ghost"
           size="icon"
-          className="flex items-center justify-center p-0 border-none bg-transparent text-[color:var(--fill-tertiary)] cursor-pointer rounded-[var(--radius-sm)] shrink-0 w-[var(--icon-xl)] h-[var(--icon-xl)] hover:bg-[var(--fill-quinary)] hover:text-foreground"
+          className="flex items-center justify-center p-0 border-none bg-transparent text-[color:var(--text-tertiary)] cursor-pointer rounded-[var(--radius-sm)] shrink-0 w-[var(--icon-xl)] h-[var(--icon-xl)] hover:bg-[var(--border-subtle)] hover:text-foreground"
           onClick={handleClose}
           tooltip={getString("chat-search-close")}
           ariaLabel={getString("chat-search-close")}

@@ -266,16 +266,16 @@ export function TaskListPanel({
 
   return (
     <div
-      className="bg-[var(--material-sidepane)] rounded-[var(--radius-lg)] p-[var(--space-3)] mx-[var(--space-2)] mt-[var(--space-1-5)]"
+      className="bg-[var(--card-bg)] rounded-[var(--radius-lg)] p-[var(--space-3)] mx-[var(--space-2)] mt-[var(--space-1-5)]"
       role="list"
       aria-label={getString("multi-agent-task-list-title")}
     >
       <div className="flex items-center justify-between mb-[var(--space-2)]">
-        <h3 className="m-0 text-[length:var(--text-base)] font-semibold text-[color:var(--fill-primary)]">
+        <h3 className="m-0 text-[length:var(--text-base)] font-semibold text-[color:var(--text-primary)]">
           {getString("multi-agent-task-list-title")}
         </h3>
         {visible.length > 0 && (
-          <span className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] px-[var(--space-1-5)] py-[var(--space-0-5)] rounded-[var(--radius-sm)]">
+          <span className="text-[length:var(--text-xs)] text-[color:var(--text-secondary)] px-[var(--space-1-5)] py-[var(--space-0-5)] rounded-[var(--radius-sm)]">
             {visible.length}
           </span>
         )}
@@ -286,7 +286,7 @@ export function TaskListPanel({
       {error && <ErrorBanner message={error} className="mb-[var(--space-2)]" />}
 
       {visible.length === 0 && !error ? (
-        <div className="text-sm text-[color:var(--fill-secondary)] p-[var(--space-3)] text-center">
+        <div className="text-sm text-[color:var(--text-secondary)] p-[var(--space-3)] text-center">
           {getString("multi-agent-task-list-empty")}
         </div>
       ) : (

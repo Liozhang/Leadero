@@ -193,7 +193,7 @@ export function renderContent(
 export function renderTokenFooter(message: ChatMessage, sessionId: string) {
   if (!message.metadata?.tokens) return null;
   return (
-    <div className="text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] mt-[var(--space-1)] py-[var(--space-0-5)]">
+    <div className="text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)] mt-[var(--space-1)] py-[var(--space-0-5)]">
       <TokenUsageDisplay
         tokens={message.metadata.tokens}
         sessionId={sessionId}

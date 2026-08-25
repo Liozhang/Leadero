@@ -2,14 +2,15 @@
  * HomePane — Hub 落地仪表盘（hub-redesign.html 形态，2026-08-16 重设计）。
  *
  * 布局：透明页头 → 4 等分统计卡 → 需要关注 + 配置就绪（双列单卡）→ 最近动态 →
- * 任务面板 → 写作助手。
+ * 任务面板 → 写作助手。节间以 §23.6 深档规则线分节（原型 .section + .section
+ * 制式，2026-08-25 对齐：去盒批次拆掉了容器，须由节间线补位分组结构）。
  * 所有数字有后端字段支撑（hub.getHomeStats）；最近动态由
  * research.listSessions + unifiedTracking.getEvents 前端合并（零后端改动）。
  *
  * @module react/components/Hub/HomePane
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
   ChevronRight,
   FileText,
@@ -27,7 +28,10 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import StatCard from "@/components/ui/stat-card";
 import Button from "@/components/ui/button";
-import { useHubResource, HUB_RESOURCE_TIMEOUT_MS } from "../../hooks/useHubResource";
+import {
+  useHubResource,
+  HUB_RESOURCE_TIMEOUT_MS,
+} from "../../hooks/useHubResource";
 import { formatCount } from "../../utils/format";
 import { toErrorMessage } from "../../utils/error";
 import {
@@ -40,7 +44,6 @@ import type { FluentMessageId } from "../../../../typings/i10n";
 import { TaskContextPanel } from "./TaskContextPanel";
 import { focusSettingsSection } from "./settingsNavigation";
 import { ICON } from "../../utils/iconSizes";
-import { safeDebug } from "../../../utils/logger";
 
 interface HomeStats {
   totalPapers: number;
@@ -97,6 +100,13 @@ const ASSISTANT_ACTIONS: AssistantAction[] = [
   },
 ];
 
+/* §23.6 两级线制·深档：节间以规则线代盒（原型 .section + .section 制式）。
+ * 原型对齐批（2026-08-25）：节奏照原型 .section { padding-block: s6 }——
+ * 每节上下 24px + 节间 1px 线（节间总空隙 49px）；首节无线（pt 保留，
+ * 与容器 pt-8 组成 56px 顶部，同原型 .page padding s8）。 */
+const SECTION_STYLE =
+  "border-t border-[var(--hub-hairline)] py-[var(--space-6)] first:border-t-0";
+
 export interface HomePaneProps {
   isActive?: boolean;
   onSwitchFunc?: (func: HubFunc) => void;
@@ -122,47 +132,34 @@ interface ReadinessItem {
 /**
  * Setup checklist — 单卡 + divider 行（hub-redesign 形态）。只列未就绪项，
  * 全绿自动隐藏；每行携带"去配置"深链（focusSettingsSection）。
+ *
+ * 2026-08-25：数据上提 HomePane（useHubResource），本组件转纯展示——
+ * 外层需据两列任一非空决定分节容器是否渲染，否则节间线会画在空容器上。
  */
 function ReadinessCard({
+  items,
+  loadFailed,
+  onRetry,
   onSwitchFunc,
 }: {
+  items: ReadinessItem[] | null;
+  loadFailed: boolean;
+  onRetry: () => void;
   onSwitchFunc?: (func: HubFunc) => void;
 }): React.ReactElement | null {
-  const [items, setItems] = useState<ReadinessItem[] | null>(null);
   // UX-L15：RPC 失败时不再静默吞掉整张清单——新用户将完全失去配置指引。
-  const [loadFailed, setLoadFailed] = useState(false);
-
-  const loadItems = React.useCallback(async () => {
-    try {
-      const res = await hubRequest<ReadinessItem[]>("settings.readiness");
-      setItems(res ?? []);
-      setLoadFailed(false);
-    } catch (e) {
-      safeDebug("[Leadero] HomePane: " + e);
-      setItems([]);
-      setLoadFailed(true);
-    }
-  }, []);
-
-  // v1.53 审计批 B1：原 mount 时 useEffect 内 IIFE 与 loadItems 重复同一 fetch 逻辑
-  // （DRY 违反），合并为单一入口。卸载后 setState 在 keep-alive 下无实害
-  // （pane 只隐藏不卸载；React 18 亦不再警告），故省去 cancelled 守卫。
-  useEffect(() => {
-    void loadItems();
-  }, [loadItems]);
-
-  if (!items) return null;
   if (loadFailed) {
     return (
       <section className="flex flex-col gap-[var(--space-4)]">
         <SectionHeader title={getString("hub-readiness-title")} />
         <ErrorState
           message={getString("ux3-settings-readiness-load-failed")}
-          onRetry={loadItems}
+          onRetry={onRetry}
         />
       </section>
     );
   }
+  if (!items) return null;
   const pending = items.filter((r) => !r.ready);
   if (pending.length === 0) return null;
 
@@ -187,13 +184,13 @@ function ReadinessCard({
                 aria-hidden="true"
               />
               <div className="flex-1 min-w-0 flex flex-col gap-[var(--space-0-5)]">
-                <span className="[font:var(--ui-font-meta)] text-[color:var(--fill-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
+                <span className="[font:var(--ui-font-meta)] text-[color:var(--text-primary)] overflow-hidden text-ellipsis whitespace-nowrap">
                   {getString(
                     READINESS_LABELS[r.feature] ?? "hub-readiness-title",
                   )}
                 </span>
                 {firstReason && (
-                  <span className="[font:var(--ui-font-caption)] text-[color:var(--fill-tertiary)] overflow-hidden text-ellipsis whitespace-nowrap">
+                  <span className="[font:var(--ui-font-body)] text-[color:var(--text-tertiary)] overflow-hidden text-ellipsis whitespace-nowrap">
                     {getString(firstReason)}
                   </span>
                 )}
@@ -269,10 +266,10 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
         key: `research-${s.id ?? i}`,
         ts: s.updatedAt ?? s.createdAt ?? 0,
         icon: (
-            <FlaskConical
-              aria-hidden="true"
-              className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--fill-secondary)] shrink-0"
-            />
+          <FlaskConical
+            aria-hidden="true"
+            className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--text-secondary)] shrink-0"
+          />
         ),
         text: topic
           ? `${topic} · ${getString(statusKey ?? "hub-tab-research")}`
@@ -285,10 +282,10 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
         key: `event-${e.id}`,
         ts: e.detectedAt,
         icon: (
-            <FileText
-              aria-hidden="true"
-              className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--fill-secondary)] shrink-0"
-            />
+          <FileText
+            aria-hidden="true"
+            className="w-[var(--icon-base)] h-[var(--icon-base)] text-[color:var(--text-secondary)] shrink-0"
+          />
         ),
         text: e.summary,
       });
@@ -315,10 +312,10 @@ function HomeActivity({ isActive }: { isActive: boolean }): React.ReactElement {
           className={`flex items-center gap-[var(--space-3)] min-h-[var(--row-height-md)] px-0${idx > 0 ? " border-t border-[var(--hub-row-divider)]" : ""}`}
         >
           {it.icon}
-          <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font:var(--ui-font-meta)] text-[color:var(--fill-primary)]">
+          <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font:var(--ui-font-body)] text-[color:var(--text-primary)]">
             {it.text}
           </span>
-          <span className="shrink-0 tabular-nums [font:var(--ui-font-caption)] text-[color:var(--fill-tertiary)]">
+          <span className="shrink-0 tabular-nums [font:var(--ui-font-caption)] text-[color:var(--text-tertiary)]">
             {formatRelativeTime(it.ts)}
           </span>
         </div>
@@ -338,6 +335,18 @@ export function HomePane({
     loading,
     error,
   } = useHubResource<HomeStats>("hub.getHomeStats", {
+    isActive,
+    timeoutMs: HUB_RESOURCE_TIMEOUT_MS,
+  });
+
+  // readiness 上提（原 ReadinessCard 内自取）：外层需知道两列是否全空，
+  // 决定分节容器是否渲染——否则节间线会画在零高度空容器上（孤儿线）。
+  const {
+    data: readiness,
+    loading: readinessLoading,
+    error: readinessError,
+    refresh: refreshReadiness,
+  } = useHubResource<ReadinessItem[]>("settings.readiness", {
     isActive,
     timeoutMs: HUB_RESOURCE_TIMEOUT_MS,
   });
@@ -401,11 +410,17 @@ export function HomePane({
     stats.activeResearchRuns === 0 &&
     stats.trackedDomainsCount === 0;
 
+  // 两列分节容器：任一列有内容（或 readiness 加载失败要展示 ErrorState）才渲染。
+  const showFocus = !loading && focusItems.length > 0;
+  const showReadiness =
+    readinessError != null ||
+    (!readinessLoading && (readiness?.some((r) => !r.ready) ?? false));
+
   return (
-    <div className="hub-home-body flex-1 min-w-0 py-[var(--space-4)] px-[var(--page-content-padding)] overflow-y-auto [scrollbar-width:thin] flex flex-col gap-[var(--space-8)]">
+    <div className="hub-home-body flex-1 min-w-0 py-[var(--space-8)] px-[var(--page-content-padding)] overflow-y-auto [scrollbar-width:thin] flex flex-col">
       {/* 统计卡：4 等分网格，副行带环比/警示 */}
       {isEmpty ? (
-        <section className="flex flex-col gap-[var(--space-4)]">
+        <section className="flex-1 flex flex-col items-center justify-center">
           <EmptyState
             icon={<HomeIconSvg size={ICON.xl} />}
             title={getString("hub-home-empty-title")}
@@ -413,7 +428,7 @@ export function HomePane({
           />
         </section>
       ) : (
-        <section className="flex flex-col gap-[var(--space-4)]">
+        <section className={`flex flex-col gap-[var(--space-4)] ${SECTION_STYLE}`}>
           <SectionHeader
             title={getString("hub-home-stats-title")}
             desc={getString("hub-home-stats-desc")}
@@ -422,7 +437,7 @@ export function HomePane({
             /* v1.52 S6：手写骨架退役（§21.2 加载=LoadingState 唯一） */
             <LoadingState title={getString("common-loading")} />
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-[repeat(4,minmax(0,1fr))] gap-[var(--space-4)]">
+            <div className="grid grid-cols-[repeat(4,minmax(0,1fr))] gap-[var(--space-4)]">
               <StatCard
                 label={getString("hub-home-stat-papers")}
                 value={formatCount(stats?.totalPapers ?? 0)}
@@ -473,91 +488,115 @@ export function HomePane({
 
       {error && <ErrorBanner message={error} />}
 
-      {/* 需要关注 + 配置就绪：双列单卡（两块内部各自判空，全空时容器无高度） */}
-      <div className="grid grid-cols-1 lg:grid-cols-[repeat(2,minmax(0,1fr))] gap-[var(--space-8)] items-start">
-        {!loading && focusItems.length > 0 && (
-          <section className="flex flex-col gap-[var(--space-4)]">
-            <SectionHeader
-              title={getString("hub-home-focus-title")}
-              count={focusItems.length}
-            />
-            <div>
-              {focusItems.map((it, idx) => (
-                <Button
-                  key={it.key}
-                  variant="ghost"
-                  className={`flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-md)] px-0 text-left min-w-0${idx > 0 ? " border-t border-[var(--hub-row-divider)]" : ""}`}
-                  onClick={it.onClick}
-                >
-                  <span
-                    className="hub-status"
-                    data-tone={it.tone === "warning" ? "warn" : it.tone === "info" ? "info" : "ok"}
-                    aria-hidden="true"
-                    title={getString(it.tone === "warning" ? "hub-following-stale" : it.tone === "info" ? "tracking-events-filter-unread" : "hub-following-health-ok")}
+      {/* 需要关注 + 配置就绪：双列单卡（两块内部各自判空，全空时容器不渲染，
+          避免节间线落在零高度空容器上） */}
+      {(showFocus || showReadiness) && (
+        <div
+          className={`grid grid-cols-[repeat(2,minmax(0,1fr))] gap-[var(--space-6)] items-start ${SECTION_STYLE}`}
+        >
+          {showFocus && (
+            <section className={`flex flex-col gap-[var(--space-4)] ${SECTION_STYLE}`}>
+              <SectionHeader
+                title={getString("hub-home-focus-title")}
+                count={focusItems.length}
+              />
+              <div>
+                {focusItems.map((it, idx) => (
+                  <Button
+                    key={it.key}
+                    variant="ghost"
+                    className={`flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-md)] px-0 text-left min-w-0${idx > 0 ? " border-t border-[var(--hub-row-divider)]" : ""}`}
+                    onClick={it.onClick}
                   >
-                    <span className="hub-status-dot" />
-                  </span>
-                  <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font:var(--ui-font-meta)] text-[color:var(--fill-primary)]">
-                    {getString(it.labelKey)}
-                  </span>
-                  <span className="hub-section-count shrink-0">{formatCount(it.count)}</span>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="w-[var(--icon-sm)] h-[var(--icon-sm)] text-[color:var(--fill-tertiary)] shrink-0"
-                  />
-                </Button>
-              ))}
-            </div>
-          </section>
-        )}
-        <ReadinessCard onSwitchFunc={onSwitchFunc} />
-      </div>
+                    <span
+                      className="hub-status"
+                      data-tone={
+                        it.tone === "warning"
+                          ? "warn"
+                          : it.tone === "info"
+                            ? "info"
+                            : "ok"
+                      }
+                      aria-hidden="true"
+                      title={getString(
+                        it.tone === "warning"
+                          ? "hub-following-stale"
+                          : it.tone === "info"
+                            ? "tracking-events-filter-unread"
+                            : "hub-following-health-ok",
+                      )}
+                    >
+                      <span className="hub-status-dot" />
+                    </span>
+                    <span className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap [font:var(--ui-font-body)] text-[color:var(--text-primary)]">
+                      {getString(it.labelKey)}
+                    </span>
+                    <span className="hub-section-count shrink-0">
+                      {formatCount(it.count)}
+                    </span>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="w-[var(--icon-sm)] h-[var(--icon-sm)] text-[color:var(--text-tertiary)] shrink-0"
+                    />
+                  </Button>
+                ))}
+              </div>
+            </section>
+          )}
+          <ReadinessCard
+            items={readiness}
+            loadFailed={readinessError != null}
+            onRetry={() => void refreshReadiness()}
+            onSwitchFunc={onSwitchFunc}
+          />
+        </div>
+      )}
 
       {/* 最近动态：research 会话 + 关注事件合并 */}
-      <section className="flex flex-col gap-[var(--space-4)]">
+      <section className={`flex flex-col gap-[var(--space-4)] ${SECTION_STYLE}`}>
         <SectionHeader title={getString("hub-home-activity")} />
         <HomeActivity isActive={isActive} />
       </section>
 
       {/* Research contexts (X3) — lightweight task bundles */}
-      <section className="flex flex-col gap-[var(--space-4)]">
+      <section className={`flex flex-col gap-[var(--space-4)] ${SECTION_STYLE}`}>
         <TaskContextPanel />
       </section>
 
       {/* 讨论室入口 — 独立入口卡（融合 Stage 1 T1.4，2026-08-21 裁决：
           Home 的对话 primary 入口；描述文案复用折叠侧栏 tooltip 键） */}
-      <section className="flex flex-col gap-[var(--space-4)]">
+      <section className={`flex flex-col gap-[var(--space-4)] ${SECTION_STYLE}`}>
         <SectionHeader title={getString("hub-home-discussion-title")} />
         <div>
           <Button
             variant="ghost"
-            className="flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-lg)] px-0 text-left min-w-0"
+            className="flex items-center gap-[var(--space-3)] w-full min-h-[var(--row-height-md)] px-0 text-left min-w-0"
             onClick={() => onSwitchFunc?.("discuss")}
           >
             <MessagesSquare
               aria-hidden="true"
-              className="w-[var(--icon-lg)] h-[var(--icon-lg)] text-[color:var(--fill-secondary)] shrink-0"
+              className="w-[var(--icon-lg)] h-[var(--icon-lg)] text-[color:var(--text-secondary)] shrink-0"
             />
             <span className="flex-1 min-w-0 flex flex-col gap-[var(--space-0-5)]">
-              <span className="[font:var(--ui-font-meta)] text-[color:var(--fill-primary)]">
+              <span className="[font:var(--ui-font-meta)] text-[color:var(--text-primary)]">
                 {getString("hub-home-discussion-cta")}
               </span>
-              <span className="[font:var(--ui-font-caption)] text-[color:var(--fill-tertiary)] overflow-hidden text-ellipsis whitespace-nowrap">
+              <span className="[font:var(--ui-font-body)] text-[color:var(--text-tertiary)] overflow-hidden text-ellipsis whitespace-nowrap">
                 {getString("ux3-misc-tab-desc-discuss")}
               </span>
             </span>
             <ChevronRight
               aria-hidden="true"
-              className="w-[var(--icon-sm)] h-[var(--icon-sm)] text-[color:var(--fill-tertiary)] shrink-0"
+              className="w-[var(--icon-sm)] h-[var(--icon-sm)] text-[color:var(--text-tertiary)] shrink-0"
             />
           </Button>
         </div>
       </section>
 
       {/* 写作与分析助手（C2/D2/D3）— 轻卡片行 */}
-      <section className="flex flex-col gap-[var(--space-4)]">
+      <section className={`flex flex-col gap-[var(--space-4)] ${SECTION_STYLE}`}>
         <SectionHeader title={getString("hub-home-assistants")} />
-        <div className="flex gap-[var(--space-1)] flex-wrap">
+        <div className="flex gap-[var(--space-2)] flex-wrap">
           {ASSISTANT_ACTIONS.map((aa) => {
             const Icon = aa.icon;
             return (
@@ -565,11 +604,11 @@ export function HomePane({
                 key={aa.soulId}
                 variant="ghost"
                 size="sm"
-                className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-2-5)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)] text-left min-w-0"
+                className="flex items-center gap-[var(--space-1-5)] py-[var(--space-1-5)] px-[var(--space-2-5)] [font:var(--ui-font-meta)] text-[color:var(--text-secondary)] text-left min-w-0 min-h-[var(--row-height-md)]"
                 onClick={() => launchAssistant(aa)}
                 tooltip={getString(aa.descKey)}
               >
-                <Icon className="w-[var(--icon-base)] h-[var(--icon-base)] [stroke-width:2] text-[color:var(--fill-tertiary)] shrink-0" />
+                <Icon className="w-[var(--icon-base)] h-[var(--icon-base)] [stroke-width:2] text-[color:var(--text-tertiary)] shrink-0" />
                 <span className="flex-[0_1_auto] whitespace-nowrap">
                   {getString(aa.labelKey)}
                 </span>

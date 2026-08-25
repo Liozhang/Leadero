@@ -78,7 +78,7 @@ export function InvalidTextRowDemo(): React.ReactElement {
     <Row label="Proxy address (TextField)" desc="Format http(s)://host:port" invalid>
       <span className="flex flex-col gap-[var(--space-0-5)]">
         <Input defaultValue="socks5:localhost" aria-label="proxy" className="max-w-[220px]" />
-        <span className="text-[length:var(--text-2xs)] text-[color:var(--accent-red-strong)]">
+        <span className="text-[length:var(--text-2xs)] text-[color:var(--signal-red-strong)]">
           Unsupported protocol
         </span>
       </span>

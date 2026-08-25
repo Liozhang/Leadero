@@ -170,8 +170,8 @@ export function ChatPane({
           always reach Settings even after sending the first message. Mirrors
           the previous HomePage banner (CSS class reused). */}
         {sm.noChatModel && (
-          <div className="flex items-center justify-between gap-[var(--space-3)] shrink-0 py-[var(--space-2)] px-[var(--space-3)] border border-[var(--fill-quarternary)] rounded-[var(--radius-md)]">
-            <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-tight)]">
+          <div className="flex items-center justify-between gap-[var(--space-3)] shrink-0 py-[var(--space-2)] px-[var(--space-3)] border border-[var(--border-strong)] rounded-[var(--radius-md)]">
+            <div className="text-[length:var(--text-xs)] text-[color:var(--text-secondary)] leading-[var(--leading-tight)]">
               {getString("no-model-banner-desc")}
             </div>
             <Button
@@ -202,7 +202,7 @@ export function ChatPane({
             <div className="flex flex-col flex-1 min-h-0 bg-transparent">
               <div className="flex flex-col flex-1 overflow-y-auto py-[var(--space-4)] px-[var(--space-3)] gap-[var(--space-3)] scrollbar">
                 <div className="flex-1 min-h-0" />
-                <div className="text-[length:var(--text-xl)] font-bold font-[family-name:var(--font-sans)] text-center p-[var(--space-2)] text-[color:var(--fill-tertiary)]">
+                <div className="text-[length:var(--text-xl)] font-bold font-[family-name:var(--font-sans)] text-center p-[var(--space-2)] text-[color:var(--text-tertiary)]">
                   {getString("common-loading")}
                 </div>
                 <div className="p-[var(--space-3)] flex flex-col gap-[var(--space-2)]">

@@ -82,10 +82,10 @@ export function GrillCard(): React.ReactElement {
   return (
     <Card className="leadero-overlay-card grill-card" id="grill-card-active">
       <div className="flex items-center justify-between mb-[var(--space-3)]">
-        <span className="text-[length:var(--text-base)] font-bold text-[color:var(--fill-primary)]">
+        <span className="text-[length:var(--text-base)] font-bold text-[color:var(--text-primary)]">
           {getString("grill-card-title") || "Grill Session"}
         </span>
-        <span className="text-[length:var(--text-xs)] text-[color:var(--fill-tertiary)] tabular-nums">
+        <span className="text-[length:var(--text-xs)] text-[color:var(--text-tertiary)] tabular-nums">
           {answeredCount}/{questions.length}
         </span>
       </div>
@@ -159,7 +159,7 @@ function GrillQuestion({
       <div className="text-[length:var(--text-xs)] font-bold text-primary uppercase tracking-[var(--tracking-wide)]">
         {question.label}
       </div>
-      <div className="text-[length:var(--text-base)] text-[color:var(--fill-primary)] leading-[var(--leading-normal)]">
+      <div className="text-[length:var(--text-base)] text-[color:var(--text-primary)] leading-[var(--leading-normal)]">
         {question.question}
       </div>
 
@@ -180,7 +180,7 @@ function GrillQuestion({
         </span>
       </Button>
       {expanded && (
-        <div className="text-[length:var(--text-xs)] text-[color:var(--fill-secondary)] leading-[var(--leading-normal)] py-[var(--space-1)] px-[var(--space-2)] rounded-sm mt-[var(--space-0-5)]">
+        <div className="text-[length:var(--text-xs)] text-[color:var(--text-secondary)] leading-[var(--leading-normal)] py-[var(--space-1)] px-[var(--space-2)] rounded-sm mt-[var(--space-0-5)]">
           {question.recommendedAnswer}
         </div>
       )}

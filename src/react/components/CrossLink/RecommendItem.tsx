@@ -170,7 +170,7 @@ export function RecommendItem({
             size="icon"
             ariaLabel={getString("ux3-rec-dismiss")}
             title={getString("ux3-rec-dismiss")}
-            className="ml-auto flex-shrink-0 cursor-pointer px-[var(--space-0-5)] text-[length:var(--text-2xs)] text-[color:var(--fill-tertiary)] hover:text-[color:var(--fill-primary)]"
+            className="ml-auto flex-shrink-0 cursor-pointer px-[var(--space-0-5)] text-[length:var(--text-2xs)] text-[color:var(--text-tertiary)] hover:text-[color:var(--text-primary)]"
             onClick={(e) => {
               e.stopPropagation();
               onDismiss();

@@ -120,9 +120,6 @@ function DiscussPaneBody({
                   <h3 className="hub-overline">
                     {getString("discussion-history-title")}
                   </h3>
-                  <Button variant="outline" onClick={() => d.setSetupOpen(true)}>
-                    {getString("discussion-new")}
-                  </Button>
                 </div>
                 <ul className="flex flex-col">
                   {d.sessions.map((s) => (
