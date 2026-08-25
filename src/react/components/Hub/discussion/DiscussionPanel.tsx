@@ -258,7 +258,7 @@ function DiscussionPanelBody({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="opacity-0 group-hover:opacity-100"
+                    className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                     onClick={() => onContinueSolo(soulId)}
                     aria-label={getString("discussion-solo-continue")}
                     title={getString("discussion-solo-continue")}
@@ -273,7 +273,7 @@ function DiscussionPanelBody({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="opacity-0 group-hover:opacity-100"
+                      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                       onClick={() => onPickSpeaker(soulId)}
                     >
                       {getString("discussion-pick-speaker")}
@@ -290,7 +290,7 @@ function DiscussionPanelBody({
                           ? undefined
                           : getString("discussion-participants-min")
                       }
-                      className="opacity-0 group-hover:opacity-100"
+                      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                       onClick={() => onRemoveParticipant(soulId)}
                       aria-label={getString("discussion-remove-participant")}
                     >
@@ -388,14 +388,12 @@ function DiscussionPanelBody({
               </div>
               <div className="flex flex-wrap gap-[var(--space-2)]">
                 <Button
-                  size="sm"
                   variant="outline"
                   onClick={() => onExportSummary("note")}
                 >
                   {getString("discussion-save-note")}
                 </Button>
                 <Button
-                  size="sm"
                   variant="outline"
                   onClick={() => onExportSummary("markdown")}
                 >

@@ -9,6 +9,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import { useAutoResize } from "../../../hooks/useAutoResize";
 import { getString } from "../../../utils/locale";
 
@@ -32,13 +33,17 @@ export function DiscussionInterjectInput({
     if (textareaRef.current) resize(textareaRef.current);
   }, [text, resize]);
 
+  const send = () => {
+    const value = text.trim();
+    if (!value || disabled) return;
+    onSend(value);
+    setText("");
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      const value = text.trim();
-      if (!value || disabled) return;
-      onSend(value);
-      setText("");
+      send();
     }
   };
 
@@ -61,6 +66,18 @@ export function DiscussionInterjectInput({
           placeholder={getString("discussion-interject-placeholder")}
           className="min-h-[var(--row-height-md)] w-full resize-none border-0 bg-transparent p-0 [font:var(--ui-font-meta)] leading-relaxed focus-visible:ring-0 focus-visible:outline-none"
         />
+        {/* 发送入口可视化（2026-08-24 修复批）：此前仅 Enter 可发，
+            与 hero Start 按钮同属「发送入口不可见」问题 */}
+        <div className="flex justify-end pt-[var(--space-1)]">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!text.trim() || disabled}
+            onClick={send}
+          >
+            {getString("discussion-interject-send")}
+          </Button>
+        </div>
       </div>
     </div>
   );

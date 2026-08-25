@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { getString } from "../../../utils/locale";
+import { formatTimeAgo } from "../../../utils/formatTime";
 import type { HubFunc } from "../hubTypes";
 import { DiscussionSetupDialog } from "./DiscussionSetupDialog";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -113,7 +114,12 @@ function DiscussPaneBody({
               />
             ) : (
               <>
-                <div>
+                {/* 历史讨论小节：hub-overline 单源标题 + New 入口同行，
+                    消除 hero 与列表之间的无标题断裂（2026-08-24 修复批） */}
+                <div className="flex items-center justify-between">
+                  <h3 className="hub-overline">
+                    {getString("discussion-history-title")}
+                  </h3>
                   <Button variant="outline" onClick={() => d.setSetupOpen(true)}>
                     {getString("discussion-new")}
                   </Button>
@@ -122,7 +128,7 @@ function DiscussPaneBody({
                   {d.sessions.map((s) => (
                     <li
                       key={s.id}
-                      className="group flex items-center gap-[var(--space-1)]"
+                      className="group flex items-center gap-[var(--space-1)] border-b border-[var(--hub-row-divider)] last:border-b-0"
                     >
                       <Button
                         variant="ghost"
@@ -143,15 +149,18 @@ function DiscussPaneBody({
                             )}
                           </span>
                           <span className="min-w-0 truncate">
-                            · {s.participants.length} ·{" "}
-                            {new Date(s.updatedAt).toLocaleDateString()}
+                            ·{" "}
+                            {getString("discussion-session-participants", {
+                              args: { count: String(s.participants.length) },
+                            })}{" "}
+                            · {formatTimeAgo(s.updatedAt)}
                           </span>
                         </span>
                       </Button>
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="mr-[var(--space-1)] opacity-0 group-hover:opacity-100"
+                        className="mr-[var(--space-1)] opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                         onClick={() => d.setDeleteTarget(s)}
                         aria-label={getString("discussion-delete")}
                       >

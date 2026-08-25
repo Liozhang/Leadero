@@ -26,6 +26,7 @@ import ErrorBanner from "@/components/ui/ErrorBanner";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import { ToggleField, NumberField } from "./settings/shared/PrefFields";
 import { zoteroNotify } from "@/utils/zoteroNotification";
 import { toErrorMessage } from "../../utils/error";
 import { useHubResource } from "../../hooks/useHubResource";
@@ -186,6 +187,21 @@ export function CronManagerPanel(): React.ReactElement {
           </Button>
         }
       />
+
+      {/* 调度器全局设置（v1.63 从 FollowingPane 独立节并入）：节头 → 设置行 → 任务列表，
+          单节承载"调度"功能面。pref 行复用 hub-settings-form-row，页面级 CSS 覆写
+          为"标签左 / 控件右"网格（见 .hub-following-cron-prefs）。 */}
+      <div className="hub-following-cron-prefs">
+        <ToggleField prefKey="cron.enabled" labelKey="pref-cron-enabled" />
+        <NumberField
+          prefKey="cron.pollInterval"
+          labelKey="pref-cron-poll-interval"
+          defaultValue={60000}
+          min={1000}
+          max={3600000}
+          step={1000}
+        />
+      </div>
 
       {showCreate && (
         <div className="hub-cron-create">

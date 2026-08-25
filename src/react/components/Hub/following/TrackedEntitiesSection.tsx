@@ -278,10 +278,17 @@ export const TrackedEntitiesSection: React.FC<{
       {loading ? (
         <EmptyState icon={<Spinner size={16} />} busy />
       ) : entities.length === 0 ? (
-        <EmptyState
-          title={getString("tracking-entities-empty-title")}
-          desc={getString("tracking-entities-empty-desc")}
-        />
+        /* v1.63 视觉审计批：原 EmptyState（p-8+两行文字 ≈ 130px 居中块）在
+           稀疏页里放大成"坑洞"——压成单行左对齐提示条（标题主 + 描述次），
+           与节头 Add 按钮同屏不再拉断垂直节奏。 */
+        <div className="hub-empty-slim" role="status">
+          <span className="hub-empty-slim-title">
+            {getString("tracking-entities-empty-title")}
+          </span>
+          <span className="hub-empty-slim-desc">
+            {getString("tracking-entities-empty-desc")}
+          </span>
+        </div>
       ) : (
         <div className="hub-tracking-entities-groups">
           {groups.map((group) => {

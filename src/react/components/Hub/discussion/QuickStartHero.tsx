@@ -120,6 +120,14 @@ export function QuickStartHero({
     }
   };
 
+  const startButton = (
+    <Button disabled={!text.trim() || busy} onClick={() => void submit()}>
+      {busy
+        ? getString("discussion-quickstart-busy")
+        : getString("discussion-quickstart-send")}
+    </Button>
+  );
+
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
       <div className="rounded-[var(--radius-btn)] border border-input px-[var(--space-3)] py-[var(--space-2)] transition-colors focus-within:border-[color:var(--fill-secondary)]">
@@ -139,21 +147,10 @@ export function QuickStartHero({
           className="min-h-[var(--row-height-lg)] w-full resize-none border-0 bg-transparent p-0 [font:var(--ui-font-meta)] leading-relaxed focus-visible:ring-0 focus-visible:outline-none"
         />
       </div>
-      {/* 论文锚定行：已锚定 chip（可清除）/ 未锚定「锚定文献」按钮 + 搜索兜底 */}
-      {anchor ? (
-        <div className="flex items-center gap-[var(--space-2)] px-0 py-[var(--space-1)]">
-          <span className="min-w-0 flex-1 truncate [font:var(--ui-font-meta)] text-foreground">
-            {anchor.title}
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setAnchor(null)}
-          >
-            {getString("discussion-clear-selection")}
-          </Button>
-        </div>
-      ) : anchorSearchOpen ? (
+      {/* 操作行：左锚定区（已锚定 chip（可清除）/「锚定文献」按钮 + 搜索兜底），
+          右 Start——两端都有内容，不再用空占位把 Start 推到孤立位置（2026-08-24
+          讨论室首页修复批） */}
+      {anchorSearchOpen ? (
         <div className="flex flex-col gap-[var(--space-1)]">
           <SearchInput
             size="sm"
@@ -184,7 +181,7 @@ export function QuickStartHero({
               )}
             </ul>
           )}
-          <div>
+          <div className="flex items-center justify-between gap-[var(--space-2)]">
             <Button
               variant="ghost"
               size="sm"
@@ -196,33 +193,38 @@ export function QuickStartHero({
             >
               {getString("discussion-anchor-cancel")}
             </Button>
+            {startButton}
           </div>
         </div>
       ) : (
-        <div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setAnchorSearchOpen(true)}
-          >
-            {getString("discussion-anchor-button")}
-          </Button>
+        <div className="flex items-center justify-between gap-[var(--space-2)]">
+          {anchor ? (
+            <div className="flex min-w-0 flex-1 items-center gap-[var(--space-2)]">
+              <span className="min-w-0 flex-1 truncate [font:var(--ui-font-meta)] text-foreground">
+                {anchor.title}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setAnchor(null)}
+              >
+                {getString("discussion-clear-selection")}
+              </Button>
+            </div>
+          ) : (
+            <Button variant="outline" onClick={() => setAnchorSearchOpen(true)}>
+              {getString("discussion-anchor-button")}
+            </Button>
+          )}
+          {startButton}
         </div>
       )}
-      <div className="flex items-center justify-between gap-[var(--space-2)]">
-        {error ? (
-          <p role="alert" className="min-w-0 flex-1 [font:var(--ui-font-meta)] text-destructive">
-            {error}
-          </p>
-        ) : (
-          <span className="flex-1" />
-        )}
-        <Button disabled={!text.trim() || busy} onClick={() => void submit()}>
-          {busy
-            ? getString("discussion-quickstart-busy")
-            : getString("discussion-quickstart-send")}
-        </Button>
-      </div>
+      {/* 失败信息持久显示（独立成行，下次尝试清除） */}
+      {error && (
+        <p role="alert" className="min-w-0 [font:var(--ui-font-meta)] text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

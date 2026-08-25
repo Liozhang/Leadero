@@ -27,6 +27,8 @@ import {
 } from "./mergeResults";
 import { VISIBLE_STEP } from "../../LiteratureSearch/useLiteratureSearch";
 
+export { DISPLAY_SORT_OPTIONS } from "./mergeResults";
+
 export function useMixedSearch(
   sem: SemanticSearchState,
   lit: LiteratureSearchState,
@@ -38,6 +40,13 @@ export function useMixedSearch(
   const [displaySort, setDisplaySort] = useState<MixedSortBy>("relevance");
   /** Merged-list windowing (independent from lit's internal windowing). */
   const [visibleCount, setVisibleCount] = useState(VISIBLE_STEP);
+
+  // Cross-hook config bridge（自页面 JSX 收编）：两腿密度上限共用外部源的
+  // maxResults，语义腿结果数跟随之。
+  useEffect(() => {
+    sem.setLimit(lit.maxResults);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lit.maxResults]);
 
   /** Either leg in flight. */
   const isAnySearching = (includeLibrary && sem.isSearching) || lit.isSearching;

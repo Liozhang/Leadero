@@ -151,7 +151,7 @@ export function HubShellV2({
       >
         <HubAppSidebar active={func} onChange={onSwitchFunc} />
         <SidebarInset>
-          <div className="flex flex-1 min-h-0 overflow-hidden">
+          <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden">
             <HubSidebar pane={cfg.sidebar} />
             <HubMainArea
               func={func}

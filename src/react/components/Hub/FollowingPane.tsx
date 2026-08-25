@@ -21,7 +21,6 @@ import { hubRequest } from "../../utils/hubBridge";
 import { TrackingEventsSection } from "./following/TrackingEventsSection";
 import { TrackedEntitiesSection } from "./following/TrackedEntitiesSection";
 import { CronManagerPanel } from "./CronManagerPanel";
-import { ToggleField, NumberField } from "./settings/shared/PrefFields";
 import { useHubResource, HUB_RESOURCE_TIMEOUT_MS } from "../../hooks/useHubResource";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
@@ -194,6 +193,11 @@ function DomainFollowingSection({
                         {formatDate(d.last_mining_at)}
                       </span>
                     )}
+                    {/* 兜底：频率与挖矿时间都没有（研究运行导入的域 config='{}'）时，
+                        meta 行只剩孤零零的实体数——补"从未挖掘"占位，避免行结构塌陷。 */}
+                    {!cfg.followFrequency && !d.last_mining_at && (
+                      <span>{getString("hub-following-never-mined")}</span>
+                    )}
                     {/* cron 健康指示：距上次运行的相对天数。超过频率周期时用警告色 + 超期标签。 */}
                     {isFollowing && daysSince != null && freqDays != null && (
                       <span
@@ -289,20 +293,11 @@ export function FollowingPane({
           isActive={isActive}
           onFocusEvents={focusEvents}
         />
-        <section className="hub-following-cron-section">
-          <div className="hub-following-cron-prefs">
-            <ToggleField prefKey="cron.enabled" labelKey="pref-cron-enabled" />
-            <NumberField
-              prefKey="cron.pollInterval"
-              labelKey="pref-cron-poll-interval"
-              defaultValue={60000}
-              min={1000}
-              max={3600000}
-              step={1000}
-            />
-          </div>
-          <CronManagerPanel />
-        </section>
+        {/* v1.63（2026-08-24 Following 页截图审计批）：原独立的"Enable Cron Scheduler"节
+            （两行 pref 独占一节）与 SCHEDULED TASKS 并为一节——调度开关/轮询间隔
+            与任务列表本属同一功能面，拆开导致四节高度悬殊、页面中段塌陷。
+            两个 pref 行移入 CronManagerPanel 节头之下。 */}
+        <CronManagerPanel />
         <div ref={eventsRef}>
           <TrackingEventsSection
             isActive={isActive}

@@ -6,23 +6,24 @@
  * library hits (Semantic ResultItem) first and external articles
  * (LiteratureResultCard) after (hub-redesign baseline: 全域并联).
  *
- * Layout: input row → source chips (库内 = semantic engine toggle) + advanced
- * filters → semantic scope/tools row (visible when 库内 selected) → engine
- * status strip (per-engine settle; one leg failing never swallows the other)
- * → results header + merged windowed list. The anchor tools 找相似 / 查重
- * switch the results area to their own view with a ✕ back banner.
+ * 三段稳定骨架（2026-08-25 布局重构，任何状态高度恒定零跳动）：
+ *   工具行（唯一）：查询输入 + 搜索/取消/清空 ‖ 右端 [筛选][找相似][查重]；
+ *   状态区（条件渲染）：引擎状态条 + 索引生命周期全部住这里（建索引 CTA /
+ *   stale 重建横幅 / 构建进度 / 可折叠构建摘要）；
+ *   结果区：唯一滚动容器，结果头 + 混合窗口化列表；锚点工具输出以整块
+ *   替换 body（✕ 返回横幅）。
+ *
+ * 页面不再持有任何过滤控件——九维搜索前配置（引擎/来源/年份/排序/上限/
+ * 作者/期刊/全文范围/章节）全部收进 LiteratureFilterDialog。
  *
  * @module react/components/Hub/search/LiteratureSearchPage
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { getString } from "../../../utils/locale";
-import { SearchIconSvg } from "../../../utils/icons";
+import { SearchIconSvg, FunnelIcon } from "../../../utils/icons";
 import Button from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { SearchInput } from "@/components/ui/SearchInput";
-import { Toggle } from "@/components/ui/switch";
-import { NumberField } from "@/components/ui/number-field";
 import ErrorBanner from "@/components/ui/ErrorBanner";
 import EmptyState from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -33,16 +34,20 @@ import { Spinner } from "@/components/ui/Spinner";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ICON } from "../../../utils/iconSizes";
 import { useSemanticSearchState } from "../../Semantic/useSemanticSearchState";
-import { SECTION_OPTIONS } from "../../Semantic/types";
 import ResultItem from "../../Semantic/ResultItem";
 import DuplicateGroupItem from "../../Semantic/DuplicateGroupItem";
-import { AVAILABLE_SOURCES, SORT_OPTIONS } from "../../LiteratureSearch/types";
 import {
   useLiteratureSearch,
   getArticleKey,
 } from "../../LiteratureSearch/useLiteratureSearch";
 import { LiteratureResultCard } from "../../LiteratureSearch/LiteratureResultCard";
+import { DISPLAY_SORT_OPTIONS } from "./mergeResults";
 import { useMixedSearch } from "./useMixedSearch";
+import {
+  LiteratureFilterDialog,
+  countActiveLiteratureFilters,
+  type LiteratureFilterValues,
+} from "./LiteratureFilterDialog";
 
 /** Results-area view: query-mixed list (default) or an anchor tool's output. */
 type ResultsView = "search" | "similar" | "duplicates";
@@ -55,21 +60,31 @@ export function LiteratureSearchPage({
   const sem = useSemanticSearchState(isActive);
   const lit = useLiteratureSearch();
 
-  // 库内 chip: whether the semantic engine participates in the fan-out.
-  const [includeLibrary, setIncludeLibrary] = useState(true);
-  // Advanced-filters collapse is pure UI state.
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  // 筛选弹窗开关（页面唯一的配置入口）。
+  const [showFilters, setShowFilters] = useState(false);
   // Which tool owns the results area (search results vs 找相似 / 查重 output).
   const [resultsView, setResultsView] = useState<ResultsView>("search");
+  // 构建摘要折叠态（低频管理信息默认收起）。
+  const [showBuildResult, setShowBuildResult] = useState(false);
+
+  // 库内语义腿是否参与 fan-out（配置面在筛选弹窗「来源与引擎」区）。
+  const [includeLibrary, setIncludeLibrary] = useState(true);
 
   const mixed = useMixedSearch(sem, lit, { includeLibrary });
 
-  // Keep the semantic leg's result cap in sync with the external leg's
-  // maxResults so both halves of the merged list have comparable density.
-  useEffect(() => {
-    sem.setLimit(lit.maxResults);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lit.maxResults]);
+  // 弹窗托管的九维搜索前配置（跨 lit/sem 两 hook + 页面 includeLibrary）。
+  const filterValues: LiteratureFilterValues = {
+    includeLibrary,
+    selectedSources: lit.selectedSources,
+    yearRange: lit.yearRange,
+    sortBy: lit.sortBy,
+    maxResults: lit.maxResults,
+    author: lit.authorFilter,
+    journal: lit.journalFilter,
+    useFullText: sem.useFullText,
+    sectionCategory: sem.sectionCategory,
+  };
+  const activeFilterCount = countActiveLiteratureFilters(filterValues);
 
   const isAnySearching = mixed.isAnySearching;
   const hasSearched = lit.searchPerformed || !!sem.resultsHeader;
@@ -134,10 +149,19 @@ export function LiteratureSearchPage({
   const showEngineStrip =
     includeLibrary || extStatus.tone !== "idle" || lit.searchPerformed;
 
+  // 状态区整体可见性：引擎条 + 索引生命周期任一有内容即占位。
+  const showStatusZone =
+    showEngineStrip ||
+    !!sem.buildProgress ||
+    !!sem.modelInfo?.hasStaleChunks ||
+    !!sem.buildResult;
+
   return (
     <div className="hub-lit-page flex flex-col h-full py-[var(--space-4)] px-[var(--page-content-padding)] gap-[var(--space-4)] overflow-hidden">
+      {/* ═══ 工具行（唯一、常驻）：查询簇 ‖ 右端 配置+锚点工具簇 ═══ */}
       <div className="flex gap-[var(--space-2)] items-center relative">
         <SearchInput
+          className="flex-1 min-w-0"
           placeholder={getString("hub-search-placeholder")}
           value={lit.query}
           onChange={(e) => lit.setQuery(e.target.value)}
@@ -162,123 +186,114 @@ export function LiteratureSearchPage({
         <Button variant="ghost" size="default" onClick={handleClearAll}>
           {getString("btn-clear")}
         </Button>
+
+        <div className="flex gap-[var(--space-1-5)] items-center ml-auto shrink-0">
+          {/* 筛选弹窗触发钮：has-filter 黑 chip 高亮（hub-graph-filter-btn 同词汇） */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className={`hub-graph-filter-btn${activeFilterCount > 0 ? " has-filter" : ""}`}
+            aria-haspopup="dialog"
+            onClick={() => setShowFilters(true)}
+          >
+            <FunnelIcon size={ICON.sm} />
+            {getString("hub-search-filter-trigger")}
+          </Button>
+          {/* 锚点工具常驻（作用于 Zotero 选中条目）；无索引时禁用 */}
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!hasIndex || sem.isFindingSimilar}
+            title={
+              hasIndex ? undefined : getString("hub-search-empty-index")
+            }
+            onClick={runFindSimilar}
+          >
+            {getString("semantic-tab-similar")}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!hasIndex || sem.isScanning}
+            title={
+              hasIndex ? undefined : getString("hub-search-empty-index")
+            }
+            onClick={runScanDuplicates}
+          >
+            {getString("semantic-tab-duplicates")}
+          </Button>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-[var(--space-1-5)]">
-        {/* 库内来源开关收编为单项 ToggleGroup filter——与右侧外部来源组
-            同一视觉语言（原散排 Chip 与 ToggleGroup 同行两形态并存）。 */}
-        <ToggleGroup
-          variant="filter"
-          multiple
-          value={includeLibrary ? ["library"] : []}
-          onValueChange={() => setIncludeLibrary((v) => !v)}
-        >
-          <ToggleGroupItem value="library">
-            {getString("hub-search-source-library")}
-          </ToggleGroupItem>
-        </ToggleGroup>
-        <ToggleGroup
-          variant="filter"
-          multiple
-          value={lit.selectedSources}
-          onValueChange={(v) => lit.setSelectedSources(v)}
-        >
-          {AVAILABLE_SOURCES.map((src) => (
-            <ToggleGroupItem key={src.value} value={src.value}>
-              {getString(src.labelKey)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="bg-transparent border-none text-[color:var(--fill-secondary)] [font:var(--ui-font-meta)] cursor-pointer py-[var(--space-0-5)] font-[var(--font-sans)] hover:underline hover:text-[color:var(--fill-primary)]"
-          aria-expanded={showAdvanced}
-          onClick={() => setShowAdvanced((v) => !v)}
-        >
-          {showAdvanced
-            ? getString("lit-advanced-hide")
-            : getString("lit-advanced-show")}
-        </Button>
-      </div>
-
-      {includeLibrary && (
+      {/* ═══ 状态区：引擎条 + 索引生命周期（低频管理操作的全部归宿） ═══ */}
+      {showStatusZone && (
         <div className="flex flex-col gap-[var(--space-2)]">
-          <div className="flex flex-wrap items-center gap-[var(--space-2-5)]">
-            {/* scope: fulltext + section */}
-            <label className="flex items-center gap-[var(--space-1-5)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)] cursor-pointer">
-              <Toggle
-                checked={sem.useFullText}
-                onChange={(v) => sem.setUseFullText(v)}
-                ariaLabel={getString("semantic-scope-fulltext")}
-              />
-              {getString("semantic-scope-fulltext")}
-            </label>
-            {sem.useFullText && (
-              <ToggleGroup
-                variant="filter"
-                multiple={false}
-                value={[sem.sectionCategory ?? ""]}
-                onValueChange={(v) => {
-                  if (v.length) sem.setSectionCategory(v[0] || undefined);
-                }}
-                className="semantic-section-select"
-              >
-                {SECTION_OPTIONS.map((o) => (
-                  <ToggleGroupItem key={o.labelKey} value={o.value ?? ""}>
-                    {getString(o.labelKey)}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            )}
-            {/* anchor tools */}
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={sem.isFindingSimilar}
-              onClick={runFindSimilar}
-            >
-              {getString("semantic-tab-similar")}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={sem.isScanning}
-              onClick={runScanDuplicates}
-            >
-              {getString("semantic-tab-duplicates")}
-            </Button>
-            {/* build index (hidden when no index — status strip handles CTA) */}
-            {hasIndex && (
-              <>
-                <ConfirmButton
-                  variant="ghost"
-                  size="md"
-                  disabled={sem.isBuilding}
-                  confirmMessage={getString("semantic-build-confirm")}
-                  confirmLabel={getString("semantic-build-confirm-label")}
-                  cancelLabel={getString("btn-cancel")}
-                  onConfirm={sem.handleBuildIndex}
-                >
-                  {getString("semantic-build-index")}
-                </ConfirmButton>
-                {sem.isBuilding && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={sem.handleCancelBuild}
-                  >
-                    {getString("btn-cancel")}
-                  </Button>
+          {/* §23.4 状态手法：6px 色点 + 纯文字 */}
+          {showEngineStrip && (
+            <div className="hub-search-engine-strip flex flex-wrap items-center gap-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)]">
+              {libStatus && (
+                <span className="hub-search-engine-status inline-flex items-center gap-[var(--space-1-5)]">
+                  {libStatus.tone === "busy" ? (
+                    <Spinner size={12} />
+                  ) : (
+                    <span
+                      className="hub-search-engine-dot"
+                      style={{
+                        background:
+                          libStatus.tone === "error"
+                            ? "var(--destructive)"
+                            : libStatus.tone === "warn"
+                              ? "var(--warning)"
+                              : "var(--fill-tertiary)",
+                      }}
+                    />
+                  )}
+                  <span className="font-[var(--font-weight-medium)]">
+                    {getString("hub-search-source-library")}
+                  </span>
+                  <span>·</span>
+                  <span>{libStatus.text}</span>
+                  {libStatus.tone === "warn" && !sem.isBuilding && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void sem.handleBuildIndex()}
+                    >
+                      {getString("semantic-build-index")}
+                    </Button>
+                  )}
+                </span>
+              )}
+              <span className="hub-search-engine-status inline-flex items-center gap-[var(--space-1-5)]">
+                {extStatus.tone === "busy" ? (
+                  <Spinner size={12} />
+                ) : (
+                  <span
+                    className="hub-search-engine-dot"
+                    style={{
+                      background:
+                        extStatus.tone === "error"
+                          ? "var(--destructive)"
+                          : "var(--fill-tertiary)",
+                    }}
+                  />
                 )}
-              </>
-            )}
-          </div>
+                <span className="font-[var(--font-weight-medium)]">
+                  {getString("hub-search-engine-external")}
+                </span>
+                <span>·</span>
+                <span>{extStatus.text}</span>
+              </span>
+            </div>
+          )}
+
+          {/* 构建进度 */}
           {sem.buildProgress && (
             <span className="[font:var(--ui-font-caption)] text-[color:var(--fill-secondary)]">
               {getString("semantic-building", { args: sem.buildProgress })}
             </span>
           )}
+
           {/* Model stale warning */}
           {sem.modelInfo?.hasStaleChunks && (
             <div className="hub-status" data-tone="warn" role="status">
@@ -296,151 +311,43 @@ export function LiteratureSearchPage({
               </ConfirmButton>
             </div>
           )}
+
+          {/* 上次构建摘要：折叠 meta 行替代裸 pre 块 */}
           {sem.buildResult && (
-            <div className="rounded-[var(--radius-md)] px-[var(--space-3)] py-[var(--space-2-5)] overflow-x-auto [&_pre]:m-0 [&_pre]:[font:var(--ui-font-meta)] [&_pre]:whitespace-pre-wrap [&_pre]:break-words">
-              <pre>{sem.buildResult}</pre>
-            </div>
-          )}
-        </div>
-      )}
-
-      {showAdvanced && (
-        <div className="flex flex-col gap-[var(--space-3)] py-[var(--space-2)] border-t border-[var(--hub-hairline)]">
-          <div className="flex flex-col gap-[var(--space-1)]">
-            <label className="leadero-form-label">
-              {getString("lit-year-range")}
-            </label>
-            <Input
-              className="leadero-form-input"
-              type="text"
-              placeholder={getString("ux3-lit-year-range-example")}
-              value={lit.yearRange}
-              onChange={(e) => lit.setYearRange(e.target.value)}
-            />
-          </div>
-          <div className="flex gap-[var(--space-3)]">
-            <div className="flex flex-col gap-[var(--space-1)] flex-1 min-w-[120px]">
-              <label className="leadero-form-label">
-                {getString("lit-sort")}
-              </label>
-              <ToggleGroup
-                variant="filter"
-                multiple={false}
-                value={[lit.sortBy]}
-                onValueChange={(v) => {
-                  if (v.length) lit.setSortBy(v[0]);
-                }}
-              >
-                {SORT_OPTIONS.map((o) => (
-                  <ToggleGroupItem key={o.value} value={o.value}>
-                    {getString(o.labelKey)}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </div>
-            <div className="flex flex-col gap-[var(--space-1)] flex-1 min-w-[120px]">
-              <label className="leadero-form-label">
-                {getString("lit-max-results")}
-              </label>
-              <NumberField
-                className="leadero-form-input"
-                min={1}
-                max={50}
-                value={lit.maxResults}
-                onChange={(v) =>
-                  lit.setMaxResults(Math.max(1, Math.min(50, v ?? 20)))
-                }
-              />
-            </div>
-            <div className="flex flex-col gap-[var(--space-1)] flex-1 min-w-[120px]">
-              <label className="leadero-form-label">
-                {getString("lit-filter-author")}
-              </label>
-              <SearchInput
+            <div>
+              <Button
+                variant="ghost"
                 size="sm"
-                className="leadero-form-input"
-                placeholder={getString("lit-filter-author-placeholder")}
-                value={lit.authorFilter}
-                onChange={(e) => lit.setAuthorFilter(e.target.value)}
-              />
+                aria-expanded={showBuildResult}
+                className="bg-transparent border-none text-[color:var(--fill-secondary)] [font:var(--ui-font-meta)] cursor-pointer py-[var(--space-0-5)] font-[var(--font-sans)] hover:underline hover:text-[color:var(--fill-primary)]"
+                onClick={() => setShowBuildResult((v) => !v)}
+              >
+                {showBuildResult ? "▾" : "▸"}{" "}
+                {getString("hub-lit-build-summary")}
+              </Button>
+              {showBuildResult && (
+                <div className="rounded-[var(--radius-md)] px-[var(--space-3)] py-[var(--space-2-5)] overflow-x-auto [&_pre]:m-0 [&_pre]:[font:var(--ui-font-meta)] [&_pre]:whitespace-pre-wrap [&_pre]:break-words">
+                  <pre>{sem.buildResult}</pre>
+                </div>
+              )}
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Engine status strip (per-engine settle) ─────────────────────
-          §23.4 状态手法：6px 色点 + 纯文字（2026-08-22 审计批：描边胶囊盒退役） */}
-      {showEngineStrip && (
-        <div className="hub-search-engine-strip flex flex-wrap items-center gap-[var(--space-2)] [font:var(--ui-font-meta)] text-[color:var(--fill-secondary)]">
-        {libStatus && (
-          <span className="hub-search-engine-status inline-flex items-center gap-[var(--space-1-5)]">
-              {libStatus.tone === "busy" ? (
-                <Spinner size={12} />
-              ) : (
-                <span
-                  className="hub-search-engine-dot"
-                  style={{
-                    background:
-                      libStatus.tone === "error"
-                        ? "var(--destructive)"
-                        : libStatus.tone === "warn"
-                          ? "var(--warning)"
-                          : "var(--fill-tertiary)",
-                  }}
-                />
-              )}
-              <span className="font-[var(--font-weight-medium)]">
-                {getString("hub-search-source-library")}
-              </span>
-              <span>·</span>
-              <span>{libStatus.text}</span>
-              {libStatus.tone === "warn" && !sem.isBuilding && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => void sem.handleBuildIndex()}
-                >
-                  {getString("semantic-build-index")}
-                </Button>
-              )}
-            </span>
           )}
-          <span className="hub-search-engine-status inline-flex items-center gap-[var(--space-1-5)]">
-            {extStatus.tone === "busy" ? (
-              <Spinner size={12} />
-            ) : (
-              <span
-                className="hub-search-engine-dot"
-                style={{
-                  background:
-                    extStatus.tone === "error"
-                      ? "var(--destructive)"
-                      : "var(--fill-tertiary)",
-                }}
-              />
-            )}
-            <span className="font-[var(--font-weight-medium)]">
-              {getString("hub-search-engine-external")}
-            </span>
-            <span>·</span>
-            <span>{extStatus.text}</span>
-          </span>
         </div>
       )}
 
-      {/* ── Error banners (section-level: one leg failing never blocks the other) ── */}
+      {/* ═══ 错误横幅（按腿独立重试——一条腿失败不重跑另一条） ═══ */}
       {lit.searchError && (
         <ErrorBanner
           message={lit.searchError}
           onDismiss={() => lit.setSearchError(null)}
-          onRetry={() => void mixed.handleSearch()}
+          onRetry={() => void lit.handleSearch()}
         />
       )}
       {includeLibrary && sem.error && (
         <ErrorBanner
           message={sem.error}
           onDismiss={() => sem.setError(null)}
-          onRetry={() => void mixed.handleSearch()}
+          onRetry={() => void sem.handleSearch(lit.query)}
         />
       )}
 
@@ -492,20 +399,20 @@ export function LiteratureSearchPage({
                 multiple={false}
                 value={[mixed.displaySort]}
                 onValueChange={(v) => {
-                  if (v.length) mixed.setDisplaySort(v[0] as never);
+                  if (!v.length) return;
+                  const found = DISPLAY_SORT_OPTIONS.find(
+                    (o) => o.value === v[0],
+                  );
+                  if (found) mixed.setDisplaySort(found.value);
                 }}
                 aria-label={getString("semantic-sort-label")}
                 className="[font:var(--ui-font-meta)] font-[var(--font-weight-medium)]"
               >
-                <ToggleGroupItem value="relevance">
-                  {getString("semantic-sort-relevance")}
-                </ToggleGroupItem>
-                <ToggleGroupItem value="date">
-                  {getString("semantic-sort-date")}
-                </ToggleGroupItem>
-                <ToggleGroupItem value="title">
-                  {getString("semantic-sort-title")}
-                </ToggleGroupItem>
+                {DISPLAY_SORT_OPTIONS.map((o) => (
+                  <ToggleGroupItem key={o.value} value={o.value}>
+                    {getString(o.labelKey)}
+                  </ToggleGroupItem>
+                ))}
               </ToggleGroup>
               <Button variant="ghost" size="sm" onClick={lit.handleCopyList}>
                 {getString("ux3-lit-copy-list")}
@@ -520,7 +427,7 @@ export function LiteratureSearchPage({
                 {getString("lit-clear-selection")}
               </Button>
               <Button
-                variant="ghost"
+                variant="default"
                 size="default"
                 disabled={lit.selectedCount === 0 || lit.importingIds.size > 0}
                 onClick={lit.handleBatchImport}
@@ -610,6 +517,24 @@ export function LiteratureSearchPage({
           </ScrollArea>
         </div>
       )}
+
+      {/* ═══ 筛选弹窗：页面全部过滤与选择器的唯一面（改动即时上抛、下次搜索生效） ═══ */}
+      <LiteratureFilterDialog
+        open={showFilters}
+        values={filterValues}
+        onChange={(v) => {
+          setIncludeLibrary(v.includeLibrary);
+          lit.setSelectedSources(v.selectedSources);
+          lit.setYearRange(v.yearRange);
+          lit.setSortBy(v.sortBy);
+          lit.setMaxResults(v.maxResults);
+          lit.setAuthorFilter(v.author);
+          lit.setJournalFilter(v.journal);
+          sem.setUseFullText(v.useFullText);
+          sem.setSectionCategory(v.sectionCategory);
+        }}
+        onClose={() => setShowFilters(false)}
+      />
     </div>
   );
 }

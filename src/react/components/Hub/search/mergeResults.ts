@@ -31,6 +31,17 @@ export type MixedResult =
 /** Display sort modes for the merged list. */
 export type MixedSortBy = "relevance" | "date" | "title";
 
+/** Typed option list for the display-sort control（消费点免 cast，§5.4 单选）。
+ *  标签键复用 semantic-sort-*：相关度/日期/标题。 */
+export const DISPLAY_SORT_OPTIONS: ReadonlyArray<{
+  value: MixedSortBy;
+  labelKey: string;
+}> = [
+  { value: "relevance", labelKey: "semantic-sort-relevance" },
+  { value: "date", labelKey: "semantic-sort-date" },
+  { value: "title", labelKey: "semantic-sort-title" },
+];
+
 /** Normalize a DOI string for comparison: trim, lowercase, strip doi.org URL
  *  forms. Returns undefined for empty / URL-but-no-suffix input. */
 export function normalizeDoi(doi?: string | null): string | undefined {
