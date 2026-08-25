@@ -373,7 +373,7 @@
   display: flex;
   flex-direction: column;
   background: var(--hub-bg-elev);
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
   box-shadow: var(--shadow-lg);
   border: 1px solid var(--hub-border-card);
   overflow: hidden;
@@ -393,10 +393,10 @@
   min-height: var(--row-height-sm);
   padding: var(--space-1) var(--space-4);
   cursor: pointer;
-  /* 2026-08-24 对齐批（溯源 #2 走样回归）：命令行 = UI 正文档 --text-base(13px)
-     （spec §15.8 明文）；v1.53 B3 类提取时误绑 meta(12px) 档，此处回归。
+  /* v1.67（2026-08-26 用户裁决）：菜单项对齐原型 .menu-item=14px → --text-control
+     （08-24 批曾回归 --text-base 13px，后原型字号核对确立菜单项=控件档）。
      家族用 --font-sans（UI 正文 sans），勿用 --ui-font-body（那是衬线 prose 档）。 */
-  font-size: var(--text-base);
+  font-size: var(--text-control);
   font-family: var(--font-sans);
   color: var(--text-secondary);
   transition: background-color var(--transition-fast), color var(--transition-fast);
@@ -599,7 +599,7 @@
 }
 .leadero-root .error-boundary-retry {
   padding: var(--space-2) var(--space-6);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-btn);
   border: 1px solid var(--action-primary);
   background: var(--action-primary);
   color: var(--text-on-accent);

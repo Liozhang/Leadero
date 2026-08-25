@@ -17,14 +17,14 @@
    代码块高亮样式在本文件；主题变量 fallback 见 leadero-tokens.css / leadero-theme.css。
    ================================================================ */
 
-/* ── Base（学术正文：衬线 15px/1.75 + 三级墨色 + oldstyle 数字）── */
+/* ── Base（学术正文：衬线 13.5px/1.65 + 三级墨色 + oldstyle 数字）── */
 .leadero-root .leadero-markdown.prose {
   word-wrap: break-word;
   overflow-wrap: break-word;
   max-width: none;                    /* prose 自带 65ch 交给消息列布局控制 */
   font-family: var(--font-serif);     /* Newsreader → Georgia → 宋体 */
-  font-size: var(--text-md);          /* 15px 衬线正文（Distill 17px 的工具密度折中） */
-  line-height: var(--leading-loose);  /* 1.75（衬线 + 中文补偿行高） */
+  font-size: var(--text-prose);       /* v1.69 用户裁决对齐原型 .m-body 13.5（原 15px Distill 折中退役） */
+  line-height: var(--leading-prose);  /* 1.65（v1.69 随字号对齐；原 1.75 中文补偿行高退役） */
   font-variant-numeric: oldstyle-nums;
   text-wrap: pretty;
 

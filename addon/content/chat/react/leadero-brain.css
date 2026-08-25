@@ -18,7 +18,7 @@
 .leadero-root .leadero-brain-coverage {
   margin-bottom: var(--space-4);
   border: 1px solid var(--hub-border-card); /* v1.52 S12 */
-  border-radius: var(--radius-md);
+  border-radius: var(--card-radius);
   overflow: hidden;
 }
 /* v1.33 V5：热图色阶五档（原 TSX alpha 公式 0.08+ratio*0.47 令牌化为 --heatmap-a1..a5） */
@@ -436,7 +436,7 @@
 
 .leadero-root .lens-contradiction-card {
   padding: var(--space-4);
-  border-radius: var(--radius-md);
+  border-radius: var(--card-radius);
   background: var(--hub-bg-elev);
   border: 1px solid var(--hub-border-card);
  
@@ -1190,7 +1190,7 @@
   padding: var(--space-1) var(--space-2);
   background: var(--card-bg);
   border: 1px solid var(--hub-border-card); /* v1.53 S12 收尾：Force 浮层描边通道 */
-  border-radius: var(--radius-md);
+  border-radius: var(--card-radius);
 
 }
 
@@ -1233,7 +1233,7 @@
   padding: var(--space-1) var(--space-2);
   background: var(--card-bg);
   border: 1px solid var(--hub-border-card); /* v1.53 S12 收尾：Force 工具条描边通道 */
-  border-radius: var(--radius-md);
+  border-radius: var(--card-radius);
 
 }
 
@@ -1279,7 +1279,7 @@
   padding: var(--space-1-5) var(--space-2-5);
   background: var(--card-bg);
   border: 1px solid var(--hub-border-card); /* v1.53 S12 收尾：Force tooltip 描边通道 */
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);
   max-width: var(--graph-tooltip-max-width);
 }

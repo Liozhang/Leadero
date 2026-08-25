@@ -100,6 +100,8 @@
   --text-2xs: 11px;   /* timestamps, micro labels */
   --text-xs:  12px;   /* captions, metadata */
   --text-sm:  13px;  /* compact UI, secondary text */
+  --text-prose: 13.5px; /* 衬线正文档（v1.69 用户裁决 2026-08-26，原型 prose 档/.m-body/.result-abs/.note=13.5）：markdown 正文/消息体；原 15px Distill 折中退役 */
+  --text-control: 14px; /* 控件档（v1.66 用户裁决 2026-08-25，原型 .btn/.input/.sel/.icon-btn=14px）：按钮默认档/Input/Textarea/Select·Combobox 触发器 */
   --text-base: 13px;  /* UI 正文（v1.38 对齐宿主 Zotero base 13；与 --text-sm 同值=档位合并，靠字重/颜色区分） */
   --text-md:  15px;   /* section titles, dialog headings (Zotero: pref/dialog title tier) */
   --text-lg:  16px;   /* subheadings (Zotero: $font-size-h2) */
@@ -220,7 +222,7 @@
 
   /* ── Letter-spacing ── */
   --tracking-tight: -0.3px;   /* large display headings (optical tightening) */
-  --tracking-wide: 0.5px;     /* uppercase labels, section headers */
+  --tracking-wide: 0.06em;    /* uppercase labels, section headers（v1.69 用户裁决对齐原型 .overline 0.06em，原 0.5px） */
   --tracking-wider: 0.04em;   /* all-caps eyebrows */
 
   /* ── Line-height ── */
@@ -228,6 +230,7 @@
   --leading-tight: 1.4;       /* tooltips, badges, dense rows */
   --leading-normal: 1.5;      /* body text, input, user bubble */
   --leading-comfortable: 1.6; /* assistant long-form prose */
+  --leading-prose: 1.65;      /* 衬线正文行高（v1.69 随 --text-prose 立档，原型 .m-body 1.65） */
   --leading-loose: 1.75;      /* bibliography, long reading passages */
   --leading-code: 1.45;       /* code blocks */
 
@@ -436,7 +439,7 @@
     400 重一档，插件页标题语境）；heading 16px 恰与宿主 h2 同尺寸。 */
   --ui-font-display: 600 var(--text-xl)/1.2 system-ui, Inter, sans-serif;
   --ui-font-heading: 600 var(--text-lg)/1.4 system-ui, Inter, sans-serif;
-  --ui-font-body: 400 var(--text-md)/1.6 Newsreader, Georgia, serif;
+  --ui-font-body: 400 var(--text-prose)/var(--leading-prose) Newsreader, Georgia, serif; /* v1.69 用户裁决对齐原型 prose 档 13.5/1.65（原 15/1.6 Distill 折中退役） */
   --ui-font-meta: 400 var(--text-xs)/1.4 system-ui, Inter, sans-serif;
   --ui-font-caption: 500 var(--text-3xs)/1.4 system-ui, Inter, sans-serif;
   --ui-font-overline: 600 var(--text-xs)/1.3 system-ui, Inter, sans-serif; /* v1.45 §23.6：密集控制页节标签档（大写+宽字距由消费类补足，§22.2 两制式） */
@@ -554,10 +557,10 @@
   --focus-ring-subtle: 0 0 0 2px var(--data-blue-ring);
 
   /* ── Message bubbles ── */
-  /* --bubble-bg 已下放消费文件本地（2026-08-25 审计批）；user-bubble 三档
-     为跨文件聊天语义，保留。 */
+  /* --bubble-bg 已下放消费文件本地（2026-08-25 审计批）；user-bubble 两档
+     为跨文件聊天语义，保留。--user-bubble-hover 已退役（v1.66：原型 .msg-u
+     无 hover，气泡非交互 cursor-default；原蓝 hover 亦违单色制）。 */
   --user-bubble-bg: var(--hub-bg-hover); /* v1.65 矩阵 ⑫：灰灯罩底（原型 .msg-u var(--hover)；v1.48 中性化方向保留，仅底色从实色 tint 换灯罩） */
-  --user-bubble-hover: var(--data-blue-soft);
   --user-bubble-text: var(--text-primary);
 
   /* ── Text on accent/solid backgrounds ── */
@@ -566,7 +569,7 @@
   --text-on-accent-high: rgba(255, 255, 255, 0.9);
 
   /* ── Bubble / conversational layout ── */
-  --bubble-max-width: 85%;
+  --bubble-max-width: 75%;   /* v1.66 对齐原型 .msg-u（原 85%；不对称尾角同步退役 → --radius-btn 统一 8px） */
   /* timestamp/timeline-tool/doc-citation/doc-table-header 组件契约已下放
      消费文件本地（2026-08-25 审计批）；--doc-table-alt-bg 留守（有暗色覆盖）。 */
   --doc-table-alt-bg: rgba(0, 0, 0, 0.015);
