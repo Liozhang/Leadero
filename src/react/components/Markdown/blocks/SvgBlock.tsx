@@ -189,19 +189,18 @@ function SvgBlockIframe({ code }: { code: string }) {
 }
 
 function SvgBlockLegacy({ code }: { code: string }) {
+  // 校验是纯派生（render 期不得 setState——2026-08-25 审计批 B：原 setError
+  // 在组件体同步调用属 React 反模式），Iframe 变体的 useEffect 写法不适用
+  // 此处无 DOM 副作用场景。
+  const invalidSvg = !/<svg[\s>]/i.test(code.trim());
   const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
-  const [error, setError] = useState<string | null>(null);
   const [showCode, setShowCode] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const blobUrlRef = useRef<string>("");
   const zoomRef = useRef(1);
   zoomRef.current = zoom;
-
-  if (!/<svg[\s>]/i.test(code.trim())) {
-    setError("Invalid SVG: missing <svg> element");
-  }
 
   function buildSvgHtml(svg: string, z: number): string {
     return (
@@ -272,7 +271,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
 
   // Render SVG into iframe
   useEffect(() => {
-    if (error) return;
+    if (invalidSvg) return;
     const iframe = iframeRef.current;
     if (!iframe) return;
 
@@ -285,7 +284,7 @@ function SvgBlockLegacy({ code }: { code: string }) {
     });
     blobUrlRef.current = URL.createObjectURL(blob);
     iframe.src = blobUrlRef.current;
-  }, [code, error]);
+  }, [code, invalidSvg]);
 
   // Zoom update
   useEffect(() => {
@@ -357,8 +356,13 @@ function SvgBlockLegacy({ code }: { code: string }) {
     }
   };
 
-  if (error) {
-    return <MermaidErrorDisplay code={code} error={error} />;
+  if (invalidSvg) {
+    return (
+      <MermaidErrorDisplay
+        code={code}
+        error="Invalid SVG: missing <svg> element"
+      />
+    );
   }
 
   return (

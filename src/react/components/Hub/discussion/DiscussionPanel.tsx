@@ -351,7 +351,9 @@ function DiscussionPanelBody({
           )}
         </section>
 
-        {/* 开关：自动推进（决策 5）+ 本场自动批准（决策 4 兜底） */}
+        {/* 开关：自动推进（决策 5）+ 本场自动批准（决策 4 兜底）。
+            已结束会话下禁用——turnState RPC 会被后端拒绝，避免假可交互
+            （2026-08-25 审计批 B）。 */}
         <section className="flex flex-col gap-[var(--space-2)]">
           <div className="flex items-center justify-between gap-[var(--space-2)]">
             <label className="[font:var(--ui-font-meta)] text-muted-foreground">
@@ -361,6 +363,7 @@ function DiscussionPanelBody({
               checked={session.turnState.autoAdvance}
               onChange={onToggleAutoAdvance}
               ariaLabel={getString("discussion-auto-advance")}
+              disabled={ended}
             />
           </div>
           <div className="flex items-center justify-between gap-[var(--space-2)]">
@@ -371,6 +374,7 @@ function DiscussionPanelBody({
               checked={session.turnState.autoApproveSession}
               onChange={onToggleAutoApprove}
               ariaLabel={getString("discussion-auto-approve")}
+              disabled={ended}
             />
           </div>
         </section>

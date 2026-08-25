@@ -162,10 +162,12 @@ export function ModelDialog({
           Object.values(patch)[0],
         );
         setSavedField(Object.keys(patch)[0]);
-      } catch (e) {
+      } catch {
+        // 回滚草稿即可；失败 toast 已由 onCommitField（useAiModels）发出，
+        // 不再 re-throw——调用方是 onBlur/onChange，重抛只会成为 unhandled
+        // rejection（2026-08-25 审计批 B）。
         draftRef.current = prev;
         setDraft(prev); // rollback
-        throw e;
       } finally {
         setCommitting(false);
       }

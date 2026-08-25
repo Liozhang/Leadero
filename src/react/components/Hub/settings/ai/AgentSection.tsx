@@ -99,9 +99,11 @@ function AgentDetailPage({
     try {
       await onCommitField(agent, field, value);
       setSavedField(field);
-    } catch (e) {
+    } catch {
+      // 回滚草稿即可；失败 toast 已由 onCommitField（hook 层）发出，此处不再
+      // re-throw——调用方是 onBlur/onChange，重抛只会成为 unhandled rejection
+      // （2026-08-25 审计批 B）。
       setDraft((d) => ({ ...d, [field]: prevValue }));
-      throw e;
     }
   };
 

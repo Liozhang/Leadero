@@ -246,26 +246,32 @@ export function McpSection(): React.ReactElement {
   );
 
   const addRow = useCallback(() => {
-    setServers((prev) => {
-      const next = [
-        ...prev,
-        {
-          id: `srv-${Date.now()}`,
-          name: "",
-          transport: "http" as const,
-          url: "",
-          enabled: true,
-        },
-      ];
-      // New empty row is invalid by design — errors guide the user; nothing
-      // is persisted until the row passes validation.
-      setErrors((prevErr) => ({
-        ...prevErr,
-        [next.length - 1]: validateRow(next[next.length - 1]),
-      }));
-      return next;
-    });
-  }, []);
+    // New empty row is invalid by design — errors guide the user; nothing
+    // is persisted until the row passes validation. validateRow of the
+    // constant empty row is deterministic, so errors are set outside the
+    // servers updater (updaters must stay pure — StrictMode double-runs).
+    const newIndex = servers.length;
+    setServers((prev) => [
+      ...prev,
+      {
+        id: `srv-${Date.now()}`,
+        name: "",
+        transport: "http" as const,
+        url: "",
+        enabled: true,
+      },
+    ]);
+    setErrors((prevErr) => ({
+      ...prevErr,
+      [newIndex]: validateRow({
+        id: "",
+        name: "",
+        transport: "http",
+        url: "",
+        enabled: true,
+      }),
+    }));
+  }, [servers.length]);
 
   return (
     <ErrorBoundary>

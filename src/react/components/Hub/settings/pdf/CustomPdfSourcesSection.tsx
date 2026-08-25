@@ -249,26 +249,32 @@ export function CustomPdfSourcesSection(): React.ReactElement {
   );
 
   const addRow = useCallback(() => {
-    setSources((prev) => {
-      const next = [
-        ...prev,
-        {
-          id: `src-${Date.now()}`,
-          name: "",
-          urlTemplate: "",
-          enabled: true,
-          priority: prev.length,
-        },
-      ];
-      // New empty row is invalid by design — errors guide the user; nothing
-      // is persisted until the row passes validation.
-      setErrors((prevErr) => ({
-        ...prevErr,
-        [next.length - 1]: validateRow(next[next.length - 1]),
-      }));
-      return next;
-    });
-  }, []);
+    // New empty row is invalid by design — errors guide the user; nothing
+    // is persisted until the row passes validation. Errors are set outside
+    // the sources updater (updaters must stay pure — StrictMode double-runs);
+    // closure length equals prev.length absent interleaved updates.
+    const newIndex = sources.length;
+    setSources((prev) => [
+      ...prev,
+      {
+        id: `src-${Date.now()}`,
+        name: "",
+        urlTemplate: "",
+        enabled: true,
+        priority: prev.length,
+      },
+    ]);
+    setErrors((prevErr) => ({
+      ...prevErr,
+      [newIndex]: validateRow({
+        id: "",
+        name: "",
+        urlTemplate: "",
+        enabled: true,
+        priority: newIndex,
+      }),
+    }));
+  }, [sources.length]);
 
   return (
     <ErrorBoundary>

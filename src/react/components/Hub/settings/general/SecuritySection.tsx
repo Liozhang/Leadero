@@ -52,7 +52,7 @@ interface ToolRow {
 /** category 来自后端工具注册表（开放式取值，如 "chat-history"），本地无法穷举
  * 翻译——统一做 humanize（连字符分词 + 首字母大写）展示。 */
 function humanizeCategory(cat: string): string {
-  return cat.replace(/[-_]+/g, " ").replace(/\w/g, (c) => c.toUpperCase());
+  return cat.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export function SecuritySection(): React.ReactElement {

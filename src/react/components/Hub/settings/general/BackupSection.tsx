@@ -101,7 +101,10 @@ export function BackupSection(): React.ReactElement {
         setSelected(new Set(sel.length > 0 ? sel : ALL_GROUP_DEFAULTS));
         setLoadError(null);
       } catch (e) {
-        zoteroNotify(toErrorMessage(e, getString("hub-settings-save-failed")));
+        // 失败走持久错误横幅（render 分支 {loadError ? ...}），替代一闪而过的
+        // toast——2026-08-25 审计批 B：原 catch 只 toast 未 setLoadError，
+        // 横幅分支成为死代码。
+        setLoadError(toErrorMessage(e, getString("hub-settings-save-failed")));
       } finally {
         setLoading(false);
       }
