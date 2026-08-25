@@ -1799,6 +1799,51 @@ research-warnings-title = { $count ->
     *[other] { $count } warnings
 }
 
+# ── Structured warning rendering (WarningsPanel parses machine templates) ──
+research-warning-crosssoul-critical = { $count ->
+    [one] Peer review: 1 critical issue
+    *[other] Peer review: { $count } critical issues
+}
+research-warning-crosssoul-major = { $count ->
+    [one] Peer review: 1 major issue
+    *[other] Peer review: { $count } major issues
+}
+research-warning-crosssoul-minor = { $count ->
+    [one] Peer review: 1 minor issue
+    *[other] Peer review: { $count } minor issues
+}
+research-warning-crosssoul-reject = Peer review recommends rejection — fundamental problems detected
+research-warning-sev-critical = Critical
+research-warning-sev-major = Major
+research-warning-sev-minor = Minor
+research-warning-type-logical_gap = Logical gap
+research-warning-type-evidence_weak = Weak evidence
+research-warning-type-claim_unsupported = Unsupported claim
+research-warning-type-confirmation_bias = Confirmation bias
+research-warning-type-structural_issue = Structural issue
+research-warning-type-citation_problem = Citation problem
+research-warning-retracted = { $count ->
+    [one] 1 citation to a retracted paper was stripped
+    *[other] { $count } citations to retracted papers were stripped
+}
+research-warning-coverage = Citations cover only { $covered }/{ $total } dimensions ({ $ratio }%, threshold { $threshold }%) — sections may be ignoring major aspects of the question
+research-warning-epistemic = { $count ->
+    [one] 1 claim carries high uncertainty:
+    *[other] { $count } claims carry high uncertainty:
+}
+research-warning-epistemic-claim = { $claimId } — uncertainty { $score }% ({ $signals } signals)
+research-warning-revision-title-revise = Revision guidance from peer review (assessment: revise)
+research-warning-revision-title-reject = Rewrite required by peer review (assessment: reject)
+research-warning-revision-summary = { $critical } critical, { $major } major, { $minor } minor revisions needed
+research-warning-revision-action = Action: { $action } — { $detail }
+research-warning-revision-action-plain = Action: { $action }
+research-warning-action-strengthen = Strengthen the argument
+research-warning-action-add_evidence = Add supporting evidence
+research-warning-action-restructure = Restructure the section
+research-warning-action-clarify = Clarify the wording
+research-warning-action-remove_claim = Remove the unsupported claim
+research-warning-action-general = General revision
+
 # Whitebox L2-2: Alternative Path Banner (ActiveResearchView)
 research-alt-path-title = Path altered by user: { $chosen } chosen, { $rejected } rejected
 research-alt-path-chosen = Chosen tools ({ $count })
@@ -1945,11 +1990,11 @@ brain-digest-opt-weekly = Weekly
 brain-digest-opt-domain = Domain Overview
 brain-digest-opt-map = Concept Map
 brain-generate-digest = Generate Digest
-brain-digest-empty-title = Select type and generate digest
+brain-digest-empty-title = No digest yet
 brain-digest-no-response = No response from server
 brain-digest-unknown-error = Unknown error
 brain-anatomy-chain-failed = Failed to load uncertainty signals
-brain-digest-empty-desc = Auto-generate summaries from your accumulated academic concepts
+brain-digest-empty-desc = Pick a domain and time range above, then click "Generate Digest"
 brain-digest-weekly-title = Academic Knowledge Weekly
 brain-digest-summary = { $total } concepts total, { $shown } shown this time.
 brain-digest-overview-title = Academic Knowledge Overview
@@ -2207,8 +2252,6 @@ lit-imported-to-zotero = Imported { $count } article(s) to Zotero.
 lit-import-failed-count = { $count } item(s) failed to import.
 
 # Advanced filters
-lit-advanced-show = Advanced Filters
-lit-advanced-hide = Hide Filters
 lit-year-range = Year Range
 lit-filter-sources = Data Sources
 lit-sort = Sort By
@@ -2218,6 +2261,21 @@ lit-sort-cited = Most Cited
 lit-max-results = Max Results
 lit-filter-author = Author
 lit-filter-author-placeholder = Filter by author (optional)
+lit-filter-journal = Journal
+lit-filter-journal-placeholder = Filter by journal (optional)
+
+# Literature filter dialog（Hub 搜索页筛选弹窗：全部过滤与选择器的唯一面）
+hub-search-filter-trigger = Filters
+hub-lit-filter-title = Search Filters
+hub-lit-filter-effect-hint = Applied on your next search
+hub-lit-filter-active-count = { $count } active
+hub-lit-filter-zone-sources = Sources & Engines
+hub-lit-filter-include-library = Include library semantic search
+hub-lit-filter-sources-hint = Select none to search all external sources
+hub-lit-filter-zone-query = Query
+hub-lit-filter-sort-ext = Sort (external retrieval order)
+hub-lit-filter-zone-library = Library Full-text Scope
+hub-lit-build-summary = Last index build result
 
 # Sources
 lit-source-openalex = OpenAlex
@@ -2364,6 +2422,7 @@ tool-restore-snapshot-desc = Restore rows from a prior audit snapshot by snapsho
 brain-nav-lens = Domain Lens
 brain-nav-gaps = Gaps
 brain-gaps-load-failed = Failed to analyze research gaps
+brain-gaps-count = { $n } gaps
 brain-gaps-empty-title = No significant gaps detected
 brain-gaps-empty-desc = Your knowledge base coverage looks healthy. As you add more papers, re-run this analysis to find new blind spots.
 brain-gaps-disabled-title = Brain not enabled
@@ -2385,6 +2444,7 @@ brain-anatomy-loading = Loading anatomy data...
 brain-anatomy-load-failed = Failed to load paper anatomy data
 brain-anatomy-no-data = No anatomy data extracted for this paper yet.
 brain-anatomy-empty = No processed papers yet
+brain-anatomy-desc = Run an extraction on the Overview tab first — per-paper anatomy shows up here as papers get processed.
 brain-anatomy-pmr = Paper Structure (PMR)
 brain-anatomy-problem = Research Problem
 brain-anatomy-method = Method
@@ -2534,6 +2594,7 @@ hub-following-empty = No domains being followed yet
 hub-following-empty-desc = Add a domain from a graph node, or via "Add to Following" on a completed research run
 hub-following-empty-cta = Go to Graph
 hub-following-last-mined = Last mined
+hub-following-never-mined = Never mined
 hub-following-run-ago = Last run { $days }d ago
 hub-following-stale = Overdue
 hub-following-health-ok = Healthy
@@ -3126,9 +3187,7 @@ ux3-input-link-open-failed = Couldn't open the link — the address was copied t
 ux3-research-cancel-confirm = Cancel this research run? This stops the pipeline and the run cannot be resumed.
 ux3-research-overall-progress = { $completed }/{ $total } stages completed · { $elapsed } elapsed
 ux3-research-phase-progress = Stage { $index }/{ $total } · { $elapsed } elapsed
-ux3-research-warnings-more = Show { $count } more warning(s)
 ux3-research-form-collections-failed = Couldn't load collections — this research will cover your entire library.
-ux3-lit-year-range-example = e.g. 2022-2024
 ux3-lit-searching = Searching { $count } academic sources…
 ux3-lit-refreshing = Searching — showing previous results
 ux3-lit-results-capped = Display cap reached ({ $count }). Raise "Max Results" in filters for more.
@@ -3214,7 +3273,10 @@ discussion-resume = Resume
 discussion-abandon = Discard
 discussion-interject-placeholder = Interject into the discussion…
 discussion-interject-running-hint = Speaking — your message will be injected into the current speech
+discussion-interject-send = Send
 discussion-participants-title = Participants
+discussion-history-title = Past discussions
+discussion-session-participants = { $count } participants
 discussion-phase-title = Phase
 discussion-phase-open = Opening
 discussion-phase-clash = Clash

@@ -1765,6 +1765,36 @@ research-detail-toggle = 任务详情
 
 research-warnings-title = { $count } 个警告
 
+# ── 结构化警告渲染（WarningsPanel 解析机器模板后映射的文案） ──
+research-warning-crosssoul-critical = 同行评审：{ $count } 项严重问题
+research-warning-crosssoul-major = 同行评审：{ $count } 项主要问题
+research-warning-crosssoul-minor = 同行评审：{ $count } 项次要问题
+research-warning-crosssoul-reject = 同行评审建议拒稿——存在根本性问题
+research-warning-sev-critical = 严重
+research-warning-sev-major = 主要
+research-warning-sev-minor = 次要
+research-warning-type-logical_gap = 逻辑缺口
+research-warning-type-evidence_weak = 证据薄弱
+research-warning-type-claim_unsupported = 论断无支撑
+research-warning-type-confirmation_bias = 确认偏误
+research-warning-type-structural_issue = 结构问题
+research-warning-type-citation_problem = 引用问题
+research-warning-retracted = 已移除 { $count } 处对撤稿论文的引用
+research-warning-coverage = 引用仅覆盖 { $covered }/{ $total } 个维度（{ $ratio }%，阈值 { $threshold }%）——部分章节可能忽略了问题的主要方面
+research-warning-epistemic = { $count } 条论断的不确定性偏高：
+research-warning-epistemic-claim = { $claimId } — 不确定性 { $score }%（{ $signals } 个信号）
+research-warning-revision-title-revise = 同行评审修订指引（评估：需修订）
+research-warning-revision-title-reject = 同行评审要求重写（评估：拒稿）
+research-warning-revision-summary = 需修订：严重 { $critical } 项、主要 { $major } 项、次要 { $minor } 项
+research-warning-revision-action = 动作：{ $action } — { $detail }
+research-warning-revision-action-plain = 动作：{ $action }
+research-warning-action-strengthen = 强化论证
+research-warning-action-add_evidence = 补充支撑证据
+research-warning-action-restructure = 调整结构
+research-warning-action-clarify = 澄清表述
+research-warning-action-remove_claim = 移除无支撑论断
+research-warning-action-general = 一般性修订
+
 # Whitebox L2-2: Alternative Path Banner (ActiveResearchView)
 research-alt-path-title = 路径被用户更改：选择 { $chosen } 项，排除 { $rejected } 项
 research-alt-path-chosen = 已选工具（{ $count }）
@@ -1911,11 +1941,11 @@ brain-digest-opt-weekly = 周报
 brain-digest-opt-domain = 领域总览
 brain-digest-opt-map = 概念地图
 brain-generate-digest = 生成摘要
-brain-digest-empty-title = 选择类型并生成摘要
+brain-digest-empty-title = 还没有生成过摘要
 brain-digest-no-response = 服务器无响应
 brain-digest-unknown-error = 未知错误
 brain-anatomy-chain-failed = 不确定性信号加载失败
-brain-digest-empty-desc = 基于你积累的学术概念自动生成综述
+brain-digest-empty-desc = 在上方选择领域与时间范围后，点击「生成摘要」
 brain-digest-weekly-title = 学术知识周报
 brain-digest-summary = 共 { $total } 个概念，本次展示 { $shown } 个。
 brain-digest-overview-title = 学术知识总览
@@ -2187,8 +2217,6 @@ lit-imported-to-zotero = 已导入 { $count } 篇文献到 Zotero。
 lit-import-failed-count = { $count } 个条目导入失败。
 
 # Advanced filters
-lit-advanced-show = 高级筛选
-lit-advanced-hide = 收起筛选
 lit-year-range = 年份范围
 lit-filter-sources = 数据源
 lit-sort = 排序
@@ -2198,6 +2226,21 @@ lit-sort-cited = 引用最多
 lit-max-results = 结果数
 lit-filter-author = 作者
 lit-filter-author-placeholder = 按作者筛选（可选）
+lit-filter-journal = 期刊
+lit-filter-journal-placeholder = 按期刊筛选（可选）
+
+# Literature filter dialog（Hub 搜索页筛选弹窗：全部过滤与选择器的唯一面）
+hub-search-filter-trigger = 筛选
+hub-lit-filter-title = 文献筛选
+hub-lit-filter-effect-hint = 条件在下次搜索时生效
+hub-lit-filter-active-count = 已启用 { $count } 项筛选
+hub-lit-filter-zone-sources = 来源与引擎
+hub-lit-filter-include-library = 包含库内语义检索
+hub-lit-filter-sources-hint = 全不选 = 检索全部外部源
+hub-lit-filter-zone-query = 查询条件
+hub-lit-filter-sort-ext = 排序（外部源取回序）
+hub-lit-filter-zone-library = 库内全文范围
+hub-lit-build-summary = 上次构建结果
 
 # Sources
 lit-source-openalex = OpenAlex
@@ -2344,6 +2387,7 @@ tool-restore-snapshot-desc = 按 snapshotId 从历史审计快照恢复数据行
 
 brain-nav-lens = 领域透视
 brain-nav-gaps = 研究空白
+brain-gaps-count = { $n } 个研究空白
 brain-gaps-load-failed = 分析研究空白失败
 brain-gaps-empty-title = 未检测到显著空白
 brain-gaps-empty-desc = 你的知识库覆盖状况良好。添加更多论文后，重新运行此分析以发现新的盲区。
@@ -2366,6 +2410,7 @@ brain-anatomy-loading = 正在加载解剖数据...
 brain-anatomy-load-failed = 加载论文解剖数据失败
 brain-anatomy-no-data = 此论文尚未提取解剖数据。
 brain-anatomy-empty = 暂无已处理论文
+brain-anatomy-desc = 先在总览页运行一次提取——论文处理完成后，此处会逐篇展示其解剖结构。
 brain-anatomy-pmr = 论文结构 (PMR)
 brain-anatomy-problem = 研究问题
 brain-anatomy-method = 方法
@@ -2515,6 +2560,7 @@ hub-following-empty = 尚未关注任何领域
 hub-following-empty-desc = 在图谱节点上添加领域，或在已完成的研究结果中点"加入关注"
 hub-following-empty-cta = 前往图谱
 hub-following-last-mined = 上次挖掘
+hub-following-never-mined = 从未挖掘
 hub-following-run-ago = 上次运行 { $days }天前
 hub-following-stale = 已超期
 hub-following-health-ok = 健康
@@ -3105,9 +3151,7 @@ ux3-input-link-open-failed = 无法打开链接，地址已复制到剪贴板：
 ux3-research-cancel-confirm = 取消这个研究任务？流水线将中止，且之后无法恢复继续。
 ux3-research-overall-progress = 已完成阶段 { $completed }/{ $total } · 已耗时 { $elapsed }
 ux3-research-phase-progress = 阶段 { $index }/{ $total } · 已耗时 { $elapsed }
-ux3-research-warnings-more = 还有 { $count } 条警告，点击展开
 ux3-research-form-collections-failed = 文献集加载失败——本次研究范围将覆盖整个文献库。
-ux3-lit-year-range-example = 例如 2022-2024
 ux3-lit-searching = 正在检索 { $count } 个学术数据源…
 ux3-lit-refreshing = 检索中——当前显示上次结果
 ux3-lit-results-capped = 已达显示上限（{ $count } 条）。可在筛选器中调高“最大结果数”。
@@ -3193,7 +3237,10 @@ discussion-resume = 继续
 discussion-abandon = 放弃
 discussion-interject-placeholder = 插话进入讨论…
 discussion-interject-running-hint = 发言中——你的消息将注入当前发言
+discussion-interject-send = 发送
 discussion-participants-title = 参与者
+discussion-history-title = 历史讨论
+discussion-session-participants = { $count } 位参与者
 discussion-phase-title = 阶段
 discussion-phase-open = 开场
 discussion-phase-clash = 碰撞

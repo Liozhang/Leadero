@@ -1793,6 +1793,36 @@ research-detail-toggle = 任務詳情
 
 research-warnings-title = { $count } 個警告
 
+# ── 結構化警告渲染（WarningsPanel 解析機器模板後映射的文案） ──
+research-warning-crosssoul-critical = 同行評審：{ $count } 項嚴重問題
+research-warning-crosssoul-major = 同行評審：{ $count } 項主要問題
+research-warning-crosssoul-minor = 同行評審：{ $count } 項次要問題
+research-warning-crosssoul-reject = 同行評審建議拒稿——存在根本性問題
+research-warning-sev-critical = 嚴重
+research-warning-sev-major = 主要
+research-warning-sev-minor = 次要
+research-warning-type-logical_gap = 邏輯缺口
+research-warning-type-evidence_weak = 證據薄弱
+research-warning-type-claim_unsupported = 論斷無支撐
+research-warning-type-confirmation_bias = 確認偏誤
+research-warning-type-structural_issue = 結構問題
+research-warning-type-citation_problem = 引用問題
+research-warning-retracted = 已移除 { $count } 處對撤稿論文的引用
+research-warning-coverage = 引用僅覆蓋 { $covered }/{ $total } 個維度（{ $ratio }%，閾值 { $threshold }%）——部分章節可能忽略了問題的主要方面
+research-warning-epistemic = { $count } 條論斷的不確定性偏高：
+research-warning-epistemic-claim = { $claimId } — 不確定性 { $score }%（{ $signals } 個信號）
+research-warning-revision-title-revise = 同行評審修訂指引（評估：需修訂）
+research-warning-revision-title-reject = 同行評審要求重寫（評估：拒稿）
+research-warning-revision-summary = 需修訂：嚴重 { $critical } 項、主要 { $major } 項、次要 { $minor } 項
+research-warning-revision-action = 動作：{ $action } — { $detail }
+research-warning-revision-action-plain = 動作：{ $action }
+research-warning-action-strengthen = 強化論證
+research-warning-action-add_evidence = 補充支撐證據
+research-warning-action-restructure = 調整結構
+research-warning-action-clarify = 澄清表述
+research-warning-action-remove_claim = 移除無支撐論斷
+research-warning-action-general = 一般性修訂
+
 # Whitebox L2-2: Alternative Path Banner (ActiveResearchView)
 research-alt-path-title = 路徑被使用者更改：選擇 { $chosen } 項，排除 { $rejected } 項
 research-alt-path-chosen = 已選工具（{ $count }）
@@ -1939,11 +1969,11 @@ brain-digest-opt-weekly = 週報
 brain-digest-opt-domain = 領域總覽
 brain-digest-opt-map = 概念地圖
 brain-generate-digest = 生成摘要
-brain-digest-empty-title = 選擇類型並生成摘要
+brain-digest-empty-title = 尚未產生摘要
 brain-digest-no-response = 伺服器無回應
 brain-digest-unknown-error = 未知錯誤
 brain-anatomy-chain-failed = 不確定性訊號載入失敗
-brain-digest-empty-desc = 基於你積累的學術概念自動生成綜述
+brain-digest-empty-desc = 在上方選擇領域與時間範圍後，點擊「生成摘要」
 brain-digest-weekly-title = 學術知識週報
 brain-digest-summary = 共 { $total } 個概念，本次展示 { $shown } 個。
 brain-digest-overview-title = 學術知識總覽
@@ -2143,8 +2173,6 @@ lit-imported-to-zotero = 已匯入 { $count } 篇文獻到 Zotero。
 lit-import-failed-count = { $count } 個條目匯入失敗。
 
 # Advanced filters
-lit-advanced-show = 進階篩選
-lit-advanced-hide = 收起篩選
 lit-year-range = 年份範圍
 lit-filter-sources = 資料來源
 lit-sort = 排序
@@ -2154,6 +2182,21 @@ lit-sort-cited = 引用最多
 lit-max-results = 結果數
 lit-filter-author = 作者
 lit-filter-author-placeholder = 按作者篩選（可選）
+lit-filter-journal = 期刊
+lit-filter-journal-placeholder = 按期刊篩選（可選）
+
+# Literature filter dialog（Hub 搜索页筛选弹窗：全部过滤与选择器的唯一面）
+hub-search-filter-trigger = 篩選
+hub-lit-filter-title = 文獻篩選
+hub-lit-filter-effect-hint = 條件在下次搜尋時生效
+hub-lit-filter-active-count = 已啟用 { $count } 項篩選
+hub-lit-filter-zone-sources = 來源與引擎
+hub-lit-filter-include-library = 包含庫內語義檢索
+hub-lit-filter-sources-hint = 全不選 = 檢索全部外部源
+hub-lit-filter-zone-query = 查詢條件
+hub-lit-filter-sort-ext = 排序（外部源取回序）
+hub-lit-filter-zone-library = 庫內全文範圍
+hub-lit-build-summary = 上次構建結果
 
 # Sources
 lit-source-openalex = OpenAlex
@@ -2340,6 +2383,7 @@ tool-restore-snapshot-desc = 依 snapshotId 從歷史稽核快照還原資料列
 
 brain-nav-lens = 領域透視
 brain-nav-gaps = 研究空白
+brain-gaps-count = { $n } 個研究空白
 brain-gaps-load-failed = 分析研究空白失敗
 brain-gaps-empty-title = 未偵測到顯著空白
 brain-gaps-empty-desc = 你的知識庫覆蓋狀況良好。加入更多論文後，重新執行此分析以發現新的盲區。
@@ -2362,6 +2406,7 @@ brain-anatomy-loading = 正在載入解剖資料...
 brain-anatomy-load-failed = 載入論文解剖資料失敗
 brain-anatomy-no-data = 此論文尚未提取解剖資料。
 brain-anatomy-empty = 暫無已處理論文
+brain-anatomy-desc = 先在總覽頁執行一次提取——論文處理完成後，此處會逐篇展示其解剖結構。
 brain-anatomy-pmr = 論文結構 (PMR)
 brain-anatomy-problem = 研究問題
 brain-anatomy-method = 方法
@@ -3100,9 +3145,7 @@ ux3-input-link-open-failed = 無法開啟連結，網址已複製到剪貼簿：
 ux3-research-cancel-confirm = 取消這個研究任務？流水線將中止，且之後無法恢復繼續。
 ux3-research-overall-progress = 已完成階段 { $completed }/{ $total } · 已耗時 { $elapsed }
 ux3-research-phase-progress = 階段 { $index }/{ $total } · 已耗時 { $elapsed }
-ux3-research-warnings-more = 還有 { $count } 條警告，點擊展開
 ux3-research-form-collections-failed = 文獻集載入失敗——本次研究範圍將涵蓋整個文獻庫。
-ux3-lit-year-range-example = 例如 2022-2024
 ux3-lit-searching = 正在檢索 { $count } 個學術資料來源…
 ux3-lit-refreshing = 檢索中——目前顯示上次結果
 ux3-lit-results-capped = 已達顯示上限（{ $count } 條）。可在篩選器中調高「最大結果數」。
@@ -3188,7 +3231,10 @@ discussion-resume = 繼續
 discussion-abandon = 放棄
 discussion-interject-placeholder = 插話進入討論…
 discussion-interject-running-hint = 發言中——你的訊息將注入當前發言
+discussion-interject-send = 傳送
 discussion-participants-title = 參與者
+discussion-history-title = 歷史討論
+discussion-session-participants = { $count } 位參與者
 discussion-phase-title = 階段
 discussion-phase-open = 開場
 discussion-phase-clash = 碰撞
