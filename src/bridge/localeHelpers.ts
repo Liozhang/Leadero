@@ -30,5 +30,12 @@ export function handleLocaleRequest(
     const api = buildLeaderoAPI();
     return api.locale.formatRelativeTime(payload?.ts);
   }
+  if (event === "locale.getLocale") {
+    // BCP47 locale tag (e.g. "zh-CN") for Intl formatters inside the iframe —
+    // the iframe has no Zotero global, so Intl defaults to the browser locale
+    // instead of the Zotero/app locale.
+    const api = buildLeaderoAPI();
+    return api.locale.getLocale();
+  }
   return undefined;
 }

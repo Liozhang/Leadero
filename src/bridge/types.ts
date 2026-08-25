@@ -343,6 +343,8 @@ export interface LeaderoAPI {
   locale: {
     getString(key: string, args?: Record<string, unknown>): string;
     formatRelativeTime(ts: number): string;
+    /** BCP47 locale tag (e.g. "zh-CN") for Intl formatters in the iframe. */
+    getLocale(): string;
   };
   progress: {
     subscribe(callback: (event: any) => void): () => void;

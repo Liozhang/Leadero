@@ -775,6 +775,11 @@ export function buildLeaderoAPI(): LeaderoAPI {
         return getString(key as FluentMessageId);
       },
       formatRelativeTime: (ts: number) => formatRelativeTime(ts),
+      /** BCP47 locale tag for Intl formatters (iframe cannot read Zotero.locale). */
+      getLocale: () =>
+        typeof Zotero !== "undefined" && Zotero.locale
+          ? Zotero.locale
+          : "en-US",
     },
     progress: {
       subscribe: (callback: (event: any) => void) => {
