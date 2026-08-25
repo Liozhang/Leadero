@@ -244,7 +244,7 @@ svg { display: block; }
   font-family: inherit;
 }
 .chip:hover { background: var(--hover); color: inherit; }
-.chip.on { background: var(--fill-primary); color: var(--background); border-color: var(--fill-primary); } /* v1.53 对齐真机 filter chip 选中档（fill-primary 底） */
+.chip.on { background: var(--ink); color: var(--surface); border-color: var(--ink); } /* v1.53 对齐真机 filter chip 选中档；2026-08-25 脱钩批：真机 --fill-primary 已更名 --text-primary，本行改用原型自有 --ink（同为选中实心底语义） */
 .result { padding: var(--s3) 0; }
 .result + .result { border-top: 1px solid var(--line); }
 .result-title { font-size: 14px; font-weight: 500; color: var(--ink-strong); }

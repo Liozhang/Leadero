@@ -14,15 +14,9 @@ export function registerStyleSheet(win: _ZoteroTypes.MainWindow) {
   const doc = win.document;
   const sheets: Element[] = [];
 
-  const markdownStyles = doc.createElementNS(HTML_NS, "link");
-  markdownStyles.setAttribute("type", "text/css");
-  markdownStyles.setAttribute("rel", "stylesheet");
-  markdownStyles.setAttribute(
-    "href",
-    `chrome://${_globalThis.addon.data.config.addonRef}/content/css/markdown.css`,
-  );
-  doc.documentElement?.appendChild(markdownStyles);
-  sheets.push(markdownStyles);
+  // (2026-08-25 脱钩批) markdown.css 不再注入主窗口：其 .leadero-markdown
+  // 规则只匹配 React iframe 内的 DOM（由 src/react/index.tsx import 注入），
+  // XUL 主窗口无该类元素，此前的 <link> 是从不匹配的死注入。
 
   // Item tree columns render in the XUL main window (not iframe),
   // so they need a separate CSS file without .leadero-root prefix.

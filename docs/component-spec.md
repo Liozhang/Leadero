@@ -160,7 +160,7 @@
 | `--shadow-md`       | `0 2px 6px rgba(0,0,0,0.08)`   | 下拉面板、Popover            |
 | `--shadow-lg`       | `0 8px 24px rgba(0,0,0,0.12)`  | Dialog、Toast、Sheet、主浮层 |
 | `--shadow-panel`    | `-4px 0 16px rgba(0,0,0,0.06)` | 侧栏抽屉（右侧，仅浮层语境） |
-| `--shadow-vignette` | `inset 0 0 80px 0 var(--fill-senary)`                      | 力导向图暗角（仅图谱画布）   |
+| `--shadow-vignette` | `inset 0 0 80px 0 var(--surface-tint)`                      | 力导向图暗角（仅图谱画布）   |
 
 > **[MUST]** 阴影必须使用上述令牌，不得硬编码 `rgba` 值。
 > **[SHOULD]** 同一浮层层级内的组件阴影保持一致（Dialog/Toast/Sheet 同级用 `shadow-lg`；下拉/菜单/Popover 同级用 `shadow-md`，与 §19.1 法则 4 配方一致）。
@@ -169,8 +169,8 @@
 
 | 令牌                  | 值                                                                | 用途                       |
 | --------------------- | ----------------------------------------------------------------- | -------------------------- |
-| `--focus-ring`        | `0 0 0 1.5px var(--accent-blue), 0 0 0 3px var(--accent-blue-bg)` | 主焦点指示（默认）         |
-| `--focus-ring-subtle` | `0 0 0 2px var(--accent-blue-ring)`                               | 轻量焦点（侧栏、次要控件） |
+| `--focus-ring`        | `0 0 0 1.5px var(--data-blue), 0 0 0 3px var(--data-blue-bg)` | 主焦点指示（默认）         |
+| `--focus-ring-subtle` | `0 0 0 2px var(--data-blue-ring)`                               | 轻量焦点（侧栏、次要控件） |
 
 
 > **[MUST]** shadcn 组件使用 `focus-visible:ring-[3px] focus-visible:ring-ring/50`（`--ring`＝官方 Stone 灰环；
@@ -231,13 +231,13 @@
 
 | 层级    | 背景                                    | 阴影          | 边框              | 用途                           |
 | ------- | --------------------------------------- | ------------- | ----------------- | ------------------------------ |
-| L0 页面 | `--hub-bg-page` / `--material-sidepane` | 无            | 无                | Hub 主背景、Settings 内容区    |
+| L0 页面 | `--hub-bg-page` / `--card-bg` | 无            | 无                | Hub 主背景、Settings 内容区    |
 | L1 浮起 | `--hub-bg-elev`                         | 无（border-only，§19.1 法则 2） | `--stroke-thin` | 设置卡片、侧栏悬浮项、统计卡   |
-| L2 浮层 | `--material-sidepane`                   | `--shadow-lg` | `--border-border` | Dialog、Toast、Sheet、Dropdown |
-| L3 模态 | `--material-sidepane`                   | `--shadow-lg` | 无                | Modal（全屏遮罩上）            |
+| L2 浮层 | `--card-bg`                   | `--shadow-lg` | `--border-border` | Dialog、Toast、Sheet、Dropdown |
+| L3 模态 | `--card-bg`                   | `--shadow-lg` | 无                | Modal（全屏遮罩上）            |
 
 > **[MUST]** L1 静态卡片 = 边框单信号（border-only，零投影）；阴影只属于浮层（见 §19.1 法则 2，2026-08-19 修正与 §19 冲突）。
-> **[MUST]** L2 浮层背景使用 `--material-sidepane` 而非 `--hub-bg-elev`，保证 portal 出来后视觉一致。
+> **[MUST]** L2 浮层背景使用 `--card-bg` 而非 `--hub-bg-elev`，保证 portal 出来后视觉一致。
 
 ### 1.9 状态惯例（[MUST]）
 
@@ -248,7 +248,7 @@
 | Button (default/outline/secondary) | `hover:bg-primary/90` / `hover:bg-accent hover:text-accent-foreground` |
 | Button (ghost)                     | `hover:bg-accent hover:text-foreground`                                |
 | SidebarMenuButton                  | `hover:bg-sidebar-accent hover:text-sidebar-accent-foreground`         |
-| SettingsNavItem                    | `background:var(--hub-bg-hover); color:var(--fill-primary)`            |
+| SettingsNavItem                    | `background:var(--hub-bg-hover); color:var(--text-primary)`            |
 | 设置卡片                           | 无 hover（静态容器）                                                   |
 | 输入框                             | `focus-within:border-ring focus-within:ring-ring/50`（非 hover）       |
 
@@ -401,7 +401,7 @@ active:not-aria-[haspopup]:translate-y-px
 | 位置                           | 偏差                                                    | 状态                       |
 | ------------------------------ | ------------------------------------------------------- | -------------------------- |
 | `leadero-brain.css` ×6 | 使用 `--btn-padding-compact`（4px 8px）而非标准 size    | `[~]` 老组件，待迁移       |
-| `hub-cron-confirm`             | `background:var(--accent-blue)` 覆盖 variant default 色 | `[MAY]` 品牌蓝按钮，已登记 |
+| `hub-cron-confirm`             | `background:var(--data-blue)` 覆盖 variant default 色 | `[MAY]` 品牌蓝按钮，已登记 |
 
 ---
 
@@ -420,7 +420,7 @@ active:not-aria-[haspopup]:translate-y-px
 | 垂直内边距 | `8px` (`py-1`) / `6px` (`py-1.5` variant)                                   |
 | 字号       | `text-base` (13px)，md 断点 `md:text-sm`                                    |
 | 圆角       | `rounded-lg` (`--radius-lg` = 8px)                                          |
-| 边框       | `border border-input` (1px `--fill-quinary`)                                |
+| 边框       | `border border-input` (1px `--border-subtle`)                                |
 | 背景       | `bg-transparent`                                                            |
 | 焦点       | `focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3` |
 | 禁用       | `disabled:bg-input/50 disabled:dark:bg-input/80`                            |
@@ -490,7 +490,7 @@ shadcn Input/Textarea 不会被重置击穿。消费点不得移除该保护。
 | 轨道背景 | `bg-input`（关）/ `bg-primary`（开）                  |
 | 圆角     | `rounded-full`                                        |
 | 拇指尺寸 | `size-4`（16×16），白色                               |
-| 阴影     | `shadow-[0_0_0_2px_var(--fill-primary)]`（模拟 Ring） |
+| 阴影     | `shadow-[0_0_0_2px_var(--text-primary)]`（模拟 Ring） |
 
 ### 5.3 RadioGroup（原语已移除）
 
@@ -522,7 +522,7 @@ ui/Chip 原语已于 v1.21 删除（收编筛选两处后 0 消费者）；展�
 
 | 属性         | 值                                                                |
 | ------------ | ----------------------------------------------------------------- |
-| 内容背景     | `bg-popover`（= `--material-sidepane`，Hub 中为 `--hub-bg-elev`） |
+| 内容背景     | `bg-popover`（= `--card-bg`，Hub 中为 `--hub-bg-elev`） |
 | 内容圆角     | `rounded-lg`                                                      |
 | 内容阴影     | `shadow-xl` 或自定义                                              |
 | 内容最大宽度 | 消费点控制（推荐 `max-w-lg` = 512px）                             |
@@ -793,7 +793,7 @@ hub-settings-pane
 | 布局     | `grid-template-columns: var(--hub-nav-width) 1fr`        |
 | 导航宽度 | `var(--hub-nav-width)` (= `var(--spacing) * 52` = 208px，三栏统一) |
 | 导航背景 | `var(--hub-bg-elev)`                                     |
-| 导航边框 | 右侧 `1px solid var(--fill-quinary)`（§19.2，着色侧影已退役）|
+| 导航边框 | 右侧 `1px solid var(--border-subtle)`（§19.2，着色侧影已退役）|
 | 导航滚动 | `overflow-y: auto; scrollbar-width: thin`                |
 | 内容区   | `flex flex-col gap-[var(--space-4)]`                     |
 | 视图间距 | `gap: var(--space-4)`（section 之间）                    |
@@ -815,7 +815,7 @@ hub-settings-card
 
 > **v1.45 压平修订 + v1.52 对齐**：上表 8px 盒壳描述已过期（实现为 v1.45 压平形态）。现行制式：
 > 卡壳 `border: none; background: transparent; radius 0`（无盒）；`hub-settings-card-title` =
-> overline 制式（`--ui-font-overline` 大写宽字距 + `--fill-tertiary`，标题→内容 `--space-4`）；
+> overline 制式（`--ui-font-overline` 大写宽字距 + `--text-tertiary`，标题→内容 `--space-4`）；
 > `hub-settings-card-body` 行间 `> * + *` 相邻 border-top `--hub-row-divider`。
 > **[MUST]** 标题区用 `hub-settings-card-title`，内容区用 `hub-settings-card-body`，不得混用。
 > **[SHOULD]** 操作按钮组使用 `hub-settings-actions` 容器，右对齐。
@@ -1048,7 +1048,7 @@ legacy → shadcn 映射：`solid→default`、`subtle→secondary`、`solid+dan
 | ------ | --------------------------------------------------------------------------------- |
 | 容器   | `flex-1 flex flex-col items-center justify-center p-[var(--space-8)] text-center` |
 | 主消息 | `--text-lg` medium `--color-error`                                                |
-| 详情   | `--text-xs` `--fill-tertiary` max-w-400px                                         |
+| 详情   | `--text-xs` `--text-tertiary` max-w-400px                                         |
 | 重试   | `Button outline` + caramel 品牌色覆盖                                             |
 
 > **[MUST]** componentDidCatch 写 `Zotero.debug`（带 componentStack）；重试 = 重置 state 重渲子树。
@@ -1113,7 +1113,7 @@ legacy → shadcn 映射：`solid→default`、`subtle→secondary`、`solid+dan
 | -------------- | ----------------------------------------------------- | -------------------------------------------------------------------- |
 | size 默认      | 200px（球半径 ×0.35，倾角 23.5°）                     | 16px（= `--icon-sm`）                                                |
 | 动画           | rAF 72 帧 ×5°，一圈 36s                               | 环1 r×1.2 弧 75° 6s 正转；环2 r×1.1 弧 50° 9s 反转 + `le-breathe 4s` |
-| 颜色           | `--fill-tertiary` stroke + `--material-sidepane` 球面 | `--fill-tertiary`                                                    |
+| 颜色           | `--text-tertiary` stroke + `--card-bg` 球面 | `--text-tertiary`                                                    |
 | reduced-motion | matchMedia 一次性快照（冻结静态帧）                   | state + 事件监听（运行时可响应）                                     |
 | 内存           | 峰值 ~4MB 帧缓存，卸载释放                            | —                                                                    |
 
@@ -1199,7 +1199,7 @@ fragment
  ├─ header.hub-settings-view-header（flex gap-2）
  │   ├─ h2.hub-settings-view-title（font-display --text-lg semibold）
  │   └─ children（操作按钮/Badge）
- └─ p.hub-settings-view-desc（兄弟节点，--text-sm --fill-tertiary）
+ └─ p.hub-settings-view-desc（兄弟节点，--text-sm --text-tertiary）
 ```
 
 > **[MUST]** 不得再手写 `hub-settings-view-header` markup——本组件是唯一来源。
@@ -1283,7 +1283,7 @@ fragment
 | ------ | ------------------------------------------------------------------------------------------------ |
 | 面板   | fixed top 12vh 居中，`width: min(560px, 92vw)`，`max-height: 70vh`，`--radius-lg`，z `--z-modal` |
 | 输入行 | p-3/4 + 底部 1px 分隔；input 透明 `--text-md`                                                    |
-| 组标题 | `.hub-overline` 单源类：12px/600 大写宽字距 `--fill-tertiary`（v1.45 §23.6 立法、v1.52 S4 收编；2026-08-24 对齐批修正本表滞后的 --text-3xs 口径） |
+| 组标题 | `.hub-overline` 单源类：12px/600 大写宽字距 `--text-tertiary`（v1.45 §23.6 立法、v1.52 S4 收编；2026-08-24 对齐批修正本表滞后的 --text-3xs 口径） |
 | 命令项 | flex gap-2.5 p-2/4 `--text-base`；hover/`.is-focused` bg `--hub-bg-hover` + 品牌色左侧细条（2026-08-24 对齐批：真机自 meta(12px) 回归正文档） |
 | 图标   | `--icon-md` stroke-width 1.7                                                                     |
 | footer | kbd 键帽 min 18px、radius-sm、font-mono                                                          |
@@ -1486,7 +1486,7 @@ assistant 语义发言；用户 = 插话者）：
 | A10 | tabs pill/underline 对齐官方 default/line 变体，`solid` 为 leadero 品牌扩展（官方无对应）。**2026-08-21 v1.38 偏离**：pill active 的官方 `shadow-sm` 换 `border-input` 描边（§19.2 静态控件判例，用户裁决）；slider thumb 同批 | `[MAY]` 品牌保留 + §19.2 裁决偏离 |
 | A11 | sidebar：无 cookie 持久化（iframe 不支持）/无 Ctrl+B（Zotero 冲突）/恒 block+flex（桌面 iframe，无 md: 断点）/无条件 border-r         | `[MAY]` 环境适配                      |
 | A12 | Banner(tone 三态)/TabBar/Toggle/SearchableSelect/MenuDropdown 保留 leadero 受控 API，仅视觉对齐官方（官方 split API 不兼容消费点）    | `[MAY]` API 冻结                      |
-| A13 | 边框色 token 双轨：手写 CSS 用 `--fill-quinary`、Tailwind 类用 `--border`（两值同为 stone-200）；`--card-border`(stone-300) 仅 2 处消费。语义上「表面分隔线」与「组件描边」为两个概念，值相同属巧合一致 | `[MAY]` 2026-08-18 裁决不收敛（49 处纯语义重构零视觉收益） |
+| A13 | 边框色 token 双轨：手写 CSS 用 `--border-subtle`、Tailwind 类用 `--border`（两值同为 stone-200）；`--card-border`(stone-300) 仅 2 处消费。语义上「表面分隔线」与「组件描边」为两个概念，值相同属巧合一致 | `[MAY]` 2026-08-18 裁决不收敛（49 处纯语义重构零视觉收益） |
 | A14 | EmptyState 虚线边框（`border-dashed`，全库唯一）：虚线 = 空态/可放置区通用语义 | `[MAY]` 语义正当 |
 
 ### 17-B Hub 层
@@ -1522,7 +1522,7 @@ assistant 语义发言；用户 = 插话者）：
 
 | #   | 差距                                                                               | 状态               |
 | --- | ---------------------------------------------------------------------------------- | ------------------ |
-| D1  | 暗色边框未验证白色透明度惯例（G2）——需审计 `--fill-quinary`/`--stroke-thin` 暗色值 | `[~]` 待审计       |
+| D1  | 暗色边框未验证白色透明度惯例（G2）——需审计 `--border-subtle`/`--stroke-thin` 暗色值 | `[~]` 待审计       |
 | D2  | 文字层级档数未验证 4 级（G3）——需审计 `--fill-*` 对比度                            | `[~]` 待审计       |
 | D3  | 颜色令牌未迁 OKLCH（G6）                                                           | `[~]` 下次主题重构 |
 
@@ -1577,7 +1577,7 @@ assistant 语义发言；用户 = 插话者）：
 2. **[MUST] 阴影只属于浮层**：Dialog/Popover/Dropdown/Toast/tooltip 可有阴影（token 单层小扩散：md=下拉、lg=对话框）；静态内容卡片零投影（border-only，Linear/Primer 路线）。
 3. **[MUST] hover 不抬升**：交互反馈 = `--hub-bg-hover` 背景叠层（或边框加深），禁止 shadow 升档、禁止 translateY/scale 位移。
 4. **[MUST] 浮层边缘配方（v1.42 立法，用户裁决「浮层都要立法」）**：浮层表面**豁免法则 1 的 XOR 禁令**——border 与阴影允许组合（空间抬升语义的成对信号，shadcn/Linear 惯例），但两者必须各走法定词汇：
-   - border 一律 `1px var(--fill-quinary)`（或 Tailwind `border-input`）；
+   - border 一律 `1px var(--border-subtle)`（或 Tailwind `border-input`）；
    - 阴影一律 §1.4 阶梯：下拉/菜单/Popover = `--shadow-md`，Dialog/Toast/Sheet/主浮层 = `--shadow-lg`（画布浮层可用 `--shadow-sm`）。
 
    **浮层清单（法定判据：脱离文档流、悬浮于内容之上、通常消费 `--z-dropdown` 及以上层级）**：Dialog/Sheet、Popover、DropdownMenu、ContextMenu、菜单面板、Toast、Tooltip、命令面板、搜索下拉，以及画布浮层（图谱 legend/zoom/tooltip、聊天 scroll-down、热图 tooltip）。
@@ -1586,10 +1586,10 @@ assistant 语义发言；用户 = 插话者）：
 
 ### 19.2 表面策略（方案 A：全白边框制）
 
-- 页面底 `--hub-bg-page` = 纯白（浅色）；卡片 = 白 + 1px `--fill-quinary` 边框 + 圆角。暖色温保留在 Stone 色相里（背景/边框/文字仍带暖灰）。
+- 页面底 `--hub-bg-page` = 纯白（浅色）；卡片 = 白 + 1px `--border-subtle` 边框 + 圆角。暖色温保留在 Stone 色相里（背景/边框/文字仍带暖灰）。
 - 暗色沿用既有策略：白透明边框（`--border: oklch(1 0 0 / 10%)`）承担层级，阴影降为辅助。
 - Tailwind 阴影已桥接单源（`tw-source.css` @theme `--shadow-*` → 运行时 token，`.shadow-*` 输出 `var(--shadow-*)`）；改 token 即全局生效，禁止再写阴影字面量。
-- 栏/窗分隔一律 1px 边框（`--fill-quinary`），禁止着色侧影（`4px 0 12px -4px` 类技法已退役）。
+- 栏/窗分隔一律 1px 边框（`--border-subtle`），禁止着色侧影（`4px 0 12px -4px` 类技法已退役）。
 
 **静态控件选中态判例（2026-08-21 用户裁决，v1.38）**：阴影禁令覆盖静态控件的选中态指示——pill 分段器 active thumb 的官方 `shadow-sm` 换 `border-input` 描边（tabs.tsx），slider thumb 同批去 shadow 改 `border-2 border-primary`。浮层族（sheet/select/dropdown/tooltip）的阴影不受影响。
 
@@ -1838,7 +1838,7 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
 ```
 分节 = 节标签（两制式，按页面信息密度选一）
      + border-top: 1px var(--hub-hairline) 通栏横线（首节免）
-     + 行级 border-b: 1px var(--fill-quinary) 分隔（末行免）
+     + 行级 border-b: 1px var(--border-subtle) 分隔（末行免）
 —— 不装箱：无背景填充、无边框盒、无圆角壳、无阴影。
 ```
 
@@ -1849,7 +1849,7 @@ micro-overline（分组标签/图例/palette 分组）统一 **caption 10px**（
 | **overline** | 12px/600 大写 + 宽字距 + stone-500；计数右轨 tabular | **密集控制页**（Following/设置/事件流——多节高密度扫读） | 大标题×N 节 = 全在喊；密集页层级靠网格与留白，不靠字号 |
 | **display** | 20px/600 + 通栏线 | **稀疏展示页**（单节主导的仪表/报告页） | 大字在稀疏页建立版面对比 |
 
-配套判例（v1.43b）：状态信息 = **色点（6px full）+ 纯文字**，禁用徽章盒表达状态（色语义只在点与文字）；行内动作按钮 = ghost（边框只留给全页唯一黑底主按钮）；行内容与节标签**严格 flush 左轨**（单一对齐纪律，缩进即破网格）；两级线制——节间规则线 `--hub-hairline`(stone-300)、行分割线 `--fill-quinary`(stone-200)。
+配套判例（v1.43b）：状态信息 = **色点（6px full）+ 纯文字**，禁用徽章盒表达状态（色语义只在点与文字）；行内动作按钮 = ghost（边框只留给全页唯一黑底主按钮）；行内容与节标签**严格 flush 左轨**（单一对齐纪律，缩进即破网格）；两级线制——节间规则线 `--hub-hairline`(stone-300)、行分割线 `--border-subtle`(stone-200)。
 
 - 法定 token：`--hub-hairline`（分节线专用）、`--radius-sharp`（2px）——Layer 3 登记（leadero-tokens.css）。
 - 卡片容器（hub-card / hub-settings-card 形态）**降级为次形态**：仅保留给真需要物理边界的场景（Dialog/浮层内部、数据密集表格）；存量卡片页按触点迁移（批次表 Batch 2/4）。
