@@ -1,40 +1,25 @@
 /* ================================================================
-   leadero-theme.css — Zotero 上下文主题变量 + 暗色适配 + 容器级联块
+   leadero-theme.css — 暗色适配 + 容器级联块
    （合并自 leadero-theme-fallback.css / leadero-hub-palette.css /
     leadero-animations.css / leadero-shared.css 等，v1.33 后多轮合并）。
 
    2026-08-15 设计换血后的职责收敛：
-   - 表面/文字/边框（fill & material 系列）已永久定义于 leadero-tokens.css
+   - 表面/文字/边框（text/border/surface 系列）已永久定义于 leadero-tokens.css
      的官方 Stone 主题层，本文件【不再】重复定义（避免高特异性 :not 规则
      压过官方值）。
-   - 仅保留 accent 色 fallback（accent 仍来自 Zotero 注入；standalone
-     窗口无注入时兜底，值取 Tailwind 官方色阶）。
+   - accent fallback 双轨已随 2026-08-25 脱钩批拆除：token 全静态定义于
+     leadero-tokens.css（亮暗两套），不再有「Zotero 注入 / standalone
+     兜底」两种供给状态，theme-injected 类随之退役。
    - 暗色模式下硬编码色修复（引用 tokens.css 的 --overlay-bg 等）。
 
    所有被引用的变量均定义在 leadero-tokens.css，注入顺序无关。
    ================================================================ */
 
-/* Standalone windows: accent fallback when Zotero vars are missing */
-.leadero-root:not(.theme-injected) {
-  --accent-blue: #2ea8e5;
-  --accent-green: #22c55e;
-  --accent-yellow: #f59e0b;
-  --color-accent: #2ea8e5;
-}
-
 @media (prefers-color-scheme: dark) {
-  /* Dark accent fallback */
-  .leadero-root:not(.theme-injected) {
-    --accent-blue: #5cc4f0;
-    --accent-green: #4ade80;
-    --accent-yellow: #f59e0b;
-    --color-accent: #5cc4f0;
-  }
-
   /* Fix hardcoded colors that don't auto-adapt */
   .leadero-root .attachment-remove {
     background-color: var(--overlay-bg);
-    color: var(--material-sidepane);
+    color: var(--card-bg);
   }
   .leadero-root .leadero-brain-force-tooltip {
     background: var(--tooltip-bg-solid);
@@ -42,15 +27,15 @@
   .leadero-root .leadero-brain-force-toolbar {
     background: var(--toolbar-float-bg);
   }
-  .leadero-root .leadero-brain-concept-level.L4 { color: var(--accent-blue); }
-  .leadero-root .leadero-brain-concept-level.L5 { color: var(--accent-blue); }
+  .leadero-root .leadero-brain-concept-level.L4 { color: var(--data-blue); }
+  .leadero-root .leadero-brain-concept-level.L5 { color: var(--data-blue); }
   /* ForceGraph SVG text fill — override inline style fallback in dark mode */
   .leadero-root .leadero-brain-force-svg text {
-    fill: var(--fill-primary);
+    fill: var(--text-primary);
   }
   /* ForceGraph container background */
   .leadero-root .leadero-brain-force-container {
-    background: var(--material-sidepane);
+    background: var(--card-bg);
   }
 }
 /*
@@ -61,8 +46,8 @@
  *   - 所有选择器以 `.leadero-root` 起始，满足 check-css-scope.cjs；
  *   - 通过 Base UI 暴露的 `data-*` 属性（如 `[data-popup]`、`[data-checked]`）
  *     或自定义 className 命中样式，不依赖 Base UI 内部 class；
- *   - 颜色 / 间距 / 圆角一律用 leadero token（`--accent-*` / `--space-*` /
- *     `--radius-*`），并沿 DOM 树继承 Zotero 原生变量（`--fill-*`）；
+ *   - 颜色 / 间距 / 圆角一律用 leadero token（`--data-*` / `--signal-*` /
+ *     `--space-*` / `--radius-*` 等，全静态定义于 leadero-tokens.css）；
  *   - portal-layer 容器物理上在 `.leadero-root` 子树内（见 PortalScope.tsx），
  *     因此这里的选择器能命中 portal 出去的浮层。
  *
@@ -184,7 +169,7 @@
 
 /* Utility: search highlight pulse fade (used by search overlay) */
 @keyframes le-search-highlight {
-  0%   { background-color: var(--accent-blue-medium); }
+  0%   { background-color: var(--data-blue-medium); }
   100% { background-color: transparent; }
 }
 
@@ -278,8 +263,8 @@
 }
 
 @keyframes research-phase-pulse {
-  0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-caramel) 25%, transparent); }
-  50%      { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent-caramel) 5%, transparent); }
+  0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-caramel) 25%, transparent); }
+  50%      { box-shadow: 0 0 0 7px color-mix(in srgb, var(--brand-caramel) 5%, transparent); }
 }
 
 @keyframes leadero-session-slide-in {
@@ -299,8 +284,8 @@
 
 /* v1.44：leadero-send-glow-steer 删除（消费点已移除，装饰辉光禁令） */
 @keyframes leadero-quote-pulse {
-  0%   { box-shadow: 0 0 0 0 var(--accent-blue-medium); }
-  50%  { box-shadow: 0 0 0 4px var(--accent-blue-ring); }
+  0%   { box-shadow: 0 0 0 0 var(--data-blue-medium); }
+  50%  { box-shadow: 0 0 0 4px var(--data-blue-ring); }
   100% { box-shadow: 0 0 0 0 transparent; }
 }
 
@@ -397,13 +382,13 @@
      家族用 --font-sans（UI 正文 sans），勿用 --ui-font-body（那是衬线 prose 档）。 */
   font-size: var(--text-base);
   font-family: var(--font-sans);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 .leadero-root .hub-palette-option:hover,
 .leadero-root .hub-palette-option[data-focused] {
   background: var(--hub-bg-hover);
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 .leadero-root .hub-palette-option[data-focused] {
   box-shadow: inset var(--hub-indicator-width) 0 0 var(--hub-indicator-color);
@@ -447,7 +432,7 @@
 
 .leadero-root .leadero-stat-card .stat-label {
   font: var(--ui-font-meta);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   text-transform: none;
   letter-spacing: 0;
   font-weight: var(--font-weight-normal);
@@ -455,7 +440,7 @@
 
 .leadero-root .leadero-stat-card .stat-value {
   font: var(--ui-font-display);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -475,12 +460,12 @@
   width: var(--icon-sm);
   height: var(--icon-sm);
   flex-shrink: 0;
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 .leadero-root .leadero-stat-card .stat-sub {
   font: var(--ui-font-meta);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-weight: var(--font-weight-normal);
 }
 /* 环比等方向性 meta：token 用量上升≠好事，用中性灰而非红绿情绪色 */
@@ -497,7 +482,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--accent-green-dark);
+  color: var(--signal-green-dark);
   margin-left: var(--space-1-5);
   vertical-align: middle;
 }
@@ -522,7 +507,7 @@
 .leadero-root .leadero-pagination-info {
   font-variant-numeric: tabular-nums; /* v1.52 S11 */
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* ── Dialog Overlay ── */
@@ -534,7 +519,7 @@
   display: block;
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   margin-bottom: var(--space-1);
 }
 
@@ -566,7 +551,7 @@
 
 /* ── Form required marker ── */
 .leadero-root .leadero-form-required {
-  color: var(--accent-red);
+  color: var(--signal-red);
   margin-left: var(--space-0-5);
 }
 
@@ -580,7 +565,7 @@
   justify-content: center;
   padding: var(--space-8);
   text-align: center;
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   font-family: var(--font-sans);
 }
 .leadero-root .error-boundary-message {
@@ -591,7 +576,7 @@
 }
 .leadero-root .error-boundary-detail {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin-bottom: var(--space-4);
   max-width: 400px;
   word-break: break-word;
@@ -599,8 +584,8 @@
 .leadero-root .error-boundary-retry {
   padding: var(--space-2) var(--space-6);
   border-radius: var(--radius-md);
-  border: 1px solid var(--accent-caramel);
-  background: var(--accent-caramel);
+  border: 1px solid var(--brand-caramel);
+  background: var(--brand-caramel);
   color: var(--text-on-accent);
   cursor: pointer;
   font-size: var(--text-base);
@@ -616,13 +601,13 @@
   padding: var(--space-1) var(--space-1-5);
   border: 1px solid var(--taginput-border);
   border-radius: var(--taginput-radius);
-  background: var(--material-sidepane);
+  background: var(--card-bg);
   min-height: 36px;
   align-items: center;
   transition: border-color var(--transition-fast);
 }
 .leadero-root .leadero-tag-input:focus-within {
-  border-color: var(--accent-blue);
+  border-color: var(--data-blue);
 }
 .leadero-root .leadero-tag-input-chip {
   display: inline-flex;
@@ -639,7 +624,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--accent-blue);
+  color: var(--data-blue);
   opacity: var(--opacity-disabled);
   padding: 0;
   font-size: var(--text-sm);
@@ -656,7 +641,7 @@
   flex: 1;
   font-size: var(--text-base);
   font-family: var(--font-sans);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   outline: none;
 }
 
@@ -729,7 +714,7 @@
   width: var(--dash-nav-width);
   flex-shrink: 0;
   background: var(--card-bg);
-  border-right: 1px solid var(--fill-quinary);
+  border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -739,7 +724,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--fill-quinary);
+  border-bottom: 1px solid var(--border-subtle);
   gap: var(--space-2);
 }
 .leadero-root .sb-head h3 {
@@ -759,7 +744,7 @@
 }
 .leadero-root .sb-head-subtitle {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-weight: var(--font-weight-medium);
 }
 .leadero-root .sb-list {
@@ -792,7 +777,7 @@
 }
 .leadero-root .leadero-detail-panel.open {
   width: var(--pg-right-width);
-  border-left: 1px solid var(--fill-quinary);
+  border-left: 1px solid var(--border-subtle);
   padding: var(--space-3);
 }
 /* close 按钮：宽屏定位右上角小按钮（随时可关闭面板），窄屏为浮层抽屉大按钮。
@@ -806,14 +791,14 @@
   min-height: var(--icon-btn-size);
   border: none;
   background: transparent;
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-size: var(--text-lg);
   line-height: 1.1;
   cursor: pointer;
   z-index: var(--z-base);
   transition: color var(--transition-fast);
 }
-.leadero-root .leadero-detail-panel-close:hover { color: var(--fill-primary); }
+.leadero-root .leadero-detail-panel-close:hover { color: var(--text-primary); }
 .leadero-root .leadero-detail-panel-actions {
   display: flex;
   flex-wrap: wrap;

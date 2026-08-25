@@ -6,10 +6,10 @@
  *
  *   A. DARK OVERRIDE VALIDITY (fail) — every `--token` redefined inside a
  *      dark block must correspond to a real token: a base definition outside
- *      dark blocks, a Zotero native var, a runtime-injected var, or at least
- *      one var() reference anywhere. A typo'd override (`--acccent-blue`)
- *      silently no-ops in dark mode; a dead override drifts from the light
- *      value it was meant to replace.
+ *      dark blocks or at least one var() reference anywhere. A typo'd
+ *      override (`--data-blu`) silently no-ops in dark mode; a dead override
+ *      drifts from the light value it was meant to replace.
+ *      (2026-08-25 脱钩批：Zotero 契约/运行时注入两个来源已退役，token 全静态。)
  *
  *   B. NO HARDCODED COLORS IN DARK SELECTOR RULES (fail) — inside a dark
  *      block, ordinary declarations (non-`--` properties) must not carry
@@ -41,15 +41,6 @@ const CSS_SKIP = new Set([
   "tw-source.css",
   "shadcn-utils.css",
 ]);
-
-const RUNTIME_INJECTED = new Set(
-  JSON.parse(fs.readFileSync(path.join(__dirname, "theme-vars.json"), "utf8")),
-);
-const ZOTERO_VARS = new Set(
-  JSON.parse(
-    fs.readFileSync(path.join(__dirname, "zotero-vars.json"), "utf8"),
-  ).vars.map((v) => "--" + v),
-);
 
 // ─────────────────────────────────────────────────────────────
 
@@ -169,11 +160,7 @@ for (const file of files) {
 
 const darkOnlyWarnings = [];
 for (const { name, rel } of darkDefined) {
-  const hasBase =
-    baseDefinitions.has(name) ||
-    ZOTERO_VARS.has(name) ||
-    RUNTIME_INJECTED.has(name) ||
-    lightReferences.has(name);
+  const hasBase = baseDefinitions.has(name) || lightReferences.has(name);
   if (!hasBase && darkReferences.has(name)) {
     // Defined AND referenced only inside dark blocks: not provably dead,
     // but nothing anchors it on the light side — report for review.

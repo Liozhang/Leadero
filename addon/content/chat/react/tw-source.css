@@ -88,8 +88,8 @@
   --color-ring: var(--ring);
 
   /* 反色（ReUI 独有） */
-  --color-invert: var(--fill-primary);
-  --color-invert-foreground: var(--material-sidepane);
+  --color-invert: var(--text-primary);
+  --color-invert-foreground: var(--card-bg);
 
   /* Sidebar 专用语义色（官方 Stone sidebar 组） */
   --color-sidebar: var(--sidebar);

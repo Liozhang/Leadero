@@ -22,11 +22,11 @@
   overflow: hidden;
 }
 /* v1.33 V5：热图色阶五档（原 TSX alpha 公式 0.08+ratio*0.47 令牌化为 --heatmap-a1..a5） */
-.leadero-root .leadero-brain-coverage [data-density='1'] { background: color-mix(in srgb, var(--accent-blue) var(--heatmap-a1), transparent); }
-.leadero-root .leadero-brain-coverage [data-density='2'] { background: color-mix(in srgb, var(--accent-blue) var(--heatmap-a2), transparent); }
-.leadero-root .leadero-brain-coverage [data-density='3'] { background: color-mix(in srgb, var(--accent-blue) var(--heatmap-a3), transparent); }
-.leadero-root .leadero-brain-coverage [data-density='4'] { background: color-mix(in srgb, var(--accent-blue) var(--heatmap-a4), transparent); }
-.leadero-root .leadero-brain-coverage [data-density='5'] { background: color-mix(in srgb, var(--accent-blue) var(--heatmap-a5), transparent); }
+.leadero-root .leadero-brain-coverage [data-density='1'] { background: color-mix(in srgb, var(--data-blue) var(--heatmap-a1), transparent); }
+.leadero-root .leadero-brain-coverage [data-density='2'] { background: color-mix(in srgb, var(--data-blue) var(--heatmap-a2), transparent); }
+.leadero-root .leadero-brain-coverage [data-density='3'] { background: color-mix(in srgb, var(--data-blue) var(--heatmap-a3), transparent); }
+.leadero-root .leadero-brain-coverage [data-density='4'] { background: color-mix(in srgb, var(--data-blue) var(--heatmap-a4), transparent); }
+.leadero-root .leadero-brain-coverage [data-density='5'] { background: color-mix(in srgb, var(--data-blue) var(--heatmap-a5), transparent); }
 .leadero-root .leadero-brain-coverage-toggle {
   display: flex;
   align-items: center;
@@ -38,7 +38,7 @@
   font-variant-numeric: tabular-nums; /* v1.52 S11 */
   margin-left: auto;
   font-size: var(--text-xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   font-weight: var(--font-weight-normal);
 }
 .leadero-root .leadero-brain-coverage-body {
@@ -61,12 +61,12 @@
 .leadero-root .leadero-brain-coverage-table thead th {
   /* v1.52 S23：bg-diff 退役（§19.1 border XOR 背景）；表头层级靠字重 */
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 .leadero-root .leadero-brain-coverage-domain {
   text-align: left;
   font-weight: var(--font-weight-medium);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   white-space: nowrap;
   max-width: 100px;
   overflow: hidden;
@@ -74,21 +74,21 @@
 }
 .leadero-root .leadero-brain-coverage-cell {
   font-variant-numeric: tabular-nums;
-  color: var(--fill-primary);
+  color: var(--text-primary);
   min-width: 36px;
 }
 .leadero-root .leadero-brain-coverage-cell.is-empty {
-  color: var(--fill-quarternary);
+  color: var(--border-strong);
 }
 .leadero-root .leadero-brain-coverage-total-col,
 .leadero-root .leadero-brain-coverage-total-cell {
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 .leadero-root .leadero-brain-coverage-legend {
   margin: var(--space-2) 0 0;
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   line-height: var(--leading-snug);
 }
 .leadero-root .leadero-brain-coverage-discovery {
@@ -99,7 +99,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin: 0 0 var(--space-1) 0;
 }
 .leadero-root .leadero-brain-coverage-citation {
@@ -113,7 +113,7 @@
 .leadero-root .leadero-brain-coverage-citation-stat {
   /* v1.52 S23：数值 chip 盒退役 → tabular 纯文字（§23.4 计数=数字） */
   font-size: var(--text-sm);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -134,7 +134,7 @@
   display: flex;
   justify-content: space-between;
   font-size: var(--text-xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   margin-bottom: var(--space-1);
 }
 
@@ -150,7 +150,7 @@
   /* v1.33 V5：衬线清除（G6）+ heading 级（G1） */
   font: var(--ui-font-heading);
   margin: 0 0 var(--space-3) 0;
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 
 .leadero-root .leadero-brain-activity-list {
@@ -191,7 +191,7 @@
 
 .leadero-root .leadero-brain-activity-concept {
   font-weight: var(--font-weight-medium);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -200,7 +200,7 @@
 
 .leadero-root .leadero-brain-activity-domain {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   background: transparent;
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-sm);
@@ -208,7 +208,7 @@
 
 .leadero-root .leadero-brain-activity-time {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums; /* v1.52 S11 */
 }
@@ -231,6 +231,15 @@
   flex-wrap: wrap;
 }
 
+/* v1.63 2026-08-25：首行「搜索 | 范围筛选」分区——搜索（自由输入）与两个
+   条件下拉（选择器）同形同级摆放被误读成一个搜索装置（截图审计实证）；
+   hairline 分隔 + 加档间距划分两簇，§22.2 左轨 flush 不变。 */
+.leadero-root .leadero-brain-filter-row--main .leadero-brain-filter-combo:first-of-type {
+  margin-left: var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--hub-hairline);
+}
+
 /* v1.63 批2-G2：卡/表视图切换钮簇（原型 .icon-btn 对排，组内 8px；
    选中态由 Button variant=default（ink 实底）单源承担，此处只管布局） */
 .leadero-root .leadero-brain-view-toggle {
@@ -242,7 +251,11 @@
 /* v1.53 2026-08-24：KT/LEVEL 色点 chip 筛选组（第三行）——对齐 Graph 图层
    筛选语言（spec §5.4 filter ToggleGroup 唯一法定形态），组标签用 meta 档 */
 .leadero-root .leadero-brain-filter-row--chips {
+  /* v1.63 2026-08-25：组间 column-gap 8→16px——原组间:组内（8:4）低于分组
+     感知阈值，Type 6 枚 + Level 5 枚被读成一条 pill 带（截图审计）；
+     row-gap 维持 8（换行时组内行距）。 */
   row-gap: var(--space-2);
+  column-gap: var(--space-4);
 }
 
 .leadero-root .leadero-brain-chip-group {
@@ -254,7 +267,7 @@
 
 .leadero-root .leadero-brain-chip-group-label {
   font: var(--ui-font-meta);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   white-space: nowrap;
 }
 
@@ -286,7 +299,7 @@
 /* ── Total count (replaces inline style) ── */
 .leadero-root .leadero-brain-total-count {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* ── Generic inline style helpers ── */
@@ -306,7 +319,7 @@
 /* Secondary label (small text, muted color, right margin) */
 .leadero-root .leadero-brain-label-secondary {
   font-size: var(--text-xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   margin-right: var(--space-1-5);
 }
 
@@ -316,7 +329,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin-bottom: var(--space-2);
 }
 
@@ -389,13 +402,13 @@
   justify-content: space-between;
   margin-bottom: var(--space-2);
   font-size: var(--text-sm);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 
 .leadero-root .lens-contradiction-stance-a,
 .leadero-root .lens-contradiction-stance-b {
   padding: var(--space-1) 0;
-  color: var(--fill-primary);
+  color: var(--text-primary);
   line-height: var(--leading-normal);
 }
 
@@ -410,12 +423,12 @@
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
   background: transparent;
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 
 .leadero-root .lens-contradiction-severity {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -430,7 +443,7 @@
 
 .leadero-root .lens-contradiction-sources-label {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   flex-shrink: 0;
 }
 
@@ -493,7 +506,7 @@
 .leadero-root .leadero-brain-show-hidden-toggle {
   margin-left: auto;
   font-size: var(--text-xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
@@ -530,7 +543,7 @@
   font-family: var(--font-sans);
   font-size: var(--text-md);
   font-weight: var(--font-weight-bold);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
   overflow: hidden;
@@ -603,7 +616,7 @@
 
 .leadero-root .leadero-brain-concept-desc {
   font-size: var(--text-base);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   line-height: var(--leading-normal);
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -624,17 +637,17 @@
   /* padding/radius 与其他 badge 一致（btn-padding-compact + pill） */
   padding: var(--btn-padding-compact);
   border-radius: var(--radius-pill);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 .leadero-root .leadero-brain-concept-confidence {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 .leadero-root .leadero-brain-concept-source {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-style: italic;
 }
 
@@ -653,7 +666,7 @@
   background: transparent;
   border-radius: var(--radius-pill);
   font-size: var(--text-xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   cursor: pointer;
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
@@ -665,7 +678,7 @@
 
 .leadero-root .leadero-brain-seed-chip.selected {
   /* §23.4：chip 形态选中 = 黑填充（与 ToggleGroup filter 选中同词汇） */
-  background: var(--fill-primary);
+  background: var(--text-primary);
   color: var(--background);
 }
 
@@ -684,21 +697,21 @@
   font-size: var(--text-xl);
   font-weight: var(--font-weight-bold);
   margin: 0 0 var(--space-3) 0;
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 
 .leadero-root .leadero-brain-digest-content h2 {
   font-size: var(--text-lg); /* v1.33 V5：修复 h2<h3 字号反转 */
   font-weight: var(--font-weight-semibold);
   margin: var(--space-4) 0 var(--space-3) 0;
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 
 .leadero-root .leadero-brain-digest-content h3 {
   font-size: var(--text-md); /* v1.33 V5：修复 h2<h3 字号反转 */
   font-weight: var(--font-weight-semibold);
   margin: var(--space-3) 0 var(--space-1) 0;
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 
 .leadero-root .leadero-brain-digest-content p {
@@ -728,7 +741,7 @@
   padding: var(--space-1-5) var(--space-3);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
   margin-bottom: var(--space-2);
@@ -783,7 +796,7 @@
 .leadero-root .leadero-brain-cm-row .cm-domain,
 .leadero-root .leadero-brain-cm-row .cm-level {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 .leadero-root .leadero-brain-cm-row .cm-domain {
@@ -835,13 +848,13 @@
 .leadero-root .leadero-brain-extraction-header h3 {
   margin: 0;
   font: var(--ui-font-heading); /* v1.33 V5：衬线清除 + heading 级 */
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 
 /* header 右侧已处理摘要（ExtractionPanel 标题行） */
 .leadero-root .leadero-brain-extraction-header-meta {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -904,7 +917,7 @@
 
 .leadero-root .leadero-brain-collection-stats {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   white-space: nowrap;
 }
 
@@ -927,7 +940,7 @@
 .leadero-root .leadero-brain-extraction-progress-text {
   margin-top: var(--space-1);
   font-size: var(--text-2xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 
 /* ── Concept Detail Dialog ── */
@@ -973,8 +986,8 @@
   font-size: var(--text-2xs);
   padding: var(--space-px) var(--space-1-5);
   border-radius: var(--radius-xs);
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue-dark);
+  background: var(--data-blue-bg);
+  color: var(--data-blue-dark);
   text-transform: capitalize;
   white-space: nowrap;
 }
@@ -982,7 +995,7 @@
 .leadero-root .leadero-brain-relation-name {
   flex: 1;
   font-weight: var(--font-weight-medium);
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 
 /* ── Concept-related inline style helpers ── */
@@ -1023,7 +1036,7 @@
   /* v1.52：bg-diff + max-h 裁切退役（§19.1/§22.3；失败原因=普通列表） */
   font-size: var(--text-2xs);
   line-height: var(--leading-normal);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   overflow-y: auto;
 }
 
@@ -1040,15 +1053,15 @@
 /* Detail dialog created date */
 .leadero-root .leadero-brain-detail-date {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin-bottom: var(--space-3);
 }
 
 /* New knowledge types: argument, result */
 .leadero-root .leadero-brain-concept-type.type-argument,
-.leadero-root .cm-type.type-argument { background: var(--fill-secondary-bg); color: var(--fill-secondary); } /* v1.52：透明无编码→中性 chip */
+.leadero-root .cm-type.type-argument { background: var(--surface-tint); color: var(--text-secondary); } /* v1.52：透明无编码→中性 chip */
 .leadero-root .leadero-brain-concept-type.type-result,
-.leadero-root .cm-type.type-result { background: var(--fill-quarternary); color: var(--fill-secondary); }
+.leadero-root .cm-type.type-result { background: var(--border-strong); color: var(--text-secondary); }
 
 /* Modality badges — claim strength indicators */
 .leadero-root .leadero-modality-badge {
@@ -1067,7 +1080,7 @@
 }
 /* UX-L25: 徽章底/字色改用 type token（definitive→fact 绿、probable→method 蓝、
  * speculative→problem 红）；possible 为 yellow-500/600 色系，现有调色板无语义
- * 匹配的 type/accent token（--accent-yellow 是 amber 系、--type-metric 是
+ * 匹配的 type/accent token（--signal-yellow 是 amber 系、--type-metric 是
  * orange 系，色相都不对），保留硬编码并在此说明。 */
 .leadero-root .leadero-modality-definitive {
   background: var(--type-fact-bg);
@@ -1094,13 +1107,13 @@
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 .leadero-root .leadero-evidence-bar {
   display: inline-block;
   height: var(--space-1); /* v1.52：进度条 4px 统一（§20.2） */
   min-width: 30px;
-  background: var(--accent-caramel);
+  background: var(--brand-caramel);
   border-radius: var(--radius-pill);
   vertical-align: middle;
 }
@@ -1111,7 +1124,7 @@
 /* Uncertainty warning indicator */
 .leadero-root .leadero-uncertainty-warn {
   /* v1.52 S1：状态 = 语义红纯文字（去 bold 装饰层级，§20 层级靠字阶/字重两以内） */
-  color: var(--accent-red-strong);
+  color: var(--signal-red-strong);
   font-size: var(--text-sm);
   cursor: help;
 }
@@ -1128,7 +1141,7 @@
   align-items: center;
   gap: var(--space-0-5);
   padding: var(--space-1) var(--space-2);
-  background: var(--material-sidepane);
+  background: var(--card-bg);
   border: 1px solid var(--hub-border-card); /* v1.53 S12 收尾：Force 浮层描边通道 */
   border-radius: var(--radius-md);
 
@@ -1137,7 +1150,7 @@
 .leadero-root .leadero-brain-force-compact-hint {
   margin-left: var(--space-1);
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   white-space: nowrap;
 }
 
@@ -1171,7 +1184,7 @@
   align-items: center;
   gap: var(--space-0-5);
   padding: var(--space-1) var(--space-2);
-  background: var(--material-sidepane);
+  background: var(--card-bg);
   border: 1px solid var(--hub-border-card); /* v1.53 S12 收尾：Force 工具条描边通道 */
   border-radius: var(--radius-md);
 
@@ -1183,7 +1196,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
@@ -1199,7 +1212,7 @@
 .leadero-root .leadero-brain-force-info {
   margin-left: var(--space-2);
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   white-space: nowrap;
 }
 
@@ -1217,7 +1230,7 @@
   z-index: var(--z-force-toolbar);
   pointer-events: none;
   padding: var(--space-1-5) var(--space-2-5);
-  background: var(--material-sidepane);
+  background: var(--card-bg);
   border: 1px solid var(--hub-border-card); /* v1.53 S12 收尾：Force tooltip 描边通道 */
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
@@ -1227,13 +1240,13 @@
 .leadero-root .leadero-brain-force-tooltip-title {
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   margin-bottom: var(--space-0-5);
 }
 
 .leadero-root .leadero-brain-force-tooltip-meta {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 .leadero-root .leadero-brain-checkbox-label {
@@ -1241,7 +1254,7 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-base);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   margin-bottom: var(--space-4);
   cursor: pointer;
 }
@@ -1266,7 +1279,7 @@
 
 .leadero-root .leadero-brain-force-year-label {
   font-size: var(--text-2xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 
 .leadero-root .leadero-brain-force-year-bar {
@@ -1280,7 +1293,7 @@
   gap: var(--space-2);
   margin-left: var(--space-2);
   font-size: var(--text-2xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 
 .leadero-root .leadero-brain-force-node-label {

@@ -7,9 +7,16 @@
  * Quartile/warning colors are Leadero-specific semantic colors with no Zotero
  * token equivalent. Dark mode values are direct overrides following the same
  * pattern as preferences.css --pref-danger-color.
+ *
+ * 2026-08-25 脱钩批：不再引用 Zotero 原生变量（warning 红写死为 Zotero
+ * _light/_dark.scss 快照）；亦修复既有的悬空引用（--font-weight-* /
+ * --space-0-5 为 iframe 作用域 token，主窗口本就解析不到，直接写值）。
  */
 
 :root {
+  /* ── Warning red（= Zotero light --accent-red 快照；dark 覆盖见下方媒体块） ── */
+  --leadero-warning-red: #db2c3a;
+
   /* ── Quartile semantic colors (light) ── */
   --quartile-jcr-q1: #2e7d32;
   --quartile-jcr-q2: #1565c0;
@@ -25,7 +32,7 @@
 /* ── JCR Quartile Colors ── */
 .leadero-quartile-cell[data-quartile="Q1"] {
   color: var(--quartile-jcr-q1);
-  font-weight: var(--font-weight-semibold);
+  font-weight: 600;
 }
 .leadero-quartile-cell[data-quartile="Q2"] {
   color: var(--quartile-jcr-q2);
@@ -40,7 +47,7 @@
 /* ── CASS Quartile Colors ── */
 .leadero-cass-cell[data-cass-quartile="1"] {
   color: var(--quartile-cass-1);
-  font-weight: var(--font-weight-semibold);
+  font-weight: 600;
 }
 .leadero-cass-cell[data-cass-quartile="2"] {
   color: var(--quartile-cass-2);
@@ -55,14 +62,14 @@
   content: "T";
   font-size: 9px;
   color: var(--quartile-cass-top);
-  margin-left: var(--space-0-5);
+  margin-left: 2px;
   vertical-align: super;
 }
 
 /* ── Warning Marker ── */
 .leadero-has-warning {
-  color: var(--accent-red);
-  font-weight: var(--font-weight-bold);
+  color: var(--leadero-warning-red);
+  font-weight: 700;
 }
 
 /* ── JIF Cell ── */
@@ -90,7 +97,10 @@
     --quartile-cass-4: #b0bec5;
     --quartile-cass-top: #ffb74d;
   }
+  :root {
+    --leadero-warning-red: #db2c3ae5; /* = Zotero dark --accent-red */
+  }
   .leadero-has-warning {
-    color: var(--accent-red);
+    color: var(--leadero-warning-red);
   }
 }

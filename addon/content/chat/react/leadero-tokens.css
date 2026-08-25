@@ -11,38 +11,31 @@
  * ─────────────────────────────────────────────────────────────────────
  * TOKEN VALIDATION — enforced by scripts/check-tokens.cjs at build time
  * ─────────────────────────────────────────────────────────────────────
- * Every `var(--xxx)` reference must resolve to one of FOUR sources:
+ * Every `var(--xxx)` reference must resolve to one of THREE sources:
  *
  *   1. THIS FILE (Layer 1–3 static definitions)
  *   2. leadero-theme.css (merged 2026-08: 原 theme-fallback / hub-palette 并入)
- *   3. ZOTERO NATIVE — authoritative contract in scripts/zotero-vars.json,
- *      dumped from Zotero 原生 scss（_light.scss + _dark.scss +
- *      derive-colors() mixin + base/_base.scss. When upgrading the Zotero
- *      target, re-run the dump and verify no removed vars are still
- *      referenced here.
- *   4. RUNTIME-INJECTED — injectThemeVars() in addon/content/{chat,hub}/*Window.js
- *      reads Zotero :root vars and re-injects them into the iframe. The
- *      allowlist lives in scripts/check-tokens.cjs (RUNTIME_INJECTED);
- *      keep it in sync with the `vars` arrays in those two files.
+ *   3. Element-scoped runtime vars (RUNTIME_SET in check-tokens.cjs,
+ *      e.g. --sidebar-width written by inline style)
  *
  * A reference resolving to NONE of these fails the build. Tokens defined
  * but never referenced (in CSS or JS) produce a warning.
  *
- * ZOTERO VARIABLES LEADERO DEPENDS ON (subset of zotero-vars.json):
- *   Core fill:   --fill-{primary,secondary,tertiary,quarternary,quinary,senary}
- *   Surface:     --material-{sidepane,background,mix-quarternary,mix-quinary}
- *   Accent:      --accent-{blue,red,green,yellow,orange,teal}
- *   Meta:        --color-accent, --color-accent-text, --default-focusring-width,
- *                --zotero-font-size
- * Leadero extends these with semantic aliases (Layer 2 below). These aliases
- * are leadero-owned and must NOT be added to zotero-vars.json.
+ * Additionally, scripts/zotero-vars.json (the dumped list of Zotero-native
+ * CSS custom properties) acts as a DENY-LIST: none of those names may
+ * appear in Leadero CSS/TS. 2026-08-25 脱钩批：LeadeRo 不再引用任何 Zotero
+ * 原生变量（历史上经 injectThemeVars 注入 iframe；该机制已退役）。
+ * 明暗跟随不受影响——chrome 文档内 prefers-color-scheme 由 Zotero 的
+ * browser.theme.toolbar-theme 驱动（手动 Light/Dark/Auto 均生效），
+ * 本文件暗色块与 Tailwind dark: 变体纯 CSS 切换。iframe 的 rem 基准
+ * 仍由宿主注入 html{font-size} 同步（唯一保留的运行时同步，非变量）。
  *
  * 2026-08-15 OFFICIAL THEME LAYER: the React UI's surfaces / text / borders /
- * radius now resolve to the official shadcn Stone theme (oklch, see the
- * "shadcn 官方主题变量" group). The Zotero fill & material names are
- * SHADOWED inside .leadero-root with official Stone steps so 300+ legacy
- * references adopt the mature palette with zero component changes. Zotero's
- * own values remain authoritative at :root and on the XUL path.
+ * radius resolve to the official shadcn Stone theme (oklch, see the
+ * "shadcn 官方主题变量" group). 2026-08-25 脱钩：原「Zotero fill/material
+ * 名遮蔽为 Stone」的中间层退役，token 直接以 LeadeRo 自有语义名纳值
+ * （--text-* / --border-* / --surface-* / --card-bg 等），700+ 遗留引用
+ * 点经映射批一次性换名，视觉零变化（值照抄 Stone 阶）。
  */
 
 /* ═══ Newsreader（学术正文衬线，OFL 自托管 latin 子集共 ~95KB）═══
@@ -147,6 +140,8 @@
   --space-6: 24px;
   --space-7: 28px;   /* 点击目标标准尺寸：图标按钮容器（≥28px 满足紧凑控件下限） */
   --space-8: 32px;
+  --space-10: 40px;  /* 页面级水平 gutter（原型 .page s10；2026-08-25 裁决 #2 立法。
+                        仅供 --page-content-padding 消费；size clamp 仍禁 >space-8（§18.3/§22.1 不变） */
   --space-15: 60px;  /* item picker hero top margin */
 
   /* ── Icon sizes ── */
@@ -242,66 +237,69 @@
      never raw primitives.
      ═══════════════════════════════════════════════════════════════ */
 
-  /* ── Accent blue + alpha variants (ordered by opacity) ── */
-  --accent-blue: var(--color-blue-500);
+  /* ── Data blue + alpha variants (ordered by opacity) ──
+     蓝=数据可视化/交互强调专属（v1.48 单色制立法）。2026-08-25 脱钩批由
+     --data-blue* 更名（Zotero 同名变量退役，值照抄）。 */
+  --data-blue: var(--color-blue-500);
   /* Ultra-light: backgrounds for large areas */
-  --accent-blue-faint:    rgba(46, 168, 229, 0.03);  /* 3% — subtlest tint */
-  --accent-blue-subtle:   rgba(46, 168, 229, 0.06);  /* 6% — between faint and bg */
-  --accent-blue-bg:       rgba(46, 168, 229, 0.08);  /* 8% — standard bg tint */
+  --data-blue-faint:    rgba(46, 168, 229, 0.03);  /* 3% — subtlest tint */
+  --data-blue-subtle:   rgba(46, 168, 229, 0.06);  /* 6% — between faint and bg */
+  --data-blue-bg:       rgba(46, 168, 229, 0.08);  /* 8% — standard bg tint */
   /* Light: borders, subtle highlights */
-  --accent-blue-ring:     rgba(46, 168, 229, 0.15);  /* 15% — focus ring */
-  --accent-blue-light:    rgba(46, 168, 229, 0.12);  /* 12% — light accent */
+  --data-blue-ring:     rgba(46, 168, 229, 0.15);  /* 15% — focus ring */
+  --data-blue-light:    rgba(46, 168, 229, 0.12);  /* 12% — light accent */
   /* Medium: chip backgrounds, hover fills */
-  --accent-blue-soft:     rgba(46, 168, 229, 0.18);  /* 18% */
-  --accent-blue-medium:   rgba(46, 168, 229, 0.25);  /* 25% — medium emphasis */
+  --data-blue-soft:     rgba(46, 168, 229, 0.18);  /* 18% */
+  --data-blue-medium:   rgba(46, 168, 229, 0.25);  /* 25% — medium emphasis */
   /* Strong: active states, prominent fills */
-  --accent-blue-strong:   rgba(46, 168, 229, 0.50);  /* 50% — strong accent */
-  --accent-blue-intense:  rgba(46, 168, 229, 0.65);  /* 65% — near-solid text */
-  --accent-blue-vivid:    rgba(46, 168, 229, 0.75);  /* 75% — high-contrast text */
-  --accent-blue-dark: #0d6fa5;
+  --data-blue-strong:   rgba(46, 168, 229, 0.50);  /* 50% — strong accent */
+  --data-blue-intense:  rgba(46, 168, 229, 0.65);  /* 65% — near-solid text */
+  --data-blue-vivid:    rgba(46, 168, 229, 0.75);  /* 75% — high-contrast text */
+  --data-blue-dark: #0d6fa5;
 
-  /* ── Accent red (base: #dc2626) ── */
-  --accent-red-bg:     rgba(220, 38, 38, 0.10);
-  --accent-red-ring:   rgba(220, 38, 38, 0.20);
-  --accent-red: var(--color-red-600);
+  /* ── Signal red (base: #dc2626) ── */
+  --signal-red-bg:     rgba(220, 38, 38, 0.10);
+  --signal-red-ring:   rgba(220, 38, 38, 0.20);
+  --signal-red: var(--color-red-600);
   /* Stronger red for solid backgrounds with white text — meets WCAG AA 4.5:1
-     (--accent-red #dc2626 only reaches 4.4:1 on white). */
-  --accent-red-strong: #b91c1c;
+     (--signal-red #dc2626 only reaches 4.4:1 on white). */
+  --signal-red-strong: #b91c1c;
 
-  /* ── Accent green ── */
-  --accent-green: var(--color-green-500);
-  --accent-green-bg: rgba(34, 197, 94, 0.10);
+  /* ── Signal green ── */
+  --signal-green: var(--color-green-500);
+  --signal-green-bg: rgba(34, 197, 94, 0.10);
   /* Stronger green for solid backgrounds with white text (WCAG AA 4.5:1).
-     --accent-green (#22c55e) only reaches 2.6:1 on white. */
-  --accent-green-dark: #15803d;
+     --signal-green (#22c55e) only reaches 2.6:1 on white. */
+  --signal-green-dark: #15803d;
 
-  /* ── Accent yellow ── */
-  --accent-yellow: var(--color-amber-500);
-  --accent-yellow-faint:    rgba(245, 158, 11, 0.15);  /* modality-possible 浅底（原 alpha 恢复）*/
-  --accent-yellow-bg:       rgba(245, 158, 11, 0.10);
+  /* ── Signal yellow ── */
+  --signal-yellow: var(--color-amber-500);
+  --signal-yellow-faint:    rgba(245, 158, 11, 0.15);  /* modality-possible 浅底（原 alpha 恢复）*/
+  --signal-yellow-bg:       rgba(245, 158, 11, 0.10);
   /* 实色浅琥珀：暗色模式文字色（brain-concept possible 暗底文字）。
      曾误设 0.12 alpha —— 透明琥珀当文字在暗底不可读（审计 K 批修复）。 */
-  --accent-yellow-light:    rgb(250, 204, 21);
-  --accent-yellow-medium:   rgba(245, 158, 11, 0.25);
-  --accent-yellow-dark: #92400e;
-  /* NOTE: --accent-yellow-text is amber/brown warning text (#92400e), NOT yellow text.
+  --signal-yellow-light:    rgb(250, 204, 21);
+  --signal-yellow-medium:   rgba(245, 158, 11, 0.25);
+  --signal-yellow-dark: #92400e;
+  /* NOTE: --signal-yellow-text is amber/brown warning text (#92400e), NOT yellow text.
      Used for pending status, warning labels, and semantic search model warnings. */
-  --accent-yellow-text: #92400e;
+  --signal-yellow-text: #92400e;
 
-  /* ── Accent caramel (交互主色;主操作按钮/running 态) ──
+  /* ── Brand caramel (交互主色;主操作按钮/running 态) ──
      v1.44 单色化（§21.1/§23）：--primary 已改近黑，本族 tint 中和为中性自适应档
-     （亮暗自动跟随 fill/hover 族）；别名 --accent-caramel 随 --primary 变黑。 */
-  --accent-caramel: var(--primary);
-  --accent-caramel-bg: var(--hub-bg-hover);
-  --accent-caramel-light: var(--fill-senary);
-  --accent-caramel-ring: var(--fill-quarternary);
-  --accent-caramel-faint: var(--hub-bg-hover);
+     （亮暗自动跟随 fill/hover 族）；别名随 --primary 变黑。
+     2026-08-25 脱钩批由 --brand-caramel* 更名。 */
+  --brand-caramel: var(--primary);
+  --brand-caramel-bg: var(--hub-bg-hover);
+  --brand-caramel-light: var(--surface-tint);
+  --brand-caramel-ring: var(--border-strong);
+  --brand-caramel-faint: var(--hub-bg-hover);
 
-  /* ── Accent: orange / teal / purple ── */
-  --accent-orange: #d29922;
-  --accent-teal: #59adc4;
-  --accent-purple: #8b5cf6;
-  --accent-purple-bg: rgba(139, 92, 246, 0.06);
+  /* ── Signal: orange / teal / purple ── */
+  --signal-orange: #d29922;
+  --signal-teal: #59adc4;
+  --signal-purple: #8b5cf6;
+  --signal-purple-bg: rgba(139, 92, 246, 0.06);
 
   /* ── Leadero brand (学术识别色) ── */
   --leadero-brand: var(--color-brand);
@@ -311,15 +309,11 @@
   --leadero-brand-bg: rgba(181, 52, 58, 0.08);
 
   /* ── Legacy aliases ── */
-  --color-error: var(--accent-red);
+  --color-error: var(--signal-red);
 
-  /* ── Fill background aliases (semantic surface tiers from Zotero fill scale) ──
-     --fill-secondary-bg: 次级表面（浅灰底，用于输入框/表头/chip/列表项底色）。 */
-  --fill-secondary-bg: var(--fill-senary);
-
-  /* ── Fill-tertiary AA 覆盖 ──
-     已并入下方「Zotero fill/material 表面遮蔽」组（stone-500，白底 ≈4.7:1 AA）。
-     历史注释：Zotero 原生 --fill-tertiary (#999999) 在亮色背景仅 2.85:1。 */
+  /* ── fill-tertiary AA 覆盖 ──
+     已并入下方「文字/边框/表面 token」组（stone-500，白底 ≈4.7:1 AA）。
+     历史注释：Zotero 原生同名 token（亮色 #00000040 白底混色）对比度不足。 */
 
   /* ── Knowledge type colors (Brain + ForceGraph) ── */
   --type-method: #3b82f6;       --type-method-bg: rgba(59, 130, 246, 0.08);
@@ -338,16 +332,16 @@
   --graph-node-default: #94a3b8;
 
   /* ── Brain-specific semantic aliases（L1→L5 亮度阶梯补全，2026-08-22 审计 P0：L4 圆点/L5 全档零样式）── */
-  --brain-dot-L1: var(--accent-blue-medium);
-  --brain-dot-L2: var(--accent-blue-strong);
-  --brain-dot-L3: var(--accent-blue-vivid);
-  --brain-dot-L4: var(--accent-blue);
-  --brain-dot-L5: var(--accent-blue-dark);
-  --brain-level-L1-bg: var(--accent-blue-faint);     --brain-level-L1-text: var(--accent-blue-intense);
-  --brain-level-L2-bg: var(--accent-blue-subtle);    --brain-level-L2-text: var(--accent-blue-vivid);
-  --brain-level-L3-bg: var(--accent-blue-medium);    --brain-level-L3-text: var(--accent-blue-intense);
-  --brain-level-L4-bg: var(--accent-blue-soft);       --brain-level-L4-text: var(--accent-blue-dark);
-  --brain-level-L5-bg: var(--accent-blue-strong);    --brain-level-L5-text: var(--text-on-accent);
+  --brain-dot-L1: var(--data-blue-medium);
+  --brain-dot-L2: var(--data-blue-strong);
+  --brain-dot-L3: var(--data-blue-vivid);
+  --brain-dot-L4: var(--data-blue);
+  --brain-dot-L5: var(--data-blue-dark);
+  --brain-level-L1-bg: var(--data-blue-faint);     --brain-level-L1-text: var(--data-blue-intense);
+  --brain-level-L2-bg: var(--data-blue-subtle);    --brain-level-L2-text: var(--data-blue-vivid);
+  --brain-level-L3-bg: var(--data-blue-medium);    --brain-level-L3-text: var(--data-blue-intense);
+  --brain-level-L4-bg: var(--data-blue-soft);       --brain-level-L4-text: var(--data-blue-dark);
+  --brain-level-L5-bg: var(--data-blue-strong);    --brain-level-L5-text: var(--text-on-accent);
   --brain-type-method: var(--type-method);     --brain-type-method-bg: var(--type-method-bg);
   --brain-type-theory: var(--type-theory);     --brain-type-theory-bg: var(--type-theory-bg);
   --brain-type-fact: var(--type-fact);         --brain-type-fact-bg: var(--type-fact-bg);
@@ -398,7 +392,7 @@
   --chart-c10: #65a30d;  /* lime-600 */
 
   /* ── Stroke / Border tokens ── */
-  --stroke-secondary: var(--fill-quarternary);
+  --stroke-secondary: var(--border-strong);
 
   /* ── shadcn 官方主题变量（Stone OKLCH；来源 ui.shadcn.com/r/colors/stone.json）──
      2026-08-15 设计换血：语义表面/文字/边框全部改用官方成熟值。tw-source.css
@@ -494,24 +488,24 @@
   --heatmap-a4: 41%;
   --heatmap-a5: 50%;
   /* v1.33 V5：modality-possible 语义别名（原 CONCEPT 注释自认无 token；UX-L25 补位） */
-  --modality-possible-bg: var(--accent-yellow-faint);
-  --modality-possible-text: var(--accent-yellow-dark);
+  --modality-possible-bg: var(--signal-yellow-faint);
+  --modality-possible-text: var(--signal-yellow-dark);
 
-  /* ── Zotero fill/material 表面：React UI 内遮蔽为官方 Stone 阶 ──
+  /* ── 文字 / 边框 / 表面 token（官方 Stone 阶；2026-08-25 脱钩批由
+     「Zotero fill/material 名遮蔽」改为 LeadeRo 自有名直接纳值）──
      「设计换血」决策（docs/editorial-academic-ui-research-2026-08-15.md §8）：
-     React UI 的表面/文字/边框改用官方 Stone 值，不再继承 Zotero 灰阶；
-     Zotero 原生变量仍在 :root（注入）与 XUL 路径生效（契约保留）。
-     本组声明在 .leadero-root 上，按级联遮蔽 iframe :root 的注入值。
-     300+ 遗留引用点（--fill-* 在 32 CSS + 83 TS）经此别名零改动换血。 */
-  --fill-primary: oklch(0.147 0.004 49.25);      /* 主文字 = stone-900（≈原 #1a1a1a） */
-  --fill-secondary: oklch(0.444 0.011 73.639);   /* 次级文字 = stone-600（白底 ≈7:1） */
-  --fill-tertiary: oklch(0.553 0.013 58.071);    /* 三级文字 = stone-500（白底 ≈4.7:1 AA） */
-  --fill-quarternary: oklch(0.869 0.005 56.366); /* 强边框 = stone-300 */
-  --fill-quinary: oklch(0.923 0.003 48.717);     /* 边框/次级底 = stone-200 */
-  --fill-senary: oklch(0.97 0.001 106.424);      /* 微表面 = stone-100 */
-  --material-sidepane: oklch(1 0 0);             /* L0/卡片表面 = 官方 card */
-  --material-background: oklch(1 0 0);           /* = 官方 background */
-  --material-mix-quarternary: rgba(0, 0, 0, 0.05);  /* hover 叠层（浅色 5% 黑） */
+     React UI 的表面/文字/边框用官方 Stone 值。亮色定义在此，
+     暗色覆盖见 dark 块（prefers-color-scheme 跟随 Zotero 主题）。 */
+  --text-primary: oklch(0.147 0.004 49.25);       /* 主文字 = stone-900（≈原 #1a1a1a） */
+  --text-secondary: oklch(0.444 0.011 73.639);    /* 次级文字 = stone-600（白底 ≈7:1） */
+  --text-tertiary: oklch(0.553 0.013 58.071);     /* 三级文字 = stone-500（白底 ≈4.7:1 AA） */
+  --border-strong: oklch(0.869 0.005 56.366);     /* 强边框 = stone-300 */
+  --border-subtle: oklch(0.923 0.003 48.717);     /* 边框 = stone-200（作浅底用时用同值 --surface-subtle） */
+  --surface-subtle: oklch(0.923 0.003 48.717);    /* 次级表面底 = stone-200（输入框/表头/chip/列表项底色） */
+  --surface-tint: oklch(0.97 0.001 106.424);      /* 微表面 = stone-100 */
+  --card-bg: oklch(1 0 0);                        /* L0/卡片表面 = 官方 card */
+  --page-bg: oklch(1 0 0);                        /* = 官方 background */
+  --overlay-mix: rgba(0, 0, 0, 0.05);             /* hover 叠层（浅色 5% 黑） */
 
   /* ═══════════════════════════════════════════════════════════════
      LAYER 3: COMPONENT — Composed, ready for component CSS
@@ -534,23 +528,22 @@
      style 注入 var(--type-*)/var(--level-*) 覆盖。声明默认值避免未注入时为空。 */
 
   /* ── Cards ── */
-  /* card-bg uses material-sidepane (lightest surface) so cards float above
-     the page background (fill-senary / hub-page-bg). */
-  --card-bg: var(--material-sidepane);
-  --card-border: var(--fill-quarternary);
+  /* card-bg 已上移至「文字/边框/表面 token」组直接纳值（原 var(--card-bg) 链退役）；
+     卡片浮于页面底之上（页面底 = --page-bg / --hub-bg-page）。 */
+  --card-border: var(--border-strong);
   --card-radius: var(--radius-lg);
 
   /* ── Hub tabs ── */
   /* hub-tab-height 已移除（Hub tabs 迁移至 shadcn Tabs）。 */
 
   /* ── Spinner ── */
-  --spinner-border: var(--fill-quinary);
-  --spinner-top: var(--accent-blue);
+  --spinner-border: var(--border-subtle);
+  --spinner-top: var(--data-blue);
 
   /* ── Scrollbar ── */
   --scrollbar-width: 6px;
-  --scrollbar-thumb: var(--fill-quinary);
-  --scrollbar-thumb-hover: var(--fill-quarternary);
+  --scrollbar-thumb: var(--border-subtle);
+  --scrollbar-thumb-hover: var(--border-strong);
   --scrollbar-radius: 3px;
 
   /* ── Mermaid ── */
@@ -558,21 +551,21 @@
   --mermaid-source-max-h: 160px;
 
   /* ── Dialog ── */
-  --dialog-bg: var(--material-sidepane);
+  --dialog-bg: var(--card-bg);
 
   /* ── Empty state ── */
   /* empty-* 组件 token 已移除（Empty 组件迁移至 shadcn）。 */
 
   /* ── Pagination ── */
   --pagination-gap: var(--space-2);
-  --pagination-active-bg: var(--accent-caramel-bg);
-  --pagination-active-fg: var(--accent-caramel);
+  --pagination-active-bg: var(--brand-caramel-bg);
+  --pagination-active-fg: var(--brand-caramel);
 
   /* ── Tag input ── */
-  --taginput-border: var(--fill-quinary);
+  --taginput-border: var(--border-subtle);
   --taginput-radius: var(--radius-md);
-  --taginput-chip-bg: var(--accent-blue-bg);
-  --taginput-chip-fg: var(--accent-blue);
+  --taginput-chip-bg: var(--data-blue-bg);
+  --taginput-chip-fg: var(--data-blue);
 
   /* ── Searchable select (combo) ── */
   /* combo-* 组件 token 已移除（搜索选择器迁移至 shadcn Combobox/Select）。 */
@@ -586,14 +579,14 @@
   --icon-btn-size: 32px;            /* 紧凑图标按钮尺寸（zoom/filter 等工具栏图标按钮）；提升到 32px 满足 HIG 紧凑控件下限 */
 
   /* ── Focus rings ── */
-  --focus-ring: 0 0 0 1.5px var(--accent-blue), 0 0 0 3px var(--accent-blue-bg);
-  --focus-ring-subtle: 0 0 0 2px var(--accent-blue-ring);
+  --focus-ring: 0 0 0 1.5px var(--data-blue), 0 0 0 3px var(--data-blue-bg);
+  --focus-ring-subtle: 0 0 0 2px var(--data-blue-ring);
 
   /* ── Message bubbles ── */
-  --bubble-bg: color-mix(in srgb, var(--fill-senary) 40%, transparent);
-  --user-bubble-bg: var(--fill-senary); /* v1.48：用户气泡中性化（原蓝底撞单色制；蓝=数据可视化专属） */
-  --user-bubble-hover: var(--accent-blue-soft);
-  --user-bubble-text: var(--fill-primary);
+  --bubble-bg: color-mix(in srgb, var(--surface-tint) 40%, transparent);
+  --user-bubble-bg: var(--surface-tint); /* v1.48：用户气泡中性化（原蓝底撞单色制；蓝=数据可视化专属） */
+  --user-bubble-hover: var(--data-blue-soft);
+  --user-bubble-text: var(--text-primary);
 
   /* ── Text on accent/solid backgrounds ── */
   --text-on-accent: #ffffff;
@@ -602,16 +595,16 @@
 
   /* ── Bubble / conversational layout ── */
   --bubble-max-width: 85%;
-  --timestamp-color: var(--fill-tertiary);
+  --timestamp-color: var(--text-tertiary);
   --timestamp-font-size: var(--text-2xs);
 
   /* ── Inline timeline / tool calls ── */
-  --timeline-tool-bg: var(--fill-senary);
-  --timeline-tool-border: var(--fill-quinary);
+  --timeline-tool-bg: var(--surface-tint);
+  --timeline-tool-border: var(--border-subtle);
 
   /* ── Document feel ── */
   --doc-citation-bg: rgba(46, 168, 229, 0.04);
-  --doc-table-header-bg: var(--fill-senary);
+  --doc-table-header-bg: var(--surface-tint);
   --doc-table-alt-bg: rgba(0, 0, 0, 0.015);
 
   /* ── Paper Graph Window ── */
@@ -639,7 +632,7 @@
    *   2. sub-tab 行的水平 padding 由 TabBar 内联 Tailwind 类提供，
    *      各 pane 容器类（hub-search-tabs 等）禁止重复声明。
    *   3. 可读内容限宽用下面的 --readable-max-width（双档），禁止硬编码 720/780/800。 */
-  --page-content-padding: var(--space-6);  /* 页面/pane 内容区统一间距 */
+  --page-content-padding: var(--space-10);  /* 页面/pane 内容区统一间距（2026-08-25 裁决 #2：24→40px 对齐原型 .page s10） */
 
   /* ── 可读内容最大宽度（三档）──
    * 统一原本散落的 720/780/800 硬编码。
@@ -681,9 +674,9 @@
   --hub-bg-page: oklch(1 0 0);                    /* 主页面底 = 纯白（方案 A；v1.43 撤销 a780109d 的 stone-50 豁免——灰底白卡=抬升感） */
   --hub-bg-elev: oklch(1 0 0);                    /* 卡片 / 浮层 = 官方 card */
   --hub-bg-hover: rgba(0, 0, 0, 0.05);            /* 列表/按钮 hover 叠层 */
-  --hub-border-card: var(--fill-quinary);         /* 卡片容器描边（默认=方案 A） */
-  --hub-hairline: var(--fill-quarternary);        /* 节间规则线（§23.6 两级线制·深档；暗色随 fill 族自动覆盖） */
-  --hub-row-divider: var(--fill-quinary);         /* 行分割线（§23.6 两级线制·浅档；语义通道，页面勿直用 fill-*） */
+  --hub-border-card: var(--border-subtle);         /* 卡片容器描边（默认=方案 A） */
+  --hub-hairline: var(--border-strong);        /* 节间规则线（§23.6 两级线制·深档；暗色随 fill 族自动覆盖） */
+  --hub-row-divider: var(--border-subtle);         /* 行分割线（§23.6 两级线制·浅档；语义通道，页面勿直用 fill-*） */
   --hub-indicator-width: 2px;                     /* 选中/未读/发言中左条宽（§23.4 指示手法） */
   --hub-indicator-color: var(--leadero-brand-text); /* 指示条色 = 品牌红文字档 */
   --hub-dot-size: var(--space-1-5);               /* 状态色点直径 6px（§23.4 状态手法） */
@@ -697,12 +690,11 @@
   --hub-nav-collapsed-width: 44px;   /* nav 固定为 44px 图标条（无展开态） */
 
   /* ── 旧名别名（2026-08-19 核实：以下别名均仍有消费点，保留至消费方迁移）──
-     已删：--hub-backdrop-frost（topbar 用实底 --hub-bg-elev，无 backdrop-filter） */
+     已删：--hub-backdrop-frost（topbar 用实底 --hub-bg-elev，无 backdrop-filter）
+     已删：--text-primary/--text-secondary var 链（2026-08-25 脱钩批直接纳值于 Layer 2） */
   --font-weight-normal: var(--font-weight-regular);
-  --text-primary: var(--fill-primary);
-  --text-secondary: var(--fill-secondary);
-  --accent-primary: var(--accent-blue);
-  --tag-red-primary: var(--accent-red);
+  --accent-primary: var(--data-blue);
+  --tag-red-primary: var(--signal-red);
   --leading-snug: var(--leading-tight);
   --action-panel-width: 280px;
   --agent-rail-width: 160px;
@@ -710,15 +702,16 @@
 }
 
 /* ==================== Window Sizing ==================== */
-/* Aligned with Zotero native font size for visual consistency. */
+/* 13px = Zotero 原生 $font-size-base（视觉对齐宿主）。rem 布局基准仍由宿主
+   注入 iframe html{font-size} 同步（用户 UI 缩放跟随）；此处字号静态化
+   （2026-08-25 脱钩批：不再引用 --zotero-font-size）。 */
 #leadero-chat-window {
-  font-size: var(--zotero-font-size) !important;
+  font-size: 13px !important;
 }
 
 /* ==================== Dark mode adapter overrides ==================== */
-/* Only tokens that DON'T conflict with Hub's injectThemeVars() are overridden here.
-   Accent tokens are intentionally NOT overridden — Hub reads them from Zotero's
-   current theme and injects them as :root variables. */
+/* 全部 token 为 LeadeRo 自有静态值，亮暗两套由 prefers-color-scheme 切换
+   （chrome 文档内跟随 Zotero 的 browser.theme.toolbar-theme）。 */
 @media (prefers-color-scheme: dark) {
   .leadero-root {
     /* ── 官方 Stone 暗色（.dark 译为 prefers-color-scheme，保 Zotero 明暗跟随）──
@@ -756,16 +749,17 @@
     --warning: oklch(0.828 0.189 84.429);    /* yellow-400 */
     --info: oklch(0.707 0.165 254.624);      /* blue-400 */
 
-    /* ── fill/material 暗色遮蔽（官方 Stone 暗阶；海拔=亮度）── */
-    --fill-primary: oklch(0.985 0.001 106.423);   /* 主文字 stone-50 */
-    --fill-secondary: oklch(0.709 0.01 56.259);   /* 次级文字 stone-400 */
-    --fill-tertiary: oklch(0.553 0.013 58.071);   /* 三级文字 stone-500 */
-    --fill-quarternary: oklch(1 0 0 / 15%);       /* 强边框（白透明） */
-    --fill-quinary: oklch(1 0 0 / 10%);           /* 边框/次级底（白透明） */
-    --fill-senary: oklch(0.268 0.007 34.298);     /* 微表面 stone-700 */
-    --material-sidepane: oklch(0.216 0.006 56.043);  /* L0/卡片 = 官方 dark card */
-    --material-background: oklch(0.147 0.004 49.25); /* = 官方 dark background */
-    --material-mix-quarternary: rgba(255, 255, 255, 0.08);  /* hover 叠层 */
+    /* ── 文字/边框/表面 暗色（官方 Stone 暗阶；海拔=亮度）── */
+    --text-primary: oklch(0.985 0.001 106.423);     /* 主文字 stone-50 */
+    --text-secondary: oklch(0.709 0.01 56.259);     /* 次级文字 stone-400 */
+    --text-tertiary: oklch(0.553 0.013 58.071);     /* 三级文字 stone-500 */
+    --border-strong: oklch(1 0 0 / 15%);            /* 强边框（白透明） */
+    --border-subtle: oklch(1 0 0 / 10%);            /* 边框（白透明） */
+    --surface-subtle: oklch(1 0 0 / 10%);           /* 次级表面底（白透明） */
+    --surface-tint: oklch(0.268 0.007 34.298);      /* 微表面 stone-700 */
+    --card-bg: oklch(0.216 0.006 56.043);           /* L0/卡片 = 官方 dark card */
+    --page-bg: oklch(0.147 0.004 49.25);            /* = 官方 dark background */
+    --overlay-mix: rgba(255, 255, 255, 0.08);       /* hover 叠层 */
 
     /* ── Hub surfaces dark（官方 Stone 暗阶）── */
     --hub-bg-page: oklch(0.147 0.004 49.25);   /* 官方 dark background */
@@ -815,24 +809,24 @@
        白透明边框承担，阴影仅给浮层辅助）。sm/md/lg 见文件末尾重声明。 */
     --doc-table-alt-bg: rgba(255, 255, 255, 0.03);
 
-    /* Hub surfaces dark 与 fill-tertiary 暗色值已并入上方官方 Stone 暗色组。 */
-    /* ── accent-yellow-text 暗色覆盖 ──
+    /* Hub surfaces dark 与 text-tertiary 暗色值已并入上方官方 Stone 暗色组。 */
+    /* ── signal-yellow-text 暗色覆盖 ──
        亮色 #92400e 在暗色 #1c1c1e 背景上仅 2.3:1，远低于 AA 4.5:1。
        提亮到 amber-400 #fbbf24（与 --badge-yellow-fg 一致），暗色下约 7.2:1。 */
-    --accent-yellow-text: #fbbf24;
-    /* yellow-dark（亮色文字档 #92400e）同法提亮——补全新 accent 族的暗色覆盖
+    --signal-yellow-text: #fbbf24;
+    /* yellow-dark（亮色文字档 #92400e）同法提亮——补全新 signal 族的暗色覆盖
        （审计 K 登记：yellow-faint/bg/medium 为 alpha 叠加，暗底天然成立无需覆盖） */
-    --accent-yellow-dark: #fbbf24;
-    --modality-possible-bg: var(--accent-yellow-medium);
-    --modality-possible-text: var(--accent-yellow-light);
-    --accent-green-dark: #4ade80;
-    /* ── accent 文字段暗色覆盖（2026-08-19 审计修复）──
+    --signal-yellow-dark: #fbbf24;
+    --modality-possible-bg: var(--signal-yellow-medium);
+    --modality-possible-text: var(--signal-yellow-light);
+    --signal-green-dark: #4ade80;
+    /* ── signal 文字段暗色覆盖（2026-08-19 审计修复）──
        以下三token在暗色下作正文/强调文字，亮色值在暗底仅约 2-3:1：
        blue-dark #0d6fa5 → blue-400 #60a5fa（与 usage-segment-input 同档）
        teal #59adc4 → #86d5e5；orange #d29922 → amber-400 #fbbf24。 */
-    --accent-blue-dark: #60a5fa;
-    --accent-teal: #86d5e5;
-    --accent-orange: #fbbf24;
+    --data-blue-dark: #60a5fa;
+    --signal-teal: #86d5e5;
+    --signal-orange: #fbbf24;
     /* 品牌红 #b5343a 暗底约 2.5:1；文字/激活指示统一走提亮档（约 8:1）。 */
     --leadero-brand-text: #e58a8f;
     --primary-text: #e8e6e1;   /* v1.44 单色制：暗色链接文字近白（原 amber-400 退役） */

@@ -29,20 +29,20 @@
   text-wrap: pretty;
 
   /* 学术墨色（官方 prose 变量 → leadero 令牌，暗色随遮蔽层自动翻转） */
-  --tw-prose-body: var(--fill-secondary);        /* 正文 = stone-600 三级墨之一 */
-  --tw-prose-headings: var(--fill-primary);      /* 标题 = stone-900 近黑 */
-  --tw-prose-lead: var(--fill-secondary);
-  --tw-prose-links: var(--accent-blue);
-  --tw-prose-bold: var(--fill-primary);
-  --tw-prose-counters: var(--fill-tertiary);
-  --tw-prose-bullets: var(--fill-tertiary);
-  --tw-prose-hr: var(--fill-quinary);            /* hairline */
-  --tw-prose-quotes: var(--fill-secondary);
-  --tw-prose-quote-borders: var(--fill-quinary);
-  --tw-prose-captions: var(--fill-tertiary);
-  --tw-prose-code: var(--fill-primary);
-  --tw-prose-th-borders: var(--fill-quinary);
-  --tw-prose-td-borders: var(--fill-quinary);
+  --tw-prose-body: var(--text-secondary);        /* 正文 = stone-600 三级墨之一 */
+  --tw-prose-headings: var(--text-primary);      /* 标题 = stone-900 近黑 */
+  --tw-prose-lead: var(--text-secondary);
+  --tw-prose-links: var(--data-blue);
+  --tw-prose-bold: var(--text-primary);
+  --tw-prose-counters: var(--text-tertiary);
+  --tw-prose-bullets: var(--text-tertiary);
+  --tw-prose-hr: var(--border-subtle);            /* hairline */
+  --tw-prose-quotes: var(--text-secondary);
+  --tw-prose-quote-borders: var(--border-subtle);
+  --tw-prose-captions: var(--text-tertiary);
+  --tw-prose-code: var(--text-primary);
+  --tw-prose-th-borders: var(--border-subtle);
+  --tw-prose-td-borders: var(--border-subtle);
 }
 .leadero-root .leadero-markdown.prose > *:first-child {
   margin-top: 0 !important;
@@ -79,7 +79,7 @@
 .leadero-root .leadero-markdown.prose h5 { font-size: 0.9em; }
 .leadero-root .leadero-markdown.prose h6 {
   font-size: 0.85em;
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 /* 学术期刊不使用 GitHub 式标题下划线 */
 
@@ -121,7 +121,7 @@
 
 /* ── Links（学术蓝灰，hover 下划线）── */
 .leadero-root .leadero-markdown.prose a {
-  color: var(--accent-blue);
+  color: var(--data-blue);
   text-decoration: none;
   word-break: break-all;
   overflow-wrap: break-word;
@@ -138,7 +138,7 @@
   padding: 0.05em 0.4em;
   border-radius: var(--radius-md);
   border: none;
-  color: var(--accent-blue);
+  color: var(--data-blue);
   cursor: pointer;
   transition: background-color var(--transition-fast);
 }
@@ -164,24 +164,24 @@
   white-space: nowrap;
 }
 .leadero-root .leadero-markdown .verification-tag-invalid {
-  color: var(--accent-red-strong);
-  background: var(--accent-red-bg);
-  border-color: var(--accent-red-ring);
+  color: var(--signal-red-strong);
+  background: var(--signal-red-bg);
+  border-color: var(--signal-red-ring);
 }
 .leadero-root .leadero-markdown .verification-tag-unread {
-  color: var(--accent-yellow-text);
-  background: var(--accent-yellow-bg);
-  border-color: var(--accent-yellow-bg);
+  color: var(--signal-yellow-text);
+  background: var(--signal-yellow-bg);
+  border-color: var(--signal-yellow-bg);
 }
 .leadero-root .leadero-markdown .verification-tag-unverified {
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   background: transparent;
-  border-color: var(--fill-quinary);
+  border-color: var(--border-subtle);
 }
 .leadero-root .leadero-markdown .verification-tag-polarity {
-  color: var(--accent-yellow-text);
-  background: var(--accent-yellow-bg);
-  border-color: var(--accent-red-ring);
+  color: var(--signal-yellow-text);
+  background: var(--signal-yellow-bg);
+  border-color: var(--signal-red-ring);
 }
 
 /* ── (Author, Year) click resolution (A1) ── */
@@ -195,8 +195,8 @@
   z-index: var(--z-topmost);
   max-width: 420px;
   min-width: 220px;
-  background: var(--material-sidepane);
-  border: 1px solid var(--fill-quinary);
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
   overflow: hidden;
@@ -234,7 +234,7 @@
 }
 .leadero-root .citation-picker-meta {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* ── Lists（学术：2em 缩进，紧凑项距）── */
@@ -256,9 +256,9 @@
   margin: 0 0 0.75em 0;
   padding: 0 0 0 1.5em;
   font-style: italic;
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   background: none;
-  border-left: 2px solid var(--fill-quinary);
+  border-left: 2px solid var(--border-subtle);
   border-radius: 0;
   overflow-wrap: break-word;
 }
@@ -271,7 +271,7 @@
   font-size: 0.8em;
   font-variant: small-caps;
   letter-spacing: 0.05em;
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin-top: 0.5em;
 }
 
@@ -305,13 +305,13 @@
 .leadero-root .leadero-markdown.prose table th {
   font-weight: var(--font-weight-semibold);
   padding: var(--space-1-5) var(--space-3);
-  border: 1px solid var(--fill-quinary) !important;
+  border: 1px solid var(--border-subtle) !important;
 }
 .leadero-root .leadero-markdown.prose table td {
   padding: var(--space-1-5) var(--space-3);
-  border: 1px solid var(--fill-quinary) !important;
+  border: 1px solid var(--border-subtle) !important;
 }
-.leadero-root .leadero-markdown.prose table tr { border-top: 1px solid var(--fill-quinary) !important; }
+.leadero-root .leadero-markdown.prose table tr { border-top: 1px solid var(--border-subtle) !important; }
 .leadero-root .leadero-markdown.prose table tr:nth-child(2n) { background-color: transparent; }
 
 /* ── KaTeX math（自带字体；oldstyle 数字继承在此复位）── */
@@ -358,30 +358,30 @@
 .leadero-root .leadero-markdown .sc-title {
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   margin-bottom: var(--space-1);
   line-height: 1.4;
 }
 .leadero-root .leadero-markdown .sc-meta {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin-bottom: var(--space-1);
 }
 .leadero-root .leadero-markdown .sc-abstract {
   font-size: var(--text-sm);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   line-height: var(--leading-normal);
   margin: var(--space-1) 0 0 0;
 }
 .leadero-root .leadero-markdown .sc-doi {
   font-size: var(--text-xs);
-  color: var(--accent-blue);
+  color: var(--data-blue);
   margin-top: var(--space-1);
   font-family: var(--font-mono);
 }
 .leadero-root .leadero-markdown .sc-error-msg {
   font-size: var(--text-sm);
-  color: var(--accent-red);
+  color: var(--signal-red);
   margin-top: var(--space-1);
 }
 
@@ -395,7 +395,7 @@
 }
 .leadero-root .leadero-markdown .sc-progress-fill {
   height: 100%;
-  background: var(--accent-blue);
+  background: var(--data-blue);
   border-radius: var(--radius-xs);
   transition: width var(--transition-fast);
 }
@@ -407,16 +407,16 @@
 }
 .leadero-root .leadero-markdown .sc-step {
   font-size: var(--text-xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 .leadero-root .leadero-markdown .sc-step.done {
-  color: var(--accent-green);
+  color: var(--signal-green);
 }
 
 /* Code card */
 .leadero-root .leadero-markdown .sc-lang {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
   margin-bottom: var(--space-1);
@@ -425,14 +425,14 @@
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   white-space: pre-wrap;
   word-break: break-all;
 }
 
 /* Error card: tint the shell red */
 .leadero-root .leadero-markdown .error-card {
-  border-color: var(--accent-red-bg);
+  border-color: var(--signal-red-bg);
 }
 
 /* ── GFM table enhancements ── */

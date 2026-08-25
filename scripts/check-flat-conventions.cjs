@@ -69,13 +69,7 @@ function collectTsx(dir, out) {
 }
 
 /** Documented functional-gradient exceptions: [file, matched snippet, reason]. */
-const GRADIENT_WHITELIST = [
-  [
-    "leadero-research-dash.css",
-    "gradient(90deg, var(--accent-green) 50%, var(--fill-quarternary) 50%)",
-    "two-tone hard-stop progress fill (data-viz, not decoration)",
-  ],
-];
+const GRADIENT_WHITELIST = []; // 2026-08-25 脱钩批：原 research-dash 双段进度渐变已迁移删除，清单置空
 
 function stripComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");

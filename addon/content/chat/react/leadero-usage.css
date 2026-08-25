@@ -28,7 +28,7 @@
   box-sizing: border-box;
   font-family: var(--font-sans);
   font-size: var(--text-base);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   background: transparent;
   padding: var(--space-4) var(--page-content-padding);
   gap: var(--space-6);
@@ -76,7 +76,7 @@
 .leadero-root .usage-heatmap-window-note {
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-normal);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 /* 双序列图例：两组并排（各自系列名 + 色阶） */
 .leadero-root .usage-heatmap-legend-group {
@@ -91,7 +91,7 @@
 }
 .leadero-root .usage-heatmap-legend-name {
   font-weight: var(--font-weight-medium);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   margin-right: var(--space-0-5);
 }
 
@@ -101,7 +101,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin: 0;
 }
 /* 分节间距：容器 gap-6(24) + 此 margin-2(8) = 32（§18 页面分节节奏，
@@ -145,7 +145,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 .leadero-root .usage-heatmap {
@@ -157,12 +157,12 @@
   position: relative;
   height: var(--space-4);
   /* 列步距 = cell + gap：53 列含 52 条缝（原公式漏算 gap，比格子区窄 104px）。
-     绝对定位的月份标签由 TSX 按 col×(cell+gap) 摆放，见 chartConstants HEATMAP_CELL_PX。 */
+     月份标签由 TSX 以 calc(col×(cell+gap)) 内联定位，步距与格子区同源自适应。 */
   min-width: calc(53 * (var(--heatmap-cell-size) + var(--space-0-5)) - var(--space-0-5));
   margin-left: var(--space-8);
   margin-bottom: var(--space-1);
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 .leadero-root .usage-heatmap-body {
@@ -179,7 +179,7 @@
   width: var(--space-8);
   flex-shrink: 0;
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   line-height: var(--heatmap-cell-size);
 }
 
@@ -194,17 +194,29 @@
   gap: var(--space-0-5);
 }
 
+/* 窄窗/缩放降档（2026-08-25 落地裁决 a）：53 周全格固有宽 825px，内容区
+   （窗宽 −208 侧栏 −48 页距 −32 卡距）不足即整卡溢出右缘。媒体查询量的是
+   iframe 有效宽度——HiDPI/缩放下自动按缩放后宽度降档，宽窗口保持 13px 不变。
+   ≤1100px：内容区 ≤812 < 825 → 9px 格（网格 581+日标签 32=613）；
+   ≤960px（Hub 最小窗 900 扣 chrome≈16）：内容区 ≤596 → 8px 格（560）。 */
+@media (max-width: 1100px) {
+  .leadero-root .usage-heatmap-section { --heatmap-cell-size: 9px; }
+}
+@media (max-width: 960px) {
+  .leadero-root .usage-heatmap-section { --heatmap-cell-size: 8px; }
+}
+
 .leadero-root .usage-heatmap-cell {
   width: var(--heatmap-cell-size);
   height: var(--heatmap-cell-size);
   border-radius: var(--radius-xs);
-  background: var(--fill-quinary);
+  background: var(--surface-subtle);
   position: relative;
 }
 /* §19.1 hover 不抬升：原 scale(1.15) 改 outline 描边（零布局位移）；
    z 提升保留，让描边压过相邻格子。 */
 .leadero-root .usage-heatmap-cell:hover {
-  outline: 1px solid var(--fill-secondary);
+  outline: 1px solid var(--text-secondary);
   outline-offset: 1px;
   z-index: var(--z-base);
 }
@@ -216,7 +228,7 @@
   z-index: var(--z-search);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
-  background: var(--fill-primary);
+  background: var(--text-primary);
   color: var(--hub-bg-page);
   font-size: var(--text-xs);
   line-height: var(--leading-normal);
@@ -253,7 +265,7 @@
   gap: var(--space-1);
   margin-top: var(--space-3);
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 .leadero-root .usage-heatmap-legend-cell {
   width: var(--heatmap-cell-size);
@@ -277,10 +289,10 @@
   transition: border-color var(--transition-fast);
 }
 .leadero-root .usage-color-dot:hover {
-  border-color: var(--fill-tertiary);
+  border-color: var(--text-tertiary);
 }
 .leadero-root .usage-color-dot.active {
-  border-color: var(--fill-primary);
+  border-color: var(--text-primary);
 }
 
 /* ── Scroll Area (removed: sections now flat) ── */
@@ -341,7 +353,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   background: transparent;
   border-bottom: 1px solid var(--hub-row-divider); /* v1.52 S12 */
 }
@@ -358,7 +370,7 @@
 .leadero-root .usage-model-name {
   display: flex; align-items: center; gap: var(--space-1-5);
   font-weight: var(--font-weight-medium);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .leadero-root .usage-model-dot {
@@ -367,13 +379,13 @@
 .leadero-root .usage-num {
   /* v1.52 S11：数字制式统一 tabular-nums（mono 字形退役，§23.4 计数=tabular） */
   font-size: var(--text-xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 .leadero-root .usage-num-strong {
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 
 .leadero-root .usage-bar-row {
@@ -400,7 +412,7 @@
 
 .leadero-root .usage-bar-name {
   font-weight: var(--font-weight-medium);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -410,7 +422,7 @@
 .leadero-root .usage-bar-meta {
   font-variant-numeric: tabular-nums; /* v1.52 S11 */
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -421,7 +433,7 @@
 .leadero-root .usage-bar-track {
   height: var(--space-1);
   border-radius: var(--radius-pill);
-  background: var(--fill-quinary);
+  background: var(--surface-subtle);
   overflow: hidden;
   max-width: 100%;
 }
@@ -469,7 +481,7 @@
   width: 64px;
   height: var(--space-1);
   border-radius: var(--radius-pill);
-  background: var(--fill-quinary);
+  background: var(--surface-subtle);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -488,7 +500,7 @@
 .leadero-root .usage-paper-title {
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -496,14 +508,14 @@
 }
 .leadero-root .usage-paper-meta {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .leadero-root .usage-paper-side {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   white-space: nowrap;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
@@ -521,7 +533,7 @@
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 
 .leadero-root .usage-bar-legend-swatch {
@@ -577,7 +589,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-size: var(--text-base);
 }
 
@@ -587,10 +599,10 @@
 
 /* Radar SVG local variables — 3 vars only, rest uses global tokens */
 .leadero-root .profile-loaded {
-  --profile-radar-grid: var(--fill-quinary);
-  --profile-radar-data-fill: var(--accent-blue-ring);
-  --profile-radar-data-stroke: var(--accent-blue);
-  --profile-radar-label: var(--fill-primary);
+  --profile-radar-grid: var(--border-subtle);
+  --profile-radar-data-fill: var(--data-blue-ring);
+  --profile-radar-data-stroke: var(--data-blue);
+  --profile-radar-label: var(--text-primary);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -671,14 +683,14 @@
   gap: var(--space-1-5);
   font-size: var(--text-base);
   line-height: var(--leading-comfortable);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   /* 无 padding：父级 .profile-side-right .profile-section 已 space-3，
      原双 padding 让 facts 比标题多缩进一档。 */
 }
 .leadero-root .profile-fact-item {
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   padding: var(--space-1-5) var(--space-2);
   background: transparent;
   border-radius: var(--radius-sm);
@@ -686,13 +698,13 @@
 }
 .leadero-root .profile-fact-key {
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary); /* v1.52 S13：蓝作功能文字退役 */
+  color: var(--text-primary); /* v1.52 S13：蓝作功能文字退役 */
 }
 
 /* Status bar in side-left */
 .leadero-root .profile-status-block {
   font-size: var(--text-xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   line-height: var(--leading-normal);
   padding: var(--space-2);
 }
@@ -725,13 +737,13 @@
 }
 .leadero-root .profile-feature-value {
   font-size: var(--text-xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   line-height: var(--leading-normal);
 }
 .leadero-root .profile-features-note {
   margin-top: var(--space-2);
   font-size: var(--text-2xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 
 /* SVG Radar */
@@ -745,7 +757,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin-bottom: var(--space-2-5);
 }
 
@@ -753,7 +765,7 @@
 .leadero-root .profile-overall-text {
   font-size: var(--text-base);
   line-height: var(--leading-comfortable);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   /* 无 padding：父级 .profile-side-left .profile-section 已 space-3（同 facts-list）。 */
 }
 
@@ -780,12 +792,12 @@
 .leadero-root .profile-dim-score {
   font-size: var(--text-base);
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary); /* v1.52 S13 */
+  color: var(--text-primary); /* v1.52 S13 */
 }
 .leadero-root .profile-score-bar {
   width: 80px;
   height: var(--space-1); /* v1.52：进度条高度 4px 全站统一（§20.2） */
-  background: var(--fill-quarternary);
+  background: var(--border-strong);
   border-radius: var(--radius-xs);
   overflow: hidden;
   display: inline-block;
@@ -793,12 +805,12 @@
 .leadero-root .profile-score-fill {
   height: 100%;
   border-radius: var(--radius-xs);
-  background: var(--accent-blue);
+  background: var(--data-blue);
   transition: width var(--transition-normal);
 }
 .leadero-root .profile-dim-summary {
   font-size: var(--text-xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   line-height: var(--leading-normal);
 }
 
@@ -806,7 +818,7 @@
 
 .leadero-root .profile-phase-label-inline {
   font-size: var(--text-sm);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   animation: le-profile-pulse 1.5s ease-in-out infinite;
 }
 

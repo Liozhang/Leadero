@@ -15,7 +15,7 @@
  *   - leadero token（--leadero-brand / --accent-* / --space-* / --text-* /
  *     --radius-* / --shadow-* / --transition-*）由 leadero-tokens.css 在
  *     .leadero-root scope 提供；
- *   - Zotero 原生变量（--fill-* / --material-sidepane）由 Zotero :root 提供。
+ *   - Zotero 原生变量（--fill-* / --card-bg）由 Zotero :root 提供。
  *   故本文件不带 mockup 中模拟 :root 的 --fill-* / @media dark :root 定义。
  *
  * 所有选择器以 .leadero-root 起始（check-css-scope.cjs 构建时强制要求）。
@@ -94,6 +94,10 @@
   min-height: 0;
   display: flex;
   overflow: hidden;
+  /* 原型对齐批（2026-08-25 裁决 #1）：内容区限宽照原型 .page max-width 980px；
+     需要全宽的 pane（图谱等）在各自容器加 max-w-none 豁免。 */
+  max-width: 980px;
+  margin-inline: auto;
 }
 
 /* keep-alive slot（P6：lazy mount + display 切换，挂载后不卸载保留状态） */
@@ -179,7 +183,7 @@
   border: none;
   background: transparent;
   border-radius: var(--radius-sm);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   font-size: var(--text-sm);
   font-family: inherit;
   text-align: start;
@@ -192,7 +196,7 @@
 /* 节点名（对齐 mockup 的 node-name） */
 .leadero-root .hub-graph-nav-item-name {
   font-weight: var(--font-weight-medium);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -200,19 +204,19 @@
 /* 节点类型行（对齐 mockup 的 node-type） */
 .leadero-root .hub-graph-nav-item-type {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* 菜单项形态（与侧栏 lean / 设置导航一致）：hover = 扁平灰底，激活=品牌色文字 */
 .leadero-root .hub-graph-nav-item:hover {
   background: var(--hub-bg-hover);
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 
 .leadero-root .hub-graph-nav-item.is-active {
   /* v1.52 S2：选中 = 2px 品牌红左条（§23.4 唯一指示）；文字中性，层级靠字重 */
   background: transparent;
-  color: var(--fill-primary);
+  color: var(--text-primary);
   font-weight: var(--font-weight-medium);
   border-left: var(--hub-indicator-width) solid var(--hub-indicator-color);
   margin-left: calc(-1 * var(--hub-indicator-width));
@@ -289,14 +293,14 @@
 /*
  * 节点 stroke 契约（Task 4 review #3）：UnifiedGraphCanvas 节点本体只设 fill，
  * 非 hover 时无边框，此处给非 hover 节点补弱边框让轮廓可见。
- * hover 时 Canvas 通过 inline style 设 stroke=var(--accent-blue) + strokeWidth 2.5
+ * hover 时 Canvas 通过 inline style 设 stroke=var(--data-blue) + strokeWidth 2.5
  * （inline style 优先级高于本 CSS 规则，正确覆盖为蓝色高亮）；hover ring 外环
  * 也走 inline style（彩色），不受本规则影响。注意：SVG presentation attribute
  * （JSX stroke/strokeWidth 属性）优先级低于 CSS，所以高亮必须用 inline style。
  */
 .leadero-root .hub-graph-svg circle,
 .leadero-root .hub-graph-svg rect {
-  stroke: var(--fill-quarternary);
+  stroke: var(--border-strong);
   stroke-width: var(--stroke-thin);
 }
 
@@ -307,7 +311,7 @@
 .leadero-root .hub-graph-node-label {
   font-size: var(--text-3xs);
   font-weight: var(--font-weight-medium);
-  fill: var(--fill-primary);
+  fill: var(--text-primary);
   /* 描边用画布背景色（hub-bg-elev），paint-order=stroke 让描边在文字
      下方，形成与背景同色的 halo，文字在边线/节点上仍可读。 */
   stroke: var(--hub-bg-elev);
@@ -365,7 +369,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-size: var(--text-base);
   background: var(--hub-bg-elev);
   /* 淡入：避免加载覆盖层 hard-cut 出现/消失 */
@@ -414,7 +418,7 @@
 
 .leadero-root .hub-graph-detail-label {
   /* v1.52 S4：第三种标题配方退役 → 法定 heading 16/600（§20.2 区块标题档） */
-  color: var(--fill-primary);
+  color: var(--text-primary);
   font: var(--ui-font-heading);
   line-height: var(--leading-normal);
   word-break: break-word;
@@ -422,7 +426,7 @@
 
 .leadero-root .hub-graph-detail-layer {
   font-family: var(--ui-family-meta);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   font-size: var(--text-sm);
 }
 
@@ -431,7 +435,7 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-size: var(--text-sm);
 }
 
@@ -525,7 +529,7 @@
   padding: var(--space-4);
 }
 .leadero-root .hub-research-starting-text {
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* 方法选择器（MethodSelector）容器：
@@ -590,7 +594,7 @@
   border-radius: var(--radius-md);
   display: grid;
   place-items: center;
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   flex-shrink: 0;
   background: transparent;
   border: 1px solid var(--hub-border-card); /* v1.52 S12 */
@@ -607,7 +611,7 @@
   font-family: var(--ui-family-display);
   font-size: var(--text-md);
   font-weight: var(--font-weight-bold);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -617,7 +621,7 @@
 .leadero-root .hub-research-method-desc {
   font-family: var(--ui-family-meta);
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   line-height: var(--leading-tight);
 }
 
@@ -685,7 +689,7 @@
 .leadero-root .hub-section-count {
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 .leadero-root .hub-section-count.is-unread {
   color: var(--leadero-brand-text);
@@ -702,7 +706,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* v1.52（2026-08-22 审计批 S1）状态手法通用类：6px 色点 + 纯文字（§23.4）。
@@ -713,26 +717,26 @@
   align-items: center;
   gap: var(--space-1-5);
   font-size: var(--text-xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 .leadero-root .hub-status-dot {
   width: var(--hub-dot-size);
   height: var(--hub-dot-size);
   border-radius: var(--radius-full); /* 状态点=几何指示器，§19.3 full 例外族 */
-  background: var(--fill-quarternary);
+  background: var(--border-strong);
   flex-shrink: 0;
 }
-.leadero-root .hub-status[data-tone="ok"] .hub-status-dot { background: var(--accent-green); }
-.leadero-root .hub-status[data-tone="warn"] .hub-status-dot { background: var(--accent-yellow); }
-.leadero-root .hub-status[data-tone="warn"] { color: var(--accent-yellow-text, var(--accent-yellow)); }
-.leadero-root .hub-status[data-tone="danger"] .hub-status-dot { background: var(--accent-red-strong, var(--accent-red)); }
-.leadero-root .hub-status[data-tone="danger"] { color: var(--accent-red-strong, var(--accent-red)); }
-.leadero-root .hub-status[data-tone="info"] .hub-status-dot { background: var(--accent-blue); }
+.leadero-root .hub-status[data-tone="ok"] .hub-status-dot { background: var(--signal-green); }
+.leadero-root .hub-status[data-tone="warn"] .hub-status-dot { background: var(--signal-yellow); }
+.leadero-root .hub-status[data-tone="warn"] { color: var(--signal-yellow-text, var(--signal-yellow)); }
+.leadero-root .hub-status[data-tone="danger"] .hub-status-dot { background: var(--signal-red-strong, var(--signal-red)); }
+.leadero-root .hub-status[data-tone="danger"] { color: var(--signal-red-strong, var(--signal-red)); }
+.leadero-root .hub-status[data-tone="info"] .hub-status-dot { background: var(--data-blue); }
 .leadero-root .hub-status[data-tone="brand"] .hub-status-dot { background: var(--leadero-brand); }
 /* v1.52 S1 迁移收尾（2026-08-24 审计批 A）：inactive 态文字降级 tertiary，点保持默认灰。
    承接旧 is-inactive 规则；旧类已全量迁移删除，禁再使用。 */
-.leadero-root .hub-status[data-tone="inactive"] { color: var(--fill-tertiary); }
+.leadero-root .hub-status[data-tone="inactive"] { color: var(--text-tertiary); }
 
 /* ---- 统一追踪事件流（阶段 1:修复断裂 1） ---- */
 .leadero-root .hub-tracking-events-section {
@@ -776,7 +780,7 @@
 }
 .leadero-root .hub-tracking-event-summary {
   font-size: var(--text-sm);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   line-height: var(--leading-normal);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -790,11 +794,11 @@
 }
 .leadero-root .hub-tracking-event-time {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 .leadero-root .hub-tracking-event-detail {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* ---- Tracked Entities section (E3 可见性) ---- */
@@ -825,7 +829,7 @@
   font-size: var(--text-3xs);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-weight: var(--font-weight-bold);
 }
 .leadero-root .hub-tracking-entity-group-icon {
@@ -857,7 +861,7 @@
 }
 .leadero-root .hub-tracking-entity-name {
   font-size: var(--text-sm);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -870,7 +874,7 @@
 }
 .leadero-root .hub-tracking-entity-time {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* 实体行：信息列（名字按钮 + 策略徽章行）与操作列分离，
@@ -901,12 +905,12 @@
   cursor: pointer;
   display: inline-flex;
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   border-radius: var(--radius-btn); /* v1.52 S9：控件族 8px */
 }
 .leadero-root .hub-tracking-source-badge:not(:disabled):hover {
   background: var(--hub-bg-hover);
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 /* v1.52 S13：is-brand 装饰红退役——源类型一律中性（品牌红=指示/主动作/关键数据专用） */
 .leadero-root .hub-tracking-source-badge:disabled {
@@ -924,7 +928,7 @@
 }
 .leadero-root .hub-tracking-event-paper {
   font-size: var(--text-2xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   line-height: var(--leading-normal);
 }
 .leadero-root a.hub-tracking-event-paper:hover {
@@ -941,7 +945,7 @@
 .leadero-root .hub-tracker-type-desc {
   margin: 0;
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 .leadero-root .hub-tracker-search-row {
   display: flex;
@@ -953,7 +957,7 @@
   flex-direction: column;
   gap: var(--space-1);
   font-size: var(--text-2xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 .leadero-root .hub-tracker-candidates {
   list-style: none;
@@ -987,21 +991,21 @@
   flex: 1;
   min-width: 0;
   font-size: var(--text-sm);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .leadero-root .hub-tracker-candidate-confidence {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   flex-shrink: 0;
 }
 .leadero-root .hub-tracker-candidate-sub {
   flex-shrink: 1;
   max-width: 45%;
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1026,7 +1030,7 @@
   height: var(--space-8);
   border-radius: var(--radius-sharp);
   background: transparent;
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
   display: inline-flex;
@@ -1050,7 +1054,7 @@
   /* v1.52 S4：display 家族行级泄漏退役 → 行标题规范 text-sm/600（display 只归节标签/数据大字） */
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1063,12 +1067,12 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   font: var(--ui-font-meta);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin-bottom: var(--space-1);
 }
 /* cron 健康指示：距上次运行超过频率周期时用警告色高亮（与 status-warning 一致） */
 .leadero-root .hub-following-card-stale {
-  color: var(--accent-yellow-text);
+  color: var(--signal-yellow-text);
   font-weight: var(--font-weight-semibold);
 }
 /* ── Cron section (merged from AutomationPane) ──
@@ -1104,11 +1108,11 @@
 .leadero-root .hub-empty-slim-title {
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 .leadero-root .hub-empty-slim-desc {
   font: var(--ui-font-meta);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* v1.45：v1.43b 试点覆盖块已整块移除——button/switch/card 的方角、黑主按钮、
@@ -1225,6 +1229,8 @@
   position: relative;
   overflow-y: auto; scrollbar-width: thin;
   padding: var(--space-4) var(--page-content-padding);
+  display: flex;
+  flex-direction: column;
 }
 
 /* loading 占位：居中 spinner + 文案，语义独立于 EmptyState（空状态是"无内容引导"，
@@ -1239,7 +1245,7 @@
   justify-content: center;
   gap: var(--space-2);
   animation: le-dialog-fade-in var(--transition-fast);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-size: var(--text-base);
 }
 .leadero-root .leadero-brain-loading {
@@ -1301,13 +1307,13 @@
 }
 .leadero-root .leadero-brain-gap-desc-text {
   font-size: var(--text-sm);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   line-height: var(--leading-normal);
   margin: 0 0 var(--space-1) 0;
 }
 .leadero-root .leadero-brain-gap-action {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   line-height: var(--leading-normal);
   margin: 0;
 }
@@ -1321,7 +1327,7 @@
 }
 .leadero-root .leadero-brain-gap-sources-label {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin-right: var(--space-0-5);
 }
 .leadero-root .leadero-brain-gap-source {
@@ -1347,7 +1353,7 @@
 }
 .leadero-root .leadero-brain-gap-source-more {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   padding-left: var(--space-0-5);
 }
 .leadero-root .leadero-brain-gaps-stats {
@@ -1357,7 +1363,7 @@
   padding-top: var(--space-2);
   border-top: 1px solid var(--hub-hairline); /* v1.52 S12 */
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* BrainLensTab：独立窗口下自带 height:100% + overflow:auto + padding（leadero-brain.css），
@@ -1420,11 +1426,11 @@
 .leadero-root .leadero-brain-anatomy-tag {
   /* v1.52 S1：方法/设计类型数据标签=纯文字 meta（Badge 盒退役） */
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 .leadero-root .leadero-brain-anatomy-item-title {
   font-size: var(--text-sm);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   line-height: var(--leading-normal);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1434,7 +1440,7 @@
 }
 .leadero-root .leadero-brain-anatomy-item-meta {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -1445,7 +1451,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-4);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 .leadero-root .leadero-brain-anatomy-dialog-title {
   font-size: var(--text-base);
@@ -1477,7 +1483,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin: 0;
 }
 
@@ -1495,18 +1501,18 @@
 .leadero-root .leadero-brain-anatomy-field-label {
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
 }
 .leadero-root .leadero-brain-anatomy-field-value {
   font-size: var(--text-sm);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   line-height: var(--leading-normal);
 }
 .leadero-root .leadero-brain-anatomy-muted {
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 .leadero-root .leadero-brain-anatomy-repro {
   display: flex;
@@ -1537,7 +1543,7 @@
 }
 .leadero-root .leadero-brain-anatomy-metrics-table th {
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
@@ -1568,7 +1574,7 @@
 }
 .leadero-root .leadero-brain-anatomy-argument-claim {
   font-size: var(--text-sm);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   line-height: var(--leading-normal);
   flex: 1;
   min-width: 0;
@@ -1593,11 +1599,11 @@
 .leadero-root .leadero-brain-anatomy-toulmin-label {
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 .leadero-root .leadero-brain-anatomy-toulmin-value {
   font-size: var(--text-sm);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   line-height: var(--leading-normal);
 }
 .leadero-root .leadero-brain-anatomy-argument-meta {
@@ -1617,7 +1623,7 @@
 .leadero-root .leadero-brain-anatomy-uncertainty-title {
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* ── Uncertainty signal list ── */
@@ -1637,7 +1643,7 @@
   flex-wrap: wrap;
 }
 .leadero-root .leadero-brain-anatomy-signal-reason {
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   line-height: var(--leading-normal);
   flex: 1;
   min-width: 0;
@@ -1661,7 +1667,7 @@
 }
 /* 有过滤生效时高亮：黑 chip（与 ToggleGroup filter 选中同词汇；原 elev 底=纯白不可见） */
 .leadero-root .hub-graph-filter-btn.has-filter {
-  background: var(--fill-primary);
+  background: var(--text-primary);
   color: var(--background);
 }
 .leadero-root .hub-graph-filter-btn svg {
@@ -1691,7 +1697,7 @@
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);
   font-size: var(--text-2xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   pointer-events: none;
   user-select: none;
 }
@@ -1701,7 +1707,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin-bottom: var(--space-0-5);
 }
 .leadero-root .hub-graph-legend-items {
@@ -1772,7 +1778,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin-bottom: var(--space-2);
 }
 
@@ -1831,9 +1837,9 @@
   color: inherit;
 }
 .leadero-root [data-slot="toggle-group"][data-variant="filter"] [data-slot="toggle-group-item"][aria-pressed="true"] {
-  background: var(--fill-primary);
+  background: var(--text-primary);
   color: var(--background);
-  border-color: var(--fill-primary); /* 边框融合同色（尺寸与未选中档一致） */
+  border-color: var(--text-primary); /* 边框融合同色（尺寸与未选中档一致） */
   box-shadow: none;
 }
 /* dot 指示器（知识类型/层级等） */
@@ -1855,7 +1861,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin: 0;
 }
 
@@ -1903,7 +1909,7 @@
   width: var(--hub-graph-year-field-width);
 }
 .leadero-root .hub-graph-filter-year-sep {
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-size: var(--text-sm);
 }
 
@@ -1919,7 +1925,7 @@
 .leadero-root .hub-graph-filter-count {
   font-variant-numeric: tabular-nums; /* v1.52 S11 */
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* ============================================================
@@ -1962,7 +1968,7 @@
 .leadero-root .hub-settings-nav-group-label {
   padding: var(--space-1) var(--space-2);
   font: var(--ui-font-caption);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
 }
@@ -2108,7 +2114,7 @@
   /* v1.33 V8/D2：Settings 区块标题升 display 级（同页同律——每个 view 即一页） */
   font: var(--ui-font-display);
   letter-spacing: -0.01em;
-  color: var(--fill-primary);
+  color: var(--text-primary);
   margin: 0;
 }
 
@@ -2116,7 +2122,7 @@
   margin: 0;
   font-family: var(--ui-family-meta);
   font-size: var(--text-sm);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   line-height: var(--leading-normal);
 }
 
@@ -2153,7 +2159,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   background: transparent;
 }
 
@@ -2170,7 +2176,7 @@
 .leadero-root .hub-settings-empty-line { /* v1.52：消费点已收编 EmptyState；规则保留兼容 stragglers，italic 退役 */
   padding: var(--space-2) 0;
   font-size: var(--text-sm);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* ---- 表单原子 ---- */
@@ -2207,7 +2213,7 @@
 
 .leadero-root .hub-settings-form-label {
   font: var(--ui-font-meta);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 
@@ -2247,7 +2253,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin-bottom: var(--space-2);
 }
 
@@ -2262,7 +2268,7 @@
   align-items: center;
   gap: var(--space-1-5);
   font-size: var(--text-sm);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   cursor: pointer;
 }
 
@@ -2291,7 +2297,7 @@
   cursor: pointer;
   text-align: left;
   font: inherit;
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 
 .leadero-root .hub-api-group-header:hover {
@@ -2300,7 +2306,7 @@
 
 .leadero-root .hub-api-group-chevron {
   display: inline-flex;
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   flex-shrink: 0;
 }
 
@@ -2310,7 +2316,7 @@
   font: var(--ui-font-overline);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 .leadero-root .hub-api-group-body {
@@ -2335,7 +2341,7 @@
 
 .leadero-root .hub-api-key-label {
   font-size: var(--text-sm);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 
 .leadero-root .hub-api-key-mask {
@@ -2350,7 +2356,7 @@
   cursor: pointer;
   font: inherit;
   text-align: left;
-  color: var(--fill-primary);
+  color: var(--text-primary);
   transition: border-color var(--transition-fast);
 }
 
@@ -2363,7 +2369,7 @@
   flex: 1;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   letter-spacing: var(--tracking-wide);
 }
 
@@ -2381,7 +2387,7 @@
 
 .leadero-root .hub-api-key.is-invalid .hub-api-key-input,
 .leadero-root .hub-api-key.is-invalid .hub-api-key-mask {
-  border-color: var(--accent-red);
+  border-color: var(--signal-red);
 }
 
 /* api-key 编辑态：input + toggle + copy + saved 反馈在同一行；toggle/copy 用
@@ -2417,7 +2423,7 @@
   align-items: center;
   gap: var(--space-0-5);
   font-size: var(--text-2xs);
-  color: var(--accent-green-dark);
+  color: var(--signal-green-dark);
   background: var(--hub-bg-elev);
   padding: 0 var(--space-1);
 }
@@ -2426,12 +2432,12 @@
 
 .leadero-root .hub-api-key-empty {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 .leadero-root .hub-api-key-warn {
   font-size: var(--text-2xs);
-  color: var(--accent-red-strong);
+  color: var(--signal-red-strong);
 }
 
 /* ============================================================
@@ -2490,7 +2496,7 @@
 }
 
 .leadero-root .hub-provider-card-chevron {
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   flex-shrink: 0;
 }
 
@@ -2509,7 +2515,7 @@
   display: inline;
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-medium);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 .leadero-root .hub-provider-card-adapter::before {
   content: "·";
@@ -2570,7 +2576,7 @@
   cursor: pointer;
   font: inherit;
   text-align: left;
-  color: var(--fill-primary);
+  color: var(--text-primary);
   border-radius: var(--radius-sm);
   transition: background var(--transition-fast);
 }
@@ -2595,7 +2601,7 @@
 }
 
 .leadero-root .hub-model-list-star {
-  color: var(--fill-tertiary); /* v1.52 S13：装饰黄退役 */
+  color: var(--text-tertiary); /* v1.52 S13：装饰黄退役 */
   display: inline-flex;
 }
 
@@ -2631,7 +2637,7 @@
   align-items: center;
   gap: var(--space-1-5);
   font-size: var(--text-xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 
 .leadero-root .hub-settings-restart-hint,
@@ -2642,12 +2648,12 @@
   gap: var(--space-1);
   padding: var(--space-1-5) 0;
   font-size: var(--text-xs);
-  color: var(--accent-yellow-text);
+  color: var(--signal-yellow-text);
   background: transparent;
 }
 
 .leadero-root .hub-settings-hint {
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   background: transparent;
 }
 
@@ -2662,7 +2668,7 @@
   /* v1.49：快捷键值 = mono 纯文字（Badge 盒退役） */
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 .leadero-root .hub-field-saved {
   /* v1.49：字段已保存反馈=静态内联（原 hub-api-key-saved 绝对定位是为 api-key 行设计，
@@ -2671,12 +2677,12 @@
   align-items: center;
   gap: var(--space-0-5);
   font-size: var(--text-2xs);
-  color: var(--accent-green);
+  color: var(--signal-green);
 }
 .leadero-root .hub-settings-form-desc {
   display: block;
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   margin-top: var(--space-0-5);
   line-height: var(--leading-tight);
   /* v1.49 P0：父 label 的 nowrap+ellipsis 会裁切 desc——显式复位（长描述可换行） */
@@ -2743,7 +2749,7 @@
   cursor: pointer;
   font: inherit;
   text-align: left;
-  color: var(--fill-primary);
+  color: var(--text-primary);
   transition: border-color var(--transition-fast), background var(--transition-fast);
 }
 
@@ -2765,7 +2771,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* Agent 列表（镜像 hub-soul-* 结构；AgentSection） */
@@ -2795,7 +2801,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* ============================================================
@@ -2852,7 +2858,7 @@
 
 .leadero-root .hub-prompt-item-name {
   font-weight: var(--font-weight-medium);
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 
 .leadero-root .hub-prompt-item-desc {
@@ -2862,7 +2868,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* Tools */
@@ -2875,7 +2881,7 @@
 .leadero-root .hub-tools-group-label {
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
   margin-bottom: var(--space-1-5);
@@ -2891,7 +2897,7 @@
 
 .leadero-root .hub-tools-item-name {
   font-weight: var(--font-weight-medium);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   min-width: var(--layout-tool-name-min);
 }
 
@@ -2902,7 +2908,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 /* ============================================================
@@ -2919,7 +2925,7 @@
 .leadero-root .hub-shortcuts-group-label {
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
   margin-bottom: var(--space-1-5);
@@ -2947,13 +2953,13 @@
 
 .leadero-root .hub-shortcut-name {
   font-size: var(--text-sm);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   font-weight: var(--font-weight-medium);
 }
 
 .leadero-root .hub-shortcut-desc {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
 }
 
 .leadero-root .hub-shortcut-capture-modal {
@@ -2971,7 +2977,7 @@
 .leadero-root .hub-shortcut-capture-title {
   /* v1.52 S4：居中违例修正（§20.3 面板标题左对齐）+ display 家族泄漏 → heading 档 */
   font: var(--ui-font-heading);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   text-align: left;
 }
 
@@ -2982,7 +2988,7 @@
   padding: var(--space-4) var(--space-3);
   border: 2px solid var(--hub-border-card); /* v1.53 S12 收尾：捕获态强调框描边（2px 为强调宽度，通道同卡片描边） */
   border-radius: var(--radius-md);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   background: var(--hub-bg-page);
   display: flex;
   align-items: center;
@@ -2991,7 +2997,7 @@
 
 .leadero-root .hub-shortcut-capture-hint {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   text-align: center;
   line-height: var(--leading-normal);
 }
@@ -3029,21 +3035,21 @@
   align-items: center;
   gap: var(--space-1-5);
   font-size: var(--text-sm);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   cursor: pointer;
 }
 
 /* About section */
 .leadero-root .hub-settings-about-version {
   font-size: var(--text-sm);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-family: var(--font-mono);
 }
 
 .leadero-root .hub-settings-about-desc {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   line-height: var(--leading-normal);
 }
 
@@ -3101,13 +3107,13 @@
   border: none;
   border-left: 1px solid var(--hub-hairline);
   cursor: pointer;
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 .leadero-root .hub-dashboard-collapsed-handle:hover {
   /* v1.52 S10/S3：灰实心退役（§23.4 次级动作禁灰疙瘩）；hover=灯罩单通道 */
   background: var(--hub-bg-hover);
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 .leadero-root .hub-dashboard-header-actions {
   display: flex;
@@ -3131,11 +3137,11 @@
 .leadero-root .hub-dashboard-title {
   font: var(--ui-font-heading); /* v1.33 V8/G1：面板标题 = heading 级 */
 
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 .leadero-root .hub-dashboard-source {
   font-size: var(--text-2xs);
-  color: var(--fill-tertiary);
+  color: var(--text-tertiary);
   font-family: var(--font-mono);
 }
 .leadero-root .hub-dashboard-content {
@@ -3175,14 +3181,14 @@
 .leadero-root .hub-dashboard-paper-title {
   /* v1.33 D1：论文标题用 heading 简写一步到位（§20.2 heading = 16px/600 sans） */
   font: var(--ui-font-heading);
-  color: var(--fill-primary);
+  color: var(--text-primary);
   margin: 0;
 }
 .leadero-root .hub-dashboard-paper-summary {
   /* §20.2 body role：Newsreader 衬线用于正文阅读（论文摘要等长文本） */
   font-family: var(--ui-family-body);
   font-size: var(--text-sm);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   line-height: var(--leading-normal);
 }
 .leadero-root .hub-dashboard-paper-metrics {
@@ -3196,13 +3202,13 @@
   align-items: center;
   gap: var(--space-1);
   font-size: var(--text-2xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 .leadero-root .hub-dashboard-gap-stats {
   /* v1.52 S23：残留盒退役（v1.47 清扫漏网；统计=纯文字 tabular） */
   font-size: var(--text-sm);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
   padding: var(--space-1) 0;
   margin-bottom: var(--space-2);
@@ -3227,12 +3233,12 @@
 .leadero-root .hub-dashboard-gap-type {
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--fill-tertiary); /* v1.52 S13：装饰橙退役，黑白灰纪律 */
+  color: var(--text-tertiary); /* v1.52 S13：装饰橙退役，黑白灰纪律 */
   text-transform: uppercase;
 }
 .leadero-root .hub-dashboard-gap-desc {
   font-size: var(--text-sm);
-  color: var(--fill-primary);
+  color: var(--text-primary);
 }
 
 /* Workspace: overlay-zone 在 40% 窄栏中 absolute 浮层遮挡严重，
@@ -3246,15 +3252,15 @@
 /* ── Hub 暖色表面 scope ──
    HubShellV2 挂载时给 iframe 内所有 .leadero-root（应用根 + .leadero-portal-layer
    浮层层）加 hub-surface-scope。@theme inline 下工具类内联底层变量
-   （.bg-background → var(--material-sidepane)），因此必须重定义底层变量，
+   （.bg-background → var(--card-bg)），因此必须重定义底层变量，
    且 portal 层是应用子树的兄弟节点，只能靠类选择器双路覆盖。 */
 .leadero-root.hub-surface-scope {
-  --material-sidepane: var(--hub-bg-page);
+  --card-bg: var(--hub-bg-page);
 }
 /* 表面 A 只立法浅色纯白；暗色若放任上面的重定义，Dialog/Select 浮层会被钉到
    page 级（0.216→0.147）与背景同深、层次感消失——暗色恢复官方浮层高度。 */
 @media (prefers-color-scheme: dark) {
-  .leadero-root.hub-surface-scope { --material-sidepane: var(--hub-bg-elev); }
+  .leadero-root.hub-surface-scope { --card-bg: var(--hub-bg-elev); }
 }
 
 /* ── CronManagerPanel (in Settings) ── */
@@ -3268,10 +3274,10 @@
 .leadero-root .hub-cron-item + .hub-cron-item { border-top: 1px solid var(--hub-row-divider); }
 .leadero-root .hub-cron-item.is-disabled { opacity: var(--opacity-disabled); }
 .leadero-root .hub-cron-toggle { display: flex; align-items: center; gap: var(--space-1); flex: 1; cursor: pointer; }
-.leadero-root .hub-cron-item-name { font-size: var(--text-sm); color: var(--fill-primary); font-weight: var(--font-weight-medium); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.leadero-root .hub-cron-item-schedule { font-size: var(--text-xs); color: var(--fill-tertiary); font-family: var(--font-mono); }
-.leadero-root .hub-cron-item-message { flex: 1; min-width: 0; font-size: var(--text-xs); color: var(--fill-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.leadero-root .hub-cron-item-next { font-size: var(--text-xs); color: var(--fill-tertiary); white-space: nowrap; flex-shrink: 0; }
+.leadero-root .hub-cron-item-name { font-size: var(--text-sm); color: var(--text-primary); font-weight: var(--font-weight-medium); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leadero-root .hub-cron-item-schedule { font-size: var(--text-xs); color: var(--text-tertiary); font-family: var(--font-mono); }
+.leadero-root .hub-cron-item-message { flex: 1; min-width: 0; font-size: var(--text-xs); color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.leadero-root .hub-cron-item-next { font-size: var(--text-xs); color: var(--text-tertiary); white-space: nowrap; flex-shrink: 0; }
 .leadero-root .hub-cron-item-actions { display: flex; gap: var(--space-0-5); }
 
 /* ============================================================
@@ -3287,35 +3293,52 @@
 .leadero-root .hub-mcp-server-row + .hub-mcp-server-row { border-top: 1px solid var(--hub-row-divider); }
 .leadero-root .hub-mcp-server-enabled { display: flex; align-items: center; height: var(--row-height-sm); }
 .leadero-root .hub-source-row-enabled { display: flex; align-items: center; height: var(--row-height-sm); }
-.leadero-root .hub-mcp-server-field { display: flex; flex-direction: column; gap: var(--space-0-5); min-width: 0; }.leadero-root .hub-mcp-field-error { font-size: var(--text-xs); color: var(--accent-red); }
-.leadero-root .hub-source-row-field { display: flex; flex-direction: column; gap: var(--space-0-5); min-width: 0; }.leadero-root .hub-source-field-error { font-size: var(--text-xs); color: var(--accent-red); }
-.leadero-root .hub-mcp-parse-error { padding: var(--space-1) var(--space-1-5); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent-red) 10%, transparent); }
-.leadero-root .hub-source-parse-error { padding: var(--space-1) var(--space-1-5); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent-red) 10%, transparent); }
+.leadero-root .hub-mcp-server-field { display: flex; flex-direction: column; gap: var(--space-0-5); min-width: 0; }.leadero-root .hub-mcp-field-error { font-size: var(--text-xs); color: var(--signal-red); }
+.leadero-root .hub-source-row-field { display: flex; flex-direction: column; gap: var(--space-0-5); min-width: 0; }.leadero-root .hub-source-field-error { font-size: var(--text-xs); color: var(--signal-red); }
+.leadero-root .hub-mcp-parse-error { padding: var(--space-1) var(--space-1-5); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--signal-red) 10%, transparent); }
+.leadero-root .hub-source-parse-error { padding: var(--space-1) var(--space-1-5); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--signal-red) 10%, transparent); }
 
 /* Quick-start wizard (AiModelsSection first-run) */
 .leadero-root .hub-wizard { border: 1px solid var(--hub-border-card); border-radius: var(--radius-lg); background: var(--hub-bg-elev); display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); }
-.leadero-root .hub-wizard-title { margin: 0; font: var(--ui-font-overline); text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--fill-tertiary); } /* v1.52 S4：16/600 第三级 → overline（view display + 卡 overline 两级以内） */
-.leadero-root .hub-wizard-sub { margin: 0 0 var(--space-1); font-size: var(--text-sm); color: var(--fill-tertiary); }
+.leadero-root .hub-wizard-title { margin: 0; font: var(--ui-font-overline); text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--text-tertiary); } /* v1.52 S4：16/600 第三级 → overline（view display + 卡 overline 两级以内） */
+.leadero-root .hub-wizard-sub { margin: 0 0 var(--space-1); font-size: var(--text-sm); color: var(--text-tertiary); }
 .leadero-root .hub-wizard-field { display: flex; flex-direction: column; gap: var(--space-1); max-width: var(--layout-content-max); }
-.leadero-root .hub-wizard-label { font-size: var(--text-xs); font-weight: var(--font-weight-medium); color: var(--fill-secondary); } /* v1.33 V8：raw 500 → token */
+.leadero-root .hub-wizard-label { font-size: var(--text-xs); font-weight: var(--font-weight-medium); color: var(--text-secondary); } /* v1.33 V8：raw 500 → token */
 /* hub-wizard-field select: removed — the wizard now uses the ui Select
    primitive (.leadero-form-select). The old rule also had a live bug:
-   background and color both used --fill-primary (invisible text). */
+   background and color both used --text-primary (invisible text). */
 .leadero-root .hub-wizard-actions { display: flex; align-items: center; gap: var(--space-2); }
-.leadero-root .hub-wizard-tested { font-size: var(--text-xs); color: var(--accent-green); }
-.leadero-root .hub-wizard-hint { font-size: var(--text-xs); color: var(--fill-tertiary); }
+.leadero-root .hub-wizard-tested { font-size: var(--text-xs); color: var(--signal-green); }
+.leadero-root .hub-wizard-hint { font-size: var(--text-xs); color: var(--text-tertiary); }
 
 /* Home readiness 样式由 HomePane tsx utilities 承载（leadero-hub-home.css 已不存在） */
 
 /* MCP server allow-write warning (McpSection) — accent-yellow per warning convention */
 .leadero-root .hub-mcp-server-warning {
-  color: var(--accent-yellow-text);
+  color: var(--signal-yellow-text);
 }
 
 /* API key group reverse-annotation chips (consumedBy) */
-.leadero-root .hub-api-group-usedby { font-size: var(--text-xs); color: var(--fill-tertiary); margin-left: var(--space-1-5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.leadero-root .hub-api-group-usedby { font-size: var(--text-xs); color: var(--text-tertiary); margin-left: var(--space-1-5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Structured source list editor (CustomPdfSourcesSection) — same row grammar as the MCP editor */
 .leadero-root .hub-source-row { border: none; border-radius: 0; background: transparent; display: grid; /* v1.49：与 mcp 行同构（拆盒+行线） */ grid-template-columns: auto minmax(120px, 1fr) minmax(220px, 2fr) 88px auto; gap: var(--space-1-5); align-items: start; padding: var(--space-1-5) 0; }
 .leadero-root .hub-source-row + .hub-source-row { border-top: 1px solid var(--hub-row-divider); }
-.leadero-root .hub-source-priority { height: var(--row-height-sm); background: transparent; color: var(--fill-primary); font-size: var(--text-sm); width: 100%; } /* v1.52 S9：双壳退役（控件自带边框圆角） */
+.leadero-root .hub-source-priority { height: var(--row-height-sm); background: transparent; color: var(--text-primary); font-size: var(--text-sm); width: 100%; } /* v1.52 S9：双壳退役（控件自带边框圆角） */
+
+/* ==================== Home 组件微观手感（原型对齐批 1.2⑥） ====================
+ * 原型无过渡是静态稿属性，不等于真机要零过渡；压到 80ms 消除「库拼感」的
+ * 拖沓同时保留即时反馈（2026-08-25 评审定案，不照抄方案的 transition: none）。 */
+.leadero-root .hub-home-body .btn-ghost,
+.leadero-root .hub-home-body button[data-variant="ghost"] {
+  transition-duration: 80ms;
+}
+
+/* ==================== Settings Select 28px（原型对齐批 4.3④；2026-08-25 裁决 #3） ====================
+ * 分界规则：对话框/表单输入 = 32px（h-8 输入基线，08-24 裁决）；
+ * 页面行内紧凑控件（Select / mini input）= 28px——两档并存合法，按场景选档。 */
+.leadero-root .hub-settings-content [data-slot="select-trigger"] {
+  height: 28px;
+  font-size: var(--text-base);
+  padding: 0 var(--space-2-5) 0 var(--space-3);
+}

@@ -1,12 +1,15 @@
 /* Leadero - Markdown special element styles (non-github, non-ds)
  *
  * Base markdown typography (h1-h6, p, code, pre, blockquote, table, etc.)
- * is defined in leadero.css under .leadero-markdown scope.
+ * is defined in leadero-markdown.css under .leadero-markdown scope.
  * This file only contains elements NOT covered by the main CSS:
  *   - Mermaid diagram styles
  *
- * All colors use project design tokens (--fill-*, --leadero-*, --accent-*)
- * which auto-adapt to light/dark via leadero-utilities.css fallbacks.
+ * Consumed INSIDE the React iframe: imported by src/react/index.tsx
+ * (injectStyles). Colors use project design tokens (--text-* / --border-* /
+ * --signal-* / --data-*, static light+dark in leadero-tokens.css).
+ * 2026-08-25 脱钩批：不再引用 Zotero 原生变量；主窗口 <link> 注入已移除
+ * （XUL 主窗口无 .leadero-markdown 元素，规则从不匹配）。
  */
 
 /* Mermaid diagram styles */
@@ -21,11 +24,11 @@
 
 .leadero-markdown .mermaid-error {
   display: block;
-  background: var(--accent-red-bg);
+  background: var(--signal-red-bg);
   padding: 0.75em;
   border-radius: var(--radius-md);
   font-family: monospace;
-  color: var(--accent-red);
+  color: var(--signal-red);
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -41,7 +44,7 @@
   border-radius: var(--radius-md);
   overflow: hidden;
   margin: var(--space-3) 0;
-  background: var(--material-sidepane);
+  background: var(--card-bg);
 }
 
 /* Toolbar */
@@ -50,7 +53,7 @@
   align-items: center;
   gap: var(--space-0-5);
   padding: var(--space-1-25) var(--space-2);
-  background: var(--fill-quinary);
+  background: var(--border-subtle);
 }
 
 .leadero-markdown .mermaid-toolbar button {
@@ -58,7 +61,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
   font-size: var(--text-xs);
   cursor: pointer;
   line-height: var(--leading-comfortable);
@@ -67,12 +70,12 @@
 }
 
 .leadero-markdown .mermaid-toolbar button:hover {
-  background: var(--fill-quarternary);
-  color: var(--fill-primary);
+  background: var(--border-strong);
+  color: var(--text-primary);
 }
 
 .leadero-markdown .mermaid-toolbar button:active {
-  background: var(--fill-tertiary);
+  background: var(--text-tertiary);
 }
 
 /* Zoom group */
@@ -86,7 +89,7 @@
 /* Action buttons */
 .leadero-markdown .mermaid-action-btn {
   font-size: var(--text-2xs);
-  color: var(--fill-secondary);
+  color: var(--text-secondary);
 }
 
 /* Viewport (scrollable area for diagram) */
@@ -110,7 +113,7 @@
   word-break: break-all;
   font-size: var(--text-xs);
   line-height: var(--leading-normal);
-  background: var(--fill-quinary);
+  background: var(--border-subtle);
   max-height: var(--mermaid-source-max-h, 160px);
   overflow: auto;
 }
@@ -129,7 +132,7 @@
 
 .leadero-markdown .mermaid-error-msg {
   font-size: var(--text-2xs);
-  color: var(--accent-red);
+  color: var(--signal-red);
 }
 
 /* ── Mermaid toolbar spacer (flex: 1) ── */
