@@ -179,6 +179,20 @@ class DomainEntityStore {
   }
 
   async createDomain(payload: CreateDomainPayload & { config?: string }): Promise<ResearchDomain> {
+    // 同名幂等：三条建域路径（研究运行 addToFollowing / 图谱节点 / bridge 直调）
+    // 传同一 topic 名时复用既有域——否则每次点击都新增一行 + 一个重复 Zotero
+    // collection。名称比对取 TRIM 后精确匹配（大小写敏感，避免误合并不同主题）。
+    const existing = await queryPlain(
+      `SELECT id FROM leadero_domains WHERE TRIM(name) = TRIM(?) LIMIT 1`,
+      [payload.name],
+    );
+    if (existing?.length) {
+      Zotero.debug(
+        `[Leadero] createDomain: reusing existing domain "${payload.name}" (${existing[0].id})`,
+      );
+      return (await this.getDomain(existing[0].id))!;
+    }
+
     const id = generateDomainId();
     const now = Date.now();
     const keywords = JSON.stringify(payload.seedKeywords || []);

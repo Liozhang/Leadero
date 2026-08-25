@@ -6,7 +6,7 @@
  */
 
 import type { PhaseContext, SubTaskDef } from "../../types";
-import { buildCitationUniverse } from "./shared-helpers";
+import { buildCitationUniverse, stripAgentPreamble } from "./shared-helpers";
 import { writingHooks } from "./writing-hooks";
 
 export const reviewHooks = {
@@ -59,5 +59,13 @@ export const reviewHooks = {
     return parts.join("\n\n");
   },
 
-  parseOutput: (content: string, _ctx: PhaseContext) => ({ output: content }),
+  parseOutput: (content: string, _ctx: PhaseContext) => ({
+    // The review phase's text output becomes the user-facing report verbatim.
+    // Models occasionally prefix it with conversational meta-commentary (e.g.
+    // after a blocked tool call during whitebox interrupt: "I cannot create a
+    // note… instead I will provide the report in this response") — strip that
+    // preamble before it is stored into phaseOutputs and shipped as report
+    // content. Conservative: see stripAgentPreamble.
+    output: stripAgentPreamble(content),
+  }),
 };

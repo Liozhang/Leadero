@@ -231,6 +231,22 @@ export class BrainKnowledgeStore {
         conditions.push(`knowledge_type = ?`);
         params.push(filters.knowledgeType);
       }
+      // v1.53 2026-08-24：chip 多选筛选（Concepts 页接入）；数组非空时与单值字段 AND 叠加
+      if (filters.levels && filters.levels.length > 0) {
+        conditions.push(
+          `level IN (${filters.levels.map(() => "?").join(", ")})`,
+        );
+        params.push(...filters.levels);
+      }
+      if (
+        filters.knowledgeTypes &&
+        filters.knowledgeTypes.length > 0
+      ) {
+        conditions.push(
+          `knowledge_type IN (${filters.knowledgeTypes.map(() => "?").join(", ")})`,
+        );
+        params.push(...filters.knowledgeTypes);
+      }
       if (filters.domain) {
         conditions.push(`domain = ?`);
         params.push(filters.domain);

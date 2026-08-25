@@ -151,3 +151,58 @@ export async function linkAllPaperAnatomyLayers(
     state.mutable._evidenceErrors.push(`paper-anatomy linking failed: ${errMsg.slice(0, 120)}`);
   }
 }
+
+// ── Agent Preamble Stripping ──
+
+/**
+ * Preamble budget: prose before the first markdown heading is only treated as
+ * strippable agent chatter when it stays under this many characters. A real
+ * report intro paragraph can be long; model apologies ("I cannot create a
+ * note due to the current whitebox interrupt…") are short.
+ */
+const MAX_PREAMBLE_CHARS = 600;
+
+/** ATX heading line: 1-6 #'s followed by a title (`# Title`, `## Section`). */
+const ATX_HEADING_RE = /^#{1,6}\s+\S/;
+
+/**
+ * Strip conversational agent preamble that precedes the actual report body.
+ *
+ * LLM agents sometimes prefix their deliverable with meta-commentary — e.g.
+ * after a tool call is blocked during a whitebox interrupt, the model may
+ * write "I cannot create a new note due to the current whitebox interrupt.
+ * Instead, I will provide the complete revised report directly in this
+ * response…" before the report itself. Without stripping, that chatter ships
+ * verbatim as the report's opening paragraph.
+ *
+ * Conservative by design:
+ *   - no-op when the content already starts with a heading;
+ *   - only strips prose BEFORE the first ATX heading (`#`…`######`);
+ *   - only strips when the preamble stays under MAX_PREAMBLE_CHARS — longer
+ *     leading prose is treated as a legitimate (heading-less) report intro
+ *     and kept intact;
+ *   - never touches anything after the first heading.
+ */
+export function stripAgentPreamble(content: string): string {
+  const trimmed = (content || '').replace(/^\s+/, '');
+  if (!trimmed || ATX_HEADING_RE.test(trimmed)) return trimmed;
+
+  const lines = trimmed.split('\n');
+  let scanned = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (ATX_HEADING_RE.test(lines[i])) {
+      // Found the report start — drop the prose above it.
+      try {
+        Zotero.debug(
+          `[Leadero] review output: stripped ${i} preamble line(s) of agent chatter`,
+        );
+      } catch {
+        // debug unavailable in some contexts — stripping still proceeds
+      }
+      return lines.slice(i).join('\n');
+    }
+    scanned += lines[i].length + 1;
+    if (scanned > MAX_PREAMBLE_CHARS) break;
+  }
+  return trimmed;
+}
