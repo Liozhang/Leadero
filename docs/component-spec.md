@@ -123,7 +123,9 @@
 | `--text-xs`              | 12px | 辅助信息       |
 | `--text-sm`              | 13px | 紧凑 UI、次要文字（与 base 同值——v1.38 档位合并） |
 | `--text-base`            | 13px | UI 正文（v1.38 对齐宿主 Zotero base 13；与 `--text-sm` 同值=档位合并，靠字重/颜色区分） |
-| `--text-md`              | 15px | 小标题         |
+| `--text-prose`           | 13.5px | 衬线正文档（v1.69 用户裁决，原型 prose 档/.m-body=13.5）：markdown 正文/消息体，配套 `--leading-prose` 1.65 |
+| `--text-control`         | 14px | 控件档（v1.66 用户裁决 2026-08-25，原型 `.btn/.input/.sel/.icon-btn`=14px）：按钮默认档/Input/Textarea/Select·Combobox 触发器；**v1.67 扩域菜单项**（下拉/右键/slash/model-switch/toolbar/命令面板列表行，原型 `.menu-item`=14px） |
+| `--text-md`              | 15px | 小标题（v1.66 起兼 Button lg 档，原型 `.btn.xl` 40px/15px）         |
 | `--text-lg`              | 16px | 标题           |
 | `--text-xl`              | 20px | 大标题         |
 | `--text-2xl`             | 28px | 退役候选（v1.34 后零消费者——display 已用 --text-xl，StatCard 数字=20px/xl） |
@@ -221,9 +223,9 @@
 | token            | 值   | 用途                                                                                                    |
 | ---------------- | ---- | ------------------------------------------------------------------------------------------------------- |
 | `--radius-btn`   | 8px  | 控件族（按钮全尺寸/输入控件四件套/按钮式 chip/侧栏导航项/发送键/清除钮/关闭钮/**菜单容器（Select/Dropdown/ContextMenu/Combobox 弹层/pill TabBar/TagInput 外壳）**） |
-| `--card-radius`  | 6px  | 卡片/面板档（Card 组件/弹窗 Dialog/横幅 Banner/Toast/图例浮层卡）                                       |
-| `--radius-sm`    | 4px  | 小件中间档（菜单项/tooltip/骨架条/徽标/勾选框/色块 chip/kbd/附件 chip）                                 |
-| `--radius`       | 2px  | 基准（其余表面：列表行/代码块/笔记块/大区块；xs/md/lg/xl 仍 = var(--radius) 别名）                      |
+| `--card-radius`  | 6px  | 卡片/面板档（Card 组件/弹窗 Dialog/横幅 Banner/Toast/浮层卡/HITL 审批卡/命令面板（v1.66 归族））       |
+| `--radius-sm`    | 4px  | 小件中间档（菜单项/tooltip/骨架条/徽标/勾选框/色块 chip/附件 chip）                                 |
+| `--radius`       | 2px  | 基准（其余表面：列表行/代码块/笔记块/大区块/**kbd（v1.67 更正：原型 .kbd 实为 2px，原归 4px 档系归类笔误）**；xs/md/lg/xl 仍 = var(--radius) 别名）                      |
 | full (50%)       | —    | 功能性几何（状态点/圆形指示器/开关轨道）                                                                |
 
 > **[MUST]** 同一语义层级的圆角必须一致；新组件先归族再选档，禁止中间值字面量。
@@ -422,8 +424,8 @@ active:not-aria-[haspopup]:translate-y-px
 | 高度       | `32px` (`h-8`)                                                              |
 | 水平内边距 | `10px` (`px-2.5`)                                                           |
 | 垂直内边距 | `8px` (`py-1`) / `6px` (`py-1.5` variant)                                   |
-| 字号       | `text-base` (13px)，md 断点 `md:text-sm`                                    |
-| 圆角       | `rounded-lg` (`--radius-lg` = 8px)                                          |
+| 字号       | `--text-control` (14px，v1.66 控件档)                                      |
+| 圆角       | `rounded-[var(--radius-btn)]` (8px，控件族)                                |
 | 边框       | `border border-input` (1px `--border-subtle`)                                |
 | 背景       | `bg-transparent`                                                            |
 | 焦点       | `focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3` |
@@ -1288,7 +1290,7 @@ fragment
 | 面板   | fixed top 12vh 居中，`width: min(560px, 92vw)`，`max-height: 70vh`，`--radius-lg`，z `--z-modal` |
 | 输入行 | p-3/4 + 底部 1px 分隔；input 透明 `--text-md`                                                    |
 | 组标题 | `.hub-overline` 单源类：12px/600 大写宽字距 `--text-tertiary`（v1.45 §23.6 立法、v1.52 S4 收编；2026-08-24 对齐批修正本表滞后的 --text-3xs 口径） |
-| 命令项 | flex gap-2.5 p-2/4 `--text-base`；hover/`.is-focused` bg `--hub-bg-hover` + 品牌色左侧细条（2026-08-24 对齐批：真机自 meta(12px) 回归正文档） |
+| 命令项 | flex gap-2.5 p-2/4 `--text-control`（14px，v1.67 菜单项对齐原型 .menu-item；08-24 批曾回归 --text-base 13）；hover/`.is-focused` bg `--hub-bg-hover` + 品牌色左侧细条 |
 | 图标   | `--icon-md` stroke-width 1.7                                                                     |
 | footer | kbd 键帽 min 18px、radius-sm、font-mono                                                          |
 
@@ -1343,7 +1345,7 @@ focus.type 分发（concept-graph/search-results/paper-card/gap-list，其余 Em
 | 分组       | 用户消息 + 后续助手消息 = 一个 run；间隔 ≥5 分钟（`TIMESTAMP_GAP_MS`）渲染 TimestampGap，<5 分钟 `compact`（run pt 16px→4px）       |
 | 时间分隔条 | 居中 `--text-2xs` tertiary，pt-12 pb-4，相对时间                                                                                    |
 | 分页       | 初始 50 run，「加载更多」+50 并经 `data-run-id` 锚定恢复视口；剩余 >50 显示「加载全部」                                             |
-| 用户消息   | 右对齐气泡：p-12px、圆角 `10px 10px 4px 10px`、`--user-bubble-bg`、13px/1.5（v1.38 随 --text-base 13）、max-width `--bubble-max-width: 85%`                    |
+| 用户消息   | 右对齐气泡：内距 8/12（py-2 px-3）、圆角 `--radius-btn` 8px 统一（v1.66 对齐原型 `.msg-u`，不对称尾角退役）、`--user-bubble-bg` 灰灯罩、13px/1.5（v1.38 随 --text-base 13）、max-width `--bubble-max-width: 75%`（v1.66 原型 75%，原 85%）、无 hover（v1.66：`--user-bubble-hover` 退役，蓝 hover 违单色制） |
 | 助手消息   | **无气泡**（`bg-transparent rounded-none px-0 py-8px`），左对齐全宽，13px/1.6（v1.38 随 --text-base 13）                                                       |
 | 消息操作栏 | 气泡下方占位（`opacity-0` → hover/`focus-within` 显示）；用户侧 copy/edit/delete，助手侧 copy/source/regenerate/save-as-note/delete |
 
@@ -1362,7 +1364,7 @@ focus.type 分发（concept-graph/search-results/paper-card/gap-list，其余 Em
 
 | 元素       | 实际值                                                                                                         |
 | ---------- | -------------------------------------------------------------------------------------------------------------- |
-| 正文       | `--font-serif`（Newsreader→Georgia→宋体）、`--text-md`(15px)/1.75、oldstyle 数字、`text-wrap: pretty`          |
+| 正文       | `--font-serif`（Newsreader→Georgia→宋体）、`--text-prose`(13.5px)/`--leading-prose`(1.65)（v1.69 用户裁决对齐原型 .m-body）、oldstyle 数字、`text-wrap: pretty`          |
 | 标题       | 衬线 600（不用 700）、行高 1.3、负字距 -0.1px；**降级**：h1=1.4em / h2=1.2em / h3=1.05em（无 GitHub 下划线）   |
 | 段落/列表  | p margin-bottom 12px；ul/ol padding-left 2em；li 间距 0.25em                                                   |
 | 表格       | th/td padding `6px 13px`、1px hairline 边框、斑马纹、0.9em，容器 `overflow:auto`                               |
@@ -1606,9 +1608,9 @@ assistant 语义发言；用户 = 插话者）：
 | 族 | 元素 | 档位 |
 | --- | --- | --- |
 | **控件族**（交互可供性圆角，v1.46b 扩域） | 按钮（全尺寸/icon）/ 侧栏导航项（SidebarMenuButton 全变体）/ 按钮式 chip（ToggleGroup item）/ 发送键 / 清除钮 / 关闭钮 / **输入控件（Input/Textarea/Select 触发器/Combobox 触发器/SearchInput）** / **菜单容器（Select/Dropdown/ContextMenu/Combobox 弹层 + pill TabBar + TagInput 外壳）** | `--radius-btn`（8px） |
-| **卡片/面板族**（v1.65 立档，原型 `--r-card`） | Card 组件 / 弹窗 Dialog / 横幅 Banner（alert）/ Toast / 浮层卡（图例等） | `--card-radius`（6px） |
-| **小件族**（v1.65 恢复中间档，原型 `--radius-sm`） | 菜单项（select/dropdown/combobox/context/slash/citation）/ tooltip / 骨架条 / 徽标 badge / 勾选框 / 色块 swatch / 附件 chip / kbd | `--radius-sm`（4px） |
-| **基准表面族**（sharp 近尖角） | 列表项 / 行 / 代码块 / 笔记块 / diff 块 / 大区块 / 头像 | `--radius`（2px） |
+| **卡片/面板族**（v1.65 立档，原型 `--r-card`） | Card 组件 / 弹窗 Dialog / 横幅 Banner（alert）/ Toast / 浮层卡（图例等）/ HITL 审批卡 / 命令面板（⌘K，v1.66 用户裁决归族） | `--card-radius`（6px） |
+| **小件族**（v1.65 恢复中间档，原型 `--radius-sm`） | 菜单项（select/dropdown/combobox/context/slash/citation）/ tooltip / 骨架条 / 徽标 badge / 勾选框 / 色块 swatch / 附件 chip | `--radius-sm`（4px） |
+| **基准表面族**（sharp 近尖角） | 列表项 / 行 / 代码块 / 笔记块 / diff 块 / 大区块 / 头像 / kbd（v1.67 更正归族，原型 .kbd=2px） | `--radius`（2px） |
 | **功能性几何** | 状态点 / 圆形几何指示器 | full（50%） |
 | **功能性几何** | 开关（轨道 + 滑块，v1.46b：轨道回 full——控件整体圆） | full |
 | **功能性几何** | 进度条轨道（v1.65 矩阵 ④：4px 高方角灰轨黑条） | sharp（2px） |
@@ -1664,7 +1666,7 @@ Hub 主视图采用 **8 列流体栅格**（非对称，Swiss 经典比例）。
 |------|------|------|----------|------|
 | display | 20px（--text-xl） | 600 | Inter / system-ui | **（v1.43 恢复双职责；v1.43b 密集页例外）** Settings 区块标题 + **页内分节大标题（稀疏展示页；密集控制页用 overline 制式——§22.2 两制式）+ 数据大字（stat-value 等 tabular 数字）**。页面门面标题（页头）仍禁（v1.36 不变）——**分节标题 ≠ 页头**：分节标题属于滚动 body 内的分区结构，不占页首门面段。立法动因：v1.34 封顶 + v1.36 页头退役的合成效应把大字清零，视觉层级只能靠卡片/底色制造（卡片汤的结构性动因，swiss-redo R5） |
 | heading | 16px（--text-lg） | 600 | Inter / system-ui | 区块标题（SectionHeader、卡片标题、Dialog 标题、面板标题） |
-| body | 15px（--text-md） | 400 | Newsreader（衬线） | 正文阅读（摘要、翻译、markdown 正文） |
+| body | 13.5px（--text-prose，v1.69 用户裁决对齐原型 prose 档；原 15px Distill 折中退役） | 400 | Newsreader（衬线） | 正文阅读（摘要、翻译、markdown 正文） |
 | meta | 12px（--text-xs） | 400 | Inter / system-ui | 辅助信息（时间戳、统计标签、描述文字） |
 | caption | 10px（--text-3xs） | 500 | Inter / system-ui | 最小文字（micro-overline 分组标签、图例、kbd 键帽） |
 

@@ -38,7 +38,7 @@ Brain 按抽象层级对知识分类，默认只提取 L2 及以上：
 
 #### 启用与配置
 
-1. 打开 `Zotero → Edit → Preferences → Leadero → Academic Brain`。
+1. 打开 Hub 设置（**Zotero → 工具 → LeadeRo → 打开 Hub** → Settings）的 Academic Brain 分区。
 2. 首次启用时会弹出 **Token 成本警告**——知识提取和关系推理消耗大量 AI Token，建议使用高性价比模型。确认后才能启用。
 3. 关键配置项：
 
@@ -287,8 +287,8 @@ Markdown 正文为自定义指令，会在对话时注入 System Prompt。
 
 #### 创建与导入
 
-1. **通过偏好设置创建**：`Leadero → 聊天与交互 → Soul 人格` 中点击 "+ Add"，设置 Name、Style & Habits、Knowledge & Boundaries。
-2. **导入 .md 文件**：编写符合上述格式的 `.md` 文件，在偏好设置中导入。
+1. **通过 Hub 设置创建**：Hub 设置 Chat 分区的 Soul 标签页中点击 "+ Add"，设置 Name、Style & Habits、Knowledge & Boundaries。
+2. **导入 .md 文件**：编写符合上述格式的 `.md` 文件，在同一界面导入。
 3. **直接对话创建**：告诉 AI "帮我创建一个专用于 XX 的 Soul"，AI 会通过 `create-skill` 相关工具协助。
 
 自定义 Soul 保存在 Zotero 数据库中，通过聊天界面的 Soul 选择器加载。内置 Soul 优先于同名自定义 Soul。
@@ -298,7 +298,7 @@ Markdown 正文为自定义指令，会在对话时注入 System Prompt。
 - **personality 要具体**："你是一个统计方法专家" 比 "你很专业" 更有效
 - **constraints 控制边界**：明确写出不应该做什么（如"不代写论文，只给建议"）
 - **一个 Soul 一个场景**：不要试图创建一个"什么都擅长"的 Soul
-- **利用记忆隔离**：不同 Soul 的记忆完全隔离，可以放心地让每个 Soul 专注自己的领域
+- **利用记忆隔离**：不同 Soul 的会话历史完全隔离，可以放心地让每个 Soul 专注自己的领域（跨 Soul 的用户偏好为全局共享）
 
 ---
 

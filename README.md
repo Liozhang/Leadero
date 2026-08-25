@@ -10,7 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://www.zotero.org/"><img src="https://img.shields.io/badge/Zotero-7.0%20--%209.*-CC2936" alt="Zotero" /></a>
+  <img src="docs/assets/promo/hero-banner.png" alt="Leadero — your library, understood by AI" width="720" />
+</p>
+
+<p align="center">
+  <a href="https://www.zotero.org/"><img src="https://img.shields.io/badge/Zotero-9.0%20--%2010.*-CC2936" alt="Zotero" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639" alt="License" /></a>
   <img src="https://img.shields.io/badge/TypeScript-5.8-3178C6" alt="TypeScript" />
   <img src="https://img.shields.io/badge/version-0.9.0-blue" alt="Version" />
@@ -26,9 +30,9 @@
 
 - **Academic Brain** -- Automatically builds a navigable knowledge graph from your papers, annotations, and notes across five abstraction levels (L1-L5).
 - **Deep Research** -- A five-stage pipeline that surveys your library, deep-dives each dimension, writes a structured report with verified citations.
-- **Domain Discovery** -- Mines your library across 11 universal entity dimensions (methods, datasets, theories, researchers, institutions, publication venues, and more), plus AI-discovered custom types.
-- **15 Specialist Agents** -- each with isolated long-term memory.
-- **180 Built-in Skills** -- Search, read, annotate, analyze, synthesize, export, automate -- every step of the research workflow covered.
+- **Domain Discovery** -- Mines your library along seven base entity dimensions (people, organizations, venues, works, methods, funding, policy), proposing new dimensions as it explores.
+- **14 Specialist Agents** -- each with isolated long-term memory.
+- **160+ Built-in Skills** -- Search, read, annotate, analyze, synthesize, export, automate -- every step of the research workflow covered.
 - **Multi-Layer Verification** -- Outputs are checked for citation validity, claim-source consistency, and metadata accuracy. Chat runs three verification layers; Deep Research runs pipeline citation checks + metadata fabrication detection + cross-soul peer review.
 - **Multi-Provider AI** -- Works with Anthropic, OpenAI, Google Gemini, DeepSeek, and any OpenAI-compatible API. Assign different models to different tasks.
 - **Automation & RSS** -- Background auto-actions, cron jobs, hook system, RSS feed monitoring. Your library self-organizes over time.
@@ -39,7 +43,6 @@
 
 ### 1. Install
 
-<!-- The latest `.xpi` is available on the [Releases](https://github.com/Liozhang/leadero/releases) page. -->
 Download the latest `.xpi` file from [Releases](https://github.com/Liozhang/leadero/releases). Drag it into your Zotero window.
 
 ### 2. Configure AI Provider
@@ -68,7 +71,7 @@ Give Leadero a research question. It runs a five-stage pipeline: explore your li
 
 ### Domain Discovery
 
-A four-stage mining engine that analyzes your library across 11 universal entity dimensions (plus AI-discovered custom types) -- methods, datasets, theories, key researchers, institutions, publication venues, and more. It surfaces insights you would otherwise miss. Schedule it to run periodically; your library maps itself.
+A four-stage mining engine that analyzes your library along seven base entity dimensions plus AI-proposed custom ones -- people, organizations, venues, works, methods, funding, policy. It surfaces insights you would otherwise miss. Schedule it to run periodically; your library maps itself.
 
 [How It Works](docs/domain-discovery.md)
 
@@ -80,7 +83,7 @@ A four-stage mining engine that analyzes your library across 11 universal entity
 |---|---|
 | General | Leadero Assistant |
 | Writing & Review | Peer Reviewer, Devil's Advocate, Rebuttal Strategist, Writing Coach |
-| Methodology | Methodology Consultant, Organization Master |
+| Methodology | Organization Master |
 | Reading & Synthesis | Reader Copilot, Digest Agent, Synthesis Agent |
 | Collaboration | Lab Senior, Translation Bridge |
 | Data & Search | Datasource Manager, Design Advisor, Interrogator |
@@ -98,7 +101,7 @@ A four-stage mining engine that analyzes your library across 11 universal entity
 | **Output trust** | Three-layer verification (citation, claim, metadata) | No verification of AI-generated content |
 | **Security model** | Permission system, sandboxed execution, auto-approved read-only | No security model |
 | **Automation** | Auto-actions, cron jobs, hooks, RSS monitoring | Manual interaction only |
-| **Agent specialization** | 15 specialist agents with isolated memory | One generic assistant |
+| **Agent specialization** | 14 specialist agents with isolated memory | One generic assistant |
 | **Library intelligence** | Domain Discovery across 11 dimensions | Basic search or no library analysis |
 | **Skill coverage** | 180 built-in skills across the full research workflow | Limited tool set |
 
@@ -133,7 +136,7 @@ Anthropic, OpenAI, Google Gemini, DeepSeek, Moonshot, Qwen, Groq, Together, and 
 Only the text you explicitly ask about is sent to your configured AI provider. Leadero does not upload your entire library. All knowledge extraction and verification happens locally in Zotero.
 
 **Which Zotero versions are supported?**
-Zotero 7 and above.
+Zotero 9 and above.
 
 **Do I need an internet connection?**
 Yes, for AI-powered features. However, auto-actions (duplicate detection, retraction checks, annotation sync) run locally without LLM calls.

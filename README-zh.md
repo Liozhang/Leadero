@@ -13,7 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="https://www.zotero.org/"><img src="https://img.shields.io/badge/Zotero-7.0%20--%209.*-CC2936" alt="Zotero" /></a>
+  <img src="docs/assets/promo/hero-banner.png" alt="Leadero — 你的文献库，AI 真正读懂" width="720" />
+</p>
+
+<p align="center">
+  <a href="https://www.zotero.org/"><img src="https://img.shields.io/badge/Zotero-9.0%20--%2010.*-CC2936" alt="Zotero" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639" alt="License" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.8-blue" alt="TypeScript" /></a>
 </p>
@@ -28,14 +32,12 @@
 
 - **学术知识图谱** —— 每添加一篇论文、每标注一段文字，自动提取概念、方法、理论，构建可导航的知识图谱。文献库不再是一堆 PDF，而是一张思想地图。（按五个抽象层级组织 L1-L5）
 - **深度研究** —— 给出研究问题，自动检索文献库、识别关键维度、逐节撰写并附引用、多层验证每条声明，交付完整报告。数周的工作缩短为数小时。
-- **领域发现** —— 挖掘文献库中隐藏的方法、数据集、理论、研究者、机构，映射它们之间的关联，呈现你可能错过的新兴趋势和研究空白。
-- **15 个专用 Agent** —— 同行评审、魔鬼代言人、反驳策略师、写作教练、方法论顾问、整理大师、中英翻译桥……每个 Agent 有独立人格和隔离记忆，对话中随时切换。
+- **领域发现** —— 沿人员、组织、发表场所、著作、方法、资助、政策七大基础实体维度挖掘文献库，并随探索自动提议新维度，呈现你可能错过的新兴趋势和研究空白。
+- **14 个专用 Agent** —— 同行评审、魔鬼代言人、反驳策略师、写作教练、整理大师、中英翻译桥……每个 Agent 有独立人格和隔离记忆，对话中随时切换。
 - **多层自我验证** —— 引用有效性、声明与源文本一致性、元数据交叉校验。对话走完整三层；深度研究走 pipeline 引用校验 + 元数据校验 + 交叉灵魂审核。输出不靠谱的结论前，Leadero 自己会先拦住。
-- **180 个内置技能** —— 搜索、阅读、写作、标注、导出、批量操作、自动化……覆盖文献管理全流程。
+- **160 余个内置技能** —— 搜索、阅读、写作、标注、导出、批量操作、自动化……覆盖文献管理全流程。
 - **中英双向翻译桥** —— 术语一致的学术级翻译，学科感知，支持论文、摘要、笔记的中英互译。
 - **国产模型兼容** —— 支持 DeepSeek、智谱 GLM、Moonshot、Qwen 等国产模型，以及任意 OpenAI 兼容 API。
-
----
 
 ---
 
@@ -59,25 +61,24 @@
 
 **痛点：** 多年导入后，文献库有几百条条目横跨多个子领域——但你脑中没地图。哪种方法占主导？哪些数据集用得最多？真正的研究空白在哪？
 
-**做什么：** 沿方法、数据集、理论、关键研究者、机构等维度挖掘你的文献库，映射它们之间的关联，呈现新兴趋势和研究空白。设置每周定时运行，文献库随时间自我组织。
+**做什么：** 沿人员、组织、发表场所、著作、方法、资助、政策七大基础实体维度挖掘你的文献库，并随探索自动提议新维度，映射它们之间的关联，呈现新兴趋势和研究空白。设置每周定时运行，文献库随时间自我组织。
 
 [运作原理 →](docs/domain-discovery.md)
 
 ### 专用 Agent —— 每个任务都有对口专家
 
-通用 AI 助手给通用回答。但研究不是通用的——写综述需要综合能力，审稿需要严谨，反驳审稿人需要外交辞令。Leadero 内置 15 个预设专用 Agent，每个有独立专长和隔离长期记忆。对话中随时切换。
+通用 AI 助手给通用回答。但研究不是通用的——写综述需要综合能力，审稿需要严谨，反驳审稿人需要外交辞令。Leadero 内置 14 个预设专用 Agent，每个有独立专长和隔离长期记忆。对话中随时切换。
 
 | Agent | 解决什么 |
 |---|---|
 | **同行评审** | 投稿前获得期刊级反馈——对清晰度/可靠性/原创性打分，给修改建议 |
 | **魔鬼代言人** | 质疑你的假设——找到逻辑漏洞，提出反例 |
 | **反驳策略师** | 将审稿批评转化为录用——逐条分类意见，撰写外交级回复 |
-| **方法论顾问** | 避免统计陷阱——检查假设前提，警告 p-hacking 和 HARKing |
 | **写作教练** | 收紧学术写作——改进结构和论证流畅度，不抹去个人风格 |
 | **整理大师** | 修复文献库乱象——先诊断后修复，智能合并重复，规范化元数据 |
 | **中英翻译桥** | 中英双向学术翻译——术语一致性，学科感知，支持论文/摘要/笔记互译 |
 
-还有 Leadero Assistant、Lab Senior、Digest Agent、Synthesis Agent、Reader Copilot。可通过 Markdown + YAML 定义自定义 Soul。
+还有 Leadero Assistant、Lab Senior、Digest Agent、Synthesis Agent、Reader Copilot、Design Advisor、Datasource Manager、Interrogator。可通过 Markdown + YAML 定义自定义 Soul。
 
 [全部 Soul →](docs/souls.md)
 
@@ -133,7 +134,7 @@ Leadero 支持 Anthropic、OpenAI、Google 及任意 OpenAI 兼容 API。国产�
 | **可信度** | 展示结果前自我核查，多层验证 | 看到什么信什么 |
 | **安全** | 权限系统、沙盒执行、只读自动放行 | 无安全模型 |
 | **自动化** | Auto-actions、cron、hooks、定时领域发现 | 仅手动交互 |
-| **人格** | 15 个专用 Agent，独立隔离记忆 | 一个通用助手 |
+| **人格** | 14 个专用 Agent，独立隔离记忆 | 一个通用助手 |
 | **智能** | 学术脑、深度研究、领域发现 | 基础文档问答 |
 | **本地化** | 中英双向翻译桥、国产模型兼容 | 以英文为中心 |
 
@@ -149,7 +150,7 @@ Leadero 支持 Anthropic、OpenAI、Google 及任意 OpenAI 兼容 API。国产�
 
 **支持哪些 AI 模型？** Anthropic Claude、OpenAI GPT、Google Gemini，以及所有 OpenAI 兼容 API——包括 DeepSeek、智谱 GLM、Moonshot、Qwen、Ollama 等。
 
-**翻译功能怎么用？** 切换到 Translation Bridge Soul 即可获得中英双向学术翻译。也可在 PDF 阅读器中选中文本，右键翻译。还可在偏好设置中指定专用翻译模型。
+**翻译功能怎么用？** 切换到 Translation Bridge Soul 即可获得中英双向学术翻译。也可在 PDF 阅读器中选中文本，右键翻译。还可在 Hub 设置的翻译分区指定专用翻译模型。
 
 **Token 消耗大吗？** 学术脑和深度研究消耗较多 Token。建议为 Agent 功能使用能力较强的模型，为日常 Chat 使用性价比更高的模型。Leadero 支持按功能分配不同模型来控制成本。
 

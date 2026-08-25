@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>LeadeRo 宣发配图源</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #f0f0f0;
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #1a1a1a;
+    padding: 40px;
+  }
+  .label { height: 20px; font: 600 14px/20px Consolas, monospace; color: #888; margin: 32px 0 8px 4px; letter-spacing: .08em; }
+  .card { background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.10); overflow: hidden; }
+
+  /* ── 共用原子 ── */
+  .eyebrow {
+    display: flex; align-items: center; gap: 14px;
+    font-size: 26px; font-weight: 700; letter-spacing: .30em; color: #8a8a8a;
+  }
+  .eyebrow::before { content: ""; width: 18px; height: 18px; background: #b5343a; }
+  .hairline { height: 1px; background: #e2e2e2; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 12px;
+    border: 1.5px solid #d9d9d9; padding: 14px 24px;
+    font-size: 26px; font-weight: 600; color: #333; white-space: nowrap;
+  }
+  .chip i { font-style: normal; color: #b5343a; font-weight: 800; }
+  .logo-lockup { display: flex; align-items: center; gap: 20px; }
+  .wordmark {
+    font-size: 40px; font-weight: 800; letter-spacing: .04em; color: #1a1a1a;
+  }
+  .wordmark span { color: #b5343a; }
+
+  /* ── Hero 1280×640 ── */
+  #hero { width: 1280px; height: 640px; display: flex; flex-direction: column; }
+  #hero .body { flex: 1; display: flex; }
+  #hero .left { flex: 1; padding: 72px 56px 48px 72px; display: flex; flex-direction: column; }
+  #hero h1 {
+    margin-top: 44px;
+    font-size: 84px; line-height: 1.06; font-weight: 800; letter-spacing: -0.01em;
+  }
+  #hero h1 em { font-style: normal; color: #b5343a; }
+  #hero .sub { margin-top: 22px; font-size: 28px; color: #666; font-weight: 500; }
+  #hero .chips { margin-top: auto; display: flex; gap: 14px; flex-wrap: wrap; }
+  #hero .right { width: 480px; border-left: 1px solid #e2e2e2; position: relative; }
+  #hero .meta {
+    height: 76px; border-top: 1px solid #e2e2e2;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 72px; font-size: 23px; color: #777; font-weight: 600; letter-spacing: .02em;
+  }
+  #hero .meta b { color: #444; }
+
+  /* ── XHS 封面 1242×1656 ── */
+  .xhs { width: 1242px; height: 1656px; padding: 104px 96px 88px; display: flex; flex-direction: column; position: relative; }
+  .xhs .head { display: flex; justify-content: space-between; align-items: center; }
+  .xhs .head .idx { font-size: 26px; font-weight: 700; color: #b5343a; letter-spacing: .2em; }
+  .xhs h2 { margin-top: 90px; font-size: 118px; line-height: 1.28; font-weight: 800; letter-spacing: .005em; }
+  .xhs h2 em { font-style: normal; color: #b5343a; }
+  .xhs .points { margin-top: auto; }
+  .xhs .points .row {
+    display: flex; align-items: center; gap: 24px;
+    padding: 34px 0; border-bottom: 1px solid #ececec;
+    font-size: 42px; font-weight: 600; color: #222;
+  }
+  .xhs .points .row:first-child { border-top: 1px solid #ececec; }
+  .xhs .points .row::before { content: ""; width: 16px; height: 16px; background: #b5343a; flex: none; }
+  .xhs .foot { margin-top: 72px; display: flex; align-items: center; justify-content: space-between; }
+  .xhs .foot .note { font-size: 27px; color: #999; font-weight: 500; }
+
+  /* 封面二的大数字 */
+  .bignum-row { display: flex; align-items: baseline; gap: 36px; margin-top: 70px; }
+  .bignum { font-size: 340px; font-weight: 800; color: #b5343a; line-height: .85; letter-spacing: -0.02em; }
+  .bignum-unit { font-size: 96px; font-weight: 800; color: #1a1a1a; }
+  #cover2 h2 { margin-top: 46px; }
+
+  /* 封面三的终端块 */
+  .term {
+    margin-top: 64px; background: #161616; color: #e8e8e8;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 38px; line-height: 1.7; padding: 44px 52px;
+  }
+  .term .p { color: #b5343a; font-weight: 700; }
+  .term .dim { color: #8f8f8f; }
+  #cover3 h2 { margin-top: 80px; }
+
+  /* ── QQ 卡 1200×500 ── */
+  #qqcard { width: 1200px; height: 500px; display: flex; }
+  #qqcard .left { flex: 1; padding: 64px 48px 56px 64px; display: flex; flex-direction: column; }
+  #qqcard h3 { margin-top: 40px; font-size: 54px; line-height: 1.35; font-weight: 800; }
+  #qqcard h3 em { font-style: normal; color: #b5343a; }
+  #qqcard .chips { margin-top: auto; display: flex; gap: 12px; }
+  #qqcard .chip { font-size: 22px; padding: 10px 18px; }
+  #qqcard .right {
+    width: 380px; border-left: 1px solid #e2e2e2; background: #fafafa;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+    padding: 48px; text-align: center;
+  }
+  #qqcard .gh { font-family: Consolas, monospace; font-size: 27px; font-weight: 600; color: #333; word-break: break-all; line-height: 1.5; }
+  #qqcard .cta { font-size: 24px; color: #999; font-weight: 600; letter-spacing: .1em; }
+
+  svg.icon { display: block; }
+</style>
+</head>
+<body>
+
+<!-- ═══ Hero ═══ -->
+<div class="label">HERO BANNER 1280×640 → hero-banner.png</div>
+<div class="card" id="hero">
+  <div class="body">
+    <div class="left">
+      <div class="logo-lockup">
+        <svg class="icon" width="92" height="92" viewBox="0 0 96 96">
+          <circle cx="48" cy="48" r="42" fill="none" stroke="#1a1a1a" stroke-width="5.5"/>
+          <polygon points="22,22 22,74 74,74" fill="#1a1a1a"/>
+          <line x1="55" y1="16" x2="78" y2="39" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round"/>
+        </svg>
+        <div class="wordmark">LEADERO<span>.</span></div>
+      </div>
+      <h1>Your library,<br>not just a PDF.<br><em>Understood by AI.</em></h1>
+      <div class="sub">Open-source AI research assistant for Zotero</div>
+      <div class="chips">
+        <span class="chip"><i>◆</i>Knowledge Graph</span>
+        <span class="chip"><i>◆</i>Verified Deep Research</span>
+        <span class="chip"><i>◆</i>15 Specialist Agents</span>
+        <span class="chip"><i>◆</i>Batch Translation</span>
+      </div>
+    </div>
+    <div class="right">
+      <svg width="480" height="564" viewBox="0 0 480 564">
+        <g stroke="#dedede" stroke-width="2">
+          <line x1="80" y1="120" x2="240" y2="200"/><line x1="240" y1="200" x2="400" y2="140"/>
+          <line x1="240" y1="200" x2="170" y2="330"/><line x1="240" y1="200" x2="350" y2="300"/>
+          <line x1="170" y1="330" x2="90" y2="450"/><line x1="170" y1="330" x2="300" y2="430"/>
+          <line x1="350" y1="300" x2="300" y2="430"/><line x1="350" y1="300" x2="420" y2="420"/>
+          <line x1="80" y1="120" x2="400" y2="140"/>
+        </g>
+        <g fill="#ffffff" stroke="#c9c9c9" stroke-width="2.5">
+          <circle cx="80" cy="120" r="13"/><circle cx="400" cy="140" r="11"/>
+          <circle cx="170" cy="330" r="15"/><circle cx="90" cy="450" r="10"/>
+          <circle cx="300" cy="430" r="13"/><circle cx="420" cy="420" r="9"/>
+        </g>
+        <circle cx="240" cy="200" r="19" fill="#b5343a"/>
+        <circle cx="350" cy="300" r="13" fill="#dc2626"/>
+        <text x="240" y="252" text-anchor="middle" font-size="17" fill="#b5343a" font-weight="700" font-family="Segoe UI, sans-serif" letter-spacing="2">YOUR LIBRARY</text>
+      </svg>
+    </div>
+  </div>
+  <div class="meta">
+    <span><b>MIT</b> Open Source</span>
+    <span><b>Zotero 9 – 10</b></span>
+    <span><b>English / 简体中文 / 繁體中文</b></span>
+    <span>github.com/Liozhang/Leadero</span>
+  </div>
+</div>
+
+<!-- ═══ XHS 封面一 ═══ -->
+<div class="label">XHS COVER 1 1242×1656 → xhs-cover-1.png</div>
+<div class="card xhs" id="cover1">
+  <div class="head">
+    <div class="eyebrow">LEADERO</div>
+    <div class="idx">01 / 转变故事</div>
+  </div>
+  <h2>用了三年 Zotero，<br>第一次感觉 AI<br><em>真的读完了</em><br>我整个文献库。</h2>
+  <div class="points">
+    <div class="row">整个文献库自动建成知识图谱</div>
+    <div class="row">引文逐条可验证，点一下回到原文</div>
+    <div class="row">开源免费，本地模型也能跑</div>
+  </div>
+  <div class="foot">
+    <div class="logo-lockup">
+      <svg class="icon" width="58" height="58" viewBox="0 0 96 96">
+        <circle cx="48" cy="48" r="42" fill="none" stroke="#1a1a1a" stroke-width="5.5"/>
+        <polygon points="22,22 22,74 74,74" fill="#1a1a1a"/>
+        <line x1="55" y1="16" x2="78" y2="39" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round"/>
+      </svg>
+      <div class="wordmark" style="font-size:30px;">LEADERO<span>.</span></div>
+    </div>
+    <div class="note">ZOTERO AI RESEARCH ASSISTANT</div>
+  </div>
+</div>
+
+<!-- ═══ XHS 封面二 ═══ -->
+<div class="label">XHS COVER 2 1242×1656 → xhs-cover-2.png</div>
+<div class="card xhs" id="cover2">
+  <div class="head">
+    <div class="eyebrow">LEADERO</div>
+    <div class="idx">02 / 效率震撼</div>
+  </div>
+  <div class="bignum-row"><div class="bignum">30</div><div class="bignum-unit">篇 PDF</div></div>
+  <h2>一键生成<br><em>双语对照</em>，<br>排版原样保留。</h2>
+  <div class="points">
+    <div class="row">左右分屏，滚动同步</div>
+    <div class="row">公式图表都在原来的位置</div>
+    <div class="row">有疑问直接问，引文跳回原文</div>
+  </div>
+  <div class="foot">
+    <div class="logo-lockup">
+      <svg class="icon" width="58" height="58" viewBox="0 0 96 96">
+        <circle cx="48" cy="48" r="42" fill="none" stroke="#1a1a1a" stroke-width="5.5"/>
+        <polygon points="22,22 22,74 74,74" fill="#1a1a1a"/>
+        <line x1="55" y1="16" x2="78" y2="39" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round"/>
+      </svg>
+      <div class="wordmark" style="font-size:30px;">LEADERO<span>.</span></div>
+    </div>
+    <div class="note">BATCH TRANSLATION FOR ZOTERO</div>
+  </div>
+</div>
+
+<!-- ═══ XHS 封面三 ═══ -->
+<div class="label">XHS COVER 3 1242×1656 → xhs-cover-3.png</div>
+<div class="card xhs" id="cover3">
+  <div class="head">
+    <div class="eyebrow">LEADERO</div>
+    <div class="idx">03 / 零成本</div>
+  </div>
+  <h2>这个 Zotero 插件，<br>本地模型<br><em>就能跑。</em></h2>
+  <div class="term">
+    <span class="p">$</span> ollama run qwen2.5<br>
+    <span class="dim"># 摘要 · 语义搜索 · 全部零 token 成本</span>
+  </div>
+  <div class="points">
+    <div class="row">不捆绑 AI 服务，模型自己配</div>
+    <div class="row">本地模式：文献内容不出本机</div>
+    <div class="row">输出默认三层校验，拒绝幻觉引文</div>
+  </div>
+  <div class="foot">
+    <div class="logo-lockup">
+      <svg class="icon" width="58" height="58" viewBox="0 0 96 96">
+        <circle cx="48" cy="48" r="42" fill="none" stroke="#1a1a1a" stroke-width="5.5"/>
+        <polygon points="22,22 22,74 74,74" fill="#1a1a1a"/>
+        <line x1="55" y1="16" x2="78" y2="39" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round"/>
+      </svg>
+      <div class="wordmark" style="font-size:30px;">LEADERO<span>.</span></div>
+    </div>
+    <div class="note">OPEN SOURCE · MIT</div>
+  </div>
+</div>
+
+<!-- ═══ QQ 群卡 ═══ -->
+<div class="label">QQ GROUP CARD 1200×500 → qq-group-card.png</div>
+<div class="card" id="qqcard">
+  <div class="left">
+    <div class="logo-lockup">
+      <svg class="icon" width="64" height="64" viewBox="0 0 96 96">
+        <circle cx="48" cy="48" r="42" fill="none" stroke="#1a1a1a" stroke-width="5.5"/>
+        <polygon points="22,22 22,74 74,74" fill="#1a1a1a"/>
+        <line x1="55" y1="16" x2="78" y2="39" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round"/>
+      </svg>
+      <div class="wordmark" style="font-size:34px;">LEADERO<span>.</span></div>
+    </div>
+    <h3>把整个文献库交给 AI：<br>知识图谱 · 深度研究 · <em>批量翻译</em></h3>
+    <div class="chips">
+      <span class="chip"><i>◆</i>Zotero 9+</span>
+      <span class="chip"><i>◆</i>MIT 开源</span>
+      <span class="chip"><i>◆</i>支持 DeepSeek / Ollama</span>
+    </div>
+  </div>
+  <div class="right">
+    <svg class="icon" width="88" height="88" viewBox="0 0 96 96">
+      <circle cx="48" cy="48" r="42" fill="none" stroke="#1a1a1a" stroke-width="5.5"/>
+      <polygon points="22,22 22,74 74,74" fill="#1a1a1a"/>
+      <line x1="55" y1="16" x2="78" y2="39" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round"/>
+    </svg>
+    <div class="gh">github.com/<br>Liozhang/Leadero</div>
+    <div class="cta">RELEASES 下载 XPI</div>
+  </div>
+</div>
+
+</body>
+<script>
+  const only = new URLSearchParams(location.search).get("card");
+  if (only) {
+    document.body.style.padding = "0";
+    document.querySelectorAll(".label").forEach((el) => el.remove());
+    document.querySelectorAll(".card").forEach((el) => {
+      if (el.id !== only) el.remove();
+    });
+  }
+</script>
+</html>

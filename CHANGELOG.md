@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Embedding: API-capable architecture with local ONNX (e5-small) as zero-config default
 - Verification panel in chat UI
 - Graph detail overlay with gap-to-source-paper traceability
+- Promotion playbook (`docs/promotion-playbook.md`) with channel strategy, launch copy, and generated promo assets
 
 ### Changed
 - Hub is now the sole settings UI: legacy XUL preferences pane removed, preference defaults unified, obsolete PDF/UI prefs retired

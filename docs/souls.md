@@ -4,7 +4,7 @@
 
 **Soul** 是 Leadero 的 Agent 人格系统：每个 Soul 有独立的 System Prompt、行为倾向和长期记忆，切换 Soul 就像换了一位不同专长的同事。
 
-## 内置 Souls（15 个，其中 1 个为系统 Soul 不可见）
+## 内置 Souls（16 个，其中 2 个为系统 Soul 不在选择器中显示）
 
 ### 通用
 
@@ -55,6 +55,7 @@
 | Soul ID | 名称 | 用途 |
 |---|---|---|
 | `user-memory` | User Memory | 个人知识管理：记住你的偏好、研究兴趣和工作习惯，供其他 Soul 调用 |
+| `discussion-facilitator` | Discussion Facilitator | 讨论室主持人：在多角色学术讨论中开场、引导、总结与收束，不输出内容观点 |
 
 > **说明**：Academic Brain（知识图谱）、Deep Research（深度研究）、Domain Discovery（领域发现）是功能特性而非 Soul，它们通过 `PipelineEngine` 和 `DiscoveryEngine` 实现，调用时使用独立 Agent 实例。详见 [Deep Research](deep-research.md)、[Domain Discovery](domain-discovery.md)、[Academic Agent Harness Architecture](architecture.md#academic-agent-harness)。
 

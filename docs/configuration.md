@@ -39,7 +39,7 @@ Leadero 支持多种 AI Provider，通过统一的模型管理面板配置：
 
 ### Deep Thinking
 
-在 AI Provider 设置中可为 Chat 模式启用 Deep Thinking（扩展思考），并指定专用的 Thinking Model。
+Chat 模式可启用扩展思考（Extended Thinking / Reasoning）。Leadero 按请求将思考开关透传给所配模型（如 Anthropic extended thinking、Google Gemini thinkingBudget），无需单独配置思考模型；是否生效取决于所选模型本身的能力。
 
 ## Chat & Interaction
 
@@ -47,7 +47,7 @@ Leadero 支持多种 AI Provider，通过统一的模型管理面板配置：
 
 在 Soul 标签页配置系统提示词模板：
 
-- **13 个预设 Soul**：default、peer-reviewer、devils-advocate、rebuttal-strategist、writing-coach、methodology-consultant、organization-master、reader-copilot、digest-agent、synthesis-agent、lab-senior、translation-bridge、design-advisor、user-memory（其中 user-memory 为系统 Soul，不在选择器中显示）
+- **14 个预设 Soul**（对用户可见）：default、peer-reviewer、devils-advocate、rebuttal-strategist、writing-coach、organization-master、reader-copilot、digest-agent、synthesis-agent、lab-senior、translation-bridge、datasource-manager、design-advisor、interrogator。另有 `discussion-facilitator`、`user-memory` 两个系统内部 Soul，不在选择器中显示
 - **自定义 Soul**：点击 "+ Add" 创建，设置 Name、Style & Habits、Knowledge & Boundaries
 - **导入**：支持导入 `.md` 文件作为自定义 Soul
 
@@ -65,8 +65,7 @@ Leadero 支持多种 AI Provider，通过统一的模型管理面板配置：
 
 ### Skills
 
-- **内置 Skills**：随插件提供的功能（如 deep-search、import-article 等）
-- **自定义 Skills**：在 `skills.customDir` 指定的目录中放置自定义 Skill
+- **内置 Skills**：随插件提供的功能（当前静态定义约 167 个，见 [skills.md](skills.md)）
 - 可批量启用/禁用，支持导入
 
 ## Translation & Clipboard
@@ -167,23 +166,34 @@ AI 驱动的学术知识提取和管理：
 
 ### Vision
 
-| 配置项         | Pref Key                | 默认值  | 说明               |
-| -------------- | ----------------------- | ------- | ------------------ |
-| Enable Vision  | `vision.enabled`        | `false` | 启用图片分析       |
-| Max Image Size | `vision.maxImageSizeKB` | `5120`  | 图片大小上限（KB） |
+Vision 无独立总开关：将一个具备视觉能力（`capabilities` 含 `vision`）的模型分配到 Vision 功能位即可使用；`ai.selection.vision` 指定默认视觉模型。
 
-### OpenDataLoader PDF Parser
+| 配置项               | Pref Key                | 默认值  | 说明               |
+| -------------------- | ----------------------- | ------- | ------------------ |
+| Vision Model Route   | `ai.selection.vision`   | `""`    | 默认视觉模型路由   |
 
-**内置解析器** (`pdfParser.native.enabled`，默认启用)：基于 pdf.js 的基础文本提取。
+### PDF 解析后端
 
-**OpenDataLoader PDF Parser**：本地 JVM 引擎，支持更精确的文本提取、表格解析和结构识别：
+解析后端由 `pdfParser.backend` 选择（`opendataloader` | `mineru`，默认 `opendataloader`），MinerU 不可用时自动级联回退。
 
-| 配置项                    | Pref Key                        | 默认值    | 说明                                                  |
-| ------------------------- | ------------------------------- | --------- | ----------------------------------------------------- |
-| Enable OpenDataLoader PDF | `pdfParser.opendataloader.enabled`      | `false`   | 启用 OpenDataLoader PDF 解析（pref key 保留用于兼容） |
-| Table Recognition         | `pdfParser.opendataloader.tableEnable`  | `default` | 表格识别模式：default / cluster                       |
-| Extract Images            | `pdfParser.opendataloader.returnImages` | `false`   | 提取图片并嵌入 Markdown                               |
-| Timeout                   | `pdfParser.opendataloader.timeout`      | `300`     | 超时（秒）                                            |
+**OpenDataLoader（本地 JVM 引擎）**：更精确的文本提取、表格解析和结构识别：
+
+| 配置项                    | Pref Key                                | 默认值    | 说明                     |
+| ------------------------- | --------------------------------------- | --------- | ------------------------ |
+| Enable OpenDataLoader     | `pdfParser.opendataloader.enabled`      | `true`    | 启用 ODL 解析            |
+| Table Recognition         | `pdfParser.opendataloader.tableEnable`  | `default` | 表格识别模式 default/cluster |
+| Extract Images            | `pdfParser.opendataloader.returnImages` | `false`   | 提取图片并嵌入 Markdown  |
+| Timeout                   | `pdfParser.opendataloader.timeout`      | `300`     | 超时（秒）               |
+
+**MinerU（远程 VLM 引擎）**：公式/表格质量更优，适合复杂版面：
+
+| 配置项        | Pref Key                   | 默认值                   | 说明                              |
+| ------------- | -------------------------- | ------------------------ | --------------------------------- |
+| Mode          | `pdfParser.mineru.mode`    | `cloud`                  | cloud（官方 API）/ local（自部署）|
+| API Token     | `pdfParser.mineru.apiToken`| `""`                     | cloud 模式的 Bearer Token         |
+| Server URL    | `pdfParser.mineru.serverUrl`| `http://127.0.0.1:8000` | local 模式自部署端点              |
+| Model         | `pdfParser.mineru.model`   | `vlm`                    | vlm / pipeline                    |
+| Language      | `pdfParser.mineru.language`| `en`                     | OCR / 文档语言                    |
 
 **PDF Layout Analysis**：内置分析引擎，检测多栏布局、表格、公式、图表、引用标记等（`pdfAnalysis.*` 系列，默认全部启用）。
 
