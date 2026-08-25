@@ -2,13 +2,12 @@
  * useSemanticSearchState — shared state + handlers for semantic search features.
  *
  * Owns the three semantic capabilities (query search / find-similar /
- * duplicate scan) plus index build status, in a single hook so SearchPane
- * (onboarding card / error banner) and UnifiedSearchPanel (mode switcher)
- * observe the same instance.
+ * duplicate scan) plus index build status, in a single hook consumed by the
+ * Hub merged search page (LiteratureSearchPage via useMixedSearch).
  *
- * Does NOT own the active mode — UnifiedSearchPanel manages its own
- * `search | similar | duplicates` switch state. The hook only owns the data
- * and async logic each mode drives (bridge requests, race guards, progress
+ * The hook does NOT own which view the results area shows (search / similar /
+ * duplicates) — that is page-level state. The hook only owns the data
+ * and async logic each view drives (bridge requests, race guards, progress
  * notify listeners, watchdog timers).
  *
  * @module react/components/Semantic/useSemanticSearchState
@@ -72,8 +71,6 @@ export interface SemanticSearchState {
   handleCancelSearch: () => void;
   handleClear: () => void;
   handleFindSimilar: () => Promise<void>;
-  /** Cancel an in-flight semantic.findSimilar (same race-guard pattern). */
-  handleCancelFindSimilar: () => void;
   handleScanDuplicates: () => Promise<void>;
   handleBuildIndex: () => Promise<void>;
   handleCancelBuild: () => Promise<void>;
@@ -298,14 +295,6 @@ export function useSemanticSearchState(isActive = true): SemanticSearchState {
     }
   }, []);
 
-  // Cancel an in-flight semantic.findSimilar (same race-guard pattern as
-  // handleCancelSearch). No backend RPC; the pending response is dropped via
-  // the similarRequestId guard.
-  const handleCancelFindSimilar = useCallback(() => {
-    similarRequestId.current++;
-    setIsFindingSimilar(false);
-  }, []);
-
   const handleScanDuplicates = useCallback(async () => {
     setIsScanning(true);
     setError(null);
@@ -381,7 +370,6 @@ export function useSemanticSearchState(isActive = true): SemanticSearchState {
     isScanning, scanProgress, duplicateResults, hasScanned,
     modelInfo, indexStatus,
     handleSearch, handleCancelSearch, handleClear, handleFindSimilar,
-    handleCancelFindSimilar,
     handleScanDuplicates, handleBuildIndex, handleCancelBuild,
     handleRebuildIndex, handleOpenItem,
   };

@@ -42,15 +42,6 @@ export interface ModelInfo {
   hasStaleChunks: boolean;
 }
 
-/** Similarity color thresholds matching the old XUL panel */
-export function getSimilarityColor(similarity: number): string {
-  if (similarity >= 0.9) return 'var(--accent-green)';
-  if (similarity >= 0.8) return 'var(--accent-teal)';
-  if (similarity >= 0.7) return 'var(--accent-yellow)';
-  if (similarity >= 0.6) return 'var(--accent-orange)';
-  return 'var(--accent-red)';
-}
-
 export const SECTION_OPTIONS: { value: string | undefined; labelKey: string }[] = [
   { value: undefined, labelKey: 'semantic-section-any' },
   { value: 'introduction', labelKey: 'semantic-section-intro' },

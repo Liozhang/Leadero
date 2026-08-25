@@ -5,12 +5,14 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { getString } from "../../utils/locale";
+import { formatDateTime } from "../../utils/format";
 import EmptyState from "@/components/ui/EmptyState";
 import type { ResearchSessionSummary } from "../../atoms/researchWindow";
 import { researchRequest } from "./researchRequest";
 import { StageWall, ConfigCard, ResearchDetailPanel } from "./active";
 import { PHASE_ORDER } from "./SubtaskList";
 import Button from "@/components/ui/button";
+import { WarningsPanel } from "./WarningsPanel";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { ChevronDownIconSvg, ChevronRightIconSvg, ChevronUpIconSvg } from "../../utils/icons";
 import { ShuffleIcon, TimerIcon } from "lucide-react";
@@ -85,7 +87,6 @@ export function ActiveResearchView({
   onCancel,
   onResume,
 }: ActiveResearchViewProps): React.ReactElement {
-  const [warningsExpanded, setWarningsExpanded] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [asideCollapsed, setAsideCollapsed] = useState(true);
   // Whitebox L4-2: Time-Travel UI — read-only checkpoint viewer
@@ -262,32 +263,10 @@ export function ActiveResearchView({
           <AlternativePathBanner path={progress.latestAlternativePath} />
         )}
 
-        {/* Warnings panel */}
+        {/* Warnings panel — shared with Completed view (collapsed by default,
+            machine templates parsed to localized text) */}
         {warnings && warnings.length > 0 && (
-          <div className="research-dash-warnings">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="research-dash-warnings-toggle"
-              onClick={() => setWarningsExpanded((e) => !e)}
-              aria-expanded={warningsExpanded}
-            >
-              <span className="research-dash-warnings-icon" aria-hidden="true">
-                {"\u26A0"}
-              </span>
-              {getString("research-warnings-title", { count: warnings.length })}
-              <span className="research-dash-warnings-chevron">
-                {warningsExpanded ? "\u25B2" : "\u25BC"}
-              </span>
-            </Button>
-            {warningsExpanded && (
-              <ul className="research-dash-warnings-list">
-                {warnings.map((w, i) => (
-                  <li key={i}>{w}</li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <WarningsPanel warnings={warnings} />
         )}
 
         {/* Dimension / Section subtask lists are now rendered inside StageWall's
@@ -652,8 +631,7 @@ function CheckpointListDialog({
           ) : (
             <ul className="research-checkpoint-list">
               {checkpoints.map((cp, i) => {
-                const date = new Date(cp.savedAt);
-                const timeStr = date.toLocaleTimeString();
+                const timeStr = formatDateTime(cp.savedAt);
                 const phaseLabel = `${cp.phaseIndex + 1}`;
                 const subLabel = cp.subIndex > 0 ? `${cp.subIndex}` : "";
                 return (

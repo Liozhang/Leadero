@@ -59,11 +59,6 @@ export function useLiteratureSearch() {
   const [searchElapsed, setSearchElapsed] = useState(0);
   const [searchSourceCount, setSearchSourceCount] = useState(0);
 
-  // UX-M41: simple windowing (MessageList visibleCount pattern) — render the
-  // first VISIBLE_STEP cards; a "load more" action reveals the rest instead of
-  // mapping the full list at once.
-  const [visibleCount, setVisibleCount] = useState(VISIBLE_STEP);
-
   // Filters state
   const [yearRange, setYearRange] = useState("");
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
@@ -111,11 +106,6 @@ export function useLiteratureSearch() {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [isSearching]);
-
-  // Reset windowing whenever a fresh result list lands (UX-M41).
-  useEffect(() => {
-    setVisibleCount(VISIBLE_STEP);
-  }, [results]);
 
   // Derived: use all sources if none selected
   const activeSources =
@@ -214,14 +204,6 @@ export function useLiteratureSearch() {
       safeDebug("[Leadero] " + e);
       /* UI already stopped; cancel failure is non-blocking */
     }
-  }, []);
-
-  const toggleSource = useCallback((source: string) => {
-    setSelectedSources((prev) =>
-      prev.includes(source)
-        ? prev.filter((s) => s !== source)
-        : [...prev, source],
-    );
   }, []);
 
   const toggleSelect = useCallback((key: string) => {
@@ -519,7 +501,6 @@ export function useLiteratureSearch() {
     setYearRange,
     selectedSources,
     setSelectedSources,
-    toggleSource,
     sortBy,
     setSortBy,
     maxResults,
@@ -530,8 +511,6 @@ export function useLiteratureSearch() {
     setJournalFilter,
     // results
     results,
-    visibleCount,
-    setVisibleCount,
     // selection + import
     selectedIds,
     selectedCount,

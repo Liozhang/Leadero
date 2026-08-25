@@ -9,15 +9,6 @@
 
 export type { ArticleResult, ImportResult } from '../../../types/literatureSearch';
 
-export interface SearchFilters {
-  yearRange?: string;
-  sources?: string[];
-  sort?: 'relevance' | 'published' | 'cited';
-  maxResults?: number;
-  author?: string;
-  journal?: string;
-}
-
 export const AVAILABLE_SOURCES: { value: string; labelKey: string }[] = [
   { value: 'openalex', labelKey: 'lit-source-openalex' },
   { value: 'semantic-scholar', labelKey: 'lit-source-semantic-scholar' },

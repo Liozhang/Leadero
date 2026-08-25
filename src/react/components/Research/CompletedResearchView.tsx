@@ -20,6 +20,8 @@ import { researchRequest } from "./researchRequest";
 import Button from "@/components/ui/button";
 import { TabBar } from "@/components/ui/tabs";
 import ConfirmButton from "@/components/ui/ConfirmButton";
+import { WarningsPanel } from "./WarningsPanel";
+import { reportConfidenceTier } from "./warningDisplay";
 import {
   renderReportTab,
   renderBibliographyTab,
@@ -27,9 +29,6 @@ import {
   renderAnatomyTab,
   renderArgumentsTab,
 } from "./CompletedResearchTabs";
-
-/** UX-L19: 报告 warnings 默认最多展示条数，超出可展开。 */
-const MAX_VISIBLE_WARNINGS = 10;
 import {
   FileTextIconSvg,
   BookOpenIconSvg,
@@ -73,8 +72,6 @@ export function CompletedResearchView({
   onRetry,
 }: CompletedResearchViewProps): React.ReactElement {
   const [activeTab, setActiveTab] = useState<ReportTab>("report");
-  // UX-L19: 报告 warnings 默认只展示前 10 条，可展开看全部。
-  const [warningsExpanded, setWarningsExpanded] = useState(false);
   const [addToFollowingState, setAddToFollowingState] = useState<
     "idle" | "pending" | "success"
   >("idle");
@@ -242,9 +239,14 @@ export function CompletedResearchView({
             <>
               {" "}
               ·{" "}
-              {getString("research-report-confidence", {
-                confidence: Math.round(report.confidence * 100),
-              })}
+              {/* 低置信度警示：数据色只在文字（§23.4），档位=证据条目同阈值 0.7/0.5 */}
+              <span
+                className={`research-dash-confidence-${reportConfidenceTier(report.confidence)}`}
+              >
+                {getString("research-report-confidence", {
+                  confidence: Math.round(report.confidence * 100),
+                })}
+              </span>
             </>
           )}
           {session.researchCollectionId && (
@@ -263,34 +265,10 @@ export function CompletedResearchView({
         </div>
       </div>
 
-      {/* Warnings — UX-L19: 默认截 10 条，超出部分显示"还有 N 条"可展开 */}
+      {/* Warnings — 一行摘要默认折叠（WarningsPanel），不挤占报告正文 */}
       {report?.warnings && report.warnings.length > 0 && (
         <div className="research-dash-report-warnings">
-          <div className="research-dash-report-warnings-header">
-            {getString("research-warnings-title", {
-              count: report.warnings.length,
-            })}
-          </div>
-          <ul className="research-dash-report-warnings-list">
-            {(warningsExpanded
-              ? report.warnings
-              : report.warnings.slice(0, MAX_VISIBLE_WARNINGS)
-            ).map((w, i) => (
-              <li key={i}>{w}</li>
-            ))}
-          </ul>
-          {!warningsExpanded &&
-            report.warnings.length > MAX_VISIBLE_WARNINGS && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setWarningsExpanded(true)}
-              >
-                {getString("ux3-research-warnings-more", {
-                  count: report.warnings.length - MAX_VISIBLE_WARNINGS,
-                })}
-              </Button>
-            )}
+          <WarningsPanel warnings={report.warnings} />
         </div>
       )}
 
@@ -387,7 +365,6 @@ export function CompletedResearchView({
           variant="outline"
           tone="danger"
           size="md"
-          className="research-dash-delete-auto"
           confirmMessage={getString("research-delete-confirm")}
           confirmLabel={getString("research-delete-session")}
           cancelLabel={getString("research-delete-cancel")}

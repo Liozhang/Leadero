@@ -165,7 +165,7 @@ export function TaskCard({
               `research-phase-${PHASE_ORDER[phaseIdx]}`,
             );
             return (
-              <span>
+              <span className="research-dash-task-phase">
                 {getString("research-phase-label", {
                   index: session.currentPhaseIndex! + 1,
                   total: PHASE_ORDER.length,
