@@ -114,7 +114,7 @@ export function BrainConceptsTab({
             placeholder={getString("brain-filter-collection")}
           />
         </div>
-        <div className="leadero-brain-filter-row">
+        <div className="leadero-brain-filter-row leadero-brain-filter-row--secondary">
           <Select
             className="leadero-brain-filter-domain"
             size="default"
@@ -177,15 +177,7 @@ export function BrainConceptsTab({
               multiple
               value={c.filterTypes}
               onValueChange={(vals) => {
-                c.setFilterTypes((prev) => {
-                  let next = prev;
-                  for (const v of vals) {
-                    next = next.includes(v)
-                      ? next.filter((x) => x !== v)
-                      : [...next, v];
-                  }
-                  return next;
-                });
+                c.setFilterTypes(vals);
                 c.setPage(1);
               }}
             >
@@ -205,15 +197,7 @@ export function BrainConceptsTab({
               multiple
               value={c.filterLevels}
               onValueChange={(vals) => {
-                c.setFilterLevels((prev) => {
-                  let next = prev;
-                  for (const v of vals) {
-                    next = next.includes(v)
-                      ? next.filter((x) => x !== v)
-                      : [...next, v];
-                  }
-                  return next;
-                });
+                c.setFilterLevels(vals);
                 c.setPage(1);
               }}
             >

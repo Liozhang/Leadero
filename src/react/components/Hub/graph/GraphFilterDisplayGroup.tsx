@@ -29,7 +29,6 @@ import {
   YEAR_PRESETS,
   clampYear,
   entityTypeDot,
-  toggleInArray,
 } from "./graphFilterConstants";
 
 interface DisplayGroupProps {
@@ -99,11 +98,9 @@ export function GraphFilterDisplayGroup({
     [data],
   );
 
-  // ToggleGroup onValueChange 接收 string[]，通用 toggle 用于多选 filter 字段
-  const toggleField = (field: keyof GraphFilterState, value: string) => {
-    const arr = filter[field] as string[];
-    onFilterChange({ ...filter, [field]: toggleInArray(arr, value) });
-  };
+  // ToggleGroup 多选字段：onValueChange 直接给出完整新选中数组（Base UI 语义，
+  // 见 toggle-group.tsx），作为新真值整体上抛——勿再对旧数组逐项 toggle 重算
+  // （那会把「取消选择」算成错误结果，2026-08-25 审计 P0 根因）。
 
   // 年份起止：NumberField onChange 给出 number | undefined（清空时 undefined）。
   // 归一为带边界的整数：空值回退到对应端点，并约束 lo <= hi。
@@ -154,7 +151,7 @@ export function GraphFilterDisplayGroup({
             multiple
             value={filter.knowledgeTypes}
             onValueChange={(v) =>
-              v.forEach((val) => toggleField("knowledgeTypes", val))
+              onFilterChange({ ...filter, knowledgeTypes: v })
             }
           >
             {KT_CHIPS.map((c) => (
@@ -175,7 +172,7 @@ export function GraphFilterDisplayGroup({
             variant="filter"
             multiple
             value={filter.levels}
-            onValueChange={(v) => v.forEach((val) => toggleField("levels", val))}
+            onValueChange={(v) => onFilterChange({ ...filter, levels: v })}
           >
             {LEVEL_CHIPS.map((c) => (
               <ToggleGroupItem key={c.value} value={c.value} dotColor={c.dot}>
@@ -196,7 +193,7 @@ export function GraphFilterDisplayGroup({
             multiple
             value={filter.entityTypes}
             onValueChange={(v) =>
-              v.forEach((val) => toggleField("entityTypes", val))
+              onFilterChange({ ...filter, entityTypes: v })
             }
           >
             {presentEntityTypes.map((et) => (
@@ -282,7 +279,7 @@ export function GraphFilterDisplayGroup({
             multiple
             value={filter.edgeTypes}
             onValueChange={(v) =>
-              v.forEach((val) => toggleField("edgeTypes", val))
+              onFilterChange({ ...filter, edgeTypes: v })
             }
           >
             {edgeTypes.map((t) => (
@@ -305,7 +302,7 @@ export function GraphFilterDisplayGroup({
             multiple
             value={filter.domains}
             onValueChange={(v) =>
-              v.forEach((val) => toggleField("domains", val))
+              onFilterChange({ ...filter, domains: v })
             }
           >
             {domainOptions.map((d) => (
@@ -392,7 +389,7 @@ export function GraphFilterDisplayGroup({
             multiple
             value={filter.readStatus}
             onValueChange={(v) =>
-              v.forEach((val) => toggleField("readStatus", val))
+              onFilterChange({ ...filter, readStatus: v })
             }
           >
             {(["unread", "reading", "read"] as const).map((rs) => (

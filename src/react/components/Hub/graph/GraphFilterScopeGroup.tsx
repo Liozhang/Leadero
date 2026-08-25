@@ -18,7 +18,6 @@ import type { GraphScope } from "./graphFilter";
 import {
   ITEM_TYPE_OPTIONS,
   TIME_PRESETS,
-  toggleInArray,
 } from "./graphFilterConstants";
 
 interface ScopeGroupProps {
@@ -46,42 +45,23 @@ export function GraphFilterScopeGroup({
   const updateTime = (value: number | null) =>
     onScopeChange({ ...scope, sinceDays: value });
 
-  // scope 多选字段的 toggle handlers（ToggleGroup onValueChange 传 string[]）
+  // scope 多选字段：ToggleGroup onValueChange 给出完整新选中数组（Base UI 语义），
+  // 直接作为新真值上抛——勿对旧数组逐项 toggle 重算（2026-08-25 审计 P0 根因：
+  // 那会把「取消选择」算成错误结果）。scope 即时生效触发 fetchData。
   const toggleItemType = (itemTypes: string[]) => {
-    onScopeChange({
-      ...scope,
-      itemTypes: itemTypes.reduce(
-        (a, v) => toggleInArray(a, v),
-        scope.itemTypes,
-      ),
-    });
+    onScopeChange({ ...scope, itemTypes });
   };
 
   const toggleCollection = (ids: string[]) => {
-    const next = [...scope.collections];
-    ids.forEach((idStr) => {
-      const id = Number(idStr);
-      if (next.includes(id)) next.splice(next.indexOf(id), 1);
-      else next.push(id);
-    });
-    onScopeChange({ ...scope, collections: next });
+    onScopeChange({ ...scope, collections: ids.map(Number) });
   };
 
   const toggleTag = (tagIds: string[]) => {
-    onScopeChange({
-      ...scope,
-      tags: tagIds.reduce((a, v) => toggleInArray(a, v), scope.tags),
-    });
+    onScopeChange({ ...scope, tags: tagIds });
   };
 
   const toggleRelationType = (rts: string[]) => {
-    onScopeChange({
-      ...scope,
-      relationTypes: rts.reduce(
-        (a, v) => toggleInArray(a, v),
-        scope.relationTypes,
-      ),
-    });
+    onScopeChange({ ...scope, relationTypes: rts });
   };
 
   const updateMaxNodes = (value: number) => {
